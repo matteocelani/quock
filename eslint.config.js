@@ -14,6 +14,11 @@ module.exports = [
       "codegen/**",
       // The marketing site is its own Next.js project with its own lint config.
       "website/**",
+      // Native build output and fetched sources (llama.cpp, SwiftPM checkouts) are not ours to lint.
+      "**/.cxx/**",
+      "**/.build/**",
+      "android/**",
+      "ios/**",
     ],
   },
   {
