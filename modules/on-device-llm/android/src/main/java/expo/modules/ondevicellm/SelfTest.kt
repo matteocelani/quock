@@ -64,7 +64,7 @@ internal object SelfTest {
           // About 1,500 tokens of prose, answered with a single token: the time is the prompt being read.
           val long = "The cat sleeps on the sofa while it rains outside and the wind moves the leaves. ".repeat(110)
           repeat(2) { run ->
-            val stats = engine.generate("selftest-prefill", ref, listOf(LocalTurn("user", long + "Riassumi in una parola. #$run")), false, 1) { }
+            val stats = engine.generate("selftest-prefill", ref, listOf(LocalTurn("user", long + "Summarize in one word. #$run")), false, 1) { }
             val r = stats.result
             Log.i(TAG, "prefill run ${run + 1} prompt=${r.promptTokens} prefilled=${r.prefilledTokens} ttft=${"%.2f".format(r.firstTokenSeconds)}s prefill tok/s=${"%.1f".format(if (r.promptSeconds > 0) r.prefilledTokens / r.promptSeconds else 0.0)}")
           }

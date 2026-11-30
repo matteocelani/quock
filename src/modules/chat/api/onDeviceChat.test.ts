@@ -64,7 +64,7 @@ describe("sendOnDeviceChatMessage", () => {
     mockGenerate = (requestId): Promise<OnDeviceStats> => {
       emit({ requestId, kind: "thinking", text: "hm" });
       // The promise settles first; the answer token arrives on the next tick.
-      setTimeout(() => emit({ requestId, kind: "content", text: "Ciao" }), 0);
+      setTimeout(() => emit({ requestId, kind: "content", text: "Hello" }), 0);
       return Promise.resolve(stats(2, "complete"));
     };
     const result = await collect(
@@ -76,13 +76,13 @@ describe("sendOnDeviceChatMessage", () => {
     expect(result.error).toBeNull();
     expect(result.events).toEqual([
       expect.objectContaining({ eventName: "thinking", thinking: "hm" }),
-      expect.objectContaining({ eventName: "chat", content: "Ciao" }),
+      expect.objectContaining({ eventName: "chat", content: "Hello" }),
     ]);
   });
 
   it("ends a reply cut short by the app leaving the foreground as an interruption", async () => {
     mockGenerate = (requestId): Promise<OnDeviceStats> => {
-      emit({ requestId, kind: "content", text: "Una parte" });
+      emit({ requestId, kind: "content", text: "A part" });
       return Promise.resolve(stats(1, "inactive"));
     };
     const result = await collect(
