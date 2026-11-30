@@ -42,6 +42,10 @@ export default function ChatSectionLayout(): React.ReactElement {
   );
   const openChatHistory = useUIStore((s) => s.openChatHistory);
   const closeChatHistory = useUIStore((s) => s.closeChatHistory);
+  // The permanent column has no drawer to close, so a flag left open from a narrow window would retarget the model picker.
+  useEffect(() => {
+    if (isWide) closeChatHistory();
+  }, [isWide, closeChatHistory]);
   const handleOpenChange = useCallback(
     (shouldOpen: boolean): void => {
       if (shouldOpen) openChatHistory();
