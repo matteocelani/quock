@@ -39,10 +39,10 @@ enum SpikeSelfTest {
       }
       log("foreground=\(ForegroundGate.shared.isActive)")
       let prompts: [(String, Bool)] = [
-        ("Ciao! Spiegami in due frasi cos'è un buco nero.", false),
-        ("Quanto fa 17 * 23? Rispondi solo con il numero.", true),
+        ("Hi! Explain in two sentences what a black hole is.", false),
+        ("What is 17 * 23? Answer with the number only.", true),
         // Long on purpose: the Mac backgrounds the app while this one streams, to prove it stops instead of crashing.
-        ("Scrivi un racconto di almeno 800 parole su un faro in Sardegna.", false),
+        ("Write a story of at least 800 words about a lighthouse in Sardinia.", false),
       ]
       for (index, (prompt, think)) in prompts.enumerated() {
         log("generating #\(index + 1)")
@@ -64,7 +64,7 @@ enum SpikeSelfTest {
 
       // Three turns of one chat, the way the app sends them: turns 2 and 3 should restore the previous prompt cache.
       var history: [LocalTurn] = []
-      for (index, message) in ["Mi consigli un libro di fantascienza?", "Perché proprio quello?", "Riassumi in una frase."]
+      for (index, message) in ["Can you recommend a science fiction book?", "Why that one?", "Summarize in one sentence."]
         .enumerated()
       {
         history.append(LocalTurn(role: "user", content: message))

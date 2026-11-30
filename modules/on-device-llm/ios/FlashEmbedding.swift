@@ -4,10 +4,8 @@ import MLXLLM
 import MLXLMCommon
 import MLXNN
 
-// Gemma 4's per-layer embedding table (embed_tokens_per_layer) is 4.5 GB of BF16 on e2b, larger than everything else
-// combined, yet each token reads one 17.5 KB row of it. Left on flash and read per token (the ds4 "Engram" pattern),
-// the model's resident memory drops by the whole table: e2b goes from ~6.4 GB to about 2 GB, which an 8 GB iPhone
-// can hold. The bytes are the ones the build shipped, so outputs are unchanged.
+// Gemma 4's 4.5 GB per-layer embedding table is read one 17.5 KB row per token, so it stays on flash and e2b's
+// resident memory drops from ~6.4 to ~2 GB; the shipped bytes are used as-is, so outputs are unchanged.
 final class FlashEmbedding: Embedding {
   private let descriptor: Int32
   private let offset: Int
@@ -72,9 +70,8 @@ enum FlashEmbeddings {
   static let rowsFile = "flash-rows.bin"
   private static let tableSuffix = "embed_tokens_per_layer.weight"
 
-  // The directory of the model being loaded: the model creator only sees config.json, and the app's container path
-  // changes across updates, so the config stores a file name and this supplies the folder. LocalEngine sets it
-  // before each load, which the actor already serializes.
+  // The model creator only sees config.json and the container path changes across updates, so the config stores a
+  // file name and LocalEngine sets this folder before each load (the actor already serializes loads).
   nonisolated(unsafe) static var loadingDirectory: URL?
 
   // At install: keeps the per-layer table's file as is but out of the loader's sight, puts a one-row placeholder in

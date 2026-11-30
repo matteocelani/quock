@@ -1,10 +1,8 @@
 import CryptoKit
 import Foundation
 
-// Digests of installed model files, computed on every core. A file is split into fixed chunks hashed independently,
-// and its digest is the SHA-256 of its size and its chunk digests in order, so a changed byte, a truncation or a
-// reordering all change it. One whole-file SHA-256 of Gemma 4's 6.5 GB took 2.4 s on a single core before every first
-// load; split, the same check spreads over all of them.
+// Digest is the SHA-256 of the size and the ordered chunk digests, so chunks hash on every core: one whole-file
+// SHA-256 of Gemma 4's 6.5 GB took 2.4 s on a single core before every first load.
 enum FileDigest {
   static let prefix = "sha256-chunks64m:"
   static let chunkBytes = 64 << 20

@@ -15,9 +15,8 @@ struct CatalogEntry: Sendable {
 // The models offered for download: a curated list of Ollama tags (owned by the JS side), each checked live against
 // the registry for existence, size and an architecture this engine loads, then kept only if this phone can hold it.
 enum OllamaCatalog {
-  // A model needs its weights plus the KV cache and runtime beside them; past this share of RAM iOS kills the app.
-  // That ceiling was measured on an iPhone. An iPad and a Mac have more headroom per GB, and loading still checks
-  // what the process may actually use (`AppMemory.available`), so the share only decides what is worth offering.
+  // A model needs weights plus KV cache and runtime; past this RAM share iOS kills the app (measured on an iPhone).
+  // Loading re-checks `AppMemory.available`, so the share only decides what is worth offering on iPad and Mac.
   private static var memoryShare: Double {
     #if os(iOS)
       if ProcessInfo.processInfo.isiOSAppOnMac || UIDevice.current.userInterfaceIdiom == .pad { return 0.5 }

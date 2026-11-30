@@ -6,21 +6,14 @@ import MLXLMCommon
 import MLXVLM
 import MLXNN
 
-// quock-llm-bench: measures the on-device engine on a Mac with the exact sources the app ships.
-//   pull  <model>                          download an Ollama MLX build into QUOCK_LLM_MODELS_DIR
-//   speed <model> [tokens] [runs]          greedy decode on fixed prompts: tok/s, prefill, peak memory
-//   text  <model> <prompt> [tokens] [think] one greedy reply, printed in full
-//   variant <model> <bits> <group>         copy <model> as <tag>-h<bits>g<group> with the tied head quantized
-//   quality <reference> <candidate> [tokens] [temperature]  teacher-forced KL / top-1 agreement vs reference
-//   body <model> <bits> <group> [sensitive,fragments] [sensitiveBits]  copy with the linear layers re-quantized
-//   headbench <vocab> <hidden>             GEMV of the LM head alone: BF16 vs affine 8/6/4-bit
+// quock-llm-bench: measures the on-device engine on a Mac with the exact sources the app ships; see the switch below.
 
 let benchPrompts = [
-  "Ciao! Spiegami in due frasi cos'è un buco nero.",
+  "Hi! Explain in two sentences what a black hole is.",
   "Write a short Python function that checks whether a number is prime, then explain it.",
-  "Elenca cinque città italiane e una curiosità su ciascuna.",
+  "List five Italian cities and one fun fact about each.",
   "Summarize the causes of the French Revolution in one paragraph.",
-  "Scrivi una breve poesia sul mare d'inverno.",
+  "Write a short poem about the sea in winter.",
 ]
 
 final class Collector: @unchecked Sendable {
@@ -31,23 +24,23 @@ final class Collector: @unchecked Sendable {
 }
 
 
-// Mixed Italian/English, short and long, chat and task: the distribution the app actually serves.
+// Short and long, chat and task: the distribution the app actually serves.
 let qualityPrompts = [
-  "Ciao! Come stai oggi?", "Spiegami cos'è la fotosintesi in parole semplici.",
-  "Quanto fa 17 per 23? Mostra il calcolo.", "Scrivi una mail formale per chiedere un appuntamento.",
-  "Traduci in inglese: 'Domani andiamo al mare se non piove.'", "Qual è la capitale dell'Australia?",
-  "Dammi tre consigli per dormire meglio.", "Riassumi la trama dei Promessi Sposi in quattro frasi.",
-  "Scrivi una funzione JavaScript che inverte una stringa.", "Che differenza c'è tra virus e batteri?",
-  "Elenca i pianeti del sistema solare in ordine.", "Racconta una barzelletta sui gatti.",
-  "Come si prepara una carbonara tradizionale?", "Perché il cielo è blu?",
-  "Scrivi un haiku sull'autunno.", "What is the difference between TCP and UDP?",
+  "Hi! How are you today?", "Explain what photosynthesis is in simple words.",
+  "What is 17 times 23? Show the calculation.", "Write a formal email asking for an appointment.",
+  "Translate into French: 'Tomorrow we go to the beach if it does not rain.'", "What is the capital of Australia?",
+  "Give me three tips for sleeping better.", "Summarize the plot of Romeo and Juliet in four sentences.",
+  "Write a JavaScript function that reverses a string.", "What is the difference between viruses and bacteria?",
+  "List the planets of the solar system in order.", "Tell a joke about cats.",
+  "How do you make a traditional carbonara?", "Why is the sky blue?",
+  "Write a haiku about autumn.", "What is the difference between TCP and UDP?",
   "Explain recursion to a ten-year-old.", "Write a SQL query that returns the top 5 customers by revenue.",
   "List three causes of the First World War.", "How do vaccines train the immune system?",
   "Give me a short motivational quote and explain it.", "What is 12% of 250? Show your work.",
   "Describe the water cycle in four steps.", "Write a limerick about a programmer.",
   "Convert 72 degrees Fahrenheit to Celsius.", "What are the main ideas of stoicism?",
   "Suggest a name for a coffee shop and justify it.", "Explain what a black hole is in two sentences.",
-  "Come funziona un motore elettrico?", "Proponi un itinerario di tre giorni a Roma.",
+  "How does an electric motor work?", "Suggest a three-day itinerary for Rome.",
 ]
 
 func percentile(_ values: [Double], _ p: Double) -> Double {
@@ -172,10 +165,10 @@ struct FunctionalCheck {
 
 // Greedy answers a model of this family gets right today; a regression shows up as a missing keyword.
 let functionalChecks = [
-  FunctionalCheck(name: "fact-it", prompt: "Qual è la capitale dell'Australia? Rispondi con una sola parola.", think: false, expectAny: ["Canberra"]),
+  FunctionalCheck(name: "fact-geo", prompt: "What is the capital of Australia? Answer with one word.", think: false, expectAny: ["Canberra"]),
   FunctionalCheck(name: "fact-en", prompt: "What is the chemical symbol for gold? Answer with the symbol only.", think: false, expectAny: ["Au"]),
-  FunctionalCheck(name: "translate", prompt: "Traduci in inglese: 'Il gatto dorme sul divano.'", think: false, expectAny: ["cat"]),
-  FunctionalCheck(name: "arithmetic-think", prompt: "Quanto fa 17 * 23? Rispondi solo con il numero.", think: true, expectAny: ["391"]),
+  FunctionalCheck(name: "translate", prompt: "Translate into Spanish: 'The cat sleeps on the sofa.'", think: false, expectAny: ["gato"]),
+  FunctionalCheck(name: "arithmetic-think", prompt: "What is 17 * 23? Answer with the number only.", think: true, expectAny: ["391"]),
   FunctionalCheck(name: "count", prompt: "Elenca i numeri da 1 a 5 separati da virgole.", think: false, expectAny: ["1, 2, 3, 4, 5", "1,2,3,4,5"]),
 ]
 
@@ -295,13 +288,12 @@ func run() async throws {
     emit("body \(variant.display): \(outcome.tensors) tensors \(outcome.bytesBefore >> 20) MB -> \(outcome.bytesAfter >> 20) MB sensitive=\(sensitive)")
 
   case "chat":
-    // chat <model> [turns]: a multi-turn conversation replayed the way the app sends it (whole history each turn),
-    // greedy. Prints per-turn prefill/reuse/TTFT and the start of every answer, so a run with
+    // chat <model> [turns]: replays a multi-turn chat the way the app sends it, so runs with
     // QUOCK_LLM_NO_PREFIX_REUSE can be compared token for token.
     let userTurns = [
-      "Ciao! Mi consigli un libro di fantascienza?", "Perché proprio quello? Dimmi di più sulla trama.",
-      "E l'autore ha scritto altro?", "Riassumi in una frase tutto quello che mi hai detto finora.",
-      "Ora dimmi tre film simili.", "Quale dei tre guarderesti stasera e perché?",
+      "Hi! Can you recommend a science fiction book?", "Why that one? Tell me more about the plot.",
+      "Has the author written anything else?", "Summarize everything you have told me so far in one sentence.",
+      "Now name three similar movies.", "Which of the three would you watch tonight and why?",
     ]
     let turns = min(userTurns.count, args.first.flatMap(Int.init) ?? userTurns.count)
     var history: [LocalTurn] = []
@@ -322,16 +314,14 @@ func run() async throws {
     }
 
   case "reusecheck":
-    // reusecheck <model>: for each turn of a fixed conversation, scores the same token sequence three ways: cold (one
-    // prefill of everything), as the engine reuses it (previous turn's prefix, cache copied, then the rest), and a
-    // control split at the middle of the prompt with no reuse. Chunked prefill is not bit-exact on the GPU, so the
-    // gate is relative: reuse may not drift from cold more than the control does (x1.25, floor 1e-3).
+    // reusecheck <model>: reuse may not drift from a cold prefill more than a no-reuse split control does,
+    // because chunked prefill is not bit-exact on the GPU (gate x1.25, floor 1e-3).
     let conversation: [(String, String)] = [
-      ("Ciao! Mi consigli un libro di fantascienza?", "Ti consiglio Dune di Frank Herbert: un classico su politica, ecologia e religione su un pianeta desertico."),
-      ("Perché proprio quello?", "Perché costruisce un mondo coerente e profondo, con personaggi memorabili e temi ancora attuali."),
-      ("E l'autore ha scritto altro?", "Sì, cinque seguiti di Dune e romanzi come Il cervello verde e La macchina dei sogni."),
-      ("Riassumi tutto in una frase.", "Dune è un classico profondo e Herbert ha scritto molto altro nello stesso universo."),
-      ("Ora dimmi tre film simili.", ""),
+      ("Hi! Can you recommend a science fiction book?", "I recommend Dune by Frank Herbert: a classic about politics, ecology and religion on a desert planet."),
+      ("Why that one?", "Because it builds a coherent and deep world, with memorable characters and themes that are still relevant."),
+      ("Has the author written anything else?", "Yes, five sequels to Dune and novels such as The Green Brain and The Dreaming Jewels."),
+      ("Summarize everything in one sentence.", "Dune is a deep classic and Herbert wrote much more in the same universe."),
+      ("Now name three similar movies.", ""),
     ]
     await FlashEmbeddings.registerIfNeeded()
     FlashEmbeddings.loadingDirectory = LocalModelStore.directory(for: ref)
@@ -466,16 +456,15 @@ func run() async throws {
     let start = Date()
     var firstToken: Double?
     let stats = try await LocalEngine.shared.generate(
-      ref, turns: [LocalTurn(role: "user", content: "Ciao! Spiegami in due frasi cos'è un buco nero.")], think: false,
+      ref, turns: [LocalTurn(role: "user", content: "Hi! Explain in two sentences what a black hole is.")], think: false,
       maxTokens: 32, temperatureOverride: 0
     ) { _ in if firstToken == nil { firstToken = Date().timeIntervalSince(start) } }
     emit(String(format: "FIRSTTURN %@ prepare=%.3fs load=%.3fs firstToken=%.3fs (from send)", ref.display, prepareSeconds,
       stats.loadSeconds, firstToken ?? 0))
 
   case "mtpprep":
-    // mtpprep <full-precision gemma4 model>: a copy as <tag>-vlm with Ollama's vision tower and processor files added
-    // (the multimodal Gemma 4 is the target the library's drafter supports), and the build's speculative drafter
-    // (draft.*, draft/*) in <tag>-vlm/drafter with its tensor names unprefixed.
+    // mtpprep <gemma4 model>: copies it as <tag>-vlm with the vision tower and the speculative drafter
+    // the library's multimodal Gemma 4 target needs.
     let variant = try ModelReference("\(ref.name):\(ref.tag)-vlm")
     let target = LocalModelStore.directory(for: variant)
     try? FileManager.default.removeItem(at: target)

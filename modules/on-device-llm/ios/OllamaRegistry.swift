@@ -154,9 +154,8 @@ enum OllamaRegistry {
       resumeData: resumeData)
   }
 
-  // Downloads one blob, checks it against its digest, and writes it to `destination`, returning the sha256 of what
-  // was written (a rewritten tensor no longer matches the registry digest, so it gets its own). The registry answers
-  // with a redirect to a signed CDN URL, which URLSession follows; `resumeData` continues an interrupted transfer.
+  // Returns the sha256 of what was written, since a rewritten tensor no longer matches the registry digest;
+  // the registry redirects to a signed CDN URL that URLSession follows, and `resumeData` continues a transfer.
   static func download(
     _ layer: OllamaLayer, of ref: ModelReference, to destination: URL, resumeData: Data? = nil,
     onWritten: (@Sendable (Int64) -> Void)? = nil

@@ -1,6 +1,6 @@
 // swift-tools-version: 6.2
-// macOS host for the on-device engine: a library built from the module's own engine sources, the benchmark that
-// measures it, and the unit tests that guard it. Not part of the app build (CocoaPods only reads ios/*.podspec).
+// macOS host for the engine: library, benchmark and unit tests, built from the module's own sources.
+// Not part of the app build (CocoaPods only reads ios/*.podspec).
 import PackageDescription
 
 let mlx: [Target.Dependency] = [

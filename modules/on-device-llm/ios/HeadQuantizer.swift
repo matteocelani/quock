@@ -1,9 +1,8 @@
 import Foundation
 import MLX
 
-// Ollama's MLX builds keep the token embedding in BF16, and Qwen-style models tie it to the LM head, so that one
-// matrix is read in full for the logits of every generated token: half of a 0.8B model's bytes per token. Quantizing
-// it once at install cuts that traffic without touching the quantized body.
+// Qwen-style models tie the BF16 embedding to the LM head, so that matrix is read in full for every token (half of
+// a 0.8B model's bytes); quantizing it once at install cuts that traffic without touching the body.
 enum HeadQuantizer {
   struct Outcome: Sendable {
     let file: String

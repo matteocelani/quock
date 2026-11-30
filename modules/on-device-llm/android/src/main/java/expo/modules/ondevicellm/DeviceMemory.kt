@@ -26,9 +26,8 @@ internal object DeviceMemory {
 
   fun contextTokens(context: Context): Int = if (totalBytes(context) >= (7L shl 30)) 8192 else 4096
 
-  // Threads that run on the performance cores: a phone's slow cores drag a parallel matrix multiply down to their
-  // own pace (measured on a Dimensity 7300, 4 fast + 4 slow cores: 8 threads 5 tok/s, 4 threads 8 tok/s). The kernel's
-  // normalised cpu_capacity tells big from little where clock speed alone cannot (2.0 vs 2.5 GHz).
+  // Slow cores drag a parallel matmul down to their pace (Dimensity 7300: 8 threads 5 tok/s, 4 threads 8 tok/s);
+  // cpu_capacity tells big from little where clock speed cannot (2.0 vs 2.5 GHz).
   private fun coreValues(name: String): List<Long> =
     (0 until Runtime.getRuntime().availableProcessors()).mapNotNull {
       runCatching { File("/sys/devices/system/cpu/cpu$it/$name").readText().trim().toLong() }.getOrNull()

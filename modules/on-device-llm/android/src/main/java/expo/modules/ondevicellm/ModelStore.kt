@@ -25,9 +25,8 @@ internal data class InstalledModel(
 internal class InsufficientSpaceException(val needed: Long, val free: Long) :
   Exception("Not enough storage: ${needed shr 20} MB needed, ${free shr 20} MB free.")
 
-// Models live in the app's own storage folder, which no other app can read and which goes away with the app. The
-// download itself is handed to the system's DownloadManager, so it carries on while the app is closed and resumes
-// after a dropped connection by itself.
+// Models live in app-private storage, and the system DownloadManager carries the download on while the app is
+// closed and resumes it after a dropped connection.
 internal class ModelStore(private val context: Context) {
   private val downloads get() = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
 

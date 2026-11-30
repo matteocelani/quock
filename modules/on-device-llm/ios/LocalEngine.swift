@@ -157,10 +157,8 @@ actor LocalEngine {
     followUp = nil
   }
 
-  // Loads a model and runs it once on a throwaway prompt, so the user's first message pays neither the load nor the GPU
-  // kernel setup: on the iPhone, qwen3.5:2b's first reply waited 1.2 s to load and 1.1 s to its first token, against
-  // 0.3 s once warm. Called when a chat with an on-device model opens; never while a reply is being generated.
-  // Returns whether the model is ready.
+  // Loads the model and runs a throwaway prompt so the first message pays neither load nor GPU kernel setup
+  // (iPhone qwen3.5:2b: 1.2 s load + 1.1 s to first token vs 0.3 s warm). Never call it while a reply is generating.
   @discardableResult
   func prepare(_ ref: ModelReference) async throws -> Bool {
     guard ForegroundGate.shared.isActive, activeGenerations == 0 else { return false }
@@ -349,11 +347,8 @@ actor LocalEngine {
     return outcome.stats
   }
 
-  // While the reply is being read, the history the next turn will send (this reply included) is run into a copy of
-  // this turn's cache up to where the next user message begins, so that turn only processes the new message: on the
-  // iPhone a second turn spent 1.3 s re-reading the previous reply before its first token. Where the next message
-  // begins is found without knowing the template: the history is rendered with two different placeholder messages,
-  // and the tokens both renderings share are the ones every next message will follow.
+  // While the reply is read, the next turn's history is prefilled into a copy of this cache up to where the next user
+  // message begins, found by rendering two placeholder messages and keeping the shared tokens (template-agnostic).
   private func prefillFollowUp(
     _ ref: ModelReference, _ container: ModelContainer, _ history: [Chat.Message],
     _ templateContext: [String: any Sendable]?, _ base: PromptSnapshot

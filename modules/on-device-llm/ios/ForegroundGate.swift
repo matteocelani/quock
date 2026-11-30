@@ -4,9 +4,8 @@ import MLX
   import UIKit
 #endif
 
-// iOS forbids GPU work from a backgrounded app and Metal reports it as a fatal error, so MLX only runs while the app
-// is active. Resigning active (lock button, app switcher, Control Center) comes before backgrounding, which leaves
-// time to stop between two tokens instead of inside one.
+// iOS forbids GPU work from a backgrounded app (Metal fatals), so MLX runs only while active; resigning active
+// comes before backgrounding, which leaves time to stop between two tokens instead of inside one.
 final class ForegroundGate: @unchecked Sendable {
   static let shared = ForegroundGate()
 

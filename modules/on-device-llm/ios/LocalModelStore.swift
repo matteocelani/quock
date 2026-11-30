@@ -150,10 +150,8 @@ enum LocalModelStore {
       }
     }
 
-    // An install state file means an earlier run got past patching and rewrote some files: the config and template are
-    // already done (patching again would read half-converted tensors), and each optimization step resumes where it
-    // stopped. The download markers stay until the install is complete, so a kill never costs a re-download.
-    // The macOS benchmark keeps its full-precision reference by skipping the optimization; the app always optimizes.
+    // An install state file means patching already ran, so the config and template are done and each step resumes;
+    // the macOS benchmark skips optimization to keep its full-precision reference.
     let optimizes = ProcessInfo.processInfo.environment["QUOCK_LLM_KEEP_HEAD"] == nil
     var state = optimizes ? InstallOptimizer.State.load(in: directory) : nil
     if state == nil {
@@ -336,9 +334,8 @@ enum LocalModelStoreError: LocalizedError {
   }
 }
 
-// Bytes received across the concurrent downloads, reported as they arrive rather than per finished file: Gemma 4
-// carries one 4.5 GB file, which would otherwise hold the bar still for minutes. A file restarted from zero after a
-// lost connection counts nothing new until it passes where it had got to, so the total never runs backwards.
+// Bytes are reported as they arrive, not per file, because Gemma 4's 4.5 GB file would freeze the bar for minutes;
+// a file restarted from zero counts nothing new until it passes its old offset, so the total never runs backwards.
 private final class AttemptProgress: @unchecked Sendable {
   private let lock = NSLock()
   private var received = false

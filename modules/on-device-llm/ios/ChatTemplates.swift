@@ -1,8 +1,7 @@
 import Foundation
 
-// Some Ollama MLX builds ship no chat template (Ollama renders prompts in Go, per its `renderer`), and without one the
-// tokenizer falls back to plain text and the model answers nothing. These Jinja templates follow each family's own
-// format and are written into tokenizer_config.json at install.
+// Some Ollama MLX builds ship no chat template (Ollama renders in Go), so the tokenizer falls back to plain text;
+// these Jinja templates follow each family's format and are written into tokenizer_config.json at install.
 enum ChatTemplates {
   // Gemma 4: turns are `<|turn>role … <turn|>`, the assistant role is `model`, and `<|think|>` in the system turn
   // turns reasoning on (it then arrives in a `<|channel>thought … <channel|>` block).

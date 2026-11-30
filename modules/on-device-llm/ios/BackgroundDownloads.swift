@@ -1,12 +1,7 @@
 import Foundation
 
-// Model files download through a background URLSession: iOS's own transfer daemon keeps going while the phone is
-// locked or the app is suspended, and finishes even after the app is closed. Gemma 4 is 8.9 GB, half an hour or more
-// on a home connection; with an ordinary session the transfer stopped the moment the screen locked.
-//
-// Every file of a pull is queued at once (`start`), so the daemon keeps transferring while the app sleeps; the pull
-// then collects them (`collect`) a few at a time for hashing. A file that finished while nobody was waiting, even in
-// an earlier launch, waits in the staging folder under its digest.
+// A background URLSession keeps Gemma 4's 8.9 GB transfer alive while the phone is locked or the app is closed;
+// `start` queues every file at once and `collect` hands finished ones to hashing, even from an earlier launch.
 final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
   static let shared = BackgroundDownloads()
   static var identifier: String { (Bundle.main.bundleIdentifier ?? "quock") + ".model-downloads" }

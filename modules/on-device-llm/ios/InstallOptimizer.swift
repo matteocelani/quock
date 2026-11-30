@@ -1,10 +1,8 @@
 import Foundation
 import MLX
 
-// What happens to a model between download and first load, chosen by the benchmark loop (bench/EXPERIMENTS.md):
-// from a full-precision Ollama build, the linear layers become affine 6-bit (group 64) and the tied embedding /
-// LM head affine 8-bit (group 128). Against the BF16 build on the macOS bench, 2b: 221 vs 188 tok/s for the mxfp8
-// build, 1.76 vs 2.06 GB, KL 0.0088 vs 0.0108; 0.8b: 380 vs 335 tok/s, 0.82 vs 0.95 GB, KL 0.020 vs 0.018.
+// Chosen by the bench loop (bench/EXPERIMENTS.md): linear layers affine 6-bit (group 64), tied embedding/head
+// affine 8-bit (group 128); faster and smaller than the mxfp8 build at equal or lower KL.
 enum InstallOptimizer {
   static let headBits = 8
   static let headGroupSize = 128

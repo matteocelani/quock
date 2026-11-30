@@ -8,9 +8,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-// Device harness for debuggable builds only: a file `selftest.txt` in the app's private files folder (written with
-// `adb shell run-as <package>`, since the app cannot read files adb creates elsewhere) holding a model name makes
-// the app pull it, run a three-turn chat and log to logcat (tag QuockSelfTest) with no UI.
+// Debuggable-build harness: a model name in the private `selftest.txt` (written via `adb run-as`) makes the app
+// pull it, run a three-turn chat and log to logcat (tag QuockSelfTest) with no UI.
 internal object SelfTest {
   private const val TAG = "QuockSelfTest"
 
@@ -50,7 +49,7 @@ internal object SelfTest {
         }
         Log.i(TAG, "installed ${installed.bytes shr 20} MB caps=${installed.capabilities} in ${(System.nanoTime() - started) / 1e9}s")
         val history = mutableListOf<LocalTurn>()
-        for ((index, message) in listOf("Mi consigli un libro di fantascienza?", "Perché proprio quello?", "Riassumi in una frase.").withIndex()) {
+        for ((index, message) in listOf("Can you recommend a science fiction book?", "Why that one?", "Summarize in one sentence.").withIndex()) {
           history.add(LocalTurn("user", message))
           val answer = StringBuilder()
           val stats = engine.generate("selftest", ref, history, false, 120) { event ->

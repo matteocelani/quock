@@ -38,9 +38,8 @@ void forwardLogs(ggml_log_level level, const char *text, void *) {
 
 extern "C" {
 
-// The CPU kernels come in one library per feature level (armv8.0 up to armv9.2). They stay inside the APK, so they are
-// opened by name rather than found by scanning a folder; each reports how well it suits this CPU (0 = cannot run) and
-// the best one is registered.
+// One kernel library per CPU feature level (armv8.0 to armv9.2) stays inside the APK, so each is opened by name;
+// each reports how well it suits this CPU (0 = cannot run) and the best is registered.
 JNIEXPORT void JNICALL Java_expo_modules_ondevicellm_NativeEngine_nativeInit(JNIEnv *env, jclass, jobjectArray names) {
   static std::once_flag once;
   std::call_once(once, [&] {

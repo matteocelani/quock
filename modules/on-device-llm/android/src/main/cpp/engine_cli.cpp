@@ -22,7 +22,7 @@ int main(int argc, char **argv) {
   }
   printf("loaded %.1f MB in %.2fs, thinking=%d\n", engine->modelBytes() / 1048576.0, 0.0, engine->supportsThinking());
   std::vector<quock::Turn> history;
-  const char *questions[] = {"Mi consigli un libro di fantascienza?", "Perché proprio quello?", "Riassumi in una frase."};
+  const char *questions[] = {"Can you recommend a science fiction book?", "Why that one?", "Summarize in one sentence."};
   for (const char *question : questions) {
     history.push_back({"user", question});
     std::string answer, reasoning;
