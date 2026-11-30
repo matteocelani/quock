@@ -169,7 +169,7 @@ let functionalChecks = [
   FunctionalCheck(name: "fact-en", prompt: "What is the chemical symbol for gold? Answer with the symbol only.", think: false, expectAny: ["Au"]),
   FunctionalCheck(name: "translate", prompt: "Translate into Spanish: 'The cat sleeps on the sofa.'", think: false, expectAny: ["gato"]),
   FunctionalCheck(name: "arithmetic-think", prompt: "What is 17 * 23? Answer with the number only.", think: true, expectAny: ["391"]),
-  FunctionalCheck(name: "count", prompt: "Elenca i numeri da 1 a 5 separati da virgole.", think: false, expectAny: ["1, 2, 3, 4, 5", "1,2,3,4,5"]),
+  FunctionalCheck(name: "count", prompt: "List the numbers from 1 to 5, separated by commas.", think: false, expectAny: ["1, 2, 3, 4, 5", "1,2,3,4,5"]),
 ]
 
 func runFunctional(_ ref: ModelReference) async throws -> [String: Bool] {
@@ -510,9 +510,9 @@ func run() async throws {
       from: directory.appending(path: "drafter"), using: TransformersTokenizerLoader())
     let drafterModel = drafterContext.model
     let prompts = [
-      "Spiegami in un paragrafo come funziona la fotosintesi.",
+      "Explain in one paragraph how photosynthesis works.",
       "Write a short story about a lighthouse keeper, about 150 words.",
-      "Elenca i passi per preparare una carbonara.",
+      "List the steps to prepare a carbonara.",
     ]
     for temperature: Float in [0, 0.7] {
       var plainRates: [Double] = []
@@ -568,7 +568,7 @@ func run() async throws {
     // unloadcheck <model>: a reply (which queues the next turn's prefill) and an immediate unload must leave no model
     // memory behind, or switching models right after a reply holds two in memory.
     _ = try await LocalEngine.shared.generate(
-      ref, turns: [LocalTurn(role: "user", content: "Scrivi tre frasi sul mare.")], think: false, maxTokens: 48,
+      ref, turns: [LocalTurn(role: "user", content: "Write three sentences about the sea.")], think: false, maxTokens: 48,
       temperatureOverride: 0) { _ in }
     await LocalEngine.shared.unload()
     emit("UNLOAD active after unload: \(Memory.activeMemory >> 20) MB")

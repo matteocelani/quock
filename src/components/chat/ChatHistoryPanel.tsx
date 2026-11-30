@@ -139,13 +139,15 @@ export function ChatHistoryPanel({
     deleteChat.mutate(id, {
       onSuccess: () => {
         toast({ title: "Chat deleted", tone: "success" });
+        // Beside the conversation the panel never covers it, so deleting the open chat must leave it.
+        if (isEmbedded && id === currentChatId) onNewChat();
       },
       onError: (err: Error) => {
         console.warn("ChatHistoryPanel: failed to delete", err);
         toast({ title: "Could not delete chat", tone: "error" });
       },
     });
-  }, [deleteChat, pendingDelete, toast]);
+  }, [currentChatId, deleteChat, isEmbedded, onNewChat, pendingDelete, toast]);
   // No toast on success: the row moving to or from Pinned is the confirmation.
   const handlePin = useCallback(
     (id: ChatId, isPinned: boolean): void => {
