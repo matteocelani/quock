@@ -152,6 +152,7 @@ export function Composer({
   }, [validatedAttachments]);
   const sendDisabled =
     (!hasText && !isStreaming) ||
+    (!model && !isStreaming) ||
     ((hasInvalidAttachment || isAttachmentTotalTooLarge) && !isStreaming);
   // Cross-fade + spring scale on the send/stop morph; the spring lets the new icon "settle" into shape.
   const morphProgress = useSharedValue(isStreaming ? 1 : 0);
@@ -185,6 +186,7 @@ export function Composer({
     }
     if (
       sendingRef.current ||
+      !model ||
       !hasText ||
       hasInvalidAttachment ||
       isAttachmentTotalTooLarge
@@ -225,6 +227,7 @@ export function Composer({
     hasText,
     haptics,
     isStreaming,
+    model,
     onClearAttachments,
     send,
     text,
