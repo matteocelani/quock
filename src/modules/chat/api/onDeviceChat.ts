@@ -1,0 +1,130 @@
+// The on-device twin of `sendChatMessage`: the same `ChatEventUnion` stream, produced by an MLX model on the phone
+// instead of `/api/chat`, so the pipeline, the message rows and the UI cannot tell which engine answered.
+
+import { ChatEvent } from "@/gotypes";
+import type { ChatEventUnion, WireChatMessage } from "@/modules/chat/api/chat";
+import { ON_DEVICE_MAX_TOKENS } from "@/modules/chat/constants";
+import {
+  cancelOnDeviceGeneration,
+  generateOnDevice,
+  subscribeOnDeviceGeneration,
+  type OnDeviceTurn,
+} from "@/lib/onDevice/onDeviceLLM";
+
+export interface OnDeviceSendOptions {
+  messages: WireChatMessage[];
+  model: string;
+  think?: boolean;
+  signal?: AbortSignal;
+}
+
+let requestCounter = 0;
+
+// Images and tool turns have no meaning for a text-only local model: images are dropped, tool rounds never happen
+// because no tools are offered, and an empty turn would only confuse the chat template.
+export function toOnDeviceTurns(
+  messages: readonly WireChatMessage[],
+): OnDeviceTurn[] {
+  return messages
+    .filter(
+      (m): m is WireChatMessage & { role: OnDeviceTurn["role"] } =>
+        m.role === "system" || m.role === "user" || m.role === "assistant",
+    )
+    .filter((m) => m.content.length > 0)
+    .map((m) => ({ role: m.role, content: m.content }));
+}
+
+function abortError(): Error {
+  const error = new Error("The on-device reply was stopped");
+  error.name = "AbortError";
+  return error;
+}
+
+export async function* sendOnDeviceChatMessage(
+  opts: OnDeviceSendOptions,
+): AsyncGenerator<ChatEventUnion> {
+  if (opts.signal?.aborted) throw abortError();
+  requestCounter += 1;
+  const requestId = `local-${Date.now()}-${requestCounter}`;
+  const queue: ChatEventUnion[] = [];
+  let received = 0;
+  let expected: number | null = null;
+  let isCutShort = false;
+  let failure: unknown = null;
+  let wake: (() => void) | null = null;
+  const notify = (): void => {
+    const resume = wake;
+    wake = null;
+    resume?.();
+  };
+
+  const subscription = subscribeOnDeviceGeneration(requestId, (event) => {
+    received += 1;
+    queue.push(
+      event.kind === "thinking"
+        ? new ChatEvent({ eventName: "thinking", thinking: event.text })
+        : new ChatEvent({ eventName: "chat", content: event.text }),
+    );
+    notify();
+  });
+  const cancel = (): void => {
+    cancelOnDeviceGeneration(requestId).catch((err: unknown) => {
+      console.warn("onDeviceChat: cancel failed", err);
+    });
+  };
+  // Waking the loop lets a Stop end a wait for events that never arrive once the native side has already finished.
+  const onAbort = (): void => {
+    cancel();
+    notify();
+  };
+  opts.signal?.addEventListener("abort", onAbort);
+
+  generateOnDevice(
+    requestId,
+    opts.model,
+    toOnDeviceTurns(opts.messages),
+    // Off unless the user turned thinking on: a phone-sized model left to its template default reasoned for 1,500
+    // tokens (35 s on an iPhone 16 Pro Max) over 17 × 23 without reaching an answer.
+    opts.think === true,
+    ON_DEVICE_MAX_TOKENS,
+  ).then(
+    (stats) => {
+      expected = stats.events;
+      isCutShort = stats.stopReason !== "complete";
+      notify();
+    },
+    (err: unknown) => {
+      failure = err;
+      notify();
+    },
+  );
+
+  try {
+    while (true) {
+      const next = queue.shift();
+      if (next) {
+        yield next;
+        continue;
+      }
+      if (failure !== null) {
+        // A cancelled generation can surface as a native error; the user stopped it, so it is an abort, not a fault.
+        if (opts.signal?.aborted) throw abortError();
+        throw new Error("The on-device model failed", { cause: failure });
+      }
+      // The promise can settle before its last events cross the bridge; done means every emitted event arrived.
+      if (expected !== null && (received >= expected || opts.signal?.aborted))
+        break;
+      await new Promise<void>((resolve) => {
+        wake = resolve;
+      });
+    }
+    // A reply stopped because the app left the foreground or memory ran low keeps what it wrote and ends interrupted,
+    // so it can be continued, exactly like one the user stopped.
+    if (opts.signal?.aborted || isCutShort) throw abortError();
+  } finally {
+    // The consumer left early without an abort: stop the native run instead of leaving it holding the GPU and memory.
+    if (expected === null && failure === null) cancel();
+    opts.signal?.removeEventListener("abort", onAbort);
+    subscription.remove();
+  }
+}

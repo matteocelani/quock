@@ -29,4 +29,13 @@ module.exports = {
   testMatch: ["**/?(*.)+(test).[jt]s?(x)"],
   // The marketing site is a separate Next.js project; keep its node_modules out of the haste map.
   modulePathIgnorePatterns: ["<rootDir>/website/"],
+  // Native build output: the Android build downloads llama.cpp into `.cxx`, whose own web-UI tests are not ours.
+  testPathIgnorePatterns: [
+    "/node_modules/",
+    "/\\.cxx/",
+    "/\\.build/",
+    "/android/build/",
+    "/ios/build/",
+    "/ios/Pods/",
+  ],
 };

@@ -1,0 +1,19 @@
+{
+  "platforms": [
+    "ios",
+    "android"
+  ],
+  "apple": {
+    "modules": [
+      "OnDeviceLLMModule"
+    ],
+    "appDelegateSubscribers": [
+      "OnDeviceLLMAppDelegate"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.ondevicellm.OnDeviceLLMModule"
+    ]
+  }
+}

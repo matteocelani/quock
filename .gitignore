@@ -44,3 +44,9 @@ credentials/
 
 expo-env.d.ts
 # @end expo-cli
+# On-device module build output: the macOS bench host (SwiftPM), coverage profiles and the Android native build
+/modules/on-device-llm/.build/
+/modules/on-device-llm/.swiftpm/
+*.profraw
+/modules/on-device-llm/android/.cxx/
+/modules/on-device-llm/android/build/

@@ -1,0 +1,131 @@
+# On-device engine experiments
+
+Every optimization of the on-device engine is measured here before it ships, negative results included, so the
+same idea is not tried twice. Host: Apple M4 Max (48 GB) running the engine's own sources (`quock-llm-bench`), unless
+a row says iPhone. Quality is teacher-forced on 30 Italian/English prompts × 128 greedy tokens (3,840 positions),
+compared at T = 0.7 against Ollama's full-precision build of the same model.
+
+Acceptance bar (math council, 2026-11-23): mean KL ≤ 0.005 versus the build it replaces, top-1 agreement ≥ 98%,
+p99 KL ≤ 0.1; speed is the median of repeated runs. `bench suite` re-checks shipped builds against
+`baselines.json` on every run and appends to `results.jsonl`.
+
+## Shipped
+
+| Change | Model | tok/s | Peak MB | KL vs BF16 | Top-1 |
+|---|---|---|---|---|---|
+| Ollama mxfp8 build as downloaded | 0.8b | 297 | 1186 | — | — |
+| + tied head → affine 8-bit g128 at install | 0.8b | 351 | 951 | 0.018 | 95.2% |
+| Ollama mxfp8 build as downloaded | 2b | 157 | 2533 | — | — |
+| + tied head → affine 8-bit g128 at install | 2b | 188 | 2063 | 0.011 | 96.1% |
+| BF16 build → body affine 6-bit g64 + head 8-bit at install | 0.8b | 380 | 817 | 0.020 | 95.1% |
+| BF16 build → body affine 6-bit g64 + head 8-bit at install | 2b | 221 | 1758 | 0.0088 | 96.6% |
+
+The 6-bit-from-BF16 install is faster and smaller than the mxfp8 build on both sizes, and more accurate on 2b; it
+costs a larger one-time download (0.8b 1.45 vs 0.98 GB, 2b 3.6 vs 2.3 GB).
+
+## Head (tied embedding / LM head), 0.8b, vs the shipped mxfp8 build
+
+| Head | tok/s | Peak MB | Mean KL | p99 | Top-1 | Verdict |
+|---|---|---|---|---|---|---|
+| affine 8-bit g128 | 351 | 951 | 0.0018 | 0.013 | 98.6% | shipped |
+| affine 8-bit g64 | 348 | 959 | 0.0017 | 0.012 | 98.6% | pass |
+| affine 6-bit g64 | 361 | 898 | 0.0031 | 0.024 | 97.6% | fail (top-1) |
+| affine 6-bit g32 | 363 | 913 | 0.0033 | 0.018 | 97.7% | fail (top-1) |
+| affine 5-bit g32 | 371 | 877 | 0.0075 | 0.051 | 96.8% | fail |
+| affine 4-bit g64 | 356 | 837 | 0.032 | 0.236 | 93.0% | fail |
+
+Head GEMV alone (248320 × 1024): BF16 1.198 ms, q8 0.718, q6 0.548, q4 0.430; it is ~36% of a 0.8b decode step.
+
+## Body width, from the BF16 build (+ 8-bit head), vs BF16
+
+| Body | 0.8b tok/s / KL / top-1 | 2b tok/s / KL / top-1 |
+|---|---|---|
+| 8-bit g64 | 330 / 0.0035 / 97.8% | 192 / 0.0019 / 98.2% |
+| 6-bit g64 | 380 / 0.020 / 95.1% | 221 / 0.0088 / 96.6% |
+| 5-bit g64 | 395 / 0.058 / 90.9% | 238 / 0.031 / 93.6% |
+| 4-bit g64 | 414 / 0.227 / 83.7% | 269 / 0.140 / 88.0% |
+| 4-bit g32 | 421 / 0.158 / 86.4% | — |
+
+## Rejected
+
+- **Gemma 4's speculative drafter** (`draft.*` in Ollama's gemma4 builds: a 4-layer `gemma4_assistant` that reuses
+  the target's KV cache, run through mlx-swift-lm's `MTPSpeculativeTokenIterator`; `bench mtpprep` / `mtpbench`).
+  Only ~25% of drafted tokens are accepted (47% for the first position). On the BF16 build it gains x1.20-1.32
+  greedy and x1.17-1.21 sampled, but on the 6-bit build the app installs it loses: 149 -> 143 tok/s greedy, 140 ->
+  125 sampled. Block sizes 2, 3 and 6 are no better than 4. It would also need the multimodal Gemma 4 target with
+  its 321 MB vision tower, which does not fit beside the model on an 8 GB iPhone. Greedy output diverges from plain
+  decoding only late and between equally likely words (batched verification is not bit-exact).
+
+- **Ollama nvfp4 builds** (0.8b): 396 tok/s but KL 0.27, top-1 81%, factual errors in Italian.
+- **6-bit from the mxfp8 build** instead of BF16 (0.8b): KL 0.030 / 93.5% vs 0.020 / 95.1% — re-quantizing a
+  quantized body compounds the error.
+- **4-bit with sensitive layers kept at 8-bit** (0.8b; first/last layers, attention, or down_proj): KL 0.10–0.19.
+- **Signed block-Hadamard rotation before quantization** (`prism_hadamard_qwen35`, online input rotation):
+  quality only 5–10% better (0.8b 4-bit 0.227 → 0.207; 2b 4-bit 0.140 → 0.125; 2b 5-bit 0.031 → 0.030) while decode
+  fell 30–45% (0.8b 4-bit 414 → 226 tok/s; 2b 5-bit 238 → 162). These small models' low-bit error is not
+  outlier-driven, and the per-layer float32 transform costs more than it saves.
+
+## Prompt-prefix reuse across turns (shipped)
+
+6-turn chat, qwen3.5:0.8b, greedy (`bench chat`): prefill at turn 6 is 124 tokens instead of 551, time to first
+token 0.027 s instead of 0.150 s on the Mac. Chunked prefill is not bit-exact on the GPU, so `bench reusecheck`
+compares reuse against a no-reuse control split on the same sequences: 0.8b mean KL 1.27e-3 (control 1.69e-3),
+2b 7.2e-4 (control 1.24e-3) — reuse adds no error beyond the noise every chunked prefill already has.
+
+## Production sampler (deferred)
+
+Temperature + top-p costs 11.5% of decode on 0.8b (397 → 351 tok/s) and 7.2% on 2b (225 → 209) on the Mac,
+measured ABAB. Per step (`bench samplerbench`, above a ~0.19 ms sync floor): full-vocabulary argSort ~0.15 ms,
+categorical ~0.12 ms, logSoftmax ~0.05 ms. An exact sort-free sampler needs a custom Metal kernel (estimated 1–1.5
+weeks) for an estimated 2–4% on the iPhone, where decode is bandwidth-bound; deferred behind larger wins.
+
+## Gemma 4 E2B with the per-layer embedding table on flash (shipped)
+
+gemma4:e2b-mlx (Ollama nvfp4 body) carries a 4.48 GiB BF16 `embed_tokens_per_layer` table; each token reads one
+17.5 KiB row of it. `FlashEmbedding` keeps the table in its downloaded file and reads rows with `pread` (F_NOCACHE),
+the ds4 "Engram" pattern. Mac M4 Max: peak memory 6117 → 1642 MB, decode 169 → 135 tok/s (the row read needs the
+sampled token, which breaks GPU pipelining; expected 3–10% on the bandwidth-bound iPhone), KL 0 and top-1 100% vs
+the in-RAM table, all functional checks pass. Ollama's MLX build ships no chat template (Ollama renders prompts in
+Go), so the app installs a Gemma 4 template; the e2b-mlx build declares no thinking capability.
+
+## Gemma 4 E2B body: Ollama nvfp4 vs 6-bit from BF16 (shipped: 6-bit)
+
+Both with the per-layer table on flash and judged against gemma4:e2b-mlx-bf16 with the table in RAM:
+
+| Build | Mean KL | p99 | Top-1 | tok/s | Peak MB |
+|---|---|---|---|---|---|
+| gemma4:e2b-mlx (Ollama nvfp4 body) | 0.455 | 7.40 | 88.0% | 135 | 1642 |
+| gemma4:e2b-mlx-bf16 → body 6-bit g64 + head 8-bit at install | 0.025 | 0.51 | 97.2% | 122 | 1953 |
+
+The 6-bit install is 18× closer to full precision for 10% of decode speed and 310 MB more memory, and passes every
+functional check including reasoning (the BF16 build declares thinking; the nvfp4 one does not). Download is 8.9 GB
+instead of 6.6 GB. The app catalog now offers gemma4:e2b-mlx-bf16, which the installer turns into this build.
+
+## Idle-time prefill of the next turn's history (shipped)
+
+The reply cannot be resumed from the cache that generated it: Qwen's template renders a past reply without the empty
+think block the generation prompt carried, so the next prompt diverges right after the assistant marker. Instead,
+once a reply completes, the engine renders the history with two different placeholder messages, keeps the tokens
+both share (everything up to where the next user message starts, whatever the template), and prefills them into a
+copy of the turn's cache while the reply is read. The next turn waits for it rather than racing it.
+
+6-turn chat on the Mac: prefill at turn 6 is 22 tokens instead of 124 (qwen3.5:0.8b) and 18 instead of 574 cold
+(gemma4:e2b). On the iPhone, qwen3.5:2b's second turn had spent 1.26 s re-reading 139 tokens before its first token.
+`bench reusecheck` now replays both resume points: mean KL vs cold 0.8b 1.67e-3 (control 1.69e-3), 2b 1.14e-3
+(1.24e-3), gemma4:e2b nvfp4 1.99e-3 (1.84e-3), gemma4:e2b 6-bit 1.24e-3 (2.70e-3): all within the noise of an
+ordinary chunked prefill.
+
+## iPhone 16 Pro Max (A18 Pro, 8 GB), 2026-11-24
+
+Release build, self-test (`-QuockLLMSelfTest`), models downloaded and optimized on the phone.
+
+| Model | Before today | Now | Peak memory |
+|---|---|---|---|
+| qwen3.5:0.8b | 40-44 tok/s (mxfp8 build) | 63 tok/s | 1.12 -> 0.77 GB |
+| qwen3.5:2b | 13.5 tok/s, killed by jetsam on long replies | 27-28 tok/s, 1,216-token story fine | 2.54 -> 1.75 GB |
+| gemma4:e2b | did not fit (6.4 GB) | 19 tok/s, reasoning answers 391 | 1.98 GB |
+
+Chat on 2b: turn 2 prefills 14 tokens instead of 139 (time to first token 0.21 s instead of 1.26 s), turn 3 17
+instead of 143 (0.40 s instead of 0.93 s). Gemma's flash table costs relatively less on the phone than on the Mac:
+Mac/iPhone decode ratio 6.4 for Gemma against 7.9 for qwen 2b. Background downloads survived two app kills
+mid-transfer: each relaunch adopted the running 4.5 GB transfer and staged files instead of starting over.

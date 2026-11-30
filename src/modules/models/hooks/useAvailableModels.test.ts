@@ -1,0 +1,88 @@
+import {
+  isCloudChoiceUnavailable,
+  mergeAvailableModels,
+} from "@/modules/models/hooks/useAvailableModels";
+import type { CloudModel } from "@/modules/models/api/models";
+import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
+
+const CLOUD: CloudModel[] = [{ name: "glm-5.2" }, { name: "gemma4:31b" }];
+const INSTALLED = [
+  { model: "qwen3.5:2b-mlx-bf16", bytes: 1 },
+] as unknown as OnDeviceModelInfo[];
+
+describe("mergeAvailableModels", () => {
+  it("lists an installed local model while the cloud list is still loading", () => {
+    const result = mergeAvailableModels(
+      { data: undefined, isLoading: true, isError: false },
+      INSTALLED,
+    );
+    expect(result.data?.map((m) => m.name)).toEqual(["qwen3.5:2b-mlx-bf16"]);
+    expect(result.isLoading).toBe(false);
+  });
+
+  it("stays loading while nothing is known at all", () => {
+    const result = mergeAvailableModels(
+      { data: undefined, isLoading: true, isError: false },
+      undefined,
+    );
+    expect(result.data).toBeUndefined();
+    expect(result.isLoading).toBe(true);
+  });
+
+  it("lists cloud models first so a default never lands on a local one", () => {
+    const result = mergeAvailableModels(
+      { data: CLOUD, isLoading: false, isError: false },
+      INSTALLED,
+    );
+    expect(result.data?.map((m) => m.name)).toEqual([
+      "glm-5.2",
+      "gemma4:31b",
+      "qwen3.5:2b-mlx-bf16",
+    ]);
+    expect(result.data?.[2]?.isOnDevice).toBe(true);
+  });
+
+  it("still offers the local models when the cloud list cannot load", () => {
+    const result = mergeAvailableModels(
+      { data: undefined, isLoading: false, isError: true },
+      INSTALLED,
+    );
+    expect(result.data?.map((m) => m.name)).toEqual(["qwen3.5:2b-mlx-bf16"]);
+    expect(result.isLoading).toBe(false);
+  });
+
+  it("reports nothing when there is neither a cloud list nor a local model", () => {
+    const result = mergeAvailableModels(
+      { data: undefined, isLoading: false, isError: true },
+      undefined,
+    );
+    expect(result.data).toBeUndefined();
+    expect(result.isError).toBe(true);
+  });
+});
+
+describe("isCloudChoiceUnavailable", () => {
+  const localOnly = mergeAvailableModels(
+    { data: undefined, isLoading: false, isError: false },
+    INSTALLED,
+  ).data ?? [];
+
+  it("holds a cloud choice back while only local models are listed", () => {
+    expect(isCloudChoiceUnavailable("glm-5.2", localOnly)).toBe(true);
+  });
+
+  it("lets a local choice resolve against a local-only list", () => {
+    expect(
+      isCloudChoiceUnavailable("qwen3.5:2b-mlx-bf16", localOnly),
+    ).toBe(false);
+  });
+
+  it("does not interfere once the cloud list is present", () => {
+    const merged =
+      mergeAvailableModels(
+        { data: CLOUD, isLoading: false, isError: false },
+        INSTALLED,
+      ).data ?? [];
+    expect(isCloudChoiceUnavailable("retired-model", merged)).toBe(false);
+  });
+});

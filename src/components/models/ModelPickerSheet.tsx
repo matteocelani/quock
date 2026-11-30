@@ -4,6 +4,7 @@ import * as Haptics from "expo-haptics";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import Brain from "lucide-react-native/icons/brain";
+import Trash2 from "lucide-react-native/icons/trash-2";
 import Eye from "lucide-react-native/icons/eye";
 import X from "lucide-react-native/icons/x";
 import { type LucideIcon } from "lucide-react-native";
@@ -11,6 +12,10 @@ import type { CloudModel } from "@/modules/models/api/models";
 import { GlassOrb } from "@/components/ui/GlassOrb";
 import { IconButton } from "@/components/ui/IconButton";
 import { ListRow, type ListRowChip } from "@/components/ui/ListRow";
+import {
+  OnDeviceDownloadConfirm,
+  OnDeviceDownloadSection,
+} from "@/components/models/OnDeviceDownloadSection";
 import { NoModelMatches } from "@/components/models/NoModelMatches";
 import { RadioIndicator } from "@/components/ui/RadioIndicator";
 import { SearchInput } from "@/components/ui/SearchInput";
@@ -19,7 +24,14 @@ import { SheetHeader } from "@/components/ui/SheetHeader";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
-import { useCloudModels } from "@/modules/models/hooks/useCloudModels";
+import { formatBytes } from "@/modules/chat/lib/formatBytes";
+import { useAvailableModels } from "@/modules/models/hooks/useAvailableModels";
+import { useDeleteOnDeviceModel } from "@/modules/models/hooks/useDeleteOnDeviceModel";
+import {
+  isOnDeviceSupported,
+  type OnDeviceModelInfo,
+} from "@/lib/onDevice/onDeviceLLM";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useListModelCapabilities } from "@/modules/models/hooks/useModelCapabilities";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { useSelectedModel } from "@/modules/models/hooks/useSelectedModel";
@@ -60,6 +72,8 @@ interface ModelRowProps {
   isSelected: boolean;
   showDivider: boolean;
   onPress: () => void;
+  // Only for a model stored on this phone: frees its space.
+  onRemove?: () => void;
 }
 // Capabilities arrive from the list, not from a per-row query, so a row can never show a chip the filter disagrees with.
 function ModelRow({
@@ -68,6 +82,7 @@ function ModelRow({
   isSelected,
   showDivider,
   onPress,
+  onRemove,
 }: ModelRowProps): React.ReactElement {
   // All capability chips render with the same neutral tone — the iconography is enough to differentiate them.
   const chips = useMemo<ListRowChip[]>(
@@ -81,9 +96,24 @@ function ModelRow({
     <ListRow
       leading={<RadioIndicator selected={isSelected} />}
       label={formatModelName(model.name)}
-      subtitle={model.description}
+      subtitle={
+        model.isOnDevice
+          ? `On this device · ${formatBytes(model.bytes ?? 0)}`
+          : model.description
+      }
       chips={chips}
       onPress={onPress}
+      trailing={
+        onRemove ? (
+          <IconButton
+            icon={Trash2}
+            onPress={onRemove}
+            tone="muted"
+            accessibilityLabel={`Remove ${formatModelName(model.name)} from this device`}
+            testID={`model-remove-${model.name.replace(/:/g, "-")}`}
+          />
+        ) : undefined
+      }
       showDivider={showDivider}
       chipsBelowSubtitle
       subtitleNumberOfLines={componentLayout.modelPicker.descriptionMaxLines}
@@ -99,7 +129,13 @@ export function ModelPickerSheet({
   chatId,
 }: ModelPickerSheetProps): React.ReactElement {
   const colors = useThemeColors();
-  const modelsQuery = useCloudModels();
+  const modelsQuery = useAvailableModels();
+  const isOnDeviceEnabled = visible && isOnDeviceSupported();
+  // App Review 4.2.3: a model is several hundred MB, so its size is stated and the download confirmed before it starts.
+  const [pendingDownload, setPendingDownload] =
+    useState<OnDeviceModelInfo | null>(null);
+  const { remove } = useDeleteOnDeviceModel();
+  const [pendingRemoval, setPendingRemoval] = useState<CloudModel | null>(null);
   const mode = useUIStore((s) => s.modelPickerMode);
   // "default" → writes the persisted user preference; "current" → pins the model to this chat (chats.model).
   const defaultModel = useSelectedModel();
@@ -120,12 +156,17 @@ export function ModelPickerSheet({
       setConfirmingName(null);
       setActiveFilters([]);
       setQuery("");
+      setPendingDownload(null);
+      setPendingRemoval(null);
     }
   }, [visible]);
   const handleFilterTap = useCallback((key: CapabilityFilter): void => {
     setActiveFilters((prev) =>
       prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key],
     );
+  }, []);
+  const clearPendingDownload = useCallback((): void => {
+    setPendingDownload(null);
   }, []);
   const handleReset = useCallback((): void => {
     setActiveFilters([]);
@@ -175,6 +216,31 @@ export function ModelPickerSheet({
       visible={visible}
       onClose={onClose}
       snapPoints={[MODEL_PICKER_SHEET_SNAP]}
+      overlays={
+        <>
+          <ConfirmDialog
+            visible={pendingRemoval !== null}
+            title={`Remove ${pendingRemoval ? formatModelName(pendingRemoval.name) : ""}?`}
+            message={
+              pendingRemoval
+                ? `Frees ${formatBytes(pendingRemoval.bytes ?? 0)} on this device. You can download it again at any time.`
+                : undefined
+            }
+            confirmLabel="Remove"
+            destructive
+            onConfirm={(): void => {
+              if (pendingRemoval) remove(pendingRemoval.name);
+              setPendingRemoval(null);
+            }}
+            onCancel={(): void => setPendingRemoval(null)}
+            testID="model-remove-confirm"
+          />
+          <OnDeviceDownloadConfirm
+            pending={pendingDownload}
+            onDone={clearPendingDownload}
+          />
+        </>
+      }
     >
       <SheetHeader
         title={title}
@@ -266,10 +332,22 @@ export function ModelPickerSheet({
                 isSelected={isSelected || isConfirming}
                 showDivider={index < filteredModels.length - 1}
                 onPress={(): void => handleSelect(m)}
+                onRemove={
+                  m.isOnDevice === true
+                    ? (): void => setPendingRemoval(m)
+                    : undefined
+                }
               />
             );
           })
         )}
+        <OnDeviceDownloadSection
+          isEnabled={isOnDeviceEnabled}
+          models={models}
+          query={query}
+          activeFilters={activeFilters}
+          onRequestDownload={setPendingDownload}
+        />
       </ScrollView>
     </Sheet>
   );

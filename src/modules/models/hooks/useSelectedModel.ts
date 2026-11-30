@@ -5,7 +5,10 @@ import {
   normalizeModelName,
   type CloudModel,
 } from "@/modules/models/api/models";
-import { useCloudModels } from "@/modules/models/hooks/useCloudModels";
+import {
+  isCloudChoiceUnavailable,
+  useAvailableModels,
+} from "@/modules/models/hooks/useAvailableModels";
 import { DEFAULT_MODEL_PRIORITY } from "@/modules/models/constants";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 
@@ -28,7 +31,7 @@ function pickDefault(models: readonly CloudModel[]): CloudModel | null {
 }
 
 export function useSelectedModel(): UseSelectedModelResult {
-  const { data: cloudModels } = useCloudModels();
+  const { data: cloudModels } = useAvailableModels();
   const storedName = useSettingsStore((s) => s.selectedModelName);
   const setSelectedModelName = useSettingsStore(
     (s) => s.setSelectedModelName,
@@ -51,9 +54,10 @@ export function useSelectedModel(): UseSelectedModelResult {
         (m) => normalizeModelName(m.name) === storedKey,
       );
       if (match) return match;
+      if (isCloudChoiceUnavailable(storedName, cloudModels)) return null;
       // Stored model is no longer offered; fall through to the priority default.
     }
-    return pickDefault(cloudModels);
+    return pickDefault(cloudModels.filter((m) => m.isOnDevice !== true));
   }, [cloudModels, storedName]);
   return React.useMemo<UseSelectedModelResult>(
     () => ({ model: resolved, setModel }),
