@@ -80,7 +80,10 @@ export function Sheet({
   const cardWidth = windowWidth - sheetPrimitive.insetMargin * 2;
   const cardHorizontal: ViewStyle =
     cardWidth > sheetPrimitive.maxWidth
-      ? { left: (windowWidth - sheetPrimitive.maxWidth) / 2, width: sheetPrimitive.maxWidth }
+      ? {
+          left: (windowWidth - sheetPrimitive.maxWidth) / 2,
+          width: sheetPrimitive.maxWidth,
+        }
       : { left: sheetPrimitive.insetMargin, right: sheetPrimitive.insetMargin };
   // `translateY` is the rest offset (0=open, offscreen=closed); `dragY` is the live finger offset added during a pan.
   const translateY = useSharedValue<number>(sheetPrimitive.offscreenTranslateY);

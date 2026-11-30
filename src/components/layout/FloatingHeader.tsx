@@ -87,42 +87,42 @@ export function FloatingHeader({
       />
       <View className="flex-row items-center justify-between">
         {shouldShowMenu ? (
-        <GlassOrb
-          variant="regular"
-          interactive
-          onPress={onHamburger}
-          borderRadius={999}
-          accessibilityLabel={isDrawerOpen ? "Close chats" : "Open chats"}
-          testID="header-menu"
-        >
-          {/* Exact 44pt orb boxes from the token — w-11/h-11 render 38.5px under the 14px rem, under-shooting the HIG tap target and the blur-seam math. */}
-          <View
-            className="items-center justify-center"
-            style={{
-              width: componentLayout.floatingHeader.orbHeight,
-              height: componentLayout.floatingHeader.orbHeight,
-            }}
+          <GlassOrb
+            variant="regular"
+            interactive
+            onPress={onHamburger}
+            borderRadius={999}
+            accessibilityLabel={isDrawerOpen ? "Close chats" : "Open chats"}
+            testID="header-menu"
           >
-            <IconSwap
-              progress={drawerProgress}
-              size={iconSize.xl}
-              first={
-                <Menu
-                  size={iconSize.xl}
-                  color={colors.foreground}
-                  strokeWidth={strokeWidth.regular}
-                />
-              }
-              second={
-                <X
-                  size={iconSize.xl}
-                  color={colors.foreground}
-                  strokeWidth={strokeWidth.regular}
-                />
-              }
-            />
-          </View>
-        </GlassOrb>
+            {/* Exact 44pt orb boxes from the token — w-11/h-11 render 38.5px under the 14px rem, under-shooting the HIG tap target and the blur-seam math. */}
+            <View
+              className="items-center justify-center"
+              style={{
+                width: componentLayout.floatingHeader.orbHeight,
+                height: componentLayout.floatingHeader.orbHeight,
+              }}
+            >
+              <IconSwap
+                progress={drawerProgress}
+                size={iconSize.xl}
+                first={
+                  <Menu
+                    size={iconSize.xl}
+                    color={colors.foreground}
+                    strokeWidth={strokeWidth.regular}
+                  />
+                }
+                second={
+                  <X
+                    size={iconSize.xl}
+                    color={colors.foreground}
+                    strokeWidth={strokeWidth.regular}
+                  />
+                }
+              />
+            </View>
+          </GlassOrb>
         ) : (
           // Keeps the model badge centred between the two ends.
           <View

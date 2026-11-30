@@ -18,7 +18,7 @@
 - **All Your conversations stay on Your device** (an SQLite database in Your iOS or Android app sandbox).
 - **The only data that leaves Your device is what You actively send, with the context it needs.** Each message travels with the earlier turns of that chat and, while memory is on, the facts Quock remembers about You. It goes directly to Ollama Cloud over an HTTPS connection, signed with a per-device cryptographic key.
 - **Memory (on by default).** Quock can remember a short list of lasting facts You share (such as Your name, Your job or how You like answers) so later chats don't start from zero. The facts are stored only on Your device and travel to Ollama Cloud with every message You send while memory is on. Turning memory off in **Settings → Chat** stops using them but keeps them; **revoking consent deletes them**.
-- **On-device models stay on Your device.** Where You choose a small model that runs on the phone itself, the conversation with it is never sent anywhere. Quock downloads the model file directly from Ollama's registry (`registry.ollama.ai`), a request that carries no message, and from then on the model runs offline.
+- **On-device models stay on Your device.** Where You choose a small model that runs on the phone itself, the conversation with it is never sent anywhere. Quock downloads the model file directly from Ollama's registry (`registry.ollama.ai`), a request that carries no message, and from then on the model runs offline. Opening the model picker also asks that registry which curated models exist.
 - **We don't track You.** No analytics, no advertising, no crash reporters, no profiling for advertising or analytics. The only picture of You that Quock keeps is the remembered facts above, stored on Your device and used solely to shape the AI's replies to You. Today Quock makes zero outbound calls that aren't a direct request to Ollama on Your behalf.
 - Ollama, Inc. is a separate data controller for whatever they do server-side. **Read [Ollama's Privacy Policy](https://ollama.com/privacy)** for the cloud-side picture.
 
@@ -46,7 +46,7 @@ The honest answer is *almost none*. The categories below are the complete list. 
 | **App preferences** (theme, default model, haptics, memory on/off, answer notifications on/off) | MMKV, on-device | To remember Your settings | No | Never |
 | **Answer-ready notification** (a fixed sentence, plus the chat's internal id so a tap opens that chat; iOS only, off until You turn it on) | iOS Notification Center, on-device | To tell You an answer finished while Quock was in the background | No — Quock posts it on Your device; it never passes through Apple's push service or any server | Never |
 | **The message You're currently sending** | RAM, then HTTPS body to Ollama | To get an AI response | **Yes — that's the point** | Never |
-| **An on-device model** (the downloaded model file, when You choose to install one) | App storage on Your device, removable in the model picker | To run a small model without a connection | The download itself is a request to `registry.ollama.ai`; no message, chat or fact is part of it, and a chat held with that model is never sent to Ollama | Never |
+| **An on-device model** (the downloaded model file, when You choose to install one) | App storage on Your device, removable in the model picker | To run a small model without a connection | Listing and downloading are requests to `registry.ollama.ai`; no message, chat or fact is part of it, and a chat held with that model is never sent to Ollama | Never |
 | **The AI response** | RAM, then SQLite once committed | To show You the answer and let You scroll back | No (Ollama already has it; Quock receives, does not echo) | Never |
 | **Account email + name** (returned by `/api/me`) | RAM + SQLite (cached) | To show You who is signed in | Already known by Ollama (You created the account with them) | Never |
 
@@ -73,7 +73,7 @@ For users in the European Economic Area, the United Kingdom, Switzerland, and ot
 | Recipient | What | How | Where in the world |
 |---|---|---|---|
 | **Ollama, Inc.** | The message You send (text + any attached image/file), the earlier turns of that chat, and, while memory is on, the facts Quock remembers about You | Direct HTTPS POST from Your device to `https://ollama.com/api/chat`, signed with Your device public key | United States — Ollama's infrastructure |
-| **Ollama, Inc.** (model registry) | Only the name of the on-device model You choose to download; no message, chat or remembered fact | HTTPS GET from Your device to `https://registry.ollama.ai`, only when You install or update an on-device model | United States — Ollama's infrastructure |
+| **Ollama, Inc.** (model registry) | The names of Quock's curated on-device models (to see which are available) and the one You choose to download; no message, chat or remembered fact | HTTPS requests from Your device to `https://registry.ollama.ai`, when You open the model picker or install an on-device model | United States — Ollama's infrastructure |
 | **Apple / Google** | Platform-level telemetry that the OS collects for **all** apps (e.g. App Store usage stats, crash counts if You haven't disabled them in Settings) | Out of Quock's control | According to each platform's policy |
 | **Author** | Nothing | — | — |
 
