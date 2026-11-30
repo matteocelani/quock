@@ -1,4 +1,7 @@
-import { mergeAvailableModels } from "@/modules/models/hooks/useAvailableModels";
+import {
+  isCloudChoiceUnavailable,
+  mergeAvailableModels,
+} from "@/modules/models/hooks/useAvailableModels";
 import type { CloudModel } from "@/modules/models/api/models";
 import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
 
@@ -46,5 +49,31 @@ describe("mergeAvailableModels", () => {
     );
     expect(result.data).toBeUndefined();
     expect(result.isError).toBe(true);
+  });
+});
+
+describe("isCloudChoiceUnavailable", () => {
+  const localOnly = mergeAvailableModels(
+    { data: undefined, isLoading: false, isError: false },
+    INSTALLED,
+  ).data ?? [];
+
+  it("holds a cloud choice back while only local models are listed", () => {
+    expect(isCloudChoiceUnavailable("glm-5.2", localOnly)).toBe(true);
+  });
+
+  it("lets a local choice resolve against a local-only list", () => {
+    expect(
+      isCloudChoiceUnavailable("qwen3.5:2b-mlx-bf16", localOnly),
+    ).toBe(false);
+  });
+
+  it("does not interfere once the cloud list is present", () => {
+    const merged =
+      mergeAvailableModels(
+        { data: CLOUD, isLoading: false, isError: false },
+        INSTALLED,
+      ).data ?? [];
+    expect(isCloudChoiceUnavailable("retired-model", merged)).toBe(false);
   });
 });

@@ -4,7 +4,10 @@
 import React from "react";
 import type { CloudModel } from "@/modules/models/api/models";
 import { useCloudModels } from "@/modules/models/hooks/useCloudModels";
-import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
+import {
+  isOnDeviceModelName,
+  type OnDeviceModelInfo,
+} from "@/lib/onDevice/onDeviceLLM";
 import { useListInstalledOnDeviceModels } from "@/modules/models/hooks/useOnDeviceModels";
 
 export interface UseAvailableModelsResult {
@@ -16,7 +19,10 @@ export interface UseAvailableModelsResult {
 // Local models trail the cloud ones so the default never lands on one, and wait for a cloud list that is still loading
 // so a cloud-pinned chat is not resolved to a local model on a cold start.
 export function mergeAvailableModels(
-  cloud: Pick<ReturnType<typeof useCloudModels>, "data" | "isLoading" | "isError">,
+  cloud: Pick<
+    ReturnType<typeof useCloudModels>,
+    "data" | "isLoading" | "isError"
+  >,
   installed: readonly OnDeviceModelInfo[] | undefined,
 ): UseAvailableModelsResult {
   const local: CloudModel[] = (installed ?? []).map((m) => ({
@@ -36,6 +42,15 @@ export function mergeAvailableModels(
     isLoading: false,
     isError: false,
   };
+}
+
+// A cloud model the user chose cannot be resolved while only local models are listed (paused offline query, failed
+// fetch); resolving to a local default instead would run their message on a different model and pin the chat to it.
+export function isCloudChoiceUnavailable(
+  name: string,
+  models: readonly CloudModel[],
+): boolean {
+  return !isOnDeviceModelName(name) && !models.some((m) => !m.isOnDevice);
 }
 
 export function useAvailableModels(): UseAvailableModelsResult {

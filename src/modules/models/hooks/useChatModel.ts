@@ -6,7 +6,10 @@ import {
   normalizeModelName,
   type CloudModel,
 } from "@/modules/models/api/models";
-import { useAvailableModels } from "@/modules/models/hooks/useAvailableModels";
+import {
+  isCloudChoiceUnavailable,
+  useAvailableModels,
+} from "@/modules/models/hooks/useAvailableModels";
 import { useSelectedModel } from "@/modules/models/hooks/useSelectedModel";
 import { useDb } from "@/lib/contexts/DbContext";
 import { queryKeys } from "@/lib/hooks/queryKeys";
@@ -68,7 +71,14 @@ export function useChatModel(chatId: ChatId | null): UseChatModelResult {
     [chatId, chats, queryClient],
   );
   return React.useMemo<UseChatModelResult>(
-    () => ({ model: pinnedModel ?? defaultModel, setForCurrentChat }),
-    [pinnedModel, defaultModel, setForCurrentChat],
+    () => ({
+      model:
+        pinnedModel ??
+        (pinnedName && cloudModels && isCloudChoiceUnavailable(pinnedName, cloudModels)
+          ? null
+          : defaultModel),
+      setForCurrentChat,
+    }),
+    [pinnedModel, pinnedName, cloudModels, defaultModel, setForCurrentChat],
   );
 }

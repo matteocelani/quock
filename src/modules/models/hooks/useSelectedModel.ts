@@ -5,7 +5,10 @@ import {
   normalizeModelName,
   type CloudModel,
 } from "@/modules/models/api/models";
-import { useAvailableModels } from "@/modules/models/hooks/useAvailableModels";
+import {
+  isCloudChoiceUnavailable,
+  useAvailableModels,
+} from "@/modules/models/hooks/useAvailableModels";
 import { DEFAULT_MODEL_PRIORITY } from "@/modules/models/constants";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 
@@ -51,6 +54,7 @@ export function useSelectedModel(): UseSelectedModelResult {
         (m) => normalizeModelName(m.name) === storedKey,
       );
       if (match) return match;
+      if (isCloudChoiceUnavailable(storedName, cloudModels)) return null;
       // Stored model is no longer offered; fall through to the priority default.
     }
     return pickDefault(cloudModels);
