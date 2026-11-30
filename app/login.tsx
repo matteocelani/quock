@@ -33,7 +33,6 @@ import {
 } from "@/modules/auth/constants";
 import { springEasing, surfaceSpring } from "@/lib/design/motion";
 import QuockSvg from "@/assets/icons/Quock.svg";
-import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { useSignIn } from "@/modules/auth/hooks/useAuth";
 
@@ -175,10 +174,7 @@ export default function Login(): React.ReactElement {
   const isShowingSpinner = isLoading || isPerceivedLoading;
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
-      <View
-        className="flex-1 px-6 w-full self-center"
-        style={{ maxWidth: componentLayout.wide.formMaxWidth }}
-      >
+      <View className="flex-1 px-6">
         {error !== null && (
           <Animated.View
             style={errorAnimatedStyle}

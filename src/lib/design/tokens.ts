@@ -425,15 +425,6 @@ export interface DesignComponentLayout {
     height: number; // 60 — header + topGap + orb height + breathing gap (used as MessageList topInset)
     orbHeight: number; // 44 — header orb diameter (HIG tap-target minimum; applied numerically — w-11/h-11 render 38.5 under the 14px rem)
   };
-  // Top padding of the chats list when it is a permanent column, where no floating header sits above it.
-  embeddedPanelTopPad: number; // 12
-  // Tablet and desktop layout: the width where the chats column stays beside the conversation, and the column widths.
-  wide: {
-    minWidth: number; // 744 — an iPad in portrait; a Mac window starts wherever the user drags it
-    sidebarWidth: number; // 340 — the chats column
-    contentMaxWidth: number; // 820 — a reading column; lines past this get hard to follow
-    formMaxWidth: number; // 520 — full-screen forms read like a card, not a banner
-  };
   iconButton: {
     defaultIconSize: number; // 22 — between iconSize.xl (20) and 2xl (24); tuned for 44pt tap targets
   };
@@ -561,13 +552,6 @@ export const componentLayout: DesignComponentLayout = {
     height: 60,
     orbHeight: 44,
   },
-  embeddedPanelTopPad: 12,
-  wide: {
-    minWidth: 744,
-    sidebarWidth: 340,
-    contentMaxWidth: 820,
-    formMaxWidth: 520,
-  },
   iconButton: { defaultIconSize: 22 },
   alertDialog: {
     widthRatio: 0.7,
@@ -643,6 +627,4 @@ export const sheetPrimitive = {
   grabberWidth: 58,
   grabberHeight: 4,
   grabberTopOffset: 5,
-  // Bottom sheets keep a phone-card proportion instead of stretching across the whole display.
-  maxWidth: 640,
 } as const;

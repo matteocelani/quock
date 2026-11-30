@@ -7,7 +7,6 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  useWindowDimensions,
   View,
   type ViewStyle,
 } from "react-native";
@@ -75,16 +74,6 @@ export function Sheet({
   const { resolved } = useTheme();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
-  const { width: windowWidth } = useWindowDimensions();
-  // Full width minus the inset on a phone; a centred, capped card where the display is wide (iPad, Mac window).
-  const cardWidth = windowWidth - sheetPrimitive.insetMargin * 2;
-  const cardHorizontal: ViewStyle =
-    cardWidth > sheetPrimitive.maxWidth
-      ? {
-          left: (windowWidth - sheetPrimitive.maxWidth) / 2,
-          width: sheetPrimitive.maxWidth,
-        }
-      : { left: sheetPrimitive.insetMargin, right: sheetPrimitive.insetMargin };
   // `translateY` is the rest offset (0=open, offscreen=closed); `dragY` is the live finger offset added during a pan.
   const translateY = useSharedValue<number>(sheetPrimitive.offscreenTranslateY);
   const scrimOpacity = useSharedValue<number>(0);
@@ -205,7 +194,8 @@ export function Sheet({
           style={[
             {
               position: "absolute",
-              ...cardHorizontal,
+              left: sheetPrimitive.insetMargin,
+              right: sheetPrimitive.insetMargin,
               // 6pt off the bare display edge — the 58pt bottom radii exist to hug the device corner curve.
               bottom: sheetPrimitive.insetMargin,
               height: heightPercent as ViewStyle["height"],

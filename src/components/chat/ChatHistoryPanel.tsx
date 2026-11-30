@@ -39,8 +39,6 @@ export interface ChatHistoryPanelProps {
   onNewChat: () => void;
   // Excluded from `deleteEmpty()` so the currently-open empty chat is not removed under the Composer's feet.
   currentChatId?: ChatId;
-  // A permanent column beside the chat: the orbs are not over it, so it needs no room reserved for them.
-  isEmbedded?: boolean;
 }
 
 export function ChatHistoryPanel({
@@ -49,7 +47,6 @@ export function ChatHistoryPanel({
   onSelectChat,
   onNewChat,
   currentChatId,
-  isEmbedded = false,
 }: ChatHistoryPanelProps): React.ReactElement {
   const chatsQuery = useChats();
   const deleteChat = useDeleteChat();
@@ -63,20 +60,18 @@ export function ChatHistoryPanel({
   const [pendingDelete, setPendingDelete] = useState<ChatId | null>(null);
   const [renamingId, setRenamingId] = useState<ChatId | null>(null);
   const [renameValue, setRenameValue] = useState<string>("");
-  const refetchChats = chatsQuery.refetch;
-  // Sweep empty drafts on each open since /c creates a row on every new-chat tap. Embedded, the panel is always open,
-  // so it waits for a current chat: on /c a chat is still being created and must not be swept.
+  // Sweep empty drafts on each open since /c creates a row on every new-chat tap.
   React.useEffect(() => {
-    if (!isOpen || (isEmbedded && !currentChatId)) return;
+    if (!isOpen) return;
     void db.chats
       .deleteEmpty(currentChatId)
       .then((removed) => {
-        if (removed > 0) void refetchChats();
+        if (removed > 0) void chatsQuery.refetch();
       })
       .catch((err: unknown) => {
         console.warn("ChatHistoryPanel: deleteEmpty failed", err);
       });
-  }, [isOpen, isEmbedded, db.chats, refetchChats, currentChatId]);
+  }, [isOpen, db.chats, chatsQuery, currentChatId]);
   const buckets = useMemo<Bucket[]>(() => {
     const raw = chatsQuery.data ?? [];
     // Defense-in-depth: skip rows with empty title AND excerpt even before deleteEmpty runs.
@@ -139,15 +134,13 @@ export function ChatHistoryPanel({
     deleteChat.mutate(id, {
       onSuccess: () => {
         toast({ title: "Chat deleted", tone: "success" });
-        // Beside the conversation the panel never covers it, so deleting the open chat must leave it.
-        if (isEmbedded && id === currentChatId) onNewChat();
       },
       onError: (err: Error) => {
         console.warn("ChatHistoryPanel: failed to delete", err);
         toast({ title: "Could not delete chat", tone: "error" });
       },
     });
-  }, [currentChatId, deleteChat, isEmbedded, onNewChat, pendingDelete, toast]);
+  }, [deleteChat, pendingDelete, toast]);
   // No toast on success: the row moving to or from Pinned is the confirmation.
   const handlePin = useCallback(
     (id: ChatId, isPinned: boolean): void => {
@@ -193,13 +186,7 @@ export function ChatHistoryPanel({
       className="flex-1 bg-background"
       // Starts below the floating orbs, not under them: they stay anchored while this page slides in, so the same inset
       // the message list uses to clear them applies here — otherwise the title and the search field sit beneath glass.
-      style={{
-        paddingTop:
-          insets.top +
-          (isEmbedded
-            ? componentLayout.embeddedPanelTopPad
-            : componentLayout.floatingHeader.height),
-      }}
+      style={{ paddingTop: insets.top + componentLayout.floatingHeader.height }}
     >
       <SheetHeader title="Chats" />
       <View

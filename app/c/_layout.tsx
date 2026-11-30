@@ -3,15 +3,13 @@
 
 import { Slot, useGlobalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { View } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 import { AccountSheet } from "@/components/settings/AccountSheet";
 import { ChatHistoryPanel } from "@/components/chat/ChatHistoryPanel";
 import { FloatingHeader } from "@/components/layout/FloatingHeader";
 import { ModelPickerSheet } from "@/components/models/ModelPickerSheet";
 import { Drawer } from "@/components/ui/Drawer";
-import { componentLayout } from "@/lib/design/tokens";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { useUIStore } from "@/lib/stores/ui.store";
 import { asChatId, type ChatId } from "@/lib/types/ids";
 import {
@@ -21,9 +19,6 @@ import {
 
 export default function ChatSectionLayout(): React.ReactElement {
   const router = useRouter();
-  // From this width up the chats list stays beside the conversation (iPad, Mac window).
-  const isWide = useWindowDimensions().width >= componentLayout.wide.minWidth;
-  const colors = useThemeColors();
   // Null on `/c`, the route that creates a chat and redirects: the orbs stay up through that moment rather than
   // blinking out of existence mid-animation.
   const { chatId: rawChatId } = useGlobalSearchParams<{ chatId?: string }>();
@@ -42,10 +37,6 @@ export default function ChatSectionLayout(): React.ReactElement {
   );
   const openChatHistory = useUIStore((s) => s.openChatHistory);
   const closeChatHistory = useUIStore((s) => s.closeChatHistory);
-  // The permanent column has no drawer to close, so a flag left open from a narrow window would retarget the model picker.
-  useEffect(() => {
-    if (isWide) closeChatHistory();
-  }, [isWide, closeChatHistory]);
   const handleOpenChange = useCallback(
     (shouldOpen: boolean): void => {
       if (shouldOpen) openChatHistory();
@@ -80,59 +71,6 @@ export default function ChatSectionLayout(): React.ReactElement {
     router.replace("/c");
     closeChatHistory();
   }, [router, closeChatHistory]);
-  const sheets = (
-    <>
-      {/* These belong to the header, not the screen: on `/c` no screen exists yet, so a sheet mounted there
-          would never render the flag the orbs raise. */}
-      <ModelPickerSheet
-        visible={modelPickerOpen}
-        onClose={closeModelPicker}
-        chatId={chatId}
-      />
-      <AccountSheet
-        visible={accountOpen}
-        onClose={closeAccount}
-        onChangeModel={switchToModelPickerFromAccount}
-      />
-    </>
-  );
-  // Wide windows (iPad, Mac): the chats list is a column that stays, and the conversation reads in a centred column.
-  if (isWide) {
-    return (
-      <View className="flex-1 flex-row bg-background">
-        <View
-          style={{
-            width: componentLayout.wide.sidebarWidth,
-            borderRightWidth: StyleSheet.hairlineWidth,
-            borderRightColor: colors.border,
-          }}
-        >
-          <ChatHistoryPanel
-            isEmbedded
-            isOpen
-            onClose={closeChatHistory}
-            onSelectChat={handleSelectChat}
-            onNewChat={handleNewChat}
-            {...(chatId !== null ? { currentChatId: chatId } : {})}
-          />
-        </View>
-        <View className="flex-1 items-center">
-          <View
-            className="flex-1 w-full"
-            style={{ maxWidth: componentLayout.wide.contentMaxWidth }}
-          >
-            <Slot />
-            <FloatingHeader
-              chatId={chatId}
-              drawerProgress={drawerProgress}
-              shouldShowMenu={false}
-            />
-          </View>
-        </View>
-        {sheets}
-      </View>
-    );
-  }
   return (
     <View className="flex-1 bg-background">
       <Drawer
@@ -154,7 +92,18 @@ export default function ChatSectionLayout(): React.ReactElement {
       {/* Outside the drawer on purpose: the orbs stay anchored while the page slides out from under them, which is what
           turns a panel that merely appears into one the screen makes room for. */}
       <FloatingHeader chatId={chatId} drawerProgress={drawerProgress} />
-      {sheets}
+      {/* These two belong to the header, not to the screen: on `/c` the screen does not exist yet, and a sheet mounted
+          there would leave the orbs raising a flag nobody renders — then fire it late on the next chat. */}
+      <ModelPickerSheet
+        visible={modelPickerOpen}
+        onClose={closeModelPicker}
+        chatId={chatId}
+      />
+      <AccountSheet
+        visible={accountOpen}
+        onClose={closeAccount}
+        onChangeModel={switchToModelPickerFromAccount}
+      />
     </View>
   );
 }
