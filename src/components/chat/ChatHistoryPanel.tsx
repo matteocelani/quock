@@ -63,18 +63,20 @@ export function ChatHistoryPanel({
   const [pendingDelete, setPendingDelete] = useState<ChatId | null>(null);
   const [renamingId, setRenamingId] = useState<ChatId | null>(null);
   const [renameValue, setRenameValue] = useState<string>("");
-  // Sweep empty drafts on each open since /c creates a row on every new-chat tap.
+  const refetchChats = chatsQuery.refetch;
+  // Sweep empty drafts on each open since /c creates a row on every new-chat tap. Embedded, the panel is always open,
+  // so it waits for a current chat: on /c a chat is still being created and must not be swept.
   React.useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || (isEmbedded && !currentChatId)) return;
     void db.chats
       .deleteEmpty(currentChatId)
       .then((removed) => {
-        if (removed > 0) void chatsQuery.refetch();
+        if (removed > 0) void refetchChats();
       })
       .catch((err: unknown) => {
         console.warn("ChatHistoryPanel: deleteEmpty failed", err);
       });
-  }, [isOpen, db.chats, chatsQuery, currentChatId]);
+  }, [isOpen, isEmbedded, db.chats, refetchChats, currentChatId]);
   const buckets = useMemo<Bucket[]>(() => {
     const raw = chatsQuery.data ?? [];
     // Defense-in-depth: skip rows with empty title AND excerpt even before deleteEmpty runs.

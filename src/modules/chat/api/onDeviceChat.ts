@@ -67,10 +67,15 @@ export async function* sendOnDeviceChatMessage(
     );
     notify();
   });
-  const onAbort = (): void => {
+  const cancel = (): void => {
     cancelOnDeviceGeneration(requestId).catch((err: unknown) => {
       console.warn("onDeviceChat: cancel failed", err);
     });
+  };
+  // Waking the loop lets a Stop end a wait for events that never arrive once the native side has already finished.
+  const onAbort = (): void => {
+    cancel();
+    notify();
   };
   opts.signal?.addEventListener("abort", onAbort);
 
@@ -107,7 +112,8 @@ export async function* sendOnDeviceChatMessage(
         throw new Error("The on-device model failed", { cause: failure });
       }
       // The promise can settle before its last events cross the bridge; done means every emitted event arrived.
-      if (expected !== null && received >= expected) break;
+      if (expected !== null && (received >= expected || opts.signal?.aborted))
+        break;
       await new Promise<void>((resolve) => {
         wake = resolve;
       });
@@ -116,6 +122,8 @@ export async function* sendOnDeviceChatMessage(
     // so it can be continued, exactly like one the user stopped.
     if (opts.signal?.aborted || isCutShort) throw abortError();
   } finally {
+    // The consumer left early without an abort: stop the native run instead of leaving it holding the GPU and memory.
+    if (expected === null && failure === null) cancel();
     opts.signal?.removeEventListener("abort", onAbort);
     subscription.remove();
   }

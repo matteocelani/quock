@@ -11,7 +11,7 @@ import { iconSize, strokeWidth } from "@/lib/design/tokens";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
 import { formatBytes } from "@/modules/chat/lib/formatBytes";
 import { useListOnDeviceCatalog } from "@/modules/models/hooks/useOnDeviceModels";
-import { usePullOnDeviceModel } from "@/modules/models/hooks/usePullOnDeviceModel";
+import { useCreateOnDeviceModel } from "@/modules/models/hooks/useCreateOnDeviceModel";
 import {
   useOnDeviceDownloadsStore,
   type OnDeviceDownload,
@@ -83,7 +83,7 @@ export const OnDeviceDownloadSection = React.memo(
   }: OnDeviceDownloadSectionProps): React.ReactElement | null {
     const catalogQuery = useListOnDeviceCatalog(isEnabled);
     const downloads = useOnDeviceDownloadsStore((s) => s.downloads);
-    const { pull } = usePullOnDeviceModel();
+    const { pull } = useCreateOnDeviceModel();
     const downloadable = useMemo(() => {
       const installed = new Set(
         models.filter((m) => m.isOnDevice === true).map((m) => m.name),
@@ -133,7 +133,7 @@ export const OnDeviceDownloadConfirm = React.memo(
     pending,
     onDone,
   }: OnDeviceDownloadConfirmProps): React.ReactElement {
-    const { pull } = usePullOnDeviceModel();
+    const { pull } = useCreateOnDeviceModel();
     return (
       <ConfirmDialog
         visible={pending !== null}

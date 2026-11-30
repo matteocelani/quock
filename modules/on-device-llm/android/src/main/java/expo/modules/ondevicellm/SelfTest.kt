@@ -62,7 +62,7 @@ internal object SelfTest {
         }
         if (prefill) {
           // About 1,500 tokens of prose, answered with a single token: the time is the prompt being read.
-          val long = "Il gatto dorme sul divano mentre fuori piove e il vento muove le foglie. ".repeat(110)
+          val long = "The cat sleeps on the sofa while it rains outside and the wind moves the leaves. ".repeat(110)
           repeat(2) { run ->
             val stats = engine.generate("selftest-prefill", ref, listOf(LocalTurn("user", long + "Riassumi in una parola. #$run")), false, 1) { }
             val r = stats.result

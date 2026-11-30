@@ -166,7 +166,7 @@ actor LocalEngine {
     let (container, _) = try await load(ref)
     guard ForegroundGate.shared.isActive else { return false }
     try await container.perform { context in
-      let input = UserInput(chat: [.user("Ciao")], additionalContext: ["enable_thinking": false])
+      let input = UserInput(chat: [.user("Hello")], additionalContext: ["enable_thinking": false])
       let tokens = try await context.processor.prepare(input: input).text.tokens.flattened().asArray(Int.self)
       let cache = try context.model.newCache(parameters: GenerateParameters(maxKVSize: Self.maxKVTokens))
       // A prompt-shaped pass and a single-token one: prefill and decode run different kernels.

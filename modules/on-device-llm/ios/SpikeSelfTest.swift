@@ -88,7 +88,7 @@ enum SpikeSelfTest {
         let sent = Date()
         let firstToken = SpikeBox<Double>(0)
         _ = try await LocalEngine.shared.generate(
-          ref, turns: [LocalTurn(role: "user", content: "Ciao! Come stai?")], think: false, maxTokens: 16
+          ref, turns: [LocalTurn(role: "user", content: "Hello! How are you?")], think: false, maxTokens: 16
         ) { _ in if firstToken.value == 0 { _ = firstToken.swap(Date().timeIntervalSince(sent)) } }
         log(String(
           format: "first message prepared=%@ prepare=%.3fs send-to-first-token=%.3fs", prepared ? "yes" : "no",

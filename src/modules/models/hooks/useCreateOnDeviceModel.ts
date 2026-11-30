@@ -6,11 +6,11 @@ import { pullOnDeviceModel } from "@/lib/onDevice/onDeviceLLM";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useOnDeviceDownloadsStore } from "@/modules/models/stores/onDeviceDownloads.store";
 
-export interface UsePullOnDeviceModelResult {
+export interface UseCreateOnDeviceModelResult {
   pull: (model: string) => void;
 }
 
-export function usePullOnDeviceModel(): UsePullOnDeviceModelResult {
+export function useCreateOnDeviceModel(): UseCreateOnDeviceModelResult {
   const queryClient = useQueryClient();
   const setProgress = useOnDeviceDownloadsStore((s) => s.setProgress);
   const setFailed = useOnDeviceDownloadsStore((s) => s.setFailed);
@@ -28,7 +28,7 @@ export function usePullOnDeviceModel(): UsePullOnDeviceModelResult {
       clear(model);
     },
     onError: (err, model) => {
-      console.warn("usePullOnDeviceModel: pull failed", err);
+      console.warn("useCreateOnDeviceModel: pull failed", err);
       setFailed(model);
     },
   });

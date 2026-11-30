@@ -3,14 +3,13 @@
 
 import { Slot, useGlobalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 import { AccountSheet } from "@/components/settings/AccountSheet";
 import { ChatHistoryPanel } from "@/components/chat/ChatHistoryPanel";
 import { FloatingHeader } from "@/components/layout/FloatingHeader";
 import { ModelPickerSheet } from "@/components/models/ModelPickerSheet";
 import { Drawer } from "@/components/ui/Drawer";
-import { useWideLayout } from "@/lib/hooks/useWideLayout";
 import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { useUIStore } from "@/lib/stores/ui.store";
@@ -22,7 +21,8 @@ import {
 
 export default function ChatSectionLayout(): React.ReactElement {
   const router = useRouter();
-  const isWide = useWideLayout();
+  // From this width up the chats list stays beside the conversation (iPad, Mac window).
+  const isWide = useWindowDimensions().width >= componentLayout.wide.minWidth;
   const colors = useThemeColors();
   // Null on `/c`, the route that creates a chat and redirects: the orbs stay up through that moment rather than
   // blinking out of existence mid-animation.
