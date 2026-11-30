@@ -57,7 +57,7 @@ export function useSelectedModel(): UseSelectedModelResult {
       if (isCloudChoiceUnavailable(storedName, cloudModels)) return null;
       // Stored model is no longer offered; fall through to the priority default.
     }
-    return pickDefault(cloudModels);
+    return pickDefault(cloudModels.filter((m) => m.isOnDevice !== true));
   }, [cloudModels, storedName]);
   return React.useMemo<UseSelectedModelResult>(
     () => ({ model: resolved, setModel }),

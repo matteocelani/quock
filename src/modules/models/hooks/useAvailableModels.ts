@@ -16,8 +16,8 @@ export interface UseAvailableModelsResult {
   isError: boolean;
 }
 
-// Local models trail the cloud ones so the default never lands on one, and wait for a cloud list that is still loading
-// so a cloud-pinned chat is not resolved to a local model on a cold start.
+// Local models trail the cloud ones and are listed as soon as they are known, so a local choice resolves while the
+// cloud list is still loading; the default is picked from the cloud models alone.
 export function mergeAvailableModels(
   cloud: Pick<
     ReturnType<typeof useCloudModels>,
@@ -30,18 +30,15 @@ export function mergeAvailableModels(
     isOnDevice: true,
     bytes: m.bytes,
   }));
-  if (!cloud.data && (cloud.isLoading || local.length === 0)) {
+  const data = [...(cloud.data ?? []), ...local];
+  if (data.length === 0) {
     return {
       data: undefined,
       isLoading: cloud.isLoading,
       isError: cloud.isError,
     };
   }
-  return {
-    data: [...(cloud.data ?? []), ...local],
-    isLoading: false,
-    isError: false,
-  };
+  return { data, isLoading: false, isError: false };
 }
 
 // A cloud model the user chose cannot be resolved while only local models are listed (paused offline query, failed

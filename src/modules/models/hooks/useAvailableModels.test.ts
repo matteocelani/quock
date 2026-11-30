@@ -11,10 +11,19 @@ const INSTALLED = [
 ] as unknown as OnDeviceModelInfo[];
 
 describe("mergeAvailableModels", () => {
-  it("waits for a cloud list that is still loading, even with a local model installed", () => {
+  it("lists an installed local model while the cloud list is still loading", () => {
     const result = mergeAvailableModels(
       { data: undefined, isLoading: true, isError: false },
       INSTALLED,
+    );
+    expect(result.data?.map((m) => m.name)).toEqual(["qwen3.5:2b-mlx-bf16"]);
+    expect(result.isLoading).toBe(false);
+  });
+
+  it("stays loading while nothing is known at all", () => {
+    const result = mergeAvailableModels(
+      { data: undefined, isLoading: true, isError: false },
+      undefined,
     );
     expect(result.data).toBeUndefined();
     expect(result.isLoading).toBe(true);
