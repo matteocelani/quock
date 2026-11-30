@@ -107,8 +107,6 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
     _ = session
   }
 
-  // MARK: URLSessionDownloadDelegate
-
   func urlSession(
     _ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
     totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64

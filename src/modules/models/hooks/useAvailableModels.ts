@@ -4,6 +4,7 @@
 import React from "react";
 import type { CloudModel } from "@/modules/models/api/models";
 import { useCloudModels } from "@/modules/models/hooks/useCloudModels";
+import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
 import { useListInstalledOnDeviceModels } from "@/modules/models/hooks/useOnDeviceModels";
 
 export interface UseAvailableModelsResult {
@@ -12,26 +13,36 @@ export interface UseAvailableModelsResult {
   isError: boolean;
 }
 
+// Local models trail the cloud ones so the default never lands on one, and wait for a cloud list that is still loading
+// so a cloud-pinned chat is not resolved to a local model on a cold start.
+export function mergeAvailableModels(
+  cloud: Pick<ReturnType<typeof useCloudModels>, "data" | "isLoading" | "isError">,
+  installed: readonly OnDeviceModelInfo[] | undefined,
+): UseAvailableModelsResult {
+  const local: CloudModel[] = (installed ?? []).map((m) => ({
+    name: m.model,
+    isOnDevice: true,
+    bytes: m.bytes,
+  }));
+  if (!cloud.data && (cloud.isLoading || local.length === 0)) {
+    return {
+      data: undefined,
+      isLoading: cloud.isLoading,
+      isError: cloud.isError,
+    };
+  }
+  return {
+    data: [...(cloud.data ?? []), ...local],
+    isLoading: false,
+    isError: false,
+  };
+}
+
 export function useAvailableModels(): UseAvailableModelsResult {
   const cloud = useCloudModels();
   const installed = useListInstalledOnDeviceModels();
-  return React.useMemo<UseAvailableModelsResult>(() => {
-    const local: CloudModel[] = (installed.data ?? []).map((m) => ({
-      name: m.model,
-      isOnDevice: true,
-      bytes: m.bytes,
-    }));
-    if (!cloud.data && local.length === 0) {
-      return {
-        data: undefined,
-        isLoading: cloud.isLoading,
-        isError: cloud.isError,
-      };
-    }
-    return {
-      data: [...local, ...(cloud.data ?? [])],
-      isLoading: false,
-      isError: false,
-    };
-  }, [cloud.data, cloud.isLoading, cloud.isError, installed.data]);
+  return React.useMemo<UseAvailableModelsResult>(
+    () => mergeAvailableModels(cloud, installed.data),
+    [cloud, installed.data],
+  );
 }

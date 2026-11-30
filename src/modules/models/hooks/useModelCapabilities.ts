@@ -20,6 +20,7 @@ import {
   TOOLS_CAPABILITY,
   VISION_CAPABILITY,
 } from "@/modules/models/constants";
+
 // A local model's capabilities were recorded from Ollama's own config when it was downloaded; the cloud's `/api/show`
 // knows nothing about it, and the name heuristic would promise vision the on-device engine does not load.
 function onDeviceCapabilities(
