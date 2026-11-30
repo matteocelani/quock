@@ -6,7 +6,7 @@ Single source of truth for any AI coding agent operating on this repository (Cla
 
 ## Project
 
-Quock is a community-built mobile client for **Ollama Cloud**. React Native + Expo, iOS + Android. The user signs in with an `ollama.com` account, picks a cloud-hosted model, and chats with streaming responses. Conversations, and the few facts the model remembers about the user, persist locally in SQLite — the cloud only sees the request currently in flight (the message, its chat's replayed history, and the remembered facts while memory is on).
+Quock is a community-built mobile client for **Ollama Cloud**. React Native + Expo, iOS + Android. The user signs in with an `ollama.com` account, picks a cloud-hosted model (or a small one that runs on the device itself), and chats with streaming responses. Conversations, and the few facts the model remembers about the user, persist locally in SQLite — the cloud only sees the request currently in flight (the message, its chat's replayed history, and the remembered facts while memory is on).
 
 Quock is **not affiliated with Ollama, Inc.** It is an unofficial third-party client, distributed under MIT with the original Ollama copyright preserved.
 
@@ -47,7 +47,7 @@ Rules:
 
 1. **Brand neutrality.** App, README, LICENSE, and About screen state that Quock is not affiliated with Ollama, Inc. The Ollama logo and mascot are never used inside Quock.
 2. **MIT dual copyright preserved.** `LICENSE` keeps `Copyright (c) 2026 Matteo Celani` first and `Copyright (c) Ollama` second — never remove the Ollama line.
-3. **Cloud-only target.** Backend is `ollama.com`, and the ban is on the HOST, not on a path: no localhost discovery, no paired-desktop mode, nothing that assumes an `ollama` daemon. Every `ollama.com` route is fair game — including `/api/tags`, which on that host is the cloud's own catalogue, not a local install list. If a feature requires a local runtime, it does not ship.
+3. **Cloud backend, in-process on-device models only.** The backend is `ollama.com`, and the ban is on the HOST, not on a path: no localhost discovery, no paired-desktop mode, nothing that assumes an `ollama` daemon. Every `ollama.com` route is fair game — including `/api/tags`, which on that host is the cloud's own catalogue, not a local install list. The one local runtime that ships is the in-process engine in `modules/on-device-llm/` (MLX on Apple, llama.cpp on Android), which runs small models inside the app and downloads them from `registry.ollama.ai`. If a feature requires any other runtime running outside the app, it does not ship.
 4. **Ed25519 device keypair auth.** Every API call is signed via `signRequest()` in `src/modules/auth/lib/sign.ts`. Seed lives in `expo-secure-store` only. No OAuth, password, cookie, JWT.
 5. **The design system is owned in-repo.** No external design or UI libraries — every surface, primitive, and motion in Quock is built from `GlassOrb`, `Sheet`, `Button`, `Pressable`, the design tokens in `src/lib/design/`, and the Tailwind theme. Any new npm package requires explicit approval; justify it in the PR description.
 
