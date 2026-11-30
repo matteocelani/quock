@@ -40,7 +40,7 @@ export interface ChatHistoryPanelProps {
   // Excluded from `deleteEmpty()` so the currently-open empty chat is not removed under the Composer's feet.
   currentChatId?: ChatId;
   // A permanent column beside the chat: the orbs are not over it, so it needs no room reserved for them.
-  embedded?: boolean;
+  isEmbedded?: boolean;
 }
 
 export function ChatHistoryPanel({
@@ -49,7 +49,7 @@ export function ChatHistoryPanel({
   onSelectChat,
   onNewChat,
   currentChatId,
-  embedded = false,
+  isEmbedded = false,
 }: ChatHistoryPanelProps): React.ReactElement {
   const chatsQuery = useChats();
   const deleteChat = useDeleteChat();
@@ -191,7 +191,10 @@ export function ChatHistoryPanel({
       // the message list uses to clear them applies here — otherwise the title and the search field sit beneath glass.
       style={{
         paddingTop:
-          insets.top + (embedded ? 12 : componentLayout.floatingHeader.height),
+          insets.top +
+          (isEmbedded
+            ? componentLayout.embeddedPanelTopPad
+            : componentLayout.floatingHeader.height),
       }}
     >
       <SheetHeader title="Chats" />

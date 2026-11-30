@@ -1,6 +1,5 @@
-// Runs Ollama models on the phone itself: MLX builds through Apple's MLX on iPhone, iPad and Mac, GGUF builds through
-// llama.cpp on Android. Optional on purpose: the simulator and Jest have no native module and see
-// `isOnDeviceSupported() === false`, so every call degrades to a no-op.
+// Runs Ollama models on the phone: MLX on iPhone, iPad and Mac, llama.cpp (GGUF) on Android.
+// The native module is optional, so the simulator and Jest see `isOnDeviceSupported() === false` and calls no-op.
 
 import { requireOptionalNativeModule } from "expo";
 import {
@@ -74,9 +73,8 @@ interface OnDeviceLLMModule {
 
 const native = requireOptionalNativeModule<OnDeviceLLMModule>("OnDeviceLLM");
 
-// Ollama names its MLX builds with a `-mlx` tag (`qwen3.5:0.8b-mlx`, or `-mlx-bf16` for full precision), and the cloud
-// never serves one, so the tag alone tells which engine a stored model name belongs to, even before the installed
-// list has loaded. A GGUF build carries no such tag, so on Android the curated list is what names them.
+// The cloud never serves a `-mlx` tag, so it alone marks a stored name as on-device before the installed list loads.
+// GGUF builds carry no such tag, so on Android the curated list names them.
 const ON_DEVICE_TAG = /:[^:]*-mlx(-bf16)?$/;
 const ANDROID_BUILDS: ReadonlySet<string> = new Set(ON_DEVICE_CATALOG_ANDROID);
 
@@ -117,9 +115,8 @@ export async function pullOnDeviceModel(
   }
 }
 
-// Loads an installed model and runs it once, so the next message starts without the load or the GPU kernel setup.
-// Resolves false when nothing was done (not on this device, not installed, the app is in the background, or a reply
-// is being generated).
+// Loads an installed model and runs it once, so the next message skips the load and GPU kernel setup.
+// Resolves false when nothing was done (unsupported, not installed, app in background, or a reply running).
 export async function prepareOnDeviceModel(model: string): Promise<boolean> {
   if (!native || !isOnDeviceModelName(model)) return false;
   const isInstalled = native.listInstalled().some((m) => m.model === model);

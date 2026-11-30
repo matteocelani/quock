@@ -25,7 +25,6 @@ import Animated, {
   Easing,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { SHEET_MAX_WIDTH } from "@/lib/hooks/useWideLayout";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import { sheetSpring } from "@/lib/design/motion";
 import { boxShadow, sheetPrimitive, timingsNamed } from "@/lib/design/tokens";
@@ -80,8 +79,8 @@ export function Sheet({
   // Full width minus the inset on a phone; a centred, capped card where the display is wide (iPad, Mac window).
   const cardWidth = windowWidth - sheetPrimitive.insetMargin * 2;
   const cardHorizontal: ViewStyle =
-    cardWidth > SHEET_MAX_WIDTH
-      ? { left: (windowWidth - SHEET_MAX_WIDTH) / 2, width: SHEET_MAX_WIDTH }
+    cardWidth > sheetPrimitive.maxWidth
+      ? { left: (windowWidth - sheetPrimitive.maxWidth) / 2, width: sheetPrimitive.maxWidth }
       : { left: sheetPrimitive.insetMargin, right: sheetPrimitive.insetMargin };
   // `translateY` is the rest offset (0=open, offscreen=closed); `dragY` is the live finger offset added during a pan.
   const translateY = useSharedValue<number>(sheetPrimitive.offscreenTranslateY);

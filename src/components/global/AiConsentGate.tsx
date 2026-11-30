@@ -9,8 +9,7 @@ import { LEGAL_URLS, OLLAMA_LINKS } from "@/lib/api/config";
 import { Button } from "@/components/ui/Button";
 import { Pressable } from "@/components/ui/Pressable";
 import QuockSvg from "@/assets/icons/Quock.svg";
-import { zLayer } from "@/lib/design/tokens";
-import { FORM_MAX_WIDTH } from "@/lib/hooks/useWideLayout";
+import { componentLayout, zLayer } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import {
   hasCurrentAiConsent,
@@ -43,8 +42,8 @@ export function AiConsentGate(): React.ReactElement | null {
         >
           {/* Content flows from the top; a flex spacer keeps the action anchored at the bottom. */}
           <View
-            className="flex-1 px-6 pt-8 pb-2"
-            style={{ width: "100%", maxWidth: FORM_MAX_WIDTH, alignSelf: "center" }}
+            className="flex-1 px-6 pt-8 pb-2 w-full self-center"
+            style={{ maxWidth: componentLayout.wide.formMaxWidth }}
           >
             <View className="items-center mb-9">
               <QuockSvg

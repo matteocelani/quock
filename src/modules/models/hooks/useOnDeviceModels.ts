@@ -9,10 +9,8 @@ import {
   type OnDeviceModelInfo,
 } from "@/lib/onDevice/onDeviceLLM";
 import { queryKeys } from "@/lib/hooks/queryKeys";
-import {
-  ON_DEVICE_CATALOG,
-  ON_DEVICE_CATALOG_STALE_TIME_MS,
-} from "@/modules/models/constants";
+import { ON_DEVICE_CATALOG } from "@/lib/onDevice/catalog";
+import { ON_DEVICE_CATALOG_STALE_TIME_MS } from "@/modules/models/constants";
 
 export function useListInstalledOnDeviceModels(): UseQueryResult<
   OnDeviceModelInfo[],

@@ -4,7 +4,6 @@ import * as Haptics from "expo-haptics";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import Brain from "lucide-react-native/icons/brain";
-import Download from "lucide-react-native/icons/download";
 import Trash2 from "lucide-react-native/icons/trash-2";
 import Eye from "lucide-react-native/icons/eye";
 import X from "lucide-react-native/icons/x";
@@ -13,6 +12,10 @@ import type { CloudModel } from "@/modules/models/api/models";
 import { GlassOrb } from "@/components/ui/GlassOrb";
 import { IconButton } from "@/components/ui/IconButton";
 import { ListRow, type ListRowChip } from "@/components/ui/ListRow";
+import {
+  OnDeviceDownloadConfirm,
+  OnDeviceDownloadSection,
+} from "@/components/models/OnDeviceDownloadSection";
 import { NoModelMatches } from "@/components/models/NoModelMatches";
 import { RadioIndicator } from "@/components/ui/RadioIndicator";
 import { SearchInput } from "@/components/ui/SearchInput";
@@ -23,18 +26,11 @@ import { componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
 import { formatBytes } from "@/modules/chat/lib/formatBytes";
 import { useAvailableModels } from "@/modules/models/hooks/useAvailableModels";
-import { useListOnDeviceCatalog } from "@/modules/models/hooks/useOnDeviceModels";
-import { usePullOnDeviceModel } from "@/modules/models/hooks/usePullOnDeviceModel";
 import { useDeleteOnDeviceModel } from "@/modules/models/hooks/useDeleteOnDeviceModel";
-import {
-  useOnDeviceDownloadsStore,
-  type OnDeviceDownload,
-} from "@/modules/models/stores/onDeviceDownloads.store";
 import {
   isOnDeviceSupported,
   type OnDeviceModelInfo,
 } from "@/lib/onDevice/onDeviceLLM";
-import { Section } from "@/components/ui/Section";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useListModelCapabilities } from "@/modules/models/hooks/useModelCapabilities";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
@@ -126,50 +122,6 @@ function ModelRow({
   );
 }
 
-interface DownloadRowProps {
-  entry: OnDeviceModelInfo;
-  download: OnDeviceDownload | undefined;
-  showDivider: boolean;
-  onPress: () => void;
-}
-
-function downloadSubtitle(
-  entry: OnDeviceModelInfo,
-  download: OnDeviceDownload | undefined,
-): string {
-  if (!download) return `Download · ${formatBytes(entry.bytes)}`;
-  if (download.hasFailed) return "Download stopped · Tap to resume";
-  if (download.total <= 0) return "Starting download…";
-  const percent = Math.floor((download.completed / download.total) * 100);
-  return `Downloading · ${percent}% of ${formatBytes(download.total)}`;
-}
-
-// A model Ollama offers as an MLX build that is not on the phone yet; a tap downloads it in place.
-function DownloadRow({
-  entry,
-  download,
-  showDivider,
-  onPress,
-}: DownloadRowProps): React.ReactElement {
-  const colors = useThemeColors();
-  return (
-    <ListRow
-      leading={
-        <Download
-          size={iconSize.md}
-          color={colors.mutedForeground}
-          strokeWidth={strokeWidth.bold}
-        />
-      }
-      label={formatModelName(entry.model)}
-      subtitle={downloadSubtitle(entry, download)}
-      onPress={onPress}
-      showDivider={showDivider}
-      testID={`model-download-${entry.model.replace(/:/g, "-")}`}
-    />
-  );
-}
-
 // Search leads, because the cloud catalogue is long enough to scroll; the two capability toggles are the shortcut.
 export function ModelPickerSheet({
   visible,
@@ -179,9 +131,6 @@ export function ModelPickerSheet({
   const colors = useThemeColors();
   const modelsQuery = useAvailableModels();
   const isOnDeviceEnabled = visible && isOnDeviceSupported();
-  const catalogQuery = useListOnDeviceCatalog(isOnDeviceEnabled);
-  const downloads = useOnDeviceDownloadsStore((s) => s.downloads);
-  const { pull } = usePullOnDeviceModel();
   // App Review 4.2.3: a model is several hundred MB, so its size is stated and the download confirmed before it starts.
   const [pendingDownload, setPendingDownload] =
     useState<OnDeviceModelInfo | null>(null);
@@ -215,6 +164,9 @@ export function ModelPickerSheet({
     setActiveFilters((prev) =>
       prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key],
     );
+  }, []);
+  const clearPendingDownload = useCallback((): void => {
+    setPendingDownload(null);
   }, []);
   const handleReset = useCallback((): void => {
     setActiveFilters([]);
@@ -259,19 +211,6 @@ export function ModelPickerSheet({
       return activeFilters.every((key) => caps.includes(key));
     });
   }, [models, capabilitiesByName, activeFilters, query]);
-  // Offered for download: Ollama's MLX builds this phone can hold, minus the ones already on it.
-  const downloadable = useMemo(() => {
-    const installed = new Set(
-      models.filter((m) => m.isOnDevice === true).map((m) => m.name),
-    );
-    const needle = query.trim().toLowerCase();
-    return (catalogQuery.data ?? []).filter(
-      (entry) =>
-        !installed.has(entry.model) &&
-        (!needle || entry.model.toLowerCase().includes(needle)) &&
-        activeFilters.every((key) => entry.capabilities.includes(key)),
-    );
-  }, [catalogQuery.data, models, query, activeFilters]);
   return (
     <Sheet
       visible={visible}
@@ -296,21 +235,9 @@ export function ModelPickerSheet({
             onCancel={(): void => setPendingRemoval(null)}
             testID="model-remove-confirm"
           />
-          <ConfirmDialog
-            visible={pendingDownload !== null}
-            title={`Download ${pendingDownload ? formatModelName(pendingDownload.model) : ""}?`}
-            message={
-              pendingDownload
-                ? `${formatBytes(pendingDownload.bytes)} will be downloaded from Ollama and stored on this device. Wi-Fi is recommended.`
-                : undefined
-            }
-            confirmLabel="Download"
-            onConfirm={(): void => {
-              if (pendingDownload) pull(pendingDownload.model);
-              setPendingDownload(null);
-            }}
-            onCancel={(): void => setPendingDownload(null)}
-            testID="model-download-confirm"
+          <OnDeviceDownloadConfirm
+            pending={pendingDownload}
+            onDone={clearPendingDownload}
           />
         </>
       }
@@ -414,28 +341,13 @@ export function ModelPickerSheet({
             );
           })
         )}
-        {downloadable.length > 0 ? (
-          <Section label="Download to this device" className="mt-6">
-            {downloadable.map((entry, index) => (
-              <DownloadRow
-                key={entry.model}
-                entry={entry}
-                download={downloads.get(entry.model)}
-                showDivider={index < downloadable.length - 1}
-                onPress={(): void => {
-                  const current = downloads.get(entry.model);
-                  if (current && !current.hasFailed) return;
-                  // A resume after a failure was already confirmed once; only a fresh download asks.
-                  if (current?.hasFailed) {
-                    pull(entry.model);
-                    return;
-                  }
-                  setPendingDownload(entry);
-                }}
-              />
-            ))}
-          </Section>
-        ) : null}
+        <OnDeviceDownloadSection
+          isEnabled={isOnDeviceEnabled}
+          models={models}
+          query={query}
+          activeFilters={activeFilters}
+          onRequestDownload={setPendingDownload}
+        />
       </ScrollView>
     </Sheet>
   );

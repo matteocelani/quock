@@ -10,11 +10,8 @@ import { ChatHistoryPanel } from "@/components/chat/ChatHistoryPanel";
 import { FloatingHeader } from "@/components/layout/FloatingHeader";
 import { ModelPickerSheet } from "@/components/models/ModelPickerSheet";
 import { Drawer } from "@/components/ui/Drawer";
-import {
-  CONTENT_MAX_WIDTH,
-  SIDEBAR_WIDTH,
-  useWideLayout,
-} from "@/lib/hooks/useWideLayout";
+import { useWideLayout } from "@/lib/hooks/useWideLayout";
+import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { useUIStore } from "@/lib/stores/ui.store";
 import { asChatId, type ChatId } from "@/lib/types/ids";
@@ -81,8 +78,8 @@ export default function ChatSectionLayout(): React.ReactElement {
   }, [router, closeChatHistory]);
   const sheets = (
     <>
-      {/* These two belong to the header, not to the screen: on `/c` the screen does not exist yet, and a sheet mounted
-          there would leave the orbs raising a flag nobody renders — then fire it late on the next chat. */}
+      {/* These belong to the header, not the screen: on `/c` no screen exists yet, so a sheet mounted there
+          would never render the flag the orbs raise. */}
       <ModelPickerSheet
         visible={modelPickerOpen}
         onClose={closeModelPicker}
@@ -101,13 +98,13 @@ export default function ChatSectionLayout(): React.ReactElement {
       <View className="flex-1 flex-row bg-background">
         <View
           style={{
-            width: SIDEBAR_WIDTH,
+            width: componentLayout.wide.sidebarWidth,
             borderRightWidth: StyleSheet.hairlineWidth,
             borderRightColor: colors.border,
           }}
         >
           <ChatHistoryPanel
-            embedded
+            isEmbedded
             isOpen
             onClose={closeChatHistory}
             onSelectChat={handleSelectChat}
@@ -116,12 +113,15 @@ export default function ChatSectionLayout(): React.ReactElement {
           />
         </View>
         <View className="flex-1 items-center">
-          <View style={{ flex: 1, width: "100%", maxWidth: CONTENT_MAX_WIDTH }}>
+          <View
+            className="flex-1 w-full"
+            style={{ maxWidth: componentLayout.wide.contentMaxWidth }}
+          >
             <Slot />
             <FloatingHeader
               chatId={chatId}
               drawerProgress={drawerProgress}
-              showMenu={false}
+              shouldShowMenu={false}
             />
           </View>
         </View>

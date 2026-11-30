@@ -27,13 +27,13 @@ export interface FloatingHeaderProps {
   // to the global default — which is the model that chat is about to be born with anyway.
   chatId: ChatId | null;
   // False where the chats list is a permanent column: there is nothing for the menu to open.
-  showMenu?: boolean;
+  shouldShowMenu?: boolean;
 }
 
 export function FloatingHeader({
   chatId,
   drawerProgress,
-  showMenu = true,
+  shouldShowMenu = true,
 }: FloatingHeaderProps): React.ReactElement {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -86,7 +86,7 @@ export function FloatingHeader({
         intensity={componentLayout.scrollEdgeBlur.intensity}
       />
       <View className="flex-row items-center justify-between">
-        {showMenu ? (
+        {shouldShowMenu ? (
         <GlassOrb
           variant="regular"
           interactive

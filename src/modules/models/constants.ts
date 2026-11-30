@@ -25,5 +25,3 @@ export const DEFAULT_MODEL_PRIORITY: readonly string[] = [
 ];
 // Ollama's MLX catalogue changes with new releases, not within a session.
 export const ON_DEVICE_CATALOG_STALE_TIME_MS = 60 * 60 * 1000;
-// The builds offered for download live with the engine that runs them.
-export { ON_DEVICE_CATALOG } from "@/lib/onDevice/catalog";

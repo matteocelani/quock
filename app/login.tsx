@@ -1,6 +1,5 @@
 // Sign-in screen. Entrance is staggered logo → title → button → legal.
 
-import { FORM_MAX_WIDTH } from "@/lib/hooks/useWideLayout";
 import * as Application from "expo-application";
 import { useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
@@ -34,6 +33,7 @@ import {
 } from "@/modules/auth/constants";
 import { springEasing, surfaceSpring } from "@/lib/design/motion";
 import QuockSvg from "@/assets/icons/Quock.svg";
+import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { useSignIn } from "@/modules/auth/hooks/useAuth";
 
@@ -176,8 +176,8 @@ export default function Login(): React.ReactElement {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
       <View
-        className="flex-1 px-6"
-        style={{ width: "100%", maxWidth: FORM_MAX_WIDTH, alignSelf: "center" }}
+        className="flex-1 px-6 w-full self-center"
+        style={{ maxWidth: componentLayout.wide.formMaxWidth }}
       >
         {error !== null && (
           <Animated.View
