@@ -1,0 +1,673 @@
+// Builds design/quock.fig from design/v2/*.html: the Quock redesign drawn with the app's own Tailwind classes, every
+// layer bound to the token variables. Pages: Tokens, Components, iPhone (a Light canvas and a Dark canvas), iPhone Duo,
+// iPad, Mac and App Store. `node design/scripts/build.cjs` rebuilds the file; `--only <a.html,…> --png <dir>` previews
+// a few files as PNGs without touching it.
+const fs = require("node:fs");
+const { Buffer } = require("node:buffer");
+const os = require("node:os");
+const path = require("node:path");
+const { execFileSync } = require("node:child_process");
+const postcss = require("postcss");
+const tailwind = require("tailwindcss");
+
+const ROOT = path.resolve(module.path, "../..");
+const V2_DIR = path.join(ROOT, "design/v2");
+const TOKENS_DIR = path.join(ROOT, "design/tokens");
+const FIG_FILE = path.join(ROOT, "design/quock.fig");
+const ICON_TYPES = path.join(
+  ROOT,
+  "node_modules/lucide-react-native/dist/types/icons",
+);
+const ASSET_ICONS = path.join(ROOT, "src/assets/icons");
+const tailwindConfig = require(path.join(ROOT, "tailwind.config.js"));
+
+const IPHONE_PAGE = "iPhone";
+const COMPONENTS_PAGE = "Components";
+// Empty frames at each device's size, waiting for their layouts once iPhone is signed off.
+const DEVICES = {
+  "iPhone Duo": [
+    ["Duo closed (outer)", 466, 678],
+    ["Duo open portrait (inner)", 669, 951],
+    ["Duo open landscape (inner)", 951, 669],
+  ],
+  iPad: [
+    ["iPad mini portrait", 744, 1133],
+    ["iPad Pro 13 portrait", 1032, 1376],
+    ["iPad Pro 13 landscape", 1376, 1032],
+  ],
+  Mac: [["Mac window", 1280, 800]],
+};
+// App Store screenshot slots in pixels (6.9-inch iPhone and 13-inch iPad, the sizes App Store Connect asks for).
+const APP_STORE = [
+  ["iPhone 6.9", 1320, 2868, 6],
+  ["iPad 13", 2064, 2752, 6],
+];
+// expo-blur intensity (0–100) to a background blur radius in pt; close to what the native blur draws.
+const BLUR_PER_INTENSITY = 0.3;
+const GLASS_BLUR = { clear: 40, regular: 70, thick: 95, toolbar: 70 };
+
+const args = process.argv.slice(2);
+const argValue = (flag) =>
+  args.includes(flag) ? args[args.indexOf(flag) + 1] : undefined;
+const only = argValue("--only")?.split(",");
+const pngDir = argValue("--png");
+
+function run(cmd, cmdArgs, options = {}) {
+  return execFileSync(cmd, cmdArgs, {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+    ...options,
+  });
+}
+
+// Every color variable, flattened to its slash name with its Light and Dark values.
+function colorVariables() {
+  const flatten = (group, prefix, out) => {
+    for (const [key, node] of Object.entries(group)) {
+      const name = prefix ? `${prefix}/${key}` : key;
+      if (node.$type === "color") out[name] = node.$value;
+      else flatten(node, name, out);
+    }
+    return out;
+  };
+  const read = (mode) =>
+    flatten(
+      JSON.parse(
+        fs.readFileSync(
+          path.join(TOKENS_DIR, `Color/${mode}.tokens.json`),
+          "utf8",
+        ),
+      ),
+      "",
+      {},
+    );
+  return { light: read("Light"), dark: read("Dark") };
+}
+
+// Each variable gets a unique stand-in color so the layers that used it can be found and bound after import.
+// The stand-in is the Light value nudged by a few units of blue, invisible if a binding were ever missed.
+function sentinels(light) {
+  const seen = new Map();
+  const byVariable = {};
+  for (const [name, value] of Object.entries(light)) {
+    const [r, g, b] = value.components.map((c) => Math.round(c * 255));
+    // Unique by RGB alone: SVG strokes lose their alpha on import, so RGB must still name the variable.
+    const key = `${r},${g},${b}`;
+    // Starting at 1 keeps every stand-in off the real value, so a literal color in a sketch never binds by accident.
+    const nudge = seen.get(key) ?? 1;
+    seen.set(key, nudge + 1);
+    const blue = b >= 128 ? b - nudge : b + nudge;
+    byVariable[name] = { r, g, b: blue, a: value.alpha };
+  }
+  return byVariable;
+}
+
+const cssVar = (name) => `--color-${name.replace(/\//g, "-")}`;
+
+function iconSvg(name, size, stroke, rest) {
+  const types = fs.readFileSync(path.join(ICON_TYPES, `${name}.d.ts`), "utf8");
+  const preview = types.match(/data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)/);
+  if (!preview) throw new Error(`No preview SVG for lucide icon "${name}"`);
+  const inner = Buffer.from(preview[1], "base64")
+    .toString("utf8")
+    .match(/<svg[^>]*>([\s\S]*)<\/svg>/)[1];
+  return (
+    `<svg id="icon/${name}" data-icon="lucide:${name}" width="${size}" height="${size}" viewBox="0 0 24 24" ` +
+    `fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round"${rest}>` +
+    `${inner.trim()}</svg>`
+  );
+}
+
+function assetSvg(name, size, rest) {
+  // Provider logos live with the design (design/assets/providers); the app's own icons in src/assets/icons.
+  const file = name.startsWith("providers/")
+    ? path.join(ROOT, "design/assets", `${name}.svg`)
+    : path.join(ASSET_ICONS, `${name}.svg`);
+  const svg = fs.readFileSync(file, "utf8");
+  return svg
+    .replace(/<\?xml[^>]*>/, "")
+    .replace(/<svg\b([^>]*)>/, (_, attrs) => {
+      const kept = attrs.replace(/\s(width|height|id)="[^"]*"/g, "");
+      return `<svg id="${name}"${kept} width="${size}" height="${size}"${rest}>`;
+    });
+}
+
+const STATUS_BAR = `<div id="Status bar" style="position:absolute;top:0;left:0;right:0;height:54px;flex-direction:row;align-items:center;justify-content:space-between;padding:18px 32px 0 54px;z-index:60;color:var(--color-foreground)">
+  <span style="font-size:17px;line-height:22px;font-weight:600;letter-spacing:-0.43px;color:var(--color-foreground)">9:41</span>
+  <div style="flex-direction:row;align-items:center;gap:6px">
+    <svg id="Cellular" width="19" height="12" viewBox="0 0 19 12" style="color:var(--color-foreground)"><rect x="0" y="8" width="3.4" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3.4" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3.4" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3.4" height="12" rx="1" fill="currentColor"/></svg>
+    <svg id="Wi-Fi" width="17" height="12" viewBox="0 0 17 12" style="color:var(--color-foreground)"><path d="M8.5 2.6c2.3 0 4.4.9 6 2.4l1.2-1.2A10.2 10.2 0 0 0 8.5.9 10.2 10.2 0 0 0 1.3 3.8L2.5 5a8.5 8.5 0 0 1 6-2.4Zm0 3.4c1.4 0 2.6.5 3.6 1.4l1.2-1.2a6.7 6.7 0 0 0-9.6 0l1.2 1.2c1-.9 2.2-1.4 3.6-1.4Zm0 3.4c.5 0 1 .2 1.3.5L8.5 11.2 7.2 9.9c.3-.3.8-.5 1.3-.5Z" fill="currentColor"/></svg>
+    <svg id="Battery" width="27" height="13" viewBox="0 0 27 13" style="color:var(--color-foreground)"><rect x="0.5" y="0.5" width="23" height="12" rx="3.8" fill="none" stroke="currentColor" stroke-opacity="0.35"/><rect x="2" y="2" width="20" height="9" rx="2.5" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="currentColor" fill-opacity="0.4"/></svg>
+  </div>
+</div>`;
+const HOME_INDICATOR = `<div id="Home indicator" style="position:absolute;bottom:8px;left:131px;width:140px;height:5px;border-radius:100px;background:var(--color-foreground);z-index:60"></div>`;
+
+// Replaces the kit's placeholder tags with real markup: device chrome, Lucide icons and the app's own SVG icons.
+function expand(html) {
+  return html
+    .replace(
+      /<kit-status-bar\s*><\/kit-status-bar>|<kit-status-bar\s*\/>/g,
+      STATUS_BAR,
+    )
+    .replace(
+      /<kit-home-indicator\s*><\/kit-home-indicator>|<kit-home-indicator\s*\/>/g,
+      HOME_INDICATOR,
+    )
+    .replace(/<i\s+([^>]*)>\s*<\/i>/g, (tag, attrs) => {
+      const get = (key) =>
+        attrs.match(new RegExp(`data-${key}="([^"]*)"`))?.[1];
+      const rest = attrs.replace(
+        /\sdata-(lucide|asset|size|stroke)="[^"]*"|^data-(lucide|asset|size|stroke)="[^"]*"/g,
+        "",
+      );
+      const extra = rest.trim() ? ` ${rest.trim()}` : "";
+      const size = get("size") ?? "20";
+      if (get("lucide"))
+        return iconSvg(get("lucide"), size, get("stroke") ?? "1.6", extra);
+      if (get("asset")) return assetSvg(get("asset"), size, extra);
+      return tag;
+    });
+}
+
+function readSources() {
+  const files = fs
+    .readdirSync(V2_DIR)
+    .filter((file) => file.endsWith(".html"))
+    .filter((file) => !only || only.includes(file))
+    .sort();
+  if (files.length === 0) throw new Error("No screens to build");
+  return files.map((file) => {
+    const html = fs.readFileSync(path.join(V2_DIR, file), "utf8");
+    const title =
+      html.match(/<title>([^<]*)<\/title>/)?.[1] ??
+      file.replace(/^\d+-|\.html$/g, "");
+    const body = html.match(/<body[^>]*>([\s\S]*)<\/body>/)?.[1] ?? html;
+    const isComponents = file.startsWith("00-components");
+    return { file, title, isComponents, body: expand(body) };
+  });
+}
+
+async function compileCss(bundle, colors) {
+  const { css } = await postcss([
+    tailwind({
+      ...tailwindConfig,
+      content: [{ raw: bundle, extension: "html" }],
+      corePlugins: { preflight: false },
+    }),
+  ]).process("@tailwind utilities;", { from: undefined });
+  const vars = Object.entries(colors)
+    .map(
+      ([name, { r, g, b, a }]) =>
+        `  ${cssVar(name)}: rgba(${r}, ${g}, ${b}, ${a});`,
+    )
+    .join("\n");
+  const kit = ["kit.css", "v2.css"]
+    .map((file) => fs.readFileSync(path.join(V2_DIR, file), "utf8"))
+    .join("\n");
+  // NativeWind inlines rem at 14px, so the root font size makes every stock class render at the app's size.
+  return `html { font-size: 14px; }\nbody { margin: 0; }\n:root {\n${vars}\n}\n${kit}\n${css}`;
+}
+
+function bundleHtml(sources) {
+  const group = ({ title, body, isComponents }) =>
+    `<div class="${isComponents ? "comp" : "screens"}-group" style="flex-direction:column;gap:32px">` +
+    `<span class="group-title" style="font-family:Inter,sans-serif;font-size:56px;line-height:64px;font-weight:700;color:#1C1C1E">${title}</span>` +
+    `<div style="flex-direction:row;gap:80px;align-items:flex-start">${body}</div></div>`;
+  const rows = sources.map(group).join("\n");
+  return `<!doctype html><html><head><meta charset="utf-8"></head><body><div id="Board" style="flex-direction:column;gap:240px;padding:0">${rows}</div></body></html>`;
+}
+
+// Runs inside OpenPencil (Figma Plugin API): sorts the import into pages, binds the stand-in colors to the token
+// variables, adds glass blur, and builds the iPhone page's Light and Dark canvases. Receives its data as JSON.
+function postProcessCode(data) {
+  return `
+const DATA = ${JSON.stringify(data)};
+await figma.loadFontAsync({ family: "Inter", style: "Regular" });
+await figma.loadFontAsync({ family: "Inter", style: "Semi Bold" });
+await figma.loadFontAsync({ family: "Inter", style: "Bold" });
+const vars = figma.variables.getLocalVariables();
+const colorCol = figma.variables.getLocalVariableCollections().find((c) => c.name === "Color");
+const byName = Object.fromEntries(vars.map((v) => [v.name, v]));
+const lightMode = colorCol.modes.find((m) => m.name === "Light").modeId;
+const darkMode = colorCol.modes.find((m) => m.name === "Dark").modeId;
+const key = (c, a) => [Math.round(c.r * 255), Math.round(c.g * 255), Math.round(c.b * 255), Math.round((a ?? 1) * 100)].join(",");
+const lookup = new Map(Object.entries(DATA.sentinels).map(([name, s]) => [[s.r, s.g, s.b, Math.round(s.a * 100)].join(","), name]));
+const lookupRgb = new Map(Object.entries(DATA.sentinels).map(([name, s]) => [[s.r, s.g, s.b].join(","), name]));
+const nameFor = (p) => lookup.get(key(p.color, p.opacity)) ?? lookupRgb.get(key(p.color, 1).split(",").slice(0, 3).join(","));
+const pageNamed = (name) => {
+  const p = figma.createPage();
+  p.name = name;
+  return p;
+};
+
+const importPage = figma.root.children[0];
+importPage.name = DATA.iphonePage;
+const board = importPage.findOne((n) => n.name === "Board");
+// x/y are relative to the parent here, so the page position is the sum up the ancestor chain.
+const pagePosition = (node) => {
+  let x = 0, y = 0;
+  for (let n = node; n && n.type !== "PAGE"; n = n.parent) { x += n.x; y += n.y; }
+  return [x, y];
+};
+const inGroup = (group) => (n) => n.type === "FRAME" && n.parent && n.parent.type === "FRAME" && n.parent.parent && n.parent.parent.name === group;
+const titleOf = (group) => (n) => n.name === "group-title" && n.parent && n.parent.name === group;
+
+// Components: lifted onto their own page as they sat in the bundle.
+const componentsPage = pageNamed(DATA.componentsPage);
+const compNodes = board ? [...board.findAll(titleOf("comp-group")), ...board.findAll(inGroup("comp-group"))] : [];
+const compTop = compNodes.length ? Math.min(...compNodes.map((n) => pagePosition(n)[1])) : 0;
+for (const [node, [x, y]] of compNodes.map((n) => [n, pagePosition(n)])) {
+  componentsPage.appendChild(node);
+  node.x = x;
+  node.y = y - compTop;
+}
+
+// Screens: placed inside one large Light canvas, keeping their rows; the Dark canvas is built from it below.
+const PAD = 160;
+const screenNodes = board ? [...board.findAll(titleOf("screens-group")), ...board.findAll(inGroup("screens-group"))] : [];
+const placed = screenNodes.map((n) => [n, pagePosition(n)]);
+const minX = placed.length ? Math.min(...placed.map(([, [x]]) => x)) : 0;
+const minY = placed.length ? Math.min(...placed.map(([, [, y]]) => y)) : 0;
+const light = figma.createFrame();
+light.name = "Light";
+importPage.appendChild(light);
+const HEADER = 260;
+for (const [node, [x, y]] of placed) {
+  light.appendChild(node);
+  node.x = x - minX + PAD;
+  node.y = y - minY + PAD + HEADER;
+}
+const contentW = Math.max(1200, ...placed.map(([n, [x]]) => x - minX + n.width));
+const contentH = Math.max(600, ...placed.map(([n, [, y]]) => y - minY + n.height));
+light.resize(contentW + PAD * 2, contentH + PAD * 2 + HEADER);
+light.x = 0;
+light.y = 0;
+light.clipsContent = false;
+if (board) board.remove();
+
+let bound = 0;
+const warnings = [];
+const rebind = (paints) =>
+  paints.map((p) => {
+    if (p.type !== "SOLID") return p;
+    const name = nameFor(p);
+    if (!name || !byName[name]) return p;
+    bound += 1;
+    return figma.variables.setBoundVariableForPaint({ ...p, opacity: 1 }, "color", byName[name]);
+  });
+const blurFor = { "component/glass-orb/tint/clear": "clear", "component/glass-orb/tint/regular": "regular", "component/glass-orb/tint/thick": "thick", "component/glass-toolbar/tint": "toolbar" };
+for (const node of [...light.findAll(() => true), ...componentsPage.findAll(() => true)]) {
+  if ("fills" in node && Array.isArray(node.fills)) {
+    const before = node.fills.map((p) => (p.type === "SOLID" ? nameFor(p) : null));
+    node.fills = rebind(node.fills);
+    const glass = before.map((n) => blurFor[n]).find(Boolean);
+    if (glass) node.effects = [...node.effects, { type: "BACKGROUND_BLUR", radius: DATA.glassBlur[glass], visible: true }];
+  }
+  if ("strokes" in node && Array.isArray(node.strokes) && node.strokes.length) node.strokes = rebind(node.strokes);
+  // A text with several colors keeps them per character range, which the node-level fills above don't reach.
+  if (node.type === "TEXT" && node.fills === figma.mixed) {
+    for (const seg of node.getStyledTextSegments(["fills", "fontName"])) {
+      try {
+        await figma.loadFontAsync(seg.fontName);
+        node.setRangeFills(seg.start, seg.end, rebind(seg.fills));
+      } catch (error) {
+        warnings.push(node.name + ": " + error.message);
+      }
+    }
+  }
+}
+
+// The importer drops CSS gradients, so the scroll-edge fades are painted here from the theme's background.
+const EDGES = { "Top edge": true, "Bottom edge": false };
+const edgeFill = (opaqueAtTop, bg) => ({
+  type: "GRADIENT_LINEAR",
+  gradientTransform: [[0, 1, 0], [-1, 0, 1]],
+  gradientStops: [
+    { position: 0, color: { ...bg, a: opaqueAtTop ? 1 : 0 } },
+    { position: 1, color: { ...bg, a: opaqueAtTop ? 0 : 1 } },
+  ],
+});
+const paintEdges = (root, bg) => {
+  for (const n of root.findAll((n) => n.name in EDGES)) n.fills = [edgeFill(EDGES[n.name], bg)];
+};
+paintEdges(light, DATA.background.light);
+
+// The token import orders modes by name (Dark first), so every top frame pins its mode explicitly.
+const canvasHeader = (canvas, label, ink) => {
+  const t = figma.createText();
+  t.fontName = { family: "Inter", style: "Bold" };
+  t.characters = label;
+  t.fontSize = 120;
+  t.fills = [{ type: "SOLID", color: ink }];
+  canvas.appendChild(t);
+  t.x = PAD;
+  t.y = PAD - 40;
+};
+light.fills = [{ type: "SOLID", color: { r: 0.91, g: 0.91, b: 0.93 } }];
+light.setExplicitVariableModeForCollection(colorCol, lightMode);
+canvasHeader(light, "iPhone · Light", { r: 0.11, g: 0.11, b: 0.12 });
+for (const node of componentsPage.children) if (node.type === "FRAME") node.setExplicitVariableModeForCollection(colorCol, lightMode);
+
+// Dark canvas: the same screens with the Dark mode, dark shadow recipes and dark edge fades.
+const swap = (effects) =>
+  effects.map((e) => {
+    if (e.type !== "DROP_SHADOW" && e.type !== "INNER_SHADOW") return e;
+    // The importer rescales blur radii, so a layer is matched by type, offset, spread and color only.
+    const match = DATA.shadowSwaps.find((s) => s.type === e.type && Math.abs(s.x - e.offset.x) < 0.01 && Math.abs(s.y - e.offset.y) < 0.01 && Math.abs((s.spread ?? 0) - (e.spread ?? 0)) < 0.01 && key(s.light, s.light.a) === key(e.color, e.color.a));
+    return match ? { ...e, color: { r: match.dark.r, g: match.dark.g, b: match.dark.b, a: match.dark.a } } : e;
+  });
+const dark = light.clone();
+importPage.appendChild(dark);
+dark.name = "Dark";
+dark.x = 0;
+dark.y = light.height + 400;
+dark.fills = [{ type: "SOLID", color: { r: 0.24, g: 0.24, b: 0.26 } }];
+dark.setExplicitVariableModeForCollection(colorCol, darkMode);
+for (const n of dark.findAll(() => true)) {
+  if ("effects" in n && n.effects.length) n.effects = swap(n.effects);
+  // Canvas labels are literal ink, not tokens, so they flip by hand.
+  if (n.type === "TEXT" && n.parent === dark) n.fills = [{ type: "SOLID", color: { r: 1, g: 1, b: 1 } }];
+  if (n.type === "TEXT" && n.parent && n.parent.name === "group-title") n.fills = [{ type: "SOLID", color: { r: 1, g: 1, b: 1 } }];
+  if (n.name === "group-title" && n.type === "TEXT") n.fills = [{ type: "SOLID", color: { r: 1, g: 1, b: 1 } }];
+}
+const darkHeader = dark.children.find((n) => n.type === "TEXT" && n.characters === "iPhone · Light");
+if (darkHeader) darkHeader.characters = "iPhone · Dark";
+paintEdges(dark, DATA.background.dark);
+
+if (DATA.full) {
+  for (const [device, frames] of Object.entries(DATA.devices)) {
+    const p = pageNamed(device);
+    let x = 0;
+    for (const [name, w, h] of frames) {
+      const f = figma.createFrame();
+      f.name = name + " / template";
+      f.resize(w, h);
+      f.x = x;
+      f.fills = [figma.variables.setBoundVariableForPaint({ type: "SOLID", color: { r: 0, g: 0, b: 0 } }, "color", byName.background)];
+      f.setExplicitVariableModeForCollection(colorCol, lightMode);
+      p.appendChild(f);
+      x += w + 120;
+    }
+  }
+
+  // App Store: empty, numbered screenshot slots at the exact pixel sizes, one row per device class.
+  const store = pageNamed("App Store");
+  let storeY = 0;
+  for (const [label, w, h, count] of DATA.appStore) {
+    const title = figma.createText();
+    title.fontName = { family: "Inter", style: "Bold" };
+    title.characters = label + " · " + w + "×" + h + " px";
+    title.fontSize = 96;
+    store.appendChild(title);
+    title.y = storeY;
+    for (let i = 0; i < count; i++) {
+      const f = figma.createFrame();
+      f.name = label + " / " + (i + 1);
+      f.resize(w, h);
+      f.x = i * (w + 160);
+      f.y = storeY + 200;
+      f.fills = [{ type: "SOLID", color: { r: 0.95, g: 0.95, b: 0.97 } }];
+      store.appendChild(f);
+    }
+    storeY += h + 600;
+  }
+${tokensPageCode()}
+  const order = ["Tokens", DATA.componentsPage, DATA.iphonePage, ...Object.keys(DATA.devices), "App Store"];
+  order
+    .map((name) => figma.root.children.find((p) => p.name === name))
+    .filter(Boolean)
+    .forEach((p, i) => figma.root.insertChild(i, p));
+}
+return { screens: light.children.filter((n) => n.type === "FRAME").length, bound, warnings, pages: figma.root.children.map((p) => p.name) };
+`;
+}
+
+// Tokens: color swatches bound to the variables in both modes, then the spacing scale and the radii.
+function tokensPageCode() {
+  return `
+const solid = { type: "SOLID", color: { r: 0, g: 0, b: 0 } };
+const bindPaint = (v) => figma.variables.setBoundVariableForPaint(solid, "color", v);
+const text = (parent, chars, size, x, y, style, colorVar) => {
+  const t = figma.createText();
+  t.fontName = { family: "Inter", style };
+  t.characters = chars;
+  t.fontSize = size;
+  t.fills = [bindPaint(colorVar ?? byName.foreground)];
+  t.x = x;
+  t.y = y;
+  parent.appendChild(t);
+  return t;
+};
+const tokensPage = pageNamed("Tokens");
+const colorVars = vars.filter((v) => v.variableCollectionId === colorCol.id);
+const SW = 132, SH = 92, PER_ROW = 8, GAP = 12;
+let boardX = 0;
+for (const modeName of ["Light", "Dark"]) {
+  const f = figma.createFrame();
+  f.name = "Color / " + modeName;
+  tokensPage.appendChild(f);
+  const rows = Math.ceil(colorVars.length / PER_ROW);
+  f.resize(PER_ROW * (SW + GAP) + 48 - GAP, rows * (SH + 28 + GAP) + 96);
+  f.x = boardX;
+  f.fills = [bindPaint(byName.background)];
+  f.setExplicitVariableModeForCollection(colorCol, colorCol.modes.find((m) => m.name === modeName).modeId);
+  text(f, "Color — " + modeName, 28, 24, 24, "Semi Bold");
+  colorVars.forEach((v, i) => {
+    const cx = 24 + (i % PER_ROW) * (SW + GAP);
+    const cy = 80 + Math.floor(i / PER_ROW) * (SH + 28 + GAP);
+    const r = figma.createRectangle();
+    r.name = v.name;
+    r.resize(SW, SH);
+    r.cornerRadius = 14;
+    r.fills = [bindPaint(v)];
+    r.strokes = [bindPaint(byName.separator)];
+    r.strokeWeight = 1;
+    r.x = cx;
+    r.y = cy;
+    f.appendChild(r);
+    const label = text(f, v.name, 11, cx, cy + SH + 6, "Regular", byName["label-secondary"]);
+    label.resize(SW, label.height);
+    label.textAutoResize = "HEIGHT";
+  });
+  boardX += f.width + 80;
+}
+let rowY = Math.ceil(colorVars.length / PER_ROW) * (SH + 28 + GAP) + 96 + 80;
+for (const [name, kind] of [["Spacing", "bar"], ["Radius", "box"]]) {
+  const col = figma.variables.getLocalVariableCollections().find((c) => c.name === name);
+  const list = vars.filter((v) => v.variableCollectionId === col.id);
+  const f = figma.createFrame();
+  f.name = name;
+  tokensPage.appendChild(f);
+  f.y = rowY;
+  f.fills = [bindPaint(byName.card)];
+  f.setExplicitVariableModeForCollection(colorCol, lightMode);
+  text(f, name + " (pt, NativeWind 14px rem)", 28, 24, 24, "Semi Bold");
+  let y = 80, x = 24;
+  for (const v of list) {
+    const value = Object.values(v.valuesByMode)[0];
+    const r = figma.createRectangle();
+    if (kind === "bar") {
+      r.resize(Math.max(1, Math.min(value, 600)), 16);
+      r.cornerRadius = 4;
+      r.fills = [bindPaint(byName.primary)];
+      r.x = 140;
+      r.y = y;
+      text(f, v.name + " = " + value, 12, 24, y, "Regular");
+      y += 26;
+    } else {
+      r.resize(88, 88);
+      r.cornerRadius = Math.min(value, 44);
+      r.fills = [bindPaint(byName["fill-secondary"])];
+      r.x = x;
+      r.y = y;
+      text(f, v.name + " = " + value, 12, x, y + 96, "Regular");
+      x += 120;
+    }
+    f.appendChild(r);
+  }
+  f.resize(kind === "bar" ? 780 : x, kind === "bar" ? y + 24 : y + 154);
+  rowY += f.height + 80;
+}
+`;
+}
+
+// Light → Dark pairs of the glass and sheet shadow layers (tokens.boxShadow), matched by geometry and Light color.
+function shadowSwaps() {
+  const parseColor = (text) => {
+    if (text.startsWith("#")) {
+      const n = (i) => parseInt(text.slice(i, i + 2), 16) / 255;
+      return { r: n(1), g: n(3), b: n(5), a: 1 };
+    }
+    const [r, g, b, a = 1] = text
+      .match(/\(([^)]+)\)/)[1]
+      .split(",")
+      .map(Number);
+    return { r: r / 255, g: g / 255, b: b / 255, a };
+  };
+  const layers = (recipe) =>
+    recipe.split(/,(?![^(]*\))/).map((part) => {
+      const inset = /inset/.test(part);
+      const nums = part
+        .replace("inset", "")
+        .trim()
+        .match(/-?[\d.]+px|-?[\d.]+(?=\s)|0(?=\s)/g)
+        .map(parseFloat);
+      const color = part.match(/(#[0-9a-f]{6}|rgba?\([^)]+\))/i)[1];
+      return {
+        type: inset ? "INNER_SHADOW" : "DROP_SHADOW",
+        x: nums[0],
+        y: nums[1],
+        spread: nums[3] ?? 0,
+        color: parseColor(color),
+      };
+    });
+  const recipes = [
+    [
+      "0 0 0 0.5px #ebebeb, 0 8px 24px rgba(0,0,0,0.12), inset 0 1px 1px rgba(255,255,255,0.55), inset 0 -1px 1px rgba(255,255,255,0.2)",
+      "0 0 0 0.5px #e6e6e6, 0 8px 24px rgba(0,0,0,0.4), inset 0 1px 1px rgba(255,255,255,0.18), inset 0 -1px 1px rgba(255,255,255,0.06)",
+    ],
+    [
+      "0 0 0 0.5px #ebebeb, 0 1px 4px rgba(0,0,0,0.08)",
+      "0 0 0 0.5px #e6e6e6, 0 1px 4px rgba(0,0,0,0.25)",
+    ],
+    [
+      "0 0 0 0.5px #dbdbdb, 0 8px 48px rgba(0,0,0,0.25)",
+      "0 0 0 0.5px rgba(255,255,255,0.15), 0 8px 48px rgba(0,0,0,0.5)",
+    ],
+    ["-6px 0 18px rgba(0,0,0,0.06)", "-6px 0 18px rgba(0,0,0,0.5)"],
+  ];
+  return recipes.flatMap(([light, dark]) =>
+    layers(light).map((l, i) => ({
+      type: l.type,
+      x: l.x,
+      y: l.y,
+      spread: l.spread,
+      light: l.color,
+      dark: layers(dark)[i].color,
+    })),
+  );
+}
+
+async function main() {
+  const sources = readSources();
+  const { light, dark } = colorVariables();
+  const rgb = (v) => ({
+    r: v.components[0],
+    g: v.components[1],
+    b: v.components[2],
+  });
+  const background = {
+    light: rgb(light.background),
+    dark: rgb(dark.background),
+  };
+  const colors = sentinels(light);
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), "quock-design-"));
+  const html = bundleHtml(sources);
+  fs.writeFileSync(path.join(work, "bundle.html"), html);
+  fs.writeFileSync(
+    path.join(work, "bundle.css"),
+    await compileCss(html, colors),
+  );
+  const fig = pngDir
+    ? path.join(work, "preview.fig")
+    : path.resolve(argValue("--out") ?? FIG_FILE);
+
+  run("openpencil", [
+    "import",
+    path.join(work, "bundle.html"),
+    "--css",
+    path.join(work, "bundle.css"),
+    "-o",
+    fig,
+  ]);
+  // Previews reuse the committed tokens so several can run at once without rewriting design/tokens/.
+  if (!pngDir)
+    run("node", [path.join(ROOT, "design/scripts/export-tokens.cjs")]);
+  const tokenFiles = [];
+  const collect = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) collect(full);
+      else
+        tokenFiles.push({
+          path: path.relative(TOKENS_DIR, full),
+          text: fs.readFileSync(full, "utf8"),
+        });
+    }
+  };
+  collect(TOKENS_DIR);
+  fs.writeFileSync(
+    path.join(work, "tokens.json"),
+    JSON.stringify({ files: tokenFiles }),
+  );
+  run("openpencil", [
+    "tool",
+    "call",
+    "import_design_tokens",
+    fig,
+    "--args-file",
+    path.join(work, "tokens.json"),
+    "--write",
+  ]);
+
+  const glassBlur = Object.fromEntries(
+    Object.entries(GLASS_BLUR).map(([k, v]) => [k, v * BLUR_PER_INTENSITY]),
+  );
+  const code = postProcessCode({
+    sentinels: colors,
+    iphonePage: IPHONE_PAGE,
+    componentsPage: COMPONENTS_PAGE,
+    devices: DEVICES,
+    appStore: APP_STORE,
+    full: !pngDir,
+    background,
+    glassBlur,
+    shadowSwaps: shadowSwaps(),
+  });
+  const result = run(
+    "openpencil",
+    ["eval", fig, "--stdin", "--write", "--json"],
+    { input: code },
+  );
+  console.info(result.trim().split("\n").slice(0, 16).join("\n"));
+
+  if (pngDir) {
+    fs.mkdirSync(pngDir, { recursive: true });
+    const pages = [];
+    if (sources.some((source) => !source.isComponents)) pages.push(IPHONE_PAGE);
+    if (sources.some((source) => source.isComponents))
+      pages.push(COMPONENTS_PAGE);
+    for (const page of pages) {
+      const out = path.join(pngDir, `${page.replace(/[^\w]+/g, "-")}.png`);
+      run("openpencil", ["export", fig, "--page", page, "-s", "1", "-o", out]);
+      console.info(`Preview: ${out}`);
+    }
+  }
+  if (!process.env.KEEP_WORK) fs.rmSync(work, { recursive: true, force: true });
+  else console.info(`Kept ${work}`);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
