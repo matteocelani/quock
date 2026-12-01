@@ -23,6 +23,7 @@ const tailwindConfig = require(path.join(ROOT, "tailwind.config.js"));
 
 const IPHONE_PAGE = "iPhone";
 const COMPONENTS_PAGE = "Components";
+const STUDY_PAGE = "Color study";
 // Empty frames at each device's size, waiting for their layouts once iPhone is signed off.
 const DEVICES = {
   "iPhone Duo": [
@@ -142,9 +143,57 @@ const STATUS_BAR = `<div id="Status bar" style="position:absolute;top:0;left:0;r
 </div>`;
 const HOME_INDICATOR = `<div id="Home indicator" style="position:absolute;bottom:8px;left:131px;width:140px;height:5px;border-radius:100px;background:var(--color-foreground);z-index:60"></div>`;
 
+// <kit-screen src="10-home.html#Home · empty" label="After A · Dark" vars="--color-primary: #85CED1">extra</kit-screen>
+// copies a screen from another file for a side-by-side study: renamed "<id> · <label>", the vars override tokens on
+// that copy only (a literal color stays unbound), and the extra markup goes in first so it paints under the screen.
+// A label ending in "· Dark" gets the Dark mode in post-processing.
+function inlineScreens(html) {
+  return html.replace(
+    /<kit-screen\s+([^>]*)>([\s\S]*?)<\/kit-screen\s*>/g,
+    (_, attrs, extra) => {
+      const get = (key) => attrs.match(new RegExp(`${key}="([^"]*)"`))?.[1];
+      const [file, id] = get("src").split("#");
+      const source = fs.readFileSync(path.join(V2_DIR, file), "utf8");
+      const open = source.indexOf(`id="${id}"`);
+      if (open < 0) throw new Error(`No screen "${id}" in ${file}`);
+      const start = source.lastIndexOf("<section", open);
+      const end = source.indexOf("</section>", open) + "</section>".length;
+      const screen = source.slice(start, end);
+      const tagEnd = screen.indexOf(">") + 1;
+      const tag = screen
+        .slice(0, tagEnd)
+        .replace(`id="${id}"`, `id="${id} · ${get("label")}"`)
+        .replace(/\sstyle="([^"]*)"/, "")
+        .replace(
+          />$/,
+          ` style="${[screen.slice(0, tagEnd).match(/\sstyle="([^"]*)"/)?.[1], get("vars")].filter(Boolean).join("; ")}">`,
+        );
+      return tag + extra + screen.slice(tagEnd);
+    },
+  );
+}
+
+// The signature aura behind the bear: ten soft rings of `signature` (the importer drops radial gradients). The rings
+// stack to about 25% at the centre. `top`/`left` place its 300pt box; centre it on the tile (tile top − 108).
+const AURA_SIZE = 300;
+const AURA_RINGS = 10;
+function aura(attrs) {
+  const get = (key, fallback) =>
+    Number(attrs.match(new RegExp(`${key}="([^"]*)"`))?.[1] ?? fallback);
+  const rings = Array.from({ length: AURA_RINGS }, (_, i) => {
+    const size = AURA_SIZE - i * 22;
+    const inset = (AURA_SIZE - size) / 2;
+    return `<div style="position:absolute;left:${inset}px;top:${inset}px;width:${size}px;height:${size}px;border-radius:999px;background:var(--color-signature);opacity:0.028;box-shadow:0 0 40px 10px var(--color-signature)"></div>`;
+  }).join("");
+  return `<div id="Signature aura" style="position:absolute;left:${get("left", 51)}px;top:${get("top", 192)}px;width:${AURA_SIZE}px;height:${AURA_SIZE}px">${rings}</div>`;
+}
+
 // Replaces the kit's placeholder tags with real markup: device chrome, Lucide icons and the app's own SVG icons.
 function expand(html) {
-  return html
+  return inlineScreens(html)
+    .replace(/<kit-aura\s*([^>]*)>\s*<\/kit-aura\s*>/g, (_, attrs) =>
+      aura(attrs),
+    )
     .replace(
       /<kit-status-bar\s*><\/kit-status-bar>|<kit-status-bar\s*\/>/g,
       STATUS_BAR,
@@ -182,8 +231,12 @@ function readSources() {
       html.match(/<title>([^<]*)<\/title>/)?.[1] ??
       file.replace(/^\d+-|\.html$/g, "");
     const body = html.match(/<body[^>]*>([\s\S]*)<\/body>/)?.[1] ?? html;
-    const isComponents = file.startsWith("00-components");
-    return { file, title, isComponents, body: expand(body) };
+    const kind = file.startsWith("00-components")
+      ? "comp"
+      : file.startsWith("90-")
+        ? "study"
+        : "screens";
+    return { file, title, kind, body: expand(body) };
   });
 }
 
@@ -209,8 +262,8 @@ async function compileCss(bundle, colors) {
 }
 
 function bundleHtml(sources) {
-  const group = ({ title, body, isComponents }) =>
-    `<div class="${isComponents ? "comp" : "screens"}-group" style="flex-direction:column;gap:32px">` +
+  const group = ({ title, body, kind }) =>
+    `<div class="${kind}-group" style="flex-direction:column;gap:32px">` +
     `<span class="group-title" style="font-family:Inter,sans-serif;font-size:56px;line-height:64px;font-weight:700;color:#1C1C1E">${title}</span>` +
     `<div style="flex-direction:row;gap:80px;align-items:flex-start">${body}</div></div>`;
   const rows = sources.map(group).join("\n");
@@ -262,6 +315,16 @@ for (const [node, [x, y]] of compNodes.map((n) => [n, pagePosition(n)])) {
   node.y = y - compTop;
 }
 
+// Studies (90-*.html): their own page, laid out as drawn; each copied screen keeps the mode its label names.
+const studyPage = pageNamed(DATA.studyPage);
+const studyNodes = board ? [...board.findAll(titleOf("study-group")), ...board.findAll(inGroup("study-group"))] : [];
+const studyTop = studyNodes.length ? Math.min(...studyNodes.map((n) => pagePosition(n)[1])) : 0;
+for (const [node, [x, y]] of studyNodes.map((n) => [n, pagePosition(n)])) {
+  studyPage.appendChild(node);
+  node.x = x;
+  node.y = y - studyTop;
+}
+
 // Screens: placed inside one large Light canvas, keeping their rows; the Dark canvas is built from it below.
 const PAD = 160;
 const screenNodes = board ? [...board.findAll(titleOf("screens-group")), ...board.findAll(inGroup("screens-group"))] : [];
@@ -296,7 +359,7 @@ const rebind = (paints) =>
     return figma.variables.setBoundVariableForPaint({ ...p, opacity: 1 }, "color", byName[name]);
   });
 const blurFor = { "component/glass-orb/tint/clear": "clear", "component/glass-orb/tint/regular": "regular", "component/glass-orb/tint/thick": "thick", "component/glass-toolbar/tint": "toolbar" };
-for (const node of [...light.findAll(() => true), ...componentsPage.findAll(() => true)]) {
+for (const node of [...light.findAll(() => true), ...componentsPage.findAll(() => true), ...studyPage.findAll(() => true)]) {
   if ("fills" in node && Array.isArray(node.fills)) {
     const before = node.fills.map((p) => (p.type === "SOLID" ? nameFor(p) : null));
     node.fills = rebind(node.fills);
@@ -374,6 +437,15 @@ const darkHeader = dark.children.find((n) => n.type === "TEXT" && n.characters =
 if (darkHeader) darkHeader.characters = "iPhone · Dark";
 paintEdges(dark, DATA.background.dark);
 
+for (const node of studyPage.children) if (node.type === "FRAME") node.setExplicitVariableModeForCollection(colorCol, lightMode);
+paintEdges(studyPage, DATA.background.light);
+for (const frame of studyPage.findAll((n) => n.type === "FRAME" && / · Dark$/.test(n.name))) {
+  frame.setExplicitVariableModeForCollection(colorCol, darkMode);
+  for (const n of [frame, ...frame.findAll(() => true)]) if ("effects" in n && n.effects.length) n.effects = swap(n.effects);
+  paintEdges(frame, DATA.background.dark);
+}
+if (!studyPage.children.length) studyPage.remove();
+
 if (DATA.full) {
   for (const [device, frames] of Object.entries(DATA.devices)) {
     const p = pageNamed(device);
@@ -412,7 +484,7 @@ if (DATA.full) {
     storeY += h + 600;
   }
 ${tokensPageCode()}
-  const order = ["Tokens", DATA.componentsPage, DATA.iphonePage, ...Object.keys(DATA.devices), "App Store"];
+  const order = ["Tokens", DATA.studyPage, DATA.componentsPage, DATA.iphonePage, ...Object.keys(DATA.devices), "App Store"];
   order
     .map((name) => figma.root.children.find((p) => p.name === name))
     .filter(Boolean)
@@ -637,6 +709,7 @@ async function main() {
     sentinels: colors,
     iphonePage: IPHONE_PAGE,
     componentsPage: COMPONENTS_PAGE,
+    studyPage: STUDY_PAGE,
     devices: DEVICES,
     appStore: APP_STORE,
     full: !pngDir,
@@ -654,9 +727,12 @@ async function main() {
   if (pngDir) {
     fs.mkdirSync(pngDir, { recursive: true });
     const pages = [];
-    if (sources.some((source) => !source.isComponents)) pages.push(IPHONE_PAGE);
-    if (sources.some((source) => source.isComponents))
+    if (sources.some((source) => source.kind === "screens"))
+      pages.push(IPHONE_PAGE);
+    if (sources.some((source) => source.kind === "comp"))
       pages.push(COMPONENTS_PAGE);
+    if (sources.some((source) => source.kind === "study"))
+      pages.push(STUDY_PAGE);
     for (const page of pages) {
       const out = path.join(pngDir, `${page.replace(/[^\w]+/g, "-")}.png`);
       run("openpencil", ["export", fig, "--page", page, "-s", "1", "-o", out]);

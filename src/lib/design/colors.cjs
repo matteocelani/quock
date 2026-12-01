@@ -154,6 +154,11 @@ const light = {
   segmentedSelected: "#FFFFFF",
   // Switch ON track — iOS system toggle green (semantic control key; components never read palette accessors).
   toggleOn: appleLight.green,
+  // Quock's signature, PANTONE 14-4812 Aqua Splash (Color of the Year 2027). Light, not paint: the bear's aura, the
+  // onboarding glow and work in progress only, never text, fills or controls (1.8:1 on white). Taps stay `primary`.
+  signature: "#85CED1",
+  // Signature marks on a surface (the thinking step being run). Aqua 500 in light: 3.35:1, enough for a mark, not text.
+  signatureInk: "#219BA0",
   // Opaque like iOS Mail's swipe fills, so the rail reads solid over the panel; actionForeground is every rail glyph.
   actionPin: appleLight.orange,
   actionNeutral: grayLight.gray,
@@ -203,6 +208,9 @@ const dark = {
   // iOS-real dark selected-segment fill is systemGray2 (§21) — the kit example renders a light pill; gray4 was too close to the dark track to read as selected.
   segmentedSelected: grayDark.gray2,
   toggleOn: appleDark.green,
+  // The Pantone as it is: 9.5:1 on the dark card, so dark is where the signature shows itself.
+  signature: "#85CED1",
+  signatureInk: "#85CED1",
   actionPin: appleDark.orange,
   actionNeutral: grayDark.gray,
   actionForeground: "#FFFFFF",
