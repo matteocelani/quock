@@ -1,0 +1,886 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Components</title>
+  </head>
+  <body>
+    <!-- Components: every q-* class in design/v2/v2.css, in each of its states, labelled with the class name.
+         Components that v2.css pins to the screen (position: absolute) are reset to in-flow here with
+         position/inset/width only, or shown inside a phone-width stage, so their look stays the class's own. -->
+
+    <!-- ═════════════════════════ 1. Foundations ═════════════════════════ -->
+    <section class="q" id="Components · Foundations" style="width: 1200px; padding: 48px; gap: 40px">
+      <div id="Title" style="gap: 6px">
+        <span class="text-title-1 font-bold">Foundations</span>
+        <span class="text-body text-label-secondary">Color roles, type ramp, radii and shadows. Every role is an app token, so Dark follows from the variables.</span>
+      </div>
+
+      <div id="Color roles" style="gap: 16px">
+        <span class="text-headline font-semibold">Color roles · .q custom properties</span>
+        <div class="flex-row flex-wrap" style="gap: 24px 16px">
+          <div id="--q-bg" style="width: 168px; gap: 8px">
+            <div style="height: 72px; border-radius: 16px; background: var(--q-bg); border: 0.5px solid var(--q-sep)"></div>
+            <div style="gap: 0px"><span class="text-subhead font-semibold">--q-bg</span><span class="text-footnote text-label-secondary">background · #F2F2F7</span></div>
+          </div>
+          <div id="--q-surface" style="width: 168px; gap: 8px">
+            <div style="height: 72px; border-radius: 16px; background: var(--q-surface); border: 0.5px solid var(--q-sep)"></div>
+            <div><span class="text-subhead font-semibold">--q-surface</span><span class="text-footnote text-label-secondary">card · #FFFFFF</span></div>
+          </div>
+          <div id="--q-fill" style="width: 168px; gap: 8px">
+            <div style="height: 72px; border-radius: 16px; background: var(--q-fill); border: 0.5px solid var(--q-sep)"></div>
+            <div><span class="text-subhead font-semibold">--q-fill</span><span class="text-footnote text-label-secondary">fill-tertiary · 12%</span></div>
+          </div>
+          <div id="--q-fill-2" style="width: 168px; gap: 8px">
+            <div style="height: 72px; border-radius: 16px; background: var(--q-fill-2); border: 0.5px solid var(--q-sep)"></div>
+            <div><span class="text-subhead font-semibold">--q-fill-2</span><span class="text-footnote text-label-secondary">fill-secondary · 16%</span></div>
+          </div>
+          <div id="--q-sep" style="width: 168px; gap: 8px">
+            <div style="height: 72px; border-radius: 16px; background: var(--q-sep)"></div>
+            <div><span class="text-subhead font-semibold">--q-sep</span><span class="text-footnote text-label-secondary">separator · 29%</span></div>
+          </div>
+          <div id="--q-label" style="width: 168px; gap: 8px">
+            <div style="height: 72px; border-radius: 16px; background: var(--q-label)"></div>
+            <div><span class="text-subhead font-semibold">--q-label</span><span class="text-footnote text-label-secondary">foreground · #1C1C1E</span></div>
+          </div>
+          <div id="--q-label-2" style="width: 168px; gap: 8px">
+            <div style="height: 72px; border-radius: 16px; background: var(--q-label-2)"></div>
+            <div><span class="text-subhead font-semibold">--q-label-2</span><span class="text-footnote text-label-secondary">label-secondary · 60%</span></div>
+          </div>
+          <div id="--q-label-3" style="width: 168px; gap: 8px">
+            <div style="height: 72px; border-radius: 16px; background: var(--q-label-3)"></div>
+            <div><span class="text-subhead font-semibold">--q-label-3</span><span class="text-footnote text-label-secondary">label-tertiary · 30%</span></div>
+          </div>
+          <div id="--q-accent" style="width: 168px; gap: 8px">
+            <div style="height: 72px; border-radius: 16px; background: var(--q-accent)"></div>
+            <div><span class="text-subhead font-semibold">--q-accent</span><span class="text-footnote text-label-secondary">primary · #0088FF</span></div>
+          </div>
+          <div id="--q-on-accent" style="width: 168px; gap: 8px">
+            <div class="items-center justify-center" style="height: 72px; border-radius: 16px; background: var(--q-accent)"><span class="text-headline font-semibold" style="color: var(--q-on-accent)">Aa</span></div>
+            <div><span class="text-subhead font-semibold">--q-on-accent</span><span class="text-footnote text-label-secondary">primary-foreground</span></div>
+          </div>
+          <div id="--q-danger" style="width: 168px; gap: 8px">
+            <div style="height: 72px; border-radius: 16px; background: var(--q-danger)"></div>
+            <div><span class="text-subhead font-semibold">--q-danger</span><span class="text-footnote text-label-secondary">destructive · #FF383C</span></div>
+          </div>
+          <div id="--q-ok" style="width: 168px; gap: 8px">
+            <div style="height: 72px; border-radius: 16px; background: var(--q-ok)"></div>
+            <div><span class="text-subhead font-semibold">--q-ok</span><span class="text-footnote text-label-secondary">toggle-on · #34C759</span></div>
+          </div>
+        </div>
+        <span class="text-footnote text-label-secondary" style="padding-top: 8px">App tokens used directly by v2.css</span>
+        <div class="flex-row flex-wrap" style="gap: 24px 16px">
+          <div id="glass-orb tint" style="width: 168px; gap: 8px">
+            <div style="height: 72px; border-radius: 16px; background: var(--color-component-glass-orb-tint-regular); border: 0.5px solid var(--q-sep)"></div>
+            <div><span class="text-subhead font-semibold">glass tint</span><span class="text-footnote text-label-secondary">orb, pill, panel, menu, toast</span></div>
+          </div>
+          <div id="scrim-sheet" style="width: 168px; gap: 8px">
+            <div style="height: 72px; border-radius: 16px; background: var(--color-scrim-sheet)"></div>
+            <div><span class="text-subhead font-semibold">scrim-sheet</span><span class="text-footnote text-label-secondary">q-scrim · black 20%</span></div>
+          </div>
+          <div id="scrim" style="width: 168px; gap: 8px">
+            <div style="height: 72px; border-radius: 16px; background: var(--color-scrim)"></div>
+            <div><span class="text-subhead font-semibold">scrim</span><span class="text-footnote text-label-secondary">q-dialog-wrap · black 40%</span></div>
+          </div>
+          <div id="separator-opaque" style="width: 168px; gap: 8px">
+            <div style="height: 72px; border-radius: 16px; background: var(--color-separator-opaque)"></div>
+            <div><span class="text-subhead font-semibold">separator-opaque</span><span class="text-footnote text-label-secondary">q-grabber</span></div>
+          </div>
+          <div id="thumb-fill" style="width: 168px; gap: 8px">
+            <div style="height: 72px; border-radius: 16px; background: var(--color-thumb-fill); border: 0.5px solid var(--q-sep)"></div>
+            <div><span class="text-subhead font-semibold">thumb-fill</span><span class="text-footnote text-label-secondary">q-knob</span></div>
+          </div>
+          <div id="gray4 / gray2" style="width: 168px; gap: 8px">
+            <div class="flex-row" style="height: 72px; border-radius: 16px; overflow: hidden">
+              <div class="flex-1" style="background: var(--color-gray4)"></div>
+              <div class="flex-1" style="background: var(--color-gray2)"></div>
+            </div>
+            <div><span class="text-subhead font-semibold">gray4 · gray2</span><span class="text-footnote text-label-secondary">q-keyboard · q-key-fn</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="Type" class="flex-row" style="gap: 24px">
+        <div id="Type ramp" class="flex-1" style="gap: 16px">
+          <span class="text-headline font-semibold">Type ramp · tailwind.config.js</span>
+          <div class="q-card" style="padding: 4px 24px">
+            <div class="flex-row items-center" style="gap: 16px; min-height: 64px"><div style="width: 150px"><span class="text-footnote font-semibold">text-large-title</span><span class="text-footnote text-label-secondary">34 / 41 · +0.4</span></div><span class="text-large-title font-bold">Good morning</span></div>
+            <div class="flex-row items-center" style="gap: 16px; min-height: 56px; border-top: 0.5px solid var(--q-sep)"><div style="width: 150px"><span class="text-footnote font-semibold">text-title-1</span><span class="text-footnote text-label-secondary">28 / 34 · +0.38</span></div><span class="text-title-1 font-bold">Settings</span></div>
+            <div class="flex-row items-center" style="gap: 16px; min-height: 52px; border-top: 0.5px solid var(--q-sep)"><div style="width: 150px"><span class="text-footnote font-semibold">text-title-2</span><span class="text-footnote text-label-secondary">22 / 28 · −0.26</span></div><span class="text-title-2 font-bold">Cloud models</span></div>
+            <div class="flex-row items-center" style="gap: 16px; min-height: 52px; border-top: 0.5px solid var(--q-sep)"><div style="width: 150px"><span class="text-footnote font-semibold">text-title-3</span><span class="text-footnote text-label-secondary">20 / 25 · −0.45</span></div><span class="text-title-3 font-semibold">Quock</span></div>
+            <div class="flex-row items-center" style="gap: 16px; min-height: 52px; border-top: 0.5px solid var(--q-sep)"><div style="width: 150px"><span class="text-footnote font-semibold">text-headline</span><span class="text-footnote text-label-secondary">17 / 22 · semibold</span></div><span class="text-headline font-semibold">Delete chat?</span></div>
+            <div class="flex-row items-center" style="gap: 16px; min-height: 52px; border-top: 0.5px solid var(--q-sep)"><div style="width: 150px"><span class="text-footnote font-semibold">text-body</span><span class="text-footnote text-label-secondary">17 / 22 · −0.43</span></div><span class="text-body">What can I help with?</span></div>
+            <div class="flex-row items-center" style="gap: 16px; min-height: 52px; border-top: 0.5px solid var(--q-sep)"><div style="width: 150px"><span class="text-footnote font-semibold">text-callout</span><span class="text-footnote text-label-secondary">16 / 21 · −0.31</span></div><span class="text-callout font-medium">glm-5.2</span></div>
+            <div class="flex-row items-center" style="gap: 16px; min-height: 52px; border-top: 0.5px solid var(--q-sep)"><div style="width: 150px"><span class="text-footnote font-semibold">text-subhead</span><span class="text-footnote text-label-secondary">15 / 20 · −0.23</span></div><span class="text-subhead">This will permanently remove the conversation.</span></div>
+            <div class="flex-row items-center" style="gap: 16px; min-height: 52px; border-top: 0.5px solid var(--q-sep)"><div style="width: 150px"><span class="text-footnote font-semibold">text-footnote</span><span class="text-footnote text-label-secondary">13 / 18 · −0.08</span></div><span class="text-footnote">Strong all-rounder, great at code</span></div>
+            <div class="flex-row items-center" style="gap: 16px; min-height: 52px; border-top: 0.5px solid var(--q-sep)"><div style="width: 150px"><span class="text-footnote font-semibold">text-caption-1</span><span class="text-footnote text-label-secondary">12 / 16 · 0</span></div><span class="text-caption-1">PDF · 1.2 MB</span></div>
+            <div class="flex-row items-center" style="gap: 16px; min-height: 52px; border-top: 0.5px solid var(--q-sep)"><div style="width: 150px"><span class="text-footnote font-semibold">text-caption-2</span><span class="text-footnote text-label-secondary">11 / 13 · +0.06</span></div><span class="text-caption-2">8 GB memory · 18.4 GB free</span></div>
+            <div class="flex-row items-center" style="gap: 16px; min-height: 52px; border-top: 0.5px solid var(--q-sep)"><div style="width: 150px"><span class="text-footnote font-semibold">weights</span><span class="text-footnote text-label-secondary">on text-body</span></div><div class="flex-row" style="gap: 20px"><span class="text-body">Regular</span><span class="text-body font-medium">Medium</span><span class="text-body font-semibold">Semibold</span><span class="text-body font-bold">Bold</span></div></div>
+          </div>
+        </div>
+        <div id="Component type" style="width: 440px; gap: 16px">
+          <span class="text-headline font-semibold">Type set inside v2.css</span>
+          <div class="q-card" style="padding: 4px 24px">
+            <div class="flex-row items-center" style="gap: 16px; min-height: 64px"><div style="width: 136px"><span class="text-footnote font-semibold">q-greeting</span><span class="text-footnote text-label-secondary">30 / 36 · bold · −0.8</span></div><span class="q-greeting">Hi, Alex</span></div>
+            <div class="flex-row items-center" style="gap: 16px; min-height: 56px; border-top: 0.5px solid var(--q-sep)"><div style="width: 136px"><span class="text-footnote font-semibold">q-sheet-title</span><span class="text-footnote text-label-secondary">22 / 28 · bold · −0.4</span></div><span class="q-sheet-title">Models</span></div>
+            <div class="flex-row items-center" style="gap: 16px; min-height: 52px; border-top: 0.5px solid var(--q-sep)"><div style="width: 136px"><span class="text-footnote font-semibold">q-row-title</span><span class="text-footnote text-label-secondary">17 / 22 · −0.43</span></div><span class="q-row-title">Default model</span></div>
+            <div class="flex-row items-center" style="gap: 16px; min-height: 52px; border-top: 0.5px solid var(--q-sep)"><div style="width: 136px"><span class="text-footnote font-semibold">q-row-sub</span><span class="text-footnote text-label-secondary">13 / 18</span></div><span class="q-row-sub">Tell me when a reply is ready</span></div>
+            <div class="flex-row items-center" style="gap: 16px; min-height: 52px; border-top: 0.5px solid var(--q-sep)"><div style="width: 136px"><span class="text-footnote font-semibold">q-section</span><span class="text-footnote text-label-secondary">13 / 18 · semibold</span></div><div class="q-section" style="padding: 0"><span>Account</span></div></div>
+            <div class="flex-row items-center" style="gap: 16px; min-height: 52px; border-top: 0.5px solid var(--q-sep)"><div style="width: 136px"><span class="text-footnote font-semibold">q-thinking</span><span class="text-footnote text-label-secondary">14 · medium</span></div><span class="text-label-secondary font-medium" style="font-size: 14px">Thought for 8s</span></div>
+            <div class="flex-row items-center" style="gap: 16px; min-height: 52px; border-top: 0.5px solid var(--q-sep)"><div style="width: 136px"><span class="text-footnote font-semibold">q-chip</span><span class="text-footnote text-label-secondary">13 / 16 · semibold</span></div><span class="font-semibold" style="font-size: 13px; line-height: 16px">coder 480b</span></div>
+            <div class="flex-row items-center" style="gap: 16px; min-height: 52px; border-top: 0.5px solid var(--q-sep)"><div style="width: 136px"><span class="text-footnote font-semibold">q-code-body</span><span class="text-footnote text-label-secondary">Menlo 13 / 19</span></div><span class="font-mono" style="font-size: 13px; line-height: 19px">print(ball)</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="Radii" style="gap: 16px">
+        <span class="text-headline font-semibold">Radii</span>
+        <div class="flex-row items-end" style="gap: 32px">
+          <div id="Radius · orb 999" class="items-start" style="gap: 10px"><div class="justify-end" style="height: 120px"><div style="width: 44px; height: 44px; border-radius: 999px; background: var(--q-surface); border: 0.5px solid var(--q-sep)"></div></div><span class="text-footnote text-label-secondary">orb · 999</span></div>
+          <div id="Radius · tile 26" class="items-start" style="gap: 10px"><div class="justify-end" style="height: 120px"><div style="width: 84px; height: 84px; border-radius: 26px; background: var(--q-surface); border: 0.5px solid var(--q-sep)"></div></div><span class="text-footnote text-label-secondary">tile · 26</span></div>
+          <div id="Radius · card 22" class="items-start" style="gap: 10px"><div class="justify-end" style="height: 120px"><div style="width: 150px; height: 100px; border-radius: 22px; background: var(--q-surface); border: 0.5px solid var(--q-sep)"></div></div><span class="text-footnote text-label-secondary">card · 22</span></div>
+          <div id="Radius · sheet 34/58" class="items-start" style="gap: 10px"><div class="justify-end" style="height: 120px"><div style="width: 150px; height: 120px; border-radius: 34px 34px 58px 58px; background: var(--q-surface); border: 0.5px solid var(--q-sep)"></div></div><span class="text-footnote text-label-secondary">sheet · 34 top / 58 bottom</span></div>
+          <div id="Radius · dialog 34" class="items-start" style="gap: 10px"><div class="justify-end" style="height: 120px"><div style="width: 150px; height: 110px; border-radius: 34px; background: var(--q-surface); border: 0.5px solid var(--q-sep)"></div></div><span class="text-footnote text-label-secondary">dialog · 34</span></div>
+          <div id="Radius · chip 999" class="items-start" style="gap: 10px"><div class="justify-end" style="height: 120px"><div style="width: 80px; height: 28px; border-radius: 999px; background: var(--q-surface); border: 0.5px solid var(--q-sep)"></div></div><span class="text-footnote text-label-secondary">chip · 999</span></div>
+        </div>
+        <span class="text-footnote text-label-secondary" style="padding-top: 8px">Other radii in v2.css</span>
+        <div class="flex-row items-end" style="gap: 24px">
+          <div id="Radius · panel 30" class="items-start" style="gap: 10px"><div style="width: 96px; height: 72px; border-radius: 30px; background: var(--q-surface); border: 0.5px solid var(--q-sep)"></div><span class="text-footnote text-label-secondary">panel · 30</span></div>
+          <div id="Radius · composer 28" class="items-start" style="gap: 10px"><div style="width: 96px; height: 72px; border-radius: 28px; background: var(--q-surface); border: 0.5px solid var(--q-sep)"></div><span class="text-footnote text-label-secondary">composer · 28</span></div>
+          <div id="Radius · menu, action tile 22" class="items-start" style="gap: 10px"><div style="width: 96px; height: 72px; border-radius: 22px; background: var(--q-surface); border: 0.5px solid var(--q-sep)"></div><span class="text-footnote text-label-secondary">menu, action tile · 22</span></div>
+          <div id="Radius · tile-sm 19" class="items-start" style="gap: 10px"><div style="width: 60px; height: 60px; border-radius: 19px; background: var(--q-surface); border: 0.5px solid var(--q-sep)"></div><span class="text-footnote text-label-secondary">tile-sm · 19</span></div>
+          <div id="Radius · code, notice 18" class="items-start" style="gap: 10px"><div style="width: 96px; height: 72px; border-radius: 18px; background: var(--q-surface); border: 0.5px solid var(--q-sep)"></div><span class="text-footnote text-label-secondary">code, notice · 18</span></div>
+          <div id="Radius · drawer row, mono-lg 14" class="items-start" style="gap: 10px"><div style="width: 48px; height: 48px; border-radius: 14px; background: var(--q-surface); border: 0.5px solid var(--q-sep)"></div><span class="text-footnote text-label-secondary">drawer row, mono-lg · 14</span></div>
+          <div id="Radius · mono 11" class="items-start" style="gap: 10px"><div style="width: 36px; height: 36px; border-radius: 11px; background: var(--q-surface); border: 0.5px solid var(--q-sep)"></div><span class="text-footnote text-label-secondary">mono · 11</span></div>
+          <div id="Radius · icon box 9" class="items-start" style="gap: 10px"><div style="width: 30px; height: 30px; border-radius: 9px; background: var(--q-surface); border: 0.5px solid var(--q-sep)"></div><span class="text-footnote text-label-secondary">icon box · 9</span></div>
+          <div id="Radius · key 8" class="items-start" style="gap: 10px"><div style="width: 34px; height: 45px; border-radius: 8px; background: var(--q-surface); border: 0.5px solid var(--q-sep)"></div><span class="text-footnote text-label-secondary">key · 8</span></div>
+        </div>
+      </div>
+
+      <div id="Shadows" style="gap: 16px">
+        <span class="text-headline font-semibold">Shadows · 13 recipes in v2.css</span>
+        <div class="flex-row flex-wrap" style="gap: 36px 16px; padding-bottom: 12px; width: 1104px">
+          <div id="Shadow · glass orb" style="width: 144px; gap: 12px"><div style="height: 88px; border-radius: 22px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #ebebeb, 0 6px 18px rgba(0, 0, 0, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.55)"></div><div><span class="text-subhead font-semibold">Glass · orb, pill</span><span class="text-footnote text-label-secondary">ring · 0 6 18 / 10%</span></div></div>
+          <div id="Shadow · glass panel" style="width: 144px; gap: 12px"><div style="height: 88px; border-radius: 22px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #ebebeb, 0 10px 30px rgba(0, 0, 0, 0.14), inset 0 1px 1px rgba(255, 255, 255, 0.55)"></div><div><span class="text-subhead font-semibold">Glass · panel</span><span class="text-footnote text-label-secondary">ring · 0 10 30 / 14%</span></div></div>
+          <div id="Shadow · glass menu" style="width: 144px; gap: 12px"><div style="height: 88px; border-radius: 22px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #ebebeb, 0 8px 24px rgba(0, 0, 0, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.55)"></div><div><span class="text-subhead font-semibold">Glass · menu</span><span class="text-footnote text-label-secondary">ring · 0 8 24 / 12%</span></div></div>
+          <div id="Shadow · glass toast" style="width: 144px; gap: 12px"><div style="height: 88px; border-radius: 22px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #ebebeb, 0 8px 24px rgba(0, 0, 0, 0.12)"></div><div><span class="text-subhead font-semibold">Glass · toast</span><span class="text-footnote text-label-secondary">no inset highlight</span><span class="text-footnote text-label-secondary">ring · 0 8 24 / 12%</span></div></div>
+          <div id="Shadow · sheet" style="width: 144px; gap: 12px"><div style="height: 88px; border-radius: 22px; background: var(--q-bg); box-shadow: 0 0 0 0.5px #dbdbdb, 0 8px 48px rgba(0, 0, 0, 0.25)"></div><div><span class="text-subhead font-semibold">Sheet</span><span class="text-footnote text-label-secondary">ring · 0 8 48 / 25%</span></div></div>
+          <div id="Shadow · dialog" style="width: 144px; gap: 12px"><div style="height: 88px; border-radius: 22px; background: var(--q-surface); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2)"></div><div><span class="text-subhead font-semibold">Dialog</span><span class="text-footnote text-label-secondary">0 12 40 / 20%</span></div></div>
+          <div id="Shadow · tile" style="width: 144px; gap: 12px"><div style="height: 88px; border-radius: 22px; background: var(--q-surface); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.1)"></div><div><span class="text-subhead font-semibold">Tile</span><span class="text-footnote text-label-secondary">0 12 30 / 10%</span></div></div>
+          <div id="Shadow · composer" style="width: 144px; gap: 12px"><div style="height: 88px; border-radius: 22px; background: var(--q-surface); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08)"></div><div><span class="text-subhead font-semibold">Composer</span><span class="text-footnote text-label-secondary">0 6 24 / 8%</span></div></div>
+          <div id="Shadow · drawer" style="width: 144px; gap: 12px"><div style="height: 88px; border-radius: 22px; background: var(--q-bg); box-shadow: 6px 0 30px rgba(0, 0, 0, 0.12)"></div><div><span class="text-subhead font-semibold">Drawer</span><span class="text-footnote text-label-secondary">6 0 30 / 12%</span></div></div>
+          <div id="Shadow · seg on" style="width: 144px; gap: 12px"><div style="height: 88px; border-radius: 22px; background: var(--q-surface); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08)"></div><div><span class="text-subhead font-semibold">Segment on</span><span class="text-footnote text-label-secondary">0 2 6 / 8%</span></div></div>
+          <div id="Shadow · drawer row on" style="width: 144px; gap: 12px"><div style="height: 88px; border-radius: 22px; background: var(--q-surface); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06)"></div><div><span class="text-subhead font-semibold">Drawer row on</span><span class="text-footnote text-label-secondary">0 1 3 / 6%</span></div></div>
+          <div id="Shadow · knob" style="width: 144px; gap: 12px"><div style="height: 88px; border-radius: 22px; background: var(--q-surface); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15)"></div><div><span class="text-subhead font-semibold">Knob</span><span class="text-footnote text-label-secondary">0 2 4 / 15%</span></div></div>
+          <div id="Shadow · key" style="width: 144px; gap: 12px"><div style="height: 88px; border-radius: 22px; background: var(--q-surface); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3)"></div><div><span class="text-subhead font-semibold">Key</span><span class="text-footnote text-label-secondary">0 1 0 / 30%</span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════════════════════ 2. Header ═════════════════════════ -->
+    <section class="q" id="Components · Header" style="width: 1200px; padding: 48px; gap: 40px">
+      <div id="Title" style="gap: 6px">
+        <span class="text-title-1 font-bold">Header</span>
+        <span class="text-body text-label-secondary">Floating Liquid Glass controls at top 62: chats orb, model pill, profile orb.</span>
+      </div>
+
+      <div id="Parts" style="gap: 16px">
+        <span class="text-headline font-semibold">Parts</span>
+        <div class="flex-row items-start" style="gap: 40px">
+          <div id="q-orb · chats" class="items-start" style="gap: 12px">
+            <div class="q-orb"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
+            <span class="text-footnote text-label-secondary">q-orb · chats</span>
+          </div>
+          <div id="q-orb · profile" class="items-start" style="gap: 12px">
+            <div class="q-orb"><span class="q-avatar">AM</span></div>
+            <span class="text-footnote text-label-secondary">q-orb › q-avatar · profile</span>
+          </div>
+          <div id="q-avatar" class="items-start" style="gap: 12px">
+            <div style="height: 44px; justify-content: center"><span class="q-avatar">AM</span></div>
+            <span class="text-footnote text-label-secondary">q-avatar · initials</span>
+          </div>
+          <div id="q-pill · cloud model" class="items-start" style="gap: 12px">
+            <div class="q-pill">
+              <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
+              <span class="text-callout font-medium">glm-5.2</span>
+              <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
+            </div>
+            <span class="text-footnote text-label-secondary">q-pill · cloud model</span>
+          </div>
+          <div id="q-pill · local model" class="items-start" style="gap: 12px">
+            <div class="q-pill">
+              <div class="q-pill-icon"><i data-lucide="smartphone" data-size="18" data-stroke="2"></i></div>
+              <span class="text-callout font-medium">qwen3.5:0.8b</span>
+              <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
+            </div>
+            <span class="text-footnote text-label-secondary">q-pill · local model</span>
+          </div>
+          <div id="q-pill · long name" class="items-start" style="gap: 12px">
+            <div class="q-pill">
+              <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
+              <span class="text-callout font-medium" style="white-space: nowrap">deepseek-v4.1:671…</span>
+              <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
+            </div>
+            <span class="text-footnote text-label-secondary">q-pill · long name, truncated at 240</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="Assembled" style="gap: 16px">
+        <span class="text-headline font-semibold">Assembled · 402pt wide</span>
+        <div class="flex-row items-start" style="gap: 40px">
+          <div id="q-header · cloud" class="items-start" style="gap: 12px">
+            <div style="width: 402px; height: 92px; border-radius: 28px; background: var(--q-bg); border: 0.5px solid var(--q-sep); overflow: hidden">
+              <div class="q-header" style="top: 24px">
+                <div class="q-orb"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
+                <div class="q-pill">
+                  <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
+                  <span class="text-callout font-medium">glm-5.2</span>
+                  <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
+                </div>
+                <div class="q-orb"><span class="q-avatar">AM</span></div>
+              </div>
+            </div>
+            <span class="text-footnote text-label-secondary">q-header · cloud model</span>
+          </div>
+          <div id="q-header · local" class="items-start" style="gap: 12px">
+            <div style="width: 402px; height: 92px; border-radius: 28px; background: var(--q-bg); border: 0.5px solid var(--q-sep); overflow: hidden">
+              <div class="q-header" style="top: 24px">
+                <div class="q-orb"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
+                <div class="q-pill">
+                  <div class="q-pill-icon"><i data-lucide="smartphone" data-size="18" data-stroke="2"></i></div>
+                  <span class="text-callout font-medium">qwen3.5:0.8b</span>
+                  <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
+                </div>
+                <div class="q-orb"><span class="q-avatar">AM</span></div>
+              </div>
+            </div>
+            <span class="text-footnote text-label-secondary">q-header · local model</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════════════════════ 3. Composer ═════════════════════════ -->
+    <section class="q" id="Components · Composer" style="width: 1200px; padding: 48px; gap: 40px">
+      <div id="Title" style="gap: 6px">
+        <span class="text-title-1 font-bold">Composer</span>
+        <span class="text-body text-label-secondary">One solid card at bottom 34, 12pt from each edge (378pt on iPhone). + on the left, optional Search pill, send or stop on the right.</span>
+      </div>
+
+      <div class="flex-row items-start" style="gap: 48px">
+        <div id="States" style="gap: 16px">
+        <span class="text-headline font-semibold">States</span>
+        <div class="flex-row items-start" style="gap: 48px">
+          <div style="gap: 40px">
+            <div id="q-composer · empty" class="items-start" style="gap: 12px">
+              <div class="q-composer" style="position: relative; inset: auto; width: 378px">
+                <span class="text-body q-placeholder">Ask anything</span>
+                <div class="q-composer-bar">
+                  <div class="q-icon-btn"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+                  <div class="flex-1"></div>
+                  <div class="q-send q-send-off"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+                </div>
+              </div>
+              <span class="text-footnote text-label-secondary">q-composer · empty</span>
+            </div>
+            <div id="q-composer · with Search" class="items-start" style="gap: 12px">
+              <div class="q-composer" style="position: relative; inset: auto; width: 378px">
+                <span class="text-body">Summarize this week's AI news</span>
+                <div class="q-composer-bar">
+                  <div class="q-icon-btn"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+                  <div class="q-search-pill"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span>Search</span></div>
+                  <div class="flex-1"></div>
+                  <div class="q-send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+                </div>
+              </div>
+              <span class="text-footnote text-label-secondary">q-composer · Search pill on, ready to send</span>
+            </div>
+            <div id="q-composer · streaming" class="items-start" style="gap: 12px">
+              <div class="q-composer" style="position: relative; inset: auto; width: 378px">
+                <span class="text-body q-placeholder">Ask anything</span>
+                <div class="q-composer-bar">
+                  <div class="q-icon-btn"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+                  <div class="q-search-pill"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span>Search</span></div>
+                  <div class="flex-1"></div>
+                  <div class="q-send"><div style="width: 13px; height: 13px; border-radius: 3px; background: var(--q-surface)"></div></div>
+                </div>
+              </div>
+              <span class="text-footnote text-label-secondary">q-composer · streaming, stop replaces send</span>
+            </div>
+          </div>
+          <div style="gap: 40px">
+            <div id="q-composer · typing" class="items-start" style="gap: 12px">
+              <div class="q-composer" style="position: relative; inset: auto; width: 378px">
+                <span class="text-body">Plan four days in Lisbon in May: one day for Sintra, good seafood, and nothing that needs a car.</span>
+                <div class="q-composer-bar">
+                  <div class="q-icon-btn"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+                  <div class="flex-1"></div>
+                  <div class="q-send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+                </div>
+              </div>
+              <span class="text-footnote text-label-secondary">q-composer · typing, multi-line</span>
+            </div>
+            <div id="q-composer · attachments" class="items-start" style="gap: 12px">
+              <div class="q-composer" style="position: relative; inset: auto; width: 378px; padding: 8px 10px 10px 10px">
+                <div id="Attachments" class="flex-row items-end" style="gap: 8px; height: 72px; overflow: hidden">
+                  <div id="Photo" style="width: 70px; height: 70px">
+                    <div style="position: absolute; left: 0; bottom: 0; width: 64px; height: 64px; border-radius: 16px; overflow: hidden; background: var(--color-cyan)">
+                      <div style="position: absolute; left: 36px; top: 12px; width: 14px; height: 14px; border-radius: 999px; background: var(--color-yellow)"></div>
+                      <div style="position: absolute; left: -10px; right: -10px; bottom: -22px; height: 46px; border-radius: 999px; background: var(--color-green)"></div>
+                    </div>
+                    <div id="Remove" class="items-center justify-center" style="position: absolute; top: 0; right: 0; width: 20px; height: 20px; border-radius: 999px; background: var(--color-secondary); color: var(--q-label)"><i data-lucide="x" data-size="12" data-stroke="2.6"></i></div>
+                  </div>
+                  <div id="Photo · receipt" style="width: 70px; height: 70px">
+                    <div class="items-center justify-center" style="position: absolute; left: 0; bottom: 0; width: 64px; height: 64px; border-radius: 16px; overflow: hidden; background: var(--color-gray4)">
+                      <div style="width: 34px; height: 48px; border-radius: 3px; background: var(--q-surface); padding: 7px 6px; gap: 4px">
+                        <div style="height: 3px; border-radius: 2px; background: var(--color-gray3)"></div>
+                        <div style="height: 3px; width: 14px; border-radius: 2px; background: var(--color-gray3)"></div>
+                        <div style="height: 3px; border-radius: 2px; background: var(--color-gray3)"></div>
+                        <div style="height: 3px; width: 16px; border-radius: 2px; background: var(--color-gray3)"></div>
+                        <div style="height: 3px; border-radius: 2px; background: var(--color-gray2)"></div>
+                      </div>
+                    </div>
+                    <div id="Remove" class="items-center justify-center" style="position: absolute; top: 0; right: 0; width: 20px; height: 20px; border-radius: 999px; background: var(--color-secondary); color: var(--q-label)"><i data-lucide="x" data-size="12" data-stroke="2.6"></i></div>
+                  </div>
+                  <div id="File" style="width: 156px; height: 70px">
+                    <div class="flex-row items-center" style="position: absolute; left: 0; bottom: 0; width: 150px; height: 64px; padding: 0 10px; gap: 9px; border-radius: 16px; background: var(--q-fill)">
+                      <div class="items-center justify-center" style="width: 34px; height: 34px; border-radius: 10px; background: var(--q-surface); color: var(--q-label-2)"><i data-lucide="file-text" data-size="18" data-stroke="2"></i></div>
+                      <div class="flex-1">
+                        <span class="text-footnote font-semibold">Budget 2026</span>
+                        <span class="text-caption-1 text-label-secondary">PDF · 1.2 MB</span>
+                      </div>
+                    </div>
+                    <div id="Remove" class="items-center justify-center" style="position: absolute; top: 0; right: 0; width: 20px; height: 20px; border-radius: 999px; background: var(--color-secondary); color: var(--q-label)"><i data-lucide="x" data-size="12" data-stroke="2.6"></i></div>
+                  </div>
+                </div>
+                <span class="text-body" style="padding: 0 8px">Does the budget cover these receipts?</span>
+                <div class="q-composer-bar">
+                  <div class="q-icon-btn"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+                  <div class="q-search-pill"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span>Search</span></div>
+                  <div class="flex-1"></div>
+                  <div class="q-send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+                </div>
+              </div>
+              <span class="text-footnote text-label-secondary">q-composer · attachment thumbnails (inline: no q-thumb class yet)</span>
+            </div>
+          </div>
+        </div>
+        </div>
+        <div style="gap: 16px">
+          <span class="text-headline font-semibold">Parts</span>
+          <div id="Parts" style="width: 230px; gap: 18px">
+            <div id="q-icon-btn · add" class="flex-row items-center" style="gap: 16px"><div class="q-icon-btn"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div><span class="text-footnote text-label-secondary">q-icon-btn · add</span></div>
+            <div id="q-icon-btn · close" class="flex-row items-center" style="gap: 16px"><div class="q-icon-btn"><i data-lucide="x" data-size="22" data-stroke="2"></i></div><span class="text-footnote text-label-secondary">q-icon-btn · panel open</span></div>
+            <div id="q-send q-send-off" class="flex-row items-center" style="gap: 16px"><div class="q-send q-send-off"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div><span class="text-footnote text-label-secondary">q-send q-send-off · empty</span></div>
+            <div id="q-send" class="flex-row items-center" style="gap: 16px"><div class="q-send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div><span class="text-footnote text-label-secondary">q-send · ready</span></div>
+            <div id="q-send · stop" class="flex-row items-center" style="gap: 16px"><div class="q-send"><div style="width: 13px; height: 13px; border-radius: 3px; background: var(--q-surface)"></div></div><span class="text-footnote text-label-secondary">q-send › stop square · streaming</span></div>
+            <div id="q-search-pill" class="items-start" style="gap: 8px; padding-top: 4px"><div class="q-search-pill"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span>Search</span></div><span class="text-footnote text-label-secondary">q-search-pill · web search on</span></div>
+            <div id="q-placeholder" class="items-start" style="gap: 8px"><span class="text-body q-placeholder">Ask anything</span><span class="text-footnote text-label-secondary">q-placeholder · text-body</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════════════════════ 4. Buttons and controls ═════════════════════════ -->
+    <section class="q" id="Components · Buttons and controls" style="width: 1200px; padding: 48px; gap: 40px">
+      <div id="Title" style="gap: 6px">
+        <span class="text-title-1 font-bold">Buttons and controls</span>
+        <span class="text-body text-label-secondary">Same size, style tells them apart. Accent only for the primary action; destructive is a red label on a neutral fill.</span>
+      </div>
+
+      <div id="Buttons" style="gap: 16px">
+        <span class="text-headline font-semibold">Buttons · 50pt</span>
+        <div class="flex-row items-start" style="gap: 32px">
+          <div id="q-btn · default" class="items-start" style="gap: 12px"><div class="q-btn"><span>Cancel</span></div><span class="text-footnote text-label-secondary">q-btn · default</span></div>
+          <div id="q-btn · icon" class="items-start" style="gap: 12px"><div class="q-btn"><i data-lucide="smartphone" data-size="18" data-stroke="2.2"></i><span>Use a model on this iPhone</span></div><span class="text-footnote text-label-secondary">q-btn · with icon</span></div>
+          <div id="q-btn-primary" class="items-start" style="gap: 12px"><div class="q-btn q-btn-primary"><span>Continue</span></div><span class="text-footnote text-label-secondary">q-btn-primary</span></div>
+          <div id="q-btn-danger" class="items-start" style="gap: 12px"><div class="q-btn q-btn-danger"><span>Delete everything</span></div><span class="text-footnote text-label-secondary">q-btn-danger</span></div>
+          <div id="q-btn · full width" class="items-start" style="gap: 12px"><div class="q-btn q-btn-primary" style="width: 290px"><span>Sign in</span></div><span class="text-footnote text-label-secondary">q-btn-primary · full width</span></div>
+        </div>
+        <span class="text-headline font-semibold" style="padding-top: 16px">Small · 34pt, and link</span>
+        <div class="flex-row items-start" style="gap: 32px">
+          <div id="q-btn-sm" class="items-start" style="gap: 12px"><div class="q-btn q-btn-sm"><i data-lucide="rotate-cw" data-size="15" data-stroke="2.2"></i><span>Retry</span></div><span class="text-footnote text-label-secondary">q-btn-sm · default</span></div>
+          <div id="q-btn-sm · continue" class="items-start" style="gap: 12px"><div class="q-btn q-btn-sm"><i data-lucide="arrow-right" data-size="15" data-stroke="2.2"></i><span>Continue</span></div><span class="text-footnote text-label-secondary">q-btn-sm · with icon</span></div>
+          <div id="q-btn-sm q-btn-primary" class="items-start" style="gap: 12px"><div class="q-btn q-btn-sm q-btn-primary"><span>Get</span></div><span class="text-footnote text-label-secondary">q-btn-sm q-btn-primary</span></div>
+          <div id="q-btn-sm q-btn-danger" class="items-start" style="gap: 12px"><div class="q-btn q-btn-sm q-btn-danger"><span>Remove</span></div><span class="text-footnote text-label-secondary">q-btn-sm q-btn-danger</span></div>
+          <div id="q-link" class="items-start" style="gap: 12px"><div style="height: 34px; justify-content: center"><span class="q-link text-body">Privacy Policy</span></div><span class="text-footnote text-label-secondary">q-link</span></div>
+          <div id="q-link · subhead" class="items-start" style="gap: 12px"><div style="height: 34px; justify-content: center"><span class="q-link text-subhead">Show all</span></div><span class="text-footnote text-label-secondary">q-link · text-subhead</span></div>
+        </div>
+      </div>
+
+      <div id="Controls" class="flex-row items-start" style="gap: 64px">
+        <div id="Toggles" style="gap: 16px">
+          <span class="text-headline font-semibold">Toggle</span>
+          <div class="flex-row items-start" style="gap: 32px">
+            <div id="q-toggle · on" class="items-start" style="gap: 12px"><div class="q-toggle"><div class="q-knob"></div></div><span class="text-footnote text-label-secondary">q-toggle · on</span></div>
+            <div id="q-toggle · off" class="items-start" style="gap: 12px"><div class="q-toggle q-toggle-off"><div class="q-knob"></div></div><span class="text-footnote text-label-secondary">q-toggle-off</span></div>
+          </div>
+        </div>
+        <div id="Segmented" style="gap: 16px">
+          <span class="text-headline font-semibold">Segmented control</span>
+          <div class="flex-row items-start" style="gap: 32px">
+            <div id="q-seg · 2 items" class="items-start" style="gap: 12px">
+              <div class="q-seg" style="width: 320px">
+                <div class="q-seg-item q-seg-on"><i data-lucide="cloud" data-size="16" data-stroke="2"></i><span>Cloud</span></div>
+                <div class="q-seg-item"><i data-lucide="smartphone" data-size="16" data-stroke="2"></i><span>On this iPhone</span></div>
+              </div>
+              <span class="text-footnote text-label-secondary">q-seg › q-seg-item q-seg-on · first selected</span>
+            </div>
+            <div id="q-seg · 3 items" class="items-start" style="gap: 12px">
+              <div class="q-seg" style="width: 320px">
+                <div class="q-seg-item"><span>Light</span></div>
+                <div class="q-seg-item"><span>Dark</span></div>
+                <div class="q-seg-item q-seg-on"><span>System</span></div>
+              </div>
+              <span class="text-footnote text-label-secondary">q-seg · 3 items, last selected</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="Search and progress" class="flex-row items-start" style="gap: 64px">
+        <div id="Search" style="gap: 16px">
+          <span class="text-headline font-semibold">Search with filter</span>
+          <div class="flex-row items-start" style="gap: 32px">
+            <div id="q-search · filter off" class="items-start" style="gap: 12px">
+              <div class="q-search" style="width: 340px">
+                <i data-lucide="search" data-size="18" data-stroke="2"></i>
+                <span class="q-search-text text-body">Search 38 models</span>
+                <div class="q-filter-btn"><i data-lucide="sliders-horizontal" data-size="16" data-stroke="2.2"></i></div>
+              </div>
+              <span class="text-footnote text-label-secondary">q-search › q-filter-btn · off</span>
+            </div>
+            <div id="q-search · filter on" class="items-start" style="gap: 12px">
+              <div class="q-search" style="width: 340px">
+                <i data-lucide="search" data-size="18" data-stroke="2"></i>
+                <span class="q-search-text text-body">Search Ollama models</span>
+                <div class="q-filter-btn q-filter-btn-on"><i data-lucide="sliders-horizontal" data-size="16" data-stroke="2.2"></i></div>
+              </div>
+              <span class="text-footnote text-label-secondary">q-filter-btn-on · a filter is active</span>
+            </div>
+          </div>
+        </div>
+        <div id="Progress" style="gap: 16px">
+          <span class="text-headline font-semibold">Progress</span>
+          <div class="items-start" style="gap: 12px">
+            <div style="width: 240px; height: 40px; justify-content: center"><div class="q-progress"><div class="q-progress-fill" style="width: 42%"></div></div></div>
+            <span class="text-footnote text-label-secondary">q-progress › q-progress-fill · 42%</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="Chips" style="gap: 16px">
+        <span class="text-headline font-semibold">Chips</span>
+        <div class="flex-row flex-wrap items-start" style="gap: 28px 28px; width: 1104px">
+          <div id="q-chip · default" class="items-start" style="gap: 12px"><div class="q-chip"><span>coder 480b</span></div><span class="text-footnote text-label-secondary">q-chip · default</span></div>
+          <div id="q-chip-on" class="items-start" style="gap: 12px"><div class="q-chip q-chip-on"><span>3.5</span></div><span class="text-footnote text-label-secondary">q-chip-on · selected</span></div>
+          <div id="q-chip-off" class="items-start" style="gap: 12px"><div class="q-chip q-chip-off"><span>9b · Too large</span></div><span class="text-footnote text-label-secondary">q-chip-off · too large</span></div>
+          <div id="q-chip-meta" class="items-start" style="gap: 12px"><div class="q-chip q-chip-meta"><span>+4</span></div><span class="text-footnote text-label-secondary">q-chip-meta · more</span></div>
+          <div id="q-chip · download" class="items-start" style="gap: 12px"><div class="q-chip"><span>4b</span><span class="q-chip-meta">3.4 GB</span><div class="q-chip-meta"><i data-lucide="arrow-down" data-size="13" data-stroke="2.6"></i></div></div><span class="text-footnote text-label-secondary">q-chip-meta inside</span></div>
+          <div id="q-chip · downloading" class="items-start" style="gap: 12px"><div class="q-chip" style="gap: 7px"><span>2b</span><div class="q-progress" style="width: 28px"><div class="q-progress-fill" style="width: 42%"></div></div><span class="q-chip-meta">42%</span></div><span class="text-footnote text-label-secondary">q-progress inside</span></div>
+          <div id="q-chip · installed" class="items-start" style="gap: 12px"><div class="q-chip"><span>0.8b</span><div style="color: var(--q-ok)"><i data-lucide="check" data-size="14" data-stroke="2.8"></i></div></div><span class="text-footnote text-label-secondary">q-chip · installed</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════════════════════ 5. Lists ═════════════════════════ -->
+    <section class="q" id="Components · Lists" style="width: 1200px; padding: 48px; gap: 40px">
+      <div id="Title" style="gap: 6px">
+        <span class="text-title-1 font-bold">Lists</span>
+        <span class="text-body text-label-secondary">Grouped cards of rows, 370pt wide on iPhone (16pt page margins).</span>
+      </div>
+      <div class="flex-row items-start" style="gap: 48px">
+        <div style="width: 370px; gap: 40px">
+          <div id="Navigation rows" class="items-stretch" style="gap: 12px">
+            <div style="gap: 8px">
+              <div class="q-section"><span>Chat</span></div>
+              <div class="q-card">
+                <div class="q-row">
+                  <div class="q-icon-box"><i data-lucide="sparkles" data-size="17" data-stroke="2"></i></div>
+                  <div class="q-row-body"><span class="q-row-title">Default model</span></div>
+                  <span class="q-row-value">glm-5.2</span>
+                  <div class="q-chevron"><i data-lucide="chevron-right" data-size="18" data-stroke="2.2"></i></div>
+                </div>
+                <div class="q-row">
+                  <div class="q-icon-box"><i data-lucide="palette" data-size="17" data-stroke="2"></i></div>
+                  <div class="q-row-body"><span class="q-row-title">Theme</span></div>
+                  <span class="q-row-value">System</span>
+                  <div class="q-chevron"><i data-lucide="chevron-right" data-size="18" data-stroke="2.2"></i></div>
+                </div>
+                <div class="q-row">
+                  <div class="q-icon-box"><i data-lucide="brain" data-size="17" data-stroke="2"></i></div>
+                  <div class="q-row-body"><span class="q-row-title">Memory</span></div>
+                  <div class="q-chevron"><i data-lucide="chevron-right" data-size="18" data-stroke="2.2"></i></div>
+                </div>
+              </div>
+            </div>
+            <span class="text-footnote text-label-secondary">q-section + q-card › q-row · q-icon-box, q-row-title, q-row-value, q-chevron</span>
+          </div>
+          <div id="Value rows" style="gap: 12px">
+            <div style="gap: 8px">
+              <div class="q-section"><span>About</span></div>
+              <div class="q-card">
+                <div class="q-row">
+                  <div class="q-row-body"><span class="q-row-title">Version</span></div>
+                  <span class="q-row-value">0.2.1</span>
+                </div>
+                <div class="q-row">
+                  <div class="q-row-body"><span class="q-row-title">Privacy Policy</span></div>
+                  <div class="q-chevron"><i data-lucide="chevron-right" data-size="18" data-stroke="2.2"></i></div>
+                </div>
+              </div>
+            </div>
+            <span class="text-footnote text-label-secondary">q-row · title + value, title + chevron (no icon)</span>
+          </div>
+        </div>
+        <div style="width: 370px; gap: 40px">
+          <div id="Toggle rows" style="gap: 12px">
+            <div style="gap: 8px">
+              <div class="q-section"><span>Settings</span></div>
+              <div class="q-card">
+                <div class="q-row">
+                  <div class="q-row-body"><span class="q-row-title">Answer notifications</span><span class="q-row-sub">Tell me when a long reply is ready</span></div>
+                  <div class="q-toggle"><div class="q-knob"></div></div>
+                </div>
+                <div class="q-row">
+                  <div class="q-row-body"><span class="q-row-title">Web search</span><span class="q-row-sub">Start new chats with search on</span></div>
+                  <div class="q-toggle q-toggle-off"><div class="q-knob"></div></div>
+                </div>
+                <div class="q-row">
+                  <div class="q-icon-box"><i data-lucide="smartphone" data-size="17" data-stroke="2"></i></div>
+                  <div class="q-row-body"><span class="q-row-title">Haptics</span></div>
+                  <div class="q-toggle"><div class="q-knob"></div></div>
+                </div>
+              </div>
+            </div>
+            <span class="text-footnote text-label-secondary">q-row · q-row-title + q-row-sub + q-toggle (on, off, with icon)</span>
+          </div>
+          <div id="Destructive row" style="gap: 12px">
+            <div style="gap: 8px">
+              <div class="q-section"><span>AI data</span></div>
+              <div class="q-card">
+                <div class="q-row">
+                  <div class="q-row-body"><span class="q-row-title">Clear all chats</span></div>
+                  <div class="q-chevron"><i data-lucide="chevron-right" data-size="18" data-stroke="2.2"></i></div>
+                </div>
+                <div class="q-row">
+                  <div class="q-row-body"><span class="q-row-title text-destructive">Delete all data</span></div>
+                </div>
+              </div>
+            </div>
+            <span class="text-footnote text-label-secondary">q-row · destructive title (text-destructive, no q-row-danger class yet)</span>
+          </div>
+        </div>
+        <div style="width: 268px; gap: 40px">
+          <div id="Profile row" style="gap: 12px">
+            <div style="gap: 8px">
+              <div class="q-section"><span>Account</span></div>
+              <div class="q-card">
+                <div class="q-row">
+                  <span class="q-avatar">AM</span>
+                  <div class="q-row-body"><span class="q-row-title">Alex Morgan</span><span class="q-row-sub">alex@example.com</span></div>
+                  <div class="q-chevron"><i data-lucide="chevron-right" data-size="18" data-stroke="2.2"></i></div>
+                </div>
+              </div>
+            </div>
+            <span class="text-footnote text-label-secondary">q-row · q-avatar + title + sub + chevron</span>
+          </div>
+          <div id="q-section · with action" style="gap: 12px">
+            <div class="q-section"><span>On this iPhone</span><span class="q-link text-subhead" style="text-transform: none">Edit</span></div>
+            <span class="text-footnote text-label-secondary">q-section · label with trailing link</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════════════════════ 6. Models ═════════════════════════ -->
+    <section class="q" id="Components · Models" style="width: 1200px; padding: 48px; gap: 40px">
+      <div id="Title" style="gap: 6px">
+        <span class="text-title-1 font-bold">Models</span>
+        <span class="text-body text-label-secondary">Families as monograms: a letter or two, one system hue per family, no logos. Variants are chips.</span>
+      </div>
+
+      <div id="Monograms" style="gap: 16px">
+        <span class="text-headline font-semibold">q-mono · 36pt, every hue</span>
+        <div class="flex-row items-start" style="gap: 24px">
+          <div id="q-mono · default" class="items-start" style="gap: 10px; width: 88px"><div class="q-mono"><span>op</span></div><span class="text-footnote text-label-secondary">q-mono</span></div>
+          <div id="q-hue-blue" class="items-start" style="gap: 10px; width: 88px"><div class="q-mono q-hue-blue"><span>ds</span></div><span class="text-footnote text-label-secondary">q-hue-blue</span></div>
+          <div id="q-hue-indigo" class="items-start" style="gap: 10px; width: 88px"><div class="q-mono q-hue-indigo"><span>gp</span></div><span class="text-footnote text-label-secondary">q-hue-indigo</span></div>
+          <div id="q-hue-purple" class="items-start" style="gap: 10px; width: 88px"><div class="q-mono q-hue-purple"><span>qw</span></div><span class="text-footnote text-label-secondary">q-hue-purple</span></div>
+          <div id="q-hue-pink" class="items-start" style="gap: 10px; width: 88px"><div class="q-mono q-hue-pink"><span>ki</span></div><span class="text-footnote text-label-secondary">q-hue-pink</span></div>
+          <div id="q-hue-orange" class="items-start" style="gap: 10px; width: 88px"><div class="q-mono q-hue-orange"><span>mi</span></div><span class="text-footnote text-label-secondary">q-hue-orange</span></div>
+          <div id="q-hue-green" class="items-start" style="gap: 10px; width: 88px"><div class="q-mono q-hue-green"><span>nm</span></div><span class="text-footnote text-label-secondary">q-hue-green</span></div>
+          <div id="q-hue-teal" class="items-start" style="gap: 10px; width: 88px"><div class="q-mono q-hue-teal"><span>gl</span></div><span class="text-footnote text-label-secondary">q-hue-teal</span></div>
+          <div id="q-hue-mint" class="items-start" style="gap: 10px; width: 88px"><div class="q-mono q-hue-mint"><span>ge</span></div><span class="text-footnote text-label-secondary">q-hue-mint</span></div>
+          <div id="q-hue-brown" class="items-start" style="gap: 10px; width: 88px"><div class="q-mono q-hue-brown"><span>ph</span></div><span class="text-footnote text-label-secondary">q-hue-brown</span></div>
+        </div>
+        <span class="text-headline font-semibold" style="padding-top: 16px">q-mono-lg · 48pt</span>
+        <div class="flex-row items-start" style="gap: 24px">
+          <div id="q-mono-lg q-hue-purple" class="items-start" style="gap: 10px; width: 120px"><div class="q-mono q-mono-lg q-hue-purple"><span>qw</span></div><span class="text-footnote text-label-secondary">q-mono-lg · purple</span></div>
+          <div id="q-mono-lg q-hue-blue" class="items-start" style="gap: 10px; width: 120px"><div class="q-mono q-mono-lg q-hue-blue"><span>ds</span></div><span class="text-footnote text-label-secondary">q-mono-lg · blue</span></div>
+          <div id="q-mono-lg q-hue-teal" class="items-start" style="gap: 10px; width: 120px"><div class="q-mono q-mono-lg q-hue-teal"><span>gl</span></div><span class="text-footnote text-label-secondary">q-mono-lg · teal</span></div>
+          <div id="q-mono-lg · device" class="items-start" style="gap: 10px; width: 180px"><div class="q-mono q-mono-lg"><i data-lucide="smartphone" data-size="22" data-stroke="2"></i></div><span class="text-footnote text-label-secondary">q-mono-lg · icon, on-device</span></div>
+        </div>
+      </div>
+
+      <div id="Family cards" style="gap: 16px">
+        <span class="text-headline font-semibold">Family card · q-card + q-mono + q-chips (370pt)</span>
+        <div class="flex-row items-start" style="gap: 48px">
+          <div id="Family · cloud" style="width: 370px; gap: 12px">
+            <div class="q-card" style="padding: 12px 14px 14px; gap: 10px">
+              <div class="flex-row items-center" style="gap: 12px">
+                <div class="q-mono q-hue-purple"><span>qw</span></div>
+                <div class="flex-1">
+                  <div class="flex-row items-center" style="gap: 8px"><span class="text-callout font-semibold">qwen</span><span class="text-caption-1 font-semibold text-label-secondary">Sees images</span></div>
+                  <span class="text-footnote text-label-secondary">Strong all-rounder, great at code</span>
+                </div>
+              </div>
+              <div class="q-chips" style="padding-left: 48px">
+                <div class="q-chip q-chip-on"><span>3.5</span></div>
+                <div class="q-chip"><span>coder 480b</span></div>
+                <div class="q-chip"><span>vl 235b</span></div>
+                <div class="q-chip q-chip-meta"><span>+4</span></div>
+              </div>
+            </div>
+            <span class="text-footnote text-label-secondary">Cloud catalog · selected variant is q-chip-on</span>
+          </div>
+          <div id="Family · on device" style="width: 370px; gap: 12px">
+            <div class="q-card" style="padding: 12px 14px 14px; gap: 10px">
+              <div class="flex-row items-center" style="gap: 12px">
+                <div class="q-mono q-hue-mint"><span>ge</span></div>
+                <div class="flex-1">
+                  <div class="flex-row items-center" style="gap: 8px"><span class="text-callout font-semibold">gemma3</span></div>
+                  <span class="text-footnote text-label-secondary">Quick everyday chat</span>
+                </div>
+              </div>
+              <div class="q-chips" style="padding-left: 48px">
+                <div class="q-chip"><span>270m</span><span class="q-chip-meta">0.3 GB</span><div class="q-chip-meta"><i data-lucide="arrow-down" data-size="13" data-stroke="2.6"></i></div></div>
+                <div class="q-chip"><span>1b</span><div style="color: var(--q-ok)"><i data-lucide="check" data-size="14" data-stroke="2.8"></i></div></div>
+                <div class="q-chip" style="gap: 7px"><span>4b</span><div class="q-progress" style="width: 28px"><div class="q-progress-fill" style="width: 42%"></div></div><span class="q-chip-meta">42%</span></div>
+                <div class="q-chip q-chip-off"><span>12b · Too large</span></div>
+              </div>
+            </div>
+            <span class="text-footnote text-label-secondary">Browse · chip states: size to get, installed, downloading, too large</span>
+          </div>
+          <div id="Family · row" style="width: 238px; gap: 12px">
+            <div class="q-card">
+              <div class="q-row">
+                <div class="q-mono q-hue-blue"><span>ds</span></div>
+                <div class="q-row-body"><span class="q-row-title">deepseek</span><span class="q-row-sub">Careful reasoning</span></div>
+                <div class="q-chevron"><i data-lucide="chevron-right" data-size="18" data-stroke="2.2"></i></div>
+              </div>
+            </div>
+            <span class="text-footnote text-label-secondary">q-mono inside q-row</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════════════════════ 7. Surfaces ═════════════════════════ -->
+    <section class="q" id="Components · Surfaces" style="width: 1200px; padding: 48px; gap: 40px">
+      <div id="Title" style="gap: 6px">
+        <span class="text-title-1 font-bold">Surfaces</span>
+        <span class="text-body text-label-secondary">Sheets, menus, dialogs, toasts, the attach panel and the chats drawer. Stages are 402pt wide (iPhone).</span>
+      </div>
+
+      <div class="flex-row items-start" style="gap: 24px">
+        <div style="width: 402px; gap: 40px">
+          <div id="q-sheet" class="items-start" style="gap: 12px">
+            <div style="width: 402px; height: 470px; border-radius: 28px; overflow: hidden; background: var(--q-bg); border: 0.5px solid var(--q-sep)">
+              <div class="q-scrim"></div>
+              <div class="q-sheet">
+                <div class="q-grabber"></div>
+                <div class="q-sheet-head">
+                  <span class="q-sheet-title">Settings</span>
+                  <div class="q-circle"><i data-lucide="x" data-size="18" data-stroke="2.2"></i></div>
+                </div>
+                <div style="gap: 8px">
+                  <div class="q-section"><span>Chat</span></div>
+                  <div class="q-card">
+                    <div class="q-row">
+                      <div class="q-icon-box"><i data-lucide="sparkles" data-size="17" data-stroke="2"></i></div>
+                      <div class="q-row-body"><span class="q-row-title">Default model</span></div>
+                      <span class="q-row-value">glm-5.2</span>
+                      <div class="q-chevron"><i data-lucide="chevron-right" data-size="18" data-stroke="2.2"></i></div>
+                    </div>
+                    <div class="q-row">
+                      <div class="q-icon-box"><i data-lucide="palette" data-size="17" data-stroke="2"></i></div>
+                      <div class="q-row-body"><span class="q-row-title">Theme</span></div>
+                      <span class="q-row-value">System</span>
+                      <div class="q-chevron"><i data-lucide="chevron-right" data-size="18" data-stroke="2.2"></i></div>
+                    </div>
+                    <div class="q-row">
+                      <div class="q-row-body"><span class="q-row-title">Haptics</span></div>
+                      <div class="q-toggle"><div class="q-knob"></div></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <span class="text-footnote text-label-secondary">q-scrim + q-sheet › q-grabber, q-sheet-head (q-sheet-title, q-circle)</span>
+          </div>
+
+          <div id="q-panel" class="items-start" style="gap: 12px">
+            <div class="q-panel" style="position: relative; inset: auto; width: 378px">
+              <div class="flex-row" style="gap: 8px">
+                <div class="q-action-tile"><i data-lucide="camera" data-size="26" data-stroke="1.8"></i><span class="text-subhead font-medium">Camera</span></div>
+                <div class="q-action-tile"><i data-lucide="image" data-size="26" data-stroke="1.8"></i><span class="text-subhead font-medium">Photo</span></div>
+                <div class="q-action-tile"><i data-lucide="folder" data-size="26" data-stroke="1.8"></i><span class="text-subhead font-medium">File</span></div>
+              </div>
+              <div class="q-card">
+                <div class="q-row">
+                  <div class="q-icon-box"><i data-lucide="globe" data-size="17" data-stroke="2"></i></div>
+                  <div class="q-row-body"><span class="q-row-title">Web search</span><span class="q-row-sub">Look things up online</span></div>
+                  <div class="q-toggle"><div class="q-knob"></div></div>
+                </div>
+                <div class="q-row">
+                  <div class="q-icon-box"><i data-lucide="brain" data-size="17" data-stroke="2"></i></div>
+                  <div class="q-row-body"><span class="q-row-title">Thinking</span><span class="q-row-sub">Reason step by step first</span></div>
+                  <div class="q-toggle q-toggle-off"><div class="q-knob"></div></div>
+                </div>
+              </div>
+            </div>
+            <span class="text-footnote text-label-secondary">q-panel › q-action-tile ×3 + q-card of toggle rows</span>
+          </div>
+
+        </div>
+        <div style="width: 302px; gap: 40px">
+          <div id="q-menu" class="items-start" style="gap: 12px">
+            <div class="q-menu" style="position: relative">
+              <div class="q-menu-item"><span>Rename</span><i data-lucide="pencil" data-size="18" data-stroke="2"></i></div>
+              <div class="q-menu-item"><span>Pin</span><i data-lucide="pin" data-size="18" data-stroke="2"></i></div>
+              <div class="q-menu-item"><span>Share</span><i data-lucide="share" data-size="18" data-stroke="2"></i></div>
+              <div class="q-menu-item q-menu-danger"><span>Delete</span><i data-lucide="trash-2" data-size="18" data-stroke="2"></i></div>
+            </div>
+            <span class="text-footnote text-label-secondary">q-menu › q-menu-item, q-menu-danger</span>
+          </div>
+
+          <div id="q-drawer-row" style="width: 302px; gap: 12px">
+            <div style="border-radius: 28px; background: var(--q-bg); border: 0.5px solid var(--q-sep); padding: 12px 0; gap: 2px">
+              <div class="q-section" style="padding: 6px 22px"><span>Today</span></div>
+              <div class="q-drawer-row q-drawer-row-on"><span class="text-callout font-semibold flex-1">A bat and a ball cost $1.10…</span></div>
+              <div class="q-drawer-row"><span class="text-callout flex-1">Best way to cook rice</span><div style="width: 8px; height: 8px; border-radius: 999px; background: var(--q-accent)"></div></div>
+              <div class="q-drawer-row"><span class="text-callout flex-1">Weekly meal plan for two</span></div>
+              <div class="q-drawer-row"><div class="q-chevron"><i data-lucide="pin" data-size="15" data-stroke="2"></i></div><span class="text-callout flex-1">Trip itinerary: Lisbon</span></div>
+            </div>
+            <span class="text-footnote text-label-secondary">q-drawer-row · on (current), answering dot, default, pinned</span>
+          </div>
+        </div>
+        <div style="width: 352px; gap: 40px">
+          <div id="q-dialog" class="items-start" style="gap: 12px">
+            <div style="width: 352px; height: 300px; border-radius: 28px; overflow: hidden; background: var(--q-bg); border: 0.5px solid var(--q-sep)">
+              <div class="q-dialog-wrap">
+                <div class="q-dialog">
+                  <span class="q-dialog-title">Delete chat?</span>
+                  <span class="q-dialog-message">This will permanently remove the conversation from this device.</span>
+                  <div class="q-dialog-actions">
+                    <div class="q-btn"><span>Cancel</span></div>
+                    <div class="q-btn q-btn-danger"><span>Delete</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <span class="text-footnote text-label-secondary">q-dialog-wrap › q-dialog (title, message, actions)</span>
+          </div>
+          <div id="q-toast · success" class="items-start" style="gap: 12px">
+            <div class="q-toast" style="position: relative; inset: auto; width: 352px">
+              <div style="color: var(--q-ok)"><i data-lucide="circle-check" data-size="22" data-stroke="2"></i></div>
+              <span class="text-subhead font-semibold flex-1">Chat deleted</span>
+            </div>
+            <span class="text-footnote text-label-secondary">q-toast · success (370pt on iPhone)</span>
+          </div>
+          <div id="q-toast · action" class="items-start" style="gap: 12px">
+            <div class="q-toast" style="position: relative; inset: auto; width: 352px">
+              <div style="color: var(--q-danger)"><i data-lucide="circle-alert" data-size="22" data-stroke="2"></i></div>
+              <span class="text-subhead font-semibold flex-1">Couldn't send</span>
+              <div class="q-btn q-btn-sm"><span>Retry</span></div>
+            </div>
+            <span class="text-footnote text-label-secondary">q-toast · error with action (q-btn-sm)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════════════════════ 8. Conversation ═════════════════════════ -->
+    <section class="q" id="Components · Conversation" style="width: 1200px; padding: 48px; gap: 40px">
+      <div id="Title" style="gap: 6px">
+        <span class="text-title-1 font-bold">Conversation</span>
+        <span class="text-body text-label-secondary">The user's turn is a bubble; the reply sits on the background. Thread is 362pt wide (20pt margins).</span>
+      </div>
+
+      <div class="flex-row items-start" style="gap: 25px">
+        <div id="Turns" style="width: 362px; gap: 16px">
+          <span class="text-headline font-semibold">Turn</span>
+          <div style="gap: 18px">
+            <div id="User turn" class="items-end" style="gap: 2px">
+              <div class="q-bubble"><span class="text-body">A bat and a ball cost $1.10. The bat costs $1 more than the ball. How much is the ball?</span></div>
+              <div class="q-actions" style="margin-right: -6px">
+                <div class="q-action"><i data-lucide="copy" data-size="16" data-stroke="1.8"></i></div>
+                <div class="q-action"><i data-lucide="pencil" data-size="16" data-stroke="1.8"></i></div>
+              </div>
+            </div>
+            <div id="Assistant turn" class="q-reply">
+              <div class="q-thinking"><i data-lucide="brain" data-size="15" data-stroke="1.8"></i><span>Thought for 8s</span><i data-lucide="chevron-right" data-size="14" data-stroke="2.2"></i></div>
+              <span class="text-body">The ball costs <span class="font-bold">$0.05</span>, not $0.10. If the ball is x, the bat is x + $1.00, so 2x + $1.00 = $1.10 and x = $0.05.</span>
+              <div class="q-actions" style="margin-left: -6px">
+                <div class="q-action"><i data-lucide="copy" data-size="17" data-stroke="1.8"></i></div>
+                <div class="q-action"><i data-lucide="highlighter" data-size="17" data-stroke="1.8"></i></div>
+                <div class="q-action"><i data-lucide="rotate-cw" data-size="17" data-stroke="1.8"></i></div>
+                <div class="q-action"><i data-lucide="split" data-size="17" data-stroke="1.8"></i></div>
+              </div>
+            </div>
+          </div>
+          <span class="text-footnote text-label-secondary">q-bubble + q-actions · q-reply › q-thinking, text, q-actions</span>
+        </div>
+
+        <div id="Parts" style="width: 330px; gap: 28px">
+          <span class="text-headline font-semibold">Parts</span>
+          <div id="q-bubble" class="items-start" style="gap: 12px"><div class="q-bubble" style="align-self: flex-start"><span class="text-body">Describe autumn rain in a few lines</span></div><span class="text-footnote text-label-secondary">q-bubble · max 300pt</span></div>
+          <div class="flex-row items-start" style="gap: 24px">
+            <div id="q-thinking · live" class="items-start" style="gap: 12px"><div class="q-thinking"><i data-lucide="brain" data-size="15" data-stroke="1.8"></i><span>Thinking</span><i data-lucide="chevron-right" data-size="14" data-stroke="2.2"></i></div><span class="text-footnote text-label-secondary">q-thinking · live</span></div>
+            <div id="q-thinking · done" class="items-start" style="gap: 12px"><div class="q-thinking"><i data-lucide="brain" data-size="15" data-stroke="1.8"></i><span>Thought for 8s</span><i data-lucide="chevron-right" data-size="14" data-stroke="2.2"></i></div><span class="text-footnote text-label-secondary">q-thinking · done</span></div>
+          </div>
+          <div id="q-status" class="items-start" style="gap: 12px"><div class="q-status"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span>Searching for espresso grinders…</span></div><span class="text-footnote text-label-secondary">q-status · live web search</span></div>
+          <div class="flex-row items-start" style="gap: 24px">
+            <div id="q-actions · user" class="items-start" style="gap: 12px"><div class="q-actions"><div class="q-action"><i data-lucide="copy" data-size="16" data-stroke="1.8"></i></div><div class="q-action"><i data-lucide="pencil" data-size="16" data-stroke="1.8"></i></div></div><span class="text-footnote text-label-secondary">q-actions · user</span></div>
+            <div id="q-actions · assistant" class="items-start" style="gap: 12px"><div class="q-actions"><div class="q-action"><i data-lucide="copy" data-size="17" data-stroke="1.8"></i></div><div class="q-action"><i data-lucide="highlighter" data-size="17" data-stroke="1.8"></i></div><div class="q-action"><i data-lucide="rotate-cw" data-size="17" data-stroke="1.8"></i></div><div class="q-action"><i data-lucide="split" data-size="17" data-stroke="1.8"></i></div></div><span class="text-footnote text-label-secondary">q-actions › q-action · assistant</span></div>
+          </div>
+        </div>
+
+        <div style="width: 362px; gap: 28px">
+          <span class="text-headline font-semibold">Blocks</span>
+          <div id="q-code" style="gap: 12px">
+            <div class="q-code">
+              <div class="q-code-head">
+                <span class="font-mono">python</span>
+                <div class="flex-row items-center" style="gap: 5px"><i data-lucide="copy" data-size="13" data-stroke="2"></i><span class="font-medium">Copy</span></div>
+              </div>
+              <div class="q-code-body" style="gap: 0px">
+                <span style="white-space: pre; color: var(--color-syntax-comment)"># check the answer</span>
+                <span style="white-space: pre; color: var(--color-syntax-plain)">ball = (<span style="color: var(--color-syntax-number)">1.10</span> - <span style="color: var(--color-syntax-number)">1.00</span>) / <span style="color: var(--color-syntax-number)">2</span></span>
+                <span style="white-space: pre; color: var(--color-syntax-plain)"><span style="color: var(--color-syntax-function)">print</span>(ball)  <span style="color: var(--color-syntax-comment)"># 0.05</span></span>
+              </div>
+            </div>
+            <span class="text-footnote text-label-secondary">q-code › q-code-head, q-code-body</span>
+          </div>
+          <div id="q-notice · error" style="gap: 12px">
+            <div class="q-notice">
+              <div class="q-circle"><i data-lucide="wifi-off" data-size="17" data-stroke="1.8"></i></div>
+              <div class="flex-1"><span class="text-subhead font-semibold">Couldn't reach Ollama</span><span class="text-footnote text-label-secondary">Check your connection.</span></div>
+              <div class="q-btn q-btn-sm"><i data-lucide="rotate-cw" data-size="15" data-stroke="2.2"></i><span>Retry</span></div>
+            </div>
+            <span class="text-footnote text-label-secondary">q-notice · error</span>
+          </div>
+          <div id="q-notice · interrupted" style="gap: 12px">
+            <div class="q-notice">
+              <div class="q-circle"><i data-lucide="circle-pause" data-size="17" data-stroke="1.8"></i></div>
+              <div class="flex-1"><span class="text-subhead font-semibold">Stopped early</span><span class="text-footnote text-label-secondary">The text so far is kept.</span></div>
+              <div class="q-btn q-btn-sm"><i data-lucide="arrow-right" data-size="15" data-stroke="2.2"></i><span>Continue</span></div>
+            </div>
+            <span class="text-footnote text-label-secondary">q-notice · interrupted</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </body>
+</html>

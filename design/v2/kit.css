@@ -1,0 +1,128 @@
+/* Shared base for the baseline screens. App values come from the compiled Tailwind classes; this file only
+   mimics React Native's layout defaults and the surfaces Tailwind cannot express (glass, sheet, device chrome). */
+
+/* React Native lays every View out as a column flexbox that never shrinks by default. */
+div,
+section,
+span,
+p {
+  box-sizing: border-box;
+  /* Tailwind's preflight is off, so border classes need a style to draw. */
+  border-width: 0;
+  border-style: solid;
+}
+div,
+section {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+}
+span,
+p {
+  display: block;
+  margin: 0;
+}
+span span,
+p span {
+  display: inline;
+  /* An inline run with a border style breaks the line it sits in. */
+  border-style: none;
+}
+
+.screen {
+  width: 402px;
+  height: 874px;
+  overflow: hidden;
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: "SF Pro", system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 22px;
+  letter-spacing: -0.43px;
+}
+.mono {
+  font-family: Menlo, monospace;
+}
+
+/* GlassOrb: tint + glass ring and highlight (tokens.boxShadow.glass). The blur is added after import. */
+.glass,
+.glass-regular {
+  background: var(--color-component-glass-orb-tint-regular);
+  box-shadow:
+    0 0 0 0.5px #ebebeb,
+    0 8px 24px rgba(0, 0, 0, 0.12),
+    inset 0 1px 1px rgba(255, 255, 255, 0.55),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.glass-clear {
+  background: var(--color-component-glass-orb-tint-clear);
+}
+.glass-thick {
+  background: var(--color-component-glass-orb-tint-thick);
+}
+/* lift="contained": the shorter ambient shadow for orbs inside rows. */
+.glass-contained {
+  box-shadow:
+    0 0 0 0.5px #ebebeb,
+    0 1px 4px rgba(0, 0, 0, 0.08),
+    inset 0 1px 1px rgba(255, 255, 255, 0.55),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.2);
+}
+.glass-toolbar {
+  background: var(--color-component-glass-toolbar-tint);
+  box-shadow:
+    0 0 0 0.5px #ebebeb,
+    0 8px 24px rgba(0, 0, 0, 0.12),
+    inset 0 1px 1px rgba(255, 255, 255, 0.55),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+}
+
+/* Sheet: floating card inset 6pt, corners 34 top / 58 bottom (tokens.sheetPrimitive), opaque card body. */
+.sheet-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--color-scrim-sheet);
+}
+.sheet {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  background: var(--color-card);
+  border-radius: 34px 34px 58px 58px;
+  box-shadow:
+    0 0 0 0.5px #dbdbdb,
+    0 8px 48px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}
+.sheet-grabber {
+  width: 58px;
+  height: 4px;
+  border-radius: 999px;
+  margin: 5px auto 0;
+  background: var(--color-separator-opaque);
+}
+
+/* Scroll Edge Effect: the soft fade behind the floating header and composer. */
+.edge-top,
+.edge-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.edge-top {
+  top: 0;
+  height: 116px;
+  background: linear-gradient(var(--color-background), transparent);
+}
+.edge-bottom {
+  bottom: 0;
+  height: 110px;
+  background: linear-gradient(transparent, var(--color-background));
+}
