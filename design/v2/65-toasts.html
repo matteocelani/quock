@@ -1,0 +1,1345 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Toasts</title>
+  </head>
+  <body>
+    <!-- Every toast the app shows today, plus three design additions (marked Design). Strings are the code's, with the
+         maintainer's copy decisions applied (Branch, not Fork; Retry, not Regenerate). One capsule at a time: a new toast
+         replaces the one on screen. -->
+    <section class="q" id="Toasts · catalog" style="width: 1800px; padding: 64px; gap: 32px">
+      <div id="Title" class="flex-row items-end justify-between">
+        <div style="gap: 6px; width: 900px">
+          <span class="text-title-1 font-bold text-foreground">Toasts</span>
+          <span class="text-body text-label-secondary">49 toasts by area. One glass capsule under the status bar (top 62); a new one replaces the one on screen. Only the small icon carries the tone; the text stays in label colors. A title, at most two lines of body, one optional action.</span>
+        </div>
+        <div class="flex-row" id="Tones" style="gap: 32px">
+          <div class="flex-row items-center" id="Tone · success" style="gap: 10px">
+            <div style="color: var(--color-green)"><i data-lucide="check" data-size="20" data-stroke="2.6"></i></div>
+            <div style="gap: 1px">
+              <span class="text-subhead font-semibold text-foreground">Success</span>
+              <span class="text-footnote text-label-secondary">Done. 3 s.</span>
+            </div>
+          </div>
+          <div class="flex-row items-center" id="Tone · info" style="gap: 10px">
+            <div style="color: var(--color-blue)"><i data-lucide="info" data-size="20" data-stroke="2.2"></i></div>
+            <div style="gap: 1px">
+              <span class="text-subhead font-semibold text-foreground">Info</span>
+              <span class="text-footnote text-label-secondary">Heads-up or a refused tap. 3 s.</span>
+            </div>
+          </div>
+          <div class="flex-row items-center" id="Tone · warning" style="gap: 10px">
+            <div style="color: var(--color-orange)"><i data-lucide="triangle-alert" data-size="20" data-stroke="2.2"></i></div>
+            <div style="gap: 1px">
+              <span class="text-subhead font-semibold text-foreground">Warning</span>
+              <span class="text-footnote text-label-secondary">Done, but with a loss. 6 s.</span>
+            </div>
+          </div>
+          <div class="flex-row items-center" id="Tone · error" style="gap: 10px">
+            <div style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+            <div style="gap: 1px">
+              <span class="text-subhead font-semibold text-foreground">Error</span>
+              <span class="text-footnote text-label-secondary">Didn't happen. 6 s.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="Group · Auth" style="gap: 20px; padding-top: 24px; border-top: 0.5px solid var(--q-sep)">
+        <div class="flex-row items-end" style="gap: 12px">
+          <span class="text-title-3 font-semibold text-foreground">Auth</span>
+          <span class="text-subhead text-label-tertiary">2</span>
+          <span class="text-subhead text-label-secondary flex-1" style="padding-left: 8px">Account boundaries. A 401 anywhere signs out on this device and lands on login.</span>
+        </div>
+        <div class="flex-row items-start" id="Specimens" style="flex-wrap: wrap; gap: 32px 64px">
+            <div id="Toast · Session expired. Sign in again." style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-right: 16px">
+                  <div id="Tone · warning" style="color: var(--color-orange)"><i data-lucide="triangle-alert" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Session expired. Sign in again.</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--color-orange)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Warning</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">AuthContext.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Any request answered 401: local sign-out, back to login.</span>
+              </div>
+            </div>
+            <div id="Toast · Sign-out failed" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-right: 16px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Sign-out failed</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">AccountSheet.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Sign out in Settings; the sheet has already closed.</span>
+              </div>
+            </div>
+        </div>
+      </div>
+
+      <div id="Group · Chat" style="gap: 20px; padding-top: 24px; border-top: 0.5px solid var(--q-sep)">
+        <div class="flex-row items-end" style="gap: 12px">
+          <span class="text-title-3 font-semibold text-foreground">Chat</span>
+          <span class="text-subhead text-label-tertiary">15</span>
+          <span class="text-subhead text-label-secondary flex-1" style="padding-left: 8px">Reply actions and sends. A refused action says why instead of doing nothing.</span>
+        </div>
+        <div class="flex-row items-start" id="Specimens" style="flex-wrap: wrap; gap: 32px 64px">
+            <div id="Toast · Already streaming · Stop the current response before…" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-top: 10px; padding-bottom: 10px; padding-right: 16px">
+                  <div id="Tone · info" style="color: var(--color-blue)"><i data-lucide="info" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Already streaming</span>
+                    <span class="text-footnote text-label-secondary">Stop the current response before retrying.</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--color-blue)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Info</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">ChatHome.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Retry tapped on a reply while another is still being written.</span>
+                <span class="text-footnote text-label-secondary"><span class="font-semibold text-foreground">Decision · </span>Also covers the code's “before regenerating”: Regenerate is now Retry.</span>
+              </div>
+            </div>
+            <div id="Toast · Already streaming · Stop the current response before…" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-top: 10px; padding-bottom: 10px; padding-right: 16px">
+                  <div id="Tone · info" style="color: var(--color-blue)"><i data-lucide="info" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Already streaming</span>
+                    <span class="text-footnote text-label-secondary">Stop the current response before branching.</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--color-blue)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Info</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">ChatHome.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Branch tapped while a reply is being written.</span>
+                <span class="text-footnote text-label-secondary"><span class="font-semibold text-foreground">Decision · </span>Code says “before forking”.</span>
+              </div>
+            </div>
+            <div id="Toast · Already streaming · Stop the current response before…" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-top: 10px; padding-bottom: 10px; padding-right: 16px">
+                  <div id="Tone · info" style="color: var(--color-blue)"><i data-lucide="info" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Already streaming</span>
+                    <span class="text-footnote text-label-secondary">Stop the current response before continuing.</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--color-blue)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Info</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">ChatHome.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Continue tapped on an interrupted reply mid-stream.</span>
+              </div>
+            </div>
+            <div id="Toast · Already streaming · Wait for the response to start b…" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-top: 10px; padding-bottom: 10px; padding-right: 16px">
+                  <div id="Tone · info" style="color: var(--color-blue)"><i data-lucide="info" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Already streaming</span>
+                    <span class="text-footnote text-label-secondary">Wait for the response to start before editing.</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--color-blue)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Info</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">ChatHome.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Edit sent while a Continue is still starting.</span>
+              </div>
+            </div>
+            <div id="Toast · Already streaming · Stop the current response before…" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-top: 10px; padding-bottom: 10px; padding-right: 16px">
+                  <div id="Tone · info" style="color: var(--color-blue)"><i data-lucide="info" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Already streaming</span>
+                    <span class="text-footnote text-label-secondary">Stop the current response before asking for more.</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--color-blue)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Info</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">ChatHome.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Explain more or Search the web on a selected passage, mid-stream.</span>
+              </div>
+            </div>
+            <div id="Toast · Branching · Wait for the branch to finish." style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-top: 10px; padding-bottom: 10px; padding-right: 16px">
+                  <div id="Tone · info" style="color: var(--color-blue)"><i data-lucide="info" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Branching</span>
+                    <span class="text-footnote text-label-secondary">Wait for the branch to finish.</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--color-blue)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Info</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">ChatHome.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Retry, Continue or Edit while a branch is still being copied.</span>
+                <span class="text-footnote text-label-secondary"><span class="font-semibold text-foreground">Decision · </span>Code says “Forking” / “Wait for the fork to finish.”</span>
+              </div>
+            </div>
+            <div id="Toast · Branch ready · It's at the top of your chats." style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-top: 10px; padding-bottom: 10px; padding-right: 16px">
+                  <div id="Tone · info" style="color: var(--color-blue)"><i data-lucide="info" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Branch ready</span>
+                    <span class="text-footnote text-label-secondary">It's at the top of your chats.</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--color-blue)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Info</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">ChatHome.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">A branch finished after you left the chat it came from.</span>
+                <span class="text-footnote text-label-secondary"><span class="font-semibold text-foreground">Decision · </span>Code says “Fork ready”.</span>
+              </div>
+            </div>
+            <div id="Toast · Retry failed" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-right: 16px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Retry failed</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">ChatHome.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Retry (and the old Regenerate path) could not restart the reply.</span>
+                <span class="text-footnote text-label-secondary"><span class="font-semibold text-foreground">Decision · </span>Replaces the code's “Regenerate failed”.</span>
+              </div>
+            </div>
+            <div id="Toast · Branch failed" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-right: 16px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Branch failed</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">ChatHome.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">The branch could not be created.</span>
+                <span class="text-footnote text-label-secondary"><span class="font-semibold text-foreground">Decision · </span>Code says “Fork failed”.</span>
+              </div>
+            </div>
+            <div id="Toast · Continue failed" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-right: 16px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Continue failed</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">ChatHome.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Continue on an interrupted reply could not resume.</span>
+              </div>
+            </div>
+            <div id="Toast · Edit failed" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-right: 16px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Edit failed</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">ChatHome.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">An edited message could not be resent.</span>
+              </div>
+            </div>
+            <div id="Toast · Couldn't read that part" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-right: 16px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Couldn't read that part</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">ChatHome.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Explain more / Search the web: the selected passage has no text.</span>
+              </div>
+            </div>
+            <div id="Toast · Couldn't send" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-right: 16px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Couldn't send</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">useSendMessage.ts · ChatHome.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">A send failed before streaming, or a passage follow-up failed.</span>
+              </div>
+            </div>
+            <div id="Toast · Copied to clipboard" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-right: 16px">
+                  <div id="Tone · success" style="color: var(--color-green)"><i data-lucide="check" data-size="20" data-stroke="2.6"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Copied to clipboard</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--color-green)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Success</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">AssistantMessage.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Copy on a reply.</span>
+              </div>
+            </div>
+            <div id="Toast · Copy failed" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-right: 16px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Copy failed</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">AssistantMessage.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">The clipboard write was refused.</span>
+              </div>
+            </div>
+        </div>
+      </div>
+
+      <div id="Group · Attachments and PDFs" style="gap: 20px; padding-top: 24px; border-top: 0.5px solid var(--q-sep)">
+        <div class="flex-row items-end" style="gap: 12px">
+          <span class="text-title-3 font-semibold text-foreground">Attachments and PDFs</span>
+          <span class="text-subhead text-label-tertiary">16</span>
+          <span class="text-subhead text-label-secondary flex-1" style="padding-left: 8px">Said once per send: the worst notice wins, and one toast names every file that didn't make it.</span>
+        </div>
+        <div class="flex-row items-start" id="Specimens" style="flex-wrap: wrap; gap: 32px 64px">
+            <div id="Toast · You can attach up to 8 images" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-right: 16px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">You can attach up to 8 images</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">AttachSheet.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Camera or Photos with all 8 slots already taken.</span>
+              </div>
+            </div>
+            <div id="Toast · You can attach up to 8 files" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-right: 16px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">You can attach up to 8 files</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">AttachSheet.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Files with all 8 slots already taken.</span>
+              </div>
+            </div>
+            <div id="Toast · Only 2 more files fit · A message carries up to 8 attach…" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-top: 10px; padding-bottom: 10px; padding-right: 16px">
+                  <div id="Tone · warning" style="color: var(--color-orange)"><i data-lucide="triangle-alert" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Only 2 more files fit</span>
+                    <span class="text-footnote text-label-secondary">A message carries up to 8 attachments.</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--color-orange)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Warning</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">AttachSheet.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Files: the pick had more than the slots left.</span>
+              </div>
+            </div>
+            <div id="Toast · 1 file couldn't be read · Nothing was attached." style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-top: 10px; padding-bottom: 10px; padding-right: 16px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">1 file couldn't be read</span>
+                    <span class="text-footnote text-label-secondary">Nothing was attached.</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">AttachSheet.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Files: every picked file was unreadable.</span>
+              </div>
+            </div>
+            <div id="Toast · 2 files couldn't be read · 3 attached. 1 more didn't fit — …" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-top: 10px; padding-bottom: 10px; padding-right: 16px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">2 files couldn't be read</span>
+                    <span class="text-footnote text-label-secondary">3 attached. 1 more didn't fit — a message carries up to 8.</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">AttachSheet.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Files: some unreadable, some over the cap. Body: “{n} attached.” plus the cap note.</span>
+              </div>
+            </div>
+            <div id="Toast · lease-2026.pdf is password protected · Quock can't read a locked PDF." style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-top: 10px; padding-bottom: 10px; padding-right: 16px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">lease-2026.pdf is password protected</span>
+                    <span class="text-footnote text-label-secondary">Quock can't read a locked PDF.</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">sendHelpers.ts</span>
+                </div>
+                <span class="text-footnote text-label-secondary">On send: a locked PDF.</span>
+              </div>
+            </div>
+            <div id="Toast · invoice.pdf couldn't be used · The file is damaged, or it is no…" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-top: 10px; padding-bottom: 10px; padding-right: 16px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">invoice.pdf couldn't be used</span>
+                    <span class="text-footnote text-label-secondary">The file is damaged, or it is not really a PDF.</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">sendHelpers.ts</span>
+                </div>
+                <span class="text-footnote text-label-secondary">On send: an unreadable PDF.</span>
+              </div>
+            </div>
+            <div id="Toast · notes.txt couldn't be used · It couldn't be saved with the me…" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-top: 10px; padding-bottom: 10px; padding-right: 16px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">notes.txt couldn't be used</span>
+                    <span class="text-footnote text-label-secondary">It couldn't be saved with the message.</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">sendHelpers.ts</span>
+                </div>
+                <span class="text-footnote text-label-secondary">On send: the attachment row failed to write.</span>
+              </div>
+            </div>
+            <div id="Toast · 3 attachments couldn't be used · lease-2026.pdf, scan-04.pdf and …" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-top: 10px; padding-bottom: 10px; padding-right: 16px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">3 attachments couldn't be used</span>
+                    <span class="text-footnote text-label-secondary">lease-2026.pdf, scan-04.pdf and 1 more</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">sendHelpers.ts</span>
+                </div>
+                <span class="text-footnote text-label-secondary">On send: several failures; two names, then a count.</span>
+              </div>
+            </div>
+            <div id="Toast · No text could be read from scan-04.pdf · Attach it again with a model tha…" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-top: 10px; padding-bottom: 10px; padding-right: 16px">
+                  <div id="Tone · warning" style="color: var(--color-orange)"><i data-lucide="triangle-alert" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">No text could be read from scan-04.pdf</span>
+                    <span class="text-footnote text-label-secondary">Attach it again with a model that can read images.</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--color-orange)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Warning</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">useSendMessage.ts</span>
+                </div>
+                <span class="text-footnote text-label-secondary">A scan with no text layer, OCR found nothing, model without vision.</span>
+              </div>
+            </div>
+            <div id="Toast · Couldn't keep the text read from scan-04.pdf · Attach it again to have it read …" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-top: 10px; padding-bottom: 10px; padding-right: 16px">
+                  <div id="Tone · warning" style="color: var(--color-orange)"><i data-lucide="triangle-alert" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Couldn't keep the text read from scan-04.pdf</span>
+                    <span class="text-footnote text-label-secondary">Attach it again to have it read once more.</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--color-orange)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Warning</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">useSendMessage.ts</span>
+                </div>
+                <span class="text-footnote text-label-secondary">OCR worked but its text could not be stored.</span>
+              </div>
+            </div>
+            <div id="Toast · Some pages were left out · Only the first 30 pages of a sca…" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-top: 10px; padding-bottom: 10px; padding-right: 16px">
+                  <div id="Tone · info" style="color: var(--color-blue)"><i data-lucide="info" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Some pages were left out</span>
+                    <span class="text-footnote text-label-secondary">Only the first 30 pages of a scan are read.</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--color-blue)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Info</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">useSendMessage.ts · sendHelpers.ts</span>
+                </div>
+                <span class="text-footnote text-label-secondary">A scan longer than the 30-page OCR cap.</span>
+              </div>
+            </div>
+            <div id="Toast · Some pages were left out · Some pages were too large to sen…" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-top: 10px; padding-bottom: 10px; padding-right: 16px">
+                  <div id="Tone · info" style="color: var(--color-blue)"><i data-lucide="info" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Some pages were left out</span>
+                    <span class="text-footnote text-label-secondary">Some pages were too large to send.</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--color-blue)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Info</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">useSendMessage.ts · sendHelpers.ts</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Rendered pages went past the image budget.</span>
+              </div>
+            </div>
+            <div id="Toast · Some pages were left out · Some pages could not be prepared…" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-top: 10px; padding-bottom: 10px; padding-right: 16px">
+                  <div id="Tone · info" style="color: var(--color-blue)"><i data-lucide="info" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Some pages were left out</span>
+                    <span class="text-footnote text-label-secondary">Some pages could not be prepared.</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--color-blue)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Info</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">useSendMessage.ts · sendHelpers.ts</span>
+                </div>
+                <span class="text-footnote text-label-secondary">A page failed to render or convert. Causes join in one body.</span>
+              </div>
+            </div>
+            <div id="Toast · Document trimmed · Too much text to send in full; t…" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-top: 10px; padding-bottom: 10px; padding-right: 16px">
+                  <div id="Tone · info" style="color: var(--color-blue)"><i data-lucide="info" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Document trimmed</span>
+                    <span class="text-footnote text-label-secondary">Too much text to send in full; the newest parts were kept.</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--color-blue)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Info</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">useSendMessage.ts</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Send, Retry, Continue or Edit: the history went past the text budget.</span>
+              </div>
+            </div>
+            <div id="Toast · Photos access is off · Allow it in iOS Settings." style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-top: 10px; padding-bottom: 10px">
+                  <div id="Tone · info" style="color: var(--color-blue)"><i data-lucide="info" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Photos access is off</span>
+                    <span class="text-footnote text-label-secondary">Allow it in iOS Settings.</span>
+                  </div>
+                  <div class="q-btn q-btn-primary q-btn-sm" id="Open Settings">Open Settings</div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--color-blue)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Info</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">AttachSheet.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Camera or Photos permission denied; today it only logs.</span>
+                <span class="text-footnote text-label-secondary"><span class="font-semibold text-foreground">Design · </span>New toast with an Open Settings action.</span>
+              </div>
+            </div>
+        </div>
+      </div>
+
+      <div id="Group · Chats drawer" style="gap: 20px; padding-top: 24px; border-top: 0.5px solid var(--q-sep)">
+        <div class="flex-row items-end" style="gap: 12px">
+          <span class="text-title-3 font-semibold text-foreground">Chats drawer</span>
+          <span class="text-subhead text-label-tertiary">6</span>
+          <span class="text-subhead text-label-secondary flex-1" style="padding-left: 8px">Pin and unpin say nothing on success: the row moving is the confirmation.</span>
+        </div>
+        <div class="flex-row items-start" id="Specimens" style="flex-wrap: wrap; gap: 32px 64px">
+            <div id="Toast · Chat deleted" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px">
+                  <div id="Tone · success" style="color: var(--color-green)"><i data-lucide="check" data-size="20" data-stroke="2.6"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Chat deleted</span>
+                  </div>
+                  <div class="q-btn q-btn-primary q-btn-sm" id="Undo">Undo</div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--color-green)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Success</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">ChatHistoryPanel.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Delete in the long-press menu.</span>
+                <span class="text-footnote text-label-secondary"><span class="font-semibold text-foreground">Design · </span>Undo replaces the confirm dialog; the code confirms first and has no Undo.</span>
+              </div>
+            </div>
+            <div id="Toast · Could not delete chat" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-right: 16px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Could not delete chat</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">ChatHistoryPanel.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">The delete failed.</span>
+              </div>
+            </div>
+            <div id="Toast · Chat renamed" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-right: 16px">
+                  <div id="Tone · success" style="color: var(--color-green)"><i data-lucide="check" data-size="20" data-stroke="2.6"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Chat renamed</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--color-green)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Success</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">ChatHistoryPanel.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Rename saved.</span>
+              </div>
+            </div>
+            <div id="Toast · Could not rename chat" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-right: 16px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Could not rename chat</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">ChatHistoryPanel.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">The rename failed.</span>
+              </div>
+            </div>
+            <div id="Toast · Could not pin chat" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-right: 16px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Could not pin chat</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">ChatHistoryPanel.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Pin failed.</span>
+              </div>
+            </div>
+            <div id="Toast · Could not unpin chat" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-right: 16px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Could not unpin chat</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">ChatHistoryPanel.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Unpin failed.</span>
+              </div>
+            </div>
+        </div>
+      </div>
+
+      <div id="Group · Settings" style="gap: 20px; padding-top: 24px; border-top: 0.5px solid var(--q-sep)">
+        <div class="flex-row items-end" style="gap: 12px">
+          <span class="text-title-3 font-semibold text-foreground">Settings</span>
+          <span class="text-subhead text-label-tertiary">6</span>
+          <span class="text-subhead text-label-secondary flex-1" style="padding-left: 8px">Clear chats, the AI data reset and the links out of the app.</span>
+        </div>
+        <div class="flex-row items-start" id="Specimens" style="flex-wrap: wrap; gap: 32px 64px">
+            <div id="Toast · My chats cleared" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-right: 16px">
+                  <div id="Tone · success" style="color: var(--color-green)"><i data-lucide="check" data-size="20" data-stroke="2.6"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">My chats cleared</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--color-green)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Success</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">useClearChats.ts</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Clear chats › My chats.</span>
+              </div>
+            </div>
+            <div id="Toast · All chats cleared on this device" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-right: 16px">
+                  <div id="Tone · success" style="color: var(--color-green)"><i data-lucide="check" data-size="20" data-stroke="2.6"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">All chats cleared on this device</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--color-green)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Success</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">useClearChats.ts</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Clear chats › Everything on this device.</span>
+              </div>
+            </div>
+            <div id="Toast · Could not clear chats" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-right: 16px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Could not clear chats</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">useClearChats.ts</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Either clear failed.</span>
+              </div>
+            </div>
+            <div id="Toast · Could not complete the reset" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-right: 16px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Could not complete the reset</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">useRevokeAiConsent.ts</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Withdraw AI consent: the wipe or sign-out failed.</span>
+              </div>
+            </div>
+            <div id="Toast · Could not open link" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-right: 16px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Could not open link</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">useAbout.ts · OllamaView.tsx · AiDataView.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Privacy, Terms, Ollama pages or the cloud docs failed to open.</span>
+              </div>
+            </div>
+            <div id="Toast · Email: hello@ollama.com" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-right: 16px">
+                  <div id="Tone · info" style="color: var(--color-blue)"><i data-lucide="info" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Email: hello@ollama.com</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--color-blue)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Info</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">OllamaView.tsx</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Contact Ollama with no mail app set up: the address to copy.</span>
+              </div>
+            </div>
+        </div>
+      </div>
+
+      <div id="Group · Models" style="gap: 20px; padding-top: 24px; border-top: 0.5px solid var(--q-sep)">
+        <div class="flex-row items-end" style="gap: 12px">
+          <span class="text-title-3 font-semibold text-foreground">Models</span>
+          <span class="text-subhead text-label-tertiary">2</span>
+          <span class="text-subhead text-label-secondary flex-1" style="padding-left: 8px">On-device models. Download failures stay in their row, not in a toast.</span>
+        </div>
+        <div class="flex-row items-start" id="Specimens" style="flex-wrap: wrap; gap: 32px 64px">
+            <div id="Toast · Model downloaded · qwen3.5:2b · 1.6 GB · runs offli…" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-top: 10px; padding-bottom: 10px">
+                  <div id="Tone · success" style="color: var(--color-green)"><i data-lucide="check" data-size="20" data-stroke="2.6"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Model downloaded</span>
+                    <span class="text-footnote text-label-secondary">qwen3.5:2b · 1.6 GB · runs offline</span>
+                  </div>
+                  <div class="q-btn q-btn-primary q-btn-sm" id="Use">Use</div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--color-green)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Success</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">60-overlays.html</span>
+                </div>
+                <span class="text-footnote text-label-secondary">An on-device download finished while you were elsewhere.</span>
+                <span class="text-footnote text-label-secondary"><span class="font-semibold text-foreground">Design · </span>Not in the code yet.</span>
+              </div>
+            </div>
+            <div id="Toast · Could not remove the model · The model is still loading. Try …" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-top: 10px; padding-bottom: 10px; padding-right: 16px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Could not remove the model</span>
+                    <span class="text-footnote text-label-secondary">The model is still loading. Try again in a moment.</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">useDeleteOnDeviceModel.ts</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Remove on an on-device model. Body is the error message.</span>
+              </div>
+            </div>
+        </div>
+      </div>
+
+      <div id="Group · Notifications" style="gap: 20px; padding-top: 24px; border-top: 0.5px solid var(--q-sep)">
+        <div class="flex-row items-end" style="gap: 12px">
+          <span class="text-title-3 font-semibold text-foreground">Notifications</span>
+          <span class="text-subhead text-label-tertiary">2</span>
+          <span class="text-subhead text-label-secondary flex-1" style="padding-left: 8px">The answer-ready notification switch in Settings.</span>
+        </div>
+        <div class="flex-row items-start" id="Specimens" style="flex-wrap: wrap; gap: 32px 64px">
+            <div id="Toast · Allow notifications for Quock in iOS Settings." style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-right: 16px">
+                  <div id="Tone · info" style="color: var(--color-blue)"><i data-lucide="info" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Allow notifications for Quock in iOS Settings.</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--color-blue)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Info</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">useAnswerNotificationSetting.ts</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Switch turned on, iOS said no (it asks only once).</span>
+              </div>
+            </div>
+            <div id="Toast · Couldn't turn on notifications." style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-right: 16px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Couldn't turn on notifications.</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-tertiary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">useAnswerNotificationSetting.ts</span>
+                </div>
+                <span class="text-footnote text-label-secondary">The permission request itself failed.</span>
+              </div>
+            </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- In context · any 401 signs out on this device and lands here; the warning explains why. The login itself is
+         05-onboarding's, untouched. -->
+    <section class="screen q" id="Toasts · session expired">
+      <kit-status-bar></kit-status-bar>
+      <div id="Warm glow" style="position: absolute; left: 51px; top: 162px; width: 300px; height: 300px"><div style="position: absolute; left: 0px; top: 0px; width: 300px; height: 300px; border-radius: 999px; background: var(--color-orange); opacity: 0.028; box-shadow: 0 0 30px 6px var(--color-orange)"></div><div style="position: absolute; left: 25px; top: 25px; width: 250px; height: 250px; border-radius: 999px; background: var(--color-orange); opacity: 0.028; box-shadow: 0 0 30px 6px var(--color-orange)"></div><div style="position: absolute; left: 50px; top: 50px; width: 200px; height: 200px; border-radius: 999px; background: var(--color-orange); opacity: 0.028; box-shadow: 0 0 30px 6px var(--color-orange)"></div><div style="position: absolute; left: 70px; top: 70px; width: 160px; height: 160px; border-radius: 999px; background: var(--color-orange); opacity: 0.028; box-shadow: 0 0 30px 6px var(--color-orange)"></div><div style="position: absolute; left: 90px; top: 90px; width: 120px; height: 120px; border-radius: 999px; background: var(--color-orange); opacity: 0.028; box-shadow: 0 0 30px 6px var(--color-orange)"></div><div style="position: absolute; left: 105px; top: 105px; width: 90px; height: 90px; border-radius: 999px; background: var(--color-orange); opacity: 0.028; box-shadow: 0 0 30px 6px var(--color-orange)"></div></div>
+      <div class="q-hero" id="Hero" style="top: 270px; gap: 28px">
+        <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
+        <div class="items-center" id="Welcome" style="gap: 14px">
+          <div class="items-center" id="Headline">
+            <span class="text-foreground text-center" style="font-size: 34px; line-height: 40px; font-weight: 600; letter-spacing: -0.9px">Your <span style="font-family: Georgia, 'New York', serif; font-style: italic; font-weight: 400; letter-spacing: -0.4px">private</span> AI,</span>
+            <span class="text-label-secondary text-center" style="font-size: 34px; line-height: 40px; font-weight: 400; letter-spacing: -0.9px">on Ollama.</span>
+          </div>
+          <span class="text-body text-label-secondary text-center" id="Line" style="padding: 0 28px">Cloud models or on-device ones. Your chats stay on this iPhone.</span>
+        </div>
+      </div>
+      <div id="Actions" style="position: absolute; left: 24px; right: 24px; bottom: 44px; gap: 18px">
+        <div class="q-btn q-btn-primary" id="Continue with Ollama" style="box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 2px rgba(0, 92, 190, 0.28), 0 8px 22px rgba(0, 136, 255, 0.24)">Continue with Ollama</div>
+        <div class="items-center" id="Legal" style="gap: 8px">
+          <div class="flex-row items-center justify-center" id="Links" style="gap: 10px">
+            <span class="text-footnote text-label-secondary">Privacy</span>
+            <span class="text-footnote text-label-tertiary">·</span>
+            <span class="text-footnote text-label-secondary">Terms of Service</span>
+          </div>
+          <span class="font-mono text-caption-2 text-label-tertiary" id="Version" style="letter-spacing: 0.4px">v0.2.1 (build 8)</span>
+        </div>
+      </div>
+      <div class="q-toast" id="Toast" style="padding-right: 16px">
+        <div id="Tone · warning" style="color: var(--color-orange)"><i data-lucide="triangle-alert" data-size="20" data-stroke="2.2"></i></div>
+        <div class="flex-1" id="Text" style="gap: 1px">
+          <span class="text-subhead font-semibold text-foreground">Session expired. Sign in again.</span>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+
+    <!-- In context · a long lease went past the text budget. The notice lands as the send starts, before the first token,
+         so the reply is still thinking underneath it. -->
+    <section class="screen q" id="Toasts · PDF trimmed">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div id="Attachments" class="flex-row items-center" style="gap: 8px; margin-bottom: 6px">
+            <div id="File · lease-2026.pdf" class="flex-row items-center" style="height: 64px; padding: 0 14px 0 10px; gap: 10px; border-radius: 14px; background: var(--q-fill)">
+              <div id="Type" class="items-center justify-center text-label-secondary" style="width: 40px; height: 40px; border-radius: 10px; background: var(--q-surface); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06)"><i data-lucide="file-text" data-size="19" data-stroke="1.9"></i></div>
+              <div style="gap: 1px">
+                <span class="text-footnote font-semibold text-foreground">lease-2026</span>
+                <span class="text-caption-1 text-label-secondary">PDF · 2.4 MB</span>
+              </div>
+            </div>
+          </div>
+          <div class="q-bubble" id="Bubble"><span class="text-body">What are the termination clauses, and what does leaving early cost?</span></div>
+          <div class="flex-row items-center" id="User actions" style="gap: 6px">
+            <div id="Sent with" class="flex-row items-center" style="gap: 4px; padding-right: 4px; color: var(--q-label-3)"><i data-lucide="globe" data-size="13" data-stroke="2"></i><span class="text-caption-1 text-label-tertiary">Search</span></div>
+            <div class="flex-row items-center" id="Copy" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="copy" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Copy</span></div>
+            <div class="flex-row items-center" id="Edit" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="pencil" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Edit</span></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply · pending">
+          <div class="q-status" id="Thinking indicator">
+            <div class="text-label-tertiary"><i data-lucide="brain" data-size="18" data-stroke="1.8"></i></div>
+            <span class="text-label-tertiary">Thinking</span>
+          </div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <div class="q-header" id="Header">
+        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
+        <div class="q-pill" id="Model">
+          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
+          <span class="text-callout font-medium">glm-5.2</span>
+          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
+        </div>
+        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+      </div>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <div class="q-search-pill" id="Search · on"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span>Search</span></div>
+          <div class="flex-1"></div>
+          <div class="q-send" id="Stop"><div id="Stop square" style="width: 14px; height: 14px; border-radius: 4px; background: var(--q-surface)"></div></div>
+        </div>
+      </div>
+      <div class="q-toast" id="Toast" style="padding-top: 10px; padding-bottom: 10px; padding-right: 16px">
+        <div id="Tone · info" style="color: var(--color-blue)"><i data-lucide="info" data-size="20" data-stroke="2.2"></i></div>
+        <div class="flex-1" id="Text" style="gap: 1px">
+          <span class="text-subhead font-semibold text-foreground">Document trimmed</span>
+          <span class="text-footnote text-label-secondary">Too much text to send in full; the newest parts were kept.</span>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+
+    <!-- In context · Retry on the earlier reply while the newest one is still being written. Nothing restarts; the
+         toast says why, and the Stop button is the way out. -->
+    <section class="screen q" id="Toasts · already streaming">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">When do the cherry blossoms peak in Kyoto?</span></div>
+          <div class="flex-row items-center" id="User actions" style="gap: 6px">
+            <div id="Sent with" class="flex-row items-center" style="gap: 4px; padding-right: 4px; color: var(--q-label-3)"><i data-lucide="globe" data-size="13" data-stroke="2"></i><span class="text-caption-1 text-label-tertiary">Search</span></div>
+            <div class="flex-row items-center" id="Copy" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="copy" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Copy</span></div>
+            <div class="flex-row items-center" id="Edit" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="pencil" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Edit</span></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">Usually <span class="font-semibold">late March to early April</span>. This year's forecast puts full bloom between March 28 and April 6.</span>
+            <span class="text-body" style="line-height: 24px">Shady spots like the Philosopher's Path and Maruyama Park tend to peak a few days later than the city center, so they're a good bet if you arrive late.</span>
+          </div>
+          <div class="flex-row items-center" id="Reply actions" style="gap: 6px">
+            <div class="flex-row items-center" id="Copy" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="copy" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Copy</span></div>
+            <div class="flex-row items-center" id="Select text" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="highlighter" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Select text</span></div>
+            <div class="flex-row items-center" id="Retry · tapped" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill); box-shadow: 0 0 0 1.5px var(--q-label-3)"><div class="text-label-secondary"><i data-lucide="rotate-cw" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Retry</span></div>
+            <div class="flex-row items-center" id="Branch" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="split" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Branch</span></div>
+          </div>
+        </div>
+        <div id="User turn · just sent" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Plan a 3-day trip to Kyoto in early April on a moderate budget.</span></div>
+          <div class="flex-row items-center" id="User actions" style="gap: 6px">
+            <div id="Sent with" class="flex-row items-center" style="gap: 4px; padding-right: 4px; color: var(--q-label-3)"><i data-lucide="globe" data-size="13" data-stroke="2"></i><span class="text-caption-1 text-label-tertiary">Search</span></div>
+            <div class="flex-row items-center" id="Copy" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="copy" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Copy</span></div>
+            <div class="flex-row items-center" id="Edit" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="pencil" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Edit</span></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply · streaming">
+          <div id="Answer · streaming" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">Aim for the first week of April, when the blossoms peak. Stay near Kyoto Station: every train and most buses start there<span id="Cursor" style="display: inline-block; width: 2px; height: 18px; margin-left: 2px; border-radius: 1px; background: var(--q-label); vertical-align: -3px"></span></span>
+          </div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <div class="q-header" id="Header">
+        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
+        <div class="q-pill" id="Model">
+          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
+          <span class="text-callout font-medium">glm-5.2</span>
+          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
+        </div>
+        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+      </div>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <div class="q-search-pill" id="Search · on"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span>Search</span></div>
+          <div class="flex-1"></div>
+          <div class="q-send" id="Stop"><div id="Stop square" style="width: 14px; height: 14px; border-radius: 4px; background: var(--q-surface)"></div></div>
+        </div>
+      </div>
+      <div class="q-toast" id="Toast" style="padding-top: 10px; padding-bottom: 10px; padding-right: 16px">
+        <div id="Tone · info" style="color: var(--color-blue)"><i data-lucide="info" data-size="20" data-stroke="2.2"></i></div>
+        <div class="flex-1" id="Text" style="gap: 1px">
+          <span class="text-subhead font-semibold text-foreground">Already streaming</span>
+          <span class="text-footnote text-label-secondary">Stop the current response before retrying.</span>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+
+    <!-- In context · design proposal. Delete acts at once and the toast carries Undo for its 3 s (6 s would suit an Undo
+         better), replacing today's "Delete chat?" dialog. "Espresso or Moka?" has just left Yesterday; Undo puts it back. -->
+    <section class="screen q" id="Toasts · chat deleted with undo">
+      <kit-status-bar></kit-status-bar>
+      <div id="Home" style="position: absolute; inset: 0">
+        <div class="q-header" id="Header">
+          <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
+          <div class="q-pill" id="Model">
+            <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
+            <span class="text-callout font-medium">glm-5.2</span>
+            <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
+          </div>
+          <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+        </div>
+        <div class="q-hero" id="Hero" style="top: 300px">
+          <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
+          <div class="items-center" style="gap: 4px">
+            <span class="q-greeting">Good morning, Alex</span>
+            <span class="text-body text-label-secondary text-center">What can I help with?</span>
+          </div>
+        </div>
+        <div class="q-composer" id="Composer">
+          <span class="text-body q-placeholder">Ask anything</span>
+          <div class="q-composer-bar">
+            <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+            <div class="q-search-pill" id="Search · on"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span>Search</span></div>
+            <div class="flex-1"></div>
+            <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="q-scrim" id="Scrim" style="left: 268px"></div>
+      <div class="q-drawer" id="Drawer" style="z-index: 55">
+        <div id="Drawer header" style="padding: 0 16px 8px; gap: 12px">
+          <div class="flex-row items-center" id="Brand" style="height: 44px; gap: 10px">
+            <div class="q-tile" id="Bear tile" style="width: 34px; height: 34px; border-radius: 11px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08)"><i data-asset="Quock" data-size="22"></i></div>
+            <span class="flex-1 text-title-3 font-bold text-foreground" style="letter-spacing: -0.4px">Quock</span>
+            <div class="q-orb" id="New chat"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div>
+          </div>
+          <div class="q-search" id="Search">
+            <i data-lucide="search" data-size="18" data-stroke="2"></i>
+            <span class="q-search-text">Search chats</span>
+          </div>
+        </div>
+        <div class="flex-1" id="History" style="overflow: hidden">
+          <div id="List" style="margin-top: 0px">
+            <span class="q-section" id="Section · Pinned" style="padding: 6px 22px 6px">Pinned</span>
+            <div class="q-drawer-row" id="Chat · Weekly meal plan for two"><span class="flex-1 text-body text-foreground">Weekly meal plan for two</span></div>
+            <div class="q-drawer-row" id="Chat · Trip itinerary: four days in Lis…"><span class="flex-1 text-body text-foreground">Trip itinerary: four days in Lis…</span></div>
+            <span class="q-section" id="Section · Today" style="padding: 18px 22px 6px">Today</span>
+            <div class="q-drawer-row q-drawer-row-on" id="Chat · A bat and a ball cost $1.10. T… · open"><span class="flex-1 text-body text-foreground font-semibold">A bat and a ball cost $1.10. T…</span></div>
+            <div class="q-drawer-row" id="Chat · Best way to cook rice · answering"><span class="flex-1 text-body text-foreground">Best way to cook rice</span><div id="Answering" style="width: 8px; height: 8px; border-radius: 999px; background: var(--q-accent)"></div></div>
+            <div class="q-drawer-row" id="Chat · Explain React Native’s new ar…"><span class="flex-1 text-body text-foreground">Explain React Native’s new ar…</span></div>
+            <span class="q-section" id="Section · Yesterday" style="padding: 18px 22px 6px">Yesterday</span>
+            <div class="q-drawer-row" id="Chat · Regex to validate an email ad…"><span class="flex-1 text-body text-foreground">Regex to validate an email ad…</span></div>
+            <span class="q-section" id="Section · Previous 7 days" style="padding: 18px 22px 6px">Previous 7 days</span>
+            <div class="q-drawer-row" id="Chat · Summarize this article on sle…"><span class="flex-1 text-body text-foreground">Summarize this article on sle…</span></div>
+            <div class="q-drawer-row" id="Chat · Draft a polite reminder email"><span class="flex-1 text-body text-foreground">Draft a polite reminder email</span></div>
+            <div class="q-drawer-row" id="Chat · Plan a 10K training block"><span class="flex-1 text-body text-foreground">Plan a 10K training block</span></div>
+            <div class="q-drawer-row" id="Chat · Why is the sky blue at noon b…"><span class="flex-1 text-body text-foreground">Why is the sky blue at noon b…</span></div>
+            <span class="q-section" id="Section · Older" style="padding: 18px 22px 6px">Older</span>
+            <div class="q-drawer-row" id="Chat · Python script to rename phot…"><span class="flex-1 text-body text-foreground">Python script to rename phot…</span></div>
+            <div class="q-drawer-row" id="Chat · Birthday gift ideas for Sam"><span class="flex-1 text-body text-foreground">Birthday gift ideas for Sam</span></div>
+            <div class="q-drawer-row" id="Chat · Learn Italian verbs: essere v…"><span class="flex-1 text-body text-foreground">Learn Italian verbs: essere v…</span></div>
+            <div class="q-drawer-row" id="Chat · Budget for the new flat"><span class="flex-1 text-body text-foreground">Budget for the new flat</span></div>
+            <div class="q-drawer-row" id="Chat · Fix the SwiftUI layout bug"><span class="flex-1 text-body text-foreground">Fix the SwiftUI layout bug</span></div>
+            <div class="q-drawer-row" id="Chat · Sourdough starter schedule"><span class="flex-1 text-body text-foreground">Sourdough starter schedule</span></div>
+            <div class="q-drawer-row" id="Chat · Compare glm-5.2 and deepseek"><span class="flex-1 text-body text-foreground">Compare glm-5.2 and deepseek</span></div>
+            <div class="q-drawer-row" id="Chat · Cover letter for a UX role"><span class="flex-1 text-body text-foreground">Cover letter for a UX role</span></div>
+            <div class="q-drawer-row" id="Chat · Translate the lease into Engl…"><span class="flex-1 text-body text-foreground">Translate the lease into Engl…</span></div>
+            <div class="q-drawer-row" id="Chat · Best hikes near Lake Como"><span class="flex-1 text-body text-foreground">Best hikes near Lake Como</span></div>
+            <div class="q-drawer-row" id="Chat · Explain transformers like I’…"><span class="flex-1 text-body text-foreground">Explain transformers like I’…</span></div>
+            <div class="q-drawer-row" id="Chat · Gift note for my grandmother"><span class="flex-1 text-body text-foreground">Gift note for my grandmother</span></div>
+          </div>
+          <div class="q-edge-bottom" id="Bottom edge" style="height: 40px"></div>
+        </div>
+        <div id="Profile row" style="border-top: 0.5px solid var(--q-sep); padding: 10px 16px 0">
+          <div class="flex-row items-center" style="height: 52px; gap: 12px">
+            <span class="q-avatar" id="Avatar" style="width: 36px; height: 36px; font-size: 14px">AM</span>
+            <div class="flex-1" style="gap: 1px">
+              <span class="text-body font-semibold text-foreground">Alex Morgan</span>
+              <span class="text-footnote text-label-secondary">Free</span>
+            </div>
+            <div class="text-label-secondary" id="Settings"><i data-lucide="settings" data-size="21" data-stroke="1.8"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="q-toast" id="Toast">
+        <div id="Tone · success" style="color: var(--color-green)"><i data-lucide="check" data-size="20" data-stroke="2.6"></i></div>
+        <div class="flex-1" id="Text" style="gap: 1px">
+          <span class="text-subhead font-semibold text-foreground">Chat deleted</span>
+        </div>
+        <div class="q-btn q-btn-primary q-btn-sm" id="Undo">Undo</div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+  </body>
+</html>

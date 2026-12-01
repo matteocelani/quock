@@ -1,0 +1,742 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Home</title>
+  </head>
+  <body>
+    <section class="screen q" id="Home · empty">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-header" id="Header">
+        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
+        <div class="q-pill" id="Model">
+          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
+          <span class="text-callout font-medium">glm-5.2</span>
+          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
+        </div>
+        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+      </div>
+      <div class="q-hero" id="Hero" style="top: 300px">
+        <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
+        <div class="items-center" style="gap: 4px">
+          <span class="q-greeting">Good morning, Alex</span>
+          <span class="text-body text-label-secondary text-center">What can I help with?</span>
+        </div>
+      </div>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+
+    <!-- The greeting follows the time of day (morning, afternoon, evening); nothing else moves. -->
+    <section class="screen q" id="Home · evening">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-header" id="Header">
+        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
+        <div class="q-pill" id="Model">
+          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
+          <span class="text-callout font-medium">glm-5.2</span>
+          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
+        </div>
+        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+      </div>
+      <div class="q-hero" id="Hero" style="top: 300px">
+        <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
+        <div class="items-center" style="gap: 4px">
+          <span class="q-greeting">Good evening, Alex</span>
+          <span class="text-body text-label-secondary text-center">What can I help with?</span>
+        </div>
+      </div>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+
+    <!-- Field focused, nothing typed: the hero shrinks and re-centres in the space left, the composer rides 8pt above the keyboard, send stays off. -->
+    <section class="screen q" id="Home · keyboard">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-header" id="Header">
+        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
+        <div class="q-pill" id="Model">
+          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
+          <span class="text-callout font-medium">glm-5.2</span>
+          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
+        </div>
+        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+      </div>
+      <div class="q-hero" id="Hero · compact" style="top: 206px; gap: 14px">
+        <div class="q-tile q-tile-sm" id="Bear"><i data-asset="Quock" data-size="34"></i></div>
+        <div class="items-center" style="gap: 2px">
+          <span class="text-title-2 font-bold text-foreground text-center">Good morning, Alex</span>
+          <span class="text-callout text-label-secondary text-center">What can I help with?</span>
+        </div>
+      </div>
+      <div class="q-composer" id="Composer" style="bottom: 344px">
+        <div class="flex-row items-center" id="Field" style="gap: 0"><div id="Caret" style="width: 2px; height: 22px; border-radius: 1px; background: var(--q-accent)"></div><span class="text-body q-placeholder">Ask anything</span></div>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <div class="q-keyboard" id="Keyboard">
+        <div class="q-keyrow"><span class="q-key">q</span><span class="q-key">w</span><span class="q-key">e</span><span class="q-key">r</span><span class="q-key">t</span><span class="q-key">y</span><span class="q-key">u</span><span class="q-key">i</span><span class="q-key">o</span><span class="q-key">p</span></div>
+        <div class="q-keyrow"><span class="q-key">a</span><span class="q-key">s</span><span class="q-key">d</span><span class="q-key">f</span><span class="q-key">g</span><span class="q-key">h</span><span class="q-key">j</span><span class="q-key">k</span><span class="q-key">l</span></div>
+        <div class="q-keyrow" style="justify-content: space-between; padding: 0 3px">
+          <div class="q-key q-key-fn" id="Shift" style="width: 45px"><i data-lucide="arrow-big-up" data-size="22" data-stroke="1.8"></i></div>
+          <div class="q-keyrow"><span class="q-key">z</span><span class="q-key">x</span><span class="q-key">c</span><span class="q-key">v</span><span class="q-key">b</span><span class="q-key">n</span><span class="q-key">m</span></div>
+          <div class="q-key q-key-fn" id="Delete" style="width: 45px"><i data-lucide="delete" data-size="22" data-stroke="1.8"></i></div>
+        </div>
+        <div class="q-keyrow"><span class="q-key q-key-fn" style="width: 92px">123</span><span class="q-key" id="Space" style="width: 200px; font-size: 16px">space</span><span class="q-key q-key-fn" style="width: 92px">return</span></div>
+        <div class="flex-row justify-between text-foreground" id="Emoji and dictation" style="padding: 6px 24px 0">
+          <i data-lucide="face-slightly-smiling" data-size="26" data-stroke="1.6"></i>
+          <i data-lucide="mic" data-size="26" data-stroke="1.6"></i>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+
+    <!-- The field grows line by line upward; the hero holds its place while it still fits. Send turns dark as soon as there is text. -->
+    <section class="screen q" id="Home · typing">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-header" id="Header">
+        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
+        <div class="q-pill" id="Model">
+          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
+          <span class="text-callout font-medium">glm-5.2</span>
+          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
+        </div>
+        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+      </div>
+      <div class="q-hero" id="Hero · compact" style="top: 206px; gap: 14px">
+        <div class="q-tile q-tile-sm" id="Bear"><i data-asset="Quock" data-size="34"></i></div>
+        <div class="items-center" style="gap: 2px">
+          <span class="text-title-2 font-bold text-foreground text-center">Good morning, Alex</span>
+          <span class="text-callout text-label-secondary text-center">What can I help with?</span>
+        </div>
+      </div>
+      <div class="q-composer" id="Composer" style="bottom: 344px">
+        <div id="Text">
+          <span class="text-body text-foreground">Plan a slow weekend in Turin for two:</span>
+          <span class="text-body text-foreground">one great dinner, a museum that isn’t</span>
+          <div class="flex-row items-center" style="gap: 1px"><span class="text-body text-foreground">the Egyptian one, and a Sunday walk.</span><div id="Caret" style="width: 2px; height: 22px; border-radius: 1px; background: var(--q-accent)"></div></div>
+        </div>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <div class="flex-1"></div>
+          <div class="q-send" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <div class="q-keyboard" id="Keyboard">
+        <div class="q-keyrow"><span class="q-key">q</span><span class="q-key">w</span><span class="q-key">e</span><span class="q-key">r</span><span class="q-key">t</span><span class="q-key">y</span><span class="q-key">u</span><span class="q-key">i</span><span class="q-key">o</span><span class="q-key">p</span></div>
+        <div class="q-keyrow"><span class="q-key">a</span><span class="q-key">s</span><span class="q-key">d</span><span class="q-key">f</span><span class="q-key">g</span><span class="q-key">h</span><span class="q-key">j</span><span class="q-key">k</span><span class="q-key">l</span></div>
+        <div class="q-keyrow" style="justify-content: space-between; padding: 0 3px">
+          <div class="q-key q-key-fn" id="Shift" style="width: 45px"><i data-lucide="arrow-big-up" data-size="22" data-stroke="1.8"></i></div>
+          <div class="q-keyrow"><span class="q-key">z</span><span class="q-key">x</span><span class="q-key">c</span><span class="q-key">v</span><span class="q-key">b</span><span class="q-key">n</span><span class="q-key">m</span></div>
+          <div class="q-key q-key-fn" id="Delete" style="width: 45px"><i data-lucide="delete" data-size="22" data-stroke="1.8"></i></div>
+        </div>
+        <div class="q-keyrow"><span class="q-key q-key-fn" style="width: 92px">123</span><span class="q-key" id="Space" style="width: 200px; font-size: 16px">space</span><span class="q-key q-key-fn" style="width: 92px">return</span></div>
+        <div class="flex-row justify-between text-foreground" id="Emoji and dictation" style="padding: 6px 24px 0">
+          <i data-lucide="face-slightly-smiling" data-size="26" data-stroke="1.6"></i>
+          <i data-lucide="mic" data-size="26" data-stroke="1.6"></i>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+
+    <!-- At 8 lines the field stops growing and scrolls inside (COMPOSER_MAX_LINES). The hero no longer fits above it, so it fades out. -->
+    <section class="screen q" id="Home · typing long">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-header" id="Header">
+        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
+        <div class="q-pill" id="Model">
+          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
+          <span class="text-callout font-medium">glm-5.2</span>
+          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
+        </div>
+        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+      </div>
+      <div class="q-composer" id="Composer" style="bottom: 344px">
+        <div id="Text · 8 lines, scrolls" style="height: 176px; overflow: hidden">
+          <div style="position: absolute; left: 0; right: 0; top: -66px">
+            <div id="Text">
+              <span class="text-body text-foreground">Help me rewrite this note to the team so</span>
+              <span class="text-body text-foreground">it sounds warmer but stays clear. Here</span>
+              <span class="text-body text-foreground">it is: starting Monday the weekly sync</span>
+              <span class="text-body text-foreground">moves from Tuesday to Thursday at 10:00,</span>
+              <span class="text-body text-foreground">because half of us are on calls with the</span>
+              <span class="text-body text-foreground">Lisbon office on Tuesdays. The agenda</span>
+              <span class="text-body text-foreground">doc stays the same, so please add your</span>
+              <span class="text-body text-foreground">updates by Wednesday evening. If the</span>
+              <span class="text-body text-foreground">new slot doesn’t work for you, tell me</span>
+              <span class="text-body text-foreground">this week and we’ll find another one.</span>
+              <div class="flex-row items-center" style="gap: 1px"><span class="text-body text-foreground">Keep it under 120 words.</span><div id="Caret" style="width: 2px; height: 22px; border-radius: 1px; background: var(--q-accent)"></div></div>
+            </div>
+          </div>
+          <div id="Scroll indicator" style="position: absolute; right: 0; top: 54px; width: 3px; height: 120px; border-radius: 999px; background: var(--color-gray3)"></div>
+        </div>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <div class="flex-1"></div>
+          <div class="q-send" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <div class="q-keyboard" id="Keyboard">
+        <div class="q-keyrow"><span class="q-key">q</span><span class="q-key">w</span><span class="q-key">e</span><span class="q-key">r</span><span class="q-key">t</span><span class="q-key">y</span><span class="q-key">u</span><span class="q-key">i</span><span class="q-key">o</span><span class="q-key">p</span></div>
+        <div class="q-keyrow"><span class="q-key">a</span><span class="q-key">s</span><span class="q-key">d</span><span class="q-key">f</span><span class="q-key">g</span><span class="q-key">h</span><span class="q-key">j</span><span class="q-key">k</span><span class="q-key">l</span></div>
+        <div class="q-keyrow" style="justify-content: space-between; padding: 0 3px">
+          <div class="q-key q-key-fn" id="Shift" style="width: 45px"><i data-lucide="arrow-big-up" data-size="22" data-stroke="1.8"></i></div>
+          <div class="q-keyrow"><span class="q-key">z</span><span class="q-key">x</span><span class="q-key">c</span><span class="q-key">v</span><span class="q-key">b</span><span class="q-key">n</span><span class="q-key">m</span></div>
+          <div class="q-key q-key-fn" id="Delete" style="width: 45px"><i data-lucide="delete" data-size="22" data-stroke="1.8"></i></div>
+        </div>
+        <div class="q-keyrow"><span class="q-key q-key-fn" style="width: 92px">123</span><span class="q-key" id="Space" style="width: 200px; font-size: 16px">space</span><span class="q-key q-key-fn" style="width: 92px">return</span></div>
+        <div class="flex-row justify-between text-foreground" id="Emoji and dictation" style="padding: 6px 24px 0">
+          <i data-lucide="face-slightly-smiling" data-size="26" data-stroke="1.6"></i>
+          <i data-lucide="mic" data-size="26" data-stroke="1.6"></i>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+
+    <!-- + turns into × in place and the panel grows above the composer, full width with 12pt margins. Web search is on by default for every new chat (the Search pill shows in the composer from the start); this toggle is where it is turned off. The hero shrinks and re-centres, as with the keyboard. -->
+    <section class="screen q" id="Home · attach panel">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-header" id="Header">
+        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
+        <div class="q-pill" id="Model">
+          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
+          <span class="text-callout font-medium">glm-5.2</span>
+          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
+        </div>
+        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+      </div>
+      <div class="q-hero" id="Hero · compact" style="top: 245px; gap: 14px">
+        <div class="q-tile q-tile-sm" id="Bear"><i data-asset="Quock" data-size="34"></i></div>
+        <div class="items-center" style="gap: 2px">
+          <span class="text-title-2 font-bold text-foreground text-center">Good morning, Alex</span>
+          <span class="text-callout text-label-secondary text-center">What can I help with?</span>
+        </div>
+      </div>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Close"><i data-lucide="x" data-size="22" data-stroke="2"></i></div>
+          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <div class="q-panel" id="Attach panel" style="bottom: 140px">
+        <div class="flex-row" id="Sources" style="gap: 8px">
+          <div class="q-action-tile" id="Camera">
+            <i data-lucide="camera" data-size="26" data-stroke="1.8"></i>
+            <span class="text-subhead font-medium">Camera</span>
+          </div>
+          <div class="q-action-tile" id="Photos">
+            <i data-lucide="image" data-size="26" data-stroke="1.8"></i>
+            <span class="text-subhead font-medium">Photos</span>
+          </div>
+          <div class="q-action-tile" id="Files">
+            <i data-lucide="folder" data-size="26" data-stroke="1.8"></i>
+            <span class="text-subhead font-medium">Files</span>
+          </div>
+        </div>
+        <div class="q-card" id="Tools">
+          <div class="q-row" id="Web search">
+            <div class="q-icon-box"><i data-lucide="globe" data-size="17" data-stroke="2"></i></div>
+            <div class="q-row-body" style="gap: 1px">
+              <span class="q-row-title">Web search</span>
+              <span class="q-row-sub">Look things up online</span>
+            </div>
+            <div class="q-toggle"><div class="q-knob"></div></div>
+          </div>
+          <div class="q-row" id="Thinking">
+            <div class="q-icon-box"><i data-lucide="brain" data-size="17" data-stroke="2"></i></div>
+            <div class="q-row-body" style="gap: 1px">
+              <span class="q-row-title">Thinking</span>
+              <span class="q-row-sub">Reason step by step first</span>
+            </div>
+            <div class="q-toggle q-toggle-off"><div class="q-knob"></div></div>
+          </div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+
+    <!-- Web search turned off in the + panel: the Search pill leaves the composer for this chat only. The next new chat starts with it on again. -->
+    <section class="screen q" id="Home · search off">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-header" id="Header">
+        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
+        <div class="q-pill" id="Model">
+          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
+          <span class="text-callout font-medium">glm-5.2</span>
+          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
+        </div>
+        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+      </div>
+      <div class="q-hero" id="Hero" style="top: 300px">
+        <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
+        <div class="items-center" style="gap: 4px">
+          <span class="q-greeting">Good morning, Alex</span>
+          <span class="text-body text-label-secondary text-center">What can I help with?</span>
+        </div>
+      </div>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+
+    <!-- Attachments float in a glass strip above the composer, detached from it: on iPhone the strip is always as wide as the composer (12pt margins), however few items it holds; on wide screens it caps at 420pt like the panel. Each photo carries its remove × inside the corner, a file carries it at the end of its row. A photo still being prepared shows a ring (tap the ring to cancel, so it carries no ×). -->
+    <section class="screen q" id="Home · attachments">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-header" id="Header">
+        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
+        <div class="q-pill" id="Model">
+          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
+          <span class="text-callout font-medium">glm-5.2</span>
+          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
+        </div>
+        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+      </div>
+      <div class="q-hero" id="Hero" style="top: 286px">
+        <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
+        <div class="items-center" style="gap: 4px">
+          <span class="q-greeting">Good morning, Alex</span>
+          <span class="text-body text-label-secondary text-center">What can I help with?</span>
+        </div>
+      </div>
+      <div class="flex-row" id="Attachment strip" style="position: absolute; left: 12px; right: 12px; bottom: 140px; padding: 8px; gap: 8px; border-radius: 22px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #ebebeb, 0 8px 24px rgba(0, 0, 0, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.55); z-index: 35">
+        <div id="Photo · lake.jpg" style="width: 64px; height: 64px; border-radius: 14px; overflow: hidden; background: var(--color-cyan)">
+          <div style="position: absolute; left: 12px; top: 10px; width: 13px; height: 13px; border-radius: 999px; background: var(--color-yellow)"></div>
+          <div style="position: absolute; left: -24px; top: 30px; width: 76px; height: 60px; border-radius: 999px; background: var(--color-mint)"></div>
+          <div style="position: absolute; left: 18px; top: 38px; width: 80px; height: 60px; border-radius: 999px; background: var(--color-green)"></div>
+          <div id="Remove" class="items-center justify-center text-foreground" style="position: absolute; top: 5px; right: 5px; width: 20px; height: 20px; border-radius: 999px; background: var(--color-component-glass-orb-tint-clear); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.14)"><i data-lucide="x" data-size="11" data-stroke="2.8"></i></div>
+        </div>
+        <div id="Photo · receipt.jpg · preparing" style="width: 64px; height: 64px; border-radius: 14px; overflow: hidden; background: var(--color-gray4); align-items: center; padding-top: 8px">
+          <div id="Paper" style="width: 38px; height: 64px; border-radius: 3px; background: var(--q-surface); padding: 7px 6px; gap: 4px"><div style="width: 16px; height: 3px; border-radius: 2px; background: var(--color-gray2)"></div><div style="height: 3px; border-radius: 2px; background: var(--color-gray3)"></div><div style="width: 20px; height: 3px; border-radius: 2px; background: var(--color-gray3)"></div><div style="height: 3px; border-radius: 2px; background: var(--color-gray3)"></div><div style="width: 14px; height: 3px; border-radius: 2px; background: var(--color-gray2)"></div></div>
+          <div id="Veil" style="position: absolute; inset: 0; background: var(--color-scrim)"></div>
+          <div id="Veil · 2" class="items-center justify-center" style="position: absolute; inset: 0; background: var(--color-scrim-sheet)">
+            <div id="Progress ring" style="width: 38px; height: 38px; color: var(--color-primary-foreground)">
+              <div id="Track" style="position: absolute; inset: 0; opacity: 0.3"><svg width="38" height="38" viewBox="0 0 38 38" fill="none" stroke="currentColor" stroke-width="3"><circle cx="19" cy="19" r="16"/></svg></div><svg id="Arc" width="38" height="38" viewBox="0 0 38 38" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M19 3 C27.84 3 35 10.16 35 19 C35 27.84 27.84 35 19 35 C14.23 35 9.71 32.87 6.67 29.2"/></svg>
+              <div class="items-center justify-center" style="position: absolute; inset: 0"><span class="font-semibold" style="font-size: 11px; line-height: 13px; letter-spacing: -0.2px; color: var(--color-primary-foreground)">64%</span></div>
+            </div>
+          </div>
+        </div>
+        <div id="File · Budget 2026.pdf" class="flex-row items-center" style="width: 200px; height: 64px; padding: 0 10px; gap: 10px; border-radius: 14px; background: var(--q-fill)">
+          <div id="Type" class="items-center justify-center text-label-secondary" style="width: 40px; height: 40px; border-radius: 10px; background: var(--q-surface); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06)"><i data-lucide="file-text" data-size="19" data-stroke="1.9"></i></div>
+          <div class="flex-1" style="gap: 1px">
+            <span class="text-footnote font-semibold text-foreground">Budget 2026</span>
+            <span class="text-caption-1 text-label-secondary">PDF · 1.2 MB</span>
+          </div>
+          <div id="Remove" class="items-center justify-center text-foreground" style="width: 20px; height: 20px; border-radius: 999px; background: var(--color-component-glass-orb-tint-clear); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.14)"><i data-lucide="x" data-size="11" data-stroke="2.8"></i></div>
+        </div>
+      </div>
+      <div class="q-composer" id="Composer">
+        <span class="text-body text-foreground">Does the budget cover these receipts?</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <div class="flex-1"></div>
+          <div class="q-send" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+
+    <!-- gpt-oss:120b can't see images and the deck is over 20 MB: both items turn red and one line inside the strip, under the items, gives the reasons (deduped, the app's copy). The strip keeps the composer's width. Send stays off until they're removed or the model changes. -->
+    <section class="screen q" id="Home · attachment invalid">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-header" id="Header">
+        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
+        <div class="q-pill" id="Model">
+          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
+          <span class="text-callout font-medium">gpt-oss:120b</span>
+          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
+        </div>
+        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+      </div>
+      <div class="q-hero" id="Hero" style="top: 276px">
+        <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
+        <div class="items-center" style="gap: 4px">
+          <span class="q-greeting">Good morning, Alex</span>
+          <span class="text-body text-label-secondary text-center">What can I help with?</span>
+        </div>
+      </div>
+      <div id="Attachment strip · invalid" style="position: absolute; left: 12px; right: 12px; bottom: 140px; padding: 8px 8px 10px; gap: 8px; border-radius: 22px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #ebebeb, 0 8px 24px rgba(0, 0, 0, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.55); z-index: 35">
+        <div class="flex-row" id="Attachments" style="gap: 8px">
+          <div id="Photo · whiteboard.jpg · needs vision" style="width: 64px; height: 64px; border-radius: 14px; overflow: hidden; background: var(--color-gray4); border: 2px solid var(--q-danger)">
+            <div id="Board" style="position: absolute; left: 5px; top: 8px; width: 50px; height: 37px; border-radius: 3px; background: var(--q-surface); padding: 7px 6px; gap: 5px">
+              <div style="width: 26px; height: 3px; border-radius: 2px; background: var(--color-blue)"></div>
+              <div style="width: 18px; height: 3px; border-radius: 2px; background: var(--color-red)"></div>
+              <div style="width: 32px; height: 3px; border-radius: 2px; background: var(--color-blue)"></div>
+            </div>
+            <div id="Ledge" style="position: absolute; left: 3px; top: 47px; width: 54px; height: 3px; border-radius: 2px; background: var(--color-gray2)"></div>
+            <div id="Invalid wash" style="position: absolute; inset: 0; background: var(--q-danger); opacity: 0.22"></div>
+            <div id="Remove" class="items-center justify-center text-foreground" style="position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 999px; background: var(--color-component-glass-orb-tint-clear); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.14)"><i data-lucide="x" data-size="11" data-stroke="2.8"></i></div>
+          </div>
+          <div id="File · Q3 review.pdf · too large" class="flex-row items-center" style="width: 200px; height: 64px; padding: 0 10px; gap: 10px; border-radius: 14px; background: var(--color-destructive-soft); border: 1px solid var(--q-danger)">
+            <div id="Type" class="items-center justify-center text-destructive" style="width: 40px; height: 40px; border-radius: 10px; background: var(--q-surface)"><i data-lucide="file-x" data-size="19" data-stroke="1.9"></i></div>
+            <div class="flex-1" style="gap: 1px">
+              <span class="text-footnote font-semibold text-destructive">Q3 review</span>
+              <span class="text-caption-1 text-destructive">PDF · 38 MB</span>
+            </div>
+            <div id="Remove" class="items-center justify-center text-foreground" style="width: 20px; height: 20px; border-radius: 999px; background: var(--color-component-glass-orb-tint-clear); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.14)"><i data-lucide="x" data-size="11" data-stroke="2.8"></i></div>
+          </div>
+        </div>
+        <div class="flex-row items-center text-destructive" id="Reason" style="gap: 5px; padding-left: 4px">
+          <i data-lucide="circle-alert" data-size="14" data-stroke="2.2"></i>
+          <span class="text-caption-1 font-medium text-destructive">Switch to a vision model · Too large — 20 MB max</span>
+        </div>
+      </div>
+      <div class="q-composer" id="Composer">
+        <span class="text-body text-foreground">What do these slides say about Q3?</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+
+    <!-- Each item is under 20 MB but together they pass the 20 MB a message carries, so no single item turns red: only the strip's reason line does (the app's copy). Send stays off until something is removed. -->
+    <section class="screen q" id="Home · attachments too large">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-header" id="Header">
+        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
+        <div class="q-pill" id="Model">
+          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
+          <span class="text-callout font-medium">glm-5.2</span>
+          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
+        </div>
+        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+      </div>
+      <div class="q-hero" id="Hero" style="top: 276px">
+        <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
+        <div class="items-center" style="gap: 4px">
+          <span class="q-greeting">Good morning, Alex</span>
+          <span class="text-body text-label-secondary text-center">What can I help with?</span>
+        </div>
+      </div>
+      <div id="Attachment strip · too large" style="position: absolute; left: 12px; right: 12px; bottom: 140px; padding: 8px 8px 10px; gap: 8px; border-radius: 22px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #ebebeb, 0 8px 24px rgba(0, 0, 0, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.55); z-index: 35">
+        <div class="flex-row" id="Attachments" style="gap: 8px">
+          <div id="Photo · lake.jpg · 4.8 MB" style="width: 64px; height: 64px; border-radius: 14px; overflow: hidden; background: var(--color-cyan)">
+            <div style="position: absolute; left: 12px; top: 10px; width: 13px; height: 13px; border-radius: 999px; background: var(--color-yellow)"></div>
+            <div style="position: absolute; left: -24px; top: 30px; width: 76px; height: 60px; border-radius: 999px; background: var(--color-mint)"></div>
+            <div style="position: absolute; left: 18px; top: 38px; width: 80px; height: 60px; border-radius: 999px; background: var(--color-green)"></div>
+            <div id="Remove" class="items-center justify-center text-foreground" style="position: absolute; top: 5px; right: 5px; width: 20px; height: 20px; border-radius: 999px; background: var(--color-component-glass-orb-tint-clear); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.14)"><i data-lucide="x" data-size="11" data-stroke="2.8"></i></div>
+          </div>
+          <div id="Photo · espresso.jpg · 5.1 MB" class="items-center justify-center" style="width: 64px; height: 64px; border-radius: 14px; overflow: hidden; background: var(--color-brown)">
+            <div class="items-center justify-center" style="width: 44px; height: 44px; border-radius: 999px; background: var(--q-surface)">
+              <div style="width: 28px; height: 28px; border-radius: 999px; background: var(--color-orange)"></div>
+            </div>
+            <div id="Remove" class="items-center justify-center text-foreground" style="position: absolute; top: 5px; right: 5px; width: 20px; height: 20px; border-radius: 999px; background: var(--color-component-glass-orb-tint-clear); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.14)"><i data-lucide="x" data-size="11" data-stroke="2.8"></i></div>
+          </div>
+          <div id="File · Site survey.pdf · 12.4 MB" class="flex-row items-center" style="width: 200px; height: 64px; padding: 0 10px; gap: 10px; border-radius: 14px; background: var(--q-fill)">
+            <div id="Type" class="items-center justify-center text-label-secondary" style="width: 40px; height: 40px; border-radius: 10px; background: var(--q-surface); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06)"><i data-lucide="file-text" data-size="19" data-stroke="1.9"></i></div>
+            <div class="flex-1" style="gap: 1px">
+              <span class="text-footnote font-semibold text-foreground">Site survey</span>
+              <span class="text-caption-1 text-label-secondary">PDF · 12.4 MB</span>
+            </div>
+            <div id="Remove" class="items-center justify-center text-foreground" style="width: 20px; height: 20px; border-radius: 999px; background: var(--color-component-glass-orb-tint-clear); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.14)"><i data-lucide="x" data-size="11" data-stroke="2.8"></i></div>
+          </div>
+        </div>
+        <div class="flex-row items-center text-destructive" id="Reason" style="gap: 5px; padding-left: 4px">
+          <i data-lucide="circle-alert" data-size="14" data-stroke="2.2"></i>
+          <span class="text-caption-1 font-medium text-destructive">Attachments too large — 20 MB max total</span>
+        </div>
+      </div>
+      <div class="q-composer" id="Composer">
+        <span class="text-body text-foreground">Does the survey match these two photos?</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+
+    <!-- A file the app can't read (here a CAD drawing) turns red like any invalid item and the strip names the reason (the app's copy). The photo next to it is fine and stays as it is. Send stays off until the file is removed. -->
+    <section class="screen q" id="Home · unsupported file">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-header" id="Header">
+        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
+        <div class="q-pill" id="Model">
+          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
+          <span class="text-callout font-medium">glm-5.2</span>
+          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
+        </div>
+        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+      </div>
+      <div class="q-hero" id="Hero" style="top: 276px">
+        <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
+        <div class="items-center" style="gap: 4px">
+          <span class="q-greeting">Good morning, Alex</span>
+          <span class="text-body text-label-secondary text-center">What can I help with?</span>
+        </div>
+      </div>
+      <div id="Attachment strip · unsupported" style="position: absolute; left: 12px; right: 12px; bottom: 140px; padding: 8px 8px 10px; gap: 8px; border-radius: 22px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #ebebeb, 0 8px 24px rgba(0, 0, 0, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.55); z-index: 35">
+        <div class="flex-row" id="Attachments" style="gap: 8px">
+          <div id="Photo · living room.jpg" style="width: 64px; height: 64px; border-radius: 14px; overflow: hidden; background: var(--color-gray4)">
+            <div id="Wall" style="position: absolute; left: 0; right: 0; top: 0; height: 40px; background: var(--color-teal)"></div>
+            <div id="Window" style="position: absolute; left: 10px; top: 8px; width: 22px; height: 24px; border-radius: 3px; background: var(--color-yellow)"></div>
+            <div id="Floor" style="position: absolute; left: 0; right: 0; top: 40px; bottom: 0; background: var(--color-brown)"></div>
+            <div id="Sofa" style="position: absolute; left: 30px; top: 30px; width: 30px; height: 16px; border-radius: 5px; background: var(--color-indigo)"></div>
+            <div id="Remove" class="items-center justify-center text-foreground" style="position: absolute; top: 5px; right: 5px; width: 20px; height: 20px; border-radius: 999px; background: var(--color-component-glass-orb-tint-clear); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.14)"><i data-lucide="x" data-size="11" data-stroke="2.8"></i></div>
+          </div>
+          <div id="File · Floor plan.dwg · unsupported" class="flex-row items-center" style="width: 200px; height: 64px; padding: 0 10px; gap: 10px; border-radius: 14px; background: var(--color-destructive-soft); border: 1px solid var(--q-danger)">
+            <div id="Type" class="items-center justify-center text-destructive" style="width: 40px; height: 40px; border-radius: 10px; background: var(--q-surface)"><i data-lucide="file-x" data-size="19" data-stroke="1.9"></i></div>
+            <div class="flex-1" style="gap: 1px">
+              <span class="text-footnote font-semibold text-destructive">Floor plan</span>
+              <span class="text-caption-1 text-destructive">DWG · 2.4 MB</span>
+            </div>
+            <div id="Remove" class="items-center justify-center text-foreground" style="width: 20px; height: 20px; border-radius: 999px; background: var(--color-component-glass-orb-tint-clear); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.14)"><i data-lucide="x" data-size="11" data-stroke="2.8"></i></div>
+          </div>
+        </div>
+        <div class="flex-row items-center text-destructive" id="Reason" style="gap: 5px; padding-left: 4px">
+          <i data-lucide="circle-alert" data-size="14" data-stroke="2.2"></i>
+          <span class="text-caption-1 font-medium text-destructive">Unsupported file type</span>
+        </div>
+      </div>
+      <div class="q-composer" id="Composer">
+        <span class="text-body text-foreground">Is there room for a desk by the window?</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+
+    <!-- Eight attachments, the most a message carries: the strip scrolls sideways at the composer's width and the panel opens above it, its sources dimmed with the reason. ministral-3:14b has no thinking, so the row stays visible but disabled with its reason instead of vanishing. -->
+    <section class="screen q" id="Home · attach limits">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-header" id="Header">
+        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
+        <div class="q-pill" id="Model">
+          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
+          <span class="text-callout font-medium">ministral-3:14b</span>
+          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
+        </div>
+        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+      </div>
+      <div class="q-hero" id="Hero · compact" style="top: 170px; gap: 14px">
+        <div class="q-tile q-tile-sm" id="Bear"><i data-asset="Quock" data-size="34"></i></div>
+        <div class="items-center" style="gap: 2px">
+          <span class="text-title-2 font-bold text-foreground text-center">Good morning, Alex</span>
+          <span class="text-callout text-label-secondary text-center">What can I help with?</span>
+        </div>
+      </div>
+      <div id="Attachment strip · 8, scrolls sideways" style="position: absolute; left: 12px; right: 12px; bottom: 140px; height: 80px; border-radius: 22px; overflow: hidden; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #ebebeb, 0 8px 24px rgba(0, 0, 0, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.55); z-index: 35">
+        <div class="flex-row" id="Attachments" style="position: absolute; left: 8px; top: 8px; gap: 8px">
+          <div id="Photo 1" class="items-center" style="width: 64px; height: 64px; border-radius: 14px; overflow: hidden; background: var(--color-gray4); padding-top: 8px">
+            <div style="width: 38px; height: 64px; border-radius: 3px; background: var(--q-surface); padding: 7px 6px; gap: 4px"><div style="width: 16px; height: 3px; border-radius: 2px; background: var(--color-gray2)"></div><div style="height: 3px; border-radius: 2px; background: var(--color-gray3)"></div><div style="width: 20px; height: 3px; border-radius: 2px; background: var(--color-gray3)"></div><div style="height: 3px; border-radius: 2px; background: var(--color-gray3)"></div><div style="width: 14px; height: 3px; border-radius: 2px; background: var(--color-gray2)"></div></div>
+            <div id="Remove" class="items-center justify-center text-foreground" style="position: absolute; top: 5px; right: 5px; width: 20px; height: 20px; border-radius: 999px; background: var(--color-component-glass-orb-tint-clear); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.14)"><i data-lucide="x" data-size="11" data-stroke="2.8"></i></div>
+          </div>
+          <div id="Photo 2" class="items-center" style="width: 64px; height: 64px; border-radius: 14px; overflow: hidden; background: var(--color-gray4); padding-top: 8px">
+            <div style="width: 38px; height: 64px; border-radius: 3px; background: var(--q-surface); padding: 7px 6px; gap: 4px"><div style="width: 20px; height: 3px; border-radius: 2px; background: var(--color-gray2)"></div><div style="height: 3px; border-radius: 2px; background: var(--color-gray3)"></div><div style="width: 14px; height: 3px; border-radius: 2px; background: var(--color-gray3)"></div><div style="height: 3px; border-radius: 2px; background: var(--color-gray3)"></div><div style="width: 18px; height: 3px; border-radius: 2px; background: var(--color-gray2)"></div></div>
+            <div id="Remove" class="items-center justify-center text-foreground" style="position: absolute; top: 5px; right: 5px; width: 20px; height: 20px; border-radius: 999px; background: var(--color-component-glass-orb-tint-clear); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.14)"><i data-lucide="x" data-size="11" data-stroke="2.8"></i></div>
+          </div>
+          <div id="Photo 3" class="items-center justify-center" style="width: 64px; height: 64px; border-radius: 14px; overflow: hidden; background: var(--color-brown)">
+            <div class="items-center justify-center" style="width: 44px; height: 44px; border-radius: 999px; background: var(--q-surface)">
+              <div style="width: 28px; height: 28px; border-radius: 999px; background: var(--color-orange)"></div>
+            </div>
+            <div id="Remove" class="items-center justify-center text-foreground" style="position: absolute; top: 5px; right: 5px; width: 20px; height: 20px; border-radius: 999px; background: var(--color-component-glass-orb-tint-clear); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.14)"><i data-lucide="x" data-size="11" data-stroke="2.8"></i></div>
+          </div>
+          <div id="Photo 4" class="items-center" style="width: 64px; height: 64px; border-radius: 14px; overflow: hidden; background: var(--color-gray4); padding-top: 8px">
+            <div style="width: 38px; height: 64px; border-radius: 3px; background: var(--q-surface); padding: 7px 6px; gap: 4px"><div style="width: 12px; height: 3px; border-radius: 2px; background: var(--color-gray2)"></div><div style="height: 3px; border-radius: 2px; background: var(--color-gray3)"></div><div style="width: 22px; height: 3px; border-radius: 2px; background: var(--color-gray3)"></div><div style="height: 3px; border-radius: 2px; background: var(--color-gray3)"></div><div style="width: 16px; height: 3px; border-radius: 2px; background: var(--color-gray2)"></div></div>
+            <div id="Remove" class="items-center justify-center text-foreground" style="position: absolute; top: 5px; right: 5px; width: 20px; height: 20px; border-radius: 999px; background: var(--color-component-glass-orb-tint-clear); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.14)"><i data-lucide="x" data-size="11" data-stroke="2.8"></i></div>
+          </div>
+          <div id="Photo 5" style="width: 64px; height: 64px; border-radius: 14px; overflow: hidden; background: var(--color-cyan)">
+            <div style="position: absolute; left: 12px; top: 10px; width: 13px; height: 13px; border-radius: 999px; background: var(--color-yellow)"></div>
+            <div style="position: absolute; left: -24px; top: 30px; width: 76px; height: 60px; border-radius: 999px; background: var(--color-mint)"></div>
+            <div style="position: absolute; left: 18px; top: 38px; width: 80px; height: 60px; border-radius: 999px; background: var(--color-green)"></div>
+            <div id="Remove" class="items-center justify-center text-foreground" style="position: absolute; top: 5px; right: 5px; width: 20px; height: 20px; border-radius: 999px; background: var(--color-component-glass-orb-tint-clear); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.14)"><i data-lucide="x" data-size="11" data-stroke="2.8"></i></div>
+          </div>
+          <div id="Photo 6" class="items-center" style="width: 64px; height: 64px; border-radius: 14px; overflow: hidden; background: var(--color-gray4); padding-top: 8px">
+            <div style="width: 38px; height: 64px; border-radius: 3px; background: var(--q-surface); padding: 7px 6px; gap: 4px"><div style="width: 18px; height: 3px; border-radius: 2px; background: var(--color-gray2)"></div><div style="height: 3px; border-radius: 2px; background: var(--color-gray3)"></div><div style="width: 16px; height: 3px; border-radius: 2px; background: var(--color-gray3)"></div><div style="height: 3px; border-radius: 2px; background: var(--color-gray3)"></div><div style="width: 12px; height: 3px; border-radius: 2px; background: var(--color-gray2)"></div></div>
+            <div id="Remove" class="items-center justify-center text-foreground" style="position: absolute; top: 5px; right: 5px; width: 20px; height: 20px; border-radius: 999px; background: var(--color-component-glass-orb-tint-clear); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.14)"><i data-lucide="x" data-size="11" data-stroke="2.8"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="q-composer" id="Composer">
+        <span class="text-body text-foreground">Which of these receipts are over €50?</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Close"><i data-lucide="x" data-size="22" data-stroke="2"></i></div>
+          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <div class="flex-1"></div>
+          <div class="q-send" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <div class="q-panel" id="Attach panel" style="bottom: 228px">
+        <div class="flex-row items-center text-label-secondary" id="Limit reached" style="gap: 6px; padding: 4px 8px 0">
+          <i data-lucide="info" data-size="15" data-stroke="2"></i>
+          <span class="text-footnote text-label-secondary">A message carries up to 8 attachments.</span>
+        </div>
+        <div class="flex-row" id="Sources" style="gap: 8px">
+          <div class="q-action-tile" id="Camera">
+            <div class="text-label-tertiary"><i data-lucide="camera" data-size="26" data-stroke="1.8"></i></div>
+            <span class="text-subhead font-medium text-label-tertiary">Camera</span>
+          </div>
+          <div class="q-action-tile" id="Photos">
+            <div class="text-label-tertiary"><i data-lucide="image" data-size="26" data-stroke="1.8"></i></div>
+            <span class="text-subhead font-medium text-label-tertiary">Photos</span>
+          </div>
+          <div class="q-action-tile" id="Files">
+            <div class="text-label-tertiary"><i data-lucide="folder" data-size="26" data-stroke="1.8"></i></div>
+            <span class="text-subhead font-medium text-label-tertiary">Files</span>
+          </div>
+        </div>
+        <div class="q-card" id="Tools">
+          <div class="q-row" id="Web search">
+            <div class="q-icon-box"><i data-lucide="globe" data-size="17" data-stroke="2"></i></div>
+            <div class="q-row-body" style="gap: 1px">
+              <span class="q-row-title">Web search</span>
+              <span class="q-row-sub">Look things up online</span>
+            </div>
+            <div class="q-toggle"><div class="q-knob"></div></div>
+          </div>
+          <div class="q-row" id="Thinking · unavailable">
+            <div class="q-icon-box"><div class="text-label-tertiary"><i data-lucide="brain" data-size="17" data-stroke="2"></i></div></div>
+            <div class="q-row-body" style="gap: 1px">
+              <span class="text-body text-label-tertiary">Thinking</span>
+              <span class="q-row-sub">Not available with ministral-3:14b</span>
+            </div>
+            <div class="q-toggle q-toggle-off" style="opacity: 0.45"><div class="q-knob"></div></div>
+          </div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+
+    <!-- An on-device model: the pill swaps the cloud for a phone. A long name is cut by hand to keep the pill at its 240pt cap. -->
+    <section class="screen q" id="Home · local model">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-header" id="Header">
+        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
+        <div class="q-pill" id="Model">
+          <div class="q-pill-icon"><i data-lucide="smartphone" data-size="18" data-stroke="2"></i></div>
+          <span class="text-callout font-medium">qwen3.5:0.8b-mlx…</span>
+          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
+        </div>
+        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+      </div>
+      <div class="q-hero" id="Hero" style="top: 300px">
+        <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
+        <div class="items-center" style="gap: 4px">
+          <span class="q-greeting">Good morning, Alex</span>
+          <span class="text-body text-label-secondary text-center">What can I help with?</span>
+        </div>
+      </div>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+
+    <!-- No model to send to: the catalogue is still loading, a cloud pin is unreachable offline, or the chat's on-device model was removed. The pill reads "Select model" (FloatingHeader) with a soft accent ring that pulses; a quiet glass hint above the composer says why send is off and opens the picker when tapped. Typing still works; send stays off until a model is picked. Same component and copy in the conversation. -->
+    <section class="screen q" id="Home · no model">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-header" id="Header">
+        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
+        <div id="Model · pulsing">
+          <div id="Pulse ring" style="position: absolute; top: -5px; right: -5px; bottom: -5px; left: -5px; border-radius: 999px; border: 2px solid var(--q-accent); opacity: 0.28"></div>
+          <div class="q-pill" id="Model">
+            <div class="q-pill-icon"><i data-lucide="circle-dashed" data-size="18" data-stroke="2"></i></div>
+            <span class="text-callout font-medium">Select model</span>
+            <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
+          </div>
+        </div>
+        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+      </div>
+      <div class="q-hero" id="Hero" style="top: 300px">
+        <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
+        <div class="items-center" style="gap: 4px">
+          <span class="q-greeting">Good morning, Alex</span>
+          <span class="text-body text-label-secondary text-center">What can I help with?</span>
+        </div>
+      </div>
+      <div class="items-center" id="No model hint" style="position: absolute; left: 12px; right: 12px; bottom: 144px; z-index: 35">
+        <div class="flex-row items-center" id="Hint · opens the picker" style="height: 34px; padding: 0 14px 0 12px; gap: 6px; border-radius: 999px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #ebebeb, 0 6px 18px rgba(0, 0, 0, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.55)">
+          <div class="text-label-secondary"><i data-lucide="circle-dashed" data-size="15" data-stroke="2.2"></i></div>
+          <span class="text-footnote font-medium text-label-secondary">Choose a model to start</span>
+        </div>
+      </div>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send · disabled"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+
+    <!-- Before the account has a name: a quiet welcome instead of the greeting, the app's own line under it, and a person glyph in the profile orb. -->
+    <section class="screen q" id="Home · first run">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-header" id="Header">
+        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
+        <div class="q-pill" id="Model">
+          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
+          <span class="text-callout font-medium">glm-5.2</span>
+          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
+        </div>
+        <div class="q-orb" id="Profile"><div class="q-avatar" id="No name yet"><div class="text-label-secondary"><i data-lucide="user-round" data-size="18" data-stroke="2"></i></div></div></div>
+      </div>
+      <div class="q-hero" id="Hero" style="top: 300px">
+        <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
+        <div class="items-center" style="gap: 4px">
+          <span class="q-greeting">Welcome to Quock</span>
+          <span class="text-body text-label-secondary text-center">Ask anything to get started.</span>
+        </div>
+      </div>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+  </body>
+</html>
