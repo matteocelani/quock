@@ -23,7 +23,6 @@ const tailwindConfig = require(path.join(ROOT, "tailwind.config.js"));
 
 const IPHONE_PAGE = "iPhone";
 const COMPONENTS_PAGE = "Components";
-const STUDY_PAGE = "Color study";
 // Empty frames at each device's size, waiting for their layouts once iPhone is signed off.
 const DEVICES = {
   "iPhone Duo": [
@@ -136,9 +135,9 @@ function assetSvg(name, size, rest) {
 const STATUS_BAR = `<div id="Status bar" style="position:absolute;top:0;left:0;right:0;height:54px;flex-direction:row;align-items:center;justify-content:space-between;padding:18px 32px 0 54px;z-index:60;color:var(--color-foreground)">
   <span style="font-size:17px;line-height:22px;font-weight:600;letter-spacing:-0.43px;color:var(--color-foreground)">9:41</span>
   <div style="flex-direction:row;align-items:center;gap:6px">
-    <svg id="Cellular" width="19" height="12" viewBox="0 0 19 12" style="color:var(--color-foreground)"><rect x="0" y="8" width="3.4" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3.4" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3.4" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3.4" height="12" rx="1" fill="currentColor"/></svg>
-    <svg id="Wi-Fi" width="17" height="12" viewBox="0 0 17 12" style="color:var(--color-foreground)"><path d="M8.5 2.6c2.3 0 4.4.9 6 2.4l1.2-1.2A10.2 10.2 0 0 0 8.5.9 10.2 10.2 0 0 0 1.3 3.8L2.5 5a8.5 8.5 0 0 1 6-2.4Zm0 3.4c1.4 0 2.6.5 3.6 1.4l1.2-1.2a6.7 6.7 0 0 0-9.6 0l1.2 1.2c1-.9 2.2-1.4 3.6-1.4Zm0 3.4c.5 0 1 .2 1.3.5L8.5 11.2 7.2 9.9c.3-.3.8-.5 1.3-.5Z" fill="currentColor"/></svg>
-    <svg id="Battery" width="27" height="13" viewBox="0 0 27 13" style="color:var(--color-foreground)"><rect x="0.5" y="0.5" width="23" height="12" rx="3.8" fill="none" stroke="currentColor" stroke-opacity="0.35"/><rect x="2" y="2" width="20" height="9" rx="2.5" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="currentColor" fill-opacity="0.4"/></svg>
+    <div style="color:var(--color-foreground)"><svg id="Cellular" width="19" height="12" viewBox="0 0 19 12"><rect x="0" y="8" width="3.4" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3.4" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3.4" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3.4" height="12" rx="1" fill="currentColor"/></svg></div>
+    <div style="color:var(--color-foreground)"><svg id="Wi-Fi" width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 2.6c2.3 0 4.4.9 6 2.4l1.2-1.2A10.2 10.2 0 0 0 8.5.9 10.2 10.2 0 0 0 1.3 3.8L2.5 5a8.5 8.5 0 0 1 6-2.4Zm0 3.4c1.4 0 2.6.5 3.6 1.4l1.2-1.2a6.7 6.7 0 0 0-9.6 0l1.2 1.2c1-.9 2.2-1.4 3.6-1.4Zm0 3.4c.5 0 1 .2 1.3.5L8.5 11.2 7.2 9.9c.3-.3.8-.5 1.3-.5Z" fill="currentColor"/></svg></div>
+    <div style="color:var(--color-foreground)"><svg id="Battery" width="27" height="13" viewBox="0 0 27 13"><rect x="0.5" y="0.5" width="23" height="12" rx="3.8" fill="none" stroke="currentColor" stroke-opacity="0.35"/><rect x="2" y="2" width="20" height="9" rx="2.5" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="currentColor" fill-opacity="0.4"/></svg></div>
   </div>
 </div>`;
 const HOME_INDICATOR = `<div id="Home indicator" style="position:absolute;bottom:8px;left:131px;width:140px;height:5px;border-radius:100px;background:var(--color-foreground);z-index:60"></div>`;
@@ -231,10 +230,11 @@ function readSources() {
       html.match(/<title>([^<]*)<\/title>/)?.[1] ??
       file.replace(/^\d+-|\.html$/g, "");
     const body = html.match(/<body[^>]*>([\s\S]*)<\/body>/)?.[1] ?? html;
+    // 80–99: sheets, each on its own page named by its <title> (logos, studies).
     const kind = file.startsWith("00-components")
       ? "comp"
-      : file.startsWith("90-")
-        ? "study"
+      : /^[89]\d-/.test(file)
+        ? "sheet"
         : "screens";
     return { file, title, kind, body: expand(body) };
   });
@@ -263,7 +263,7 @@ async function compileCss(bundle, colors) {
 
 function bundleHtml(sources) {
   const group = ({ title, body, kind }) =>
-    `<div class="${kind}-group" style="flex-direction:column;gap:32px">` +
+    `<div ${kind === "sheet" ? `id="Sheet · ${title}" ` : ""}class="${kind}-group" style="flex-direction:column;gap:32px">` +
     `<span class="group-title" style="font-family:Inter,sans-serif;font-size:56px;line-height:64px;font-weight:700;color:#1C1C1E">${title}</span>` +
     `<div style="flex-direction:row;gap:80px;align-items:flex-start">${body}</div></div>`;
   const rows = sources.map(group).join("\n");
@@ -315,14 +315,18 @@ for (const [node, [x, y]] of compNodes.map((n) => [n, pagePosition(n)])) {
   node.y = y - compTop;
 }
 
-// Studies (90-*.html): their own page, laid out as drawn; each copied screen keeps the mode its label names.
-const studyPage = pageNamed(DATA.studyPage);
-const studyNodes = board ? [...board.findAll(titleOf("study-group")), ...board.findAll(inGroup("study-group"))] : [];
-const studyTop = studyNodes.length ? Math.min(...studyNodes.map((n) => pagePosition(n)[1])) : 0;
-for (const [node, [x, y]] of studyNodes.map((n) => [n, pagePosition(n)])) {
-  studyPage.appendChild(node);
-  node.x = x;
-  node.y = y - studyTop;
+// Sheets (80–99-*.html): one page each, named by the file's <title>, laid out as drawn.
+const sheetPages = [];
+for (const group of board ? board.findAll((n) => n.name.startsWith("Sheet · ")) : []) {
+  const page = pageNamed(group.name.slice("Sheet · ".length));
+  const nodes = [...group.findAll((n) => n.name === "group-title" && n.parent === group), ...group.findAll((n) => n.type === "FRAME" && n.parent && n.parent.parent === group)];
+  const top = nodes.length ? Math.min(...nodes.map((n) => pagePosition(n)[1])) : 0;
+  for (const [node, [x, y]] of nodes.map((n) => [n, pagePosition(n)])) {
+    page.appendChild(node);
+    node.x = x;
+    node.y = y - top;
+  }
+  sheetPages.push(page);
 }
 
 // Screens: placed inside one large Light canvas, keeping their rows; the Dark canvas is built from it below.
@@ -359,7 +363,7 @@ const rebind = (paints) =>
     return figma.variables.setBoundVariableForPaint({ ...p, opacity: 1 }, "color", byName[name]);
   });
 const blurFor = { "component/glass-orb/tint/clear": "clear", "component/glass-orb/tint/regular": "regular", "component/glass-orb/tint/thick": "thick", "component/glass-toolbar/tint": "toolbar" };
-for (const node of [...light.findAll(() => true), ...componentsPage.findAll(() => true), ...studyPage.findAll(() => true)]) {
+for (const node of [...light.findAll(() => true), ...componentsPage.findAll(() => true), ...sheetPages.flatMap((p) => p.findAll(() => true))]) {
   if ("fills" in node && Array.isArray(node.fills)) {
     const before = node.fills.map((p) => (p.type === "SOLID" ? nameFor(p) : null));
     node.fills = rebind(node.fills);
@@ -390,8 +394,14 @@ const edgeFill = (opaqueAtTop, bg) => ({
     { position: 1, color: { ...bg, a: opaqueAtTop ? 0 : 1 } },
   ],
 });
+// An edge inside a raised layer (sheet, drawer) fades into that layer's colour, not the page's.
+const insideRaised = (n, root) => {
+  for (let p = n.parent; p && p !== root.parent; p = p.parent) if (/sheet|drawer/i.test(p.name)) return true;
+  return false;
+};
 const paintEdges = (root, bg) => {
-  for (const n of root.findAll((n) => n.name in EDGES)) n.fills = [edgeFill(EDGES[n.name], bg)];
+  const mode = bg === DATA.background.dark ? "dark" : "light";
+  for (const n of root.findAll((n) => n.name in EDGES)) n.fills = [edgeFill(EDGES[n.name], insideRaised(n, root) ? DATA.raised[mode] : bg)];
 };
 paintEdges(light, DATA.background.light);
 
@@ -437,14 +447,33 @@ const darkHeader = dark.children.find((n) => n.type === "TEXT" && n.characters =
 if (darkHeader) darkHeader.characters = "iPhone · Dark";
 paintEdges(dark, DATA.background.dark);
 
-for (const node of studyPage.children) if (node.type === "FRAME") node.setExplicitVariableModeForCollection(colorCol, lightMode);
-paintEdges(studyPage, DATA.background.light);
-for (const frame of studyPage.findAll((n) => n.type === "FRAME" && / · Dark$/.test(n.name))) {
-  frame.setExplicitVariableModeForCollection(colorCol, darkMode);
-  for (const n of [frame, ...frame.findAll(() => true)]) if ("effects" in n && n.effects.length) n.effects = swap(n.effects);
-  paintEdges(frame, DATA.background.dark);
+// Components get a Dark copy too, below the Light one, so every component is checked in both modes.
+const compFrames = componentsPage.children.filter((n) => n.type === "FRAME" || n.type === "TEXT");
+if (compFrames.length) {
+  const compBottom = Math.max(...compFrames.map((n) => n.y + n.height));
+  for (const node of compFrames) {
+    const copy = node.clone();
+    componentsPage.appendChild(copy);
+    copy.y = node.y + compBottom + 400;
+    if (copy.type === "FRAME") {
+      copy.name = node.name + " · Dark";
+      copy.setExplicitVariableModeForCollection(colorCol, darkMode);
+      for (const n of [copy, ...copy.findAll(() => true)]) if ("effects" in n && n.effects.length) n.effects = swap(n.effects);
+      paintEdges(copy, DATA.background.dark);
+    }
+  }
 }
-if (!studyPage.children.length) studyPage.remove();
+
+// Sheet frames pin Light; a copied screen labelled "… · Dark" gets the Dark mode, its shadows and edges.
+for (const page of sheetPages) {
+  for (const node of page.children) if (node.type === "FRAME") node.setExplicitVariableModeForCollection(colorCol, lightMode);
+  paintEdges(page, DATA.background.light);
+  for (const frame of page.findAll((n) => n.type === "FRAME" && / · Dark$/.test(n.name))) {
+    frame.setExplicitVariableModeForCollection(colorCol, darkMode);
+    for (const n of [frame, ...frame.findAll(() => true)]) if ("effects" in n && n.effects.length) n.effects = swap(n.effects);
+    paintEdges(frame, DATA.background.dark);
+  }
+}
 
 if (DATA.full) {
   for (const [device, frames] of Object.entries(DATA.devices)) {
@@ -484,7 +513,7 @@ if (DATA.full) {
     storeY += h + 600;
   }
 ${tokensPageCode()}
-  const order = ["Tokens", DATA.studyPage, DATA.componentsPage, DATA.iphonePage, ...Object.keys(DATA.devices), "App Store"];
+  const order = ["Tokens", ...sheetPages.map((p) => p.name), DATA.componentsPage, DATA.iphonePage, ...Object.keys(DATA.devices), "App Store"];
   order
     .map((name) => figma.root.children.find((p) => p.name === name))
     .filter(Boolean)
@@ -652,6 +681,10 @@ async function main() {
     light: rgb(light.background),
     dark: rgb(dark.background),
   };
+  const raised = {
+    light: rgb(light["surface-raised"]),
+    dark: rgb(dark["surface-raised"]),
+  };
   const colors = sentinels(light);
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "quock-design-"));
   const html = bundleHtml(sources);
@@ -709,11 +742,11 @@ async function main() {
     sentinels: colors,
     iphonePage: IPHONE_PAGE,
     componentsPage: COMPONENTS_PAGE,
-    studyPage: STUDY_PAGE,
     devices: DEVICES,
     appStore: APP_STORE,
     full: !pngDir,
     background,
+    raised,
     glassBlur,
     shadowSwaps: shadowSwaps(),
   });
@@ -731,12 +764,30 @@ async function main() {
       pages.push(IPHONE_PAGE);
     if (sources.some((source) => source.kind === "comp"))
       pages.push(COMPONENTS_PAGE);
-    if (sources.some((source) => source.kind === "study"))
-      pages.push(STUDY_PAGE);
+    for (const source of sources)
+      if (source.kind === "sheet") pages.push(source.title);
     for (const page of pages) {
       const out = path.join(pngDir, `${page.replace(/[^\w]+/g, "-")}.png`);
-      run("openpencil", ["export", fig, "--page", page, "-s", "1", "-o", out]);
-      console.info(`Preview: ${out}`);
+      // The rasteriser stops at 64M pixels, so a tall page (every model state at once) halves until it fits.
+      let scale = 1;
+      for (;;) {
+        try {
+          run(
+            "openpencil",
+            ["export", fig, "--page", page, "-s", String(scale), "-o", out],
+            { stdio: "pipe" },
+          );
+          break;
+        } catch (error) {
+          if (
+            scale <= 0.125 ||
+            !/at most \d+ pixels/.test(String(error.stderr ?? error.message))
+          )
+            throw error;
+          scale /= 2;
+        }
+      }
+      console.info(`Preview: ${out}${scale < 1 ? ` (scale ${scale})` : ""}`);
     }
   }
   if (!process.env.KEEP_WORK) fs.rmSync(work, { recursive: true, force: true });

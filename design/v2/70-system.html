@@ -4,476 +4,223 @@
     <title>System and edge states</title>
   </head>
   <body>
-    <!-- Splash (app/_layout.tsx SplashLogo): DbProvider's fallback while SQLite opens. The vector bear at 96pt in the
-         foreground colour, centred on the background; no text, no tile. The cut to the app is instant. -->
-    <section class="screen q" id="System · splash">
-      <kit-status-bar></kit-status-bar>
-      <div class="items-center justify-center" id="Canvas" style="position: absolute; inset: 0">
-        <div class="text-foreground" id="Quock"><i data-asset="Quock" data-size="96"></i></div>
-      </div>
-      <kit-home-indicator></kit-home-indicator>
-    </section>
-
-    <!-- app/index.tsx while AuthContext status is "checking" (every launch, right after the splash): a blank canvas,
-         and the 18pt Spinner arc only if the check runs past routeSpinnerDefer (250 ms), so a fast launch never flashes
-         it. Then it redirects to /c (signed in) or /login. -->
+    <!-- app/index.tsx while AuthContext is “checking” (every launch): the launch screen simply stays (Home’s outline, no logo), and the spinner appears only if the check runs past 250 ms, so a fast launch never flashes it. Then Home when signed in, Welcome when signed out. The SplashLogo bear is retired: the outline is also what shows while the chat database opens. -->
     <section class="screen q" id="System · checking sign-in">
       <kit-status-bar></kit-status-bar>
-      <div class="items-center justify-center text-foreground" id="Loading" style="position: absolute; inset: 0">
-        <div id="Spinner"><i data-lucide="loader-circle" data-size="20" data-stroke="2.4"></i></div>
-      </div>
+      <div class="flex-row items-center justify-between" id="Header · outline" style="position: absolute; top: 62px; left: 16px; right: 16px"><div class="flex-row" style="width: 88.5px"><div id="Chats" style="width: 44px; height: 44px; border-radius: 999px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #ebebeb, 0 6px 18px rgba(0, 0, 0, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.55)"></div></div><div id="Model" style="width: 124px; height: 44px; border-radius: 999px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #ebebeb, 0 6px 18px rgba(0, 0, 0, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.55)"></div><div id="More · New chat" style="width: 88.5px; height: 44px; border-radius: 999px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #ebebeb, 0 6px 18px rgba(0, 0, 0, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.55)"></div></div>
+      <div class="q-composer" id="Composer · outline" style="bottom: 62px; height: 99px"></div>
+      <div class="items-center justify-center text-label-secondary" id="Loading" style="position: absolute; inset: 0"><div id="Spinner"><i data-lucide="loader-circle" data-size="20" data-stroke="2.4"></i></div></div>
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- PROPOSAL (not in the app): DbProvider has no failure branch today, so a SQLite open error leaves the splash up
-         for good. Proposal: the splash settles into this calm screen. No header or orbs (nothing is mounted yet), the
-         bear stays as the anchor, one honest line, one action that retries the open. Neutral, not red: nothing is lost. -->
+    <!-- PROPOSAL (not in the app): DbProvider has no failure branch today, so a SQLite open error would leave the launch screen up for good. The shared empty/error template, centred: icon, title, one line, one action that retries the open. No header (nothing is mounted yet). Neutral, not red: nothing is lost. -->
     <section class="screen q" id="System · storage error (proposal)">
       <kit-status-bar></kit-status-bar>
-      <kit-aura top="192"></kit-aura>
-      <div class="q-hero" id="Hero" style="top: 300px; gap: 28px">
-        <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
-        <div class="items-center" id="Message" style="gap: 10px">
-          <span class="text-title-2 font-bold text-foreground text-center" style="letter-spacing: -0.4px">Quock couldn’t open its storage</span>
-          <span class="text-body text-label-secondary text-center" style="padding: 0 12px">This can happen when your iPhone is low on space. Free some up, then try again.</span>
+      <div class="items-center" id="Notice" style="position: absolute; left: 16px; right: 16px; top: 0; bottom: 0; justify-content: center; padding: 0 24px; gap: 16px">
+        <div class="items-center justify-center text-label-secondary" id="Icon" style="width: 64px; height: 64px; border-radius: 20px; background: var(--q-fill)"><i data-lucide="hard-drive" data-size="28" data-stroke="1.8"></i></div>
+        <div class="items-center" id="Text" style="gap: 6px">
+          <span class="text-title-3 font-semibold text-foreground text-center" id="Title">Couldn’t open your chats</span>
+          <span class="text-body text-label-secondary text-center" id="Body">Your iPhone may be low on space. Free some up, then try again.</span>
         </div>
-      </div>
-      <div id="Actions" style="position: absolute; left: 24px; right: 24px; bottom: 44px">
-        <div class="q-btn q-btn-primary" id="Try again">Try again</div>
+        <div class="items-center" id="Actions" style="gap: 2px; margin-top: 4px"><div class="q-btn q-btn-primary" id="Try Again" style="padding: 0 28px">Try Again</div></div>
       </div>
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- First-launch storyboard, drawn from the real frames at 0.47× (05-onboarding.html, 10-home.html). Consent comes
-         first because AiConsentGate sits in the root layout, above the router. -->
+    <!-- First-run storyboard, drawn from the real frames at 0.47× (05-onboarding.html, 10-home.html). Main path on top, the
+         three branches under the step they leave from. -->
     <section class="q" id="System · flow" style="width: 1400px; padding: 48px; gap: 36px">
-      <div id="Intro" style="gap: 8px; max-width: 980px">
-        <span class="text-title-1 font-bold text-foreground" style="letter-spacing: -0.6px">First launch</span>
-        <span class="text-body text-label-secondary">Consent comes before login. AiConsentGate is mounted in the root layout (app/_layout.tsx), above the router, so on first launch it covers /login until the user agrees; it comes back only when the consent wording changes. After sign-in, AuthRouteGuard replaces /login with /c, which creates a chat and opens it with web search on.</span>
+      <div id="Intro" style="gap: 8px; max-width: 1040px">
+        <span class="text-title-1 font-bold text-foreground" style="letter-spacing: -0.6px">First run</span>
+        <span class="text-body text-label-secondary">Launch → Welcome → Consent → ollama.com → Home. Consent and sign-in are one step: Agree &amp; Sign In records consent and opens ollama.com in the system sheet; Use On-Device Only skips the cloud entirely. There is no separate login screen any more: its signing-in and error states live on Consent’s button.</span>
       </div>
-      <div class="flex-row" id="Storyboard" style="gap: 16px; align-items: flex-start">
-        <!-- 1 · Splash -->
-        <div id="Step 1 · splash" style="gap: 14px; width: 190px">
-          <div id="Thumb" style="position: relative; width: 190px; height: 413px; border-radius: 28px; background: var(--q-bg); border: 0.5px solid var(--q-sep); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08); overflow: hidden">
-            <div class="items-center justify-center text-foreground" style="position: absolute; inset: 0"><i data-asset="Quock" data-size="45"></i></div>
-          </div>
-          <div style="gap: 2px">
-            <span class="text-headline font-semibold text-foreground">1 · Splash</span>
-            <span class="text-footnote text-label-secondary">The bear while SQLite opens</span>
-          </div>
-        </div>
-        <div class="items-center justify-center text-label-tertiary" id="Arrow" style="width: 40px; height: 413px"><i data-lucide="arrow-right" data-size="24" data-stroke="2"></i></div>
-        <!-- 2 · Consent: Onboarding · AI consent -->
-        <div id="Step 2 · consent" style="gap: 14px; width: 190px">
-          <div id="Thumb" style="position: relative; width: 190px; height: 413px; border-radius: 28px; background: var(--q-bg); border: 0.5px solid var(--q-sep); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08); overflow: hidden">
-            <div id="Signature aura" style="position: absolute; left: 24px; top: -19px; width: 142px; height: 142px"><div style="position: absolute; left: 0px; top: 0px; width: 142px; height: 142px; border-radius: 999px; background: var(--color-signature); opacity: 0.028; box-shadow: 0 0 14px 3px var(--color-signature)"></div><div style="position: absolute; left: 12px; top: 12px; width: 118px; height: 118px; border-radius: 999px; background: var(--color-signature); opacity: 0.028; box-shadow: 0 0 14px 3px var(--color-signature)"></div><div style="position: absolute; left: 24px; top: 24px; width: 94px; height: 94px; border-radius: 999px; background: var(--color-signature); opacity: 0.028; box-shadow: 0 0 14px 3px var(--color-signature)"></div><div style="position: absolute; left: 33px; top: 33px; width: 76px; height: 76px; border-radius: 999px; background: var(--color-signature); opacity: 0.028; box-shadow: 0 0 14px 3px var(--color-signature)"></div><div style="position: absolute; left: 43px; top: 43px; width: 56px; height: 56px; border-radius: 999px; background: var(--color-signature); opacity: 0.028; box-shadow: 0 0 14px 3px var(--color-signature)"></div></div>
-            <div class="items-center" id="Hero" style="position: absolute; top: 36px; left: 11px; right: 11px; gap: 7px">
-              <div class="items-center justify-center text-foreground" id="Bear" style="width: 28px; height: 28px; border-radius: 9px; background: var(--q-surface); border: 0.5px solid var(--q-sep); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08)"><i data-asset="Quock" data-size="16"></i></div>
-              <div class="items-center" style="gap: 3px">
-                <span class="text-foreground text-center" style="font-size: 14px; line-height: 17px; font-weight: 700; letter-spacing: -0.4px">Your chats stay <span style="font-family: Georgia, 'New York', serif; font-style: italic; font-weight: 400; letter-spacing: -0.2px">yours</span></span>
-                <div class="items-center"><span class="text-label-secondary text-center" style="font-size: 8px; line-height: 10px">Quock is an open-source client for</span><div class="flex-row justify-center"><span class="text-primary" style="font-size: 8px; line-height: 10px">Ollama Cloud</span><span class="text-label-secondary" style="font-size: 8px; line-height: 10px">. Here’s the short version.</span></div></div>
-              </div>
-            </div>
-            <div id="Promises" style="position: absolute; top: 125px; left: 8px; right: 8px; gap: 5px">
-              <div class="flex-row" id="Promise · On this iPhone" style="padding: 8px 8px 7px 7px; gap: 7px; align-items: flex-start; border-radius: 10px; background: var(--q-surface); border: 0.5px solid var(--q-sep)">
-                <div style="width: 23px; height: 23px"><div style="position: absolute; inset: 0; border-radius: 7px; background: var(--color-green); opacity: 0.14"></div><div class="items-center justify-center" style="position: absolute; inset: 0; color: var(--color-green)"><i data-lucide="smartphone" data-size="12" data-stroke="2.2"></i></div></div>
-                <div class="flex-1" style="gap: 1px">
-                  <span class="text-foreground" style="font-size: 7.5px; line-height: 10px; font-weight: 600">Your chats stay on this iPhone</span>
-                  <span class="text-label-secondary" style="font-size: 7px; line-height: 9px">Quock has no servers and no tracking.</span>
-                  <span class="text-foreground" style="font-size: 6px; line-height: 8px; font-weight: 600; margin-top: 2px">Details ›</span>
-                </div>
-              </div>
-              <div class="flex-row" id="Promise · Ollama Cloud" style="padding: 8px 8px 7px 7px; gap: 7px; align-items: flex-start; border-radius: 10px; background: var(--q-surface); border: 0.5px solid var(--q-sep)">
-                <div style="width: 23px; height: 23px"><div style="position: absolute; inset: 0; border-radius: 7px; background: var(--color-indigo); opacity: 0.13"></div><div class="items-center justify-center" style="position: absolute; inset: 0; color: var(--color-indigo)"><i data-lucide="cloud" data-size="12" data-stroke="2.2"></i></div></div>
-                <div class="flex-1" style="gap: 1px">
-                  <span class="text-foreground" style="font-size: 7.5px; line-height: 10px; font-weight: 600">Replies come from Ollama Cloud</span>
-                  <span class="text-label-secondary" style="font-size: 7px; line-height: 9px">Your text and any attachments go to this third-party service to write each reply.</span>
-                  <span class="text-foreground" style="font-size: 6px; line-height: 8px; font-weight: 600; margin-top: 2px">Details ›</span>
-                </div>
-              </div>
-              <div class="flex-row" id="Promise · Memory" style="padding: 8px 8px 7px 7px; gap: 7px; align-items: flex-start; border-radius: 10px; background: var(--q-surface); border: 0.5px solid var(--q-sep)">
-                <div style="width: 23px; height: 23px"><div style="position: absolute; inset: 0; border-radius: 7px; background: var(--color-orange); opacity: 0.14"></div><div class="items-center justify-center" style="position: absolute; inset: 0; color: var(--color-orange)"><i data-lucide="book-user" data-size="12" data-stroke="2.2"></i></div></div>
-                <div class="flex-1" style="gap: 1px">
-                  <span class="text-foreground" style="font-size: 7.5px; line-height: 10px; font-weight: 600">Memory, on your terms</span>
-                  <span class="text-label-secondary" style="font-size: 7px; line-height: 9px">A few facts, like your name, help replies fit you. Turn it off in Settings.</span>
-                  <span class="text-foreground" style="font-size: 6px; line-height: 8px; font-weight: 600; margin-top: 2px">Details ›</span>
-                </div>
-              </div>
-            </div>
-            <div id="Footer" style="position: absolute; left: 0; right: 0; bottom: 0; height: 85px; background: var(--q-bg); padding: 0 11px 16px; gap: 6px; justify-content: flex-end">
-              <span class="text-label-secondary text-center" style="font-size: 6px; line-height: 8px; padding: 0 10px">By continuing, you consent to your messages and remembered facts being sent to Ollama Cloud for AI processing.</span>
-              <div class="items-center justify-center" style="height: 24px; border-radius: 999px; background: var(--q-accent)"><span style="font-size: 8px; line-height: 10px; font-weight: 600; color: var(--q-on-accent)">I agree &amp; continue</span></div>
-              <span class="text-label-secondary text-center" style="font-size: 6px; line-height: 8px">Privacy Policy · Terms of Service</span>
-            </div>
-          </div>
-          <div style="gap: 2px">
-            <span class="text-headline font-semibold text-foreground">2 · Consent</span>
-            <span class="text-footnote text-label-secondary">“Your chats stay yours”</span>
-          </div>
-        </div>
-        <div class="items-center justify-center text-label-tertiary" id="Arrow" style="width: 40px; height: 413px"><i data-lucide="arrow-right" data-size="24" data-stroke="2"></i></div>
-        <!-- 3 · Login: Onboarding · login -->
-        <div id="Step 3 · login" style="gap: 14px; width: 190px">
-          <div id="Thumb" style="position: relative; width: 190px; height: 413px; border-radius: 28px; background: var(--q-bg); border: 0.5px solid var(--q-sep); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08); overflow: hidden">
-            <div id="Signature aura" style="position: absolute; left: 24px; top: 77px; width: 142px; height: 142px"><div style="position: absolute; left: 0px; top: 0px; width: 142px; height: 142px; border-radius: 999px; background: var(--color-signature); opacity: 0.028; box-shadow: 0 0 14px 3px var(--color-signature)"></div><div style="position: absolute; left: 12px; top: 12px; width: 118px; height: 118px; border-radius: 999px; background: var(--color-signature); opacity: 0.028; box-shadow: 0 0 14px 3px var(--color-signature)"></div><div style="position: absolute; left: 24px; top: 24px; width: 94px; height: 94px; border-radius: 999px; background: var(--color-signature); opacity: 0.028; box-shadow: 0 0 14px 3px var(--color-signature)"></div><div style="position: absolute; left: 33px; top: 33px; width: 76px; height: 76px; border-radius: 999px; background: var(--color-signature); opacity: 0.028; box-shadow: 0 0 14px 3px var(--color-signature)"></div><div style="position: absolute; left: 43px; top: 43px; width: 56px; height: 56px; border-radius: 999px; background: var(--color-signature); opacity: 0.028; box-shadow: 0 0 14px 3px var(--color-signature)"></div></div>
-            <div class="items-center" id="Hero" style="position: absolute; top: 128px; left: 11px; right: 11px; gap: 13px">
-              <div class="items-center justify-center text-foreground" id="Bear" style="width: 40px; height: 40px; border-radius: 12px; background: var(--q-surface); border: 0.5px solid var(--q-sep); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08)"><i data-asset="Quock" data-size="23"></i></div>
-              <div class="items-center" style="gap: 7px">
-                <div class="items-center" id="Headline">
-                  <span class="text-foreground text-center" style="font-size: 16px; line-height: 19px; font-weight: 600; letter-spacing: -0.4px">Your <span style="font-family: Georgia, 'New York', serif; font-style: italic; font-weight: 400; letter-spacing: -0.2px">private</span> AI,</span>
-                  <span class="text-label-secondary text-center" style="font-size: 16px; line-height: 19px; font-weight: 400; letter-spacing: -0.4px">on Ollama.</span>
-                </div>
-                <span class="text-label-secondary text-center" style="font-size: 8px; line-height: 10px; padding: 0 13px">Cloud models or on-device ones. Your chats stay on this iPhone.</span>
-              </div>
-            </div>
-            <div id="Actions" style="position: absolute; left: 11px; right: 11px; bottom: 21px; gap: 9px">
-              <div class="items-center justify-center" style="height: 24px; border-radius: 999px; background: var(--q-accent); box-shadow: 0 4px 10px rgba(0, 136, 255, 0.22)"><span style="font-size: 8px; line-height: 10px; font-weight: 600; color: var(--q-on-accent)">Continue with Ollama</span></div>
-              <div class="items-center" style="gap: 3px">
-                <span class="text-label-secondary text-center" style="font-size: 6px; line-height: 8px">Privacy · Terms of Service</span>
-                <span class="font-mono text-label-tertiary text-center" style="font-size: 5px; line-height: 7px">v0.2.1 (build 8)</span>
-              </div>
-            </div>
-          </div>
-          <div style="gap: 2px">
-            <span class="text-headline font-semibold text-foreground">3 · Login</span>
-            <span class="text-footnote text-label-secondary">Tap Continue with Ollama</span>
-          </div>
-        </div>
-        <div class="items-center justify-center text-label-tertiary" id="Arrow" style="width: 40px; height: 413px"><i data-lucide="arrow-right" data-size="24" data-stroke="2"></i></div>
-        <!-- 4 · ollama.com sign-in: System · sign-in sheet, over login in its "Opening sign-in…" state -->
-        <div id="Step 4 · ollama.com" style="gap: 14px; width: 190px">
-          <div id="Thumb" style="position: relative; width: 190px; height: 413px; border-radius: 28px; background: var(--q-bg); border: 0.5px solid var(--q-sep); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08); overflow: hidden">
-            <div class="q-scrim" style="z-index: 1"></div>
-            <div style="position: absolute; top: 28px; left: 0; right: 0; bottom: 0; border-radius: 18px 18px 0 0; background: var(--q-surface); z-index: 2; padding: 4px 10px 0; gap: 8px">
-              <div style="width: 20px; height: 3px; border-radius: 999px; background: var(--color-separator-opaque); align-self: center"></div>
-              <div class="flex-row items-center justify-between">
-                <span class="text-primary" style="width: 26px; font-size: 8px; line-height: 10px; font-weight: 500">Cancel</span>
-                <div class="flex-row items-center" style="height: 14px; padding: 0 6px; gap: 2px; border-radius: 999px; background: var(--q-fill)"><span class="text-foreground" style="font-size: 7px; line-height: 9px; font-weight: 500">ollama.com</span></div>
-                <div style="width: 26px"></div>
-              </div>
-              <div style="padding: 18px 6px 0; gap: 7px">
-                <div style="width: 18px; height: 18px; border-radius: 5px; background: var(--q-fill-2)"></div>
-                <span class="text-foreground" style="font-size: 12px; line-height: 15px; font-weight: 700">Sign in</span>
-                <div style="height: 18px; border-radius: 5px; border: 0.5px solid var(--color-separator-opaque)"></div>
-                <div style="height: 18px; border-radius: 5px; border: 0.5px solid var(--color-separator-opaque)"></div>
-                <div style="height: 18px; border-radius: 5px; background: var(--q-label)"></div>
-              </div>
-            </div>
-          </div>
-          <div style="gap: 2px">
-            <span class="text-headline font-semibold text-foreground">4 · ollama.com</span>
-            <span class="text-footnote text-label-secondary">System sheet, private session</span>
-          </div>
-        </div>
-        <div class="items-center justify-center text-label-tertiary" id="Arrow" style="width: 40px; height: 413px"><i data-lucide="arrow-right" data-size="24" data-stroke="2"></i></div>
-        <!-- 5 · Home: Home · empty, with the Search pill on by default -->
-        <div id="Step 5 · home" style="gap: 14px; width: 190px">
-          <div id="Thumb" style="position: relative; width: 190px; height: 413px; border-radius: 28px; background: var(--q-bg); border: 0.5px solid var(--q-sep); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08); overflow: hidden">
-            <div class="flex-row items-center justify-between" style="position: absolute; top: 29px; left: 8px; right: 8px">
-              <div class="items-center justify-center text-foreground" style="width: 21px; height: 21px; border-radius: 999px; background: var(--q-surface); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1)"><i data-lucide="text-align-start" data-size="11" data-stroke="2"></i></div>
-              <div class="flex-row items-center text-foreground" style="height: 21px; padding: 0 7px; gap: 3px; border-radius: 999px; background: var(--q-surface); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1)"><i data-lucide="cloud" data-size="9" data-stroke="2"></i><span class="text-foreground" style="font-size: 8px; line-height: 10px; font-weight: 500">glm-5.2</span><div class="text-label-tertiary"><i data-lucide="chevron-down" data-size="9" data-stroke="2"></i></div></div>
-              <div class="items-center justify-center" style="width: 21px; height: 21px; border-radius: 999px; background: var(--q-surface); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1)"><span class="text-foreground" style="font-size: 6px; line-height: 8px; font-weight: 600">AM</span></div>
-            </div>
-            <div class="items-center" style="position: absolute; top: 142px; left: 10px; right: 10px; gap: 10px">
-              <div class="items-center justify-center text-foreground" style="width: 40px; height: 40px; border-radius: 12px; background: var(--q-surface); border: 0.5px solid var(--q-sep); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08)"><i data-asset="Quock" data-size="23"></i></div>
-              <div class="items-center" style="gap: 2px">
-                <span class="text-foreground" style="font-size: 14px; line-height: 17px; font-weight: 700; letter-spacing: -0.4px">Good morning, Alex</span>
-                <span class="text-label-secondary" style="font-size: 8px; line-height: 10px">What can I help with?</span>
-              </div>
-            </div>
-            <div style="position: absolute; left: 6px; right: 6px; bottom: 16px; border-radius: 14px; background: var(--q-surface); border: 0.5px solid var(--q-sep); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06); padding: 7px 5px 5px 9px; gap: 6px">
-              <span class="text-label-tertiary" style="font-size: 8px; line-height: 10px">Ask anything</span>
-              <div class="flex-row items-center" style="gap: 4px">
-                <div class="items-center justify-center text-foreground" style="width: 17px; height: 17px"><i data-lucide="plus" data-size="11" data-stroke="2"></i></div>
-                <div class="flex-row items-center" style="height: 15px; padding: 0 6px 0 5px; gap: 2px; border-radius: 999px; background: var(--q-fill); color: var(--q-accent)"><i data-lucide="globe" data-size="8" data-stroke="2.2"></i><span class="text-primary" style="font-size: 7px; line-height: 9px; font-weight: 600">Search</span></div>
-                <div class="flex-1"></div>
-                <div class="items-center justify-center" style="width: 17px; height: 17px; border-radius: 999px; background: var(--q-fill); color: var(--q-label-3)"><i data-lucide="arrow-up" data-size="10" data-stroke="2.4"></i></div>
-              </div>
-            </div>
-          </div>
-          <div style="gap: 2px">
-            <span class="text-headline font-semibold text-foreground">5 · Home</span>
-            <span class="text-footnote text-label-secondary">A new chat, Search on</span>
-          </div>
-        </div>
-      </div>
-      <div id="Notes" style="gap: 6px; max-width: 1100px">
-        <span class="text-subhead text-label-secondary">Later launches: splash → checking sign-in (blank; the spinner shows only after 250 ms) → home when signed in, login when signed out. Signing out, or any 401, returns to login; consent is not asked again.</span>
+      <div class="flex-row" id="Storyboard" style="gap: 16px; align-items: flex-start"><div id="Step 1 · launch" style="gap: 14px; width: 190px"><div id="Thumb" style="position: relative; width: 190px; height: 413px; border-radius: 28px; background: var(--q-bg); border: 0.5px solid var(--q-sep); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08); overflow: hidden"><div class="flex-row items-center justify-between" style="position: absolute; top: 29px; left: 8px; right: 8px"><div style="width: 42px"><div style="width: 21px; height: 21px; border-radius: 999px; background: var(--q-surface); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1)"></div></div><div style="width: 58px; height: 21px; border-radius: 999px; background: var(--q-surface); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1)"></div><div style="width: 42px; height: 21px; border-radius: 999px; background: var(--q-surface); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1)"></div></div><div style="position: absolute; left: 6px; right: 6px; bottom: 29px; height: 47px; border-radius: 14px; background: var(--q-surface); border: 0.5px solid var(--q-sep); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06)"></div></div><div style="gap: 2px"><span class="text-headline font-semibold text-foreground">1 · Launch</span><span class="text-footnote text-label-secondary">Home’s outline, no logo</span></div></div><div class="items-center justify-center text-label-tertiary" id="Arrow" style="width: 40px; height: 413px"><i data-lucide="arrow-right" data-size="24" data-stroke="2"></i></div><div id="Step 2 · welcome" style="gap: 14px; width: 190px"><div id="Thumb" style="position: relative; width: 190px; height: 413px; border-radius: 28px; background: var(--q-bg); border: 0.5px solid var(--q-sep); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08); overflow: hidden"><div id="Signature aura" style="position: absolute; left: 24px; top: 75px; width: 142px; height: 142px"><div style="position: absolute; left: 0px; top: 0px; width: 142px; height: 142px; border-radius: 999px; background: var(--color-signature); opacity: 0.028; box-shadow: 0 0 14px 3px var(--color-signature)"></div><div style="position: absolute; left: 12px; top: 12px; width: 118px; height: 118px; border-radius: 999px; background: var(--color-signature); opacity: 0.028; box-shadow: 0 0 14px 3px var(--color-signature)"></div><div style="position: absolute; left: 24px; top: 24px; width: 94px; height: 94px; border-radius: 999px; background: var(--color-signature); opacity: 0.028; box-shadow: 0 0 14px 3px var(--color-signature)"></div><div style="position: absolute; left: 33px; top: 33px; width: 76px; height: 76px; border-radius: 999px; background: var(--color-signature); opacity: 0.028; box-shadow: 0 0 14px 3px var(--color-signature)"></div><div style="position: absolute; left: 43px; top: 43px; width: 56px; height: 56px; border-radius: 999px; background: var(--color-signature); opacity: 0.028; box-shadow: 0 0 14px 3px var(--color-signature)"></div></div><div class="items-center" style="position: absolute; top: 126px; left: 10px; right: 10px; gap: 13px"><div class="items-center justify-center text-foreground" style="width: 40px; height: 40px; border-radius: 12px; background: var(--q-surface); border: 0.5px solid var(--q-sep); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08)"><i data-asset="Quock" data-size="23"></i></div><div class="items-center"><span class="text-foreground" style="font-size: 16px; line-height: 19px; font-weight: 700; letter-spacing: -0.4px">Your AI,</span><span class="text-label-secondary" style="font-size: 16px; line-height: 19px; letter-spacing: -0.4px">on Ollama Cloud</span><span class="text-label-secondary" style="font-size: 16px; line-height: 19px; letter-spacing: -0.4px">or on <span style="font-family: Georgia, 'New York', serif; font-style: italic; font-weight: 400; letter-spacing: -0.4px">this iPhone.</span></span></div></div><div class="items-center justify-center" style="position: absolute; left: 8px; right: 8px; bottom: 24px; height: 24px; border-radius: 999px; background: var(--q-accent)"><span style="font-size: 8px; line-height: 10px; font-weight: 600; color: var(--q-on-accent)">Get Started</span></div></div><div style="gap: 2px"><span class="text-headline font-semibold text-foreground">2 · Welcome</span><span class="text-footnote text-label-secondary">Get Started</span></div></div><div class="items-center justify-center text-label-tertiary" id="Arrow" style="width: 40px; height: 413px"><i data-lucide="arrow-right" data-size="24" data-stroke="2"></i></div><div id="Step 3 · consent" style="gap: 14px; width: 190px"><div id="Thumb" style="position: relative; width: 190px; height: 413px; border-radius: 28px; background: var(--q-bg); border: 0.5px solid var(--q-sep); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08); overflow: hidden"><div class="items-center" style="position: absolute; top: 32px; left: 8px; right: 8px; gap: 6px"><div class="items-center justify-center text-foreground" style="width: 28px; height: 28px; border-radius: 9px; background: var(--q-surface); border: 0.5px solid var(--q-sep); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08)"><i data-asset="Quock" data-size="16"></i></div><span class="text-foreground" style="font-size: 14px; line-height: 17px; font-weight: 700; letter-spacing: -0.4px">Your chats stay <span style="font-family: Georgia, 'New York', serif; font-style: italic; font-weight: 400; letter-spacing: -0.4px">yours</span></span><span class="text-label-secondary text-center" style="font-size: 8px; line-height: 10px">Quock is an open-source app for Ollama Cloud. Here’s the short version.</span></div><div style="position: absolute; top: 116px; left: 8px; right: 8px; gap: 5px"><div class="flex-row" style="padding: 8px 8px 7px 7px; gap: 7px; align-items: flex-start; border-radius: 10px; background: var(--q-surface); border: 0.5px solid var(--q-sep)"><div style="width: 23px; height: 23px"><div style="position: absolute; inset: 0; border-radius: 7px; background: var(--color-green); opacity: 0.14"></div><div class="items-center justify-center" style="position: absolute; inset: 0; color: var(--color-green)"><i data-lucide="smartphone" data-size="12" data-stroke="2.2"></i></div></div><div class="flex-1" style="gap: 1px"><div class="flex-row items-start" style="gap: 4px"><span class="flex-1 text-foreground" style="font-size: 7.5px; line-height: 10px; font-weight: 600">Your chat history stays on this iPhone</span></div><span class="text-label-secondary" style="font-size: 7px; line-height: 9px">Quock has no servers and no tracking.</span><span class="text-foreground" style="font-size: 6px; line-height: 8px; font-weight: 600; margin-top: 2px">Details ›</span></div></div><div class="flex-row" style="padding: 8px 8px 7px 7px; gap: 7px; align-items: flex-start; border-radius: 10px; background: var(--q-surface); border: 0.5px solid var(--q-sep)"><div style="width: 23px; height: 23px"><div style="position: absolute; inset: 0; border-radius: 7px; background: var(--color-indigo); opacity: 0.14"></div><div class="items-center justify-center" style="position: absolute; inset: 0; color: var(--color-indigo)"><i data-lucide="cloud" data-size="12" data-stroke="2.2"></i></div></div><div class="flex-1" style="gap: 1px"><div class="flex-row items-start" style="gap: 4px"><span class="flex-1 text-foreground" style="font-size: 7.5px; line-height: 10px; font-weight: 600">Cloud replies come from Ollama Cloud</span></div><span class="text-label-secondary" style="font-size: 7px; line-height: 9px">Your text and attachments are sent there to generate each reply.</span><span class="text-foreground" style="font-size: 6px; line-height: 8px; font-weight: 600; margin-top: 2px">Details ›</span></div></div><div class="flex-row" style="padding: 8px 8px 7px 7px; gap: 7px; align-items: flex-start; border-radius: 10px; background: var(--q-surface); border: 0.5px solid var(--q-sep)"><div style="width: 23px; height: 23px"><div style="position: absolute; inset: 0; border-radius: 7px; background: var(--color-orange); opacity: 0.14"></div><div class="items-center justify-center" style="position: absolute; inset: 0; color: var(--color-orange)"><i data-lucide="book-user" data-size="12" data-stroke="2.2"></i></div></div><div class="flex-1" style="gap: 1px"><div class="flex-row items-start" style="gap: 4px"><span class="flex-1 text-foreground" style="font-size: 7.5px; line-height: 10px; font-weight: 600">Memory, on your terms</span><div style="width: 22px; height: 13px; border-radius: 999px; background: var(--q-fill-2); padding: 1px"><div style="width: 11px; height: 11px; border-radius: 999px; background: var(--color-thumb-fill); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15)"></div></div></div><span class="text-label-secondary" style="font-size: 7px; line-height: 9px">When it’s on, Quock remembers a few facts and sends them with your messages.</span></div></div></div><div style="position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: var(--q-bg); padding: 0 8px 14px; gap: 4px; justify-content: flex-end"><div class="items-center justify-center" style="height: 24px; border-radius: 999px; background: var(--q-accent)"><span style="font-size: 8px; line-height: 10px; font-weight: 600; color: var(--q-on-accent)">Agree &amp; Sign In</span></div><span class="text-primary text-center" style="font-size: 8px; line-height: 18px; font-weight: 600">Use On-Device Only</span><span class="text-label-secondary text-center" style="font-size: 6px; line-height: 8px">Privacy Policy · Terms of Service</span></div></div><div style="gap: 2px"><span class="text-headline font-semibold text-foreground">3 · Consent</span><span class="text-footnote text-label-secondary">Agree &amp; Sign In</span></div></div><div class="items-center justify-center text-label-tertiary" id="Arrow" style="width: 40px; height: 413px"><i data-lucide="arrow-right" data-size="24" data-stroke="2"></i></div><div id="Step 4 · ollama.com" style="gap: 14px; width: 190px"><div id="Thumb" style="position: relative; width: 190px; height: 413px; border-radius: 28px; background: var(--q-bg); border: 0.5px solid var(--q-sep); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08); overflow: hidden"><div class="q-scrim" style="z-index: 1"></div><div style="position: absolute; top: 28px; left: 0; right: 0; bottom: 0; border-radius: 18px 18px 0 0; background: var(--q-surface); z-index: 2; padding: 8px 10px 0; gap: 8px"><div class="flex-row items-center justify-between"><span class="text-primary" style="width: 26px; font-size: 8px; line-height: 10px; font-weight: 500">Cancel</span><div class="flex-row items-center" style="height: 14px; padding: 0 6px; gap: 2px; border-radius: 999px; background: var(--q-fill)"><span class="text-foreground" style="font-size: 7px; line-height: 9px; font-weight: 500">ollama.com</span></div><div style="width: 26px"></div></div><div style="padding: 18px 6px 0; gap: 7px"><div style="width: 18px; height: 18px; border-radius: 5px; background: var(--q-fill-2)"></div><span class="text-foreground" style="font-size: 12px; line-height: 15px; font-weight: 700">Sign in</span><div style="height: 18px; border-radius: 5px; border: 0.5px solid var(--color-separator-opaque)"></div><div style="height: 18px; border-radius: 5px; border: 0.5px solid var(--color-separator-opaque)"></div><div style="height: 18px; border-radius: 5px; background: var(--q-label)"></div></div></div></div><div style="gap: 2px"><span class="text-headline font-semibold text-foreground">4 · ollama.com</span><span class="text-footnote text-label-secondary">System sheet, private session</span></div></div><div class="items-center justify-center text-label-tertiary" id="Arrow" style="width: 40px; height: 413px"><i data-lucide="arrow-right" data-size="24" data-stroke="2"></i></div><div id="Step 5 · home" style="gap: 14px; width: 190px"><div id="Thumb" style="position: relative; width: 190px; height: 413px; border-radius: 28px; background: var(--q-bg); border: 0.5px solid var(--q-sep); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08); overflow: hidden"><div id="Signature aura" style="position: absolute; left: 24px; top: 68px; width: 142px; height: 142px"><div style="position: absolute; left: 0px; top: 0px; width: 142px; height: 142px; border-radius: 999px; background: var(--color-signature); opacity: 0.028; box-shadow: 0 0 14px 3px var(--color-signature)"></div><div style="position: absolute; left: 12px; top: 12px; width: 118px; height: 118px; border-radius: 999px; background: var(--color-signature); opacity: 0.028; box-shadow: 0 0 14px 3px var(--color-signature)"></div><div style="position: absolute; left: 24px; top: 24px; width: 94px; height: 94px; border-radius: 999px; background: var(--color-signature); opacity: 0.028; box-shadow: 0 0 14px 3px var(--color-signature)"></div><div style="position: absolute; left: 33px; top: 33px; width: 76px; height: 76px; border-radius: 999px; background: var(--color-signature); opacity: 0.028; box-shadow: 0 0 14px 3px var(--color-signature)"></div><div style="position: absolute; left: 43px; top: 43px; width: 56px; height: 56px; border-radius: 999px; background: var(--color-signature); opacity: 0.028; box-shadow: 0 0 14px 3px var(--color-signature)"></div></div><div class="flex-row items-center justify-between" id="Header" style="position: absolute; top: 29px; left: 8px; right: 8px"><div style="width: 42px"><div class="items-center justify-center text-foreground" style="width: 21px; height: 21px; border-radius: 999px; background: var(--q-surface); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1)"><i data-lucide="panel-left" data-size="11" data-stroke="2"></i></div></div><div class="flex-row items-center text-foreground" style="height: 21px; padding: 0 7px; gap: 3px; border-radius: 999px; background: var(--q-surface); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1)"><div class="text-label-secondary"><i data-lucide="cloud" data-size="9" data-stroke="2"></i></div><span class="text-foreground" style="font-size: 8px; line-height: 10px; font-weight: 500">glm-5.2</span><div class="text-label-tertiary"><i data-lucide="chevron-down" data-size="9" data-stroke="2"></i></div></div><div class="flex-row items-center text-foreground" style="width: 42px; height: 21px; border-radius: 999px; background: var(--q-surface); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1)"><div class="items-center justify-center" style="width: 21px; height: 21px"><i data-lucide="ellipsis" data-size="11" data-stroke="2"></i></div><div style="width: 0.5px; height: 10px; background: var(--q-sep)"></div><div class="items-center justify-center" style="width: 21px; height: 21px; opacity: 0.4"><i data-lucide="square-pen" data-size="10" data-stroke="2"></i></div></div></div><div class="items-center" style="position: absolute; top: 118px; left: 10px; right: 10px; gap: 10px"><div class="items-center justify-center text-foreground" style="width: 40px; height: 40px; border-radius: 12px; background: var(--q-surface); border: 0.5px solid var(--q-sep); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08)"><i data-asset="Quock" data-size="23"></i></div><div class="items-center" style="gap: 2px"><span class="text-foreground" style="font-size: 14px; line-height: 17px; font-weight: 700; letter-spacing: -0.4px">Welcome to Quock</span><span class="text-label-secondary" style="font-size: 8px; line-height: 10px">Ask anything to get started.</span></div></div><div style="position: absolute; left: 6px; right: 6px; bottom: 29px; border-radius: 14px; background: var(--q-surface); border: 0.5px solid var(--q-sep); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06); padding: 7px 5px 5px 9px; gap: 6px"><span class="text-label-tertiary" style="font-size: 8px; line-height: 10px">Ask anything</span><div class="flex-row items-center" style="gap: 4px"><div class="items-center justify-center text-foreground" style="width: 17px; height: 17px; border-radius: 999px; background: var(--q-fill)"><i data-lucide="plus" data-size="10" data-stroke="2"></i></div><div class="flex-row items-center" style="height: 15px; padding: 0 6px 0 3px; gap: 3px; border-radius: 999px"><div class="items-center justify-center" style="width: 10px; height: 10px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="7" data-stroke="2.4"></i></div><span class="text-primary" style="font-size: 7px; line-height: 9px; font-weight: 600">Search</span><div style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div><div class="flex-1"></div><div class="items-center justify-center" style="width: 17px; height: 17px; border-radius: 999px; background: var(--q-fill); color: var(--q-label-3)"><i data-lucide="arrow-up" data-size="10" data-stroke="2.4"></i></div></div></div><span class="text-label-secondary text-center" style="position: absolute; left: 6px; right: 6px; bottom: 18px; font-size: 5px; line-height: 7px">Quock can make mistakes. Check important info.</span></div><div style="gap: 2px"><span class="text-headline font-semibold text-foreground">5 · Home · first run</span><span class="text-footnote text-label-secondary">A new chat, Search on</span></div></div></div>
+      <div class="flex-row" id="Branches" style="gap: 16px; align-items: flex-start"><div id="Spacer" style="width: 508px"></div><div id="Branch · on-device only" style="gap: 14px; width: 190px"><div id="Thumb" style="position: relative; width: 190px; height: 413px; border-radius: 28px; background: var(--q-bg); border: 0.5px solid var(--q-sep); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08); overflow: hidden"><div id="Signature aura" style="position: absolute; left: 24px; top: 68px; width: 142px; height: 142px"><div style="position: absolute; left: 0px; top: 0px; width: 142px; height: 142px; border-radius: 999px; background: var(--color-signature); opacity: 0.028; box-shadow: 0 0 14px 3px var(--color-signature)"></div><div style="position: absolute; left: 12px; top: 12px; width: 118px; height: 118px; border-radius: 999px; background: var(--color-signature); opacity: 0.028; box-shadow: 0 0 14px 3px var(--color-signature)"></div><div style="position: absolute; left: 24px; top: 24px; width: 94px; height: 94px; border-radius: 999px; background: var(--color-signature); opacity: 0.028; box-shadow: 0 0 14px 3px var(--color-signature)"></div><div style="position: absolute; left: 33px; top: 33px; width: 76px; height: 76px; border-radius: 999px; background: var(--color-signature); opacity: 0.028; box-shadow: 0 0 14px 3px var(--color-signature)"></div><div style="position: absolute; left: 43px; top: 43px; width: 56px; height: 56px; border-radius: 999px; background: var(--color-signature); opacity: 0.028; box-shadow: 0 0 14px 3px var(--color-signature)"></div></div><div class="flex-row items-center justify-between" id="Header" style="position: absolute; top: 29px; left: 8px; right: 8px"><div style="width: 42px"><div class="items-center justify-center text-foreground" style="width: 21px; height: 21px; border-radius: 999px; background: var(--q-surface); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1)"><i data-lucide="panel-left" data-size="11" data-stroke="2"></i></div></div><div class="flex-row items-center text-foreground" style="height: 21px; padding: 0 7px; gap: 3px; border-radius: 999px; background: var(--q-surface); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1)"><div class="text-label-secondary"><i data-lucide="smartphone" data-size="9" data-stroke="2"></i></div><span class="text-foreground" style="font-size: 8px; line-height: 10px; font-weight: 500">qwen3.5:0.8b</span><div class="text-label-tertiary"><i data-lucide="chevron-down" data-size="9" data-stroke="2"></i></div></div><div class="flex-row items-center text-foreground" style="width: 42px; height: 21px; border-radius: 999px; background: var(--q-surface); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1)"><div class="items-center justify-center" style="width: 21px; height: 21px"><i data-lucide="ellipsis" data-size="11" data-stroke="2"></i></div><div style="width: 0.5px; height: 10px; background: var(--q-sep)"></div><div class="items-center justify-center" style="width: 21px; height: 21px; opacity: 0.4"><i data-lucide="square-pen" data-size="10" data-stroke="2"></i></div></div></div><div class="items-center" style="position: absolute; top: 118px; left: 10px; right: 10px; gap: 10px"><div class="items-center justify-center text-foreground" style="width: 40px; height: 40px; border-radius: 12px; background: var(--q-surface); border: 0.5px solid var(--q-sep); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08)"><i data-asset="Quock" data-size="23"></i></div><div class="items-center" style="gap: 2px"><span class="text-foreground" style="font-size: 14px; line-height: 17px; font-weight: 700; letter-spacing: -0.4px">Welcome to Quock</span><span class="text-label-secondary" style="font-size: 8px; line-height: 10px">Ask anything to get started.</span></div></div><div style="position: absolute; left: 6px; right: 6px; bottom: 29px; border-radius: 14px; background: var(--q-surface); border: 0.5px solid var(--q-sep); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06); padding: 7px 5px 5px 9px; gap: 6px"><span class="text-label-tertiary" style="font-size: 8px; line-height: 10px">Ask anything</span><div class="flex-row items-center" style="gap: 4px"><div class="items-center justify-center text-foreground" style="width: 17px; height: 17px; border-radius: 999px; background: var(--q-fill)"><i data-lucide="plus" data-size="10" data-stroke="2"></i></div><div class="flex-1"></div><div class="items-center justify-center" style="width: 17px; height: 17px; border-radius: 999px; background: var(--q-fill); color: var(--q-label-3)"><i data-lucide="arrow-up" data-size="10" data-stroke="2.4"></i></div></div></div><span class="text-label-secondary text-center" style="position: absolute; left: 6px; right: 6px; bottom: 18px; font-size: 5px; line-height: 7px">Quock can make mistakes. Check important info.</span></div><div style="gap: 2px"><span class="text-headline font-semibold text-foreground">↳ Use On-Device Only</span><span class="text-footnote text-label-secondary">Home with a model on this iPhone, no Search</span></div></div><div id="Spacer · 2" style="width: 40px"></div><div id="Branch notes" style="width: 452px; gap: 12px"><div class="q-card" style="padding: 14px 16px; gap: 6px"><div class="flex-row items-center" style="gap: 8px"><div class="text-label-secondary"><i data-lucide="undo-2" data-size="18" data-stroke="2"></i></div><span class="text-headline font-semibold text-foreground">Cancel in the sheet</span></div><span class="text-subhead text-label-secondary">The sheet closes and Consent is back in its ready state. Nothing is recorded and no error shows: cancelling is a choice, not a failure.</span></div><div class="q-card" style="padding: 14px 16px; gap: 6px"><div class="flex-row items-center" style="gap: 8px"><div class="text-label-secondary"><i data-lucide="circle-alert" data-size="18" data-stroke="2"></i></div><span class="text-headline font-semibold text-foreground">Sign-in fails</span></div><span class="text-subhead text-label-secondary">Consent shows one line above the button, label text with a red icon: “Couldn’t sign in. Check your connection and try again.” The same button tries again. No toast.</span></div><div class="q-card" style="padding: 14px 16px; gap: 6px"><div class="flex-row items-center" style="gap: 8px"><div class="text-label-secondary"><i data-lucide="loader-circle" data-size="18" data-stroke="2"></i></div><span class="text-headline font-semibold text-foreground">While ollama.com opens</span></div><span class="text-subhead text-label-secondary">The button reads “Opening sign-in…” with a spinner and Use On-Device Only dims; the page never moves.</span></div></div></div>
+      <div id="Notes" style="gap: 6px; max-width: 1180px">
+        <span class="text-subhead text-label-secondary">Later launches: launch screen → checking sign-in (the spinner shows only after 250 ms) → Home when signed in, Welcome when signed out. Consent is asked again only when its wording changes. Signing out, or any 401, returns to Welcome.</span>
+        <span class="text-subhead text-label-secondary">Someone who chose On-Device Only can sign in later: the Cloud tab of the model picker offers Sign In, which runs steps 3–4.</span>
         <span class="text-subhead text-label-secondary">Step 4 runs in a private (ephemeral) session (preferEphemeralSession: true), for which iOS normally skips its “Wants to Use … to Sign In” alert. The alert is drawn in System · sign-in alert in case it shows; check on a device.</span>
       </div>
     </section>
 
-    <!-- The iOS alert ASWebAuthenticationSession can raise before the sheet. Drawn by iOS, not the app, so it uses the
-         system alert look (glass card, capsule buttons, Continue preferred) rather than q-dialog. Login ("Your private AI,
-         on Ollama.") sits behind in its "Opening sign-in…" state, as Onboarding · signing in. Note: with preferEphemeralSession: true (useAuth.ts) iOS normally skips this alert. -->
+    <!-- Behaviour that a static frame can’t show: what Reduce Motion swaps, which haptic each moment plays, what VoiceOver says
+         on its own, the hardware-keyboard shortcuts and how the software keyboard goes away. Applies to every screen. -->
+    <section class="q" id="System · behaviour spec" style="width: 1400px; padding: 48px; gap: 28px">
+      <div id="Intro" style="gap: 8px; max-width: 1040px"><span class="text-title-1 font-bold text-foreground" style="letter-spacing: -0.6px">Behaviour spec</span><span class="text-body text-label-secondary">What a static frame can’t show. Every animation has a still substitute, every haptic has a reason (and none plays for routine taps), and VoiceOver hears what sighted people see change.</span></div>
+      <div class="flex-row" id="Row 1" style="gap: 25px; align-items: flex-start"><div class="q-card" id="Reduce Motion" style="width: 418px"><div class="flex-row items-center" style="gap: 12px; padding: 16px 16px 12px"><div class="q-icon-box"><i data-lucide="circle-pause" data-size="17" data-stroke="2"></i></div><div style="gap: 1px"><span class="text-headline font-semibold text-foreground">Reduce Motion</span><span class="text-footnote text-label-secondary">Substitutions when the setting is on</span></div></div><div style="border-top: 0.5px solid var(--q-sep)"><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">Thinking shimmer</span><span class="text-body text-label-secondary" style="max-width: 210px; text-align: right">Static “Thinking · step 3”</span></div><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">Aura breathing</span><span class="text-body text-label-secondary" style="max-width: 210px; text-align: right">Still aura</span></div><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">“Select model” pulse ring</span><span class="text-body text-label-secondary" style="max-width: 210px; text-align: right">Static ring</span></div><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">Drawer slide and zoom</span><span class="text-body text-label-secondary" style="max-width: 210px; text-align: right">Crossfade</span></div><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">Sheets, toasts, rising text</span><span class="text-body text-label-secondary" style="max-width: 210px; text-align: right">Fade only</span></div></div></div><div class="q-card" id="Haptics" style="width: 418px"><div class="flex-row items-center" style="gap: 12px; padding: 16px 16px 12px"><div class="q-icon-box"><i data-lucide="vibrate" data-size="17" data-stroke="2"></i></div><div style="gap: 1px"><span class="text-headline font-semibold text-foreground">Haptics</span><span class="text-footnote text-label-secondary">Off when Settings › Haptics is off</span></div></div><div style="border-top: 0.5px solid var(--q-sep)"><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">Send</span><span class="text-body text-label-secondary" style="max-width: 210px; text-align: right">Light impact</span></div><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">Errors (send failed, reply error)</span><span class="text-body text-label-secondary" style="max-width: 210px; text-align: right">Error</span></div><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">Limits (8 attachments, usage limit)</span><span class="text-body text-label-secondary" style="max-width: 210px; text-align: right">Warning</span></div><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">Segmented control, model picked</span><span class="text-body text-label-secondary" style="max-width: 210px; text-align: right">Selection</span></div><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">Long-press menu opens</span><span class="text-body text-label-secondary" style="max-width: 210px; text-align: right">Medium impact</span></div><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">Copy, Cancel, Back</span><span class="text-body text-label-secondary" style="max-width: 210px; text-align: right">None</span></div></div></div><div class="q-card" id="VoiceOver announcements" style="width: 418px"><div class="flex-row items-center" style="gap: 12px; padding: 16px 16px 12px"><div class="q-icon-box"><i data-lucide="audio-lines" data-size="17" data-stroke="2"></i></div><div style="gap: 1px"><span class="text-headline font-semibold text-foreground">VoiceOver announcements</span><span class="text-footnote text-label-secondary">Spoken without moving focus</span></div></div><div style="border-top: 0.5px solid var(--q-sep)"><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">Thinking starts</span><span class="text-body text-label-secondary" style="max-width: 210px; text-align: right">“Thinking”</span></div><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">Web search runs</span><span class="text-body text-label-secondary" style="max-width: 210px; text-align: right">“Searching the web for {query}”</span></div><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">Reply finished</span><span class="text-body text-label-secondary" style="max-width: 210px; text-align: right">“Reply finished”</span></div><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">An error appears</span><span class="text-body text-label-secondary" style="max-width: 210px; text-align: right">Its text, e.g. “Couldn’t send. Check your connection.”</span></div><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">A toast appears</span><span class="text-body text-label-secondary" style="max-width: 210px; text-align: right">Its title, then its action</span></div></div></div></div>
+      <div class="flex-row" id="Row 2" style="gap: 25px; align-items: flex-start"><div class="q-card" id="Hardware keyboard" style="width: 418px"><div class="flex-row items-center" style="gap: 12px; padding: 16px 16px 12px"><div class="q-icon-box"><i data-lucide="keyboard" data-size="17" data-stroke="2"></i></div><div style="gap: 1px"><span class="text-headline font-semibold text-foreground">Hardware keyboard</span><span class="text-footnote text-label-secondary">Shown in the ⌘ overlay (hold ⌘)</span></div></div><div style="border-top: 0.5px solid var(--q-sep)"><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">Send</span><div class="flex-row" style="gap: 5px"><span class="text-subhead font-semibold text-foreground" style="height: 26px; padding: 2px 8px 0; border-radius: 7px; background: var(--q-fill); border: 0.5px solid var(--color-separator-opaque)">Return</span></div></div><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">New line</span><div class="flex-row" style="gap: 5px"><span class="text-subhead font-semibold text-foreground" style="height: 26px; padding: 2px 8px 0; border-radius: 7px; background: var(--q-fill); border: 0.5px solid var(--color-separator-opaque)">⇧</span><span class="text-subhead font-semibold text-foreground" style="height: 26px; padding: 2px 8px 0; border-radius: 7px; background: var(--q-fill); border: 0.5px solid var(--color-separator-opaque)">Return</span></div></div><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">New Chat</span><div class="flex-row" style="gap: 5px"><span class="text-subhead font-semibold text-foreground" style="height: 26px; padding: 2px 8px 0; border-radius: 7px; background: var(--q-fill); border: 0.5px solid var(--color-separator-opaque)">⌘</span><span class="text-subhead font-semibold text-foreground" style="height: 26px; padding: 2px 8px 0; border-radius: 7px; background: var(--q-fill); border: 0.5px solid var(--color-separator-opaque)">N</span></div></div><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">Search Chats</span><div class="flex-row" style="gap: 5px"><span class="text-subhead font-semibold text-foreground" style="height: 26px; padding: 2px 8px 0; border-radius: 7px; background: var(--q-fill); border: 0.5px solid var(--color-separator-opaque)">⌘</span><span class="text-subhead font-semibold text-foreground" style="height: 26px; padding: 2px 8px 0; border-radius: 7px; background: var(--q-fill); border: 0.5px solid var(--color-separator-opaque)">F</span></div></div><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">Stop the reply</span><div class="flex-row" style="gap: 5px"><span class="text-subhead font-semibold text-foreground" style="height: 26px; padding: 2px 8px 0; border-radius: 7px; background: var(--q-fill); border: 0.5px solid var(--color-separator-opaque)">Esc</span><span class="text-subhead text-label-secondary" style="padding-top: 3px">or</span><span class="text-subhead font-semibold text-foreground" style="height: 26px; padding: 2px 8px 0; border-radius: 7px; background: var(--q-fill); border: 0.5px solid var(--color-separator-opaque)">⌘</span><span class="text-subhead font-semibold text-foreground" style="height: 26px; padding: 2px 8px 0; border-radius: 7px; background: var(--q-fill); border: 0.5px solid var(--color-separator-opaque)">.</span></div></div></div></div><div class="q-card" id="Keyboard dismissal" style="width: 418px"><div class="flex-row items-center" style="gap: 12px; padding: 16px 16px 12px"><div class="q-icon-box"><i data-lucide="chevrons-down" data-size="17" data-stroke="2"></i></div><div style="gap: 1px"><span class="text-headline font-semibold text-foreground">Keyboard dismissal</span><span class="text-footnote text-label-secondary">Never a “Done” button over the chat</span></div></div><div style="border-top: 0.5px solid var(--q-sep)"><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">Drag the chat down</span><span class="text-body text-label-secondary" style="max-width: 210px; text-align: right">The keyboard follows the finger and hides</span></div><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">Tap the empty canvas</span><span class="text-body text-label-secondary" style="max-width: 210px; text-align: right">Hides the keyboard</span></div><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">Send</span><span class="text-body text-label-secondary" style="max-width: 210px; text-align: right">Keyboard stays up for a follow-up</span></div><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">Open the drawer or a sheet</span><span class="text-body text-label-secondary" style="max-width: 210px; text-align: right">Hides; comes back with the field focused</span></div></div></div><div class="q-card" id="Dynamic Type" style="width: 418px"><div class="flex-row items-center" style="gap: 12px; padding: 16px 16px 12px"><div class="q-icon-box"><i data-lucide="a-large-small" data-size="17" data-stroke="2"></i></div><div style="gap: 1px"><span class="text-headline font-semibold text-foreground">Dynamic Type</span><span class="text-footnote text-label-secondary">Up to AX5; drawn at AX3 in each area</span></div></div><div style="border-top: 0.5px solid var(--q-sep)"><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">Action chips, filter chips</span><span class="text-body text-label-secondary" style="max-width: 210px; text-align: right">Wrap onto more lines</span></div><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">Row values</span><span class="text-body text-label-secondary" style="max-width: 210px; text-align: right">Move under the row title</span></div><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">Onboarding and sheets</span><span class="text-body text-label-secondary" style="max-width: 210px; text-align: right">Content scrolls, the primary button stays pinned</span></div><div class="q-row" style="min-height: 48px; align-items: flex-start; padding: 12px 16px"><span class="flex-1 text-body text-foreground">Model pill</span><span class="text-body text-label-secondary" style="max-width: 210px; text-align: right">Truncates; the full name is in the picker</span></div></div></div></div>
+    </section>
+
+    <!-- The iOS alert ASWebAuthenticationSession can raise before the sheet. Drawn by iOS, not the app (its wording and its Continue are Apple’s). Consent sits behind in its “Opening sign-in…” state. With preferEphemeralSession: true (useAuth.ts) iOS normally skips this alert. Cancel here returns to Consent, ready, no error. -->
     <section class="screen q" id="System · sign-in alert">
       <kit-status-bar></kit-status-bar>
-      <kit-aura left="51" top="162"></kit-aura>
-      <div class="q-hero" id="Hero" style="top: 270px; gap: 28px">
-        <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
-        <div class="items-center" id="Welcome" style="gap: 14px">
-          <div class="items-center" id="Headline">
-            <span class="text-foreground text-center" style="font-size: 34px; line-height: 40px; font-weight: 600; letter-spacing: -0.9px">Your <span style="font-family: Georgia, 'New York', serif; font-style: italic; font-weight: 400; letter-spacing: -0.4px">private</span> AI,</span>
-            <span class="text-label-secondary text-center" style="font-size: 34px; line-height: 40px; font-weight: 400; letter-spacing: -0.9px">on Ollama.</span>
-          </div>
-          <span class="text-body text-label-secondary text-center" id="Line" style="padding: 0 28px">Cloud models or on-device ones. Your chats stay on this iPhone.</span>
+      <div id="Hero" class="items-center" style="position: absolute; top: 68px; left: 16px; right: 16px; gap: 12px">
+        <div class="q-tile q-tile-sm" id="Bear"><i data-asset="Quock" data-size="34"></i></div>
+        <div class="items-center" id="Headline" style="gap: 6px">
+          <span class="q-greeting">Your chats stay <span style="font-family: Georgia, 'New York', serif; font-style: italic; font-weight: 400; letter-spacing: -0.4px">yours</span></span>
+          <div class="items-center" id="Subtitle"><span class="text-body text-label-secondary text-center">Quock is an open-source app for</span><div class="flex-row justify-center"><span class="text-body text-primary">Ollama Cloud</span><span class="text-body text-label-secondary">. Here’s the short version.</span></div></div>
         </div>
       </div>
-      <div id="Actions" style="position: absolute; left: 24px; right: 24px; bottom: 44px; gap: 18px">
-        <div class="q-btn q-btn-primary" id="Continue with Ollama · loading" style="box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 2px rgba(0, 92, 190, 0.28), 0 8px 22px rgba(0, 136, 255, 0.24)">
-          <div id="Spinner"><i data-lucide="loader-circle" data-size="20" data-stroke="2.4"></i></div>
-          <span>Opening sign-in…</span>
-        </div>
-        <div class="items-center" id="Legal" style="gap: 8px">
-          <div class="flex-row items-center justify-center" id="Links" style="gap: 10px">
-            <span class="text-footnote text-label-secondary">Privacy</span>
-            <span class="text-footnote text-label-tertiary">·</span>
-            <span class="text-footnote text-label-secondary">Terms of Service</span>
-          </div>
-          <span class="font-mono text-caption-2 text-label-tertiary" id="Version" style="letter-spacing: 0.4px">v0.2.1 (build 8)</span>
-        </div>
+      <div id="Promises" style="position: absolute; top: 244px; left: 16px; right: 16px; gap: 10px">
+        <div class="q-card" id="Promise · On this iPhone"><div class="flex-row" style="padding: 16px 16px 14px 14px; gap: 14px; align-items: flex-start"><div id="Icon · green" style="width: 48px; height: 48px"><div style="position: absolute; inset: 0; border-radius: 15px; background: var(--color-green); opacity: 0.14"></div><div class="items-center justify-center" style="position: absolute; inset: 0; color: var(--color-green)"><i data-lucide="smartphone" data-size="24" data-stroke="2"></i></div></div><div class="flex-1" style="gap: 2px"><span class="text-headline font-semibold text-foreground">Your chat history stays on this iPhone</span><span class="text-subhead text-label-secondary">Quock has no servers and no tracking.</span><div class="flex-row items-center" id="Details" style="gap: 1px; margin-top: 6px"><span class="text-footnote font-semibold text-foreground">Details</span><div class="text-label-secondary"><i data-lucide="chevron-right" data-size="14" data-stroke="2.4"></i></div></div></div></div></div>
+        <div class="q-card" id="Promise · Ollama Cloud"><div class="flex-row" style="padding: 16px 16px 14px 14px; gap: 14px; align-items: flex-start"><div id="Icon · indigo" style="width: 48px; height: 48px"><div style="position: absolute; inset: 0; border-radius: 15px; background: var(--color-indigo); opacity: 0.14"></div><div class="items-center justify-center" style="position: absolute; inset: 0; color: var(--color-indigo)"><i data-lucide="cloud" data-size="24" data-stroke="2"></i></div></div><div class="flex-1" style="gap: 2px"><span class="text-headline font-semibold text-foreground">Cloud replies come from Ollama Cloud</span><span class="text-subhead text-label-secondary">Your text and attachments are sent there to generate each reply.</span><div class="flex-row items-center" id="Details" style="gap: 1px; margin-top: 6px"><span class="text-footnote font-semibold text-foreground">Details</span><div class="text-label-secondary"><i data-lucide="chevron-right" data-size="14" data-stroke="2.4"></i></div></div></div></div></div>
+        <div class="q-card" id="Promise · Memory"><div class="flex-row" style="padding: 16px 16px 14px 14px; gap: 14px; align-items: flex-start"><div id="Icon · orange" style="width: 48px; height: 48px"><div style="position: absolute; inset: 0; border-radius: 15px; background: var(--color-orange); opacity: 0.14"></div><div class="items-center justify-center" style="position: absolute; inset: 0; color: var(--color-orange)"><i data-lucide="book-user" data-size="24" data-stroke="2"></i></div></div><div class="flex-1" style="gap: 2px"><div class="flex-row" style="gap: 10px; align-items: flex-start"><span class="flex-1 text-headline font-semibold text-foreground" style="padding-top: 4px">Memory, on your terms</span><div class="q-toggle q-toggle-off" id="Memory switch · off"><div class="q-knob"></div></div></div><span class="text-subhead text-label-secondary">When it’s on, Quock remembers a few facts, like your name, and sends them with your messages.</span></div></div></div>
+      </div>
+      <div class="q-edge-bottom" id="Bottom edge" style="bottom: 182px; height: 40px"></div>
+      <div id="Footer" style="position: absolute; left: 0; right: 0; bottom: 0; height: 182px; background: var(--q-bg); padding: 0 16px 34px; gap: 6px; justify-content: flex-end">
+        <div class="q-btn q-btn-primary" id="Agree &amp; Sign In · opening"><div id="Spinner"><i data-lucide="loader-circle" data-size="20" data-stroke="2.4"></i></div><span>Opening sign-in…</span></div>
+        <div class="q-btn" id="Use On-Device Only" style="height: 44px; background: transparent; color: var(--q-accent); opacity: 0.4">Use On-Device Only</div>
+        <div class="flex-row items-center justify-center" id="Links" style="gap: 10px; padding-top: 4px"><span class="text-footnote text-label-secondary">Privacy Policy</span><span class="text-footnote text-label-tertiary">·</span><span class="text-footnote text-label-secondary">Terms of Service</span></div>
       </div>
       <div class="items-center justify-center" id="Alert dim" style="position: absolute; inset: 0; background: var(--color-scrim-sheet); z-index: 80">
         <div id="System alert" style="width: 300px; border-radius: 34px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #e6e6e6, 0 16px 48px rgba(0, 0, 0, 0.22), inset 0 1px 1px rgba(255, 255, 255, 0.6); padding: 22px 16px 16px; gap: 6px">
           <span class="text-headline font-semibold text-foreground text-center" id="Title" style="padding: 0 8px">“Quock” Wants to Use “ollama.com” to Sign In</span>
           <span class="text-subhead text-foreground text-center" id="Message" style="padding: 0 8px 14px">This allows the app and website to share information about you.</span>
-          <div class="flex-row" id="Buttons" style="gap: 8px">
-            <div class="flex-1 items-center justify-center" id="Cancel" style="height: 48px; border-radius: 999px; background: var(--q-fill-2)"><span class="text-body font-medium text-foreground">Cancel</span></div>
-            <div class="flex-1 items-center justify-center" id="Continue" style="height: 48px; border-radius: 999px; background: var(--q-accent)"><span class="text-body font-semibold" style="color: var(--q-on-accent)">Continue</span></div>
-          </div>
+          <div class="flex-row" id="Buttons" style="gap: 8px"><div class="flex-1 items-center justify-center" id="Cancel" style="height: 48px; border-radius: 999px; background: var(--q-fill-2)"><span class="text-body font-medium text-foreground">Cancel</span></div><div class="flex-1 items-center justify-center" id="Continue" style="height: 48px; border-radius: 999px; background: var(--q-accent)"><span class="text-body font-semibold" style="color: var(--q-on-accent)">Continue</span></div></div>
         </div>
       </div>
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- The system web-auth sheet (ASWebAuthenticationSession) over login: a page sheet with Cancel and the host in a
-         small address pill. The page inside is ollama.com's own; it is drawn here as a neutral placeholder on purpose. -->
+    <!-- The system web-auth sheet (ASWebAuthenticationSession) over Consent: a fixed page sheet (no grabber), Cancel on the leading edge, the host in a small address pill. The page inside is ollama.com’s own, drawn as a neutral placeholder. Cancel closes it and Consent is ready again, no error; success lands on Home · first run. -->
     <section class="screen q" id="System · sign-in sheet">
       <kit-status-bar></kit-status-bar>
-      <kit-aura left="51" top="162"></kit-aura>
-      <div class="q-hero" id="Hero" style="top: 270px; gap: 28px">
-        <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
-        <div class="items-center" id="Welcome" style="gap: 14px">
-          <div class="items-center" id="Headline">
-            <span class="text-foreground text-center" style="font-size: 34px; line-height: 40px; font-weight: 600; letter-spacing: -0.9px">Your <span style="font-family: Georgia, 'New York', serif; font-style: italic; font-weight: 400; letter-spacing: -0.4px">private</span> AI,</span>
-            <span class="text-label-secondary text-center" style="font-size: 34px; line-height: 40px; font-weight: 400; letter-spacing: -0.9px">on Ollama.</span>
-          </div>
-          <span class="text-body text-label-secondary text-center" id="Line" style="padding: 0 28px">Cloud models or on-device ones. Your chats stay on this iPhone.</span>
+      <div id="Hero" class="items-center" style="position: absolute; top: 68px; left: 16px; right: 16px; gap: 12px">
+        <div class="q-tile q-tile-sm" id="Bear"><i data-asset="Quock" data-size="34"></i></div>
+        <div class="items-center" id="Headline" style="gap: 6px">
+          <span class="q-greeting">Your chats stay <span style="font-family: Georgia, 'New York', serif; font-style: italic; font-weight: 400; letter-spacing: -0.4px">yours</span></span>
+          <div class="items-center" id="Subtitle"><span class="text-body text-label-secondary text-center">Quock is an open-source app for</span><div class="flex-row justify-center"><span class="text-body text-primary">Ollama Cloud</span><span class="text-body text-label-secondary">. Here’s the short version.</span></div></div>
         </div>
       </div>
-      <div id="Actions" style="position: absolute; left: 24px; right: 24px; bottom: 44px; gap: 18px">
-        <div class="q-btn q-btn-primary" id="Continue with Ollama · loading" style="box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 2px rgba(0, 92, 190, 0.28), 0 8px 22px rgba(0, 136, 255, 0.24)">
-          <div id="Spinner"><i data-lucide="loader-circle" data-size="20" data-stroke="2.4"></i></div>
-          <span>Opening sign-in…</span>
-        </div>
-        <div class="items-center" id="Legal" style="gap: 8px">
-          <div class="flex-row items-center justify-center" id="Links" style="gap: 10px">
-            <span class="text-footnote text-label-secondary">Privacy</span>
-            <span class="text-footnote text-label-tertiary">·</span>
-            <span class="text-footnote text-label-secondary">Terms of Service</span>
-          </div>
-          <span class="font-mono text-caption-2 text-label-tertiary" id="Version" style="letter-spacing: 0.4px">v0.2.1 (build 8)</span>
-        </div>
+      <div id="Promises" style="position: absolute; top: 244px; left: 16px; right: 16px; gap: 10px">
+        <div class="q-card" id="Promise · On this iPhone"><div class="flex-row" style="padding: 16px 16px 14px 14px; gap: 14px; align-items: flex-start"><div id="Icon · green" style="width: 48px; height: 48px"><div style="position: absolute; inset: 0; border-radius: 15px; background: var(--color-green); opacity: 0.14"></div><div class="items-center justify-center" style="position: absolute; inset: 0; color: var(--color-green)"><i data-lucide="smartphone" data-size="24" data-stroke="2"></i></div></div><div class="flex-1" style="gap: 2px"><span class="text-headline font-semibold text-foreground">Your chat history stays on this iPhone</span><span class="text-subhead text-label-secondary">Quock has no servers and no tracking.</span><div class="flex-row items-center" id="Details" style="gap: 1px; margin-top: 6px"><span class="text-footnote font-semibold text-foreground">Details</span><div class="text-label-secondary"><i data-lucide="chevron-right" data-size="14" data-stroke="2.4"></i></div></div></div></div></div>
+        <div class="q-card" id="Promise · Ollama Cloud"><div class="flex-row" style="padding: 16px 16px 14px 14px; gap: 14px; align-items: flex-start"><div id="Icon · indigo" style="width: 48px; height: 48px"><div style="position: absolute; inset: 0; border-radius: 15px; background: var(--color-indigo); opacity: 0.14"></div><div class="items-center justify-center" style="position: absolute; inset: 0; color: var(--color-indigo)"><i data-lucide="cloud" data-size="24" data-stroke="2"></i></div></div><div class="flex-1" style="gap: 2px"><span class="text-headline font-semibold text-foreground">Cloud replies come from Ollama Cloud</span><span class="text-subhead text-label-secondary">Your text and attachments are sent there to generate each reply.</span><div class="flex-row items-center" id="Details" style="gap: 1px; margin-top: 6px"><span class="text-footnote font-semibold text-foreground">Details</span><div class="text-label-secondary"><i data-lucide="chevron-right" data-size="14" data-stroke="2.4"></i></div></div></div></div></div>
+        <div class="q-card" id="Promise · Memory"><div class="flex-row" style="padding: 16px 16px 14px 14px; gap: 14px; align-items: flex-start"><div id="Icon · orange" style="width: 48px; height: 48px"><div style="position: absolute; inset: 0; border-radius: 15px; background: var(--color-orange); opacity: 0.14"></div><div class="items-center justify-center" style="position: absolute; inset: 0; color: var(--color-orange)"><i data-lucide="book-user" data-size="24" data-stroke="2"></i></div></div><div class="flex-1" style="gap: 2px"><div class="flex-row" style="gap: 10px; align-items: flex-start"><span class="flex-1 text-headline font-semibold text-foreground" style="padding-top: 4px">Memory, on your terms</span><div class="q-toggle q-toggle-off" id="Memory switch · off"><div class="q-knob"></div></div></div><span class="text-subhead text-label-secondary">When it’s on, Quock remembers a few facts, like your name, and sends them with your messages.</span></div></div></div>
+      </div>
+      <div class="q-edge-bottom" id="Bottom edge" style="bottom: 182px; height: 40px"></div>
+      <div id="Footer" style="position: absolute; left: 0; right: 0; bottom: 0; height: 182px; background: var(--q-bg); padding: 0 16px 34px; gap: 6px; justify-content: flex-end">
+        <div class="q-btn q-btn-primary" id="Agree &amp; Sign In · opening"><div id="Spinner"><i data-lucide="loader-circle" data-size="20" data-stroke="2.4"></i></div><span>Opening sign-in…</span></div>
+        <div class="q-btn" id="Use On-Device Only" style="height: 44px; background: transparent; color: var(--q-accent); opacity: 0.4">Use On-Device Only</div>
+        <div class="flex-row items-center justify-center" id="Links" style="gap: 10px; padding-top: 4px"><span class="text-footnote text-label-secondary">Privacy Policy</span><span class="text-footnote text-label-tertiary">·</span><span class="text-footnote text-label-secondary">Terms of Service</span></div>
       </div>
       <div class="q-scrim" id="Scrim"></div>
-      <div id="Web sheet" style="position: absolute; top: 58px; left: 0; right: 0; bottom: 0; border-radius: 38px 38px 0 0; background: var(--q-surface); box-shadow: 0 -4px 30px rgba(0, 0, 0, 0.12); z-index: 60; overflow: hidden">
-        <div class="q-grabber" id="Grabber" style="margin-top: 6px"></div>
-        <div class="flex-row items-center justify-between" id="Toolbar" style="height: 48px; padding: 0 16px">
-          <span class="text-body text-primary" id="Cancel" style="width: 64px">Cancel</span>
-          <div class="flex-row items-center" id="Address" style="height: 30px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)">
-            <div class="text-label-secondary"><i data-lucide="lock" data-size="12" data-stroke="2.4"></i></div>
-            <span class="text-footnote font-medium text-foreground">ollama.com</span>
-          </div>
-          <div style="width: 64px"></div>
-        </div>
+      <div id="Web sheet" style="position: absolute; top: 58px; left: 0; right: 0; bottom: 0; border-radius: 38px 38px 0 0; background: var(--color-surface-raised-card); box-shadow: 0 -4px 30px rgba(0, 0, 0, 0.12); z-index: 60; overflow: hidden; padding-top: 8px">
+        <div class="flex-row items-center justify-between" id="Toolbar" style="height: 48px; padding: 0 16px"><span class="text-body text-primary" id="Cancel" style="width: 64px">Cancel</span><div class="flex-row items-center" id="Address" style="height: 30px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="lock" data-size="12" data-stroke="2.4"></i></div><span class="text-footnote font-medium text-foreground">ollama.com</span></div><div style="width: 64px"></div></div>
         <div id="Divider" style="height: 0.5px; background: var(--q-sep)"></div>
         <div id="Web page · placeholder" style="padding: 40px 28px 0; gap: 22px">
-          <div style="gap: 14px">
-            <div id="Site mark" style="width: 40px; height: 40px; border-radius: 12px; background: var(--q-fill-2)"></div>
-            <div style="gap: 4px">
-              <span class="text-title-1 font-bold text-foreground" style="letter-spacing: -0.5px">Sign in</span>
-              <span class="text-callout text-label-secondary">Use your account to continue.</span>
-            </div>
-          </div>
-          <div id="Form" style="gap: 14px">
-            <div style="gap: 6px">
-              <span class="text-footnote font-medium text-foreground">Email</span>
-              <div class="flex-row items-center" style="height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--color-separator-opaque)"><span class="text-body text-label-tertiary">you@example.com</span></div>
-            </div>
-            <div style="gap: 6px">
-              <span class="text-footnote font-medium text-foreground">Password</span>
-              <div class="flex-row items-center" style="height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--color-separator-opaque)"><span class="text-body text-label-tertiary">••••••••</span></div>
-            </div>
-            <div class="items-center justify-center" id="Submit" style="height: 48px; border-radius: 12px; background: var(--q-label); margin-top: 4px"><span class="text-body font-semibold" style="color: var(--q-surface)">Continue</span></div>
-            <span class="text-footnote text-label-secondary text-center">Forgot password?</span>
-          </div>
-          <div class="flex-row items-center" id="Or" style="gap: 12px">
-            <div class="flex-1" style="height: 0.5px; background: var(--q-sep)"></div>
-            <span class="text-footnote text-label-tertiary">or</span>
-            <div class="flex-1" style="height: 0.5px; background: var(--q-sep)"></div>
-          </div>
+          <div style="gap: 14px"><div id="Site mark" style="width: 40px; height: 40px; border-radius: 12px; background: var(--q-fill-2)"></div><div style="gap: 4px"><span class="text-title-1 font-bold text-foreground" style="letter-spacing: -0.5px">Sign in</span><span class="text-callout text-label-secondary">Use your account to continue.</span></div></div>
+          <div id="Form" style="gap: 14px"><div style="gap: 6px"><span class="text-footnote font-medium text-foreground">Email</span><div class="flex-row items-center" style="height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--color-separator-opaque)"><span class="text-body text-label-tertiary">you@example.com</span></div></div><div style="gap: 6px"><span class="text-footnote font-medium text-foreground">Password</span><div class="flex-row items-center" style="height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--color-separator-opaque)"><span class="text-body text-label-tertiary">••••••••</span></div></div><div class="items-center justify-center" id="Submit" style="height: 48px; border-radius: 12px; background: var(--q-label); margin-top: 4px"><span class="text-body font-semibold" style="color: var(--q-surface)">Continue</span></div><span class="text-footnote text-label-secondary text-center">Forgot password?</span></div>
+          <div class="flex-row items-center" id="Or" style="gap: 12px"><div class="flex-1" style="height: 0.5px; background: var(--q-sep)"></div><span class="text-footnote text-label-secondary">or</span><div class="flex-1" style="height: 0.5px; background: var(--q-sep)"></div></div>
           <div class="items-center justify-center" id="Create account" style="height: 48px; border-radius: 12px; border: 1px solid var(--color-separator-opaque)"><span class="text-body font-medium text-foreground">Create an account</span></div>
         </div>
-        <span class="text-caption-1 text-label-tertiary text-center" id="Placeholder note" style="position: absolute; left: 0; right: 0; bottom: 44px">Placeholder · the real page is ollama.com’s own</span>
+        <span class="text-caption-1 text-label-secondary text-center" id="Placeholder note" style="position: absolute; left: 0; right: 0; bottom: 44px">Placeholder · the real page is ollama.com’s own</span>
       </div>
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- app/c/index.tsx: creating the chat row failed. The orbs stay up (they live in app/c/_layout.tsx); there is no
-         composer on /c. One line and a retry, centred. -->
+    <!-- app/c/index.tsx: creating the chat row failed. The header stays (app/c/_layout.tsx); there is no composer on /c. The shared template: icon, title, one line, one primary action. -->
     <section class="screen q" id="System · new chat failed">
       <kit-status-bar></kit-status-bar>
       <div class="q-header" id="Header">
-        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.2</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
+        <div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">glm-5.3</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div>
+        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat · dimmed" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
       </div>
-      <div class="items-center justify-center" id="Failure" style="position: absolute; inset: 0; padding: 0 32px; gap: 20px">
-        <span class="text-body text-foreground text-center">Couldn't start a new chat.</span>
-        <div class="q-btn q-btn-primary" id="Try again">Try again</div>
+      <div class="items-center" id="Notice" style="position: absolute; left: 16px; right: 16px; top: 0; bottom: 0; justify-content: center; padding: 0 24px; gap: 16px">
+        <div class="items-center justify-center text-label-secondary" id="Icon" style="width: 64px; height: 64px; border-radius: 20px; background: var(--q-fill)"><i data-lucide="message-square-warning" data-size="28" data-stroke="1.8"></i></div>
+        <div class="items-center" id="Text" style="gap: 6px">
+          <span class="text-title-3 font-semibold text-foreground text-center" id="Title">Couldn’t start a new chat</span>
+          <span class="text-body text-label-secondary text-center" id="Body">Something went wrong on this iPhone. Try again in a moment.</span>
+        </div>
+        <div class="items-center" id="Actions" style="gap: 2px; margin-top: 4px"><div class="q-btn q-btn-primary" id="Try Again" style="padding: 0 28px">Try Again</div></div>
       </div>
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- app/c/[chatId].tsx renders a bare "Invalid chat id" when the segment is empty, and a link to a chat that was
-         deleted or lives on another device lands here too. Design copy replaces it: the orbs stay (app/c/_layout.tsx),
-         no composer, one calm message and a way forward that opens /c. -->
+    <!-- An empty chat id, or a link to a chat that was deleted or lives on another device. Same template; the way forward opens a new chat. -->
     <section class="screen q" id="System · chat unavailable">
       <kit-status-bar></kit-status-bar>
       <div class="q-header" id="Header">
-        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.2</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
+        <div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">glm-5.3</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div>
+        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
       </div>
-      <div class="items-center justify-center" id="Unavailable" style="position: absolute; inset: 0; padding: 0 40px; gap: 22px">
+      <div class="items-center" id="Notice" style="position: absolute; left: 16px; right: 16px; top: 0; bottom: 0; justify-content: center; padding: 0 24px; gap: 16px">
         <div class="items-center justify-center text-label-secondary" id="Icon" style="width: 64px; height: 64px; border-radius: 20px; background: var(--q-fill)"><i data-lucide="message-square-off" data-size="28" data-stroke="1.8"></i></div>
         <div class="items-center" id="Text" style="gap: 6px">
-          <span class="text-title-3 font-semibold text-foreground text-center">This chat isn’t available</span>
-          <div class="items-center" id="Line"><span class="text-body text-label-secondary text-center">It may have been deleted,</span><span class="text-body text-label-secondary text-center">or the link is incomplete.</span></div>
+          <span class="text-title-3 font-semibold text-foreground text-center" id="Title">This chat isn’t available</span>
+          <span class="text-body text-label-secondary text-center" id="Body">It may have been deleted, or the link is incomplete.</span>
         </div>
-        <div class="q-btn q-btn-primary" id="New chat"><i data-lucide="square-pen" data-size="19" data-stroke="2.2"></i><span>New chat</span></div>
+        <div class="items-center" id="Actions" style="gap: 2px; margin-top: 4px"><div class="q-btn q-btn-primary" id="New Chat" style="padding: 0 28px">New Chat</div></div>
       </div>
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- An unknown quock:// link (expo-router would show its default "Unmatched Route" page). Proposal: never a dead end;
-         the app opens a new chat (/c) as usual and says why in an info toast. Toast language: glass pill at top 62, only
-         the small icon carries the tone. -->
+    <!-- An unknown quock:// link (expo-router would show its “Unmatched Route” page). Same template instead of a toast over a blank chat: the person sees why, and one tap starts a new chat. -->
     <section class="screen q" id="System · link can't be opened">
       <kit-status-bar></kit-status-bar>
       <div class="q-header" id="Header">
-        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.2</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
+        <div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">glm-5.3</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div>
+        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
       </div>
-      <kit-aura top="192"></kit-aura>
-      <div class="q-hero" id="Hero" style="top: 300px">
-        <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
-        <div class="items-center" style="gap: 4px">
-          <span class="q-greeting">Good morning, Alex</span>
-          <span class="text-body text-label-secondary text-center">What can I help with?</span>
+      <div class="items-center" id="Notice" style="position: absolute; left: 16px; right: 16px; top: 0; bottom: 0; justify-content: center; padding: 0 24px; gap: 16px">
+        <div class="items-center justify-center text-label-secondary" id="Icon" style="width: 64px; height: 64px; border-radius: 20px; background: var(--q-fill)"><i data-lucide="link-2-off" data-size="28" data-stroke="1.8"></i></div>
+        <div class="items-center" id="Text" style="gap: 6px">
+          <span class="text-title-3 font-semibold text-foreground text-center" id="Title">This link can’t be opened</span>
+          <span class="text-body text-label-secondary text-center" id="Body">It may be incomplete, or made for a newer version of Quock.</span>
         </div>
-      </div>
-      <div class="q-composer" id="Composer">
-        <span class="text-body q-placeholder">Ask anything</span>
-        <div class="q-composer-bar">
-          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
-          <div class="flex-1"></div>
-          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
-        </div>
-      </div>
-      <div class="q-toast" id="Toast · info" style="padding-right: 16px">
-        <div id="Tone" style="color: var(--color-blue)"><i data-lucide="info" data-size="22" data-stroke="2"></i></div>
-        <div class="flex-1" id="Text" style="gap: 1px">
-          <span class="text-subhead font-semibold text-foreground">This link can’t be opened</span>
-          <span class="text-footnote text-label-secondary">Here’s a new chat instead.</span>
-        </div>
+        <div class="items-center" id="Actions" style="gap: 2px; margin-top: 4px"><div class="q-btn q-btn-primary" id="New Chat" style="padding: 0 28px">New Chat</div></div>
       </div>
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- ChatHome.tsx showLoading: an existing chat is still being read (or a deleted one is redirecting). Only the
-         spinner; the header and composer stay put. The Spinner primitive is an 18pt arc. -->
+    <!-- ChatHome.tsx showLoading: an existing chat is still being read (or a deleted one is redirecting). Only the spinner, after 250 ms; the header and composer stay put. -->
     <section class="screen q" id="System · chat loading">
       <kit-status-bar></kit-status-bar>
       <div class="q-header" id="Header">
-        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.2</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
+        <div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">glm-5.3</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div>
+        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
       </div>
-      <div class="items-center justify-center text-foreground" id="Loading" style="position: absolute; inset: 0">
-        <div id="Spinner"><i data-lucide="loader-circle" data-size="20" data-stroke="2.4"></i></div>
-      </div>
-      <div class="q-composer" id="Composer">
+      <div class="items-center justify-center text-label-secondary" id="Loading" style="position: absolute; inset: 0"><div id="Spinner"><i data-lucide="loader-circle" data-size="20" data-stroke="2.4"></i></div></div>
+      <div class="q-composer" id="Composer" style="bottom: 34px">
         <span class="text-body q-placeholder">Ask anything</span>
-        <div class="q-composer-bar">
-          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
-          <div class="flex-1"></div>
-          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
-        </div>
+        <div class="q-composer-bar"><div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div><div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div><div class="flex-1"></div><div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div></div>
       </div>
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- ChatHome.tsx showError: the chat could not be read and it was not deleted (corrupt row, DB error). One quiet
-         line, never a blank "new chat". -->
+    <!-- ChatHome.tsx showError: the chat couldn’t be read and wasn’t deleted (corrupt row, database error). Same template with a second, plain action; the composer stays in place but disabled, so nothing can be sent into a chat that isn’t there. -->
     <section class="screen q" id="System · chat failed">
       <kit-status-bar></kit-status-bar>
       <div class="q-header" id="Header">
-        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.2</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
+        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
+        <div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">glm-5.3</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div>
+        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
+      </div>
+      <div class="items-center" id="Notice" style="position: absolute; left: 16px; right: 16px; top: 0; bottom: 140px; justify-content: center; padding: 0 24px; gap: 16px">
+        <div class="items-center justify-center text-label-secondary" id="Icon" style="width: 64px; height: 64px; border-radius: 20px; background: var(--q-fill)"><i data-lucide="message-square-warning" data-size="28" data-stroke="1.8"></i></div>
+        <div class="items-center" id="Text" style="gap: 6px">
+          <span class="text-title-3 font-semibold text-foreground text-center" id="Title">Couldn’t load this chat</span>
+          <span class="text-body text-label-secondary text-center" id="Body">Something went wrong reading it from this iPhone.</span>
         </div>
-        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+        <div class="items-center" id="Actions" style="gap: 2px; margin-top: 4px"><div class="q-btn q-btn-primary" id="Try Again" style="padding: 0 28px">Try Again</div><div class="q-btn" id="New Chat" style="height: 44px; background: transparent; color: var(--q-accent)">New Chat</div></div>
       </div>
-      <div class="items-center justify-center" id="Failure" style="position: absolute; inset: 0; padding: 0 32px">
-        <span class="text-body text-label-secondary text-center">Couldn't load this chat.</span>
-      </div>
-      <div class="q-composer" id="Composer">
+      <div class="q-composer" id="Composer · disabled" style="bottom: 34px; opacity: 0.45">
         <span class="text-body q-placeholder">Ask anything</span>
-        <div class="q-composer-bar">
-          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
-          <div class="flex-1"></div>
-          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
-        </div>
+        <div class="q-composer-bar"><div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div><div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div><div class="flex-1"></div><div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div></div>
       </div>
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- Downloads in flight, drawn as 30-model.html draws them (Model · download stopped): the state lives inside the
-         family card, under its chips. Google's e2b stopped at 42% (grey bar, quiet reason, Resume picks up where it left
-         off); Qwen's 2b has just started and has no total yet (code: "Starting download…"). -->
-    <section class="screen q" id="System · download stopped">
+    <!-- Camera in the + panel after access was denied: the panel closes and an info toast says why and offers the way back (Linking.openSettings()). Photos needs no permission (the system picker), so there is no Photos variant. -->
+    <section class="screen q" id="System · camera denied">
       <kit-status-bar></kit-status-bar>
       <div class="q-header" id="Header">
-        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-asset="providers/qwen" data-size="16"></i></div>
-          <span class="text-callout font-medium">qwen3.5:0.8b</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
+        <div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">glm-5.3</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div>
+        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat · dimmed" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
       </div>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
@@ -483,248 +230,93 @@
           <span class="text-body text-label-secondary text-center">What can I help with?</span>
         </div>
       </div>
-      <div class="q-composer" id="Composer">
+      <div class="q-composer" id="Composer" style="bottom: 62px">
         <span class="text-body q-placeholder">Ask anything</span>
-        <div class="q-composer-bar">
-          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
-          <div class="flex-1"></div>
-          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
-        </div>
+        <div class="q-composer-bar"><div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div><div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div><div class="flex-1"></div><div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div></div>
       </div>
-      <div class="q-scrim" id="Scrim"></div>
-      <div class="q-sheet" id="Model sheet">
-        <div class="q-grabber" id="Grabber"></div>
-        <div class="q-sheet-head" id="Sheet head"><span class="q-sheet-title">Model</span><div class="q-circle" id="Close"><i data-lucide="x" data-size="18" data-stroke="2.2"></i></div></div>
-        <div class="q-seg" id="Local | Cloud"><div class="q-seg-item q-seg-on" id="Local"><i data-lucide="smartphone" data-size="16" data-stroke="2"></i><span>Local</span><span class="text-label-tertiary">3</span></div><div class="q-seg-item" id="Cloud"><i data-lucide="cloud" data-size="16" data-stroke="2"></i><span>Cloud</span><span class="text-label-tertiary">25</span></div></div>
-        <div class="q-card" id="Apple Intelligence" style="padding: 12px 14px; gap: 10px">
-          <div class="flex-row items-center" style="gap: 12px">
-            <div class="q-mono q-hue-indigo" id="Logo · Apple Intelligence" style="width: 36px; height: 36px; border-radius: 11px; background: var(--q-surface)"><div id="Tint" style="position: absolute; inset: 0; border-radius: 11px; background: var(--color-indigo); opacity: 0.15"></div><div class="items-center justify-center" style="position: absolute; inset: 0"><i data-lucide="sparkles" data-size="20" data-stroke="2"></i></div></div>
-            <div class="flex-1" style="gap: 1px"><span class="text-headline font-semibold">Apple Intelligence</span><span class="text-footnote text-label-secondary">Built into iOS · private, no download</span></div>
-          </div>
-        </div>
-        <div id="Downloaded group" style="gap: 8px">
-          <div class="q-section"><span>Downloaded</span><span>41.2 GB free</span></div>
-          <div id="Downloaded" style="gap: 10px">
-          <div class="q-card" id="Qwen" style="padding: 12px 14px 14px 14px; gap: 10px">
-            <div class="flex-row items-center" style="gap: 12px">
-              <div class="q-mono q-hue-purple" id="Logo · Qwen" style="width: 36px; height: 36px; border-radius: 11px; background: var(--q-surface)"><div id="Tint" style="position: absolute; inset: 0; border-radius: 11px; background: var(--color-purple); opacity: 0.15"></div><div class="items-center justify-center" style="position: absolute; inset: 0"><i data-asset="providers/qwen" data-size="20"></i></div></div>
-              <div class="flex-1" style="gap: 1px">
-                <div class="flex-row items-center" style="gap: 8px"><span class="text-headline font-semibold">Qwen</span><span class="text-caption-1 font-semibold text-label-tertiary">2</span></div>
-                <span class="text-footnote text-label-secondary">qwen3.5 · thinks before it answers</span>
-              </div>
-            </div>
-            <div class="q-chips" id="Models" style="padding-left: 48px"><span class="q-chip q-chip-on" id="0.8b"><i data-lucide="check" data-size="13" data-stroke="2.8"></i><span>0.8b</span><span class="font-medium">0.7 GB</span></span><span class="q-chip" id="2b · starting"><span>2b</span><div class="text-label-secondary" id="Spinner"><i data-lucide="loader-circle" data-size="13" data-stroke="2.4"></i></div></span></div>
-            <span class="text-caption-1 text-label-secondary" id="Download status" style="padding-left: 50px">Starting download…</span>
-          </div>
-          <div class="q-card" id="Google" style="padding: 12px 14px 14px 14px; gap: 10px">
-            <div class="flex-row items-center" style="gap: 12px">
-              <div class="q-mono q-hue-mint" id="Logo · Google" style="width: 36px; height: 36px; border-radius: 11px; background: var(--q-surface)"><div id="Tint" style="position: absolute; inset: 0; border-radius: 11px; background: var(--color-mint); opacity: 0.15"></div><div class="items-center justify-center" style="position: absolute; inset: 0"><i data-asset="providers/gemma" data-size="20"></i></div></div>
-              <div class="flex-1" style="gap: 1px">
-                <div class="flex-row items-center" style="gap: 8px"><span class="text-headline font-semibold">Google</span><span class="text-caption-1 font-semibold text-label-tertiary">1</span></div>
-                <span class="text-footnote text-label-secondary">gemma4 · quick everyday chat, sees images</span>
-              </div>
-            </div>
-            <div class="q-chips" id="Models" style="padding-left: 48px"><span class="q-chip" id="e2b"><span>e2b</span><div class="q-progress" id="Progress" style="width: 34px; margin: 0 2px"><div class="q-progress-fill" style="width: 14px; background: var(--q-label-3)"></div></div><span class="font-medium text-label-secondary">42%</span></span></div>
-            <div class="flex-row items-center" id="Stopped" style="padding-left: 50px; gap: 10px">
-              <div class="flex-1 flex-row items-center text-label-secondary" style="gap: 5px"><i data-lucide="circle-alert" data-size="13" data-stroke="2.2"></i><span class="text-caption-1">Stopped: connection lost</span></div>
-              <span class="q-btn q-btn-sm" id="Resume" style="height: 30px; padding: 0 12px; color: var(--q-accent)"><i data-lucide="rotate-cw" data-size="14" data-stroke="2.4"></i><span>Resume</span></span>
-            </div>
-          </div>
-          </div>
-        </div>
-        <div class="q-card" id="Get more models">
-          <div class="q-row" style="min-height: 60px; padding: 12px 14px">
-            <div class="q-mono text-primary" style="background: var(--q-surface)"><div id="Tint" style="position: absolute; inset: 0; border-radius: 11px; background: var(--q-accent); opacity: 0.12"></div><div class="items-center justify-center" style="position: absolute; inset: 0"><i data-lucide="arrow-down-to-line" data-size="19" data-stroke="2"></i></div></div>
-            <div class="q-row-body" style="gap: 1px"><span class="text-headline font-semibold text-primary">Get more models</span><span class="text-footnote text-label-secondary">Free, private, work offline</span></div>
-            <div class="q-chevron"><i data-lucide="chevron-right" data-size="18" data-stroke="2.2"></i></div>
-          </div>
-        </div>
+      <span class="text-footnote text-label-secondary text-center" id="Disclaimer" style="position: absolute; left: 16px; right: 16px; bottom: 38px">Quock can make mistakes. Check important info.</span>
+      <div class="q-toast" id="Toast · info">
+        <div id="Tone" style="color: var(--color-blue)"><i data-lucide="info" data-size="22" data-stroke="2"></i></div>
+        <div class="flex-1" id="Text" style="gap: 1px"><span class="text-subhead font-semibold text-foreground">Camera access is off</span><span class="text-footnote text-label-secondary">Allow it in iOS Settings to take photos.</span></div>
+        <div class="q-btn q-btn-sm" id="Open Settings">Open Settings</div>
       </div>
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- NEW (not in the app today): AttachSheet only logs a denied Photos or Camera permission and nothing appears, so a
-         tap on Photos does nothing. Proposal: the toast tells why and offers the way back (Linking.openSettings()).
-         Camera reads "Camera access is off". -->
-    <section class="screen q" id="System · photos denied (NEW)">
-      <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.2</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
-      </div>
-      <kit-aura top="192"></kit-aura>
-      <div class="q-hero" id="Hero" style="top: 300px">
-        <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
-        <div class="items-center" style="gap: 4px">
-          <span class="q-greeting">Good morning, Alex</span>
-          <span class="text-body text-label-secondary text-center">What can I help with?</span>
-        </div>
-      </div>
-      <div class="q-composer" id="Composer">
-        <span class="text-body q-placeholder">Ask anything</span>
-        <div class="q-composer-bar">
-          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
-          <div class="flex-1"></div>
-          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
-        </div>
-      </div>
-      <div class="q-toast" id="Toast · warning">
-        <div id="Tone" style="color: var(--color-orange)"><i data-lucide="triangle-alert" data-size="22" data-stroke="2"></i></div>
-        <div class="flex-1" id="Text" style="gap: 1px">
-          <span class="text-subhead font-semibold text-foreground">Photos access is off</span>
-          <span class="text-footnote text-label-secondary">Allow it in iOS Settings.</span>
-        </div>
-        <div class="q-btn q-btn-primary q-btn-sm" id="Open Settings">Open Settings</div>
-      </div>
-      <kit-home-indicator></kit-home-indicator>
-    </section>
-
-    <!-- useAnswerNotificationSetting: the switch was turned on and iOS said no (it asks only once), so the switch stays
-         off and this info toast is the one way back. The app's string, no action today. -->
+    <!-- Answer notifications turned on after iOS said no (it asks only once): the switch stays off and an info toast offers the way back with Open Settings. Settings is drawn as it is now (centred profile header, static centred title). -->
     <section class="screen q" id="System · notifications denied">
       <kit-status-bar></kit-status-bar>
       <div class="q-page" id="Content">
-        <div id="Title and profile" style="gap: 14px">
-          <span class="text-large-title font-bold text-foreground" id="Large title" style="padding-left: 4px">Settings</span>
-          <div class="q-card flex-row items-center" id="Profile card" style="padding: 14px 14px 14px 16px; gap: 14px">
-            <div class="items-center justify-center" id="Avatar" style="width: 54px; height: 54px; border-radius: 999px; background: var(--q-fill-2)"><span class="text-title-3 font-semibold text-foreground">AM</span></div>
-            <div class="flex-1" style="gap: 2px">
-              <div class="flex-row items-center" style="gap: 8px">
-                <span class="text-title-3 font-semibold text-foreground">Alex Morgan</span>
-                <div class="items-center justify-center" id="Plan badge" style="height: 22px; padding: 0 8px; border-radius: 999px; background: var(--q-fill-2)"><span class="text-caption-1 font-semibold text-label-secondary">Free</span></div>
-              </div>
-              <span class="text-subhead text-label-secondary">alex@example.com</span>
-            </div>
-            <div class="q-chevron"><i data-lucide="chevron-right" data-size="18" data-stroke="2.2"></i></div>
-          </div>
-        </div>
-        <div id="Models" style="gap: 7px">
-          <span class="q-section">Models</span>
-          <div class="q-card">
-            <div class="q-row" id="Default model">
-              <div class="q-icon-box"><i data-lucide="sparkles" data-size="17" data-stroke="1.9"></i></div>
-              <div class="q-row-body"><span class="q-row-title">Default model</span></div>
-              <span class="q-row-value">glm-5.2</span>
-              <div class="q-chevron"><i data-lucide="chevron-right" data-size="18" data-stroke="2.2"></i></div>
-            </div>
-            <div class="q-row" id="On-device models">
-              <div class="q-icon-box"><i data-lucide="smartphone" data-size="17" data-stroke="1.9"></i></div>
-              <div class="q-row-body"><span class="q-row-title">On-device models</span></div>
-              <span class="q-row-value">2 · 2.6 GB</span>
-              <div class="q-chevron"><i data-lucide="chevron-right" data-size="18" data-stroke="2.2"></i></div>
-            </div>
-          </div>
-        </div>
-        <div id="Chat" style="gap: 7px">
-          <span class="q-section">Chat</span>
-          <div class="q-card">
-            <div class="q-row" id="Excerpt actions">
-              <div class="q-icon-box"><i data-lucide="quote" data-size="17" data-stroke="1.9"></i></div>
-              <div class="q-row-body"><span class="q-row-title">Excerpt actions</span></div>
-              <span class="q-row-value">1 custom</span>
-              <div class="q-chevron"><i data-lucide="chevron-right" data-size="18" data-stroke="2.2"></i></div>
-            </div>
-            <div class="q-row" id="Memory">
-              <div class="q-icon-box"><i data-lucide="book-user" data-size="17" data-stroke="1.9"></i></div>
-              <div class="q-row-body"><span class="q-row-title">Memory</span></div>
-              <div class="q-toggle" id="Switch · on"><div class="q-knob"></div></div>
-            </div>
-            <div class="q-row" id="Answer notifications">
-              <div class="q-icon-box"><i data-lucide="bell" data-size="17" data-stroke="1.9"></i></div>
-              <div class="q-row-body"><span class="q-row-title">Answer notifications</span></div>
-              <div class="q-toggle q-toggle-off" id="Switch · off"><div class="q-knob"></div></div>
-            </div>
-          </div>
-        </div>
-        <div id="Appearance" style="gap: 7px">
-          <span class="q-section">Appearance</span>
-          <div class="q-card">
-            <div class="q-row" id="Theme">
-              <div class="q-icon-box"><i data-lucide="sun-moon" data-size="17" data-stroke="1.9"></i></div>
-              <div class="q-row-body"><span class="q-row-title">Theme</span></div>
-              <span class="q-row-value">System</span>
-              <div class="q-chevron"><i data-lucide="chevrons-up-down" data-size="17" data-stroke="2"></i></div>
-            </div>
-            <div class="q-row" id="Haptics">
-              <div class="q-icon-box"><i data-lucide="vibrate" data-size="17" data-stroke="1.9"></i></div>
-              <div class="q-row-body"><span class="q-row-title">Haptics</span></div>
-              <div class="q-toggle" id="Switch · on"><div class="q-knob"></div></div>
-            </div>
-          </div>
-        </div>
-        <div id="Privacy &amp; data" style="gap: 7px">
-          <span class="q-section">Privacy &amp; data</span>
-          <div class="q-card">
-            <div class="q-row" id="AI data sharing">
-              <div class="q-icon-box"><i data-lucide="shield-check" data-size="17" data-stroke="1.9"></i></div>
-              <div class="q-row-body"><span class="q-row-title">AI data sharing</span></div>
-              <span class="q-row-value">On</span>
-              <div class="q-chevron"><i data-lucide="chevron-right" data-size="18" data-stroke="2.2"></i></div>
-            </div>
-          </div>
-        </div>
+        <div class="items-center" id="Profile" style="gap: 12px; padding-top: 6px"><div class="items-center justify-center" id="Avatar" style="width: 88px; height: 88px; border-radius: 999px; background: var(--q-surface); border: 0.5px solid var(--q-sep); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.07)"><span class="text-title-1 font-semibold text-foreground">AM</span></div><div class="items-center" style="gap: 2px"><span class="text-title-1 font-bold text-foreground" id="Name">Alex Morgan</span><span class="text-body text-label-secondary" id="Email">alex@example.com</span></div></div>
+        <div id="Models" style="gap: 7px"><span class="q-section">Models</span><div class="q-card"><div class="q-row" id="Default model"><div class="q-icon-box"><i data-lucide="sparkles" data-size="17" data-stroke="1.9"></i></div><div class="q-row-body"><span class="q-row-title">Default model</span></div><span class="q-row-value">glm-5.2</span><div class="q-chevron"><i data-lucide="chevron-right" data-size="18" data-stroke="2.2"></i></div></div><div class="q-row" id="On-device models"><div class="q-icon-box"><i data-lucide="smartphone" data-size="17" data-stroke="1.9"></i></div><div class="q-row-body"><span class="q-row-title">On-device models</span></div><span class="q-row-value">2 models · 2.6 GB</span><div class="q-chevron"><i data-lucide="chevron-right" data-size="18" data-stroke="2.2"></i></div></div></div></div>
+        <div id="Chat" style="gap: 7px"><span class="q-section">Chat</span><div class="q-card"><div class="q-row" id="Memory"><div class="q-icon-box"><i data-lucide="book-user" data-size="17" data-stroke="1.9"></i></div><div class="q-row-body"><span class="q-row-title">Memory</span></div><span class="q-row-value">On</span><div class="q-chevron"><i data-lucide="chevron-right" data-size="18" data-stroke="2.2"></i></div></div><div class="q-row" id="Deep Dive"><div class="q-icon-box"><i data-lucide="telescope" data-size="17" data-stroke="1.9"></i></div><div class="q-row-body"><span class="q-row-title">Deep Dive</span></div><div class="q-chevron"><i data-lucide="chevron-right" data-size="18" data-stroke="2.2"></i></div></div><div class="q-row" id="Answer notifications"><div class="q-icon-box"><i data-lucide="bell" data-size="17" data-stroke="1.9"></i></div><div class="q-row-body"><span class="q-row-title">Answer notifications</span></div><div class="q-toggle q-toggle-off" id="Switch · off"><div class="q-knob"></div></div></div></div><span class="text-footnote text-label-secondary" id="Footer" style="padding: 0 16px">Get notified when a reply finishes while Quock is in the background.</span></div>
+        <div id="Appearance" style="gap: 7px"><span class="q-section">Appearance</span><div class="q-card"><div class="q-row" id="Theme"><div class="q-icon-box"><i data-lucide="sun-moon" data-size="17" data-stroke="1.9"></i></div><div class="q-row-body"><span class="q-row-title">Theme</span></div><span class="q-row-value">System</span><div class="q-chevron"><i data-lucide="chevrons-up-down" data-size="17" data-stroke="2"></i></div></div><div class="q-row" id="Haptics"><div class="q-icon-box"><i data-lucide="vibrate" data-size="17" data-stroke="1.9"></i></div><div class="q-row-body"><span class="q-row-title">Haptics</span></div><div class="q-toggle" id="Switch · on"><div class="q-knob"></div></div></div></div></div>
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-nav" id="Nav">
-        <div class="q-orb" id="Back"><i data-lucide="chevron-left" data-size="24" data-stroke="2"></i></div>
-        <div style="width: 44px; height: 44px"></div>
-      </div>
-      <div class="q-toast" id="Toast · info" style="padding-right: 16px">
+      <div class="q-nav" id="Nav"><div class="q-orb" id="Back"><i data-lucide="chevron-left" data-size="24" data-stroke="2"></i></div><span class="text-headline font-semibold text-foreground" id="Title">Settings</span><div id="Balance" style="width: 44px; height: 44px"></div></div>
+      <div class="q-toast" id="Toast · info">
         <div id="Tone" style="color: var(--color-blue)"><i data-lucide="info" data-size="22" data-stroke="2"></i></div>
-        <div class="flex-1" id="Text">
-          <span class="text-subhead font-semibold text-foreground">Allow notifications for Quock in iOS Settings.</span>
-        </div>
+        <div class="flex-1" id="Text" style="gap: 1px"><span class="text-subhead font-semibold text-foreground">Notifications are off for Quock</span><span class="text-footnote text-label-secondary">Turn them on in iOS Settings.</span></div>
+        <div class="q-btn q-btn-sm" id="Open Settings">Open Settings</div>
       </div>
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- The answer finished while Quock was away (answerNotification.ts). iOS draws it: no title, so the app name heads
-         it; the body is fixed and content-free on purpose. A tap opens that chat. Wallpaper is a neutral stand-in. -->
+    <!-- The in-context ask, shown once: the first time someone leaves a chat while its reply is still coming (here: New chat during “Cherry blossoms in Kyoto”). Notify Me turns Answer notifications on and raises iOS’s own permission alert; ignoring it (the toast leaves after ~6s) asks nothing again. Settings › Answer notifications holds the switch afterwards. -->
+    <section class="screen q" id="System · notify ask">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-header" id="Header">
+        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
+        <div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">glm-5.3</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div>
+        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat · dimmed" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
+      </div>
+      <kit-aura top="192"></kit-aura>
+      <div class="q-hero" id="Hero" style="top: 300px">
+        <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
+        <div class="items-center" style="gap: 4px">
+          <span class="q-greeting">Good morning, Alex</span>
+          <span class="text-body text-label-secondary text-center">What can I help with?</span>
+        </div>
+      </div>
+      <div class="q-composer" id="Composer" style="bottom: 62px">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar"><div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div><div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div><div class="flex-1"></div><div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div></div>
+      </div>
+      <span class="text-footnote text-label-secondary text-center" id="Disclaimer" style="position: absolute; left: 16px; right: 16px; bottom: 38px">Quock can make mistakes. Check important info.</span>
+      <div class="q-toast" id="Toast · ask">
+        <div id="Tone" style="color: var(--color-blue)"><i data-lucide="bell-ring" data-size="22" data-stroke="2"></i></div>
+        <div class="flex-1" id="Text" style="gap: 1px"><span class="text-subhead font-semibold text-foreground">Notify you when replies finish?</span><span class="text-footnote text-label-secondary">“Cherry blossoms in Kyoto” is still replying.</span></div>
+        <div class="q-btn q-btn-sm" id="Notify Me">Notify Me</div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+
+    <!-- A reply finished while Quock was in the background (answerNotification.ts). iOS draws it: the title is the chat’s title, the body is the first line of the reply (cut by iOS at two lines), and notifications group by chat (threadIdentifier = chat id), so a chat with several finished replies stacks. A tap opens that chat at the reply. Wallpaper is a neutral stand-in. -->
     <section class="screen q" id="System · answer notification" style="background: var(--color-gray6); overflow: hidden">
       <div id="Wallpaper glow 1" style="position: absolute; left: 40px; top: 120px; width: 120px; height: 120px; border-radius: 999px; background: rgba(0, 136, 255, 0.01); box-shadow: 0 0 160px 110px rgba(0, 136, 255, 0.16)"></div>
       <div id="Wallpaper glow 2" style="position: absolute; left: 250px; top: 560px; width: 120px; height: 120px; border-radius: 999px; background: rgba(255, 141, 40, 0.01); box-shadow: 0 0 160px 110px rgba(255, 141, 40, 0.16)"></div>
-      <div class="flex-row items-center justify-between text-foreground" id="Status bar" style="position: absolute; top: 0; left: 0; right: 0; height: 54px; padding: 18px 32px 0 40px; z-index: 60">
-        <span class="text-subhead font-semibold text-foreground">Carrier</span>
-        <div class="flex-row items-center" style="gap: 6px">
-          <i data-lucide="signal" data-size="17" data-stroke="2.4"></i>
-          <i data-lucide="wifi" data-size="17" data-stroke="2.4"></i>
-          <i data-lucide="battery-full" data-size="24" data-stroke="1.8"></i>
-        </div>
-      </div>
-      <div class="items-center" id="Clock" style="position: absolute; top: 64px; left: 0; right: 0; gap: 0">
-        <div class="text-foreground" id="Lock"><i data-lucide="lock" data-size="16" data-stroke="2.4"></i></div>
-        <span class="text-headline font-semibold text-foreground" id="Date" style="margin-top: 10px">Tuesday, December 1</span>
-        <span class="text-foreground" id="Time" style="font-size: 96px; line-height: 104px; font-weight: 600; letter-spacing: -3px">9:41</span>
-      </div>
-      <div id="Notification" style="position: absolute; left: 10px; right: 10px; top: 610px; border-radius: 26px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #e6e6e6, 0 8px 24px rgba(0, 0, 0, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.6); padding: 14px 16px 14px 14px; flex-direction: row; align-items: center; gap: 12px">
-        <div class="items-center justify-center text-foreground" id="App icon" style="width: 40px; height: 40px; border-radius: 10px; background: var(--q-surface); border: 0.5px solid var(--q-sep); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08)"><i data-asset="Quock" data-size="26"></i></div>
-        <div class="flex-1" id="Content" style="gap: 1px">
-          <div class="flex-row items-center justify-between">
-            <span class="text-subhead font-semibold text-foreground">Quock</span>
-            <span class="text-footnote text-label-secondary">now</span>
-          </div>
-          <span class="text-subhead text-foreground">Your answer is ready.</span>
-        </div>
-      </div>
-      <div class="flex-row justify-between" id="Quick actions" style="position: absolute; left: 46px; right: 46px; bottom: 44px">
-        <div class="items-center justify-center text-foreground" id="Flashlight" style="width: 50px; height: 50px; border-radius: 999px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #e6e6e6, 0 4px 12px rgba(0, 0, 0, 0.08)"><i data-lucide="flashlight" data-size="22" data-stroke="2"></i></div>
-        <div class="items-center justify-center text-foreground" id="Camera" style="width: 50px; height: 50px; border-radius: 999px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #e6e6e6, 0 4px 12px rgba(0, 0, 0, 0.08)"><i data-lucide="camera" data-size="22" data-stroke="2"></i></div>
-      </div>
+      <div class="flex-row items-center justify-between text-foreground" id="Status bar" style="position: absolute; top: 0; left: 0; right: 0; height: 54px; padding: 18px 32px 0 40px; z-index: 60"><span class="text-subhead font-semibold text-foreground">Carrier</span><div class="flex-row items-center" style="gap: 6px"><i data-lucide="signal" data-size="17" data-stroke="2.4"></i><i data-lucide="wifi" data-size="17" data-stroke="2.4"></i><i data-lucide="battery-full" data-size="24" data-stroke="1.8"></i></div></div>
+      <div class="items-center" id="Clock" style="position: absolute; top: 64px; left: 0; right: 0; gap: 0"><div class="text-foreground" id="Lock"><i data-lucide="lock" data-size="16" data-stroke="2.4"></i></div><span class="text-headline font-semibold text-foreground" id="Date" style="margin-top: 10px">Tuesday, December 1</span><span class="text-foreground" id="Time" style="font-size: 96px; line-height: 104px; font-weight: 600; letter-spacing: -3px">9:41</span></div>
+      <div id="Stack plate 2" style="position: absolute; left: 30px; right: 30px; top: 600px; height: 76px; border-radius: 24px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #e6e6e6, 0 8px 24px rgba(0, 0, 0, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.6); opacity: 0.35"></div><div id="Stack plate 1" style="position: absolute; left: 20px; right: 20px; top: 591px; height: 76px; border-radius: 24px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #e6e6e6, 0 8px 24px rgba(0, 0, 0, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.6); opacity: 0.6"></div><div id="Notification · Cherry blossoms in Kyoto" style="position: absolute; left: 10px; right: 10px; top: 556px; border-radius: 24px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #e6e6e6, 0 8px 24px rgba(0, 0, 0, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.6); padding: 12px 16px 12px 12px; flex-direction: row; align-items: flex-start; gap: 12px"><div class="items-center justify-center text-foreground" id="App icon" style="width: 38px; height: 38px; border-radius: 10px; background: var(--q-surface); border: 0.5px solid var(--q-sep); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08)"><i data-asset="Quock" data-size="24"></i></div><div class="flex-1" id="Content" style="gap: 1px"><div class="flex-row items-center justify-between" style="gap: 8px"><span class="flex-1 text-subhead font-semibold text-foreground">Cherry blossoms in Kyoto</span><span class="text-footnote text-label-secondary">now</span></div><span class="text-subhead text-foreground">Peak bloom usually lands in the first week of April, a few days later than in Tokyo.</span></div></div>
+      <div id="Notification · Turin weekend plan" style="position: absolute; left: 10px; right: 10px; top: 690px; border-radius: 24px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #e6e6e6, 0 8px 24px rgba(0, 0, 0, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.6); padding: 12px 16px 12px 12px; flex-direction: row; align-items: flex-start; gap: 12px"><div class="items-center justify-center text-foreground" id="App icon" style="width: 38px; height: 38px; border-radius: 10px; background: var(--q-surface); border: 0.5px solid var(--q-sep); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08)"><i data-asset="Quock" data-size="24"></i></div><div class="flex-1" id="Content" style="gap: 1px"><div class="flex-row items-center justify-between" style="gap: 8px"><span class="flex-1 text-subhead font-semibold text-foreground">Turin weekend plan</span><span class="text-footnote text-label-secondary">12m ago</span></div><span class="text-subhead text-foreground">Here’s a slow two-day plan, starting Saturday with a long lunch in San Salvario.</span></div></div>
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- A Deep dive was just sent from the excerpt menu (ChatHome handleDeepDive). selectionPrompts.ts builds the user
-         turn as instruction, a blank line, then the excerpt in straight double quotes; the bubble shows it as plain text.
-         Web search follows the composer's Search pill (on by default), so the sent-with row reads "Search". Reply actions
-         use the final names: Copy · Select text · Retry · Branch. -->
+    <!-- Long-press (or swipe left › Options) on the notification: iOS expands it with more of the reply and the one action Quock adds, Reply. Reply opens the system text field; what’s typed is sent to that chat and the answer comes back as a new notification. -->
+    <section class="screen q" id="System · answer notification, Reply" style="background: var(--color-gray6); overflow: hidden">
+      <div id="Wallpaper glow 1" style="position: absolute; left: 40px; top: 120px; width: 120px; height: 120px; border-radius: 999px; background: rgba(0, 136, 255, 0.01); box-shadow: 0 0 160px 110px rgba(0, 136, 255, 0.16)"></div>
+      <div id="Wallpaper glow 2" style="position: absolute; left: 250px; top: 560px; width: 120px; height: 120px; border-radius: 999px; background: rgba(255, 141, 40, 0.01); box-shadow: 0 0 160px 110px rgba(255, 141, 40, 0.16)"></div>
+      <div class="flex-row items-center justify-between text-foreground" id="Status bar" style="position: absolute; top: 0; left: 0; right: 0; height: 54px; padding: 18px 32px 0 40px; z-index: 60"><span class="text-subhead font-semibold text-foreground">Carrier</span><div class="flex-row items-center" style="gap: 6px"><i data-lucide="signal" data-size="17" data-stroke="2.4"></i><i data-lucide="wifi" data-size="17" data-stroke="2.4"></i><i data-lucide="battery-full" data-size="24" data-stroke="1.8"></i></div></div>
+      <div class="items-center" id="Clock" style="position: absolute; top: 64px; left: 0; right: 0; gap: 0"><div class="text-foreground" id="Lock"><i data-lucide="lock" data-size="16" data-stroke="2.4"></i></div><span class="text-headline font-semibold text-foreground" id="Date" style="margin-top: 10px">Tuesday, December 1</span><span class="text-foreground" id="Time" style="font-size: 96px; line-height: 104px; font-weight: 600; letter-spacing: -3px">9:41</span></div>
+      <div id="Notification · Turin weekend plan" style="position: absolute; left: 10px; right: 10px; top: 590px; border-radius: 24px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #e6e6e6, 0 8px 24px rgba(0, 0, 0, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.6); padding: 12px 16px 12px 12px; flex-direction: row; align-items: flex-start; gap: 12px"><div class="items-center justify-center text-foreground" id="App icon" style="width: 38px; height: 38px; border-radius: 10px; background: var(--q-surface); border: 0.5px solid var(--q-sep); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08)"><i data-asset="Quock" data-size="24"></i></div><div class="flex-1" id="Content" style="gap: 1px"><div class="flex-row items-center justify-between" style="gap: 8px"><span class="flex-1 text-subhead font-semibold text-foreground">Turin weekend plan</span><span class="text-footnote text-label-secondary">12m ago</span></div><span class="text-subhead text-foreground">Here’s a slow two-day plan, starting Saturday with a long lunch in San Salvario.</span></div></div>
+      <div id="Dim" style="position: absolute; inset: 0; background: var(--color-scrim-sheet); z-index: 50"></div>
+      <div id="Notification · expanded" style="position: absolute; left: 10px; right: 10px; top: 238px; z-index: 60; border-radius: 24px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #e6e6e6, 0 8px 24px rgba(0, 0, 0, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.6); padding: 12px 16px 12px 12px; flex-direction: row; align-items: flex-start; gap: 12px"><div class="items-center justify-center text-foreground" id="App icon" style="width: 38px; height: 38px; border-radius: 10px; background: var(--q-surface); border: 0.5px solid var(--q-sep); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08)"><i data-asset="Quock" data-size="24"></i></div><div class="flex-1" id="Content" style="gap: 1px"><div class="flex-row items-center justify-between" style="gap: 8px"><span class="flex-1 text-subhead font-semibold text-foreground">Cherry blossoms in Kyoto</span><span class="text-footnote text-label-secondary">now</span></div><span class="text-subhead text-foreground">Peak bloom usually lands in the first week of April, a few days later than in Tokyo. For 2027 the forecasts point to April 2–6, so Maruyama Park and the Philosopher’s Path will be at their best…</span></div></div>
+      <div id="Actions" style="position: absolute; left: 10px; width: 250px; top: 404px; border-radius: 22px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #e6e6e6, 0 8px 24px rgba(0, 0, 0, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.6); overflow: hidden; z-index: 60"><div class="flex-row items-center justify-between" id="Reply" style="min-height: 48px; padding: 0 16px"><span class="text-body text-foreground">Reply</span><div class="text-foreground"><i data-lucide="reply" data-size="19" data-stroke="2"></i></div></div></div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+
+    <!-- Deep Dive was just picked from the system edit menu on a selected sentence (it sits after Copy · Select All · Look Up · Translate · Share…). The user turn is the instruction, a blank line, then the excerpt in curly quotes. Web search follows the composer’s Search toggle, so the metadata reads “Web search” (secondary text). While the new reply streams, Retry · Branch · Share on the earlier reply and Edit on the user turn are unavailable; Copy stays live. -->
     <section class="screen q" id="System · excerpt turn sent">
       <kit-status-bar></kit-status-bar>
       <div class="q-thread" id="Thread" style="justify-content: flex-end; padding-bottom: 26px">
@@ -732,50 +324,24 @@
           <span class="text-body" id="Paragraph 1">For a scraper, threads are usually the better fit. Most of the time goes to waiting on the network, not the CPU, and threads overlap that waiting cheaply.</span>
           <span class="text-body" id="Paragraph 2">Threads share one process’s memory, so a single queue of URLs is easy to hand around. Guard it with a lock and you’re set.</span>
           <span class="text-body" id="Paragraph 3">Reach for processes only if parsing gets heavy: they sidestep Python’s GIL, and one crash won’t take the rest down.</span>
-          <div class="flex-row items-center" id="Reply actions" style="gap: 6px">
-            <div class="flex-row items-center" id="Copy" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="copy" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Copy</span></div>
-            <div class="flex-row items-center" id="Select text" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="highlighter" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Select text</span></div>
-            <div class="flex-row items-center" id="Retry" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="rotate-cw" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Retry</span></div>
-            <div class="flex-row items-center" id="Branch" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="split" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Branch</span></div>
-          </div>
+          <div class="q-icon-actions" id="Reply actions"><div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action q-icon-action-off" id="Retry · off"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action q-icon-action-off" id="Branch · off"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action q-icon-action-off" id="Share · off"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div></div>
         </div>
-        <div id="User turn · deep dive" class="items-end" style="gap: 4px">
-          <div class="q-bubble" id="Bubble" style="gap: 22px">
-            <span class="text-body">Expand on this in depth — detail, reasoning, examples, caveats:</span>
-            <span class="text-body">"Threads share one process’s memory, so a single queue of URLs is easy to hand around. Guard it with a lock and you’re set."</span>
-          </div>
-          <div class="flex-row items-center" id="User actions" style="gap: 6px">
-            <div id="Sent with" class="flex-row items-center" style="gap: 4px; padding-right: 4px; color: var(--q-label-3)"><i data-lucide="globe" data-size="13" data-stroke="2"></i><span class="text-caption-1 text-label-tertiary">Search</span></div>
-            <div class="flex-row items-center" id="Copy" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="copy" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Copy</span></div>
-            <div class="flex-row items-center" id="Edit" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="pencil" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Edit</span></div>
-          </div>
+        <div id="User turn · Deep Dive" class="items-end" style="gap: 6px">
+          <div class="q-bubble" id="Bubble" style="gap: 22px"><span class="text-body">Expand on this in depth — detail, reasoning, examples, caveats:</span><span class="text-body">“Threads share one process’s memory, so a single queue of URLs is easy to hand around. Guard it with a lock and you’re set.”</span></div>
+          <div class="q-icon-actions" id="User actions"><span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span><div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action q-icon-action-off" id="Edit · off"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div></div>
         </div>
-        <div class="q-reply" id="Reply · pending">
-          <div class="q-status" id="Thinking indicator">
-            <div style="color: var(--q-live)"><i data-lucide="brain" data-size="18" data-stroke="1.8"></i></div>
-            <span class="text-label-tertiary">Thinking</span>
-          </div>
-        </div>
+        <div class="q-reply" id="Reply · pending"><div class="q-status" id="Thinking indicator"><div style="color: var(--q-live)"><i data-lucide="brain" data-size="18" data-stroke="1.8"></i></div><span class="text-label-secondary">Thinking</span></div></div>
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
       <div class="q-header" id="Header">
-        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.2</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
+        <div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">glm-5.3</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div>
+        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
       </div>
-      <div class="q-composer" id="Composer">
+      <div class="q-composer" id="Composer" style="bottom: 34px">
         <span class="text-body q-placeholder">Ask anything</span>
-        <div class="q-composer-bar">
-          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
-          <div class="flex-1"></div>
-          <div class="q-send" id="Stop"><div id="Stop square" style="width: 14px; height: 14px; border-radius: 4px; background: var(--q-surface)"></div></div>
-        </div>
+        <div class="q-composer-bar"><div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div><div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div><div class="flex-1"></div><div class="q-send" id="Stop"><div id="Stop square" style="width: 14px; height: 14px; border-radius: 4px; background: var(--q-surface)"></div></div></div>
       </div>
       <kit-home-indicator></kit-home-indicator>
     </section>

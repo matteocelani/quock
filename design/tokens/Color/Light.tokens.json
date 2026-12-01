@@ -701,6 +701,45 @@
       "hex": "#34C759"
     }
   },
+  "surface-raised": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0.9490196078431372,
+        0.9490196078431372,
+        0.9686274509803922
+      ],
+      "alpha": 1,
+      "hex": "#F2F2F7"
+    }
+  },
+  "surface-raised-card": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        1,
+        1,
+        1
+      ],
+      "alpha": 1,
+      "hex": "#FFFFFF"
+    }
+  },
+  "surface-raised-tile": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        1,
+        1,
+        1
+      ],
+      "alpha": 1,
+      "hex": "#FFFFFF"
+    }
+  },
   "signature": {
     "$type": "color",
     "$value": {

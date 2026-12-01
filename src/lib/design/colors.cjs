@@ -154,6 +154,11 @@ const light = {
   segmentedSelected: "#FFFFFF",
   // Switch ON track — iOS system toggle green (semantic control key; components never read palette accessors).
   toggleOn: appleLight.green,
+  // Raised layers (sheets, the drawer, dialogs): iOS's elevated pair. In light it equals the page roles; in dark it is
+  // lighter than the base black, so a layer above the page advances instead of merging with it (HIG Dark Mode).
+  surfaceRaised: grayLight.gray6,
+  surfaceRaisedCard: "#FFFFFF",
+  surfaceRaisedTile: "#FFFFFF",
   // Quock's signature, PANTONE 14-4812 Aqua Splash (Color of the Year 2027). Light, not paint: the bear's aura, the
   // onboarding glow and work in progress only, never text, fills or controls (1.8:1 on white). Taps stay `primary`.
   signature: "#85CED1",
@@ -195,8 +200,8 @@ const dark = {
   input: separatorDark.separator,
   ring: appleDark.blue,
   scrim: "rgba(0,0,0,0.6)",
-  // Same value both themes — the kit overlay does not deepen for dark.
-  scrimSheet: "rgba(0,0,0,0.2)",
+  // Deeper than light: over a black page a 0.2 wash changes nothing, so the raised sheet would not separate.
+  scrimSheet: "rgba(0,0,0,0.48)",
   scrimPage: "rgba(0,0,0,0.16)",
   // Deeper than light: over a near-black body a 0.08 wash does not separate the surround at all.
   scrimExcerpt: "rgba(0,0,0,0.16)",
@@ -208,6 +213,10 @@ const dark = {
   // iOS-real dark selected-segment fill is systemGray2 (§21) — the kit example renders a light pill; gray4 was too close to the dark track to read as selected.
   segmentedSelected: grayDark.gray2,
   toggleOn: appleDark.green,
+  // Elevated system backgrounds: systemGroupedBackground / secondary / tertiary in their elevated variants.
+  surfaceRaised: grayDark.gray6, // #1C1C1E
+  surfaceRaisedCard: grayDark.gray5, // #2C2C2E
+  surfaceRaisedTile: grayDark.gray4, // #3A3A3C
   // The Pantone as it is: 9.5:1 on the dark card, so dark is where the signature shows itself.
   signature: "#85CED1",
   signatureInk: "#85CED1",

@@ -4,475 +4,417 @@
     <title>Overlays</title>
   </head>
   <body>
-    <!-- Excerpt menu: a long press lifts one passage of the reply above a soft dim, on a white card. A glass pill floats just above it with Copy · Deep dive · Web search (Web search only when the model can search). Tap anywhere else to dismiss. -->
-    <section class="screen q" id="Overlays · excerpt menu">
+    <!-- Long-press on reply text selects a word in place, with the native handles and the system edit menu (Copy · Select All · Look Up · Translate, then › for Share… · Deep Dive · Search the Web). Quock’s items come after the system ones. The reply stays rendered; nothing else moves. -->
+    <section class="screen q" id="Overlays · selecting text">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.2</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
-      </div>
       <div class="q-thread" id="Thread">
-        <div class="q-bubble" id="User turn"><span class="text-body">Processes or threads for a small web scraper?</span></div>
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Processes or threads for a small web scraper?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
         <div class="q-reply" id="Reply">
-          <span class="text-body" id="Paragraph 1">For a scraper, threads are usually the better fit. Most of the time goes to waiting on the network, not the CPU, and threads overlap that waiting cheaply.</span>
-          <span class="text-body" id="Paragraph 2">Threads share one process’s memory, so a single queue of URLs is easy to hand around. Guard it with a lock and you’re set.</span>
-          <span class="text-body" id="Paragraph 3">Reach for processes only if parsing gets heavy: they sidestep Python’s GIL, and one crash won’t take the rest down.</span>
-          <div class="flex-row items-center" id="Reply actions" style="gap: 6px">
-            <div class="flex-row items-center" id="Copy" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="copy" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Copy</span></div>
-            <div class="flex-row items-center" id="Select text" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="highlighter" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Select text</span></div>
-            <div class="flex-row items-center" id="Retry" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="rotate-cw" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Retry</span></div>
-            <div class="flex-row items-center" id="Branch" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="split" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Branch</span></div>
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">For a scraper, threads are usually the better fit. Most of the time goes to waiting on the network, not the CPU, and threads overlap that waiting cheaply.</span>
+            <span class="text-body" style="line-height: 24px">Threads share one process’s memory, so a single queue of URLs is easy to hand around. Guard it with a lock and you’re set.</span>
+            <div id="Paragraph 3 · selection"><div class="flex-row" id="Line 1" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">Reach for processes only if parsing gets</span></div><div class="flex-row" id="Line 2" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">heavy: they sidestep Python’s </span><div id="Selection · GIL" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">GIL</span><div id="Highlight" style="position: absolute; top: 0; bottom: 0; left: 0; right: 0; background: var(--q-accent); opacity: 0.2"></div><div id="Start handle" style="position: absolute; top: -9px; left: -4px; width: 9px; align-items: center"><div style="width: 9px; height: 9px; border-radius: 999px; background: var(--q-accent)"></div><div style="width: 2px; height: 26px; background: var(--q-accent)"></div></div><div id="End handle" style="position: absolute; top: -1px; right: -5px; width: 9px; align-items: center"><div style="width: 2px; height: 26px; background: var(--q-accent)"></div><div style="width: 9px; height: 9px; border-radius: 999px; background: var(--q-accent)"></div></div></div><span class="text-body" style="white-space: pre; line-height: 24px">, and one</span></div><div class="flex-row" id="Line 3" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">crash won’t take the rest down.</span></div></div>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
           </div>
         </div>
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
+      <div class="q-header" id="Header">
+        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
+        <div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">glm-5.3</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div>
+        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
+      </div>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
       </div>
-      <div class="q-scrim" id="Dim"></div>
-      <div id="Excerpt" style="position: absolute; top: 292px; left: 10px; right: 10px; padding: 10px; border-radius: 18px; background: var(--q-surface); box-shadow: 0 0 0 0.5px #e3e3e3, 0 12px 32px rgba(0, 0, 0, 0.16); z-index: 65">
-        <span class="text-body text-foreground">Threads share one process’s memory, so a single queue of URLs is easy to hand around. Guard it with a lock and you’re set.</span>
-      </div>
-      <div class="items-center" id="Excerpt menu anchor" style="position: absolute; top: 232px; left: 0; right: 0; z-index: 70">
-        <div class="flex-row items-center" id="Excerpt menu" style="height: 48px; padding: 0 4px; border-radius: 999px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #ebebeb, 0 8px 24px rgba(0, 0, 0, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.55); color: var(--q-label)">
-          <div class="flex-row items-center" id="Copy" style="height: 44px; padding: 0 14px; gap: 7px"><i data-lucide="copy" data-size="17" data-stroke="1.9"></i><span class="text-subhead font-medium">Copy</span></div>
-          <div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div>
-          <div class="flex-row items-center" id="Deep dive" style="height: 44px; padding: 0 14px; gap: 7px"><i data-lucide="sparkles" data-size="17" data-stroke="1.9"></i><span class="text-subhead font-medium">Deep dive</span></div>
-          <div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div>
-          <div class="flex-row items-center" id="Web search" style="height: 44px; padding: 0 14px; gap: 7px"><i data-lucide="globe" data-size="17" data-stroke="1.9"></i><span class="text-subhead font-medium">Web search</span></div>
-        </div>
+      <div class="items-center" id="Edit menu anchor" style="position: absolute; top: 402px; left: 0; right: 0; z-index: 70">
+        <div class="flex-row items-center" id="Edit menu" style="height: 46px; padding: 0 4px; border-radius: 999px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #ebebeb, 0 8px 24px rgba(0, 0, 0, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.55); color: var(--q-label)"><div class="flex-row items-center" id="Copy" style="height: 44px; padding: 0 12px"><span class="text-subhead font-medium">Copy</span></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="flex-row items-center" id="Select All" style="height: 44px; padding: 0 12px"><span class="text-subhead font-medium">Select All</span></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="flex-row items-center" id="Look Up" style="height: 44px; padding: 0 12px"><span class="text-subhead font-medium">Look Up</span></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="flex-row items-center" id="Translate" style="height: 44px; padding: 0 12px"><span class="text-subhead font-medium">Translate</span></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="Next page" style="width: 38px; height: 44px"><i data-lucide="chevron-right" data-size="17" data-stroke="2.2"></i></div></div>
       </div>
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- Select text, entered: tapping Select text under a reply swaps it, in place, from rendered markdown to markdownToPlainText (same body type, marks gone, bullets as •, code as plain lines, blocks a blank line apart). Nothing else on screen moves. The composer morphs into the selection bar; Copy waits for a selection. -->
-    <section class="screen q" id="Overlays · select text · entered">
+    <!-- Second page of the edit menu (after ›): Share…, then Quock’s Deep Dive (asks for a fuller explanation of the selection) and Search the Web (a new turn with web search on). Search the Web is missing for models without tools. -->
+    <section class="screen q" id="Overlays · selecting text · more">
       <kit-status-bar></kit-status-bar>
       <div class="q-thread" id="Thread">
         <div id="User turn" class="items-end" style="gap: 4px">
-          <div class="q-bubble" id="Bubble"><span class="text-body">A bat and a ball cost $1.10 together. The bat costs $1 more than the ball. How much is the ball?</span></div>
-          <div class="flex-row items-center" id="User actions" style="gap: 6px">
-            <div id="Sent with" class="flex-row items-center" style="gap: 4px; padding-right: 4px; color: var(--q-label-3)"><i data-lucide="brain" data-size="13" data-stroke="2"></i><span class="text-caption-1 text-label-tertiary">Thinking</span></div>
-            <div class="flex-row items-center" id="Copy" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="copy" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Copy</span></div>
-            <div class="flex-row items-center" id="Edit" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="pencil" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Edit</span></div>
+          <div class="q-bubble" id="Bubble"><span class="text-body">Processes or threads for a small web scraper?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
           </div>
         </div>
-        <div class="q-reply" id="Reply · plain text">
-          <div class="q-thinking" id="Thinking · collapsed">
-            <div class="text-label-tertiary"><i data-lucide="brain" data-size="15" data-stroke="1.8"></i></div>
-            <span>Thought for 8s</span>
-            <div class="q-chevron"><i data-lucide="chevron-right" data-size="14" data-stroke="2.2"></i></div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">For a scraper, threads are usually the better fit. Most of the time goes to waiting on the network, not the CPU, and threads overlap that waiting cheaply.</span>
+            <span class="text-body" style="line-height: 24px">Threads share one process’s memory, so a single queue of URLs is easy to hand around. Guard it with a lock and you’re set.</span>
+            <div id="Paragraph 3 · selection"><div class="flex-row" id="Line 1" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">Reach for processes only if parsing gets</span></div><div class="flex-row" id="Line 2" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">heavy: they sidestep Python’s </span><div id="Selection · GIL" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">GIL</span><div id="Highlight" style="position: absolute; top: 0; bottom: 0; left: 0; right: 0; background: var(--q-accent); opacity: 0.2"></div><div id="Start handle" style="position: absolute; top: -9px; left: -4px; width: 9px; align-items: center"><div style="width: 9px; height: 9px; border-radius: 999px; background: var(--q-accent)"></div><div style="width: 2px; height: 26px; background: var(--q-accent)"></div></div><div id="End handle" style="position: absolute; top: -1px; right: -5px; width: 9px; align-items: center"><div style="width: 2px; height: 26px; background: var(--q-accent)"></div><div style="width: 9px; height: 9px; border-radius: 999px; background: var(--q-accent)"></div></div></div><span class="text-body" style="white-space: pre; line-height: 24px">, and one</span></div><div class="flex-row" id="Line 3" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">crash won’t take the rest down.</span></div></div>
           </div>
-          <div id="Plain text" style="gap: 24px">
-            <div id="Paragraph 1">
-              <div class="flex-row" id="Line 1" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">The ball costs $0.05, not $0.10. The intuitive</span></div>
-              <div class="flex-row" id="Line 2" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">answer makes the bat only 90¢ dearer. Call the</span></div>
-              <div class="flex-row" id="Line 3" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">ball x:</span></div>
-            </div>
-            <div id="List">
-              <div class="flex-row" id="Line 1" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">• The bat is x + 1.00</span></div>
-              <div class="flex-row" id="Line 2" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">• Together, 2x + 1.00 = 1.10</span></div>
-              <div class="flex-row" id="Line 3" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">• So 2x = 0.10 and x = $0.05</span></div>
-            </div>
-            <div id="Code">
-              <div class="flex-row" id="Line 1" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px"># check the answer</span></div>
-              <div class="flex-row" id="Line 2" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">ball = (1.10 - 1.00) / 2</span></div>
-              <div class="flex-row" id="Line 3" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">bat = ball + 1.00</span></div>
-              <div class="flex-row" id="Line 4" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">print(f"{ball:.2f} {bat:.2f}")  # 0.05 1.05</span></div>
-            </div>
-            <div id="Paragraph 2">
-              <div class="flex-row" id="Line 1" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">So the bat costs $1.05, and together they make</span></div>
-              <div class="flex-row" id="Line 2" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">$1.10.</span></div>
-            </div>
-          </div>
-          <div class="flex-row items-center" id="Reply actions" style="gap: 6px">
-            <div class="flex-row items-center" id="Copy" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="copy" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Copy</span></div>
-            <div class="flex-row items-center" id="Select text" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="highlighter" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Select text</span></div>
-            <div class="flex-row items-center" id="Retry" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="rotate-cw" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Retry</span></div>
-            <div class="flex-row items-center" id="Branch" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="split" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Branch</span></div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
           </div>
         </div>
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
       <div class="q-header" id="Header">
-        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.2</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
+        <div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">glm-5.3</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div>
+        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
       </div>
-      <div class="q-composer" id="Select text bar" style="padding: 14px 10px 10px 10px">
-        <div class="flex-row items-center" id="Title row" style="height: 22px; padding: 0 8px; gap: 8px">
-          <span class="text-body font-semibold text-foreground flex-1" id="Label">Select text</span>
-          <span class="text-subhead text-label-secondary" id="Hint">Touch and hold a word</span>
-        </div>
-        <div class="q-composer-bar" id="Bar">
-          <div class="q-btn q-btn-sm" id="Select all" style="height: 40px; padding: 0 16px 0 13px"><i data-lucide="square-dashed-text" data-size="17" data-stroke="2"></i>Select all</div>
-          <div class="q-btn q-btn-sm" id="Copy · disabled" style="height: 40px; padding: 0 16px 0 13px; color: var(--q-label-3)"><i data-lucide="copy" data-size="17" data-stroke="2"></i>Copy</div>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
           <div class="flex-1"></div>
-          <div class="q-btn q-btn-primary" id="Done" style="height: 40px; padding: 0 20px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 2px rgba(0, 0, 0, 0.12), 0 6px 14px rgba(0, 136, 255, 0.28)">Done</div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
+      </div>
+      <div class="items-center" id="Edit menu anchor" style="position: absolute; top: 402px; left: 0; right: 0; z-index: 70">
+        <div class="flex-row items-center" id="Edit menu" style="height: 46px; padding: 0 4px; border-radius: 999px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #ebebeb, 0 8px 24px rgba(0, 0, 0, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.55); color: var(--q-label)"><div class="items-center justify-center" id="Previous page" style="width: 38px; height: 44px"><i data-lucide="chevron-left" data-size="17" data-stroke="2.2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="flex-row items-center" id="Share…" style="height: 44px; padding: 0 12px"><span class="text-subhead font-medium">Share…</span></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="flex-row items-center" id="Deep Dive" style="height: 44px; padding: 0 12px"><span class="text-subhead font-medium">Deep Dive</span></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="flex-row items-center" id="Search the Web" style="height: 44px; padding: 0 12px"><span class="text-subhead font-medium">Search the Web</span></div></div>
       </div>
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- Select text, selecting: native iOS selection on the plain text, with its handles and the system edit menu (Copy · Select All · Look Up · Share…). Copy in the bar wakes up and the count shows what will be copied. -->
-    <section class="screen q" id="Overlays · select text · selecting">
+    <!-- Long-press on a message you sent: the native context menu. The background blurs and dims, the bubble lifts in place, the menu opens under it with symbols on the trailing side. Copy and Edit are also chips under the bubble. -->
+    <section class="screen q" id="Overlays · message menu">
       <kit-status-bar></kit-status-bar>
       <div class="q-thread" id="Thread">
         <div id="User turn" class="items-end" style="gap: 4px">
-          <div class="q-bubble" id="Bubble"><span class="text-body">A bat and a ball cost $1.10 together. The bat costs $1 more than the ball. How much is the ball?</span></div>
-          <div class="flex-row items-center" id="User actions" style="gap: 6px">
-            <div id="Sent with" class="flex-row items-center" style="gap: 4px; padding-right: 4px; color: var(--q-label-3)"><i data-lucide="brain" data-size="13" data-stroke="2"></i><span class="text-caption-1 text-label-tertiary">Thinking</span></div>
-            <div class="flex-row items-center" id="Copy" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="copy" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Copy</span></div>
-            <div class="flex-row items-center" id="Edit" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="pencil" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Edit</span></div>
+          <div class="q-bubble" id="Bubble"><span class="text-body">Processes or threads for a small web scraper?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
           </div>
         </div>
-        <div class="q-reply" id="Reply · plain text">
-          <div class="q-thinking" id="Thinking · collapsed">
-            <div class="text-label-tertiary"><i data-lucide="brain" data-size="15" data-stroke="1.8"></i></div>
-            <span>Thought for 8s</span>
-            <div class="q-chevron"><i data-lucide="chevron-right" data-size="14" data-stroke="2.2"></i></div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">For a scraper, threads are usually the better fit. Most of the time goes to waiting on the network, not the CPU, and threads overlap that waiting cheaply.</span>
+            <span class="text-body" style="line-height: 24px">Threads share one process’s memory, so a single queue of URLs is easy to hand around. Guard it with a lock and you’re set.</span>
+            <span class="text-body" style="line-height: 24px">Reach for processes only if parsing gets heavy: they sidestep Python’s GIL, and one crash won’t take the rest down.</span>
           </div>
-          <div id="Plain text" style="gap: 24px">
-            <div id="Paragraph 1">
-              <div class="flex-row" id="Line 1" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">The ball costs $0.05, not $0.10. The intuitive</span></div>
-              <div class="flex-row" id="Line 2" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">answer makes the bat only 90¢ dearer. Call the</span></div>
-              <div class="flex-row" id="Line 3" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">ball x:</span></div>
-            </div>
-            <div id="List">
-              <div class="flex-row" id="Line 1" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">• </span><div id="Selection" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">The bat is x + 1.00</span><div id="Highlight" style="position: absolute; top: 0; bottom: 0; left: 0; right: 0; background: var(--q-accent); opacity: 0.2"></div><div id="Start handle" style="position: absolute; top: -9px; left: -4px; width: 9px; align-items: center"><div style="width: 9px; height: 9px; border-radius: 999px; background: var(--q-accent)"></div><div style="width: 2px; height: 26px; background: var(--q-accent)"></div></div></div></div>
-              <div class="flex-row" id="Line 2" style="height: 24px"><div id="Selection" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">• Together, 2x + 1.00 = 1.10</span><div id="Highlight" style="position: absolute; top: 0; bottom: 0; left: 0; right: 0; background: var(--q-accent); opacity: 0.2"></div></div></div>
-              <div class="flex-row" id="Line 3" style="height: 24px"><div id="Selection" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">• So 2x = 0.10 and x = $0.05</span><div id="Highlight" style="position: absolute; top: 0; bottom: 0; left: 0; right: 0; background: var(--q-accent); opacity: 0.2"></div><div id="End handle" style="position: absolute; top: -1px; right: -5px; width: 9px; align-items: center"><div style="width: 2px; height: 26px; background: var(--q-accent)"></div><div style="width: 9px; height: 9px; border-radius: 999px; background: var(--q-accent)"></div></div></div></div>
-            </div>
-            <div id="Code">
-              <div class="flex-row" id="Line 1" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px"># check the answer</span></div>
-              <div class="flex-row" id="Line 2" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">ball = (1.10 - 1.00) / 2</span></div>
-              <div class="flex-row" id="Line 3" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">bat = ball + 1.00</span></div>
-              <div class="flex-row" id="Line 4" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">print(f"{ball:.2f} {bat:.2f}")  # 0.05 1.05</span></div>
-            </div>
-            <div id="Paragraph 2">
-              <div class="flex-row" id="Line 1" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">So the bat costs $1.05, and together they make</span></div>
-              <div class="flex-row" id="Line 2" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">$1.10.</span></div>
-            </div>
-          </div>
-          <div class="flex-row items-center" id="Reply actions" style="gap: 6px">
-            <div class="flex-row items-center" id="Copy" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="copy" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Copy</span></div>
-            <div class="flex-row items-center" id="Select text" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="highlighter" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Select text</span></div>
-            <div class="flex-row items-center" id="Retry" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="rotate-cw" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Retry</span></div>
-            <div class="flex-row items-center" id="Branch" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="split" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Branch</span></div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
           </div>
         </div>
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
       <div class="q-header" id="Header">
-        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.2</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
+        <div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">glm-5.3</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div>
+        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
       </div>
-      <div class="q-composer" id="Select text bar" style="padding: 14px 10px 10px 10px">
-        <div class="flex-row items-center" id="Title row" style="height: 22px; padding: 0 8px; gap: 8px">
-          <span class="text-body font-semibold text-foreground flex-1" id="Label">Select text</span>
-          <span class="text-subhead text-label-secondary" id="Count">15 words</span>
-        </div>
-        <div class="q-composer-bar" id="Bar">
-          <div class="q-btn q-btn-sm" id="Select all" style="height: 40px; padding: 0 16px 0 13px"><i data-lucide="square-dashed-text" data-size="17" data-stroke="2"></i>Select all</div>
-          <div class="q-btn q-btn-sm" id="Copy" style="height: 40px; padding: 0 16px 0 13px"><i data-lucide="copy" data-size="17" data-stroke="2"></i>Copy</div>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
           <div class="flex-1"></div>
-          <div class="q-btn q-btn-primary" id="Done" style="height: 40px; padding: 0 20px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 2px rgba(0, 0, 0, 0.12), 0 6px 14px rgba(0, 136, 255, 0.28)">Done</div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
       </div>
-      <div class="items-center" id="Edit menu anchor" style="position: absolute; top: 325px; left: 0; right: 0; z-index: 70">
-        <div class="flex-row items-center" id="Edit menu" style="height: 48px; padding: 0 4px; border-radius: 999px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #ebebeb, 0 8px 24px rgba(0, 0, 0, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.55); color: var(--q-label)">
-          <div class="flex-row items-center" style="height: 44px; padding: 0 14px" id="Copy"><span class="text-subhead font-medium">Copy</span></div>
-          <div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div>
-          <div class="flex-row items-center" style="height: 44px; padding: 0 14px" id="Select All"><span class="text-subhead font-medium">Select All</span></div>
-          <div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div>
-          <div class="flex-row items-center" style="height: 44px; padding: 0 14px" id="Look Up"><span class="text-subhead font-medium">Look Up</span></div>
-          <div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div>
-          <div class="flex-row items-center" style="height: 44px; padding: 0 14px" id="Share…"><span class="text-subhead font-medium">Share…</span></div>
-        </div>
+      <div class="q-scrim" id="Dim · blurred"></div>
+      <div class="items-end" id="Lifted message" style="position: absolute; top: 118px; left: 16px; right: 16px; z-index: 65"><div id="Lift" style="border-radius: 22px; background: var(--q-bg); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18)"><div class="q-bubble" id="Bubble"><span class="text-body">Processes or threads for a small web scraper?</span></div></div></div>
+      <div class="q-menu" id="Message menu" style="top: 192px; right: 16px">
+        <div class="q-menu-item" id="Copy"><span>Copy</span><i data-lucide="copy" data-size="19" data-stroke="1.9"></i></div>
+        <div class="q-menu-item" id="Edit"><span>Edit</span><i data-lucide="pencil" data-size="19" data-stroke="1.9"></i></div>
+        <div class="q-menu-item" id="Share…"><span>Share…</span><i data-lucide="share" data-size="19" data-stroke="1.9"></i></div>
       </div>
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- Select text, copied: Copy (bar or edit menu) puts the selection on the clipboard; the edit menu closes, the selection stays, and Copy turns into a green check with Copied for about 1.5s. Done (or tapping outside the reply) swaps the markdown back and returns the composer. -->
-    <section class="screen q" id="Overlays · select text · copied">
+    <!-- Long-press on a link in a reply (or a Sources chip): the system link menu with a page preview: Open, Copy Link, Share…. A tap opens the page in Safari View. -->
+    <section class="screen q" id="Overlays · link menu">
       <kit-status-bar></kit-status-bar>
       <div class="q-thread" id="Thread">
         <div id="User turn" class="items-end" style="gap: 4px">
-          <div class="q-bubble" id="Bubble"><span class="text-body">A bat and a ball cost $1.10 together. The bat costs $1 more than the ball. How much is the ball?</span></div>
-          <div class="flex-row items-center" id="User actions" style="gap: 6px">
-            <div id="Sent with" class="flex-row items-center" style="gap: 4px; padding-right: 4px; color: var(--q-label-3)"><i data-lucide="brain" data-size="13" data-stroke="2"></i><span class="text-caption-1 text-label-tertiary">Thinking</span></div>
-            <div class="flex-row items-center" id="Copy" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="copy" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Copy</span></div>
-            <div class="flex-row items-center" id="Edit" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="pencil" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Edit</span></div>
+          <div class="q-bubble" id="Bubble"><span class="text-body">When do the cherry blossoms peak in Kyoto?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
           </div>
         </div>
-        <div class="q-reply" id="Reply · plain text">
-          <div class="q-thinking" id="Thinking · collapsed">
-            <div class="text-label-tertiary"><i data-lucide="brain" data-size="15" data-stroke="1.8"></i></div>
-            <span>Thought for 8s</span>
-            <div class="q-chevron"><i data-lucide="chevron-right" data-size="14" data-stroke="2.2"></i></div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">Usually <span class="font-semibold">late March to early April</span>. The <span class="text-primary">Japan Meteorological Agency</span> puts full bloom between March 28 and April 6 this year.</span>
+            <span class="text-body" style="line-height: 24px">Shady spots like the Philosopher’s Path and Maruyama Park tend to peak a few days later than the city center.</span>
           </div>
-          <div id="Plain text" style="gap: 24px">
-            <div id="Paragraph 1">
-              <div class="flex-row" id="Line 1" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">The ball costs $0.05, not $0.10. The intuitive</span></div>
-              <div class="flex-row" id="Line 2" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">answer makes the bat only 90¢ dearer. Call the</span></div>
-              <div class="flex-row" id="Line 3" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">ball x:</span></div>
-            </div>
-            <div id="List">
-              <div class="flex-row" id="Line 1" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">• </span><div id="Selection" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">The bat is x + 1.00</span><div id="Highlight" style="position: absolute; top: 0; bottom: 0; left: 0; right: 0; background: var(--q-accent); opacity: 0.2"></div><div id="Start handle" style="position: absolute; top: -9px; left: -4px; width: 9px; align-items: center"><div style="width: 9px; height: 9px; border-radius: 999px; background: var(--q-accent)"></div><div style="width: 2px; height: 26px; background: var(--q-accent)"></div></div></div></div>
-              <div class="flex-row" id="Line 2" style="height: 24px"><div id="Selection" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">• Together, 2x + 1.00 = 1.10</span><div id="Highlight" style="position: absolute; top: 0; bottom: 0; left: 0; right: 0; background: var(--q-accent); opacity: 0.2"></div></div></div>
-              <div class="flex-row" id="Line 3" style="height: 24px"><div id="Selection" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">• So 2x = 0.10 and x = $0.05</span><div id="Highlight" style="position: absolute; top: 0; bottom: 0; left: 0; right: 0; background: var(--q-accent); opacity: 0.2"></div><div id="End handle" style="position: absolute; top: -1px; right: -5px; width: 9px; align-items: center"><div style="width: 2px; height: 26px; background: var(--q-accent)"></div><div style="width: 9px; height: 9px; border-radius: 999px; background: var(--q-accent)"></div></div></div></div>
-            </div>
-            <div id="Code">
-              <div class="flex-row" id="Line 1" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px"># check the answer</span></div>
-              <div class="flex-row" id="Line 2" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">ball = (1.10 - 1.00) / 2</span></div>
-              <div class="flex-row" id="Line 3" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">bat = ball + 1.00</span></div>
-              <div class="flex-row" id="Line 4" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">print(f"{ball:.2f} {bat:.2f}")  # 0.05 1.05</span></div>
-            </div>
-            <div id="Paragraph 2">
-              <div class="flex-row" id="Line 1" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">So the bat costs $1.05, and together they make</span></div>
-              <div class="flex-row" id="Line 2" style="height: 24px"><span class="text-body" style="white-space: pre; line-height: 24px">$1.10.</span></div>
-            </div>
+          <div class="flex-row items-center" id="Sources" style="gap: 6px">
+            <div class="flex-row items-center" id="Source · jma.go.jp" style="height: 30px; padding: 0 10px 0 8px; gap: 4px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="globe" data-size="13" data-stroke="2"></i></div><span class="text-caption-1 font-medium text-foreground">jma.go.jp</span></div>
+            <div class="flex-row items-center" id="Source · japan-guide.com" style="height: 30px; padding: 0 10px 0 8px; gap: 4px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="globe" data-size="13" data-stroke="2"></i></div><span class="text-caption-1 font-medium text-foreground">japan-guide.com</span></div>
+            <div class="flex-row items-center" id="Source · kyoto.travel" style="height: 30px; padding: 0 10px 0 8px; gap: 4px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="globe" data-size="13" data-stroke="2"></i></div><span class="text-caption-1 font-medium text-foreground">kyoto.travel</span></div>
+            <div class="items-center justify-center" id="More sources" style="height: 30px; padding: 0 9px; border-radius: 999px; background: var(--q-fill)"><span class="text-caption-1 font-semibold text-label-secondary">+2</span></div>
           </div>
-          <div class="flex-row items-center" id="Reply actions" style="gap: 6px">
-            <div class="flex-row items-center" id="Copy" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="copy" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Copy</span></div>
-            <div class="flex-row items-center" id="Select text" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="highlighter" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Select text</span></div>
-            <div class="flex-row items-center" id="Retry" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="rotate-cw" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Retry</span></div>
-            <div class="flex-row items-center" id="Branch" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="split" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Branch</span></div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
           </div>
         </div>
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
       <div class="q-header" id="Header">
-        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.2</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
+        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
+        <div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">glm-5.3</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div>
+        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
       </div>
-      <div class="q-composer" id="Select text bar" style="padding: 14px 10px 10px 10px">
-        <div class="flex-row items-center" id="Title row" style="height: 22px; padding: 0 8px; gap: 8px">
-          <span class="text-body font-semibold text-foreground flex-1" id="Label">Select text</span>
-          <span class="text-subhead text-label-secondary" id="Count">15 words</span>
-        </div>
-        <div class="q-composer-bar" id="Bar">
-          <div class="q-btn q-btn-sm" id="Select all" style="height: 40px; padding: 0 16px 0 13px"><i data-lucide="square-dashed-text" data-size="17" data-stroke="2"></i>Select all</div>
-          <div class="q-btn q-btn-sm" id="Copy · copied" style="height: 40px; padding: 0 16px 0 13px"><div style="color: var(--color-green)"><i data-lucide="check" data-size="17" data-stroke="2.6"></i></div>Copied</div>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
           <div class="flex-1"></div>
-          <div class="q-btn q-btn-primary" id="Done" style="height: 40px; padding: 0 20px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 2px rgba(0, 0, 0, 0.12), 0 6px 14px rgba(0, 136, 255, 0.28)">Done</div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
+      </div>
+      <div class="q-scrim" id="Dim · blurred"></div>
+      <div id="Link preview" style="position: absolute; top: 170px; left: 16px; right: 16px; height: 196px; border-radius: 22px; overflow: hidden; background: var(--q-surface); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18); z-index: 65"><div id="Page" style="flex: 1; background: var(--q-fill); padding: 18px; gap: 10px"><div style="width: 140px; height: 12px; border-radius: 4px; background: var(--q-fill-2)"></div><div style="width: 300px; height: 8px; border-radius: 4px; background: var(--q-fill-2)"></div><div style="width: 260px; height: 8px; border-radius: 4px; background: var(--q-fill-2)"></div><div style="width: 280px; height: 8px; border-radius: 4px; background: var(--q-fill-2)"></div></div><div class="flex-row items-center" id="Address" style="height: 52px; padding: 0 16px; gap: 10px"><div class="text-label-secondary"><i data-lucide="globe" data-size="17" data-stroke="1.9"></i></div><div class="flex-1"><span class="text-subhead font-semibold text-foreground">Sakura flowering forecast 2027</span><span class="text-caption-1 text-label-secondary">jma.go.jp</span></div></div></div>
+      <div class="q-menu" id="Link menu" style="top: 378px; left: 16px">
+        <div class="q-menu-item" id="Open"><span>Open</span><i data-lucide="compass" data-size="19" data-stroke="1.9"></i></div>
+        <div class="q-menu-item" id="Copy Link"><span>Copy Link</span><i data-lucide="link" data-size="19" data-stroke="1.9"></i></div>
+        <div class="q-menu-item" id="Share…"><span>Share…</span><i data-lucide="share" data-size="19" data-stroke="1.9"></i></div>
       </div>
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- Toast: a glass capsule over the header, with one optional action. It slides down, then away on its own after a few seconds. -->
+    <!-- More (⋯) in the header: a pull-down menu for this chat. Share…, Rename…, Pin (Unpin when pinned), then Delete Chat apart, in red; deleting undoes from a toast. On an empty new chat More holds only what applies. -->
+    <section class="screen q" id="Overlays · more menu">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Processes or threads for a small web scraper?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">For a scraper, threads are usually the better fit. Most of the time goes to waiting on the network, not the CPU, and threads overlap that waiting cheaply.</span>
+            <span class="text-body" style="line-height: 24px">Threads share one process’s memory, so a single queue of URLs is easy to hand around. Guard it with a lock and you’re set.</span>
+            <span class="text-body" style="line-height: 24px">Reach for processes only if parsing gets heavy: they sidestep Python’s GIL, and one crash won’t take the rest down.</span>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <div class="q-header" id="Header">
+        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
+        <div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">glm-5.3</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div>
+        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
+      </div>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <div class="q-menu" id="More menu" style="top: 114px; right: 16px">
+        <div class="q-menu-item" id="Share…"><span>Share…</span><i data-lucide="share" data-size="19" data-stroke="1.9"></i></div>
+        <div class="q-menu-item" id="Rename…"><span>Rename…</span><i data-lucide="pencil" data-size="19" data-stroke="1.9"></i></div>
+        <div class="q-menu-item" id="Pin"><span>Pin</span><i data-lucide="pin" data-size="19" data-stroke="1.9"></i></div>
+        <div id="Group separator" style="height: 8px; background: var(--q-fill)"></div>
+        <div class="q-menu-item q-menu-danger" id="Delete Chat"><span>Delete Chat</span><i data-lucide="trash-2" data-size="19" data-stroke="1.9"></i></div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+
+    <!-- Toasts sit under the header (top 114), full width, glass. One optional action, neutral. They leave on their own, or with a swipe up. -->
     <section class="screen q" id="Overlays · toast info">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.2</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
-      </div>
       <div class="q-thread" id="Thread">
-        <div class="q-bubble" id="User turn"><span class="text-body">Processes or threads for a small web scraper?</span></div>
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Processes or threads for a small web scraper?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
         <div class="q-reply" id="Reply">
-          <span class="text-body" id="Paragraph 1">For a scraper, threads are usually the better fit. Most of the time goes to waiting on the network, not the CPU, and threads overlap that waiting cheaply.</span>
-          <span class="text-body" id="Paragraph 2">Threads share one process’s memory, so a single queue of URLs is easy to hand around. Guard it with a lock and you’re set.</span>
-          <span class="text-body" id="Paragraph 3">Reach for processes only if parsing gets heavy: they sidestep Python’s GIL, and one crash won’t take the rest down.</span>
-          <div class="flex-row items-center" id="Reply actions" style="gap: 6px">
-            <div class="flex-row items-center" id="Copy" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="copy" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Copy</span></div>
-            <div class="flex-row items-center" id="Select text" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="highlighter" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Select text</span></div>
-            <div class="flex-row items-center" id="Retry" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="rotate-cw" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Retry</span></div>
-            <div class="flex-row items-center" id="Branch" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="split" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Branch</span></div>
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">For a scraper, threads are usually the better fit. Most of the time goes to waiting on the network, not the CPU, and threads overlap that waiting cheaply.</span>
+            <span class="text-body" style="line-height: 24px">Threads share one process’s memory, so a single queue of URLs is easy to hand around. Guard it with a lock and you’re set.</span>
+            <span class="text-body" style="line-height: 24px">Reach for processes only if parsing gets heavy: they sidestep Python’s GIL, and one crash won’t take the rest down.</span>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
           </div>
         </div>
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
+      <div class="q-header" id="Header">
+        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
+        <div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">glm-5.3</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div>
+        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
+      </div>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
       </div>
-      <div class="q-toast" id="Toast" style="padding-top: 10px; padding-bottom: 10px">
-        <div id="Tone · success" style="color: var(--color-green)"><i data-lucide="check" data-size="20" data-stroke="2.4"></i></div>
+      <div class="q-toast" id="Toast">
+        <div id="Tone · success" style="color: var(--color-green)"><i data-lucide="circle-check" data-size="22" data-stroke="2"></i></div>
         <div class="flex-1" id="Text" style="gap: 1px">
           <span class="text-subhead font-semibold text-foreground">Model downloaded</span>
-          <span class="text-footnote text-label-secondary">qwen3.5:2b · 1.6 GB · runs offline</span>
+        <span class="text-footnote text-label-secondary">qwen3.5:2b · 1.6 GB · runs offline</span>
         </div>
-        <div class="q-btn q-btn-primary q-btn-sm" id="Use">Use</div>
+        <div class="q-btn q-btn-sm" id="Use"><span>Use</span></div>
       </div>
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- Warning toast (AttachSheet): the pick went past the 8 attachment slots, so only the ones that fit were added. -->
+    <!-- Warning (partial loss): the pick went past the 8 attachment slots, so only the ones that fit were added. -->
     <section class="screen q" id="Overlays · toast warning">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.2</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
-      </div>
       <div class="q-thread" id="Thread">
-        <div class="q-bubble" id="User turn"><span class="text-body">Processes or threads for a small web scraper?</span></div>
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Processes or threads for a small web scraper?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
         <div class="q-reply" id="Reply">
-          <span class="text-body" id="Paragraph 1">For a scraper, threads are usually the better fit. Most of the time goes to waiting on the network, not the CPU, and threads overlap that waiting cheaply.</span>
-          <span class="text-body" id="Paragraph 2">Threads share one process’s memory, so a single queue of URLs is easy to hand around. Guard it with a lock and you’re set.</span>
-          <span class="text-body" id="Paragraph 3">Reach for processes only if parsing gets heavy: they sidestep Python’s GIL, and one crash won’t take the rest down.</span>
-          <div class="flex-row items-center" id="Reply actions" style="gap: 6px">
-            <div class="flex-row items-center" id="Copy" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="copy" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Copy</span></div>
-            <div class="flex-row items-center" id="Select text" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="highlighter" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Select text</span></div>
-            <div class="flex-row items-center" id="Retry" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="rotate-cw" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Retry</span></div>
-            <div class="flex-row items-center" id="Branch" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="split" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Branch</span></div>
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">For a scraper, threads are usually the better fit. Most of the time goes to waiting on the network, not the CPU, and threads overlap that waiting cheaply.</span>
+            <span class="text-body" style="line-height: 24px">Threads share one process’s memory, so a single queue of URLs is easy to hand around. Guard it with a lock and you’re set.</span>
+            <span class="text-body" style="line-height: 24px">Reach for processes only if parsing gets heavy: they sidestep Python’s GIL, and one crash won’t take the rest down.</span>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
           </div>
         </div>
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
+      <div class="q-header" id="Header">
+        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
+        <div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">glm-5.3</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div>
+        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
+      </div>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
       </div>
-      <div class="q-toast" id="Toast" style="padding: 10px 16px">
-        <div id="Tone · warning" style="color: var(--color-orange)"><i data-lucide="triangle-alert" data-size="20" data-stroke="2.4"></i></div>
+      <div class="q-toast" id="Toast" style="padding-right: 16px">
+        <div id="Tone · warning" style="color: var(--color-orange)"><i data-lucide="triangle-alert" data-size="22" data-stroke="2"></i></div>
         <div class="flex-1" id="Text" style="gap: 1px">
           <span class="text-subhead font-semibold text-foreground">Only 2 more files fit</span>
-          <span class="text-footnote text-label-secondary">A message carries up to 8 attachments.</span>
+        <span class="text-footnote text-label-secondary">A message carries up to 8 attachments.</span>
         </div>
       </div>
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- Error toast (useSendMessage): the message could not be sent. Same capsule; only the tone dot turns red. -->
+    <!-- Error: the message didn’t leave. The toast says why and offers Try Again; the text is back in the composer, so nothing is lost. -->
     <section class="screen q" id="Overlays · toast error">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.2</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
-      </div>
       <div class="q-thread" id="Thread">
-        <div class="q-bubble" id="User turn"><span class="text-body">Processes or threads for a small web scraper?</span></div>
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Processes or threads for a small web scraper?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
         <div class="q-reply" id="Reply">
-          <span class="text-body" id="Paragraph 1">For a scraper, threads are usually the better fit. Most of the time goes to waiting on the network, not the CPU, and threads overlap that waiting cheaply.</span>
-          <span class="text-body" id="Paragraph 2">Threads share one process’s memory, so a single queue of URLs is easy to hand around. Guard it with a lock and you’re set.</span>
-          <span class="text-body" id="Paragraph 3">Reach for processes only if parsing gets heavy: they sidestep Python’s GIL, and one crash won’t take the rest down.</span>
-          <div class="flex-row items-center" id="Reply actions" style="gap: 6px">
-            <div class="flex-row items-center" id="Copy" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="copy" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Copy</span></div>
-            <div class="flex-row items-center" id="Select text" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="highlighter" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Select text</span></div>
-            <div class="flex-row items-center" id="Retry" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="rotate-cw" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Retry</span></div>
-            <div class="flex-row items-center" id="Branch" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="split" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Branch</span></div>
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">For a scraper, threads are usually the better fit. Most of the time goes to waiting on the network, not the CPU, and threads overlap that waiting cheaply.</span>
+            <span class="text-body" style="line-height: 24px">Threads share one process’s memory, so a single queue of URLs is easy to hand around. Guard it with a lock and you’re set.</span>
+            <span class="text-body" style="line-height: 24px">Reach for processes only if parsing gets heavy: they sidestep Python’s GIL, and one crash won’t take the rest down.</span>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
           </div>
         </div>
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
+      <div class="q-header" id="Header">
+        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
+        <div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">glm-5.3</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div>
+        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
+      </div>
       <div class="q-composer" id="Composer">
-        <span class="text-body q-placeholder">Ask anything</span>
+        <span class="text-body text-foreground">Can you add retries with backoff to the scraper?</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
           <div class="flex-1"></div>
-          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+          <div class="q-send" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
       </div>
-      <div class="q-toast" id="Toast" style="padding: 10px 16px">
-        <div id="Tone · error" style="color: var(--color-red)"><i data-lucide="circle-x" data-size="20" data-stroke="2.4"></i></div>
+      <div class="q-toast" id="Toast">
+        <div id="Tone · error" style="color: var(--color-red)"><i data-lucide="circle-x" data-size="22" data-stroke="2"></i></div>
         <div class="flex-1" id="Text" style="gap: 1px">
           <span class="text-subhead font-semibold text-foreground">Couldn’t send</span>
+        <span class="text-footnote text-label-secondary">Check your connection.</span>
         </div>
-      </div>
-      <kit-home-indicator></kit-home-indicator>
-    </section>
-
-    <!-- Copied: a small, quiet confirmation. The Copy action turns into a check for a moment and a compact capsule rests over the model pill, then both fade back. -->
-    <section class="screen q" id="Overlays · copied">
-      <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="q-orb" id="Chats"><i data-lucide="text-align-start" data-size="22" data-stroke="2"></i></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.2</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb" id="Profile"><span class="q-avatar">AM</span></div>
-      </div>
-      <div class="q-thread" id="Thread">
-        <div class="q-bubble" id="User turn"><span class="text-body">Processes or threads for a small web scraper?</span></div>
-        <div class="q-reply" id="Reply">
-          <span class="text-body" id="Paragraph 1">For a scraper, threads are usually the better fit. Most of the time goes to waiting on the network, not the CPU, and threads overlap that waiting cheaply.</span>
-          <span class="text-body" id="Paragraph 2">Threads share one process’s memory, so a single queue of URLs is easy to hand around. Guard it with a lock and you’re set.</span>
-          <span class="text-body" id="Paragraph 3">Reach for processes only if parsing gets heavy: they sidestep Python’s GIL, and one crash won’t take the rest down.</span>
-          <div class="flex-row items-center" id="Reply actions" style="gap: 6px">
-            <div class="flex-row items-center" id="Copy" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="copy" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Copy</span></div>
-            <div class="flex-row items-center" id="Select text" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="highlighter" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Select text</span></div>
-            <div class="flex-row items-center" id="Retry" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="rotate-cw" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Retry</span></div>
-            <div class="flex-row items-center" id="Branch" style="height: 32px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="split" data-size="15" data-stroke="2"></i></div><span class="text-footnote font-medium text-foreground">Branch</span></div>
-          </div>
-        </div>
-      </div>
-      <div class="q-edge-top" id="Top edge"></div>
-      <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-composer" id="Composer">
-        <span class="text-body q-placeholder">Ask anything</span>
-        <div class="q-composer-bar">
-          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
-          <div class="flex-1"></div>
-          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
-        </div>
-      </div>
-      <div class="items-center" id="Copied anchor" style="position: absolute; top: 62px; left: 0; right: 0; z-index: 90">
-        <div class="flex-row items-center" id="Copied" style="height: 44px; padding: 0 18px 0 14px; gap: 8px; border-radius: 999px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #ebebeb, 0 8px 24px rgba(0, 0, 0, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.55)">
-          <div style="color: var(--color-green)"><i data-lucide="circle-check" data-size="20" data-stroke="2.2"></i></div>
-          <span class="text-subhead font-semibold text-foreground">Copied to clipboard</span>
-        </div>
+        <div class="q-btn q-btn-sm" id="Try Again"><span>Try Again</span></div>
       </div>
       <kit-home-indicator></kit-home-indicator>
     </section>

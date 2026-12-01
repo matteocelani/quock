@@ -619,7 +619,7 @@
         0,
         0
       ],
-      "alpha": 0.2,
+      "alpha": 0.48,
       "hex": "#000000"
     }
   },
@@ -699,6 +699,45 @@
       ],
       "alpha": 1,
       "hex": "#30D158"
+    }
+  },
+  "surface-raised": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0.10980392156862745,
+        0.10980392156862745,
+        0.11764705882352941
+      ],
+      "alpha": 1,
+      "hex": "#1C1C1E"
+    }
+  },
+  "surface-raised-card": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0.17254901960784313,
+        0.17254901960784313,
+        0.1803921568627451
+      ],
+      "alpha": 1,
+      "hex": "#2C2C2E"
+    }
+  },
+  "surface-raised-tile": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0.22745098039215686,
+        0.22745098039215686,
+        0.23529411764705882
+      ],
+      "alpha": 1,
+      "hex": "#3A3A3C"
     }
   },
   "signature": {

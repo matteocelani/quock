@@ -187,6 +187,14 @@
   background: var(--color-scrim-sheet);
   z-index: 50;
 }
+/* Raised layers: sheets and the drawer take iOS's elevated backgrounds, so in Dark they advance from the black page under
+   them (HIG Dark Mode, base vs elevated). Cards and logo tiles inside step up one more level. */
+.q-sheet,
+.q-drawer {
+  --q-bg: var(--color-surface-raised);
+  --q-surface: var(--color-surface-raised-card);
+  --q-tile: var(--color-surface-raised-tile);
+}
 .q-sheet {
   position: absolute;
   left: 6px;
@@ -374,7 +382,7 @@
   color: var(--q-label-2);
 }
 .q-seg-on {
-  background: var(--q-surface);
+  background: var(--color-segmented-selected);
   color: var(--q-label);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
 }
@@ -538,7 +546,7 @@
 .q-dialog {
   width: 290px;
   border-radius: 34px;
-  background: var(--q-surface);
+  background: var(--color-surface-raised-card);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
   padding: 22px 16px 16px;
   gap: 6px;
@@ -566,7 +574,8 @@
 }
 .q-toast {
   position: absolute;
-  top: 62px;
+  /* Below the header (62–106), never over its controls. */
+  top: 114px;
   left: 16px;
   right: 16px;
   min-height: 56px;
@@ -589,7 +598,7 @@
   right: 0;
   top: 118px;
   bottom: 120px;
-  padding: 0 20px;
+  padding: 0 16px;
   gap: 18px;
   overflow: hidden;
 }
@@ -757,4 +766,202 @@
 /* Inside the attach panel the tools card sits borderless on the glass, as in v1.3. */
 .q-panel .q-card {
   border: 0;
+}
+
+/* ── Model list: only what Ollama Cloud returns. A neutral tile with the provider's real mark (a monogram when there is
+   none), 44pt rows with inset hairlines, a quiet tag for a pinned version, and two toggle chips as the only filters. */
+.q-logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--q-tile, var(--q-surface));
+  border: 0.5px solid var(--q-sep);
+  align-items: center;
+  justify-content: center;
+  color: var(--q-label);
+}
+.q-logo-md {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+}
+.q-logo-lg {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+}
+.q-logo-xl {
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+}
+.q-logo-mono {
+  background: var(--q-fill);
+  border-color: transparent;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+.q-model-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding-left: 14px;
+}
+.q-model-main {
+  flex: 1;
+  min-width: 0;
+  flex-direction: row;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px 8px 0;
+}
+/* Inset separator: it starts at the text, as in iOS lists. */
+.q-model-row + .q-model-row .q-model-main {
+  border-top: 0.5px solid var(--q-sep);
+}
+/* Line 1: name, quiet tags, then the facts on the trailing edge (as the date in Mail); line 2 runs full width. */
+.q-model-line {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.q-model-name {
+  font-size: 17px;
+  line-height: 22px;
+  letter-spacing: -0.43px;
+  color: var(--q-label);
+}
+.q-tag {
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--q-fill);
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--q-label-2);
+}
+.q-tag-outline {
+  background: transparent;
+  border: 0.5px solid var(--color-separator-opaque);
+}
+.q-model-meta {
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+}
+.q-model-eye {
+  width: 15px;
+  align-items: center;
+  color: var(--q-label-2);
+}
+.q-model-ctx {
+  min-width: 26px;
+  text-align: right;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--q-label-3);
+}
+.q-model-check {
+  width: 18px;
+  align-items: flex-end;
+  color: var(--q-accent);
+}
+/* Usage meter: four rising bars, filled up to the plan-usage tier (Low 1 · Medium 2 · High 3 · Extra High 4). */
+.q-meter {
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 11px;
+}
+.q-meter-bar {
+  width: 3px;
+  border-radius: 1px;
+  background: var(--q-fill-2);
+}
+.q-meter-bar:nth-child(1) { height: 5px; }
+.q-meter-bar:nth-child(2) { height: 7px; }
+.q-meter-bar:nth-child(3) { height: 9px; }
+.q-meter-bar:nth-child(4) { height: 11px; }
+.q-meter-on {
+  background: var(--q-label-2);
+}
+/* On a chip's fill the empty bars need more ink to stay visible. */
+.q-chip .q-meter-bar,
+.q-filter-chip .q-meter-bar {
+  background: var(--q-label-3);
+}
+.q-chip .q-meter-on,
+.q-filter-chip .q-meter-on {
+  background: var(--q-label-2);
+}
+/* Filter chips scroll sideways; the row bleeds to the sheet edge. */
+.q-filter-row {
+  flex-direction: row;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 0 16px;
+  overflow: hidden;
+}
+.q-filter-chip {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--q-fill);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--q-label);
+}
+.q-filter-chip-on {
+  background: var(--q-accent);
+  color: var(--q-on-accent);
+}
+.q-filter-count {
+  font-weight: 400;
+  color: var(--q-label-2);
+}
+.q-filter-chip-on .q-filter-count {
+  color: var(--q-on-accent);
+  opacity: 0.75;
+}
+
+/* ── Actions under messages: icons only, all one size and on one line. An icon in these rows always means "tap";
+   information (how a message was sent) is plain text, never an icon, so the two can't be confused. Each icon sits in a
+   36×32 box (44pt hit area in code), pulled out by the box padding so the glyph lines up with the text edge.
+   `-off` = unavailable while a reply streams; `-on` = momentary confirmation (Copied). */
+.q-icon-actions {
+  flex-direction: row;
+  align-items: center;
+  gap: 2px;
+}
+.q-icon-action {
+  width: 36px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  color: var(--q-label);
+  opacity: 0.72;
+}
+.q-icon-action-off {
+  opacity: 0.28;
+}
+.q-icon-action-on {
+  color: var(--q-accent);
+  opacity: 1;
+}
+/* The icon box is wider than the glyph: pull the row out so the first/last glyph lines up with the text edge. */
+.q-reply .q-icon-actions {
+  margin-left: -9px;
+}
+.items-end > .q-icon-actions {
+  margin-right: -9px;
 }
