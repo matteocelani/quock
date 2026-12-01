@@ -1,0 +1,317 @@
+{
+  "0": {
+    "$type": "dimension",
+    "$value": {
+      "value": 0,
+      "unit": "px"
+    }
+  },
+  "1": {
+    "$type": "dimension",
+    "$value": {
+      "value": 3.5,
+      "unit": "px"
+    }
+  },
+  "2": {
+    "$type": "dimension",
+    "$value": {
+      "value": 7,
+      "unit": "px"
+    }
+  },
+  "3": {
+    "$type": "dimension",
+    "$value": {
+      "value": 10.5,
+      "unit": "px"
+    }
+  },
+  "4": {
+    "$type": "dimension",
+    "$value": {
+      "value": 14,
+      "unit": "px"
+    }
+  },
+  "5": {
+    "$type": "dimension",
+    "$value": {
+      "value": 17.5,
+      "unit": "px"
+    }
+  },
+  "6": {
+    "$type": "dimension",
+    "$value": {
+      "value": 21,
+      "unit": "px"
+    }
+  },
+  "7": {
+    "$type": "dimension",
+    "$value": {
+      "value": 24.5,
+      "unit": "px"
+    }
+  },
+  "8": {
+    "$type": "dimension",
+    "$value": {
+      "value": 28,
+      "unit": "px"
+    }
+  },
+  "9": {
+    "$type": "dimension",
+    "$value": {
+      "value": 31.5,
+      "unit": "px"
+    }
+  },
+  "10": {
+    "$type": "dimension",
+    "$value": {
+      "value": 35,
+      "unit": "px"
+    }
+  },
+  "11": {
+    "$type": "dimension",
+    "$value": {
+      "value": 38.5,
+      "unit": "px"
+    }
+  },
+  "12": {
+    "$type": "dimension",
+    "$value": {
+      "value": 42,
+      "unit": "px"
+    }
+  },
+  "13": {
+    "$type": "dimension",
+    "$value": {
+      "value": 52,
+      "unit": "px"
+    }
+  },
+  "14": {
+    "$type": "dimension",
+    "$value": {
+      "value": 49,
+      "unit": "px"
+    }
+  },
+  "15": {
+    "$type": "dimension",
+    "$value": {
+      "value": 60,
+      "unit": "px"
+    }
+  },
+  "16": {
+    "$type": "dimension",
+    "$value": {
+      "value": 56,
+      "unit": "px"
+    }
+  },
+  "20": {
+    "$type": "dimension",
+    "$value": {
+      "value": 70,
+      "unit": "px"
+    }
+  },
+  "24": {
+    "$type": "dimension",
+    "$value": {
+      "value": 84,
+      "unit": "px"
+    }
+  },
+  "25": {
+    "$type": "dimension",
+    "$value": {
+      "value": 100,
+      "unit": "px"
+    }
+  },
+  "28": {
+    "$type": "dimension",
+    "$value": {
+      "value": 98,
+      "unit": "px"
+    }
+  },
+  "32": {
+    "$type": "dimension",
+    "$value": {
+      "value": 112,
+      "unit": "px"
+    }
+  },
+  "36": {
+    "$type": "dimension",
+    "$value": {
+      "value": 126,
+      "unit": "px"
+    }
+  },
+  "40": {
+    "$type": "dimension",
+    "$value": {
+      "value": 140,
+      "unit": "px"
+    }
+  },
+  "44": {
+    "$type": "dimension",
+    "$value": {
+      "value": 154,
+      "unit": "px"
+    }
+  },
+  "48": {
+    "$type": "dimension",
+    "$value": {
+      "value": 168,
+      "unit": "px"
+    }
+  },
+  "50": {
+    "$type": "dimension",
+    "$value": {
+      "value": 200,
+      "unit": "px"
+    }
+  },
+  "52": {
+    "$type": "dimension",
+    "$value": {
+      "value": 182,
+      "unit": "px"
+    }
+  },
+  "56": {
+    "$type": "dimension",
+    "$value": {
+      "value": 196,
+      "unit": "px"
+    }
+  },
+  "60": {
+    "$type": "dimension",
+    "$value": {
+      "value": 210,
+      "unit": "px"
+    }
+  },
+  "64": {
+    "$type": "dimension",
+    "$value": {
+      "value": 224,
+      "unit": "px"
+    }
+  },
+  "65": {
+    "$type": "dimension",
+    "$value": {
+      "value": 260,
+      "unit": "px"
+    }
+  },
+  "72": {
+    "$type": "dimension",
+    "$value": {
+      "value": 252,
+      "unit": "px"
+    }
+  },
+  "80": {
+    "$type": "dimension",
+    "$value": {
+      "value": 280,
+      "unit": "px"
+    }
+  },
+  "96": {
+    "$type": "dimension",
+    "$value": {
+      "value": 336,
+      "unit": "px"
+    }
+  },
+  "px": {
+    "$type": "dimension",
+    "$value": {
+      "value": 1,
+      "unit": "px"
+    }
+  },
+  "0_5": {
+    "$type": "dimension",
+    "$value": {
+      "value": 1.75,
+      "unit": "px"
+    }
+  },
+  "1_5": {
+    "$type": "dimension",
+    "$value": {
+      "value": 5.25,
+      "unit": "px"
+    }
+  },
+  "2_5": {
+    "$type": "dimension",
+    "$value": {
+      "value": 8.75,
+      "unit": "px"
+    }
+  },
+  "3_5": {
+    "$type": "dimension",
+    "$value": {
+      "value": 12.25,
+      "unit": "px"
+    }
+  },
+  "4_5": {
+    "$type": "dimension",
+    "$value": {
+      "value": 18,
+      "unit": "px"
+    }
+  },
+  "5_25": {
+    "$type": "dimension",
+    "$value": {
+      "value": 20,
+      "unit": "px"
+    }
+  },
+  "5_5": {
+    "$type": "dimension",
+    "$value": {
+      "value": 22,
+      "unit": "px"
+    }
+  },
+  "8_5": {
+    "$type": "dimension",
+    "$value": {
+      "value": 34,
+      "unit": "px"
+    }
+  },
+  "9_5": {
+    "$type": "dimension",
+    "$value": {
+      "value": 38,
+      "unit": "px"
+    }
+  }
+}
