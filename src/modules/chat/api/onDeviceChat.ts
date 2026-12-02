@@ -5,6 +5,12 @@ import { ChatEvent } from "@/gotypes";
 import type { ChatEventUnion, WireChatMessage } from "@/modules/chat/api/chat";
 import { ON_DEVICE_MAX_TOKENS } from "@/modules/chat/constants";
 import {
+  cancelAppleIntelligenceGeneration,
+  generateAppleIntelligence,
+  isAppleIntelligenceModel,
+  subscribeAppleIntelligenceGeneration,
+} from "@/lib/onDevice/appleIntelligence";
+import {
   cancelOnDeviceGeneration,
   generateOnDevice,
   subscribeOnDeviceGeneration,
@@ -58,7 +64,12 @@ export async function* sendOnDeviceChatMessage(
     resume?.();
   };
 
-  const subscription = subscribeOnDeviceGeneration(requestId, (event) => {
+  // Apple Intelligence speaks the same event stream; only the engine behind it differs.
+  const isApple = isAppleIntelligenceModel(opts.model);
+  const subscribe = isApple
+    ? subscribeAppleIntelligenceGeneration
+    : subscribeOnDeviceGeneration;
+  const subscription = subscribe(requestId, (event) => {
     received += 1;
     queue.push(
       event.kind === "thinking"
@@ -68,7 +79,10 @@ export async function* sendOnDeviceChatMessage(
     notify();
   });
   const cancel = (): void => {
-    cancelOnDeviceGeneration(requestId).catch((err: unknown) => {
+    (isApple
+      ? cancelAppleIntelligenceGeneration(requestId)
+      : cancelOnDeviceGeneration(requestId)
+    ).catch((err: unknown) => {
       console.warn("onDeviceChat: cancel failed", err);
     });
   };
@@ -79,15 +93,22 @@ export async function* sendOnDeviceChatMessage(
   };
   opts.signal?.addEventListener("abort", onAbort);
 
-  generateOnDevice(
-    requestId,
-    opts.model,
-    toOnDeviceTurns(opts.messages),
-    // Off unless the user turned thinking on: a phone-sized model left to its template default reasoned for 1,500
-    // tokens (35 s on an iPhone 16 Pro Max) over 17 × 23 without reaching an answer.
-    opts.think === true,
-    ON_DEVICE_MAX_TOKENS,
-  ).then(
+  const run = isApple
+    ? generateAppleIntelligence(
+        requestId,
+        toOnDeviceTurns(opts.messages),
+        ON_DEVICE_MAX_TOKENS,
+      )
+    : generateOnDevice(
+        requestId,
+        opts.model,
+        toOnDeviceTurns(opts.messages),
+        // Off unless the user turned thinking on: a phone-sized model left to its template default reasoned for 1,500
+        // tokens (35 s on an iPhone 16 Pro Max) over 17 × 23 without reaching an answer.
+        opts.think === true,
+        ON_DEVICE_MAX_TOKENS,
+      );
+  run.then(
     (stats) => {
       expected = stats.events;
       isCutShort = stats.stopReason !== "complete";
