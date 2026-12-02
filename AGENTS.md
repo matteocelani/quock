@@ -1,6 +1,6 @@
 # AGENTS.md — Quock
 
-Single source of truth for any AI coding agent operating on this repository (Claude Code, Cursor, Codex, Gemini, Aider, Continue, …). `CLAUDE.md` is a 1-line shim that points here. Slash command procedures live in `.agent/commands/{issue,issue-work,council,commit,pr,code-review,release}.md` and read this file at the start of every iteration.
+Single source of truth for any AI coding agent operating on this repository (Claude Code, Cursor, Codex, Gemini, Aider, Continue, …). `CLAUDE.md` imports this file (`@AGENTS.md`), so Claude Code loads it in every session. Slash command procedures live in `.agent/commands/{issue,issue-work,council,commit,pr,code-review,release,design-implement}.md` and read this file at the start of every iteration.
 
 ---
 
@@ -20,7 +20,7 @@ Working memory is not persistent across tasks. Re-read at the start of every ite
 
 1. This file end-to-end.
 2. The file the task touches end-to-end, plus its immediate consumers (`grep -rn "SymbolName"`).
-3. The slash command procedure when invoking `/issue`, `/issue-work`, `/council`, `/commit`, `/pr`, or `/review` — `.agent/commands/{issue,issue-work,council,commit,pr,code-review}.md`.
+3. The slash command procedure when invoking `/issue`, `/issue-work`, `/council`, `/commit`, `/pr`, `/review` or `/design-implement` — `.agent/commands/{issue,issue-work,council,commit,pr,code-review,design-implement}.md`.
 
 When a rule is missing, contradictory, or silent on the exact question, surface the gap and ask the human. Do not guess.
 
@@ -125,7 +125,7 @@ Features today: `chat`, `auth`, `models`, `settings`.
 | Markdown parser (LLM-defensive) | `src/components/ui/markdown/parseMarkdown.ts` |
 | Floating header pattern | `src/components/layout/FloatingHeader.tsx` |
 | Magic number registry (shared) | `src/lib/constants/magic-numbers.ts` |
-| Design file, visual decisions, building UI from frames | `DESIGN.md` · `design/README.md` |
+| Design decisions, class → code map · one screen · editing the design file | `DESIGN.md` · `design/SCREENS.md` · `design/README.md` |
 
 ---
 
@@ -478,6 +478,7 @@ Procedures live in `.agent/commands/`. `/commit`, `/pr` and `/review` are iterat
 | `/commit` | Stage + diff + Conventional Commit + push | `.agent/commands/commit.md` |
 | `/pr` | Run `/review` + rebase on `develop` + push + `gh pr create` | `.agent/commands/pr.md` |
 | `/review` | Self-review + adversarial panel (independent critics + skeptic verify per finding) + auto-fix loop | `.agent/commands/code-review.md` |
+| `/design-implement <area>` | Build one area of the design: SCREENS.md entries → existing components → Light/Dark simulator check → `// design:` markers → `/review` + `/pr` | `.agent/commands/design-implement.md` |
 | `/release-start X.Y.Z` | Bump version on `develop`, cut `release/X.Y.Z`, build + submit; tag on approval | `.agent/commands/release.md` |
 | `/cleanup` (post-merge) | Checkout `develop`, pull, prune local branch | inline in `.agent/commands/pr.md` |
 
@@ -491,4 +492,4 @@ pnpm lint         → 0 errors, 0 new warnings
 pnpm test         → all passing
 ```
 
-`.github/workflows/mobile-ci.yml` runs the same three commands on every PR into `develop`. PRs cannot merge on red CI.
+`.github/workflows/ci.yml` runs the same three commands, plus the screen catalogue check (`node design/scripts/catalogue.cjs --check`), on every PR into `develop`. PRs cannot merge on red CI.
