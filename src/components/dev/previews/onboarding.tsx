@@ -18,6 +18,7 @@ import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { SIGN_IN_FAILED_DEFAULT } from "@/modules/auth/lib/signInError";
 import { mergeCloudModels, type CloudModel } from "@/modules/models/api/models";
 import { buildCloudList } from "@/modules/models/lib/cloudList";
+import { homeHeroRoom } from "@/modules/chat/lib/homeHeroRoom";
 
 const noop = (): void => undefined;
 const AX3_FONT_SCALE = 1.8235;
@@ -182,16 +183,18 @@ function FirstRunHome({
   const insets = useSafeAreaInsets();
   const [draft, setDraft] = React.useState<string>("");
   const [isSearchOn, setSearchOn] = React.useState<boolean>(true);
+  const [composerHeight, setComposerHeight] = React.useState<number>(0);
+  // The same room ChatHome gives the hero: from the header's bottom to the composer stack.
+  const room = homeHeroRoom({
+    top: insets.top + componentLayout.floatingHeader.orbHeight,
+    composerHeight,
+    fieldGrowth: 0,
+    keyboardHeight: 0,
+    safeBottom: insets.bottom,
+  });
   return (
     <View className="flex-1 bg-background">
-      <View
-        className="flex-1 pb-25"
-        style={{
-          paddingTop: insets.top + componentLayout.floatingHeader.height,
-        }}
-      >
-        <EmptyState heroOverride={hero} />
-      </View>
+      <EmptyState heroOverride={hero} room={room} />
       <FloatingHeaderView
         modelName={modelName}
         isOnDevice={false}
@@ -226,6 +229,7 @@ function FirstRunHome({
         isModelMissing={modelName === null}
         onPickModel={noop}
         shouldShowDisclaimer
+        onHeightChange={setComposerHeight}
       />
       {overlay}
     </View>
