@@ -1,6 +1,7 @@
 // Hand-rolled relative timestamp + bucketing helpers for the chat history sheet. Hermes on iOS ships a stripped Intl (no `RelativeTimeFormat` / `DateTimeFormat`), so we cannot lean on `new Intl.RelativeTimeFormat(...).format(...)`. Cadence mirrors iOS Messages: minutes/hours today → "Yesterday" yesterday → weekday this week → month-day older.
 
-import type { ChatSummary } from "@/lib/db/types";
+import type { ChatSummary, MessageSearchHit } from "@/lib/db/types";
+import type { MessageId } from "@/lib/types/ids";
 
 export type BucketLabel =
   | "Pinned"
@@ -150,24 +151,36 @@ export interface SearchHit {
   chat: ChatSummary;
   title: TextParts | null;
   snippet: TextParts | null;
+  // The message a snippet came from, so opening the hit can scroll to it.
+  messageId: MessageId | null;
 }
 export interface SearchResults {
   titles: SearchHit[];
   messages: SearchHit[];
 }
 
-// Title matches first; chats whose title misses but whose stored excerpt hits land under "In Messages".
-export function searchChats(chats: ChatSummary[], query: string): SearchResults {
+// Title matches first; a chat whose title misses but whose messages hit lands under "In Messages" with the matching line.
+export function searchChats(
+  chats: ChatSummary[],
+  query: string,
+  messageHits: readonly MessageSearchHit[],
+): SearchResults {
   const titles: SearchHit[] = [];
-  const messages: SearchHit[] = [];
+  const titledIds = new Set<string>();
   for (const chat of chats) {
     const title = splitAtMatch(chat.title, query);
-    if (title !== null) {
-      titles.push({ chat, title, snippet: null });
-      continue;
-    }
-    const snippet = snippetAround(chat.excerpt, query);
-    if (snippet !== null) messages.push({ chat, title: null, snippet });
+    if (title === null) continue;
+    titles.push({ chat, title, snippet: null, messageId: null });
+    titledIds.add(chat.id);
+  }
+  const byId = new Map(chats.map((chat) => [chat.id, chat]));
+  const messages: SearchHit[] = [];
+  for (const hit of messageHits) {
+    const chat = byId.get(hit.chatId);
+    if (chat === undefined || titledIds.has(chat.id)) continue;
+    const snippet = snippetAround(hit.content, query);
+    if (snippet === null) continue;
+    messages.push({ chat, title: null, snippet, messageId: hit.messageId });
   }
   return { titles, messages };
 }

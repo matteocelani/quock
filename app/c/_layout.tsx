@@ -12,6 +12,7 @@ import { ModelPickerSheet } from "@/components/models/ModelPickerSheet";
 import { Drawer } from "@/components/ui/Drawer";
 import { useUIStore } from "@/lib/stores/ui.store";
 import { asChatId, type ChatId } from "@/lib/types/ids";
+import type { SearchHitTarget } from "@/modules/chat/types";
 import {
   addOpenedChatListener,
   takeOpenedChatId,
@@ -46,8 +47,12 @@ export default function ChatSectionLayout(): React.ReactElement {
   // Navigate FIRST, then close: the new chat mounts behind a panel that still covers the screen, so the slide reveals
   // it already loaded instead of revealing the old one and swapping under the user's eyes.
   const handleSelectChat = useCallback(
-    (selectedId: ChatId): void => {
-      router.replace(`/c/${selectedId}`);
+    (selectedId: ChatId, hit?: SearchHitTarget): void => {
+      router.replace(
+        hit === undefined
+          ? `/c/${selectedId}`
+          : { pathname: "/c/[chatId]", params: { chatId: selectedId, messageId: String(hit.messageId), q: hit.query } },
+      );
       closeChatHistory();
     },
     [router, closeChatHistory],

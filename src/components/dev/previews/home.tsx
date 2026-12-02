@@ -87,7 +87,7 @@ function HomeScene({
           className={isKeyboardVisible ? "flex-1" : "flex-1 pb-25"}
           style={{ paddingTop: topInset, ...(isKeyboardVisible ? { paddingBottom: bottomInset } : null) }}
         >
-          <EmptyState isCompact={isKeyboardVisible || isOpen || attachments.length > 0} isHidden={isHeroHidden} greeting={greeting} />
+          <EmptyState isCompact={isKeyboardVisible || isOpen || attachments.length > 0} isHidden={isHeroHidden} heroOverride={{ title: greeting, subtitle: "What can I help with?" }} />
         </View>
       )}
       <FloatingHeaderView
