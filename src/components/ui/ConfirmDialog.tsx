@@ -42,6 +42,10 @@ export interface ConfirmDialogProps {
   inputPlaceholder?: string;
   inputMaxLength?: number;
   confirmDisabled?: boolean;
+  // "stacked" puts the confirm action above the cancel one, for labels too long to share a row.
+  actionLayout?: "inline" | "stacked";
+  // Lines the title may take before it is cut; one unless the title is a sentence.
+  titleLines?: number;
   testID?: string;
 }
 
@@ -51,6 +55,7 @@ interface AlertActionProps {
   surfaceClass: string;
   labelClass: string;
   disabled?: boolean;
+  isStacked?: boolean;
 }
 // iOS 27 alert action pill — the 48pt alert tier sits between Button md/lg, so the alert owns its
 // action recipe as the one sanctioned exception to the <Button>-for-CTAs rule (AGENTS.md §How to add things).
@@ -60,11 +65,12 @@ function AlertAction({
   surfaceClass,
   labelClass,
   disabled = false,
+  isStacked = false,
 }: AlertActionProps): React.ReactElement {
   return (
     // Surface lives on the wrapper: Pressable paints className on two nested views, which would double a translucent fill.
     <View
-      className={clsx("flex-1 rounded-full overflow-hidden", surfaceClass)}
+      className={clsx(!isStacked && "flex-1", "rounded-full overflow-hidden", surfaceClass)}
       style={{ height: componentLayout.alertDialog.buttonHeight }}
     >
       <Pressable
@@ -94,6 +100,8 @@ export function ConfirmDialog({
   inputPlaceholder,
   inputMaxLength,
   confirmDisabled = false,
+  actionLayout = "inline",
+  titleLines = 1,
   testID,
 }: ConfirmDialogProps): React.ReactElement | null {
   const { resolved } = useTheme();
@@ -115,6 +123,15 @@ export function ConfirmDialog({
     opacity: cardOpacity.value,
   }));
   if (!visible) return null;
+  const cancelAction = (
+    <AlertAction
+      label={cancelLabel}
+      onPress={onCancel}
+      surfaceClass="bg-fill-secondary"
+      labelClass="text-label"
+      isStacked={actionLayout === "stacked"}
+    />
+  );
   return (
     <Animated.View
       entering={FadeIn.duration(baseAnimationDurationMs)}
@@ -175,7 +192,7 @@ export function ConfirmDialog({
             >
               <Text
                 className="font-sans font-semibold text-headline text-label text-center"
-                numberOfLines={1}
+                numberOfLines={titleLines}
               >
                 {title}
               </Text>
@@ -217,25 +234,22 @@ export function ConfirmDialog({
               </View>
             ) : null}
             <View
-              className="flex-row"
+              className={actionLayout === "stacked" ? undefined : "flex-row"}
               style={{ gap: componentLayout.alertDialog.buttonGap }}
             >
-              <AlertAction
-                label={cancelLabel}
-                onPress={onCancel}
-                surfaceClass="bg-fill-secondary"
-                labelClass="text-label"
-              />
+              {actionLayout === "stacked" ? null : cancelAction}
               {/* Destructive role = red label on the neutral fill — iOS alerts never paint a solid red action. */}
               <AlertAction
                 label={confirmLabel}
                 onPress={onConfirm}
                 disabled={confirmDisabled}
+                isStacked={actionLayout === "stacked"}
                 surfaceClass={destructive ? "bg-fill-secondary" : "bg-primary"}
                 labelClass={
                   destructive ? "text-destructive" : "text-primary-foreground"
                 }
               />
+              {actionLayout === "stacked" ? cancelAction : null}
             </View>
           </View>
         </View>
