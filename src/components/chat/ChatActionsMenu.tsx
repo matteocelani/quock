@@ -10,9 +10,10 @@ import ShareIcon from "lucide-react-native/icons/share";
 import Trash2 from "lucide-react-native/icons/trash-2";
 import { type LucideIcon } from "lucide-react-native";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { GlassOrb } from "@/components/ui/GlassOrb";
 import { Pressable } from "@/components/ui/Pressable";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, iconSize, strokeWidth, zLayer } from "@/lib/design/tokens";
+import { componentLayout, zLayer } from "@/lib/design/tokens";
 import { useToast } from "@/lib/hooks/useToast";
 import { useDb } from "@/lib/contexts/DbContext";
 import { useChats } from "@/modules/chat/hooks/useChats";
@@ -29,6 +30,8 @@ export interface ChatActionsMenuProps {
   onDeleted: () => void;
 }
 
+const M = componentLayout.chatMenu;
+
 interface MenuItemProps {
   label: string;
   icon: LucideIcon;
@@ -40,16 +43,16 @@ function MenuItem({ label, icon: Icon, onPress, isDanger = false }: MenuItemProp
   const colors = useThemeColors();
   const tone = isDanger ? colors.destructive : colors.label;
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityLabel={label}
-      className="flex-row items-center justify-between px-4"
-      style={{ minHeight: componentLayout.chatMenu.itemHeight }}
-    >
-      <Text className={isDanger ? "font-sans text-body text-destructive" : "font-sans text-body text-label"}>
-        {label}
-      </Text>
-      <Icon size={iconSize.md} color={tone} strokeWidth={strokeWidth.bold} />
+    <Pressable onPress={onPress} accessibilityLabel={label}>
+      <View
+        className="flex-row items-center justify-between"
+        style={{ minHeight: M.itemHeight, paddingHorizontal: M.itemPadX }}
+      >
+        <Text className={isDanger ? "font-sans text-body text-destructive" : "font-sans text-body text-label"}>
+          {label}
+        </Text>
+        <Icon size={M.iconSize} color={tone} strokeWidth={M.iconStroke} />
+      </View>
     </Pressable>
   );
 }
@@ -146,25 +149,25 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
       {visible ? (
         <View className="absolute inset-0" style={{ zIndex: zLayer.menu }} pointerEvents="box-none">
           <RNPressable className="absolute inset-0" onPress={onClose} accessibilityLabel="Close menu" />
-          <View
-            className="absolute overflow-hidden rounded-3xl bg-surface-raised-card"
+          <GlassOrb
+            variant="regular"
+            borderRadius={M.radius}
             style={{
-              top: insets.top + componentLayout.floatingHeader.topGap + componentLayout.floatingHeader.orbHeight + componentLayout.chatMenu.gap,
+              position: "absolute",
+              top: insets.top + componentLayout.floatingHeader.topGap + componentLayout.floatingHeader.orbHeight + M.gap,
               right: componentLayout.floatingHeader.sidePad,
-              width: componentLayout.chatMenu.width,
-              borderWidth: StyleSheet.hairlineWidth,
-              borderColor: colors.separator,
+              width: M.width,
             }}
           >
             <MenuItem label="Share…" icon={ShareIcon} onPress={handleShare} />
-            <View className="bg-separator" style={{ height: 0.5 }} />
+            <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.separator }} />
             <MenuItem label="Rename…" icon={Pencil} onPress={handleRename} />
-            <View className="bg-separator" style={{ height: 0.5 }} />
+            <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.separator }} />
             <MenuItem label={isPinned ? "Unpin" : "Pin"} icon={isPinned ? PinOff : Pin} onPress={handlePin} />
             {/* Delete sits apart in its own group, as the design draws it. */}
-            <View className="bg-fill-secondary" style={{ height: componentLayout.chatMenu.groupGap }} />
+            <View className="bg-fill-tertiary" style={{ height: M.groupGap }} />
             <MenuItem label="Delete Chat" icon={Trash2} onPress={handleDelete} isDanger />
-          </View>
+          </GlassOrb>
         </View>
       ) : null}
       <ConfirmDialog

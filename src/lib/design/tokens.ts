@@ -415,6 +415,11 @@ export interface DesignComponentLayout {
     gap: number; // 12 — icon / text / action gap
     padLeft: number; // 16 — leading inset
     padRight: number; // 8 — trailing inset, so the action pill hugs the edge
+    padRightBare: number; // 16 — trailing inset with no action
+    padY: number; // 10 — vertical inset once a body line sits under the title (8 for a title alone)
+    iconSize: number; // 20 — the tone glyph
+    textGap: number; // 1 — between the title and its body
+    stacked: { radius: number; padTop: number; padRight: number; padBottom: number; padLeft: number; gap: number; headGap: number; iconSize: number; iconTop: number; actionPadY: number }; // accessibility sizes: 30 / 18 16 16 18 / 14 / 12 / 26 / 4 / 12
     topOffset: number; // 8 — gap below the FloatingHeader orb row so the pill never touches the orbs
     slideDistance: number; // 12 — enter/exit slide distance (slide down from above for top-anchored toast)
     swipeDismissDistance: number; // 24 — upward drag that dismisses the capsule
@@ -741,6 +746,8 @@ export interface DesignComponentLayout {
     groupGap: number; // 8 — the band that sets Delete Chat apart
     itemPadX: number; // 16
     iconSize: number; // 19 — the trailing glyph of a menu row
+    iconStroke: number; // 1.9 — its stroke
+    radius: number; // 22 — the glass menu's corner
     scaleFrom: number; // 0.9 — a chat row's menu opens out of its row from this scale
     pressedOpacity: number; // 0.5
   };
@@ -811,7 +818,21 @@ export interface DesignComponentLayout {
   // Spinner rotation cadence ≈ iOS UIActivityIndicator at ~1.2 rps → 833ms (in timingsNamed).
 }
 export const componentLayout: DesignComponentLayout = {
-  toast: { insetX: 16, minHeight: 56, gap: 12, padLeft: 16, padRight: 8, topOffset: 8, slideDistance: 12, swipeDismissDistance: 24 },
+  toast: {
+    insetX: 16,
+    minHeight: 56,
+    gap: 12,
+    padLeft: 16,
+    padRight: 8,
+    padRightBare: 16,
+    padY: 10,
+    iconSize: 20,
+    textGap: 1,
+    stacked: { radius: 30, padTop: 18, padRight: 16, padBottom: 16, padLeft: 18, gap: 14, headGap: 12, iconSize: 26, iconTop: 4, actionPadY: 12 },
+    topOffset: 8,
+    slideDistance: 12,
+    swipeDismissDistance: 24,
+  },
   composer: {
     inputFontSize: 17,
     inputLineHeight: 22,
@@ -1090,7 +1111,7 @@ export const componentLayout: DesignComponentLayout = {
   replyAx: { actionBoxWidth: 52, actionBoxHeight: 48, actionIcon: 26, actionGap: 10, replyGap: 18 },
   themeMenu: { width: 220, edgeInset: 12, dropOffset: 12 },
   actionSheet: { rowHeight: 56, sideInset: 8, bottomInset: 34, gap: 8, radius: 26 },
-  chatMenu: { width: 250, itemHeight: 44, gap: 8, groupGap: 8, itemPadX: 16, iconSize: 19, scaleFrom: 0.9, pressedOpacity: 0.5 },
+  chatMenu: { width: 250, itemHeight: 44, gap: 8, groupGap: 8, itemPadX: 16, iconSize: 19, iconStroke: 1.9, radius: 22, scaleFrom: 0.9, pressedOpacity: 0.5 },
   iconButton: { defaultIconSize: 22 },
   alertDialog: {
     widthRatio: 0.7,
