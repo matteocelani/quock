@@ -15,6 +15,9 @@ import Animated, {
 import type { DbAttachment, DbMessage } from "@/lib/db/types";
 import { bytesToBase64 } from "@/lib/encoding/base64";
 import { AttachmentChip } from "@/components/chat/AttachmentChip";
+import { PhotoViewer } from "@/components/chat/PhotoViewer";
+import { photoStamp } from "@/modules/chat/lib/photoStamp";
+import { pdfTrimOf } from "@/modules/chat/lib/pdfTrim";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { Pressable } from "@/components/ui/Pressable";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
@@ -39,8 +42,10 @@ export interface UserMessageProps {
 // Sub-component so `useMemo` can host the data-URI fallback per chip mount.
 function PersistedAttachmentChip({
   attachment,
+  onOpen,
 }: {
   attachment: DbAttachment;
+  onOpen: (uri: string) => void;
 }): React.ReactElement {
   const isImage = attachment.mimeType?.startsWith("image/") === true;
   const resolvedUri = useMemo<string | undefined>(() => {
@@ -53,7 +58,12 @@ function PersistedAttachmentChip({
     isImage,
     sizeBytes: attachment.sizeBytes,
   };
-  if (resolvedUri !== undefined) props.uri = resolvedUri;
+  if (resolvedUri !== undefined) {
+    props.uri = resolvedUri;
+    props.onOpen = (): void => onOpen(resolvedUri);
+  }
+  // A scan read only up to the page cap keeps its tag for good.
+  props.trim = pdfTrimOf(attachment.textContent);
   return <AttachmentChip {...props} />;
 }
 
@@ -70,6 +80,8 @@ function UserMessageImpl({
     [attachments],
   );
   const hasAttachments = picked.length > 0;
+  // The photo open in the full-screen viewer, if any.
+  const [viewing, setViewing] = useState<{ uri: string; filename: string } | null>(null);
   const isEditing = useEditMessageStore((st) => st.editing?.messageId === message.id);
   const startEdit = useEditMessageStore((st) => st.startEdit);
   // A long message folds to a few lines; the fold state is per row and never persisted.
@@ -127,11 +139,25 @@ function UserMessageImpl({
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerClassName="grow justify-end px-4 pt-2 gap-2"
+          contentContainerStyle={{ paddingBottom: 6 }}
         >
           {picked.map((a) => (
-            <PersistedAttachmentChip key={String(a.id)} attachment={a} />
+            <PersistedAttachmentChip
+              key={String(a.id)}
+              attachment={a}
+              onOpen={(uri: string): void => setViewing({ uri, filename: a.filename })}
+            />
           ))}
         </ScrollView>
+      ) : null}
+      {viewing !== null ? (
+        <PhotoViewer
+          visible
+          uri={viewing.uri}
+          filename={viewing.filename}
+          stamp={photoStamp(message.createdAt, new Date())}
+          onClose={(): void => setViewing(null)}
+        />
       ) : null}
       <MessageBubble role="user" isEditing={isEditing}>
         <Text

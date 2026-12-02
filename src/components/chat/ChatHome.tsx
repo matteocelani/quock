@@ -2,15 +2,12 @@
 
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Text, View, useWindowDimensions } from "react-native";
+import { Keyboard, Pressable as RNPressable, Text, View, useWindowDimensions } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Spinner } from "@/components/ui/Spinner";
 import { componentLayout } from "@/lib/design/tokens";
-import {
-  ATTACHMENT_SELECTION_LIMIT,
-  DEFAULT_BOTTOM_INSET,
-} from "@/modules/chat/constants";
+import { DEFAULT_BOTTOM_INSET } from "@/modules/chat/constants";
 import { isChatNotFoundError, useChat } from "@/modules/chat/hooks/useChat";
 import { useCreateFork } from "@/modules/chat/hooks/useCreateFork";
 import { useBranchParent } from "@/modules/chat/hooks/useBranchParent";
@@ -34,7 +31,7 @@ import {
   MessageList,
   type MessageListHandle,
 } from "@/components/chat/MessageList";
-import type { UiAttachment } from "@/modules/chat/types";
+import { useAttachmentDraft } from "@/modules/chat/hooks/useAttachmentDraft";
 import { SelectTextSheet } from "@/components/chat/SelectTextSheet";
 import { ExcerptMenu } from "@/components/chat/ExcerptMenu";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
@@ -73,7 +70,7 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
   const closeSelectText = useUIStore((s) => s.closeSelectText);
   const closeExcerptMenu = useUIStore((s) => s.closeExcerptMenu);
   // Attachment draft lives here because it is composer-scoped, not navigation state.
-  const [attachments, setAttachments] = useState<UiAttachment[]>([]);
+  const { attachments, add: handleAttachResult, remove: handleRemoveAttachment, clear: handleClearAttachments } = useAttachmentDraft();
   // Scroll-to-latest button lives in the composer (rides its keyboard lift); the list reports visibility here and is driven via ref.
   const [isScrolledUp, setIsScrolledUp] = useState(false);
   const messageListRef = useRef<MessageListHandle>(null);
@@ -323,18 +320,6 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
       webSearchInstruction,
     ],
   );
-  const handleAttachResult = useCallback((file: UiAttachment) => {
-    // Last-line guard: never exceed the cap even if a picker over-delivers or a sheet gate is bypassed.
-    setAttachments((prev) =>
-      prev.length >= ATTACHMENT_SELECTION_LIMIT ? prev : [...prev, file],
-    );
-  }, []);
-  // Remove by STABLE id, not array index: RN 0.83 Pressable can double-fire a tap and a stale closed-over index
-  // would drop the WRONG chip. Filtering by id is idempotent, so a double-tap is a harmless no-op.
-  const handleRemoveAttachment = useCallback((id: string) => {
-    setAttachments((prev) => prev.filter((a) => a.id !== id));
-  }, []);
-  const handleClearAttachments = useCallback(() => setAttachments([]), []);
   const messages = data?.messages ?? [];
   const rewrite = useRewriteChoice({
     messages,
@@ -389,12 +374,15 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
             </Text>
           </View>
         ) : showEmpty ? (
-          <View
+          // A tap on the empty canvas, or a drag down, puts the keyboard away.
+          <RNPressable
+            accessible={false}
+            onPress={Keyboard.dismiss}
             className={isKeyboardVisible ? "flex-1" : "flex-1 pb-25"}
             style={{ paddingTop: listTopInset, ...(isKeyboardVisible ? { paddingBottom: listBottomInset } : null) }}
           >
             <EmptyState isCompact={isKeyboardVisible} isHidden={isHeroHidden} />
-          </View>
+          </RNPressable>
         ) : (
           <MessageList
             ref={messageListRef}
