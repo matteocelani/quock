@@ -6,6 +6,9 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTimi
 import { componentLayout, timingsNamed } from "@/lib/design/tokens";
 import { SEARCH_HIT_HIGHLIGHT_HOLD_MS } from "@/modules/chat/constants";
 
+// Dev previews only: keeps the wash up, so the frame that draws it can be compared. False in the shipped app.
+export const devPreviewHoldSearchHit: { current: boolean } = { current: false };
+
 export interface SearchHitHighlightProps {
   children: React.ReactNode;
 }
@@ -13,6 +16,7 @@ export interface SearchHitHighlightProps {
 export function SearchHitHighlight({ children }: SearchHitHighlightProps): React.ReactElement {
   const wash = useSharedValue(1);
   useEffect(() => {
+    if (devPreviewHoldSearchHit.current) return;
     wash.value = withDelay(
       SEARCH_HIT_HIGHLIGHT_HOLD_MS,
       withTiming(0, { duration: timingsNamed.searchHitFade, easing: Easing.out(Easing.quad) }),
@@ -21,11 +25,21 @@ export function SearchHitHighlight({ children }: SearchHitHighlightProps): React
   const style = useAnimatedStyle(() => ({ opacity: wash.value }));
   const layout = componentLayout.searchHit;
   return (
-    <View style={{ marginHorizontal: -layout.bleed, paddingHorizontal: layout.bleed, paddingVertical: layout.padY }}>
+    <View style={{ paddingVertical: layout.padY }}>
+      {/* The row already carries the reading margin, so the wash is placed from the screen edge, just past the text. */}
       <Animated.View
         pointerEvents="none"
-        className="absolute inset-0 bg-fill-tertiary"
-        style={[{ borderRadius: layout.radius }, style]}
+        className="absolute bg-fill-tertiary"
+        style={[
+          {
+            top: 0,
+            bottom: 0,
+            left: layout.insetX,
+            right: layout.insetX,
+            borderRadius: layout.radius,
+          },
+          style,
+        ]}
       />
       {children}
     </View>

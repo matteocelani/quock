@@ -6,7 +6,7 @@ import Info from "lucide-react-native/icons/info";
 import XCircle from "lucide-react-native/icons/circle-x";
 import { type LucideIcon } from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { Text, useWindowDimensions, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   runOnJS,
@@ -112,6 +112,8 @@ export function ToastViewport({
   const dismiss = useToastStore((s) => s.dismiss);
   const target = useToastStore((s) => s.items[s.items.length - 1]);
   const isSheetOpen = useUIStore((s) => s.openSheetCount > 0);
+  const isDrawerOpen = useUIStore((s) => s.chatHistoryOpen);
+  const { width: windowWidth } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [shown, setShown] = useState<ToastItem | undefined>(target);
   const [isVisible, setIsVisible] = useState<boolean>(target !== undefined);
@@ -189,7 +191,10 @@ export function ToastViewport({
         {
           position: "absolute",
           left: T.insetX,
-          right: T.insetX,
+          // Inside the open drawer the capsule spans the drawer, 16pt in from its edges, not the page beside it.
+          right: isDrawerOpen && !isInSheet
+            ? windowWidth - Math.round(windowWidth * componentLayout.drawer.widthRatio) + T.insetX
+            : T.insetX,
           top: toastTop,
           zIndex: zLayer.toast,
         },

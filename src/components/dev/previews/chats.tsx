@@ -1,22 +1,26 @@
 // Dev only: every frame of the chats area (design/v2/40-chats.html and the chat states of 70-system.html), rendered from mock data.
 
-import React, { useEffect, useRef } from "react";
-import { Text, View } from "react-native";
+import { useQueryClient } from "@tanstack/react-query";
+import React, { useEffect, useRef, useState } from "react";
+import { View } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import MessageSquareOff from "lucide-react-native/icons/message-square-off";
 import MessageSquareWarning from "lucide-react-native/icons/message-square-warning";
 import { ChatHistoryView, type ChatHistoryInitial, type ChatHistoryStatus } from "@/components/chat/ChatHistoryView";
-import { ChatLoading } from "@/components/chat/ChatLoading";
+import { ChatHome } from "@/components/chat/ChatHome";
 import { ChatNotice } from "@/components/chat/ChatNotice";
-import { MessageList } from "@/components/chat/MessageList";
+import { devPreviewHoldSearchHit } from "@/components/chat/SearchHitHighlight";
 import { FloatingHeader } from "@/components/layout/FloatingHeader";
 import { Drawer } from "@/components/ui/Drawer";
-import type { ChatSummary, DbMessage, MessageSearchHit } from "@/lib/db/types";
+import type { ChatSummary, DbChat, DbMessage, MessageSearchHit } from "@/lib/db/types";
+import { queryKeys } from "@/lib/hooks/queryKeys";
 import { asChatId, asMessageId, type ChatId } from "@/lib/types/ids";
 import { useToastStore } from "@/lib/stores/toast.store";
+import { useUIStore } from "@/lib/stores/ui.store";
 import { componentLayout } from "@/lib/design/tokens";
+import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
+import type { SearchHitTarget } from "@/modules/chat/types";
+import type { CloudModel } from "@/modules/models/api/models";
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.now();
@@ -36,6 +40,9 @@ function chat(id: string, title: string, ageDays: number, extra: Partial<ChatSum
 }
 
 const OPEN = asChatId("open");
+// Pinned (30 + 2 rows), Today (42 + 3 rows) and Yesterday (42 + 2 rows) above, plus the label's extra top air, then the
+// frame's own 84pt: "Previous 7 days" lands where the frame scrolled it.
+const SCROLLED_LONG_Y = 30 + 88 + 42 + 132 + 42 + 88 + 12 + 84;
 const RICE = asChatId("rice");
 const ESPRESSO = asChatId("espresso");
 
@@ -46,7 +53,7 @@ function frameChats(overrides: { withoutEspresso?: boolean; branch?: boolean } =
     ...(overrides.branch ? [chat("branch", "Branch – Weekend in Lisbon", 0)] : []),
     chat("open", "A bat and a ball cost $1.10. T…", 0),
     chat("rice", "Best way to cook rice", 0),
-    chat("rn", "Explain React Native’s new…", 0, { isUnread: true }),
+    ...(overrides.branch ? [] : [chat("rn", "Explain React Native’s new…", 0, { isUnread: true })]),
     ...(overrides.branch ? [chat("lisbon", "Weekend in Lisbon", 1)] : []),
     ...(overrides.withoutEspresso ? [] : [chat("espresso", "Espresso or Moka?", 1)]),
     chat("regex", "Regex to validate an email ad…", 1),
@@ -75,33 +82,100 @@ function frameChats(overrides: { withoutEspresso?: boolean; branch?: boolean } =
 
 function noop(): void {}
 
-// The page left visible beside the drawer: the header, a short thread and the composer, drawn plainly.
-function PageBehind({ isNewChat = false }: { isNewChat?: boolean }): React.ReactElement {
-  const insets = useSafeAreaInsets();
+const HOLD_MS = 86_400_000;
+const MODEL = "glm-5.3";
+const BAT: readonly [string, string] = [
+  "A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much is the ball?",
+  "The ball costs 5 cents. If the ball were 10 cents, the bat would be $1.10 and the total $1.20, so it has to be less.",
+];
+const LISBON: readonly [string, string] = [
+  "Same trip, but we arrive Saturday at noon. What changes?",
+  "Arriving at noon, skip the Belém morning and start in Alfama: lunch near the Sé, then the 28 tram up to Graça for the light at Senhora do Monte.",
+];
+
+function message(chatId: ChatId, id: number, role: "user" | "assistant", content: string): DbMessage {
+  return {
+    id: asMessageId(id),
+    chatId,
+    role,
+    content,
+    thinking: null,
+    model: role === "user" ? null : MODEL,
+    createdAt: NOW + id,
+    updatedAt: NOW + id,
+    thinkingTimeStart: null,
+    thinkingTimeEnd: null,
+    status: "complete",
+    errorCode: null,
+    webSearchFailed: false,
+    sentWithThink: false,
+    sentWithWebSearch: false,
+    hasReadWeb: false,
+    versionIndex: 0,
+    versionCount: 1,
+  };
+}
+
+function chatRow(id: ChatId): DbChat {
+  return {
+    id,
+    title: "Preview",
+    createdAt: NOW,
+    updatedAt: NOW,
+    syncedAt: null,
+    model: MODEL,
+    thinkEnabled: false,
+    webSearchEnabled: true,
+    parentChatId: null,
+    parentMessageId: null,
+  };
+}
+
+// How the page's chat read comes back: its turns, or still reading, failed, or gone (no such row in the database).
+type PageState = { turns: readonly string[] } | "loading" | "error" | "missing";
+
+// Seeds the caches before the first render, so the real screen and header never read the database or the network.
+function useSeedPage(chatId: ChatId, state: PageState): void {
+  const queryClient = useQueryClient();
+  useState(() => {
+    queryClient.setQueryData<CloudModel[]>(queryKeys.cloudModels(), [{ name: MODEL, capabilities: ["completion", "tools"] }]);
+    queryClient.setQueryData(queryKeys.modelCapabilities(MODEL), ["completion", "tools"]);
+    queryClient.setQueryData(queryKeys.chatModel(chatId), MODEL);
+    queryClient.setQueryData(queryKeys.messageExtras(chatId), new Map());
+    if (typeof state === "object") {
+      const data: UseChatData = {
+        chat: chatRow(chatId),
+        messages: state.turns.map((content, i) => message(chatId, i + 1, i % 2 === 0 ? "user" : "assistant", content)),
+        attachmentsByMessage: new Map(),
+      };
+      queryClient.setQueryData(queryKeys.chat(chatId), data);
+    } else if (state === "loading") {
+      // A read in flight that never lands: the screen's own query joins it instead of reading the database.
+      void queryClient.prefetchQuery({ queryKey: queryKeys.chat(chatId), queryFn: () => new Promise<UseChatData>(() => undefined) });
+    } else if (state === "error") {
+      // A read that already failed, kept failed: the screen must not retry it against the database on mount.
+      queryClient.setQueryDefaults(queryKeys.chat(chatId), { retryOnMount: false });
+      const query = queryClient.getQueryCache().build(queryClient, { queryKey: queryKeys.chat(chatId) });
+      query.setState({ ...query.state, status: "error", error: new Error("Preview: the database failed"), errorUpdatedAt: NOW });
+    }
+    return null;
+  });
+}
+
+interface PageProps {
+  chatId: ChatId;
+  state: PageState;
+  highlight?: SearchHitTarget;
+}
+
+// The open chat as the app draws it: the real screen and the floating header over it.
+function Page({ chatId, state, highlight }: PageProps): React.ReactElement {
+  useSeedPage(chatId, state);
   return (
-    <View className="flex-1 bg-background">
-      <View className="absolute left-0 right-0" style={{ top: insets.top + 64, paddingHorizontal: 16, gap: 24 }}>
-        {isNewChat ? null : (
-          <>
-            <View className="self-end bg-fill-secondary" style={{ maxWidth: 300, borderRadius: 22, padding: 14 }}>
-              <Text className="font-sans text-body text-foreground">
-                A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much is the ball?
-              </Text>
-            </View>
-            <Text className="font-sans text-body text-foreground">
-              The ball costs 5 cents. If the ball were 10 cents, the bat would be $1.10 and the total $1.20, so it has to be less.
-            </Text>
-          </>
-        )}
-      </View>
-      <View
-        className="absolute bg-card"
-        style={{ left: 12, right: 12, bottom: Math.max(insets.bottom, 12), borderRadius: 28, padding: 18, height: 110 }}
-      >
-        <Text className="font-sans text-body text-label-tertiary">Ask anything</Text>
-      </View>
-      <FloatingHeader chatId={null} onNewChat={noop} />
-    </View>
+    <>
+      <ChatHome chatId={chatId} {...(highlight !== undefined ? { highlight } : {})} />
+      <FloatingHeader chatId={chatId} onNewChat={noop} />
+    </>
   );
 }
 
@@ -111,7 +185,7 @@ interface DrawerFrameProps {
   hits?: readonly MessageSearchHit[];
   initial?: ChatHistoryInitial;
   currentChatId?: ChatId;
-  isNewChat?: boolean;
+  page?: readonly string[];
   toast?: boolean;
 }
 
@@ -121,16 +195,21 @@ function DrawerFrame({
   hits = [],
   initial,
   currentChatId = OPEN,
-  isNewChat = false,
+  page = BAT,
   toast = false,
 }: DrawerFrameProps): React.ReactElement {
   const progress = useSharedValue<number>(1);
   const controller = useRef<AbortController>(new AbortController());
+  // The drawer is open in the app's own state too, which is what lays a toast across it.
+  useState(() => {
+    useUIStore.getState().openChatHistory();
+    return null;
+  });
   useEffect(() => {
     // The answering dots follow a stream that is running, so the preview starts one for the rice chat.
     useStreamingStore.getState().startStream(RICE, controller.current);
     if (toast) {
-      useToastStore.getState().show({ title: "Chat deleted", tone: "success", action: { label: "Undo", onPress: noop } });
+      useToastStore.getState().show({ title: "Chat deleted", tone: "success", duration: HOLD_MS, action: { label: "Undo", onPress: noop } });
     }
     return (): void => useStreamingStore.getState().endStream(RICE);
   }, [toast]);
@@ -161,7 +240,7 @@ function DrawerFrame({
         />
       }
     >
-      <PageBehind isNewChat={isNewChat} />
+      <Page chatId={currentChatId} state={{ turns: page }} />
     </Drawer>
   );
 }
@@ -173,89 +252,94 @@ const SEARCH_HITS: MessageSearchHit[] = [
   { chatId: asChatId("h4"), messageId: asMessageId(4), content: "Then the regex checks the format of the tax code." },
 ];
 
+// A day of this year (the frame's month-day labels), at noon.
+function onDay(month: number, day: number): number {
+  return new Date(new Date(NOW).getFullYear(), month, day, 12).getTime();
+}
+
+// The latest given weekday at least two days back, so the result row shows its short name.
+function lastWeekday(weekday: number): number {
+  for (let back = 2; back <= 6; back += 1) {
+    const at = NOW - back * DAY;
+    if (new Date(at).getDay() === weekday) return at;
+  }
+  return NOW - 2 * DAY;
+}
+
 function searchChats(): ChatSummary[] {
   return [
     ...frameChats(),
-    chat("t1", "Regex for Italian phone…", 15),
-    chat("h1", "Parse server logs by date", 2),
-    chat("h2", "Clean up a CSV of phone…", 3),
-    chat("h3", "Python script to rename…", 20),
-    chat("h4", "Validate Italian tax codes", 32),
+    { ...chat("t1", "Regex for Italian phone…", 0), updatedAt: onDay(2, 2) },
+    { ...chat("h1", "Parse server logs by date", 0), updatedAt: lastWeekday(1) },
+    { ...chat("h2", "Clean up a CSV of phone…", 0), updatedAt: lastWeekday(0) },
+    { ...chat("h3", "Python script to rename…", 0), updatedAt: onDay(1, 12) },
+    { ...chat("h4", "Validate Italian tax codes", 0), updatedAt: onDay(0, 30) },
   ];
 }
 
-function message(id: number, role: "user" | "assistant", content: string): DbMessage {
-  return {
-    id: asMessageId(id),
-    chatId: asChatId("hit"),
-    role,
-    content,
-    thinking: null,
-    model: "glm-5.3",
-    createdAt: NOW,
-    updatedAt: NOW,
-    thinkingTimeStart: null,
-    thinkingTimeEnd: null,
-    status: "complete",
-    errorCode: null,
-    webSearchFailed: false,
-    sentWithThink: false,
-    sentWithWebSearch: false,
-    hasReadWeb: false,
-    versionIndex: 0,
-  } as DbMessage;
-}
+const HIT = asChatId("hit");
+const HIT_TURNS: readonly string[] = [
+  "My server log is a mess. How should I write each line?",
+  "Pick one format and keep to it. Mixed formats are what make a log hard to search: some lines start with a time, others with a level, and a few with nothing useful at all.\n\nWrite one event per line, in a fixed order, so each line starts with an ISO date, then the level and the message.",
+  "How do I pull out only the lines from March 3?",
+  "Anchor a regex at the start of each line. This regex finds every date in that format, and grep keeps only those lines:\n\n```bash\ngrep -E '^2026-03-03' server.log\n```\n\nTo keep a range, swap the date for a pattern like 2026-03-0[3-5].",
+];
 
+// The frame catches the wash before it fades, so the preview holds it up.
 function HitOpened(): React.ReactElement {
-  const insets = useSafeAreaInsets();
-  const anchor = useRef<View>(null);
-  const messages = [
-    message(1, "user", "How do I pull the dates out of my server logs?"),
-    message(
-      2,
-      "assistant",
-      "Anchor a regex at the start of each line. This regex finds every date in that format, and grep keeps only those lines:\n\n```bash\ngrep -E '^2026-03-03' server.log\n```\n\nTo keep a range, swap the date for a pattern like 2026-03-0[3-5].",
-    ),
-  ];
+  useState(() => {
+    devPreviewHoldSearchHit.current = true;
+    return null;
+  });
+  useEffect(
+    () => (): void => {
+      devPreviewHoldSearchHit.current = false;
+    },
+    [],
+  );
   return (
-    <View ref={anchor} className="flex-1 bg-background">
-      <MessageList
-        anchorSpace={anchor}
-        messages={messages}
-        isStreaming={false}
-        topInset={insets.top + componentLayout.floatingHeader.height}
-        highlight={{ messageId: asMessageId(2), query: "regex" }}
+    <View className="flex-1 bg-background">
+      <Page chatId={HIT} state={{ turns: HIT_TURNS }} highlight={{ messageId: asMessageId(4), query: "regex" }} />
+    </View>
+  );
+}
+
+// `/c` after creating the chat row failed: app/c/index.tsx draws this notice under the header, with no composer.
+function NewChatFailed(): React.ReactElement {
+  useSeedPage(asChatId("new"), "loading");
+  return (
+    <View className="flex-1 bg-background">
+      <ChatNotice
+        icon={MessageSquareWarning}
+        title="Couldn’t start a new chat"
+        message="Something went wrong on this iPhone. Try again in a moment."
+        primary={{ label: "Try Again", onPress: noop }}
       />
       <FloatingHeader chatId={null} onNewChat={noop} />
     </View>
   );
 }
 
-function Screen({ children }: { children: React.ReactNode }): React.ReactElement {
-  return <View className="flex-1 bg-background">{children}</View>;
-}
-
-function Composer({ isDisabled = false }: { isDisabled?: boolean }): React.ReactElement {
-  const insets = useSafeAreaInsets();
+// The System frames on the real ChatHome: the chat read stays pending, fails, or finds no row.
+function SystemFrame({ state }: { state: PageState }): React.ReactElement {
   return (
-    <View
-      className="absolute bg-card"
-      style={{ left: 12, right: 12, bottom: Math.max(insets.bottom, 12), borderRadius: 28, padding: 18, height: 110, opacity: isDisabled ? 0.45 : 1 }}
-    >
-      <Text className="font-sans text-body text-label-tertiary">Ask anything</Text>
+    <View className="flex-1 bg-background">
+      <Page chatId={asChatId(`system-${String(state)}`)} state={state} />
     </View>
   );
 }
 
 export const previews: Record<string, () => React.ReactElement> = {
   "Chats · open": () => <DrawerFrame />,
-  "Chats · branch at top": () => <DrawerFrame chats={frameChats({ branch: true })} currentChatId={asChatId("branch")} />,
-  "Chats · scrolled long": () => <DrawerFrame />,
+  "Chats · branch at top": () => (
+    <DrawerFrame chats={frameChats({ branch: true })} currentChatId={asChatId("branch")} page={LISBON} />
+  ),
+  "Chats · scrolled long": () => <DrawerFrame initial={{ scrollY: SCROLLED_LONG_Y }} />,
   "Chats · swipe to delete": () => <DrawerFrame initial={{ swipe: { chatId: ESPRESSO, action: "delete" } }} />,
   "Chats · swipe to pin": () => <DrawerFrame initial={{ swipe: { chatId: ESPRESSO, action: "pin" } }} />,
   "Chats · long-press": () => (
     <DrawerFrame
-      initial={{ menu: { chatId: ESPRESSO, frame: { x: 8, y: 494, width: 286, height: componentLayout.drawer.rowMinHeight } } }}
+      initial={{ menu: { chatId: ESPRESSO, frame: { x: 8, y: 496, width: 286, height: componentLayout.drawer.rowMinHeight } } }}
     />
   ),
   "Chats · rename": () => <DrawerFrame initial={{ renamingChatId: ESPRESSO }} />,
@@ -266,49 +350,10 @@ export const previews: Record<string, () => React.ReactElement> = {
   "Chats · search no results": () => <DrawerFrame initial={{ query: "passport", isSearchFocused: true }} />,
   "Chats · loading": () => <DrawerFrame status="loading" chats={[]} />,
   "Chats · couldn’t load": () => <DrawerFrame status="error" chats={[]} />,
-  "Chats · empty": () => <DrawerFrame chats={[]} isNewChat />,
+  "Chats · empty": () => <DrawerFrame chats={[]} currentChatId={asChatId("empty")} page={[]} />,
   "Chats · search hit opened": () => <HitOpened />,
-  "System · chat loading": () => (
-    <Screen>
-      <ChatLoading isImmediate />
-      <FloatingHeader chatId={null} onNewChat={noop} />
-      <Composer />
-    </Screen>
-  ),
-  "System · chat failed": () => (
-    <Screen>
-      <ChatNotice
-        icon={MessageSquareWarning}
-        title="Couldn’t load this chat"
-        message="Something went wrong reading it from this iPhone."
-        primary={{ label: "Try Again", onPress: noop }}
-        secondary={{ label: "New Chat", onPress: noop }}
-        bottomInset={componentLayout.chatNotice.composerRoom}
-      />
-      <FloatingHeader chatId={null} onNewChat={noop} />
-      <Composer isDisabled />
-    </Screen>
-  ),
-  "System · chat unavailable": () => (
-    <Screen>
-      <ChatNotice
-        icon={MessageSquareOff}
-        title="This chat isn’t available"
-        message="It may have been deleted, or the link is incomplete."
-        primary={{ label: "New Chat", onPress: noop }}
-      />
-      <FloatingHeader chatId={null} onNewChat={noop} />
-    </Screen>
-  ),
-  "System · new chat failed": () => (
-    <Screen>
-      <ChatNotice
-        icon={MessageSquareWarning}
-        title="Couldn’t start a new chat"
-        message="Something went wrong on this iPhone. Try again in a moment."
-        primary={{ label: "Try Again", onPress: noop }}
-      />
-      <FloatingHeader chatId={null} onNewChat={noop} />
-    </Screen>
-  ),
+  "System · chat loading": () => <SystemFrame state="loading" />,
+  "System · chat failed": () => <SystemFrame state="error" />,
+  "System · chat unavailable": () => <SystemFrame state="missing" />,
+  "System · new chat failed": () => <NewChatFailed />,
 };

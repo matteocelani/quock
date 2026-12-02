@@ -216,9 +216,15 @@ function MessageListInner(
       if (index < 0) return;
       isDraggingRef.current = false;
       setFollow(false);
-      listRef.current?.scrollToIndex({ index, animated: false, viewPosition: 0 });
+      // A reply opens under the question that led to it, both clear of the floating header. By offset, not by index:
+      // FlashList caps an index scroll short of the composer's room, which would leave the hit under the composer.
+      const target = index > 0 && messages[index - 1]?.role === "user" && messages[index].role === "assistant" ? index - 1 : index;
+      const list = listRef.current;
+      const layout = list?.getLayout(target);
+      if (list === null || list === undefined || layout === undefined) return;
+      list.scrollToOffset({ offset: Math.max(0, list.getFirstItemOffset() + layout.y - topInset), animated: false });
     },
-    [messages, setFollow],
+    [messages, setFollow, topInset],
   );
   useImperativeHandle(
     ref,

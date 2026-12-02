@@ -7,7 +7,7 @@ import { useThemeColors } from "@/lib/theme/ThemeContext";
 import type { LucideIcon } from "lucide-react-native";
 
 export interface ChatDrawerStateProps {
-  // Omitted when two lines of text say it all (no results).
+  // The quiet tile above the text.
   icon?: LucideIcon;
   // Headline above the message; omitted when the message alone says it (the empty state).
   title?: string;
