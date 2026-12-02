@@ -181,7 +181,7 @@ export function ConsentScreen({
         </View>
       </ScrollView>
       {isScrolled ? <ScrollEdgeBlur edge="top" height={insets.top + TOP_EDGE_EXTRA} intensity={componentLayout.scrollEdgeBlur.intensity} /> : null}
-      <View pointerEvents="none" className="absolute left-0 right-0" style={{ bottom: footerHeight }}>
+      <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: footerHeight }}>
         <ScrollEdgeBlur edge="bottom" height={L.edgeHeight} intensity={componentLayout.scrollEdgeBlur.intensity} />
       </View>
       <ConsentFooter
