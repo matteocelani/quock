@@ -15,6 +15,7 @@ import {
 } from "@/modules/models/hooks/useModelCapabilities";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { usePrepareOnDeviceModel } from "@/modules/models/hooks/usePrepareOnDeviceModel";
+import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { useSendMessage } from "@/modules/chat/hooks/useSendMessage";
 import { useUIStore } from "@/lib/stores/ui.store";
@@ -88,6 +89,15 @@ export function Composer({
       setText(draftRef.current);
     }
   }, [editingId, editingContent]);
+  // A send that failed before streaming hands its text back here; a draft typed since stays ahead of it.
+  const restoreText = useComposerRestoreStore((st) => (st.pending?.chatId === chatId ? st.pending.text : null));
+  const takeRestore = useComposerRestoreStore((st) => st.take);
+  useEffect(() => {
+    if (restoreText === null) return;
+    const restored = takeRestore(chatId);
+    if (restored === null) return;
+    setText((current) => (current.trim().length > 0 ? `${restored}\n${current}` : restored));
+  }, [chatId, restoreText, takeRestore]);
   // An edit belongs to its chat: leaving the chat drops it.
   useEffect(() => stopEdit, [chatId, stopEdit]);
   const haptics = useHaptics();
