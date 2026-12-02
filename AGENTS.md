@@ -90,6 +90,7 @@ src/
   modules/<feature>/      Feature business logic: hooks/, stores/, api/, lib/, context/, types.ts, constants.ts.
   components/             UI only — ui/ (primitives), <feature>/ (feature UI), layout/, global/.
   lib/                    Infra shared by 2+ modules: api/, db/, design/, contexts/, theme/, stores/, hooks/, constants/, types/.
+design/                   The design workspace: quock.fig, its HTML sources (v2/), generated tokens and build scripts. See DESIGN.md.
 website/                  The marketing site: a separate static Next.js project with its own lockfile and rules (website/AGENTS.md).
 ```
 
@@ -124,6 +125,7 @@ Features today: `chat`, `auth`, `models`, `settings`.
 | Markdown parser (LLM-defensive) | `src/components/ui/markdown/parseMarkdown.ts` |
 | Floating header pattern | `src/components/layout/FloatingHeader.tsx` |
 | Magic number registry (shared) | `src/lib/constants/magic-numbers.ts` |
+| Design file, visual decisions, building UI from frames | `DESIGN.md` · `design/README.md` |
 
 ---
 

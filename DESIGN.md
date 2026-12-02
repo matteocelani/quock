@@ -3,8 +3,9 @@
 How Quock looks, why, and how to turn the design into code. The frames in `design/quock.fig` are the spec; this file
 is the map. Code rules stay in [AGENTS.md](./AGENTS.md); how to build the file is in [design/README.md](./design/README.md).
 
-**Status**: the design is ahead of the code. Where the app and a frame differ, the frame is the target; AGENTS.md §Design
-system describes what ships today, and the redesign PRs move the code to the frames.
+**Status**: the design is ahead of the code. The frames are the target of the redesign PRs; AGENTS.md §Design system
+describes what ships today. When a frame contradicts an AGENTS.md rule, surface it and update AGENTS.md before the code
+(AGENTS.md §When the docs and the code disagree).
 
 **North star**: open → pick a model → type → streamed answer, in three taps. Native iOS 27 first: a system behaviour
 beats a custom one. Restraint over decoration.
@@ -13,7 +14,7 @@ beats a custom one. Restraint over decoration.
 
 | Path | What |
 | --- | --- |
-| `design/quock.fig` | The design file (OpenPencil or Figma). Generated: never edit it in the app. |
+| `design/quock.fig` | The design file (OpenPencil or Figma). Generated: never edit it in the app (one exception, text styles: design/README.md › Known gaps). |
 | `design/v2/*.html` | Source of every frame. `v2.css` = components, `kit.css` = device frames. |
 | `src/lib/design/`, `tailwind.config.js` | Tokens: colors, numeric tokens and motion; type ramp and spacing. The design file's variables carry the same names. |
 | `design/assets/providers/` | Model provider logos (lobe-icons, MIT). |
@@ -35,7 +36,7 @@ beats a custom one. Restraint over decoration.
 - Apple systemBlue (`primary`) marks everything tappable. Toggles are green, destructive is red, neutrals are untinted.
 - Signature **Aqua Splash** (`signature` #85CED1, `signatureInk`) shows only as light, in both themes: the aura behind the bear and live marks
   (`--q-live`). Never text, fills, controls or the user bubble.
-- Dark: sheets, sidebar and dialogs sit on `surface-raised*` so they separate from the black page. Sheet scrim 0.48.
+- Dark: sheets, sidebar and dialogs sit on `surface-raised*` so they separate from the black page. Sheet scrim 0.48 in Dark (0.2 in Light).
 
 **Structure**
 - Header: Chats orb · model pill · [More | New chat]. Settings opens only from the profile row in the drawer or sidebar
