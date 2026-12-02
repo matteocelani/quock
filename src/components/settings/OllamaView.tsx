@@ -19,6 +19,7 @@ import { Section } from "@/components/ui/Section";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { iconSize, size } from "@/lib/design/tokens";
 import { useToast } from "@/lib/hooks/useToast";
+import { copyAction, linkFailedToast } from "@/lib/hooks/toastCatalog";
 
 
 export function OllamaView(): React.ReactElement {
@@ -28,7 +29,7 @@ export function OllamaView(): React.ReactElement {
     (url: string): void => {
       WebBrowser.openBrowserAsync(url).catch((err: unknown) => {
         console.warn("OllamaView: failed to open Ollama link", err);
-        toast({ title: "Could not open link", tone: "error" });
+        toast(linkFailedToast(url));
       });
     },
     [toast],
@@ -39,8 +40,10 @@ export function OllamaView(): React.ReactElement {
     Linking.openURL(url).catch((err: unknown) => {
       console.warn("OllamaView: failed to open mail composer", err);
       toast({
-        title: `Email: ${OLLAMA_LINKS.contactEmail}`,
+        title: "No Mail account on this iPhone",
+        description: `Write to ${OLLAMA_LINKS.contactEmail}.`,
         tone: "info",
+        action: copyAction("Copy Address", OLLAMA_LINKS.contactEmail),
       });
     });
   }, [toast]);

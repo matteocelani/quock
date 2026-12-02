@@ -6,6 +6,7 @@ import * as WebBrowser from "expo-web-browser";
 import { useCallback } from "react";
 import { LEGAL_URLS } from "@/lib/api/config";
 import { useToast } from "@/lib/hooks/useToast";
+import { linkFailedToast } from "@/lib/hooks/toastCatalog";
 
 export interface UseAboutResult {
   openPrivacy: () => void;
@@ -20,7 +21,7 @@ export function useAbout(): UseAboutResult {
     (url: string, label: string): void => {
       WebBrowser.openBrowserAsync(url).catch((err: unknown) => {
         console.warn(`useAbout: failed to open ${label}`, err);
-        toast({ title: "Could not open link", tone: "error" });
+        toast(linkFailedToast(url));
       });
     },
     [toast],

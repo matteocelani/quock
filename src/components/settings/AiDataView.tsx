@@ -17,6 +17,7 @@ import {
   SETTINGS_SCROLL_PAD_BOTTOM,
 } from "@/modules/settings/constants";
 import { OLLAMA_LINKS } from "@/lib/api/config";
+import { linkFailedToast } from "@/lib/hooks/toastCatalog";
 import { CardButton } from "@/components/ui/CardButton";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/lib/hooks/useToast";
@@ -49,7 +50,7 @@ export function AiDataView({
   const openCloudDocs = useCallback((): void => {
     WebBrowser.openBrowserAsync(OLLAMA_LINKS.cloudDocs).catch((err: unknown) => {
       console.warn("AiDataView: failed to open Ollama Cloud docs", err);
-      toast({ title: "Could not open link", tone: "error" });
+      toast(linkFailedToast(OLLAMA_LINKS.cloudDocs));
     });
   }, [toast]);
   const revokeOverlay = useMemo(

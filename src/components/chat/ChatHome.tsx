@@ -1,7 +1,7 @@
 // Top-level chat screen — stitches header, MessageList, empty state, and Composer.
 
 import { useRouter } from "expo-router";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -26,6 +26,10 @@ import {
 } from "@/components/chat/MessageList";
 import type { UiAttachment } from "@/modules/chat/types";
 import { SelectTextSheet } from "@/components/chat/SelectTextSheet";
+import {
+  SelectionActionsProvider,
+  type SelectionActions,
+} from "@/components/global/SelectionActionsContext";
 import { ExcerptMenu } from "@/components/chat/ExcerptMenu";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
@@ -37,6 +41,11 @@ import {
 } from "@/modules/chat/lib/selectionPrompts";
 import { resolveExcerpt } from "@/modules/chat/lib/excerptSelection";
 import { useSettingsStore } from "@/lib/stores/settings.store";
+
+// A Try Again that fails again has nothing new to say, so it only leaves a trace in the log.
+function warnRetry(err: unknown): void {
+  console.warn("ChatHome: retry from a toast failed", err);
+}
 
 export interface ChatHomeProps {
   chatId: ChatId;
@@ -89,9 +98,6 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
   // A ref, not the mutation's isPending: that flips a render later, so a double-fired tap would still copy twice. Also
   // read by regenerate, retry and edit, which rewrite rows the copy may not have reached yet.
   const isForkingRef = useRef<boolean>(false);
-  const toastForking = useCallback((): void => {
-    toast({ title: "Forking", description: "Wait for the fork to finish." });
-  }, [toast]);
   // The chat this screen still shows, null once it unmounts: a fork that lands after the user moved on must not yank them.
   const activeChatIdRef = useRef<ChatId | null>(chatId);
   useEffect(() => {
@@ -105,56 +111,42 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
   const isContinuingRef = useRef<boolean>(false);
   const handleRegenerate = useCallback(
     (assistantMessageId: MessageId): void => {
-      if (isForkingRef.current) {
-        toastForking();
-        return;
-      }
-      if (isStreaming || isContinuingRef.current) {
-        toast({
-          title: "Already streaming",
-          description: "Stop the current response before regenerating.",
-        });
-        return;
-      }
+      if (isForkingRef.current) return;
+      if (isStreaming || isContinuingRef.current) return;
       void regenerate(assistantMessageId).catch((err: unknown) => {
         console.error("ChatHome: regenerate failed", err);
-        toast({ title: "Regenerate failed", tone: "error" });
+        toast({
+          title: "Couldn't retry this reply.",
+          description: "Check your connection, then try again.",
+          tone: "error",
+          action: { label: "Try Again", onPress: (): void => void regenerate(assistantMessageId).catch(warnRetry) },
+        });
       });
     },
-    [isStreaming, regenerate, toast, toastForking],
+    [isStreaming, regenerate, toast],
   );
   const handleRetry = useCallback(
     (assistantMessageId: MessageId): void => {
-      if (isForkingRef.current) {
-        toastForking();
-        return;
-      }
-      if (isStreaming || isContinuingRef.current) {
-        toast({
-          title: "Already streaming",
-          description: "Stop the current response before retrying.",
-        });
-        return;
-      }
+      if (isForkingRef.current) return;
+      if (isStreaming || isContinuingRef.current) return;
       void retry(assistantMessageId).catch((err: unknown) => {
         console.error("ChatHome: retry failed", err);
-        toast({ title: "Retry failed", tone: "error" });
+        toast({
+          title: "Couldn't retry this reply.",
+          description: "Check your connection, then try again.",
+          tone: "error",
+          action: { label: "Try Again", onPress: (): void => void retry(assistantMessageId).catch(warnRetry) },
+        });
       });
     },
-    [isStreaming, retry, toast, toastForking],
+    [isStreaming, retry, toast],
   );
   const { mutateAsync: createFork } = useCreateFork();
   // Refused like regenerate, so a fork never starts from a reply that is still being written beside it.
   const handleFork = useCallback(
     (assistantMessageId: MessageId): void => {
       if (isForkingRef.current) return;
-      if (isStreaming) {
-        toast({
-          title: "Already streaming",
-          description: "Stop the current response before forking.",
-        });
-        return;
-      }
+      if (isStreaming) return;
       isForkingRef.current = true;
       createFork({ sourceId: chatId, upToMessageId: assistantMessageId })
         .then((forkId) => {
@@ -162,14 +154,27 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
             router.replace(`/c/${forkId}`);
           } else {
             toast({
-              title: "Fork ready",
+              title: "Branch ready",
               description: "It's at the top of your chats.",
+              action: { label: "Open", onPress: (): void => router.replace(`/c/${forkId}`) },
             });
           }
         })
         .catch((err: unknown) => {
           console.warn("ChatHome: fork failed", err);
-          toast({ title: "Fork failed", tone: "error" });
+          toast({
+            title: "Couldn't create the branch.",
+            description: "This iPhone may be low on storage.",
+            tone: "error",
+            action: {
+              label: "Try Again",
+              onPress: (): void => {
+                createFork({ sourceId: chatId, upToMessageId: assistantMessageId })
+                  .then((retryId) => router.replace(`/c/${retryId}`))
+                  .catch(warnRetry);
+              },
+            },
+          });
         })
         .finally(() => {
           isForkingRef.current = false;
@@ -180,43 +185,30 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
   const handleContinue = useCallback(
     (assistantMessageId: MessageId): void => {
       if (isContinuingRef.current) return;
-      if (isForkingRef.current) {
-        toastForking();
-        return;
-      }
-      if (isStreaming || isContinuingRef.current) {
-        toast({
-          title: "Already streaming",
-          description: "Stop the current response before continuing.",
-        });
-        return;
-      }
+      if (isForkingRef.current) return;
+      if (isStreaming || isContinuingRef.current) return;
       isContinuingRef.current = true;
       continueTurn(assistantMessageId)
         .catch((err: unknown) => {
           console.warn("ChatHome: continue failed", err);
-          toast({ title: "Continue failed", tone: "error" });
+          toast({
+            title: "Couldn't continue this reply.",
+            description: "Check your connection, then try again.",
+            tone: "error",
+            action: { label: "Try Again", onPress: (): void => void continueTurn(assistantMessageId).catch(warnRetry) },
+          });
         })
         .finally(() => {
           isContinuingRef.current = false;
         });
     },
-    [continueTurn, isStreaming, toast, toastForking],
+    [continueTurn, isStreaming, toast],
   );
   const handleEdit = useCallback(
     (userMessageId: MessageId, newContent: string): void => {
-      if (isForkingRef.current) {
-        toastForking();
-        return;
-      }
+      if (isForkingRef.current) return;
       // A starting Continue is not abortable yet (no stream registered), and the edit would delete the row it resumes.
-      if (isContinuingRef.current) {
-        toast({
-          title: "Already streaming",
-          description: "Wait for the response to start before editing.",
-        });
-        return;
-      }
+      if (isContinuingRef.current) return;
       // Editing mid-stream means "abandon this answer and re-ask": abort the in-flight stream, then resend. The
       // pipeline's teardown is ownership-gated, so the aborted stream can't tear down the fresh one that replaces it.
       if (isStreaming) {
@@ -224,10 +216,15 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
       }
       void editAndResend(userMessageId, newContent).catch((err: unknown) => {
         console.warn("ChatHome: editAndResend failed", err);
-        toast({ title: "Edit failed", tone: "error" });
+        toast({
+          title: "Couldn't send your edit.",
+          description: "Check your connection. Your edit is back in the composer.",
+          tone: "error",
+          action: { label: "Try Again", onPress: (): void => void editAndResend(userMessageId, newContent).catch(warnRetry) },
+        });
       });
     },
-    [abort, editAndResend, isStreaming, toast, toastForking],
+    [abort, editAndResend, isStreaming, toast],
   );
   // Both actions resolve the same way, and an unresolvable key means the renderer and the cache disagree — worth a log,
   // not just a toast, since the key was emitted from this very array a frame earlier.
@@ -236,24 +233,16 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
       const excerpt = resolveExcerpt(data?.messages ?? [], unitKey);
       if (excerpt.length > 0) return excerpt;
       console.warn("ChatHome: no excerpt text for", unitKey);
-      toast({ title: "Couldn't read that part", tone: "error" });
       return null;
     },
-    [data?.messages, toast],
+    [data?.messages],
   );
-  const handleDeepDive = useCallback(
-    (unitKey: string): void => {
-      // Guard before closing, or a refusal costs the user the selection. Sending mid-stream would also overwrite the
-      // chat's single AbortController and orphan the running stream — the same guard regenerate and retry use.
-      if (isStreaming || isContinuingRef.current) {
-        toast({
-          title: "Already streaming",
-          description: "Stop the current response before asking for more.",
-        });
-        return;
-      }
-      const excerpt = resolveOrToast(unitKey);
-      if (excerpt === null) return;
+  // Both entry points end here: the old unit menu resolves a key to text first, the native edit menu hands text over.
+  const deepDiveText = useCallback(
+    (excerpt: string): void => {
+      // Sending mid-stream would overwrite the chat's single AbortController and orphan the running stream, the
+      // same guard regenerate and retry use. The native menu cannot dim its items, so the tap is dropped here.
+      if (isStreaming || isContinuingRef.current) return;
       closeExcerptMenu();
       void send({
         text: excerptPrompt(
@@ -264,30 +253,14 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
         webSearch: webSearchEnabled,
       }).catch((err: unknown) => {
         console.warn("ChatHome: deep dive failed", err);
-        toast({ title: "Couldn't send", tone: "error" });
+        toast({ title: "Couldn't send.", description: "Check your connection.", tone: "error" });
       });
     },
-    [
-      closeExcerptMenu,
-      deepDiveInstruction,
-      isStreaming,
-      resolveOrToast,
-      send,
-      toast,
-      webSearchEnabled,
-    ],
+    [closeExcerptMenu, deepDiveInstruction, isStreaming, send, toast, webSearchEnabled],
   );
-  const handleWebSearch = useCallback(
-    (unitKey: string): void => {
-      if (isStreaming || isContinuingRef.current) {
-        toast({
-          title: "Already streaming",
-          description: "Stop the current response before asking for more.",
-        });
-        return;
-      }
-      const excerpt = resolveOrToast(unitKey);
-      if (excerpt === null) return;
+  const webSearchText = useCallback(
+    (excerpt: string): void => {
+      if (isStreaming || isContinuingRef.current) return;
       closeExcerptMenu();
       void send({
         text: excerptPrompt(
@@ -297,17 +270,34 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
         webSearch: true,
       }).catch((err: unknown) => {
         console.warn("ChatHome: web search failed", err);
-        toast({ title: "Couldn't send", tone: "error" });
+        toast({ title: "Couldn't send.", description: "Check your connection.", tone: "error" });
       });
     },
-    [
-      closeExcerptMenu,
-      isStreaming,
-      resolveOrToast,
-      send,
-      toast,
-      webSearchInstruction,
-    ],
+    [closeExcerptMenu, isStreaming, send, toast, webSearchInstruction],
+  );
+  const handleDeepDive = useCallback(
+    (unitKey: string): void => {
+      const excerpt = resolveOrToast(unitKey);
+      if (excerpt !== null) deepDiveText(excerpt);
+    },
+    [deepDiveText, resolveOrToast],
+  );
+  const handleWebSearch = useCallback(
+    (unitKey: string): void => {
+      const excerpt = resolveOrToast(unitKey);
+      if (excerpt !== null) webSearchText(excerpt);
+    },
+    [resolveOrToast, webSearchText],
+  );
+  // The native edit menu on a selected passage.
+  const selectionActions = useMemo<SelectionActions>(
+    () => ({
+      canWebSearch,
+      isDisabled: isStreaming,
+      onDeepDive: deepDiveText,
+      onWebSearch: webSearchText,
+    }),
+    [canWebSearch, deepDiveText, isStreaming, webSearchText],
   );
   const handleAttachResult = useCallback((file: UiAttachment) => {
     // Last-line guard: never exceed the cap even if a picker over-delivers or a sheet gate is bypassed.
@@ -335,6 +325,7 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
   const heroRoom = windowHeight - listTopInset - listBottomInset;
   const isHeroHidden = isKeyboardVisible && heroRoom < componentLayout.emptyState.compact.minHeight;
   return (
+    <SelectionActionsProvider value={selectionActions}>
     <View ref={rootRef} className="flex-1 bg-background">
       {/* Body fills the screen edge-to-edge; the FloatingHeader orbs float on top, and the list's top inset pushes the first message clear of them so content scrolls under the orbs (Apple HIG topmost-layer pattern). */}
       <View className="flex-1 bg-background">
@@ -403,5 +394,6 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
         onWebSearch={handleWebSearch}
       />
     </View>
+    </SelectionActionsProvider>
   );
 }

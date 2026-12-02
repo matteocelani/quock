@@ -203,7 +203,19 @@ export function AccountSheet({
     onClose();
     signOut().catch((err: unknown) => {
       console.error("AccountSheet: signOut failed", err);
-      toast({ title: "Sign-out failed", tone: "error" });
+      toast({
+        title: "Couldn't sign out.",
+        description: "Check your connection, then try again.",
+        tone: "error",
+        action: {
+          label: "Try Again",
+          onPress: (): void => {
+            signOut().catch((retryErr: unknown) => {
+              console.warn("AccountSheet: signOut retry failed", retryErr);
+            });
+          },
+        },
+      });
     });
   }, [signOut, onClose, toast]);
   const renderBackChevron = useCallback(

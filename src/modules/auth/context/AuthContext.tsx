@@ -106,7 +106,8 @@ export function AuthProvider({
     const handler = (_signinUrl?: string): void => {
       clearLocalAuth();
       showToast({
-        title: "Session expired. Sign in again.",
+        title: "Session expired",
+        description: "Sign in again to use cloud models.",
         tone: "warning",
       });
     };

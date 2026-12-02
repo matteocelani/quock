@@ -867,3 +867,42 @@ export const sheetPrimitive = {
   grabberHeight: 4,
   grabberTopOffset: 5,
 } as const;
+// Type table for the native selectable reply text: mirrors the Markdown tiers (text-reply, title-2…subhead) so the
+// UITextView sets the same sizes, leading and gaps as the React tree it stands in for.
+export interface NativeTextStyle {
+  fontSize: number;
+  lineHeight: number;
+  weight: "regular" | "medium" | "semibold" | "bold";
+  kern: number;
+  spacingAfter: number;
+  spacingBefore?: number;
+  color: "label" | "secondary";
+  markerWidth?: number;
+}
+const NATIVE_BLOCK_GAP = 12.25;
+const NATIVE_HEADING_TOP = 3.5;
+export const nativeText = {
+  codeFontSize: 15,
+  blockGap: NATIVE_BLOCK_GAP,
+  listGap: 3.5,
+  styles: {
+    body: { fontSize: 17, lineHeight: 24, weight: "regular", kern: -0.43, spacingAfter: NATIVE_BLOCK_GAP, color: "label" },
+    quote: { fontSize: 17, lineHeight: 24, weight: "regular", kern: -0.43, spacingAfter: NATIVE_BLOCK_GAP, color: "secondary" },
+    bullet: { fontSize: 17, lineHeight: 24, weight: "regular", kern: -0.43, spacingAfter: NATIVE_BLOCK_GAP, color: "label", markerWidth: 22 },
+    ordered: { fontSize: 17, lineHeight: 24, weight: "regular", kern: -0.43, spacingAfter: NATIVE_BLOCK_GAP, color: "label", markerWidth: 25 },
+    heading1: { fontSize: 22, lineHeight: 28, weight: "bold", kern: -0.26, spacingAfter: NATIVE_BLOCK_GAP, spacingBefore: NATIVE_HEADING_TOP, color: "label" },
+    heading2: { fontSize: 20, lineHeight: 25, weight: "semibold", kern: -0.45, spacingAfter: NATIVE_BLOCK_GAP, spacingBefore: NATIVE_HEADING_TOP, color: "label" },
+    heading3: { fontSize: 17, lineHeight: 22, weight: "semibold", kern: -0.43, spacingAfter: NATIVE_BLOCK_GAP, spacingBefore: NATIVE_HEADING_TOP, color: "label" },
+    heading4: { fontSize: 16, lineHeight: 21, weight: "semibold", kern: -0.31, spacingAfter: NATIVE_BLOCK_GAP, spacingBefore: NATIVE_HEADING_TOP, color: "label" },
+    heading5: { fontSize: 15, lineHeight: 20, weight: "semibold", kern: -0.23, spacingAfter: NATIVE_BLOCK_GAP, spacingBefore: NATIVE_HEADING_TOP, color: "label" },
+    heading6: { fontSize: 15, lineHeight: 20, weight: "semibold", kern: -0.23, spacingAfter: NATIVE_BLOCK_GAP, spacingBefore: NATIVE_HEADING_TOP, color: "secondary" },
+  },
+} as const satisfies {
+  codeFontSize: number;
+  blockGap: number;
+  listGap: number;
+  styles: Record<string, NativeTextStyle>;
+};
+export type NativeTextStyleKey = keyof typeof nativeText.styles;
+// The lifted preview of a sent message is clipped to the bubble's corner (frame: Lift, radius 22).
+export const nativeMenu = { bubbleRadius: 22 } as const;

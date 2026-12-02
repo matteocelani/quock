@@ -76,7 +76,15 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
       {
         onError: (err: Error) => {
           console.warn("ChatActionsMenu: failed to update pin", err);
-          toast({ title: isPinned ? "Could not unpin chat" : "Could not pin chat", tone: "error" });
+          toast({
+            title: isPinned ? "Couldn't unpin the chat." : "Couldn't pin the chat.",
+            description: "Quock couldn't save the change on this iPhone.",
+            tone: "error",
+            action: {
+              label: "Try Again",
+              onPress: (): void => updatePinned.mutate({ id: chatId, isPinned: !isPinned }),
+            },
+          });
         },
       },
     );
@@ -113,12 +121,17 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
     renameChat.mutate(
       { id: chatId, title: trimmedRename },
       {
-        onSuccess: () => {
-          toast({ title: "Chat renamed", tone: "success" });
-        },
         onError: (err: Error) => {
           console.warn("ChatActionsMenu: failed to rename", err);
-          toast({ title: "Could not rename chat", tone: "error" });
+          toast({
+            title: "Couldn't rename the chat.",
+            description: "Quock couldn't save the change on this iPhone.",
+            tone: "error",
+            action: {
+              label: "Try Again",
+              onPress: (): void => renameChat.mutate({ id: chatId, title: trimmedRename }),
+            },
+          });
         },
       },
     );
