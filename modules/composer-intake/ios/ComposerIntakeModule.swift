@@ -1,0 +1,207 @@
+import ExpoModulesCore
+import ObjectiveC
+import UIKit
+import UniformTypeIdentifiers
+
+// Images that reach the composer from outside its field: Paste in the field's edit menu, and a drag from another app
+// dropped on the card. Both are written to the cache as a JPEG or PNG file and handed to JS as a plain description, so
+// the attachment draft treats them exactly like a photo picked from the library.
+public class ComposerIntakeModule: Module {
+  public func definition() -> ModuleDefinition {
+    Name("ComposerIntake")
+
+    Events("onPasteImage", "onDropImage", "onDropHover")
+
+    OnCreate {
+      PasteInterceptor.shared.install()
+      PasteInterceptor.shared.onImage = { [weak self] image in
+        self?.sendEvent("onPasteImage", image)
+      }
+      DropReceiver.shared.onHover = { [weak self] isOver in
+        self?.sendEvent("onDropHover", ["isOver": isOver])
+      }
+      DropReceiver.shared.onImage = { [weak self] image in
+        self?.sendEvent("onDropImage", image)
+      }
+    }
+
+    Function("setPasteActive") { (isActive: Bool) in
+      PasteInterceptor.shared.isActive = isActive
+    }
+
+    Function("setDropRegion") { (x: Double, y: Double, width: Double, height: Double) in
+      DispatchQueue.main.async {
+        DropReceiver.shared.region = CGRect(x: x, y: y, width: width, height: height)
+        DropReceiver.shared.installIfNeeded()
+      }
+    }
+
+    OnDestroy {
+      PasteInterceptor.shared.onImage = nil
+      DropReceiver.shared.onHover = nil
+      DropReceiver.shared.onImage = nil
+    }
+  }
+}
+
+// Writes an image to a cache file and describes it for JS. JPEG stays JPEG and everything else (screenshots, copied
+// graphics) goes out as PNG, so the extension and the bytes always agree.
+private func describe(_ image: UIImage, preferPng: Bool) -> [String: Any]? {
+  let data: Data?
+  let ext: String
+  let mime: String
+  if preferPng {
+    data = image.pngData()
+    ext = "png"
+    mime = "image/png"
+  } else {
+    data = image.jpegData(compressionQuality: 0.9)
+    ext = "jpg"
+    mime = "image/jpeg"
+  }
+  guard let bytes = data else { return nil }
+  let name = "pasted-\(Int(Date().timeIntervalSince1970 * 1000)).\(ext)"
+  let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+  do {
+    try bytes.write(to: url)
+  } catch {
+    return nil
+  }
+  return [
+    "uri": url.absoluteString,
+    "fileName": name,
+    "mimeType": mime,
+    "width": Int(image.size.width * image.scale),
+    "height": Int(image.size.height * image.scale),
+    "sizeBytes": bytes.count,
+  ]
+}
+
+// MARK: - Paste
+
+// UITextView offers Paste for an image-only pasteboard only if it can take one, which a plain text view cannot. This
+// widens that one question for the composer's field and routes the paste itself, leaving every other paste alone.
+final class PasteInterceptor {
+  static let shared = PasteInterceptor()
+  var isActive = false
+  var onImage: (([String: Any]) -> Void)?
+  private var isInstalled = false
+
+  func install() {
+    guard !isInstalled else { return }
+    isInstalled = true
+    swizzle(
+      UITextView.self,
+      #selector(UITextView.paste(_:)),
+      #selector(UITextView.quock_paste(_:))
+    )
+    swizzle(
+      UITextView.self,
+      #selector(UITextView.canPerformAction(_:withSender:)),
+      #selector(UITextView.quock_canPerformAction(_:withSender:))
+    )
+  }
+
+  // Pasted text still goes to the field. Only an image with no text on the pasteboard is taken here.
+  func takesPaste() -> Bool {
+    guard isActive, UIPasteboard.general.hasImages, !UIPasteboard.general.hasStrings else { return false }
+    guard let image = UIPasteboard.general.image else { return false }
+    let isPng = UIPasteboard.general.contains(pasteboardTypes: [UTType.png.identifier])
+    guard let described = describe(image, preferPng: isPng) else { return false }
+    onImage?(described)
+    return true
+  }
+
+  private func swizzle(_ cls: AnyClass, _ original: Selector, _ replacement: Selector) {
+    guard
+      let originalMethod = class_getInstanceMethod(cls, original),
+      let replacementMethod = class_getInstanceMethod(cls, replacement)
+    else { return }
+    // Added first so an inherited implementation is swapped on this class only, never on the superclass for everyone.
+    if class_addMethod(
+      cls, original, method_getImplementation(replacementMethod), method_getTypeEncoding(replacementMethod))
+    {
+      class_replaceMethod(
+        cls, replacement, method_getImplementation(originalMethod), method_getTypeEncoding(originalMethod))
+    } else {
+      method_exchangeImplementations(originalMethod, replacementMethod)
+    }
+  }
+}
+
+extension UITextView {
+  // After the swap these names call the ORIGINAL implementations.
+  @objc func quock_paste(_ sender: Any?) {
+    if isFirstResponder, PasteInterceptor.shared.takesPaste() { return }
+    quock_paste(sender)
+  }
+
+  @objc func quock_canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+    if action == #selector(UITextView.paste(_:)), isFirstResponder, isEditable,
+      PasteInterceptor.shared.isActive, UIPasteboard.general.hasImages
+    {
+      return true
+    }
+    return quock_canPerformAction(action, withSender: sender)
+  }
+}
+
+// MARK: - Drop
+
+// One drop interaction on the window's root view; it accepts images only, and reports "over" while the finger is inside
+// the composer's rectangle, so the card can draw its outline.
+final class DropReceiver: NSObject, UIDropInteractionDelegate {
+  static let shared = DropReceiver()
+  var region: CGRect = .null
+  var onHover: ((Bool) -> Void)?
+  var onImage: (([String: Any]) -> Void)?
+  private var isInstalled = false
+  private var isOver = false
+
+  func installIfNeeded() {
+    guard !isInstalled else { return }
+    guard
+      let window = UIApplication.shared.connectedScenes
+        .compactMap({ ($0 as? UIWindowScene)?.windows.first(where: \.isKeyWindow) }).first
+    else { return }
+    isInstalled = true
+    window.addInteraction(UIDropInteraction(delegate: self))
+  }
+
+  private func inside(_ session: UIDropSession, in view: UIView?) -> Bool {
+    guard let view = view else { return false }
+    return region.contains(session.location(in: view))
+  }
+
+  private func setOver(_ value: Bool) {
+    guard value != isOver else { return }
+    isOver = value
+    onHover?(value)
+  }
+
+  func dropInteraction(_ interaction: UIDropInteraction, canHandle session: UIDropSession) -> Bool {
+    session.canLoadObjects(ofClass: UIImage.self)
+  }
+
+  func dropInteraction(_ interaction: UIDropInteraction, sessionDidUpdate session: UIDropSession) -> UIDropProposal {
+    let over = inside(session, in: interaction.view)
+    setOver(over)
+    return UIDropProposal(operation: over ? .copy : .cancel)
+  }
+
+  func dropInteraction(_ interaction: UIDropInteraction, sessionDidExit session: UIDropSession) {
+    setOver(false)
+  }
+
+  func dropInteraction(_ interaction: UIDropInteraction, sessionDidEnd session: UIDropSession) {
+    setOver(false)
+  }
+
+  func dropInteraction(_ interaction: UIDropInteraction, performDrop session: UIDropSession) {
+    setOver(false)
+    session.loadObjects(ofClass: UIImage.self) { [weak self] items in
+      guard let image = items.first as? UIImage, let described = describe(image, preferPng: false) else { return }
+      DispatchQueue.main.async { self?.onImage?(described) }
+    }
+  }
+}

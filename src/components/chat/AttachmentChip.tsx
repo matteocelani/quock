@@ -1,8 +1,10 @@
-// One attachment: a photo tile or a file row. In the composer strip it carries a remove x and, when bad, a red border, an alert badge and one reason; in a sent message it is the plain, smaller tile.
+// One attachment: a photo tile or a file row. In the composer strip it carries a remove x and, when bad, a red border, an
+// alert badge and one reason; while a photo is prepared it shows a ring instead of the x. In a sent message it is the
+// plain, smaller tile, and a photo opens the full-screen viewer.
 
 import { Image } from "expo-image";
 import React, { useEffect, useMemo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -10,31 +12,99 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import FileText from "lucide-react-native/icons/file-text";
+import FileX from "lucide-react-native/icons/file-x";
 import X from "lucide-react-native/icons/x";
+import { AttachmentRing } from "@/components/chat/AttachmentRing";
 import { Pressable } from "@/components/ui/Pressable";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, iconSize, motion, strokeWidth } from "@/lib/design/tokens";
+import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
+import { boxShadow, componentLayout, iconSize, motion, strokeWidth } from "@/lib/design/tokens";
 import { baseAnimationDurationMs, surfaceSpring } from "@/lib/design/motion";
 import { ATTACHMENT_CHIP_SLIDE_DISTANCE } from "@/modules/chat/constants";
 import { fileLabel } from "@/modules/chat/lib/attachmentLabel";
+import type { PdfTrim } from "@/modules/chat/lib/pdfTrim";
 
 const STRIP = componentLayout.attachStrip;
-const FILE_ROW_WIDTH = 200;
-const FILE_ICON_BOX = 40;
 const THUMB_DECODE_SCALE = 2;
-const REMOVE_HIT_SLOP = 8;
-// A bad photo's reason wraps to two lines, so its column is a little wider than the tile.
-const REASON_EXTRA_WIDTH = 12;
+// The badge's ring is a 1.5pt halo in the surface colour, so it reads against whatever the tile sits on.
+const BADGE_HALO = 1.5;
 
 export interface AttachmentChipProps {
   filename: string;
   uri?: string;
   isImage?: boolean;
   invalid?: boolean;
-  // The one short line under a bad item; only the composer strip passes it.
-  reason?: string;
+  // The one short reason under a bad item, one string per line; only the composer strip passes it.
+  reasonLines?: string[];
   sizeBytes?: number;
+  // A photo still being read and shrunk: the ring replaces the x, and tapping it calls onCancel.
+  isPreparing?: boolean;
+  progress?: number;
   onRemove?: () => void;
+  onCancel?: () => void;
+  // A sent photo, tapped: the viewer opens.
+  onOpen?: () => void;
+  // A scan read only up to the page cap keeps a lasting tag on its tile.
+  trim?: PdfTrim | null;
+}
+
+function AlertBadge({ haloColor }: { haloColor: string }): React.ReactElement {
+  const colors = useThemeColors();
+  const size = STRIP.badge;
+  return (
+    <View
+      className="items-center justify-center rounded-full"
+      style={{ width: size + BADGE_HALO * 2, height: size + BADGE_HALO * 2, backgroundColor: haloColor }}
+    >
+      <View
+        className="items-center justify-center rounded-full"
+        style={{ width: size, height: size, backgroundColor: colors.destructive }}
+      >
+        <Text className="font-sans text-destructive-foreground" style={{ fontSize: 13, lineHeight: 16, fontWeight: "800" }}>
+          !
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function RemoveButton({ onPress }: { onPress: () => void }): React.ReactElement {
+  const colors = useThemeColors();
+  const { resolved } = useTheme();
+  // The remove x has no blur of its own: eight of them in a strip would be eight live blurs for a 28pt dot.
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={(STRIP.removeHit - STRIP.removeSize) / 2}
+      scale={motion.scalePressXTight}
+      accessibilityLabel="Remove attachment"
+      className="items-center justify-center rounded-full"
+      style={{
+        width: STRIP.removeSize,
+        height: STRIP.removeSize,
+        backgroundColor: componentLayout.glassOrb.tint[resolved].regular,
+        boxShadow: boxShadow.attachRemove,
+      }}
+    >
+      <X size={iconSize.sm} color={colors.foreground} strokeWidth={strokeWidth.strong} />
+    </Pressable>
+  );
+}
+
+function TrimTag({ trim }: { trim: PdfTrim }): React.ReactElement {
+  const colors = useThemeColors();
+  return (
+    <View className="flex-row items-center" style={{ gap: 6 }}>
+      <View
+        className="items-center justify-center"
+        style={{ height: 20, paddingHorizontal: 6, borderRadius: 6, borderWidth: 0.5, borderColor: colors.separatorOpaque }}
+      >
+        <Text className="font-sans font-semibold text-label-secondary" style={{ fontSize: 12, lineHeight: 16 }}>
+          {`First ${trim.readPages} pages`}
+        </Text>
+      </View>
+      <Text className="font-sans text-caption-1 text-label-secondary">{`of ${trim.pageCount}`}</Text>
+    </View>
+  );
 }
 
 export function AttachmentChip({
@@ -42,15 +112,20 @@ export function AttachmentChip({
   uri,
   isImage,
   invalid,
-  reason,
+  reasonLines,
   sizeBytes,
+  isPreparing = false,
+  progress,
   onRemove,
+  onCancel,
+  onOpen,
+  trim,
 }: AttachmentChipProps): React.ReactElement {
   const colors = useThemeColors();
   const isImageChip = isImage ?? (uri !== undefined && uri.length > 0);
   const showThumb = isImageChip && uri !== undefined && uri.length > 0;
   const isInvalid = invalid === true;
-  const isSent = onRemove === undefined;
+  const isSent = onRemove === undefined && onCancel === undefined;
   // Only composer chips slide in: sent-message chips live in a recycled FlashList row and would shimmer on every scroll-back.
   const translate = useSharedValue(isSent ? 0 : ATTACHMENT_CHIP_SLIDE_DISTANCE);
   const opacity = useSharedValue(isSent ? 1 : 0);
@@ -71,67 +146,65 @@ export function AttachmentChip({
     [uri, tile],
   );
   const borderStyle = isInvalid ? { borderWidth: 2, borderColor: colors.destructive } : null;
-  const removeButton =
-    onRemove !== undefined ? (
-      <Pressable
-        onPress={onRemove}
-        hitSlop={REMOVE_HIT_SLOP}
-        scale={motion.scalePressXTight}
-        accessibilityLabel="Remove attachment"
-        className="items-center justify-center rounded-full bg-surface-raised-card"
-        style={{ width: STRIP.removeSize, height: STRIP.removeSize }}
-      >
-        <X size={iconSize["2xs"]} color={colors.foreground} strokeWidth={strokeWidth.heavy} />
-      </Pressable>
-    ) : null;
-  const alertBadge = isInvalid ? (
-    <View
-      className="items-center justify-center rounded-full"
-      style={{
-        width: STRIP.badge,
-        height: STRIP.badge,
-        backgroundColor: colors.destructive,
-        borderWidth: 1.5,
-        borderColor: colors.card,
-      }}
-    >
-      <Text className="font-sans font-bold text-destructive-foreground" style={{ fontSize: 12, lineHeight: 14 }}>
-        !
-      </Text>
-    </View>
-  ) : null;
-  const reasonLine =
-    isInvalid && reason !== undefined ? (
-      <Text className="font-sans text-caption-1 text-foreground text-center" numberOfLines={2}>
-        {reason}
-      </Text>
+  const reason =
+    isInvalid && reasonLines !== undefined && reasonLines.length > 0 ? (
+      <View className="items-center">
+        {reasonLines.map((line) => (
+          <Text key={line} className="font-sans text-caption-1 text-foreground text-center">
+            {line}
+          </Text>
+        ))}
+      </View>
     ) : null;
   if (showThumb) {
+    const body = (
+      <View
+        className="overflow-hidden"
+        style={[{ width: tile, height: tile, borderRadius: tileRadius, backgroundColor: colors.gray4 }, borderStyle]}
+      >
+        <Image source={imageSource} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={120} />
+        {isPreparing ? (
+          <View className="absolute inset-0 items-center justify-center" style={{ backgroundColor: colors.scrim }}>
+            <Pressable
+              onPress={onCancel}
+              disabled={onCancel === undefined}
+              accessibilityLabel="Cancel preparing photo"
+              scale={motion.scalePressXTight}
+              hitSlop={2}
+            >
+              <AttachmentRing {...(progress !== undefined ? { progress } : {})} />
+            </Pressable>
+          </View>
+        ) : null}
+        {isInvalid ? (
+          <View className="absolute" style={{ left: 5 - BADGE_HALO, bottom: 5 - BADGE_HALO }}>
+            <AlertBadge haloColor={colors.card} />
+          </View>
+        ) : null}
+        {onRemove !== undefined && !isPreparing ? (
+          <View className="absolute" style={{ top: STRIP.removeInset, right: STRIP.removeInset }}>
+            <RemoveButton onPress={onRemove} />
+          </View>
+        ) : null}
+      </View>
+    );
     return (
       <Animated.View
-        style={[{ width: isInvalid && !isSent ? tile + REASON_EXTRA_WIDTH : tile, alignItems: "center", gap: 5 }, animatedStyle]}
+        style={[{ width: isInvalid && !isSent ? STRIP.invalidPhotoWidth : tile, alignItems: "center", gap: 5 }, animatedStyle]}
       >
-        <View
-          className="overflow-hidden bg-fill-secondary"
-          style={[{ width: tile, height: tile, borderRadius: tileRadius }, borderStyle]}
-        >
-          <Image source={imageSource} style={{ width: tile, height: tile }} contentFit="cover" transition={120} />
-          {alertBadge !== null ? (
-            <View className="absolute" style={{ left: 3, bottom: 3 }}>
-              {alertBadge}
-            </View>
-          ) : null}
-          {removeButton !== null ? (
-            <View className="absolute" style={{ top: STRIP.removeInset, right: STRIP.removeInset }}>
-              {removeButton}
-            </View>
-          ) : null}
-        </View>
-        {reasonLine}
+        {onOpen !== undefined ? (
+          <Pressable onPress={onOpen} haptic={false} accessibilityLabel={`Open ${filename}`}>
+            {body}
+          </Pressable>
+        ) : (
+          body
+        )}
+        {reason}
       </Animated.View>
     );
   }
   const label = fileLabel(filename, sizeBytes ?? 0);
+  const FileIcon = isInvalid && reasonLines !== undefined ? FileX : FileText;
   return (
     <Animated.View style={[{ alignItems: "center", gap: 5 }, animatedStyle]}>
       <View
@@ -139,40 +212,36 @@ export function AttachmentChip({
         style={[
           isSent
             ? { height: tile, paddingLeft: 10, paddingRight: 14, gap: 10, borderRadius: tileRadius }
-            : { width: FILE_ROW_WIDTH, height: tile, paddingLeft: 12, paddingRight: 8, gap: 10, borderRadius: tileRadius },
+            : { width: STRIP.fileRowWidth, height: tile, paddingLeft: 12, paddingRight: 8, gap: 10, borderRadius: tileRadius },
           borderStyle,
         ]}
       >
         <View
           className="items-center justify-center bg-card"
-          style={{
-            width: FILE_ICON_BOX,
-            height: FILE_ICON_BOX,
-            borderRadius: 10,
-            borderWidth: StyleSheet.hairlineWidth,
-            borderColor: colors.separator,
-          }}
+          style={{ width: STRIP.fileIconBox, height: STRIP.fileIconBox, borderRadius: 10, boxShadow: boxShadow.fileTile }}
         >
-          <FileText size={iconSize.lg} color={colors.labelSecondary} strokeWidth={strokeWidth.regular} />
-          {alertBadge !== null ? (
-            <View className="absolute" style={{ right: -5, bottom: -5 }}>
-              {alertBadge}
+          <FileIcon size={iconSize.lg + 1} color={colors.labelSecondary} strokeWidth={1.9} />
+          {isInvalid ? (
+            <View className="absolute" style={{ right: -5 - BADGE_HALO, bottom: -5 - BADGE_HALO }}>
+              <AlertBadge haloColor={colors.fillTertiary} />
             </View>
           ) : null}
         </View>
-        <View className="flex-shrink" style={{ gap: 1, maxWidth: FILE_ROW_WIDTH }}>
+        <View className={isSent ? "flex-shrink" : "flex-1"} style={{ gap: isSent ? 3 : 1 }}>
           <Text className="font-sans font-semibold text-footnote text-foreground" numberOfLines={1} ellipsizeMode="middle">
             {label.title}
           </Text>
-          {label.meta !== "" ? (
+          {trim !== undefined && trim !== null ? (
+            <TrimTag trim={trim} />
+          ) : label.meta !== "" ? (
             <Text className="font-sans text-caption-1 text-label-secondary" numberOfLines={1}>
               {label.meta}
             </Text>
           ) : null}
         </View>
-        {removeButton !== null ? <View className="flex-1 items-end">{removeButton}</View> : null}
+        {onRemove !== undefined ? <RemoveButton onPress={onRemove} /> : null}
       </View>
-      {reasonLine}
+      {reason}
     </Animated.View>
   );
 }

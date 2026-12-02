@@ -156,6 +156,7 @@ export interface DesignIconSize {
   xl: number;
   "2xl": number;
   "3xl": number;
+  orb: number; // 22 — the glyph in a header orb and a composer button
 }
 export const iconSize: DesignIconSize = {
   "2xs": 10,
@@ -166,6 +167,7 @@ export const iconSize: DesignIconSize = {
   xl: 20,
   "2xl": 24,
   "3xl": 28,
+  orb: 22,
 };
 // Lucide stroke widths — thin (metadata) / regular (affordance) / bold (high-emphasis).
 export interface DesignStrokeWidth {
@@ -175,6 +177,7 @@ export interface DesignStrokeWidth {
   bold: number;
   heavy: number;
   max: number; // 2.4 — chevrons and arrows beside text, send glyph
+  strong: number; // 2.6 — the remove x on an attachment, small and firm
 }
 export const strokeWidth: DesignStrokeWidth = {
   thin: 1.4,
@@ -183,6 +186,7 @@ export const strokeWidth: DesignStrokeWidth = {
   bold: 2,
   heavy: 2.2,
   max: 2.4,
+  strong: 2.6,
 };
 // Opacity tiers — Lucide and Reanimated don't accept Tailwind utilities, so values flow through here.
 export interface DesignOpacity {
@@ -337,6 +341,10 @@ export interface DesignBoxShadow {
   // Leading edge of the page that slides aside for the drawer. Barely there on purpose: enough to say the chat is ON
   // TOP of the page behind it, not enough to read as a drop shadow.
   pageEdge: Record<"light" | "dark", string>;
+  composerCard: string; // the solid composer card's soft lift
+  attachStrip: string; // the strip floating above the composer
+  attachRemove: string; // the 28pt remove x on a photo or file
+  fileTile: string; // the type tile inside a file row
 }
 export const boxShadow: DesignBoxShadow = {
   glass: {
@@ -373,6 +381,10 @@ export const boxShadow: DesignBoxShadow = {
     dark: "0 0 0 0.5px rgba(255,255,255,0.15), 0 8px 48px rgba(0,0,0,0.5)",
   },
   control: "0 2px 10px rgba(0,0,0,0.06)",
+  composerCard: "0 6px 24px rgba(0,0,0,0.08)",
+  attachStrip: "0 8px 24px rgba(0,0,0,0.1)",
+  attachRemove: "0 0 0 0.5px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.14)",
+  fileTile: "0 1px 2px rgba(0,0,0,0.06)",
   excerptRim: [
     "0 0 0 1px rgba(245,218,163,1)",
     "0 0 1px rgba(245,218,163,0.6)",
@@ -492,6 +504,9 @@ export interface DesignComponentLayout {
     height: number; // 60 — header + topGap + orb height + breathing gap (used as MessageList topInset)
     actionsWidth: number; // 88 — the More | New chat capsule, and the leading slot that keeps the model pill centred
     pillMaxWidth: number; // 190 — the model pill truncates past this
+    pulseInset: number; // 5 — how far the Select model ring sits outside the pill
+    pulseWidth: number; // 2 — its stroke
+    pulseRest: number; // 0.28 — its opacity at rest (and with Reduce Motion)
     dividerHeight: number; // 20 — hairline between More and New chat
     orbHeight: number; // 44 — header orb diameter (HIG tap-target minimum; applied numerically — w-11/h-11 render 38.5 under the 14px rem)
   };
@@ -535,6 +550,12 @@ export interface DesignComponentLayout {
     buttonSize: number; // 40 — plus and send
     barGap: number; // 8
     jumpGap: number; // 8 — air between the card and the scroll-to-latest orb
+    floatGap: number; // 9 — air between the card and the strip or panel floating over it
+    hintGap: number; // 13 — and the no-model hint
+    sendStroke: number; // 2.4 — the send arrow
+    dropRing: number; // 4 — the accent halo around the card while an image is dragged over it
+    disclaimerGapTop: number; // 6 — below the card
+    disclaimerGapBottom: number; // 4
   };
   attachStrip: {
     radius: number; // 24 — the floating card above the composer
@@ -545,9 +566,15 @@ export interface DesignComponentLayout {
     tileRadius: number; // 16
     removeSize: number; // 28 — remove x
     removeInset: number; // 4
-    badge: number; // 18 — red alert badge on a bad tile
+    badge: number; // 20 — red alert badge on a bad tile
     sentTile: number; // 64 — photo tile in a sent message
     sentRadius: number; // 14
+    ringSize: number; // 40 — the preparing ring on a photo
+    ringStroke: number; // 3
+    fileRowWidth: number; // 200 — a file row in the strip
+    fileIconBox: number; // 40 — the type tile inside a file row
+    removeHit: number; // 44 — hit area of the 28pt remove x
+    invalidPhotoWidth: number; // 84 — a bad photo's column, wide enough for its two-line reason
   };
   attachPanel: {
     radius: number; // 30
@@ -558,6 +585,15 @@ export interface DesignComponentLayout {
     cardRadius: number; // 22 — the Thinking card
     iconBox: number; // 30
     iconBoxRadius: number; // 9
+  };
+  // The full-screen view of a sent photo.
+  photoViewer: {
+    buttonSize: number; // 44 — close and share
+    maxZoom: number; // 5 — pinch ceiling
+    doubleTapZoom: number; // 2.5 — where a double tap lands
+    dismissDistance: number; // 120 — drag down past this and the viewer closes
+    dismissVelocity: number; // 900 — or flick down faster than this
+    sideInset: number; // 16
   };
   consent: {
     sidePad: number; // 16
@@ -766,6 +802,9 @@ export const componentLayout: DesignComponentLayout = {
     actionsWidth: 88,
     dividerHeight: 20,
     pillMaxWidth: 190,
+    pulseInset: 5,
+    pulseWidth: 2,
+    pulseRest: 0.28,
   },
   emptyState: {
     auraSize: 300,
@@ -800,6 +839,12 @@ export const componentLayout: DesignComponentLayout = {
     buttonSize: 40,
     barGap: 8,
     jumpGap: 8,
+    floatGap: 9,
+    hintGap: 13,
+    sendStroke: 2.4,
+    dropRing: 4,
+    disclaimerGapTop: 6,
+    disclaimerGapBottom: 4,
   },
   attachStrip: {
     radius: 24,
@@ -810,9 +855,15 @@ export const componentLayout: DesignComponentLayout = {
     tileRadius: 16,
     removeSize: 28,
     removeInset: 4,
-    badge: 18,
+    badge: 20,
     sentTile: 64,
     sentRadius: 14,
+    ringSize: 40,
+    ringStroke: 3,
+    fileRowWidth: 200,
+    fileIconBox: 40,
+    removeHit: 44,
+    invalidPhotoWidth: 84,
   },
   attachPanel: {
     radius: 30,
@@ -824,6 +875,7 @@ export const componentLayout: DesignComponentLayout = {
     iconBox: 30,
     iconBoxRadius: 9,
   },
+  photoViewer: { buttonSize: 44, maxZoom: 5, doubleTapZoom: 2.5, dismissDistance: 120, dismissVelocity: 900, sideInset: 16 },
   consent: {
     sidePad: 16,
     heroTopGap: 6,

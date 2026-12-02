@@ -1,9 +1,20 @@
-// Three floating orbs (hamburger / model picker / avatar) over the chat content — iOS 26 topmost-layer pattern.
+// Three floating orbs (chats / model picker / More + New chat) over the chat content — iOS 26 topmost-layer pattern.
 
-import React from "react";
+import React, { useEffect } from "react";
 import { Text, View } from "react-native";
+import Animated, {
+  Easing,
+  cancelAnimation,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
+import CircleDashed from "lucide-react-native/icons/circle-dashed";
 import Cloud from "lucide-react-native/icons/cloud";
 import Ellipsis from "lucide-react-native/icons/ellipsis";
 import PanelLeft from "lucide-react-native/icons/panel-left";
@@ -15,36 +26,88 @@ import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, iconSize, strokeWidth, zLayer } from "@/lib/design/tokens";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
+import { useIsNewChat } from "@/modules/chat/hooks/useIsNewChat";
 import { Pressable } from "@/components/ui/Pressable";
 import { useUIStore } from "@/lib/stores/ui.store";
 import type { ChatId } from "@/lib/types/ids";
 
-export interface FloatingHeaderProps {
-  // The open chat, or null while one is being created: the orbs outlive the screen under them, so the badge falls back
-  // to the global default — which is the model that chat is about to be born with anyway.
-  chatId: ChatId | null;
+const HEADER = componentLayout.floatingHeader;
+const PULSE_MS = 1100;
+const PULSE_PEAK = 0.6;
+
+// The soft accent ring around "Select model": it breathes, and holds still with Reduce Motion.
+function PulseRing(): React.ReactElement {
+  const colors = useThemeColors();
+  const isReduced = useReducedMotion();
+  const level = useSharedValue<number>(HEADER.pulseRest);
+  useEffect(() => {
+    if (isReduced) {
+      cancelAnimation(level);
+      level.value = HEADER.pulseRest;
+      return;
+    }
+    level.value = withRepeat(
+      withSequence(
+        withTiming(PULSE_PEAK, { duration: PULSE_MS, easing: Easing.inOut(Easing.quad) }),
+        withTiming(HEADER.pulseRest, { duration: PULSE_MS, easing: Easing.inOut(Easing.quad) }),
+      ),
+      -1,
+      false,
+    );
+    return () => cancelAnimation(level);
+  }, [isReduced, level]);
+  const style = useAnimatedStyle(() => ({ opacity: level.value }));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        {
+          position: "absolute",
+          top: -HEADER.pulseInset,
+          right: -HEADER.pulseInset,
+          bottom: -HEADER.pulseInset,
+          left: -HEADER.pulseInset,
+          borderRadius: 999,
+          borderWidth: HEADER.pulseWidth,
+          borderColor: colors.primary,
+        },
+        style,
+      ]}
+    />
+  );
+}
+
+export interface FloatingHeaderViewProps {
+  // The model's display name, or null when there is nothing to send to: the pill then reads "Select model".
+  modelName: string | null;
+  isOnDevice: boolean;
+  // This chat is empty (Home): New chat is dimmed, since the chat you are in is already new.
+  isNewChat: boolean;
+  // No chat to act on yet (one is being created).
+  isChatPending: boolean;
+  onOpenChats: () => void;
+  onOpenModelPicker: () => void;
+  onMore: () => void;
   onNewChat: () => void;
 }
 
-export function FloatingHeader({
-  chatId,
+export function FloatingHeaderView({
+  modelName,
+  isOnDevice,
+  isNewChat,
+  isChatPending,
+  onOpenChats,
+  onOpenModelPicker,
+  onMore,
   onNewChat,
-}: FloatingHeaderProps): React.ReactElement {
+}: FloatingHeaderViewProps): React.ReactElement {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   // Cover top edge → bottom of orbs so the gradient's 0% mark lands exactly on the orb seam. insets.top adapts per device; the orb sums come from the design system.
-  const headerBlurHeight =
-    insets.top +
-    componentLayout.floatingHeader.topGap +
-    componentLayout.floatingHeader.orbHeight;
-  const openChatHistory = useUIStore((s) => s.openChatHistory);
-  const { model } = useChatModel(chatId);
-  const openModelPicker = useUIStore((s) => s.openModelPicker);
-  const openChatMenu = useUIStore((s) => s.openChatMenu);
-  const orbHeight = componentLayout.floatingHeader.orbHeight;
-  const modelName = model ? formatModelName(model.name) : "Select model";
-  const onHamburger = openChatHistory;
-  const onModel = openModelPicker;
+  const headerBlurHeight = insets.top + HEADER.topGap + HEADER.orbHeight;
+  const orbHeight = HEADER.orbHeight;
+  const isSelect = modelName === null;
+  const isNewChatOff = isChatPending || isNewChat;
   return (
     <View
       // `box-none` lets taps fall through to the MessageList wherever an orb isn't covering the screen.
@@ -54,100 +117,114 @@ export function FloatingHeader({
         top: 0,
         left: 0,
         right: 0,
-        paddingTop: insets.top + componentLayout.floatingHeader.topGap,
-        paddingLeft: componentLayout.floatingHeader.sidePad,
-        paddingRight: componentLayout.floatingHeader.sidePad,
+        paddingTop: insets.top + HEADER.topGap,
+        paddingLeft: HEADER.sidePad,
+        paddingRight: HEADER.sidePad,
         zIndex: zLayer.header,
       }}
     >
       {/* Sits INSIDE the safe-area-top + the orb row's topGap: total blur at the screen edge, gone exactly at the orb seam. */}
-      <ScrollEdgeBlur
-        edge="top"
-        height={headerBlurHeight}
-        intensity={componentLayout.scrollEdgeBlur.intensity}
-      />
+      <ScrollEdgeBlur edge="top" height={headerBlurHeight} intensity={componentLayout.scrollEdgeBlur.intensity} />
       <View className="flex-row items-center justify-between">
-        <View className="items-start" style={{ width: componentLayout.floatingHeader.actionsWidth }}>
-        <GlassOrb
-          variant="regular"
-          interactive
-          onPress={onHamburger}
-          borderRadius={999}
-          accessibilityLabel="Open chats"
-          testID="header-menu"
-        >
-          {/* Exact 44pt orb boxes from the token — w-11/h-11 render 38.5px under the 14px rem, under-shooting the HIG tap target and the blur-seam math. */}
-          <View
-            className="items-center justify-center"
-            style={{
-              width: componentLayout.floatingHeader.orbHeight,
-              height: componentLayout.floatingHeader.orbHeight,
-            }}
+        <View className="items-start" style={{ width: HEADER.actionsWidth }}>
+          <GlassOrb
+            variant="regular"
+            interactive
+            onPress={onOpenChats}
+            borderRadius={999}
+            accessibilityLabel="Open chats"
+            testID="header-menu"
           >
-            <PanelLeft size={iconSize.xl} color={colors.foreground} strokeWidth={strokeWidth.regular} />
-          </View>
-        </GlassOrb>
+            {/* Exact 44pt orb boxes from the token — w-11/h-11 render 38.5px under the 14px rem, under-shooting the HIG tap target and the blur-seam math. */}
+            <View className="items-center justify-center" style={{ width: orbHeight, height: orbHeight }}>
+              <PanelLeft size={iconSize.orb} color={colors.foreground} strokeWidth={strokeWidth.bold} />
+            </View>
+          </GlassOrb>
         </View>
-        <GlassOrb
-          variant="regular"
-          interactive
-          onPress={onModel}
-          borderRadius={999}
-          accessibilityLabel="Choose a model"
-          testID="header-model"
-        >
-          <View
-            className="flex-row items-center px-4"
-            style={{ height: componentLayout.floatingHeader.orbHeight, maxWidth: componentLayout.floatingHeader.pillMaxWidth }}
+        <View>
+          {isSelect ? <PulseRing /> : null}
+          <GlassOrb
+            variant="regular"
+            interactive
+            onPress={onOpenModelPicker}
+            borderRadius={999}
+            accessibilityLabel={isSelect ? "Select model" : "Choose a model"}
+            testID="header-model"
           >
-            <View className="mr-2">
-              {model?.isOnDevice ? (
-                <Smartphone size={iconSize.md} color={colors.mutedForeground} strokeWidth={strokeWidth.bold} />
-              ) : (
-                <Cloud size={iconSize.md} color={colors.mutedForeground} strokeWidth={strokeWidth.bold} />
-              )}
-            </View>
-            <Text
-              className="shrink font-sans text-callout text-foreground font-medium"
-              numberOfLines={1}
+            <View
+              className="flex-row items-center"
+              style={{ height: orbHeight, maxWidth: HEADER.pillMaxWidth, gap: 7, paddingLeft: 16, paddingRight: 14 }}
             >
-              {modelName}
-            </Text>
-            <View className="ml-1.5">
-              <ChevronDown
-                size={iconSize.md}
-                color={colors.mutedForeground}
-                strokeWidth={strokeWidth.bold}
-              />
+              {isSelect ? (
+                <CircleDashed size={iconSize.lg} color={colors.labelSecondary} strokeWidth={strokeWidth.bold} />
+              ) : isOnDevice ? (
+                <Smartphone size={iconSize.lg} color={colors.labelSecondary} strokeWidth={strokeWidth.bold} />
+              ) : (
+                <Cloud size={iconSize.lg} color={colors.labelSecondary} strokeWidth={strokeWidth.bold} />
+              )}
+              <Text
+                className={isSelect ? "shrink font-sans text-callout text-label-secondary font-medium" : "shrink font-sans text-callout text-foreground font-medium"}
+                numberOfLines={1}
+              >
+                {modelName ?? "Select model"}
+              </Text>
+              <ChevronDown size={iconSize.lg} color={colors.labelTertiary} strokeWidth={strokeWidth.bold} />
             </View>
-          </View>
-        </GlassOrb>
+          </GlassOrb>
+        </View>
         <GlassOrb variant="regular" borderRadius={999} testID="header-actions">
-          <View className="flex-row items-center" style={{ width: componentLayout.floatingHeader.actionsWidth, height: orbHeight }}>
+          <View className="flex-row items-center" style={{ width: HEADER.actionsWidth, height: orbHeight }}>
             <Pressable
-              onPress={openChatMenu}
-              disabled={chatId === null}
+              onPress={onMore}
+              disabled={isChatPending}
               accessibilityLabel="More"
               testID="header-more"
-              className={chatId === null ? "items-center justify-center opacity-40" : "items-center justify-center"}
+              className={isChatPending ? "items-center justify-center opacity-40" : "items-center justify-center"}
               style={{ width: orbHeight, height: orbHeight }}
             >
-              <Ellipsis size={iconSize.xl} color={colors.foreground} strokeWidth={strokeWidth.regular} />
+              <Ellipsis size={iconSize.orb} color={colors.foreground} strokeWidth={strokeWidth.bold} />
             </Pressable>
-            <View className="bg-separator" style={{ width: 0.5, height: componentLayout.floatingHeader.dividerHeight }} />
+            <View style={{ width: 0.5, height: HEADER.dividerHeight, backgroundColor: colors.separator }} />
             <Pressable
               onPress={onNewChat}
-              disabled={chatId === null}
+              disabled={isNewChatOff}
               accessibilityLabel="New chat"
               testID="header-new-chat"
-              className={chatId === null ? "items-center justify-center opacity-40" : "items-center justify-center"}
+              className={isNewChatOff ? "items-center justify-center opacity-40" : "items-center justify-center"}
               style={{ width: orbHeight, height: orbHeight }}
             >
-              <SquarePen size={iconSize.lg} color={colors.foreground} strokeWidth={strokeWidth.regular} />
+              <SquarePen size={iconSize.xl} color={colors.foreground} strokeWidth={strokeWidth.bold} />
             </Pressable>
           </View>
         </GlassOrb>
       </View>
     </View>
+  );
+}
+
+export interface FloatingHeaderProps {
+  // The open chat, or null while one is being created: the orbs outlive the screen under them, so the badge falls back
+  // to the global default — which is the model that chat is about to be born with anyway.
+  chatId: ChatId | null;
+  onNewChat: () => void;
+}
+
+export function FloatingHeader({ chatId, onNewChat }: FloatingHeaderProps): React.ReactElement {
+  const openChatHistory = useUIStore((s) => s.openChatHistory);
+  const openModelPicker = useUIStore((s) => s.openModelPicker);
+  const openChatMenu = useUIStore((s) => s.openChatMenu);
+  const { model } = useChatModel(chatId);
+  const isNewChat = useIsNewChat(chatId);
+  return (
+    <FloatingHeaderView
+      modelName={model ? formatModelName(model.name) : null}
+      isOnDevice={model?.isOnDevice === true}
+      isNewChat={isNewChat}
+      isChatPending={chatId === null}
+      onOpenChats={openChatHistory}
+      onOpenModelPicker={openModelPicker}
+      onMore={openChatMenu}
+      onNewChat={onNewChat}
+    />
   );
 }
