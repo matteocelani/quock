@@ -84,6 +84,8 @@ export interface SettingsViewProps {
   onOpenAiData?: () => void;
   onOpenAbout?: () => void;
   onSignOut?: () => void;
+  // False with no account (on-device only): the last row signs in instead of out.
+  isSignedIn?: boolean;
   userName?: string;
   userEmail?: string;
   avatarUri?: string;
@@ -99,6 +101,7 @@ export function SettingsView({
   onOpenAiData,
   onOpenAbout,
   onSignOut,
+  isSignedIn = true,
   userName = "Guest",
   userEmail = "",
   avatarUri,
@@ -352,10 +355,10 @@ export function SettingsView({
             testID="settings-about"
           />
         </Section>
-        {/* The only Sign Out, set apart from the lists. */}
+        {/* The only Sign Out (Sign In with no account), set apart from the lists. */}
         <CardButton
-          label="Sign Out"
-          isDestructive
+          label={isSignedIn ? "Sign Out" : "Sign In"}
+          isDestructive={isSignedIn}
           onPress={onSignOut}
           testID="settings-signout"
         />
