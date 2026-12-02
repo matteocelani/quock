@@ -3,8 +3,7 @@
 How Quock looks, why, and how to turn the design into code. The frames in `design/quock.fig` are the spec; this file
 is the map. Code rules stay in [AGENTS.md](./AGENTS.md); how to build the file is in [design/README.md](./design/README.md).
 
-**Status**: the design is ahead of the code. The frames are the target of the redesign PRs; AGENTS.md §Design system
-describes what ships today. When a frame contradicts an AGENTS.md rule, surface it and update AGENTS.md before the code
+**Status**: the iPhone redesign is in progress on `feat/redesign`: tokens, atoms, header, Home, composer, drawer, model picker, settings and first run follow the frames. Branch/versions, the model recommendations file, native text selection and iPad, Mac and Duo are still ahead of the code. AGENTS.md §Design system describes what ships. When a frame contradicts an AGENTS.md rule, surface it and update AGENTS.md before the code
 (AGENTS.md §When the docs and the code disagree).
 
 **North star**: open → pick a model → type → streamed answer, in three taps. Native iOS 27 first: a system behaviour
