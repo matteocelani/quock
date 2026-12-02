@@ -787,7 +787,6 @@ export const regularLayout = {
   minWidth: 744,
   sidebarWidth: 320,
   readingColumnMaxWidth: 672,
-  marginExtra: 4,
   userBubbleMaxWidth: 480,
   bottomSheetMaxWidth: 640,
   modal: { width: 600, height: 760, heightInset: 112 },

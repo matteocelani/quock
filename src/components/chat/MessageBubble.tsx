@@ -3,6 +3,8 @@
 import clsx from "clsx";
 import React from "react";
 import { View } from "react-native";
+import { regularLayout } from "@/lib/design/tokens";
+import { useLayout } from "@/lib/hooks/useLayout";
 
 export interface MessageBubbleProps {
   role: "user" | "assistant" | "tool";
@@ -15,13 +17,14 @@ function MessageBubbleImpl({
   role,
   children,
 }: MessageBubbleProps): React.ReactElement {
+  const { isRegular } = useLayout();
   if (role === "user") {
     return (
       <View className="px-4 py-2 items-end">
         <View
           className={clsx("bg-fill-secondary rounded-3xl px-4 py-2.5")}
           // Tailwind has no fractional max-width tokens; inline literal keeps the 80% cap rendering correctly on RN.
-          style={{ maxWidth: "80%" }}
+          style={{ maxWidth: isRegular ? regularLayout.userBubbleMaxWidth : "80%" }}
         >
           {children}
         </View>
