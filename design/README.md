@@ -2,6 +2,8 @@
 
 This folder is where Quock's screens are designed before they are built. Every screen is drawn here first, for every device, with the same values the app renders, so the code step is a translation and not a search.
 
+The design decisions and how to build from the frames are in [DESIGN.md](../DESIGN.md); this file covers the file and its build.
+
 Everything here is public and free to open. The design file is a standard `.fig` file: open it in [OpenPencil](https://openpencil.dev) (open source, MIT, no account) or in Figma.
 
 ## What is here
@@ -23,7 +25,8 @@ Everything here is public and free to open. The design file is a standard `.fig`
 | Logos                 | Every company behind a model on ollama.com, with its mark on light and dark tiles.                     |
 | Components            | Every component in all its states, Light on top and a Dark copy below.                                 |
 | iPhone                | Every screen and state, on two canvases: **Light**, and below it **Dark**, built from the same layers. |
-| iPhone Duo, iPad, Mac | Empty `… / template` frames at the sizes below, for when iPhone is signed off.                         |
+| iPhone Duo, iPad, Mac | The screens that change on each device (from `*.duo.html`, `*.ipad.html`, `*.mac.html`), Light and Dark.                          |
+| Layout                | The device rules drawn: frames, sizes, sidebar, modals, Duo poses (`85-layout.html`).                     |
 | App Store             | Empty screenshot slots at App Store Connect's pixel sizes (iPhone 6.9″, iPad 13″).                     |
 
 ## Building
@@ -61,17 +64,12 @@ The build rewrites the whole `quock.fig`, so edits made in the app are lost on t
   information is plain text.
 - Raised layers (sheets, drawer, dialogs) take the `surface-raised` tokens, so in Dark they separate from the page.
 
-## Next: iPhone Duo, iPad, Mac
+## Devices beyond iPhone
 
-The iPhone files are the reference. Each new device gets its own files named with a device suffix (`10-home.duo.html`, `10-home.ipad.html`, `10-home.mac.html`), which puts them on the device's page, that reuse the
-same classes and tags, with a device frame class from `kit.css` (`screen-duo-outer`, `screen-duo-inner`,
-`screen-ipad-mini`, `screen-ipad-11`, `screen-ipad-13`, `screen-mac`…; `<kit-status-bar device="ipad">` draws the iPad status bar). The rules and numbers are on the Layout page (`85-layout.html`). Still to decide before drawing them:
-
-- Layout: the iPhone screens place chrome at fixed offsets for 402pt. Wider screens need the drawer as a sidebar, a
-  readable column for messages (about 672pt) and the model picker as a popover from the pill.
-- Header and composer: `<kit-header>` and the composer are iPhone-sized; give them a size or device variant.
-- Build: pages for Duo, iPad and Mac exist as empty templates; the build has to place each device's files on its page
-  (today only the iPhone page takes screen files).
+The iPhone files are the reference. A device file reuses the same classes and tags with a frame class from `kit.css`
+(`screen-duo-outer`, `screen-duo-inner`, `screen-duo-inner-landscape`, `screen-ipad-mini`, `screen-ipad-11`,
+`screen-ipad-13`, the `-landscape` variants, `screen-mac`) and its suffix puts it on the device's page. Only the screens
+that change are drawn; the rules are on the Layout page and in DESIGN.md.
 
 ## Devices
 

@@ -325,6 +325,8 @@ The parser at `src/components/ui/markdown/parseMarkdown.ts` is intentionally per
 
 ## Design system
 
+How the app looks, the settled visual decisions and how to build UI from the design file: [DESIGN.md](./DESIGN.md).
+
 The design source lives in four files. Components consume from them — never invent at the use-site. The target look is **iOS 27** (values extracted from the Apple iOS/iPadOS 27 Figma kit).
 
 **Who decides a visual question.** The maintainer, always. Agents propose options with a preference and never pick on their own (`/issue-work` CP-2). The options come from the app's existing surfaces (`/issue-work` L5); a design agent briefed with **Jony Ive's design philosophy** (restraint, reduction, iOS-native clarity) ranks them within this design system and states the preference. That brief is a lens, not an impersonation. The maintainer may answer CP-2 by delegating ("your call", "follow the designer"). A delegation is the maintainer's decision, not the agent's: the design agent's preferred option then applies and is reported back. Silence is never a delegation.
