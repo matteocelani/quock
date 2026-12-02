@@ -1,7 +1,7 @@
 // Collapsible reasoning block — open only while it streams live, collapsed once the answer lands or the turn is past.
 
 import React, { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -11,6 +11,7 @@ import Brain from "lucide-react-native/icons/brain";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { ShimmerText } from "@/components/ui/ShimmerText";
+import { thoughtLabel } from "@/components/chat/replyCopy";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, iconSize, strokeWidth, timings } from "@/lib/design/tokens";
 import { springEasing } from "@/lib/design/motion";
@@ -22,13 +23,22 @@ export interface ThinkingBlockProps {
   hasContent: boolean;
   // The model is busy and showing nothing for it: the header shimmers so a pause mid-answer reads as work, not a freeze.
   isWorking: boolean;
+  // Measured reasoning span, for the "Thought for 8s" label; null on rows saved before it was recorded.
+  thinkingTimeStart?: number | null;
+  thinkingTimeEnd?: number | null;
 }
+
+// Reasoning arrives as blank-line separated paragraphs; each becomes its own quiet line under the rule.
+const PARAGRAPH_BREAK = /\n{2,}/;
+const REASONING_PARAGRAPH_GAP = 9;
 
 function ThinkingBlockImpl({
   thinking,
   isStreaming,
   hasContent,
   isWorking,
+  thinkingTimeStart = null,
+  thinkingTimeEnd = null,
 }: ThinkingBlockProps): React.ReactElement {
   const colors = useThemeColors();
   // Open derived from the live state every render (no stored flag to desync and stick open on a finished turn):
@@ -46,11 +56,15 @@ function ThinkingBlockImpl({
       easing: springEasing,
     });
   }, [open, progress]);
+  const paragraphs = thinking
+    .split(PARAGRAPH_BREAK)
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
   const bodyAnimStyle = useAnimatedStyle(() => ({
     opacity: progress.value,
   }));
   return (
-    <View className="mb-2 items-start">
+    <View className="items-start">
       <Pressable
         onPress={(): void => setOpenOverride(!open)}
         accessibilityRole="button"
@@ -60,16 +74,17 @@ function ThinkingBlockImpl({
       >
         <View
           className="flex-row items-center"
-          style={{ height: componentLayout.thinkingPill.height, paddingLeft: componentLayout.thinkingPill.padLeft, paddingRight: componentLayout.thinkingPill.padRight, gap: 6 }}
+          style={{ minHeight: componentLayout.thinkingPill.height, paddingLeft: componentLayout.thinkingPill.padLeft, paddingRight: componentLayout.thinkingPill.padRight, gap: 6 }}
         >
+        {/* Live work is marked in the signature ink; once landed the glyph settles to tertiary. */}
         <Brain
           size={iconSize.sm}
-          color={colors.mutedForeground}
+          color={liveThinking ? colors.signatureInk : colors.labelTertiary}
           strokeWidth={strokeWidth.bold}
         />
         <View>
           <ShimmerText
-            text={liveThinking ? "Thinking" : "Thought"}
+            text={liveThinking ? "Thinking" : thoughtLabel(thinkingTimeStart, thinkingTimeEnd)}
             isActive={isWorking}
             className="font-sans font-medium text-subhead"
             baseColor={colors.mutedForeground}
@@ -78,27 +93,42 @@ function ThinkingBlockImpl({
         {open ? (
           <ChevronDown
             size={iconSize.sm}
-            color={colors.mutedForeground}
+            color={colors.labelTertiary}
             strokeWidth={strokeWidth.bold}
           />
         ) : (
           <ChevronRight
             size={iconSize.sm}
-            color={colors.mutedForeground}
+            color={colors.labelTertiary}
             strokeWidth={strokeWidth.bold}
           />
         )}
         </View>
       </Pressable>
       {open ? (
-        <Animated.View className="mt-2 border-l-2 border-border pl-2.5" style={bodyAnimStyle}>
-          <Text
-            className="font-sans text-footnote text-muted-foreground italic"
-            selectable
-            testID="thinking-block-body"
-          >
-            {thinking}
-          </Text>
+        <Animated.View
+          className="mt-3"
+          style={[
+            bodyAnimStyle,
+            {
+              marginLeft: componentLayout.reasoningRule.marginLeft,
+              paddingLeft: componentLayout.reasoningRule.paddingLeft,
+              borderLeftWidth: StyleSheet.hairlineWidth,
+              borderLeftColor: colors.separatorOpaque,
+              gap: REASONING_PARAGRAPH_GAP,
+            },
+          ]}
+        >
+          {paragraphs.map((paragraph, index) => (
+            <Text
+              key={index}
+              className="font-sans text-footnote text-label-secondary"
+              selectable
+              testID={index === 0 ? "thinking-block-body" : undefined}
+            >
+              {paragraph}
+            </Text>
+          ))}
         </Animated.View>
       ) : null}
     </View>

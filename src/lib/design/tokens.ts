@@ -514,6 +514,8 @@ export interface DesignComponentLayout {
   };
   codeBlock: { radius: number }; // 18 — fenced code in a reply
   thinkingPill: { height: number; padLeft: number; padRight: number }; // 30 — the collapsed reasoning chip
+  replyNotice: { radius: number; iconCircle: number; actionInset: number }; // 18 / 32 / 42 — failure card (.q-notice): corner, glyph disc, actions aligned under the text
+  reasoningRule: { marginLeft: number; paddingLeft: number }; // 17 / 13 — plain reasoning under a hairline that starts below the brain
   chatMenu: {
     width: number; // 250 — the header More menu
     itemHeight: number; // 44
@@ -710,6 +712,8 @@ export const componentLayout: DesignComponentLayout = {
   },
   codeBlock: { radius: 18 },
   thinkingPill: { height: 30, padLeft: 10, padRight: 12 },
+  replyNotice: { radius: 18, iconCircle: 32, actionInset: 42 },
+  reasoningRule: { marginLeft: 17, paddingLeft: 13 },
   chatMenu: { width: 250, itemHeight: 44, gap: 8 },
   themeMenu: { width: 200, edgeInset: 12 },
   iconButton: { defaultIconSize: 22 },

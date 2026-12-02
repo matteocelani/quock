@@ -1,6 +1,5 @@
 // Assistant chat row; picks its surface off `message.status` so the bubble stays in one slot across the lifecycle.
 
-import clsx from "clsx";
 import * as Clipboard from "expo-clipboard";
 import React, { useCallback } from "react";
 import { Share, Text, View } from "react-native";
@@ -19,17 +18,16 @@ import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { iconSize, size, strokeWidth } from "@/lib/design/tokens";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { StreamingCursor } from "@/components/chat/StreamingCursor";
+import { ReplyNotice } from "@/components/chat/ReplyNotice";
+import { SearchingIndicator } from "@/components/chat/ReplyStatus";
 import { ThinkingBlock } from "@/components/chat/ThinkingBlock";
 import { ThinkingIndicator } from "@/components/chat/ThinkingIndicator";
 import { useIsReasoning } from "@/modules/chat/hooks/useIsReasoning";
 import { useIsStreamSilent } from "@/modules/chat/hooks/useIsStreamSilent";
 import { useRevealedContent } from "@/modules/chat/hooks/useRevealedContent";
-import type { DbMessage, MessageErrorCode } from "@/lib/db/types";
+import type { DbMessage } from "@/lib/db/types";
 import { useToast } from "@/lib/hooks/useToast";
-import {
-  useStreamingStore,
-  type ToolActivity,
-} from "@/modules/chat/stores/streaming.store";
+import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import { useUIStore } from "@/lib/stores/ui.store";
 import type { AnchorRect } from "@/lib/types/geometry";
 import type { MessageId } from "@/lib/types/ids";
@@ -44,14 +42,6 @@ export interface AssistantMessageProps {
   // Passed only to the last row: a continuation appends, so it is meaningful only where the conversation ends.
   onContinue?: (assistantMessageId: MessageId) => void;
 }
-
-// Copy keyed off the persisted error code, worded so the user can tell whose side the failure is on (Ollama / their connection / the Quock app) and route a report accordingly.
-const ERROR_COPY: Record<MessageErrorCode, string> = {
-  network: "Couldn't reach Ollama. Check your connection.",
-  cloud: "Ollama couldn't process this request.",
-  subscription: "Ollama usage limit reached.",
-  unknown: "Quock hit an unexpected error.",
-};
 
 interface ActionButtonProps {
   icon: LucideIcon;
@@ -83,32 +73,6 @@ function ActionButton({
         strokeWidth={strokeWidth.bold}
       />
     </Pressable>
-  );
-}
-
-interface SearchingIndicatorProps {
-  activity: ToolActivity;
-}
-// Mid-stream tool status: a live line that stacks beneath any reasoning/answer while a web tool runs (it never replaces them).
-function SearchingIndicator({
-  activity,
-}: SearchingIndicatorProps): React.ReactElement {
-  const colors = useThemeColors();
-  const verb = activity.name === "web_fetch" ? "Fetching" : "Searching for";
-  return (
-    <View className="flex-row items-center gap-2">
-      <Globe
-        size={iconSize.sm}
-        color={colors.mutedForeground}
-        strokeWidth={strokeWidth.regular}
-      />
-      <Text
-        className="flex-1 font-sans text-footnote text-muted-foreground"
-        numberOfLines={1}
-      >
-        {verb} {activity.query}…
-      </Text>
-    </View>
   );
 }
 
@@ -212,13 +176,13 @@ function AssistantMessageImpl({
   // Once a fresh reply has reasoning text, the block owns the signal and shimmers its own header.
   const showThinkingIndicator =
     isPending && !isSearching && (hasContent || !hasThinking);
-  // One word per button: a half answer offers Continue in its chip, and starting over moves to Regenerate below it.
+  // A half answer offers Continue only; Retry leaves both the chip row and the icon row while Continue is on offer.
   const canContinue = isInterrupted && hasContent && onContinue !== undefined;
   // Non-fatal note: the search failed but the model still answered (hard failures take the error branch instead).
   const showWebSearchFailed =
     message.webSearchFailed && !isError && !isInterrupted;
   // Action row visible only once the response is fully landed — hide during pending / streaming / error / interrupted so the icons never offer regenerate over an in-flight answer.
-  // A continuable half answer is the exception: its text is final until Continue, and the row keeps restart one tap away.
+  // A continuable half answer is the exception: its text is final until Continue, so it can still be copied, branched or shared.
   const showActionRow =
     (message.status === "complete" || canContinue) && hasContent;
   return (
@@ -231,6 +195,8 @@ function AssistantMessageImpl({
             isStreaming={isStreaming}
             hasContent={hasContent}
             isWorking={isWorking}
+            thinkingTimeStart={message.thinkingTimeStart}
+            thinkingTimeEnd={message.thinkingTimeEnd}
           />
         ) : null}
         {hasContent || showCursor ? (
@@ -250,53 +216,41 @@ function AssistantMessageImpl({
           </View>
         ) : null}
         {isStreaming && toolActivity ? (
-          <View className={clsx((hasThinking || hasContent) && "mt-2")}>
-            <SearchingIndicator activity={toolActivity} />
-          </View>
+          <SearchingIndicator activity={toolActivity} />
         ) : null}
         {showThinkingIndicator ? <ThinkingIndicator /> : null}
         {showWebSearchFailed ? <WebSearchFailedNote /> : null}
         {isError ? (
-          <View className="mt-2 flex-row items-center self-start rounded-full bg-destructive-soft pl-3.5 pr-1.5 py-1.5">
-            <Text className="font-sans text-footnote text-destructive mr-2">
-              {ERROR_COPY[message.errorCode ?? "unknown"]}
-            </Text>
-            {onRetry !== undefined ? (
-              <Button variant="secondary" size="sm" onPress={handleRetry}>
-                {/* Explicit color: lucide defaults to currentColor, which react-native-svg resolves to black in both themes. */}
-                <RotateCw size={iconSize.xs} color={colors.label} />
-                <Text className="ml-1 font-sans font-medium text-footnote text-label">
-                  Retry
-                </Text>
-              </Button>
-            ) : null}
-          </View>
+          <ReplyNotice
+            code={message.errorCode}
+            {...(onRetry !== undefined ? { onTryAgain: handleRetry } : {})}
+          />
         ) : null}
         {isInterrupted ? (
-          <View className="mt-2 flex-row items-center self-start">
-            <Text className="font-sans italic text-footnote text-muted-foreground mr-2">
-              Interrupted
-            </Text>
+          <View className="flex-row flex-wrap items-center gap-2.5">
             {canContinue ? (
-              <Button variant="secondary" size="sm" onPress={handleContinue}>
-                <ArrowRight size={iconSize.xs} color={colors.label} />
-                <Text className="ml-1 font-sans font-medium text-footnote text-label">
+              <Button variant="secondary" size="md" onPress={handleContinue}>
+                <ArrowRight size={iconSize.md} color={colors.label} />
+                <Text className="ml-1.5 font-sans font-semibold text-subhead text-label">
                   Continue
                 </Text>
               </Button>
             ) : onRetry !== undefined ? (
-              <Button variant="secondary" size="sm" onPress={handleRetry}>
-                <RotateCw size={iconSize.xs} color={colors.label} />
-                <Text className="ml-1 font-sans font-medium text-footnote text-label">
+              <Button variant="secondary" size="md" onPress={handleRetry}>
+                <RotateCw size={iconSize.md} color={colors.label} />
+                <Text className="ml-1.5 font-sans font-semibold text-subhead text-label">
                   Retry
                 </Text>
               </Button>
             ) : null}
+            <Text className="font-sans text-footnote text-label-secondary">
+              Interrupted
+            </Text>
           </View>
         ) : null}
       </MessageBubble>
       {showActionRow ? (
-        <View className="px-4 -mt-3 mb-2 flex-row items-center">
+        <View className="px-4 mb-2 flex-row items-center">
           <ActionButton
             icon={Copy}
             onPress={handleCopy}
@@ -309,7 +263,7 @@ function AssistantMessageImpl({
             accessibilityLabel="Select text"
             testID="assistant-action-select"
           />
-          {onRegenerate !== undefined ? (
+          {onRegenerate !== undefined && !canContinue ? (
             <ActionButton
               icon={RotateCw}
               onPress={handleRegenerate}

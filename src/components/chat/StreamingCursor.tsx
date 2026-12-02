@@ -33,7 +33,7 @@ export function StreamingCursor(): React.ReactElement {
   // a11y: the cursor is purely decorative; hide it from screen readers.
   return (
     <Animated.View
-      className="w-0.5 h-3 bg-muted-foreground ml-0.5"
+      className="w-0.5 h-4.5 rounded-full bg-label ml-0.5"
       style={animatedStyle}
       accessibilityElementsHidden
       importantForAccessibility="no"
