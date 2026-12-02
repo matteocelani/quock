@@ -6,6 +6,7 @@ import MLX
 
 public class OnDeviceLLMModule: Module {
   private let jobs = JobRegistry()
+  private let pulls = PullRegistry()
   private var backgroundObserver: NSObjectProtocol?
 
   public func definition() -> ModuleDefinition {
@@ -62,10 +63,30 @@ public class OnDeviceLLMModule: Module {
       // resumes from the files already verified.
       let grace = await BackgroundGrace.begin(name: "quock.model-pull")
       defer { Task { @MainActor in grace.end() } }
-      let installed = try await LocalModelStore.pull(ref) { completed, total in
-        self?.sendEvent("onPullProgress", ["model": ref.display, "completed": completed, "total": total])
+      // A task of its own, so `pausePull` and `cancelPull` can stop it without touching a reply that is running.
+      let task = Task {
+        try await LocalModelStore.pull(ref) { completed, total in
+          self?.sendEvent("onPullProgress", ["model": ref.display, "completed": completed, "total": total])
+        }
       }
+      await self?.pulls.add(ref.display, task)
+      defer { Task { await self?.pulls.remove(ref.display) } }
+      let installed = try await task.value
       return ["model": installed.reference, "bytes": installed.bytes]
+    }
+
+    // Pausing keeps every file already verified; the next `pull` carries on from them (file granularity).
+    Function("supportsPause") { () -> Bool in true }
+
+    AsyncFunction("pausePull") { [weak self] (model: String) in
+      await self?.pulls.cancel(try ModelReference(model).display)
+    }
+
+    // Cancelling also deletes what was downloaded: the transfers in the system daemon are stopped and the directory goes.
+    AsyncFunction("cancelPull") { [weak self] (model: String) in
+      let ref = try ModelReference(model)
+      await self?.pulls.cancel(ref.display)
+      try await LocalModelStore.remove(ref)
     }
 
     AsyncFunction("remove") { [weak self] (model: String) in
@@ -127,6 +148,14 @@ private actor JobRegistry {
     tasks.values.forEach { $0.cancel() }
     tasks.removeAll()
   }
+}
+
+private actor PullRegistry {
+  private var tasks: [String: Task<InstalledModel, Error>] = [:]
+
+  func add(_ model: String, _ task: Task<InstalledModel, Error>) { tasks[model] = task }
+  func remove(_ model: String) { tasks[model] = nil }
+  func cancel(_ model: String) { tasks.removeValue(forKey: model)?.cancel() }
 }
 
 private final class EventCounter: @unchecked Sendable {

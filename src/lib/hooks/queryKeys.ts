@@ -28,4 +28,5 @@ export const queryKeys = {
   onDeviceCatalog: () => ["models", "onDevice", "catalog"] as const,
   modelCapabilities: (name: string | null) =>
     ["modelCapabilities", name] as const,
+  modelDetails: (name: string) => ["modelDetails", name] as const,
 } as const;

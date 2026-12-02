@@ -1,0 +1,84 @@
+import {
+  describeStoppedDownload,
+  downloadingLine,
+  estimateTimeLeft,
+  menuTitle,
+} from "@/modules/models/lib/downloadStatus";
+import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
+
+const GB = 1024 ** 3;
+function download(overrides: Partial<OnDeviceDownload> = {}): OnDeviceDownload {
+  return {
+    completed: 4.3 * GB,
+    total: 10.2 * GB,
+    hasFailed: false,
+    isPaused: false,
+    startedAt: 0,
+    startCompleted: 0,
+    ...overrides,
+  };
+}
+
+describe("estimateTimeLeft", () => {
+  it("works the time left out of this run's own pace", () => {
+    // 4.3 GB in 600 s leaves 5.9 GB: 823 s, about 14 min.
+    expect(estimateTimeLeft(download(), 600_000)).toBe("about 14 min");
+  });
+  it("says nothing until there is a pace to go on", () => {
+    expect(estimateTimeLeft(download(), 2_000)).toBeNull();
+    expect(estimateTimeLeft(download({ startCompleted: 4.3 * GB }), 600_000)).toBeNull();
+    expect(estimateTimeLeft(download({ completed: 10.2 * GB }), 600_000)).toBeNull();
+  });
+  it("counts only what this run downloaded, so a resumed pull does not look fast", () => {
+    expect(estimateTimeLeft(download({ startCompleted: 3.3 * GB }), 600_000)).toBe("about 59 min");
+  });
+});
+
+describe("downloadingLine", () => {
+  it("reads the design's line", () => {
+    expect(downloadingLine(download(), 600_000)).toBe("Downloading · 4.3 of 10.2 GB · about 14 min");
+  });
+  it("drops the estimate it cannot make", () => {
+    expect(downloadingLine(download(), 1_000)).toBe("Downloading · 4.3 of 10.2 GB");
+    expect(downloadingLine(download({ total: 0 }), 1_000)).toBe("Starting download…");
+  });
+});
+
+describe("describeStoppedDownload", () => {
+  it("words a lost connection and offers to resume", () => {
+    expect(describeStoppedDownload("gemma4:e2b-mlx-bf16", download({ hasFailed: true }))).toEqual({
+      kind: "other",
+      text: "Download stopped. The connection was lost at 4.3 of 10.2 GB.",
+      actionLabel: "Resume",
+    });
+  });
+  it("keeps the native sentence for a full disk", () => {
+    const message = "This model needs 4.2 GB of free storage and 1.1 GB is available.";
+    const stopped = describeStoppedDownload("gemma4:e2b", download({ hasFailed: true, errorMessage: message }));
+    expect(stopped.kind).toBe("storage");
+    expect(stopped.text).toBe(message);
+  });
+  it("words damaged files in the design's register", () => {
+    const stopped = describeStoppedDownload(
+      "gemma4:e2b-mlx-bf16",
+      download({ hasFailed: true, errorMessage: "The files of gemma4:e2b are damaged. Remove it." }),
+    );
+    expect(stopped).toEqual({
+      kind: "damaged",
+      text: "The files of gemma4:e2b are damaged. Download the model again to use it.",
+      actionLabel: "Download Again",
+    });
+  });
+  it("tells a pause from a failure", () => {
+    expect(describeStoppedDownload("gemma4:e2b", download({ isPaused: true })).text).toBe(
+      "Download paused at 4.3 of 10.2 GB.",
+    );
+  });
+});
+
+describe("menuTitle", () => {
+  it("shows progress while downloading and the size once installed", () => {
+    expect(menuTitle("gemma4:e2b-mlx-bf16", download(), 0)).toBe("gemma4:e2b · 4.3 of 10.2 GB");
+    expect(menuTitle("qwen3.5:0.8b-mlx-bf16", undefined, 0.7 * GB)).toBe("qwen3.5:0.8b · 717 MB");
+  });
+});

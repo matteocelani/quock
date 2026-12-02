@@ -89,7 +89,7 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
           title="Delete all data?"
           message="This erases every chat and remembered fact on this iPhone and signs you out. It can’t be undone."
           destructive
-          areActionsStacked
+          actionLayout="stacked"
           confirmLabel="Delete All Data"
           onConfirm={confirmRevoke}
           onCancel={closeConfirm}

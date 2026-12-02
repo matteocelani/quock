@@ -8,6 +8,10 @@ export interface CloudModel {
   // Set when the model came from the recommendations endpoint, which is the only source that ranks anything: `/api/tags`
   // answers in a different order on every call, so position alone cannot say whether the first row means anything.
   isRecommended?: boolean;
+  // "pro" for a model only a paid plan can run; the recommendations endpoint is the one place that says so.
+  requiredPlan?: string;
+  // Tokens the model reads at once, when the recommendations say; `/api/show` answers it for every other model.
+  contextLength?: number;
   // Runs on this phone through MLX instead of on ollama.com; `bytes` is what it occupies on disk.
   isOnDevice?: boolean;
   bytes?: number;
@@ -17,6 +21,7 @@ interface ModelRecommendationsResponse {
   recommendations?: {
     model?: string;
     description?: string;
+    required_plan?: string;
     context_length?: number;
     max_output_tokens?: number;
     vram_bytes?: number;
@@ -25,17 +30,20 @@ interface ModelRecommendationsResponse {
 
 interface ShowResponse {
   capabilities?: string[];
+  model_info?: Record<string, unknown>;
 }
 
 interface TagsResponse {
-  models?: { name?: string }[];
+  models?: { name?: string; capabilities?: string[] }[];
 }
 
-// The models ollama.com actually serves. `details` comes back empty, `size` is 0, and there is no description or
-// capability field, so the name is the only usable value — capabilities still come from `/api/show`, per model.
+// The models ollama.com actually serves. `details` comes back empty and `size` is 0, so the name is the main value.
+// A model whose capabilities leave out `completion` cannot chat (a screen-reading model, an embedder) and is dropped;
+// one that lists no capabilities at all stays, since nothing says it cannot.
 export async function listCloudCatalogue(client: ApiClient): Promise<string[]> {
   const data = await client.json<TagsResponse>(API_ROUTES.cloudCatalogue);
   return (data.models ?? [])
+    .filter((m) => !Array.isArray(m.capabilities) || m.capabilities.includes("completion"))
     .map((m) => m.name)
     .filter((n): n is string => typeof n === "string" && n.length > 0);
 }
@@ -52,9 +60,27 @@ export async function listCloudModels(
       if (!m.model) return null;
       const result: CloudModel = { name: m.model };
       if (m.description !== undefined) result.description = m.description;
+      if (m.required_plan !== undefined) result.requiredPlan = m.required_plan;
+      if (m.context_length !== undefined && m.context_length > 0) result.contextLength = m.context_length;
       return result;
     })
     .filter((m): m is CloudModel => m !== null);
+}
+
+export interface ModelDetails {
+  capabilities: readonly string[];
+  // Tokens the model reads at once: `/api/show` names it `<architecture>.context_length` inside `model_info`.
+  contextLength: number | null;
+}
+
+export async function fetchModelDetails(client: ApiClient, name: string): Promise<ModelDetails> {
+  const data = await client.json<ShowResponse>(API_ROUTES.modelCapabilities, {
+    method: "POST",
+    body: JSON.stringify({ model: name }),
+  });
+  const entry = Object.entries(data.model_info ?? {}).find(([key]) => key.endsWith(".context_length"));
+  const contextLength = typeof entry?.[1] === "number" && entry[1] > 0 ? entry[1] : null;
+  return { capabilities: Array.isArray(data.capabilities) ? data.capabilities : [], contextLength };
 }
 
 export async function fetchModelCapabilities(
@@ -92,12 +118,14 @@ export function mergeCloudModels(
       .map((m) => ({ ...m, isRecommended: true }));
   }
   const described = new Map<string, string>();
+  const recommendedByKey = new Map<string, CloudModel>();
   const featuredOrder: string[] = [];
   for (const rec of recommended) {
     // A local recommendation (no cloud tag, VRAM instead) can never run here, so it must not reach the picker.
     if (!isCloudModelName(rec.name)) continue;
     const key = normalizeModelName(rec.name);
     featuredOrder.push(key);
+    recommendedByKey.set(key, rec);
     if (rec.description !== undefined) described.set(key, rec.description);
   }
   const byKey = new Map<string, string>();
@@ -109,9 +137,12 @@ export function mergeCloudModels(
   return ordered.map((key): CloudModel => {
     const name = byKey.get(key) ?? key;
     const description = described.get(key);
+    const rec = recommendedByKey.get(key);
     return {
       name,
       ...(description === undefined ? {} : { description }),
+      ...(rec?.requiredPlan === undefined ? {} : { requiredPlan: rec.requiredPlan }),
+      ...(rec?.contextLength === undefined ? {} : { contextLength: rec.contextLength }),
       ...(featuredOrder.includes(key) ? { isRecommended: true } : {}),
     };
   });

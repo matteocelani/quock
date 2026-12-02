@@ -1,20 +1,61 @@
-// The picker's quiet states: a centred message with its actions, loading skeleton rows, an inline notice and the
-// link card that leads into the Ollama library.
+// The picker's quiet states: a centred message with its actions, loading skeleton rows, an inline notice, the buttons
+// the states share and the link card that leads into the Ollama library.
 
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import ChevronRight from "lucide-react-native/icons/chevron-right";
-import Info from "lucide-react-native/icons/info";
 import ArrowDownToLine from "lucide-react-native/icons/arrow-down-to-line";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { type LucideIcon } from "lucide-react-native";
-import { Button } from "@/components/ui/Button";
+import { ModelCard, useIsLargeText } from "@/components/models/ModelRows";
 import { Pressable } from "@/components/ui/Pressable";
 import { Spinner } from "@/components/ui/Spinner";
-import { componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
+
+interface PickerButtonProps {
+  label: string;
+  icon?: LucideIcon;
+  onPress: () => void;
+  // "primary" is the accent pill, "secondary" the quiet fill; "sm" is the 34pt size used inside a card.
+  variant?: "primary" | "secondary";
+  size?: "md" | "sm";
+  testID?: string;
+}
+export function PickerButton({
+  label,
+  icon: Icon,
+  onPress,
+  variant = "secondary",
+  size = "md",
+  testID,
+}: PickerButtonProps): React.ReactElement {
+  const colors = useThemeColors();
+  const isPrimary = variant === "primary";
+  const isSmall = size === "sm";
+  const ink = isPrimary ? colors.primaryForeground : colors.foreground;
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} testID={testID}>
+      <View
+        className="flex-row items-center justify-center rounded-full"
+        style={{
+          height: isSmall ? 34 : 50,
+          paddingHorizontal: isSmall ? 14 : 20,
+          gap: 8,
+          backgroundColor: isPrimary ? colors.primary : colors.fillSecondary,
+          alignSelf: isSmall ? "flex-start" : "stretch",
+        }}
+      >
+        {Icon ? <Icon size={isSmall ? 15 : 18} color={ink} strokeWidth={2.2} /> : null}
+        <Text className={isSmall ? "font-sans font-semibold text-subhead" : "font-sans font-semibold text-body"} style={{ color: ink }}>
+          {label}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
 
 export interface PickerStateAction {
   label: string;
+  icon: LucideIcon;
   onPress: () => void;
   isPrimary?: boolean;
   testID?: string;
@@ -22,87 +63,104 @@ export interface PickerStateAction {
 interface PickerStateProps {
   icon: LucideIcon;
   title: string;
-  message: string;
+  // Two lines at most: what happened, then what still works.
+  lines: readonly string[];
   actions: readonly PickerStateAction[];
   testID?: string;
 }
 
-// Offline, could not load and no cloud models share one shape: what happened, what still works, what to do next.
-export function PickerState({ icon: Icon, title, message, actions, testID }: PickerStateProps): React.ReactElement {
+// Offline, could not load and no cloud models share one shape: a tile, what happened, what still works, what to do next.
+export function PickerState({ icon: Icon, title, lines, actions, testID }: PickerStateProps): React.ReactElement {
   const colors = useThemeColors();
   return (
-    <View className="items-center px-6" style={{ paddingVertical: 48, gap: 6 }} testID={testID}>
-      <Icon size={iconSize.xl} color={colors.labelSecondary} strokeWidth={strokeWidth.regular} />
-      <Text className="font-sans font-semibold text-title-3 text-foreground text-center" style={{ marginTop: 8 }}>
-        {title}
-      </Text>
-      <Text className="font-sans text-callout text-label-secondary text-center">{message}</Text>
-      <View className="items-center" style={{ gap: 10, marginTop: 16 }}>
-        {actions.map((a) => (
-          <Button
-            key={a.label}
-            variant={a.isPrimary === true ? "primary" : "secondary"}
-            size="md"
-            onPress={a.onPress}
-            testID={a.testID}
-          >
-            {a.label}
-          </Button>
-        ))}
+    <View className="flex-1 justify-center" testID={testID}>
+      <View className="items-center" style={{ paddingHorizontal: 20, gap: 6 }}>
+        <View
+          className="items-center justify-center bg-surface-raised-card"
+          style={{
+            width: 60,
+            height: 60,
+            borderRadius: 19,
+            marginBottom: 10,
+            borderWidth: StyleSheet.hairlineWidth,
+            borderColor: colors.separator,
+          }}
+        >
+          <Icon size={26} color={colors.labelSecondary} strokeWidth={2} />
+        </View>
+        <Text className="font-sans font-semibold text-headline text-foreground text-center">{title}</Text>
+        <Text className="font-sans text-subhead text-label-secondary text-center">{lines.join("\n")}</Text>
+        <View style={{ gap: 10, paddingTop: 18, alignSelf: "stretch" }}>
+          {actions.map((a) => (
+            <PickerButton
+              key={a.label}
+              label={a.label}
+              icon={a.icon}
+              onPress={a.onPress}
+              variant={a.isPrimary === true ? "primary" : "secondary"}
+              testID={a.testID}
+            />
+          ))}
+        </View>
       </View>
     </View>
   );
 }
 
-const SKELETON_ROWS = 8;
+// Bar widths per skeleton row: a name, a line and the context label, varied so it does not read as a pattern.
+const SKELETON_ROWS: readonly (readonly [number, number])[] = [
+  [112, 212],
+  [96, 182],
+  [132, 250],
+  [64, 121],
+  [118, 224],
+  [140, 250],
+  [80, 152],
+  [104, 197],
+];
 // Grey bars where the rows will be: the list's shape arrives before its content does.
 export function ModelSkeleton(): React.ReactElement {
   const colors = useThemeColors();
   return (
-    <View style={{ gap: 12 }} testID="model-loading">
-      <View className="flex-row items-center justify-center" style={{ gap: 8 }}>
+    <View style={{ gap: 14 }} testID="model-loading">
+      <View className="flex-row items-center justify-center" style={{ gap: 8, paddingVertical: 2 }}>
         <Spinner size={16} color={colors.labelSecondary} />
         <Text className="font-sans text-footnote text-label-secondary">Loading models…</Text>
       </View>
-      <View
-        className="bg-surface-raised-card overflow-hidden"
-        style={{ borderRadius: componentLayout.modelPicker.cardRadius, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.separator }}
-      >
-        {Array.from({ length: SKELETON_ROWS }, (_, i) => (
-          <View
-            key={i}
-            className="flex-row items-center"
-            style={{
-              minHeight: componentLayout.modelPicker.rowMinHeight,
-              paddingHorizontal: componentLayout.modelPicker.rowPadX,
-              gap: 12,
-              borderBottomWidth: i === SKELETON_ROWS - 1 ? 0 : StyleSheet.hairlineWidth,
-              borderBottomColor: colors.separator,
-            }}
-          >
-            <View className="flex-1" style={{ gap: 8 }}>
-              <View className="rounded-full bg-fill-tertiary" style={{ height: 12, width: "46%" }} />
-              <View className="rounded-full bg-fill-tertiary" style={{ height: 10, width: "72%" }} />
+      <ModelCard>
+        {SKELETON_ROWS.map(([name, line], index) => (
+          <View key={index} className="flex-row items-center" style={{ gap: 12, paddingLeft: 14 }}>
+            <View className="bg-fill-tertiary items-center justify-center" style={{ width: 30, height: 30, borderRadius: 9 }} />
+            <View
+              className="flex-1"
+              style={{
+                minHeight: 44,
+                paddingVertical: 8,
+                paddingRight: 14,
+                justifyContent: "center",
+                gap: 7,
+                borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
+                borderTopColor: colors.separator,
+              }}
+            >
+              <View className="bg-fill-secondary" style={{ width: name, height: 12, borderRadius: 6 }} />
+              <View className="flex-row items-center justify-between">
+                <View className="bg-fill-tertiary" style={{ width: line, height: 9, borderRadius: 5 }} />
+                <View className="bg-fill-tertiary" style={{ width: 26, height: 10, borderRadius: 5 }} />
+              </View>
             </View>
           </View>
         ))}
-      </View>
+      </ModelCard>
     </View>
   );
 }
 
-interface PickerNoticeProps {
-  text: string;
-}
-export function PickerNotice({ text }: PickerNoticeProps): React.ReactElement {
-  const colors = useThemeColors();
+// One quiet line above the list, no card: used when the model in use was removed.
+export function PickerNotice({ text }: { text: string }): React.ReactElement {
   return (
-    <View
-      className="flex-row items-center bg-surface-raised-card"
-      style={{ gap: 10, padding: 12, paddingLeft: 14, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.separator }}
-    >
-      <Info size={iconSize.lg} color={colors.labelSecondary} strokeWidth={strokeWidth.bold} />
-      <Text className="flex-1 font-sans text-subhead text-label-secondary">{text}</Text>
+    <View className="flex-row items-center" style={{ gap: 8, paddingHorizontal: 4 }}>
+      <Text className="flex-1 font-sans text-footnote text-label-secondary">{text}</Text>
     </View>
   );
 }
@@ -111,26 +169,53 @@ interface LibraryLinkCardProps {
   title: string;
   subtitle: string;
   onPress: () => void;
+  // "md" is Get more models (a full-size card row); "sm" the Search the Ollama library row under search results.
+  size?: "md" | "sm";
   testID?: string;
 }
-// "Get more models" and "Search the Ollama library": a tinted row that opens the download list.
-export function LibraryLinkCard({ title, subtitle, onPress, testID }: LibraryLinkCardProps): React.ReactElement {
+export function LibraryLinkCard({ title, subtitle, onPress, size = "md", testID }: LibraryLinkCardProps): React.ReactElement {
   const colors = useThemeColors();
+  const isLarge = useIsLargeText();
+  const isMd = size === "md";
+  const tile = isMd ? 36 : 30;
   return (
-    <View
-      className="bg-surface-raised-card overflow-hidden"
-      style={{ borderRadius: componentLayout.modelPicker.cardRadius, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.separator }}
-    >
+    <ModelCard>
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title} testID={testID}>
-        <View className="flex-row items-center" style={{ minHeight: 60, paddingHorizontal: 14, paddingVertical: 12, gap: 12 }}>
-          <ArrowDownToLine size={iconSize.xl} color={colors.primary} strokeWidth={strokeWidth.bold} />
-          <View className="flex-1" style={{ gap: 1 }}>
-            <Text className="font-sans font-semibold text-headline text-primary">{title}</Text>
-            <Text className="font-sans text-footnote text-label-secondary">{subtitle}</Text>
+        <View
+          className="flex-row items-center"
+          style={{
+            minHeight: isMd ? 60 : 52,
+            paddingHorizontal: 14,
+            paddingVertical: isMd ? 12 : 8,
+            gap: 12,
+          }}
+        >
+          <View
+            className="items-center justify-center bg-surface-raised-tile"
+            style={{
+              width: tile,
+              height: tile,
+              borderRadius: isMd ? 11 : 9,
+              borderWidth: StyleSheet.hairlineWidth,
+              borderColor: colors.separator,
+            }}
+          >
+            <ArrowDownToLine size={isMd ? 19 : 17} color={colors.primary} strokeWidth={2} />
           </View>
-          <ChevronRight size={iconSize.lg} color={colors.labelSecondary} strokeWidth={strokeWidth.bold} />
+          <View className="flex-1" style={{ gap: 1 }}>
+            <Text
+              className={isMd ? "font-sans font-semibold text-headline text-primary" : "font-sans text-body text-primary"}
+              numberOfLines={isLarge ? undefined : 1}
+            >
+              {title}
+            </Text>
+            <Text className="font-sans text-footnote text-label-secondary" numberOfLines={isLarge ? undefined : 1}>
+              {subtitle}
+            </Text>
+          </View>
+          <ChevronRight size={18} color={colors.labelTertiary} strokeWidth={2.2} />
         </View>
       </Pressable>
-    </View>
+    </ModelCard>
   );
 }

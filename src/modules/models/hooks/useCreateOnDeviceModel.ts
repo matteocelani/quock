@@ -1,26 +1,35 @@
 // Downloads an Ollama MLX build to the phone. Progress lives in a volatile store so the picker row can show it, and
 // the installed list is refreshed once the files are verified, which is what makes the model selectable.
+// A download can also be paused (its files kept, so `pull` carries on) or cancelled (its files deleted).
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { pullOnDeviceModel } from "@/lib/onDevice/onDeviceLLM";
+import {
+  cancelOnDevicePull,
+  pauseOnDevicePull,
+  pullOnDeviceModel,
+} from "@/lib/onDevice/onDeviceLLM";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useOnDeviceDownloadsStore } from "@/modules/models/stores/onDeviceDownloads.store";
 
 export interface UseCreateOnDeviceModelResult {
   pull: (model: string) => void;
+  pause: (model: string) => void;
+  cancel: (model: string) => void;
 }
 
 export function useCreateOnDeviceModel(): UseCreateOnDeviceModelResult {
   const queryClient = useQueryClient();
+  const begin = useOnDeviceDownloadsStore((s) => s.begin);
   const setProgress = useOnDeviceDownloadsStore((s) => s.setProgress);
   const setFailed = useOnDeviceDownloadsStore((s) => s.setFailed);
+  const setPaused = useOnDeviceDownloadsStore((s) => s.setPaused);
   const clear = useOnDeviceDownloadsStore((s) => s.clear);
   const mutation = useMutation<void, Error, string>({
     mutationFn: (model: string) =>
       pullOnDeviceModel(model, (progress) =>
         setProgress(model, progress.completed, progress.total),
       ),
-    onMutate: (model) => setProgress(model, 0, 0),
+    onMutate: (model) => begin(model),
     onSuccess: async (_data, model) => {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.onDeviceInstalled(),
@@ -28,9 +37,33 @@ export function useCreateOnDeviceModel(): UseCreateOnDeviceModelResult {
       clear(model);
     },
     onError: (err, model) => {
+      const download = useOnDeviceDownloadsStore.getState().downloads.get(model);
+      // A pull the user paused or cancelled ends with an error of its own; that is not a failure to report.
+      if (download === undefined || download.isPaused) return;
       console.warn("useCreateOnDeviceModel: pull failed", err);
       setFailed(model, err.message);
     },
   });
-  return { pull: mutation.mutate };
+  return {
+    pull: mutation.mutate,
+    pause: (model): void => {
+      setPaused(model);
+      pauseOnDevicePull(model).catch((err: unknown) => {
+        console.warn("useCreateOnDeviceModel: pause failed", err);
+      });
+    },
+    cancel: (model): void => {
+      clear(model);
+      cancelOnDevicePull(model)
+        .then(() =>
+          Promise.all([
+            queryClient.invalidateQueries({ queryKey: queryKeys.onDeviceInstalled() }),
+            queryClient.invalidateQueries({ queryKey: queryKeys.onDeviceCatalog() }),
+          ]),
+        )
+        .catch((err: unknown) => {
+          console.warn("useCreateOnDeviceModel: cancel failed", err);
+        });
+    },
+  };
 }

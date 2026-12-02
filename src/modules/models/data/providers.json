@@ -1,0 +1,22 @@
+{
+  "providers": [
+    { "id": "zai", "label": "Z.ai", "logo": "zai", "prefixes": ["glm"] },
+    { "id": "moonshot", "label": "Moonshot AI", "logo": "kimi-color", "prefixes": ["kimi"] },
+    { "id": "deepseek", "label": "DeepSeek", "logo": "deepseek-color", "prefixes": ["deepseek"] },
+    { "id": "google", "label": "Google", "logo": "gemma-color", "prefixes": ["gemma", "gemini"] },
+    { "id": "qwen", "label": "Qwen", "logo": "qwen-color", "prefixes": ["qwen", "qwq"] },
+    { "id": "openai", "label": "OpenAI", "logo": "openai", "prefixes": ["gpt-oss"] },
+    { "id": "nvidia", "label": "NVIDIA", "logo": "nvidia-color", "prefixes": ["nemotron"] },
+    { "id": "minimax", "label": "MiniMax", "logo": "minimax-color", "prefixes": ["minimax"] },
+    { "id": "xiaomi", "label": "Xiaomi MiMo", "logo": "xiaomimimo", "prefixes": ["mimo"] },
+    { "id": "hunyuan", "label": "Tencent Hunyuan", "logo": "hunyuan-color", "prefixes": ["hy"] },
+    { "id": "mistral", "label": "Mistral AI", "logo": "mistral-color", "prefixes": ["mistral", "ministral", "devstral", "magistral"] },
+    { "id": "meta", "label": "Meta", "logo": "meta-color", "prefixes": ["llama", "muse"] },
+    { "id": "microsoft", "label": "Microsoft", "logo": "microsoft-color", "prefixes": ["phi"] },
+    { "id": "ibm", "label": "IBM", "logo": "ibm", "prefixes": ["granite"] },
+    { "id": "cohere", "label": "Cohere", "logo": "cohere-color", "prefixes": ["command"] },
+    { "id": "reflection", "label": "Reflection AI", "logo": "reflection", "prefixes": ["beam"] },
+    { "id": "cloudflare", "label": "Cloudflare", "logo": "cloudflare-color", "prefixes": ["clef"] },
+    { "id": "thinkingmachines", "label": "Thinking Machines Lab", "logo": null, "monogram": "TM", "prefixes": ["inkling"] }
+  ]
+}
