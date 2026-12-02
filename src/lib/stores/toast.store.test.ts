@@ -29,6 +29,19 @@ describe("toast duration", () => {
     expect(shown()?.duration).toBe(warning);
   });
 
+  it("follows the catalog: 3 s success, 4 s info, 6 s with Undo", () => {
+    useToastStore.getState().show({ title: "a", tone: "success" });
+    expect(shown()?.duration).toBe(3000);
+    useToastStore.getState().show({ title: "b" });
+    expect(shown()?.duration).toBe(4000);
+    useToastStore.getState().show({
+      title: "c",
+      tone: "success",
+      action: { label: "Undo", onPress: () => undefined },
+    });
+    expect(shown()?.duration).toBe(6000);
+  });
+
   it("still lets a caller ask for its own duration", () => {
     useToastStore.getState().show({ title: "x", tone: "error", duration: 500 });
     expect(shown()?.duration).toBe(500);

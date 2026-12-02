@@ -2,7 +2,7 @@
 // Extracted from SettingsView so the view stays under the size budget.
 
 import { useCallback, useEffect } from "react";
-import { AppState } from "react-native";
+import { AppState, Linking } from "react-native";
 import { useToast } from "@/lib/hooks/useToast";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import {
@@ -30,13 +30,28 @@ export function useAnswerNotificationSetting(): UseAnswerNotificationSettingResu
         .then((isGranted) => {
           setEnabled(isGranted);
           if (!isGranted) {
-            toast({ title: "Allow notifications for Quock in iOS Settings." });
+            toast({
+              title: "Notifications are off for Quock",
+              description: "Turn them on in iOS Settings.",
+              action: {
+                label: "Open Settings",
+                onPress: (): void => {
+                  Linking.openSettings().catch((err: unknown) => {
+                    console.warn("[settings] opening iOS Settings failed:", err);
+                  });
+                },
+              },
+            });
           }
         })
         .catch((err: unknown) => {
           console.warn("[settings] notification permission failed:", err);
           setEnabled(false);
-          toast({ title: "Couldn't turn on notifications.", tone: "error" });
+          toast({
+            title: "Couldn't turn on notifications.",
+            description: "Try again in a moment.",
+            tone: "error",
+          });
         });
     },
     [setEnabled, toast],
