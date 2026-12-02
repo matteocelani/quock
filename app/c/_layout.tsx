@@ -65,10 +65,11 @@ export default function ChatSectionLayout(): React.ReactElement {
           if (openedChatId === null) return;
           closeAccount();
           closeModelPicker();
+          closeChatMenu();
           handleSelectChat(openedChatId);
         });
       }),
-    [closeAccount, closeModelPicker, handleSelectChat],
+    [closeAccount, closeModelPicker, closeChatMenu, handleSelectChat],
   );
   const handleNewChat = useCallback((): void => {
     router.replace("/c");

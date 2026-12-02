@@ -122,6 +122,9 @@ export function Drawer({
         </Animated.View>
         <Animated.View
           className="bg-surface-raised"
+          // Off-screen while closed, so a screen reader must not reach its rows.
+          accessibilityElementsHidden={!isOpen}
+          importantForAccessibility={isOpen ? "auto" : "no-hide-descendants"}
           style={[
             {
               position: "absolute",

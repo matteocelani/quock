@@ -154,7 +154,8 @@ export function ModelPickerSheet({
         return false;
       }
       const caps = capabilitiesByName.get(m.name) ?? [];
-      return activeFilters.every((key) => caps.includes(key));
+      // The filter chips live on the Cloud tab only, so they must not hide anything on Local.
+      return tab === "local" || activeFilters.every((key) => caps.includes(key));
     });
   }, [tab, cloudModels, localModels, capabilitiesByName, activeFilters, query]);
   // The model in use is shown as its own card, so it leaves the lists below.
@@ -305,7 +306,7 @@ export function ModelPickerSheet({
             isEnabled={isOnDeviceEnabled}
             models={models}
             query={query}
-            activeFilters={activeFilters}
+            activeFilters={[]}
             onRequestDownload={setPendingDownload}
           />
         ) : null}

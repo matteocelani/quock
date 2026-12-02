@@ -104,7 +104,9 @@ function ListRowImpl({
     opacity: trailingMetaOpacity.value,
   }));
   // `centerLeading` centers a radio/checkbox against the full label+chips+subtitle stack rather than just the label.
-  const alignmentClass = centerLeading ? "items-center" : "items-center";
+  // A one-line row centers its icon and chevron; a stacked one top-aligns them unless the caller asks to center.
+  const isSingleLine = !subtitle && !(chips && chips.length > 0) && !metaAccessory;
+  const alignmentClass = centerLeading || isSingleLine ? "items-center" : "items-start";
   // Render the divider as a `borderBottom` on the content itself — a sibling `<View>` with `height: hairlineWidth` rasterises irregularly above the Glass blur, while iOS's native border-hairline path stays stable.
   const contentStyle = React.useMemo(() => {
     // 16pt inset + 52pt regular-row floor from the token — minHeight lets stacked rows (chips/subtitle) grow past it naturally. §15 leading/content/trailing gap is the same 16pt as the inset (gap-* tiers miss it at the 14px rem).

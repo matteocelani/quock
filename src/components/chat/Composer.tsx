@@ -119,7 +119,7 @@ export function Composer({
   const handleCardLayout = useCallback((e: LayoutChangeEvent): void => {
     setCardHeight(Math.round(e.nativeEvent.layout.height));
   }, []);
-  // Web search is the inline globe toggle, persisted per-chat (DB-backed via useChatComposerModes) so each chat keeps its own setting across switches and restarts. Think is no longer a composer control — it lives in the + hub and useSendMessage decides whether to send it. Capability is an EFFECTIVE gate (the persisted preference is kept; it's just inert under a model without tools).
+  // Search and Thinking are pill toggles, each persisted per chat (DB-backed via useChatComposerModes) so a chat keeps its own setting across switches and restarts. Capability gates what shows; the persisted preference is kept, just inert under a model without the capability.
   const { webSearchEnabled, setWebSearchEnabled, thinkEnabled, setThinkEnabled } = useChatComposerModes(chatId);
   const effectiveWebSearch = webSearchEnabled && hasWebSearch;
   const openAttach = useUIStore((s) => s.openAttach);

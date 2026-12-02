@@ -14,7 +14,7 @@ import { Pressable } from "@/components/ui/Pressable";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, iconSize, strokeWidth, zLayer } from "@/lib/design/tokens";
 import { useToast } from "@/lib/hooks/useToast";
-import { useChat } from "@/modules/chat/hooks/useChat";
+import { useDb } from "@/lib/contexts/DbContext";
 import { useChats } from "@/modules/chat/hooks/useChats";
 import { useRenameChat } from "@/modules/chat/hooks/useRenameChat";
 import { useDeleteChat } from "@/modules/chat/hooks/useDeleteChat";
@@ -59,13 +59,17 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const { data: chats } = useChats();
-  const { data: chatData } = useChat(chatId);
+  const { messages: messageRepo } = useDb();
   const renameChat = useRenameChat();
   const [isRenaming, setIsRenaming] = React.useState<boolean>(false);
   const [renameValue, setRenameValue] = React.useState<string>("");
   const updatePinned = useUpdateChatPinned();
   const deleteChat = useDeleteChat();
   const [isConfirmingDelete, setIsConfirmingDelete] = React.useState<boolean>(false);
+  React.useEffect(() => {
+    setIsRenaming(false);
+    setIsConfirmingDelete(false);
+  }, [chatId]);
   const isPinned = chats?.find((c) => c.id === chatId)?.isPinned === true;
   const handlePin = useCallback((): void => {
     onClose();
@@ -79,17 +83,26 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
       },
     );
   }, [chatId, isPinned, onClose, toast, updatePinned]);
+  // Read when asked, not subscribed: a live chat query would re-render this menu on every streamed token.
   const handleShare = useCallback((): void => {
     onClose();
-    const transcript = (chatData?.messages ?? [])
-      .filter((m) => (m.role === "user" || m.role === "assistant") && m.content.length > 0)
-      .map((m) => `${m.role === "user" ? "You" : "Quock"}: ${m.content}`)
-      .join("\n\n");
-    if (transcript.length === 0) return;
-    Share.share({ message: transcript }).catch((err: unknown) => {
-      console.warn("ChatActionsMenu: share failed", err);
-    });
-  }, [chatData?.messages, onClose]);
+    messageRepo
+      .listByChat(chatId)
+      .then((rows) => {
+        const transcript = rows
+          .filter((m) => (m.role === "user" || m.role === "assistant") && m.content.length > 0)
+          .map((m) => `${m.role === "user" ? "You" : "Quock"}: ${m.content}`)
+          .join("\n\n");
+        if (transcript.length === 0) {
+          toast({ title: "Nothing to share yet", tone: "info" });
+          return;
+        }
+        return Share.share({ message: transcript });
+      })
+      .catch((err: unknown) => {
+        console.warn("ChatActionsMenu: share failed", err);
+      });
+  }, [chatId, messageRepo, onClose, toast]);
   const handleRename = useCallback((): void => {
     onClose();
     setRenameValue(chats?.find((c) => c.id === chatId)?.title ?? "");

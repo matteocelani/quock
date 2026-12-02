@@ -170,6 +170,9 @@ export function AiConsentGate(): React.ReactElement | null {
           />
         </ScrollView>
         <View style={{ paddingHorizontal: layout.sidePad, paddingBottom: layout.footerBottomPad, gap: 6 }}>
+          <Text className="font-sans text-caption-1 text-label-secondary text-center" style={{ marginBottom: 6 }}>
+            By continuing, you consent to your messages, attachments and remembered facts being sent to Ollama Cloud for AI processing.
+          </Text>
           <Button variant="primary" size="lg" fullWidth onPress={acceptAiConsent} testID="ai-consent-accept">
             Agree &amp; Continue
           </Button>

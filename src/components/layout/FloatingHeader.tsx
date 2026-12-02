@@ -1,6 +1,6 @@
 // Three floating orbs (hamburger / model picker / avatar) over the chat content — iOS 26 topmost-layer pattern.
 
-import React, { useCallback } from "react";
+import React from "react";
 import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
@@ -38,26 +38,13 @@ export function FloatingHeader({
     componentLayout.floatingHeader.topGap +
     componentLayout.floatingHeader.orbHeight;
   const openChatHistory = useUIStore((s) => s.openChatHistory);
-  const closeChatHistory = useUIStore((s) => s.closeChatHistory);
-  // The orbs stay put while the screen slides out from under them, so this one has to say which way it now points.
-  const isDrawerOpen = useUIStore((s) => s.chatHistoryOpen);
-  // On the chats page the badge must read the DEFAULT, not the pin of the conversation hidden behind the panel: that
-  // chat is pinned from its first send, so it would keep naming its own model while the picker changed a different one.
-  const { model } = useChatModel(isDrawerOpen ? null : chatId);
+  const { model } = useChatModel(chatId);
   const openModelPicker = useUIStore((s) => s.openModelPicker);
-  const openModelPickerAsDefault = useUIStore((s) => s.openModelPickerAsDefault);
   const openChatMenu = useUIStore((s) => s.openChatMenu);
   const orbHeight = componentLayout.floatingHeader.orbHeight;
   const modelName = model ? formatModelName(model.name) : "Select model";
-  const onHamburger = useCallback(
-    () => (isDrawerOpen ? closeChatHistory() : openChatHistory()),
-    [isDrawerOpen, closeChatHistory, openChatHistory],
-  );
-  // On the chats page there is no conversation to pin a model to, so the pick moves the default instead.
-  const onModel = useCallback(
-    () => (isDrawerOpen ? openModelPickerAsDefault() : openModelPicker()),
-    [isDrawerOpen, openModelPickerAsDefault, openModelPicker],
-  );
+  const onHamburger = openChatHistory;
+  const onModel = openModelPicker;
   return (
     <View
       // `box-none` lets taps fall through to the MessageList wherever an orb isn't covering the screen.
@@ -86,7 +73,7 @@ export function FloatingHeader({
           interactive
           onPress={onHamburger}
           borderRadius={999}
-          accessibilityLabel={isDrawerOpen ? "Close chats" : "Open chats"}
+          accessibilityLabel="Open chats"
           testID="header-menu"
         >
           {/* Exact 44pt orb boxes from the token — w-11/h-11 render 38.5px under the 14px rem, under-shooting the HIG tap target and the blur-seam math. */}
