@@ -1,20 +1,18 @@
 // The model picker's building blocks: the card of rows, the "in use" card and the capability filter chips.
 
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Brain from "lucide-react-native/icons/brain";
 import Check from "lucide-react-native/icons/check";
 import Eye from "lucide-react-native/icons/eye";
-import Trash2 from "lucide-react-native/icons/trash-2";
 import { type LucideIcon } from "lucide-react-native";
 import type { CloudModel } from "@/modules/models/api/models";
-import { IconButton } from "@/components/ui/IconButton";
 import { Pressable } from "@/components/ui/Pressable";
 import { withAlpha } from "@/lib/design/color";
 import { componentLayout, iconSize, opacity, strokeWidth } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { formatBytes } from "@/modules/chat/lib/formatBytes";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
+import { splitModelName } from "@/modules/models/lib/localModels";
 
 export type CapabilityFilter = "vision" | "thinking";
 interface CapabilityChoice {
@@ -84,11 +82,28 @@ function CapabilityChips({ capabilities }: CapabilityChipsProps): React.ReactEle
   );
 }
 
+// Accessibility text sizes (AX1 and up) stack the rows and spell the facts out.
+const LARGE_TEXT_SCALE = 1.6;
+export function useIsLargeText(): boolean {
+  return useWindowDimensions().fontScale >= LARGE_TEXT_SCALE;
+}
+
+// A pinned variant ("31b", "e2b") beside the name, the way the design tags it.
+export function ModelTag({ label }: { label: string }): React.ReactElement {
+  return (
+    <View className="rounded-md bg-fill-tertiary justify-center" style={{ height: 20, paddingHorizontal: 6 }}>
+      <Text className="font-sans font-medium text-caption-1 text-label-secondary">{label}</Text>
+    </View>
+  );
+}
+
 interface ActiveModelCardProps {
   model: CloudModel;
   capabilities: readonly string[];
+  // "In use" in a chat's picker; "Default" when the picker edits the default model.
+  label?: string;
 }
-export function ActiveModelCard({ model, capabilities }: ActiveModelCardProps): React.ReactElement {
+export function ActiveModelCard({ model, capabilities, label = "In use" }: ActiveModelCardProps): React.ReactElement {
   const colors = useThemeColors();
   return (
     <View
@@ -101,7 +116,7 @@ export function ActiveModelCard({ model, capabilities }: ActiveModelCardProps): 
         gap: 10,
       }}
     >
-      <Text className="font-sans font-semibold text-footnote uppercase text-label-secondary">In use</Text>
+      <Text className="font-sans font-semibold text-footnote uppercase text-label-secondary">{label}</Text>
       <Text className="font-sans font-bold text-title-2 text-foreground">{formatModelName(model.name)}</Text>
       {model.description ? (
         <Text className="font-sans text-callout text-label-secondary">{model.description}</Text>
@@ -117,16 +132,18 @@ interface ModelRowProps {
   isSelected: boolean;
   isLast: boolean;
   onPress: () => void;
-  // Only for a model stored on this phone: frees its space.
-  onRemove?: () => void;
+  // Stacks the name, the facts spelled out and the description, for accessibility text sizes.
+  isLargeText?: boolean;
 }
-export function ModelRow({ model, capabilities, isSelected, isLast, onPress, onRemove }: ModelRowProps): React.ReactElement {
+export function ModelRow({ model, capabilities, isSelected, isLast, onPress, isLargeText = false }: ModelRowProps): React.ReactElement {
   const colors = useThemeColors();
-  const subtitle = model.isOnDevice ? `On this device · ${formatBytes(model.bytes ?? 0)}` : model.description;
+  const { family, tag } = splitModelName(model.name);
+  const shown = CAPABILITY_CHOICES.filter((c) => capabilities.includes(c.key));
   return (
     <Pressable
       onPress={onPress}
-      accessibilityLabel={formatModelName(model.name)}
+      accessibilityLabel={tag ? `${family} ${tag}` : family}
+      accessibilityState={{ selected: isSelected }}
       testID={`model-row-${model.name.replace(/:/g, "-")}`}
     >
       <View
@@ -141,28 +158,34 @@ export function ModelRow({ model, capabilities, isSelected, isLast, onPress, onR
         }}
       >
         <View className="flex-1" style={{ gap: 2 }}>
-          <Text className="font-sans font-medium text-body text-foreground" numberOfLines={1}>
-            {formatModelName(model.name)}
-          </Text>
-          {subtitle ? (
+          <View className="flex-row flex-wrap items-center" style={{ gap: 6 }}>
+            <Text className="font-sans font-medium text-body text-foreground" numberOfLines={isLargeText ? undefined : 1}>
+              {family}
+            </Text>
+            {tag ? <ModelTag label={tag} /> : null}
+          </View>
+          {isLargeText && shown.length > 0 ? (
+            <View className="flex-row flex-wrap" style={{ columnGap: 12 }}>
+              {shown.map((c) => (
+                <View key={c.key} className="flex-row items-center" style={{ gap: 4 }}>
+                  <c.icon size={iconSize.md} color={colors.labelSecondary} strokeWidth={strokeWidth.regular} />
+                  <Text className="font-sans text-subhead text-label-secondary">{c.key === "vision" ? "Sees images" : "Thinking"}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+          {model.description ? (
             <Text className="font-sans text-subhead text-label-secondary" numberOfLines={componentLayout.modelPicker.descriptionMaxLines}>
-              {subtitle}
+              {model.description}
             </Text>
           ) : null}
         </View>
-        {CAPABILITY_CHOICES.filter((c) => capabilities.includes(c.key)).map((c) => (
-          <c.icon key={c.key} size={iconSize.lg} color={colors.labelSecondary} strokeWidth={strokeWidth.regular} />
-        ))}
+        {isLargeText
+          ? null
+          : shown.map((c) => (
+              <c.icon key={c.key} size={iconSize.lg} color={colors.labelSecondary} strokeWidth={strokeWidth.regular} />
+            ))}
         {isSelected ? <Check size={iconSize.xl} color={colors.primary} strokeWidth={strokeWidth.bold} /> : null}
-        {onRemove ? (
-          <IconButton
-            icon={Trash2}
-            onPress={onRemove}
-            tone="muted"
-            accessibilityLabel={`Remove ${formatModelName(model.name)} from this device`}
-            testID={`model-remove-${model.name.replace(/:/g, "-")}`}
-          />
-        ) : null}
       </View>
     </Pressable>
   );

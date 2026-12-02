@@ -3,13 +3,21 @@
 
 import { useEffect } from "react";
 import { prepareOnDeviceModel } from "@/lib/onDevice/onDeviceLLM";
+import { useOnDevicePreparingStore } from "@/modules/models/stores/onDevicePreparing.store";
 
 export function usePrepareOnDeviceModel(modelName: string | undefined): void {
   useEffect(() => {
     if (!modelName) return;
-    prepareOnDeviceModel(modelName).catch((err: unknown) => {
-      // Best effort: a failure here (low memory, say) surfaces again, with its message, when the user sends.
-      console.warn("usePrepareOnDeviceModel: prepare failed", err);
-    });
+    const setPreparing = useOnDevicePreparingStore.getState().setModel;
+    setPreparing(modelName);
+    prepareOnDeviceModel(modelName)
+      .catch((err: unknown) => {
+        // Best effort: a failure here (low memory, say) surfaces again, with its message, when the user sends.
+        console.warn("usePrepareOnDeviceModel: prepare failed", err);
+      })
+      .finally(() => {
+        const store = useOnDevicePreparingStore.getState();
+        if (store.model === modelName) store.setModel(null);
+      });
   }, [modelName]);
 }

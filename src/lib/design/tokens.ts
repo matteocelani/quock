@@ -390,6 +390,8 @@ export interface DesignComponentLayout {
     rowPadX: number; // 16
     chipHeight: number; // 36 — the capability filter chips
     chipPadX: number; // 14
+    sizeChipHeight: number; // 28 — a size chip on a Local card
+    sizeChipPadX: number; // 11
   };
   shimmerText: {
     bandWidth: number; // 0.3 — share of the label the highlight spans. Spread wider it stops being a band and becomes
@@ -620,6 +622,8 @@ export const componentLayout: DesignComponentLayout = {
     rowPadX: 16,
     chipHeight: 36,
     chipPadX: 14,
+    sizeChipHeight: 28,
+    sizeChipPadX: 11,
   },
   shimmerText: { bandWidth: 0.3 },
   scrollEdgeBlur: { intensity: 60 },
