@@ -147,7 +147,7 @@ function AssistantMessageImpl({
           action: { label: "Try Again", onPress: (): void => void Clipboard.setStringAsync(message.content) },
         });
       });
-  }, [message.content]);
+  }, [message.content, toast]);
   const handleRegenerate = useCallback((): void => {
     onRegenerate?.(message.id);
   }, [onRegenerate, message.id]);
