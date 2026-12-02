@@ -2,15 +2,15 @@
 
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Text, View, useWindowDimensions } from "react-native";
+import { Keyboard, Pressable as RNPressable, View, useWindowDimensions } from "react-native";
+import MessageSquareOff from "lucide-react-native/icons/message-square-off";
+import MessageSquareWarning from "lucide-react-native/icons/message-square-warning";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Spinner } from "@/components/ui/Spinner";
-import { componentLayout } from "@/lib/design/tokens";
-import {
-  ATTACHMENT_SELECTION_LIMIT,
-  DEFAULT_BOTTOM_INSET,
-} from "@/modules/chat/constants";
+import { ChatLoading } from "@/components/chat/ChatLoading";
+import { ChatNotice } from "@/components/chat/ChatNotice";
+import { componentLayout, opacity } from "@/lib/design/tokens";
+import { DEFAULT_BOTTOM_INSET } from "@/modules/chat/constants";
 import { isChatNotFoundError, useChat } from "@/modules/chat/hooks/useChat";
 import { useCreateFork } from "@/modules/chat/hooks/useCreateFork";
 import { useBranchParent } from "@/modules/chat/hooks/useBranchParent";
@@ -34,7 +34,8 @@ import {
   MessageList,
   type MessageListHandle,
 } from "@/components/chat/MessageList";
-import type { UiAttachment } from "@/modules/chat/types";
+import { useAttachmentDraft } from "@/modules/chat/hooks/useAttachmentDraft";
+import type { SearchHitTarget } from "@/modules/chat/types";
 import { SelectTextSheet } from "@/components/chat/SelectTextSheet";
 import {
   SelectionActionsProvider,
@@ -59,9 +60,11 @@ function warnRetry(err: unknown): void {
 
 export interface ChatHomeProps {
   chatId: ChatId;
+  // A message a search hit opened, to scroll to and mark.
+  highlight?: SearchHitTarget;
 }
 
-export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
+export function ChatHome({ chatId, highlight }: ChatHomeProps): React.ReactElement {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   // MessageList topInset = safe-area + floating header height; content scrolls UNDER the orbs.
@@ -82,18 +85,28 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
   const closeSelectText = useUIStore((s) => s.closeSelectText);
   const closeExcerptMenu = useUIStore((s) => s.closeExcerptMenu);
   // Attachment draft lives here because it is composer-scoped, not navigation state.
-  const [attachments, setAttachments] = useState<UiAttachment[]>([]);
+  const { attachments, add: handleAttachResult, remove: handleRemoveAttachment, clear: handleClearAttachments } = useAttachmentDraft();
   // Scroll-to-latest button lives in the composer (rides its keyboard lift); the list reports visibility here and is driven via ref.
   const [isScrolledUp, setIsScrolledUp] = useState(false);
   const messageListRef = useRef<MessageListHandle>(null);
   // The excerpt overlay draws inside this root, so reply rows measure their long-press anchor against it.
   const rootRef = useRef<View | null>(null);
-  const { data, isLoading, isError, error } = useChat(chatId);
+  const chatQuery = useChat(chatId);
+  const { data, isLoading, isError, error } = chatQuery;
   // A deleted chat (clear-all wipes the cache, or the current chat is removed from history) makes useChat throw
   // "not found"; route to a fresh chat instead of dead-ending on the error screen. Genuine DB errors still show.
   const chatGone = isError && isChatNotFoundError(error);
+  // A chat that never loaded here (a stale link, another device's chat) gets the notice; one that vanished under an open screen still redirects.
+  const hadChatRef = useRef<boolean>(false);
   useEffect(() => {
-    if (chatGone) router.replace("/c");
+    hadChatRef.current = false;
+  }, [chatId]);
+  useEffect(() => {
+    if (data !== undefined) hadChatRef.current = true;
+  }, [data]);
+  const isUnavailable = chatGone && !hadChatRef.current;
+  useEffect(() => {
+    if (chatGone && hadChatRef.current) router.replace("/c");
   }, [chatGone, router]);
   const isStreaming = useIsStreaming(chatId);
   const { retry, continueTurn, editAndResend, abort, send } =
@@ -312,18 +325,6 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
     }),
     [canWebSearch, deepDiveText, isStreaming, webSearchText],
   );
-  const handleAttachResult = useCallback((file: UiAttachment) => {
-    // Last-line guard: never exceed the cap even if a picker over-delivers or a sheet gate is bypassed.
-    setAttachments((prev) =>
-      prev.length >= ATTACHMENT_SELECTION_LIMIT ? prev : [...prev, file],
-    );
-  }, []);
-  // Remove by STABLE id, not array index: RN 0.83 Pressable can double-fire a tap and a stale closed-over index
-  // would drop the WRONG chip. Filtering by id is idempotent, so a double-tap is a harmless no-op.
-  const handleRemoveAttachment = useCallback((id: string) => {
-    setAttachments((prev) => prev.filter((a) => a.id !== id));
-  }, []);
-  const handleClearAttachments = useCallback(() => setAttachments([]), []);
   const messages = data?.messages ?? [];
   const rewrite = useRewriteChoice({
     messages,
@@ -353,9 +354,10 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
     messages.find((m) => m.id === selectTextMessageId)?.content ?? "";
   // A failed load that ISN'T a deletion (corrupt row, DB error) reads as an error, not a blank "new chat".
   const showError = isError && !chatGone && messages.length === 0;
+  const showUnavailable = isUnavailable && messages.length === 0;
   // Hold the spinner while redirecting away from a deleted chat so the error/empty states never flash.
-  const showLoading = (isLoading || chatGone) && messages.length === 0;
-  const showEmpty = !showLoading && !showError && messages.length === 0;
+  const showLoading = (isLoading || (chatGone && !isUnavailable)) && messages.length === 0;
+  const showEmpty = !showLoading && !showError && !showUnavailable && messages.length === 0;
   // On Home the hero re-centres in the room the keyboard leaves, shrinks, and fades out once the growing field leaves it no room.
   const { height: windowHeight } = useWindowDimensions();
   const heroRoom = windowHeight - listTopInset - listBottomInset;
@@ -366,25 +368,35 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
       {/* Body fills the screen edge-to-edge; the FloatingHeader orbs float on top, and the list's top inset pushes the first message clear of them so content scrolls under the orbs (Apple HIG topmost-layer pattern). */}
       <View className="flex-1 bg-background">
         {showLoading ? (
-          <View className="flex-1 items-center justify-center">
-            <Spinner />
-          </View>
+          <ChatLoading />
+        ) : showUnavailable ? (
+          <ChatNotice
+            icon={MessageSquareOff}
+            title="This chat isn’t available"
+            message="It may have been deleted, or the link is incomplete."
+            primary={{ label: "New Chat", onPress: (): void => router.replace("/c") }}
+            testID="chat-unavailable"
+          />
         ) : showError ? (
-          <View
-            className="flex-1 items-center justify-center px-8"
-            style={{ paddingTop: listTopInset }}
-          >
-            <Text className="font-sans text-body text-muted-foreground text-center">
-              Couldn&apos;t load this chat.
-            </Text>
-          </View>
+          <ChatNotice
+            icon={MessageSquareWarning}
+            title="Couldn’t load this chat"
+            message="Something went wrong reading it from this iPhone."
+            primary={{ label: "Try Again", onPress: (): void => void chatQuery.refetch() }}
+            secondary={{ label: "New Chat", onPress: (): void => router.replace("/c") }}
+            bottomInset={componentLayout.chatNotice.composerRoom}
+            testID="chat-failed"
+          />
         ) : showEmpty ? (
-          <View
+          // A tap on the empty canvas, or a drag down, puts the keyboard away.
+          <RNPressable
+            accessible={false}
+            onPress={Keyboard.dismiss}
             className={isKeyboardVisible ? "flex-1" : "flex-1 pb-25"}
             style={{ paddingTop: listTopInset, ...(isKeyboardVisible ? { paddingBottom: listBottomInset } : null) }}
           >
             <EmptyState isCompact={isKeyboardVisible} isHidden={isHeroHidden} />
-          </View>
+          </RNPressable>
         ) : (
           <MessageList
             ref={messageListRef}
@@ -410,9 +422,16 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
             onContinue={handleContinue}
             onEdit={rewrite.requestEdit}
             attachmentsByMessage={data?.attachmentsByMessage}
+            {...(highlight !== undefined ? { highlight } : {})}
           />
         )}
       </View>
+      {/* A chat that failed to load keeps its composer in place but dimmed and inert, so nothing is sent into it. */}
+      <View
+        className="absolute inset-0"
+        pointerEvents={showError ? "none" : "box-none"}
+        style={showError ? { opacity: opacity.pressDisabled } : undefined}
+      >
       <Composer
         chatId={chatId}
         attachments={attachments}
@@ -425,6 +444,7 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
         isJumpToLatestVisible={isScrolledUp}
         onJumpToLatest={() => messageListRef.current?.scrollToLatest()}
       />
+      </View>
       {/* Sheets render unconditionally so their mount cost is paid once at
           screen-mount rather than on first open. */}
       <SelectTextSheet

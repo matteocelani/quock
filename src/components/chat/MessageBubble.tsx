@@ -26,10 +26,10 @@ function MessageBubbleImpl({
   if (role === "user") {
     const bubble = (
       <View
-        className="bg-fill-secondary rounded-3xl px-4 py-2.5"
-        // Tailwind has no fractional max-width tokens; inline literal keeps the 80% cap rendering correctly on RN.
-        // The ring takes 2pt of the padding so the bubble does not grow when it appears.
-        style={[menu === undefined ? { maxWidth: "80%" } : null, isEditing ? { borderWidth: 2, borderColor: colors.primary, paddingHorizontal: 14, paddingVertical: 8 } : null]}
+        className="bg-fill-secondary"
+        // Design: 300pt cap, 22pt corners, 11/16 padding. The edit ring takes 2pt of the padding so the bubble does not grow.
+        // Wrapped in the menu, the cap moves to the wrapper so the lifted preview hugs the bubble.
+        style={[{ maxWidth: 300, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 11 }, isEditing ? { borderWidth: 2, borderColor: colors.primary, paddingHorizontal: 14, paddingVertical: 9 } : null]}
       >
         {children}
       </View>

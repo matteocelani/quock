@@ -1,19 +1,21 @@
-// Single row in ChatHistoryPanel — swipe right to Pin, swipe left to Delete, long-press for the full menu.
+// Single row in ChatHistoryPanel — swipe right to Pin, swipe left to Delete (a full swipe deletes at once), long-press for the menu.
 
-import React, { useCallback, useRef } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
+import { runOnJS, useAnimatedReaction, type SharedValue } from "react-native-reanimated";
 import Pin from "lucide-react-native/icons/pin";
 import PinOff from "lucide-react-native/icons/pin-off";
 import Trash2 from "lucide-react-native/icons/trash-2";
 import { type LucideIcon } from "lucide-react-native";
-import { Text, View } from "react-native";
+import { Text, View, useWindowDimensions } from "react-native";
 import { AnsweringDots } from "@/components/chat/AnsweringDots";
 import { Pressable } from "@/components/ui/Pressable";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import {
+  boxShadow,
   componentLayout,
   iconSize,
   motion,
@@ -25,8 +27,10 @@ import type { ChatId } from "@/lib/types/ids";
 import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
 
 export interface ChatRowFrame {
-  // Window-space top and height of the row, for placing the long-press menu under it.
+  // Window-space box of the row, for lifting it over the blurred page.
+  x: number;
   y: number;
+  width: number;
   height: number;
 }
 
@@ -39,6 +43,8 @@ export interface ChatRowProps {
   onLongPress: (chat: ChatSummary, frame: ChatRowFrame) => void;
   /** Called whenever this row's swipe opens. The parent uses it to enforce a "single open at a time" rule by closing any previously opened row. */
   onSwipeOpen?: (swipeable: SwipeableMethods | null) => void;
+  // Starts with this action rail already open, to show a swipe state at rest (previews).
+  initialSwipe?: "pin" | "delete";
 }
 
 interface SwipeActionProps {
@@ -62,9 +68,39 @@ function SwipeAction({ icon: Icon, fill, onPress, accessibilityLabel, testID }: 
           backgroundColor: fill,
         }}
       >
-        <Icon size={iconSize.xl} color={colors.actionForeground} strokeWidth={strokeWidth.regular} />
+        <Icon size={iconSize.xl} color={colors.actionForeground} strokeWidth={strokeWidth.bold} />
       </View>
     </Pressable>
+  );
+}
+
+interface DeleteRailProps {
+  translation: SharedValue<number>;
+  // Drag distance past which letting go deletes at once.
+  armDistance: number;
+  onArmedChange: (isArmed: boolean) => void;
+  onPress: () => void;
+}
+// The Delete block, which also reports when the drag has gone far enough to delete on release.
+function DeleteRail({ translation, armDistance, onArmedChange, onPress }: DeleteRailProps): React.ReactElement {
+  const colors = useThemeColors();
+  useAnimatedReaction(
+    () => -translation.value > armDistance,
+    (isArmed, wasArmed) => {
+      if (isArmed !== wasArmed) runOnJS(onArmedChange)(isArmed);
+    },
+    [armDistance],
+  );
+  return (
+    <View style={{ paddingLeft: componentLayout.drawerState.actionGap, paddingRight: componentLayout.drawer.rowInset }}>
+      <SwipeAction
+        icon={Trash2}
+        fill={colors.destructive}
+        onPress={onPress}
+        accessibilityLabel="Delete chat"
+        testID="chat-row-delete"
+      />
+    </View>
   );
 }
 
@@ -76,12 +112,17 @@ export function ChatRow({
   onPin,
   onLongPress,
   onSwipeOpen,
+  initialSwipe,
 }: ChatRowProps): React.ReactElement {
   const haptics = useHaptics();
   const colors = useThemeColors();
+  const { width: windowWidth } = useWindowDimensions();
   const isAnswering = useIsStreaming(chat.id);
   const swipeableRef = useRef<SwipeableMethods>(null);
   const rowRef = useRef<View>(null);
+  // Mirrors the drag distance, read at release: a ref because the willOpen callback must see the latest value synchronously.
+  const isArmedRef = useRef<boolean>(false);
+  const [isSwiping, setIsSwiping] = useState<boolean>(false);
   // Holds the deferred-action timer so we can cancel it if the row unmounts before it fires.
   const pendingActionRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Defer the action until the swipeable close animation finishes — otherwise its gesture handler stays armed and the row refuses to reopen on the next swipe.
@@ -99,6 +140,17 @@ export function ChatRow({
       onDelete(chat.id);
     }, timingsNamed.swipeCloseTail);
   }, [chat.id, onDelete]);
+  const handleArmedChange = useCallback(
+    (isArmed: boolean): void => {
+      isArmedRef.current = isArmed;
+      if (isArmed) haptics.medium();
+    },
+    [haptics],
+  );
+  React.useEffect(() => {
+    if (initialSwipe === "pin") swipeableRef.current?.openLeft();
+    if (initialSwipe === "delete") swipeableRef.current?.openRight();
+  }, [initialSwipe]);
   React.useEffect(
     () => () => {
       if (pendingActionRef.current !== null) {
@@ -109,8 +161,8 @@ export function ChatRow({
   );
   const handleLongPress = useCallback((): void => {
     haptics.medium();
-    rowRef.current?.measureInWindow((_x, y, _width, height) => {
-      onLongPress(chat, { y, height });
+    rowRef.current?.measureInWindow((x, y, width, height) => {
+      onLongPress(chat, { x, y, width, height });
     });
   }, [chat, haptics, onLongPress]);
   const renderLeftActions = useCallback(
@@ -127,22 +179,22 @@ export function ChatRow({
     ),
     [chat.isPinned, colors.actionPin, handlePinPress],
   );
+  const armDistance = (windowWidth * componentLayout.drawer.widthRatio) * componentLayout.drawer.fullSwipeRatio;
   const renderRightActions = useCallback(
-    (): React.ReactElement => (
-      <View style={{ paddingLeft: componentLayout.drawerState.actionGap, paddingRight: componentLayout.drawer.rowInset }}>
-        <SwipeAction
-          icon={Trash2}
-          fill={colors.destructive}
-          onPress={handleDeletePress}
-          accessibilityLabel="Delete chat"
-          testID="chat-row-delete"
-        />
-      </View>
+    (_progress: SharedValue<number>, translation: SharedValue<number>): React.ReactElement => (
+      <DeleteRail
+        translation={translation}
+        armDistance={armDistance}
+        onArmedChange={handleArmedChange}
+        onPress={handleDeletePress}
+      />
     ),
-    [colors.destructive, handleDeletePress],
+    [armDistance, handleArmedChange, handleDeletePress],
   );
   // Fallback to the excerpt when the chat has no title yet (drafts).
   const rowLabel = chat.title.length > 0 ? chat.title : chat.excerpt;
+  const isEmphasized = isCurrent || chat.isUnread;
+  const isFilled = isCurrent || isSwiping;
   return (
     <View>
       <ReanimatedSwipeable
@@ -150,40 +202,70 @@ export function ChatRow({
         renderLeftActions={renderLeftActions}
         renderRightActions={renderRightActions}
         overshootLeft={false}
-        overshootRight={false}
+        overshootRight
+        // 1: past the Delete block the row follows the finger, so a full swipe is a real distance to cover.
+        overshootFriction={1}
         friction={motion.swipeFriction}
         leftThreshold={motion.swipeRightThreshold}
         rightThreshold={motion.swipeRightThreshold}
-        // `willOpen` fires at animation start; surfaces the ref for the parent's single-open rule.
-        onSwipeableWillOpen={(): void => {
+        onSwipeableOpenStartDrag={(): void => setIsSwiping(true)}
+        onSwipeableCloseStartDrag={(): void => setIsSwiping(true)}
+        onSwipeableClose={(): void => setIsSwiping(false)}
+        // `willOpen` fires at animation start; surfaces the ref for the parent's single-open rule and takes a full swipe to its delete.
+        onSwipeableWillOpen={(direction): void => {
           onSwipeOpen?.(swipeableRef.current);
+          if (direction === "right" && isArmedRef.current) {
+            isArmedRef.current = false;
+            onDelete(chat.id);
+          }
         }}
       >
-        <Pressable
-          ref={rowRef}
-          onPress={(): void => onTap(chat.id)}
-          onLongPress={handleLongPress}
-          accessibilityLabel={rowLabel}
-          testID={`chat-row-${chat.id}`}
-          className={isCurrent ? "bg-surface-raised-card" : undefined}
+        <View
           style={{
             marginHorizontal: componentLayout.drawer.rowInset,
             borderRadius: componentLayout.drawer.rowRadius,
-            minHeight: componentLayout.drawer.rowMinHeight,
-            paddingHorizontal: componentLayout.drawer.rowPadX,
-            justifyContent: "center",
+            backgroundColor: isFilled ? colors.surfaceRaisedCard : "transparent",
+            ...(isCurrent ? { boxShadow: boxShadow.drawerRowOn } : null),
           }}
         >
-          <View className="flex-row items-center" style={{ gap: 10 }}>
-            <Text
-              className={isCurrent ? "flex-1 font-sans font-semibold text-body text-label" : "flex-1 font-sans text-body text-label"}
-              numberOfLines={1}
+          <Pressable
+            ref={rowRef}
+            onPress={(): void => onTap(chat.id)}
+            onLongPress={handleLongPress}
+            accessibilityLabel={`${rowLabel}${chat.isUnread ? ", unread" : ""}`}
+            testID={`chat-row-${chat.id}`}
+          >
+            {/* Padding and gap live on this inner row: Pressable wraps its children, so they would not reach them. */}
+            <View
+              className="flex-row items-center"
+              style={{
+                minHeight: componentLayout.drawer.rowMinHeight,
+                paddingHorizontal: componentLayout.drawer.rowPadX,
+                gap: 10,
+              }}
             >
-              {rowLabel}
-            </Text>
-            {isAnswering ? <AnsweringDots /> : null}
-          </View>
-        </Pressable>
+              <Text
+                className={isEmphasized ? "flex-1 font-sans font-semibold text-body text-foreground" : "flex-1 font-sans text-body text-foreground"}
+                numberOfLines={1}
+              >
+                {rowLabel}
+              </Text>
+              {isAnswering ? (
+                <AnsweringDots />
+              ) : chat.isUnread ? (
+                <View
+                  testID="chat-row-unread"
+                  style={{
+                    width: componentLayout.drawer.unreadDot,
+                    height: componentLayout.drawer.unreadDot,
+                    borderRadius: componentLayout.drawer.unreadDot / 2,
+                    backgroundColor: colors.primary,
+                  }}
+                />
+              ) : null}
+            </View>
+          </Pressable>
+        </View>
       </ReanimatedSwipeable>
     </View>
   );

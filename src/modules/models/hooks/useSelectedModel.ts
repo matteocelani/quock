@@ -11,6 +11,7 @@ import {
 } from "@/modules/models/hooks/useAvailableModels";
 import { DEFAULT_MODEL_PRIORITY } from "@/modules/models/constants";
 import { useSettingsStore } from "@/lib/stores/settings.store";
+import { useAuth } from "@/modules/auth/hooks/useAuth";
 
 export interface UseSelectedModelResult {
   model: CloudModel | null;
@@ -32,6 +33,7 @@ function pickDefault(models: readonly CloudModel[]): CloudModel | null {
 
 export function useSelectedModel(): UseSelectedModelResult {
   const { data: cloudModels } = useAvailableModels();
+  const { isAuthenticated } = useAuth();
   const storedName = useSettingsStore((s) => s.selectedModelName);
   const setSelectedModelName = useSettingsStore(
     (s) => s.setSelectedModelName,
@@ -54,11 +56,21 @@ export function useSelectedModel(): UseSelectedModelResult {
         (m) => normalizeModelName(m.name) === storedKey,
       );
       if (match) return match;
-      if (isCloudChoiceUnavailable(storedName, cloudModels)) return null;
+      // Signed out, a stored cloud pick is simply gone, so the local default below applies.
+      if (isAuthenticated && isCloudChoiceUnavailable(storedName, cloudModels)) {
+        return null;
+      }
       // Stored model is no longer offered; fall through to the priority default.
     }
-    return pickDefault(cloudModels.filter((m) => m.isOnDevice !== true));
-  }, [cloudModels, storedName]);
+    const cloudDefault = pickDefault(
+      cloudModels.filter((m) => m.isOnDevice !== true),
+    );
+    // With no account there is no cloud to default to: the first model on this iPhone is the default.
+    if (cloudDefault === null && !isAuthenticated) {
+      return cloudModels.find((m) => m.isOnDevice === true) ?? null;
+    }
+    return cloudDefault;
+  }, [cloudModels, storedName, isAuthenticated]);
   return React.useMemo<UseSelectedModelResult>(
     () => ({ model: resolved, setModel }),
     [resolved, setModel],

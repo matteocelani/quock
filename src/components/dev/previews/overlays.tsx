@@ -302,6 +302,7 @@ function DrawerFrame(): React.ReactElement {
       sizeBytes: 1024,
       isPinned,
       parentChatId: null,
+      isUnread: false,
     }));
     queryClient.setQueryData(queryKeys.chats(), rows);
     queryClient.setQueryDefaults(queryKeys.chats(), { staleTime: Infinity, queryFn: (): ChatSummary[] => rows });
