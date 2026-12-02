@@ -209,6 +209,7 @@ export const maskPaint = { opaque: "#000000", clear: "rgba(0,0,0,0)" } as const;
 export interface DesignZLayer {
   composer: number; // 20 — sticky bottom input bar
   header: number; // 30 — sticky top bar
+  drawer: number; // 45 — the chats panel and its scrim, over the page's header and composer
   menu: number; // 40 — contextual menu over content; must clear the header and composer orbs, which declare their own zIndex
   toast: number; // 50 — bottom-anchored notification
   dialog: number; // 10000 — confirm dialog, must clear nested modals
@@ -217,6 +218,7 @@ export const zLayer: DesignZLayer = {
   composer: 20,
   header: 30,
   menu: 40,
+  drawer: 45,
   toast: 50,
   dialog: 10000,
 };
@@ -387,7 +389,16 @@ export interface DesignComponentLayout {
   // Side drawer: the screen slides right to reveal the panel behind it. Gesture thresholds live here too, since the
   // pull has to lose to a vertical scroll and to a row's own swipe.
   drawer: {
-    widthRatio: number; // 1 — a full page, not a slice: the panel is a page beside the chat, so its content gets a whole screen
+    profilePadY: number; // 12 — profile row at the foot of the drawer
+    profileGap: number; // 12
+    listBottomPad: number; // 16 — air under the last chat row
+    titleGap: number; // 10 — between the Chats title and its New chat orb
+    rowInset: number; // 8 — chat row inset from the drawer edge
+    rowRadius: number; // 14
+    rowMinHeight: number; // 44
+    rowPadX: number; // 14
+    panelRadius: number; // 34 — the panel's trailing corners
+    widthRatio: number; // 0.75 — three quarters of the screen, the page stays visible beside it
     edgeWidth: number; // 28 — how far in from the screen edge a pull is accepted: left to open, right to close
     activateX: number; // 12 — horizontal travel before the pan claims the gesture
     failY: number; // 12 — vertical travel that hands it back to the list
@@ -558,7 +569,16 @@ export const componentLayout: DesignComponentLayout = {
   shimmerText: { bandWidth: 0.3 },
   scrollEdgeBlur: { intensity: 60 },
   drawer: {
-    widthRatio: 1,
+    profilePadY: 12,
+    profileGap: 12,
+    listBottomPad: 16,
+    titleGap: 10,
+    rowInset: 8,
+    rowRadius: 14,
+    rowMinHeight: 44,
+    rowPadX: 14,
+    widthRatio: 0.75,
+    panelRadius: 34,
     edgeWidth: 28,
     activateX: 12,
     failY: 12,

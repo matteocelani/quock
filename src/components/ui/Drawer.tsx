@@ -2,7 +2,7 @@
 // a Sheet is a Modal in its own window, so it can cover the screen but never move it, which is the whole gesture here.
 
 import React, { useCallback, useEffect, useRef } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable as RNPressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   clamp,
@@ -13,7 +13,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import { boxShadow, componentLayout, timingsNamed } from "@/lib/design/tokens";
+import { boxShadow, componentLayout, timingsNamed, zLayer } from "@/lib/design/tokens";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import { decelerateEasing, sheetSpring } from "@/lib/design/motion";
 
@@ -76,7 +76,7 @@ export function Drawer({
       // whatever is under the finger — a chat row's own swipe, a scroll — which a page-wide pan would steal.
       isTracking.value =
         progress.value > 0
-          ? e.x >= width - drawer.edgeWidth
+          ? e.x >= panelWidth - drawer.edgeWidth
           : e.x <= drawer.edgeWidth;
       startProgress.value = progress.value;
     })
@@ -99,26 +99,29 @@ export function Drawer({
       runOnJS(settle)(isFlung);
     });
 
-  // Scale and wash both ride the same progress, so the page can never be half-arrived in one and landed in the other.
+  // The panel slides over the page, which stays where it is; the scrim and the panel ride the same progress, so a drag
+  // can never move one without the other.
   const panelStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        scale:
-          drawer.panelScaleFrom + progress.value * (1 - drawer.panelScaleFrom),
-      },
-    ],
+    transform: [{ translateX: (progress.value - 1) * panelWidth }],
   }));
-  const veilStyle = useAnimatedStyle(() => ({ opacity: 1 - progress.value }));
-  const contentStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: progress.value * panelWidth }],
-  }));
+  const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
 
   return (
     <GestureDetector gesture={pan}>
       <View className="flex-1 bg-background">
-        {/* Never fades in — a page that arrives translucent reads as an overlay. It grows into place and sheds a wash
-            instead: both say "coming forward" without pretending the page is made of glass. */}
+        {children}
         <Animated.View
+          pointerEvents={isOpen ? "auto" : "none"}
+          style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrimSheet, zIndex: zLayer.drawer }, scrimStyle]}
+        >
+          <RNPressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => onOpenChange(false)}
+            accessibilityLabel="Close chats"
+          />
+        </Animated.View>
+        <Animated.View
+          className="bg-surface-raised"
           style={[
             {
               position: "absolute",
@@ -126,29 +129,16 @@ export function Drawer({
               top: 0,
               bottom: 0,
               width: panelWidth,
+              borderTopRightRadius: drawer.panelRadius,
+              borderBottomRightRadius: drawer.panelRadius,
+              overflow: "hidden",
+              zIndex: zLayer.drawer + 1,
+              boxShadow: boxShadow.pageEdge[resolved],
             },
             panelStyle,
           ]}
         >
           {panel}
-        </Animated.View>
-        {/* OUTSIDE the scaled view on purpose: inside it, the strip the zoom uncovers stays unwashed and reads as a
-            bright frame around the page — the brighter the more the zoom widens. */}
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            StyleSheet.absoluteFill,
-            { backgroundColor: colors.scrimPage },
-            veilStyle,
-          ]}
-        />
-        {/* The chat stays ON TOP of the page it uncovers, so its leading edge carries a shadow — kept almost
-            imperceptible, because at full strength it would turn a page reveal into a card sliding over a backdrop. */}
-        <Animated.View
-          className="flex-1"
-          style={[{ boxShadow: boxShadow.pageEdge[resolved] }, contentStyle]}
-        >
-          {children}
         </Animated.View>
       </View>
     </GestureDetector>

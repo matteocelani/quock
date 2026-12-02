@@ -3,29 +3,30 @@
 
 import clsx from "clsx";
 import React, { useCallback, useMemo, useRef, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Reanimated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
-import PenLine from "lucide-react-native/icons/pen-line";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
+import SquarePen from "lucide-react-native/icons/square-pen";
 import { ChatRow } from "@/components/chat/ChatRow";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { GlassOrb } from "@/components/ui/GlassOrb";
 import { SearchInput } from "@/components/ui/SearchInput";
-import { ScrollEdgeBlur } from "@/components/ui/ScrollEdgeBlur";
-import { SheetHeader } from "@/components/ui/SheetHeader";
+import { Avatar } from "@/components/ui/Avatar";
+import { Pressable } from "@/components/ui/Pressable";
 import { useDb } from "@/lib/contexts/DbContext";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { withAlpha } from "@/lib/design/color";
 import { surfaceLayoutTransition } from "@/lib/design/motion";
-import { componentLayout, iconSize, opacity } from "@/lib/design/tokens";
+import { componentLayout, iconSize, size, strokeWidth } from "@/lib/design/tokens";
+import { useAuth } from "@/modules/auth/hooks/useAuth";
+import { useUIStore } from "@/lib/stores/ui.store";
 import { useChats } from "@/modules/chat/hooks/useChats";
 import { useDeleteChat } from "@/modules/chat/hooks/useDeleteChat";
 import { useRenameChat } from "@/modules/chat/hooks/useRenameChat";
 import { useUpdateChatPinned } from "@/modules/chat/hooks/useUpdateChatPinned";
 import { useToast } from "@/lib/hooks/useToast";
 import {
-  formatRelativeTimestamp,
   groupChats,
   type Bucket,
 } from "@/modules/chat/lib/chatTimestamp";
@@ -53,6 +54,8 @@ export function ChatHistoryPanel({
   const renameChat = useRenameChat();
   const updateChatPinned = useUpdateChatPinned();
   const toast = useToast();
+  const { user } = useAuth();
+  const openAccount = useUIStore((s) => s.openAccount);
   const db = useDb();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -89,12 +92,6 @@ export function ChatHistoryPanel({
           );
     return groupChats(filtered);
   }, [chatsQuery.data, query]);
-  // Pin `now` to dataUpdatedAt so timestamps don't tick mid-session but stay accurate across refetches.
-  const dataUpdatedAt = chatsQuery.dataUpdatedAt;
-  const now = useMemo<Date>(
-    () => new Date(dataUpdatedAt > 0 ? dataUpdatedAt : Date.now()),
-    [dataUpdatedAt],
-  );
   const handleSelect = useCallback(
     (id: ChatId): void => {
       onSelectChat(id);
@@ -183,38 +180,37 @@ export function ChatHistoryPanel({
   }, [renameChat, renamingId, toast, trimmedRename]);
   return (
     <View
-      className="flex-1 bg-background"
+      className="flex-1"
       // Starts below the floating orbs, not under them: they stay anchored while this page slides in, so the same inset
       // the message list uses to clear them applies here — otherwise the title and the search field sit beneath glass.
-      style={{ paddingTop: insets.top + componentLayout.floatingHeader.height }}
+      style={{ paddingTop: insets.top + componentLayout.floatingHeader.topGap }}
     >
-      <SheetHeader title="Chats" />
       <View
-        className="flex-row items-center gap-2 pb-3"
-        // Control row shares the 16pt list grid with the headers/rows below (px-4 renders 14 at the 14px rem).
-        style={{ paddingHorizontal: componentLayout.listSection.insetX }}
+        className="flex-row items-center"
+        // Title row and search share the list's 16pt side inset.
+        style={{
+          height: size.hitTargetMin,
+          paddingHorizontal: componentLayout.listSection.insetX,
+          gap: componentLayout.drawer.titleGap,
+        }}
       >
-        <View className="flex-1">
-          <SearchInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search chats"
-            testID="chats-search"
-          />
-        </View>
-        <GlassOrb
-          variant="regular"
-          interactive
-          onPress={handleNew}
-          tintColor={withAlpha(colors.primary, opacity.tint)}
-          borderRadius={999}
-          accessibilityLabel="New chat"
-          testID="chats-new"
-        >
-          <View className="w-8.5 h-8.5 items-center justify-center">
-            <PenLine size={iconSize.lg} color={colors.primaryForeground} />
+        <Text className="flex-1 font-sans font-bold text-title-2 text-foreground">Chats</Text>
+        <GlassOrb variant="regular" interactive onPress={handleNew} borderRadius={999} accessibilityLabel="New chat" testID="chats-new">
+          <View className="items-center justify-center" style={{ width: size.hitTargetMin, height: size.hitTargetMin }}>
+            <SquarePen size={iconSize.xl} color={colors.foreground} strokeWidth={strokeWidth.regular} />
           </View>
         </GlassOrb>
+      </View>
+      <View
+        className="pt-3 pb-2"
+        style={{ paddingHorizontal: componentLayout.listSection.insetX }}
+      >
+        <SearchInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search chats and messages"
+          testID="chats-search"
+        />
       </View>
       {buckets.length === 0 ? (
         <View className="flex-1 px-4 py-10 items-center">
@@ -236,10 +232,7 @@ export function ChatHistoryPanel({
           keyboardShouldPersistTaps="handled"
           // Runs to the very bottom edge and pads past it, so the last row can scroll clear of the blur instead of
           // ending underneath it.
-          contentContainerStyle={{
-            paddingBottom:
-              insets.bottom + componentLayout.drawer.listFadeHeight,
-          }}
+          contentContainerStyle={{ paddingBottom: componentLayout.drawer.listBottomPad }}
         >
           <View>
             {/* Flat siblings, not one View per bucket, so a row keeps its key when pinning moves it and can glide there. */}
@@ -252,7 +245,7 @@ export function ChatHistoryPanel({
                   // Below the kit's Body-17-semibold section header on purpose: chat titles are 17 themselves, so a
                   // header at that size matches its content and the page flattens. 16pt inset shared with the rows.
                   className={clsx(
-                    "font-sans font-semibold text-footnote text-label-tertiary mb-2",
+                    "font-sans font-semibold text-footnote uppercase text-label-secondary mb-1",
                     bucketIndex === 0 ? "mt-4.5" : "mt-6",
                   )}
                   style={{ paddingLeft: componentLayout.listSection.insetX }}
@@ -264,10 +257,7 @@ export function ChatHistoryPanel({
                 <Reanimated.View key={chat.id} layout={surfaceLayoutTransition}>
                   <ChatRow
                     chat={chat}
-                    // No hairlines here: the bucket headings already group the rows, and a full-bleed line is the
-                    // one element that stays pin-sharp while the page scales, so it fights the arrival.
-                    showDivider={false}
-                    trailingMeta={formatRelativeTimestamp(chat.updatedAt, now)}
+                    isCurrent={chat.id === currentChatId}
                     onTap={handleSelect}
                     onDelete={handleDelete}
                     onRename={handleRename}
@@ -280,11 +270,32 @@ export function ChatHistoryPanel({
           </View>
         </ScrollView>
       )}
-      <ScrollEdgeBlur
-        edge="bottom"
-        height={insets.bottom + componentLayout.drawer.listFadeHeight}
-        intensity={componentLayout.scrollEdgeBlur.intensity}
-      />
+      <Pressable
+        onPress={openAccount}
+        accessibilityLabel="Settings"
+        testID="chats-profile"
+        style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator }}
+      >
+        {/* The row lives inside: Pressable wraps its children, so a gap or padding on it would not reach them. */}
+        <View
+          className="flex-row items-center"
+          style={{
+            paddingHorizontal: componentLayout.listSection.insetX,
+            paddingTop: componentLayout.drawer.profilePadY,
+            paddingBottom: Math.max(insets.bottom, componentLayout.drawer.profilePadY),
+            gap: componentLayout.drawer.profileGap,
+          }}
+        >
+          <Avatar size={size.avatarDefault} uri={user?.avatarurl} name={user?.name} />
+          <View className="flex-1">
+            <Text className="font-sans font-semibold text-headline text-foreground" numberOfLines={1}>
+              {user?.name ?? "Account"}
+            </Text>
+            <Text className="font-sans text-subhead text-label-secondary">Settings</Text>
+          </View>
+          <ChevronRight size={iconSize.xl} color={colors.labelTertiary} strokeWidth={strokeWidth.regular} />
+        </View>
+      </Pressable>
       <ConfirmDialog
         visible={pendingDelete !== null}
         title="Delete chat?"

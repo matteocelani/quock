@@ -9,11 +9,8 @@ import Ellipsis from "lucide-react-native/icons/ellipsis";
 import PanelLeft from "lucide-react-native/icons/panel-left";
 import Smartphone from "lucide-react-native/icons/smartphone";
 import SquarePen from "lucide-react-native/icons/square-pen";
-import X from "lucide-react-native/icons/x";
-import type { SharedValue } from "react-native-reanimated";
 import { GlassOrb } from "@/components/ui/GlassOrb";
 import { ScrollEdgeBlur } from "@/components/ui/ScrollEdgeBlur";
-import { IconSwap } from "@/components/ui/IconSwap";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, iconSize, strokeWidth, zLayer } from "@/lib/design/tokens";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
@@ -23,9 +20,6 @@ import { useUIStore } from "@/lib/stores/ui.store";
 import type { ChatId } from "@/lib/types/ids";
 
 export interface FloatingHeaderProps {
-  // The drawer's own 0 → 1, read (never written) so the menu glyph crosses to the close glyph in step with the page —
-  // including mid-drag, when no state has flipped yet.
-  drawerProgress: SharedValue<number>;
   // The open chat, or null while one is being created: the orbs outlive the screen under them, so the badge falls back
   // to the global default — which is the model that chat is about to be born with anyway.
   chatId: ChatId | null;
@@ -34,7 +28,6 @@ export interface FloatingHeaderProps {
 
 export function FloatingHeader({
   chatId,
-  drawerProgress,
   onNewChat,
 }: FloatingHeaderProps): React.ReactElement {
   const colors = useThemeColors();
@@ -104,24 +97,7 @@ export function FloatingHeader({
               height: componentLayout.floatingHeader.orbHeight,
             }}
           >
-            <IconSwap
-              progress={drawerProgress}
-              size={iconSize.xl}
-              first={
-                <PanelLeft
-                  size={iconSize.xl}
-                  color={colors.foreground}
-                  strokeWidth={strokeWidth.regular}
-                />
-              }
-              second={
-                <X
-                  size={iconSize.xl}
-                  color={colors.foreground}
-                  strokeWidth={strokeWidth.regular}
-                />
-              }
-            />
+            <PanelLeft size={iconSize.xl} color={colors.foreground} strokeWidth={strokeWidth.regular} />
           </View>
         </GlassOrb>
         </View>

@@ -91,10 +91,8 @@ export default function ChatSectionLayout(): React.ReactElement {
         }
       >
         <Slot />
+        <FloatingHeader chatId={chatId} onNewChat={handleNewChat} />
       </Drawer>
-      {/* Outside the drawer on purpose: the orbs stay anchored while the page slides out from under them, which is what
-          turns a panel that merely appears into one the screen makes room for. */}
-      <FloatingHeader chatId={chatId} drawerProgress={drawerProgress} onNewChat={handleNewChat} />
       {chatId !== null ? (
         <ChatActionsMenu visible={chatMenuOpen} chatId={chatId} onClose={closeChatMenu} onDeleted={handleNewChat} />
       ) : null}
