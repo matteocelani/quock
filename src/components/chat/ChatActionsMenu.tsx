@@ -1,7 +1,7 @@
 // The header's More menu: Pin and Delete for the open chat, in the design's glass menu under the trailing capsule.
 
 import React, { useCallback } from "react";
-import { Pressable as RNPressable, Text, View } from "react-native";
+import { Pressable as RNPressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Pin from "lucide-react-native/icons/pin";
 import PinOff from "lucide-react-native/icons/pin-off";
@@ -51,6 +51,7 @@ function MenuItem({ label, icon: Icon, onPress, isDanger = false }: MenuItemProp
 }
 
 export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatActionsMenuProps): React.ReactElement | null {
+  const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const { data: chats } = useChats();
@@ -93,11 +94,13 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
         <View className="absolute inset-0" style={{ zIndex: zLayer.menu }} pointerEvents="box-none">
           <RNPressable className="absolute inset-0" onPress={onClose} accessibilityLabel="Close menu" />
           <View
-            className="absolute overflow-hidden rounded-3xl bg-surface-raised-card border border-separator"
+            className="absolute overflow-hidden rounded-3xl bg-surface-raised-card"
             style={{
               top: insets.top + componentLayout.floatingHeader.topGap + componentLayout.floatingHeader.orbHeight + componentLayout.chatMenu.gap,
               right: componentLayout.floatingHeader.sidePad,
               width: componentLayout.chatMenu.width,
+              borderWidth: StyleSheet.hairlineWidth,
+              borderColor: colors.separator,
             }}
           >
             <MenuItem label={isPinned ? "Unpin" : "Pin"} icon={isPinned ? PinOff : Pin} onPress={handlePin} />

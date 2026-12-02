@@ -191,6 +191,7 @@ export interface DesignOpacity {
   pressDisabled: number; // 0.45 — Pressable disabled dim (slightly less dim than GlassOrb so chevron icons stay legible)
   half: number; // 0.5  — generic threshold
   tint: number; // 0.8  — accent tint alpha for highlighted orbs/chips
+  pillToggleWash: number; // 0.12 — accent wash behind an on Search / Thinking pill
 }
 export const opacity: DesignOpacity = {
   pressBrightnessBoost: 0.08,
@@ -200,6 +201,7 @@ export const opacity: DesignOpacity = {
   pressDisabled: 0.45,
   half: 0.5,
   tint: 0.8,
+  pillToggleWash: 0.12,
 };
 // Mask paint, not palette: MaskedView and SVG masks read alpha, so these mean "show" and "hide".
 export const maskPaint = { opaque: "#000000", clear: "rgba(0,0,0,0)" } as const;
@@ -441,6 +443,35 @@ export interface DesignComponentLayout {
     dividerHeight: number; // 20 — hairline between More and New chat
     orbHeight: number; // 44 — header orb diameter (HIG tap-target minimum; applied numerically — w-11/h-11 render 38.5 under the 14px rem)
   };
+  emptyState: {
+    auraSize: number; // 300 — the Aqua glow behind the bear
+    auraOpacity: number; // centre strength of the glow
+    tileSize: number; // 84
+    tileRadius: number; // 26
+    bearSize: number; // 48
+    gap: number; // 20 — between the tile and the greeting
+    greetingStyle: { fontSize: number; lineHeight: number; letterSpacing: number };
+  };
+  pillToggle: {
+    height: number; // 32
+    padLeftOn: number; // 7 — the glyph disc sits close to the edge
+    padLeftOff: number; // 9
+    padRight: number; // 12
+    gap: number; // 6
+    glyphDisc: number; // 20 — accent disc behind the glyph while on
+  };
+  composerCard: {
+    radius: number; // 28
+    padTop: number; // 14
+    padRight: number; // 10
+    padBottom: number; // 10
+    padLeft: number; // 18
+    gap: number; // 12 — between the text and the button bar
+    sidePad: number; // 12 — card inset from the screen edges
+    buttonSize: number; // 40 — plus and send
+    barGap: number; // 8
+    jumpGap: number; // 8 — air between the card and the scroll-to-latest orb
+  };
   chatMenu: {
     width: number; // 250 — the header More menu
     itemHeight: number; // 44
@@ -575,6 +606,28 @@ export const componentLayout: DesignComponentLayout = {
     actionsWidth: 88,
     dividerHeight: 20,
     pillMaxWidth: 190,
+  },
+  emptyState: {
+    auraSize: 300,
+    auraOpacity: 0.35,
+    tileSize: 84,
+    tileRadius: 26,
+    bearSize: 48,
+    gap: 20,
+    greetingStyle: { fontSize: 30, lineHeight: 36, letterSpacing: -0.8 },
+  },
+  pillToggle: { height: 32, padLeftOn: 7, padLeftOff: 9, padRight: 12, gap: 6, glyphDisc: 20 },
+  composerCard: {
+    radius: 28,
+    padTop: 14,
+    padRight: 10,
+    padBottom: 10,
+    padLeft: 18,
+    gap: 12,
+    sidePad: 12,
+    buttonSize: 40,
+    barGap: 8,
+    jumpGap: 8,
   },
   chatMenu: { width: 250, itemHeight: 44, gap: 8 },
   iconButton: { defaultIconSize: 22 },
