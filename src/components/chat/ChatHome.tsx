@@ -2,7 +2,7 @@
 
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Keyboard, Pressable as RNPressable, View, useWindowDimensions } from "react-native";
+import { Keyboard, Pressable as RNPressable, View } from "react-native";
 import MessageSquareOff from "lucide-react-native/icons/message-square-off";
 import MessageSquareWarning from "lucide-react-native/icons/message-square-warning";
 import { useKeyboardState } from "react-native-keyboard-controller";
@@ -31,6 +31,7 @@ import { useUIStore } from "@/lib/stores/ui.store";
 import type { ChatId, MessageId } from "@/lib/types/ids";
 import { Composer } from "@/components/chat/Composer";
 import { EmptyState } from "@/components/chat/EmptyState";
+import { homeHeroRoom } from "@/modules/chat/lib/homeHeroRoom";
 import {
   MessageList,
   type MessageListHandle,
@@ -77,6 +78,9 @@ export function ChatHome({ chatId, highlight }: ChatHomeProps): React.ReactEleme
   // the static default for the first paint before onLayout reports the real size.
   const [composerHeight, setComposerHeight] =
     useState<number>(DEFAULT_BOTTOM_INSET);
+  // How far the field has grown past one line: the Home hero holds its place while the text grows.
+  const [fieldGrowth, setFieldGrowth] = useState<number>(0);
+  const isAttachOpen = useUIStore((s) => s.attachOpen);
   const listBottomInset = isKeyboardVisible
     ? composerHeight + keyboardHeight
     : composerHeight;
@@ -363,10 +367,14 @@ export function ChatHome({ chatId, highlight }: ChatHomeProps): React.ReactEleme
   // Hold the spinner while redirecting away from a deleted chat so the error/empty states never flash.
   const showLoading = (isLoading || (chatGone && !isUnavailable)) && messages.length === 0;
   const showEmpty = !showLoading && !showError && !showUnavailable && messages.length === 0;
-  // On Home the hero re-centres in the room the keyboard leaves, shrinks, and fades out once the growing field leaves it no room.
-  const { height: windowHeight } = useWindowDimensions();
-  const heroRoom = windowHeight - listTopInset - listBottomInset;
-  const isHeroHidden = isKeyboardVisible && heroRoom < componentLayout.emptyState.compact.minHeight;
+  // On Home the hero centres between the header and the composer stack; it shrinks with the keyboard or the attach panel up.
+  const heroRoom = homeHeroRoom({
+    top: insets.top + componentLayout.floatingHeader.orbHeight,
+    composerHeight,
+    fieldGrowth,
+    keyboardHeight: isKeyboardVisible ? keyboardHeight : 0,
+    safeBottom: insets.bottom,
+  });
   return (
     <SelectionActionsProvider value={selectionActions}>
     <View ref={rootRef} className="flex-1 bg-background">
@@ -394,13 +402,8 @@ export function ChatHome({ chatId, highlight }: ChatHomeProps): React.ReactEleme
           />
         ) : showEmpty ? (
           // A tap on the empty canvas, or a drag down, puts the keyboard away.
-          <RNPressable
-            accessible={false}
-            onPress={Keyboard.dismiss}
-            className={isKeyboardVisible ? "flex-1" : "flex-1 pb-25"}
-            style={{ paddingTop: listTopInset, ...(isKeyboardVisible ? { paddingBottom: listBottomInset } : null) }}
-          >
-            <EmptyState isCompact={isKeyboardVisible} isHidden={isHeroHidden} />
+          <RNPressable accessible={false} onPress={Keyboard.dismiss} className="flex-1">
+            <EmptyState isCompact={isKeyboardVisible || isAttachOpen} room={heroRoom} />
           </RNPressable>
         ) : (
           <MessageList
@@ -448,6 +451,7 @@ export function ChatHome({ chatId, highlight }: ChatHomeProps): React.ReactEleme
         onRemoveAttachment={handleRemoveAttachment}
         onClearAttachments={handleClearAttachments}
         onHeightChange={setComposerHeight}
+        onFieldGrowthChange={setFieldGrowth}
         isJumpToLatestVisible={isScrolledUp}
         onJumpToLatest={() => messageListRef.current?.scrollToLatest()}
       />

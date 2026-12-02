@@ -1,0 +1,22 @@
+import { homeHeroRoom } from "@/modules/chat/lib/homeHeroRoom";
+
+describe("homeHeroRoom", () => {
+  it("ends at the top of the resting composer stack", () => {
+    expect(homeHeroRoom({ top: 106, composerHeight: 162, fieldGrowth: 0, keyboardHeight: 0, safeBottom: 34 })).toEqual({
+      top: 106,
+      bottom: 162,
+      visibleBottom: 162,
+    });
+  });
+
+  it("rides the keyboard with the card 8pt above it", () => {
+    // Card 100 + resting pad 34 over a 336pt keyboard: the card's top sits 444 above the bottom edge.
+    expect(homeHeroRoom({ top: 106, composerHeight: 134, fieldGrowth: 0, keyboardHeight: 336, safeBottom: 34 }).bottom).toBe(444);
+  });
+
+  it("holds the hero while the field grows, but reports where the stack really starts", () => {
+    const room = homeHeroRoom({ top: 106, composerHeight: 178, fieldGrowth: 44, keyboardHeight: 336, safeBottom: 34 });
+    expect(room.bottom).toBe(444);
+    expect(room.visibleBottom).toBe(488);
+  });
+});

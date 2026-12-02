@@ -13,6 +13,7 @@ import { UserMessage } from "@/components/chat/UserMessage";
 import { FloatingHeaderView } from "@/components/layout/FloatingHeader";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout } from "@/lib/design/tokens";
+import { homeHeroRoom } from "@/modules/chat/lib/homeHeroRoom";
 import type { DbAttachment, DbMessage } from "@/lib/db/types";
 import { asAttachmentId, asChatId, asMessageId } from "@/lib/types/ids";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
@@ -44,6 +45,8 @@ interface SceneConfig {
   isPanelThinkingAvailable?: boolean;
   isDropTarget?: boolean;
   isEditing?: boolean;
+  // Focuses the field so the keyboard comes up, as the keyboard frames draw it.
+  isFocused?: boolean;
   // Replaces the hero (the conversation frames show a thread instead).
   thread?: React.ReactNode;
   overlay?: React.ReactNode;
@@ -65,6 +68,7 @@ function HomeScene({
   isPanelThinkingAvailable = true,
   isDropTarget = false,
   isEditing = false,
+  isFocused = false,
   thread,
   overlay,
 }: SceneConfig): React.ReactElement {
@@ -74,22 +78,20 @@ function HomeScene({
   const [isSearch, setIsSearch] = useState<boolean>(isSearchOn);
   const [isThinking, setIsThinking] = useState<boolean>(isThinkingOn);
   const [composerHeight, setComposerHeight] = useState<number>(96);
+  const [fieldGrowth, setFieldGrowth] = useState<number>(0);
   const isKeyboardVisible = useKeyboardState((s) => s.isVisible);
   const keyboardHeight = useKeyboardState((s) => s.height);
-  const topInset = insets.top + componentLayout.floatingHeader.height;
-  const bottomInset = isKeyboardVisible ? composerHeight + keyboardHeight : composerHeight;
-  const isHeroHidden = isKeyboardVisible && windowRoom(topInset, bottomInset) < componentLayout.emptyState.compact.minHeight;
+  const room = homeHeroRoom({
+    top: insets.top + componentLayout.floatingHeader.orbHeight,
+    composerHeight,
+    fieldGrowth,
+    keyboardHeight: isKeyboardVisible ? keyboardHeight : 0,
+    safeBottom: insets.bottom,
+  });
   const isLocal = model?.isOnDevice === true;
   return (
     <View className="flex-1 bg-background">
-      {thread ?? (
-        <View
-          className={isKeyboardVisible ? "flex-1" : "flex-1 pb-25"}
-          style={{ paddingTop: topInset, ...(isKeyboardVisible ? { paddingBottom: bottomInset } : null) }}
-        >
-          <EmptyState isCompact={isKeyboardVisible || isOpen || attachments.length > 0} isHidden={isHeroHidden} heroOverride={{ title: greeting, subtitle: "What can I help with?" }} />
-        </View>
-      )}
+      {thread ?? <EmptyState isCompact={isKeyboardVisible || isOpen} room={room} heroOverride={{ title: greeting, subtitle: "What can I help with?" }} />}
       <FloatingHeaderView
         modelName={model === null ? null : model.name}
         isOnDevice={isLocal}
@@ -139,15 +141,12 @@ function HomeScene({
         shouldShowDisclaimer={thread === undefined}
         isDropTarget={isDropTarget}
         onHeightChange={setComposerHeight}
+        onFieldGrowthChange={setFieldGrowth}
+        {...(isFocused ? { focusSignal: 1 } : {})}
       />
       {overlay}
     </View>
   );
-}
-
-function windowRoom(top: number, bottom: number): number {
-  // The preview has no window height of its own to hand; the hero needs more than its minimum whenever the keyboard leaves any room.
-  return Math.max(0, 874 - top - bottom);
 }
 
 function useArt(): {
@@ -256,9 +255,9 @@ const LONG_NOTE =
 export const previews: Record<string, () => React.ReactElement> = {
   "Home · empty": () => <HomeScene />,
   "Home · evening": () => <HomeScene greeting="Good evening, Alex" />,
-  "Home · keyboard": () => <HomeScene />,
-  "Home · typing": () => <HomeScene text="Plan a slow weekend in Turin for two: one great dinner, a museum that isn’t the Egyptian one, and a Sunday walk." />,
-  "Home · typing long": () => <HomeScene text={LONG_NOTE} />,
+  "Home · keyboard": () => <HomeScene isFocused />,
+  "Home · typing": () => <HomeScene isFocused text="Plan a slow weekend in Turin for two: one great dinner, a museum that isn’t the Egyptian one, and a Sunday walk." />,
+  "Home · typing long": () => <HomeScene isFocused text={LONG_NOTE} />,
   "Home · attach panel": () => <HomeScene isPanelOpen isThinkingOn />,
   "Home · search off": () => <HomeScene isSearchOn={false} />,
   "Home · attachments": () => (
