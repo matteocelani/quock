@@ -47,6 +47,7 @@ export function AttachmentStrip({ attachments, isTotalTooLarge, onRemove }: Atta
               uri={a.uri}
               sizeBytes={a.sizeBytes}
               invalid={a.status === "invalid"}
+              isUnreadable={a.invalidReason === "unsupported_type"}
               isPreparing={a.status === "preparing"}
               {...(a.progress !== undefined ? { progress: a.progress } : {})}
               {...(a.invalidReason !== undefined ? { reasonLines: invalidReasonLines(a.invalidReason, a.filename, isImage) } : {})}

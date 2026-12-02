@@ -1,7 +1,7 @@
 // Action sheet shown before a retry or an edit rewrites an older turn: delete what follows, or branch and keep this chat.
 
-import React from "react";
-import { Modal, Pressable as RNPressable, StyleSheet, Text, View } from "react-native";
+import React, { useEffect } from "react";
+import { Keyboard, Modal, Pressable as RNPressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/ui/Pressable";
 import { boxShadow } from "@/lib/design/tokens";
@@ -33,6 +33,10 @@ export function LaterTurnsSheet({
   const { resolved } = useTheme();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  // The edit that asked is still in a focused field: the sheet stands over the resting composer, as the frame draws it.
+  useEffect(() => {
+    if (visible) Keyboard.dismiss();
+  }, [visible]);
   const cardStyle = {
     borderRadius: CARD_RADIUS,
     backgroundColor: colors.surfaceRaisedCard,
@@ -49,6 +53,7 @@ export function LaterTurnsSheet({
       <View className="flex-1 justify-end">
         <RNPressable
           className="absolute inset-0"
+          // An action sheet dims like a sheet, lighter than an alert's scrim (the frame's scrim-sheet).
           style={{ backgroundColor: colors.scrimSheet }}
           onPress={onCancel}
           accessibilityLabel="Cancel"
