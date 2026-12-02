@@ -215,7 +215,8 @@ function AssistantMessageImpl({
   const hasContent = message.content.length > 0;
   // A web tool is running right now — only on the live streaming row, never on older bubbles that share the chat's transient activity.
   const isSearching = isStreaming && toolActivity !== undefined;
-  const showCursor = !isPending && isStreaming && !hasContent;
+  // While only reasoning streams, the thinking block is the live signal; a caret under it would point at nothing.
+  const showCursor = !isPending && isStreaming && !hasContent && !hasThinking;
   // The on-device model is still loading its weights: the same slot as "Thinking", until the first token hands over.
   const isPreparing =
     isPending &&

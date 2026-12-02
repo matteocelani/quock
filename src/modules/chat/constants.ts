@@ -92,7 +92,8 @@ export const USER_MESSAGE_EDIT_MAX_LINES = 6;
 // A sent message past either budget folds to the line count below behind Show more.
 export const USER_MESSAGE_COLLAPSE_CHARS = 320;
 export const USER_MESSAGE_COLLAPSE_LINES = 8;
-export const USER_MESSAGE_COLLAPSED_LINES = 8;
+// The frame's folded bubble shows eleven lines above Show more.
+export const USER_MESSAGE_COLLAPSED_LINES = 11;
 
 // First-message preview used to auto-title a brand-new chat in the sidebar list.
 export const CHAT_AUTO_TITLE_MAX_CHARS = 60;
@@ -120,7 +121,7 @@ export const MEMORY_SECRET_MIN_TOKEN_CHARS = 32;
 export const ON_DEVICE_MAX_TOKENS = 2048;
 
 // The Sources sheet opens at the medium detent.
-export const SOURCES_SHEET_SNAP = "50%" as const;
+export const SOURCES_SHEET_SNAP = "49.4%" as const;
 // How long a Copy chip reads as a check before settling back.
 export const COPIED_CONFIRM_MS = 1500;
 // Drawer search: wait for a pause in typing before scanning message text, and cap how many chats one scan returns.

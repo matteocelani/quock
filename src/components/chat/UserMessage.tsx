@@ -145,8 +145,8 @@ function UserMessageImpl({
           key={String(message.id)}
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerClassName="grow justify-end px-4 pt-2 gap-2"
-          contentContainerStyle={{ paddingBottom: 6 }}
+          contentContainerClassName="grow justify-end px-4 gap-2"
+          contentContainerStyle={{ paddingBottom: componentLayout.thread.attachmentsGap }}
         >
           {picked.map((a) => (
             <PersistedAttachmentChip

@@ -323,7 +323,7 @@ function SeededChat({ name, turns, isThinkingOn = false, attachments, edit, over
   }, []);
   return (
     <View className="flex-1 bg-background">
-      <ChatHome chatId={chatId} />
+      <ChatHome chatId={chatId} shouldOpenAtStart={edit === undefined} />
       <FloatingHeader chatId={chatId} onNewChat={noop} />
       {isOverlayUp ? overlay : null}
     </View>

@@ -755,8 +755,8 @@ export interface DesignComponentLayout {
   };
   replyAx: { actionBoxWidth: number; actionBoxHeight: number; actionIcon: number; actionGap: number; replyGap: number }; // AX3 sizes: icons 26 in 52x48 boxes, 10 apart, a reply's parts 18 apart
   // The conversation column (design .q-thread): first turn 12 under the header orbs, turns 18 apart, a user bubble's
-  // icons 4 under it, a reply's parts 12 apart.
-  thread: { topGap: number; turnGap: number; userActionsGap: number; partGap: number };
+  // icons 4 under it, a reply's parts 12 apart, sent attachments 10 above their bubble.
+  thread: { topGap: number; turnGap: number; userActionsGap: number; partGap: number; attachmentsGap: number };
   // A reply's table: 14 corners, cells padded 8/12, a 44pt fade into the page where its rows run on sideways.
   markdownTable: { radius: number; padX: number; padY: number; fadeWidth: number };
   chatMenu: {
@@ -1128,7 +1128,7 @@ export const componentLayout: DesignComponentLayout = {
     stagger: 40,
   },
   replyAx: { actionBoxWidth: 52, actionBoxHeight: 48, actionIcon: 26, actionGap: 10, replyGap: 18 },
-  thread: { topGap: 12, turnGap: 18, userActionsGap: 4, partGap: 12 },
+  thread: { topGap: 12, turnGap: 18, userActionsGap: 4, partGap: 12, attachmentsGap: 10 },
   markdownTable: { radius: 14, padX: 12, padY: 8, fadeWidth: 44 },
   themeMenu: { width: 220, edgeInset: 12, dropOffset: 12 },
   actionSheet: { rowHeight: 56, sideInset: 8, bottomInset: 34, gap: 8, radius: 26 },

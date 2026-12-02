@@ -16,6 +16,7 @@ import {
 } from "react-native";
 import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import type { DbAttachment, DbMessage } from "@/lib/db/types";
+import { componentLayout } from "@/lib/design/tokens";
 import type { MessageId } from "@/lib/types/ids";
 import { AssistantMessage } from "@/components/chat/AssistantMessage";
 import {
@@ -293,7 +294,8 @@ function MessageListInner(
         onScrollBeginDrag={onBeginDrag}
         onScrollEndDrag={onEndDrag}
         onMomentumScrollEnd={onMomentumEnd}
-        contentContainerStyle={{ paddingTop: topInset, paddingBottom: bottomInset }}
+        // The last turn already carries the thread's gap below it, so the tail ends right at the composer, as drawn.
+        contentContainerStyle={{ paddingTop: topInset, paddingBottom: Math.max(0, bottomInset - componentLayout.thread.turnGap) }}
         drawDistance={LIST_DRAW_DISTANCE}
       />
     </View>
