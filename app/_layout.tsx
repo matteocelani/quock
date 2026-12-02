@@ -12,6 +12,8 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QUERY_STALE_TIME_MS } from "@/lib/constants/magic-numbers";
 import { ApiProvider } from "@/lib/contexts/ApiContext";
+import { PREVIEW } from "@/components/dev/current";
+import { PreviewHost } from "@/components/dev/PreviewHost";
 import { AuthProvider, useAuthContext } from "@/modules/auth/context/AuthContext";
 import { DbProvider } from "@/lib/contexts/DbContext";
 import { ToastViewport } from "@/components/global/ToastContext";
@@ -104,7 +106,7 @@ export default function RootLayout(): React.ReactElement {
                 <ScopedDbProvider>
                   <ThemeProvider>
                     <AuthRouteGuard />
-                    <Slot />
+                    {PREVIEW !== "" ? <PreviewHost /> : <Slot />}
                     <ToastViewport />
                     <SystemChrome />
                     {/* Blocks the app on first launch until the user consents to messages leaving for Ollama Cloud (Apple 5.1.2(i)). */}
