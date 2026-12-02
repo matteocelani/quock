@@ -25,6 +25,7 @@ import CircleAlert from "lucide-react-native/icons/circle-alert";
 import Brain from "lucide-react-native/icons/brain";
 import Globe from "lucide-react-native/icons/globe";
 import Plus from "lucide-react-native/icons/plus";
+import CircleDashed from "lucide-react-native/icons/circle-dashed";
 import Pencil from "lucide-react-native/icons/pencil";
 import X from "lucide-react-native/icons/x";
 import Square from "lucide-react-native/icons/square";
@@ -74,6 +75,8 @@ export interface ComposerProps {
   onAttach: (file: UiAttachment) => void;
   // Sends an edited user message: the thread is rewritten from that turn.
   onEditSend: (messageId: MessageId, content: string) => void;
+  // The one-line disclaimer sits under the composer on Home only.
+  shouldShowDisclaimer?: boolean;
   // Clears all in-flight attachments once they've been handed to the send pipeline.
   onClearAttachments: () => void;
   // Reports the composer's measured resting height so the list can pad/scroll exactly clear of it — the bar grows with attachment + active-mode chip rows, and a stale inset leaves the last message (and the scroll-to-bottom button) trapped behind it.
@@ -88,6 +91,7 @@ export function Composer({
   attachments,
   onAttach,
   onEditSend,
+  shouldShowDisclaimer = false,
   onRemoveAttachment,
   onClearAttachments,
   onHeightChange,
@@ -149,6 +153,7 @@ export function Composer({
   const isAttachOpen = useUIStore((s) => s.attachOpen);
   const openAttach = useUIStore((s) => s.openAttach);
   const closeAttach = useUIStore((s) => s.closeAttach);
+  const openModelPicker = useUIStore((s) => s.openModelPicker);
   const hasText = text.trim().length > 0;
   // Re-validate against the live model so switching to a non-vision model flips already-attached images to invalid.
   const validatedAttachments = useMemo<UiAttachment[]>(() => {
@@ -326,6 +331,17 @@ export function Composer({
         style={{ position: "relative", paddingBottom: restingBottomPad }}
         onLayout={handleComposerLayout}
       >
+        {!model ? (
+          // Nothing to send to yet: a quiet hint says why send is off and opens the picker.
+          <View className="items-center" style={{ marginBottom: card.barGap }}>
+            <GlassOrb variant="regular" interactive onPress={openModelPicker} borderRadius={999} accessibilityLabel="Choose a model to start">
+              <View className="flex-row items-center" style={{ height: 34, paddingLeft: 12, paddingRight: 14, gap: 6 }}>
+                <CircleDashed size={iconSize.md} color={colors.labelSecondary} strokeWidth={strokeWidth.heavy} />
+                <Text className="font-sans text-footnote text-label-secondary">Choose a model to start</Text>
+              </View>
+            </GlassOrb>
+          </View>
+        ) : null}
         <AttachPanel
           visible={isAttachOpen}
           onClose={closeAttach}
@@ -486,9 +502,11 @@ export function Composer({
             </Pressable>
           </View>
         </View>
-        <Text className="mt-2 text-center font-sans text-footnote text-label-secondary">
-          Quock can make mistakes. Check important info.
-        </Text>
+        {shouldShowDisclaimer && !isKeyboardVisible ? (
+          <Text className="mt-2 text-center font-sans text-footnote text-label-secondary">
+            Quock can make mistakes. Check important info.
+          </Text>
+        ) : null}
         {jumpToLatestOrb !== null ? (
           // One arrow for every state, out of flow so warning texts / chip band grow without moving it. Inline style
           // carries the computed bottom (restingBottomPad + orbRowPaddingY*2 + orbSize) that lands it above the send orb.

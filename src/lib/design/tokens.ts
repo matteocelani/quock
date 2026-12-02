@@ -474,6 +474,7 @@ export interface DesignComponentLayout {
     bearSize: number; // 48
     gap: number; // 20 — between the tile and the greeting
     greetingStyle: { fontSize: number; lineHeight: number; letterSpacing: number };
+    compact: { tileSize: number; tileRadius: number; bearSize: number; gap: number; textGap: number; minHeight: number };
   };
   pillToggle: {
     height: number; // 32
@@ -700,6 +701,8 @@ export const componentLayout: DesignComponentLayout = {
     bearSize: 48,
     gap: 20,
     greetingStyle: { fontSize: 30, lineHeight: 36, letterSpacing: -0.8 },
+    // With the keyboard up the hero shrinks; minHeight is the room it needs before it fades out.
+    compact: { tileSize: 60, tileRadius: 19, bearSize: 34, gap: 14, textGap: 2, minHeight: 130 },
   },
   pillToggle: { height: 32, padLeftOn: 7, padLeftOff: 9, padRight: 12, gap: 6, glyphDisc: 20 },
   composerCard: {

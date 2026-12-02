@@ -2,7 +2,7 @@
 
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Text, View } from "react-native";
+import { Text, View, useWindowDimensions } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Spinner } from "@/components/ui/Spinner";
@@ -330,6 +330,10 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
   // Hold the spinner while redirecting away from a deleted chat so the error/empty states never flash.
   const showLoading = (isLoading || chatGone) && messages.length === 0;
   const showEmpty = !showLoading && !showError && messages.length === 0;
+  // On Home the hero re-centres in the room the keyboard leaves, shrinks, and fades out once the growing field leaves it no room.
+  const { height: windowHeight } = useWindowDimensions();
+  const heroRoom = windowHeight - listTopInset - listBottomInset;
+  const isHeroHidden = isKeyboardVisible && heroRoom < componentLayout.emptyState.compact.minHeight;
   return (
     <View ref={rootRef} className="flex-1 bg-background">
       {/* Body fills the screen edge-to-edge; the FloatingHeader orbs float on top, and the list's top inset pushes the first message clear of them so content scrolls under the orbs (Apple HIG topmost-layer pattern). */}
@@ -348,8 +352,11 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
             </Text>
           </View>
         ) : showEmpty ? (
-          <View className="flex-1 pb-25" style={{ paddingTop: listTopInset }}>
-            <EmptyState />
+          <View
+            className={isKeyboardVisible ? "flex-1" : "flex-1 pb-25"}
+            style={{ paddingTop: listTopInset, ...(isKeyboardVisible ? { paddingBottom: listBottomInset } : null) }}
+          >
+            <EmptyState isCompact={isKeyboardVisible} isHidden={isHeroHidden} />
           </View>
         ) : (
           <MessageList
@@ -374,6 +381,7 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
         attachments={attachments}
         onAttach={handleAttachResult}
         onEditSend={handleEdit}
+        shouldShowDisclaimer={showEmpty}
         onRemoveAttachment={handleRemoveAttachment}
         onClearAttachments={handleClearAttachments}
         onHeightChange={setComposerHeight}
