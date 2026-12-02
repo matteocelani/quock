@@ -25,6 +25,7 @@ import CircleAlert from "lucide-react-native/icons/circle-alert";
 import Brain from "lucide-react-native/icons/brain";
 import Globe from "lucide-react-native/icons/globe";
 import Plus from "lucide-react-native/icons/plus";
+import X from "lucide-react-native/icons/x";
 import Square from "lucide-react-native/icons/square";
 import { GlassOrb } from "@/components/ui/GlassOrb";
 import { Pressable } from "@/components/ui/Pressable";
@@ -53,6 +54,7 @@ import {
 } from "@/lib/design/tokens";
 import type { ChatId } from "@/lib/types/ids";
 import { AttachmentChip } from "@/components/chat/AttachmentChip";
+import { AttachPanel } from "@/components/chat/AttachSheet";
 import { invalidReasonText, TOTAL_TOO_LARGE_TEXT } from "@/modules/chat/lib/attachmentLabel";
 import {
   ATTACHMENT_MAX_TOTAL_BYTES,
@@ -67,6 +69,7 @@ export interface ComposerProps {
   // Remove by STABLE id (not index): idempotent against RN Pressable double-fire and immune to stale-index
   // wrong-item removal during re-renders. UiAttachment.id already exists as the React list key below.
   onRemoveAttachment: (id: string) => void;
+  onAttach: (file: UiAttachment) => void;
   // Clears all in-flight attachments once they've been handed to the send pipeline.
   onClearAttachments: () => void;
   // Reports the composer's measured resting height so the list can pad/scroll exactly clear of it — the bar grows with attachment + active-mode chip rows, and a stale inset leaves the last message (and the scroll-to-bottom button) trapped behind it.
@@ -79,6 +82,7 @@ export interface ComposerProps {
 export function Composer({
   chatId,
   attachments,
+  onAttach,
   onRemoveAttachment,
   onClearAttachments,
   onHeightChange,
@@ -113,7 +117,9 @@ export function Composer({
   // Search and Thinking are pill toggles, each persisted per chat (DB-backed via useChatComposerModes) so a chat keeps its own setting across switches and restarts. Capability gates what shows; the persisted preference is kept, just inert under a model without the capability.
   const { webSearchEnabled, setWebSearchEnabled, thinkEnabled, setThinkEnabled } = useChatComposerModes(chatId);
   const effectiveWebSearch = webSearchEnabled && hasWebSearch;
+  const isAttachOpen = useUIStore((s) => s.attachOpen);
   const openAttach = useUIStore((s) => s.openAttach);
+  const closeAttach = useUIStore((s) => s.closeAttach);
   const hasText = text.trim().length > 0;
   // Re-validate against the live model so switching to a non-vision model flips already-attached images to invalid.
   const validatedAttachments = useMemo<UiAttachment[]>(() => {
@@ -279,6 +285,13 @@ export function Composer({
         style={{ position: "relative", paddingBottom: restingBottomPad }}
         onLayout={handleComposerLayout}
       >
+        <AttachPanel
+          visible={isAttachOpen}
+          onClose={closeAttach}
+          onAttach={onAttach}
+          currentCount={attachments.length}
+          chatId={chatId}
+        />
         {validatedAttachments.length > 0 ? (
           // The strip floats above the composer at its width, on its own surface; each bad item carries its own reason.
           <View
@@ -354,13 +367,18 @@ export function Composer({
           />
           <View className="flex-row items-center" style={{ gap: card.barGap }}>
             <Pressable
-              onPress={openAttach}
-              accessibilityLabel="Attach"
+              onPress={isAttachOpen ? closeAttach : openAttach}
+              accessibilityLabel={isAttachOpen ? "Close attach panel" : "Attach"}
               testID="composer-attach"
               className="items-center justify-center rounded-full bg-fill-tertiary"
               style={{ width: card.buttonSize, height: card.buttonSize }}
             >
-              <Plus size={iconSize["2xl"]} color={colors.foreground} strokeWidth={strokeWidth.medium} />
+              {/* The plus turns into a cross in place while the panel is open. */}
+              {isAttachOpen ? (
+                <X size={iconSize["2xl"]} color={colors.foreground} strokeWidth={strokeWidth.medium} />
+              ) : (
+                <Plus size={iconSize["2xl"]} color={colors.foreground} strokeWidth={strokeWidth.medium} />
+              )}
             </Pressable>
             {/* Search shows only for a model that supports tools, and Thinking only for one that reasons; each is remembered per chat. */}
             {hasWebSearch ? (

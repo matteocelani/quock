@@ -5,7 +5,6 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AttachSheet } from "@/components/chat/AttachSheet";
 import { Spinner } from "@/components/ui/Spinner";
 import { componentLayout } from "@/lib/design/tokens";
 import {
@@ -59,9 +58,6 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
     ? composerHeight + keyboardHeight
     : composerHeight;
   // Sheet visibility comes from the UI store; individual selectors so each sheet only re-renders when its own flag flips.
-  const attachOpen = useUIStore((s) => s.attachOpen);
-  const closeAttach = useUIStore((s) => s.closeAttach);
-  const openAttach = useUIStore((s) => s.openAttach);
   const selectTextOpen = useUIStore((s) => s.selectTextOpen);
   const selectTextMessageId = useUIStore((s) => s.selectTextMessageId);
   const closeSelectText = useUIStore((s) => s.closeSelectText);
@@ -376,6 +372,7 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
       <Composer
         chatId={chatId}
         attachments={attachments}
+        onAttach={handleAttachResult}
         onRemoveAttachment={handleRemoveAttachment}
         onClearAttachments={handleClearAttachments}
         onHeightChange={setComposerHeight}
@@ -384,14 +381,6 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
       />
       {/* Sheets render unconditionally so their mount cost is paid once at
           screen-mount rather than on first open. */}
-      <AttachSheet
-        visible={attachOpen}
-        onClose={closeAttach}
-        onReopen={openAttach}
-        onAttach={handleAttachResult}
-        currentCount={attachments.length}
-        chatId={chatId}
-      />
       <SelectTextSheet
         visible={selectTextOpen}
         content={selectTextContent}
