@@ -84,7 +84,7 @@ export interface UseSendMessageResult {
 
 export function useSendMessage(chatId: ChatId): UseSendMessageResult {
   const { client } = useApi();
-  const { chats, messages, attachments, memory } = useDb();
+  const { chats, messages, attachments, memory, extras } = useDb();
   const { model } = useChatModel(chatId);
   const hasVision = useHasVisionCapability(model?.name);
   const hasTools = useHasToolsCapability(model?.name);
@@ -158,6 +158,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
           chatId,
           messages,
           queryClient,
+          extras,
           startStream,
           endStream,
           updateProgress,
@@ -182,6 +183,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       haptics,
       hasConfirmedTools,
       memory,
+      extras,
       isMemoryEnabled,
       messages,
       queryClient,

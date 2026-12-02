@@ -192,6 +192,8 @@ export interface DesignOpacity {
   half: number; // 0.5  — generic threshold
   tint: number; // 0.8  — accent tint alpha for highlighted orbs/chips
   pillToggleWash: number; // 0.12 — accent wash behind an on Search / Thinking pill
+  actionIdle: number; // 0.72 — an icon under a message
+  actionOff: number; // 0.28 — the same icon while it is unavailable
 }
 export const opacity: DesignOpacity = {
   pressBrightnessBoost: 0.08,
@@ -202,6 +204,8 @@ export const opacity: DesignOpacity = {
   half: 0.5,
   tint: 0.8,
   pillToggleWash: 0.12,
+  actionIdle: 0.72,
+  actionOff: 0.28,
 };
 // Mask paint, not palette: MaskedView and SVG masks read alpha, so these mean "show" and "hide".
 export const maskPaint = { opaque: "#000000", clear: "rgba(0,0,0,0)" } as const;
@@ -556,6 +560,21 @@ export interface DesignComponentLayout {
   thinkingPill: { height: number; padLeft: number; padRight: number }; // 30 — the collapsed reasoning chip
   replyNotice: { radius: number; iconCircle: number; actionInset: number }; // 18 / 32 / 42 — failure card (.q-notice): corner, glyph disc, actions aligned under the text
   reasoningRule: { marginLeft: number; paddingLeft: number }; // 17 / 13 — plain reasoning under a hairline that starts below the brain
+  sourceChip: { height: number; padLeft: number; padRight: number; moreInset: number; gap: number }; // 30 / 8 / 10 / 9 / 4 — a site in the Sources row; the "+N" chip pads 9 each side
+  thinkingSteps: {
+    indent: number; // 8 — the timeline sits this far in from the reply edge
+    mark: number; // 20 — the check disc and the live ring
+    markGap: number; // 12 — between the mark and the step text
+    rail: number; // 1.5 — the line joining a step to the next
+    titleHeight: number; // 20
+    stepGap: number; // 14 — under a step that has a successor
+    bodyTop: number; // 4
+    bodyGap: number; // 6
+    bodyLineHeight: number; // 19
+    rise: number; // 8 — a step arrives rising this far
+    stagger: number; // 40 — ms between steps arriving
+  };
+  replyAx: { actionBoxWidth: number; actionBoxHeight: number; actionIcon: number; actionGap: number; replyGap: number }; // AX3 sizes: icons 26 in 52x48 boxes, 10 apart, a reply's parts 18 apart
   chatMenu: {
     width: number; // 250 — the header More menu
     itemHeight: number; // 44
@@ -790,6 +809,21 @@ export const componentLayout: DesignComponentLayout = {
   thinkingPill: { height: 30, padLeft: 10, padRight: 12 },
   replyNotice: { radius: 18, iconCircle: 32, actionInset: 42 },
   reasoningRule: { marginLeft: 17, paddingLeft: 13 },
+  sourceChip: { height: 30, padLeft: 8, padRight: 10, moreInset: 9, gap: 4 },
+  thinkingSteps: {
+    indent: 8,
+    mark: 20,
+    markGap: 12,
+    rail: 1.5,
+    titleHeight: 20,
+    stepGap: 14,
+    bodyTop: 4,
+    bodyGap: 6,
+    bodyLineHeight: 19,
+    rise: 8,
+    stagger: 40,
+  },
+  replyAx: { actionBoxWidth: 52, actionBoxHeight: 48, actionIcon: 26, actionGap: 10, replyGap: 18 },
   chatMenu: { width: 250, itemHeight: 44, gap: 8 },
   themeMenu: { width: 200, edgeInset: 12 },
   iconButton: { defaultIconSize: 22 },

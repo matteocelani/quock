@@ -7,13 +7,12 @@ import type { ApiClient } from "@/lib/api/client";
 import {
   CloudAPIError,
   deriveMessageErrorCode,
+  resetAtFromError,
   StreamInterruptedError,
 } from "@/lib/api/errors";
+import type { MessageExtrasRepository } from "@/lib/db/messageExtrasRepository";
 import type { MessageRepository } from "@/lib/db/messageRepository";
-import type {
-  MessageErrorCode,
-  MessageStatus,
-} from "@/lib/db/types";
+import type { MessageErrorCode, MessageStatus } from "@/lib/db/types";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import type { UseHapticsResult } from "@/lib/hooks/useHaptics";
@@ -38,6 +37,11 @@ import {
   type ToolDefinition,
   type WireToolCall,
 } from "@/modules/chat/lib/tools";
+import { sourcesFromToolResult } from "@/modules/chat/lib/sources";
+import {
+  extendStepStarts,
+  parseThinkingSteps,
+} from "@/modules/chat/lib/thinkingSteps";
 import {
   DB_FLUSH_MS,
   REACT_FLUSH_MS,
@@ -73,6 +77,11 @@ interface StreamBuffers {
   webSearchFailed: boolean;
   // A web tool ran in this reply: memory turns read-only for the rest of it, and the row keeps the chat read-only later.
   hasReadWeb: boolean;
+  // When the first reasoning arrived and when the answer took over, for "Thought for 8s".
+  thinkingStart: number | null;
+  thinkingEnd: number | null;
+  // When each named reasoning step appeared; persisted once the reply settles.
+  stepStarts: number[];
 }
 
 // Everything the pipeline needs from the React side. Threading these as a context object (instead of a 9-arg signature) keeps `useSendMessage` readable when wiring the call.
@@ -81,6 +90,15 @@ export interface RunStreamContext {
   chatId: ChatId;
   messages: MessageRepository;
   queryClient: QueryClient;
+  // Absent in tests that do not care about sources, memory lines or step times.
+  extras?: Pick<
+    MessageExtrasRepository,
+    | "clear"
+    | "addSources"
+    | "addMemoryChange"
+    | "setErrorResetAt"
+    | "setStepStarts"
+  >;
   startStream: (chatId: ChatId, controller: AbortController) => void;
   endStream: (chatId: ChatId) => void;
   updateProgress: (chatId: ChatId, progress: DownloadProgress) => void;
@@ -189,6 +207,7 @@ export async function runStream(
     chatId,
     messages,
     queryClient,
+    extras,
     startStream,
     endStream,
     updateProgress,
@@ -231,6 +250,9 @@ export async function runStream(
     hasStreamedToken: false,
     webSearchFailed: seed?.hasWebSearchFailed ?? false,
     hasReadWeb: seed?.hasReadWeb ?? false,
+    thinkingStart: null,
+    thinkingEnd: null,
+    stepStarts: [],
   };
   // Reasoning shown to the UI = dedicated `thinking` channel + any inline <think> parsed from content. Models use one or the other, so this is just whichever is non-empty.
   const effectiveThinking = (): string | null => {
@@ -240,20 +262,82 @@ export async function runStream(
     if (merged.length === 0) return prior.length > 0 ? prior : null;
     return prior.length > 0 ? `${prior}${ROUND_SEPARATOR}${merged}` : merged;
   };
+  // Extras are best-effort like every side table: a failed write never costs the reply.
+  const writeExtras = (
+    label: string,
+    run: (store: NonNullable<RunStreamContext["extras"]>) => Promise<void>,
+  ): void => {
+    if (extras === undefined) return;
+    run(extras).catch((err: unknown) => {
+      console.warn(`runStream: ${label} write failed:`, err);
+    });
+  };
+  // A retry reuses the row, so what the last run left behind goes first; a continuation keeps its first half's.
+  if (seed === undefined) {
+    writeExtras("extras reset", (store) => store.clear(assistantId));
+  }
+  // Notes when reasoning starts and when each named step lands, so the pill can say "Thought for 8s" and each step its time.
+  const trackThinking = (): void => {
+    if (seed !== undefined) return;
+    const merged = effectiveThinking();
+    if (merged === null) return;
+    const now = Date.now();
+    if (buffers.thinkingStart === null) buffers.thinkingStart = now;
+    const steps = parseThinkingSteps(merged);
+    if (steps !== null) {
+      buffers.stepStarts = extendStepStarts(
+        buffers.stepStarts,
+        steps.length,
+        now,
+      );
+    }
+  };
+  // Epoch ms a usage limit lifts, when the failing response said so.
+  let errorResetAt: number | null = null;
+  const closeThinking = (): void => {
+    if (seed !== undefined) return;
+    if (buffers.thinkingStart !== null && buffers.thinkingEnd === null) {
+      buffers.thinkingEnd = Date.now();
+    }
+  };
   // Patches DB + cache atomically so AssistantMessage always reads a coherent status/content/errorCode triplet.
   const writeStatus = async (
     status: MessageStatus,
     errorCode: MessageErrorCode | null,
   ): Promise<void> => {
     if (!buffers.assistantId) return;
+    const id = buffers.assistantId;
+    const isSettled = status !== "pending" && status !== "streaming";
+    if (isSettled) closeThinking();
+    // A continuation keeps the span its first half measured.
+    const timing =
+      seed === undefined && buffers.thinkingStart !== null
+        ? {
+            thinkingTimeStart: buffers.thinkingStart,
+            thinkingTimeEnd: buffers.thinkingEnd,
+          }
+        : {};
+    if (isSettled) {
+      if (seed === undefined && buffers.stepStarts.length > 0) {
+        writeExtras("step starts", (store) =>
+          store.setStepStarts(id, buffers.stepStarts),
+        );
+      }
+      if (status === "error" && errorResetAt !== null) {
+        writeExtras("reset time", (store) =>
+          store.setErrorResetAt(id, errorResetAt),
+        );
+      }
+    }
     try {
-      await messages.update(buffers.assistantId, {
+      await messages.update(id, {
         content: buffers.content,
         thinking: effectiveThinking(),
         status,
         errorCode,
         webSearchFailed: buffers.webSearchFailed,
         hasReadWeb: buffers.hasReadWeb,
+        ...timing,
       });
     } catch (err) {
       console.error("runStream: status write failed:", err);
@@ -271,10 +355,19 @@ export async function runStream(
         errorCode,
         webSearchFailed: buffers.webSearchFailed,
         hasReadWeb: buffers.hasReadWeb,
+        ...timing,
         updatedAt: Date.now(),
       };
       return { ...prev, messages: list };
     });
+    // The Sources row, memory line and reset time live in their own cache entry; settling the reply refreshes it.
+    if (isSettled) {
+      queryClient
+        .invalidateQueries({ queryKey: queryKeys.messageExtras(chatId) })
+        .catch((err: unknown) => {
+          console.warn("runStream: extras refresh failed:", err);
+        });
+    }
   };
   // The React (~60Hz) and SQLite (~5Hz) flush axes throttle independently; cancelPending must clear BOTH on
   // abort/error/complete so no stale flush lands after the terminal writeStatus and clobbers the final content.
@@ -442,6 +535,10 @@ export async function runStream(
               // The parser knows whether the buffer ends mid-thought. Deducing it from the answer's length cannot: a
               // close tag reclassifies text already shown, so the answer shrinks while the model is writing again.
               setReasoning(chatId, split.isThinking);
+              trackThinking();
+              if (!split.isThinking && split.content.trim().length > 0) {
+                closeThinking();
+              }
               tokenCount += 1;
               if (!buffers.hasStreamedToken) {
                 buffers.hasStreamedToken = true;
@@ -458,6 +555,7 @@ export async function runStream(
             if (event.thinking) {
               setReasoning(chatId, true);
               buffers.thinking += event.thinking;
+              trackThinking();
               scheduleReactFlush();
               scheduleDbFlush();
             }
@@ -540,8 +638,17 @@ export async function runStream(
                 hasRunWebTool: buffers.hasReadWeb,
                 savedThisTurn,
               })
-            : { result: `Tool ${name} is not available.`, hasSaved: false };
+            : {
+                result: `Tool ${name} is not available.`,
+                hasSaved: false,
+                changes: [],
+              };
           if (outcome.hasSaved) savedThisTurn += 1;
+          for (const change of outcome.changes) {
+            writeExtras("memory change", (store) =>
+              store.addMemoryChange(assistantId, change),
+            );
+          }
           result = outcome.result;
         } else {
           // Page text is in the context from here on, so memory turns read-only before the tool even answers. Stored at
@@ -557,6 +664,16 @@ export async function runStream(
           setToolActivity(chatId, { name, query: toolActivityTerm(call) });
           try {
             result = await executeToolCall(client, call);
+            const read = sourcesFromToolResult(
+              name,
+              toolActivityTerm(call),
+              result,
+            );
+            if (read.length > 0) {
+              writeExtras("sources", (store) =>
+                store.addSources(assistantId, read),
+              );
+            }
           } catch (err) {
             console.warn("[chat] tool call failed:", err);
             // Surface a non-fatal note on the finished bubble; the model still answers from the failed tool result.
@@ -617,6 +734,7 @@ export async function runStream(
       throw err;
     }
     // Anything else: typed terminal state so the bubble renders the inline error chip + Retry.
+    errorResetAt = resetAtFromError(err, Date.now());
     await writeStatus("error", deriveMessageErrorCode(err));
     releaseIfCurrent();
     throw err;

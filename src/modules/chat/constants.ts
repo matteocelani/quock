@@ -118,3 +118,8 @@ export const MEMORY_SECRET_MIN_TOKEN_CHARS = 32;
 // Reply cap for a model running on the phone: long enough for a full answer, short enough that a runaway generation
 // cannot hold the GPU (and the battery) for minutes.
 export const ON_DEVICE_MAX_TOKENS = 2048;
+
+// The Sources sheet opens at the medium detent.
+export const SOURCES_SHEET_SNAP = "50%" as const;
+// How long a Copy chip reads as a check before settling back.
+export const COPIED_CONFIRM_MS = 1500;

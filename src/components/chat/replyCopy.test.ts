@@ -1,5 +1,4 @@
 import {
-  domainOf,
   getReplyNotice,
   thoughtLabel,
   toolStatusLine,
@@ -14,6 +13,29 @@ describe("getReplyNotice", () => {
   it("treats a missing code as unexpected", () => {
     expect(getReplyNotice(null)).toEqual(getReplyNotice("unknown"));
   });
+  it("names the model on the too-long and declined cards", () => {
+    expect(getReplyNotice("tooLong", { model: "glm-5.3" }).title).toBe(
+      "This chat is too long for glm-5.3.",
+    );
+    expect(getReplyNotice("declined", { model: "glm-5.3" }).actions).toEqual([
+      "editMessage",
+    ]);
+  });
+  it("offers a local model first on a usage limit, and the reset time when known", () => {
+    const at = new Date(2026, 11, 2, 18, 0).getTime();
+    const copy = getReplyNotice("subscription", { resetAt: at });
+    expect(copy.actions).toEqual(["useOnDevice", "tryAgain"]);
+    expect(copy.detail.startsWith("Resets at ")).toBe(true);
+    expect(getReplyNotice("subscription").detail).toBe("Try again later.");
+    expect(
+      getReplyNotice("subscription", { canUseOnDevice: false }).actions,
+    ).toEqual(["tryAgain"]);
+  });
+  it("shows the unexpected card for every on-device failure", () => {
+    expect(getReplyNotice("network", { isOnDevice: true })).toEqual(
+      getReplyNotice("unknown"),
+    );
+  });
 });
 
 describe("toolStatusLine", () => {
@@ -27,12 +49,6 @@ describe("toolStatusLine", () => {
     expect(
       toolStatusLine("web_fetch", "https://www.wikipedia.org/wiki/Tour?x=1"),
     ).toEqual({ label: "Opening", target: "wikipedia.org…" });
-  });
-});
-
-describe("domainOf", () => {
-  it("falls back to the raw text when there is no scheme", () => {
-    expect(domainOf("example.com")).toBe("example.com");
   });
 });
 

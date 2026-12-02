@@ -1,41 +1,110 @@
 // Pure copy for the assistant row: failure notices, live tool status and the thinking pill label.
 
 import type { MessageErrorCode } from "@/lib/db/types";
+import { domainOf } from "@/modules/chat/lib/sources";
 
-export type ReplyNoticeIcon = "wifi-off" | "gauge" | "circle-alert";
+export type ReplyNoticeIcon =
+  | "wifi-off"
+  | "gauge"
+  | "circle-alert"
+  | "hourglass"
+  | "message-square-warning"
+  | "ban";
+
+// What a failure card offers as its way out; the row maps each kind to a handler.
+export type ReplyNoticeAction =
+  | "tryAgain"
+  | "branch"
+  | "newChat"
+  | "editMessage"
+  | "useOnDevice";
 
 export interface ReplyNoticeCopy {
   icon: ReplyNoticeIcon;
   title: string;
   detail: string;
+  actions: readonly ReplyNoticeAction[];
+}
+
+export interface ReplyNoticeContext {
+  // The model that failed, named in the too-long and declined cards.
+  model?: string | null;
+  // Epoch ms a usage limit lifts, when the API said so.
+  resetAt?: number | null;
+  // Every on-device failure reads as the plain unexpected card, since none of the cloud causes apply.
+  isOnDevice?: boolean;
+  // The usage limit offers a local model only where the phone can run one.
+  canUseOnDevice?: boolean;
+}
+
+const UNEXPECTED: ReplyNoticeCopy = {
+  icon: "circle-alert",
+  title: "Couldn’t finish this reply.",
+  detail: "Try again, or switch to another model.",
+  actions: ["tryAgain"],
+};
+
+// "6:00 PM" in the reader's own clock and format.
+export function formatResetTime(resetAt: number): string {
+  return new Intl.DateTimeFormat(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(resetAt));
 }
 
 // Worded so the user can tell whose side the failure is on; only the glyph is red, the text stays in label colours.
-const NOTICE_COPY: Record<MessageErrorCode, ReplyNoticeCopy> = {
-  network: {
-    icon: "wifi-off",
-    title: "Couldn’t connect to Ollama.",
-    detail: "Check your connection and try again.",
-  },
-  subscription: {
-    icon: "gauge",
-    title: "Ollama usage limit reached.",
-    detail: "Try again later, or switch to another model.",
-  },
-  cloud: {
-    icon: "circle-alert",
-    title: "Couldn’t finish this reply.",
-    detail: "Try again, or switch to another model.",
-  },
-  unknown: {
-    icon: "circle-alert",
-    title: "Couldn’t finish this reply.",
-    detail: "Try again, or switch to another model.",
-  },
-};
-
-export function getReplyNotice(code: MessageErrorCode | null): ReplyNoticeCopy {
-  return NOTICE_COPY[code ?? "unknown"];
+export function getReplyNotice(
+  code: MessageErrorCode | null,
+  context: ReplyNoticeContext = {},
+): ReplyNoticeCopy {
+  const { model = null, resetAt = null, isOnDevice = false } = context;
+  if (isOnDevice) return UNEXPECTED;
+  const name = model !== null && model.length > 0 ? model : "this model";
+  switch (code) {
+    case "network":
+      return {
+        icon: "wifi-off",
+        title: "Couldn’t connect to Ollama.",
+        detail: "Check your connection and try again.",
+        actions: ["tryAgain"],
+      };
+    case "subscription":
+      return {
+        icon: "gauge",
+        title: "Ollama usage limit reached.",
+        detail:
+          resetAt !== null
+            ? `Resets at ${formatResetTime(resetAt)}.`
+            : "Try again later.",
+        actions:
+          context.canUseOnDevice === false
+            ? ["tryAgain"]
+            : ["useOnDevice", "tryAgain"],
+      };
+    case "rateLimited":
+      return {
+        icon: "hourglass",
+        title: "Too many requests.",
+        detail: "Try again in a moment.",
+        actions: ["tryAgain"],
+      };
+    case "tooLong":
+      return {
+        icon: "message-square-warning",
+        title: `This chat is too long for ${name}.`,
+        detail: "Branch from an earlier reply, or start a new chat.",
+        actions: ["branch", "newChat"],
+      };
+    case "declined":
+      return {
+        icon: "ban",
+        title: `${name} declined this request.`,
+        detail: "Try rephrasing.",
+        actions: ["editMessage"],
+      };
+    default:
+      return UNEXPECTED;
+  }
 }
 
 export interface ToolStatusLine {
@@ -43,13 +112,7 @@ export interface ToolStatusLine {
   target: string;
 }
 
-// web_fetch carries the page URL in `query`; the design names only its domain, so the scheme, path and www are dropped.
-export function domainOf(url: string): string {
-  const match = /^[a-z][a-z0-9+.-]*:\/\/([^/?#:]+)/i.exec(url.trim());
-  const host = match?.[1] ?? url.trim();
-  return host.replace(/^www\./i, "");
-}
-
+// web_fetch carries the page URL in `query`; the design names only its domain.
 export function toolStatusLine(name: string, query: string): ToolStatusLine {
   if (name === "web_fetch") {
     return { label: "Opening", target: `${domainOf(query)}…` };

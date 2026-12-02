@@ -11,10 +11,14 @@ export type MessageStatus =
   | "error"
   | "interrupted";
 // Discriminator persisted to `messages.error_code` so AssistantMessage can pick copy and gate Retry.
+// `subscription` is the usage limit (kept as persisted); the other three each have their own card and way out.
 export type MessageErrorCode =
   | "network"
   | "cloud"
   | "subscription"
+  | "rateLimited"
+  | "tooLong"
+  | "declined"
   | "unknown";
 export interface DbChat {
   id: ChatId;
@@ -82,4 +86,22 @@ export interface ChatSummary {
   /** Approximate on-device bytes used by this chat (message content + thinking + attachment blobs). */
   sizeBytes: number;
   isPinned: boolean;
+}
+
+// One page a reply read through a web tool, in reading order; the Sources row and sheet render these.
+export interface DbMessageSource {
+  title: string;
+  url: string;
+}
+
+export type MemoryChangeKind = "saved" | "forgot";
+
+// A fact a reply saved or forgot, kept per message so the quiet line under it can say so and Undo can revert just that change.
+export interface DbMemoryChange {
+  id: number;
+  kind: MemoryChangeKind;
+  // The live memory row a save created; null for a forget, whose row is gone.
+  factId: FactId | null;
+  content: string;
+  isUndone: boolean;
 }

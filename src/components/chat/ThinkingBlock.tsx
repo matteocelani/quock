@@ -1,20 +1,30 @@
-// Collapsible reasoning block — open only while it streams live, collapsed once the answer lands or the turn is past.
+// Reasoning under a reply: a pill that opens a named-step timeline, or quiet inline text for models that give no step names.
+// Open while it streams, collapsed once the answer lands or the turn is past.
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withTiming,
 } from "react-native-reanimated";
 import Brain from "lucide-react-native/icons/brain";
+import Check from "lucide-react-native/icons/check";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { ShimmerText } from "@/components/ui/ShimmerText";
+import { Spinner } from "@/components/ui/Spinner";
 import { thoughtLabel } from "@/components/chat/replyCopy";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, iconSize, strokeWidth, timings } from "@/lib/design/tokens";
 import { springEasing } from "@/lib/design/motion";
+import {
+  extendStepStarts,
+  parseThinkingSteps,
+  stepSeconds,
+  type ThinkingStep,
+} from "@/modules/chat/lib/thinkingSteps";
 
 export interface ThinkingBlockProps {
   thinking: string;
@@ -26,11 +36,136 @@ export interface ThinkingBlockProps {
   // Measured reasoning span, for the "Thought for 8s" label; null on rows saved before it was recorded.
   thinkingTimeStart?: number | null;
   thinkingTimeEnd?: number | null;
+  // When each named step began, as saved with the reply; empty for rows saved before steps were timed.
+  stepStarts?: readonly number[];
 }
 
 // Reasoning arrives as blank-line separated paragraphs; each becomes its own quiet line under the rule.
 const PARAGRAPH_BREAK = /\n{2,}/;
 const REASONING_PARAGRAPH_GAP = 9;
+const HEADER_ICON_SIZE = 15;
+const HEADER_ICON_STROKE = 1.8;
+const STEP_CHECK_SIZE = 12;
+const STEP_CHECK_STROKE = 2.8;
+const STEP_CHEVRON_SIZE = 13;
+const STEP_CHEVRON_STROKE = 2.2;
+const LIVE_LINES_SHOWN = 2;
+const EMPTY_STARTS: readonly number[] = [];
+
+interface StepRowProps {
+  step: ThinkingStep;
+  isLast: boolean;
+  isActive: boolean;
+  isOpen: boolean;
+  seconds: number | null;
+  // Delay before this step arrives: 40ms apart when the list opens, none for a step that lands live.
+  delayMs: number;
+  onToggle: () => void;
+}
+
+function StepRow({
+  step,
+  isLast,
+  isActive,
+  isOpen,
+  seconds,
+  delayMs,
+  onToggle,
+}: StepRowProps): React.ReactElement {
+  const colors = useThemeColors();
+  const layout = componentLayout.thinkingSteps;
+  const arrive = useSharedValue(0);
+  useEffect(() => {
+    arrive.value = withDelay(
+      delayMs,
+      withTiming(1, { duration: timings.base, easing: springEasing }),
+    );
+  }, [arrive, delayMs]);
+  const arriveStyle = useAnimatedStyle(() => ({
+    opacity: arrive.value,
+    transform: [{ translateY: (1 - arrive.value) * layout.rise }],
+  }));
+  const lines = isActive ? step.lines.slice(-LIVE_LINES_SHOWN) : step.lines;
+  const Chevron = isOpen ? ChevronDown : ChevronRight;
+  return (
+    <Animated.View
+      className="flex-row"
+      style={[{ gap: layout.markGap }, arriveStyle]}
+      testID="thinking-step"
+    >
+      <View className="items-center" style={{ width: layout.mark }}>
+        {isActive ? (
+          <Spinner size={layout.mark} color={colors.signatureInk} />
+        ) : (
+          <View
+            className="items-center justify-center rounded-full bg-fill-secondary"
+            style={{ width: layout.mark, height: layout.mark }}
+          >
+            <Check
+              size={STEP_CHECK_SIZE}
+              color={colors.labelSecondary}
+              strokeWidth={STEP_CHECK_STROKE}
+            />
+          </View>
+        )}
+        {isLast ? null : (
+          <View
+            className="flex-1"
+            style={{
+              width: layout.rail,
+              marginTop: 4,
+              borderRadius: 1,
+              backgroundColor: colors.separatorOpaque,
+            }}
+          />
+        )}
+      </View>
+      <View
+        className="flex-1"
+        style={{ paddingBottom: isLast ? 0 : layout.stepGap }}
+      >
+        <Pressable
+          onPress={onToggle}
+          accessibilityRole="button"
+          accessibilityLabel={`${step.title}, ${isOpen ? "collapse" : "expand"}`}
+        >
+          <View
+            className="flex-row items-center"
+            style={{ minHeight: layout.titleHeight, gap: 6 }}
+          >
+            <Text className="flex-1 font-sans text-subhead font-medium text-foreground">
+              {step.title}
+            </Text>
+            {seconds !== null && !isActive ? (
+              <Text className="font-sans text-caption-1 text-label-secondary">
+                {`${seconds}s`}
+              </Text>
+            ) : null}
+            <Chevron
+              size={STEP_CHEVRON_SIZE}
+              color={colors.labelTertiary}
+              strokeWidth={STEP_CHEVRON_STROKE}
+            />
+          </View>
+        </Pressable>
+        {isOpen && lines.length > 0 ? (
+          <View style={{ paddingTop: layout.bodyTop, gap: layout.bodyGap }}>
+            {lines.map((line, index) => (
+              <Text
+                key={index}
+                className="font-sans text-footnote text-label-secondary"
+                style={{ lineHeight: layout.bodyLineHeight }}
+                selectable
+              >
+                {line}
+              </Text>
+            ))}
+          </View>
+        ) : null}
+      </View>
+    </Animated.View>
+  );
+}
 
 function ThinkingBlockImpl({
   thinking,
@@ -39,6 +174,7 @@ function ThinkingBlockImpl({
   isWorking,
   thinkingTimeStart = null,
   thinkingTimeEnd = null,
+  stepStarts = EMPTY_STARTS,
 }: ThinkingBlockProps): React.ReactElement {
   const colors = useThemeColors();
   // Open derived from the live state every render (no stored flag to desync and stick open on a finished turn):
@@ -56,6 +192,26 @@ function ThinkingBlockImpl({
       easing: springEasing,
     });
   }, [open, progress]);
+  const steps = useMemo(() => parseThinkingSteps(thinking), [thinking]);
+  const stepCount = steps?.length ?? 0;
+  // The step being run is the newest one; a step that has a successor is finished.
+  const activeIndex = liveThinking && stepCount > 0 ? stepCount - 1 : -1;
+  // While live, starts are noted as each step lands; once saved, the stored ones win.
+  const liveStarts = useRef<number[]>([]);
+  if (liveThinking && stepCount > liveStarts.current.length) {
+    liveStarts.current = extendStepStarts(
+      liveStarts.current,
+      stepCount,
+      Date.now(),
+    );
+  }
+  const starts = stepStarts.length > 0 ? stepStarts : liveStarts.current;
+  const seconds = useMemo(
+    () => stepSeconds(starts, stepCount, thinkingTimeEnd),
+    [starts, stepCount, thinkingTimeEnd],
+  );
+  // One step unfolds at a time, the one the reader tapped.
+  const [openStep, setOpenStep] = useState<number | null>(null);
   const paragraphs = thinking
     .split(PARAGRAPH_BREAK)
     .map((part) => part.trim())
@@ -63,8 +219,20 @@ function ThinkingBlockImpl({
   const bodyAnimStyle = useAnimatedStyle(() => ({
     opacity: progress.value,
   }));
+  const label = liveThinking
+    ? "Thinking"
+    : thoughtLabel(thinkingTimeStart, thinkingTimeEnd);
+  const suffix =
+    steps === null
+      ? null
+      : liveThinking
+        ? `· step ${stepCount}`
+        : open
+          ? `· ${stepCount} ${stepCount === 1 ? "step" : "steps"}`
+          : null;
+  const Chevron = open ? ChevronDown : ChevronRight;
   return (
-    <View className="items-start">
+    <View className="items-start" style={{ alignSelf: "stretch" }}>
       <Pressable
         onPress={(): void => setOpenOverride(!open)}
         accessibilityRole="button"
@@ -74,45 +242,77 @@ function ThinkingBlockImpl({
       >
         <View
           className="flex-row items-center"
-          style={{ minHeight: componentLayout.thinkingPill.height, paddingLeft: componentLayout.thinkingPill.padLeft, paddingRight: componentLayout.thinkingPill.padRight, gap: 6 }}
+          style={{
+            minHeight: componentLayout.thinkingPill.height,
+            paddingLeft: componentLayout.thinkingPill.padLeft,
+            paddingRight: componentLayout.thinkingPill.padRight,
+            gap: 6,
+          }}
         >
-        {/* Live work is marked in the signature ink; once landed the glyph settles to tertiary. */}
-        <Brain
-          size={iconSize.sm}
-          color={liveThinking ? colors.signatureInk : colors.labelTertiary}
-          strokeWidth={strokeWidth.bold}
-        />
-        <View>
-          <ShimmerText
-            text={liveThinking ? "Thinking" : thoughtLabel(thinkingTimeStart, thinkingTimeEnd)}
-            isActive={isWorking}
-            className="font-sans font-medium text-subhead"
-            baseColor={colors.mutedForeground}
+          {/* Live work is marked in the signature ink; once landed the glyph settles to tertiary. */}
+          <Brain
+            size={HEADER_ICON_SIZE}
+            color={liveThinking ? colors.signatureInk : colors.labelTertiary}
+            strokeWidth={HEADER_ICON_STROKE}
           />
-        </View>
-        {open ? (
-          <ChevronDown
+          <View>
+            <ShimmerText
+              text={label}
+              isActive={isWorking}
+              className="font-sans font-medium text-subhead"
+              baseColor={colors.mutedForeground}
+            />
+          </View>
+          {suffix !== null ? (
+            <Text className="font-sans text-subhead text-label-secondary">
+              {suffix}
+            </Text>
+          ) : null}
+          <Chevron
             size={iconSize.sm}
             color={colors.labelTertiary}
-            strokeWidth={strokeWidth.bold}
+            strokeWidth={STEP_CHEVRON_STROKE}
           />
-        ) : (
-          <ChevronRight
-            size={iconSize.sm}
-            color={colors.labelTertiary}
-            strokeWidth={strokeWidth.bold}
-          />
-        )}
         </View>
       </Pressable>
-      {open ? (
+      {open && steps !== null ? (
+        <View
+          className="self-stretch"
+          style={{
+            paddingLeft: componentLayout.thinkingSteps.indent,
+            marginTop: 12,
+            marginBottom: liveThinking ? 0 : 4,
+          }}
+          testID="thinking-steps"
+        >
+          {steps.map((step, index) => (
+            <StepRow
+              key={index}
+              step={step}
+              isLast={index === stepCount - 1}
+              isActive={index === activeIndex}
+              isOpen={index === activeIndex || openStep === index}
+              seconds={seconds[index] ?? null}
+              delayMs={
+                liveThinking ? 0 : index * componentLayout.thinkingSteps.stagger
+              }
+              onToggle={(): void =>
+                setOpenStep(openStep === index ? null : index)
+              }
+            />
+          ))}
+        </View>
+      ) : null}
+      {open && steps === null ? (
         <Animated.View
-          className="mt-3"
           style={[
             bodyAnimStyle,
             {
+              marginTop: 12,
+              marginBottom: liveThinking ? 0 : 4,
               marginLeft: componentLayout.reasoningRule.marginLeft,
               paddingLeft: componentLayout.reasoningRule.paddingLeft,
+              paddingVertical: 2,
               borderLeftWidth: StyleSheet.hairlineWidth,
               borderLeftColor: colors.separatorOpaque,
               gap: REASONING_PARAGRAPH_GAP,
@@ -123,6 +323,7 @@ function ThinkingBlockImpl({
             <Text
               key={index}
               className="font-sans text-footnote text-label-secondary"
+              style={{ lineHeight: componentLayout.thinkingSteps.bodyLineHeight }}
               selectable
               testID={index === 0 ? "thinking-block-body" : undefined}
             >

@@ -16,7 +16,7 @@ export function ThinkingIndicator(): React.ReactElement {
       <Brain
         size={iconSize.lg}
         color={colors.signatureInk}
-        strokeWidth={strokeWidth.regular}
+        strokeWidth={strokeWidth.medium}
       />
       <ShimmerText
         text="Thinking"

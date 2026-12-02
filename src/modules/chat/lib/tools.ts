@@ -161,9 +161,17 @@ export interface MemoryRun {
   hasUntrustedContext: boolean;
 }
 
+// One fact a call changed, so the reply can say so under its text and Undo can revert exactly that.
+export interface MemoryChange {
+  kind: "saved" | "forgot";
+  factId: number | null;
+  content: string;
+}
+
 export interface MemoryCallOutcome {
   result: string;
   hasSaved: boolean;
+  changes: MemoryChange[];
 }
 
 // Never throws: a gate rejection or a storage failure goes back to the model as the tool result, never to the UI.
@@ -182,16 +190,21 @@ export async function executeMemoryCall(
         turn,
       );
       if (!verdict.isAccepted) {
-        return { result: verdict.reply, hasSaved: false };
+        return { result: verdict.reply, hasSaved: false, changes: [] };
       }
       const fact = await store.add(verdict.text, MEMORY_MAX_FACTS);
-      return { result: MEMORY_REPLIES.saved(fact.id), hasSaved: true };
+      return {
+        result: MEMORY_REPLIES.saved(fact.id),
+        hasSaved: true,
+        changes: [{ kind: "saved", factId: fact.id, content: fact.content }],
+      };
     }
     const rawIds = forgetIdsArg(call);
     if (rawIds.length === 0) {
-      return { result: MEMORY_REPLIES.noIds, hasSaved: false };
+      return { result: MEMORY_REPLIES.noIds, hasSaved: false, changes: [] };
     }
     let replies: readonly string[] = [];
+    let changes: MemoryChange[] = [];
     for (const rawId of rawIds) {
       const verdict = checkForget(rawId, existing, turn);
       if (!verdict.isAccepted) {
@@ -199,6 +212,13 @@ export async function executeMemoryCall(
         continue;
       }
       const isRemoved = await store.remove(verdict.id);
+      const gone = existing.find((fact) => fact.id === verdict.id);
+      if (isRemoved && gone !== undefined) {
+        changes = [
+          ...changes,
+          { kind: "forgot", factId: null, content: gone.content },
+        ];
+      }
       replies = [
         ...replies,
         isRemoved
@@ -207,10 +227,14 @@ export async function executeMemoryCall(
       ];
     }
     // A read-only turn would repeat the same refusal once per id.
-    return { result: [...new Set(replies)].join(" "), hasSaved: false };
+    return {
+      result: [...new Set(replies)].join(" "),
+      hasSaved: false,
+      changes,
+    };
   } catch (err) {
     console.warn("[memory] tool call failed:", err);
-    return { result: MEMORY_REPLIES.unavailable, hasSaved: false };
+    return { result: MEMORY_REPLIES.unavailable, hasSaved: false, changes: [] };
   }
 }
 

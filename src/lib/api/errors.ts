@@ -61,14 +61,60 @@ export class AuthRequiredError extends Error {
     Object.setPrototypeOf(this, AuthRequiredError.prototype);
   }
 }
+const TOO_LONG_HINTS = [
+  "context length",
+  "context window",
+  "context limit",
+  "too long",
+  "maximum context",
+  "token limit",
+  "exceeds the",
+] as const;
+const DECLINED_HINTS = [
+  "declined",
+  "refus",
+  "cannot assist",
+  "can't assist",
+  "content policy",
+  "safety",
+  "not allowed",
+] as const;
+const USAGE_LIMIT_HINTS = [
+  "subscription",
+  "usage limit",
+  "free tier",
+  "upgrade",
+  "quota",
+] as const;
+const RATE_LIMIT_HINTS = ["rate limit", "too many requests"] as const;
+
+function hasAny(lower: string, hints: readonly string[]): boolean {
+  return hints.some((hint) => lower.includes(hint));
+}
+
+// Order matters: a usage-limit text also says "limit", so it is tested before the rate-limit one.
+function codeFromText(text: string): MessageErrorCode | null {
+  const lower = text.toLowerCase();
+  if (hasAny(lower, USAGE_LIMIT_HINTS)) return "subscription";
+  if (hasAny(lower, RATE_LIMIT_HINTS)) return "rateLimited";
+  if (hasAny(lower, TOO_LONG_HINTS)) return "tooLong";
+  if (hasAny(lower, DECLINED_HINTS)) return "declined";
+  return null;
+}
+
 // Maps a thrown error or raw error string to the persisted `messages.error_code` discriminator.
 export function deriveMessageErrorCode(err: unknown): MessageErrorCode {
   if (err instanceof CloudAPIError) {
-    if (err.code === "subscription_required") return "subscription";
-    if (err.code === "rate_limited" || err.code === "quota_exceeded") {
+    if (err.code === "subscription_required" || err.code === "quota_exceeded") {
       return "subscription";
     }
-    return "cloud";
+    // A 429 is a short-lived rate limit unless the body says the plan's allowance is gone.
+    if (err.code === "rate_limited") {
+      return codeFromText(err.message) === "subscription"
+        ? "subscription"
+        : "rateLimited";
+    }
+    return codeFromText(err.message) ?? "cloud";
   }
   if (err instanceof NetworkError) return "network";
   if (err instanceof Error) {
@@ -82,10 +128,14 @@ export function deriveMessageErrorCode(err: unknown): MessageErrorCode {
     if (lower.includes("network") || lower.includes("connection")) {
       return "network";
     }
-    if (lower.includes("subscription") || lower.includes("usage limit")) {
-      return "subscription";
-    }
-    return "cloud";
+    return codeFromText(err) ?? "cloud";
   }
   return "unknown";
+}
+
+// Epoch ms at which a limit lifts, when the response said so (Retry-After on a 429); null when the API gave no time.
+export function resetAtFromError(err: unknown, now: number): number | null {
+  if (!(err instanceof CloudAPIError)) return null;
+  if (err.retryAfter === undefined || err.retryAfter <= 0) return null;
+  return now + err.retryAfter * 1000;
 }

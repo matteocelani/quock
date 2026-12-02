@@ -7,12 +7,14 @@ import { ChatRepository } from "@/lib/db/chatRepository";
 import { openDb } from "@/lib/db/client";
 import { MessageRepository } from "@/lib/db/messageRepository";
 import { MemoryRepository } from "@/lib/db/memoryRepository";
+import { MessageExtrasRepository } from "@/lib/db/messageExtrasRepository";
 
 export interface DbContextValue {
   chats: ChatRepository;
   messages: MessageRepository;
   attachments: AttachmentRepository;
   memory: MemoryRepository;
+  extras: MessageExtrasRepository;
 }
 
 interface DbContextState {
@@ -41,6 +43,7 @@ function buildRepositories(
     messages: new MessageRepository(db),
     attachments: new AttachmentRepository(db),
     memory: new MemoryRepository(db, getUserId),
+    extras: new MessageExtrasRepository(db),
   };
 }
 

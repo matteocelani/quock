@@ -110,6 +110,36 @@ const ADD_CHAT_PINNED = `
   ALTER TABLE chats ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0;
 `;
 
+// What a reply carries beside its text: the pages a web search read, the facts it saved or forgot, and two small
+// facts about its run (when a usage limit lifts, when each reasoning step began). Id 30 leaves room for parallel work.
+const ADD_MESSAGE_EXTRAS = `
+  CREATE TABLE IF NOT EXISTS message_sources (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    message_id INTEGER NOT NULL,
+    position INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    url TEXT NOT NULL,
+    FOREIGN KEY (message_id) REFERENCES messages(id) ON DELETE CASCADE
+  );
+  CREATE INDEX IF NOT EXISTS idx_message_sources_message ON message_sources(message_id, position);
+  CREATE TABLE IF NOT EXISTS message_memory_changes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    message_id INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    fact_id INTEGER,
+    content TEXT NOT NULL,
+    is_undone INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (message_id) REFERENCES messages(id) ON DELETE CASCADE
+  );
+  CREATE INDEX IF NOT EXISTS idx_message_memory_changes_message ON message_memory_changes(message_id);
+  CREATE TABLE IF NOT EXISTS message_extras (
+    message_id INTEGER PRIMARY KEY,
+    error_reset_at INTEGER,
+    step_starts TEXT,
+    FOREIGN KEY (message_id) REFERENCES messages(id) ON DELETE CASCADE
+  );
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   { id: 1, up: INITIAL_SCHEMA },
   { id: 2, up: ADD_MESSAGE_STATUS },
@@ -124,6 +154,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { id: 19, up: ADD_MEMORY_FACTS },
   { id: 20, up: ADD_MESSAGE_READ_WEB },
   { id: 21, up: ADD_CHAT_PINNED },
+  { id: 30, up: ADD_MESSAGE_EXTRAS },
 ];
 export const CURRENT_VERSION: number =
   MIGRATIONS.length > 0
