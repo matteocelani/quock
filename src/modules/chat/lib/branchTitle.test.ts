@@ -1,24 +1,29 @@
-import { FORK_TITLE_PREFIX, forkTitle } from "@/modules/chat/lib/forkTitle";
+import {
+  BRANCH_TITLE_PREFIX,
+  branchTitle,
+} from "@/modules/chat/lib/branchTitle";
 
-describe("forkTitle", () => {
+describe("branchTitle", () => {
   it("prefixes the source title", () => {
-    expect(forkTitle("Trip to Lisbon")).toBe(
-      `${FORK_TITLE_PREFIX}Trip to Lisbon`,
+    expect(branchTitle("Trip to Lisbon")).toBe("Branch – Trip to Lisbon");
+  });
+
+  it("does not stack the prefix when branching a branch", () => {
+    expect(branchTitle(`${BRANCH_TITLE_PREFIX}Trip to Lisbon`)).toBe(
+      "Branch – Trip to Lisbon",
     );
   });
 
-  it("does not stack the prefix when forking a fork", () => {
-    expect(forkTitle(`${FORK_TITLE_PREFIX}Trip to Lisbon`)).toBe(
-      `${FORK_TITLE_PREFIX}Trip to Lisbon`,
-    );
+  it("re-prefixes a chat branched before the rename", () => {
+    expect(branchTitle("Fork – Trip to Lisbon")).toBe("Branch – Trip to Lisbon");
   });
 
-  it("still reads as a fork when the source has no title", () => {
-    expect(forkTitle("")).toBe("Fork");
-    expect(forkTitle("   ")).toBe("Fork");
+  it("still reads as a branch when the source has no title", () => {
+    expect(branchTitle("")).toBe("Branch");
+    expect(branchTitle("   ")).toBe("Branch");
   });
 
   it("drops the source title's outer whitespace", () => {
-    expect(forkTitle("  Trip  ")).toBe(`${FORK_TITLE_PREFIX}Trip`);
+    expect(branchTitle("  Trip  ")).toBe("Branch – Trip");
   });
 });
