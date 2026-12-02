@@ -1,12 +1,13 @@
 // Toast viewport — renders the top-most queued item from `useToastStore`. Mounted once in `_layout.tsx`. Full-width glass capsule: tone icon, title, optional body and a trailing action.
 
 import AlertTriangle from "lucide-react-native/icons/triangle-alert";
+import BellRing from "lucide-react-native/icons/bell-ring";
 import Check from "lucide-react-native/icons/check";
 import Info from "lucide-react-native/icons/info";
 import XCircle from "lucide-react-native/icons/circle-x";
 import { type LucideIcon } from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
-import { Text, useWindowDimensions, View } from "react-native";
+import { Text, View, useWindowDimensions } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   runOnJS,
@@ -16,12 +17,13 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFadeProgress } from "@/lib/hooks/useFadeProgress";
+import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { baseAnimationDurationMs } from "@/lib/design/motion";
-import { componentLayout, iconSize, strokeWidth, zLayer } from "@/lib/design/tokens";
+import { componentLayout, strokeWidth, zLayer } from "@/lib/design/tokens";
 import { Button } from "@/components/ui/Button";
 import { GlassOrb } from "@/components/ui/GlassOrb";
-import { useToastStore, type ToastItem, type ToastTone } from "@/lib/stores/toast.store";
+import { useToastStore, type ToastGlyph, type ToastItem, type ToastTone } from "@/lib/stores/toast.store";
 import { useUIStore } from "@/lib/stores/ui.store";
 
 const T = componentLayout.toast;
@@ -39,23 +41,31 @@ const TONE_ICON: Record<ToastTone, LucideIcon> = {
   error: XCircle,
 };
 
+const GLYPH_ICON: Record<ToastGlyph, LucideIcon> = {
+  bellRing: BellRing,
+};
+
 export interface ToastCapsuleProps {
   tone: ToastTone;
   title: string;
   description?: string;
   actionLabel?: string;
   onAction?: () => void;
+  icon?: ToastGlyph;
 }
 
-// The capsule alone, so the catalog preview can lay every toast out at once.
+// The capsule alone, so the catalog preview can lay every toast out at once. At accessibility sizes it stacks: icon and
+// title, then the body, then the action as a full-width button.
 export function ToastCapsule({
   tone,
   title,
   description,
   actionLabel,
   onAction,
+  icon,
 }: ToastCapsuleProps): React.ReactElement {
   const colors = useThemeColors();
+  const isStacked = useIsLargeText();
   const toneColor =
     tone === "success"
       ? colors.green
@@ -64,7 +74,36 @@ export function ToastCapsule({
         : tone === "warning"
           ? colors.orange
           : colors.blue;
-  const ToneIcon = TONE_ICON[tone];
+  const ToneIcon = icon !== undefined ? GLYPH_ICON[icon] : TONE_ICON[tone];
+  // The bare check needs the heavier stroke to weigh as much as the circled glyphs.
+  const toneStroke = icon === undefined && tone === "success" ? strokeWidth.strong : strokeWidth.heavy;
+  const hasAction = actionLabel !== undefined;
+  if (isStacked) {
+    const S = T.stacked;
+    return (
+      <GlassOrb variant="regular" borderRadius={S.radius}>
+        <View style={{ gap: S.gap, paddingTop: S.padTop, paddingRight: S.padRight, paddingBottom: S.padBottom, paddingLeft: S.padLeft }}>
+          <View className="flex-row items-start" style={{ gap: S.headGap }}>
+            <View style={{ paddingTop: S.iconTop }}>
+              <ToneIcon size={S.iconSize} color={toneColor} strokeWidth={strokeWidth.heavy} />
+            </View>
+            <Text className="flex-1 font-sans font-semibold text-subhead text-foreground">{title}</Text>
+          </View>
+          {description !== undefined ? (
+            <Text className="font-sans text-footnote text-label-secondary">{description}</Text>
+          ) : null}
+          {hasAction ? (
+            <Button variant="secondary" size="md" fullWidth onPress={onAction}>
+              <Text className="font-sans font-semibold text-subhead text-label" style={{ paddingVertical: S.actionPadY }}>
+                {actionLabel}
+              </Text>
+            </Button>
+          ) : null}
+        </View>
+      </GlassOrb>
+    );
+  }
+  const padY = description !== undefined ? T.padY : T.padRight;
   return (
     <GlassOrb variant="regular" borderRadius={999} style={{ minHeight: T.minHeight }}>
       <View
@@ -73,13 +112,13 @@ export function ToastCapsule({
           minHeight: T.minHeight,
           gap: T.gap,
           paddingLeft: T.padLeft,
-          paddingRight: T.padRight,
-          paddingVertical: T.padRight,
+          paddingRight: hasAction ? T.padRight : T.padRightBare,
+          paddingVertical: padY,
         }}
       >
-        <ToneIcon size={iconSize.md} color={toneColor} strokeWidth={strokeWidth.bold} />
-        <View className="flex-1">
-          <Text className="font-sans font-semibold text-subhead text-foreground" numberOfLines={1}>
+        <ToneIcon size={T.iconSize} color={toneColor} strokeWidth={toneStroke} />
+        <View className="flex-1" style={{ gap: T.textGap }}>
+          <Text className="font-sans font-semibold text-subhead text-foreground" numberOfLines={2}>
             {title}
           </Text>
           {description !== undefined ? (
@@ -88,8 +127,8 @@ export function ToastCapsule({
             </Text>
           ) : null}
         </View>
-        {actionLabel !== undefined ? (
-          <Button variant="secondary" size="sm" onPress={onAction}>
+        {hasAction ? (
+          <Button variant="secondary" size="md" onPress={onAction}>
             {actionLabel}
           </Button>
         ) : null}
@@ -113,8 +152,8 @@ export function ToastViewport({
   const target = useToastStore((s) => s.items[s.items.length - 1]);
   const isSheetOpen = useUIStore((s) => s.openSheetCount > 0);
   const isDrawerOpen = useUIStore((s) => s.chatHistoryOpen);
-  const { width: windowWidth } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const [shown, setShown] = useState<ToastItem | undefined>(target);
   const [isVisible, setIsVisible] = useState<boolean>(target !== undefined);
   const progress = useFadeProgress(isVisible);
@@ -179,6 +218,11 @@ export function ToastViewport({
       componentLayout.floatingHeader.topGap +
       componentLayout.floatingHeader.orbHeight +
       T.topOffset;
+  // Inside the open drawer the capsule spans the drawer, not the page it slid aside.
+  const rightInset =
+    isDrawerOpen && !isInSheet
+      ? width - Math.round(width * componentLayout.drawer.widthRatio) + T.insetX
+      : T.insetX;
   const action = shown.action;
   const handleAction = (): void => {
     action?.onPress();
@@ -191,10 +235,7 @@ export function ToastViewport({
         {
           position: "absolute",
           left: T.insetX,
-          // Inside the open drawer the capsule spans the drawer, 16pt in from its edges, not the page beside it.
-          right: isDrawerOpen && !isInSheet
-            ? windowWidth - Math.round(windowWidth * componentLayout.drawer.widthRatio) + T.insetX
-            : T.insetX,
+          right: rightInset,
           top: toastTop,
           zIndex: zLayer.toast,
         },
@@ -206,6 +247,7 @@ export function ToastViewport({
         title={shown.title}
         {...(shown.description !== undefined ? { description: shown.description } : {})}
         {...(action !== undefined ? { actionLabel: action.label, onAction: handleAction } : {})}
+        {...(shown.icon !== undefined ? { icon: shown.icon } : {})}
       />
     </Animated.View>
     </GestureDetector>
