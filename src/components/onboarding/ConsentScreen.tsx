@@ -3,6 +3,7 @@
 
 import React from "react";
 import { ScrollView, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BookUser from "lucide-react-native/icons/book-user";
 import Cloud from "lucide-react-native/icons/cloud";
@@ -22,9 +23,9 @@ import {
   type PromiseKey,
 } from "@/components/onboarding/consentCopy";
 import { consentScaleFor, useConsentScale } from "@/components/onboarding/useConsentScale";
-import { ScrollEdgeBlur } from "@/components/ui/ScrollEdgeBlur";
 import { Switch } from "@/components/ui/Switch";
-import { componentLayout } from "@/lib/design/tokens";
+import { withAlpha } from "@/lib/design/color";
+import { boxShadow, componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { SERIF_ITALIC } from "@/components/onboarding/serif";
 
@@ -82,6 +83,12 @@ export function ConsentScreen({
   const [openKey, setOpenKey] = React.useState<PromiseKey | null>(initialOpenKey ?? null);
   const [isScrolled, setScrolled] = React.useState<boolean>((initialScrollY ?? 0) > TOP_EDGE_SCROLL_THRESHOLD);
   const [footerHeight, setFooterHeight] = React.useState<number>(0);
+  const scrollRef = React.useRef<ScrollView>(null);
+  // The page only grows tall enough to hold the starting offset once the pinned foot has measured.
+  React.useEffect(() => {
+    if (initialScrollY === undefined || footerHeight === 0) return;
+    scrollRef.current?.scrollTo({ y: initialScrollY, animated: false });
+  }, [initialScrollY, footerHeight]);
   const tones: Record<PromiseKey, string> = { device: colors.green, cloud: colors.indigo, memory: colors.orange };
   const handleScroll = React.useCallback((e: NativeSyntheticEvent<NativeScrollEvent>): void => {
     setScrolled(e.nativeEvent.contentOffset.y > TOP_EDGE_SCROLL_THRESHOLD);
@@ -90,8 +97,8 @@ export function ConsentScreen({
   return (
     <View className="flex-1 bg-background">
       <ScrollView
+        ref={scrollRef}
         className="flex-1"
-        contentOffset={{ x: 0, y: initialScrollY ?? 0 }}
         onScroll={handleScroll}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={isStacked}
@@ -111,6 +118,7 @@ export function ConsentScreen({
                 borderRadius: L.tileRadius,
                 borderWidth: 0.5,
                 borderColor: colors.separator,
+                boxShadow: boxShadow.stateTile,
               }}
             >
               <QuockSvg width={L.bear} height={L.bear} color={colors.foreground} accessibilityLabel="Quock" />
@@ -180,10 +188,19 @@ export function ConsentScreen({
           {isStacked ? <LegalLinks onOpenPrivacy={onOpenPrivacy} onOpenTerms={onOpenTerms} scale={scale} /> : null}
         </View>
       </ScrollView>
-      {isScrolled ? <ScrollEdgeBlur edge="top" height={insets.top + TOP_EDGE_EXTRA} intensity={componentLayout.scrollEdgeBlur.intensity} /> : null}
-      <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: footerHeight }}>
-        <ScrollEdgeBlur edge="bottom" height={L.edgeHeight} intensity={componentLayout.scrollEdgeBlur.intensity} />
-      </View>
+      {/* The page fades into its own colour at both edges: a blur would wash the black page grey in Dark. */}
+      {isScrolled ? (
+        <LinearGradient
+          pointerEvents="none"
+          colors={[colors.background, withAlpha(colors.background, 0)]}
+          style={{ position: "absolute", left: 0, right: 0, top: 0, height: insets.top + TOP_EDGE_EXTRA }}
+        />
+      ) : null}
+      <LinearGradient
+        pointerEvents="none"
+        colors={[withAlpha(colors.background, 0), colors.background]}
+        style={{ position: "absolute", left: 0, right: 0, bottom: footerHeight, height: L.edgeHeight }}
+      />
       <ConsentFooter
         isOpening={isOpening}
         errorMessage={errorMessage}

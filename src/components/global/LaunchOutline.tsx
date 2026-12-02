@@ -4,8 +4,11 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { componentLayout } from "@/lib/design/tokens";
-import { useResolvedThemeColors } from "@/lib/theme/ThemeContext";
+import { boxShadow, componentLayout } from "@/lib/design/tokens";
+import {
+  useResolvedTheme,
+  useResolvedThemeColors,
+} from "@/lib/theme/ThemeContext";
 
 const HEADER = componentLayout.floatingHeader;
 const CARD = componentLayout.composerCard;
@@ -23,11 +26,20 @@ export function LaunchOutline({
   children,
 }: LaunchOutlineProps): React.ReactElement {
   const colors = useResolvedThemeColors();
+  const mode = useResolvedTheme();
   const insets = useSafeAreaInsets();
+  // The header outline is the resting glass orb with no blur (nothing scrolls under it yet); this paints before
+  // ThemeProvider, so GlassOrb itself cannot.
+  const glass = boxShadow.glass[mode];
   const shape = {
+    backgroundColor: componentLayout.glassOrb.tint[mode].regular,
+    boxShadow: `${glass.ring}, ${glass.highlight}`,
+  };
+  const card = {
     backgroundColor: colors.card,
     borderColor: colors.separator,
     borderWidth: StyleSheet.hairlineWidth,
+    boxShadow: boxShadow.composerCard,
   };
   return (
     <View className="flex-1" style={{ backgroundColor: colors.background }}>
@@ -35,7 +47,7 @@ export function LaunchOutline({
         className="flex-row items-center justify-between"
         style={{
           position: "absolute",
-          top: insets.top + HEADER.topGap,
+          top: insets.top,
           left: HEADER.sidePad,
           right: HEADER.sidePad,
         }}
@@ -75,7 +87,7 @@ export function LaunchOutline({
       </View>
       <View
         style={[
-          shape,
+          card,
           {
             position: "absolute",
             left: CARD.sidePad,
