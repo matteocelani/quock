@@ -1,4 +1,4 @@
-// Bottom sheet via Reanimated 4 + Gesture.Pan grabber. iOS 27 floating card: 6pt insets off the bare display edge (the card extends under the home indicator; content pads for it internally), 34/58 capsule corners, glass shadow ring, 0.2 dim scrim.
+// Bottom sheet via Reanimated 4 + Gesture.Pan grabber. iOS 27 floating card: 6pt insets off the bare display edge (the card extends under the home indicator; content pads for it internally), 34/58 capsule corners, glass shadow ring, `scrimSheet` dim scrim.
 
 import { BlurView } from "expo-blur";
 import React, { useCallback, useEffect } from "react";

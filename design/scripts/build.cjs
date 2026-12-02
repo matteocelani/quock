@@ -55,6 +55,8 @@ const EXEC_MAX_BUFFER = 64 * 1024 * 1024;
 // A PNG preview halves its scale until it fits the rasteriser, and gives up below this.
 const MIN_PREVIEW_SCALE = 0.125;
 const CHANNEL_MAX = 255;
+// The CLI's eval result can run to thousands of lines; the summary needs only its head.
+const RESULT_SUMMARY_LINES = 16;
 // Board chrome around the frames (not app colors): canvas fills, titles and App Store slots.
 const BOARD = {
   lightCanvas: { r: 0.91, g: 0.91, b: 0.93 },
@@ -547,7 +549,7 @@ for (const page of sheetPages) {
   }
 }
 
-if (DATA.full) {
+if (DATA.isFullBuild) {
   for (const [device, frames] of Object.entries(DATA.devices)) {
     // A device that already has screens keeps its canvases instead of the empty templates.
     if (screenPageNames.includes(device)) continue;
@@ -810,7 +812,7 @@ async function main() {
     componentsPage: COMPONENTS_PAGE,
     devices: DEVICES,
     appStore: APP_STORE,
-    full: !pngDir,
+    isFullBuild: !pngDir,
     background,
     raised,
     glassBlur,
@@ -823,7 +825,7 @@ async function main() {
     ["eval", fig, "--stdin", "--write", "--json"],
     { input: code },
   );
-  console.info(result.trim().split("\n").slice(0, 16).join("\n"));
+  console.info(result.trim().split("\n").slice(0, RESULT_SUMMARY_LINES).join("\n"));
 
   if (pngDir) {
     fs.mkdirSync(pngDir, { recursive: true });
