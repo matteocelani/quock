@@ -53,21 +53,13 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.3</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
-          <div class="q-search-pill" id="Thinking · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Brain · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="brain" data-size="13" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Thinking</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <kit-toggle name="Thinking" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -131,16 +123,12 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">glm-5.3</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -180,16 +168,12 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">glm-5.3</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -286,16 +270,12 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">glm-5.3</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -330,16 +310,12 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">glm-5.3</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -419,21 +395,13 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.3</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
-          <div class="q-search-pill" id="Thinking · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Brain · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="brain" data-size="13" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Thinking</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <kit-toggle name="Thinking" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -477,20 +445,12 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px">
-          <div class="q-pill-icon"><i data-lucide="smartphone" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">qwen3.5:4b</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="qwen3.5:4b" icon="smartphone"></kit-header>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Thinking · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Brain · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="brain" data-size="13" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Thinking</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <kit-toggle name="Thinking" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -559,21 +519,13 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.3</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
-          <div class="q-search-pill" id="Thinking · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Brain · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="brain" data-size="13" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Thinking</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <kit-toggle name="Thinking" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send" id="Stop"><div id="Stop square" style="width: 14px; height: 14px; border-radius: 4px; background: var(--q-surface)"></div></div>
         </div>
@@ -626,21 +578,13 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.3</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
-          <div class="q-search-pill" id="Thinking · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Brain · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="brain" data-size="13" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Thinking</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <kit-toggle name="Thinking" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send" id="Stop"><div id="Stop square" style="width: 14px; height: 14px; border-radius: 4px; background: var(--q-surface)"></div></div>
         </div>
@@ -682,21 +626,13 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.3</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
-          <div class="q-search-pill" id="Thinking · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Brain · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="brain" data-size="13" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Thinking</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <kit-toggle name="Thinking" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send" id="Stop"><div id="Stop square" style="width: 14px; height: 14px; border-radius: 4px; background: var(--q-surface)"></div></div>
         </div>
@@ -728,20 +664,12 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.3</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send" id="Stop"><div id="Stop square" style="width: 14px; height: 14px; border-radius: 4px; background: var(--q-surface)"></div></div>
         </div>
@@ -765,15 +693,7 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px">
-          <div class="q-pill-icon"><i data-lucide="smartphone" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">qwen3.5:2b</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="qwen3.5:2b" icon="smartphone"></kit-header>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
@@ -820,21 +740,13 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.3</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
       <div class="q-orb" id="Scroll to latest" style="position: absolute; left: 179px; bottom: 144px; z-index: 35"><i data-lucide="arrow-down" data-size="20" data-stroke="2"></i></div>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search · off" style="background: transparent; border: 1px solid var(--color-separator-opaque); color: var(--q-label-2); padding: 0 12px 0 9px; gap: 6px"><i data-lucide="globe" data-size="17" data-stroke="2"></i><span class="text-subhead font-semibold text-label-secondary">Search</span></div>
+          <kit-toggle name="Search" state="off"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -889,21 +801,13 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.3</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
-          <div class="q-search-pill" id="Thinking · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Brain · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="brain" data-size="13" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Thinking</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <kit-toggle name="Thinking" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -948,21 +852,13 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.3</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
-          <div class="q-search-pill" id="Thinking · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Brain · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="brain" data-size="13" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Thinking</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <kit-toggle name="Thinking" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -1015,17 +911,13 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">glm-5.3</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
       <div class="q-composer" id="Composer" style="bottom: 344px">
         <div class="flex-row items-center" id="Editing message" style="gap: 6px; margin: -6px -4px 0 0"><div class="text-label-secondary"><i data-lucide="pencil" data-size="14" data-stroke="2.2"></i></div><span class="text-footnote font-semibold text-label-secondary flex-1">Editing message</span><div class="q-circle" id="Stop editing"><i data-lucide="x" data-size="16" data-stroke="2.4"></i></div></div>
         <div class="flex-row items-center flex-wrap" id="Text"><span class="text-body text-foreground">What’s the highest peak in the Alps alone?</span><div id="Caret" style="width: 2px; height: 22px; margin-left: 1px; border-radius: 1px; background: var(--q-accent)"></div></div>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -1092,17 +984,13 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">glm-5.3</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
       <div class="q-composer" id="Composer">
         <div class="flex-row items-center" id="Editing message" style="gap: 6px; margin: -6px -4px 0 0"><div class="text-label-secondary"><i data-lucide="pencil" data-size="14" data-stroke="2.2"></i></div><span class="text-footnote font-semibold text-label-secondary flex-1">Editing message</span><div class="q-circle" id="Stop editing"><i data-lucide="x" data-size="16" data-stroke="2.4"></i></div></div>
         <div class="flex-row items-center flex-wrap" id="Text"><span class="text-body text-foreground">Which countries does the Caucasus cross, and which has the most of it?</span><div id="Caret" style="width: 2px; height: 22px; margin-left: 1px; border-radius: 1px; background: var(--q-accent)"></div></div>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -1163,20 +1051,12 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.3</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -1225,20 +1105,12 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.3</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -1310,16 +1182,12 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">glm-5.3</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -1375,20 +1243,12 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.3</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -1440,21 +1300,13 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.3</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
-          <div class="q-search-pill" id="Thinking · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Brain · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="brain" data-size="13" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Thinking</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <kit-toggle name="Thinking" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -1506,20 +1358,12 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.3</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -1571,16 +1415,12 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">glm-5.3</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -1632,20 +1472,12 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.3</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -1697,16 +1529,12 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">glm-5.3</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -1757,20 +1585,12 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px">
-          <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">glm-5.3</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -1819,15 +1639,7 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px">
-          <div class="q-pill-icon"><i data-lucide="smartphone" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">qwen3.5:2b</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="qwen3.5:2b" icon="smartphone"></kit-header>
       <div class="q-composer" id="Composer">
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
@@ -1881,7 +1693,7 @@
         <span class="text-body text-foreground">And in September?</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px"><div class="items-center justify-center" id="Globe · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="14" data-stroke="2.2"></i></div><span class="text-subhead font-semibold text-primary">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -1912,14 +1724,10 @@
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">glm-5.3</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
       <div class="q-composer" id="Composer" style="padding: 16px 10px 10px 18px; gap: 14px">
         <span class="q-placeholder" style="font-size: 31px; line-height: 37px; letter-spacing: 0">Ask anything</span>
-        <div class="q-composer-bar"><div class="q-icon-btn" id="Add" style="width: 52px; height: 52px"><i data-lucide="plus" data-size="28" data-stroke="2"></i></div><div class="q-search-pill" id="Search · on" style="height: 44px; background: transparent; padding: 0 16px 0 8px; gap: 8px"><div class="items-center justify-center" id="Globe · filled" style="width: 28px; height: 28px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="19" data-stroke="2.2"></i></div><span class="font-semibold text-primary" style="font-size: 24px; line-height: 29px">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div><div class="flex-1"></div><div class="q-send q-send-off" id="Send" style="width: 52px; height: 52px"><i data-lucide="arrow-up" data-size="26" data-stroke="2.4"></i></div></div>
+        <div class="q-composer-bar"><div class="q-icon-btn" id="Add" style="width: 52px; height: 52px"><i data-lucide="plus" data-size="28" data-stroke="2"></i></div><div class="q-pill-toggle" id="Search · on" style="height: 44px; background: transparent; padding: 0 16px 0 8px; gap: 8px"><div class="items-center justify-center" id="Globe · filled" style="width: 28px; height: 28px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="19" data-stroke="2.2"></i></div><span class="font-semibold text-primary" style="font-size: 24px; line-height: 29px">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div><div class="flex-1"></div><div class="q-send q-send-off" id="Send" style="width: 52px; height: 52px"><i data-lucide="arrow-up" data-size="26" data-stroke="2.4"></i></div></div>
       </div>
       <kit-home-indicator></kit-home-indicator>
     </section>

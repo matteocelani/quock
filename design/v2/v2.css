@@ -53,7 +53,7 @@
   flex-direction: row;
   gap: 7px;
   padding: 0 14px 0 16px;
-  max-width: 240px;
+  max-width: 190px;
 }
 .q-pill-icon {
   color: var(--q-label-2);
@@ -152,7 +152,8 @@
   background: var(--q-fill);
   color: var(--q-label-3);
 }
-.q-search-pill {
+/* Composer toggle pills (Search, Thinking): written by <kit-toggle> in build.cjs, on and off states inline there. */
+.q-pill-toggle {
   flex-direction: row;
   align-items: center;
   gap: 5px;
@@ -302,35 +303,7 @@
   justify-content: center;
   color: var(--q-label);
 }
-
-/* ── Models: family monogram, variant chips, segmented control, search with a filter button. */
-.q-mono {
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
-  background: var(--q-fill);
-  align-items: center;
-  justify-content: center;
-  font-size: 15px;
-  line-height: 18px;
-  font-weight: 700;
-  letter-spacing: -0.3px;
-}
-.q-mono-lg {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  font-size: 19px;
-}
-.q-hue-blue { color: var(--color-blue); }
 .q-hue-indigo { color: var(--color-indigo); }
-.q-hue-purple { color: var(--color-purple); }
-.q-hue-pink { color: var(--color-pink); }
-.q-hue-orange { color: var(--color-orange); }
-.q-hue-green { color: var(--color-green); }
-.q-hue-teal { color: var(--color-teal); }
-.q-hue-mint { color: var(--color-mint); }
-.q-hue-brown { color: var(--color-brown); }
 .q-chips {
   flex-direction: row;
   flex-wrap: wrap;
@@ -399,19 +372,6 @@
 }
 .q-search-text {
   flex: 1;
-}
-.q-filter-btn {
-  width: 30px;
-  height: 30px;
-  border-radius: 999px;
-  background: var(--q-surface);
-  align-items: center;
-  justify-content: center;
-  color: var(--q-label);
-}
-.q-filter-btn-on {
-  background: var(--q-accent);
-  color: var(--q-on-accent);
 }
 .q-progress {
   height: 4px;
@@ -634,18 +594,6 @@
   font-size: 15px;
   line-height: 20px;
   color: var(--q-label-2);
-}
-.q-actions {
-  flex-direction: row;
-  gap: 4px;
-  /* Secondary, not tertiary: tertiary falls under 4.5:1 for these small glyphs. */
-  color: var(--q-label-2);
-}
-.q-action {
-  width: 32px;
-  height: 32px;
-  align-items: center;
-  justify-content: center;
 }
 .q-code {
   border-radius: 18px;
@@ -964,4 +912,28 @@
 }
 .items-end > .q-icon-actions {
   margin-right: -9px;
+}
+
+/* Header: leading slot and trailing capsule share one width, so the model pill is always centred. */
+.q-header-slot {
+  flex-direction: row;
+  width: 88.5px;
+}
+.q-header-actions {
+  flex-direction: row;
+  width: 88.5px;
+}
+.q-header-action {
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+}
+.q-header-action-off {
+  opacity: 0.4;
+}
+.q-header-divider {
+  width: 0.5px;
+  height: 20px;
+  background: var(--q-sep);
 }

@@ -1,5 +1,5 @@
-/* Shared base for the baseline screens. App values come from the compiled Tailwind classes; this file only
-   mimics React Native's layout defaults and the surfaces Tailwind cannot express (glass, sheet, device chrome). */
+/* Base for every screen: React Native's layout defaults and the device frames. App values come from the compiled
+   Tailwind classes; components live in v2.css. */
 
 /* React Native lays every View out as a column flexbox that never shrinks by default. */
 div,
@@ -33,6 +33,7 @@ p span {
 }
 
 .screen {
+  /* iPhone 17 Pro (402×874pt). Other devices set their own size with a device class below. */
   width: 402px;
   height: 874px;
   overflow: hidden;
@@ -43,86 +44,41 @@ p span {
   line-height: 22px;
   letter-spacing: -0.43px;
 }
-.mono {
-  font-family: Menlo, monospace;
-}
 
-/* GlassOrb: tint + glass ring and highlight (tokens.boxShadow.glass). The blur is added after import. */
-.glass,
-.glass-regular {
-  background: var(--color-component-glass-orb-tint-regular);
-  box-shadow:
-    0 0 0 0.5px #ebebeb,
-    0 8px 24px rgba(0, 0, 0, 0.12),
-    inset 0 1px 1px rgba(255, 255, 255, 0.55),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.2);
-  border-radius: 999px;
-  overflow: hidden;
+/* Device frames for the next pages (sizes in pt, as on the iPhone Duo, iPad and Mac pages of quock.fig). */
+.screen-duo-outer {
+  width: 466px;
+  height: 678px;
 }
-.glass-clear {
-  background: var(--color-component-glass-orb-tint-clear);
+.screen-duo-inner {
+  width: 669px;
+  height: 951px;
 }
-.glass-thick {
-  background: var(--color-component-glass-orb-tint-thick);
+.screen-duo-inner-landscape {
+  width: 951px;
+  height: 669px;
 }
-/* lift="contained": the shorter ambient shadow for orbs inside rows. */
-.glass-contained {
-  box-shadow:
-    0 0 0 0.5px #ebebeb,
-    0 1px 4px rgba(0, 0, 0, 0.08),
-    inset 0 1px 1px rgba(255, 255, 255, 0.55),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.2);
+.screen-ipad-mini {
+  width: 744px;
+  height: 1133px;
 }
-.glass-toolbar {
-  background: var(--color-component-glass-toolbar-tint);
-  box-shadow:
-    0 0 0 0.5px #ebebeb,
-    0 8px 24px rgba(0, 0, 0, 0.12),
-    inset 0 1px 1px rgba(255, 255, 255, 0.55),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.2);
-  border-radius: 999px;
+.screen-ipad-11 {
+  width: 834px;
+  height: 1210px;
 }
-
-/* Sheet: floating card inset 6pt, corners 34 top / 58 bottom (tokens.sheetPrimitive), opaque card body. */
-.sheet-scrim {
-  position: absolute;
-  inset: 0;
-  background: var(--color-scrim-sheet);
+.screen-ipad-11-landscape {
+  width: 1210px;
+  height: 834px;
 }
-.sheet {
-  position: absolute;
-  left: 6px;
-  right: 6px;
-  bottom: 6px;
-  background: var(--color-card);
-  border-radius: 34px 34px 58px 58px;
-  box-shadow:
-    0 0 0 0.5px #dbdbdb,
-    0 8px 48px rgba(0, 0, 0, 0.25);
-  overflow: hidden;
+.screen-ipad-13 {
+  width: 1032px;
+  height: 1376px;
 }
-.sheet-grabber {
-  width: 58px;
-  height: 4px;
-  border-radius: 999px;
-  margin: 5px auto 0;
-  background: var(--color-separator-opaque);
+.screen-ipad-13-landscape {
+  width: 1376px;
+  height: 1032px;
 }
-
-/* Scroll Edge Effect: the soft fade behind the floating header and composer. */
-.edge-top,
-.edge-bottom {
-  position: absolute;
-  left: 0;
-  right: 0;
-}
-.edge-top {
-  top: 0;
-  height: 116px;
-  background: linear-gradient(var(--color-background), transparent);
-}
-.edge-bottom {
-  bottom: 0;
-  height: 110px;
-  background: linear-gradient(transparent, var(--color-background));
+.screen-mac {
+  width: 1280px;
+  height: 800px;
 }

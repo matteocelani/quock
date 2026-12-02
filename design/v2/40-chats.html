@@ -8,20 +8,7 @@
     <section class="screen q" id="Chats · open">
       <kit-status-bar></kit-status-bar>
       <div id="Open chat" style="position: absolute; inset: 0">
-        <div class="q-header" id="Header">
-          <div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div>
-          <div class="q-pill" id="Model">
-            <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-            <span class="text-callout font-medium">glm-5.3</span>
-            <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-          </div>
-          <!-- One glass capsule: More and New chat, 44pt each, a hairline between them. -->
-          <div class="q-pill" id="Actions" style="padding: 0; gap: 0">
-            <div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div>
-            <div id="Divider" style="width: 0.5px; height: 22px; background: var(--q-sep)"></div>
-            <div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div>
-          </div>
-        </div>
+        <kit-header model="glm-5.3" icon="cloud"></kit-header>
         <div class="q-thread" id="Thread">
           <div class="q-bubble" id="Bubble"><span class="text-body">A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much is the ball?</span></div>
           <div class="q-reply" id="Reply"><span class="text-body" style="line-height: 24px">The ball costs 5 cents. If the ball were 10 cents, the bat would be $1.10 and the total $1.20, so it has to be less.</span></div>
@@ -30,7 +17,7 @@
           <span class="text-body q-placeholder">Ask anything</span>
           <div class="q-composer-bar">
             <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-            <div class="q-search-pill" id="Search · on"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span>Search</span></div>
+            <kit-toggle name="Search" state="on"></kit-toggle>
             <div class="flex-1"></div>
             <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
           </div>
@@ -101,20 +88,7 @@
     <section class="screen q" id="Chats · branch at top">
       <kit-status-bar></kit-status-bar>
       <div id="Branch chat" style="position: absolute; inset: 0">
-        <div class="q-header" id="Header">
-          <div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div>
-          <div class="q-pill" id="Model">
-            <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-            <span class="text-callout font-medium">glm-5.3</span>
-            <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-          </div>
-          <!-- One glass capsule: More and New chat, 44pt each, a hairline between them. -->
-          <div class="q-pill" id="Actions" style="padding: 0; gap: 0">
-            <div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div>
-            <div id="Divider" style="width: 0.5px; height: 22px; background: var(--q-sep)"></div>
-            <div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div>
-          </div>
-        </div>
+        <kit-header model="glm-5.3" icon="cloud"></kit-header>
         <div class="q-thread" id="Thread">
           <div class="q-bubble" id="Bubble"><span class="text-body">Same trip, but we arrive Saturday at noon. What changes?</span></div>
           <div class="q-reply" id="Reply"><span class="text-body" style="line-height: 24px">Arriving at noon, skip the Belém morning and start in Alfama: lunch near the Sé, then the 28 tram up to Graça for the light at Senhora do Monte.</span></div>
@@ -123,7 +97,7 @@
           <span class="text-body q-placeholder">Ask anything</span>
           <div class="q-composer-bar">
             <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-            <div class="q-search-pill" id="Search · on"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span>Search</span></div>
+            <kit-toggle name="Search" state="on"></kit-toggle>
             <div class="flex-1"></div>
             <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
           </div>
@@ -195,20 +169,7 @@
     <section class="screen q" id="Chats · scrolled long">
       <kit-status-bar></kit-status-bar>
       <div id="Open chat" style="position: absolute; inset: 0">
-        <div class="q-header" id="Header">
-          <div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div>
-          <div class="q-pill" id="Model">
-            <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-            <span class="text-callout font-medium">glm-5.3</span>
-            <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-          </div>
-          <!-- One glass capsule: More and New chat, 44pt each, a hairline between them. -->
-          <div class="q-pill" id="Actions" style="padding: 0; gap: 0">
-            <div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div>
-            <div id="Divider" style="width: 0.5px; height: 22px; background: var(--q-sep)"></div>
-            <div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div>
-          </div>
-        </div>
+        <kit-header model="glm-5.3" icon="cloud"></kit-header>
         <div class="q-thread" id="Thread">
           <div class="q-bubble" id="Bubble"><span class="text-body">A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much is the ball?</span></div>
           <div class="q-reply" id="Reply"><span class="text-body" style="line-height: 24px">The ball costs 5 cents. If the ball were 10 cents, the bat would be $1.10 and the total $1.20, so it has to be less.</span></div>
@@ -217,7 +178,7 @@
           <span class="text-body q-placeholder">Ask anything</span>
           <div class="q-composer-bar">
             <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-            <div class="q-search-pill" id="Search · on"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span>Search</span></div>
+            <kit-toggle name="Search" state="on"></kit-toggle>
             <div class="flex-1"></div>
             <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
           </div>
@@ -281,20 +242,7 @@
     <section class="screen q" id="Chats · swipe to delete">
       <kit-status-bar></kit-status-bar>
       <div id="Open chat" style="position: absolute; inset: 0">
-        <div class="q-header" id="Header">
-          <div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div>
-          <div class="q-pill" id="Model">
-            <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-            <span class="text-callout font-medium">glm-5.3</span>
-            <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-          </div>
-          <!-- One glass capsule: More and New chat, 44pt each, a hairline between them. -->
-          <div class="q-pill" id="Actions" style="padding: 0; gap: 0">
-            <div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div>
-            <div id="Divider" style="width: 0.5px; height: 22px; background: var(--q-sep)"></div>
-            <div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div>
-          </div>
-        </div>
+        <kit-header model="glm-5.3" icon="cloud"></kit-header>
         <div class="q-thread" id="Thread">
           <div class="q-bubble" id="Bubble"><span class="text-body">A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much is the ball?</span></div>
           <div class="q-reply" id="Reply"><span class="text-body" style="line-height: 24px">The ball costs 5 cents. If the ball were 10 cents, the bat would be $1.10 and the total $1.20, so it has to be less.</span></div>
@@ -303,7 +251,7 @@
           <span class="text-body q-placeholder">Ask anything</span>
           <div class="q-composer-bar">
             <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-            <div class="q-search-pill" id="Search · on"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span>Search</span></div>
+            <kit-toggle name="Search" state="on"></kit-toggle>
             <div class="flex-1"></div>
             <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
           </div>
@@ -378,20 +326,7 @@
     <section class="screen q" id="Chats · swipe to pin">
       <kit-status-bar></kit-status-bar>
       <div id="Open chat" style="position: absolute; inset: 0">
-        <div class="q-header" id="Header">
-          <div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div>
-          <div class="q-pill" id="Model">
-            <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-            <span class="text-callout font-medium">glm-5.3</span>
-            <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-          </div>
-          <!-- One glass capsule: More and New chat, 44pt each, a hairline between them. -->
-          <div class="q-pill" id="Actions" style="padding: 0; gap: 0">
-            <div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div>
-            <div id="Divider" style="width: 0.5px; height: 22px; background: var(--q-sep)"></div>
-            <div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div>
-          </div>
-        </div>
+        <kit-header model="glm-5.3" icon="cloud"></kit-header>
         <div class="q-thread" id="Thread">
           <div class="q-bubble" id="Bubble"><span class="text-body">A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much is the ball?</span></div>
           <div class="q-reply" id="Reply"><span class="text-body" style="line-height: 24px">The ball costs 5 cents. If the ball were 10 cents, the bat would be $1.10 and the total $1.20, so it has to be less.</span></div>
@@ -400,7 +335,7 @@
           <span class="text-body q-placeholder">Ask anything</span>
           <div class="q-composer-bar">
             <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-            <div class="q-search-pill" id="Search · on"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span>Search</span></div>
+            <kit-toggle name="Search" state="on"></kit-toggle>
             <div class="flex-1"></div>
             <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
           </div>
@@ -475,20 +410,7 @@
     <section class="screen q" id="Chats · long-press">
       <kit-status-bar></kit-status-bar>
       <div id="Open chat" style="position: absolute; inset: 0">
-        <div class="q-header" id="Header">
-          <div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div>
-          <div class="q-pill" id="Model">
-            <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-            <span class="text-callout font-medium">glm-5.3</span>
-            <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-          </div>
-          <!-- One glass capsule: More and New chat, 44pt each, a hairline between them. -->
-          <div class="q-pill" id="Actions" style="padding: 0; gap: 0">
-            <div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div>
-            <div id="Divider" style="width: 0.5px; height: 22px; background: var(--q-sep)"></div>
-            <div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div>
-          </div>
-        </div>
+        <kit-header model="glm-5.3" icon="cloud"></kit-header>
         <div class="q-thread" id="Thread">
           <div class="q-bubble" id="Bubble"><span class="text-body">A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much is the ball?</span></div>
           <div class="q-reply" id="Reply"><span class="text-body" style="line-height: 24px">The ball costs 5 cents. If the ball were 10 cents, the bat would be $1.10 and the total $1.20, so it has to be less.</span></div>
@@ -497,7 +419,7 @@
           <span class="text-body q-placeholder">Ask anything</span>
           <div class="q-composer-bar">
             <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-            <div class="q-search-pill" id="Search · on"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span>Search</span></div>
+            <kit-toggle name="Search" state="on"></kit-toggle>
             <div class="flex-1"></div>
             <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
           </div>
@@ -578,20 +500,7 @@
     <section class="screen q" id="Chats · rename">
       <kit-status-bar></kit-status-bar>
       <div id="Open chat" style="position: absolute; inset: 0">
-        <div class="q-header" id="Header">
-          <div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div>
-          <div class="q-pill" id="Model">
-            <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-            <span class="text-callout font-medium">glm-5.3</span>
-            <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-          </div>
-          <!-- One glass capsule: More and New chat, 44pt each, a hairline between them. -->
-          <div class="q-pill" id="Actions" style="padding: 0; gap: 0">
-            <div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div>
-            <div id="Divider" style="width: 0.5px; height: 22px; background: var(--q-sep)"></div>
-            <div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div>
-          </div>
-        </div>
+        <kit-header model="glm-5.3" icon="cloud"></kit-header>
         <div class="q-thread" id="Thread">
           <div class="q-bubble" id="Bubble"><span class="text-body">A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much is the ball?</span></div>
           <div class="q-reply" id="Reply"><span class="text-body" style="line-height: 24px">The ball costs 5 cents. If the ball were 10 cents, the bat would be $1.10 and the total $1.20, so it has to be less.</span></div>
@@ -600,7 +509,7 @@
           <span class="text-body q-placeholder">Ask anything</span>
           <div class="q-composer-bar">
             <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-            <div class="q-search-pill" id="Search · on"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span>Search</span></div>
+            <kit-toggle name="Search" state="on"></kit-toggle>
             <div class="flex-1"></div>
             <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
           </div>
@@ -696,20 +605,7 @@
     <section class="screen q" id="Chats · deleted with undo">
       <kit-status-bar></kit-status-bar>
       <div id="Open chat" style="position: absolute; inset: 0">
-        <div class="q-header" id="Header">
-          <div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div>
-          <div class="q-pill" id="Model">
-            <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-            <span class="text-callout font-medium">glm-5.3</span>
-            <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-          </div>
-          <!-- One glass capsule: More and New chat, 44pt each, a hairline between them. -->
-          <div class="q-pill" id="Actions" style="padding: 0; gap: 0">
-            <div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div>
-            <div id="Divider" style="width: 0.5px; height: 22px; background: var(--q-sep)"></div>
-            <div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div>
-          </div>
-        </div>
+        <kit-header model="glm-5.3" icon="cloud"></kit-header>
         <div class="q-thread" id="Thread">
           <div class="q-bubble" id="Bubble"><span class="text-body">A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much is the ball?</span></div>
           <div class="q-reply" id="Reply"><span class="text-body" style="line-height: 24px">The ball costs 5 cents. If the ball were 10 cents, the bat would be $1.10 and the total $1.20, so it has to be less.</span></div>
@@ -718,7 +614,7 @@
           <span class="text-body q-placeholder">Ask anything</span>
           <div class="q-composer-bar">
             <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-            <div class="q-search-pill" id="Search · on"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span>Search</span></div>
+            <kit-toggle name="Search" state="on"></kit-toggle>
             <div class="flex-1"></div>
             <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
           </div>
@@ -794,20 +690,7 @@
     <section class="screen q" id="Chats · search results">
       <kit-status-bar></kit-status-bar>
       <div id="Open chat" style="position: absolute; inset: 0">
-        <div class="q-header" id="Header">
-          <div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div>
-          <div class="q-pill" id="Model">
-            <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-            <span class="text-callout font-medium">glm-5.3</span>
-            <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-          </div>
-          <!-- One glass capsule: More and New chat, 44pt each, a hairline between them. -->
-          <div class="q-pill" id="Actions" style="padding: 0; gap: 0">
-            <div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div>
-            <div id="Divider" style="width: 0.5px; height: 22px; background: var(--q-sep)"></div>
-            <div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div>
-          </div>
-        </div>
+        <kit-header model="glm-5.3" icon="cloud"></kit-header>
         <div class="q-thread" id="Thread">
           <div class="q-bubble" id="Bubble"><span class="text-body">A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much is the ball?</span></div>
           <div class="q-reply" id="Reply"><span class="text-body" style="line-height: 24px">The ball costs 5 cents. If the ball were 10 cents, the bat would be $1.10 and the total $1.20, so it has to be less.</span></div>
@@ -816,7 +699,7 @@
           <span class="text-body q-placeholder">Ask anything</span>
           <div class="q-composer-bar">
             <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-            <div class="q-search-pill" id="Search · on"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span>Search</span></div>
+            <kit-toggle name="Search" state="on"></kit-toggle>
             <div class="flex-1"></div>
             <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
           </div>
@@ -890,20 +773,7 @@
     <section class="screen q" id="Chats · search no results">
       <kit-status-bar></kit-status-bar>
       <div id="Open chat" style="position: absolute; inset: 0">
-        <div class="q-header" id="Header">
-          <div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div>
-          <div class="q-pill" id="Model">
-            <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-            <span class="text-callout font-medium">glm-5.3</span>
-            <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-          </div>
-          <!-- One glass capsule: More and New chat, 44pt each, a hairline between them. -->
-          <div class="q-pill" id="Actions" style="padding: 0; gap: 0">
-            <div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div>
-            <div id="Divider" style="width: 0.5px; height: 22px; background: var(--q-sep)"></div>
-            <div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div>
-          </div>
-        </div>
+        <kit-header model="glm-5.3" icon="cloud"></kit-header>
         <div class="q-thread" id="Thread">
           <div class="q-bubble" id="Bubble"><span class="text-body">A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much is the ball?</span></div>
           <div class="q-reply" id="Reply"><span class="text-body" style="line-height: 24px">The ball costs 5 cents. If the ball were 10 cents, the bat would be $1.10 and the total $1.20, so it has to be less.</span></div>
@@ -912,7 +782,7 @@
           <span class="text-body q-placeholder">Ask anything</span>
           <div class="q-composer-bar">
             <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-            <div class="q-search-pill" id="Search · on"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span>Search</span></div>
+            <kit-toggle name="Search" state="on"></kit-toggle>
             <div class="flex-1"></div>
             <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
           </div>
@@ -961,20 +831,7 @@
     <section class="screen q" id="Chats · loading">
       <kit-status-bar></kit-status-bar>
       <div id="Open chat" style="position: absolute; inset: 0">
-        <div class="q-header" id="Header">
-          <div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div>
-          <div class="q-pill" id="Model">
-            <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-            <span class="text-callout font-medium">glm-5.3</span>
-            <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-          </div>
-          <!-- One glass capsule: More and New chat, 44pt each, a hairline between them. -->
-          <div class="q-pill" id="Actions" style="padding: 0; gap: 0">
-            <div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div>
-            <div id="Divider" style="width: 0.5px; height: 22px; background: var(--q-sep)"></div>
-            <div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div>
-          </div>
-        </div>
+        <kit-header model="glm-5.3" icon="cloud"></kit-header>
         <div class="q-thread" id="Thread">
           <div class="q-bubble" id="Bubble"><span class="text-body">A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much is the ball?</span></div>
           <div class="q-reply" id="Reply"><span class="text-body" style="line-height: 24px">The ball costs 5 cents. If the ball were 10 cents, the bat would be $1.10 and the total $1.20, so it has to be less.</span></div>
@@ -983,7 +840,7 @@
           <span class="text-body q-placeholder">Ask anything</span>
           <div class="q-composer-bar">
             <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-            <div class="q-search-pill" id="Search · on"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span>Search</span></div>
+            <kit-toggle name="Search" state="on"></kit-toggle>
             <div class="flex-1"></div>
             <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
           </div>
@@ -1041,20 +898,7 @@
     <section class="screen q" id="Chats · couldn’t load">
       <kit-status-bar></kit-status-bar>
       <div id="Open chat" style="position: absolute; inset: 0">
-        <div class="q-header" id="Header">
-          <div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div>
-          <div class="q-pill" id="Model">
-            <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-            <span class="text-callout font-medium">glm-5.3</span>
-            <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-          </div>
-          <!-- One glass capsule: More and New chat, 44pt each, a hairline between them. -->
-          <div class="q-pill" id="Actions" style="padding: 0; gap: 0">
-            <div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div>
-            <div id="Divider" style="width: 0.5px; height: 22px; background: var(--q-sep)"></div>
-            <div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div>
-          </div>
-        </div>
+        <kit-header model="glm-5.3" icon="cloud"></kit-header>
         <div class="q-thread" id="Thread">
           <div class="q-bubble" id="Bubble"><span class="text-body">A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much is the ball?</span></div>
           <div class="q-reply" id="Reply"><span class="text-body" style="line-height: 24px">The ball costs 5 cents. If the ball were 10 cents, the bat would be $1.10 and the total $1.20, so it has to be less.</span></div>
@@ -1063,7 +907,7 @@
           <span class="text-body q-placeholder">Ask anything</span>
           <div class="q-composer-bar">
             <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-            <div class="q-search-pill" id="Search · on"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span>Search</span></div>
+            <kit-toggle name="Search" state="on"></kit-toggle>
             <div class="flex-1"></div>
             <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
           </div>
@@ -1110,20 +954,7 @@
     <section class="screen q" id="Chats · empty">
       <kit-status-bar></kit-status-bar>
       <div id="Home · new chat" style="position: absolute; inset: 0">
-        <div class="q-header" id="Header">
-          <div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div>
-          <div class="q-pill" id="Model">
-            <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-            <span class="text-callout font-medium">glm-5.3</span>
-            <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-          </div>
-          <!-- One glass capsule: More and New chat, 44pt each, a hairline between them. -->
-          <div class="q-pill" id="Actions" style="padding: 0; gap: 0">
-            <div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div>
-            <div id="Divider" style="width: 0.5px; height: 22px; background: var(--q-sep)"></div>
-            <div class="items-center justify-center" id="New chat · dimmed" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div>
-          </div>
-        </div>
+        <kit-header model="glm-5.3" icon="cloud" new-chat="dim"></kit-header>
         <kit-aura top="192"></kit-aura>
         <div class="q-hero" id="Hero" style="top: 300px">
           <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1136,7 +967,7 @@
           <span class="text-body q-placeholder">Ask anything</span>
           <div class="q-composer-bar">
             <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-            <div class="q-search-pill" id="Search · on"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span>Search</span></div>
+            <kit-toggle name="Search" state="on"></kit-toggle>
             <div class="flex-1"></div>
             <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
           </div>
@@ -1180,20 +1011,7 @@
     <section class="screen q" id="Chats · search hit opened">
       <kit-status-bar></kit-status-bar>
       <div id="Chat · Parse server logs by date" style="position: absolute; inset: 0">
-        <div class="q-header" id="Header">
-          <div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div>
-          <div class="q-pill" id="Model">
-            <div class="q-pill-icon"><i data-lucide="cloud" data-size="18" data-stroke="2"></i></div>
-            <span class="text-callout font-medium">glm-5.3</span>
-            <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-          </div>
-          <!-- One glass capsule: More and New chat, 44pt each, a hairline between them. -->
-          <div class="q-pill" id="Actions" style="padding: 0; gap: 0">
-            <div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div>
-            <div id="Divider" style="width: 0.5px; height: 22px; background: var(--q-sep)"></div>
-            <div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div>
-          </div>
-        </div>
+        <kit-header model="glm-5.3" icon="cloud"></kit-header>
         <div class="q-thread" id="Thread · scrolled to the hit" style="top: 112px">
           <div class="q-reply" id="Earlier reply"><span class="text-body text-label-secondary" style="line-height: 24px">…so each line starts with an ISO date, then the level and the message.</span></div>
           <div class="q-bubble" id="Bubble"><span class="text-body">How do I pull out only the lines from March 3?</span></div>
@@ -1214,7 +1032,7 @@
           <span class="text-body q-placeholder">Ask anything</span>
           <div class="q-composer-bar">
             <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-            <div class="q-search-pill" id="Search · on"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span>Search</span></div>
+            <kit-toggle name="Search" state="on"></kit-toggle>
             <div class="flex-1"></div>
             <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
           </div>

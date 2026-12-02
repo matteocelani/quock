@@ -22,6 +22,8 @@ const ASSET_ICONS = path.join(ROOT, "src/assets/icons");
 const tailwindConfig = require(path.join(ROOT, "tailwind.config.js"));
 
 const IPHONE_PAGE = "iPhone";
+// File suffix → page for device screens; the iPhone files have no suffix.
+const SCREEN_PAGES = { duo: "iPhone Duo", ipad: "iPad", mac: "Mac" };
 const COMPONENTS_PAGE = "Components";
 // Empty frames at each device's size, waiting for their layouts once iPhone is signed off.
 const DEVICES = {
@@ -32,6 +34,7 @@ const DEVICES = {
   ],
   iPad: [
     ["iPad mini portrait", 744, 1133],
+    ["iPad Pro 11 portrait", 834, 1210],
     ["iPad Pro 13 portrait", 1032, 1376],
     ["iPad Pro 13 landscape", 1376, 1032],
   ],
@@ -140,37 +143,12 @@ const STATUS_BAR = `<div id="Status bar" style="position:absolute;top:0;left:0;r
     <div style="color:var(--color-foreground)"><svg id="Battery" width="27" height="13" viewBox="0 0 27 13"><rect x="0.5" y="0.5" width="23" height="12" rx="3.8" fill="none" stroke="currentColor" stroke-opacity="0.35"/><rect x="2" y="2" width="20" height="9" rx="2.5" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="currentColor" fill-opacity="0.4"/></svg></div>
   </div>
 </div>`;
+// iPad status bar: time and date on the leading side, 24pt tall (Apple design resources).
+const STATUS_BAR_IPAD = `<div id="Status bar" style="position:absolute;top:0;left:0;right:0;height:24px;flex-direction:row;align-items:center;justify-content:space-between;padding:0 20px;z-index:60;color:var(--color-foreground)">
+  <span style="font-size:12px;line-height:16px;font-weight:600;color:var(--color-foreground)">9:41  Tue 1 Dec</span>
+  <div style="flex-direction:row;align-items:center;gap:6px;color:var(--color-foreground)"><svg id="Wi-Fi" width="15" height="11" viewBox="0 0 17 12"><path d="M8.5 2.6c2.3 0 4.4.9 6 2.4l1.2-1.2A10.2 10.2 0 0 0 8.5.9 10.2 10.2 0 0 0 1.3 3.8L2.5 5a8.5 8.5 0 0 1 6-2.4Zm0 3.4c1.4 0 2.6.5 3.6 1.4l1.2-1.2a6.7 6.7 0 0 0-9.6 0l1.2 1.2c1-.9 2.2-1.4 3.6-1.4Zm0 3.4c.5 0 1 .2 1.3.5L8.5 11.2 7.2 9.9c.3-.3.8-.5 1.3-.5Z" fill="currentColor"/></svg><span style="font-size:12px;line-height:16px;font-weight:600;color:var(--color-foreground)">100%</span><svg id="Battery" width="25" height="12" viewBox="0 0 27 13"><rect x="0.5" y="0.5" width="23" height="12" rx="3.8" fill="none" stroke="currentColor" stroke-opacity="0.35"/><rect x="2" y="2" width="20" height="9" rx="2.5" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="currentColor" fill-opacity="0.4"/></svg></div>
+</div>`;
 const HOME_INDICATOR = `<div id="Home indicator" style="position:absolute;bottom:8px;left:131px;width:140px;height:5px;border-radius:100px;background:var(--color-foreground);z-index:60"></div>`;
-
-// <kit-screen src="10-home.html#Home · empty" label="After A · Dark" vars="--color-primary: #85CED1">extra</kit-screen>
-// copies a screen from another file for a side-by-side study: renamed "<id> · <label>", the vars override tokens on
-// that copy only (a literal color stays unbound), and the extra markup goes in first so it paints under the screen.
-// A label ending in "· Dark" gets the Dark mode in post-processing.
-function inlineScreens(html) {
-  return html.replace(
-    /<kit-screen\s+([^>]*)>([\s\S]*?)<\/kit-screen\s*>/g,
-    (_, attrs, extra) => {
-      const get = (key) => attrs.match(new RegExp(`${key}="([^"]*)"`))?.[1];
-      const [file, id] = get("src").split("#");
-      const source = fs.readFileSync(path.join(V2_DIR, file), "utf8");
-      const open = source.indexOf(`id="${id}"`);
-      if (open < 0) throw new Error(`No screen "${id}" in ${file}`);
-      const start = source.lastIndexOf("<section", open);
-      const end = source.indexOf("</section>", open) + "</section>".length;
-      const screen = source.slice(start, end);
-      const tagEnd = screen.indexOf(">") + 1;
-      const tag = screen
-        .slice(0, tagEnd)
-        .replace(`id="${id}"`, `id="${id} · ${get("label")}"`)
-        .replace(/\sstyle="([^"]*)"/, "")
-        .replace(
-          />$/,
-          ` style="${[screen.slice(0, tagEnd).match(/\sstyle="([^"]*)"/)?.[1], get("vars")].filter(Boolean).join("; ")}">`,
-        );
-      return tag + extra + screen.slice(tagEnd);
-    },
-  );
-}
 
 // The signature aura behind the bear: ten soft rings of `signature` (the importer drops radial gradients). The rings
 // stack to about 25% at the centre. `top`/`left` place its 300pt box; centre it on the tile (tile top − 108).
@@ -187,11 +165,69 @@ function aura(attrs) {
   return `<div id="Signature aura" style="position:absolute;left:${get("left", 51)}px;top:${get("top", 192)}px;width:${AURA_SIZE}px;height:${AURA_SIZE}px">${rings}</div>`;
 }
 
+// Shared chrome, written once here so every screen stays identical (and Duo/iPad layouts can change it in one place).
+const attr = (attrs, key) => attrs.match(new RegExp(`${key}="([^"]*)"`))?.[1];
+const lucide = (name, size, stroke) =>
+  `<i data-lucide="${name}" data-size="${size}" data-stroke="${stroke}"></i>`;
+
+// <kit-header model="glm-5.3" icon="cloud" | asset="providers/zai" new-chat="dim" state="select" style="…"></kit-header>
+// Chats orb · model pill · [More | New chat] capsule. The leading slot matches the capsule's width so the pill is centred.
+function header(attrs) {
+  const asset = attr(attrs, "asset");
+  const select = attr(attrs, "state") === "select";
+  const icon = select
+    ? lucide("circle-dashed", 18, 2)
+    : asset
+      ? `<i data-asset="${asset}" data-size="16"></i>`
+      : lucide(attr(attrs, "icon") ?? "cloud", 18, 2);
+  const name = select ? "Select model" : attr(attrs, "model");
+  const dim = attr(attrs, "new-chat") === "dim";
+  return (
+    `<div class="q-header" id="Header"${attr(attrs, "style") ? ` style="${attr(attrs, "style")}"` : ""}>` +
+    `<div class="q-header-slot" id="Leading"><div class="q-orb" id="Chats">${lucide("panel-left", 22, 2)}</div></div>` +
+    `<div class="q-pill" id="Model"><div class="q-pill-icon">${icon}</div><span class="text-callout font-medium${select ? " text-label-secondary" : ""}">${name}</span>` +
+    `<div class="q-pill-chevron">${lucide("chevron-down", 18, 2)}</div></div>` +
+    `<div class="q-orb q-header-actions" id="More · New chat"><div class="q-header-action" id="More">${lucide("ellipsis", 22, 2)}</div>` +
+    `<div class="q-header-divider" id="Divider"></div>` +
+    `<div class="q-header-action${dim ? " q-header-action-off" : ""}" id="New chat${dim ? " · dimmed" : ""}">${lucide("square-pen", 20, 2)}</div></div>` +
+    `</div>`
+  );
+}
+
+// <kit-toggle name="Search" state="on|off"></kit-toggle> — the composer's Search / Thinking toggle pills.
+function toggle(attrs) {
+  const name = attr(attrs, "name") ?? "Search";
+  const on = attr(attrs, "state") !== "off";
+  const glyph = name === "Thinking" ? "brain" : "globe";
+  if (!on)
+    return (
+      `<div class="q-pill-toggle" id="${name} · off" style="background: transparent; border: 1px solid var(--color-separator-opaque); color: var(--q-label-2); padding: 0 12px 0 9px; gap: 6px">` +
+      `${lucide(glyph, 17, 2)}<span class="text-subhead font-semibold text-label-secondary">${name}</span></div>`
+    );
+  // The importer has no colour-mix, so the 12% accent wash is its own layer.
+  return (
+    `<div class="q-pill-toggle" id="${name} · on" style="background: transparent; padding: 0 12px 0 7px; gap: 6px">` +
+    `<div class="items-center justify-center" id="${glyph === "brain" ? "Brain" : "Globe"} · filled" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)">${lucide(glyph, glyph === "brain" ? 13 : 14, 2.2)}</div>` +
+    `<span class="text-subhead font-semibold text-primary">${name}</span>` +
+    `<div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div>`
+  );
+}
+
 // Replaces the kit's placeholder tags with real markup: device chrome, Lucide icons and the app's own SVG icons.
 function expand(html) {
-  return inlineScreens(html)
+  return html
     .replace(/<kit-aura\s*([^>]*)>\s*<\/kit-aura\s*>/g, (_, attrs) =>
       aura(attrs),
+    )
+    .replace(/<kit-header\s*([^>]*)>\s*<\/kit-header\s*>/g, (_, attrs) =>
+      header(attrs),
+    )
+    .replace(/<kit-toggle\s*([^>]*)>\s*<\/kit-toggle\s*>/g, (_, attrs) =>
+      toggle(attrs),
+    )
+    .replace(
+      /<kit-status-bar\s+device="ipad"\s*><\/kit-status-bar>/g,
+      STATUS_BAR_IPAD,
     )
     .replace(
       /<kit-status-bar\s*><\/kit-status-bar>|<kit-status-bar\s*\/>/g,
@@ -236,7 +272,10 @@ function readSources() {
       : /^[89]\d-/.test(file)
         ? "sheet"
         : "screens";
-    return { file, title, kind, body: expand(body) };
+    // Screens go to their device's page: `10-home.html` → iPhone, `10-home.ipad.html` → iPad (see SCREEN_PAGES).
+    const device = file.match(/\.(\w+)\.html$/)?.[1];
+    const page = SCREEN_PAGES[device] ?? IPHONE_PAGE;
+    return { file, title, kind, page, body: expand(body) };
   });
 }
 
@@ -262,8 +301,8 @@ async function compileCss(bundle, colors) {
 }
 
 function bundleHtml(sources) {
-  const group = ({ title, body, kind }) =>
-    `<div ${kind === "sheet" ? `id="Sheet · ${title}" ` : ""}class="${kind}-group" style="flex-direction:column;gap:32px">` +
+  const group = ({ title, body, kind, page }) =>
+    `<div ${kind === "sheet" ? `id="Sheet · ${title}" ` : kind === "screens" ? `id="Screens · ${page}" ` : ""}class="${kind}-group" style="flex-direction:column;gap:32px">` +
     `<span class="group-title" style="font-family:Inter,sans-serif;font-size:56px;line-height:64px;font-weight:700;color:#1C1C1E">${title}</span>` +
     `<div style="flex-direction:row;gap:80px;align-items:flex-start">${body}</div></div>`;
   const rows = sources.map(group).join("\n");
@@ -329,27 +368,42 @@ for (const group of board ? board.findAll((n) => n.name.startsWith("Sheet · "))
   sheetPages.push(page);
 }
 
-// Screens: placed inside one large Light canvas, keeping their rows; the Dark canvas is built from it below.
+// Screens: each device page gets one large Light canvas keeping the files' rows; its Dark canvas is built below.
 const PAD = 160;
-const screenNodes = board ? [...board.findAll(titleOf("screens-group")), ...board.findAll(inGroup("screens-group"))] : [];
-const placed = screenNodes.map((n) => [n, pagePosition(n)]);
-const minX = placed.length ? Math.min(...placed.map(([, [x]]) => x)) : 0;
-const minY = placed.length ? Math.min(...placed.map(([, [, y]]) => y)) : 0;
-const light = figma.createFrame();
-light.name = "Light";
-importPage.appendChild(light);
 const HEADER = 260;
-for (const [node, [x, y]] of placed) {
-  light.appendChild(node);
-  node.x = x - minX + PAD;
-  node.y = y - minY + PAD + HEADER;
+const screenPageNames = [...new Set((board ? board.children : []).filter((g) => g.name.startsWith("Screens · ")).map((g) => g.name.slice("Screens · ".length)))];
+const canvases = [];
+for (const pageName of screenPageNames) {
+  const page = pageName === DATA.iphonePage ? importPage : pageNamed(pageName);
+  const groups = board.children.filter((g) => g.name === "Screens · " + pageName);
+  const light = figma.createFrame();
+  light.name = "Light";
+  page.appendChild(light);
+  // Each file's row is stacked under the previous one on this page (other devices' rows sat between them in the bundle).
+  const placed = [];
+  let cursor = PAD + HEADER;
+  for (const g of groups) {
+    const nodes = [...g.findAll((n) => n.name === "group-title" && n.parent === g), ...g.findAll((n) => n.type === "FRAME" && n.parent && n.parent.parent === g)];
+    const pos = nodes.map((n) => [n, pagePosition(n)]);
+    if (!pos.length) continue;
+    const gx = Math.min(...pos.map(([, [x]]) => x));
+    const gy = Math.min(...pos.map(([, [, y]]) => y));
+    const bottom = Math.max(...pos.map(([n, [, y]]) => y - gy + n.height));
+    for (const [node, [x, y]] of pos) {
+      light.appendChild(node);
+      node.x = x - gx + PAD;
+      node.y = y - gy + cursor;
+      placed.push(node);
+    }
+    cursor += bottom + 240;
+  }
+  const contentW = Math.max(1200, ...placed.map((n) => n.x + n.width - PAD));
+  light.resize(contentW + PAD * 2, Math.max(cursor - 240 + PAD, 600));
+  light.x = 0;
+  light.y = 0;
+  light.clipsContent = false;
+  canvases.push({ page, pageName, light });
 }
-const contentW = Math.max(1200, ...placed.map(([n, [x]]) => x - minX + n.width));
-const contentH = Math.max(600, ...placed.map(([n, [, y]]) => y - minY + n.height));
-light.resize(contentW + PAD * 2, contentH + PAD * 2 + HEADER);
-light.x = 0;
-light.y = 0;
-light.clipsContent = false;
 if (board) board.remove();
 
 let bound = 0;
@@ -363,7 +417,7 @@ const rebind = (paints) =>
     return figma.variables.setBoundVariableForPaint({ ...p, opacity: 1 }, "color", byName[name]);
   });
 const blurFor = { "component/glass-orb/tint/clear": "clear", "component/glass-orb/tint/regular": "regular", "component/glass-orb/tint/thick": "thick", "component/glass-toolbar/tint": "toolbar" };
-for (const node of [...light.findAll(() => true), ...componentsPage.findAll(() => true), ...sheetPages.flatMap((p) => p.findAll(() => true))]) {
+for (const node of [...canvases.flatMap((c) => c.light.findAll(() => true)), ...componentsPage.findAll(() => true), ...sheetPages.flatMap((p) => p.findAll(() => true))]) {
   if ("fills" in node && Array.isArray(node.fills)) {
     const before = node.fills.map((p) => (p.type === "SOLID" ? nameFor(p) : null));
     node.fills = rebind(node.fills);
@@ -403,7 +457,6 @@ const paintEdges = (root, bg) => {
   const mode = bg === DATA.background.dark ? "dark" : "light";
   for (const n of root.findAll((n) => n.name in EDGES)) n.fills = [edgeFill(EDGES[n.name], insideRaised(n, root) ? DATA.raised[mode] : bg)];
 };
-paintEdges(light, DATA.background.light);
 
 // The token import orders modes by name (Dark first), so every top frame pins its mode explicitly.
 const canvasHeader = (canvas, label, ink) => {
@@ -416,9 +469,6 @@ const canvasHeader = (canvas, label, ink) => {
   t.x = PAD;
   t.y = PAD - 40;
 };
-light.fills = [{ type: "SOLID", color: { r: 0.91, g: 0.91, b: 0.93 } }];
-light.setExplicitVariableModeForCollection(colorCol, lightMode);
-canvasHeader(light, "iPhone · Light", { r: 0.11, g: 0.11, b: 0.12 });
 for (const node of componentsPage.children) if (node.type === "FRAME") node.setExplicitVariableModeForCollection(colorCol, lightMode);
 
 // Dark canvas: the same screens with the Dark mode, dark shadow recipes and dark edge fades.
@@ -429,23 +479,29 @@ const swap = (effects) =>
     const match = DATA.shadowSwaps.find((s) => s.type === e.type && Math.abs(s.x - e.offset.x) < 0.01 && Math.abs(s.y - e.offset.y) < 0.01 && Math.abs((s.spread ?? 0) - (e.spread ?? 0)) < 0.01 && key(s.light, s.light.a) === key(e.color, e.color.a));
     return match ? { ...e, color: { r: match.dark.r, g: match.dark.g, b: match.dark.b, a: match.dark.a } } : e;
   });
-const dark = light.clone();
-importPage.appendChild(dark);
-dark.name = "Dark";
-dark.x = 0;
-dark.y = light.height + 400;
-dark.fills = [{ type: "SOLID", color: { r: 0.24, g: 0.24, b: 0.26 } }];
-dark.setExplicitVariableModeForCollection(colorCol, darkMode);
-for (const n of dark.findAll(() => true)) {
-  if ("effects" in n && n.effects.length) n.effects = swap(n.effects);
-  // Canvas labels are literal ink, not tokens, so they flip by hand.
-  if (n.type === "TEXT" && n.parent === dark) n.fills = [{ type: "SOLID", color: { r: 1, g: 1, b: 1 } }];
-  if (n.type === "TEXT" && n.parent && n.parent.name === "group-title") n.fills = [{ type: "SOLID", color: { r: 1, g: 1, b: 1 } }];
-  if (n.name === "group-title" && n.type === "TEXT") n.fills = [{ type: "SOLID", color: { r: 1, g: 1, b: 1 } }];
+for (const { page, pageName, light } of canvases) {
+  paintEdges(light, DATA.background.light);
+  light.fills = [{ type: "SOLID", color: { r: 0.91, g: 0.91, b: 0.93 } }];
+  light.setExplicitVariableModeForCollection(colorCol, lightMode);
+  canvasHeader(light, pageName + " · Light", { r: 0.11, g: 0.11, b: 0.12 });
+  const dark = light.clone();
+  page.appendChild(dark);
+  dark.name = "Dark";
+  dark.x = 0;
+  dark.y = light.height + 400;
+  dark.fills = [{ type: "SOLID", color: { r: 0.24, g: 0.24, b: 0.26 } }];
+  dark.setExplicitVariableModeForCollection(colorCol, darkMode);
+  for (const n of dark.findAll(() => true)) {
+    if ("effects" in n && n.effects.length) n.effects = swap(n.effects);
+    // Canvas labels are literal ink, not tokens, so they flip by hand.
+    if (n.type === "TEXT" && n.parent === dark) n.fills = [{ type: "SOLID", color: { r: 1, g: 1, b: 1 } }];
+    if (n.name === "group-title" && n.type === "TEXT") n.fills = [{ type: "SOLID", color: { r: 1, g: 1, b: 1 } }];
+    if (n.type === "TEXT" && n.parent && n.parent.name === "group-title") n.fills = [{ type: "SOLID", color: { r: 1, g: 1, b: 1 } }];
+  }
+  const darkHeader = dark.children.find((n) => n.type === "TEXT" && n.characters === pageName + " · Light");
+  if (darkHeader) darkHeader.characters = pageName + " · Dark";
+  paintEdges(dark, DATA.background.dark);
 }
-const darkHeader = dark.children.find((n) => n.type === "TEXT" && n.characters === "iPhone · Light");
-if (darkHeader) darkHeader.characters = "iPhone · Dark";
-paintEdges(dark, DATA.background.dark);
 
 // Components get a Dark copy too, below the Light one, so every component is checked in both modes.
 const compFrames = componentsPage.children.filter((n) => n.type === "FRAME" || n.type === "TEXT");
@@ -477,6 +533,8 @@ for (const page of sheetPages) {
 
 if (DATA.full) {
   for (const [device, frames] of Object.entries(DATA.devices)) {
+    // A device that already has screens keeps its canvases instead of the empty templates.
+    if (screenPageNames.includes(device)) continue;
     const p = pageNamed(device);
     let x = 0;
     for (const [name, w, h] of frames) {
@@ -519,7 +577,7 @@ ${tokensPageCode()}
     .filter(Boolean)
     .forEach((p, i) => figma.root.insertChild(i, p));
 }
-return { screens: light.children.filter((n) => n.type === "FRAME").length, bound, warnings, pages: figma.root.children.map((p) => p.name) };
+return { screens: canvases.reduce((sum, c) => sum + c.light.children.filter((n) => n.type === "FRAME").length, 0), bound, warnings, pages: figma.root.children.map((p) => p.name) };
 `;
 }
 
@@ -760,8 +818,9 @@ async function main() {
   if (pngDir) {
     fs.mkdirSync(pngDir, { recursive: true });
     const pages = [];
-    if (sources.some((source) => source.kind === "screens"))
-      pages.push(IPHONE_PAGE);
+    for (const source of sources)
+      if (source.kind === "screens" && !pages.includes(source.page))
+        pages.push(source.page);
     if (sources.some((source) => source.kind === "comp"))
       pages.push(COMPONENTS_PAGE);
     for (const source of sources)

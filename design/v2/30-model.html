@@ -10,15 +10,7 @@
          ollama.com's Popular order. Line 2 (plain words) and the usage meter come from a file bundled in the app. -->
     <section class="screen q" id="Model · cloud">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-asset="providers/zai" data-size="16"></i></div>
-          <span class="text-callout font-medium">glm-5.3</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" asset="providers/zai"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -31,7 +23,7 @@
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -76,15 +68,7 @@
 
     <section class="screen q" id="Model · cloud · scrolled">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-asset="providers/zai" data-size="16"></i></div>
-          <span class="text-callout font-medium">glm-5.3</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" asset="providers/zai"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -97,7 +81,7 @@
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -134,15 +118,7 @@
          while there is a query), then the same words in the Ollama library, which opens Get More Models. -->
     <section class="screen q" id="Model · cloud · searching">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-asset="providers/zai" data-size="16"></i></div>
-          <span class="text-callout font-medium">glm-5.3</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" asset="providers/zai"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -155,7 +131,7 @@
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -198,15 +174,7 @@
          use card steps aside; the count line says how many are left and clears both chips at once. -->
     <section class="screen q" id="Model · cloud · filtered">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-asset="providers/zai" data-size="16"></i></div>
-          <span class="text-callout font-medium">glm-5.3</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" asset="providers/zai"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -219,7 +187,7 @@
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -257,15 +225,7 @@
          chip has a context menu (and a swipe shortcut on the card); no instructional captions. -->
     <section class="screen q" id="Model · local">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-asset="providers/qwen" data-size="16"></i></div>
-          <span class="text-callout font-medium">qwen3.5:2b</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -333,15 +293,7 @@
     <!-- Long-press on a size chip: Use · Set as Default · Remove “0.8b”… (red, after a gap; it opens the Remove alert). -->
     <section class="screen q" id="Model · local · size menu">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-asset="providers/qwen" data-size="16"></i></div>
-          <span class="text-callout font-medium">qwen3.5:2b</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -413,15 +365,7 @@
     <!-- Long-press on a downloading chip: Pause Download, then Cancel Download… (red) which asks before deleting. -->
     <section class="screen q" id="Model · local · download menu">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-asset="providers/qwen" data-size="16"></i></div>
-          <span class="text-callout font-medium">qwen3.5:2b</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -492,15 +436,7 @@
 
     <section class="screen q" id="Model · local · get more models">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-asset="providers/qwen" data-size="16"></i></div>
-          <span class="text-callout font-medium">qwen3.5:2b</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -556,15 +492,7 @@
 
     <section class="screen q" id="Model · first run">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-lucide="circle-dashed" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">Select model</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header state="select"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -577,7 +505,7 @@
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -612,15 +540,7 @@
 
     <section class="screen q" id="Model · offline">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-asset="providers/zai" data-size="16"></i></div>
-          <span class="text-callout font-medium">glm-5.3</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" asset="providers/zai"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -633,7 +553,7 @@
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -657,15 +577,7 @@
 
     <section class="screen q" id="Model · no matches">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-asset="providers/zai" data-size="16"></i></div>
-          <span class="text-callout font-medium">glm-5.3</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" asset="providers/zai"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -678,7 +590,7 @@
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -712,15 +624,7 @@
 
     <section class="screen q" id="Model · download confirm">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-asset="providers/qwen" data-size="16"></i></div>
-          <span class="text-callout font-medium">qwen3.5:2b</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -784,15 +688,7 @@
     <!-- Swipe left on a card: a shortcut for Remove (the same action lives in the chip's context menu). -->
     <section class="screen q" id="Model · remove · swipe">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-asset="providers/qwen" data-size="16"></i></div>
-          <span class="text-callout font-medium">qwen3.5:2b</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -861,15 +757,7 @@
 
     <section class="screen q" id="Model · remove · confirm">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-asset="providers/qwen" data-size="16"></i></div>
-          <span class="text-callout font-medium">qwen3.5:2b</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -946,15 +834,7 @@
     <!-- From Cancel Download… in the chip menu. Stacked buttons: “Keep Downloading” doesn't fit beside “Delete”. -->
     <section class="screen q" id="Model · cancel download confirm">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-asset="providers/qwen" data-size="16"></i></div>
-          <span class="text-callout font-medium">qwen3.5:2b</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1029,15 +909,7 @@
     <!-- The model in use was removed: the pill reads “Select model”, nothing is checked, one quiet line says why. -->
     <section class="screen q" id="Model · in use removed">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-lucide="circle-dashed" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">Select model</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header state="select"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1050,7 +922,7 @@
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -1106,15 +978,7 @@
     <!-- A local model picked for the first time: the chip spins and one line says what is happening (no fake progress). -->
     <section class="screen q" id="Model · preparing">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-asset="providers/qwen" data-size="16"></i></div>
-          <span class="text-callout font-medium">qwen3.5:2b</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1181,15 +1045,7 @@
 
     <section class="screen q" id="Model · Apple Intelligence selected">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-lucide="sparkles" data-size="17" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">Apple Intelligence</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="Apple Intelligence" icon="sparkles"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1255,15 +1111,7 @@
 
     <section class="screen q" id="Model · Apple Intelligence off">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-asset="providers/qwen" data-size="16"></i></div>
-          <span class="text-callout font-medium">qwen3.5:2b</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1330,15 +1178,7 @@
     <!-- An iPhone without Apple Intelligence: the card stays, dimmed, and says so; it can't be picked. -->
     <section class="screen q" id="Model · Apple Intelligence not available">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-asset="providers/qwen" data-size="16"></i></div>
-          <span class="text-callout font-medium">qwen3.5:2b</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1405,15 +1245,7 @@
     <!-- Apple Intelligence just turned on and iOS is still downloading its model: it can be picked when ready. -->
     <section class="screen q" id="Model · Apple Intelligence getting ready">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-asset="providers/qwen" data-size="16"></i></div>
-          <span class="text-callout font-medium">qwen3.5:2b</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1479,15 +1311,7 @@
 
     <section class="screen q" id="Model · download stopped">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-asset="providers/qwen" data-size="16"></i></div>
-          <span class="text-callout font-medium">qwen3.5:2b</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1557,15 +1381,7 @@
 
     <section class="screen q" id="Model · loading">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-lucide="circle-dashed" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">Select model</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header state="select"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1578,7 +1394,7 @@
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -1606,15 +1422,7 @@
 
     <section class="screen q" id="Model · could not load">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-lucide="circle-dashed" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">Select model</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header state="select"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1627,7 +1435,7 @@
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -1651,15 +1459,7 @@
 
     <section class="screen q" id="Model · no cloud models">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-lucide="circle-dashed" data-size="18" data-stroke="2"></i></div>
-          <span class="text-callout font-medium">Select model</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header state="select"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1672,7 +1472,7 @@
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
@@ -1742,15 +1542,7 @@
          when the free space changes (only then a Try Again appears); removing a model here stays in each chip's menu. -->
     <section class="screen q" id="Model · not enough storage">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-asset="providers/qwen" data-size="16"></i></div>
-          <span class="text-callout font-medium">qwen3.5:2b</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1821,15 +1613,7 @@
     <!-- LocalModelStore .corrupted. One action: Download Again (removes the damaged files and downloads them again). -->
     <section class="screen q" id="Model · files damaged">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-asset="providers/qwen" data-size="16"></i></div>
-          <span class="text-callout font-medium">qwen3.5:2b</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1902,15 +1686,7 @@
          (“Sees images”, context, meter), then a 2-line description. Capability chips wrap. -->
     <section class="screen q" id="Model · cloud · AX3">
       <kit-status-bar></kit-status-bar>
-      <div class="q-header" id="Header">
-        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
-        <div class="q-pill" id="Model">
-          <div class="q-pill-icon"><i data-asset="providers/zai" data-size="16"></i></div>
-          <span class="text-callout font-medium">glm-5.3</span>
-          <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
-        </div>
-        <div class="q-pill" id="More and New chat" style="padding: 0; gap: 0"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
-      </div>
+      <kit-header model="glm-5.3" asset="providers/zai"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1923,7 +1699,7 @@
         <span class="text-body q-placeholder">Ask anything</span>
         <div class="q-composer-bar">
           <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
-          <div class="q-search-pill" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
+          <div class="q-pill-toggle" id="Search"><i data-lucide="globe" data-size="16" data-stroke="2"></i><span class="text-subhead font-semibold text-primary">Search</span></div>
           <div class="flex-1"></div>
           <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
         </div>
