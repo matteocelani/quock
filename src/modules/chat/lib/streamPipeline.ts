@@ -87,6 +87,8 @@ export interface RunStreamContext {
   setToolActivity: (chatId: ChatId, activity: ToolActivity | null) => void;
   setReasoning: (chatId: ChatId, isReasoning: boolean) => void;
   haptics: UseHapticsResult;
+  // Fired once a reply lands complete, so the chat list can flag it unread when the person is elsewhere.
+  onReplyFinished?: () => void;
   // Ref is shared with the hook so `abort()` on the hook still cancels the active controller; we set + clear it from inside the pipeline.
   controllerRef: React.MutableRefObject<AbortController | null>;
 }
@@ -195,6 +197,7 @@ export async function runStream(
     setToolActivity,
     setReasoning,
     haptics,
+    onReplyFinished,
     controllerRef,
   } = ctx;
   // A suspended app cannot drain its own socket, so recording the trip is what lets the catch tell that death apart
@@ -582,13 +585,18 @@ export async function runStream(
     }
     await writeStatus("complete", null);
     releaseIfCurrent();
+    onReplyFinished?.();
     haptics.light();
     // Awaited before the finally releases the background window, or iOS may suspend before it has the banner.
     if (
       AppState.currentState === "background" &&
       useSettingsStore.getState().isAnswerNotificationEnabled
     ) {
-      await notifyAnswerReady(chatId);
+      await notifyAnswerReady(
+        chatId,
+        queryClient.getQueryData<UseChatData>(queryKeys.chat(chatId))?.chat.title,
+        buffers.content,
+      );
     }
   } catch (err) {
     cancelPending();

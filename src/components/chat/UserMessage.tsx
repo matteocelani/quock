@@ -15,6 +15,9 @@ import Animated, {
 import type { DbAttachment, DbMessage } from "@/lib/db/types";
 import { bytesToBase64 } from "@/lib/encoding/base64";
 import { AttachmentChip } from "@/components/chat/AttachmentChip";
+import { PhotoViewer } from "@/components/chat/PhotoViewer";
+import { photoStamp } from "@/modules/chat/lib/photoStamp";
+import { pdfTrimOf } from "@/modules/chat/lib/pdfTrim";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { Pressable } from "@/components/ui/Pressable";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
@@ -39,8 +42,10 @@ export interface UserMessageProps {
 // Sub-component so `useMemo` can host the data-URI fallback per chip mount.
 function PersistedAttachmentChip({
   attachment,
+  onOpen,
 }: {
   attachment: DbAttachment;
+  onOpen: (uri: string) => void;
 }): React.ReactElement {
   const isImage = attachment.mimeType?.startsWith("image/") === true;
   const resolvedUri = useMemo<string | undefined>(() => {
@@ -53,7 +58,12 @@ function PersistedAttachmentChip({
     isImage,
     sizeBytes: attachment.sizeBytes,
   };
-  if (resolvedUri !== undefined) props.uri = resolvedUri;
+  if (resolvedUri !== undefined) {
+    props.uri = resolvedUri;
+    props.onOpen = (): void => onOpen(resolvedUri);
+  }
+  // A scan read only up to the page cap keeps its tag for good.
+  props.trim = pdfTrimOf(attachment.textContent);
   return <AttachmentChip {...props} />;
 }
 
@@ -70,6 +80,8 @@ function UserMessageImpl({
     [attachments],
   );
   const hasAttachments = picked.length > 0;
+  // The photo open in the full-screen viewer, if any.
+  const [viewing, setViewing] = useState<{ uri: string; filename: string } | null>(null);
   const isEditing = useEditMessageStore((st) => st.editing?.messageId === message.id);
   const startEdit = useEditMessageStore((st) => st.startEdit);
   // A long message folds to a few lines; the fold state is per row and never persisted.
@@ -117,6 +129,10 @@ function UserMessageImpl({
       console.warn("UserMessage: clipboard write failed", err);
     }
   }, [message.content]);
+  const bubbleMenu = useMemo(
+    () => ({ content: message.content, ...(onEdit !== undefined ? { onEdit: handleStartEdit } : {}) }),
+    [message.content, onEdit, handleStartEdit],
+  );
   return (
     <Animated.View style={animatedStyle}>
       {hasAttachments ? (
@@ -127,13 +143,27 @@ function UserMessageImpl({
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerClassName="grow justify-end px-4 pt-2 gap-2"
+          contentContainerStyle={{ paddingBottom: 6 }}
         >
           {picked.map((a) => (
-            <PersistedAttachmentChip key={String(a.id)} attachment={a} />
+            <PersistedAttachmentChip
+              key={String(a.id)}
+              attachment={a}
+              onOpen={(uri: string): void => setViewing({ uri, filename: a.filename })}
+            />
           ))}
         </ScrollView>
       ) : null}
-      <MessageBubble role="user" isEditing={isEditing}>
+      {viewing !== null ? (
+        <PhotoViewer
+          visible
+          uri={viewing.uri}
+          filename={viewing.filename}
+          stamp={photoStamp(message.createdAt, new Date())}
+          onClose={(): void => setViewing(null)}
+        />
+      ) : null}
+      <MessageBubble role="user" isEditing={isEditing} menu={bubbleMenu}>
         <Text
           className="font-sans text-body text-label"
           numberOfLines={isFolded ? USER_MESSAGE_COLLAPSED_LINES : undefined}
@@ -171,21 +201,21 @@ function UserMessageImpl({
           }}
           accessibilityLabel="Copy message"
           haptic={false}
-          className="items-center justify-center opacity-70"
+          className="items-center justify-center opacity-[0.72]"
           style={{ width: size.actionIconBoxWidth, height: size.actionIconBoxHeight }}
           hitSlop={size.actionIconHitSlop}
         >
           {isCopied ? (
             <Check
-              size={iconSize.sm}
+              size={iconSize.lg}
               color={colors.label}
-              strokeWidth={strokeWidth.bold}
+              strokeWidth={strokeWidth.medium}
             />
           ) : (
             <Copy
-              size={iconSize.sm}
+              size={iconSize.lg}
               color={colors.label}
-              strokeWidth={strokeWidth.bold}
+              strokeWidth={strokeWidth.medium}
             />
           )}
         </Pressable>
@@ -194,14 +224,14 @@ function UserMessageImpl({
             onPress={handleStartEdit}
             accessibilityLabel="Edit message"
             testID="user-message-edit"
-            className="items-center justify-center opacity-70"
+            className="items-center justify-center opacity-[0.72]"
             style={{ width: size.actionIconBoxWidth, height: size.actionIconBoxHeight }}
             hitSlop={size.actionIconHitSlop}
           >
             <Pencil
-              size={iconSize.sm}
+              size={iconSize.lg}
               color={colors.label}
-              strokeWidth={strokeWidth.bold}
+              strokeWidth={strokeWidth.medium}
             />
           </Pressable>
         ) : null}

@@ -1,19 +1,14 @@
-// Settings module constants — account sheet snap point + drill transition tuning.
+// Settings module constants.
 
-export const ACCOUNT_SHEET_SNAP_SETTINGS = "75%" as const;
-// Settings/account drill transition: settings re-enters from a slightly farther scale than account for a softer feel.
-export const SETTINGS_DRILL_SCALE_FROM = 0.96;
-export const SETTINGS_DRILL_SCALE_TO = 1;
-// Sheet content fade timings used when drilling between account and settings.
-export const SHEET_FADE_IN_MS = 180;
-export const SHEET_FADE_OUT_MS = 120;
-
-// Scroll rhythm shared by every settings view: air under the sheet header, and a bottom inset so the last row never
-// sits flush against the safe-area edge. Drill-in views start tighter, their header already being one level down.
-export const SETTINGS_SCROLL_PAD_TOP = 14;
-export const SETTINGS_DRILL_SCROLL_PAD_TOP = 8;
-export const SETTINGS_SCROLL_PAD_BOTTOM = 40;
+// The nav title keeps near its normal size at the largest text sizes, as the AX3 frame draws it.
+export const SETTINGS_TITLE_MAX_FONT_SCALE = 1.3;
 
 // A reworded excerpt instruction is prepended to every excerpt action and persisted, so it gets the same bound as
 // pasted document text: room for a paragraph of guidance, not for an essay that then rides on every turn.
 export const EXCERPT_INSTRUCTION_MAX_CHARS = 400;
+// The instruction card is a roomy text view even when the wording is short.
+export const TEXT_VIEW_MIN_HEIGHT = 132;
+
+// The Edit Fact card: the height of its field, and the gap above the keyboard.
+export const FACT_FIELD_MIN_HEIGHT = 52;
+export const FACT_SHEET_KEYBOARD_GAP = 6;

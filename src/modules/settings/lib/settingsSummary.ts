@@ -1,4 +1,6 @@
-// Pure value strings for the Settings rows that open a drill pane.
+// Pure value strings for the Settings rows that open a page or a choice.
+
+import { formatBytes } from "@/modules/chat/lib/formatBytes";
 
 // How many of the two excerpt instructions the user reworded; null means the shipped wording.
 export function countCustomInstructions(
@@ -18,4 +20,13 @@ export function formatMemoryValue(isEnabled: boolean): string {
 
 export function formatFactCount(count: number, max: number): string {
   return `${count} of ${max}`;
+}
+
+// A calm zero instead of the dash `formatBytes` uses for "nothing": the Clear chats row drops to it after a clear.
+export function formatChatSize(bytes: number): string {
+  return bytes > 0 ? formatBytes(bytes) : "0 KB";
+}
+
+export function formatClearChatsMessage(mineBytes: number, deviceBytes: number): string {
+  return `My chats use ${formatChatSize(mineBytes)}; all chats on this iPhone use ${formatChatSize(deviceBytes)}. This can’t be undone.`;
 }

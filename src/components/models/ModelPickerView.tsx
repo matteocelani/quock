@@ -8,6 +8,7 @@ import Check from "lucide-react-native/icons/check";
 import CloudAlert from "lucide-react-native/icons/cloud-alert";
 import CloudIcon from "lucide-react-native/icons/cloud";
 import CloudOff from "lucide-react-native/icons/cloud-off";
+import LogIn from "lucide-react-native/icons/log-in";
 import RotateCw from "lucide-react-native/icons/rotate-cw";
 import Smartphone from "lucide-react-native/icons/smartphone";
 import type { CloudModel } from "@/modules/models/api/models";
@@ -64,7 +65,7 @@ import {
 import { MODEL_PICKER_SHEET_SNAP } from "@/modules/models/constants";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 
-export type CloudStatus = "loading" | "offline" | "error" | "empty" | "ready";
+export type CloudStatus = "signedOut" | "loading" | "offline" | "error" | "empty" | "ready";
 export type PickerPage = "list" | "library";
 
 export type PickerDialog =
@@ -96,6 +97,7 @@ export interface ModelPickerViewProps {
     onToggleFilter: (filter: CloudFilter) => void;
     onClearFilters: () => void;
     onRetry: () => void;
+    onSignIn: () => void;
   };
   onPickCloud: (model: CloudModel) => void;
   local: {
@@ -161,7 +163,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
     local.installed.filter((i) => i.name !== APPLE_INTELLIGENCE_MODEL).length +
     (local.appleState === "available" ? 1 : 0);
   const cloudCount =
-    cloud.status === "loading" || cloud.status === "error" || (cloud.status === "offline" && cloud.list.all.length === 0)
+    cloud.status === "signedOut" || cloud.status === "loading" || cloud.status === "error" || (cloud.status === "offline" && cloud.list.all.length === 0)
       ? null
       : cloud.list.all.length;
   const filterLabels = cloud.filters.map(filterLabel);
@@ -211,6 +213,17 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
   );
 
   const cloudBody = ((): React.ReactElement => {
+    if (cloud.status === "signedOut") {
+      return (
+        <PickerState
+          icon={CloudIcon}
+          title="Sign in to use cloud models"
+          lines={[`Models on this ${DEVICE_NOUN} work without an account.`]}
+          actions={[{ label: "Sign In", icon: LogIn, onPress: cloud.onSignIn, isPrimary: true, testID: "model-sign-in" }]}
+          testID="model-signed-out"
+        />
+      );
+    }
     if (cloud.status === "loading") return <ModelSkeleton />;
     if (cloud.status === "offline") {
       return (

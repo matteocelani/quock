@@ -2,7 +2,7 @@
 
 import type { SQLiteDatabase } from "expo-sqlite";
 import { asFactId, type FactId } from "@/lib/types/ids";
-import type { DbMemoryFact } from "@/lib/db/types";
+import { LOCAL_ACCOUNT_ID, type DbMemoryFact } from "@/lib/db/types";
 
 interface FactRow {
   id: number;
@@ -57,6 +57,40 @@ export class MemoryRepository {
       [id, this.getUserId()],
     );
     return outcome.changes > 0;
+  }
+
+  // Rewrites one fact in place so its position and age stay; false when this account has no fact with that id.
+  async update(id: FactId, content: string): Promise<boolean> {
+    const outcome = await this.db.runAsync(
+      "UPDATE memory_facts SET content = ? WHERE id = ? AND user_id = ?",
+      [content, id, this.getUserId()],
+    );
+    return outcome.changes > 0;
+  }
+
+  // Puts a forgotten fact back under its old id, so Undo restores its place in the list. A no-op if the id is taken.
+  async restore(fact: DbMemoryFact): Promise<void> {
+    await this.db.runAsync(
+      "INSERT OR IGNORE INTO memory_facts (id, user_id, content, created_at) VALUES (?, ?, ?, ?)",
+      [fact.id, this.getUserId(), fact.content, fact.createdAt],
+    );
+  }
+
+  // Forget All for the signed-in account only; other accounts on this device keep theirs. Returns how many went.
+  async clear(): Promise<number> {
+    const outcome = await this.db.runAsync(
+      "DELETE FROM memory_facts WHERE user_id = ?",
+      [this.getUserId()],
+    );
+    return outcome.changes;
+  }
+
+  // Same hand-over as ChatRepository.adoptLocal.
+  async adoptLocal(accountId: string): Promise<void> {
+    await this.db.runAsync(
+      "UPDATE memory_facts SET user_id = ? WHERE user_id = ?",
+      [accountId, LOCAL_ACCOUNT_ID],
+    );
   }
 
   // Every account's facts on this device, for the consent-revoke reset. Unscoped on purpose, like ChatRepository.clearAllDevice.

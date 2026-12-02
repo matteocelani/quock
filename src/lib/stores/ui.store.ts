@@ -1,7 +1,6 @@
 // Cross-component UI navigation state: sheet visibility, select-text sheet, model-picker mode. Avoids prop-drilling through ChatHome.
 
 import { create } from "zustand";
-import { timingsNamed } from "@/lib/design/tokens";
 import type { AnchorRect } from "@/lib/types/geometry";
 import type { MessageId } from "@/lib/types/ids";
 
@@ -17,7 +16,6 @@ interface UIState {
   modelPickerOpen: boolean;
   modelPickerMode: ModelPickerMode;
   modelPickerTab: ModelPickerTab;
-  accountOpen: boolean;
   attachOpen: boolean;
   // # of mounted sheet Modals; the main-tree toast viewport hides while > 0 so only the sheet-hosted one paints (else both render and the main one bleeds through the scrim blur as a faded duplicate).
   openSheetCount: number;
@@ -37,15 +35,16 @@ interface UIState {
   closeChatHistory: () => void;
   openModelPicker: () => void;
   openModelPickerAsDefault: () => void;
+  // The default-model picker on its Local tab: where a first on-device run goes to download its model.
+  openLocalModels: () => void;
   closeModelPicker: () => void;
   chatMenuOpen: boolean;
   // First run: Welcome → Consent. Volatile on purpose, a launch that ends at the consent starts over at Welcome.
   isOnboardingStarted: boolean;
   startOnboarding: () => void;
+  endOnboarding: () => void;
   openChatMenu: () => void;
   closeChatMenu: () => void;
-  openAccount: () => void;
-  closeAccount: () => void;
   openAttach: () => void;
   closeAttach: () => void;
   openSelectText: (messageId: MessageId) => void;
@@ -54,9 +53,8 @@ interface UIState {
   closeExcerptMenu: () => void;
   /** Drops the highlight once the menu's exit animation has finished, not when it starts. */
   clearExcerptHighlight: () => void;
-  // Choreographed transitions: close the current sheet, then schedule the next after `timingsNamed.sheetCloseTail` so the two animations do not stack and stutter.
-  switchToModelPickerFromAccount: () => void;
-  switchToLocalModelsFromAccount: () => void;
+  // Settings pages open the picker over themselves: the default model, or the Local tab of the same.
+  openModelPickerLocalAsDefault: () => void;
 }
 
 export const useUIStore = create<UIState>((set) => ({
@@ -64,7 +62,6 @@ export const useUIStore = create<UIState>((set) => ({
   modelPickerOpen: false,
   modelPickerMode: "current",
   modelPickerTab: null,
-  accountOpen: false,
   chatMenuOpen: false,
   isOnboardingStarted: false,
   attachOpen: false,
@@ -89,23 +86,23 @@ export const useUIStore = create<UIState>((set) => ({
   openModelPickerAsDefault: (): void => {
     set({ modelPickerOpen: true, modelPickerMode: "default", modelPickerTab: null });
   },
+  openLocalModels: (): void => {
+    set({ modelPickerOpen: true, modelPickerMode: "default", modelPickerTab: "local" });
+  },
   closeModelPicker: (): void => {
     set({ modelPickerOpen: false });
   },
   startOnboarding: (): void => {
     set({ isOnboardingStarted: true });
   },
+  endOnboarding: (): void => {
+    set({ isOnboardingStarted: false });
+  },
   openChatMenu: (): void => {
     set({ chatMenuOpen: true });
   },
   closeChatMenu: (): void => {
     set({ chatMenuOpen: false });
-  },
-  openAccount: (): void => {
-    set({ accountOpen: true });
-  },
-  closeAccount: (): void => {
-    set({ accountOpen: false });
   },
   openAttach: (): void => {
     set({ attachOpen: true });
@@ -134,18 +131,7 @@ export const useUIStore = create<UIState>((set) => ({
   popSheet: (): void => {
     set((s) => ({ openSheetCount: Math.max(0, s.openSheetCount - 1) }));
   },
-  // Settings → Default model → opens the picker in "default" mode so a pick rewrites the persisted preference, not the per-chat override.
-  switchToModelPickerFromAccount: (): void => {
-    set({ accountOpen: false });
-    setTimeout(() => {
-      set({ modelPickerOpen: true, modelPickerMode: "default", modelPickerTab: null });
-    }, timingsNamed.sheetCloseTail);
-  },
-  // Settings → On-device models: same hand-off, but the picker opens on its Local tab.
-  switchToLocalModelsFromAccount: (): void => {
-    set({ accountOpen: false });
-    setTimeout(() => {
-      set({ modelPickerOpen: true, modelPickerMode: "default", modelPickerTab: "local" });
-    }, timingsNamed.sheetCloseTail);
+  openModelPickerLocalAsDefault: (): void => {
+    set({ modelPickerOpen: true, modelPickerMode: "default", modelPickerTab: "local" });
   },
 }));

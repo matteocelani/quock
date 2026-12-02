@@ -214,7 +214,7 @@ describe("describePageCuts", () => {
     expect(describePageCuts(new Set(["bytes"]))).toBe(
       "Some pages were too large to send.",
     );
-    expect(describePageCuts(new Set(["error"]))).toContain("could not be prepared");
+    expect(describePageCuts(new Set(["error"]))).toContain("couldn't be prepared");
     expect(describePageCuts(new Set(["pages"]))).toContain(
       `first ${PDF_OCR_MAX_PAGES} pages`,
     );
@@ -224,7 +224,7 @@ describe("describePageCuts", () => {
   it("says both when two documents cut for different reasons, and stays readable", () => {
     const description = describePageCuts(new Set(["error", "pages"]));
     expect(description).toContain(`first ${PDF_OCR_MAX_PAGES} pages`);
-    expect(description).toContain("could not be prepared");
+    expect(description).toContain("couldn't be prepared");
     expect(description.length).toBeLessThanOrEqual(80);
   });
 
@@ -238,9 +238,9 @@ describe("describePickFailures", () => {
     expect(
       describePickFailures([{ filename: "locked.pdf", reason: "password" }]),
     ).toEqual({
-      title: "locked.pdf is password protected",
-      description: "Quock can't read a locked PDF.",
-      tone: "error",
+      title: "Couldn't read locked.pdf.",
+      description: "It's password protected. Your message was sent without it.",
+      tone: "warning",
     });
   });
 
@@ -251,9 +251,9 @@ describe("describePickFailures", () => {
       { filename: "a.pdf", reason: "unreadable" },
       { filename: "b.pdf", reason: "password" },
     ]);
-    expect(notice?.title).toBe("2 attachments couldn't be used");
-    expect(notice?.description).toBe("a.pdf, b.pdf");
-    expect(notice?.tone).toBe("error");
+    expect(notice?.title).toBe("2 attachments weren't sent");
+    expect(notice?.description).toBe("a.pdf and b.pdf couldn't be read.");
+    expect(notice?.tone).toBe("warning");
   });
 
   // The toast body is two lines: eight joined filenames would clip away the part that makes it actionable.
@@ -264,8 +264,8 @@ describe("describePickFailures", () => {
       { filename: "c.jpg", reason: "write" },
       { filename: "d.pdf", reason: "unreadable" },
     ]);
-    expect(notice?.title).toBe("4 attachments couldn't be used");
-    expect(notice?.description).toBe("a.pdf, b.pdf and 2 more");
+    expect(notice?.title).toBe("4 attachments weren't sent");
+    expect(notice?.description).toBe("a.pdf, b.pdf and 2 more couldn't be read.");
   });
 
   it("stays quiet when every pick made it", () => {
@@ -277,10 +277,10 @@ describe("topNotice", () => {
   // The store is latest-wins, so the password failure used to be wiped by the trim notice that followed it.
   it("keeps the gravest notice, not the newest", () => {
     const notice = topNotice([
-      { title: "locked.pdf is password protected", tone: "error" },
+      { title: "Couldn't read locked.pdf.", tone: "error" },
       { title: "Document trimmed" },
     ]);
-    expect(notice?.title).toBe("locked.pdf is password protected");
+    expect(notice?.title).toBe("Couldn't read locked.pdf.");
   });
 
   it("keeps the first of equal weight, so the earliest cause is the one shown", () => {

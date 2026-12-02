@@ -14,14 +14,16 @@ import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { EMPTY_STATE_FADE_MS } from "@/modules/chat/constants";
-import { greetingFor } from "@/modules/chat/lib/greeting";
+import { heroCopyFor, type HeroCopy } from "@/modules/chat/lib/greeting";
 
 export interface EmptyStateProps {
   isCompact?: boolean;
   isHidden?: boolean;
+  // Previews only: the copy to show instead of the one the account would get.
+  heroOverride?: HeroCopy;
 }
 
-export function EmptyState({ isCompact = false, isHidden = false }: EmptyStateProps): React.ReactElement {
+export function EmptyState({ isCompact = false, isHidden = false, heroOverride }: EmptyStateProps): React.ReactElement {
   const layout = componentLayout.emptyState;
   const tile = isCompact ? layout.compact.tileSize : layout.tileSize;
   const tileRadius = isCompact ? layout.compact.tileRadius : layout.tileRadius;
@@ -41,7 +43,7 @@ export function EmptyState({ isCompact = false, isHidden = false }: EmptyStatePr
     hiddenProgress.value = withTiming(isHidden ? 1 : 0, { duration: EMPTY_STATE_FADE_MS, easing: springEasing });
   }, [isHidden, hiddenProgress]);
   const animatedStyle = useAnimatedStyle(() => ({ opacity: opacity.value * (1 - hiddenProgress.value) }));
-  const greeting = greetingFor(new Date().getHours(), user?.firstname);
+  const hero = heroOverride ?? heroCopyFor(new Date().getHours(), user?.firstname);
   return (
     <Animated.View style={animatedStyle} className="flex-1 items-center justify-center px-6">
       <View className="items-center" style={{ gap: isCompact ? layout.compact.gap : layout.gap }}>
@@ -56,10 +58,10 @@ export function EmptyState({ isCompact = false, isHidden = false }: EmptyStatePr
         </View>
         <View className="items-center" style={{ gap: isCompact ? layout.compact.textGap : 4 }}>
           <Text className={isCompact ? "font-sans font-bold text-title-2 text-foreground text-center" : "font-sans font-bold text-foreground text-center"} style={isCompact ? undefined : layout.greetingStyle}>
-            {greeting}
+            {hero.title}
           </Text>
           <Text className={isCompact ? "font-sans text-callout text-label-secondary text-center" : "font-sans text-body text-label-secondary text-center"}>
-            What can I help with?
+            {hero.subtitle}
           </Text>
         </View>
       </View>

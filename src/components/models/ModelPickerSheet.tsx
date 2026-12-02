@@ -12,6 +12,9 @@ import {
 import type { PickerTab } from "@/components/models/PickerChrome";
 import { NetworkError } from "@/lib/api/errors";
 import { useUIStore } from "@/lib/stores/ui.store";
+import { timingsNamed } from "@/lib/design/tokens";
+import { useAuth } from "@/modules/auth/hooks/useAuth";
+import { useStartSignIn } from "@/modules/auth/hooks/useStartSignIn";
 import type { ChatId } from "@/lib/types/ids";
 import { canPauseOnDevicePull, isOnDeviceSupported, type OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
 import { useAppleIntelligence } from "@/modules/models/hooks/useAppleIntelligence";
@@ -42,6 +45,8 @@ export interface ModelPickerSheetProps {
 export function ModelPickerSheet({ visible, onClose, chatId }: ModelPickerSheetProps): React.ReactElement {
   const modelsQuery = useAvailableModels();
   const cloudQuery = useCloudModels();
+  const { isAuthenticated } = useAuth();
+  const startSignIn = useStartSignIn();
   const isOnDeviceEnabled = visible && isOnDeviceSupported();
   const appleState = useAppleIntelligence();
   const { pull, pause, cancel } = useCreateOnDeviceModel();
@@ -137,7 +142,9 @@ export function ModelPickerSheet({ visible, onClose, chatId }: ModelPickerSheetP
     setDialog(null);
   }, [dialog, remove, cancel, pull]);
 
-  const status: CloudStatus = cloudQuery.isLoading
+  const status: CloudStatus = !isAuthenticated
+    ? "signedOut"
+    : cloudQuery.isLoading
     ? "loading"
     : cloudQuery.isError && cloudModels.length === 0
       ? cloudQuery.error instanceof NetworkError
@@ -163,7 +170,13 @@ export function ModelPickerSheet({ visible, onClose, chatId }: ModelPickerSheetP
       isOnDeviceEnabled={isOnDeviceEnabled}
       activeName={activeModel?.name}
       confirmingName={confirmingName}
-      cloud={{ status, list, filters, onToggleFilter: toggleFilter, onClearFilters: clearFilters, onRetry: retryCloud }}
+      cloud={{ status, list, filters, onToggleFilter: toggleFilter, onClearFilters: clearFilters, onRetry: retryCloud,
+        // On-device only: Sign In runs Consent again, once the sheet has closed.
+        onSignIn: (): void => {
+          onClose();
+          setTimeout(startSignIn, timingsNamed.sheetCloseTail);
+        },
+      }}
       onPickCloud={handlePick}
       local={{
         installed: localModels,

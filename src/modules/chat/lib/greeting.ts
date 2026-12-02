@@ -14,3 +14,16 @@ export function greetingFor(hour: number, firstName?: string): string {
   const name = firstName?.trim();
   return name ? `Good ${part}, ${name}` : `Good ${part}`;
 }
+
+export interface HeroCopy {
+  title: string;
+  subtitle: string;
+}
+
+// Before the account has a name (right after sign-in, or with no account at all) Home welcomes instead of greeting.
+export function heroCopyFor(hour: number, firstName?: string): HeroCopy {
+  if (!firstName?.trim()) {
+    return { title: "Welcome to Quock", subtitle: "Ask anything to get started." };
+  }
+  return { title: greetingFor(hour, firstName), subtitle: "What can I help with?" };
+}

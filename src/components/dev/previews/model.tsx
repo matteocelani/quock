@@ -140,6 +140,7 @@ function screen(options: Options = {}): React.ReactElement {
         onToggleFilter: noop,
         onClearFilters: noop,
         onRetry: noop,
+        onSignIn: noop,
       }}
       onPickCloud={noop}
       local={{

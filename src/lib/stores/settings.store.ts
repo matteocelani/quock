@@ -14,10 +14,14 @@ interface SettingsState {
   aiConsentAcceptedAt: number | null;
   // Which consent wording was accepted. Null on acceptances stored before versions existed, so they see the gate once more.
   aiConsentVersion: number | null;
+  // The person chose Use On-Device Only at the consent: no Ollama account, no cloud consent. Cleared the moment they sign in or reset.
+  isOnDeviceOnly: boolean;
   // On by default; off only stops memory being offered or injected, it never deletes the stored facts.
   isMemoryEnabled: boolean;
   // Off by default: turning it on is what asks iOS for permission, so nobody is prompted for a feature they never chose.
   isAnswerNotificationEnabled: boolean;
+  // The in-context notification ask has been shown; it is never repeated.
+  hasAskedAnswerNotification: boolean;
   // Excerpt-action instructions the user can reword. Null means "use the shipped default", so improving a default
   // reaches everyone instead of being shadowed by a copy written into storage on first launch.
   deepDiveInstruction: string | null;
@@ -27,7 +31,9 @@ interface SettingsState {
   setHapticsEnabled: (enabled: boolean) => void;
   setMemoryEnabled: (isMemoryEnabled: boolean) => void;
   setAnswerNotificationEnabled: (isAnswerNotificationEnabled: boolean) => void;
+  setHasAskedAnswerNotification: (hasAsked: boolean) => void;
   acceptAiConsent: () => void;
+  setOnDeviceOnly: (isOnDeviceOnly: boolean) => void;
   revokeAiConsent: () => void;
   /** Null (or blank) restores the shipped wording. */
   setDeepDiveInstruction: (instruction: string | null) => void;
@@ -65,8 +71,10 @@ export const useSettingsStore = create<SettingsState>()(
       hapticsEnabled: DEFAULT_HAPTICS,
       aiConsentAcceptedAt: null,
       aiConsentVersion: null,
+      isOnDeviceOnly: false,
       isMemoryEnabled: DEFAULT_MEMORY,
       isAnswerNotificationEnabled: false,
+      hasAskedAnswerNotification: false,
       deepDiveInstruction: null,
       webSearchInstruction: null,
       setThemeMode: (themeMode): void => {
@@ -84,14 +92,25 @@ export const useSettingsStore = create<SettingsState>()(
       setAnswerNotificationEnabled: (isAnswerNotificationEnabled): void => {
         set({ isAnswerNotificationEnabled });
       },
+      setHasAskedAnswerNotification: (hasAskedAnswerNotification): void => {
+        set({ hasAskedAnswerNotification });
+      },
       acceptAiConsent: (): void => {
         set({
           aiConsentAcceptedAt: Date.now(),
           aiConsentVersion: AI_CONSENT_VERSION,
+          isOnDeviceOnly: false,
         });
       },
+      setOnDeviceOnly: (isOnDeviceOnly): void => {
+        set({ isOnDeviceOnly });
+      },
       revokeAiConsent: (): void => {
-        set({ aiConsentAcceptedAt: null, aiConsentVersion: null });
+        set({
+          aiConsentAcceptedAt: null,
+          aiConsentVersion: null,
+          isOnDeviceOnly: false,
+        });
       },
       setDeepDiveInstruction: (instruction): void => {
         set({ deepDiveInstruction: normaliseInstruction(instruction) });
@@ -112,8 +131,10 @@ export const useSettingsStore = create<SettingsState>()(
         hapticsEnabled: state.hapticsEnabled,
         aiConsentAcceptedAt: state.aiConsentAcceptedAt,
         aiConsentVersion: state.aiConsentVersion,
+        isOnDeviceOnly: state.isOnDeviceOnly,
         isMemoryEnabled: state.isMemoryEnabled,
         isAnswerNotificationEnabled: state.isAnswerNotificationEnabled,
+        hasAskedAnswerNotification: state.hasAskedAnswerNotification,
         deepDiveInstruction: state.deepDiveInstruction,
         webSearchInstruction: state.webSearchInstruction,
       }),

@@ -1,5 +1,5 @@
-import type { ChatSummary } from "@/lib/db/types";
-import { asChatId } from "@/lib/types/ids";
+import type { ChatSummary, MessageSearchHit } from "@/lib/db/types";
+import { asChatId, asMessageId } from "@/lib/types/ids";
 import {
   formatRelativeTimestamp,
   formatSearchDate,
@@ -118,12 +118,34 @@ describe("text matching", () => {
 });
 
 describe("searchChats", () => {
-  it("puts title hits first and excerpt-only hits under messages", () => {
-    const byTitle = { ...summary("t", 1), title: "Regex tips", excerpt: "x" };
-    const byExcerpt = { ...summary("e", 2), title: "Logs", excerpt: "use a regex here" };
-    const none = { ...summary("n", 3), title: "Other", excerpt: "nothing" };
-    const result = searchChats([byExcerpt, byTitle, none], "regex");
+  const hit = (chat: ChatSummary, content: string, messageId = 7): MessageSearchHit => ({
+    chatId: chat.id,
+    messageId: asMessageId(messageId),
+    content,
+  });
+  it("puts title hits first and message hits under messages", () => {
+    const byTitle = { ...summary("t", 1), title: "Regex tips" };
+    const byMessage = { ...summary("e", 2), title: "Logs" };
+    const none = { ...summary("n", 3), title: "Other" };
+    const result = searchChats(
+      [byMessage, byTitle, none],
+      "regex",
+      [hit(byMessage, "use a regex here", 9)],
+    );
     expect(result.titles.map((h) => h.chat.id)).toEqual([byTitle.id]);
-    expect(result.messages.map((h) => h.chat.id)).toEqual([byExcerpt.id]);
+    expect(result.messages.map((h) => h.chat.id)).toEqual([byMessage.id]);
+    expect(result.messages[0].messageId).toBe(9);
+    expect(result.messages[0].snippet?.match).toBe("regex");
+  });
+
+  it("lists a chat once, under its title, and drops hits for chats not in the list", () => {
+    const both = { ...summary("b", 1), title: "Regex" };
+    const hidden = summary("h", 2);
+    const result = searchChats([both], "regex", [
+      hit(both, "a regex"),
+      hit(hidden, "a regex"),
+    ]);
+    expect(result.titles).toHaveLength(1);
+    expect(result.messages).toHaveLength(0);
   });
 });

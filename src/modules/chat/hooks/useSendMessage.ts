@@ -22,6 +22,7 @@ import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useToast } from "@/lib/hooks/useToast";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
+import { markReplyUnread } from "@/modules/chat/lib/markReplyUnread";
 import { runStream, type StreamSeed } from "@/modules/chat/lib/streamPipeline";
 import {
   bumpSidebar,
@@ -171,6 +172,9 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
           setToolActivity,
           setReasoning,
           haptics,
+          onReplyFinished: (): void => {
+            void markReplyUnread(chats, queryClient, chatId);
+          },
           controllerRef,
         },
         modelName,
@@ -184,6 +188,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
     },
     [
       chatId,
+      chats,
       client,
       endStream,
       haptics,
@@ -223,7 +228,11 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
               ),
             },
       );
-      toast({ title: "Couldn't send", tone: "error" });
+      toast({
+        title: "Couldn't send.",
+        description: "Check your connection. Your text is back in the composer.",
+        tone: "error",
+      });
     },
     [chatId, messages, queryClient, toast],
   );
@@ -405,8 +414,8 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
                 // either — and for a vision model the pages hide it, so nothing else would report the loss.
                 console.warn("useSendMessage: could not store the OCR text", err);
                 notices.push({
-                  title: `Couldn't keep the text read from ${row.filename}`,
-                  description: "Attach it again to have it read once more.",
+                  title: `Couldn't keep the text read from ${row.filename}.`,
+                  description: "Attach it again to read it once more.",
                   tone: "warning",
                 });
               }
@@ -422,9 +431,9 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
                 result.pages.length === 0
               ) {
                 notices.push({
-                  title: `No text could be read from ${row.filename}`,
+                  title: `Couldn't read any text in ${row.filename}.`,
                   description:
-                    "Attach it again with a model that can read images.",
+                    "Choose a model that sees images, then attach it again.",
                   tone: "warning",
                 });
               }
@@ -473,6 +482,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
           notices.push({
             title: "Some pages were left out",
             description: describePageCuts(cutCauses),
+            tone: "warning",
           });
         }
         // Fresh array and Map: the first patch handed the previous ones to the cache, and mutating those in place
@@ -522,6 +532,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
             title: "Document trimmed",
             description:
               "Too much text to send in full; the newest parts were kept.",
+            tone: "warning",
           });
         }
       } catch (err) {
@@ -629,6 +640,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
             title: "Document trimmed",
             description:
               "Too much text to send in full; the newest parts were kept.",
+            tone: "warning",
           });
         }
       } catch (err) {
@@ -748,6 +760,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
             title: "Document trimmed",
             description:
               "Too much text to send in full; the newest parts were kept.",
+            tone: "warning",
           });
         }
       } catch (err) {
@@ -873,6 +886,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
             title: "Document trimmed",
             description:
               "Too much text to send in full; the newest parts were kept.",
+            tone: "warning",
           });
         }
       } catch (err) {

@@ -11,11 +11,16 @@ import { useToast } from "@/lib/hooks/useToast";
 import { useApi } from "@/lib/contexts/ApiContext";
 
 export type AuthStatus = "checking" | "authenticated" | "unauthenticated";
+export interface ProbeResult {
+  isSignedIn: boolean;
+  // Set when the probe could not answer at all (offline, a server error); a plain "not signed in" is not a failure.
+  failure: Error | null;
+}
 export interface AuthContextValue {
   user: User | null;
   status: AuthStatus;
   // Re-runs the `/api/me` probe; useful after the connect-URL browser closes.
-  refresh: () => Promise<void>;
+  refresh: () => Promise<ProbeResult>;
   signOut: () => Promise<void>;
 }
 
@@ -35,7 +40,7 @@ export function AuthProvider({
   const [user, setUser] = React.useState<User | null>(null);
   const [status, setStatus] = React.useState<AuthStatus>("checking");
   // The signed `/api/me` probe is the single source of truth for auth state.
-  const probeUser = React.useCallback(async (): Promise<void> => {
+  const probeUser = React.useCallback(async (): Promise<ProbeResult> => {
     setStatus("checking");
     try {
       const fetched = await fetchCurrentUser(client);
@@ -46,14 +51,15 @@ export function AuthProvider({
           );
         setUser(fetched);
         setStatus("authenticated");
-      } else {
-        if (__DEV__)
-          console.warn(
-            "[AUTH] probeUser: /api/me returned null (401) → unauthenticated",
-          );
-        setUser(null);
-        setStatus("unauthenticated");
+        return { isSignedIn: true, failure: null };
       }
+      if (__DEV__)
+        console.warn(
+          "[AUTH] probeUser: /api/me returned null (401) → unauthenticated",
+        );
+      setUser(null);
+      setStatus("unauthenticated");
+      return { isSignedIn: false, failure: null };
     } catch (err) {
       if (__DEV__)
         console.warn(
@@ -62,6 +68,10 @@ export function AuthProvider({
       console.error("AuthContext probeUser failed:", err);
       setUser(null);
       setStatus("unauthenticated");
+      return {
+        isSignedIn: false,
+        failure: err instanceof Error ? err : new Error(String(err)),
+      };
     }
   }, [client]);
   // Bootstrap on mount — the keypair already exists (or will be created on first signed request), and `/api/me` tells us whether the server has bound it to a user yet.
@@ -106,7 +116,8 @@ export function AuthProvider({
     const handler = (_signinUrl?: string): void => {
       clearLocalAuth();
       showToast({
-        title: "Session expired. Sign in again.",
+        title: "Session expired",
+        description: "Sign in again to use cloud models.",
         tone: "warning",
       });
     };

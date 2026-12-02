@@ -10,6 +10,8 @@ Quock is a community-built mobile client for **Ollama Cloud**. React Native + Ex
 
 Quock is **not affiliated with Ollama, Inc.** It is an unofficial third-party client, distributed under MIT with the original Ollama copyright preserved.
 
+**Accounts are optional.** First run is Welcome, then Consent (`app/login.tsx`). Agree & Sign In records consent and opens ollama.com; Use On-Device Only records no cloud consent and sets `settings.store.isOnDeviceOnly`. Without an account everything is scoped to `LOCAL_ACCOUNT_ID` (`""`), every cloud query is gated on `useAuth().isAuthenticated`, and a later sign-in adopts the local chats (`useAdoptLocalChats`). Route rules live in `resolveAuthRoute`.
+
 **Design north star**: open the app → tap a model → type → streamed response, in under three taps from home.
 
 ---
@@ -124,6 +126,8 @@ Features today: `chat`, `auth`, `models`, `settings`.
 | GlassOrb / Button primitives | `src/components/ui/{GlassOrb,Button}.tsx` |
 | Markdown parser (LLM-defensive) | `src/components/ui/markdown/parseMarkdown.ts` |
 | Floating header pattern | `src/components/layout/FloatingHeader.tsx` |
+| Native selectable reply text, context menus (iOS, `modules/native-text/`, JS wrappers in `src/lib/native/`; Android and Jest fall back to the React renderer and the old excerpt menu) | `src/components/ui/markdown/NativeMarkdown.tsx` · `src/components/global/UserMessageMenu.tsx` |
+| Toast wording shared by 2+ call sites | `src/lib/hooks/toastCatalog.ts` (copy follows `design/v2/65-toasts.html`) |
 | Magic number registry (shared) | `src/lib/constants/magic-numbers.ts` |
 | Design file, visual decisions, building UI from frames | `DESIGN.md` · `design/README.md` |
 
@@ -353,7 +357,7 @@ Apple HIG iOS 27 uses pill shape (`rounded-full`) across the system. Quock follo
 
 ### Layout paradigm (Apple HIG iOS 27)
 
-- **Header floats.** Three controls on a `pointerEvents="box-none"` container: the Chats orb, the model pill and one `More | New chat` capsule. No monolithic bar. A `MaskedView` + `LinearGradient` mask paints a soft blur over the safe-area-top, fading to 0% at the control seam (the Scroll Edge Effect). Settings opens only from the profile row at the foot of the Chats drawer. See `src/components/layout/FloatingHeader.tsx`.
+- **Header floats.** Three controls on a `pointerEvents="box-none"` container: the Chats orb, the model pill and one `More | New chat` capsule. No monolithic bar. A `MaskedView` + `LinearGradient` mask paints a soft blur over the safe-area-top, fading to 0% at the control seam (the Scroll Edge Effect). Settings opens only from the profile row at the foot of the Chats drawer, as a stack of pushed pages (`app/settings/`, no native header; each page draws its own back orb and title with `SettingsPage`), not a sheet. See `src/components/layout/FloatingHeader.tsx`.
 - **Composer is one card.** A solid `bg-card` card holds the text on top and a button row below (Plus, the Search and Thinking pill toggles, send). A model that cannot use a tool does not show that toggle. The scroll-to-latest orb floats above the card.
 - **The drawer slides over the page.** The Chats panel is three quarters of the screen, with a scrim over the page and 34pt trailing corners; the page does not move. The header and composer sit under it.
 - **Sheets are floating cards (iOS 27).** Inset 6pt from the display sides and bottom (the card extends under the home indicator; content pads for it internally), corners 34pt top / 58pt bottom, glass shadow ring, 58×4 grabber — all from `sheetPrimitive` in tokens — over the `scrim-sheet` color (0.2 black, 0.48 in Dark so the raised sheet separates from the black page). The body is the raised page (`bg-surface-raised`) and the cards inside it are `bg-surface-raised-card`; the × sits on the leading edge.

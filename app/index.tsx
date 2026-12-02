@@ -1,14 +1,21 @@
-// Entry route — redirects to /c (authed) or /login; while the check runs, Home's outline holds the screen.
+// Entry route. The launch screen (Home's outline, no logo) stays while the sign-in check runs, with a spinner only if it
+// runs past 250ms; then Home when signed in or on-device only, Welcome when signed out.
 
 import { Redirect } from "expo-router";
 import React from "react";
 import { LaunchOutline } from "@/components/global/LaunchOutline";
 import { Spinner } from "@/components/ui/Spinner";
-import { timingsNamed } from "@/lib/design/tokens";
+import { iconSize, timingsNamed } from "@/lib/design/tokens";
+import { useThemeColors } from "@/lib/theme/ThemeContext";
+import { hasCurrentAiConsent, useSettingsStore } from "@/lib/stores/settings.store";
 import { useAuthContext } from "@/modules/auth/context/AuthContext";
+import { resolveAuthRoute } from "@/modules/auth/lib/authRoute";
 
 export default function Index(): React.ReactElement {
   const { status } = useAuthContext();
+  const colors = useThemeColors();
+  const hasConsent = useSettingsStore(hasCurrentAiConsent);
+  const isOnDeviceOnly = useSettingsStore((s) => s.isOnDeviceOnly);
   const [shouldShowSpinner, setShouldShowSpinner] = React.useState(false);
   React.useEffect(() => {
     if (status !== "checking") {
@@ -21,12 +28,15 @@ export default function Index(): React.ReactElement {
     return () => clearTimeout(timer);
   }, [status]);
   if (status === "checking") {
-    return (
-      <LaunchOutline>{shouldShowSpinner ? <Spinner /> : null}</LaunchOutline>
-    );
+    return <LaunchOutline>{shouldShowSpinner ? <Spinner size={iconSize.xl} color={colors.labelSecondary} /> : null}</LaunchOutline>;
   }
-  if (status === "authenticated") {
-    return <Redirect href="/c" />;
-  }
-  return <Redirect href="/login" />;
+  // Consent again (new wording) is the guard's call once Home mounts, so this only chooses between the two doors.
+  const target = resolveAuthRoute({
+    status,
+    isOnLogin: false,
+    hasConsent,
+    isOnDeviceOnly,
+    isOnboardingStarted: false,
+  });
+  return <Redirect href={target === "stay" ? "/c" : target} />;
 }

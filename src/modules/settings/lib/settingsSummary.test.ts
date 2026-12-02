@@ -1,5 +1,7 @@
 import {
   countCustomInstructions,
+  formatChatSize,
+  formatClearChatsMessage,
   formatCustomCount,
   formatFactCount,
   formatMemoryValue,
@@ -23,5 +25,16 @@ describe("settingsSummary", () => {
     expect(formatMemoryValue(true)).toBe("On");
     expect(formatMemoryValue(false)).toBe("Off");
     expect(formatFactCount(5, 50)).toBe("5 of 50");
+  });
+
+  it("shows an emptied history as zero, not a dash", () => {
+    expect(formatChatSize(0)).toBe("0 KB");
+    expect(formatChatSize(48 * 1024)).toBe("48 KB");
+  });
+
+  it("words the clear-chats choice with both sizes", () => {
+    expect(formatClearChatsMessage(48 * 1024, 212 * 1024)).toBe(
+      "My chats use 48 KB; all chats on this iPhone use 212 KB. This can’t be undone.",
+    );
   });
 });

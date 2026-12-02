@@ -1,50 +1,47 @@
-// Draft state for rewording the two excerpt-menu actions; a blanked draft is stored as null (the shipped wording).
+// Draft state for rewording one text action: the field, whether Save is on offer, saving, and resetting to the shipped wording.
 
 import { useCallback, useState } from "react";
-import {
-  DEFAULT_DEEP_DIVE_INSTRUCTION,
-  DEFAULT_WEB_SEARCH_INSTRUCTION,
-} from "@/modules/chat/lib/selectionPrompts";
 import { useSettingsStore } from "@/lib/stores/settings.store";
-
-export type ExcerptAction = "deepDive" | "webSearch";
+import {
+  TEXT_ACTIONS,
+  currentInstruction,
+  instructionToStore,
+  isInstructionChanged,
+  type TextAction,
+  type TextActionInfo,
+} from "@/modules/settings/lib/textActions";
 
 export interface UseExcerptEditorResult {
-  editingAction: ExcerptAction | null;
+  info: TextActionInfo;
   draft: string;
   setDraft: (draft: string) => void;
-  openEditor: (action: ExcerptAction) => void;
-  closeEditor: () => void;
-  saveEditor: () => void;
+  canSave: boolean;
+  save: () => void;
+  reset: () => void;
 }
 
-export function useExcerptEditor(): UseExcerptEditorResult {
-  const setDeepDiveInstruction = useSettingsStore(
-    (st) => st.setDeepDiveInstruction,
+// `initialDraft` opens the field already edited, as a frame of the page mid-edit is drawn.
+export function useExcerptEditor(action: TextAction, initialDraft?: string): UseExcerptEditorResult {
+  const info = TEXT_ACTIONS[action];
+  const stored = useSettingsStore((s) =>
+    action === "deepDive" ? s.deepDiveInstruction : s.webSearchInstruction,
   );
-  const setWebSearchInstruction = useSettingsStore(
-    (st) => st.setWebSearchInstruction,
+  const setStored = useSettingsStore((s) =>
+    action === "deepDive" ? s.setDeepDiveInstruction : s.setWebSearchInstruction,
   );
-  const [editingAction, setEditingAction] = useState<ExcerptAction | null>(
-    null,
-  );
-  const [draft, setDraft] = useState<string>("");
-  const openEditor = useCallback((action: ExcerptAction): void => {
-    const state = useSettingsStore.getState();
-    setDraft(
-      action === "deepDive"
-        ? (state.deepDiveInstruction ?? DEFAULT_DEEP_DIVE_INSTRUCTION)
-        : (state.webSearchInstruction ?? DEFAULT_WEB_SEARCH_INSTRUCTION),
-    );
-    setEditingAction(action);
-  }, []);
-  const closeEditor = useCallback((): void => {
-    setEditingAction(null);
-  }, []);
-  const saveEditor = useCallback((): void => {
-    if (editingAction === "deepDive") setDeepDiveInstruction(draft);
-    if (editingAction === "webSearch") setWebSearchInstruction(draft);
-    setEditingAction(null);
-  }, [draft, editingAction, setDeepDiveInstruction, setWebSearchInstruction]);
-  return { editingAction, draft, setDraft, openEditor, closeEditor, saveEditor };
+  const [draft, setDraft] = useState<string>(() => initialDraft ?? currentInstruction(stored, info.defaultText));
+  const save = useCallback((): void => {
+    setStored(instructionToStore(draft, info.defaultText));
+  }, [draft, info.defaultText, setStored]);
+  const reset = useCallback((): void => {
+    setStored(null);
+  }, [setStored]);
+  return {
+    info,
+    draft,
+    setDraft,
+    canSave: isInstructionChanged(draft, stored, info.defaultText),
+    save,
+    reset,
+  };
 }
