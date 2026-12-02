@@ -1,7 +1,14 @@
 # DESIGN.md — Quock
 
-How Quock looks, why, and how to turn the design into code. The frames in `design/quock.fig` are the spec; this file
-is the map. Code rules stay in [AGENTS.md](./AGENTS.md); how to build the file is in [design/README.md](./design/README.md).
+How Quock looks, why, and where each design piece lives in code. The frames in `design/quock.fig` are the spec; this
+file holds the decisions and the maps. Code rules stay in [AGENTS.md](./AGENTS.md).
+
+| To… | Read |
+| --- | --- |
+| Understand a decision, a device layout, where a design class lives in code | this file |
+| Look up one screen: its spec, code target, components, build status | [design/SCREENS.md](./design/SCREENS.md) (generated) |
+| Implement screens | `/design-implement <area>` → [.agent/commands/design-implement.md](./.agent/commands/design-implement.md) |
+| Edit or build the design file | [design/README.md](./design/README.md) |
 
 **Status**: the design is ahead of the code. The frames are the target of the redesign PRs; AGENTS.md §Design system
 describes what ships today. When a frame contradicts an AGENTS.md rule, surface it and update AGENTS.md before the code
@@ -10,47 +17,29 @@ describes what ships today. When a frame contradicts an AGENTS.md rule, surface 
 **North star**: open → pick a model → type → streamed answer, in three taps. Native iOS 27 first: a system behaviour
 beats a custom one. Restraint over decoration.
 
-## Where things are
-
-| Path | What |
-| --- | --- |
-| `design/quock.fig` | The design file (OpenPencil or Figma). Generated: never edit it in the app (one exception, text styles: design/README.md › Known gaps). |
-| `design/v2/*.html` | Source of every frame. `v2.css` = components, `kit.css` = device frames. |
-| `src/lib/design/`, `tailwind.config.js` | Tokens: colors, numeric tokens and motion; type ramp and spacing. The design file's variables carry the same names. |
-| `design/assets/providers/` | Model provider logos (lobe-icons, MIT). |
-| `design/bezels/` | Apple device bezels for store images. Local only, git-ignored (see the end of this file). |
-
-## Reading the file
-
-- **Pages**: Tokens · Logos · Layout (device rules) · Components · iPhone (ends with the flow and behaviour boards) ·
-  iPhone Duo · iPad · Mac · App Store.
-- Every page has a **Light** canvas on top and a **Dark** one below: the same layers in the other mode.
-- One row = one source file (its `<title>`). One frame = one screen, named `Area · state` (`Conversation · streaming`).
-- Layer names say what a thing is (`Composer`, `Model`, `Reply actions`). Colors and sizes are bound to variables:
-  `label-secondary` → `text-label-secondary`, spacing `4` → `p-4`, `sheetPrimitive/cornerRadiusTop` → `tokens.ts`.
-- A state that isn't drawn for a device inherits the iPhone one. Don't invent new states.
-
 ## Decisions (settled)
 
 **Color**
 - Apple systemBlue (`primary`) marks everything tappable. Toggles are green, destructive is red, neutrals are untinted.
-- Signature **Aqua Splash** (`signature` #85CED1, `signatureInk`) shows only as light, in both themes: the aura behind the bear and live marks
-  (`--q-live`). Never text, fills, controls or the user bubble.
-- Dark: sheets, sidebar and dialogs sit on `surface-raised*` so they separate from the black page. Sheet scrim 0.48 in Dark (0.2 in Light).
+- Signature **Aqua Splash** (`signature` #85CED1, `signatureInk`) shows only as light, in both themes: the aura behind
+  the bear and live marks (`--q-live`). Never text, fills, controls or the user bubble.
+- Dark: sheets, sidebar and dialogs sit on `surface-raised*` so they separate from the black page. Sheet scrim 0.48 in
+  Dark (0.2 in Light).
 
 **Structure**
 - Header: Chats orb · model pill · [More | New chat]. Settings opens only from the profile row in the drawer or sidebar
   (Mac: also Quock › Settings… ⌘,).
 - Messages: reading column 672 max, user bubble 480 max (Mac 370). Margins 16 compact, 20 regular.
-- Actions under messages are **icons only**. Reply: Copy · Retry · Branch · Share, with a versions pager. User: Copy · Edit.
-  An icon means tap; information is plain text; a disabled icon is at 28% opacity.
+- Actions under messages are **icons only**. Reply: Copy · Retry · Branch · Share, with a versions pager. User: Copy ·
+  Edit. An icon means tap; information is plain text; a disabled icon is at 28% opacity.
 - Native text selection (no custom select mode). Undo toast instead of delete alerts. One toast shape, below the header.
 - Sheets: × on the leading edge. Model picker = sheet on compact width, centred modal on regular width.
 - First run: Welcome → Consent (Memory switch, "Use On-Device Only") → Home.
 
 **Content**
 - Model picker shows real data only: `/api/tags` (models with the `completion` capability), Ollama's recommendations,
-  `/api/show` for context, plus a bundled file from ollama.com (description, usage tier, Popular order). No Recents, no "Try this".
+  `/api/show` for context, plus a bundled file from ollama.com (description, usage tier, Popular order). No Recents, no
+  "Try this".
 - No Ollama logo or mascot anywhere in the app. Provider logos only identify a provider's models. No Apple logos.
 - Icons: Lucide, in the design and in code (`lucide-react-native`).
 
@@ -58,53 +47,82 @@ beats a custom one. Restraint over decoration.
 
 | Device | Frame (pt) | Layout |
 | --- | --- | --- |
-| iPhone | 402 × 874 | Compact. Drawer slides over. |
-| Duo, closed | 466 × 678 | iPhone layout on 402 + a 64 rail on the trailing side (camera 36 on top, vertical status bar, controls). |
+| iPhone 17 / 18 Pro | 402 × 874 | Compact. Drawer slides over. The reference for every other device. |
+| iPhone Pro Max | 440 × 956 | Same layout as iPhone, wider column. |
+| Duo, closed (outer) | 466 × 678 | iPhone layout on 402 + a 64 rail on the trailing side (camera 36 on top, vertical status bar, controls). |
 | Duo, open landscape | 951 × 669 | Sidebar tiled. Folded like a book: content in two halves around the fold, alerts on the trailing half. |
 | Duo, open portrait | 669 × 951 | Horizontal bars. **Tabletop** (half folded on a table): reading content on top; composer, keyboard and sheets on the base; alerts and toasts on top. Nothing interactive in the fold. |
-| iPad mini / 11" / 13" | 744 × 1133 · 834 × 1210 · 1032 × 1376 | Portrait: sidebar over the content. Landscape: sidebar tiled. Settings form sheet 540 × 620. Model modal 600 × 760 (13": 620 × 780). |
+| iPad mini | 744 × 1133 | Portrait: sidebar over the content. Landscape: sidebar tiled. |
+| iPad Pro 11" | 834 × 1210 (1210 × 834) | As iPad mini. Model modal 600 × 760. |
+| iPad Pro 13" | 1032 × 1376 (1376 × 1032) | As iPad mini. Settings form sheet 540 × 620. Model modal 620 × 780. |
 | Mac | 1280 × 800 window | Sidebar tiled, menu bar, toolbar holds only New chat. Model sheet 480 × 560. |
 
-No pose may hold a control that the others lack. Values marked **MEASURE** in the frames (Duo rail 64, fold 41,
-keyboards, Duo inner status bar 30, Mac title bar 52) are placeholders: confirm them in the Xcode 27.1 simulator.
+A state that isn't drawn for a device inherits the iPhone one. No pose may hold a control that the others lack. Values
+marked **MEASURE** in the frames (Duo rail 64, fold 41, keyboards, Duo inner status bar 30, Mac title bar 52) are
+placeholders: confirm them in the Xcode 27.1 simulator.
 
-## Building the UI (for people and AI agents)
+## Done means
 
-1. Find the frame: page → row → `Area · state`. Build Light and Dark from tokens only. Never hard-code hex values.
-2. Map classes to components. Reuse; don't create parallel versions.
+A screen is built when it matches its frame at 1:1 in Light and Dark, Dynamic Type holds, every icon has a VoiceOver
+label, and its code carries the marker `// design: <file>#<id>`. It is verified only when the maintainer has checked it
+in the simulator on a `needs-device` PR. Values the tokens lack go into their design file first (`colors.cjs`,
+`tokens.ts`, `motion.ts` or `tailwind.config.js`); a token used for the first time (`surface-raised*`, `signature*`)
+also gets its class in `tailwind.config.js` and its variable in `src/lib/theme/ThemeContext.tsx`.
 
-   | Design | Code |
-   | --- | --- |
-   | `.q-orb`, header orbs | `GlassOrb` (glass only on floating controls) |
-   | `.q-btn` | `Button` |
-   | `.q-sheet`, `.q-sheet-head` | `Sheet`, `SheetHeader` |
-   | `.q-header`, `.q-pill` | `FloatingHeader` |
-   | `.q-composer`, `.q-pill-toggle` | `Composer` |
-   | `.q-bubble`, `.q-reply`, `.q-icon-actions` | `UserMessage`, `AssistantMessage` |
-   | `.q-thinking`, `.q-code` | `ThinkingBlock`, `CodeBlock` |
-   | `.q-drawer`, `.q-drawer-row` | `Drawer`, `ChatHistoryPanel`, `ChatRow` |
-   | `.q-model-row`, `.q-seg`, `.q-search` | `ModelPickerSheet`, `SegmentedControl`, `SearchInput` |
-   | `.q-dialog`, `.q-toast`, `.q-toggle` | `ConfirmDialog`, `ToastContext`, `Switch` |
+## Code targets
 
-3. A value the tokens lack goes into its design file first (`colors.cjs`, `tokens.ts`, `motion.ts` or `tailwind.config.js`), then `node design/scripts/export-tokens.cjs --import`.
-   A token the app uses for the first time (`surface-raised*`, `signature*`) also gets its class in `tailwind.config.js`
-   and its variable in `src/lib/theme/ThemeContext.tsx`.
-4. Wider screens and Duo poses: prefer native containers (split view, toolbars, sheets). They give the Duo rail, fold
-   avoidance, iPad sidebar and Mac menus for free; the custom glass header must be adapted to match the frames.
-5. Done means: matches the frame at 1:1 in Light and Dark, Dynamic Type holds, VoiceOver labels on every icon.
+Where each area of the design lives. A frame's comment can name another target on a line `Code: <path>`.
 
-## Changing the design
+| Area | Code |
+| --- | --- |
+| `Onboarding` | `app/login.tsx` (Welcome, sign-in) and `src/components/global/AiConsentGate.tsx` (Consent). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`). |
+| `Home` | `app/c/index.tsx` → `ChatHome`, `EmptyState`, `Composer` |
+| `Conversation` | `app/c/[chatId].tsx` → `MessageList`, `UserMessage`, `AssistantMessage`, `Composer` |
+| `Model` | `src/components/models/ModelPickerSheet.tsx` |
+| `Chats`, `Sidebar` | `src/components/chat/ChatHistoryPanel.tsx` inside `Drawer` (a tiled sidebar on regular width) |
+| `Settings`, `Settings window` | `src/components/settings/SettingsView.tsx` and its views (a form sheet on iPad, a window on Mac) |
+| `Overlays` | the screen that opens the menu, dialog or selection (`ConfirmDialog`, `ExcerptMenu`) |
+| `Toasts` | `src/components/global/ToastContext.tsx` |
+| `System` | flow and behaviour boards: `app/_layout.tsx` and the screens they describe |
+| `Components` | `src/components/ui/` |
+| `Menu bar` | iPad and Mac menu bar commands: no code yet, ask before building |
 
-- Edit `design/v2/*.html`, then `node design/scripts/build.cjs` (preview one file: `--only <file> --png <dir>`).
-- File names: `NN-area.html` → iPhone page; `.duo.html` / `.ipad.html` / `.mac.html` → that device's page; `80–99-*` →
-  a sheet with its own page. Shared chrome uses the `<kit-*>` tags in design/README.md.
-- Don't run Prettier on `design/v2/*.html` (it breaks text measuring).
-- The maintainer decides visual questions. Agents draw 2–4 options side by side and state a preference.
+## Design classes → code
 
-## Bezels (local only)
+Every `q-*` class family in `design/v2/v2.css` and the code that draws it. Reuse these; never build a parallel version.
+A family that is missing here stops `/design-implement` until the maintainer approves a row.
 
-`design/bezels/<device>/` holds the PNG bezels from [Apple Design Resources](https://developer.apple.com/design/resources/#product-bezels)
-(iPhone 18 Pro / Pro Max, iPhone Duo, iPad Pro M5, iPad mini, MacBook Air / Pro M5); `screens.json` gives each PNG's
-screen rectangle in pixels. Export a frame at 3× (2× for iPad and Mac) and place it under the bezel. Apple's licence
-allows mock-ups of apps for Apple platforms only and forbids redistribution: never commit them. To restore the
-folder, download the DMGs again from that page.
+| Design | Code |
+| --- | --- |
+| `q-orb` | `GlassOrb` (glass only on floating controls) |
+| `q-btn` | `Button` (`q-btn-primary` → primary, `q-btn-danger` → destructive) |
+| `q-icon` | `q-icon-btn` → `IconButton`; `q-icon-actions` → the action row of `UserMessage` / `AssistantMessage`; `q-icon-box` → the leading icon of `ListRow` |
+| `q-circle` | `IconButton`, extended with a round 32 pt solid-fill variant (close and back inside sheets and pages; it has none yet) |
+| `q-toggle`, `q-knob` | `Switch` |
+| `q-seg` | `SegmentedControl` |
+| `q-search` | `SearchInput` |
+| `q-avatar` | `Avatar` |
+| `q-row`, `q-chevron`, `q-hue` | `ListRow` (disclosure chevron and tinted leading icon included) |
+| `q-card`, `q-section` | `Section` (its label and grouped card; a footer needs a new slot) |
+| `q-link` | inline link text in `primary`; a whole row that links is `ListRow` |
+| `q-notice` | an informational `ListRow` with a leading icon and no action |
+| `q-sheet`, `q-grabber`, `q-scrim` | `Sheet` + `SheetHeader` (scrim and grabber belong to `Sheet`) |
+| `q-dialog` | `ConfirmDialog` |
+| `q-toast` | `ToastContext` |
+| `q-menu` | context and pull-down menus: no shared component yet (`ExcerptMenu` covers the excerpt only), ask before building |
+| `q-header`, `q-pill` | `FloatingHeader` with the model pill; `q-pill-toggle` → the Search / Thinking toggles of `Composer` |
+| `q-composer`, `q-send`, `q-placeholder` | `Composer` (`TextField` inside) |
+| `q-panel`, `q-action` | the "+" panel: `AttachSheet`, `AttachSheetRows` |
+| `q-thread` | `MessageList` |
+| `q-bubble` | `MessageBubble` with `role="user"` draws the bubble (color, radius, max width); `UserMessage` holds its text, actions and edit |
+| `q-reply` | `AssistantMessage` |
+| `q-thinking` | `ThinkingBlock` (`ThinkingIndicator` while live) |
+| `q-code` | `CodeBlock` |
+| `q-chip`, `q-chips` | `AttachmentChip` in the composer; capability chips belong to `ModelPickerSheet` |
+| `q-drawer` | `Drawer` + `ChatHistoryPanel`; `q-drawer-row` → `ChatRow` |
+| `q-model`, `q-logo`, `q-meter`, `q-tag`, `q-filter` | `ModelPickerSheet` (model rows, provider logo, usage meter, tags, filter chips) |
+| `q-progress` | `OnDeviceDownloadSection` |
+| `q-hero`, `q-greeting`, `q-tile` | `ChatHome` / `EmptyState` (bear tile and greeting) |
+| `q-edge` | `ScrollEdgeBlur` (the scroll edge under header and composer) |
+| `q-nav`, `q-page` | a pushed Settings page in `SettingsView` (back orb and large title) |
+| `q-status`, `q-key`, `q-keyboard`, `q-keyrow` | no code: the system status bar and keyboard, drawn for reference |
