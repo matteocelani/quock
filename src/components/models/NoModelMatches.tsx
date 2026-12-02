@@ -8,6 +8,8 @@ export interface NoModelMatchesProps {
   query: string;
   // Human labels of the active capability filters, already resolved by the picker.
   activeLabels: readonly string[];
+  // True while a search spans both lists, so the message names both.
+  isEverywhere?: boolean;
   onReset: () => void;
 }
 
@@ -35,6 +37,7 @@ export function describeNoModelMatches(
 export function NoModelMatches({
   query,
   activeLabels,
+  isEverywhere = false,
   onReset,
 }: NoModelMatchesProps): React.ReactElement {
   return (
@@ -43,11 +46,13 @@ export function NoModelMatches({
         No models match
       </Text>
       <Text className="font-sans text-footnote text-muted-foreground text-center">
-        {describeNoModelMatches(query, activeLabels)}
+        {isEverywhere
+          ? `Nothing on this device or on Ollama Cloud is named “${query.trim()}”.`
+          : describeNoModelMatches(query, activeLabels)}
       </Text>
       <View className="pt-4">
         <Button variant="secondary" size="md" onPress={onReset}>
-          Show all models
+          Show All Models
         </Button>
       </View>
     </View>
