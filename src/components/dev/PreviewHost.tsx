@@ -1,8 +1,22 @@
 // Dev only: mounts one named frame with mock data inside the real providers, so a screen can be compared with its design frame.
 
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
-import { Text, View } from "react-native";
+import { LogBox, Text, View } from "react-native";
 import { PREVIEW } from "@/components/dev/current";
+import { useToastStore } from "@/lib/stores/toast.store";
+import { useUIStore } from "@/lib/stores/ui.store";
+
+let lastReset = "";
+// Runs in render, before any preview effect, so a toast or sheet left by the previous preview never leaks into this one.
+function resetVolatileStores(): void {
+  // The dev warning banner would sit over the composer in every screenshot.
+  LogBox.ignoreAllLogs(true);
+  if (lastReset === PREVIEW) return;
+  lastReset = PREVIEW;
+  useToastStore.setState({ items: [] });
+  useUIStore.setState(useUIStore.getInitialState());
+}
 
 type PreviewMap = Record<string, () => React.ReactElement>;
 interface PreviewModule {
@@ -12,6 +26,7 @@ interface PreviewModule {
 const context = require.context("./previews", false, /\.tsx$/);
 
 export function PreviewHost(): React.ReactElement {
+  resetVolatileStores();
   const [area, ...rest] = PREVIEW.split("/");
   const name = rest.join("/");
   const key = context.keys().find((k) => k.endsWith(`/${area}.tsx`));
@@ -25,5 +40,18 @@ export function PreviewHost(): React.ReactElement {
       </View>
     );
   }
-  return render();
+  return <PreviewQueries key={PREVIEW}>{render()}</PreviewQueries>;
+}
+
+// A fresh cache per preview that never refetches: seeded data must stay what the frame draws, never the real database.
+function PreviewQueries({ children }: { children: React.ReactElement }): React.ReactElement {
+  const [client] = React.useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: { staleTime: Infinity, gcTime: Infinity, retry: false, refetchOnMount: false, refetchOnWindowFocus: false, refetchOnReconnect: false },
+        },
+      }),
+  );
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
