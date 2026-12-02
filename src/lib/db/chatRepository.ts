@@ -14,7 +14,7 @@ import {
   EXCERPT_LENGTH,
   WEB_SEARCH_DEFAULT_ON,
 } from "@/lib/constants/magic-numbers";
-import type { ChatSummary, DbChat } from "@/lib/db/types";
+import { LOCAL_ACCOUNT_ID, type ChatSummary, type DbChat } from "@/lib/db/types";
 
 interface ChatRow {
   id: string;
@@ -350,6 +350,14 @@ export class ChatRepository {
     const result = await this.db.runAsync(
       "DELETE FROM chats WHERE user_id = ? AND NOT EXISTS (SELECT 1 FROM messages WHERE chat_id = chats.id)",
       [userId],
+    );
+    return result.changes;
+  }
+  // Signing in after a local session: the chats made without an account become the account's, so none is left behind.
+  async adoptLocal(accountId: string): Promise<number> {
+    const result = await this.db.runAsync(
+      "UPDATE chats SET user_id = ? WHERE user_id = ?",
+      [accountId, LOCAL_ACCOUNT_ID],
     );
     return result.changes;
   }
