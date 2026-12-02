@@ -47,6 +47,8 @@ export interface AttachmentChipProps {
   onOpen?: () => void;
   // A scan read only up to the page cap keeps a lasting tag on its tile.
   trim?: PdfTrim | null;
+  // A sent document whose text was cut to fit the request keeps a lasting "Trimmed" tag beside its size.
+  isTextTrimmed?: boolean;
 }
 
 function AlertBadge({ haloColor }: { haloColor: string }): React.ReactElement {
@@ -92,18 +94,25 @@ function RemoveButton({ onPress }: { onPress: () => void }): React.ReactElement 
   );
 }
 
-function TrimTag({ trim }: { trim: PdfTrim }): React.ReactElement {
+// The design's outlined .q-tag.
+function OutlineTag({ label }: { label: string }): React.ReactElement {
   const colors = useThemeColors();
   return (
+    <View
+      className="items-center justify-center"
+      style={{ height: 20, paddingHorizontal: 6, borderRadius: 6, borderWidth: 0.5, borderColor: colors.separatorOpaque }}
+    >
+      <Text className="font-sans font-semibold text-label-secondary" style={{ fontSize: 12, lineHeight: 16 }}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+function TrimTag({ trim }: { trim: PdfTrim }): React.ReactElement {
+  return (
     <View className="flex-row items-center" style={{ gap: 6 }}>
-      <View
-        className="items-center justify-center"
-        style={{ height: 20, paddingHorizontal: 6, borderRadius: 6, borderWidth: 0.5, borderColor: colors.separatorOpaque }}
-      >
-        <Text className="font-sans font-semibold text-label-secondary" style={{ fontSize: 12, lineHeight: 16 }}>
-          {`First ${trim.readPages} pages`}
-        </Text>
-      </View>
+      <OutlineTag label={`First ${trim.readPages} pages`} />
       <Text className="font-sans text-caption-1 text-label-secondary">{`of ${trim.pageCount}`}</Text>
     </View>
   );
@@ -123,6 +132,7 @@ export function AttachmentChip({
   onCancel,
   onOpen,
   trim,
+  isTextTrimmed = false,
 }: AttachmentChipProps): React.ReactElement {
   const colors = useThemeColors();
   const isImageChip = isImage ?? (uri !== undefined && uri.length > 0);
@@ -236,10 +246,15 @@ export function AttachmentChip({
           </Text>
           {trim !== undefined && trim !== null ? (
             <TrimTag trim={trim} />
-          ) : label.meta !== "" ? (
-            <Text className="font-sans text-caption-1 text-label-secondary" numberOfLines={1}>
-              {label.meta}
-            </Text>
+          ) : label.meta !== "" || isTextTrimmed ? (
+            <View className="flex-row items-center" style={{ gap: 6 }}>
+              {label.meta !== "" ? (
+                <Text className="font-sans text-caption-1 text-label-secondary" numberOfLines={1}>
+                  {label.meta}
+                </Text>
+              ) : null}
+              {isTextTrimmed ? <OutlineTag label="Trimmed" /> : null}
+            </View>
           ) : null}
         </View>
         {onRemove !== undefined ? <RemoveButton onPress={onRemove} /> : null}

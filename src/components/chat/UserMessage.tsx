@@ -65,6 +65,7 @@ function PersistedAttachmentChip({
   }
   // A scan read only up to the page cap keeps its tag for good.
   props.trim = pdfTrimOf(attachment.textContent);
+  // TODO(redesign): persist the wire's text trim per attachment (additive column) and pass it as isTextTrimmed here.
   return <AttachmentChip {...props} />;
 }
 
