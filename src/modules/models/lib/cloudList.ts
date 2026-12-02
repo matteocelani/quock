@@ -1,0 +1,136 @@
+// What the Cloud tab shows, as plain data: each model's facts, the three filter chips and the Suggested / Popular lists.
+// Pure on purpose, so the order and the counts can be tested without a screen.
+
+import type { CloudModel } from "@/modules/models/api/models";
+import {
+  catalogModel,
+  modelSummary,
+  modelPopularRank,
+  providerOf,
+  type Provider,
+  type UsageTier,
+} from "@/modules/models/lib/catalog";
+import { splitModelName } from "@/modules/models/lib/localModels";
+import { VISION_CAPABILITY } from "@/modules/models/constants";
+
+export type CloudFilter = "vision" | "context" | "usage";
+export const CLOUD_FILTERS: readonly CloudFilter[] = ["vision", "context", "usage"];
+
+// "1M context" means a window of a million tokens or more; "Lower usage" the two lower steps of the meter.
+export const LONG_CONTEXT_TOKENS = 1_000_000;
+export const LOWER_USAGE_MAX_TIER: UsageTier = 2;
+
+export interface ModelDetailsLike {
+  capabilities: readonly string[];
+  contextLength: number | null;
+}
+
+export interface CloudEntry {
+  model: CloudModel;
+  family: string;
+  tag: string;
+  provider: Provider | null;
+  hasVision: boolean;
+  isThinking: boolean;
+  // Tokens: what `/api/show` says, else the recommendations, else the bundled file.
+  context: number | null;
+  usage: UsageTier | null;
+  isPro: boolean;
+  summary: string | undefined;
+}
+
+export function describeCloudModel(model: CloudModel, details: ModelDetailsLike | undefined): CloudEntry {
+  const { family, tag } = splitModelName(model.name);
+  const capabilities = details?.capabilities ?? model.capabilities ?? [];
+  return {
+    model,
+    family,
+    tag,
+    provider: providerOf(model.name),
+    hasVision: capabilities.includes(VISION_CAPABILITY),
+    isThinking: capabilities.includes("thinking"),
+    context: details?.contextLength ?? model.contextLength ?? catalogModel(model.name)?.context ?? null,
+    usage: catalogModel(model.name)?.usage ?? null,
+    isPro: model.requiredPlan === "pro",
+    summary: modelSummary(model.name) ?? model.description,
+  };
+}
+
+// "1M", "256K", "128K": binary windows (a multiple of 1024) read in 1024s, as ollama.com prints them; anything else in 1000s.
+export function formatContext(tokens: number): string {
+  const isBinary = tokens % 1024 === 0;
+  const unit = isBinary ? 1024 : 1000;
+  const thousands = tokens / unit;
+  if (thousands < unit) return `${Math.round(thousands)}K`;
+  const millions = thousands / unit;
+  return `${Number.isInteger(millions) ? millions : millions.toFixed(1)}M`;
+}
+
+export function matchesFilter(entry: CloudEntry, filter: CloudFilter): boolean {
+  if (filter === "vision") return entry.hasVision;
+  if (filter === "context") return entry.context !== null && entry.context >= LONG_CONTEXT_TOKENS;
+  return entry.usage !== null && entry.usage <= LOWER_USAGE_MAX_TIER;
+}
+
+export function filterCounts(entries: readonly CloudEntry[]): Record<CloudFilter, number> {
+  return {
+    vision: entries.filter((e) => matchesFilter(e, "vision")).length,
+    context: entries.filter((e) => matchesFilter(e, "context")).length,
+    usage: entries.filter((e) => matchesFilter(e, "usage")).length,
+  };
+}
+
+export function matchesQuery(name: string, query: string): boolean {
+  const needle = query.trim().toLowerCase();
+  return needle === "" || name.toLowerCase().includes(needle);
+}
+
+export interface NameSegment {
+  text: string;
+  isMatch: boolean;
+}
+// The name cut where the search words match, so the matching part can be set heavier.
+export function highlightName(name: string, query: string): NameSegment[] {
+  const needle = query.trim().toLowerCase();
+  const at = needle === "" ? -1 : name.toLowerCase().indexOf(needle);
+  if (at < 0) return [{ text: name, isMatch: false }];
+  return [
+    { text: name.slice(0, at), isMatch: false },
+    { text: name.slice(at, at + needle.length), isMatch: true },
+    { text: name.slice(at + needle.length), isMatch: false },
+  ].filter((s) => s.text !== "");
+}
+
+export interface CloudList {
+  // Everything the endpoints returned, in the order the model list uses; the chips count over this.
+  all: CloudEntry[];
+  suggested: CloudEntry[];
+  popular: CloudEntry[];
+  // What the filters and the search leave, suggested first: the flat list a search shows.
+  matches: CloudEntry[];
+}
+
+interface BuildCloudListInput {
+  models: readonly CloudModel[];
+  details: ReadonlyMap<string, ModelDetailsLike>;
+  filters: readonly CloudFilter[];
+  query: string;
+}
+
+// Suggested keeps Ollama's own order; the rest follow ollama.com's Popular order, and a model it does not rank yet
+// goes last in the order it arrived. The model in use stays in its list: the card above says it, the check marks it.
+export function buildCloudList({ models, details, filters, query }: BuildCloudListInput): CloudList {
+  const all = models.map((m) => describeCloudModel(m, details.get(m.name)));
+  const kept = all.filter((e) => filters.every((f) => matchesFilter(e, f)) && matchesQuery(e.model.name, query));
+  const suggested = kept.filter((e) => e.model.isRecommended === true);
+  const rest = kept
+    .map((entry, index) => ({ entry, index }))
+    .filter(({ entry }) => entry.model.isRecommended !== true);
+  rest.sort((a, b) => {
+    const left = modelPopularRank(a.entry.model.name) ?? Number.MAX_SAFE_INTEGER;
+    const right = modelPopularRank(b.entry.model.name) ?? Number.MAX_SAFE_INTEGER;
+    return left - right || a.index - b.index;
+  });
+  const popular = rest.map(({ entry }) => entry);
+  return { all, suggested, popular, matches: [...suggested, ...popular] };
+}
