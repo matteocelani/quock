@@ -1,10 +1,8 @@
-// Contextual menu for a long-pressed reply unit — Deep dive / Web search on that excerpt. RN cannot extend iOS's own
+// Contextual menu for a long-pressed reply unit — Deep Dive / Search the Web on that excerpt. RN cannot extend iOS's own
 // selection menu, so the platter is <GlassToolbar> and this file owns anchoring, the dim behind it, and the transitions.
 
 import { BlurView } from "expo-blur";
 import MaskedView from "@react-native-masked-view/masked-view";
-import Globe from "lucide-react-native/icons/globe";
-import Sparkles from "lucide-react-native/icons/sparkles";
 import React, { useCallback, useMemo } from "react";
 import {
   BackHandler,
@@ -156,18 +154,16 @@ export const ExcerptMenu = React.memo(function ExcerptMenu({
   const actions = useMemo<GlassToolbarAction[]>(
     () => [
       {
-        icon: Sparkles,
-        label: "Deep dive",
+        label: "Deep Dive",
         onPress: (): void => onDeepDive(unitKey),
-        accessibilityLabel: "Deep dive on this",
+        accessibilityLabel: "Deep Dive on this",
       },
       ...(canWebSearch
         ? [
             {
-              icon: Globe,
-              label: "Web search",
+              label: "Search the Web",
               onPress: (): void => onWebSearch(unitKey),
-              accessibilityLabel: "Web search on this",
+              accessibilityLabel: "Search the Web for this",
             },
           ]
         : []),

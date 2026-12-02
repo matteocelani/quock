@@ -1,7 +1,6 @@
-// Floating action bar in the shape of the iOS text-selection menu: one glass capsule, actions inline, hairline between.
+// Floating action bar in the shape of the iOS text-selection menu: one glass capsule, text actions inline, hairline between.
 // Geometry is componentLayout.glassToolbar; the kit's mix-blend fill pair is inexpressible in RN, so the tint approximates it.
 
-import { type LucideIcon } from "lucide-react-native";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, {
@@ -15,8 +14,6 @@ import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import { baseAnimationDurationMs, springEasing } from "@/lib/design/motion";
 import {
   componentLayout,
-  iconSize,
-  strokeWidth,
   timingsNamed,
 } from "@/lib/design/tokens";
 
@@ -26,7 +23,6 @@ export const GLASS_TOOLBAR_HEIGHT = TOOLBAR.height;
 const ACTION_HEIGHT = TOOLBAR.height - TOOLBAR.padY * 2;
 
 export interface GlassToolbarAction {
-  icon: LucideIcon;
   label: string;
   onPress: () => void;
   accessibilityLabel?: string;
@@ -38,7 +34,6 @@ export interface GlassToolbarProps {
 
 // iOS fills the action under the finger; ours fades the same fill tier in for the press.
 const ToolbarAction = React.memo(function ToolbarAction({
-  icon: Icon,
   label,
   onPress,
   accessibilityLabel,
@@ -74,7 +69,6 @@ const ToolbarAction = React.memo(function ToolbarAction({
         style={{
           height: ACTION_HEIGHT,
           paddingHorizontal: TOOLBAR.actionPadX,
-          columnGap: TOOLBAR.iconLabelGap,
         }}
       >
         <Animated.View
@@ -87,11 +81,6 @@ const ToolbarAction = React.memo(function ToolbarAction({
             },
             tintStyle,
           ]}
-        />
-        <Icon
-          size={iconSize.sm}
-          color={colors.foreground}
-          strokeWidth={strokeWidth.medium}
         />
         <Text
           numberOfLines={1}
