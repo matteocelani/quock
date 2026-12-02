@@ -254,6 +254,9 @@ export interface DesignSize {
   segmentedSlot: number; // 208 — segmented control width inside settings row trailing slot ("System" at footnote semibold needs ~53pt of label room per cell)
   avatarDefault: number; // 36 — Avatar primitive default diameter
   spinnerDefault: number; // 18 — Spinner primitive default diameter
+  actionIconBoxWidth: number; // 36 — icon box under a message (design .q-icon-action)
+  actionIconBoxHeight: number; // 32
+  actionIconHitSlop: { top: number; bottom: number; left: number; right: number }; // lifts the 36x32 box to 44pt
 }
 export const size: DesignSize = {
   iconHeroBack: 22,
@@ -263,6 +266,9 @@ export const size: DesignSize = {
   segmentedSlot: 208,
   avatarDefault: 36,
   spinnerDefault: 18,
+  actionIconBoxWidth: 36,
+  actionIconBoxHeight: 32,
+  actionIconHitSlop: { top: 6, bottom: 6, left: 4, right: 4 },
 };
 // Shadow recipes — three tiers consumed by `style={{ shadow* }}` because NativeWind has no shadow utility map on RN.
 export interface DesignShadowRecipe {

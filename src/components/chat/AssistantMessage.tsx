@@ -3,11 +3,12 @@
 import clsx from "clsx";
 import * as Clipboard from "expo-clipboard";
 import React, { useCallback } from "react";
-import { Text, View } from "react-native";
+import { Share, Text, View } from "react-native";
 import ArrowRight from "lucide-react-native/icons/arrow-right";
 import Copy from "lucide-react-native/icons/copy";
 import Globe from "lucide-react-native/icons/globe";
 import Highlighter from "lucide-react-native/icons/highlighter";
+import Share2 from "lucide-react-native/icons/share-2";
 import RotateCw from "lucide-react-native/icons/rotate-cw";
 import Split from "lucide-react-native/icons/split";
 import { type LucideIcon } from "lucide-react-native";
@@ -15,7 +16,7 @@ import { Button } from "@/components/ui/Button";
 import { Markdown } from "@/components/ui/Markdown";
 import { Pressable } from "@/components/ui/Pressable";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { iconSize, strokeWidth } from "@/lib/design/tokens";
+import { iconSize, size, strokeWidth } from "@/lib/design/tokens";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { StreamingCursor } from "@/components/chat/StreamingCursor";
 import { ThinkingBlock } from "@/components/chat/ThinkingBlock";
@@ -71,11 +72,14 @@ function ActionButton({
       onPress={onPress}
       accessibilityLabel={accessibilityLabel}
       testID={testID}
-      className="p-2"
+      className="items-center justify-center opacity-70"
+      // The design's 36x32 icon box; hitSlop lifts it to the 44pt target.
+      style={{ width: size.actionIconBoxWidth, height: size.actionIconBoxHeight }}
+      hitSlop={size.actionIconHitSlop}
     >
       <IconComponent
         size={iconSize.sm}
-        color={colors.mutedForeground}
+        color={colors.label}
         strokeWidth={strokeWidth.bold}
       />
     </Pressable>
@@ -170,6 +174,11 @@ function AssistantMessageImpl({
   const handleContinue = useCallback((): void => {
     onContinue?.(message.id);
   }, [onContinue, message.id]);
+  const handleShare = useCallback((): void => {
+    Share.share({ message: message.content }).catch((err: unknown) => {
+      console.warn("AssistantMessage: share failed", err);
+    });
+  }, [message.content]);
   const handleSelectText = useCallback((): void => {
     openSelectText(message.id);
   }, [openSelectText, message.id]);
@@ -316,6 +325,12 @@ function AssistantMessageImpl({
               testID="assistant-action-fork"
             />
           ) : null}
+          <ActionButton
+            icon={Share2}
+            onPress={handleShare}
+            accessibilityLabel="Share message"
+            testID="assistant-action-share"
+          />
         </View>
       ) : null}
     </View>
