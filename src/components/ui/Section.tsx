@@ -8,7 +8,7 @@ import { componentLayout } from "@/lib/design/tokens";
 export interface SectionProps {
   label?: string;
   children: ReactNode;
-  /** Wrap children in the legacy `bg-card rounded-xl` card. Defaults to false. */
+  /** Wrap children in the `bg-surface-raised-card` card. Defaults to false. */
   card?: boolean;
   className?: string;
   testID?: string;
@@ -34,7 +34,7 @@ function SectionImpl({
       {card ? (
         // 26pt iOS 27 inset-grouped rounding — exact pt lives in tokens (rounded-* tiers are rem-derived).
         <View
-          className="bg-card overflow-hidden"
+          className="bg-surface-raised-card overflow-hidden"
           style={{ borderRadius: componentLayout.listSection.cardRadius }}
         >
           {children}

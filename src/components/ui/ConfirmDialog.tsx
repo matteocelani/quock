@@ -154,7 +154,7 @@ export function ConfirmDialog({
       >
         {/* Near-opaque card material — iOS 27 alerts stay readable over any underlying content (sheets, screens, photos); a frosted blur inside a Modal added weight without payoff. */}
         <View
-          className="bg-card"
+          className="bg-surface-raised-card"
           style={{
             borderRadius: componentLayout.alertDialog.cornerRadius,
             overflow: "hidden",

@@ -206,7 +206,7 @@ export function Sheet({
           ]}
         >
           <View
-            className="flex-1 bg-card"
+            className="flex-1 bg-surface-raised"
             // Card extends under the home indicator, so the content pads for it internally.
             style={{ ...cardRadii, overflow: "hidden", paddingBottom: insets.bottom }}
           >

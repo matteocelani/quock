@@ -175,7 +175,7 @@ export function ClearChatsChooser({
         accessibilityViewIsModal
       >
         <View
-          className="bg-card overflow-hidden"
+          className="bg-surface-raised-card overflow-hidden"
           style={[{ borderRadius: cardRadius }, cardShadow]}
         >
           <View className="items-center px-5 pt-6 pb-3.5 border-b border-border">
@@ -214,7 +214,7 @@ export function ClearChatsChooser({
         </View>
         {/* iOS action-sheet Cancel expressed through <Button> (AGENTS.md CTA rule): a ghost Button on a detached bg-card panel matching the options card; the semibold §11 label rides as a child node. */}
         <View
-          className="bg-card"
+          className="bg-surface-raised-card"
           style={[{ borderRadius: cardRadius }, cardShadow]}
         >
           <Button
