@@ -8,12 +8,15 @@ import type { MessageId } from "@/lib/types/ids";
 // "default" → the picker writes to settings.store.selectedModelName (persisted user preference).
 // "current" → the picker pins the choice to the open chat (chats.model, via useChatModel).
 export type ModelPickerMode = "default" | "current";
+// Which tab the picker opens on; null lets it pick from the active model.
+export type ModelPickerTab = "local" | "cloud" | null;
 
 interface UIState {
   // Sheet visibility — the four chat-home sheets render unconditionally and pay their mount cost once at boot; only their `visible` flag toggles.
   chatHistoryOpen: boolean;
   modelPickerOpen: boolean;
   modelPickerMode: ModelPickerMode;
+  modelPickerTab: ModelPickerTab;
   accountOpen: boolean;
   attachOpen: boolean;
   // # of mounted sheet Modals; the main-tree toast viewport hides while > 0 so only the sheet-hosted one paints (else both render and the main one bleeds through the scrim blur as a faded duplicate).
@@ -53,12 +56,14 @@ interface UIState {
   clearExcerptHighlight: () => void;
   // Choreographed transitions: close the current sheet, then schedule the next after `timingsNamed.sheetCloseTail` so the two animations do not stack and stutter.
   switchToModelPickerFromAccount: () => void;
+  switchToLocalModelsFromAccount: () => void;
 }
 
 export const useUIStore = create<UIState>((set) => ({
   chatHistoryOpen: false,
   modelPickerOpen: false,
   modelPickerMode: "current",
+  modelPickerTab: null,
   accountOpen: false,
   chatMenuOpen: false,
   isOnboardingStarted: false,
@@ -77,12 +82,12 @@ export const useUIStore = create<UIState>((set) => ({
   },
   // Header tap → current-chat override.
   openModelPicker: (): void => {
-    set({ modelPickerOpen: true, modelPickerMode: "current" });
+    set({ modelPickerOpen: true, modelPickerMode: "current", modelPickerTab: null });
   },
   // Picked from the chats page, where no conversation is on screen: there is nothing to pin to, so the choice moves the
   // global default — which is what the next new chat is born with, since a fresh row carries no model of its own.
   openModelPickerAsDefault: (): void => {
-    set({ modelPickerOpen: true, modelPickerMode: "default" });
+    set({ modelPickerOpen: true, modelPickerMode: "default", modelPickerTab: null });
   },
   closeModelPicker: (): void => {
     set({ modelPickerOpen: false });
@@ -133,7 +138,14 @@ export const useUIStore = create<UIState>((set) => ({
   switchToModelPickerFromAccount: (): void => {
     set({ accountOpen: false });
     setTimeout(() => {
-      set({ modelPickerOpen: true, modelPickerMode: "default" });
+      set({ modelPickerOpen: true, modelPickerMode: "default", modelPickerTab: null });
+    }, timingsNamed.sheetCloseTail);
+  },
+  // Settings → On-device models: same hand-off, but the picker opens on its Local tab.
+  switchToLocalModelsFromAccount: (): void => {
+    set({ accountOpen: false });
+    setTimeout(() => {
+      set({ modelPickerOpen: true, modelPickerMode: "default", modelPickerTab: "local" });
     }, timingsNamed.sheetCloseTail);
   },
 }));

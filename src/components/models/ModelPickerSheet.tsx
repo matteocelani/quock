@@ -135,7 +135,9 @@ export function ModelPickerSheet({
   // Opens on the tab the current model lives on, so "in use" is always in view.
   const [tab, setTab] = useState<"local" | "cloud">("cloud");
   useEffect(() => {
-    if (visible) setTab(activeModel?.isOnDevice === true && isOnDeviceEnabled ? "local" : "cloud");
+    if (!visible) return;
+    const requested = useUIStore.getState().modelPickerTab;
+    setTab((requested === "local" && !isOnDeviceEnabled ? null : requested) ?? (activeModel?.isOnDevice === true && isOnDeviceEnabled ? "local" : "cloud"));
     // Only on open: a pick must not flip the tab under the user.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
