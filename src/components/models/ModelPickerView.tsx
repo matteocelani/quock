@@ -2,7 +2,7 @@
 // the previews feed it mock data, so the same screen can be compared with every frame of the design.
 
 import { LinearGradient } from "expo-linear-gradient";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Platform, ScrollView, Text, View } from "react-native";
 import Check from "lucide-react-native/icons/check";
 import CloudAlert from "lucide-react-native/icons/cloud-alert";
@@ -11,7 +11,7 @@ import CloudOff from "lucide-react-native/icons/cloud-off";
 import RotateCw from "lucide-react-native/icons/rotate-cw";
 import Smartphone from "lucide-react-native/icons/smartphone";
 import type { CloudModel } from "@/modules/models/api/models";
-import { ChipMenu, useChipMenu } from "@/components/models/ChipMenu";
+import { ChipMenu, useChipMenu, type ChipMenuState } from "@/components/models/ChipMenu";
 import { LocalModels, type LocalActions } from "@/components/models/LocalModels";
 import {
   CloudRow,
@@ -113,6 +113,11 @@ export interface ModelPickerViewProps {
     onRequestDownload: (entry: OnDeviceModelInfo) => void;
     onResume: (model: string) => void;
   };
+  // Previews only: a menu already open, and a list already scrolled (to the end, or by this many points).
+  menuOverride?: ChipMenuState | null;
+  startsScrolled?: "end" | number;
+  // Previews only: the family card whose swipe-to-remove starts open.
+  openSwipeFor?: string;
   dialog: PickerDialog | null;
   onDialogConfirm: () => void;
   onDialogDismiss: () => void;
@@ -141,7 +146,8 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
   const m = useSheetMetrics();
   const isLarge = useIsLargeText();
   const chipMenu = useChipMenu();
-  const [isScrolled, setIsScrolled] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+  const [isScrolled, setIsScrolled] = useState(props.startsScrolled !== undefined);
   const isLibrary = page === "library";
   const needle = query.trim();
   // A query steps the tabs aside: it searches this phone and the cloud together.
@@ -154,7 +160,10 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
   const localCount =
     local.installed.filter((i) => i.name !== APPLE_INTELLIGENCE_MODEL).length +
     (local.appleState === "available" ? 1 : 0);
-  const cloudCount = cloud.status === "loading" || cloud.status === "error" ? null : cloud.list.all.length;
+  const cloudCount =
+    cloud.status === "loading" || cloud.status === "error" || (cloud.status === "offline" && cloud.list.all.length === 0)
+      ? null
+      : cloud.list.all.length;
   const filterLabels = cloud.filters.map(filterLabel);
   const resetAll = (): void => {
     props.onQueryChange("");
@@ -348,6 +357,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
       {...local}
       {...local.actions}
       openMenu={chipMenu.open}
+      {...(props.openSwipeFor ? { openSwipeFor: props.openSwipeFor } : {})}
       activeName={activeName ?? confirmingName ?? undefined}
       isDefaultMode={isDefaultMode}
       onOpenLibrary={(): void => {
@@ -466,7 +476,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
       snapPoints={[MODEL_PICKER_SHEET_SNAP]}
       overlays={
         <>
-          <ChipMenu menu={chipMenu.menu} onDismiss={chipMenu.close} />
+          <ChipMenu menu={props.menuOverride ?? chipMenu.menu} onDismiss={chipMenu.close} />
           {dialogOverlay}
         </>
       }
@@ -487,7 +497,12 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
         {isLarge ? null : controls}
         <View className="flex-1" style={{ marginHorizontal: -16 }}>
           <ScrollView
+            ref={scrollRef}
             className="flex-1"
+            {...(typeof props.startsScrolled === "number" ? { contentOffset: { x: 0, y: props.startsScrolled } } : {})}
+            onContentSizeChange={(): void => {
+              if (props.startsScrolled === "end") scrollRef.current?.scrollToEnd({ animated: false });
+            }}
             contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, gap: m.listGap, flexGrow: 1 }}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"

@@ -2,7 +2,7 @@
 // A chip shows what its model is doing (ready, in use, preparing, downloading, paused, stopped); a card holding a single
 // model swipes to remove it, and every chip has a long-press menu.
 
-import React, { useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { Linking, Platform, Text, View } from "react-native";
 import ReanimatedSwipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import CircleCheck from "lucide-react-native/icons/circle-check";
@@ -79,11 +79,16 @@ interface FamilyProps extends LocalActions {
   downloads: ReadonlyMap<string, OnDeviceDownload>;
   isDefaultMode: boolean;
   resolve: (name: string) => CloudModel;
+  // Previews only: starts with the swipe open.
+  isSwipeOpen?: boolean;
 }
 function LocalFamilyCard(props: FamilyProps): React.ReactElement {
   const { family, sizes, activeName, preparingName, downloads, isDefaultMode, resolve } = props;
   const colors = useThemeColors();
   const swipeRef = useRef<SwipeableMethods>(null);
+  useEffect(() => {
+    if (props.isSwipeOpen === true) swipeRef.current?.openRight();
+  }, [props.isSwipeOpen]);
   const installed = sizes.filter((s) => !downloads.has(s.model));
   // A card with several models keeps removal in each chip's menu: a swipe could not say which one it means.
   const swipeTarget = sizes.length === 1 && installed.length === 1 ? installed[0] : undefined;
@@ -230,6 +235,7 @@ export interface LocalModelsProps extends LocalActions {
   isDefaultMode: boolean;
   appleState: AppleIntelligenceState;
   onOpenLibrary: () => void;
+  openSwipeFor?: string;
 }
 
 export function LocalModels(props: LocalModelsProps): React.ReactElement {
@@ -272,6 +278,7 @@ export function LocalModels(props: LocalModelsProps): React.ReactElement {
                 downloads={downloads}
                 isDefaultMode={isDefaultMode}
                 resolve={resolve}
+                isSwipeOpen={props.openSwipeFor === f.family}
               />
             ))}
           </View>
