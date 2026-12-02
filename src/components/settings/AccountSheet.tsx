@@ -15,6 +15,7 @@ import { AccountView } from "@/components/settings/AccountView";
 import { AiDataView } from "@/components/settings/AiDataView";
 import { OllamaView } from "@/components/settings/OllamaView";
 import { SettingsView } from "@/components/settings/SettingsView";
+import { TextActionsView } from "@/components/settings/TextActionsView";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import { Pressable } from "@/components/ui/Pressable";
 import { Sheet } from "@/components/ui/Sheet";
@@ -95,7 +96,7 @@ export interface AccountSheetProps {
   onChangeModel?: () => void;
 }
 
-type AccountSheetView = "account" | "settings" | "about" | "ollama" | "aiData";
+type AccountSheetView = "account" | "settings" | "about" | "ollama" | "aiData" | "textActions";
 
 export function AccountSheet({
   visible,
@@ -110,6 +111,9 @@ export function AccountSheet({
     useState<React.ReactNode>(null);
   // The AI-data pane publishes its revoke-confirmation dialog here for the same full-display centering.
   const [aiDataOverlays, setAiDataOverlays] = useState<React.ReactNode>(null);
+  // Text-actions pane publishes its editor dialog here, same reasoning.
+  const [textActionsOverlays, setTextActionsOverlays] =
+    useState<React.ReactNode>(null);
   const { user } = useAuth();
   const { signOut } = useSignOut();
   const toast = useToast();
@@ -121,12 +125,15 @@ export function AccountSheet({
   const [isSettlingAbout, setIsSettlingAbout] = useState<boolean>(false);
   const [isSettlingOllama, setIsSettlingOllama] = useState<boolean>(false);
   const [isSettlingAiData, setIsSettlingAiData] = useState<boolean>(false);
+  const [isSettlingTextActions, setIsSettlingTextActions] =
+    useState<boolean>(false);
   // Shared values drive the crossfade. Each view animates its own progress to 1 while the others animate to 0.
   const accountProgress = useSharedValue(1);
   const settingsProgress = useSharedValue(0);
   const aboutProgress = useSharedValue(0);
   const ollamaProgress = useSharedValue(0);
   const aiDataProgress = useSharedValue(0);
+  const textActionsProgress = useSharedValue(0);
   useEffect(() => {
     if (prevViewRef.current === view) return;
     prevViewRef.current = view;
@@ -135,11 +142,17 @@ export function AccountSheet({
     setIsSettlingAbout(true);
     setIsSettlingOllama(true);
     setIsSettlingAiData(true);
+    setIsSettlingTextActions(true);
     animatePane(settingsProgress, view === "settings", setIsSettlingSettings);
     animatePane(accountProgress, view === "account", setIsSettlingAccount);
     animatePane(aboutProgress, view === "about", setIsSettlingAbout);
     animatePane(ollamaProgress, view === "ollama", setIsSettlingOllama);
     animatePane(aiDataProgress, view === "aiData", setIsSettlingAiData);
+    animatePane(
+      textActionsProgress,
+      view === "textActions",
+      setIsSettlingTextActions,
+    );
   }, [
     view,
     settingsProgress,
@@ -147,6 +160,7 @@ export function AccountSheet({
     aboutProgress,
     ollamaProgress,
     aiDataProgress,
+    textActionsProgress,
   ]);
   const settingsAnimatedStyle = useDrillStyle(
     settingsProgress,
@@ -170,6 +184,11 @@ export function AccountSheet({
   );
   const aiDataAnimatedStyle = useDrillStyle(
     aiDataProgress,
+    SETTINGS_DRILL_SCALE_FROM,
+    SETTINGS_DRILL_SCALE_TO,
+  );
+  const textActionsAnimatedStyle = useDrillStyle(
+    textActionsProgress,
     SETTINGS_DRILL_SCALE_FROM,
     SETTINGS_DRILL_SCALE_TO,
   );
@@ -216,7 +235,9 @@ export function AccountSheet({
           ? settingsOverlays
           : view === "aiData"
             ? aiDataOverlays
-            : null
+            : view === "textActions"
+              ? textActionsOverlays
+              : null
       }
     >
       {view === "settings" ? (
@@ -224,6 +245,9 @@ export function AccountSheet({
       ) : null}
       {view === "about" ? (
         <SheetHeader title="About" left={renderBackChevron("account")} />
+      ) : null}
+      {view === "textActions" ? (
+        <SheetHeader title="Text actions" left={renderBackChevron("settings")} />
       ) : null}
       {view === "ollama" ? (
         <SheetHeader title="Ollama" left={renderBackChevron("about")} />
@@ -256,6 +280,7 @@ export function AccountSheet({
           >
             <SettingsView
               onChangeModel={onChangeModel}
+              onOpenTextActions={(): void => setView("textActions")}
               onRenderOverlays={setSettingsOverlays}
             />
           </DrillFrame>
@@ -277,6 +302,14 @@ export function AccountSheet({
             animatedKey="ollama-view"
           >
             <OllamaView />
+          </DrillFrame>
+        ) : view === "textActions" ? (
+          <DrillFrame
+            isAnimating={isSettlingTextActions}
+            animatedStyle={textActionsAnimatedStyle}
+            animatedKey="textactions-view"
+          >
+            <TextActionsView onRenderOverlays={setTextActionsOverlays} />
           </DrillFrame>
         ) : (
           <DrillFrame
