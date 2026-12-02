@@ -515,6 +515,7 @@ export interface DesignComponentLayout {
     itemHeight: number; // 44
     gap: number; // 8 — air between the header capsule and its menu
   };
+  themeMenu: { width: number; edgeInset: number }; // 200 — Settings theme menu; edgeInset 12 pulls it inside the row's trailing edge
   iconButton: {
     defaultIconSize: number; // 22 — between iconSize.xl (20) and 2xl (24); tuned for 44pt tap targets
   };
@@ -706,6 +707,7 @@ export const componentLayout: DesignComponentLayout = {
   codeBlock: { radius: 18 },
   thinkingPill: { height: 30, padLeft: 10, padRight: 12 },
   chatMenu: { width: 250, itemHeight: 44, gap: 8 },
+  themeMenu: { width: 200, edgeInset: 12 },
   iconButton: { defaultIconSize: 22 },
   alertDialog: {
     widthRatio: 0.7,
