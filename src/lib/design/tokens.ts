@@ -377,6 +377,12 @@ export interface DesignComponentLayout {
   };
   modelPicker: {
     descriptionMaxLines: number; // 2 — Ollama-site mirror
+    cardRadius: number; // 22 — grouped model cards
+    cardPad: number; // 16 — inside the in-use card
+    rowMinHeight: number; // 64
+    rowPadX: number; // 16
+    chipHeight: number; // 36 — the capability filter chips
+    chipPadX: number; // 14
   };
   shimmerText: {
     bandWidth: number; // 0.3 — share of the label the highlight spans. Spread wider it stops being a band and becomes
@@ -565,7 +571,15 @@ export const componentLayout: DesignComponentLayout = {
     orbSize: 38,
     orbRowPaddingY: 10,
   },
-  modelPicker: { descriptionMaxLines: 2 },
+  modelPicker: {
+    descriptionMaxLines: 2,
+    cardRadius: 22,
+    cardPad: 16,
+    rowMinHeight: 64,
+    rowPadX: 16,
+    chipHeight: 36,
+    chipPadX: 14,
+  },
   shimmerText: { bandWidth: 0.3 },
   scrollEdgeBlur: { intensity: 60 },
   drawer: {
