@@ -10,7 +10,7 @@ import Globe from "lucide-react-native/icons/globe";
 import Highlighter from "lucide-react-native/icons/highlighter";
 import Share2 from "lucide-react-native/icons/share-2";
 import RotateCw from "lucide-react-native/icons/rotate-cw";
-import Split from "lucide-react-native/icons/split";
+import GitBranch from "lucide-react-native/icons/git-branch";
 import { type LucideIcon } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Markdown } from "@/components/ui/Markdown";
@@ -319,7 +319,7 @@ function AssistantMessageImpl({
           ) : null}
           {onFork !== undefined ? (
             <ActionButton
-              icon={Split}
+              icon={GitBranch}
               onPress={handleFork}
               accessibilityLabel="Fork conversation from here"
               testID="assistant-action-fork"

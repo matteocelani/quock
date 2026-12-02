@@ -1,10 +1,12 @@
 // The header's More menu: Pin and Delete for the open chat, in the design's glass menu under the trailing capsule.
 
 import React, { useCallback } from "react";
-import { Pressable as RNPressable, StyleSheet, Text, View } from "react-native";
+import { Pressable as RNPressable, Share, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Pin from "lucide-react-native/icons/pin";
 import PinOff from "lucide-react-native/icons/pin-off";
+import Pencil from "lucide-react-native/icons/pencil";
+import ShareIcon from "lucide-react-native/icons/share";
 import Trash2 from "lucide-react-native/icons/trash-2";
 import { type LucideIcon } from "lucide-react-native";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -12,7 +14,9 @@ import { Pressable } from "@/components/ui/Pressable";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, iconSize, strokeWidth, zLayer } from "@/lib/design/tokens";
 import { useToast } from "@/lib/hooks/useToast";
+import { useChat } from "@/modules/chat/hooks/useChat";
 import { useChats } from "@/modules/chat/hooks/useChats";
+import { useRenameChat } from "@/modules/chat/hooks/useRenameChat";
 import { useDeleteChat } from "@/modules/chat/hooks/useDeleteChat";
 import { useUpdateChatPinned } from "@/modules/chat/hooks/useUpdateChatPinned";
 import type { ChatId } from "@/lib/types/ids";
@@ -55,6 +59,10 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const { data: chats } = useChats();
+  const { data: chatData } = useChat(chatId);
+  const renameChat = useRenameChat();
+  const [isRenaming, setIsRenaming] = React.useState<boolean>(false);
+  const [renameValue, setRenameValue] = React.useState<string>("");
   const updatePinned = useUpdateChatPinned();
   const deleteChat = useDeleteChat();
   const [isConfirmingDelete, setIsConfirmingDelete] = React.useState<boolean>(false);
@@ -71,6 +79,39 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
       },
     );
   }, [chatId, isPinned, onClose, toast, updatePinned]);
+  const handleShare = useCallback((): void => {
+    onClose();
+    const transcript = (chatData?.messages ?? [])
+      .filter((m) => (m.role === "user" || m.role === "assistant") && m.content.length > 0)
+      .map((m) => `${m.role === "user" ? "You" : "Quock"}: ${m.content}`)
+      .join("\n\n");
+    if (transcript.length === 0) return;
+    Share.share({ message: transcript }).catch((err: unknown) => {
+      console.warn("ChatActionsMenu: share failed", err);
+    });
+  }, [chatData?.messages, onClose]);
+  const handleRename = useCallback((): void => {
+    onClose();
+    setRenameValue(chats?.find((c) => c.id === chatId)?.title ?? "");
+    setIsRenaming(true);
+  }, [chatId, chats, onClose]);
+  const trimmedRename = renameValue.trim();
+  const confirmRename = useCallback((): void => {
+    if (trimmedRename.length === 0) return;
+    setIsRenaming(false);
+    renameChat.mutate(
+      { id: chatId, title: trimmedRename },
+      {
+        onSuccess: () => {
+          toast({ title: "Chat renamed", tone: "success" });
+        },
+        onError: (err: Error) => {
+          console.warn("ChatActionsMenu: failed to rename", err);
+          toast({ title: "Could not rename chat", tone: "error" });
+        },
+      },
+    );
+  }, [chatId, renameChat, toast, trimmedRename]);
   const handleDelete = useCallback((): void => {
     onClose();
     setIsConfirmingDelete(true);
@@ -103,12 +144,29 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
               borderColor: colors.separator,
             }}
           >
+            <MenuItem label="Share…" icon={ShareIcon} onPress={handleShare} />
+            <View className="bg-separator" style={{ height: 0.5 }} />
+            <MenuItem label="Rename…" icon={Pencil} onPress={handleRename} />
+            <View className="bg-separator" style={{ height: 0.5 }} />
             <MenuItem label={isPinned ? "Unpin" : "Pin"} icon={isPinned ? PinOff : Pin} onPress={handlePin} />
             <View className="bg-separator" style={{ height: 0.5 }} />
             <MenuItem label="Delete Chat" icon={Trash2} onPress={handleDelete} isDanger />
           </View>
         </View>
       ) : null}
+      <ConfirmDialog
+        visible={isRenaming}
+        title="Rename chat"
+        confirmLabel="Rename"
+        confirmDisabled={trimmedRename.length === 0}
+        inputValue={renameValue}
+        onChangeInput={setRenameValue}
+        inputPlaceholder="Chat title"
+        onConfirm={confirmRename}
+        onCancel={(): void => {
+          setIsRenaming(false);
+        }}
+      />
       <ConfirmDialog
         visible={isConfirmingDelete}
         title="Delete chat?"
