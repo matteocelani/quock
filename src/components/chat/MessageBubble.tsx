@@ -3,6 +3,7 @@
 import React from "react";
 import { View } from "react-native";
 import { UserMessageMenu, type UserMessageMenuProps } from "@/components/global/UserMessageMenu";
+import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
 export interface MessageBubbleProps {
@@ -35,7 +36,7 @@ function MessageBubbleImpl({
       </View>
     );
     return (
-      <View className="px-4 py-2 items-end">
+      <View className="px-4 items-end">
         {menu === undefined ? bubble : <UserMessageMenu {...menu}>{bubble}</UserMessageMenu>}
       </View>
     );
@@ -49,8 +50,12 @@ function MessageBubbleImpl({
       </View>
     );
   }
-  // The design stacks a reply's parts 12pt apart.
-  return <View className="px-4 py-3 gap-3">{children}</View>;
+  // The design stacks a reply's parts 12pt apart; the gap to the next turn is the reply's own.
+  return (
+    <View className="px-4" style={{ gap: componentLayout.thread.partGap, paddingBottom: componentLayout.thread.turnGap }}>
+      {children}
+    </View>
+  );
 }
 
 function areEqual(prev: MessageBubbleProps, next: MessageBubbleProps): boolean {

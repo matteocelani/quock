@@ -715,9 +715,23 @@ export interface DesignComponentLayout {
     buttonLift: number; // 16 — above the safe area
     headline: { fontSize: number; lineHeight: number; letterSpacing: number };
   };
-  codeBlock: { radius: number }; // 18 — fenced code in a reply
+  // Fenced code in a reply: 18 corners, a 40pt head (lang + Copy), Menlo 13 on 19 in a 12/14 body under a 64pt fade.
+  codeBlock: {
+    radius: number;
+    headPadLeft: number;
+    headPadRight: number;
+    headPadY: number;
+    copyHeight: number;
+    copyGap: number;
+    copyIcon: number;
+    copyStroke: number;
+    bodyPadX: number;
+    bodyPadY: number;
+    lineHeight: number;
+    fadeWidth: number;
+  };
   thinkingPill: { height: number; padLeft: number; padRight: number }; // 30 — the collapsed reasoning chip
-  replyNotice: { radius: number; iconCircle: number; actionInset: number }; // 18 / 32 / 42 — failure card (.q-notice): corner, glyph disc, actions aligned under the text
+  replyNotice: { radius: number; iconCircle: number; actionInset: number; actionIconGap: number }; // 18 / 32 / 42 / 6 — failure card (.q-notice): corner, glyph disc, actions aligned under the text, glyph to label in its buttons
   reasoningRule: { marginLeft: number; paddingLeft: number }; // 17 / 13 — plain reasoning under a hairline that starts below the brain
   sourceChip: { height: number; padLeft: number; padRight: number; moreInset: number; gap: number }; // 30 / 8 / 10 / 9 / 4 — a site in the Sources row; the "+N" chip pads 9 each side
   thinkingSteps: {
@@ -734,6 +748,11 @@ export interface DesignComponentLayout {
     stagger: number; // 40 — ms between steps arriving
   };
   replyAx: { actionBoxWidth: number; actionBoxHeight: number; actionIcon: number; actionGap: number; replyGap: number }; // AX3 sizes: icons 26 in 52x48 boxes, 10 apart, a reply's parts 18 apart
+  // The conversation column (design .q-thread): first turn 12 under the header orbs, turns 18 apart, a user bubble's
+  // icons 4 under it, a reply's parts 12 apart.
+  thread: { topGap: number; turnGap: number; userActionsGap: number; partGap: number };
+  // A reply's table: 14 corners, cells padded 8/12, a 44pt fade into the page where its rows run on sideways.
+  markdownTable: { radius: number; padX: number; padY: number; fadeWidth: number };
   chatMenu: {
     width: number; // 250 — the header More menu
     itemHeight: number; // 44
@@ -1069,9 +1088,22 @@ export const componentLayout: DesignComponentLayout = {
     buttonLift: 16,
     headline: { fontSize: 34, lineHeight: 41, letterSpacing: -0.9 },
   },
-  codeBlock: { radius: 18 },
+  codeBlock: {
+    radius: 18,
+    headPadLeft: 14,
+    headPadRight: 12,
+    headPadY: 8,
+    copyHeight: 24,
+    copyGap: 5,
+    copyIcon: 14,
+    copyStroke: 1.8,
+    bodyPadX: 14,
+    bodyPadY: 12,
+    lineHeight: 19,
+    fadeWidth: 64,
+  },
   thinkingPill: { height: 30, padLeft: 10, padRight: 12 },
-  replyNotice: { radius: 18, iconCircle: 32, actionInset: 42 },
+  replyNotice: { radius: 18, iconCircle: 32, actionInset: 42, actionIconGap: 6 },
   reasoningRule: { marginLeft: 17, paddingLeft: 13 },
   sourceChip: { height: 30, padLeft: 8, padRight: 10, moreInset: 9, gap: 4 },
   thinkingSteps: {
@@ -1088,6 +1120,8 @@ export const componentLayout: DesignComponentLayout = {
     stagger: 40,
   },
   replyAx: { actionBoxWidth: 52, actionBoxHeight: 48, actionIcon: 26, actionGap: 10, replyGap: 18 },
+  thread: { topGap: 12, turnGap: 18, userActionsGap: 4, partGap: 12 },
+  markdownTable: { radius: 14, padX: 12, padY: 8, fadeWidth: 44 },
   themeMenu: { width: 220, edgeInset: 12, dropOffset: 12 },
   actionSheet: { rowHeight: 56, sideInset: 8, bottomInset: 34, gap: 8, radius: 26 },
   chatMenu: { width: 250, itemHeight: 44, gap: 8, groupGap: 8, itemPadX: 16, iconSize: 19, scaleFrom: 0.9, pressedOpacity: 0.5 },

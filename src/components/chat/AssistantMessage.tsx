@@ -11,7 +11,7 @@ import RotateCw from "lucide-react-native/icons/rotate-cw";
 import { Button } from "@/components/ui/Button";
 import { Markdown } from "@/components/ui/Markdown";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { strokeWidth } from "@/lib/design/tokens";
+import { componentLayout, strokeWidth } from "@/lib/design/tokens";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { VersionPager } from "@/components/chat/VersionPager";
 import { MemoryNote } from "@/components/chat/MemoryNote";
@@ -333,16 +333,16 @@ function AssistantMessageImpl({
       {isInterrupted ? (
         <View className="flex-row flex-wrap items-center" style={{ gap: 10 }}>
           {canContinue ? (
-            <Button variant="secondary" size="sm" onPress={handleContinue}>
+            <Button variant="secondary" size="md" onPress={handleContinue}>
               <ArrowRight size={15} color={colors.label} strokeWidth={strokeWidth.heavy} />
-              <Text className="ml-1.5 font-sans font-semibold text-subhead text-label">
+              <Text className="font-sans font-semibold text-subhead text-label" style={{ marginLeft: componentLayout.replyNotice.actionIconGap }}>
                 Continue
               </Text>
             </Button>
           ) : onRetry !== undefined ? (
-            <Button variant="secondary" size="sm" onPress={handleRetry}>
+            <Button variant="secondary" size="md" onPress={handleRetry}>
               <RotateCw size={15} color={colors.label} strokeWidth={strokeWidth.heavy} />
-              <Text className="ml-1.5 font-sans font-semibold text-subhead text-label">
+              <Text className="font-sans font-semibold text-subhead text-label" style={{ marginLeft: componentLayout.replyNotice.actionIconGap }}>
                 Retry
               </Text>
             </Button>

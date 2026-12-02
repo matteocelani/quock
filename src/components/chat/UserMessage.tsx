@@ -21,9 +21,10 @@ import { pdfTrimOf } from "@/modules/chat/lib/pdfTrim";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { Pressable } from "@/components/ui/Pressable";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
+import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import { surfaceSpring } from "@/lib/design/motion";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { iconSize, size, strokeWidth, timingsNamed } from "@/lib/design/tokens";
+import { componentLayout, iconSize, opacity as opacityTier, size, strokeWidth, timingsNamed } from "@/lib/design/tokens";
 import type { MessageId } from "@/lib/types/ids";
 import { shouldCollapseUserMessage } from "@/modules/chat/lib/collapseMessage";
 import { USER_MESSAGE_COLLAPSED_LINES, USER_MESSAGE_ENTER_FADE_MS, USER_MESSAGE_ENTER_TRANSLATE_Y, USER_MESSAGE_FRESH_WINDOW_MS } from "@/modules/chat/constants";
@@ -84,6 +85,8 @@ function UserMessageImpl({
   const [viewing, setViewing] = useState<{ uri: string; filename: string } | null>(null);
   const isEditing = useEditMessageStore((st) => st.editing?.messageId === message.id);
   const startEdit = useEditMessageStore((st) => st.startEdit);
+  // Edit rewrites the turns a running reply is still writing, so its icon rests at the unavailable tier until it lands.
+  const isChatBusy = useStreamingStore((s) => s.streamingChatIds.has(message.chatId));
   // A long message folds to a few lines; the fold state is per row and never persisted.
   const isLong = useMemo(() => shouldCollapseUserMessage(message.content), [message.content]);
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
@@ -134,7 +137,7 @@ function UserMessageImpl({
     [message.content, onEdit, handleStartEdit],
   );
   return (
-    <Animated.View style={animatedStyle}>
+    <Animated.View style={[{ paddingBottom: componentLayout.thread.turnGap }, animatedStyle]}>
       {hasAttachments ? (
         /* One scrolling band instead of a wrap, which turned six attachments into a ragged staircase. Its gutter is the
            bubble's own `px-4`, and it is keyed by message so a recycled row cannot inherit another's scroll offset. */
@@ -183,7 +186,7 @@ function UserMessageImpl({
           </Pressable>
         ) : null}
       </MessageBubble>
-      <View className="px-4 -mt-3 mb-2 flex-row justify-end items-center">
+      <View className="px-4 flex-row justify-end items-center" style={{ marginTop: componentLayout.thread.userActionsGap }}>
         {message.sentWithWebSearch || message.sentWithThink ? (
           // Information is plain text, never an icon: an icon in this row always means tap.
           <Text className="font-sans text-caption-1 text-label-secondary mr-1.5">
@@ -222,10 +225,15 @@ function UserMessageImpl({
         {onEdit !== undefined ? (
           <Pressable
             onPress={handleStartEdit}
+            disabled={isChatBusy}
             accessibilityLabel="Edit message"
             testID="user-message-edit"
-            className="items-center justify-center opacity-[0.72]"
-            style={{ width: size.actionIconBoxWidth, height: size.actionIconBoxHeight }}
+            className="items-center justify-center"
+            style={{
+              width: size.actionIconBoxWidth,
+              height: size.actionIconBoxHeight,
+              opacity: isChatBusy ? opacityTier.actionOff : opacityTier.actionIdle,
+            }}
             hitSlop={size.actionIconHitSlop}
           >
             <Pencil

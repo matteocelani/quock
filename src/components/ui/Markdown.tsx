@@ -2,6 +2,7 @@
 // (see groupIntoUnits) gets one container, so its highlight is continuous and measurable for the long-press menu.
 
 import clsx from "clsx";
+import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
 import {
   Linking,
@@ -13,6 +14,8 @@ import {
   type ViewStyle,
 } from "react-native";
 import { CodeBlock } from "@/components/ui/CodeBlock";
+import { withAlpha } from "@/lib/design/color";
+import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { anchorRelativeTo } from "@/components/ui/markdown/anchorRect";
 import { mathToSegments } from "@/components/ui/markdown/mathText";
@@ -107,7 +110,7 @@ function renderInline(node: InlineNode, key: number): React.ReactElement {
 // Headings walk the iOS type ramp (title-2 bold per Apple's Emphasized pairing, then semibold tiers); h6 leans on colour so deep headings read as headings without dwarfing the text.
 // The frame sets every heading 4pt below the block gap and 12pt above what follows.
 const HEADING_CLASS = {
-  1: "font-sans text-title-2 font-bold text-foreground mb-3.5 mt-1",
+  1: "font-sans text-title-2 font-bold text-foreground mb-3.5",
   2: "font-sans text-title-3 font-semibold text-foreground mb-3.5 mt-1",
   3: "font-sans text-headline font-semibold text-foreground mb-3.5 mt-1",
   4: "font-sans text-callout font-semibold text-foreground mb-3.5 mt-1",
@@ -337,33 +340,37 @@ function TableBlock({
     available > 0
       ? Math.max(TABLE_MIN_COLUMN_WIDTH, available / columnCount)
       : TABLE_MIN_COLUMN_WIDTH;
+  const isScrollable = available > 0 && columnWidth * columnCount > available;
   const onLayout = (event: LayoutChangeEvent): void => {
     setAvailable(event.nativeEvent.layout.width);
   };
+  const cell = componentLayout.markdownTable;
   return (
     <View className="mb-3.5" onLayout={onLayout}>
+      {/* The rounded frame stays put at the column's width; the rows scroll sideways inside it, under a fade. */}
+      <View
+        className="overflow-hidden"
+        style={{
+          borderRadius: cell.radius,
+          borderWidth: StyleSheet.hairlineWidth,
+          borderColor: colors.separator,
+        }}
+      >
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View
-          className="rounded-2xl overflow-hidden"
-          style={{
-            borderWidth: StyleSheet.hairlineWidth,
-            borderColor: colors.separator,
-          }}
-        >
+        <View>
           {/* Header band uses the faint large-area fill (iOS quaternarySystemFill) so it reads as structure, not a control. An excerpt highlight sits on the unit behind it, so a tinted table shows the band slightly darker than its rows — the kit's structure wins over a uniform wash. */}
           <View className="flex-row bg-fill-quaternary">
-            {headers.map((cell, ci) => (
+            {headers.map((head, ci) => (
               <View
                 key={ci}
-                style={[{ width: columnWidth }, ci > 0 && divider(colors.separator, "left")]}
-                className="px-3 py-2"
+                style={[{ width: columnWidth, paddingHorizontal: cell.padX, paddingVertical: cell.padY }, ci > 0 && divider(colors.separator, "left")]}
               >
                 <Text
                   suppressHighlighting
                   onLongPress={onLongPress}
                   className="font-sans text-subhead font-semibold text-foreground"
                 >
-                  {cell.map(renderInline)}
+                  {head.map(renderInline)}
                 </Text>
               </View>
             ))}
@@ -372,20 +379,19 @@ function TableBlock({
             <View
               key={ri}
               className="flex-row"
-              style={divider(colors.separator, "top")}
+              style={ri > 0 ? divider(colors.separator, "top") : undefined}
             >
-              {row.map((cell, ci) => (
+              {row.map((body, ci) => (
                 <View
                   key={ci}
-                  style={[{ width: columnWidth }, ci > 0 && divider(colors.separator, "left")]}
-                  className="px-3 py-2"
+                  style={[{ width: columnWidth, paddingHorizontal: cell.padX, paddingVertical: cell.padY }, ci > 0 && divider(colors.separator, "left")]}
                 >
                   <Text
                     suppressHighlighting
                     onLongPress={onLongPress}
                     className="font-sans text-subhead text-foreground"
                   >
-                    {cell.map(renderInline)}
+                    {body.map(renderInline)}
                   </Text>
                 </View>
               ))}
@@ -393,6 +399,16 @@ function TableBlock({
           ))}
         </View>
       </ScrollView>
+      {isScrollable ? (
+        <LinearGradient
+          pointerEvents="none"
+          colors={[withAlpha(colors.background, 0), colors.background]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: cell.fadeWidth }}
+        />
+      ) : null}
+      </View>
     </View>
   );
 }
