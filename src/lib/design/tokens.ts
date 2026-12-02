@@ -508,6 +508,8 @@ export interface DesignComponentLayout {
     tileRadius: number; // 19
     bear: number; // 34
   };
+  codeBlock: { radius: number }; // 18 — fenced code in a reply
+  thinkingPill: { height: number; padLeft: number; padRight: number }; // 30 — the collapsed reasoning chip
   chatMenu: {
     width: number; // 250 — the header More menu
     itemHeight: number; // 44
@@ -701,6 +703,8 @@ export const componentLayout: DesignComponentLayout = {
     tileRadius: 19,
     bear: 34,
   },
+  codeBlock: { radius: 18 },
+  thinkingPill: { height: 30, padLeft: 10, padRight: 12 },
   chatMenu: { width: 250, itemHeight: 44, gap: 8 },
   iconButton: { defaultIconSize: 22 },
   alertDialog: {

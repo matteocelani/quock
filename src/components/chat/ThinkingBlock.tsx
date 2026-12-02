@@ -12,7 +12,7 @@ import ChevronDown from "lucide-react-native/icons/chevron-down";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { ShimmerText } from "@/components/ui/ShimmerText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { iconSize, strokeWidth, timings } from "@/lib/design/tokens";
+import { componentLayout, iconSize, strokeWidth, timings } from "@/lib/design/tokens";
 import { springEasing } from "@/lib/design/motion";
 
 export interface ThinkingBlockProps {
@@ -50,24 +50,28 @@ function ThinkingBlockImpl({
     opacity: progress.value,
   }));
   return (
-    <View className="mb-2 border-l-2 border-border pl-2.5">
+    <View className="mb-2 items-start">
       <Pressable
         onPress={(): void => setOpenOverride(!open)}
         accessibilityRole="button"
         accessibilityLabel={open ? "Hide thinking" : "Show thinking"}
         testID="thinking-block-toggle"
-        className="flex-row items-center gap-1.5 py-1"
+        className="rounded-full bg-fill-tertiary"
       >
+        <View
+          className="flex-row items-center"
+          style={{ height: componentLayout.thinkingPill.height, paddingLeft: componentLayout.thinkingPill.padLeft, paddingRight: componentLayout.thinkingPill.padRight, gap: 6 }}
+        >
         <Brain
           size={iconSize.sm}
           color={colors.mutedForeground}
           strokeWidth={strokeWidth.bold}
         />
-        <View className="flex-1">
+        <View>
           <ShimmerText
-            text="Thinking"
+            text={liveThinking ? "Thinking" : "Thought"}
             isActive={isWorking}
-            className="font-sans text-footnote"
+            className="font-sans font-medium text-subhead"
             baseColor={colors.mutedForeground}
           />
         </View>
@@ -84,9 +88,10 @@ function ThinkingBlockImpl({
             strokeWidth={strokeWidth.bold}
           />
         )}
+        </View>
       </Pressable>
       {open ? (
-        <Animated.View className="py-1" style={bodyAnimStyle}>
+        <Animated.View className="mt-2 border-l-2 border-border pl-2.5" style={bodyAnimStyle}>
           <Text
             className="font-sans text-footnote text-muted-foreground italic"
             selectable

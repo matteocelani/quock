@@ -11,7 +11,7 @@ import React, {
 } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { iconSize, timingsNamed } from "@/lib/design/tokens";
+import { componentLayout, iconSize, timingsNamed } from "@/lib/design/tokens";
 import Check from "lucide-react-native/icons/check";
 import Copy from "lucide-react-native/icons/copy";
 import { highlightCode } from "@/components/ui/markdown/highlight";
@@ -67,20 +67,21 @@ export function CodeBlock({
   return (
     <View
       testID={testID}
+      style={{ borderRadius: componentLayout.codeBlock.radius }}
       className={clsx(
-        "bg-muted border border-border rounded-xl overflow-hidden",
+        "bg-card border border-border overflow-hidden",
         className,
       )}
     >
       <View className="flex-row items-center justify-between px-3 py-2 border-b border-border">
-        <Text className="font-mono text-caption-2 text-muted-foreground uppercase tracking-wider">
+        <Text className="font-sans text-footnote text-label-secondary">
           {lang ?? "text"}
         </Text>
         <Pressable
           onPress={() => {
             void handleCopy();
           }}
-          className="px-1 py-0.5"
+          className="flex-row items-center gap-1 px-1 py-0.5"
           // Copy actions feel best without a heavy haptic — the action is ambient.
           haptic={false}
         >
@@ -89,6 +90,7 @@ export function CodeBlock({
           ) : (
             <Copy size={iconSize.xs + 1} color={colors.mutedForeground} />
           )}
+          <Text className="font-sans text-footnote text-label-secondary">{didCopy ? "Copied" : "Copy"}</Text>
         </Pressable>
       </View>
       <ScrollView
