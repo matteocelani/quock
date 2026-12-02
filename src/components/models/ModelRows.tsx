@@ -132,7 +132,7 @@ export function CloudRow({ entry, isSelected, isFirst, query = "", onPress }: Cl
   const { family, tag } = entry;
   const label = tag ? `${family} ${tag}` : family;
   const facts = (
-    <View className="flex-row items-center" style={{ gap: isLarge ? 16 : 7 }}>
+    <View className={isLarge ? "flex-row flex-wrap items-center" : "flex-row items-center"} style={{ gap: isLarge ? 16 : 7 }}>
       {entry.hasVision ? (
         isLarge ? (
           <View className="flex-row items-center" style={{ gap: 6 }}>
@@ -181,7 +181,7 @@ export function CloudRow({ entry, isSelected, isFirst, query = "", onPress }: Cl
       >
         <View style={{ gap: isLarge ? 4 : 2 }}>
           <View className={isLarge ? "" : "flex-row items-center"} style={{ gap: 6 }}>
-            <View className="flex-row items-center flex-1" style={{ gap: 6 }}>
+            <View className={isLarge ? "flex-row flex-wrap items-center" : "flex-row items-center flex-1"} style={{ gap: isLarge ? 8 : 6 }}>
               <ModelName family={family} tag={tag} query={query} isLarge={isLarge} />
               {entry.isPro ? <ProTag isLarge={isLarge} /> : null}
             </View>

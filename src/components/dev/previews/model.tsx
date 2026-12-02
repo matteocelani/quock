@@ -274,7 +274,7 @@ const gemmaInstalled = [...QWENS, local(GEMMA_E2B, 3.9 * GB)];
 
 export const previews: Record<string, () => React.ReactElement> = {
   "Model · cloud": () => screen(),
-  "Model · cloud · scrolled": () => screen({ startsScrolled: "end" }),
+  "Model · cloud · scrolled": () => screen({ startsScrolled: 1231 }),
   "Model · cloud · searching": () =>
     screen({ query: "gemma", installed: [local(GEMMA_E2B, 3.9 * GB)], downloads: [], focusesSearch: true }),
   "Model · cloud · filtered": () => screen({ filters: ["vision", "usage"] }),
