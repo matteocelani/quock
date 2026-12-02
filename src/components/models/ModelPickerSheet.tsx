@@ -244,7 +244,7 @@ export function ModelPickerSheet({
     >
       <SheetHeader
         title={title}
-        right={
+        left={
           <IconButton
             icon={X}
             onPress={onClose}

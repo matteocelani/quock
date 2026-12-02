@@ -312,7 +312,7 @@ export function AttachSheet({
     >
       <SheetHeader
         title=""
-        right={
+        left={
           <IconButton
             icon={X}
             onPress={onClose}

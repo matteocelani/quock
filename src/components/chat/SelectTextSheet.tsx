@@ -33,7 +33,7 @@ export function SelectTextSheet({
     >
       <SheetHeader
         title="Select text"
-        right={
+        left={
           <IconButton
             icon={X}
             onPress={onClose}
