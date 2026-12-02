@@ -1,6 +1,8 @@
 // Assistant chat row; picks its surface off `message.status` so the bubble stays in one slot across the lifecycle.
 
 import * as Clipboard from "expo-clipboard";
+import { useRouter } from "expo-router";
+import { useToast } from "@/lib/hooks/useToast";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Share, Text, View } from "react-native";
 import ArrowRight from "lucide-react-native/icons/arrow-right";
@@ -105,7 +107,11 @@ function AssistantMessageImpl({
   );
   const preparingModel = useOnDevicePreparingStore((s) => s.model);
   const openExcerptMenu = useUIStore((s) => s.openExcerptMenu);
-  const openAccount = useUIStore((s) => s.openAccount);
+  const toast = useToast();
+  const router = useRouter();
+  const openMemory = useCallback((): void => {
+    router.push("/settings/memory");
+  }, [router]);
   const openLocalModelPicker = useUIStore((s) => s.openLocalModelPicker);
   const startEdit = useEditMessageStore((s) => s.startEdit);
   const undoMemory = useUndoMemoryChange(message.chatId);
@@ -134,6 +140,12 @@ function AssistantMessageImpl({
       })
       .catch((err: unknown) => {
         console.warn("AssistantMessage: clipboard write failed", err);
+        toast({
+          title: "Couldn't copy the reply.",
+          description: "The clipboard isn't available right now.",
+          tone: "error",
+          action: { label: "Try Again", onPress: (): void => void Clipboard.setStringAsync(message.content) },
+        });
       });
   }, [message.content]);
   const handleRegenerate = useCallback((): void => {
@@ -296,7 +308,7 @@ function AssistantMessageImpl({
               key={change.id}
               change={change}
               onUndo={handleUndo}
-              onManage={openAccount}
+              onManage={openMemory}
             />
           ))
         : null}

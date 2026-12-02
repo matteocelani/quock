@@ -26,10 +26,14 @@ import {
   LIST_DRAW_DISTANCE,
 } from "@/modules/chat/constants";
 import { UserMessage } from "@/components/chat/UserMessage";
+import { SearchHitHighlight } from "@/components/chat/SearchHitHighlight";
+import { markSearchTerm } from "@/modules/chat/lib/markSearchTerm";
+import type { SearchHitTarget } from "@/modules/chat/types";
 
 // Lets the composer drive scroll-to-latest while OWNING the floating button itself — the button rides the composer's keyboard lift, so it lives there, not here.
 export interface MessageListHandle {
   scrollToLatest: () => void;
+  scrollToMessage: (id: MessageId) => void;
 }
 
 export interface MessageListProps {
@@ -52,6 +56,8 @@ export interface MessageListProps {
   onSelectVersion?: (assistantMessageId: MessageId, index: number) => void;
   // Sits at the top of the thread, above the first turn (the "Branched from" line).
   header?: React.ReactElement;
+  // A message a search hit opened: the list scrolls to it, washes it for a moment and marks the term.
+  highlight?: SearchHitTarget;
   attachmentsByMessage?: ReadonlyMap<MessageId, DbAttachment[]>;
   anchorSpace: React.RefObject<View | null>;
 }
@@ -72,6 +78,7 @@ function MessageListInner(
     extrasByMessage,
     onSelectVersion,
     header,
+    highlight,
     attachmentsByMessage,
     anchorSpace,
   }: MessageListProps,
@@ -91,6 +98,11 @@ function MessageListInner(
   useEffect(() => {
     onScrolledUpChange?.(isScrolledUp);
   }, [isScrolledUp, onScrolledUpChange]);
+  const markHit = useCallback(
+    (item: DbMessage, row: React.ReactElement): React.ReactElement =>
+      item.id === highlight?.messageId ? <SearchHitHighlight key={`${item.id}:${highlight.query}`}>{row}</SearchHitHighlight> : row,
+    [highlight],
+  );
   const renderItem = useCallback(
     ({
       item,
@@ -109,11 +121,11 @@ function MessageListInner(
         };
         if (rowAttachments !== undefined) props.attachments = rowAttachments;
         if (onEdit !== undefined) props.onEdit = onEdit;
-        return <UserMessage {...props} />;
+        return markHit(item, <UserMessage {...props} />);
       }
       // Tool messages reuse the assistant row in v1 since their content already contains the formatted tool output.
       const aProps: React.ComponentProps<typeof AssistantMessage> = {
-        message: item,
+        message: item.id === highlight?.messageId ? { ...item, content: markSearchTerm(item.content, highlight.query) } : item,
         isStreaming: isLastAssistantStreaming,
         anchorSpace,
       };
@@ -133,9 +145,9 @@ function MessageListInner(
             ?.id ?? null;
       }
       if (isLast && onContinue !== undefined) aProps.onContinue = onContinue;
-      return <AssistantMessage {...aProps} />;
+      return markHit(item, <AssistantMessage {...aProps} />);
     },
-    [isStreaming, onRegenerate, onRetry, onFork, onContinue, onEdit, onNewChat, extrasByMessage, onSelectVersion, attachmentsByMessage, anchorSpace, messages],
+    [isStreaming, onRegenerate, onRetry, onFork, onContinue, onEdit, onNewChat, extrasByMessage, onSelectVersion, attachmentsByMessage, anchorSpace, messages, highlight, markHit],
   );
   const keyExtractor = useCallback(
     (item: DbMessage): string => String(item.id),
@@ -198,18 +210,38 @@ function MessageListInner(
     setFollow(true);
     listRef.current?.scrollToEnd({ animated: true });
   }, [setFollow]);
+  const scrollToMessage = useCallback(
+    (id: MessageId): void => {
+      const index = messages.findIndex((m) => m.id === id);
+      if (index < 0) return;
+      isDraggingRef.current = false;
+      setFollow(false);
+      listRef.current?.scrollToIndex({ index, animated: false, viewPosition: 0 });
+    },
+    [messages, setFollow],
+  );
   useImperativeHandle(
     ref,
-    () => ({ scrollToLatest: handleScrollToBottom }),
-    [handleScrollToBottom],
+    () => ({ scrollToLatest: handleScrollToBottom, scrollToMessage }),
+    [handleScrollToBottom, scrollToMessage],
   );
+  // An opened search hit holds the tail scroll back until it has been brought into view, once per hit.
+  const focusedHitRef = useRef<string | null>(null);
+  const hitKey = highlight === undefined ? null : `${highlight.messageId}:${highlight.query}`;
+  const isHitPending = hitKey !== null && focusedHitRef.current !== hitKey;
+  useEffect(() => {
+    if (highlight === undefined || hitKey === null || focusedHitRef.current === hitKey) return;
+    if (!messages.some((m) => m.id === highlight.messageId)) return;
+    focusedHitRef.current = hitKey;
+    requestAnimationFrame(() => scrollToMessage(highlight.messageId));
+  }, [highlight, hitKey, messages, scrollToMessage]);
   // Auto-scroll on new tail, or during streaming only when pinned. An active drag always wins: the user's gesture is fresher intent than any auto-scroll.
   useEffect(() => {
     const last = messages[messages.length - 1];
     if (!last) return;
     const isNew = lastMessageIdRef.current !== last.id;
     lastMessageIdRef.current = last.id;
-    if (isDraggingRef.current) return;
+    if (isDraggingRef.current || isHitPending) return;
     if (isNew) setFollow(true);
     if (isNew || isAtBottomRef.current) {
       // Defer one frame so FlashList has measured the new row, then re-check: a token can queue this scroll one frame before the user grabs the list.
@@ -219,7 +251,7 @@ function MessageListInner(
         }
       });
     }
-  }, [messages, isStreaming, setFollow]);
+  }, [messages, isStreaming, setFollow, isHitPending]);
   // Retry and regenerate reuse the same row id, so the new-tail check misses them; any stream start is user-initiated generation and should re-pin.
   useEffect(() => {
     if (!isStreaming || isDraggingRef.current) return;

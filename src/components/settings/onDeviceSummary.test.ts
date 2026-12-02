@@ -5,9 +5,9 @@ describe("formatOnDeviceSummary", () => {
     expect(formatOnDeviceSummary(0, 0)).toBe("None installed");
   });
   it("uses the singular for one model", () => {
-    expect(formatOnDeviceSummary(1, 500 * 1024 * 1024)).toBe("1 model · 500.0 MB");
+    expect(formatOnDeviceSummary(1, 500 * 1024 * 1024)).toBe("1 model · 500 MB");
   });
-  it("sums several models", () => {
-    expect(formatOnDeviceSummary(2, 3 * 1024 ** 3)).toBe("2 models · 3.00 GB");
+  it("sums several models with one decimal of GB", () => {
+    expect(formatOnDeviceSummary(2, 2.6 * 1024 ** 3)).toBe("2 models · 2.6 GB");
   });
 });

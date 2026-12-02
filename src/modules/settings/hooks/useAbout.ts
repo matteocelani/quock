@@ -1,16 +1,20 @@
-// Orchestrates the About view's logic: external legal/support links (toast on failure) + the app version label.
-// Extracted from SettingsView so About's concerns stay separate from Settings' and the view stays lean.
+// Logic of the About page: the community actions, the legal and support links (toast on failure) and the version label.
 
 import * as Application from "expo-application";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback } from "react";
-import { LEGAL_URLS } from "@/lib/api/config";
+import { Linking, Share } from "react-native";
+import { LEGAL_URLS, QUOCK_LINKS } from "@/lib/api/config";
 import { useToast } from "@/lib/hooks/useToast";
+import { linkFailedToast } from "@/lib/hooks/toastCatalog";
 
 export interface UseAboutResult {
   openPrivacy: () => void;
   openTerms: () => void;
   openSupport: () => void;
+  openRepo: () => void;
+  rate: () => void;
+  share: () => void;
   versionLabel: string;
 }
 
@@ -20,7 +24,7 @@ export function useAbout(): UseAboutResult {
     (url: string, label: string): void => {
       WebBrowser.openBrowserAsync(url).catch((err: unknown) => {
         console.warn(`useAbout: failed to open ${label}`, err);
-        toast({ title: "Could not open link", tone: "error" });
+        toast(linkFailedToast(url));
       });
     },
     [toast],
@@ -34,6 +38,21 @@ export function useAbout(): UseAboutResult {
   const openSupport = useCallback((): void => {
     openExternal(LEGAL_URLS.support, "support");
   }, [openExternal]);
-  const versionLabel = `v${Application.nativeApplicationVersion ?? "?"} (build ${Application.nativeBuildVersion ?? "?"})`;
-  return { openPrivacy, openTerms, openSupport, versionLabel };
+  const openRepo = useCallback((): void => {
+    openExternal(QUOCK_LINKS.repo, "repository");
+  }, [openExternal]);
+  // The store's own review page, so the rating lands on the listing without an in-app prompt quota.
+  const rate = useCallback((): void => {
+    Linking.openURL(QUOCK_LINKS.appStoreReview).catch((err: unknown) => {
+      console.warn("useAbout: failed to open the review page", err);
+      toast({ title: "Could not open the App Store", tone: "error" });
+    });
+  }, [toast]);
+  const share = useCallback((): void => {
+    Share.share({ message: QUOCK_LINKS.appStore }).catch((err: unknown) => {
+      console.warn("useAbout: share failed", err);
+    });
+  }, []);
+  const versionLabel = `${Application.nativeApplicationVersion ?? "?"} (${Application.nativeBuildVersion ?? "?"})`;
+  return { openPrivacy, openTerms, openSupport, openRepo, rate, share, versionLabel };
 }

@@ -46,7 +46,7 @@ export type PageCutCause = "pages" | "bytes" | "error";
 const CUT_REASONS: readonly (readonly [PageCutCause, string])[] = [
   ["pages", `Only the first ${PDF_OCR_MAX_PAGES} pages of a scan are read.`],
   ["bytes", "Some pages were too large to send."],
-  ["error", "Some pages could not be prepared."],
+  ["error", "Some pages couldn't be prepared."],
 ];
 
 // One sentence per cause that actually happened, in the order above. Two documents in one turn can cut for two reasons.
@@ -77,11 +77,11 @@ export interface PickFailure {
   reason: PickFailureReason;
 }
 
+// The message still went, so each reason ends on what happened to the file.
 const PICK_FAILURE_TEXT: Record<PickFailureReason, string> = {
-  password: "Quock can't read a locked PDF.",
-  unreadable: "The file is damaged, or it is not really a PDF.",
-  // Says nothing about the message itself: whatever stopped the row from being written usually stops the send too.
-  write: "It couldn't be saved with the message.",
+  password: "It's password protected. Your message was sent without it.",
+  unreadable: "It's damaged, or not really a PDF. Your message was sent without it.",
+  write: "Your message was sent without it.",
 };
 
 // One notice for every file that did not make it, because the store keeps only the last: two damaged documents in one
@@ -94,24 +94,22 @@ export function describePickFailures(
     const only = failures[0];
     return {
       title:
-        only.reason === "password"
-          ? `${only.filename} is password protected`
-          : `${only.filename} couldn't be used`,
+        only.reason === "write"
+          ? `Couldn't save ${only.filename}.`
+          : `Couldn't read ${only.filename}.`,
       description: PICK_FAILURE_TEXT[only.reason],
-      tone: "error",
+      tone: "warning",
     };
   }
   // Only the first names: the toast body is two lines, and eight joined filenames would clip away the very part that
   // makes it actionable. The count in the title always survives.
-  const named = failures
-    .slice(0, TOAST_MAX_NAMED_FILES)
-    .map((f) => f.filename)
-    .join(", ");
+  const names = failures.slice(0, TOAST_MAX_NAMED_FILES).map((f) => f.filename);
   const rest = failures.length - TOAST_MAX_NAMED_FILES;
+  const named = rest > 0 ? names.join(", ") : names.join(" and ");
   return {
-    title: `${failures.length} attachments couldn't be used`,
-    description: rest > 0 ? `${named} and ${rest} more` : named,
-    tone: "error",
+    title: `${failures.length} attachments weren't sent`,
+    description: rest > 0 ? `${named} and ${rest} more couldn't be read.` : `${named} couldn't be read.`,
+    tone: "warning",
   };
 }
 

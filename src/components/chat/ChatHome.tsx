@@ -1,12 +1,15 @@
 // Top-level chat screen — stitches header, MessageList, empty state, and Composer.
 
 import { useRouter } from "expo-router";
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Keyboard, Pressable as RNPressable, Text, View, useWindowDimensions } from "react-native";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Keyboard, Pressable as RNPressable, View, useWindowDimensions } from "react-native";
+import MessageSquareOff from "lucide-react-native/icons/message-square-off";
+import MessageSquareWarning from "lucide-react-native/icons/message-square-warning";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Spinner } from "@/components/ui/Spinner";
-import { componentLayout } from "@/lib/design/tokens";
+import { ChatLoading } from "@/components/chat/ChatLoading";
+import { ChatNotice } from "@/components/chat/ChatNotice";
+import { componentLayout, opacity } from "@/lib/design/tokens";
 import { DEFAULT_BOTTOM_INSET } from "@/modules/chat/constants";
 import { isChatNotFoundError, useChat } from "@/modules/chat/hooks/useChat";
 import { useCreateFork } from "@/modules/chat/hooks/useCreateFork";
@@ -33,7 +36,12 @@ import {
   type MessageListHandle,
 } from "@/components/chat/MessageList";
 import { useAttachmentDraft } from "@/modules/chat/hooks/useAttachmentDraft";
+import type { SearchHitTarget } from "@/modules/chat/types";
 import { SelectTextSheet } from "@/components/chat/SelectTextSheet";
+import {
+  SelectionActionsProvider,
+  type SelectionActions,
+} from "@/components/global/SelectionActionsContext";
 import { ExcerptMenu } from "@/components/chat/ExcerptMenu";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
@@ -46,11 +54,18 @@ import {
 import { resolveExcerpt } from "@/modules/chat/lib/excerptSelection";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 
-export interface ChatHomeProps {
-  chatId: ChatId;
+// A Try Again that fails again has nothing new to say, so it only leaves a trace in the log.
+function warnRetry(err: unknown): void {
+  console.warn("ChatHome: retry from a toast failed", err);
 }
 
-export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
+export interface ChatHomeProps {
+  chatId: ChatId;
+  // A message a search hit opened, to scroll to and mark.
+  highlight?: SearchHitTarget;
+}
+
+export function ChatHome({ chatId, highlight }: ChatHomeProps): React.ReactElement {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   // MessageList topInset = safe-area + floating header height; content scrolls UNDER the orbs.
@@ -77,7 +92,8 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
   const messageListRef = useRef<MessageListHandle>(null);
   // The excerpt overlay draws inside this root, so reply rows measure their long-press anchor against it.
   const rootRef = useRef<View | null>(null);
-  const { data, isLoading, isError, error } = useChat(chatId);
+  const chatQuery = useChat(chatId);
+  const { data, isLoading, isError, error } = chatQuery;
   const extrasByMessage = useGetMessageExtras(chatId);
   const handleNewChat = useCallback((): void => {
     router.replace("/c");
@@ -85,8 +101,17 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
   // A deleted chat (clear-all wipes the cache, or the current chat is removed from history) makes useChat throw
   // "not found"; route to a fresh chat instead of dead-ending on the error screen. Genuine DB errors still show.
   const chatGone = isError && isChatNotFoundError(error);
+  // A chat that never loaded here (a stale link, another device's chat) gets the notice; one that vanished under an open screen still redirects.
+  const hadChatRef = useRef<boolean>(false);
   useEffect(() => {
-    if (chatGone) router.replace("/c");
+    hadChatRef.current = false;
+  }, [chatId]);
+  useEffect(() => {
+    if (data !== undefined) hadChatRef.current = true;
+  }, [data]);
+  const isUnavailable = chatGone && !hadChatRef.current;
+  useEffect(() => {
+    if (chatGone && hadChatRef.current) router.replace("/c");
   }, [chatGone, router]);
   const isStreaming = useIsStreaming(chatId);
   const { retry, continueTurn, editAndResend, abort, send } =
@@ -101,9 +126,6 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
   // A ref, not the mutation's isPending: that flips a render later, so a double-fired tap would still copy twice. Also
   // read by regenerate, retry and edit, which rewrite rows the copy may not have reached yet.
   const isForkingRef = useRef<boolean>(false);
-  const toastForking = useCallback((): void => {
-    toast({ title: "Forking", description: "Wait for the fork to finish." });
-  }, [toast]);
   // The chat this screen still shows, null once it unmounts: a fork that lands after the user moved on must not yank them.
   const activeChatIdRef = useRef<ChatId | null>(chatId);
   useEffect(() => {
@@ -117,38 +139,30 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
   const isContinuingRef = useRef<boolean>(false);
   const handleRetry = useCallback(
     (assistantMessageId: MessageId, options?: RewriteOptions): void => {
-      if (isForkingRef.current) {
-        toastForking();
-        return;
-      }
-      if (isStreaming || isContinuingRef.current) {
-        toast({
-          title: "Already streaming",
-          description: "Stop the current response before retrying.",
-        });
-        return;
-      }
+      if (isForkingRef.current) return;
+      if (isStreaming || isContinuingRef.current) return;
       void retry(assistantMessageId, options).catch((err: unknown) => {
         console.error("ChatHome: retry failed", err);
-        toast({ title: "Retry failed", tone: "error" });
+        toast({
+          title: "Couldn't retry this reply.",
+          description: "Check your connection, then try again.",
+          tone: "error",
+          action: { label: "Try Again", onPress: (): void => void retry(assistantMessageId, options).catch(warnRetry) },
+        });
       });
     },
-    [isStreaming, retry, toast, toastForking],
+    [isStreaming, retry, toast],
   );
   const { mutateAsync: createFork } = useCreateFork();
   const setBranchResume = useBranchResumeStore((st) => st.set);
   // Refused like regenerate, so a branch never starts from a reply that is still being written beside it.
   // `resumeContent` is what the new chat sends on arrival ("Retry in a Branch", "Send in a Branch").
+  // Try Again re-runs the same branch; set once the callback exists.
+  const handleBranchRef = useRef<(id: MessageId, resume: string | null) => void>(() => undefined);
   const handleBranch = useCallback(
     (upToMessageId: MessageId, resumeContent: string | null = null): void => {
       if (isForkingRef.current) return;
-      if (isStreaming) {
-        toast({
-          title: "Already streaming",
-          description: "Stop the current response before branching.",
-        });
-        return;
-      }
+      if (isStreaming) return;
       isForkingRef.current = true;
       createFork({ sourceId: chatId, upToMessageId })
         .then((branch) => {
@@ -170,6 +184,7 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
             toast({
               title: "Branch ready",
               description: "It's at the top of your chats.",
+              action: { label: "Open", onPress: (): void => router.replace(`/c/${branch.id}`) },
             });
           }
         })
@@ -179,6 +194,10 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
             title: "Couldn't create the branch.",
             description: "This iPhone may be low on storage.",
             tone: "error",
+            action: {
+              label: "Try Again",
+              onPress: (): void => handleBranchRef.current(upToMessageId, resumeContent),
+            },
           });
         })
         .finally(() => {
@@ -187,6 +206,7 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
     },
     [chatId, createFork, isStreaming, router, setBranchResume, toast],
   );
+  handleBranchRef.current = handleBranch;
   const handleFork = useCallback(
     (assistantMessageId: MessageId): void => {
       handleBranch(assistantMessageId);
@@ -196,43 +216,30 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
   const handleContinue = useCallback(
     (assistantMessageId: MessageId): void => {
       if (isContinuingRef.current) return;
-      if (isForkingRef.current) {
-        toastForking();
-        return;
-      }
-      if (isStreaming || isContinuingRef.current) {
-        toast({
-          title: "Already streaming",
-          description: "Stop the current response before continuing.",
-        });
-        return;
-      }
+      if (isForkingRef.current) return;
+      if (isStreaming || isContinuingRef.current) return;
       isContinuingRef.current = true;
       continueTurn(assistantMessageId)
         .catch((err: unknown) => {
           console.warn("ChatHome: continue failed", err);
-          toast({ title: "Continue failed", tone: "error" });
+          toast({
+            title: "Couldn't continue this reply.",
+            description: "Check your connection, then try again.",
+            tone: "error",
+            action: { label: "Try Again", onPress: (): void => void continueTurn(assistantMessageId).catch(warnRetry) },
+          });
         })
         .finally(() => {
           isContinuingRef.current = false;
         });
     },
-    [continueTurn, isStreaming, toast, toastForking],
+    [continueTurn, isStreaming, toast],
   );
   const handleEdit = useCallback(
     (userMessageId: MessageId, newContent: string): void => {
-      if (isForkingRef.current) {
-        toastForking();
-        return;
-      }
+      if (isForkingRef.current) return;
       // A starting Continue is not abortable yet (no stream registered), and the edit would delete the row it resumes.
-      if (isContinuingRef.current) {
-        toast({
-          title: "Already streaming",
-          description: "Wait for the response to start before editing.",
-        });
-        return;
-      }
+      if (isContinuingRef.current) return;
       // Editing mid-stream means "abandon this answer and re-ask": abort the in-flight stream, then resend. The
       // pipeline's teardown is ownership-gated, so the aborted stream can't tear down the fresh one that replaces it.
       if (isStreaming) {
@@ -240,10 +247,15 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
       }
       void editAndResend(userMessageId, newContent).catch((err: unknown) => {
         console.warn("ChatHome: editAndResend failed", err);
-        toast({ title: "Edit failed", tone: "error" });
+        toast({
+          title: "Couldn't send your edit.",
+          description: "Check your connection. Your edit is back in the composer.",
+          tone: "error",
+          action: { label: "Try Again", onPress: (): void => void editAndResend(userMessageId, newContent).catch(warnRetry) },
+        });
       });
     },
-    [abort, editAndResend, isStreaming, toast, toastForking],
+    [abort, editAndResend, isStreaming, toast],
   );
   // Both actions resolve the same way, and an unresolvable key means the renderer and the cache disagree — worth a log,
   // not just a toast, since the key was emitted from this very array a frame earlier.
@@ -252,24 +264,16 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
       const excerpt = resolveExcerpt(data?.messages ?? [], unitKey);
       if (excerpt.length > 0) return excerpt;
       console.warn("ChatHome: no excerpt text for", unitKey);
-      toast({ title: "Couldn't read that part", tone: "error" });
       return null;
     },
-    [data?.messages, toast],
+    [data?.messages],
   );
-  const handleDeepDive = useCallback(
-    (unitKey: string): void => {
-      // Guard before closing, or a refusal costs the user the selection. Sending mid-stream would also overwrite the
-      // chat's single AbortController and orphan the running stream — the same guard regenerate and retry use.
-      if (isStreaming || isContinuingRef.current) {
-        toast({
-          title: "Already streaming",
-          description: "Stop the current response before asking for more.",
-        });
-        return;
-      }
-      const excerpt = resolveOrToast(unitKey);
-      if (excerpt === null) return;
+  // Both entry points end here: the old unit menu resolves a key to text first, the native edit menu hands text over.
+  const deepDiveText = useCallback(
+    (excerpt: string): void => {
+      // Sending mid-stream would overwrite the chat's single AbortController and orphan the running stream, the
+      // same guard regenerate and retry use. The native menu cannot dim its items, so the tap is dropped here.
+      if (isStreaming || isContinuingRef.current) return;
       closeExcerptMenu();
       void send({
         text: excerptPrompt(
@@ -280,30 +284,14 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
         webSearch: webSearchEnabled,
       }).catch((err: unknown) => {
         console.warn("ChatHome: deep dive failed", err);
-        toast({ title: "Couldn't send", tone: "error" });
+        toast({ title: "Couldn't send.", description: "Check your connection.", tone: "error" });
       });
     },
-    [
-      closeExcerptMenu,
-      deepDiveInstruction,
-      isStreaming,
-      resolveOrToast,
-      send,
-      toast,
-      webSearchEnabled,
-    ],
+    [closeExcerptMenu, deepDiveInstruction, isStreaming, send, toast, webSearchEnabled],
   );
-  const handleWebSearch = useCallback(
-    (unitKey: string): void => {
-      if (isStreaming || isContinuingRef.current) {
-        toast({
-          title: "Already streaming",
-          description: "Stop the current response before asking for more.",
-        });
-        return;
-      }
-      const excerpt = resolveOrToast(unitKey);
-      if (excerpt === null) return;
+  const webSearchText = useCallback(
+    (excerpt: string): void => {
+      if (isStreaming || isContinuingRef.current) return;
       closeExcerptMenu();
       void send({
         text: excerptPrompt(
@@ -313,17 +301,34 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
         webSearch: true,
       }).catch((err: unknown) => {
         console.warn("ChatHome: web search failed", err);
-        toast({ title: "Couldn't send", tone: "error" });
+        toast({ title: "Couldn't send.", description: "Check your connection.", tone: "error" });
       });
     },
-    [
-      closeExcerptMenu,
-      isStreaming,
-      resolveOrToast,
-      send,
-      toast,
-      webSearchInstruction,
-    ],
+    [closeExcerptMenu, isStreaming, send, toast, webSearchInstruction],
+  );
+  const handleDeepDive = useCallback(
+    (unitKey: string): void => {
+      const excerpt = resolveOrToast(unitKey);
+      if (excerpt !== null) deepDiveText(excerpt);
+    },
+    [deepDiveText, resolveOrToast],
+  );
+  const handleWebSearch = useCallback(
+    (unitKey: string): void => {
+      const excerpt = resolveOrToast(unitKey);
+      if (excerpt !== null) webSearchText(excerpt);
+    },
+    [resolveOrToast, webSearchText],
+  );
+  // The native edit menu on a selected passage.
+  const selectionActions = useMemo<SelectionActions>(
+    () => ({
+      canWebSearch,
+      isDisabled: isStreaming,
+      onDeepDive: deepDiveText,
+      onWebSearch: webSearchText,
+    }),
+    [canWebSearch, deepDiveText, isStreaming, webSearchText],
   );
   const messages = data?.messages ?? [];
   const rewrite = useRewriteChoice({
@@ -354,30 +359,39 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
     messages.find((m) => m.id === selectTextMessageId)?.content ?? "";
   // A failed load that ISN'T a deletion (corrupt row, DB error) reads as an error, not a blank "new chat".
   const showError = isError && !chatGone && messages.length === 0;
+  const showUnavailable = isUnavailable && messages.length === 0;
   // Hold the spinner while redirecting away from a deleted chat so the error/empty states never flash.
-  const showLoading = (isLoading || chatGone) && messages.length === 0;
-  const showEmpty = !showLoading && !showError && messages.length === 0;
+  const showLoading = (isLoading || (chatGone && !isUnavailable)) && messages.length === 0;
+  const showEmpty = !showLoading && !showError && !showUnavailable && messages.length === 0;
   // On Home the hero re-centres in the room the keyboard leaves, shrinks, and fades out once the growing field leaves it no room.
   const { height: windowHeight } = useWindowDimensions();
   const heroRoom = windowHeight - listTopInset - listBottomInset;
   const isHeroHidden = isKeyboardVisible && heroRoom < componentLayout.emptyState.compact.minHeight;
   return (
+    <SelectionActionsProvider value={selectionActions}>
     <View ref={rootRef} className="flex-1 bg-background">
       {/* Body fills the screen edge-to-edge; the FloatingHeader orbs float on top, and the list's top inset pushes the first message clear of them so content scrolls under the orbs (Apple HIG topmost-layer pattern). */}
       <View className="flex-1 bg-background">
         {showLoading ? (
-          <View className="flex-1 items-center justify-center">
-            <Spinner />
-          </View>
+          <ChatLoading />
+        ) : showUnavailable ? (
+          <ChatNotice
+            icon={MessageSquareOff}
+            title="This chat isn’t available"
+            message="It may have been deleted, or the link is incomplete."
+            primary={{ label: "New Chat", onPress: (): void => router.replace("/c") }}
+            testID="chat-unavailable"
+          />
         ) : showError ? (
-          <View
-            className="flex-1 items-center justify-center px-8"
-            style={{ paddingTop: listTopInset }}
-          >
-            <Text className="font-sans text-body text-muted-foreground text-center">
-              Couldn&apos;t load this chat.
-            </Text>
-          </View>
+          <ChatNotice
+            icon={MessageSquareWarning}
+            title="Couldn’t load this chat"
+            message="Something went wrong reading it from this iPhone."
+            primary={{ label: "Try Again", onPress: (): void => void chatQuery.refetch() }}
+            secondary={{ label: "New Chat", onPress: (): void => router.replace("/c") }}
+            bottomInset={componentLayout.chatNotice.composerRoom}
+            testID="chat-failed"
+          />
         ) : showEmpty ? (
           // A tap on the empty canvas, or a drag down, puts the keyboard away.
           <RNPressable
@@ -415,9 +429,16 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
             attachmentsByMessage={data?.attachmentsByMessage}
             extrasByMessage={extrasByMessage}
             onNewChat={handleNewChat}
+            {...(highlight !== undefined ? { highlight } : {})}
           />
         )}
       </View>
+      {/* A chat that failed to load keeps its composer in place but dimmed and inert, so nothing is sent into it. */}
+      <View
+        className="absolute inset-0"
+        pointerEvents={showError ? "none" : "box-none"}
+        style={showError ? { opacity: opacity.pressDisabled } : undefined}
+      >
       <Composer
         chatId={chatId}
         attachments={attachments}
@@ -430,6 +451,7 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
         isJumpToLatestVisible={isScrolledUp}
         onJumpToLatest={() => messageListRef.current?.scrollToLatest()}
       />
+      </View>
       {/* Sheets render unconditionally so their mount cost is paid once at
           screen-mount rather than on first open. */}
       <SelectTextSheet
@@ -452,5 +474,6 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
         onWebSearch={handleWebSearch}
       />
     </View>
+    </SelectionActionsProvider>
   );
 }

@@ -121,6 +121,7 @@ export interface DesignTimingsNamed {
   trailingFade: number; // 140  — ListRow trailing meta fade during swipe
   focus: number; // 200  — TextField focus-border crossfade
   sheetSlide: number; // 220  — Sheet enter / exit slide
+  searchHitFade: number; // 600 — the wash behind an opened search hit fades out
   swipeCloseTail: number; // 260  — ChatRow rename/delete: wait for ReanimatedSwipeable close before opening the dialog
   shimmerSweep: number; // 1500 — one pass of the light across a label. Slower than a spinner on purpose: a fast cycle
   // reads as "stuck in a loop", a slow one as "working".
@@ -137,6 +138,7 @@ export const timingsNamed: DesignTimingsNamed = {
   trailingFade: 140,
   focus: 200,
   sheetSlide: 220,
+  searchHitFade: 600,
   swipeCloseTail: 260,
   shimmerSweep: 1500,
   drawerOpen: 500,
@@ -349,6 +351,10 @@ export interface DesignBoxShadow {
   attachStrip: string; // the strip floating above the composer
   attachRemove: string; // the 28pt remove x on a photo or file
   fileTile: string; // the type tile inside a file row
+  // Chats drawer: the open row's hairline lift, the row lifted by a long-press, and the tile of an empty or failed list.
+  drawerRowOn: string;
+  liftedRow: string;
+  stateTile: string;
 }
 export const boxShadow: DesignBoxShadow = {
   glass: {
@@ -389,6 +395,9 @@ export const boxShadow: DesignBoxShadow = {
   attachStrip: "0 8px 24px rgba(0,0,0,0.1)",
   attachRemove: "0 0 0 0.5px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.14)",
   fileTile: "0 1px 2px rgba(0,0,0,0.06)",
+  drawerRowOn: "0 1px 3px rgba(0,0,0,0.06)",
+  liftedRow: "0 12px 32px rgba(0,0,0,0.18)",
+  stateTile: "0 12px 30px rgba(0,0,0,0.1)",
   excerptRim: [
     "0 0 0 1px rgba(245,218,163,1)",
     "0 0 1px rgba(245,218,163,0.6)",
@@ -461,6 +470,27 @@ export interface DesignComponentLayout {
     flingVelocity: number; // 600 — px/s that decides direction regardless of position
     panelScaleFrom: number; // 0.95 — the arriving page grows the last 5% into place, so it reads as coming forward
     listFadeHeight: number; // 76 — the chat list dissolves into blur over this much of the bottom edge, never gets cut
+    sectionInsetX: number; // 22 — section labels sit inside the rows' own text inset
+    sectionTopFirst: number; // 6 — air above the first section label
+    sectionTop: number; // 18 — air above every later one
+    sectionBottom: number; // 6
+    titleTracking: number; // -0.4 — the Chats title
+    sectionTracking: number; // 0.2 — letter spacing of the uppercase section labels
+    headerGap: number; // 12 — between the title row and the search field
+    headerPadBottom: number; // 8
+    searchHeight: number; // 40
+    unreadDot: number; // 9 — the accent dot on a finished reply not seen yet
+    profileRowHeight: number; // 56
+    profileRadius: number; // 16
+    profileInset: number; // 8 — the profile row's inset from the drawer edge
+    profilePadLeft: number; // 8
+    profilePadRight: number; // 12
+    previewMinHeight: number; // 48 — the row lifted by a long-press
+    previewMenuGap: number; // 10 — between the lifted row and its menu
+    menuRadius: number; // 22
+    menuBlur: number; // 24 — blur of the page behind a long-press preview
+    menuGroupGap: number; // 8 — the fill band that sets Delete Chat apart
+    fullSwipeRatio: number; // 0.6 — drag past this share of the row width and Delete takes effect at once
   };
   // Cross-fade between two icons in one box (menu ↔ close). The fades are OFFSET, not mirrored: a shrinking glyph
   // collapses onto the centre where the arriving one already has strokes, and two lines in one pixel read as doubled.
@@ -489,11 +519,24 @@ export interface DesignComponentLayout {
   };
   // iOS 27 inset-grouped list geometry (§15).
   listSection: {
-    cardRadius: number; // 26
+    cardRadius: number; // 22 — the design's .q-card
     insetX: number; // 16 — horizontal inset of the card from the screen edge
     rowHeightRegular: number; // 52 — regular (single-line) row height inside the card
     iconTile: number; // 30 — the soft square behind a row's icon
     iconTileRadius: number; // 9
+    iconTileLarge: number; // 40 — the tile at accessibility text sizes
+    iconTileLargeRadius: number; // 11
+    rowPadY: number; // 8
+    rowPadRight: number; // 14 — leaves the chevron optically inside the card edge
+    rowGap: number; // 12 — between the tile, the body, the value and the chevron
+    rowGapLarge: number; // 14 — the same gap at accessibility sizes, where rows also pad 14 top and bottom
+    labelGap: number; // 7 — section label, card and footnote
+    labelGapLarge: number; // 8
+    pageGap: number; // 22 — between the sections of a pushed page
+    pageGapLarge: number; // 26
+    pageBottomPad: number; // 40 — air under the last section, beyond the safe area
+    navGap: number; // 10 — between the nav row and the first section
+    bottomEdge: number; // 34 — the scroll-edge fade above the home indicator, beyond the safe area
   };
   // Attachment chip image thumbnail (60-pt square).
   attachmentChipThumb: number; // 60
@@ -534,6 +577,31 @@ export interface DesignComponentLayout {
     actionWidth: number; // 74 — Pin / Delete swipe action
     actionGap: number; // 6 — between the action and the sliding row
     skeletonRowHeight: number; // 14
+    skeletonSectionHeight: number; // 18 — the placeholder for a section label
+  };
+  // The wash behind a message a search hit opened.
+  searchHit: { bleed: number; padY: number; radius: number };
+  // The pill search field (.q-search), shared by the chats drawer and the model picker.
+  searchField: {
+    height: number; // 40
+    padLeft: number; // 14
+    padRight: number; // 6 — the clear button sits close to the edge
+    gap: number; // 8
+  };
+  // Shared notice for a chat that cannot open (loading failed, unavailable, a new chat that failed): tile, title, line, actions.
+  chatNotice: {
+    insetX: number; // 16 — outer inset from the screen edge
+    padX: number; // 24 — inner padding
+    gap: number; // 16 — between the tile, the text and the actions
+    tileSize: number; // 64
+    tileRadius: number; // 20
+    iconSize: number; // 28
+    textGap: number; // 6
+    actionsGap: number; // 2
+    actionsTop: number; // 4
+    actionPadX: number; // 28 — the primary button's side padding
+    plainActionHeight: number; // 44 — the borderless second action
+    composerRoom: number; // 140 — kept clear at the bottom when the composer stays on screen
   };
   pillToggle: {
     height: number; // 32
@@ -670,8 +738,15 @@ export interface DesignComponentLayout {
     width: number; // 250 — the header More menu
     itemHeight: number; // 44
     gap: number; // 8 — air between the header capsule and its menu
+    groupGap: number; // 8 — the band that sets Delete Chat apart
+    itemPadX: number; // 16
+    iconSize: number; // 19 — the trailing glyph of a menu row
+    scaleFrom: number; // 0.9 — a chat row's menu opens out of its row from this scale
+    pressedOpacity: number; // 0.5
   };
-  themeMenu: { width: number; edgeInset: number }; // 200 — Settings theme menu; edgeInset 12 pulls it inside the row's trailing edge
+  // The iOS action sheet of Clear chats: a floating card of choices and a Cancel card apart, no grabber.
+  actionSheet: { rowHeight: number; sideInset: number; bottomInset: number; gap: number; radius: number };
+  themeMenu: { width: number; edgeInset: number; dropOffset: number }; // 220 — Settings theme menu; edgeInset 12 pulls it inside the row's trailing edge, dropOffset 12 grows it from the value
   iconButton: {
     defaultIconSize: number; // 22 — between iconSize.xl (20) and 2xl (24); tuned for 44pt tap targets
   };
@@ -694,6 +769,7 @@ export interface DesignComponentLayout {
   // iOS 27 button control heights — consumed as numeric style values (Tailwind h-* tiers stay rem-derived).
   button: {
     heightLarge: number; // 50
+    heightNav: number; // 44 — the Save pill in a pushed page's nav row
     heightMedium: number; // 34
     heightSmall: number; // 28
     largePaddingX: number; // 20
@@ -779,6 +855,27 @@ export const componentLayout: DesignComponentLayout = {
     flingVelocity: 600,
     panelScaleFrom: 0.95,
     listFadeHeight: 76,
+    sectionInsetX: 22,
+    sectionTopFirst: 6,
+    sectionTop: 18,
+    sectionBottom: 6,
+    titleTracking: -0.4,
+    sectionTracking: 0.2,
+    headerGap: 12,
+    headerPadBottom: 8,
+    searchHeight: 40,
+    unreadDot: 9,
+    profileRowHeight: 56,
+    profileRadius: 16,
+    profileInset: 8,
+    profilePadLeft: 8,
+    profilePadRight: 12,
+    previewMinHeight: 48,
+    previewMenuGap: 10,
+    menuRadius: 22,
+    menuBlur: 24,
+    menuGroupGap: 8,
+    fullSwipeRatio: 0.6,
   },
   iconSwap: {
     startScale: 0.6,
@@ -802,11 +899,24 @@ export const componentLayout: DesignComponentLayout = {
     optionPaddingX: 6,
   },
   listSection: {
-    cardRadius: 26,
+    cardRadius: 22,
     insetX: 16,
     rowHeightRegular: 52,
     iconTile: 30,
     iconTileRadius: 9,
+    iconTileLarge: 40,
+    iconTileLargeRadius: 11,
+    rowPadY: 8,
+    rowPadRight: 14,
+    rowGap: 12,
+    rowGapLarge: 14,
+    labelGap: 7,
+    labelGapLarge: 8,
+    pageGap: 22,
+    pageGapLarge: 26,
+    pageBottomPad: 40,
+    navGap: 10,
+    bottomEdge: 34,
   },
   attachmentChipThumb: 60,
   attachmentChipMaxWidth: 200,
@@ -845,6 +955,23 @@ export const componentLayout: DesignComponentLayout = {
     actionWidth: 74,
     actionGap: 6,
     skeletonRowHeight: 14,
+    skeletonSectionHeight: 18,
+  },
+  searchHit: { bleed: 10, padY: 8, radius: 14 },
+  searchField: { height: 40, padLeft: 14, padRight: 6, gap: 8 },
+  chatNotice: {
+    insetX: 16,
+    padX: 24,
+    gap: 16,
+    tileSize: 64,
+    tileRadius: 20,
+    iconSize: 28,
+    textGap: 6,
+    actionsGap: 2,
+    actionsTop: 4,
+    actionPadX: 28,
+    plainActionHeight: 44,
+    composerRoom: 140,
   },
   pillToggle: { height: 32, padLeftOn: 7, padLeftOff: 9, padRight: 12, gap: 6, glyphDisc: 20 },
   composerCard: {
@@ -961,8 +1088,9 @@ export const componentLayout: DesignComponentLayout = {
     stagger: 40,
   },
   replyAx: { actionBoxWidth: 52, actionBoxHeight: 48, actionIcon: 26, actionGap: 10, replyGap: 18 },
-  chatMenu: { width: 250, itemHeight: 44, gap: 8 },
-  themeMenu: { width: 200, edgeInset: 12 },
+  themeMenu: { width: 220, edgeInset: 12, dropOffset: 12 },
+  actionSheet: { rowHeight: 56, sideInset: 8, bottomInset: 34, gap: 8, radius: 26 },
+  chatMenu: { width: 250, itemHeight: 44, gap: 8, groupGap: 8, itemPadX: 16, iconSize: 19, scaleFrom: 0.9, pressedOpacity: 0.5 },
   iconButton: { defaultIconSize: 22 },
   alertDialog: {
     widthRatio: 0.7,
@@ -981,6 +1109,7 @@ export const componentLayout: DesignComponentLayout = {
   },
   button: {
     heightLarge: 50,
+    heightNav: 44,
     heightMedium: 34,
     heightSmall: 28,
     largePaddingX: 20,
@@ -1038,6 +1167,45 @@ export const sheetPrimitive = {
   grabberHeight: 4,
   grabberTopOffset: 5,
 } as const;
+// Type table for the native selectable reply text: mirrors the Markdown tiers (text-reply, title-2…subhead) so the
+// UITextView sets the same sizes, leading and gaps as the React tree it stands in for.
+export interface NativeTextStyle {
+  fontSize: number;
+  lineHeight: number;
+  weight: "regular" | "medium" | "semibold" | "bold";
+  kern: number;
+  spacingAfter: number;
+  spacingBefore?: number;
+  color: "label" | "secondary";
+  markerWidth?: number;
+}
+const NATIVE_BLOCK_GAP = 12.25;
+const NATIVE_HEADING_TOP = 3.5;
+export const nativeText = {
+  codeFontSize: 15,
+  blockGap: NATIVE_BLOCK_GAP,
+  listGap: 3.5,
+  styles: {
+    body: { fontSize: 17, lineHeight: 24, weight: "regular", kern: -0.43, spacingAfter: NATIVE_BLOCK_GAP, color: "label" },
+    quote: { fontSize: 17, lineHeight: 24, weight: "regular", kern: -0.43, spacingAfter: NATIVE_BLOCK_GAP, color: "secondary" },
+    bullet: { fontSize: 17, lineHeight: 24, weight: "regular", kern: -0.43, spacingAfter: NATIVE_BLOCK_GAP, color: "label", markerWidth: 22 },
+    ordered: { fontSize: 17, lineHeight: 24, weight: "regular", kern: -0.43, spacingAfter: NATIVE_BLOCK_GAP, color: "label", markerWidth: 25 },
+    heading1: { fontSize: 22, lineHeight: 28, weight: "bold", kern: -0.26, spacingAfter: NATIVE_BLOCK_GAP, spacingBefore: NATIVE_HEADING_TOP, color: "label" },
+    heading2: { fontSize: 20, lineHeight: 25, weight: "semibold", kern: -0.45, spacingAfter: NATIVE_BLOCK_GAP, spacingBefore: NATIVE_HEADING_TOP, color: "label" },
+    heading3: { fontSize: 17, lineHeight: 22, weight: "semibold", kern: -0.43, spacingAfter: NATIVE_BLOCK_GAP, spacingBefore: NATIVE_HEADING_TOP, color: "label" },
+    heading4: { fontSize: 16, lineHeight: 21, weight: "semibold", kern: -0.31, spacingAfter: NATIVE_BLOCK_GAP, spacingBefore: NATIVE_HEADING_TOP, color: "label" },
+    heading5: { fontSize: 15, lineHeight: 20, weight: "semibold", kern: -0.23, spacingAfter: NATIVE_BLOCK_GAP, spacingBefore: NATIVE_HEADING_TOP, color: "label" },
+    heading6: { fontSize: 15, lineHeight: 20, weight: "semibold", kern: -0.23, spacingAfter: NATIVE_BLOCK_GAP, spacingBefore: NATIVE_HEADING_TOP, color: "secondary" },
+  },
+} as const satisfies {
+  codeFontSize: number;
+  blockGap: number;
+  listGap: number;
+  styles: Record<string, NativeTextStyle>;
+};
+export type NativeTextStyleKey = keyof typeof nativeText.styles;
+// The lifted preview of a sent message is clipped to the bubble's corner (frame: Lift, radius 22).
+export const nativeMenu = { bubbleRadius: 22 } as const;
 
 // The italic serif accent word in the onboarding headlines.
 export const typeAccent = {

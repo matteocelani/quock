@@ -14,7 +14,13 @@ import {
   EXCERPT_LENGTH,
   WEB_SEARCH_DEFAULT_ON,
 } from "@/lib/constants/magic-numbers";
-import { LOCAL_ACCOUNT_ID, type ChatSummary, type DbChat } from "@/lib/db/types";
+import { containsPattern } from "@/lib/db/likePattern";
+import {
+  LOCAL_ACCOUNT_ID,
+  type ChatSummary,
+  type DbChat,
+  type MessageSearchHit,
+} from "@/lib/db/types";
 
 interface ChatRow {
   id: string;
@@ -27,6 +33,12 @@ interface ChatRow {
   web_search_enabled: number;
   parent_chat_id: string | null;
   parent_message_id: number | null;
+}
+
+interface MessageHitRow {
+  chat_id: string;
+  message_id: number;
+  content: string;
 }
 
 interface IdRow {
@@ -45,6 +57,7 @@ interface ChatSummaryRow {
   excerpt: string | null;
   size_bytes: number | null;
   pinned: number;
+  unread: number;
   parent_chat_id: string | null;
 }
 
@@ -81,6 +94,7 @@ export class ChatRepository {
         c.title       AS title,
         c.updated_at  AS updated_at,
         c.pinned      AS pinned,
+        c.unread      AS unread,
         c.parent_chat_id AS parent_chat_id,
         (
           SELECT m.content
@@ -115,8 +129,38 @@ export class ChatRepository {
       excerpt: (row.excerpt ?? "").slice(0, EXCERPT_LENGTH),
       sizeBytes: row.size_bytes ?? 0,
       isPinned: row.pinned === 1,
+      isUnread: row.unread === 1,
       parentChatId:
         row.parent_chat_id === null ? null : asChatId(row.parent_chat_id),
+    }));
+  }
+  // The newest matching user or assistant message of each chat (one row per chat), newest chat first. LIKE is a scan, which a phone's worth of chats absorbs; no index or extra table to keep in step with edits.
+  async searchMessages(term: string, limit: number): Promise<MessageSearchHit[]> {
+    const pattern = containsPattern(term);
+    const rows = await this.db.getAllAsync<MessageHitRow>(
+      `
+      SELECT m.chat_id AS chat_id, m.id AS message_id, m.content AS content
+      FROM messages m
+      JOIN chats c ON c.id = m.chat_id
+      WHERE c.user_id = ?
+        AND m.role IN ('user', 'assistant')
+        AND m.content LIKE ? ESCAPE '\\'
+        AND m.id = (
+          SELECT MAX(m2.id)
+          FROM messages m2
+          WHERE m2.chat_id = m.chat_id
+            AND m2.role IN ('user', 'assistant')
+            AND m2.content LIKE ? ESCAPE '\\'
+        )
+      ORDER BY c.updated_at DESC
+      LIMIT ?
+      `,
+      [this.getUserId(), pattern, pattern, limit],
+    );
+    return rows.map((row) => ({
+      chatId: asChatId(row.chat_id),
+      messageId: asMessageId(row.message_id),
+      content: row.content,
     }));
   }
   // Aggregates total bytes across all chats — used by the "Clear all chats" confirm dialog so the user sees how much storage they will free. A single scan, no per-chat round-trip.
@@ -330,6 +374,13 @@ export class ChatRepository {
   async setPinned(id: ChatId, isPinned: boolean): Promise<void> {
     await this.db.runAsync("UPDATE chats SET pinned = ? WHERE id = ?", [
       isPinned ? 1 : 0,
+      id,
+    ]);
+  }
+  // Like pinning, no updated_at bump: reading a chat is not activity, so it never reorders the list.
+  async setUnread(id: ChatId, isUnread: boolean): Promise<void> {
+    await this.db.runAsync("UPDATE chats SET unread = ? WHERE id = ?", [
+      isUnread ? 1 : 0,
       id,
     ]);
   }

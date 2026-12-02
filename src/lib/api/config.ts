@@ -35,4 +35,12 @@ export const OLLAMA_LINKS = {
   discord: "https://discord.com/invite/ollama",
   twitter: "https://twitter.com/ollama",
   contactEmail: "hello@ollama.com",
+  privacy: "https://ollama.com/privacy",
+} as const;
+
+// Quock's own public surfaces for the About page: the store listing (share and review) and the source repository.
+export const QUOCK_LINKS = {
+  appStore: "https://apps.apple.com/app/quock/id6785608333",
+  appStoreReview: "itms-apps://apps.apple.com/app/id6785608333?action=write-review",
+  repo: QUOCK_REPO_URL,
 } as const;

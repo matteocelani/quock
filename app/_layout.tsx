@@ -2,7 +2,7 @@
 
 import "../global.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Slot, useRouter, useSegments } from "expo-router";
+import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
@@ -22,6 +22,7 @@ import { useUIStore } from "@/lib/stores/ui.store";
 import { useAdoptLocalChats } from "@/modules/auth/hooks/useAdoptLocalChats";
 import { resolveAuthRoute } from "@/modules/auth/lib/authRoute";
 import { ToastViewport } from "@/components/global/ToastContext";
+import { StorageErrorScreen } from "@/components/global/StorageErrorScreen";
 import { LaunchOutline } from "@/components/global/LaunchOutline";
 import {
   ThemeProvider,
@@ -114,7 +115,15 @@ function ScopedDbProvider({
 }): React.ReactElement {
   const { user } = useAuthContext();
   return (
-    <DbProvider userId={user?.id ?? LOCAL_ACCOUNT_ID} fallback={<SplashOutline />}>
+    <DbProvider
+      userId={user?.id ?? LOCAL_ACCOUNT_ID}
+      fallback={<SplashOutline />}
+      errorFallback={(_error, retry): React.ReactElement => (
+        <ThemeProvider>
+          <StorageErrorScreen onRetry={retry} />
+        </ThemeProvider>
+      )}
+    >
       {children}
     </DbProvider>
   );
@@ -132,7 +141,7 @@ export default function RootLayout(): React.ReactElement {
                 <ScopedDbProvider>
                   <ThemeProvider>
                     <AuthRouteGuard />
-                    {PREVIEW !== "" ? <PreviewHost /> : <Slot />}
+                    {PREVIEW !== "" ? <PreviewHost /> : <Stack screenOptions={{ headerShown: false }} />}
                     <ToastViewport />
                     <SystemChrome />
                   </ThemeProvider>

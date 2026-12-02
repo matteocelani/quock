@@ -21,7 +21,7 @@ export type ButtonVariant =
   | "ghost"
   | "destructive"
   | "destructiveSoft";
-export type ButtonSize = "sm" | "md" | "lg";
+export type ButtonSize = "sm" | "md" | "lg" | "nav";
 export interface ButtonProps {
   children: React.ReactNode;
   onPress?: () => void;
@@ -59,12 +59,14 @@ const SIZE_HEIGHTS: Record<ButtonSize, number> = {
   sm: componentLayout.button.heightSmall,
   md: componentLayout.button.heightMedium,
   lg: componentLayout.button.heightLarge,
+  nav: componentLayout.button.heightNav,
 };
 // Horizontal padding lives on an inner content row, not the Pressable: the press tint fills the Pressable, so padding there would leave the padded edges un-tinted (an inner-rectangle bug on the pill). lg padX comes from tokens (exact 20pt).
 const SIZE_PAD_CLASSES: Record<ButtonSize, string | undefined> = {
   sm: "px-3",
   md: "px-4",
   lg: undefined,
+  nav: "px-4.5",
 };
 
 // iOS UIButtonConfiguration ramp: small=footnote, medium=subhead, large=body 17 medium weight.
@@ -72,6 +74,7 @@ const SIZE_TEXT_CLASSES: Record<ButtonSize, string> = {
   sm: "text-footnote",
   md: "text-subhead",
   lg: "text-body",
+  nav: "text-body",
 };
 
 function resolveSpinnerColor(

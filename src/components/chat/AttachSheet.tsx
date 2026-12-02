@@ -15,6 +15,7 @@ import { buildAttachment, deriveFilename } from "@/modules/chat/lib/attachmentDr
 import { readUriAsBytes } from "@/modules/chat/lib/imageUpload";
 import { baseAnimationDurationMs } from "@/lib/design/motion";
 import { useToast } from "@/lib/hooks/useToast";
+import { cameraDeniedToast } from "@/lib/hooks/toastCatalog";
 import { componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { GlassOrb } from "@/components/ui/GlassOrb";
@@ -51,7 +52,8 @@ export function AttachPanel({
     if (currentCount >= ATTACHMENT_SELECTION_LIMIT) {
       toast({
         title: `You can attach up to ${ATTACHMENT_SELECTION_LIMIT} images`,
-        tone: "error",
+        description: "Remove one to add another.",
+        tone: "info",
       });
       return;
     }
@@ -60,6 +62,7 @@ export function AttachPanel({
       const permission = await ImagePicker.requestCameraPermissionsAsync();
       if (!permission.granted) {
         console.warn("AttachSheet: camera permission denied");
+        toast(cameraDeniedToast());
         return;
       }
       const result = await ImagePicker.launchCameraAsync({
@@ -92,7 +95,8 @@ export function AttachPanel({
     if (remaining <= 0) {
       toast({
         title: `You can attach up to ${ATTACHMENT_SELECTION_LIMIT} images`,
-        tone: "error",
+        description: "Remove one to add another.",
+        tone: "info",
       });
       return;
     }
@@ -145,7 +149,8 @@ export function AttachPanel({
     if (remaining <= 0) {
       toast({
         title: `You can attach up to ${ATTACHMENT_SELECTION_LIMIT} files`,
-        tone: "error",
+        description: "Remove one to add another.",
+        tone: "info",
       });
       return;
     }
@@ -189,19 +194,13 @@ export function AttachPanel({
       // description has to hold for both, since the store shows one toast and this is the only account of the pick.
       const attached = attempted - unread;
       const overCap = result.assets.length - attempted;
-      const capNote = ` ${overCap} more didn't fit — a message carries up to ${ATTACHMENT_SELECTION_LIMIT}.`;
-      if (unread > 0) {
+      if (unread > 0 || overCap > 0) {
         toast({
-          title: `${unread} file${unread > 1 ? "s" : ""} couldn't be read`,
-          description: `${
-            attached > 0 ? `${attached} attached.` : "Nothing was attached."
-          }${overCap > 0 ? capNote : ""}`,
-          tone: "error",
-        });
-      } else if (overCap > 0) {
-        toast({
-          title: `Only ${remaining} more file${remaining > 1 ? "s" : ""} fit`,
-          description: `A message carries up to ${ATTACHMENT_SELECTION_LIMIT} attachments.`,
+          title: `Only ${attached} of ${result.assets.length} files attached`,
+          description:
+            overCap > 0
+              ? `A message carries up to ${ATTACHMENT_SELECTION_LIMIT} attachments.`
+              : "Some files couldn't be read.",
           tone: "warning",
         });
       }

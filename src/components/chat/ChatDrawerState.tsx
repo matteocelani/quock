@@ -2,12 +2,13 @@
 
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { componentLayout } from "@/lib/design/tokens";
+import { boxShadow, componentLayout, strokeWidth } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import type { LucideIcon } from "lucide-react-native";
 
 export interface ChatDrawerStateProps {
-  icon: LucideIcon;
+  // Omitted when two lines of text say it all (no results).
+  icon?: LucideIcon;
   // Headline above the message; omitted when the message alone says it (the empty state).
   title?: string;
   // Title weight follows the frame: the error reads as title-3, no-results as headline.
@@ -16,6 +17,10 @@ export interface ChatDrawerStateProps {
   // True when the message is the only line and so reads as body text, not as a caption.
   isMessageBody?: boolean;
   action?: React.ReactNode;
+  // Space between the tile, the text and the action: 14 by default, 16 for the lone-message empty list.
+  gap?: number;
+  // Extra air above the action, on top of the gap.
+  actionTop?: number;
   // Bottom air so the group sits above the keyboard rather than behind it.
   bottomInset?: number;
   testID?: string;
@@ -28,6 +33,8 @@ export function ChatDrawerState({
   message,
   isMessageBody = false,
   action,
+  gap,
+  actionTop = 0,
   bottomInset = 24,
   testID,
 }: ChatDrawerStateProps): React.ReactElement {
@@ -36,21 +43,24 @@ export function ChatDrawerState({
   return (
     <View
       className="flex-1 items-center justify-center"
-      style={{ paddingHorizontal: state.padX, paddingBottom: bottomInset, gap: state.gap }}
+      style={{ paddingHorizontal: state.padX, paddingBottom: bottomInset, gap: gap ?? state.gap }}
       testID={testID}
     >
-      <View
-        className="items-center justify-center bg-surface-raised-card"
-        style={{
-          width: state.tileSize,
-          height: state.tileSize,
-          borderRadius: state.tileRadius,
-          borderWidth: StyleSheet.hairlineWidth,
-          borderColor: colors.separator,
-        }}
-      >
-        <Icon size={state.iconSize} color={colors.labelSecondary} strokeWidth={1.8} />
-      </View>
+      {Icon !== undefined ? (
+        <View
+          className="items-center justify-center bg-surface-raised-card"
+          style={{
+            width: state.tileSize,
+            height: state.tileSize,
+            borderRadius: state.tileRadius,
+            borderWidth: StyleSheet.hairlineWidth,
+            borderColor: colors.separator,
+            boxShadow: boxShadow.stateTile,
+          }}
+        >
+          <Icon size={state.iconSize} color={colors.labelSecondary} strokeWidth={strokeWidth.medium} />
+        </View>
+      ) : null}
       <View className="items-center" style={{ gap: 4 }}>
         {title !== undefined ? (
           <Text
@@ -73,7 +83,7 @@ export function ChatDrawerState({
           {message}
         </Text>
       </View>
-      {action}
+      {action !== undefined ? <View style={{ marginTop: actionTop }}>{action}</View> : null}
     </View>
   );
 }
@@ -93,16 +103,16 @@ export function ChatListSkeleton(): React.ReactElement {
       {SKELETON_SECTIONS.map((section, index) => (
         <View key={section.label}>
           <View
-            className="bg-fill-secondary"
+            className="justify-center"
             style={{
-              width: section.label,
-              height: 10,
-              borderRadius: 999,
-              marginLeft: componentLayout.listSection.insetX,
-              marginTop: index === 0 ? 16 : 24,
-              marginBottom: 12,
+              height: componentLayout.drawerState.skeletonSectionHeight,
+              paddingHorizontal: componentLayout.drawer.sectionInsetX,
+              marginTop: index === 0 ? componentLayout.drawer.sectionTopFirst : componentLayout.drawer.sectionTop,
+              marginBottom: componentLayout.drawer.sectionBottom,
             }}
-          />
+          >
+            <View className="bg-fill-secondary" style={{ width: section.label, height: 10, borderRadius: 999 }} />
+          </View>
           {section.rows.map((width, rowIndex) => (
             <View
               key={`${section.label}-${rowIndex}`}

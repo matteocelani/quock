@@ -123,3 +123,8 @@ export const ON_DEVICE_MAX_TOKENS = 2048;
 export const SOURCES_SHEET_SNAP = "50%" as const;
 // How long a Copy chip reads as a check before settling back.
 export const COPIED_CONFIRM_MS = 1500;
+// Drawer search: wait for a pause in typing before scanning message text, and cap how many chats one scan returns.
+export const SEARCH_DEBOUNCE_MS = 200;
+export const MESSAGE_SEARCH_LIMIT = 50;
+// How long the soft highlight on an opened search hit stays before it fades.
+export const SEARCH_HIT_HIGHLIGHT_HOLD_MS = 1600;

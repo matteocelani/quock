@@ -23,6 +23,8 @@ import {
   parseMarkdown,
 } from "@/components/ui/markdown/parseMarkdown";
 import { groupIntoUnits } from "@/components/ui/markdown/groupIntoUnits";
+import { NativeMarkdown } from "@/components/ui/markdown/NativeMarkdown";
+import { isNativeSelectionSupported } from "@/lib/native/NativeSelectableText";
 
 // Hands the unit's message-scoped key and its on-screen bounds; the text is resolved from the reply when acted on.
 type OnLongPressExcerpt = (key: string, anchor: AnchorRect) => void;
@@ -41,6 +43,10 @@ export interface MarkdownProps {
   activeHighlightKey?: string;
   // Sits inline at the end of the text (the streaming cursor); after the last block when that is not a paragraph.
   trailing?: React.ReactNode;
+  // A landed reply: where the native text view exists it draws the text, so the system selection and edit menu work.
+  isSelectable?: boolean;
+  // Dev previews only: a [start, length] range the native view selects on mount.
+  previewSelection?: [number, number];
 }
 // Opens a markdown link externally; a rejected promise (bad scheme / no handler) is logged, never thrown, so a malformed LLM link can't crash the row.
 function openLink(href: string): void {
@@ -400,12 +406,16 @@ export function Markdown({
   highlightPrefix,
   activeHighlightKey,
   trailing,
+  isSelectable = false,
+  previewSelection,
 }: MarkdownProps): React.ReactElement {
   const unitRefs = React.useRef(new Map<string, View>());
   const prefix = highlightPrefix ?? "";
   // Reparsing on every render would run the whole reply through the parser twice per menu open/close.
   const blocks = React.useMemo(() => parseMarkdown(source), [source]);
   const units = React.useMemo(() => groupIntoUnits(blocks), [blocks]);
+  const isNative =
+    isNativeSelectionSupported && (isSelectable || onLongPressExcerpt !== undefined);
   // Measure the unit's container and hand its top/bottom to the pill so it anchors above/below, not over the text.
   const open = (unitKey: string): void => {
     if (!onLongPressExcerpt) return;
@@ -442,6 +452,21 @@ export function Markdown({
   // features. A class, not an inline style — it is a static conditional background, neither animated nor measured.
   const highlightClass = (unitKey: string): string | false =>
     activeHighlightKey === `${prefix}:${unitKey}` && "bg-fill-quaternary";
+  if (isNative) {
+    return (
+      // The last block's gap would double the reply's own spacing, so it is pulled back out.
+      <View className={clsx(className)} style={{ marginBottom: -BLOCK_GAP }} testID={testID}>
+        <NativeMarkdown
+          blocks={blocks}
+          renderBlock={(node, key): React.ReactElement => renderBlock(node, key)}
+          renderQuote={(children, key): React.ReactElement => (
+            <QuoteBlock key={key}>{children}</QuoteBlock>
+          )}
+          {...(previewSelection !== undefined ? { previewSelection } : {})}
+        />
+      </View>
+    );
+  }
   // One container per unit: consecutive same-key blocks (a section) share it; a standalone list gets one per item.
   const out: React.ReactElement[] = [];
   let i = 0;
