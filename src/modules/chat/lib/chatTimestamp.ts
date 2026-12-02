@@ -6,7 +6,7 @@ export type BucketLabel =
   | "Pinned"
   | "Today"
   | "Yesterday"
-  | "This week"
+  | "Previous 7 days"
   | "Older";
 
 export interface Bucket {
@@ -18,7 +18,7 @@ const BUCKET_ORDER: readonly BucketLabel[] = [
   "Pinned",
   "Today",
   "Yesterday",
-  "This week",
+  "Previous 7 days",
   "Older",
 ] as const;
 const MS_PER_MINUTE = 60 * 1000;
@@ -78,7 +78,7 @@ function bucketFor(updatedAt: number, now: Date): BucketLabel {
   const startOfWeek = startOfToday - DAYS_IN_WEEK * MS_PER_DAY;
   if (updatedAt >= startOfToday) return "Today";
   if (updatedAt >= startOfYesterday) return "Yesterday";
-  if (updatedAt >= startOfWeek) return "This week";
+  if (updatedAt >= startOfWeek) return "Previous 7 days";
   return "Older";
 }
 
@@ -97,4 +97,77 @@ export function groupChats(chats: ChatSummary[]): Bucket[] {
     label,
     rows: map.get(label) ?? [],
   }));
+}
+
+const WEEKDAY_NAMES_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+const SNIPPET_CONTEXT_CHARS = 28;
+
+// Date in a search result: Yesterday, a weekday inside the week, month-day beyond.
+export function formatSearchDate(updatedAt: number, now: Date): string {
+  const days = Math.floor(
+    (startOfLocalDay(now) - startOfLocalDay(new Date(updatedAt))) / MS_PER_DAY,
+  );
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  const date = new Date(updatedAt);
+  if (days <= RELATIVE_DAY_CUTOFF) return WEEKDAY_NAMES_SHORT[date.getDay()];
+  return `${MONTH_NAMES_SHORT[date.getMonth()]} ${date.getDate()}`;
+}
+
+export interface TextParts {
+  before: string;
+  match: string;
+  after: string;
+}
+
+// Splits at the first case-insensitive hit; null when the text does not contain the query.
+export function splitAtMatch(text: string, query: string): TextParts | null {
+  const needle = query.trim().toLowerCase();
+  if (needle.length === 0) return null;
+  const index = text.toLowerCase().indexOf(needle);
+  if (index < 0) return null;
+  return {
+    before: text.slice(0, index),
+    match: text.slice(index, index + needle.length),
+    after: text.slice(index + needle.length),
+  };
+}
+
+// A one-line excerpt around the hit, trimmed with an ellipsis on each side that was cut.
+export function snippetAround(text: string, query: string): TextParts | null {
+  const parts = splitAtMatch(text.replace(/\s+/g, " ").trim(), query);
+  if (parts === null) return null;
+  const isCutBefore = parts.before.length > SNIPPET_CONTEXT_CHARS;
+  const isCutAfter = parts.after.length > SNIPPET_CONTEXT_CHARS;
+  return {
+    before: isCutBefore ? `…${parts.before.slice(-SNIPPET_CONTEXT_CHARS)}` : parts.before,
+    match: parts.match,
+    after: isCutAfter ? `${parts.after.slice(0, SNIPPET_CONTEXT_CHARS)}…` : parts.after,
+  };
+}
+
+export interface SearchHit {
+  chat: ChatSummary;
+  title: TextParts | null;
+  snippet: TextParts | null;
+}
+export interface SearchResults {
+  titles: SearchHit[];
+  messages: SearchHit[];
+}
+
+// Title matches first; chats whose title misses but whose stored excerpt hits land under "In Messages".
+export function searchChats(chats: ChatSummary[], query: string): SearchResults {
+  const titles: SearchHit[] = [];
+  const messages: SearchHit[] = [];
+  for (const chat of chats) {
+    const title = splitAtMatch(chat.title, query);
+    if (title !== null) {
+      titles.push({ chat, title, snippet: null });
+      continue;
+    }
+    const snippet = snippetAround(chat.excerpt, query);
+    if (snippet !== null) messages.push({ chat, title: null, snippet });
+  }
+  return { titles, messages };
 }

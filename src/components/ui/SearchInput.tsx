@@ -4,9 +4,9 @@ import React from "react";
 import { TextInput, View, type TextInputProps } from "react-native";
 import clsx from "clsx";
 import Search from "lucide-react-native/icons/search";
-import X from "lucide-react-native/icons/x";
+import CircleX from "lucide-react-native/icons/circle-x";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { iconSize, motion } from "@/lib/design/tokens";
+import { iconSize, motion, opacity } from "@/lib/design/tokens";
 import { Pressable } from "@/components/ui/Pressable";
 
 export interface SearchInputProps {
@@ -17,6 +17,10 @@ export interface SearchInputProps {
   autoCorrect?: boolean;
   returnKeyType?: TextInputProps["returnKeyType"];
   onSubmitEditing?: () => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
+  // Dimmed and inert, for a list with nothing to search yet.
+  isDisabled?: boolean;
   className?: string;
   testID?: string;
   clearAccessibilityLabel?: string;
@@ -30,6 +34,9 @@ export function SearchInput({
   autoCorrect = false,
   returnKeyType = "search",
   onSubmitEditing,
+  onFocus,
+  onBlur,
+  isDisabled = false,
   className,
   testID,
   clearAccessibilityLabel = "Clear search",
@@ -48,6 +55,7 @@ export function SearchInput({
         "bg-fill-tertiary rounded-full px-3 h-10 flex-row items-center gap-2.5",
         className,
       )}
+      style={isDisabled ? { opacity: opacity.pressDisabled } : undefined}
     >
       <Search size={iconSize.md} color={colors.mutedForeground} />
       <TextInput
@@ -59,6 +67,12 @@ export function SearchInput({
         autoCorrect={autoCorrect}
         returnKeyType={returnKeyType}
         onSubmitEditing={onSubmitEditing}
+        onFocus={onFocus}
+        onBlur={onBlur}
+        editable={!isDisabled}
+        // The caret takes the accent, as in the frames.
+        cursorColor={colors.primary}
+        selectionColor={colors.primary}
         className="flex-1 font-sans text-body text-foreground"
         testID={testID}
       />
@@ -70,7 +84,7 @@ export function SearchInput({
           accessibilityLabel={clearAccessibilityLabel}
           testID={testID ? `${testID}-clear` : undefined}
         >
-          <X size={iconSize.md} color={colors.mutedForeground} />
+          <CircleX size={iconSize.md} color={colors.mutedForeground} />
         </Pressable>
       ) : null}
     </View>

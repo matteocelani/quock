@@ -475,6 +475,17 @@ export interface DesignComponentLayout {
     gap: number; // 20 — between the tile and the greeting
     greetingStyle: { fontSize: number; lineHeight: number; letterSpacing: number };
   };
+  // Chats drawer states (empty, couldn't load, no results) and its swipe actions.
+  drawerState: {
+    tileSize: number; // 60
+    tileRadius: number; // 19
+    iconSize: number; // 26
+    gap: number; // 14 — between the tile, the text and the button
+    padX: number; // 28
+    actionWidth: number; // 74 — Pin / Delete swipe action
+    actionGap: number; // 6 — between the action and the sliding row
+    skeletonRowHeight: number; // 14
+  };
   pillToggle: {
     height: number; // 32
     padLeftOn: number; // 7 — the glyph disc sits close to the edge
@@ -677,6 +688,16 @@ export const componentLayout: DesignComponentLayout = {
     bearSize: 48,
     gap: 20,
     greetingStyle: { fontSize: 30, lineHeight: 36, letterSpacing: -0.8 },
+  },
+  drawerState: {
+    tileSize: 60,
+    tileRadius: 19,
+    iconSize: 26,
+    gap: 14,
+    padX: 28,
+    actionWidth: 74,
+    actionGap: 6,
+    skeletonRowHeight: 14,
   },
   pillToggle: { height: 32, padLeftOn: 7, padLeftOff: 9, padRight: 12, gap: 6, glyphDisc: 20 },
   composerCard: {

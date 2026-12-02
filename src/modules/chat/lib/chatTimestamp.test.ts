@@ -2,7 +2,11 @@ import type { ChatSummary } from "@/lib/db/types";
 import { asChatId } from "@/lib/types/ids";
 import {
   formatRelativeTimestamp,
+  formatSearchDate,
   groupChats,
+  searchChats,
+  snippetAround,
+  splitAtMatch,
 } from "@/modules/chat/lib/chatTimestamp";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -80,5 +84,46 @@ describe("groupChats", () => {
     expect(buckets.map((b) => b.label)).toEqual(["Pinned", "Today"]);
     expect(buckets[0].rows).toEqual([pinnedNew, pinnedOld]);
     expect(buckets[1].rows).toEqual([today]);
+  });
+});
+
+describe("formatSearchDate", () => {
+  const now = new Date(2026, 2, 10, 12, 0);
+  it("names today and yesterday, then a weekday, then month-day", () => {
+    expect(formatSearchDate(now.getTime(), now)).toBe("Today");
+    expect(formatSearchDate(new Date(2026, 2, 9, 9).getTime(), now)).toBe("Yesterday");
+    expect(formatSearchDate(new Date(2026, 2, 8, 9).getTime(), now)).toBe("Sun");
+    expect(formatSearchDate(new Date(2026, 1, 12, 9).getTime(), now)).toBe("Feb 12");
+  });
+});
+
+describe("text matching", () => {
+  it("splits at the first case-insensitive hit", () => {
+    expect(splitAtMatch("Regex to validate", "regex")).toEqual({
+      before: "",
+      match: "Regex",
+      after: " to validate",
+    });
+    expect(splitAtMatch("Regex", "  ")).toBeNull();
+    expect(splitAtMatch("Regex", "zzz")).toBeNull();
+  });
+
+  it("trims a long excerpt around the hit with ellipses", () => {
+    const text = `${"a".repeat(60)} regex ${"b".repeat(60)}`;
+    const parts = snippetAround(text, "regex");
+    expect(parts?.match).toBe("regex");
+    expect(parts?.before.startsWith("…")).toBe(true);
+    expect(parts?.after.endsWith("…")).toBe(true);
+  });
+});
+
+describe("searchChats", () => {
+  it("puts title hits first and excerpt-only hits under messages", () => {
+    const byTitle = { ...summary("t", 1), title: "Regex tips", excerpt: "x" };
+    const byExcerpt = { ...summary("e", 2), title: "Logs", excerpt: "use a regex here" };
+    const none = { ...summary("n", 3), title: "Other", excerpt: "nothing" };
+    const result = searchChats([byExcerpt, byTitle, none], "regex");
+    expect(result.titles.map((h) => h.chat.id)).toEqual([byTitle.id]);
+    expect(result.messages.map((h) => h.chat.id)).toEqual([byExcerpt.id]);
   });
 });
