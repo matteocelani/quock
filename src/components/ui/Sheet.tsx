@@ -14,6 +14,7 @@ import {
   Gesture,
   GestureDetector,
   GestureHandlerRootView,
+  type PanGesture,
 } from "react-native-gesture-handler";
 import Animated, {
   runOnJS,
@@ -44,6 +45,25 @@ export interface SheetProps {
   overlays?: React.ReactNode;
   className?: string;
   testID?: string;
+  /** False for a sheet whose head sits at the top edge (the model sheet): it wraps that head in `<SheetDragZone>`. */
+  hasGrabber?: boolean;
+  /** False lets the content run under the home indicator; the sheet then pads its own scroll for it. */
+  padsBottomInset?: boolean;
+  /** False keeps the page behind sharp under the scrim, as the model sheet's frames draw it. */
+  isScrimBlurred?: boolean;
+}
+
+// The pan that drags the sheet down, handed to a head drawn without a grabber.
+const SheetPanContext = React.createContext<PanGesture | null>(null);
+
+export function SheetDragZone({ children }: { children: React.ReactNode }): React.ReactElement {
+  const pan = React.useContext(SheetPanContext);
+  if (!pan) return <>{children}</>;
+  return (
+    <GestureDetector gesture={pan}>
+      <View>{children}</View>
+    </GestureDetector>
+  );
 }
 
 // Capsule-continuous corners — looser at the bottom so the card hugs the display curve. Shared by the ring wrapper, the clipped body, and the specular overlay so all three hug the same curve.
@@ -70,6 +90,9 @@ export function Sheet({
   overlays,
   className,
   testID,
+  hasGrabber = true,
+  padsBottomInset = true,
+  isScrimBlurred = true,
 }: SheetProps): React.ReactElement {
   const { resolved } = useTheme();
   const colors = useThemeColors();
@@ -174,7 +197,7 @@ export function Sheet({
           style={[{ backgroundColor: colors.scrimSheet }, scrimStyle]}
         >
           {/* Faint blur turns the dimmed background into bokeh rather than a flat wash. iOS only — Android's BlurView fallback is too uneven. */}
-          {Platform.OS === "ios" ? (
+          {Platform.OS === "ios" && isScrimBlurred ? (
             <BlurView
               tint={resolved === "dark" ? "dark" : "light"}
               intensity={sheetPrimitive.scrimBlurIntensity}
@@ -208,33 +231,35 @@ export function Sheet({
           <View
             className="flex-1 bg-surface-raised"
             // Card extends under the home indicator, so the content pads for it internally.
-            style={{ ...cardRadii, overflow: "hidden", paddingBottom: insets.bottom }}
+            style={{ ...cardRadii, overflow: "hidden", paddingBottom: padsBottomInset ? insets.bottom : 0 }}
           >
             {/* Grabber zone — owns the pan gesture. The title row is <SheetHeader>, rendered by each sheet as content. */}
-            <GestureDetector gesture={panGesture}>
-              <View>
-                <View
-                  className="pb-2 items-center"
-                  // Grabber offset + pill size are exact pt values from tokens — the Tailwind scale has no 5/58/4 steps.
-                  style={{ paddingTop: sheetPrimitive.grabberTopOffset }}
-                >
-                  {/* Kit grabber is fills/vibrant #CCCCCC; separator-opaque (#C6C6C8 light, #38383A dark — §20) is visually equivalent on both themes, so no extra color token. */}
+            {hasGrabber ? (
+              <GestureDetector gesture={panGesture}>
+                <View>
                   <View
-                    className="rounded-full bg-separator-opaque"
-                    style={{
-                      width: sheetPrimitive.grabberWidth,
-                      height: sheetPrimitive.grabberHeight,
-                    }}
-                  />
+                    className="pb-2 items-center"
+                    // Grabber offset + pill size are exact pt values from tokens — the Tailwind scale has no 5/58/4 steps.
+                    style={{ paddingTop: sheetPrimitive.grabberTopOffset }}
+                  >
+                    {/* Kit grabber is fills/vibrant #CCCCCC; separator-opaque (#C6C6C8 light, #38383A dark — §20) is visually equivalent on both themes, so no extra color token. */}
+                    <View
+                      className="rounded-full bg-separator-opaque"
+                      style={{
+                        width: sheetPrimitive.grabberWidth,
+                        height: sheetPrimitive.grabberHeight,
+                      }}
+                    />
+                  </View>
                 </View>
-              </View>
-            </GestureDetector>
+              </GestureDetector>
+            ) : null}
             <View
               className="flex-1"
               // contentPaddingHorizontal is a runtime number prop — kept inline.
               style={{ paddingHorizontal: contentPaddingHorizontal }}
             >
-              {children}
+              <SheetPanContext.Provider value={hasGrabber ? null : panGesture}>{children}</SheetPanContext.Provider>
             </View>
           </View>
         </Animated.View>

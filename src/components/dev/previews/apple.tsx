@@ -1,31 +1,23 @@
-// The Apple Intelligence card in each of its four states, at its place under the picker's search field. The sheet
-// around it belongs to the picker preview; here the page is blank so the card can be measured against its frame.
+// The Apple Intelligence card in each of its four states, first in the Local tab of the real Model sheet: Qwen 0.8b
+// and 2b and Gemma e2b downloaded, 37.3 GB free.
 
 import React from "react";
-import { View } from "react-native";
-import { AppleIntelligenceCard } from "@/components/models/AppleIntelligenceCard";
-import type { AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
+import { GB_BYTES, GEMMA_E2B, QWEN_2, QWENS, local, localScreen } from "@/components/dev/previews/model";
+import { APPLE_INTELLIGENCE_MODEL, type AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
 
-interface FrameProps {
-  state: AppleIntelligenceState;
-  isSelected: boolean;
-}
-function Frame({ state, isSelected }: FrameProps): React.ReactElement {
-  return (
-    <View className="flex-1 bg-background" style={{ paddingTop: 260, paddingHorizontal: 16 }}>
-      <AppleIntelligenceCard
-        state={state}
-        isSelected={isSelected}
-        onUse={(): void => undefined}
-        onOpenSettings={(): void => undefined}
-      />
-    </View>
-  );
+function frame(appleState: AppleIntelligenceState, isSelected: boolean): React.ReactElement {
+  return localScreen({
+    appleState,
+    activeName: isSelected ? APPLE_INTELLIGENCE_MODEL : QWEN_2,
+    installed: [...QWENS, local(GEMMA_E2B, 3.9 * GB_BYTES)],
+    downloads: [],
+    freeBytes: 37.3 * GB_BYTES,
+  });
 }
 
 export const previews: Record<string, () => React.ReactElement> = {
-  "Model · Apple Intelligence selected": () => <Frame state="available" isSelected />,
-  "Model · Apple Intelligence off": () => <Frame state="off" isSelected={false} />,
-  "Model · Apple Intelligence not available": () => <Frame state="notEligible" isSelected={false} />,
-  "Model · Apple Intelligence getting ready": () => <Frame state="preparing" isSelected={false} />,
+  "Model · Apple Intelligence selected": () => frame("available", true),
+  "Model · Apple Intelligence off": () => frame("off", false),
+  "Model · Apple Intelligence not available": () => frame("notEligible", false),
+  "Model · Apple Intelligence getting ready": () => frame("preparing", false),
 };

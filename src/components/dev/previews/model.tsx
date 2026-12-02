@@ -1,13 +1,22 @@
 // Model sheet previews, one per frame of design/v2/30-model.html. Each mounts the real `ModelPickerView` with mock data
 // (the cloud list is the live /api/tags answer of 2026-12-02 run through the real merge and ordering).
 
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Pause from "lucide-react-native/icons/pause";
 import CircleX from "lucide-react-native/icons/circle-x";
 import CircleCheck from "lucide-react-native/icons/circle-check";
 import Star from "lucide-react-native/icons/star";
 import Trash2 from "lucide-react-native/icons/trash-2";
+import { EmptyState } from "@/components/chat/EmptyState";
+import { FloatingHeaderView } from "@/components/layout/FloatingHeader";
 import { SizeChip } from "@/components/models/FamilyCard";
+import { SettingsRoot } from "@/components/settings/SettingsRoot";
+import { componentLayout } from "@/lib/design/tokens";
+import { APPLE_INTELLIGENCE_MODEL, type AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
+import { formatModelName } from "@/modules/models/lib/formatModelName";
+import { splitModelName } from "@/modules/models/lib/localModels";
 import {
   ModelPickerView,
   type ModelPickerViewProps,
@@ -55,38 +64,92 @@ const RECOMMENDED: CloudModel[] = ["glm-5.3-flash", "kimi-k3.1-pro", "deepseek-v
   requiredPlan: "pro",
 }));
 const CLOUD_MODELS = mergeCloudModels(RECOMMENDED, TAGS.map(([name]) => name));
+// /api/show as the frames read it: minimax-m3.1-flash reports a window of a million tokens, so it counts as 1M.
 const DETAILS = new Map(
   TAGS.map(([name, hasVision]) => [
     name,
-    { capabilities: ["completion", "tools", "thinking", ...(hasVision ? ["vision"] : [])], contextLength: null },
+    {
+      capabilities: ["completion", "tools", "thinking", ...(hasVision ? ["vision"] : [])],
+      contextLength: name === "minimax-m3.1-flash" ? 1_000_000 : null,
+    },
   ]),
 );
 const cloudList = (filters: readonly CloudFilter[] = [], query = ""): ReturnType<typeof buildCloudList> =>
   buildCloudList({ models: CLOUD_MODELS, details: DETAILS, filters, query });
 
-const QWEN_08 = "qwen3.5:0.8b-mlx-bf16";
-const QWEN_2 = "qwen3.5:2b-mlx-bf16";
-const GEMMA_E2B = "gemma4:e2b-mlx-bf16";
+export const GB_BYTES = GB;
+export const QWEN_08 = "qwen3.5:0.8b-mlx-bf16";
+export const QWEN_2 = "qwen3.5:2b-mlx-bf16";
+export const GEMMA_E2B = "gemma4:e2b-mlx-bf16";
 const GEMMA_E4B = "gemma4:e4b-mlx-bf16";
 
-function local(name: string, bytes: number): CloudModel {
+export function local(name: string, bytes: number): CloudModel {
   return { name, isOnDevice: true, bytes };
 }
-const QWENS = [local(QWEN_08, 0.7 * GB), local(QWEN_2, 1.6 * GB)];
+export const QWENS = [local(QWEN_08, 0.7 * GB), local(QWEN_2, 1.6 * GB)];
 
-// A pull 42% done at the design's pace: about three minutes left.
+// A pull 42% done at the design's pace: a little under three minutes left, so it reads "about 3 min".
 function runningDownload(): OnDeviceDownload {
   const now = Date.now();
   const total = 10.2 * GB;
   const completed = 4.3 * GB;
-  const perSecond = (total - completed) / 180;
+  const perSecond = (total - completed) / 170;
   return { completed, total, hasFailed: false, isPaused: false, startedAt: now - 120_000, startCompleted: completed - perSecond * 120 };
 }
 function stoppedDownload(overrides: Partial<OnDeviceDownload> = {}): OnDeviceDownload {
   return { ...runningDownload(), hasFailed: true, ...overrides };
 }
 
+// What the sheet covers: Home with this model in the header pill (null: "Select model"), or Settings.
+export type Behind = { model: string | null } | "settings";
+
+// Home as the frames draw it behind the sheet: the header and the hero (the sheet hides the composer).
+export function Backdrop({ behind }: { behind: Behind }): React.ReactElement {
+  const insets = useSafeAreaInsets();
+  if (behind === "settings") return <SettingsRoot sample={{ name: "Alex Morgan", email: "alex@example.com", plan: "free", modelLabel: "glm-5.2" }} />;
+  const name = behind.model;
+  const isOnDevice = name !== null && (name.includes("-mlx") || name === APPLE_INTELLIGENCE_MODEL);
+  const parts = name === null ? null : splitModelName(name);
+  return (
+    <View className="flex-1 bg-background">
+      <View className="flex-1 pb-25" style={{ paddingTop: insets.top + componentLayout.floatingHeader.height }}>
+        <EmptyState heroOverride={{ title: "Good morning, Alex", subtitle: "What can I help with?" }} />
+      </View>
+      <FloatingHeaderView
+        modelName={
+          name === null || parts === null
+            ? null
+            : name === APPLE_INTELLIGENCE_MODEL
+              ? "Apple Intelligence"
+              : isOnDevice
+                ? `${parts.family}:${parts.tag}`
+                : formatModelName(name)
+        }
+        isOnDevice={isOnDevice}
+        isNewChat={false}
+        isChatPending={false}
+        onOpenChats={noop}
+        onOpenModelPicker={noop}
+        onMore={noop}
+        onNewChat={noop}
+      />
+    </View>
+  );
+}
+
+// Mounts the sheet a beat after the page: a Modal presented while the previous preview's one is still going away never
+// shows on iOS.
+function Deferred({ children }: { children: React.ReactElement }): React.ReactElement | null {
+  const [isReady, setIsReady] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setIsReady(true), 600);
+    return (): void => clearTimeout(timer);
+  }, []);
+  return isReady ? children : null;
+}
+
 interface Options {
+  behind?: Behind;
   tab?: "local" | "cloud";
   status?: ModelPickerViewProps["cloud"]["status"];
   list?: ReturnType<typeof buildCloudList>;
@@ -103,6 +166,9 @@ interface Options {
   menu?: ChipMenuState | null;
   startsScrolled?: "end" | number;
   openSwipeFor?: string;
+  freeBytes?: number;
+  appleState?: AppleIntelligenceState;
+  focusesSearch?: boolean;
 }
 
 const LIBRARY_CATALOG: OnDeviceModelInfo[] = [
@@ -112,67 +178,74 @@ const LIBRARY_CATALOG: OnDeviceModelInfo[] = [
   { model: GEMMA_E4B, bytes: 15.9 * GB, capabilities: ["completion"] },
 ];
 
-function screen(options: Options = {}): React.ReactElement {
+export function screen(options: Options = {}): React.ReactElement {
   const filters = options.filters ?? [];
   const query = options.query ?? "";
   const downloads = new Map(options.downloads ?? [[GEMMA_E2B, runningDownload()]]);
   const installed = options.installed ?? [...QWENS];
+  const activeName = options.activeName ?? "glm-5.3";
   return (
-    <ModelPickerView
-      visible
-      onClose={noop}
-      page={options.page ?? "list"}
-      onPageChange={noop}
-      isDefaultMode={options.isDefaultMode ?? false}
-      tab={options.tab ?? "cloud"}
-      onTabChange={noop}
-      query={query}
-      onQueryChange={noop}
-      libraryQuery=""
-      onLibraryQueryChange={noop}
-      isOnDeviceEnabled
-      activeName={options.activeName ?? "glm-5.3"}
-      confirmingName={null}
-      cloud={{
-        status: options.status ?? "ready",
-        list: options.status === "empty" ? buildCloudList({ models: [], details: new Map(), filters: [], query: "" }) : (options.list ?? cloudList(filters, query)),
-        filters,
-        onToggleFilter: noop,
-        onClearFilters: noop,
-        onRetry: noop,
-        onSignIn: noop,
-      }}
-      onPickCloud={noop}
-      local={{
-        installed,
-        downloads,
-        preparingName: options.preparingName ?? null,
-        removedName: options.removedName ?? null,
-        freeBytes: 41.2 * GB,
-        appleState: "available",
-        actions: {
-          onUse: noop,
-          onSetDefault: noop,
-          onRemove: noop,
-          onResume: noop,
-          onPause: noop,
-          onCancelDownload: noop,
-          canPause: true,
-        },
-      }}
-      library={{ catalog: LIBRARY_CATALOG, isLoading: false, onRequestDownload: noop, onResume: noop }}
-      {...(options.menu !== undefined ? { menuOverride: options.menu } : {})}
-      {...(options.startsScrolled !== undefined ? { startsScrolled: options.startsScrolled } : {})}
-      {...(options.openSwipeFor !== undefined ? { openSwipeFor: options.openSwipeFor } : {})}
-      dialog={options.dialog ?? null}
-      onDialogConfirm={noop}
-      onDialogDismiss={noop}
-    />
+    <>
+      <Backdrop behind={options.behind ?? { model: activeName }} />
+      <Deferred>
+        <ModelPickerView
+          visible
+          onClose={noop}
+          page={options.page ?? "list"}
+          onPageChange={noop}
+          isDefaultMode={options.isDefaultMode ?? false}
+          tab={options.tab ?? "cloud"}
+          onTabChange={noop}
+          query={query}
+          onQueryChange={noop}
+          libraryQuery=""
+          onLibraryQueryChange={noop}
+          isOnDeviceEnabled
+          activeName={activeName}
+          confirmingName={null}
+          cloud={{
+            status: options.status ?? "ready",
+            list: options.status === "empty" ? buildCloudList({ models: [], details: new Map(), filters: [], query: "" }) : (options.list ?? cloudList(filters, query)),
+            filters,
+            onToggleFilter: noop,
+            onClearFilters: noop,
+            onRetry: noop,
+            onSignIn: noop,
+          }}
+          onPickCloud={noop}
+          local={{
+            installed,
+            downloads,
+            preparingName: options.preparingName ?? null,
+            removedName: options.removedName ?? null,
+            freeBytes: options.freeBytes ?? 41.2 * GB,
+            appleState: options.appleState ?? "available",
+            actions: {
+              onUse: noop,
+              onSetDefault: noop,
+              onRemove: noop,
+              onResume: noop,
+              onPause: noop,
+              onCancelDownload: noop,
+              canPause: true,
+            },
+          }}
+          library={{ catalog: LIBRARY_CATALOG, isLoading: false, onRequestDownload: noop, onResume: noop }}
+          {...(options.menu !== undefined ? { menuOverride: options.menu } : {})}
+          {...(options.startsScrolled !== undefined ? { startsScrolled: options.startsScrolled } : {})}
+          {...(options.openSwipeFor !== undefined ? { openSwipeFor: options.openSwipeFor } : {})}
+          dialog={options.dialog ?? null}
+          onDialogConfirm={noop}
+          onDialogDismiss={noop}
+          {...(options.focusesSearch === true ? { focusesSearch: true } : {})}
+        />
+      </Deferred>
+    </>
   );
 }
 
 // Local-tab states share one base: Qwen with 0.8b and 2b (2b in use), Gemma with one size.
-function localScreen(options: Options = {}): React.ReactElement {
+export function localScreen(options: Options = {}): React.ReactElement {
   return screen({ tab: "local", activeName: QWEN_2, ...options });
 }
 
@@ -202,28 +275,28 @@ const gemmaInstalled = [...QWENS, local(GEMMA_E2B, 3.9 * GB)];
 export const previews: Record<string, () => React.ReactElement> = {
   "Model · cloud": () => screen(),
   "Model · cloud · scrolled": () => screen({ startsScrolled: "end" }),
-  "Model · cloud · searching": () => localScreen({ tab: "cloud", query: "gemma", installed: [local(GEMMA_E2B, 3.9 * GB)], downloads: [] }),
+  "Model · cloud · searching": () =>
+    screen({ query: "gemma", installed: [local(GEMMA_E2B, 3.9 * GB)], downloads: [], focusesSearch: true }),
   "Model · cloud · filtered": () => screen({ filters: ["vision", "usage"] }),
   "Model · local": () => localScreen(),
   "Model · local · size menu": () => localScreen({ menu: sizeMenu }),
   "Model · local · download menu": () => localScreen({ menu: downloadMenu }),
-  "Model · local · get more models": () =>
-    screen({ page: "library", tab: "local", installed: [...QWENS] }),
+  "Model · local · get more models": () => localScreen({ page: "library", installed: [...QWENS] }),
   "Model · offline": () => screen({ status: "offline" }),
-  "Model · no matches": () => screen({ query: "llama" }),
+  "Model · no matches": () => screen({ query: "llama", focusesSearch: true }),
   "Model · download confirm": () =>
-    screen({
+    localScreen({
       page: "library",
-      tab: "local",
       dialog: { kind: "download", entry: { model: GEMMA_E4B, bytes: 15.9 * GB, capabilities: ["completion"] }, isCompacted: true },
     }),
   "Model · remove · swipe": () =>
-    localScreen({ installed: gemmaInstalled, downloads: [], openSwipeFor: "gemma4" }),
+    localScreen({ installed: gemmaInstalled, downloads: [], openSwipeFor: "gemma4", freeBytes: 37.3 * GB }),
   "Model · remove · confirm": () =>
     localScreen({
       installed: gemmaInstalled,
       downloads: [],
       openSwipeFor: "gemma4",
+      freeBytes: 37.3 * GB,
       dialog: { kind: "remove", model: local(GEMMA_E2B, 3.9 * GB) },
     }),
   "Model · cancel download confirm": () =>
@@ -231,19 +304,27 @@ export const previews: Record<string, () => React.ReactElement> = {
   "Model · in use removed": () =>
     localScreen({
       activeName: undefined,
+      behind: { model: null },
+      freeBytes: 38.9 * GB,
       removedName: QWEN_2,
       installed: [local(QWEN_08, 0.7 * GB), local(GEMMA_E2B, 3.9 * GB)],
       downloads: [],
     }),
   "Model · preparing": () =>
-    localScreen({ preparingName: QWEN_2, installed: [...QWENS, local(GEMMA_E2B, 3.9 * GB)], downloads: [] }),
+    localScreen({
+      preparingName: QWEN_2,
+      installed: [...QWENS, local(GEMMA_E2B, 3.9 * GB)],
+      downloads: [],
+      freeBytes: 37.3 * GB,
+    }),
   "Model · download stopped": () => localScreen({ downloads: [[GEMMA_E2B, stoppedDownload()]] }),
-  "Model · loading": () => screen({ status: "loading" }),
-  "Model · could not load": () => screen({ status: "error" }),
-  "Model · no cloud models": () => screen({ status: "empty" }),
-  "Model · default model": () => screen({ isDefaultMode: true, activeName: "glm-5.2" }),
+  "Model · loading": () => screen({ status: "loading", behind: { model: null } }),
+  "Model · could not load": () => screen({ status: "error", behind: { model: null } }),
+  "Model · no cloud models": () => screen({ status: "empty", behind: { model: null } }),
+  "Model · default model": () => screen({ isDefaultMode: true, activeName: "glm-5.2", behind: "settings" }),
   "Model · not enough storage": () =>
     localScreen({
+      freeBytes: 1.1 * GB,
       downloads: [
         [
           GEMMA_E2B,
@@ -257,6 +338,7 @@ export const previews: Record<string, () => React.ReactElement> = {
     }),
   "Model · files damaged": () =>
     localScreen({
+      freeBytes: 37.3 * GB,
       downloads: [
         [
           GEMMA_E2B,

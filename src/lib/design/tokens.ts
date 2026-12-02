@@ -441,6 +441,11 @@ export interface DesignComponentLayout {
     chipPadX: number; // 14
     sizeChipHeight: number; // 28 — a size chip on a Local card
     sizeChipPadX: number; // 11
+    sheetPadTop: number; // 14 — the sheet has no grabber: its head sits this far under the top edge
+    listPadBottom: number; // 40 — air under the list's last line, above the home indicator
+    capabilityTracking: number; // -0.3 — the In use chips' label, so all its facts fit on one line
+    menuBlur: number; // 24 — blur of the page behind a size chip's long-press menu
+    hairlineBox: number; // 1 — the design lays each 0.5pt card border and row hairline out as a full point
   };
   shimmerText: {
     bandWidth: number; // 0.3 — share of the label the highlight spans. Spread wider it stops being a band and becomes
@@ -834,6 +839,11 @@ export const componentLayout: DesignComponentLayout = {
     chipPadX: 14,
     sizeChipHeight: 28,
     sizeChipPadX: 11,
+    sheetPadTop: 14,
+    listPadBottom: 40,
+    capabilityTracking: -0.3,
+    menuBlur: 24,
+    hairlineBox: 1,
   },
   shimmerText: { bandWidth: 0.3 },
   scrollEdgeBlur: { intensity: 60 },

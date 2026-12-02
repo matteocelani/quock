@@ -52,6 +52,8 @@ export interface LocalActions {
   openMenu: (anchor: ViewRef, config: Omit<ChipMenuState, "rect">) => void;
 }
 
+const SWIPE_OPEN_DELAY_MS = 800;
+
 interface RemoveActionProps {
   onPress: () => void;
 }
@@ -87,7 +89,10 @@ function LocalFamilyCard(props: FamilyProps): React.ReactElement {
   const colors = useThemeColors();
   const swipeRef = useRef<SwipeableMethods>(null);
   useEffect(() => {
-    if (props.isSwipeOpen === true) swipeRef.current?.openRight();
+    if (props.isSwipeOpen !== true) return;
+    // Opened once the row has laid out: opened before, it travels the full width instead of the action's.
+    const timer = setTimeout(() => swipeRef.current?.openRight(), SWIPE_OPEN_DELAY_MS);
+    return (): void => clearTimeout(timer);
   }, [props.isSwipeOpen]);
   const installed = sizes.filter((s) => !downloads.has(s.model));
   // A card with several models keeps removal in each chip's menu: a swipe could not say which one it means.

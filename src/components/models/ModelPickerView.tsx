@@ -4,6 +4,7 @@
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useRef, useState } from "react";
 import { Platform, ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Check from "lucide-react-native/icons/check";
 import CloudAlert from "lucide-react-native/icons/cloud-alert";
 import CloudIcon from "lucide-react-native/icons/cloud";
@@ -37,8 +38,9 @@ import {
 import { AppleIntelligenceCard } from "@/components/models/AppleIntelligenceCard";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Pressable } from "@/components/ui/Pressable";
-import { Sheet } from "@/components/ui/Sheet";
+import { Sheet, SheetDragZone } from "@/components/ui/Sheet";
 import { withAlpha } from "@/lib/design/color";
+import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import {
   APPLE_INTELLIGENCE_MODEL,
@@ -118,8 +120,9 @@ export interface ModelPickerViewProps {
   // Previews only: a menu already open, and a list already scrolled (to the end, or by this many points).
   menuOverride?: ChipMenuState | null;
   startsScrolled?: "end" | number;
-  // Previews only: the family card whose swipe-to-remove starts open.
+  // Previews only: the family card whose swipe-to-remove starts open, and a search field focused (keyboard up).
   openSwipeFor?: string;
+  focusesSearch?: boolean;
   dialog: PickerDialog | null;
   onDialogConfirm: () => void;
   onDialogDismiss: () => void;
@@ -145,6 +148,7 @@ function Fade({ edge, height, color }: { edge: "top" | "bottom"; height: number;
 export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement {
   const { page, tab, query, isDefaultMode, isOnDeviceEnabled, activeName, confirmingName, cloud, local, dialog } = props;
   const colors = useThemeColors();
+  const insets = useSafeAreaInsets();
   const m = useSheetMetrics();
   const isLarge = useIsLargeText();
   const chipMenu = useChipMenu();
@@ -159,9 +163,11 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
   const hasFilters = cloud.filters.length > 0;
   const isCloudBlocked = cloud.status !== "ready";
   const title = isLibrary ? "Get More Models" : isDefaultMode ? "Default Model" : "Model";
-  const localCount =
-    local.installed.filter((i) => i.name !== APPLE_INTELLIGENCE_MODEL).length +
-    (local.appleState === "available" ? 1 : 0);
+  // The models this phone holds or is fetching; Apple Intelligence belongs to iOS and is not counted.
+  const localCount = new Set([
+    ...local.installed.filter((i) => i.name !== APPLE_INTELLIGENCE_MODEL).map((i) => i.name),
+    ...local.downloads.keys(),
+  ]).size;
   const cloudCount =
     cloud.status === "signedOut" || cloud.status === "loading" || cloud.status === "error" || (cloud.status === "offline" && cloud.list.all.length === 0)
       ? null
@@ -252,7 +258,11 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
         <PickerState
           icon={CloudIcon}
           title="No cloud models available"
-          lines={lines("Ollama has no cloud models for this account right now.")}
+          lines={
+            stillWorks
+              ? ["Ollama has no cloud models for this account", `right now. ${stillWorks}`]
+              : ["Ollama has no cloud models for this account right now."]
+          }
           actions={localAction}
           testID="model-empty"
         />
@@ -405,6 +415,8 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
     </>
   );
 
+  // A state (offline, could not load, no models) sits centred in the room above the home indicator.
+  const isCentredState = !isLibrary && !isSearching && showsCloud && isCloudBlocked && cloud.status !== "loading";
   const body = isLibrary ? libraryBody : isSearching ? searchBody : showsCloud ? cloudBody : localBody;
 
   const controls = isLibrary ? (
@@ -419,6 +431,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
         onChangeText={props.onQueryChange}
         placeholder="Search models"
         isDisabled={showsCloud && isCloudBlocked && !isSearching}
+        {...(props.focusesSearch === true ? { autoFocus: true } : {})}
         testID="model-search"
       />
       {(tab === "cloud" || isSearching || !isOnDeviceEnabled) && !isCloudBlocked ? (
@@ -487,6 +500,9 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
       visible={props.visible}
       onClose={props.onClose}
       snapPoints={[MODEL_PICKER_SHEET_SNAP]}
+      hasGrabber={false}
+      padsBottomInset={false}
+      isScrimBlurred={false}
       overlays={
         <>
           <ChipMenu menu={props.menuOverride ?? chipMenu.menu} onDismiss={chipMenu.close} />
@@ -494,13 +510,15 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
         </>
       }
     >
-      <View className="flex-1" style={{ paddingHorizontal: 16, paddingTop: 14 - 6, gap: m.listGap }}>
+      <View className="flex-1" style={{ paddingHorizontal: 16, paddingTop: componentLayout.modelPicker.sheetPadTop, gap: m.listGap }}>
         <View style={{ gap: 2 }}>
-          <PickerHead
-            title={title}
-            leading={isLibrary ? "back" : "close"}
-            onLeading={isLibrary ? (): void => props.onPageChange("list") : props.onClose}
-          />
+          <SheetDragZone>
+            <PickerHead
+              title={title}
+              leading={isLibrary ? "back" : "close"}
+              onLeading={isLibrary ? (): void => props.onPageChange("list") : props.onClose}
+            />
+          </SheetDragZone>
           {isDefaultMode && !isLibrary ? (
             <Text className="font-sans text-footnote text-label-secondary text-center" style={{ marginTop: -4 }} testID="model-default-explanation">
               Used for new chats. Open chats keep their model.
@@ -516,7 +534,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
             onContentSizeChange={(): void => {
               if (props.startsScrolled === "end") scrollRef.current?.scrollToEnd({ animated: false });
             }}
-            contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, gap: m.listGap, flexGrow: 1 }}
+            contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: isCentredState ? insets.bottom : componentLayout.modelPicker.listPadBottom, gap: m.listGap, flexGrow: 1 }}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             onScroll={(e): void => setIsScrolled(e.nativeEvent.contentOffset.y > 4)}
