@@ -2,19 +2,26 @@
 
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Text, View, useWindowDimensions } from "react-native";
+import { Keyboard, Pressable as RNPressable, Text, View, useWindowDimensions } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Spinner } from "@/components/ui/Spinner";
 import { componentLayout } from "@/lib/design/tokens";
-import {
-  ATTACHMENT_SELECTION_LIMIT,
-  DEFAULT_BOTTOM_INSET,
-} from "@/modules/chat/constants";
+import { DEFAULT_BOTTOM_INSET } from "@/modules/chat/constants";
 import { isChatNotFoundError, useChat } from "@/modules/chat/hooks/useChat";
 import { useCreateFork } from "@/modules/chat/hooks/useCreateFork";
+import { useBranchParent } from "@/modules/chat/hooks/useBranchParent";
+import { useRewriteChoice } from "@/modules/chat/hooks/useRewriteChoice";
+import { useSelectVersion } from "@/modules/chat/hooks/useSelectVersion";
+import { useBranchResumeStore } from "@/modules/chat/stores/branchResume.store";
+import { laterTurnsCopy } from "@/modules/chat/lib/laterTurnsCopy";
+import { BranchBanner } from "@/components/chat/BranchBanner";
+import { LaterTurnsSheet } from "@/components/chat/LaterTurnsSheet";
 import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
-import { useSendMessage } from "@/modules/chat/hooks/useSendMessage";
+import {
+  useSendMessage,
+  type RewriteOptions,
+} from "@/modules/chat/hooks/useSendMessage";
 import { useToast } from "@/lib/hooks/useToast";
 import { useUIStore } from "@/lib/stores/ui.store";
 import type { ChatId, MessageId } from "@/lib/types/ids";
@@ -24,7 +31,7 @@ import {
   MessageList,
   type MessageListHandle,
 } from "@/components/chat/MessageList";
-import type { UiAttachment } from "@/modules/chat/types";
+import { useAttachmentDraft } from "@/modules/chat/hooks/useAttachmentDraft";
 import { SelectTextSheet } from "@/components/chat/SelectTextSheet";
 import { ExcerptMenu } from "@/components/chat/ExcerptMenu";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
@@ -63,7 +70,7 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
   const closeSelectText = useUIStore((s) => s.closeSelectText);
   const closeExcerptMenu = useUIStore((s) => s.closeExcerptMenu);
   // Attachment draft lives here because it is composer-scoped, not navigation state.
-  const [attachments, setAttachments] = useState<UiAttachment[]>([]);
+  const { attachments, add: handleAttachResult, remove: handleRemoveAttachment, clear: handleClearAttachments } = useAttachmentDraft();
   // Scroll-to-latest button lives in the composer (rides its keyboard lift); the list reports visibility here and is driven via ref.
   const [isScrolledUp, setIsScrolledUp] = useState(false);
   const messageListRef = useRef<MessageListHandle>(null);
@@ -77,7 +84,7 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
     if (chatGone) router.replace("/c");
   }, [chatGone, router]);
   const isStreaming = useIsStreaming(chatId);
-  const { regenerate, retry, continueTurn, editAndResend, abort, send } =
+  const { retry, continueTurn, editAndResend, abort, send } =
     useSendMessage(chatId);
   const { model } = useChatModel(chatId);
   const canWebSearch = useHasToolsCapability(model?.name);
@@ -103,28 +110,8 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
   // A ref, not isStreaming: that turns true only after several awaits, so a double-fired Continue would start two
   // streams. Regenerate and retry read it too, since they rewrite the very row a starting continuation is resuming.
   const isContinuingRef = useRef<boolean>(false);
-  const handleRegenerate = useCallback(
-    (assistantMessageId: MessageId): void => {
-      if (isForkingRef.current) {
-        toastForking();
-        return;
-      }
-      if (isStreaming || isContinuingRef.current) {
-        toast({
-          title: "Already streaming",
-          description: "Stop the current response before regenerating.",
-        });
-        return;
-      }
-      void regenerate(assistantMessageId).catch((err: unknown) => {
-        console.error("ChatHome: regenerate failed", err);
-        toast({ title: "Regenerate failed", tone: "error" });
-      });
-    },
-    [isStreaming, regenerate, toast, toastForking],
-  );
   const handleRetry = useCallback(
-    (assistantMessageId: MessageId): void => {
+    (assistantMessageId: MessageId, options?: RewriteOptions): void => {
       if (isForkingRef.current) {
         toastForking();
         return;
@@ -136,7 +123,7 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
         });
         return;
       }
-      void retry(assistantMessageId).catch((err: unknown) => {
+      void retry(assistantMessageId, options).catch((err: unknown) => {
         console.error("ChatHome: retry failed", err);
         toast({ title: "Retry failed", tone: "error" });
       });
@@ -144,38 +131,62 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
     [isStreaming, retry, toast, toastForking],
   );
   const { mutateAsync: createFork } = useCreateFork();
-  // Refused like regenerate, so a fork never starts from a reply that is still being written beside it.
-  const handleFork = useCallback(
-    (assistantMessageId: MessageId): void => {
+  const setBranchResume = useBranchResumeStore((st) => st.set);
+  // Refused like regenerate, so a branch never starts from a reply that is still being written beside it.
+  // `resumeContent` is what the new chat sends on arrival ("Retry in a Branch", "Send in a Branch").
+  const handleBranch = useCallback(
+    (upToMessageId: MessageId, resumeContent: string | null = null): void => {
       if (isForkingRef.current) return;
       if (isStreaming) {
         toast({
           title: "Already streaming",
-          description: "Stop the current response before forking.",
+          description: "Stop the current response before branching.",
         });
         return;
       }
       isForkingRef.current = true;
-      createFork({ sourceId: chatId, upToMessageId: assistantMessageId })
-        .then((forkId) => {
+      createFork({ sourceId: chatId, upToMessageId })
+        .then((branch) => {
           if (activeChatIdRef.current === chatId) {
-            router.replace(`/c/${forkId}`);
+            if (resumeContent !== null) {
+              setBranchResume({ chatId: branch.id, content: resumeContent });
+            }
+            router.replace(`/c/${branch.id}`);
+            toast({
+              title: "Branch ready",
+              description: branch.title,
+              tone: "success",
+              action: {
+                label: "Open Original",
+                onPress: (): void => router.replace(`/c/${chatId}`),
+              },
+            });
           } else {
             toast({
-              title: "Fork ready",
+              title: "Branch ready",
               description: "It's at the top of your chats.",
             });
           }
         })
         .catch((err: unknown) => {
-          console.warn("ChatHome: fork failed", err);
-          toast({ title: "Fork failed", tone: "error" });
+          console.warn("ChatHome: branch failed", err);
+          toast({
+            title: "Couldn't create the branch.",
+            description: "This iPhone may be low on storage.",
+            tone: "error",
+          });
         })
         .finally(() => {
           isForkingRef.current = false;
         });
     },
-    [chatId, createFork, isStreaming, router, toast],
+    [chatId, createFork, isStreaming, router, setBranchResume, toast],
+  );
+  const handleFork = useCallback(
+    (assistantMessageId: MessageId): void => {
+      handleBranch(assistantMessageId);
+    },
+    [handleBranch],
   );
   const handleContinue = useCallback(
     (assistantMessageId: MessageId): void => {
@@ -309,19 +320,30 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
       webSearchInstruction,
     ],
   );
-  const handleAttachResult = useCallback((file: UiAttachment) => {
-    // Last-line guard: never exceed the cap even if a picker over-delivers or a sheet gate is bypassed.
-    setAttachments((prev) =>
-      prev.length >= ATTACHMENT_SELECTION_LIMIT ? prev : [...prev, file],
-    );
-  }, []);
-  // Remove by STABLE id, not array index: RN 0.83 Pressable can double-fire a tap and a stale closed-over index
-  // would drop the WRONG chip. Filtering by id is idempotent, so a double-tap is a harmless no-op.
-  const handleRemoveAttachment = useCallback((id: string) => {
-    setAttachments((prev) => prev.filter((a) => a.id !== id));
-  }, []);
-  const handleClearAttachments = useCallback(() => setAttachments([]), []);
   const messages = data?.messages ?? [];
+  const rewrite = useRewriteChoice({
+    messages,
+    runRetry: handleRetry,
+    runEdit: handleEdit,
+    runBranch: handleBranch,
+  });
+  const selectVersion = useSelectVersion(chatId);
+  const branchParent = useBranchParent(chatId, data?.chat.parentChatId ?? null);
+  const handleOpenParent = useCallback(
+    (parentId: ChatId): void => {
+      router.replace(`/c/${parentId}`);
+    },
+    [router],
+  );
+  // A branch made by "Retry/Send in a Branch" arrives holding the prompt to send; do it once the turns are loaded.
+  const takeBranchResume = useBranchResumeStore((st) => st.take);
+  const lastMessage = messages.at(-1);
+  useEffect(() => {
+    if (lastMessage === undefined || lastMessage.role !== "user") return;
+    const resume = takeBranchResume(chatId);
+    if (resume === null) return;
+    handleEdit(lastMessage.id, resume.content);
+  }, [chatId, handleEdit, lastMessage, takeBranchResume]);
   // Resolve the select-text body from the loaded chat cache — never mirror server data into the UI store.
   const selectTextContent =
     messages.find((m) => m.id === selectTextMessageId)?.content ?? "";
@@ -352,12 +374,15 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
             </Text>
           </View>
         ) : showEmpty ? (
-          <View
+          // A tap on the empty canvas, or a drag down, puts the keyboard away.
+          <RNPressable
+            accessible={false}
+            onPress={Keyboard.dismiss}
             className={isKeyboardVisible ? "flex-1" : "flex-1 pb-25"}
             style={{ paddingTop: listTopInset, ...(isKeyboardVisible ? { paddingBottom: listBottomInset } : null) }}
           >
             <EmptyState isCompact={isKeyboardVisible} isHidden={isHeroHidden} />
-          </View>
+          </RNPressable>
         ) : (
           <MessageList
             ref={messageListRef}
@@ -367,11 +392,21 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
             topInset={listTopInset}
             bottomInset={listBottomInset}
             onScrolledUpChange={setIsScrolledUp}
-            onRegenerate={handleRegenerate}
-            onRetry={handleRetry}
+            onRegenerate={rewrite.requestRetry}
+            onRetry={rewrite.requestRetry}
+            onSelectVersion={selectVersion}
+            header={
+              branchParent === null ? undefined : (
+                <BranchBanner
+                  parentId={branchParent.id}
+                  parentTitle={branchParent.title}
+                  onOpenParent={handleOpenParent}
+                />
+              )
+            }
             onFork={handleFork}
             onContinue={handleContinue}
-            onEdit={handleEdit}
+            onEdit={rewrite.requestEdit}
             attachmentsByMessage={data?.attachmentsByMessage}
           />
         )}
@@ -380,7 +415,7 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
         chatId={chatId}
         attachments={attachments}
         onAttach={handleAttachResult}
-        onEditSend={handleEdit}
+        onEditSend={rewrite.requestEdit}
         shouldShowDisclaimer={showEmpty}
         onRemoveAttachment={handleRemoveAttachment}
         onClearAttachments={handleClearAttachments}
@@ -394,6 +429,13 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
         visible={selectTextOpen}
         content={selectTextContent}
         onClose={closeSelectText}
+      />
+      <LaterTurnsSheet
+        visible={rewrite.kind !== null}
+        copy={laterTurnsCopy(rewrite.kind ?? "retry")}
+        onDeleteLater={rewrite.confirmDeleteLater}
+        onBranch={rewrite.confirmBranch}
+        onCancel={rewrite.cancel}
       />
       <ExcerptMenu
         canWebSearch={canWebSearch}

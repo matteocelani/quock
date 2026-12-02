@@ -26,6 +26,8 @@ import { componentLayout } from "@/lib/design/tokens";
 import { useToast } from "@/lib/hooks/useToast";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
+import { useStartSignIn } from "@/modules/auth/hooks/useStartSignIn";
+import { useStopSharing } from "@/modules/settings/hooks/useStopSharing";
 import { useRevokeAiConsent } from "@/modules/settings/hooks/useRevokeAiConsent";
 import { formatAgreedOn } from "@/modules/settings/lib/aiData";
 
@@ -59,7 +61,8 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
   const storedAcceptedAt = useSettingsStore((s) => s.aiConsentAcceptedAt);
   const acceptedAt = sample?.agreedAt ?? storedAcceptedAt;
   const isOnDeviceOnly = useSettingsStore((s) => s.isOnDeviceOnly);
-  const setOnDeviceOnly = useSettingsStore((s) => s.setOnDeviceOnly);
+  const stopSharing = useStopSharing();
+  const startSignIn = useStartSignIn();
   const { isConfirmOpen, openConfirm, closeConfirm, confirmRevoke } = useRevokeAiConsent();
   const isSharing = !isOnDeviceOnly;
   const agreedOn = formatAgreedOn(acceptedAt);
@@ -141,14 +144,14 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
         <CardButton
           label="Stop Sharing (Use On-Device Only)"
           caption="Cloud models stop; your chats stay. On-device models keep working."
-          onPress={(): void => setOnDeviceOnly(true)}
+          onPress={stopSharing}
           testID="ai-data-stop"
         />
       ) : (
         <CardButton
           label="Review and Turn Sharing On"
-          caption="Shows the consent again. Cloud models work once you agree."
-          onPress={(): void => setOnDeviceOnly(false)}
+          caption="Opens the consent again. Cloud models work once you agree and sign in."
+          onPress={startSignIn}
           testID="ai-data-resume"
         />
       )}

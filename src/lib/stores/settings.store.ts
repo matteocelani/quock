@@ -14,7 +14,7 @@ interface SettingsState {
   aiConsentAcceptedAt: number | null;
   // Which consent wording was accepted. Null on acceptances stored before versions existed, so they see the gate once more.
   aiConsentVersion: number | null;
-  // Chosen in Settings (or on the consent screen) instead of agreeing: Quock keeps working, on-device models only.
+  // The person chose Use On-Device Only at the consent: no Ollama account, no cloud consent. Cleared the moment they sign in or reset.
   isOnDeviceOnly: boolean;
   // On by default; off only stops memory being offered or injected, it never deletes the stored facts.
   isMemoryEnabled: boolean;
@@ -96,14 +96,14 @@ export const useSettingsStore = create<SettingsState>()(
         });
       },
       setOnDeviceOnly: (isOnDeviceOnly): void => {
-        set(
-          isOnDeviceOnly
-            ? { isOnDeviceOnly, aiConsentAcceptedAt: null, aiConsentVersion: null }
-            : { isOnDeviceOnly },
-        );
+        set({ isOnDeviceOnly });
       },
       revokeAiConsent: (): void => {
-        set({ aiConsentAcceptedAt: null, aiConsentVersion: null, isOnDeviceOnly: false });
+        set({
+          aiConsentAcceptedAt: null,
+          aiConsentVersion: null,
+          isOnDeviceOnly: false,
+        });
       },
       setDeepDiveInstruction: (instruction): void => {
         set({ deepDiveInstruction: normaliseInstruction(instruction) });

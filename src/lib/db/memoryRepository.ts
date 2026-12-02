@@ -2,7 +2,7 @@
 
 import type { SQLiteDatabase } from "expo-sqlite";
 import { asFactId, type FactId } from "@/lib/types/ids";
-import type { DbMemoryFact } from "@/lib/db/types";
+import { LOCAL_ACCOUNT_ID, type DbMemoryFact } from "@/lib/db/types";
 
 interface FactRow {
   id: number;
@@ -83,6 +83,14 @@ export class MemoryRepository {
       [this.getUserId()],
     );
     return outcome.changes;
+  }
+
+  // Same hand-over as ChatRepository.adoptLocal.
+  async adoptLocal(accountId: string): Promise<void> {
+    await this.db.runAsync(
+      "UPDATE memory_facts SET user_id = ? WHERE user_id = ?",
+      [accountId, LOCAL_ACCOUNT_ID],
+    );
   }
 
   // Every account's facts on this device, for the consent-revoke reset. Unscoped on purpose, like ChatRepository.clearAllDevice.

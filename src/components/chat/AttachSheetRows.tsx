@@ -27,8 +27,9 @@ function AttachTileImpl({ icon: IconComponent, label, isDisabled = false, onPres
       style={{ height: panel.tileHeight, borderRadius: panel.tileRadius }}
     >
       <View className="items-center justify-center" style={{ height: panel.tileHeight, gap: 8 }}>
-        <IconComponent size={iconSize["3xl"]} color={colors.foreground} strokeWidth={strokeWidth.regular} />
-        <Text className="font-sans font-medium text-subhead text-foreground">{label}</Text>
+        {/* Unavailable keeps its place: the glyph drops to tertiary and the label to secondary, nothing is dimmed whole. */}
+        <IconComponent size={iconSize["3xl"]} color={isDisabled ? colors.labelTertiary : colors.foreground} strokeWidth={strokeWidth.medium} />
+        <Text className={isDisabled ? "font-sans font-medium text-subhead text-label-secondary" : "font-sans font-medium text-subhead text-foreground"}>{label}</Text>
       </View>
     </Pressable>
   );
@@ -47,15 +48,15 @@ function ThinkingRowImpl({ icon: IconComponent, isOn, isDisabled, subtitle, onTo
   const colors = useThemeColors();
   const panel = componentLayout.attachPanel;
   return (
-    <View className="flex-row items-center" style={{ gap: 12, minHeight: 52, paddingVertical: 8, paddingLeft: 8, paddingRight: 14, opacity: isDisabled ? 0.5 : 1 }}>
+    <View className="flex-row items-center" style={{ gap: 12, minHeight: 52, paddingVertical: 8, paddingLeft: 16, paddingRight: 14 }}>
       <View
         className="items-center justify-center bg-card"
         style={{ width: panel.iconBox, height: panel.iconBox, borderRadius: panel.iconBoxRadius }}
       >
-        <IconComponent size={iconSize.md} color={colors.foreground} strokeWidth={strokeWidth.bold} />
+        <IconComponent size={iconSize.md + 1} color={isDisabled ? colors.labelTertiary : colors.foreground} strokeWidth={strokeWidth.bold} />
       </View>
       <View className="flex-1" style={{ gap: 1 }}>
-        <Text className="font-sans text-body text-foreground">Thinking</Text>
+        <Text className={isDisabled ? "font-sans text-body text-label-secondary" : "font-sans text-body text-foreground"}>Thinking</Text>
         <Text className="font-sans text-footnote text-label-secondary" numberOfLines={1}>
           {subtitle}
         </Text>

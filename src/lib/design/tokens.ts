@@ -156,6 +156,7 @@ export interface DesignIconSize {
   xl: number;
   "2xl": number;
   "3xl": number;
+  orb: number; // 22 — the glyph in a header orb and a composer button
 }
 export const iconSize: DesignIconSize = {
   "2xs": 10,
@@ -166,6 +167,7 @@ export const iconSize: DesignIconSize = {
   xl: 20,
   "2xl": 24,
   "3xl": 28,
+  orb: 22,
 };
 // Lucide stroke widths — thin (metadata) / regular (affordance) / bold (high-emphasis).
 export interface DesignStrokeWidth {
@@ -174,6 +176,8 @@ export interface DesignStrokeWidth {
   medium: number;
   bold: number;
   heavy: number;
+  max: number; // 2.4 — chevrons and arrows beside text, send glyph
+  strong: number; // 2.6 — the remove x on an attachment, small and firm
 }
 export const strokeWidth: DesignStrokeWidth = {
   thin: 1.4,
@@ -181,6 +185,8 @@ export const strokeWidth: DesignStrokeWidth = {
   medium: 1.8,
   bold: 2,
   heavy: 2.2,
+  max: 2.4,
+  strong: 2.6,
 };
 // Opacity tiers — Lucide and Reanimated don't accept Tailwind utilities, so values flow through here.
 export interface DesignOpacity {
@@ -192,6 +198,7 @@ export interface DesignOpacity {
   half: number; // 0.5  — generic threshold
   tint: number; // 0.8  — accent tint alpha for highlighted orbs/chips
   pillToggleWash: number; // 0.12 — accent wash behind an on Search / Thinking pill
+  promiseWash: number; // 0.14 — tint behind a Consent promise icon
 }
 export const opacity: DesignOpacity = {
   pressBrightnessBoost: 0.08,
@@ -202,6 +209,7 @@ export const opacity: DesignOpacity = {
   half: 0.5,
   tint: 0.8,
   pillToggleWash: 0.12,
+  promiseWash: 0.14,
 };
 // Mask paint, not palette: MaskedView and SVG masks read alpha, so these mean "show" and "hide".
 export const maskPaint = { opaque: "#000000", clear: "rgba(0,0,0,0)" } as const;
@@ -262,6 +270,16 @@ export interface DesignSize {
   actionIconBoxWidth: number; // 36 — icon box under a message (design .q-icon-action)
   actionIconBoxHeight: number; // 32
   actionIconHitSlop: { top: number; bottom: number; left: number; right: number }; // lifts the 36x32 box to 44pt
+  versionPagerButtonWidth: number; // 30 — one arrow of the reply pager
+  versionPagerHeight: number; // 34
+  versionPagerIcon: number; // 15
+  versionPagerStroke: number; // 2.4
+  versionPagerOffOpacity: number; // 0.35 — the arrow at either end
+  versionPagerOffsetLeft: number; // -8 — the pager's first arrow sits flush with the reply text
+  versionPagerOffsetVertical: number; // -6 — pulled in so it costs the thread no extra height
+  branchBannerHeight: number; // 30 — "Branched from" line at the top of a thread
+  branchBannerGap: number; // 5
+  branchBannerIcon: number; // 14
 }
 export const size: DesignSize = {
   iconHeroBack: 22,
@@ -275,6 +293,16 @@ export const size: DesignSize = {
   actionIconBoxWidth: 36,
   actionIconBoxHeight: 32,
   actionIconHitSlop: { top: 6, bottom: 6, left: 4, right: 4 },
+  versionPagerButtonWidth: 30,
+  versionPagerHeight: 34,
+  versionPagerIcon: 15,
+  versionPagerStroke: 2.4,
+  versionPagerOffOpacity: 0.35,
+  versionPagerOffsetLeft: -8,
+  versionPagerOffsetVertical: -6,
+  branchBannerHeight: 30,
+  branchBannerGap: 5,
+  branchBannerIcon: 14,
 };
 // Shadow recipes — three tiers consumed by `style={{ shadow* }}` because NativeWind has no shadow utility map on RN.
 export interface DesignShadowRecipe {
@@ -313,6 +341,10 @@ export interface DesignBoxShadow {
   // Leading edge of the page that slides aside for the drawer. Barely there on purpose: enough to say the chat is ON
   // TOP of the page behind it, not enough to read as a drop shadow.
   pageEdge: Record<"light" | "dark", string>;
+  composerCard: string; // the solid composer card's soft lift
+  attachStrip: string; // the strip floating above the composer
+  attachRemove: string; // the 28pt remove x on a photo or file
+  fileTile: string; // the type tile inside a file row
 }
 export const boxShadow: DesignBoxShadow = {
   glass: {
@@ -349,6 +381,10 @@ export const boxShadow: DesignBoxShadow = {
     dark: "0 0 0 0.5px rgba(255,255,255,0.15), 0 8px 48px rgba(0,0,0,0.5)",
   },
   control: "0 2px 10px rgba(0,0,0,0.06)",
+  composerCard: "0 6px 24px rgba(0,0,0,0.08)",
+  attachStrip: "0 8px 24px rgba(0,0,0,0.1)",
+  attachRemove: "0 0 0 0.5px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.14)",
+  fileTile: "0 1px 2px rgba(0,0,0,0.06)",
   excerptRim: [
     "0 0 0 1px rgba(245,218,163,1)",
     "0 0 1px rgba(245,218,163,0.6)",
@@ -481,6 +517,9 @@ export interface DesignComponentLayout {
     height: number; // 60 — header + topGap + orb height + breathing gap (used as MessageList topInset)
     actionsWidth: number; // 88 — the More | New chat capsule, and the leading slot that keeps the model pill centred
     pillMaxWidth: number; // 190 — the model pill truncates past this
+    pulseInset: number; // 5 — how far the Select model ring sits outside the pill
+    pulseWidth: number; // 2 — its stroke
+    pulseRest: number; // 0.28 — its opacity at rest (and with Reduce Motion)
     dividerHeight: number; // 20 — hairline between More and New chat
     orbHeight: number; // 44 — header orb diameter (HIG tap-target minimum; applied numerically — w-11/h-11 render 38.5 under the 14px rem)
   };
@@ -524,6 +563,12 @@ export interface DesignComponentLayout {
     buttonSize: number; // 40 — plus and send
     barGap: number; // 8
     jumpGap: number; // 8 — air between the card and the scroll-to-latest orb
+    floatGap: number; // 9 — air between the card and the strip or panel floating over it
+    hintGap: number; // 13 — and the no-model hint
+    sendStroke: number; // 2.4 — the send arrow
+    dropRing: number; // 4 — the accent halo around the card while an image is dragged over it
+    disclaimerGapTop: number; // 6 — below the card
+    disclaimerGapBottom: number; // 4
   };
   attachStrip: {
     radius: number; // 24 — the floating card above the composer
@@ -534,9 +579,15 @@ export interface DesignComponentLayout {
     tileRadius: number; // 16
     removeSize: number; // 28 — remove x
     removeInset: number; // 4
-    badge: number; // 18 — red alert badge on a bad tile
+    badge: number; // 20 — red alert badge on a bad tile
     sentTile: number; // 64 — photo tile in a sent message
     sentRadius: number; // 14
+    ringSize: number; // 40 — the preparing ring on a photo
+    ringStroke: number; // 3
+    fileRowWidth: number; // 200 — a file row in the strip
+    fileIconBox: number; // 40 — the type tile inside a file row
+    removeHit: number; // 44 — hit area of the 28pt remove x
+    invalidPhotoWidth: number; // 84 — a bad photo's column, wide enough for its two-line reason
   };
   attachPanel: {
     radius: number; // 30
@@ -548,22 +599,62 @@ export interface DesignComponentLayout {
     iconBox: number; // 30
     iconBoxRadius: number; // 9
   };
+  // The full-screen view of a sent photo.
+  photoViewer: {
+    buttonSize: number; // 44 — close and share
+    maxZoom: number; // 5 — pinch ceiling
+    doubleTapZoom: number; // 2.5 — where a double tap lands
+    dismissDistance: number; // 120 — drag down past this and the viewer closes
+    dismissVelocity: number; // 900 — or flick down faster than this
+    sideInset: number; // 16
+  };
   consent: {
     sidePad: number; // 16
-    topPad: number; // 24
-    scrollBottomPad: number; // 16
-    footerBottomPad: number; // 8
+    heroTopGap: number; // 6 — under the status bar, to the bear tile
+    heroToCards: number; // 18 — headline to the first promise
     promiseGap: number; // 10 — between the promise cards
     cardRadius: number; // 26
     cardPadY: number; // 16
     cardPadLeft: number; // 14
     cardPadRight: number; // 16
+    cardPadBottom: number; // 14
     cardGap: number; // 14
     iconBox: number; // 48
     iconRadius: number; // 15
     tile: number; // 60
     tileRadius: number; // 19
     bear: number; // 34
+    panelMargin: number; // 14 — the open Details panel inside its card
+    panelRadius: number; // 16
+    panelPad: number; // 14
+    footerTopPad: number; // 20 — above the first button
+    footerGap: number; // 6
+    ghostHeight: number; // 44 — Use On-Device Only
+    edgeHeight: number; // 40 — the fade above the pinned foot
+    // At AX3 (body 31pt) everything stacks; these are the frame's values at that size and scale with it beyond.
+    ax: {
+      referenceScale: number; // 1.8235 — AX3 body 31 / 17
+      contentGap: number; // 22
+      cardPad: number; // 18
+      cardGap: number; // 12
+      iconBox: number; // 56
+      iconRadius: number; // 17
+      iconGlyph: number; // 28
+      headline: { fontSize: number; lineHeight: number };
+      subtitle: { fontSize: number; lineHeight: number };
+      title: { fontSize: number; lineHeight: number };
+      summary: { fontSize: number; lineHeight: number };
+      details: { fontSize: number; lineHeight: number };
+      button: { height: number; fontSize: number; lineHeight: number };
+      footerGap: number; // 4
+    };
+  };
+  welcome: {
+    sidePad: number; // 16
+    heroLift: number; // 104 — bottom padding that lifts the hero above the screen's centre
+    heroGap: number; // 28 — between the tile and the headline
+    buttonLift: number; // 16 — above the safe area
+    headline: { fontSize: number; lineHeight: number; letterSpacing: number };
   };
   codeBlock: { radius: number }; // 18 — fenced code in a reply
   thinkingPill: { height: number; padLeft: number; padRight: number }; // 30 — the collapsed reasoning chip
@@ -740,6 +831,9 @@ export const componentLayout: DesignComponentLayout = {
     actionsWidth: 88,
     dividerHeight: 20,
     pillMaxWidth: 190,
+    pulseInset: 5,
+    pulseWidth: 2,
+    pulseRest: 0.28,
   },
   emptyState: {
     auraSize: 300,
@@ -774,6 +868,12 @@ export const componentLayout: DesignComponentLayout = {
     buttonSize: 40,
     barGap: 8,
     jumpGap: 8,
+    floatGap: 9,
+    hintGap: 13,
+    sendStroke: 2.4,
+    dropRing: 4,
+    disclaimerGapTop: 6,
+    disclaimerGapBottom: 4,
   },
   attachStrip: {
     radius: 24,
@@ -784,9 +884,15 @@ export const componentLayout: DesignComponentLayout = {
     tileRadius: 16,
     removeSize: 28,
     removeInset: 4,
-    badge: 18,
+    badge: 20,
     sentTile: 64,
     sentRadius: 14,
+    ringSize: 40,
+    ringStroke: 3,
+    fileRowWidth: 200,
+    fileIconBox: 40,
+    removeHit: 44,
+    invalidPhotoWidth: 84,
   },
   attachPanel: {
     radius: 30,
@@ -798,22 +904,53 @@ export const componentLayout: DesignComponentLayout = {
     iconBox: 30,
     iconBoxRadius: 9,
   },
+  photoViewer: { buttonSize: 44, maxZoom: 5, doubleTapZoom: 2.5, dismissDistance: 120, dismissVelocity: 900, sideInset: 16 },
   consent: {
     sidePad: 16,
-    topPad: 24,
-    scrollBottomPad: 16,
-    footerBottomPad: 8,
+    heroTopGap: 6,
+    heroToCards: 18,
     promiseGap: 10,
     cardRadius: 26,
     cardPadY: 16,
     cardPadLeft: 14,
     cardPadRight: 16,
+    cardPadBottom: 14,
     cardGap: 14,
     iconBox: 48,
     iconRadius: 15,
     tile: 60,
     tileRadius: 19,
     bear: 34,
+    panelMargin: 14,
+    panelRadius: 16,
+    panelPad: 14,
+    footerTopPad: 20,
+    footerGap: 6,
+    ghostHeight: 44,
+    edgeHeight: 40,
+    ax: {
+      referenceScale: 1.8235,
+      contentGap: 22,
+      cardPad: 18,
+      cardGap: 12,
+      iconBox: 56,
+      iconRadius: 17,
+      iconGlyph: 28,
+      headline: { fontSize: 40, lineHeight: 48 },
+      subtitle: { fontSize: 31, lineHeight: 38 },
+      title: { fontSize: 31, lineHeight: 38 },
+      summary: { fontSize: 28, lineHeight: 34 },
+      details: { fontSize: 25, lineHeight: 31 },
+      button: { height: 72, fontSize: 31, lineHeight: 38 },
+      footerGap: 4,
+    },
+  },
+  welcome: {
+    sidePad: 16,
+    heroLift: 104,
+    heroGap: 28,
+    buttonLift: 16,
+    headline: { fontSize: 34, lineHeight: 41, letterSpacing: -0.9 },
   },
   codeBlock: { radius: 18 },
   thinkingPill: { height: 30, padLeft: 10, padRight: 12 },
@@ -897,4 +1034,11 @@ export const sheetPrimitive = {
   grabberWidth: 58,
   grabberHeight: 4,
   grabberTopOffset: 5,
+} as const;
+
+// The italic serif accent word in the onboarding headlines.
+export const typeAccent = {
+  iosFamily: "Georgia",
+  fallbackFamily: "serif",
+  letterSpacing: -0.4,
 } as const;

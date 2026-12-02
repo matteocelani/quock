@@ -31,3 +31,9 @@ export function invalidReasonText(reason: UiAttachmentInvalidReason, filename: s
 }
 
 export const TOTAL_TOO_LARGE_TEXT = `Over ${Math.floor(ATTACHMENT_MAX_TOTAL_BYTES / BYTES_PER_MB)} MB together. Remove one to send.`;
+
+// The reason as the lines it is drawn on: a photo's column is narrow, so the vision reason breaks by hand after "Needs a".
+export function invalidReasonLines(reason: UiAttachmentInvalidReason, filename: string, isPhoto: boolean): string[] {
+  if (reason === "vision_required" && isPhoto) return ["Needs a", "vision model"];
+  return [invalidReasonText(reason, filename)];
+}

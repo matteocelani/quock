@@ -34,6 +34,7 @@ import { useUIStore } from "@/lib/stores/ui.store";
 import { useTheme, useThemeColors, type ThemeMode } from "@/lib/theme/ThemeContext";
 import type { AnchorRect } from "@/lib/types/geometry";
 import { useAuth, useSignOut } from "@/modules/auth/hooks/useAuth";
+import { useStartSignIn } from "@/modules/auth/hooks/useStartSignIn";
 import { useListInstalledOnDeviceModels } from "@/modules/models/hooks/useOnDeviceModels";
 import { useSelectedModel } from "@/modules/models/hooks/useSelectedModel";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
@@ -64,7 +65,8 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
   const colors = useThemeColors();
   const isLargeText = useIsLargeText();
   const toast = useToast();
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
+  const startSignIn = useStartSignIn();
   const { signOut } = useSignOut();
   const { mode: themeMode, setMode: setThemeMode } = useTheme();
   const isHapticsEnabled = useSettingsStore((s) => s.hapticsEnabled);
@@ -96,11 +98,16 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
     [setThemeMode],
   );
   const handleSignOut = useCallback((): void => {
+    // With no account (on-device only) the same row signs in.
+    if (!isAuthenticated) {
+      startSignIn();
+      return;
+    }
     signOut().catch((err: unknown) => {
       console.warn("SettingsRoot: signOut failed", err);
       toast({ title: "Sign-out failed", tone: "error" });
     });
-  }, [signOut, toast]);
+  }, [isAuthenticated, signOut, startSignIn, toast]);
   const userName = sample?.name ?? user?.name ?? "Guest";
   const userEmail = sample?.email ?? user?.email ?? "";
   const modelLabel = sample?.modelLabel ?? (selected.model ? formatModelName(selected.model.name) : "Not set");
@@ -234,7 +241,7 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
           testID="settings-about"
         />
       </Section>
-      <CardButton label="Sign Out" isDestructive onPress={handleSignOut} testID="settings-signout" />
+      <CardButton label={isAuthenticated ? "Sign Out" : "Sign In"} isDestructive={isAuthenticated} onPress={handleSignOut} testID="settings-signout" />
     </SettingsPage>
   );
 }

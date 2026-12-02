@@ -16,8 +16,12 @@ import { PREVIEW } from "@/components/dev/current";
 import { PreviewHost } from "@/components/dev/PreviewHost";
 import { AuthProvider, useAuthContext } from "@/modules/auth/context/AuthContext";
 import { DbProvider } from "@/lib/contexts/DbContext";
+import { LOCAL_ACCOUNT_ID } from "@/lib/db/types";
+import { hasCurrentAiConsent, useSettingsStore } from "@/lib/stores/settings.store";
+import { useUIStore } from "@/lib/stores/ui.store";
+import { useAdoptLocalChats } from "@/modules/auth/hooks/useAdoptLocalChats";
+import { resolveAuthRoute } from "@/modules/auth/lib/authRoute";
 import { ToastViewport } from "@/components/global/ToastContext";
-import { AiConsentGate } from "@/components/global/AiConsentGate";
 import { LaunchOutline } from "@/components/global/LaunchOutline";
 import {
   ThemeProvider,
@@ -50,21 +54,43 @@ function SplashOutline(): React.ReactElement {
   }, []);
   return <LaunchOutline />;
 }
-// Bounces the user back to /login when AuthContext goes "unauthenticated" while parked on an authed route.
+// Keeps the app on the right side of sign-in: Welcome until there is an account or an on-device choice, Consent again when its wording changed, Home once in.
 function AuthRouteGuard(): null {
   const { status } = useAuthContext();
+  const hasConsent = useSettingsStore(hasCurrentAiConsent);
+  const isOnDeviceOnly = useSettingsStore((s) => s.isOnDeviceOnly);
+  const setOnDeviceOnly = useSettingsStore((s) => s.setOnDeviceOnly);
+  const isOnboardingStarted = useUIStore((s) => s.isOnboardingStarted);
+  const endOnboarding = useUIStore((s) => s.endOnboarding);
   const router = useRouter();
   const segments = useSegments();
+  useAdoptLocalChats();
   React.useEffect(() => {
-    if (status === "checking") return;
-    const isOnLogin = segments[0] === "login";
-    if (status === "unauthenticated" && !isOnLogin) {
-      router.replace("/login");
-    }
-    if (status === "authenticated" && isOnLogin) {
-      router.replace("/c");
-    }
-  }, [status, segments, router]);
+    // An account replaces the on-device choice; signing out later returns to Welcome, not to a local session.
+    if (status === "authenticated" && isOnDeviceOnly) setOnDeviceOnly(false);
+  }, [status, isOnDeviceOnly, setOnDeviceOnly]);
+  React.useEffect(() => {
+    // A previewed frame owns the screen; the guard must not navigate away from it.
+    if (PREVIEW !== "") return;
+    const target = resolveAuthRoute({
+      status,
+      isOnLogin: segments[0] === "login",
+      hasConsent,
+      isOnDeviceOnly,
+      isOnboardingStarted,
+    });
+    if (target === "stay") return;
+    if (target === "/c") endOnboarding();
+    router.replace(target);
+  }, [
+    status,
+    segments,
+    hasConsent,
+    isOnDeviceOnly,
+    isOnboardingStarted,
+    router,
+    endOnboarding,
+  ]);
   return null;
 }
 
@@ -88,7 +114,7 @@ function ScopedDbProvider({
 }): React.ReactElement {
   const { user } = useAuthContext();
   return (
-    <DbProvider userId={user?.id ?? ""} fallback={<SplashOutline />}>
+    <DbProvider userId={user?.id ?? LOCAL_ACCOUNT_ID} fallback={<SplashOutline />}>
       {children}
     </DbProvider>
   );
@@ -109,8 +135,6 @@ export default function RootLayout(): React.ReactElement {
                     {PREVIEW !== "" ? <PreviewHost /> : <Stack screenOptions={{ headerShown: false }} />}
                     <ToastViewport />
                     <SystemChrome />
-                    {/* Blocks the app on first launch until the user consents to messages leaving for Ollama Cloud (Apple 5.1.2(i)). */}
-                    <AiConsentGate />
                   </ThemeProvider>
                 </ScopedDbProvider>
               </AuthProvider>

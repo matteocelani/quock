@@ -35,11 +35,14 @@ interface UIState {
   closeChatHistory: () => void;
   openModelPicker: () => void;
   openModelPickerAsDefault: () => void;
+  // The default-model picker on its Local tab: where a first on-device run goes to download its model.
+  openLocalModels: () => void;
   closeModelPicker: () => void;
   chatMenuOpen: boolean;
   // First run: Welcome → Consent. Volatile on purpose, a launch that ends at the consent starts over at Welcome.
   isOnboardingStarted: boolean;
   startOnboarding: () => void;
+  endOnboarding: () => void;
   openChatMenu: () => void;
   closeChatMenu: () => void;
   openAttach: () => void;
@@ -83,11 +86,17 @@ export const useUIStore = create<UIState>((set) => ({
   openModelPickerAsDefault: (): void => {
     set({ modelPickerOpen: true, modelPickerMode: "default", modelPickerTab: null });
   },
+  openLocalModels: (): void => {
+    set({ modelPickerOpen: true, modelPickerMode: "default", modelPickerTab: "local" });
+  },
   closeModelPicker: (): void => {
     set({ modelPickerOpen: false });
   },
   startOnboarding: (): void => {
     set({ isOnboardingStarted: true });
+  },
+  endOnboarding: (): void => {
+    set({ isOnboardingStarted: false });
   },
   openChatMenu: (): void => {
     set({ chatMenuOpen: true });
