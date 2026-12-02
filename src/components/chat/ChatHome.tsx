@@ -2,10 +2,9 @@
 
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Text, View } from "react-native";
+import { Text, View, useWindowDimensions } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AttachSheet } from "@/components/chat/AttachSheet";
 import { Spinner } from "@/components/ui/Spinner";
 import { componentLayout } from "@/lib/design/tokens";
 import {
@@ -59,9 +58,6 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
     ? composerHeight + keyboardHeight
     : composerHeight;
   // Sheet visibility comes from the UI store; individual selectors so each sheet only re-renders when its own flag flips.
-  const attachOpen = useUIStore((s) => s.attachOpen);
-  const closeAttach = useUIStore((s) => s.closeAttach);
-  const openAttach = useUIStore((s) => s.openAttach);
   const selectTextOpen = useUIStore((s) => s.selectTextOpen);
   const selectTextMessageId = useUIStore((s) => s.selectTextMessageId);
   const closeSelectText = useUIStore((s) => s.closeSelectText);
@@ -334,6 +330,10 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
   // Hold the spinner while redirecting away from a deleted chat so the error/empty states never flash.
   const showLoading = (isLoading || chatGone) && messages.length === 0;
   const showEmpty = !showLoading && !showError && messages.length === 0;
+  // On Home the hero re-centres in the room the keyboard leaves, shrinks, and fades out once the growing field leaves it no room.
+  const { height: windowHeight } = useWindowDimensions();
+  const heroRoom = windowHeight - listTopInset - listBottomInset;
+  const isHeroHidden = isKeyboardVisible && heroRoom < componentLayout.emptyState.compact.minHeight;
   return (
     <View ref={rootRef} className="flex-1 bg-background">
       {/* Body fills the screen edge-to-edge; the FloatingHeader orbs float on top, and the list's top inset pushes the first message clear of them so content scrolls under the orbs (Apple HIG topmost-layer pattern). */}
@@ -352,8 +352,11 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
             </Text>
           </View>
         ) : showEmpty ? (
-          <View className="flex-1 pb-25" style={{ paddingTop: listTopInset }}>
-            <EmptyState />
+          <View
+            className={isKeyboardVisible ? "flex-1" : "flex-1 pb-25"}
+            style={{ paddingTop: listTopInset, ...(isKeyboardVisible ? { paddingBottom: listBottomInset } : null) }}
+          >
+            <EmptyState isCompact={isKeyboardVisible} isHidden={isHeroHidden} />
           </View>
         ) : (
           <MessageList
@@ -376,6 +379,9 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
       <Composer
         chatId={chatId}
         attachments={attachments}
+        onAttach={handleAttachResult}
+        onEditSend={handleEdit}
+        shouldShowDisclaimer={showEmpty}
         onRemoveAttachment={handleRemoveAttachment}
         onClearAttachments={handleClearAttachments}
         onHeightChange={setComposerHeight}
@@ -384,14 +390,6 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
       />
       {/* Sheets render unconditionally so their mount cost is paid once at
           screen-mount rather than on first open. */}
-      <AttachSheet
-        visible={attachOpen}
-        onClose={closeAttach}
-        onReopen={openAttach}
-        onAttach={handleAttachResult}
-        currentCount={attachments.length}
-        chatId={chatId}
-      />
       <SelectTextSheet
         visible={selectTextOpen}
         content={selectTextContent}

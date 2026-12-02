@@ -1,7 +1,7 @@
 // Single- or multi-line input. Multi-line grows to `maxLines`, then RN's internal scroll kicks in.
 
 import clsx from "clsx";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   StyleSheet,
   TextInput,
@@ -51,6 +51,8 @@ export interface TextFieldProps {
   inputStyle?: StyleProp<TextStyle>;
   testID?: string;
   accessibilityLabel?: string;
+  /** Each increase focuses the multi-line input, e.g. when an edit drops its text into the composer. */
+  focusSignal?: number;
 }
 
 export function TextField({
@@ -75,9 +77,14 @@ export function TextField({
   inputStyle,
   testID,
   accessibilityLabel,
+  focusSignal = 0,
 }: TextFieldProps): React.ReactElement {
   const colors = useThemeColors();
   const isEditable = disabled !== undefined ? !disabled : editable;
+  const multilineRef = useRef<TextInput>(null);
+  useEffect(() => {
+    if (focusSignal > 0) multilineRef.current?.focus();
+  }, [focusSignal]);
   const [isFocused, setIsFocused] = useState<boolean>(false);
   // 0..1 drives the hairline→primary border crossfade on focus.
   const focusProgress = useSharedValue(0);
@@ -189,6 +196,7 @@ export function TextField({
       }
     >
       <TextInput
+        ref={multilineRef}
         value={value}
         onChangeText={onChangeText}
         {...(maxLength !== undefined ? { maxLength } : {})}

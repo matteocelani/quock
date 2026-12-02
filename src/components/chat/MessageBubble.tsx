@@ -1,27 +1,32 @@
 // Message container — user (right-aligned bubble), assistant (edge-to-edge), tool (pill). Memoized so streams don't repaint siblings.
 
-import clsx from "clsx";
 import React from "react";
 import { View } from "react-native";
+import { useThemeColors } from "@/lib/theme/ThemeContext";
 
 export interface MessageBubbleProps {
   role: "user" | "assistant" | "tool";
   children: React.ReactNode;
   isStreaming?: boolean;
+  // A user bubble ringed in accent while its text is being edited in the composer.
+  isEditing?: boolean;
 }
 
 // No entrance animation — FlashList recycles cells, so a mount-driven pop would shimmer on every scroll-back.
 function MessageBubbleImpl({
   role,
   children,
+  isEditing = false,
 }: MessageBubbleProps): React.ReactElement {
+  const colors = useThemeColors();
   if (role === "user") {
     return (
       <View className="px-4 py-2 items-end">
         <View
-          className={clsx("bg-fill-secondary rounded-3xl px-4 py-2.5")}
+          className="bg-fill-secondary rounded-3xl px-4 py-2.5"
           // Tailwind has no fractional max-width tokens; inline literal keeps the 80% cap rendering correctly on RN.
-          style={{ maxWidth: "80%" }}
+          // The ring takes 2pt of the padding so the bubble does not grow when it appears.
+          style={[{ maxWidth: "80%" }, isEditing ? { borderWidth: 2, borderColor: colors.primary, paddingHorizontal: 14, paddingVertical: 8 } : null]}
         >
           {children}
         </View>
@@ -45,6 +50,7 @@ function areEqual(prev: MessageBubbleProps, next: MessageBubbleProps): boolean {
   return (
     prev.children === next.children &&
     prev.isStreaming === next.isStreaming &&
+    prev.isEditing === next.isEditing &&
     prev.role === next.role
   );
 }

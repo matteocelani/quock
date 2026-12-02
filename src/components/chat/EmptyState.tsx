@@ -1,4 +1,4 @@
-// Shown when a chat has zero messages: the bear on a soft Aqua aura, a greeting by time of day and a quieter question.
+// Shown when a chat has zero messages: the bear on a soft Aqua aura, a greeting by time of day and a quieter question. With the keyboard up it shrinks, and it fades out when it no longer fits.
 
 import React, { useEffect } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -16,9 +16,16 @@ import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { EMPTY_STATE_FADE_MS } from "@/modules/chat/constants";
 import { greetingFor } from "@/modules/chat/lib/greeting";
 
-const TILE = componentLayout.emptyState.tileSize;
+export interface EmptyStateProps {
+  isCompact?: boolean;
+  isHidden?: boolean;
+}
 
-export function EmptyState(): React.ReactElement {
+export function EmptyState({ isCompact = false, isHidden = false }: EmptyStateProps): React.ReactElement {
+  const layout = componentLayout.emptyState;
+  const tile = isCompact ? layout.compact.tileSize : layout.tileSize;
+  const tileRadius = isCompact ? layout.compact.tileRadius : layout.tileRadius;
+  const bear = isCompact ? layout.compact.bearSize : layout.bearSize;
   const colors = useThemeColors();
   const { user } = useAuth();
   // Hero fade-in driven by explicit shared value so it fires once at mount, not on every parent re-render.
@@ -29,25 +36,29 @@ export function EmptyState(): React.ReactElement {
       easing: springEasing,
     });
   }, [opacity]);
-  const animatedStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  const hiddenProgress = useSharedValue(isHidden ? 1 : 0);
+  useEffect(() => {
+    hiddenProgress.value = withTiming(isHidden ? 1 : 0, { duration: EMPTY_STATE_FADE_MS, easing: springEasing });
+  }, [isHidden, hiddenProgress]);
+  const animatedStyle = useAnimatedStyle(() => ({ opacity: opacity.value * (1 - hiddenProgress.value) }));
   const greeting = greetingFor(new Date().getHours(), user?.firstname);
   return (
     <Animated.View style={animatedStyle} className="flex-1 items-center justify-center px-6">
-      <View className="items-center" style={{ gap: componentLayout.emptyState.gap }}>
-        <View className="items-center justify-center" style={{ width: TILE, height: TILE }}>
-          <SignatureAura />
+      <View className="items-center" style={{ gap: isCompact ? layout.compact.gap : layout.gap }}>
+        <View className="items-center justify-center" style={{ width: tile, height: tile }}>
+          {isCompact ? null : <SignatureAura />}
           <View
             className="items-center justify-center bg-surface-raised-card"
-            style={{ width: TILE, height: TILE, borderRadius: componentLayout.emptyState.tileRadius, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.separator }}
+            style={{ width: tile, height: tile, borderRadius: tileRadius, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.separator }}
           >
-            <QuockSvg width={componentLayout.emptyState.bearSize} height={componentLayout.emptyState.bearSize} color={colors.foreground} />
+            <QuockSvg width={bear} height={bear} color={colors.foreground} />
           </View>
         </View>
-        <View className="items-center" style={{ gap: 4 }}>
-          <Text className="font-sans font-bold text-foreground text-center" style={componentLayout.emptyState.greetingStyle}>
+        <View className="items-center" style={{ gap: isCompact ? layout.compact.textGap : 4 }}>
+          <Text className={isCompact ? "font-sans font-bold text-title-2 text-foreground text-center" : "font-sans font-bold text-foreground text-center"} style={isCompact ? undefined : layout.greetingStyle}>
             {greeting}
           </Text>
-          <Text className="font-sans text-body text-label-secondary text-center">
+          <Text className={isCompact ? "font-sans text-callout text-label-secondary text-center" : "font-sans text-body text-label-secondary text-center"}>
             What can I help with?
           </Text>
         </View>

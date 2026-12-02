@@ -1,9 +1,8 @@
-// Compact chip for one attached file; `invalid` repaints it red and surfaces `reason` so Composer can block send.
+// One attachment: a photo tile or a file row. In the composer strip it carries a remove x and, when bad, a red border, an alert badge and one reason; in a sent message it is the plain, smaller tile.
 
-import clsx from "clsx";
 import { Image } from "expo-image";
 import React, { useEffect, useMemo } from "react";
-import { Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -17,15 +16,24 @@ import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, iconSize, motion, strokeWidth } from "@/lib/design/tokens";
 import { baseAnimationDurationMs, surfaceSpring } from "@/lib/design/motion";
 import { ATTACHMENT_CHIP_SLIDE_DISTANCE } from "@/modules/chat/constants";
+import { fileLabel } from "@/modules/chat/lib/attachmentLabel";
 
-// Decode-size hint: ~2x the 60px display so expo-image decodes the thumbnail at chip scale, not full resolution. 2x keeps it crisp on retina.
-const THUMB_DECODE_PX = componentLayout.attachmentChipThumb * 2;
+const STRIP = componentLayout.attachStrip;
+const FILE_ROW_WIDTH = 200;
+const FILE_ICON_BOX = 40;
+const THUMB_DECODE_SCALE = 2;
+const REMOVE_HIT_SLOP = 8;
+// A bad photo's reason wraps to two lines, so its column is a little wider than the tile.
+const REASON_EXTRA_WIDTH = 12;
 
 export interface AttachmentChipProps {
   filename: string;
   uri?: string;
   isImage?: boolean;
   invalid?: boolean;
+  // The one short line under a bad item; only the composer strip passes it.
+  reason?: string;
+  sizeBytes?: number;
   onRemove?: () => void;
 }
 
@@ -34,135 +42,137 @@ export function AttachmentChip({
   uri,
   isImage,
   invalid,
+  reason,
+  sizeBytes,
   onRemove,
 }: AttachmentChipProps): React.ReactElement {
   const colors = useThemeColors();
   const isImageChip = isImage ?? (uri !== undefined && uri.length > 0);
   const showThumb = isImageChip && uri !== undefined && uri.length > 0;
-  // Only Composer chips slide on entrance — user-message chips live in a recycled FlashList row and would shimmer on every scroll-back.
-  const hasEntrance = onRemove !== undefined;
-  const translate = useSharedValue(
-    hasEntrance ? ATTACHMENT_CHIP_SLIDE_DISTANCE : 0,
-  );
-  const opacity = useSharedValue(hasEntrance ? 0 : 1);
+  const isInvalid = invalid === true;
+  const isSent = onRemove === undefined;
+  // Only composer chips slide in: sent-message chips live in a recycled FlashList row and would shimmer on every scroll-back.
+  const translate = useSharedValue(isSent ? 0 : ATTACHMENT_CHIP_SLIDE_DISTANCE);
+  const opacity = useSharedValue(isSent ? 1 : 0);
   useEffect(() => {
-    if (!hasEntrance) return;
+    if (isSent) return;
     translate.value = withSpring(0, surfaceSpring);
     opacity.value = withTiming(1, { duration: baseAnimationDurationMs });
-  }, [hasEntrance, translate, opacity]);
+  }, [isSent, translate, opacity]);
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
     transform: [{ translateX: translate.value }],
   }));
-  const isInvalid = invalid === true;
-  // Stable source object so expo-image doesn't treat each re-render's inline {uri} as a new source and re-decode the thumbnail.
-  // width/height are a decode-size hint so expo-image decodes the local file at thumbnail scale; the original photo stays the upload source.
+  const tile = isSent ? STRIP.sentTile : STRIP.tile;
+  const tileRadius = isSent ? STRIP.sentRadius : STRIP.tileRadius;
+  // A stable source keeps expo-image from re-decoding on every render; the size is a decode hint, the upload source stays the original.
   const imageSource = useMemo(
-    () => ({ uri, width: THUMB_DECODE_PX, height: THUMB_DECODE_PX }),
-    [uri],
+    () => ({ uri, width: tile * THUMB_DECODE_SCALE, height: tile * THUMB_DECODE_SCALE }),
+    [uri, tile],
   );
-  // Wrapper sized to thumb + half-badge so both sit as absolute children; the explicit size keeps the badge fully
-  // in-bounds (iOS drops taps on children outside the parent) and tappable. 20px must match the w-5.25 badge class.
-  const removeBadgeSize = componentLayout.attachmentChipRemoveBadge; // mirrors the w-5.25/h-5.25 badge class
-  const halfBadge = removeBadgeSize / 2;
-  const thumbWrapperSize = componentLayout.attachmentChipThumb + halfBadge;
-  const removeBadge =
+  const borderStyle = isInvalid ? { borderWidth: 2, borderColor: colors.destructive } : null;
+  const removeButton =
     onRemove !== undefined ? (
-      // Pressable forwards className to BOTH its outer and inner view, so position must ride inline style on the outer
-      // only; size/shape come from the w-5.25 class. The badge straddles the thumb's top-right corner 50/50, in-bounds.
       <Pressable
         onPress={onRemove}
-        hitSlop={componentLayout.attachmentChipRemoveBadgeHitSlop}
+        hitSlop={REMOVE_HIT_SLOP}
         scale={motion.scalePressXTight}
         accessibilityLabel="Remove attachment"
-        className="w-5.25 h-5.25 rounded-full bg-secondary items-center justify-center"
-        style={{ position: "absolute", top: 0, right: 0 }}
+        className="items-center justify-center rounded-full bg-surface-raised-card"
+        style={{ width: STRIP.removeSize, height: STRIP.removeSize }}
       >
-        <X
-          size={iconSize["2xs"]}
-          color={colors.foreground}
-          strokeWidth={strokeWidth.bold}
-        />
+        <X size={iconSize["2xs"]} color={colors.foreground} strokeWidth={strokeWidth.heavy} />
       </Pressable>
     ) : null;
-  return (
-    <Animated.View className="relative" style={animatedStyle}>
-      {showThumb ? (
-        // Explicit-size wrapper = thumb + half-badge on top+right; thumb pinned bottom-left, badge top-right (below).
+  const alertBadge = isInvalid ? (
+    <View
+      className="items-center justify-center rounded-full"
+      style={{
+        width: STRIP.badge,
+        height: STRIP.badge,
+        backgroundColor: colors.destructive,
+        borderWidth: 1.5,
+        borderColor: colors.card,
+      }}
+    >
+      <Text className="font-sans font-bold text-destructive-foreground" style={{ fontSize: 12, lineHeight: 14 }}>
+        !
+      </Text>
+    </View>
+  ) : null;
+  const reasonLine =
+    isInvalid && reason !== undefined ? (
+      <Text className="font-sans text-caption-1 text-foreground text-center" numberOfLines={2}>
+        {reason}
+      </Text>
+    ) : null;
+  if (showThumb) {
+    return (
+      <Animated.View
+        style={[{ width: isInvalid && !isSent ? tile + REASON_EXTRA_WIDTH : tile, alignItems: "center", gap: 5 }, animatedStyle]}
+      >
         <View
-          className="relative"
-          style={{ width: thumbWrapperSize, height: thumbWrapperSize }}
+          className="overflow-hidden bg-fill-secondary"
+          style={[{ width: tile, height: tile, borderRadius: tileRadius }, borderStyle]}
         >
-          <View
-            className={clsx(
-              "rounded-2xl overflow-hidden border bg-muted",
-              isInvalid ? "border-destructive" : "border-border",
-            )}
-            style={{
-              position: "absolute",
-              bottom: 0,
-              left: 0,
-              width: componentLayout.attachmentChipThumb,
-              height: componentLayout.attachmentChipThumb,
-            }}
-          >
-            <Image
-              source={imageSource}
-              // expo-image's `style` prop doesn't accept className.
-              style={{
-                width: componentLayout.attachmentChipThumb,
-                height: componentLayout.attachmentChipThumb,
-              }}
-              contentFit="cover"
-              transition={120}
-            />
-            {isInvalid ? (
-              <View className="absolute inset-0 bg-destructive opacity-25" />
-            ) : null}
-          </View>
-          {removeBadge}
-        </View>
-      ) : (
-        // File pill: width is dynamic so the wrapper can't be pre-sized. Inline padding reserves the half-badge overhang and keeps it
-        // in-bounds/tappable; Yoga padding doesn't inset abs children, so the badge's top:0/right:0 straddle the pill's top-right corner as on the thumb.
-        <View
-          className="relative"
-          style={{ paddingTop: halfBadge, paddingRight: halfBadge }}
-        >
-          <View
-            className={clsx(
-              "flex-row items-center border rounded-xl px-2.5 py-1.5",
-              isInvalid
-                ? "bg-destructive-soft border-destructive"
-                : "bg-card border-border",
-            )}
-            style={{ maxWidth: componentLayout.attachmentChipMaxWidth }}
-          >
-            <View
-              className="bg-muted rounded-lg items-center justify-center mr-2"
-              style={{
-                width: componentLayout.attachmentChipIconWrap,
-                height: componentLayout.attachmentChipIconWrap,
-              }}
-            >
-              <FileText size={iconSize.xs} color={colors.mutedForeground} />
+          <Image source={imageSource} style={{ width: tile, height: tile }} contentFit="cover" transition={120} />
+          {alertBadge !== null ? (
+            <View className="absolute" style={{ left: 3, bottom: 3 }}>
+              {alertBadge}
             </View>
-            <Text
-              className={clsx(
-                "font-sans flex-shrink text-caption-1",
-                isInvalid ? "text-destructive" : "text-foreground",
-              )}
-              numberOfLines={1}
-              // Middle, not tail: two files sharing a long prefix ("Invoice 2026 Q1 — …") differ only in the part a tail
-              // ellipsis eats. iOS honours it; Android falls back to tail, which is what it does today anyway.
-              ellipsizeMode="middle"
-            >
-              {filename}
-            </Text>
-          </View>
-          {removeBadge}
+          ) : null}
+          {removeButton !== null ? (
+            <View className="absolute" style={{ top: STRIP.removeInset, right: STRIP.removeInset }}>
+              {removeButton}
+            </View>
+          ) : null}
         </View>
-      )}
+        {reasonLine}
+      </Animated.View>
+    );
+  }
+  const label = fileLabel(filename, sizeBytes ?? 0);
+  return (
+    <Animated.View style={[{ alignItems: "center", gap: 5 }, animatedStyle]}>
+      <View
+        className="flex-row items-center bg-fill-tertiary"
+        style={[
+          isSent
+            ? { height: tile, paddingLeft: 10, paddingRight: 14, gap: 10, borderRadius: tileRadius }
+            : { width: FILE_ROW_WIDTH, height: tile, paddingLeft: 12, paddingRight: 8, gap: 10, borderRadius: tileRadius },
+          borderStyle,
+        ]}
+      >
+        <View
+          className="items-center justify-center bg-card"
+          style={{
+            width: FILE_ICON_BOX,
+            height: FILE_ICON_BOX,
+            borderRadius: 10,
+            borderWidth: StyleSheet.hairlineWidth,
+            borderColor: colors.separator,
+          }}
+        >
+          <FileText size={iconSize.lg} color={colors.labelSecondary} strokeWidth={strokeWidth.regular} />
+          {alertBadge !== null ? (
+            <View className="absolute" style={{ right: -5, bottom: -5 }}>
+              {alertBadge}
+            </View>
+          ) : null}
+        </View>
+        <View className="flex-shrink" style={{ gap: 1, maxWidth: FILE_ROW_WIDTH }}>
+          <Text className="font-sans font-semibold text-footnote text-foreground" numberOfLines={1} ellipsizeMode="middle">
+            {label.title}
+          </Text>
+          {label.meta !== "" ? (
+            <Text className="font-sans text-caption-1 text-label-secondary" numberOfLines={1}>
+              {label.meta}
+            </Text>
+          ) : null}
+        </View>
+        {removeButton !== null ? <View className="flex-1 items-end">{removeButton}</View> : null}
+      </View>
+      {reasonLine}
     </Animated.View>
   );
 }

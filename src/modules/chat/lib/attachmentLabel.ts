@@ -1,0 +1,33 @@
+// Display strings for an attachment: a file row's title and meta line, and the one short reason shown under a bad item.
+
+import { ATTACHMENT_MAX_BYTES, ATTACHMENT_MAX_TOTAL_BYTES, BYTES_PER_MB } from "@/modules/chat/constants";
+import { formatBytes } from "@/modules/chat/lib/formatBytes";
+import type { UiAttachmentInvalidReason } from "@/modules/chat/types";
+
+export interface FileLabel {
+  title: string;
+  meta: string;
+}
+
+// The extension in capitals, or an empty string when the name has none.
+export function fileExtension(filename: string): string {
+  const dot = filename.lastIndexOf(".");
+  if (dot <= 0 || dot === filename.length - 1) return "";
+  return filename.slice(dot + 1);
+}
+
+export function fileLabel(filename: string, sizeBytes: number): FileLabel {
+  const ext = fileExtension(filename);
+  const title = ext === "" ? filename : filename.slice(0, filename.length - ext.length - 1);
+  const parts = [ext.toUpperCase(), sizeBytes > 0 ? formatBytes(sizeBytes) : ""].filter((p) => p !== "");
+  return { title, meta: parts.join(" · ") };
+}
+
+export function invalidReasonText(reason: UiAttachmentInvalidReason, filename: string): string {
+  if (reason === "too_large") return `Too large · ${Math.floor(ATTACHMENT_MAX_BYTES / BYTES_PER_MB)} MB max`;
+  if (reason === "vision_required") return "Needs a vision model";
+  const ext = fileExtension(filename);
+  return ext === "" ? "Can’t read this file" : `Can’t read .${ext.toLowerCase()}`;
+}
+
+export const TOTAL_TOO_LARGE_TEXT = `Over ${Math.floor(ATTACHMENT_MAX_TOTAL_BYTES / BYTES_PER_MB)} MB together. Remove one to send.`;

@@ -1,6 +1,6 @@
 // Bottom input bar — attach + multi-line field + send-morphs-into-stop while streaming.
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ScrollView,
   StyleSheet,
@@ -21,9 +21,13 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
+import CircleAlert from "lucide-react-native/icons/circle-alert";
 import Brain from "lucide-react-native/icons/brain";
 import Globe from "lucide-react-native/icons/globe";
 import Plus from "lucide-react-native/icons/plus";
+import CircleDashed from "lucide-react-native/icons/circle-dashed";
+import Pencil from "lucide-react-native/icons/pencil";
+import X from "lucide-react-native/icons/x";
 import Square from "lucide-react-native/icons/square";
 import { GlassOrb } from "@/components/ui/GlassOrb";
 import { Pressable } from "@/components/ui/Pressable";
@@ -40,6 +44,7 @@ import {
 } from "@/modules/models/hooks/useModelCapabilities";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { usePrepareOnDeviceModel } from "@/modules/models/hooks/usePrepareOnDeviceModel";
+import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { useSendMessage } from "@/modules/chat/hooks/useSendMessage";
 import { useUIStore } from "@/lib/stores/ui.store";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
@@ -50,26 +55,16 @@ import {
   strokeWidth,
   zLayer,
 } from "@/lib/design/tokens";
-import type { ChatId } from "@/lib/types/ids";
+import type { ChatId, MessageId } from "@/lib/types/ids";
 import { AttachmentChip } from "@/components/chat/AttachmentChip";
+import { AttachPanel } from "@/components/chat/AttachSheet";
+import { invalidReasonText, TOTAL_TOO_LARGE_TEXT } from "@/modules/chat/lib/attachmentLabel";
 import {
-  ATTACHMENT_MAX_BYTES,
   ATTACHMENT_MAX_TOTAL_BYTES,
-  BYTES_PER_MB,
   COMPOSER_MAX_LINES,
   COMPOSER_SEND_MORPH_DURATION_MS,
 } from "@/modules/chat/constants";
-import type {
-  UiAttachment,
-  UiAttachmentInvalidReason,
-} from "@/modules/chat/types";
-
-// Rejection copy keyed by chip `invalidReason` so the text is consistent everywhere a chip appears.
-const INVALID_COPY: Record<UiAttachmentInvalidReason, string> = {
-  too_large: `Too large — ${Math.floor(ATTACHMENT_MAX_BYTES / BYTES_PER_MB)} MB max`,
-  unsupported_type: "Unsupported file type",
-  vision_required: "Switch to a vision model",
-};
+import type { UiAttachment } from "@/modules/chat/types";
 
 export interface ComposerProps {
   chatId: ChatId;
@@ -77,6 +72,11 @@ export interface ComposerProps {
   // Remove by STABLE id (not index): idempotent against RN Pressable double-fire and immune to stale-index
   // wrong-item removal during re-renders. UiAttachment.id already exists as the React list key below.
   onRemoveAttachment: (id: string) => void;
+  onAttach: (file: UiAttachment) => void;
+  // Sends an edited user message: the thread is rewritten from that turn.
+  onEditSend: (messageId: MessageId, content: string) => void;
+  // The one-line disclaimer sits under the composer on Home only.
+  shouldShowDisclaimer?: boolean;
   // Clears all in-flight attachments once they've been handed to the send pipeline.
   onClearAttachments: () => void;
   // Reports the composer's measured resting height so the list can pad/scroll exactly clear of it — the bar grows with attachment + active-mode chip rows, and a stale inset leaves the last message (and the scroll-to-bottom button) trapped behind it.
@@ -89,6 +89,9 @@ export interface ComposerProps {
 export function Composer({
   chatId,
   attachments,
+  onAttach,
+  onEditSend,
+  shouldShowDisclaimer = false,
   onRemoveAttachment,
   onClearAttachments,
   onHeightChange,
@@ -97,6 +100,30 @@ export function Composer({
 }: ComposerProps): React.ReactElement {
   const colors = useThemeColors();
   const [text, setText] = useState<string>("");
+  // Edit mode: the message comes back into the field; stopping or sending puts the draft that was there back.
+  const editing = useEditMessageStore((st) => st.editing);
+  const stopEdit = useEditMessageStore((st) => st.stopEdit);
+  const editingId = editing !== null && editing.chatId === chatId ? editing.messageId : null;
+  const isEditing = editingId !== null;
+  const editingContent = editing?.content ?? "";
+  const textRef = useRef<string>("");
+  textRef.current = text;
+  const draftRef = useRef<string>("");
+  const wasEditingRef = useRef<boolean>(false);
+  const [focusSignal, setFocusSignal] = useState<number>(0);
+  useEffect(() => {
+    if (editingId !== null) {
+      if (!wasEditingRef.current) draftRef.current = textRef.current;
+      wasEditingRef.current = true;
+      setText(editingContent);
+      setFocusSignal((n) => n + 1);
+    } else if (wasEditingRef.current) {
+      wasEditingRef.current = false;
+      setText(draftRef.current);
+    }
+  }, [editingId, editingContent]);
+  // An edit belongs to its chat: leaving the chat drops it.
+  useEffect(() => stopEdit, [chatId, stopEdit]);
   const insets = useSafeAreaInsets();
   // Cover bottom edge → top of orbs so the gradient's 0% mark lands exactly on the orb seam. insets.bottom adapts per device; the orb sums come from the design system.
   const composerBlurHeight =
@@ -115,6 +142,7 @@ export function Composer({
   const hasWebSearch = useHasToolsCapability(model?.name);
   const hasThinking = useHasThinkingCapability(model?.name);
   const card = componentLayout.composerCard;
+  const strip = componentLayout.attachStrip;
   const [cardHeight, setCardHeight] = useState<number>(0);
   const handleCardLayout = useCallback((e: LayoutChangeEvent): void => {
     setCardHeight(Math.round(e.nativeEvent.layout.height));
@@ -122,7 +150,10 @@ export function Composer({
   // Search and Thinking are pill toggles, each persisted per chat (DB-backed via useChatComposerModes) so a chat keeps its own setting across switches and restarts. Capability gates what shows; the persisted preference is kept, just inert under a model without the capability.
   const { webSearchEnabled, setWebSearchEnabled, thinkEnabled, setThinkEnabled } = useChatComposerModes(chatId);
   const effectiveWebSearch = webSearchEnabled && hasWebSearch;
+  const isAttachOpen = useUIStore((s) => s.attachOpen);
   const openAttach = useUIStore((s) => s.openAttach);
+  const closeAttach = useUIStore((s) => s.closeAttach);
+  const openModelPicker = useUIStore((s) => s.openModelPicker);
   const hasText = text.trim().length > 0;
   // Re-validate against the live model so switching to a non-vision model flips already-attached images to invalid.
   const validatedAttachments = useMemo<UiAttachment[]>(() => {
@@ -139,19 +170,6 @@ export function Composer({
     () => validatedAttachments.some((a) => a.status === "invalid"),
     [validatedAttachments],
   );
-  // One global rejection line (deduped) instead of repeating the reason under every chip — e.g. all images flip to "Switch to a vision model" at once.
-  const invalidReasonText = useMemo<string | null>(() => {
-    const reasons = [
-      ...new Set(
-        validatedAttachments
-          .filter((a) => a.status === "invalid" && a.invalidReason !== undefined)
-          .map((a) => a.invalidReason as UiAttachmentInvalidReason),
-      ),
-    ];
-    return reasons.length > 0
-      ? reasons.map((r) => INVALID_COPY[r]).join(" · ")
-      : null;
-  }, [validatedAttachments]);
   // Total payload across the ready chips: a single oversized file is caught per-chip, but a pile of in-budget ones can still overflow the request and stall the stream.
   const isAttachmentTotalTooLarge = useMemo<boolean>(() => {
     const total = validatedAttachments
@@ -159,15 +177,17 @@ export function Composer({
       .reduce((sum, a) => sum + a.sizeBytes, 0);
     return total > ATTACHMENT_MAX_TOTAL_BYTES;
   }, [validatedAttachments]);
+  // Stop mode is a running reply with nothing being edited; an edit sent mid-reply replaces it.
+  const isStopMode = isStreaming && !isEditing;
   const sendDisabled =
-    (!hasText && !isStreaming) ||
-    (!model && !isStreaming) ||
-    ((hasInvalidAttachment || isAttachmentTotalTooLarge) && !isStreaming);
+    (!hasText && !isStopMode) ||
+    (!model && !isStopMode) ||
+    ((hasInvalidAttachment || isAttachmentTotalTooLarge) && !isStopMode && !isEditing);
   // Cross-fade + spring scale on the send/stop morph; the spring lets the new icon "settle" into shape.
-  const morphProgress = useSharedValue(isStreaming ? 1 : 0);
+  const morphProgress = useSharedValue(isStopMode ? 1 : 0);
   const morphScale = useSharedValue(1);
   useEffect(() => {
-    morphProgress.value = withTiming(isStreaming ? 1 : 0, {
+    morphProgress.value = withTiming(isStopMode ? 1 : 0, {
       duration: COMPOSER_SEND_MORPH_DURATION_MS,
       easing: springEasing,
     });
@@ -176,7 +196,7 @@ export function Composer({
       "worklet";
       morphScale.value = withSpring(1, pressSpring);
     });
-  }, [isStreaming, morphProgress, morphScale]);
+  }, [isStopMode, morphProgress, morphScale]);
   const sendStyle = useAnimatedStyle(() => ({
     opacity: 1 - morphProgress.value,
     transform: [{ scale: morphScale.value }],
@@ -189,8 +209,15 @@ export function Composer({
   // writes), leaving a window where a second tap would append a duplicate message. This blocks that window.
   const sendingRef = React.useRef(false);
   const handleSend = useCallback((): void => {
-    if (isStreaming) {
+    if (isStopMode) {
       abort();
+      return;
+    }
+    if (editingId !== null) {
+      if (!model || !hasText) return;
+      haptics.light();
+      onEditSend(editingId, text.trim());
+      stopEdit();
       return;
     }
     if (
@@ -235,9 +262,12 @@ export function Composer({
     hasInvalidAttachment,
     hasText,
     haptics,
-    isStreaming,
+    editingId,
+    isStopMode,
     model,
     onClearAttachments,
+    onEditSend,
+    stopEdit,
     send,
     text,
     validatedAttachments,
@@ -301,43 +331,61 @@ export function Composer({
         style={{ position: "relative", paddingBottom: restingBottomPad }}
         onLayout={handleComposerLayout}
       >
+        {!model ? (
+          // Nothing to send to yet: a quiet hint says why send is off and opens the picker.
+          <View className="items-center" style={{ marginBottom: card.barGap }}>
+            <GlassOrb variant="regular" interactive onPress={openModelPicker} borderRadius={999} accessibilityLabel="Choose a model to start">
+              <View className="flex-row items-center" style={{ height: 34, paddingLeft: 12, paddingRight: 14, gap: 6 }}>
+                <CircleDashed size={iconSize.md} color={colors.labelSecondary} strokeWidth={strokeWidth.heavy} />
+                <Text className="font-sans text-footnote text-label-secondary">Choose a model to start</Text>
+              </View>
+            </GlassOrb>
+          </View>
+        ) : null}
+        <AttachPanel
+          visible={isAttachOpen}
+          onClose={closeAttach}
+          onAttach={onAttach}
+          currentCount={attachments.length}
+          chatId={chatId}
+        />
         {validatedAttachments.length > 0 ? (
-          // Chip band: a single horizontal scroller. The scroll-to-latest arrow is anchored to the input row
-          // below, so it never overlaps the chips — symmetric padding, no right-side reservation.
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{
-              paddingHorizontal: componentLayout.composer.chipScrollPadX,
-              paddingTop: componentLayout.composer.chipScrollPadTop,
-              gap: componentLayout.composer.chipScrollGap,
+          // The strip floats above the composer at its width, on its own surface; each bad item carries its own reason.
+          <View
+            className="bg-card self-center"
+            style={{
+              marginHorizontal: card.sidePad,
+              marginBottom: strip.gap,
+              width: `100%`,
+              maxWidth: strip.maxWidth,
+              padding: strip.pad,
+              gap: strip.gap,
+              borderRadius: strip.radius,
+              borderWidth: StyleSheet.hairlineWidth,
+              borderColor: colors.separator,
             }}
           >
-            {validatedAttachments.map((a) => (
-              <AttachmentChip
-                key={a.id}
-                filename={a.filename}
-                isImage={a.mimeType?.startsWith("image/") === true}
-                uri={a.uri}
-                invalid={a.status === "invalid"}
-                onRemove={() => onRemoveAttachment(a.id)}
-              />
-            ))}
-          </ScrollView>
-        ) : null}
-        {invalidReasonText !== null ? (
-          <Text
-            className="font-sans text-caption-1 text-destructive px-3 pb-1.5"
-            numberOfLines={1}
-          >
-            {invalidReasonText}
-          </Text>
-        ) : null}
-        {isAttachmentTotalTooLarge ? (
-          <Text className="font-sans text-caption-1 text-destructive px-3 pb-1">
-            Attachments too large —{" "}
-            {Math.floor(ATTACHMENT_MAX_TOTAL_BYTES / BYTES_PER_MB)} MB max total
-          </Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: strip.gap, alignItems: "flex-start" }}>
+              {validatedAttachments.map((a) => (
+                <AttachmentChip
+                  key={a.id}
+                  filename={a.filename}
+                  isImage={a.mimeType?.startsWith("image/") === true}
+                  uri={a.uri}
+                  sizeBytes={a.sizeBytes}
+                  invalid={a.status === "invalid"}
+                  {...(a.invalidReason !== undefined ? { reason: invalidReasonText(a.invalidReason, a.filename) } : {})}
+                  onRemove={() => onRemoveAttachment(a.id)}
+                />
+              ))}
+            </ScrollView>
+            {isAttachmentTotalTooLarge ? (
+              <View className="flex-row items-center" style={{ gap: 6 }}>
+                <CircleAlert size={iconSize.sm} color={colors.destructive} strokeWidth={strokeWidth.bold} />
+                <Text className="flex-1 font-sans text-caption-1 text-foreground">{TOTAL_TOO_LARGE_TEXT}</Text>
+              </View>
+            ) : null}
+          </View>
         ) : null}
         {/* Orb-row vertical padding is exact pt from the token (py-2.5 renders 8.75 under the 14px rem) so the blur height and jump-arrow anchor math stay true. */}
         <View
@@ -355,8 +403,25 @@ export function Composer({
             gap: card.gap,
           }}
         >
+          {isEditing ? (
+            <View className="flex-row items-center" style={{ gap: 6, marginTop: -6, marginRight: -4 }}>
+              <Pencil size={iconSize.sm} color={colors.labelSecondary} strokeWidth={strokeWidth.heavy} />
+              <Text className="flex-1 font-sans font-semibold text-footnote text-label-secondary">Editing message</Text>
+              <Pressable
+                onPress={stopEdit}
+                accessibilityLabel="Stop editing"
+                testID="composer-stop-edit"
+                className="items-center justify-center rounded-full bg-fill-tertiary"
+                style={{ width: 28, height: 28 }}
+                hitSlop={8}
+              >
+                <X size={iconSize.md} color={colors.foreground} strokeWidth={strokeWidth.heavy} />
+              </Pressable>
+            </View>
+          ) : null}
           <TextField
             value={text}
+            focusSignal={focusSignal}
             onChangeText={setText}
             placeholder="Ask anything"
             multiline
@@ -376,13 +441,18 @@ export function Composer({
           />
           <View className="flex-row items-center" style={{ gap: card.barGap }}>
             <Pressable
-              onPress={openAttach}
-              accessibilityLabel="Attach"
+              onPress={isAttachOpen ? closeAttach : openAttach}
+              accessibilityLabel={isAttachOpen ? "Close attach panel" : "Attach"}
               testID="composer-attach"
               className="items-center justify-center rounded-full bg-fill-tertiary"
               style={{ width: card.buttonSize, height: card.buttonSize }}
             >
-              <Plus size={iconSize["2xl"]} color={colors.foreground} strokeWidth={strokeWidth.medium} />
+              {/* The plus turns into a cross in place while the panel is open. */}
+              {isAttachOpen ? (
+                <X size={iconSize["2xl"]} color={colors.foreground} strokeWidth={strokeWidth.medium} />
+              ) : (
+                <Plus size={iconSize["2xl"]} color={colors.foreground} strokeWidth={strokeWidth.medium} />
+              )}
             </Pressable>
             {/* Search shows only for a model that supports tools, and Thinking only for one that reasons; each is remembered per chat. */}
             {hasWebSearch ? (
@@ -414,9 +484,9 @@ export function Composer({
             <Pressable
               disabled={sendDisabled}
               onPress={handleSend}
-              accessibilityLabel={isStreaming ? "Stop generation" : "Send message"}
+              accessibilityLabel={isStopMode ? "Stop generation" : "Send message"}
               testID="composer-send"
-              className={isStreaming || hasText ? "items-center justify-center rounded-full bg-foreground" : "items-center justify-center rounded-full bg-fill-tertiary"}
+              className={isStopMode || hasText ? "items-center justify-center rounded-full bg-foreground" : "items-center justify-center rounded-full bg-fill-tertiary"}
               style={{ width: card.buttonSize, height: card.buttonSize }}
             >
               <Animated.View className="absolute items-center justify-center" style={sendStyle}>
@@ -432,9 +502,11 @@ export function Composer({
             </Pressable>
           </View>
         </View>
-        <Text className="mt-2 text-center font-sans text-footnote text-label-secondary">
-          Quock can make mistakes. Check important info.
-        </Text>
+        {shouldShowDisclaimer && !isKeyboardVisible ? (
+          <Text className="mt-2 text-center font-sans text-footnote text-label-secondary">
+            Quock can make mistakes. Check important info.
+          </Text>
+        ) : null}
         {jumpToLatestOrb !== null ? (
           // One arrow for every state, out of flow so warning texts / chip band grow without moving it. Inline style
           // carries the computed bottom (restingBottomPad + orbRowPaddingY*2 + orbSize) that lands it above the send orb.
