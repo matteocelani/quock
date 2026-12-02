@@ -7,6 +7,7 @@ import BookUser from "lucide-react-native/icons/book-user";
 import Plus from "lucide-react-native/icons/plus";
 import { FactEditorSheet } from "@/components/settings/FactEditorSheet";
 import { FactMenu } from "@/components/settings/FactMenu";
+import type { SettingsSample } from "@/components/settings/settingsSample";
 import { SettingsPage } from "@/components/settings/SettingsPage";
 import { CardButton } from "@/components/ui/CardButton";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -35,16 +36,25 @@ interface EditorTarget {
   fact: DbMemoryFact | null;
 }
 
-export function MemoryView(): React.ReactElement {
+const SAMPLE_FACT_ANCHOR: AnchorRect = { top: 392, bottom: 440, left: 16, width: 370 };
+const SAMPLE_EDITED_FACT = "Prefers short answers, with bullets";
+
+export function MemoryView({ sample }: { sample?: SettingsSample }): React.ReactElement {
   const colors = useThemeColors();
   const isMemoryEnabled = useSettingsStore((s) => s.isMemoryEnabled);
   const setMemoryEnabled = useSettingsStore((s) => s.setMemoryEnabled);
-  const memory = useMemoryFacts();
+  const memory = useMemoryFacts(sample?.facts);
   const { facts, isFull, save } = memory;
   const rowRefs = useRef<Map<number, View>>(new Map());
-  const [menu, setMenu] = useState<MenuTarget | null>(null);
-  const [editor, setEditor] = useState<EditorTarget | null>(null);
-  const [draft, setDraft] = useState<string>("");
+  const [menu, setMenu] = useState<MenuTarget | null>(() =>
+    sample?.overlay === "fact-menu" && sample.facts?.[2]
+      ? { fact: sample.facts[2], anchor: SAMPLE_FACT_ANCHOR }
+      : null,
+  );
+  const [editor, setEditor] = useState<EditorTarget | null>(() =>
+    sample?.overlay === "edit-fact" ? { fact: sample.facts?.[2] ?? null } : null,
+  );
+  const [draft, setDraft] = useState<string>(sample?.overlay === "edit-fact" ? SAMPLE_EDITED_FACT : "");
   const openMenu = useCallback((fact: DbMemoryFact): void => {
     rowRefs.current.get(fact.id)?.measureInWindow((x, y, width, height) => {
       setMenu({ fact, anchor: { top: y, bottom: y + height, left: x, width } });
@@ -96,7 +106,7 @@ export function MemoryView(): React.ReactElement {
             onClose={closeEditor}
           />
           <ConfirmDialog
-            visible={memory.isForgetAllOpen}
+            visible={memory.isForgetAllOpen || sample?.overlay === "forget-all"}
             title={`Forget all ${facts.length} ${facts.length === 1 ? "fact" : "facts"}?`}
             message="Quock won’t use them in replies anymore. This can’t be undone."
             destructive

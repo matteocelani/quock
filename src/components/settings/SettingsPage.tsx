@@ -1,7 +1,7 @@
 // A pushed Settings page: the back orb and centred title float over a scroller, whose content fades under them.
 
 import { useRouter } from "expo-router";
-import React, { type ReactNode } from "react";
+import React, { useRef, type ReactNode } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
@@ -22,6 +22,8 @@ export interface SettingsPageProps {
   overlays?: ReactNode;
   // Lets the scroller lift its content above the keyboard, for a page that edits text.
   hasKeyboardInsets?: boolean;
+  // Opens scrolled to the end, as a frame of the page below the fold is drawn.
+  isAtEnd?: boolean;
   testID?: string;
 }
 
@@ -32,6 +34,7 @@ export function SettingsPage({
   onBack,
   overlays,
   hasKeyboardInsets = false,
+  isAtEnd = false,
   testID,
 }: SettingsPageProps): React.ReactElement {
   const router = useRouter();
@@ -41,6 +44,7 @@ export function SettingsPage({
   const header = componentLayout.floatingHeader;
   const list = componentLayout.listSection;
   const navBottom = insets.top + header.topGap + header.orbHeight;
+  const scrollRef = useRef<ScrollView>(null);
   const handleBack = (): void => {
     if (onBack) onBack();
     else if (router.canGoBack()) router.back();
@@ -49,6 +53,8 @@ export function SettingsPage({
   return (
     <View className="flex-1 bg-background" testID={testID}>
       <ScrollView
+        ref={scrollRef}
+        onContentSizeChange={isAtEnd ? (): void => scrollRef.current?.scrollToEnd({ animated: false }) : undefined}
         className="flex-1"
         contentContainerStyle={{
           paddingTop: navBottom + list.navGap,

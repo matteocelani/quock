@@ -20,7 +20,8 @@ export interface UseExcerptEditorResult {
   reset: () => void;
 }
 
-export function useExcerptEditor(action: TextAction): UseExcerptEditorResult {
+// `initialDraft` opens the field already edited, as a frame of the page mid-edit is drawn.
+export function useExcerptEditor(action: TextAction, initialDraft?: string): UseExcerptEditorResult {
   const info = TEXT_ACTIONS[action];
   const stored = useSettingsStore((s) =>
     action === "deepDive" ? s.deepDiveInstruction : s.webSearchInstruction,
@@ -28,7 +29,7 @@ export function useExcerptEditor(action: TextAction): UseExcerptEditorResult {
   const setStored = useSettingsStore((s) =>
     action === "deepDive" ? s.setDeepDiveInstruction : s.setWebSearchInstruction,
   );
-  const [draft, setDraft] = useState<string>(() => currentInstruction(stored, info.defaultText));
+  const [draft, setDraft] = useState<string>(() => initialDraft ?? currentInstruction(stored, info.defaultText));
   const save = useCallback((): void => {
     setStored(instructionToStore(draft, info.defaultText));
   }, [draft, info.defaultText, setStored]);

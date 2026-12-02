@@ -6,6 +6,7 @@ import { Text, View } from "react-native";
 import Crown from "lucide-react-native/icons/crown";
 import Mail from "lucide-react-native/icons/mail";
 import User from "lucide-react-native/icons/user";
+import type { SettingsSample } from "@/components/settings/settingsSample";
 import { SettingsPage } from "@/components/settings/SettingsPage";
 import { ListRow } from "@/components/ui/ListRow";
 import { Section } from "@/components/ui/Section";
@@ -23,11 +24,11 @@ function PlanBadge({ label }: { label: string }): React.ReactElement {
   );
 }
 
-export function AccountPage(): React.ReactElement {
+export function AccountPage({ sample }: { sample?: SettingsSample }): React.ReactElement {
   const { user } = useAuth();
-  const name = user?.name ?? "";
-  const email = user?.email ?? "";
-  const plan = formatPlanLabel(user?.plan);
+  const name = sample?.name ?? user?.name ?? "";
+  const email = sample?.email ?? user?.email ?? "";
+  const plan = formatPlanLabel(sample?.plan ?? user?.plan);
   return (
     <SettingsPage title="Account" testID="settings-account">
       <Section label="Ollama account">

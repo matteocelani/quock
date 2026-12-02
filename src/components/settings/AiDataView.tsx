@@ -14,6 +14,7 @@ import ShieldCheck from "lucide-react-native/icons/shield-check";
 import ShieldOff from "lucide-react-native/icons/shield-off";
 import Smartphone from "lucide-react-native/icons/smartphone";
 import { type LucideIcon } from "lucide-react-native";
+import type { SettingsSample } from "@/components/settings/settingsSample";
 import { SettingsPage } from "@/components/settings/SettingsPage";
 import { CardButton } from "@/components/ui/CardButton";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -52,10 +53,11 @@ function WashedIcon({ icon: Icon, color, box, radius, glyph }: WashedIconProps):
   );
 }
 
-export function AiDataView(): React.ReactElement {
+export function AiDataView({ sample }: { sample?: SettingsSample }): React.ReactElement {
   const colors = useThemeColors();
   const toast = useToast();
-  const acceptedAt = useSettingsStore((s) => s.aiConsentAcceptedAt);
+  const storedAcceptedAt = useSettingsStore((s) => s.aiConsentAcceptedAt);
+  const acceptedAt = sample?.agreedAt ?? storedAcceptedAt;
   const isOnDeviceOnly = useSettingsStore((s) => s.isOnDeviceOnly);
   const setOnDeviceOnly = useSettingsStore((s) => s.setOnDeviceOnly);
   const { isConfirmOpen, openConfirm, closeConfirm, confirmRevoke } = useRevokeAiConsent();
@@ -77,9 +79,10 @@ export function AiDataView(): React.ReactElement {
     <SettingsPage
       title="AI Data Sharing"
       testID="settings-ai-data-page"
+      isAtEnd={sample?.isAtEnd}
       overlays={
         <ConfirmDialog
-          visible={isConfirmOpen}
+          visible={isConfirmOpen || sample?.overlay === "delete-all"}
           title="Delete all data?"
           message="This erases every chat and remembered fact on this iPhone and signs you out. It can’t be undone."
           destructive

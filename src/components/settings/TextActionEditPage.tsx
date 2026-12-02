@@ -13,10 +13,16 @@ import { EXCERPT_INSTRUCTION_MAX_CHARS, TEXT_VIEW_MIN_HEIGHT } from "@/modules/s
 import { useExcerptEditor } from "@/modules/settings/hooks/useExcerptEditor";
 import type { TextAction } from "@/modules/settings/lib/textActions";
 
-export function TextActionEditPage({ action }: { action: TextAction }): React.ReactElement {
+export function TextActionEditPage({
+  action,
+  initialDraft,
+}: {
+  action: TextAction;
+  initialDraft?: string;
+}): React.ReactElement {
   const router = useRouter();
   const colors = useThemeColors();
-  const { info, draft, setDraft, canSave, save, reset } = useExcerptEditor(action);
+  const { info, draft, setDraft, canSave, save, reset } = useExcerptEditor(action, initialDraft);
   const layout = componentLayout.listSection;
   return (
     <SettingsPage

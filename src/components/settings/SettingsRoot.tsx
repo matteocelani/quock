@@ -16,6 +16,7 @@ import { AnswerNotificationRow } from "@/components/settings/AnswerNotificationR
 import { ClearChatsChooser } from "@/components/settings/ClearChatsChooser";
 import { formatOnDeviceSummary } from "@/components/settings/onDeviceSummary";
 import { SettingsPage } from "@/components/settings/SettingsPage";
+import type { SettingsSample } from "@/components/settings/settingsSample";
 import { ThemeMenu } from "@/components/settings/ThemeMenu";
 import { Avatar } from "@/components/ui/Avatar";
 import { CardButton } from "@/components/ui/CardButton";
@@ -51,8 +52,14 @@ const THEME_LABELS: Record<ThemeMode, string> = {
 };
 const ANSWER_NOTIFICATION_FOOTNOTE = "Get notified when a reply finishes while Quock is in the background.";
 const NO_ANCHOR: AnchorRect = { top: 0, bottom: 0, left: 0, width: 0 };
+// Where the Theme row sits in the design frame, for the menu of a sample.
+const SAMPLE_THEME_ANCHOR: AnchorRect = { top: 548, bottom: 600, left: 16, width: 370 };
 
-export function SettingsRoot(): React.ReactElement {
+export interface SettingsRootProps {
+  sample?: SettingsSample;
+}
+
+export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement {
   const router = useRouter();
   const colors = useThemeColors();
   const isLargeText = useIsLargeText();
@@ -73,7 +80,9 @@ export function SettingsRoot(): React.ReactElement {
   const { isChooserOpen, openChooser, closeChooser, clearMine, clearDevice, totalChatBytes, deviceBytes } =
     useClearChats();
   const themeRowRef = useRef<View>(null);
-  const [themeAnchor, setThemeAnchor] = useState<AnchorRect | null>(null);
+  const [themeAnchor, setThemeAnchor] = useState<AnchorRect | null>(
+    sample?.overlay === "theme" ? SAMPLE_THEME_ANCHOR : null,
+  );
   const openThemeMenu = useCallback((): void => {
     themeRowRef.current?.measureInWindow((x, y, width, height) => {
       setThemeAnchor({ top: y, bottom: y + height, left: x, width });
@@ -92,17 +101,21 @@ export function SettingsRoot(): React.ReactElement {
       toast({ title: "Sign-out failed", tone: "error" });
     });
   }, [signOut, toast]);
-  const userName = user?.name ?? "Guest";
-  const userEmail = user?.email ?? "";
-  const modelLabel = selected.model ? formatModelName(selected.model.name) : "Not set";
-  const onDeviceSummary = formatOnDeviceSummary(
-    installedModels?.length ?? 0,
-    (installedModels ?? []).reduce((sum, m) => sum + m.bytes, 0),
-  );
+  const userName = sample?.name ?? user?.name ?? "Guest";
+  const userEmail = sample?.email ?? user?.email ?? "";
+  const modelLabel = sample?.modelLabel ?? (selected.model ? formatModelName(selected.model.name) : "Not set");
+  const onDeviceSummary =
+    sample?.onDeviceSummary ??
+    formatOnDeviceSummary(
+      installedModels?.length ?? 0,
+      (installedModels ?? []).reduce((sum, m) => sum + m.bytes, 0),
+    );
+  const shownChatBytes = sample?.mineBytes ?? totalChatBytes;
   return (
     <SettingsPage
       title="Settings"
       testID="settings-root"
+      isAtEnd={sample?.isAtEnd}
       overlays={
         <>
           <ThemeMenu
@@ -113,9 +126,9 @@ export function SettingsRoot(): React.ReactElement {
             onClose={(): void => setThemeAnchor(null)}
           />
           <ClearChatsChooser
-            visible={isChooserOpen}
-            mineBytes={totalChatBytes}
-            deviceBytes={deviceBytes}
+            visible={isChooserOpen || sample?.overlay === "clear"}
+            mineBytes={shownChatBytes}
+            deviceBytes={sample?.deviceBytes ?? deviceBytes}
             onChooseMine={clearMine}
             onChooseDevice={clearDevice}
             onCancel={closeChooser}
@@ -130,7 +143,7 @@ export function SettingsRoot(): React.ReactElement {
         scale={1}
       >
         <View className="items-center" style={{ gap: 12, paddingTop: 6 }}>
-          <Avatar uri={user?.avatarurl} name={userName} size={size.settingsAvatar} />
+          <Avatar uri={sample ? undefined : user?.avatarurl} name={userName} size={size.settingsAvatar} />
           <View className="items-center" style={{ gap: 2 }}>
             <Text className="font-sans font-bold text-title-1 text-foreground text-center" numberOfLines={isLargeText ? undefined : 1}>
               {userName}
@@ -145,7 +158,7 @@ export function SettingsRoot(): React.ReactElement {
       </Pressable>
       <Section label="Models">
         <ListRow icon={Sparkles} label="Default model" value={modelLabel} accessory="chevron" onPress={openModelPicker} />
-        {isOnDeviceSupported() ? (
+        {sample !== undefined || isOnDeviceSupported() ? (
           <ListRow
             icon={Smartphone}
             label="On-device models"
@@ -197,7 +210,7 @@ export function SettingsRoot(): React.ReactElement {
           onPress={(): void => router.push("/settings/ai-data")}
           testID="settings-ai-data"
         />
-        <ListRow icon={Trash2} label="Clear chats" value={formatChatSize(totalChatBytes)} onPress={openChooser} />
+        <ListRow icon={Trash2} label="Clear chats" value={formatChatSize(shownChatBytes)} onPress={openChooser} />
       </Section>
       <Section>
         <ListRow

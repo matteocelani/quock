@@ -27,12 +27,14 @@ export interface UseMemoryFactsResult {
   save: (fact: DbMemoryFact | null, text: string) => Promise<boolean>;
 }
 
-export function useMemoryFacts(): UseMemoryFactsResult {
+// `seed` stands in for the stored facts (a design frame), so nothing is read from the database.
+export function useMemoryFacts(seed?: DbMemoryFact[]): UseMemoryFactsResult {
   const { memory } = useDb();
   const toast = useToast();
-  const [facts, setFacts] = useState<DbMemoryFact[]>([]);
+  const [facts, setFacts] = useState<DbMemoryFact[]>(seed ?? []);
   const [isForgetAllOpen, setIsForgetAllOpen] = useState<boolean>(false);
   useEffect(() => {
+    if (seed !== undefined) return;
     let isCurrent = true;
     memory
       .list()
@@ -45,7 +47,7 @@ export function useMemoryFacts(): UseMemoryFactsResult {
     return (): void => {
       isCurrent = false;
     };
-  }, [memory]);
+  }, [memory, seed]);
   const copyFact = useCallback((fact: DbMemoryFact): void => {
     Clipboard.setStringAsync(fact.content).catch((err: unknown) => {
       console.warn("useMemoryFacts: copy failed", err);
