@@ -19,7 +19,7 @@ function MessageBubbleImpl({
     return (
       <View className="px-4 py-2 items-end">
         <View
-          className={clsx("bg-primary rounded-3xl px-4 py-2.5")}
+          className={clsx("bg-fill-secondary rounded-3xl px-4 py-2.5")}
           // Tailwind has no fractional max-width tokens; inline literal keeps the 80% cap rendering correctly on RN.
           style={{ maxWidth: "80%" }}
         >

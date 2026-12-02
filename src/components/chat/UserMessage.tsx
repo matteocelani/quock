@@ -1,9 +1,7 @@
 // User-authored row: optional attachment chips above a right-aligned bubble, with copy and edit actions below. Editing drops into an inline TextField (Cancel/Save) that re-runs the conversation from the edited turn.
 
-import Brain from "lucide-react-native/icons/brain";
 import Check from "lucide-react-native/icons/check";
 import Copy from "lucide-react-native/icons/copy";
-import Globe from "lucide-react-native/icons/globe";
 import Pencil from "lucide-react-native/icons/pencil";
 import * as Clipboard from "expo-clipboard";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -23,7 +21,7 @@ import { Pressable } from "@/components/ui/Pressable";
 import { TextField } from "@/components/ui/TextField";
 import { surfaceSpring } from "@/lib/design/motion";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { iconSize, strokeWidth, timingsNamed } from "@/lib/design/tokens";
+import { iconSize, size, strokeWidth, timingsNamed } from "@/lib/design/tokens";
 import type { MessageId } from "@/lib/types/ids";
 import { USER_MESSAGE_EDIT_MAX_LINES, USER_MESSAGE_ENTER_FADE_MS, USER_MESSAGE_ENTER_TRANSLATE_Y, USER_MESSAGE_FRESH_WINDOW_MS } from "@/modules/chat/constants";
 
@@ -189,38 +187,21 @@ function UserMessageImpl({
         </ScrollView>
       ) : null}
       <MessageBubble role="user">
-        <Text className="font-sans text-body text-primary-foreground">
+        <Text className="font-sans text-body text-label">
           {message.content}
         </Text>
       </MessageBubble>
       <View className="px-4 -mt-3 mb-2 flex-row justify-end items-center">
         {message.sentWithWebSearch || message.sentWithThink ? (
-          // Read-only indicators of the modes this prompt was sent with — same size/weight as the copy/edit
-          // actions so they read clearly. Non-interactive, purely informational.
-          <View
-            className="flex-row items-center gap-1.5 mr-1.5"
-            accessibilityLabel={`Sent with ${[
-              message.sentWithWebSearch ? "web search" : null,
-              message.sentWithThink ? "thinking" : null,
+          // Information is plain text, never an icon: an icon in this row always means tap.
+          <Text className="font-sans text-footnote text-muted-foreground mr-2">
+            {[
+              message.sentWithWebSearch ? "Web search" : null,
+              message.sentWithThink ? "Thinking" : null,
             ]
               .filter(Boolean)
-              .join(" and ")}`}
-          >
-            {message.sentWithWebSearch ? (
-              <Globe
-                size={iconSize.sm}
-                color={colors.mutedForeground}
-                strokeWidth={strokeWidth.bold}
-              />
-            ) : null}
-            {message.sentWithThink ? (
-              <Brain
-                size={iconSize.sm}
-                color={colors.mutedForeground}
-                strokeWidth={strokeWidth.bold}
-              />
-            ) : null}
-          </View>
+              .join(" · ")}
+          </Text>
         ) : null}
         <Pressable
           onPress={() => {
@@ -228,18 +209,20 @@ function UserMessageImpl({
           }}
           accessibilityLabel="Copy message"
           haptic={false}
-          className="p-2"
+          className="items-center justify-center opacity-70"
+          style={{ width: size.actionIconBoxWidth, height: size.actionIconBoxHeight }}
+          hitSlop={size.actionIconHitSlop}
         >
           {isCopied ? (
             <Check
               size={iconSize.sm}
-              color={colors.mutedForeground}
+              color={colors.label}
               strokeWidth={strokeWidth.bold}
             />
           ) : (
             <Copy
               size={iconSize.sm}
-              color={colors.mutedForeground}
+              color={colors.label}
               strokeWidth={strokeWidth.bold}
             />
           )}
@@ -249,11 +232,13 @@ function UserMessageImpl({
             onPress={handleStartEdit}
             accessibilityLabel="Edit message"
             testID="user-message-edit"
-            className="p-2"
+            className="items-center justify-center opacity-70"
+            style={{ width: size.actionIconBoxWidth, height: size.actionIconBoxHeight }}
+            hitSlop={size.actionIconHitSlop}
           >
             <Pencil
               size={iconSize.sm}
-              color={colors.mutedForeground}
+              color={colors.label}
               strokeWidth={strokeWidth.bold}
             />
           </Pressable>
