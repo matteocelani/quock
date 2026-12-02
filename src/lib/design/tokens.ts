@@ -266,6 +266,16 @@ export interface DesignSize {
   actionIconBoxWidth: number; // 36 — icon box under a message (design .q-icon-action)
   actionIconBoxHeight: number; // 32
   actionIconHitSlop: { top: number; bottom: number; left: number; right: number }; // lifts the 36x32 box to 44pt
+  versionPagerButtonWidth: number; // 30 — one arrow of the reply pager
+  versionPagerHeight: number; // 34
+  versionPagerIcon: number; // 15
+  versionPagerStroke: number; // 2.4
+  versionPagerOffOpacity: number; // 0.35 — the arrow at either end
+  versionPagerOffsetLeft: number; // -8 — the pager's first arrow sits flush with the reply text
+  versionPagerOffsetVertical: number; // -6 — pulled in so it costs the thread no extra height
+  branchBannerHeight: number; // 30 — "Branched from" line at the top of a thread
+  branchBannerGap: number; // 5
+  branchBannerIcon: number; // 14
 }
 export const size: DesignSize = {
   iconHeroBack: 22,
@@ -279,6 +289,16 @@ export const size: DesignSize = {
   actionIconBoxWidth: 36,
   actionIconBoxHeight: 32,
   actionIconHitSlop: { top: 6, bottom: 6, left: 4, right: 4 },
+  versionPagerButtonWidth: 30,
+  versionPagerHeight: 34,
+  versionPagerIcon: 15,
+  versionPagerStroke: 2.4,
+  versionPagerOffOpacity: 0.35,
+  versionPagerOffsetLeft: -8,
+  versionPagerOffsetVertical: -6,
+  branchBannerHeight: 30,
+  branchBannerGap: 5,
+  branchBannerIcon: 14,
 };
 // Shadow recipes — three tiers consumed by `style={{ shadow* }}` because NativeWind has no shadow utility map on RN.
 export interface DesignShadowRecipe {
