@@ -5,9 +5,15 @@ import Check from "lucide-react-native/icons/check";
 import Info from "lucide-react-native/icons/info";
 import XCircle from "lucide-react-native/icons/circle-x";
 import { type LucideIcon } from "lucide-react-native";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Text, View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import Animated, {
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFadeProgress } from "@/lib/hooks/useFadeProgress";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -52,13 +58,36 @@ export function ToastViewport({
   const [shown, setShown] = useState<ToastItem | undefined>(target);
   const [isVisible, setIsVisible] = useState<boolean>(target !== undefined);
   const progress = useFadeProgress(isVisible);
+  const drag = useSharedValue(0);
+  const shownId = shown?.id;
+  const dismissCurrent = useCallback((): void => {
+    if (shownId !== undefined) dismiss(shownId);
+  }, [dismiss, shownId]);
+  // A new toast starts from rest, not from where the last one was flicked.
+  useEffect(() => {
+    drag.value = 0;
+  }, [shownId, drag]);
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: progress.value,
-    // Slide down from above the resting position as progress climbs from 0 → 1.
+    // Slide down from above the resting position as progress climbs from 0 → 1; a swipe up adds to it.
     transform: [
-      { translateY: -T.slideDistance + progress.value * T.slideDistance },
+      {
+        translateY:
+          -T.slideDistance + progress.value * T.slideDistance + drag.value,
+      },
     ],
   }));
+  const swipeUp = Gesture.Pan()
+    .onUpdate((e) => {
+      drag.value = Math.min(0, e.translationY);
+    })
+    .onEnd((e) => {
+      if (e.translationY < -T.swipeDismissDistance) {
+        runOnJS(dismissCurrent)();
+        return;
+      }
+      drag.value = withTiming(0, { duration: baseAnimationDurationMs });
+    });
   useEffect(() => {
     if (target?.id === shown?.id) return;
     // Nothing painted yet → bring the new toast straight in.
@@ -105,9 +134,8 @@ export function ToastViewport({
     dismiss(shown.id);
   };
   return (
+    <GestureDetector gesture={swipeUp}>
     <Animated.View
-      // Only a toast with an action takes taps; the rest let touches fall through to the screen.
-      pointerEvents={action ? "box-none" : "none"}
       style={[
         {
           position: "absolute",
@@ -149,5 +177,6 @@ export function ToastViewport({
         </View>
       </GlassOrb>
     </Animated.View>
+    </GestureDetector>
   );
 }

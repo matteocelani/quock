@@ -13,5 +13,6 @@ export const WEB_SEARCH_DEFAULT_ON = true;
 
 // Toast auto-dismiss windows. A toast carrying Undo stays longer, and a deferred delete commits on the same clock.
 export const TOAST_DEFAULT_DURATION_MS = 3000;
+export const TOAST_INFO_DURATION_MS = 4000;
 export const TOAST_ERROR_DURATION_MS = 6000;
 export const TOAST_UNDO_DURATION_MS = 6000;

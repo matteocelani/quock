@@ -4,6 +4,7 @@ import { create } from "zustand";
 import {
   TOAST_DEFAULT_DURATION_MS,
   TOAST_ERROR_DURATION_MS,
+  TOAST_INFO_DURATION_MS,
   TOAST_UNDO_DURATION_MS,
 } from "@/lib/constants/magic-numbers";
 
@@ -37,7 +38,8 @@ export interface ToastItem {
 
 export function defaultDurationFor(tone: ToastTone, hasAction = false): number {
   if (tone === "error" || tone === "warning") return TOAST_ERROR_DURATION_MS;
-  return hasAction ? TOAST_UNDO_DURATION_MS : TOAST_DEFAULT_DURATION_MS;
+  if (hasAction) return TOAST_UNDO_DURATION_MS;
+  return tone === "info" ? TOAST_INFO_DURATION_MS : TOAST_DEFAULT_DURATION_MS;
 }
 
 interface ToastState {

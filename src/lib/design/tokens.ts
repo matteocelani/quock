@@ -364,8 +364,9 @@ export interface DesignComponentLayout {
     gap: number; // 12 — icon / text / action gap
     padLeft: number; // 16 — leading inset
     padRight: number; // 8 — trailing inset, so the action pill hugs the edge
-    topOffset: number; // 16 — gap below the FloatingHeader orb row so the pill never touches the orbs
+    topOffset: number; // 8 — gap below the FloatingHeader orb row so the pill never touches the orbs
     slideDistance: number; // 12 — enter/exit slide distance (slide down from above for top-anchored toast)
+    swipeDismissDistance: number; // 24 — upward drag that dismisses the capsule
   };
   composer: {
     inputFontSize: number; // 17 — iOS body (iMessage compose size)
@@ -562,13 +563,12 @@ export interface DesignComponentLayout {
   // Floating action bar shaped like the iOS text-selection menu: one capsule, actions inline, hairline between them.
   glassToolbar: {
     radius: number; // 999 — pill, the corner every other floating control already uses
-    height: number; // 44 — HIG minimum tap target, and the height iOS gives its selection bar
+    height: number; // 46 — the edit menu bar in the Overlays frames
     padX: number; // 4  — inset so a pressed action's chip never touches the rim
-    padY: number; // 4  — same, vertically
-    actionPadX: number; // 14 — breathing room around an inline icon + label
+    padY: number; // 1  — same, vertically; actions are 44 tall (the HIG tap target)
+    actionPadX: number; // 12 — breathing room around an inline label
     actionRadius: number; // 999 — a pressed action reads as a pill chip inside the bar
-    iconLabelGap: number; // 6  — icon-to-label gap
-    dividerInsetY: number; // 8  — hairline stops short of the rim, the way iOS insets its menu separators
+    dividerInsetY: number; // 12 — hairline stops short of the rim, the way iOS insets its menu separators
     anchorGap: number; // 8  — gap between the bar and the content it points at (not a kit value; iOS leaves the source visible)
     // Kit fills the menu at 0.70 where the orb sits at 0.90, so the backdrop reads through; same bases as glassOrb.
     tint: Record<"light" | "dark", string>;
@@ -584,7 +584,7 @@ export interface DesignComponentLayout {
   // Spinner rotation cadence ≈ iOS UIActivityIndicator at ~1.2 rps → 833ms (in timingsNamed).
 }
 export const componentLayout: DesignComponentLayout = {
-  toast: { insetX: 16, minHeight: 56, gap: 12, padLeft: 16, padRight: 8, topOffset: 16, slideDistance: 12 },
+  toast: { insetX: 16, minHeight: 56, gap: 12, padLeft: 16, padRight: 8, topOffset: 8, slideDistance: 12, swipeDismissDistance: 24 },
   composer: {
     inputFontSize: 17,
     inputLineHeight: 22,
@@ -745,13 +745,12 @@ export const componentLayout: DesignComponentLayout = {
   },
   glassToolbar: {
     radius: 999,
-    height: 44,
+    height: 46,
     padX: 4,
-    padY: 4,
-    actionPadX: 14,
+    padY: 1,
+    actionPadX: 12,
     actionRadius: 999,
-    iconLabelGap: 6,
-    dividerInsetY: 8,
+    dividerInsetY: 12,
     anchorGap: 8,
     tint: {
       light: "rgba(255,255,255,0.70)",
