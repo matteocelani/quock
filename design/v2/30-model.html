@@ -66,6 +66,7 @@
       <kit-home-indicator></kit-home-indicator>
     </section>
 
+    <!-- Cloud tab scrolled into the Popular list: the In use card and the suggestions have scrolled away, while ×, the title, Local | Cloud, search and the filter chips stay pinned at the top of the sheet. Rows clip under the filter row and fade out at the sheet’s bottom edge. -->
     <section class="screen q" id="Model · cloud · scrolled">
       <kit-status-bar></kit-status-bar>
       <kit-header model="glm-5.3" asset="providers/zai"></kit-header>
@@ -434,6 +435,7 @@
       <kit-home-indicator></kit-home-indicator>
     </section>
 
+    <!-- Get More Models, pushed from the Get more models card on the Local tab: a back chevron replaces ×, search covers the Ollama library, and the “Fits this iPhone” chip (free space beside it) hides sizes this device can’t run, with one line under the family saying which. Each size chip shows a green check when installed, a progress bar while downloading, or its size and a download arrow; a How it works card closes the page. -->
     <section class="screen q" id="Model · local · get more models">
       <kit-status-bar></kit-status-bar>
       <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
@@ -490,6 +492,7 @@
       <kit-home-indicator></kit-home-indicator>
     </section>
 
+    <!-- The picker before any model has been chosen: the header pill reads “Select model”, there is no In use card, and the Cloud tab opens straight on Suggested by Ollama and Popular on Ollama with nothing checked. -->
     <section class="screen q" id="Model · first run">
       <kit-status-bar></kit-status-bar>
       <kit-header state="select"></kit-header>
@@ -538,6 +541,7 @@
       <kit-home-indicator></kit-home-indicator>
     </section>
 
+    <!-- Cloud tab with no connection: the filters and the list give way to a centred message, “You’re offline”, which says models on this iPhone still work. The primary action is Use a Model on This iPhone; Try Again is secondary. -->
     <section class="screen q" id="Model · offline">
       <kit-status-bar></kit-status-bar>
       <kit-header model="glm-5.3" asset="providers/zai"></kit-header>
@@ -575,6 +579,7 @@
       <kit-home-indicator></kit-home-indicator>
     </section>
 
+    <!-- A search with no result in either list (“llama”): the Local | Cloud control steps aside while there is a query, and a centred message offers Show All Models, then a card that searches the Ollama library for the same words. The keyboard stays up. -->
     <section class="screen q" id="Model · no matches">
       <kit-status-bar></kit-status-bar>
       <kit-header model="glm-5.3" asset="providers/zai"></kit-header>
@@ -622,6 +627,7 @@
       <kit-home-indicator></kit-home-indicator>
     </section>
 
+    <!-- Before a download starts (gemma4:e4b from Get More Models), a plain alert gives the download size, the size once installed and a Wi‑Fi hint. Cancel and Download side by side, Download primary. -->
     <section class="screen q" id="Model · download confirm">
       <kit-status-bar></kit-status-bar>
       <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
@@ -755,6 +761,7 @@
       <kit-home-indicator></kit-home-indicator>
     </section>
 
+    <!-- Remove asks first: the alert names the model, the space it frees and that it can be downloaded again, with Cancel and a red Remove. Behind it, the Google card is still swiped open on its Remove action. -->
     <section class="screen q" id="Model · remove · confirm">
       <kit-status-bar></kit-status-bar>
       <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
@@ -1043,6 +1050,7 @@
       <kit-home-indicator></kit-home-indicator>
     </section>
 
+    <!-- Apple Intelligence picked on the Local tab: its card carries the check, no size chip is selected, and the header pill reads “Apple Intelligence” with the sparkles glyph. It has no sizes and nothing to download. -->
     <section class="screen q" id="Model · Apple Intelligence selected">
       <kit-status-bar></kit-status-bar>
       <kit-header model="Apple Intelligence" icon="sparkles"></kit-header>
@@ -1109,6 +1117,7 @@
       <kit-home-indicator></kit-home-indicator>
     </section>
 
+    <!-- Apple Intelligence supported but turned off: the card stays, its name in secondary text and its glyph in tertiary, with a “Turn On in Settings” link (arrow up-right) in place of the subtitle. Nothing is checked on it. -->
     <section class="screen q" id="Model · Apple Intelligence off">
       <kit-status-bar></kit-status-bar>
       <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
@@ -1309,6 +1318,7 @@
       <kit-home-indicator></kit-home-indicator>
     </section>
 
+    <!-- A download that lost its connection: the chip keeps its 42% with the progress bar turned grey, one line says what happened and how far it got (4.3 of 10.2 GB), and a Resume button sits under it. The other models are untouched. -->
     <section class="screen q" id="Model · download stopped">
       <kit-status-bar></kit-status-bar>
       <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
@@ -1379,6 +1389,7 @@
       <kit-home-indicator></kit-home-indicator>
     </section>
 
+    <!-- The picker opened while the catalogue is still loading: the Cloud tab shows “Loading models…” over skeleton rows in the list’s rhythm, and Cloud has no count yet. The header pill reads “Select model” because there is nothing to send to until the list arrives. -->
     <section class="screen q" id="Model · loading">
       <kit-status-bar></kit-status-bar>
       <kit-header state="select"></kit-header>
@@ -1420,6 +1431,7 @@
       <kit-home-indicator></kit-home-indicator>
     </section>
 
+    <!-- The catalogue request failed: a calm centred message, “Couldn’t load models”, says Ollama couldn’t be reached and that models on this iPhone still work. Try Again is primary here (unlike offline), Use a Model on This iPhone is secondary; Cloud shows no count. -->
     <section class="screen q" id="Model · could not load">
       <kit-status-bar></kit-status-bar>
       <kit-header state="select"></kit-header>
@@ -1457,6 +1469,7 @@
       <kit-home-indicator></kit-home-indicator>
     </section>
 
+    <!-- Ollama returned no cloud models for this account: Cloud reads 0 and a centred message says so, adding that models on this iPhone still work. One action, Use a Model on This iPhone, and no Try Again. -->
     <section class="screen q" id="Model · no cloud models">
       <kit-status-bar></kit-status-bar>
       <kit-header state="select"></kit-header>
