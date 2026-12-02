@@ -13,6 +13,7 @@ import {
 } from "@/modules/chat/constants";
 import { isChatNotFoundError, useChat } from "@/modules/chat/hooks/useChat";
 import { useCreateFork } from "@/modules/chat/hooks/useCreateFork";
+import { useGetMessageExtras } from "@/modules/chat/hooks/useGetMessageExtras";
 import { useBranchParent } from "@/modules/chat/hooks/useBranchParent";
 import { useRewriteChoice } from "@/modules/chat/hooks/useRewriteChoice";
 import { useSelectVersion } from "@/modules/chat/hooks/useSelectVersion";
@@ -80,6 +81,10 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
   // The excerpt overlay draws inside this root, so reply rows measure their long-press anchor against it.
   const rootRef = useRef<View | null>(null);
   const { data, isLoading, isError, error } = useChat(chatId);
+  const extrasByMessage = useGetMessageExtras(chatId);
+  const handleNewChat = useCallback((): void => {
+    router.replace("/c");
+  }, [router]);
   // A deleted chat (clear-all wipes the cache, or the current chat is removed from history) makes useChat throw
   // "not found"; route to a fresh chat instead of dead-ending on the error screen. Genuine DB errors still show.
   const chatGone = isError && isChatNotFoundError(error);
@@ -420,6 +425,8 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
             onContinue={handleContinue}
             onEdit={rewrite.requestEdit}
             attachmentsByMessage={data?.attachmentsByMessage}
+            extrasByMessage={extrasByMessage}
+            onNewChat={handleNewChat}
           />
         )}
       </View>

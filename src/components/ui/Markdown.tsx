@@ -39,6 +39,8 @@ export interface MarkdownProps {
   highlightPrefix?: string;
   // Full key (prefix:unitKey) of the unit to tint while its menu is open.
   activeHighlightKey?: string;
+  // Sits inline at the end of the text (the streaming cursor); after the last block when that is not a paragraph.
+  trailing?: React.ReactNode;
 }
 // Opens a markdown link externally; a rejected promise (bad scheme / no handler) is logged, never thrown, so a malformed LLM link can't crash the row.
 function openLink(href: string): void {
@@ -214,6 +216,7 @@ function renderBlock(
   key: number,
   onLongPress?: () => void,
   isQuoted = false,
+  trailing?: React.ReactNode,
 ): React.ReactElement {
   switch (node.type) {
     case "paragraph":
@@ -228,6 +231,7 @@ function renderBlock(
           )}
         >
           {node.children.map(renderInline)}
+          {trailing}
         </Text>
       );
     case "heading":
@@ -395,6 +399,7 @@ export function Markdown({
   anchorSpace,
   highlightPrefix,
   activeHighlightKey,
+  trailing,
 }: MarkdownProps): React.ReactElement {
   const unitRefs = React.useRef(new Map<string, View>());
   const prefix = highlightPrefix ?? "";
@@ -479,7 +484,16 @@ export function Markdown({
     while (i < blocks.length) {
       const u = units[i];
       if ("itemKeys" in u || u.key !== key) break;
-      grouped.push(renderBlock(blocks[i], i, (): void => open(key)));
+      const isTail = i === blocks.length - 1 && blocks[i].type === "paragraph";
+      grouped.push(
+        renderBlock(
+          blocks[i],
+          i,
+          (): void => open(key),
+          false,
+          isTail ? trailing : undefined,
+        ),
+      );
       i += 1;
     }
     // Pad the top by whatever the last block's bottom margin exceeds the first block's top margin, then pull the same
@@ -508,6 +522,9 @@ export function Markdown({
       testID={testID}
     >
       {out}
+      {blocks.length > 0 && blocks[blocks.length - 1].type === "paragraph"
+        ? null
+        : trailing}
     </View>
   );
 }

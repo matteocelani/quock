@@ -14,6 +14,7 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from "react-native";
+import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import type { DbAttachment, DbMessage } from "@/lib/db/types";
 import type { MessageId } from "@/lib/types/ids";
 import { AssistantMessage } from "@/components/chat/AssistantMessage";
@@ -44,6 +45,10 @@ export interface MessageListProps {
   onFork?: (assistantMessageId: MessageId) => void;
   onContinue?: (assistantMessageId: MessageId) => void;
   onEdit?: (userMessageId: MessageId, newContent: string) => void;
+  // Starts a fresh chat; offered on the too-long card.
+  onNewChat?: () => void;
+  // Sources, memory lines and run facts of the chat's replies, by message id.
+  extrasByMessage?: ReadonlyMap<MessageId, MessageExtras>;
   onSelectVersion?: (assistantMessageId: MessageId, index: number) => void;
   // Sits at the top of the thread, above the first turn (the "Branched from" line).
   header?: React.ReactElement;
@@ -63,6 +68,8 @@ function MessageListInner(
     onFork,
     onContinue,
     onEdit,
+    onNewChat,
+    extrasByMessage,
     onSelectVersion,
     header,
     attachmentsByMessage,
@@ -114,10 +121,21 @@ function MessageListInner(
       if (onRetry !== undefined) aProps.onRetry = onRetry;
       if (onFork !== undefined) aProps.onFork = onFork;
       if (onSelectVersion !== undefined) aProps.onSelectVersion = onSelectVersion;
+      const rowExtras = extrasByMessage?.get(item.id);
+      if (rowExtras !== undefined) aProps.extras = rowExtras;
+      if (onNewChat !== undefined) aProps.onNewChat = onNewChat;
+      if (item.status === "error") {
+        // A failed turn offers the message it answered (to edit) and the reply before it (to branch from).
+        const before = messages.slice(0, index).reverse();
+        aProps.precedingUser = before.find((m) => m.role === "user") ?? null;
+        aProps.branchFromId =
+          before.find((m) => m.role === "assistant" && m.status === "complete")
+            ?.id ?? null;
+      }
       if (isLast && onContinue !== undefined) aProps.onContinue = onContinue;
       return <AssistantMessage {...aProps} />;
     },
-    [messages.length, isStreaming, onRegenerate, onRetry, onFork, onContinue, onEdit, onSelectVersion, attachmentsByMessage, anchorSpace],
+    [isStreaming, onRegenerate, onRetry, onFork, onContinue, onEdit, onNewChat, extrasByMessage, onSelectVersion, attachmentsByMessage, anchorSpace, messages],
   );
   const keyExtractor = useCallback(
     (item: DbMessage): string => String(item.id),

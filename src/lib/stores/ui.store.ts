@@ -37,6 +37,8 @@ interface UIState {
   closeChatHistory: () => void;
   openModelPicker: () => void;
   openModelPickerAsDefault: () => void;
+  // A usage limit under a reply: pick a model on this phone for the open chat.
+  openLocalModelPicker: () => void;
   closeModelPicker: () => void;
   chatMenuOpen: boolean;
   // First run: Welcome → Consent. Volatile on purpose, a launch that ends at the consent starts over at Welcome.
@@ -88,6 +90,9 @@ export const useUIStore = create<UIState>((set) => ({
   // global default — which is what the next new chat is born with, since a fresh row carries no model of its own.
   openModelPickerAsDefault: (): void => {
     set({ modelPickerOpen: true, modelPickerMode: "default", modelPickerTab: null });
+  },
+  openLocalModelPicker: (): void => {
+    set({ modelPickerOpen: true, modelPickerMode: "current", modelPickerTab: "local" });
   },
   closeModelPicker: (): void => {
     set({ modelPickerOpen: false });
