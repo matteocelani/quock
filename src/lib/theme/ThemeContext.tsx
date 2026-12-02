@@ -28,11 +28,15 @@ function resolveColors(resolved: ResolvedTheme): DesignColors {
 }
 // Resolves the active light/dark colors WITHOUT requiring <ThemeProvider>, for surfaces that paint before it mounts (the DB-open splash). Reads the same persisted mode + system scheme the provider does, so a forced override is honored too.
 export function useResolvedThemeColors(): DesignColors {
+  return resolveColors(useResolvedTheme());
+}
+// The same resolution as a mode, for recipes keyed by light/dark (the splash's glass outline).
+export function useResolvedTheme(): ResolvedTheme {
   const mode = useSettingsStore((s) => s.themeMode);
   const raw = useRNColorScheme();
   const systemScheme: "light" | "dark" | null =
     raw === "dark" ? "dark" : raw === "light" ? "light" : null;
-  return resolveColors(resolveMode(mode, systemScheme));
+  return resolveMode(mode, systemScheme);
 }
 // CSS-variable bindings consumed by tailwind.config.js (every `var(--color-*)` in the theme.colors map resolves against these). Re-keyed to dash-separated names so they read identically across CSS, JS, and Tailwind class generation.
 function palette(c: DesignColors): Record<string, string> {

@@ -1,4 +1,4 @@
-// Boolean toggle with iOS 27 geometry (wide track, white pill knob) — values flow through `componentLayout.toggleSwitch`, `motion`, `shadow`.
+// Boolean toggle with the iOS geometry (51×31 track, round white knob) — values flow through `componentLayout.toggleSwitch`, `motion`, `shadow`.
 
 import React, { useEffect } from "react";
 import Animated, {
@@ -27,7 +27,7 @@ export interface SwitchProps {
   accessibilityLabel?: string;
 }
 const S = componentLayout.toggleSwitch;
-// Vertical slop lifts the 28pt track to the 44pt HIG hit target (width already exceeds it).
+// Vertical slop lifts the 31pt track to the 44pt HIG hit target (width already exceeds it).
 const HIT_SLOP_Y = (size.hitTargetMin - S.trackHeight) / 2;
 
 export function Switch({
