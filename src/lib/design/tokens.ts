@@ -257,6 +257,7 @@ export interface DesignSize {
   hitTargetMin: number; // 44 — Apple HIG minimum + avatar in profile row + sheet header slot
   segmentedSlot: number; // 208 — segmented control width inside settings row trailing slot ("System" at footnote semibold needs ~53pt of label room per cell)
   avatarDefault: number; // 36 — Avatar primitive default diameter
+  settingsAvatar: number; // 88 — profile avatar at the top of Settings
   spinnerDefault: number; // 18 — Spinner primitive default diameter
   actionIconBoxWidth: number; // 36 — icon box under a message (design .q-icon-action)
   actionIconBoxHeight: number; // 32
@@ -269,6 +270,7 @@ export const size: DesignSize = {
   hitTargetMin: 44,
   segmentedSlot: 208,
   avatarDefault: 36,
+  settingsAvatar: 88,
   spinnerDefault: 18,
   actionIconBoxWidth: 36,
   actionIconBoxHeight: 32,

@@ -15,6 +15,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { baseAnimationDurationMs, springEasing } from "@/lib/design/motion";
 import { componentLayout, iconSize, strokeWidth, timingsNamed } from "@/lib/design/tokens";
@@ -79,6 +80,8 @@ function ListRowImpl({
   testID,
 }: ListRowProps): React.ReactElement {
   const colors = useThemeColors();
+  // At accessibility text sizes titles and subtitles wrap instead of truncating.
+  const isLargeText = useIsLargeText();
   const labelColor = destructive ? "text-destructive" : "text-label";
   const iconColor = destructive ? colors.destructive : colors.foreground;
   // `leading` wins over `icon` so model-row radios sit in the same slot settings-row icons do.
@@ -132,7 +135,7 @@ function ListRowImpl({
           <Text
             // §15 row title = labels/primary (#000 light), one tier above `foreground`.
             className={clsx("flex-1 font-sans text-body", labelColor)}
-            numberOfLines={1}
+            numberOfLines={isLargeText ? undefined : 1}
           >
             {label}
           </Text>
@@ -156,7 +159,7 @@ function ListRowImpl({
               "font-sans text-muted-foreground mt-1",
               subtitleTiny ? "text-caption-1" : "text-footnote",
             )}
-            numberOfLines={subtitleNumberOfLines}
+            numberOfLines={isLargeText ? undefined : subtitleNumberOfLines}
           >
             {subtitle}
           </Text>
@@ -206,7 +209,7 @@ function ListRowImpl({
                 "flex-1 font-sans text-muted-foreground",
                 subtitleTiny ? "text-caption-1" : "text-footnote",
               )}
-              numberOfLines={subtitleNumberOfLines}
+              numberOfLines={isLargeText ? undefined : subtitleNumberOfLines}
             >
               {subtitle ?? ""}
             </Text>
@@ -221,7 +224,7 @@ function ListRowImpl({
               "font-sans text-muted-foreground mt-1",
               subtitleTiny ? "text-caption-1" : "text-footnote",
             )}
-            numberOfLines={subtitleNumberOfLines}
+            numberOfLines={isLargeText ? undefined : subtitleNumberOfLines}
           >
             {subtitle}
           </Text>

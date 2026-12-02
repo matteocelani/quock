@@ -1,7 +1,7 @@
 // Settings pane inside AccountSheet — appearance + chat preferences. About/legal lives in AboutView.
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import BookUser from "lucide-react-native/icons/book-user";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import ChevronsUpDown from "lucide-react-native/icons/chevrons-up-down";
@@ -11,6 +11,9 @@ import Smartphone from "lucide-react-native/icons/smartphone";
 import ALargeSmall from "lucide-react-native/icons/a-large-small";
 import Sparkles from "lucide-react-native/icons/sparkles";
 import Trash2 from "lucide-react-native/icons/trash-2";
+import QuockSvg from "@/assets/icons/Quock.svg";
+import { Avatar } from "@/components/ui/Avatar";
+import { Pressable } from "@/components/ui/Pressable";
 import Vibrate from "lucide-react-native/icons/vibrate";
 import { AnswerNotificationRow } from "@/components/settings/AnswerNotificationRow";
 import { ClearChatsChooser } from "@/components/settings/ClearChatsChooser";
@@ -24,7 +27,8 @@ import {
   useThemeColors,
   type ThemeMode,
 } from "@/lib/theme/ThemeContext";
-import { iconSize, strokeWidth } from "@/lib/design/tokens";
+import { componentLayout, iconSize, motion, size, strokeWidth } from "@/lib/design/tokens";
+import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { isAnswerNotificationSupported } from "@/lib/notifications/answerNotification";
 import { isOnDeviceSupported } from "@/lib/onDevice/onDeviceLLM";
 import { useUIStore } from "@/lib/stores/ui.store";
@@ -62,11 +66,27 @@ function ValueTrailing({ value, children }: { value: string; children: React.Rea
   );
 }
 
+// A row's value sits beside its title; at accessibility sizes it moves under the title and only the glyph stays trailing.
+function valueRowProps(
+  isLargeText: boolean,
+  value: string,
+  glyph: React.ReactNode,
+): { subtitle?: string; trailing: React.ReactNode } {
+  return isLargeText
+    ? { subtitle: value, trailing: glyph }
+    : { trailing: <ValueTrailing value={value}>{glyph}</ValueTrailing> };
+}
+
 export interface SettingsViewProps {
   onChangeModel?: () => void;
   onOpenTextActions?: () => void;
   onOpenMemory?: () => void;
   onOpenAiData?: () => void;
+  onOpenAbout?: () => void;
+  onSignOut?: () => void;
+  userName?: string;
+  userEmail?: string;
+  avatarUri?: string;
   // Publishes the centered overlay (the clear-chats chooser) up to AccountSheet so it renders in the Sheet's
   // `overlays` slot — full-display centering, not inside the settings card. Null clears it.
   onRenderOverlays?: (overlays: React.ReactNode) => void;
@@ -77,9 +97,15 @@ export function SettingsView({
   onOpenTextActions,
   onOpenMemory,
   onOpenAiData,
+  onOpenAbout,
+  onSignOut,
+  userName = "Guest",
+  userEmail = "",
+  avatarUri,
   onRenderOverlays,
 }: SettingsViewProps): React.ReactElement {
   const colors = useThemeColors();
+  const isLargeText = useIsLargeText();
   const { mode: themeMode, setMode: setThemeMode } = useTheme();
   const haptics = useSettingsStore((s) => s.hapticsEnabled);
   const setHapticsEnabled = useSettingsStore((s) => s.setHapticsEnabled);
@@ -177,6 +203,13 @@ export function SettingsView({
   const modelLabel = selected.model
     ? formatModelName(selected.model.name)
     : "Not set";
+  const chevron = (
+    <ChevronRight
+      size={iconSize.md}
+      color={colors.labelTertiary}
+      strokeWidth={strokeWidth.bold}
+    />
+  );
   return (
     <>
       <ScrollView
@@ -190,16 +223,36 @@ export function SettingsView({
         decelerationRate="normal"
         keyboardShouldPersistTaps="handled"
       >
+        {/* Profile header: centred avatar, name and email, as in the Settings frame. */}
+        <View
+          className="items-center mb-6 px-4"
+          style={{ gap: 12 }}
+          testID="settings-profile"
+        >
+          <Avatar uri={avatarUri} name={userName} size={size.settingsAvatar} />
+          <View className="items-center" style={{ gap: 2 }}>
+            <Text
+              className="font-sans font-bold text-title-1 text-foreground text-center"
+              numberOfLines={isLargeText ? undefined : 1}
+            >
+              {userName}
+            </Text>
+            {userEmail.length > 0 ? (
+              <Text
+                className="font-sans text-body text-label-secondary text-center"
+                numberOfLines={isLargeText ? undefined : 1}
+              >
+                {userEmail}
+              </Text>
+            ) : null}
+          </View>
+        </View>
         <Section label="Models">
           <ListRow
             icon={Sparkles}
             label="Default model"
             onPress={handleChangeModel}
-            trailing={
-              <ValueTrailing value={modelLabel}>
-                <ChevronRight size={iconSize.md} color={colors.labelTertiary} />
-              </ValueTrailing>
-            }
+            {...valueRowProps(isLargeText, modelLabel, chevron)}
             showDivider={isOnDeviceAvailable}
           />
           {isOnDeviceAvailable ? (
@@ -208,41 +261,30 @@ export function SettingsView({
               label="On-device models"
               subtitle={onDeviceSummary}
               onPress={switchToLocalModels}
-              trailing={
-                <ChevronRight size={iconSize.md} color={colors.labelTertiary} />
-              }
+              trailing={chevron}
               showDivider={false}
             />
           ) : null}
         </Section>
-        <Section label="Chat">
+        <Section
+          label="Chat"
+          footer={
+            isAnswerNotificationSupported
+              ? "Get notified when a reply finishes while Quock is in the background."
+              : undefined
+          }
+        >
           <ListRow
             icon={ALargeSmall}
             label="Text actions"
             onPress={onOpenTextActions}
-            trailing={
-              <ValueTrailing value={formatCustomCount(customCount)}>
-                <ChevronRight
-                size={iconSize.md}
-                color={colors.labelTertiary}
-                strokeWidth={strokeWidth.bold}
-              />
-              </ValueTrailing>
-            }
+            {...valueRowProps(isLargeText, formatCustomCount(customCount), chevron)}
           />
           <ListRow
             icon={BookUser}
             label="Memory"
             onPress={onOpenMemory}
-            trailing={
-              <ValueTrailing value={formatMemoryValue(isMemoryEnabled)}>
-                <ChevronRight
-                  size={iconSize.md}
-                  color={colors.labelTertiary}
-                  strokeWidth={strokeWidth.bold}
-                />
-              </ValueTrailing>
-            }
+            {...valueRowProps(isLargeText, formatMemoryValue(isMemoryEnabled), chevron)}
             showDivider={isAnswerNotificationSupported}
           />
           <AnswerNotificationRow />
@@ -253,11 +295,11 @@ export function SettingsView({
               icon={Palette}
               label="Theme"
               onPress={openThemeMenu}
-              trailing={
-                <ValueTrailing value={THEME_LABELS[themeMode]}>
-                  <ChevronsUpDown size={iconSize.md} color={colors.labelTertiary} />
-                </ValueTrailing>
-              }
+              {...valueRowProps(
+                isLargeText,
+                THEME_LABELS[themeMode],
+                <ChevronsUpDown size={iconSize.md} color={colors.labelTertiary} />,
+              )}
             />
           </View>
           <ListRow
@@ -274,26 +316,65 @@ export function SettingsView({
             icon={ShieldCheck}
             label="AI data sharing"
             onPress={onOpenAiData}
-            trailing={
-              <ChevronRight
-                size={iconSize.md}
-                color={colors.labelTertiary}
-                strokeWidth={strokeWidth.bold}
-              />
-            }
+            trailing={chevron}
             testID="settings-ai-data"
           />
           <ListRow
             icon={Trash2}
-            label="Clear all chats"
-            destructive
-            trailingMeta={
-              totalChatBytes > 0 ? formatBytes(totalChatBytes) : "Empty"
-            }
+            label="Clear chats"
+            {...valueRowProps(
+              isLargeText,
+              totalChatBytes > 0 ? formatBytes(totalChatBytes) : "Empty",
+              null,
+            )}
             onPress={openChooser}
             showDivider={false}
           />
         </Section>
+        <Section>
+          <ListRow
+            leading={
+              <View
+                className="items-center justify-center bg-fill-tertiary"
+                style={{
+                  width: componentLayout.listSection.iconTile,
+                  height: componentLayout.listSection.iconTile,
+                  borderRadius: componentLayout.listSection.iconTileRadius,
+                }}
+              >
+                <QuockSvg width={iconSize.lg} height={iconSize.lg} color={colors.foreground} />
+              </View>
+            }
+            label="About Quock"
+            onPress={onOpenAbout}
+            trailing={chevron}
+            showDivider={false}
+            testID="settings-about"
+          />
+        </Section>
+        {/* The only Sign Out: a card-surface pill with a red label, set apart from the lists. */}
+        <View style={{ marginHorizontal: componentLayout.listSection.insetX }}>
+          <Pressable
+            onPress={onSignOut}
+            scale={motion.scalePressFirm}
+            accessibilityLabel="Sign Out"
+            testID="settings-signout"
+          >
+            <View
+              className="items-center justify-center bg-surface-raised-card"
+              style={{
+                minHeight: componentLayout.listSection.rowHeightRegular,
+                borderRadius: componentLayout.listSection.cardRadius,
+                borderWidth: StyleSheet.hairlineWidth,
+                borderColor: colors.separator,
+              }}
+            >
+              <Text className="font-sans font-semibold text-body text-destructive">
+                Sign Out
+              </Text>
+            </View>
+          </Pressable>
+        </View>
       </ScrollView>
     </>
   );
