@@ -2,6 +2,9 @@
 
 import type { AttachmentId, ChatId, FactId, MessageId } from "@/lib/types/ids";
 
+// The scope of everything made without an Ollama account (Use On-Device Only); a sign-in adopts it.
+export const LOCAL_ACCOUNT_ID = "";
+
 export type MessageRole = "user" | "assistant" | "tool";
 // Assistant lifecycle: pending -> streaming -> complete|error|interrupted. User and tool rows are always `complete`.
 export type MessageStatus =

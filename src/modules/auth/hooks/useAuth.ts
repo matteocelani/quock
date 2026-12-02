@@ -37,7 +37,8 @@ export function useAuth(): UseAuthResult {
 }
 
 export interface UseSignInResult {
-  signIn: () => Promise<void>;
+  // Resolves true when an account is signed in at the end; closing the sheet resolves false, a failure throws.
+  signIn: () => Promise<boolean>;
   isLoading: boolean;
   error: Error | null;
 }
@@ -73,7 +74,7 @@ export function useSignIn(): UseSignInResult {
       pollAbortedRef.current = true;
     };
   }, []);
-  const signIn = React.useCallback(async (): Promise<void> => {
+  const signIn = React.useCallback(async (): Promise<boolean> => {
     setIsLoading(true);
     setError(null);
     pollAbortedRef.current = false;
@@ -142,9 +143,14 @@ export function useSignIn(): UseSignInResult {
         }),
         ...(pollPromise !== null ? [pollPromise] : []),
       ];
-      await Promise.race(raceLegs);
+      const outcome = await Promise.race(raceLegs);
       // Final re-probe regardless of which leg of the race won; drives the AuthContext state machine to authenticated / unauthenticated.
-      await refresh();
+      const probe = await refresh();
+      // Closing the sheet is a choice, not a failure: only a sign-in that completed and then could not be confirmed is one.
+      if (probe.failure !== null && outcome.type === "success") {
+        throw probe.failure;
+      }
+      return probe.isSignedIn;
     } catch (err) {
       const wrapped =
         err instanceof Error ? err : new Error(String(err), { cause: err });

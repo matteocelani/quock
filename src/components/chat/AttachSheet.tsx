@@ -10,12 +10,8 @@ import Camera from "lucide-react-native/icons/camera";
 import Folder from "lucide-react-native/icons/folder";
 import ImageIcon from "lucide-react-native/icons/image";
 import Info from "lucide-react-native/icons/info";
-import type {
-  UiAttachment,
-  UiAttachmentInvalidReason,
-} from "@/modules/chat/types";
-import { isImageMime, isTextDocument } from "@/modules/chat/lib/documentText";
-import { isPdf } from "@/modules/chat/lib/pdfDocument";
+import type { UiAttachment } from "@/modules/chat/types";
+import { buildAttachment, deriveFilename } from "@/modules/chat/lib/attachmentDraft";
 import { readUriAsBytes } from "@/modules/chat/lib/imageUpload";
 import { baseAnimationDurationMs } from "@/lib/design/motion";
 import { useToast } from "@/lib/hooks/useToast";
@@ -27,10 +23,7 @@ import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { useHasThinkingCapability } from "@/modules/models/hooks/useModelCapabilities";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
 import type { ChatId } from "@/lib/types/ids";
-import {
-  ATTACHMENT_MAX_BYTES,
-  ATTACHMENT_SELECTION_LIMIT,
-} from "@/modules/chat/constants";
+import { ATTACHMENT_SELECTION_LIMIT } from "@/modules/chat/constants";
 
 export interface AttachPanelProps {
   visible: boolean;
@@ -39,64 +32,6 @@ export interface AttachPanelProps {
   // Attachments already on the composer draft — handlers cap new picks against this so the running total never exceeds ATTACHMENT_SELECTION_LIMIT (selectionLimit only bounds a single pick session).
   currentCount: number;
   chatId: ChatId;
-}
-function deriveFilename(uri: string, fallback: string): string {
-  const trimmed = uri.split("?")[0] ?? uri;
-  const last = trimmed.split("/").pop();
-  return last && last.length > 0 ? last : fallback;
-}
-// Runs at pick time so the chip carries the verdict and Composer can disable Send without a wire round-trip.
-function validateAttachment(
-  sizeBytes: number,
-  mimeType: string | undefined,
-  filename: string,
-): UiAttachmentInvalidReason | null {
-  if (sizeBytes > ATTACHMENT_MAX_BYTES) return "too_large";
-  // Images ride the vision path; text/code docs are inlined on send; a PDF does both (text layer for every model,
-  // rendered pages for vision ones). Everything else (docx/binary) is unsupported.
-  if (
-    isImageMime(mimeType) ||
-    isTextDocument(mimeType, filename) ||
-    isPdf(mimeType, filename)
-  )
-    return null;
-  return "unsupported_type";
-}
-// Monotonic per-session counter for unique attachment ids — survives duplicate-file picks (same uri).
-let attachmentSeq = 0;
-// Lifts validateAttachment into the chip shape the UI consumes. `data` is OPTIONAL: optimistic images omit it and
-// carry original dimensions for the deferred send-time downscale; text docs pass their bytes in at attach.
-function buildAttachment(
-  base: {
-    filename: string;
-    uri: string;
-    data?: Uint8Array;
-    mimeType?: string;
-    originalWidth?: number;
-    originalHeight?: number;
-  },
-  sizeBytes: number,
-): UiAttachment {
-  const invalidReason = validateAttachment(
-    sizeBytes,
-    base.mimeType,
-    base.filename,
-  );
-  const payload: UiAttachment = {
-    id: `att-${(attachmentSeq += 1)}`,
-    filename: base.filename,
-    uri: base.uri,
-    sizeBytes,
-    status: invalidReason !== null ? "invalid" : "ready",
-  };
-  if (base.data !== undefined) payload.data = base.data;
-  if (base.mimeType !== undefined) payload.mimeType = base.mimeType;
-  if (base.originalWidth !== undefined)
-    payload.originalWidth = base.originalWidth;
-  if (base.originalHeight !== undefined)
-    payload.originalHeight = base.originalHeight;
-  if (invalidReason !== null) payload.invalidReason = invalidReason;
-  return payload;
 }
 
 export function AttachPanel({
@@ -107,12 +42,10 @@ export function AttachPanel({
   chatId,
 }: AttachPanelProps): React.ReactElement | null {
   const toast = useToast();
-  const colors = useThemeColors();
   const { model } = useChatModel(chatId);
   const hasThinking = useHasThinkingCapability(model?.name);
   const { thinkEnabled, setThinkEnabled } = useChatComposerModes(chatId);
   const isFull = currentCount >= ATTACHMENT_SELECTION_LIMIT;
-  const panel = componentLayout.attachPanel;
   // The panel closes first so the picker opens over a clean composer; a cancelled pick just leaves it closed.
   const handleCamera = useCallback(async (): Promise<void> => {
     if (currentCount >= ATTACHMENT_SELECTION_LIMIT) {
@@ -136,8 +69,7 @@ export function AttachPanel({
       if (result.canceled) return;
       const asset = result.assets[0];
       if (!asset) return;
-      // Optimistic attach: record the ORIGINAL captured uri + dimensions so the chip paints immediately; the
-      // downscale + byte read defer to send so they never block a mid-attach remove. sizeBytes is the estimate (or 0).
+      // The tile paints at once as `preparing`; the downscale and byte read run behind its ring and can be cancelled.
       onAttach(
         buildAttachment(
           {
@@ -185,8 +117,7 @@ export function AttachPanel({
           ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
       });
       if (result.canceled) return;
-      // Optimistic attach: one chip per picked photo with its ORIGINAL uri + dimensions; defer the downscale +
-      // byte read to send so a mid-attach remove still paints. sizeBytes is the picker's fileSize estimate (or 0).
+      // One tile per picked photo, each preparing behind its own ring; sizeBytes is the picker's estimate until it lands.
       for (const asset of result.assets) {
         onAttach(
           buildAttachment(
@@ -220,7 +151,7 @@ export function AttachPanel({
     }
     onClose();
     try {
-      // Accept any type; the chip itself flags unsupported mimes and Composer disables Send. Several at once, because
+      // Accept any type; the tile itself flags unsupported mimes and Composer disables Send. Several at once, because
       // a question is often about two documents — a bill and the one before it, a contract and its annex.
       const result = await DocumentPicker.getDocumentAsync({
         copyToCacheDirectory: true,
@@ -285,6 +216,45 @@ export function AttachPanel({
     });
   };
   return (
+    <AttachPanelView
+      isFull={isFull}
+      hasThinking={hasThinking}
+      isThinkingOn={hasThinking && thinkEnabled}
+      thinkingSubtitle={hasThinking ? "Reason step by step before replying" : `Not available with ${model?.name ?? "this model"}`}
+      onCamera={(): void => run(handleCamera, "camera")}
+      onPhotos={(): void => run(handlePhoto, "photo")}
+      onFiles={(): void => run(handleFile, "file")}
+      onToggleThinking={setThinkEnabled}
+    />
+  );
+}
+
+export interface AttachPanelViewProps {
+  // Eight attachments is the most a message carries: the sources stay, dimmed, with the reason above them.
+  isFull: boolean;
+  hasThinking: boolean;
+  isThinkingOn: boolean;
+  thinkingSubtitle: string;
+  onCamera: () => void;
+  onPhotos: () => void;
+  onFiles: () => void;
+  onToggleThinking: (next: boolean) => void;
+}
+
+// The panel itself: glass, the composer's width, the sources over the Thinking card. Web search is not here, its pill in the composer is the toggle.
+export function AttachPanelView({
+  isFull,
+  hasThinking,
+  isThinkingOn,
+  thinkingSubtitle,
+  onCamera,
+  onPhotos,
+  onFiles,
+  onToggleThinking,
+}: AttachPanelViewProps): React.ReactElement {
+  const colors = useThemeColors();
+  const panel = componentLayout.attachPanel;
+  return (
     <Animated.View
       entering={FadeIn.duration(baseAnimationDurationMs)}
       exiting={FadeOut.duration(baseAnimationDurationMs)}
@@ -294,25 +264,25 @@ export function AttachPanel({
       <GlassOrb variant="regular" borderRadius={panel.radius}>
         <View style={{ padding: panel.pad, gap: panel.gap }}>
           {isFull ? (
-            <View className="flex-row items-center" style={{ gap: 6, paddingHorizontal: 6, paddingTop: 2 }}>
-              <Info size={iconSize.sm} color={colors.labelSecondary} strokeWidth={strokeWidth.bold} />
+            <View className="flex-row items-center" style={{ gap: 6, paddingHorizontal: 8, paddingTop: 4 }}>
+              <Info size={iconSize.sm + 1} color={colors.labelSecondary} strokeWidth={strokeWidth.bold} />
               <Text className="font-sans text-footnote text-label-secondary">
                 A message carries up to {ATTACHMENT_SELECTION_LIMIT} attachments.
               </Text>
             </View>
           ) : null}
-          <View className="flex-row" style={{ gap: panel.gap, opacity: isFull ? 0.45 : 1 }}>
-            <AttachTile icon={Camera} label="Camera" isDisabled={isFull} onPress={(): void => run(handleCamera, "camera")} />
-            <AttachTile icon={ImageIcon} label="Photos" isDisabled={isFull} onPress={(): void => run(handlePhoto, "photo")} />
-            <AttachTile icon={Folder} label="Files" isDisabled={isFull} onPress={(): void => run(handleFile, "file")} />
+          <View className="flex-row" style={{ gap: panel.gap }}>
+            <AttachTile icon={Camera} label="Camera" isDisabled={isFull} onPress={onCamera} />
+            <AttachTile icon={ImageIcon} label="Photos" isDisabled={isFull} onPress={onPhotos} />
+            <AttachTile icon={Folder} label="Files" isDisabled={isFull} onPress={onFiles} />
           </View>
           <View className="bg-fill-tertiary overflow-hidden" style={{ borderRadius: panel.cardRadius }}>
             <ThinkingRow
               icon={Brain}
-              isOn={hasThinking && thinkEnabled}
+              isOn={isThinkingOn}
               isDisabled={!hasThinking}
-              subtitle={hasThinking ? "Reason step by step before replying" : `Not available with ${model?.name ?? "this model"}`}
-              onToggle={(next: boolean): void => setThinkEnabled(next)}
+              subtitle={thinkingSubtitle}
+              onToggle={onToggleThinking}
             />
           </View>
         </View>

@@ -1,4 +1,4 @@
-import { fileExtension, fileLabel, invalidReasonText, TOTAL_TOO_LARGE_TEXT } from "@/modules/chat/lib/attachmentLabel";
+import { fileExtension, fileLabel, invalidReasonLines, invalidReasonText, TOTAL_TOO_LARGE_TEXT } from "@/modules/chat/lib/attachmentLabel";
 
 describe("attachmentLabel", () => {
   it("splits the extension off the title", () => {
@@ -18,5 +18,12 @@ describe("attachmentLabel", () => {
   });
   it("states the combined cap", () => {
     expect(TOTAL_TOO_LARGE_TEXT).toBe("Over 20 MB together. Remove one to send.");
+  });
+});
+
+describe("invalidReasonLines", () => {
+  it("breaks a photo's vision reason in two and leaves the rest whole", () => {
+    expect(invalidReasonLines("vision_required", "a.jpg", true)).toEqual(["Needs a", "vision model"]);
+    expect(invalidReasonLines("too_large", "a.pdf", false)).toEqual(["Too large · 20 MB max"]);
   });
 });

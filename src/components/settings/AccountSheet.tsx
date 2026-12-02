@@ -23,9 +23,10 @@ import { Sheet } from "@/components/ui/Sheet";
 import { SheetHeader } from "@/components/ui/SheetHeader";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { springEasing } from "@/lib/design/motion";
-import { motion, size, strokeWidth } from "@/lib/design/tokens";
+import { motion, size, strokeWidth, timingsNamed } from "@/lib/design/tokens";
 import { useToast } from "@/lib/hooks/useToast";
 import { useAuth, useSignOut } from "@/modules/auth/hooks/useAuth";
+import { useStartSignIn } from "@/modules/auth/hooks/useStartSignIn";
 import {
   ACCOUNT_SHEET_SNAP_SETTINGS,
   SETTINGS_DRILL_SCALE_FROM,
@@ -114,7 +115,8 @@ export function AccountSheet({
   const [textActionsOverlays, setTextActionsOverlays] =
     useState<React.ReactNode>(null);
   const [memoryOverlays, setMemoryOverlays] = useState<React.ReactNode>(null);
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
+  const startSignIn = useStartSignIn();
   const { signOut } = useSignOut();
   const toast = useToast();
   // Track the prior view so we only drive the drill animation on actual view transitions, not on theme re-renders.
@@ -201,11 +203,16 @@ export function AccountSheet({
   // iOS Modals can't stack so dismiss the sheet first; sign-out is reversible so skip the confirmation.
   const handleSignOut = useCallback((): void => {
     onClose();
+    // No account: the same row signs in, once the sheet is gone.
+    if (!isAuthenticated) {
+      setTimeout(startSignIn, timingsNamed.sheetCloseTail);
+      return;
+    }
     signOut().catch((err: unknown) => {
       console.error("AccountSheet: signOut failed", err);
       toast({ title: "Sign-out failed", tone: "error" });
     });
-  }, [signOut, onClose, toast]);
+  }, [signOut, onClose, toast, isAuthenticated, startSignIn]);
   const renderBackChevron = useCallback(
     (target: AccountSheetView): React.ReactElement => (
       <Pressable
@@ -282,6 +289,7 @@ export function AccountSheet({
               onOpenAiData={(): void => setView("aiData")}
               onOpenAbout={(): void => setView("about")}
               onSignOut={handleSignOut}
+              isSignedIn={isAuthenticated}
               userName={user?.name ?? "Guest"}
               userEmail={user?.email ?? ""}
               avatarUri={user?.avatarurl}
