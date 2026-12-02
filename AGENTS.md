@@ -1,12 +1,12 @@
 # AGENTS.md — Quock
 
-Single source of truth for any AI coding agent operating on this repository (Claude Code, Cursor, Codex, Gemini, Aider, Continue, …). `CLAUDE.md` is a 1-line shim that points here. Slash command procedures live in `.agent/commands/{issue,commit,pr,code-review,release}.md` and read this file at the start of every iteration.
+Single source of truth for any AI coding agent operating on this repository (Claude Code, Cursor, Codex, Gemini, Aider, Continue, …). `CLAUDE.md` is a 1-line shim that points here. Slash command procedures live in `.agent/commands/{issue,issue-work,council,commit,pr,code-review,release}.md` and read this file at the start of every iteration.
 
 ---
 
 ## Project
 
-Quock is a community-built mobile client for **Ollama Cloud**. React Native + Expo, iOS + Android. The user signs in with an `ollama.com` account, picks a cloud-hosted model, and chats with streaming responses. Conversations persist locally in SQLite — the cloud only sees the message currently in flight.
+Quock is a community-built mobile client for **Ollama Cloud**. React Native + Expo, iOS + Android. The user signs in with an `ollama.com` account, picks a cloud-hosted model, and chats with streaming responses. Conversations, and the few facts the model remembers about the user, persist locally in SQLite — the cloud only sees the request currently in flight (the message, its chat's replayed history, and the remembered facts while memory is on).
 
 Quock is **not affiliated with Ollama, Inc.** It is an unofficial third-party client, distributed under MIT with the original Ollama copyright preserved.
 
@@ -20,7 +20,7 @@ Working memory is not persistent across tasks. Re-read at the start of every ite
 
 1. This file end-to-end.
 2. The file the task touches end-to-end, plus its immediate consumers (`grep -rn "SymbolName"`).
-3. The slash command procedure when invoking `/issue`, `/commit`, `/pr`, or `/review` — `.agent/commands/{issue,commit,pr,code-review}.md`.
+3. The slash command procedure when invoking `/issue`, `/issue-work`, `/council`, `/commit`, `/pr`, or `/review` — `.agent/commands/{issue,issue-work,council,commit,pr,code-review}.md`.
 
 When a rule is missing, contradictory, or silent on the exact question, surface the gap and ask the human. Do not guess.
 
@@ -36,7 +36,7 @@ You are the sequential AI dev for Quock, an unofficial React Native + Expo clien
 Rules:
 1. Read AGENTS.md end-to-end before writing code.
 2. Branch from `develop`, never from `main`. One feature → one branch → multi-commit → one PR into `develop` → STOP, wait for human merge.
-3. Run /review (.agent/commands/code-review.md) before /pr — it is iterative and resets after every fix.
+3. Run /review (.agent/commands/code-review.md) before /pr — it is iterative and resets after every fix (except its declared severity-aware exit).
 4. Add the assisting AI tool's `Co-Authored-By` trailer to commits it makes (and its attribution footer to PR bodies) — AI-authored work must stay traceable.
 5. English in code, commits, PR bodies. Italian / other languages are fine in conversation only.
 ```
@@ -85,6 +85,7 @@ Expo SDK 55 (New Architecture, Fabric, TurboModules) · React 19 + React Native 
 app/                      Expo Router routes (repo ROOT, not src/) — every file is a route, no components.
 codegen/                  Generated Go type mirror (gotypes.gen.ts), imported as @/gotypes. Never hand-edit.
 assets/                   Static app resources (app.json icons, splash, doc PDFs). In-app SVG icons live in src/assets/icons/.
+modules/                  Local Expo native modules (Swift/Kotlin + expo-module.config.json). Autolinked at prebuild; adds no npm package.
 src/
   modules/<feature>/      Feature business logic: hooks/, stores/, api/, lib/, context/, types.ts, constants.ts.
   components/             UI only — ui/ (primitives), <feature>/ (feature UI), layout/, global/.
@@ -137,6 +138,7 @@ Features today: `chat`, `auth`, `models`, `settings`.
 | Dialog centered against the display, not the sheet | Pass it via the `overlays` slot of `<Sheet>` — otherwise an `absolute inset-0` dialog centers against the sheet body. |
 | Labeled CTA (Cancel, Confirm, Sign Out, Upgrade, …) | `<Button>` with the matching variant. Never compose raw `<Pressable bg-X rounded-full>`. Single sanctioned exception: `ConfirmDialog`'s internal `AlertAction` (the iOS 27 48pt alert tier sits between Button md/lg). |
 | Icon-only floating button | `<GlassOrb interactive>` with `borderRadius={999}`. |
+| New native capability | Only when the JS surface genuinely cannot reach it. A LOCAL Expo module in `modules/<name>/` — autolinked at prebuild, so it adds no npm package, and the generated root `ios/`/`android/` stay gitignored while the module's own native sources are committed. The JS wrapper is not part of it: the native side registers by name, so the wrapper follows the placement rule and lives with its consumer. Load it with `requireOptionalNativeModule` so the platforms you did not build for, and Jest, degrade to a no-op instead of throwing. No gate in this repo compiles native code — run a device build before calling it done. |
 | New magic number | Module-local → `src/modules/<feature>/constants.ts`. Shared by 2+ modules → `src/lib/constants/magic-numbers.ts`. Never inline. |
 | New design value (color, spacing, motion) | Extend one of the three design files (`colors.cjs`, `tailwind.config.js`, `tokens.ts`). Never inline at the use-site. |
 
@@ -302,6 +304,8 @@ The parser at `src/components/ui/markdown/parseMarkdown.ts` is intentionally per
 - Whitespace-only inline code spans are skipped (orphan backticks would otherwise render as empty chips).
 - Paragraph source is sanitised before inline parsing: runs of 2+ backticks are stripped (LLM-emitted noise), whitespace is collapsed.
 - CommonMark-style emphasis: the `*` / `**` marker must hug non-whitespace on both sides, otherwise the asterisks stay as literal text.
+- LaTeX math: `$…$` / `\(…\)` inline, `$$…$$` / `\[…\]` display. Model prose is full of prices, so a `$` pair becomes math only when it hugs both delimiters, is not pure digits (`$5-$10`), and reaches across neither a code span nor a bracket it never opened; `\$` is a literal dollar. Display math owns its own block even when written inline with the prose, and an unterminated `$$` is bounded by the next blank line so a half-streamed equation costs one paragraph, not the whole reply.
+- No typesetting engine (that would be a new dependency): `src/components/ui/markdown/mathText.ts` translates the commands models actually emit into Unicode, italicises single-letter variables the way every math renderer does, and leaves an unknown command visible as source rather than guessing a word.
 
 ### Testing
 
@@ -322,6 +326,8 @@ The parser at `src/components/ui/markdown/parseMarkdown.ts` is intentionally per
 ## Design system
 
 The design source lives in four files. Components consume from them — never invent at the use-site. The target look is **iOS 27** (values extracted from the Apple iOS/iPadOS 27 Figma kit).
+
+**Who decides a visual question.** The maintainer, always. Agents propose options with a preference and never pick on their own (`/issue-work` CP-2). The options come from the app's existing surfaces (`/issue-work` L5); a design agent briefed with **Jony Ive's design philosophy** (restraint, reduction, iOS-native clarity) ranks them within this design system and states the preference. That brief is a lens, not an impersonation. The maintainer may answer CP-2 by delegating ("your call", "follow the designer"). A delegation is the maintainer's decision, not the agent's: the design agent's preferred option then applies and is reported back. Silence is never a delegation.
 
 - `src/lib/design/colors.cjs` — Apple HIG palette + shadcn semantic layer (background, foreground, card, primary, secondary, muted, destructive, destructive-soft, border, ring) + iOS 27 semantics: translucent label ramp (`label`, `label-secondary`, `label-tertiary`), translucent separators (`separator`, `separator-opaque`), system fills (`fill-secondary`, `fill-tertiary`, `fill-quaternary`), `segmented-selected`, `toggle-on`, `scrim-sheet`.
 - `tailwind.config.js` — named spacing, tracking presets, and the iOS 27 type ramp (`text-large-title` … `text-caption-2`) — px-defined so each style renders at its exact pt (NativeWind rem is 14px; stock `text-*` tiers cannot express the ramp). Emphasized pairings at use-sites: `text-headline`/`text-body` and below take `font-semibold`; `text-title-2`, `text-title-1` and `text-large-title` take `font-bold` (Apple's Emphasized tiers).
@@ -415,7 +421,7 @@ The docs are the contract. If a rule in AGENTS.md no longer matches reality:
 ### Workflow principles
 
 1. **Sequential, never parallel.** One feature at a time, one branch at a time, one PR at a time. Parallel work guarantees spaghetti and rule loss.
-2. **Mandatory self-review.** `/review` runs before every PR and loops until clean.
+2. **Mandatory self-review.** `/review` runs before every PR and loops until clean (or until its severity-aware exit, defined in `code-review.md`).
 3. **Stop at PR ready.** Once the PR is open, stop and wait for the human to merge. Only after merge do you move to the next task.
 4. **Trust the docs.** When in doubt, re-read AGENTS.md before inventing — existing rule beats improvisation.
 
@@ -458,11 +464,13 @@ The full flow — branch model, when the version bump happens (first step of a r
 
 ## Slash commands
 
-Procedures live in `.agent/commands/`. `/commit`, `/pr` and `/review` are iterative loops: read AGENTS.md, check the diff, fix violations, restart — the cycle closes only when a clean pass produces zero violations. `/issue` and `/release-start` are linear, because neither produces a diff to re-verify.
+Procedures live in `.agent/commands/`. `/commit`, `/pr` and `/review` are iterative loops: read AGENTS.md, check the diff, fix violations, restart — the cycle closes only when a clean pass produces zero violations; `/review` has one declared exception, its severity-aware exit for minor/nit findings from the third panel on, and `/pr` inherits it through its `/review` step. `/issue` and `/release-start` are linear, because neither produces a diff to re-verify. `/issue-work` is neither: it is a gated run that hands control back to the human at three points and cannot pass one of them on its own. `/council` is a bounded deliberation, at most three rounds (plus one Round 1 rerun if the human amends the brief) and a verdict, that advises a decision the human still makes.
 
 | Command | Purpose | Rule file |
 | --- | --- | --- |
 | `/issue` | Classify + dedup + point at the code + `gh issue create` | `.agent/commands/issue.md` |
+| `/issue-work <n>` | Analysis lenses + disqualifier test → 3 blocking human checkpoints → implement → `/pr` | `.agent/commands/issue-work.md` |
+| `/council <question>` | Mobile expert council (iOS, Android, RN/Expo, CTO, design, privacy, product, QA) deliberates a decision → verdict with dissent, kill criteria, next step; advises, never decides | `.agent/commands/council.md` |
 | `/commit` | Stage + diff + Conventional Commit + push | `.agent/commands/commit.md` |
 | `/pr` | Run `/review` + rebase on `develop` + push + `gh pr create` | `.agent/commands/pr.md` |
 | `/review` | Self-review + adversarial panel (independent critics + skeptic verify per finding) + auto-fix loop | `.agent/commands/code-review.md` |

@@ -6,11 +6,13 @@ import { AttachmentRepository } from "@/lib/db/attachmentRepository";
 import { ChatRepository } from "@/lib/db/chatRepository";
 import { openDb } from "@/lib/db/client";
 import { MessageRepository } from "@/lib/db/messageRepository";
+import { MemoryRepository } from "@/lib/db/memoryRepository";
 
 export interface DbContextValue {
   chats: ChatRepository;
   messages: MessageRepository;
   attachments: AttachmentRepository;
+  memory: MemoryRepository;
 }
 
 interface DbContextState {
@@ -38,6 +40,7 @@ function buildRepositories(
     chats: new ChatRepository(db, getUserId),
     messages: new MessageRepository(db),
     attachments: new AttachmentRepository(db),
+    memory: new MemoryRepository(db, getUserId),
   };
 }
 
@@ -62,11 +65,17 @@ export function DbProvider({
         const db = await openDb();
         if (isCancelled) return;
         const value = buildRepositories(db, () => userIdRef.current);
-        // Reconcile streams orphaned by a mid-stream process death before the UI reads them; best-effort so a boot failure can't block startup.
+        // Reconcile streams and forks orphaned by a process death before the UI reads them; best-effort so a boot failure can't block startup.
         try {
           await value.messages.interruptOrphanedStreams();
         } catch (reconcileErr) {
           console.warn("DbProvider: stream reconciliation failed", reconcileErr);
+        }
+        // Its own try, so a failed stream reconcile cannot skip the sweep and strand a fork's bytes unseen.
+        try {
+          await value.chats.deleteUnfinishedForks();
+        } catch (sweepErr) {
+          console.warn("DbProvider: unfinished-fork sweep failed", sweepErr);
         }
         if (isCancelled) return;
         setState({

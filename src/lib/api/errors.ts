@@ -41,7 +41,7 @@ export class NetworkError extends Error {
     Object.setPrototypeOf(this, NetworkError.prototype);
   }
 }
-// `atToken` is the count received so far, used by the "Continue" affordance.
+// `atToken` is the count received so far; Continue resumes from the saved text, so nothing reads it today.
 export class StreamInterruptedError extends Error {
   public readonly atToken: number;
   constructor(atToken: number) {
@@ -74,6 +74,8 @@ export function deriveMessageErrorCode(err: unknown): MessageErrorCode {
   if (err instanceof Error) {
     const name = err.name.toLowerCase();
     if (name.includes("network") || name.includes("typeerror")) return "network";
+    // A platform read timeout arrives as a bare Error; left unclassified it blames Quock for a dead connection.
+    if (err.message.toLowerCase().includes("timed out")) return "network";
   }
   if (typeof err === "string") {
     const lower = err.toLowerCase();

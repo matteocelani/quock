@@ -2,8 +2,10 @@
 
 import type { QueryClient } from "@tanstack/react-query";
 import type React from "react";
+import { AppState } from "react-native";
 import type { ApiClient } from "@/lib/api/client";
 import {
+  CloudAPIError,
   deriveMessageErrorCode,
   StreamInterruptedError,
 } from "@/lib/api/errors";
@@ -13,6 +15,7 @@ import type {
   MessageStatus,
 } from "@/lib/db/types";
 import { queryKeys } from "@/lib/hooks/queryKeys";
+import { useSettingsStore } from "@/lib/stores/settings.store";
 import type { UseHapticsResult } from "@/lib/hooks/useHaptics";
 import type { ChatId, MessageId } from "@/lib/types/ids";
 import {
@@ -20,15 +23,23 @@ import {
   sendChatMessage,
   type WireChatMessage,
 } from "@/modules/chat/api/chat";
+import { notifyAnswerReady } from "@/lib/notifications/answerNotification";
 import {
+  holdBackgroundAssertion,
+  releaseBackgroundAssertion,
+} from "@/modules/chat/lib/backgroundAssertion";
+import {
+  executeMemoryCall,
   executeToolCall,
+  isMemoryToolCall,
+  type MemoryRun,
   type ToolDefinition,
   type WireToolCall,
 } from "@/modules/chat/lib/tools";
 import {
   DB_FLUSH_MS,
   REACT_FLUSH_MS,
-  WEB_SEARCH_MAX_TOOL_ROUNDS,
+  TOOL_MAX_ROUNDS,
 } from "@/modules/chat/constants";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import type {
@@ -58,6 +69,8 @@ interface StreamBuffers {
   hasStreamedToken: boolean;
   // Set when a web tool call throws (auth/network) so the completed bubble can show a non-fatal "Web search unavailable" note. The model still answers from what it has.
   webSearchFailed: boolean;
+  // A web tool ran in this reply: memory turns read-only for the rest of it, and the row keeps the chat read-only later.
+  hasReadWeb: boolean;
 }
 
 // Everything the pipeline needs from the React side. Threading these as a context object (instead of a 9-arg signature) keeps `useSendMessage` readable when wiring the call.
@@ -89,6 +102,13 @@ function toolActivityTerm(call: WireToolCall): string {
   return typeof term === "string" ? term : "";
 }
 
+// Markdown paragraph break between the text of two tool rounds in one bubble.
+const ROUND_SEPARATOR = "\n\n";
+// Zero-width space, word joiner and BOM: gpt-oss opens a continuation with U+200B, which would sit inside the cut word.
+const LEADING_INVISIBLE = /^[\u200B\u2060\uFEFF]+/;
+const INVISIBLE = /[\u200B\u2060\uFEFF]/g;
+// The line breaks a model writes after closing inline reasoning; spaces stay, since one can separate two words.
+const LEADING_LINE_BREAKS = /^[\r\n]+/;
 const THINK_OPEN = "<think>";
 const THINK_CLOSE = "</think>";
 // Some models (e.g. kimi-k2.x) stream reasoning INLINE as <think>…</think> in the content field (sometimes a
@@ -144,6 +164,14 @@ export function splitInlineThink(raw: string): {
   return { content, thinking, isThinking: inThink };
 }
 
+// The saved half of an interrupted answer that a continuation resumes: new text appends to it, never replaces it.
+export interface StreamSeed {
+  content: string;
+  thinking: string | null;
+  hasReadWeb: boolean;
+  hasWebSearchFailed: boolean;
+}
+
 export async function runStream(
   ctx: RunStreamContext,
   modelName: string,
@@ -151,6 +179,8 @@ export async function runStream(
   wireMessages: WireChatMessage[],
   think: boolean | undefined,
   tools: readonly ToolDefinition[] | undefined,
+  memory?: MemoryRun,
+  seed?: StreamSeed,
 ): Promise<void> {
   const {
     client,
@@ -165,6 +195,13 @@ export async function runStream(
     haptics,
     controllerRef,
   } = ctx;
+  // A suspended app cannot drain its own socket, so recording the trip is what lets the catch tell that death apart
+  // from a real network failure. Only `background`: `inactive` also fires for Control Center, which suspends nothing.
+  let hasLeftForeground = false;
+  // Subscribed before the stream is registered: a throw here must not strand a chat on the typing dots with no owner.
+  const foregroundWatch = AppState.addEventListener("change", (state) => {
+    if (state === "background") hasLeftForeground = true;
+  });
   const controller = new AbortController();
   controllerRef.current = controller;
   startStream(chatId, controller);
@@ -175,8 +212,10 @@ export async function runStream(
     controllerRef.current = null;
     endStream(chatId);
   };
+  // Kept out of rawContent: the think-tag parser and the tool-round slices must only ever see this run's words.
+  const seedContent = seed?.content ?? "";
   const buffers: StreamBuffers = {
-    content: "",
+    content: seedContent,
     rawContent: "",
     thinking: "",
     inlineThinking: "",
@@ -188,12 +227,16 @@ export async function runStream(
     pendingRaf: null,
     pendingReactTimer: null,
     hasStreamedToken: false,
-    webSearchFailed: false,
+    webSearchFailed: seed?.hasWebSearchFailed ?? false,
+    hasReadWeb: seed?.hasReadWeb ?? false,
   };
   // Reasoning shown to the UI = dedicated `thinking` channel + any inline <think> parsed from content. Models use one or the other, so this is just whichever is non-empty.
   const effectiveThinking = (): string | null => {
     const merged = buffers.thinking + buffers.inlineThinking;
-    return merged.length > 0 ? merged : null;
+    // A continuation adds its reasoning under the saved half's, the same way its text adds to the saved answer.
+    const prior = seed?.thinking ?? "";
+    if (merged.length === 0) return prior.length > 0 ? prior : null;
+    return prior.length > 0 ? `${prior}${ROUND_SEPARATOR}${merged}` : merged;
   };
   // Patches DB + cache atomically so AssistantMessage always reads a coherent status/content/errorCode triplet.
   const writeStatus = async (
@@ -208,6 +251,7 @@ export async function runStream(
         status,
         errorCode,
         webSearchFailed: buffers.webSearchFailed,
+        hasReadWeb: buffers.hasReadWeb,
       });
     } catch (err) {
       console.error("runStream: status write failed:", err);
@@ -224,6 +268,7 @@ export async function runStream(
         status,
         errorCode,
         webSearchFailed: buffers.webSearchFailed,
+        hasReadWeb: buffers.hasReadWeb,
         updatedAt: Date.now(),
       };
       return { ...prev, messages: list };
@@ -319,13 +364,29 @@ export async function runStream(
       buffers.pendingDbTimer = null;
     }
   };
+  // Judged on the answer, not on events: a reply of only <think> or whitespace streams tokens that show nothing. The
+  // rewind keeps the saved text byte-identical, so a stray newline cannot push the cut word off before the next Continue.
+  const rewindEmptyContinuation = (): boolean => {
+    if (seed === undefined) return false;
+    const added = buffers.content.slice(seedContent.length);
+    if (added.replace(INVISIBLE, "").trim().length > 0) return false;
+    buffers.content = seedContent;
+    return true;
+  };
   // Multi-turn agentic loop: each pass streams one /api/chat response. When a turn ends with tool calls we run them, append the results, and re-stream — until the model answers with no tool calls (or the round cap trips). Without tools this runs exactly once, identical to the old single-shot path.
   let tokenCount = 0;
   let turnMessages = wireMessages;
   let round = 0;
+  let savedThisTurn = 0;
+  // Where the current round's text begins in `rawContent`, so its tool-call turn re-sends that round's words only.
+  let roundRawStart = 0;
+  // Claimed while still in the foreground — the grace clock starts at backgrounding, not here — and immediately
+  // before the try, so nothing between the claim and the finally that releases it can throw.
+  holdBackgroundAssertion();
   try {
     while (true) {
       const pendingToolCalls: WireToolCall[] = [];
+      roundRawStart = buffers.rawContent.length;
       const events: AsyncGenerator<ChatEventUnion> = sendChatMessage(client, {
         chatId,
         messages: turnMessages,
@@ -335,6 +396,9 @@ export async function runStream(
         signal: controller.signal,
       });
       for await (const event of events) {
+        // An event arriving once the user is back proves the socket outlived the trip, so the next failure is a real
+        // one. Only while active: iOS keeps delivering for a few seconds after backgrounding, before it suspends.
+        if (AppState.currentState === "active") hasLeftForeground = false;
         if (controller.signal.aborted) {
           // Drain quietly — the abort handler below owns the final write.
           continue;
@@ -342,10 +406,27 @@ export async function runStream(
         switch (event.eventName) {
           case "chat": {
             if (event.content) {
+              // A later round opens a new paragraph: glued on, "Nice to meet you!" ran straight into the next answer.
+              // Only this run's text counts: a continuation whose first round was a bare tool call still glues onto the seed.
+              if (
+                round > 0 &&
+                buffers.rawContent.length === roundRawStart &&
+                buffers.content.length > seedContent.length
+              ) {
+                buffers.rawContent += ROUND_SEPARATOR;
+                roundRawStart = buffers.rawContent.length;
+              }
               buffers.rawContent += event.content;
               // Re-derive the visible answer + inline reasoning from the full raw buffer (tolerant of tags split across chunks).
               const split = splitInlineThink(buffers.rawContent);
-              buffers.content = split.content;
+              const fresh = split.content.replace(LEADING_INVISIBLE, "");
+              buffers.content =
+                seed === undefined
+                  ? split.content
+                  : seedContent +
+                    (split.thinking.length > 0
+                      ? fresh.replace(LEADING_LINE_BREAKS, "")
+                      : fresh);
               buffers.inlineThinking = split.thinking;
               // The parser knows whether the buffer ends mid-thought. Deducing it from the answer's length cannot: a
               // close tag reclassifies text already shown, so the answer shrinks while the model is writing again.
@@ -394,6 +475,10 @@ export async function runStream(
             setToolActivity(chatId, null);
             // The UI shows a friendly code-keyed message; keep the server's raw text in the log so a report can say what Ollama actually returned (e.g. a model that rejects images).
             console.warn("[chat] Ollama returned a stream error:", errMsg);
+            // An empty continuation goes through the catch below, which keeps it interrupted and lets the caller toast.
+            if (rewindEmptyContinuation()) {
+              throw new Error(`Continue failed: ${errMsg}`);
+            }
             await writeStatus("error", deriveMessageErrorCode(errMsg));
             releaseIfCurrent();
             // Status + cleanup already written with the server-derived code; return so the outer catch doesn't re-derive a generic code over it.
@@ -412,37 +497,65 @@ export async function runStream(
       // Turn finished. No tool calls -> the model produced its final answer.
       if (pendingToolCalls.length === 0) break;
       // Safety cap so a model that keeps requesting tools can't loop forever.
-      if (round >= WEB_SEARCH_MAX_TOOL_ROUNDS) break;
+      if (round >= TOOL_MAX_ROUNDS) break;
       // Record the assistant turn that asked for the tools, then run each and append its result for the next turn.
+      // Only this round's words: earlier rounds already sit in their own turns, and the whole buffer would repeat them.
       turnMessages = [
         ...turnMessages,
         {
           role: "assistant",
-          content: buffers.content,
+          content: splitInlineThink(buffers.rawContent.slice(roundRawStart))
+            .content,
           tool_calls: pendingToolCalls,
         },
       ];
-      // Reset per round so the note reflects only the latest round: a recovered failure clears, while a failure
-      // the model gives up on (no later round) survives to show the note.
-      buffers.webSearchFailed = false;
+      // Reset only on a round that ran a web tool, so a recovered search clears the note while a memory-only round
+      // leaves an earlier failure standing.
+      if (pendingToolCalls.some((call) => !isMemoryToolCall(call))) {
+        buffers.webSearchFailed = false;
+      }
       for (const call of pendingToolCalls) {
         if (controller.signal.aborted) break;
-        setToolActivity(chatId, {
-          name: call.function.name,
-          query: toolActivityTerm(call),
-        });
+        const name = call.function.name;
         let result: string;
-        try {
-          result = await executeToolCall(client, call);
-        } catch (err) {
-          console.warn("[chat] tool call failed:", err);
-          // Surface a non-fatal note on the finished bubble; the model still answers from the failed tool result.
-          buffers.webSearchFailed = true;
-          result = `Tool ${call.function.name} failed.`;
+        if (!tools?.some((tool) => tool.function.name === name)) {
+          // Only what this request offered may run: memory alone must never let a guessed web_search reach the network.
+          result = `Tool ${name} is not available.`;
+        } else if (isMemoryToolCall(call)) {
+          // Silent by design: no activity line, and a rejection never raises the web-search note.
+          const outcome = memory
+            ? await executeMemoryCall(memory.store, call, {
+                hasUntrustedContext: memory.hasUntrustedContext,
+                hasRunWebTool: buffers.hasReadWeb,
+                savedThisTurn,
+              })
+            : { result: `Tool ${name} is not available.`, hasSaved: false };
+          if (outcome.hasSaved) savedThisTurn += 1;
+          result = outcome.result;
+        } else {
+          // Page text is in the context from here on, so memory turns read-only before the tool even answers. Stored at
+          // once, not only at the end, so a reply killed mid-stream still keeps the chat read-only when it replays.
+          if (!buffers.hasReadWeb) {
+            buffers.hasReadWeb = true;
+            await messages
+              .update(assistantId, { hasReadWeb: true })
+              .catch((err: unknown) => {
+                console.warn("[chat] read-web mark failed:", err);
+              });
+          }
+          setToolActivity(chatId, { name, query: toolActivityTerm(call) });
+          try {
+            result = await executeToolCall(client, call);
+          } catch (err) {
+            console.warn("[chat] tool call failed:", err);
+            // Surface a non-fatal note on the finished bubble; the model still answers from the failed tool result.
+            buffers.webSearchFailed = true;
+            result = `Tool ${name} failed.`;
+          }
         }
         turnMessages = [
           ...turnMessages,
-          { role: "tool", content: result, tool_name: call.function.name },
+          { role: "tool", content: result, tool_name: name },
         ];
       }
       setToolActivity(chatId, null);
@@ -450,21 +563,54 @@ export async function runStream(
     }
     cancelPending();
     setToolActivity(chatId, null);
+    // A continuation that added nothing visible is still unfinished: "complete" would leave a cut answer with no way on.
+    if (rewindEmptyContinuation()) {
+      await writeStatus("interrupted", null);
+      releaseIfCurrent();
+      return;
+    }
     await writeStatus("complete", null);
     releaseIfCurrent();
     haptics.light();
+    // Awaited before the finally releases the background window, or iOS may suspend before it has the banner.
+    if (
+      AppState.currentState === "background" &&
+      useSettingsStore.getState().isAnswerNotificationEnabled
+    ) {
+      await notifyAnswerReady(chatId);
+    }
   } catch (err) {
     cancelPending();
     setToolActivity(chatId, null);
     if (isAbortError(err) || controller.signal.aborted) {
-      // User stop: bubble shows the interrupted label + Retry.
+      // User stop: bubble shows the interrupted label with Continue, or Retry when nothing arrived.
+      rewindEmptyContinuation();
       await writeStatus("interrupted", null);
       releaseIfCurrent();
       return;
+    }
+    // A stream that died while the app was away is not a failure to report: the answer so far is already on disk, so
+    // it ends where a user-pressed Stop ends rather than behind a red chip that throws it away.
+    // CloudAPIError is excluded: the cloud answered, and an exhausted plan shown as "interrupted" explains nothing.
+    if (hasLeftForeground && !CloudAPIError.isCloudAPIError(err)) {
+      console.warn("runStream: the app was backgrounded mid-stream", err);
+      rewindEmptyContinuation();
+      await writeStatus("interrupted", null);
+      releaseIfCurrent();
+      return;
+    }
+    // A continuation that failed before adding text keeps its half answer continuable: error offers only the wiping Retry.
+    if (rewindEmptyContinuation()) {
+      await writeStatus("interrupted", null);
+      releaseIfCurrent();
+      throw err;
     }
     // Anything else: typed terminal state so the bubble renders the inline error chip + Retry.
     await writeStatus("error", deriveMessageErrorCode(err));
     releaseIfCurrent();
     throw err;
+  } finally {
+    foregroundWatch.remove();
+    releaseBackgroundAssertion();
   }
 }
