@@ -45,6 +45,8 @@ export interface ComposerProps {
   // The scroll-to-latest button is hosted here (not in the list) so it rides the composer's keyboard lift; the list reports visibility and owns the scroll action.
   isJumpToLatestVisible?: boolean;
   onJumpToLatest?: () => void;
+  // Text already in the field when it mounts.
+  initialText?: string;
 }
 
 export function Composer({
@@ -58,8 +60,9 @@ export function Composer({
   onHeightChange,
   isJumpToLatestVisible,
   onJumpToLatest,
+  initialText = "",
 }: ComposerProps): React.ReactElement {
-  const [text, setText] = useState<string>("");
+  const [text, setText] = useState<string>(initialText);
   // Edit mode: the message comes back into the field; stopping or sending puts the draft that was there back.
   const editing = useEditMessageStore((st) => st.editing);
   const stopEdit = useEditMessageStore((st) => st.stopEdit);
@@ -90,7 +93,8 @@ export function Composer({
   const { model } = useChatModel(chatId);
   usePrepareOnDeviceModel(model?.name);
   const hasVision = useHasVisionCapability(model?.name);
-  const hasWebSearch = useHasToolsCapability(model?.name);
+  // With no model yet the Search pill keeps its state, so picking a model does not silently change it.
+  const hasWebSearch = useHasToolsCapability(model?.name) || model === null;
   const hasThinking = useHasThinkingCapability(model?.name);
   const [cardHeight, setCardHeight] = useState<number>(0);
   // Search and Thinking are pill toggles, each persisted per chat (DB-backed via useChatComposerModes) so a chat keeps its own setting across switches and restarts. Capability gates what shows; the persisted preference is kept, just inert under a model without the capability.

@@ -4,15 +4,21 @@ import { useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useState } from "react";
 import { ChatHome } from "@/components/chat/ChatHome";
 import { LaterTurnsSheet } from "@/components/chat/LaterTurnsSheet";
-import type { DbChat, DbMessage, MessageRole } from "@/lib/db/types";
-import { queryKeys } from "@/lib/hooks/queryKeys";
+import { seedChat } from "@/components/dev/previews/chatSeed";
+import { FloatingHeader } from "@/components/layout/FloatingHeader";
+import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
+import type { DbChat, DbMessage, DbMessageSource, MessageRole } from "@/lib/db/types";
 import { useToast } from "@/lib/hooks/useToast";
-import { asChatId, asMessageId, type ChatId } from "@/lib/types/ids";
+import { asChatId, asMessageId, type ChatId, type MessageId } from "@/lib/types/ids";
+import type { BranchParent } from "@/modules/chat/hooks/useBranchParent";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import { laterTurnsCopy } from "@/modules/chat/lib/laterTurnsCopy";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 
 const NOW = 1_800_000_000_000;
+const noop = (): void => undefined;
+// Longer than a capture takes, so the toast is still on screen when the frame is compared.
+const TOAST_HOLD_MS = 600_000;
 
 interface TurnSpec {
   role: MessageRole;
@@ -64,17 +70,14 @@ function messageOf(chatId: ChatId, id: number, spec: TurnSpec): DbMessage {
 interface SeededChatProps {
   chatId: ChatId;
   turns: readonly TurnSpec[];
-  parent?: { id: ChatId; title: string };
+  parent?: BranchParent;
+  // Source chips under a reply, by its position in the turns (1-based, as the message ids are).
+  sources?: ReadonlyMap<number, readonly DbMessageSource[]>;
   children?: React.ReactNode;
 }
 
 // The cache is seeded before the first render so the real screen never reads the database.
-function SeededChat({
-  chatId,
-  turns,
-  parent,
-  children,
-}: SeededChatProps): React.ReactElement {
+function SeededChat({ chatId, turns, parent, sources, children }: SeededChatProps): React.ReactElement {
   const queryClient = useQueryClient();
   useState(() => {
     const data: UseChatData = {
@@ -82,33 +85,40 @@ function SeededChat({
       messages: turns.map((spec, i) => messageOf(chatId, i + 1, spec)),
       attachmentsByMessage: new Map(),
     };
-    queryClient.setQueryData(queryKeys.chat(chatId), data);
-    // Any refetch (an invalidation, a remount) answers with the same data instead of reading the empty database.
-    queryClient.setQueryDefaults(queryKeys.chat(chatId), {
-      staleTime: Infinity,
-      queryFn: (): UseChatData => data,
-    });
-    if (parent !== undefined) {
-      queryClient.setQueryData(queryKeys.chatParent(chatId), parent);
-      queryClient.setQueryDefaults(queryKeys.chatParent(chatId), {
-        staleTime: Infinity,
-        queryFn: () => parent,
-      });
-    }
+    const extras = new Map<MessageId, MessageExtras>(
+      [...(sources ?? new Map<number, readonly DbMessageSource[]>())].map(([id, list]) => [
+        asMessageId(id),
+        { sources: [...list], memoryChanges: [], errorResetAt: null, stepStarts: [] },
+      ]),
+    );
+    seedChat(queryClient, { chatId, data, extras, model: "glm-5.3", ...(parent !== undefined ? { parent } : {}) });
     return null;
   });
   return (
     <>
-      <ChatHome chatId={chatId} />
+      <ChatHome chatId={chatId} shouldOpenAtStart />
+      <FloatingHeader chatId={chatId} onNewChat={noop} />
       {children}
     </>
   );
 }
 
+const KYOTO_SOURCES: readonly DbMessageSource[] = [
+  { title: "Sakura flowering forecast 2027", url: "https://jma.go.jp/sakura" },
+  { title: "Kyoto cherry blossom forecast", url: "https://japan-guide.com/kyoto" },
+  { title: "Hanami in Kyoto: where and when", url: "https://kyoto.travel/hanami" },
+  { title: "Cherry blossom front, week 12", url: "https://weathernews.jp/sakura" },
+  { title: "The best hanami spots in Kyoto", url: "https://timeout.com/kyoto" },
+];
+const TOKYO_SOURCES: readonly DbMessageSource[] = [
+  { title: "Sakura flowering forecast 2027", url: "https://jma.go.jp/sakura" },
+  { title: "Cherry blossoms in Tokyo", url: "https://gotokyo.org/sakura" },
+];
+
 const BAKERY_USER = "Suggest a name for my bakery in Porto";
 const KYOTO_USER = "When do the cherry blossoms peak in Kyoto?";
 const KYOTO_ANSWER =
-  "Usually late March to early April. This year’s forecast puts full bloom between March 28 and April 6.\n\nShady spots like the Philosopher’s Path and Maruyama Park tend to peak a few days later than the city center, so they’re a good bet if you arrive late.";
+  "Usually **late March to early April**. This year’s forecast puts full bloom between March 28 and April 6.\n\nShady spots like the Philosopher’s Path and Maruyama Park tend to peak a few days later than the city center, so they’re a good bet if you arrive late.";
 
 function BranchToast(): null {
   const toast = useToast();
@@ -118,6 +128,7 @@ function BranchToast(): null {
       description: "Branch – Cherry blossoms in Kyoto",
       tone: "success",
       action: { label: "Open Original", onPress: (): void => undefined },
+      duration: TOAST_HOLD_MS,
     });
   }, [toast]);
   return null;
@@ -137,8 +148,6 @@ function EditingOlderMessage(): null {
   }, [startEdit, stopEdit]);
   return null;
 }
-
-const noop = (): void => undefined;
 
 export const previews: Record<string, () => React.ReactElement> = {
   "Conversation · retried": () => (
@@ -218,6 +227,7 @@ export const previews: Record<string, () => React.ReactElement> = {
   "Conversation · branch": () => (
     <SeededChat
       chatId={asChatId("preview-branch")}
+      sources={new Map([[2, KYOTO_SOURCES]])}
       turns={[
         { role: "user", content: KYOTO_USER },
         { role: "assistant", content: KYOTO_ANSWER },
@@ -230,6 +240,10 @@ export const previews: Record<string, () => React.ReactElement> = {
     <SeededChat
       chatId={asChatId("preview-branched")}
       parent={{ id: asChatId("preview-parent"), title: "Cherry blossoms in Kyoto" }}
+      sources={new Map([
+        [2, KYOTO_SOURCES],
+        [4, TOKYO_SOURCES],
+      ])}
       turns={[
         { role: "user", content: KYOTO_USER },
         { role: "assistant", content: KYOTO_ANSWER },

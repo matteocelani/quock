@@ -63,13 +63,19 @@ export interface ChatHomeProps {
   chatId: ChatId;
   // A message a search hit opened, to scroll to and mark.
   highlight?: SearchHitTarget;
+  // Opens on the first turn instead of the latest (dev previews draw a thread from its top, as the design frames do).
+  shouldOpenAtStart?: boolean;
+  // Text already in the composer when the screen mounts.
+  initialText?: string;
 }
 
-export function ChatHome({ chatId, highlight }: ChatHomeProps): React.ReactElement {
+export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initialText }: ChatHomeProps): React.ReactElement {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   // MessageList topInset = safe-area + floating header height; content scrolls UNDER the orbs.
   const listTopInset = insets.top + componentLayout.floatingHeader.height;
+  // The first turn sits a fixed gap under the orbs, measured from the orb row the frames draw at the safe-area top.
+  const threadTopInset = insets.top + componentLayout.floatingHeader.orbHeight + componentLayout.thread.topGap;
   // Reserve list bottom space for the composer plus, when open, the keyboard — as real content padding so FlashList's scrollToEnd lands the tail above both (its v2 scrollToEnd ignores the native keyboard inset).
   const isKeyboardVisible = useKeyboardState((s) => s.isVisible);
   const keyboardHeight = useKeyboardState((s) => s.height);
@@ -408,7 +414,7 @@ export function ChatHome({ chatId, highlight }: ChatHomeProps): React.ReactEleme
             anchorSpace={rootRef}
             messages={messages}
             isStreaming={isStreaming}
-            topInset={listTopInset}
+            topInset={threadTopInset}
             bottomInset={listBottomInset}
             onScrolledUpChange={setIsScrolledUp}
             onRegenerate={rewrite.requestRetry}
@@ -429,6 +435,7 @@ export function ChatHome({ chatId, highlight }: ChatHomeProps): React.ReactEleme
             attachmentsByMessage={data?.attachmentsByMessage}
             extrasByMessage={extrasByMessage}
             onNewChat={handleNewChat}
+            shouldOpenAtStart={shouldOpenAtStart}
             {...(highlight !== undefined ? { highlight } : {})}
           />
         )}
@@ -450,6 +457,7 @@ export function ChatHome({ chatId, highlight }: ChatHomeProps): React.ReactEleme
         onHeightChange={setComposerHeight}
         isJumpToLatestVisible={isScrolledUp}
         onJumpToLatest={() => messageListRef.current?.scrollToLatest()}
+        {...(initialText !== undefined ? { initialText } : {})}
       />
       </View>
       {/* Sheets render unconditionally so their mount cost is paid once at

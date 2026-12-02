@@ -60,6 +60,8 @@ export interface MessageListProps {
   highlight?: SearchHitTarget;
   attachmentsByMessage?: ReadonlyMap<MessageId, DbAttachment[]>;
   anchorSpace: React.RefObject<View | null>;
+  // Stays on the first turn at mount instead of jumping to the latest one.
+  shouldOpenAtStart?: boolean;
 }
 
 function MessageListInner(
@@ -81,13 +83,15 @@ function MessageListInner(
     highlight,
     attachmentsByMessage,
     anchorSpace,
+    shouldOpenAtStart = false,
   }: MessageListProps,
   ref: React.ForwardedRef<MessageListHandle>,
 ): React.ReactElement {
   const listRef = useRef<FlashListRef<DbMessage>>(null);
   // Gates the streaming auto-scroll; a ref so deferred scrolls read it synchronously. Mirrored to isScrolledUp so the composer's jump-to-latest button can render.
-  const isAtBottomRef = useRef<boolean>(true);
-  const lastMessageIdRef = useRef<number | null>(null);
+  // Opening at the start counts the current tail as already seen and unfollowed, so no mount scroll runs.
+  const isAtBottomRef = useRef<boolean>(!shouldOpenAtStart);
+  const lastMessageIdRef = useRef<number | null>(shouldOpenAtStart ? (messages.at(-1)?.id ?? null) : null);
   const [isScrolledUp, setIsScrolledUp] = useState<boolean>(false);
   // Single writer for the follow flag: the ref drives the auto-scroll logic, the state drives the button. setState dedupes, so frequent calls don't re-render.
   const setFollow = useCallback((isFollowing: boolean): void => {
@@ -253,8 +257,14 @@ function MessageListInner(
     }
   }, [messages, isStreaming, setFollow, isHitPending]);
   // Retry and regenerate reuse the same row id, so the new-tail check misses them; any stream start is user-initiated generation and should re-pin.
+  const shouldOpenAtStartRef = useRef<boolean>(shouldOpenAtStart);
   useEffect(() => {
     if (!isStreaming || isDraggingRef.current) return;
+    // A thread opened at its start that is already streaming stays put until the user moves.
+    if (shouldOpenAtStartRef.current) {
+      shouldOpenAtStartRef.current = false;
+      return;
+    }
     setFollow(true);
     requestAnimationFrame(() => {
       if (!isDraggingRef.current && isAtBottomRef.current) {
