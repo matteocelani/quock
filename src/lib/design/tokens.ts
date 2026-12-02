@@ -121,6 +121,7 @@ export interface DesignTimingsNamed {
   trailingFade: number; // 140  — ListRow trailing meta fade during swipe
   focus: number; // 200  — TextField focus-border crossfade
   sheetSlide: number; // 220  — Sheet enter / exit slide
+  searchHitFade: number; // 600 — the wash behind an opened search hit fades out
   swipeCloseTail: number; // 260  — ChatRow rename/delete: wait for ReanimatedSwipeable close before opening the dialog
   shimmerSweep: number; // 1500 — one pass of the light across a label. Slower than a spinner on purpose: a fast cycle
   // reads as "stuck in a loop", a slow one as "working".
@@ -137,6 +138,7 @@ export const timingsNamed: DesignTimingsNamed = {
   trailingFade: 140,
   focus: 200,
   sheetSlide: 220,
+  searchHitFade: 600,
   swipeCloseTail: 260,
   shimmerSweep: 1500,
   drawerOpen: 500,
@@ -541,6 +543,8 @@ export interface DesignComponentLayout {
     skeletonRowHeight: number; // 14
     skeletonSectionHeight: number; // 18 — the placeholder for a section label
   };
+  // The wash behind a message a search hit opened.
+  searchHit: { bleed: number; padY: number; radius: number };
   // The pill search field (.q-search), shared by the chats drawer and the model picker.
   searchField: {
     height: number; // 40
@@ -830,6 +834,7 @@ export const componentLayout: DesignComponentLayout = {
     skeletonRowHeight: 14,
     skeletonSectionHeight: 18,
   },
+  searchHit: { bleed: 10, padY: 8, radius: 14 },
   searchField: { height: 40, padLeft: 14, padRight: 6, gap: 8 },
   chatNotice: {
     insetX: 16,
