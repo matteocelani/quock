@@ -74,8 +74,8 @@ function AlertAction({
     // Surface lives on the wrapper: Pressable paints className on two nested views, which would double a translucent fill.
     <View
       className={clsx(!isStacked && "flex-1", "rounded-full overflow-hidden", surfaceClass)}
-      // Stacked actions are the full 50pt buttons; only the side-by-side pair takes the 48pt alert tier.
-      style={{ height: isStacked ? componentLayout.button.heightLarge : componentLayout.alertDialog.buttonHeight }}
+      // Every alert action takes the 48pt alert tier, stacked or side by side (the kit's q-dialog actions).
+      style={{ height: componentLayout.alertDialog.buttonHeight }}
     >
       <Pressable
         onPress={onPress}
