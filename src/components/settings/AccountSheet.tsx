@@ -1,4 +1,4 @@
-// Owns the sheet and the drill animation between AccountView (40%) and the Settings / About / Ollama / AI-data panes (75%).
+// Owns the sheet and the drill animation between AccountView (40%) and the Settings / About / Ollama / AI-data / Text actions / Memory panes (75%).
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, type ViewStyle } from "react-native";
@@ -270,7 +270,7 @@ export function AccountSheet({
         <SheetHeader title="Ollama" left={renderBackChevron("about")} />
       ) : null}
       {view === "aiData" ? (
-        <SheetHeader title="AI data" left={renderBackChevron("about")} />
+        <SheetHeader title="AI data" left={renderBackChevron("settings")} />
       ) : null}
       <View className="flex-1">
         {view === "account" ? (
@@ -299,6 +299,7 @@ export function AccountSheet({
               onChangeModel={onChangeModel}
               onOpenTextActions={(): void => setView("textActions")}
               onOpenMemory={(): void => setView("memory")}
+              onOpenAiData={(): void => setView("aiData")}
               onRenderOverlays={setSettingsOverlays}
             />
           </DrillFrame>
@@ -309,7 +310,6 @@ export function AccountSheet({
             animatedKey="about-view"
           >
             <AboutView
-              onOpenAiData={(): void => setView("aiData")}
               onOpenOllama={(): void => setView("ollama")}
             />
           </DrillFrame>

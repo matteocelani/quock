@@ -1,4 +1,4 @@
-// About pane inside AccountSheet — AI data sharing, legal/support links, app version, and a drill entry to OllamaView.
+// About pane inside AccountSheet — legal/support links, app version, and a drill entry to OllamaView.
 
 import React from "react";
 import { ScrollView, Text } from "react-native";
@@ -8,7 +8,6 @@ import FileText from "lucide-react-native/icons/file-text";
 import Info from "lucide-react-native/icons/info";
 import LifeBuoy from "lucide-react-native/icons/life-buoy";
 import Lock from "lucide-react-native/icons/lock";
-import ShieldCheck from "lucide-react-native/icons/shield-check";
 import {
   SETTINGS_SCROLL_PAD_TOP,
   SETTINGS_SCROLL_PAD_BOTTOM,
@@ -21,12 +20,10 @@ import { iconSize, size } from "@/lib/design/tokens";
 import { useAbout } from "@/modules/settings/hooks/useAbout";
 
 export interface AboutViewProps {
-  onOpenAiData: () => void;
   onOpenOllama: () => void;
 }
 
 export function AboutView({
-  onOpenAiData,
   onOpenOllama,
 }: AboutViewProps): React.ReactElement {
   const colors = useThemeColors();
@@ -42,18 +39,6 @@ export function AboutView({
       bounces
       decelerationRate="normal"
     >
-      <Section label="Privacy">
-        <ListRow
-          icon={ShieldCheck}
-          label="AI data sharing"
-          onPress={onOpenAiData}
-          trailing={
-            <ChevronRight size={iconSize.md} color={colors.labelTertiary} />
-          }
-          showDivider={false}
-          testID="about-ai-consent"
-        />
-      </Section>
       <Section label="Help and legal">
         <ListRow
           icon={LifeBuoy}

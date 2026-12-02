@@ -6,6 +6,7 @@ import BookUser from "lucide-react-native/icons/book-user";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import ChevronsUpDown from "lucide-react-native/icons/chevrons-up-down";
 import Palette from "lucide-react-native/icons/palette";
+import ShieldCheck from "lucide-react-native/icons/shield-check";
 import Smartphone from "lucide-react-native/icons/smartphone";
 import ALargeSmall from "lucide-react-native/icons/a-large-small";
 import Sparkles from "lucide-react-native/icons/sparkles";
@@ -65,6 +66,7 @@ export interface SettingsViewProps {
   onChangeModel?: () => void;
   onOpenTextActions?: () => void;
   onOpenMemory?: () => void;
+  onOpenAiData?: () => void;
   // Publishes the centered overlay (the clear-chats chooser) up to AccountSheet so it renders in the Sheet's
   // `overlays` slot — full-display centering, not inside the settings card. Null clears it.
   onRenderOverlays?: (overlays: React.ReactNode) => void;
@@ -74,6 +76,7 @@ export function SettingsView({
   onChangeModel,
   onOpenTextActions,
   onOpenMemory,
+  onOpenAiData,
   onRenderOverlays,
 }: SettingsViewProps): React.ReactElement {
   const colors = useThemeColors();
@@ -267,6 +270,19 @@ export function SettingsView({
           />
         </Section>
         <Section label="Privacy & data">
+          <ListRow
+            icon={ShieldCheck}
+            label="AI data sharing"
+            onPress={onOpenAiData}
+            trailing={
+              <ChevronRight
+                size={iconSize.md}
+                color={colors.labelTertiary}
+                strokeWidth={strokeWidth.bold}
+              />
+            }
+            testID="settings-ai-data"
+          />
           <ListRow
             icon={Trash2}
             label="Clear all chats"

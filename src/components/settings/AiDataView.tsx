@@ -1,4 +1,4 @@
-// Drill panel from About — re-read the AI data-sharing disclosure or revoke consent (a full device reset).
+// Drill panel from Settings — re-read the AI data-sharing disclosure or revoke consent (a full device reset).
 
 import * as WebBrowser from "expo-web-browser";
 import React, { useCallback, useEffect, useMemo } from "react";
