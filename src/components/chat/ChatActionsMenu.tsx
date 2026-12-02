@@ -161,7 +161,8 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
             <MenuItem label="Rename…" icon={Pencil} onPress={handleRename} />
             <View className="bg-separator" style={{ height: 0.5 }} />
             <MenuItem label={isPinned ? "Unpin" : "Pin"} icon={isPinned ? PinOff : Pin} onPress={handlePin} />
-            <View className="bg-separator" style={{ height: 0.5 }} />
+            {/* Delete sits apart in its own group, as the design draws it. */}
+            <View className="bg-fill-secondary" style={{ height: componentLayout.chatMenu.groupGap }} />
             <MenuItem label="Delete Chat" icon={Trash2} onPress={handleDelete} isDanger />
           </View>
         </View>

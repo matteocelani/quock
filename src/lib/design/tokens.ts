@@ -580,6 +580,7 @@ export interface DesignComponentLayout {
     width: number; // 250 — the header More menu
     itemHeight: number; // 44
     gap: number; // 8 — air between the header capsule and its menu
+    groupGap: number; // 8 — the band that sets Delete Chat apart
   };
   themeMenu: { width: number; edgeInset: number }; // 200 — Settings theme menu; edgeInset 12 pulls it inside the row's trailing edge
   iconButton: {
@@ -810,7 +811,7 @@ export const componentLayout: DesignComponentLayout = {
   thinkingPill: { height: 30, padLeft: 10, padRight: 12 },
   replyNotice: { radius: 18, iconCircle: 32, actionInset: 42 },
   reasoningRule: { marginLeft: 17, paddingLeft: 13 },
-  chatMenu: { width: 250, itemHeight: 44, gap: 8 },
+  chatMenu: { width: 250, itemHeight: 44, gap: 8, groupGap: 8 },
   themeMenu: { width: 200, edgeInset: 12 },
   iconButton: { defaultIconSize: 22 },
   alertDialog: {
@@ -926,3 +927,13 @@ export const nativeText = {
 export type NativeTextStyleKey = keyof typeof nativeText.styles;
 // The lifted preview of a sent message is clipped to the bubble's corner (frame: Lift, radius 22).
 export const nativeMenu = { bubbleRadius: 22 } as const;
+// The System notice template (storage error, link can't be opened): 64pt tile, 28pt icon, 16pt between parts.
+export const noticeScreen = {
+  padX: 40,
+  gap: 16,
+  textGap: 6,
+  actionTop: 4,
+  tile: 64,
+  tileRadius: 20,
+  iconSize: 28,
+} as const;

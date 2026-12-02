@@ -588,7 +588,11 @@ export async function runStream(
       AppState.currentState === "background" &&
       useSettingsStore.getState().isAnswerNotificationEnabled
     ) {
-      await notifyAnswerReady(chatId);
+      await notifyAnswerReady(
+        chatId,
+        queryClient.getQueryData<UseChatData>(queryKeys.chat(chatId))?.chat.title,
+        buffers.content,
+      );
     }
   } catch (err) {
     cancelPending();

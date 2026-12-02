@@ -10,6 +10,7 @@ import {
   useOptionalSelectionActions,
   WEB_SEARCH_ACTION_ID,
 } from "@/components/global/SelectionActionsContext";
+import { devPreviewSelection } from "@/components/global/previewSelection";
 import type { BlockNode } from "@/components/ui/markdown/parseMarkdown";
 import {
   buildPayload,
@@ -107,14 +108,15 @@ function renderSegments(
   props: NativeMarkdownProps,
   isQuoted: boolean,
 ): React.ReactElement[] {
+  const preview = props.previewSelection ?? devPreviewSelection.current;
   return segmentBlocks(blocks, isQuoted).map((segment) => {
     if (segment.kind === "text") {
       return (
         <SelectableSegment
           key={`t${segment.start}`}
           blocks={segment.blocks}
-          {...(props.previewSelection !== undefined && !isQuoted && segment.start === 0
-            ? { previewSelection: props.previewSelection }
+          {...(preview !== null && !isQuoted && segment.start === 0
+            ? { previewSelection: preview }
             : {})}
         />
       );

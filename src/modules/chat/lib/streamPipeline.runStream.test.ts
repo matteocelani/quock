@@ -743,7 +743,7 @@ describe("runStream when the app leaves the foreground", () => {
 
       await run(ctx);
 
-      expect(mockNotify).toHaveBeenCalledWith(CHAT_ID);
+      expect(mockNotify).toHaveBeenCalledWith(CHAT_ID, undefined, "Done while away.");
       expect(mockNotify.mock.invocationCallOrder[0]).toBeLessThan(
         mockRelease.mock.invocationCallOrder[0] ?? 0,
       );

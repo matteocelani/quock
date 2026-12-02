@@ -18,6 +18,7 @@ import { AuthProvider, useAuthContext } from "@/modules/auth/context/AuthContext
 import { DbProvider } from "@/lib/contexts/DbContext";
 import { ToastViewport } from "@/components/global/ToastContext";
 import { AiConsentGate } from "@/components/global/AiConsentGate";
+import { StorageErrorScreen } from "@/components/global/StorageErrorScreen";
 import { LaunchOutline } from "@/components/global/LaunchOutline";
 import {
   ThemeProvider,
@@ -88,7 +89,15 @@ function ScopedDbProvider({
 }): React.ReactElement {
   const { user } = useAuthContext();
   return (
-    <DbProvider userId={user?.id ?? ""} fallback={<SplashOutline />}>
+    <DbProvider
+      userId={user?.id ?? ""}
+      fallback={<SplashOutline />}
+      errorFallback={(_error, retry): React.ReactElement => (
+        <ThemeProvider>
+          <StorageErrorScreen onRetry={retry} />
+        </ThemeProvider>
+      )}
+    >
       {children}
     </DbProvider>
   );

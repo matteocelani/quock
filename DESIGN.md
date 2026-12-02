@@ -43,7 +43,7 @@ beats a custom one. Restraint over decoration.
 - Messages: reading column 672 max, user bubble 480 max (Mac 370). Margins 16 compact, 20 regular.
 - Actions under messages are **icons only**. Reply: Copy · Retry · Branch · Share, with a versions pager. User: Copy · Edit.
   An icon means tap; information is plain text; a disabled icon is at 28% opacity.
-- Native text selection (no custom select mode). Undo toast instead of delete alerts. One toast shape, below the header.
+- Native text selection (no custom select mode): `modules/native-text/` draws replies in a UITextView so iOS owns handles, edit menu (Deep Dive, Search the Web after the system items), link menu and message menu. Unbuilt until a device build; Android keeps the old excerpt menu. Undo toast instead of delete alerts. One toast shape, below the header.
 - Sheets: × on the leading edge. Model picker = sheet on compact width, centred modal on regular width.
 - First run: Welcome → Consent (Memory switch, "Use On-Device Only") → Home.
 
