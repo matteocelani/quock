@@ -15,6 +15,8 @@ export function useGetMessageExtras(
   const { data } = useQuery<ReadonlyMap<MessageId, MessageExtras>, Error>({
     queryKey: queryKeys.messageExtras(chatId),
     queryFn: () => extras.listByChat(chatId),
+    // Written by the stream pipeline and Undo, both of which invalidate it; nothing else changes these rows.
+    staleTime: Infinity,
   });
   return data ?? NO_EXTRAS;
 }

@@ -62,6 +62,8 @@ export interface AssistantMessageProps {
   // The latest earlier reply, which Branch on a too-long card carries less from.
   branchFromId?: MessageId | null;
   onNewChat?: () => void;
+  // Opens the reasoning block before any touch; only a frame preview passes it.
+  initialThinking?: { isOpen: boolean; openStep: number | null };
 }
 
 // Non-fatal note on a landed bubble: the web search failed (auth/network) but the model still answered, so the user knows the reply wasn't grounded in a search.
@@ -90,6 +92,7 @@ function AssistantMessageImpl({
   precedingUser = null,
   branchFromId = null,
   onNewChat,
+  initialThinking,
 }: AssistantMessageProps): React.ReactElement {
   const colors = useThemeColors();
   // Mid-stream web-tool status for this chat (cleared between rounds); shown only on the streaming row.
@@ -263,6 +266,12 @@ function AssistantMessageImpl({
           thinkingTimeStart={message.thinkingTimeStart}
           thinkingTimeEnd={message.thinkingTimeEnd}
           {...(extras !== undefined ? { stepStarts: extras.stepStarts } : {})}
+          {...(initialThinking !== undefined
+            ? {
+                initialOpen: initialThinking.isOpen,
+                initialOpenStep: initialThinking.openStep,
+              }
+            : {})}
         />
       ) : null}
       {hasContent || showCursor ? (
@@ -380,7 +389,8 @@ function areEqual(
     prev.extras === next.extras &&
     prev.precedingUser === next.precedingUser &&
     prev.branchFromId === next.branchFromId &&
-    prev.onNewChat === next.onNewChat
+    prev.onNewChat === next.onNewChat &&
+    prev.initialThinking === next.initialThinking
   );
 }
 

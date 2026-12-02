@@ -38,6 +38,9 @@ export interface ThinkingBlockProps {
   thinkingTimeEnd?: number | null;
   // When each named step began, as saved with the reply; empty for rows saved before steps were timed.
   stepStarts?: readonly number[];
+  // Where the block opens before the reader touches it; nothing in the app sets these, a frame preview does.
+  initialOpen?: boolean;
+  initialOpenStep?: number | null;
 }
 
 // Reasoning arrives as blank-line separated paragraphs; each becomes its own quiet line under the rule.
@@ -175,14 +178,22 @@ function ThinkingBlockImpl({
   thinkingTimeStart = null,
   thinkingTimeEnd = null,
   stepStarts = EMPTY_STARTS,
+  initialOpen,
+  initialOpenStep = null,
 }: ThinkingBlockProps): React.ReactElement {
   const colors = useThemeColors();
   // Open derived from the live state every render (no stored flag to desync and stick open on a finished turn):
   // open while reasoning streams, collapsed otherwise; a manual tap overrides until the phase flips.
   const liveThinking = isStreaming && !hasContent;
-  const [openOverride, setOpenOverride] = useState<boolean | null>(null);
+  const [openOverride, setOpenOverride] = useState<boolean | null>(initialOpen ?? null);
   const open = openOverride ?? liveThinking;
+  const isFirstPhase = useRef<boolean>(true);
   useEffect(() => {
+    // The first run is the mount itself, which must not discard the initial state.
+    if (isFirstPhase.current) {
+      isFirstPhase.current = false;
+      return;
+    }
     setOpenOverride(null);
   }, [liveThinking]);
   const progress = useSharedValue(liveThinking ? 1 : 0);
@@ -211,7 +222,7 @@ function ThinkingBlockImpl({
     [starts, stepCount, thinkingTimeEnd],
   );
   // One step unfolds at a time, the one the reader tapped.
-  const [openStep, setOpenStep] = useState<number | null>(null);
+  const [openStep, setOpenStep] = useState<number | null>(initialOpenStep);
   const paragraphs = thinking
     .split(PARAGRAPH_BREAK)
     .map((part) => part.trim())
