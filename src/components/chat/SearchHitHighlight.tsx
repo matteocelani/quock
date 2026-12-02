@@ -11,9 +11,11 @@ export const devPreviewHoldSearchHit: { current: boolean } = { current: false };
 
 export interface SearchHitHighlightProps {
   children: React.ReactNode;
+  // "block" washes one paragraph of a reply, bleeding past its text; "row" washes a whole message row.
+  variant?: "row" | "block";
 }
 
-export function SearchHitHighlight({ children }: SearchHitHighlightProps): React.ReactElement {
+export function SearchHitHighlight({ children, variant = "row" }: SearchHitHighlightProps): React.ReactElement {
   const wash = useSharedValue(1);
   useEffect(() => {
     if (devPreviewHoldSearchHit.current) return;
@@ -24,22 +26,22 @@ export function SearchHitHighlight({ children }: SearchHitHighlightProps): React
   }, [wash]);
   const style = useAnimatedStyle(() => ({ opacity: wash.value }));
   const layout = componentLayout.searchHit;
+  const isBlock = variant === "block";
+  // The row already carries the reading margin, so its wash is placed from the screen edge, just past the text; a
+  // block's wash bleeds the same distance past its own text.
+  const inset = isBlock ? 0 : layout.insetX;
   return (
-    <View style={{ paddingVertical: layout.padY }}>
-      {/* The row already carries the reading margin, so the wash is placed from the screen edge, just past the text. */}
+    <View
+      style={
+        isBlock
+          ? { paddingVertical: layout.padY, paddingHorizontal: layout.bleedX, marginHorizontal: -layout.bleedX }
+          : { paddingVertical: layout.padY }
+      }
+    >
       <Animated.View
         pointerEvents="none"
         className="absolute bg-fill-tertiary"
-        style={[
-          {
-            top: 0,
-            bottom: 0,
-            left: layout.insetX,
-            right: layout.insetX,
-            borderRadius: layout.radius,
-          },
-          style,
-        ]}
+        style={[{ top: 0, bottom: 0, left: inset, right: inset, borderRadius: layout.radius }, style]}
       />
       {children}
     </View>

@@ -1,5 +1,6 @@
 // The Sources row under a web-search reply: up to three site chips and a "+N" count. Any chip opens the Sources sheet.
 
+import clsx from "clsx";
 import React from "react";
 import { Text, View } from "react-native";
 import Globe from "lucide-react-native/icons/globe";
@@ -7,6 +8,7 @@ import { Pressable } from "@/components/ui/Pressable";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout } from "@/lib/design/tokens";
 import type { DbMessageSource } from "@/lib/db/types";
+import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { sourceChips } from "@/modules/chat/lib/sources";
 
 const CHIP_ICON_SIZE = 13;
@@ -22,6 +24,7 @@ function SourcesRowImpl({
   onOpen,
 }: SourcesRowProps): React.ReactElement | null {
   const colors = useThemeColors();
+  const isLarge = useIsLargeText();
   if (sources.length === 0) return null;
   const { domains, moreCount } = sourceChips(sources);
   const chip = componentLayout.sourceChip;
@@ -32,7 +35,8 @@ function SourcesRowImpl({
       accessibilityLabel={`Sources, ${sources.length}`}
       testID="reply-sources"
     >
-      <View className="flex-row flex-wrap items-center" style={{ gap: 6 }}>
+      {/* One line at standard sizes (the last chip may run past the margin, as drawn); accessibility sizes wrap. */}
+      <View className={clsx("flex-row items-center", isLarge && "flex-wrap")} style={{ gap: 6 }}>
         {domains.map((domain) => (
           <View
             key={domain}

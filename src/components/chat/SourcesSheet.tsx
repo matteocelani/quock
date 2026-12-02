@@ -5,12 +5,10 @@ import React, { useCallback } from "react";
 import { ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import Globe from "lucide-react-native/icons/globe";
 import X from "lucide-react-native/icons/x";
-import { IconButton } from "@/components/ui/IconButton";
 import { Pressable } from "@/components/ui/Pressable";
 import { Sheet } from "@/components/ui/Sheet";
-import { SheetHeader } from "@/components/ui/SheetHeader";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout } from "@/lib/design/tokens";
+import { componentLayout, strokeWidth } from "@/lib/design/tokens";
 import type { DbMessageSource } from "@/lib/db/types";
 import { SOURCES_SHEET_SNAP } from "@/modules/chat/constants";
 import { domainOf } from "@/modules/chat/lib/sources";
@@ -21,6 +19,8 @@ const LOGO_SIZE = 36;
 const LOGO_RADIUS = 11;
 const LOGO_ICON = 18;
 const LIST_PAD_BOTTOM = 34;
+// Design .q-sheet-head: 11 under the grabber zone, a 36pt row with a 32pt × disc, 14 above the card.
+const HEAD = { top: 11, minHeight: 36, close: 32, closeIcon: 17, gap: 14 } as const;
 
 export interface SourcesSheetProps {
   visible: boolean;
@@ -103,17 +103,21 @@ function SourcesSheetImpl({
   const colors = useThemeColors();
   return (
     <Sheet visible={visible} onClose={onClose} snapPoints={[SOURCES_SHEET_SNAP]}>
-      <SheetHeader
-        title="Sources"
-        left={
-          <IconButton
-            icon={X}
-            onPress={onClose}
-            accessibilityLabel="Close"
-            tone="muted"
-          />
-        }
-      />
+      {/* The frame's sheet head: a filled × disc, the title, and a matching blank so the title stays centred. */}
+      <View
+        className="flex-row items-center justify-between"
+        style={{ minHeight: HEAD.minHeight, marginTop: HEAD.top, marginBottom: HEAD.gap, paddingHorizontal: componentLayout.listSection.insetX }}
+      >
+        <Pressable onPress={onClose} accessibilityLabel="Close" testID="sources-close">
+          <View className="items-center justify-center rounded-full bg-fill-tertiary" style={{ width: HEAD.close, height: HEAD.close }}>
+            <X size={HEAD.closeIcon} color={colors.labelSecondary} strokeWidth={strokeWidth.heavy} />
+          </View>
+        </Pressable>
+        <Text className="font-sans font-semibold text-headline text-foreground" numberOfLines={1}>
+          Sources
+        </Text>
+        <View style={{ width: HEAD.close, height: HEAD.close }} />
+      </View>
       <ScrollView
         className="flex-1"
         contentContainerStyle={{

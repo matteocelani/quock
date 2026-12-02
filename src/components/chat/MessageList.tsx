@@ -16,6 +16,7 @@ import {
 } from "react-native";
 import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import type { DbAttachment, DbMessage } from "@/lib/db/types";
+import { componentLayout } from "@/lib/design/tokens";
 import type { MessageId } from "@/lib/types/ids";
 import { AssistantMessage } from "@/components/chat/AssistantMessage";
 import {
@@ -60,6 +61,8 @@ export interface MessageListProps {
   highlight?: SearchHitTarget;
   attachmentsByMessage?: ReadonlyMap<MessageId, DbAttachment[]>;
   anchorSpace: React.RefObject<View | null>;
+  // Stays on the first turn at mount instead of jumping to the latest one.
+  shouldOpenAtStart?: boolean;
 }
 
 function MessageListInner(
@@ -81,13 +84,15 @@ function MessageListInner(
     highlight,
     attachmentsByMessage,
     anchorSpace,
+    shouldOpenAtStart = false,
   }: MessageListProps,
   ref: React.ForwardedRef<MessageListHandle>,
 ): React.ReactElement {
   const listRef = useRef<FlashListRef<DbMessage>>(null);
   // Gates the streaming auto-scroll; a ref so deferred scrolls read it synchronously. Mirrored to isScrolledUp so the composer's jump-to-latest button can render.
-  const isAtBottomRef = useRef<boolean>(true);
-  const lastMessageIdRef = useRef<number | null>(null);
+  // Opening at the start counts the current tail as already seen and unfollowed, so no mount scroll runs.
+  const isAtBottomRef = useRef<boolean>(!shouldOpenAtStart);
+  const lastMessageIdRef = useRef<number | null>(shouldOpenAtStart ? (messages.at(-1)?.id ?? null) : null);
   const [isScrolledUp, setIsScrolledUp] = useState<boolean>(false);
   // Single writer for the follow flag: the ref drives the auto-scroll logic, the state drives the button. setState dedupes, so frequent calls don't re-render.
   const setFollow = useCallback((isFollowing: boolean): void => {
@@ -129,6 +134,7 @@ function MessageListInner(
         isStreaming: isLastAssistantStreaming,
         anchorSpace,
       };
+      if (item.id === highlight?.messageId) aProps.searchHitTerm = highlight.query;
       if (onRegenerate !== undefined) aProps.onRegenerate = onRegenerate;
       if (onRetry !== undefined) aProps.onRetry = onRetry;
       if (onFork !== undefined) aProps.onFork = onFork;
@@ -145,7 +151,8 @@ function MessageListInner(
             ?.id ?? null;
       }
       if (isLast && onContinue !== undefined) aProps.onContinue = onContinue;
-      return markHit(item, <AssistantMessage {...aProps} />);
+      // A reply washes only the paragraph that matched (inside the row), so the row itself is left bare.
+      return <AssistantMessage {...aProps} />;
     },
     [isStreaming, onRegenerate, onRetry, onFork, onContinue, onEdit, onNewChat, extrasByMessage, onSelectVersion, attachmentsByMessage, anchorSpace, messages, highlight, markHit],
   );
@@ -259,8 +266,26 @@ function MessageListInner(
     }
   }, [messages, isStreaming, setFollow, isHitPending]);
   // Retry and regenerate reuse the same row id, so the new-tail check misses them; any stream start is user-initiated generation and should re-pin.
+  const shouldOpenAtStartRef = useRef<boolean>(shouldOpenAtStart);
+  // Opened at the start, a thread longer than the screen offers the jump to its latest turn straight away.
+  const viewportRef = useRef<number>(0);
+  const hasOfferedJumpRef = useRef<boolean>(!shouldOpenAtStart);
+  const offerJumpIfLong = useCallback(
+    (contentHeight: number): void => {
+      if (hasOfferedJumpRef.current || viewportRef.current === 0) return;
+      if (contentHeight - viewportRef.current <= AT_BOTTOM_CLAMP_PX) return;
+      hasOfferedJumpRef.current = true;
+      setFollow(false);
+    },
+    [setFollow],
+  );
   useEffect(() => {
     if (!isStreaming || isDraggingRef.current) return;
+    // A thread opened at its start that is already streaming stays put until the user moves.
+    if (shouldOpenAtStartRef.current) {
+      shouldOpenAtStartRef.current = false;
+      return;
+    }
     setFollow(true);
     requestAnimationFrame(() => {
       if (!isDraggingRef.current && isAtBottomRef.current) {
@@ -289,7 +314,12 @@ function MessageListInner(
         onScrollBeginDrag={onBeginDrag}
         onScrollEndDrag={onEndDrag}
         onMomentumScrollEnd={onMomentumEnd}
-        contentContainerStyle={{ paddingTop: topInset, paddingBottom: bottomInset }}
+        onLayout={(e): void => {
+          viewportRef.current = e.nativeEvent.layout.height;
+        }}
+        onContentSizeChange={(_w: number, h: number): void => offerJumpIfLong(h)}
+        // The last turn already carries the thread's gap below it, so the tail ends right at the composer, as drawn.
+        contentContainerStyle={{ paddingTop: topInset, paddingBottom: Math.max(0, bottomInset - componentLayout.thread.turnGap) }}
         drawDistance={LIST_DRAW_DISTANCE}
       />
     </View>

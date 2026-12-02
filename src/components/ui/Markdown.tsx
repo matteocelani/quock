@@ -2,6 +2,7 @@
 // (see groupIntoUnits) gets one container, so its highlight is continuous and measurable for the long-press menu.
 
 import clsx from "clsx";
+import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
 import {
   Linking,
@@ -13,6 +14,8 @@ import {
   type ViewStyle,
 } from "react-native";
 import { CodeBlock } from "@/components/ui/CodeBlock";
+import { withAlpha } from "@/lib/design/color";
+import { componentLayout, nativeText } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { anchorRelativeTo } from "@/components/ui/markdown/anchorRect";
 import { mathToSegments } from "@/components/ui/markdown/mathText";
@@ -24,6 +27,7 @@ import {
 } from "@/components/ui/markdown/parseMarkdown";
 import { groupIntoUnits } from "@/components/ui/markdown/groupIntoUnits";
 import { NativeMarkdown } from "@/components/ui/markdown/NativeMarkdown";
+import { blockToPlainText } from "@/components/ui/markdown/toPlainText";
 import { isNativeSelectionSupported } from "@/lib/native/NativeSelectableText";
 
 // Hands the unit's message-scoped key and its on-screen bounds; the text is resolved from the reply when acted on.
@@ -47,6 +51,9 @@ export interface MarkdownProps {
   isSelectable?: boolean;
   // Dev previews only: a [start, length] range the native view selects on mount.
   previewSelection?: [number, number];
+  // A search term: the first block that holds it is drawn through `renderHit` (the hit's wash), the rest as usual.
+  hitTerm?: string;
+  renderHit?: (children: React.ReactNode) => React.ReactElement;
 }
 // Opens a markdown link externally; a rejected promise (bad scheme / no handler) is logged, never thrown, so a malformed LLM link can't crash the row.
 function openLink(href: string): void {
@@ -107,12 +114,12 @@ function renderInline(node: InlineNode, key: number): React.ReactElement {
 // Headings walk the iOS type ramp (title-2 bold per Apple's Emphasized pairing, then semibold tiers); h6 leans on colour so deep headings read as headings without dwarfing the text.
 // The frame sets every heading 4pt below the block gap and 12pt above what follows.
 const HEADING_CLASS = {
-  1: "font-sans text-title-2 font-bold text-foreground mb-3.5 mt-1",
-  2: "font-sans text-title-3 font-semibold text-foreground mb-3.5 mt-1",
-  3: "font-sans text-headline font-semibold text-foreground mb-3.5 mt-1",
-  4: "font-sans text-callout font-semibold text-foreground mb-3.5 mt-1",
-  5: "font-sans text-subhead font-semibold text-foreground mb-3.5 mt-1",
-  6: "font-sans text-subhead font-semibold text-muted-foreground mb-3.5 mt-1",
+  1: "font-sans text-title-2 font-bold text-foreground",
+  2: "font-sans text-title-3 font-semibold text-foreground",
+  3: "font-sans text-headline font-semibold text-foreground",
+  4: "font-sans text-callout font-semibold text-foreground",
+  5: "font-sans text-subhead font-semibold text-foreground",
+  6: "font-sans text-subhead font-semibold text-muted-foreground",
 } as const;
 
 // A wide table gives each column a readable min width and scrolls sideways; one that already fits fills the width instead.
@@ -126,10 +133,12 @@ const LIST_NUMBER_WIDTH = 19;
 const QUOTE_BAR_WIDTH = 3;
 
 // A unit's measured box swallows its children's vertical margins, so it reads bottom-heavy when highlighted. These
-// mirror the mb-*/mt-* classes below (NativeWind renders rem at 14px, so mb-3.5 is 12.25) so the box can be balanced.
-const BLOCK_GAP = 12.25;
+// mirror the block margins below so the box can be balanced. The frame stacks blocks 12 apart, lists 4.
+const BLOCK_GAP = nativeText.blockGap;
+const LIST_ITEM_GAP = nativeText.listGap;
+const HEADING_TOP = nativeText.headingTop;
 const BLOCK_MARGIN_TOP: Partial<Record<BlockNode["type"], number>> = {
-  heading: 3.5,
+  heading: HEADING_TOP,
   rule: 14,
 };
 const BLOCK_MARGIN_BOTTOM: Partial<Record<BlockNode["type"], number>> = {
@@ -203,7 +212,7 @@ function QuoteBlock({
   children: React.ReactNode;
 }): React.ReactElement {
   return (
-    <View className="mb-3.5 flex-row gap-3">
+    <View className="flex-row gap-3" style={{ marginBottom: BLOCK_GAP }}>
       <View
         className="rounded-full bg-fill-secondary"
         style={{ width: QUOTE_BAR_WIDTH }}
@@ -232,9 +241,10 @@ function renderBlock(
           suppressHighlighting
           onLongPress={onLongPress}
           className={clsx(
-            "font-sans text-reply mb-3.5",
+            "font-sans text-reply",
             isQuoted ? "text-label-secondary" : "text-foreground",
           )}
+          style={{ marginBottom: BLOCK_GAP }}
         >
           {node.children.map(renderInline)}
           {trailing}
@@ -247,6 +257,7 @@ function renderBlock(
           suppressHighlighting
           onLongPress={onLongPress}
           className={HEADING_CLASS[node.level]}
+          style={{ marginBottom: BLOCK_GAP, marginTop: node.level > 1 ? HEADING_TOP : 0 }}
         >
           {node.children.map(renderInline)}
         </Text>
@@ -255,7 +266,7 @@ function renderBlock(
     case "list":
     case "orderedList":
       return (
-        <View key={key} className="mb-3.5 gap-1">
+        <View key={key} style={{ marginBottom: BLOCK_GAP, gap: LIST_ITEM_GAP }}>
           {node.items.map((item, idx) => (
             <ListItem
               key={idx}
@@ -280,11 +291,12 @@ function renderBlock(
     // Display math is centered on its own line, as every math renderer sets it.
     case "math":
       return (
-        <View key={key} className="mb-3.5 items-center">
+        <View key={key} className="items-center" style={{ marginBottom: BLOCK_GAP }}>
           <Text
             suppressHighlighting
             onLongPress={onLongPress}
             className="font-sans text-reply text-foreground text-center"
+            style={{ lineHeight: nativeText.styles.math.lineHeight }}
           >
             {renderMath(node.value)}
           </Text>
@@ -292,7 +304,7 @@ function renderBlock(
       );
     case "code":
       return (
-        <View key={key} className="mb-3.5">
+        <View key={key} style={{ marginBottom: BLOCK_GAP }}>
           <CodeBlock {...(node.lang !== undefined ? { lang: node.lang } : {})}>
             {node.value}
           </CodeBlock>
@@ -337,33 +349,37 @@ function TableBlock({
     available > 0
       ? Math.max(TABLE_MIN_COLUMN_WIDTH, available / columnCount)
       : TABLE_MIN_COLUMN_WIDTH;
+  const isScrollable = available > 0 && columnWidth * columnCount > available;
   const onLayout = (event: LayoutChangeEvent): void => {
     setAvailable(event.nativeEvent.layout.width);
   };
+  const cell = componentLayout.markdownTable;
   return (
-    <View className="mb-3.5" onLayout={onLayout}>
+    <View style={{ marginBottom: BLOCK_GAP }} onLayout={onLayout}>
+      {/* The rounded frame stays put at the column's width; the rows scroll sideways inside it, under a fade. */}
+      <View
+        className="overflow-hidden"
+        style={{
+          borderRadius: cell.radius,
+          borderWidth: StyleSheet.hairlineWidth,
+          borderColor: colors.separator,
+        }}
+      >
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View
-          className="rounded-2xl overflow-hidden"
-          style={{
-            borderWidth: StyleSheet.hairlineWidth,
-            borderColor: colors.separator,
-          }}
-        >
+        <View>
           {/* Header band uses the faint large-area fill (iOS quaternarySystemFill) so it reads as structure, not a control. An excerpt highlight sits on the unit behind it, so a tinted table shows the band slightly darker than its rows — the kit's structure wins over a uniform wash. */}
           <View className="flex-row bg-fill-quaternary">
-            {headers.map((cell, ci) => (
+            {headers.map((head, ci) => (
               <View
                 key={ci}
-                style={[{ width: columnWidth }, ci > 0 && divider(colors.separator, "left")]}
-                className="px-3 py-2"
+                style={[{ width: columnWidth, paddingHorizontal: cell.padX, paddingVertical: cell.padY }, ci > 0 && divider(colors.separator, "left")]}
               >
                 <Text
                   suppressHighlighting
                   onLongPress={onLongPress}
                   className="font-sans text-subhead font-semibold text-foreground"
                 >
-                  {cell.map(renderInline)}
+                  {head.map(renderInline)}
                 </Text>
               </View>
             ))}
@@ -372,20 +388,19 @@ function TableBlock({
             <View
               key={ri}
               className="flex-row"
-              style={divider(colors.separator, "top")}
+              style={ri > 0 ? divider(colors.separator, "top") : undefined}
             >
-              {row.map((cell, ci) => (
+              {row.map((body, ci) => (
                 <View
                   key={ci}
-                  style={[{ width: columnWidth }, ci > 0 && divider(colors.separator, "left")]}
-                  className="px-3 py-2"
+                  style={[{ width: columnWidth, paddingHorizontal: cell.padX, paddingVertical: cell.padY }, ci > 0 && divider(colors.separator, "left")]}
                 >
                   <Text
                     suppressHighlighting
                     onLongPress={onLongPress}
                     className="font-sans text-subhead text-foreground"
                   >
-                    {cell.map(renderInline)}
+                    {body.map(renderInline)}
                   </Text>
                 </View>
               ))}
@@ -393,6 +408,16 @@ function TableBlock({
           ))}
         </View>
       </ScrollView>
+      {isScrollable ? (
+        <LinearGradient
+          pointerEvents="none"
+          colors={[withAlpha(colors.background, 0), colors.background]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: cell.fadeWidth }}
+        />
+      ) : null}
+      </View>
     </View>
   );
 }
@@ -408,12 +433,26 @@ export function Markdown({
   trailing,
   isSelectable = false,
   previewSelection,
+  hitTerm,
+  renderHit,
 }: MarkdownProps): React.ReactElement {
   const unitRefs = React.useRef(new Map<string, View>());
   const prefix = highlightPrefix ?? "";
   // Reparsing on every render would run the whole reply through the parser twice per menu open/close.
   const blocks = React.useMemo(() => parseMarkdown(source), [source]);
   const units = React.useMemo(() => groupIntoUnits(blocks), [blocks]);
+  const hitIndex = React.useMemo<number | undefined>(() => {
+    const needle = hitTerm?.trim().toLowerCase() ?? "";
+    if (needle.length === 0 || renderHit === undefined) return undefined;
+    const found = blocks.findIndex((block) => blockToPlainText(block).toLowerCase().includes(needle));
+    return found < 0 ? undefined : found;
+  }, [blocks, hitTerm, renderHit]);
+  // The wash holds the block's own gap inside out, so the block keeps its place in the column's rhythm.
+  const wrapHit = (element: React.ReactElement, key: number): React.ReactElement => (
+    <View key={`hit${key}`} style={{ marginBottom: BLOCK_GAP }}>
+      {renderHit?.(<View style={{ marginBottom: -BLOCK_GAP }}>{element}</View>)}
+    </View>
+  );
   const isNative =
     isNativeSelectionSupported && (isSelectable || onLongPressExcerpt !== undefined);
   // Measure the unit's container and hand its top/bottom to the pill so it anchors above/below, not over the text.
@@ -463,6 +502,7 @@ export function Markdown({
             <QuoteBlock key={key}>{children}</QuoteBlock>
           )}
           {...(previewSelection !== undefined ? { previewSelection } : {})}
+          {...(hitIndex !== undefined ? { hitIndex, wrapHit } : {})}
         />
       </View>
     );
@@ -479,7 +519,7 @@ export function Markdown({
           ? block.items
           : [];
       out.push(
-        <View key={i} className="mb-3.5 gap-1">
+        <View key={i} style={{ marginBottom: BLOCK_GAP, gap: LIST_ITEM_GAP }}>
           {items.map((item, idx) => {
             const iKey = unit.itemKeys[idx];
             const marker =
@@ -510,15 +550,14 @@ export function Markdown({
       const u = units[i];
       if ("itemKeys" in u || u.key !== key) break;
       const isTail = i === blocks.length - 1 && blocks[i].type === "paragraph";
-      grouped.push(
-        renderBlock(
-          blocks[i],
-          i,
-          (): void => open(key),
-          false,
-          isTail ? trailing : undefined,
-        ),
+      const drawn = renderBlock(
+        blocks[i],
+        i,
+        (): void => open(key),
+        false,
+        isTail ? trailing : undefined,
       );
+      grouped.push(i === hitIndex ? wrapHit(drawn, i) : drawn);
       i += 1;
     }
     // Pad the top by whatever the last block's bottom margin exceeds the first block's top margin, then pull the same

@@ -11,8 +11,9 @@ import RotateCw from "lucide-react-native/icons/rotate-cw";
 import { Button } from "@/components/ui/Button";
 import { Markdown } from "@/components/ui/Markdown";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { strokeWidth } from "@/lib/design/tokens";
+import { componentLayout, strokeWidth } from "@/lib/design/tokens";
 import { MessageBubble } from "@/components/chat/MessageBubble";
+import { SearchHitHighlight } from "@/components/chat/SearchHitHighlight";
 import { VersionPager } from "@/components/chat/VersionPager";
 import { MemoryNote } from "@/components/chat/MemoryNote";
 import { ReplyActions } from "@/components/chat/ReplyActions";
@@ -66,7 +67,13 @@ export interface AssistantMessageProps {
   onNewChat?: () => void;
   // Opens the reasoning block before any touch; only a frame preview passes it.
   initialThinking?: { isOpen: boolean; openStep: number | null };
+  // The term a search hit opened this reply on: the paragraph holding it gets the hit's wash.
+  searchHitTerm?: string;
 }
+
+const renderSearchHit = (children: React.ReactNode): React.ReactElement => (
+  <SearchHitHighlight variant="block">{children}</SearchHitHighlight>
+);
 
 // Non-fatal note on a landed bubble: the web search failed (auth/network) but the model still answered, so the user knows the reply wasn't grounded in a search.
 function WebSearchFailedNote(): React.ReactElement {
@@ -95,6 +102,7 @@ function AssistantMessageImpl({
   branchFromId = null,
   onNewChat,
   initialThinking,
+  searchHitTerm,
 }: AssistantMessageProps): React.ReactElement {
   const colors = useThemeColors();
   // Mid-stream web-tool status for this chat (cleared between rounds); shown only on the streaming row.
@@ -215,7 +223,8 @@ function AssistantMessageImpl({
   const hasContent = message.content.length > 0;
   // A web tool is running right now — only on the live streaming row, never on older bubbles that share the chat's transient activity.
   const isSearching = isStreaming && toolActivity !== undefined;
-  const showCursor = !isPending && isStreaming && !hasContent;
+  // While only reasoning streams, the thinking block is the live signal; a caret under it would point at nothing.
+  const showCursor = !isPending && isStreaming && !hasContent && !hasThinking;
   // The on-device model is still loading its weights: the same slot as "Thinking", until the first token hands over.
   const isPreparing =
     isPending &&
@@ -297,6 +306,7 @@ function AssistantMessageImpl({
           highlightPrefix={String(message.id)}
           activeHighlightKey={activeHighlightKey}
           trailing={isStreaming && !isPending ? <StreamingCursor /> : undefined}
+          {...(searchHitTerm !== undefined ? { hitTerm: searchHitTerm, renderHit: renderSearchHit } : {})}
         />
       ) : null}
       {sources.length > 0 && !isStreaming ? (
@@ -333,16 +343,16 @@ function AssistantMessageImpl({
       {isInterrupted ? (
         <View className="flex-row flex-wrap items-center" style={{ gap: 10 }}>
           {canContinue ? (
-            <Button variant="secondary" size="sm" onPress={handleContinue}>
+            <Button variant="secondary" size="md" onPress={handleContinue}>
               <ArrowRight size={15} color={colors.label} strokeWidth={strokeWidth.heavy} />
-              <Text className="ml-1.5 font-sans font-semibold text-subhead text-label">
+              <Text className="font-sans font-semibold text-subhead text-label" style={{ marginLeft: componentLayout.replyNotice.actionIconGap }}>
                 Continue
               </Text>
             </Button>
           ) : onRetry !== undefined ? (
-            <Button variant="secondary" size="sm" onPress={handleRetry}>
+            <Button variant="secondary" size="md" onPress={handleRetry}>
               <RotateCw size={15} color={colors.label} strokeWidth={strokeWidth.heavy} />
-              <Text className="ml-1.5 font-sans font-semibold text-subhead text-label">
+              <Text className="font-sans font-semibold text-subhead text-label" style={{ marginLeft: componentLayout.replyNotice.actionIconGap }}>
                 Retry
               </Text>
             </Button>
@@ -402,7 +412,8 @@ function areEqual(
     prev.precedingUser === next.precedingUser &&
     prev.branchFromId === next.branchFromId &&
     prev.onNewChat === next.onNewChat &&
-    prev.initialThinking === next.initialThinking
+    prev.initialThinking === next.initialThinking &&
+    prev.searchHitTerm === next.searchHitTerm
   );
 }
 

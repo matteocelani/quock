@@ -100,6 +100,9 @@ export interface NativeMarkdownProps {
   renderBlock: (node: BlockNode, key: number) => React.ReactElement;
   renderQuote: (children: React.ReactNode, key: number) => React.ReactElement;
   previewSelection?: [number, number];
+  // A top-level block drawn on its own and passed through `wrapHit` (the paragraph a search hit opened on).
+  hitIndex?: number;
+  wrapHit?: (element: React.ReactElement, key: number) => React.ReactElement;
 }
 
 // A quote nests its own segments, drawn in the quiet style behind the quote bar.
@@ -109,25 +112,29 @@ function renderSegments(
   isQuoted: boolean,
 ): React.ReactElement[] {
   const preview = props.previewSelection ?? devPreviewSelection.current;
-  return segmentBlocks(blocks, isQuoted).map((segment) => {
+  const hitIndex = isQuoted ? undefined : props.hitIndex;
+  const wrap = (element: React.ReactElement, index: number): React.ReactElement =>
+    index === hitIndex && props.wrapHit !== undefined ? props.wrapHit(element, index) : element;
+  return segmentBlocks(blocks, isQuoted, hitIndex).map((segment) => {
     if (segment.kind === "text") {
-      return (
+      return wrap(
         <SelectableSegment
           key={`t${segment.start}`}
           blocks={segment.blocks}
           {...(preview !== null && !isQuoted && segment.start === 0
             ? { previewSelection: preview }
             : {})}
-        />
+        />,
+        segment.start,
       );
     }
     if (segment.node.type === "blockquote") {
-      return props.renderQuote(
-        renderSegments(segment.node.children, props, true),
+      return wrap(
+        props.renderQuote(renderSegments(segment.node.children, props, true), segment.index),
         segment.index,
       );
     }
-    return props.renderBlock(segment.node, segment.index);
+    return wrap(props.renderBlock(segment.node, segment.index), segment.index);
   });
 }
 

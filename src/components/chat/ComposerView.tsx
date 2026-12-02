@@ -14,7 +14,7 @@ import { KeyboardAvoidingView, useKeyboardState } from "react-native-keyboard-co
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
 import Brain from "lucide-react-native/icons/brain";
-import ChevronDown from "lucide-react-native/icons/chevron-down";
+import ArrowDown from "lucide-react-native/icons/arrow-down";
 import CircleDashed from "lucide-react-native/icons/circle-dashed";
 import Globe from "lucide-react-native/icons/globe";
 import ImagePlus from "lucide-react-native/icons/image-plus";
@@ -318,11 +318,13 @@ export function ComposerView({
         ) : null}
         {isJumpToLatestVisible && onJumpToLatest ? (
           // One arrow for every state, out of flow so warning texts / the strip grow without moving it.
+          // Centred over the card, as the frame draws it.
           <View
             pointerEvents="box-none"
-            className="pr-3"
+            className="items-center"
             style={{
               position: "absolute",
+              left: 0,
               right: 0,
               bottom: restingBottomPad + cardHeight + CARD.jumpGap,
               zIndex: zLayer.composer + 1,
@@ -330,8 +332,11 @@ export function ComposerView({
             }}
           >
             <GlassOrb variant="regular" interactive onPress={onJumpToLatest} borderRadius={999} accessibilityLabel="Scroll to latest">
-              <View className="w-9.5 h-9.5 items-center justify-center">
-                <ChevronDown size={iconSize.lg} color={colors.foreground} strokeWidth={strokeWidth.regular} />
+              <View
+                className="items-center justify-center"
+                style={{ width: componentLayout.floatingHeader.orbHeight, height: componentLayout.floatingHeader.orbHeight }}
+              >
+                <ArrowDown size={iconSize.xl} color={colors.foreground} strokeWidth={strokeWidth.bold} />
               </View>
             </GlassOrb>
           </View>

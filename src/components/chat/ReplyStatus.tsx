@@ -8,6 +8,7 @@ import { toolStatusLine } from "@/components/chat/replyCopy";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { iconSize, strokeWidth } from "@/lib/design/tokens";
 import type { ToolActivity } from "@/modules/chat/stores/streaming.store";
+import { formatModelName } from "@/modules/models/lib/formatModelName";
 
 export interface SearchingIndicatorProps {
   activity: ToolActivity;
@@ -45,6 +46,7 @@ export function PreparingIndicator({
   model,
 }: PreparingIndicatorProps): React.ReactElement {
   const colors = useThemeColors();
+
   return (
     <View
       className="flex-row items-center gap-1.5"
@@ -52,7 +54,7 @@ export function PreparingIndicator({
     >
       <Spinner size={iconSize.lg} color={colors.signatureInk} />
       <Text className="flex-1 font-sans text-subhead text-label-secondary">
-        {`Preparing ${model} for first use…`}
+        {`Preparing ${formatModelName(model)} for first use…`}
       </Text>
     </View>
   );

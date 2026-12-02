@@ -4,6 +4,7 @@ import {
   inlineToRuns,
   segmentBlocks,
 } from "@/components/ui/markdown/selectableDoc";
+import { nativeText } from "@/lib/design/tokens";
 
 describe("segmentBlocks", () => {
   it("merges consecutive text blocks into one segment", () => {
@@ -31,7 +32,7 @@ describe("segmentBlocks", () => {
   it("closes a list with the block gap and tightens the items", () => {
     const [segment] = segmentBlocks(parseMarkdown("- a\n- b\n- c"));
     if (segment.kind !== "text") throw new Error("expected text");
-    expect(segment.blocks.map((b) => b.spacingAfter)).toEqual([3.5, 3.5, undefined]);
+    expect(segment.blocks.map((b) => b.spacingAfter)).toEqual([nativeText.listGap, nativeText.listGap, undefined]);
   });
 
   it("numbers an ordered list from its start", () => {

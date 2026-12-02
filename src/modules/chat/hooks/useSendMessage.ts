@@ -6,6 +6,7 @@ import type { WireChatMessage } from "@/modules/chat/api/chat";
 import type { UiAttachment } from "@/modules/chat/types";
 import { useApi } from "@/lib/contexts/ApiContext";
 import { useDb } from "@/lib/contexts/DbContext";
+import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
 import type { DbAttachment, DbMemoryFact, DbMessage } from "@/lib/db/types";
@@ -207,9 +208,39 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
   );
   // A throw between the placeholder row and the stream leaves that row `pending` forever: the chat sits on the typing
   // dots with nothing to retry and no reason shown. Mark the turn failed instead, so the failure is visible and retryable.
+  // A fresh send that fails before streaming passes `restore`: the turn leaves the thread and its text goes back into
+  // the composer, as the toast says. A rewrite of an existing turn keeps a failed reply to retry instead.
   const failPending = React.useCallback(
-    async (assistantId: MessageId, err: unknown): Promise<void> => {
+    async (
+      assistantId: MessageId,
+      err: unknown,
+      restore?: { userId: MessageId; text: string },
+    ): Promise<void> => {
       console.warn("useSendMessage: failed before the stream started:", err);
+      if (restore !== undefined) {
+        try {
+          // Attachments, versions and extras go with the rows (ON DELETE CASCADE).
+          await messages.delete(assistantId);
+          await messages.delete(restore.userId);
+        } catch (deleteErr) {
+          console.warn("useSendMessage: could not take the failed turn back:", deleteErr);
+        }
+        queryClient.setQueryData<UseChatData>(queryKeys.chat(chatId), (prev) =>
+          prev === undefined
+            ? prev
+            : {
+                ...prev,
+                messages: prev.messages.filter((m) => m.id !== assistantId && m.id !== restore.userId),
+              },
+        );
+        useComposerRestoreStore.getState().set({ chatId, text: restore.text });
+        toast({
+          title: "Couldn't send.",
+          description: "Check your connection. Your text is back in the composer.",
+          tone: "error",
+        });
+        return;
+      }
       try {
         await messages.update(assistantId, {
           status: "error",
@@ -232,7 +263,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       );
       toast({
         title: "Couldn't send.",
-        description: "Check your connection. Your text is back in the composer.",
+        description: "Check your connection, then try again.",
         tone: "error",
       });
     },
@@ -538,7 +569,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
           });
         }
       } catch (err) {
-        await failPending(placeholderAssistant.id, err);
+        await failPending(placeholderAssistant.id, err, { userId: userMessage.id, text });
         return;
       }
       // Nothing quiet may overwrite a failure the user has already been shown.

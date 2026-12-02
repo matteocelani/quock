@@ -9,6 +9,7 @@ import { ChatHome } from "@/components/chat/ChatHome";
 import { Composer } from "@/components/chat/Composer";
 import { SourcesSheet } from "@/components/chat/SourcesSheet";
 import { UserMessage } from "@/components/chat/UserMessage";
+import { seedChat } from "@/components/dev/previews/chatSeed";
 import { FloatingHeader } from "@/components/layout/FloatingHeader";
 import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import type {
@@ -21,10 +22,10 @@ import type {
   MessageStatus,
 } from "@/lib/db/types";
 import { componentLayout } from "@/lib/design/tokens";
-import { queryKeys } from "@/lib/hooks/queryKeys";
 import { asChatId, asMessageId, type ChatId, type MessageId } from "@/lib/types/ids";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
+import { COMPLETION_CAPABILITY, THINKING_CAPABILITY } from "@/modules/models/constants";
 import { useOnDevicePreparingStore } from "@/modules/models/stores/onDevicePreparing.store";
 
 const NOW = 1_800_000_000_000;
@@ -109,11 +110,19 @@ interface SeededProps {
   model?: string | null;
   extras?: ReadonlyMap<MessageId, MessageExtras>;
   live?: LiveSpec;
+  // The composer's Thinking pill, which shows only while it is on.
+  isThinkingOn?: boolean;
+  isSearchOn?: boolean;
+  // What an on-device model can do (a cloud one can search and think).
+  capabilities?: readonly string[];
+  draft?: string;
+  // Lands on the latest turn, as a chat opens, instead of the first one most frames draw.
+  isAtEnd?: boolean;
   children?: React.ReactNode;
 }
 
 // Seeds the caches and the live stores before the first render so the real screen never reads the database.
-function useSeed({ name, turns, model = "glm-5.3", extras, live }: SeededProps): ChatId {
+function useSeed({ name, turns, model = "glm-5.3", extras, live, isThinkingOn = false, isSearchOn = true, capabilities }: SeededProps): ChatId {
   const queryClient = useQueryClient();
   const chatId = asChatId(`preview-${name}`);
   useState(() => {
@@ -122,8 +131,15 @@ function useSeed({ name, turns, model = "glm-5.3", extras, live }: SeededProps):
       messages: turns.map((spec, i) => messageOf(chatId, i + 1, spec)),
       attachmentsByMessage: new Map(),
     };
-    queryClient.setQueryData(queryKeys.chat(chatId), data);
-    queryClient.setQueryData(queryKeys.messageExtras(chatId), extras ?? new Map());
+    seedChat(queryClient, {
+      chatId,
+      data,
+      model,
+      isThinkingOn,
+      isSearchOn,
+      ...(extras !== undefined ? { extras } : {}),
+      ...(capabilities !== undefined ? { capabilities } : {}),
+    });
     return null;
   });
   const liveRef = useRef(live);
@@ -133,10 +149,17 @@ function useSeed({ name, turns, model = "glm-5.3", extras, live }: SeededProps):
     if (spec?.isStreaming === true) store.startStream(chatId, new AbortController());
     if (spec?.isReasoning === true) store.setReasoning(chatId, true);
     if (spec?.tool !== undefined) store.setToolActivity(chatId, spec.tool);
-    if (spec?.preparing !== undefined) {
-      useOnDevicePreparingStore.getState().setModel(spec.preparing);
-    }
+    const preparing = spec?.preparing;
+    // The composer warms the model on mount and clears the flag when that settles, so the frame's state is held.
+    const unsubscribe =
+      preparing === undefined
+        ? undefined
+        : useOnDevicePreparingStore.subscribe((state) => {
+            if (state.model === null) state.setModel(preparing);
+          });
+    if (preparing !== undefined) useOnDevicePreparingStore.getState().setModel(preparing);
     return (): void => {
+      unsubscribe?.();
       useStreamingStore.getState().endStream(chatId);
       useOnDevicePreparingStore.getState().setModel(null);
     };
@@ -148,7 +171,12 @@ function Seeded(props: SeededProps): React.ReactElement {
   const chatId = useSeed(props);
   return (
     <>
-      <ChatHome chatId={chatId} />
+      <ChatHome
+        chatId={chatId}
+        shouldOpenAtStart={props.isAtEnd !== true}
+        {...(props.draft !== undefined ? { initialText: props.draft } : {})}
+      />
+      <FloatingHeader chatId={chatId} onNewChat={noop} />
       {props.children}
     </>
   );
@@ -168,13 +196,13 @@ function OpenThinkingFrame(props: OpenThinkingFrameProps): React.ReactElement {
     <View className="flex-1 bg-background" ref={anchor}>
       <ScrollView
         contentContainerStyle={{
-          paddingTop: insets.top + componentLayout.floatingHeader.height,
+          paddingTop: insets.top + componentLayout.floatingHeader.orbHeight + componentLayout.thread.topGap,
           paddingBottom: 220,
         }}
       >
         {rows.map((row) =>
           row.role === "user" ? (
-            <UserMessage key={row.id} message={row} />
+            <UserMessage key={row.id} message={row} onEdit={noop} />
           ) : (
             <AssistantMessage
               key={row.id}
@@ -264,15 +292,17 @@ function errorFrame(
     extras !== undefined
       ? new Map<MessageId, MessageExtras>([[asMessageId(4), extrasOf(extras)]])
       : undefined;
+  // An on-device model has no web search, so its turns carry no "Web search" line.
+  const isSearch = !model.endsWith("-mlx");
   return (
     <Seeded
       name={name}
       model={model}
       extras={map}
       turns={[
-        { role: "user", content: previous.user },
+        { role: "user", content: previous.user, sentWithWebSearch: isSearch },
         { role: "assistant", content: previous.reply, model },
-        { role: "user", content: userText },
+        { role: "user", content: userText, sentWithWebSearch: isSearch },
         { role: "assistant", content: "", status: "error", errorCode: code, model },
       ]}
     />
@@ -295,7 +325,7 @@ const memoryForgot: DbMemoryChange = {
 };
 
 const MARKDOWN_REPLY =
-  "# Kepler's third law\n\nA planet's year depends only on how far it is from the Sun. Square the period and you get the cube of the distance:\n\n$$T^2 = a^3$$\n\nwith $T$ in years and $a$ in astronomical units. The general form brings in the Sun's mass $M$:\n\n$$T^2 = \\frac{4\\pi^2}{GM} a^3$$\n\n## Checking it with real planets\n\n| Planet | $a$ (AU) | $T$ (years) | $T^2$ |\n|---|---|---|---|\n| Earth | 1.00 | 1.00 | 1.00 |\n| Mars | 1.52 | 1.88 | 3.53 |\n| Jupiter | 5.20 | 11.86 | 140.7 |\n\n### Try it yourself\n\n1. Look up a planet's distance $a$ in AU\n2. Cube it: 1.52³ ≈ 3.51\n3. Take the square root: √3.51 ≈ **1.88 years**\n\n> Kepler found the pattern in 1618, nearly seventy years before Newton showed why it holds.\n\nThat's why Mars, half again as far out as Earth, takes almost twice as long to go around.";
+  "# Kepler's third law\n\nA planet's year depends only on how far it is from the Sun. Square the period and you get the cube of the distance:\n\n$$T^2 = a^3$$\n\nwith $T$ in years and $a$ in astronomical units. The general form brings in the Sun's mass $M$:\n\n$$T^2 = \\frac{4\\pi^2}{GM} \\cdot a^3$$\n\n## Checking it with real planets\n\n| Planet | $a$ (AU) | $T$ (years) | $T^2$ |\n|---|---|---|---|\n| Earth | 1.00 | 1.00 | 1.00 |\n| Mars | 1.52 | 1.88 | 3.53 |\n| Jupiter | 5.20 | 11.86 | 140.7 |\n\n### Try it yourself\n\n1. Look up a planet's distance $a$ in AU\n2. Cube it: 1.52³ ≈ 3.51\n3. Take the square root: √3.51 ≈ **1.88 years**\n\n> Kepler found the pattern in 1618, nearly seventy years before Newton showed why it holds.\n\nThat's why Mars, half again as far out as Earth, takes almost twice as long to go around.";
 
 const PRIME_STEPS =
   "**Ruling out the easy divisors**\n\n**Trying 7, 11 and 13**\n\n7 × 143 = 1,001, so it isn’t prime. Then 143 = 11 × 13, and both of those are prime.\n\n**Looking for a neat example**";
@@ -304,6 +334,7 @@ export const previews: Record<string, () => React.ReactElement> = {
   "Conversation · complete": () => (
     <Seeded
       name="complete"
+      isThinkingOn
       turns={[
         { role: "user", content: BAT_USER, sentWithWebSearch: true, sentWithThink: true },
         { role: "assistant", content: BAT_ANSWER, thinking: "Let x be the ball.", thinkingSeconds: 8 },
@@ -327,7 +358,7 @@ export const previews: Record<string, () => React.ReactElement> = {
         { role: "user", content: "Also, I’m not vegetarian anymore. I eat fish now.", sentWithWebSearch: true },
         { role: "assistant", content: "Noted. I’ll include fish when you ask for recipes." },
         { role: "user", content: "Dinner idea for tonight?", sentWithWebSearch: true },
-        { role: "assistant", content: "Grilled sea bream with lemon and a green salad." },
+        { role: "assistant", content: "**Miso-glazed salmon** with rice and greens. About 20 minutes." },
       ]}
     />
   ),
@@ -335,13 +366,14 @@ export const previews: Record<string, () => React.ReactElement> = {
     <OpenThinkingFrame
       name="thinking-expanded"
       openStep={1}
+      isThinkingOn
       extras={
         new Map<MessageId, MessageExtras>([
           [asMessageId(2), extrasOf({ stepStarts: [NOW, NOW + 2000, NOW + 5000] })],
         ])
       }
       turns={[
-        { role: "user", content: "Is 1,001 a prime number?" },
+        { role: "user", content: "Is 1,001 a prime number?", sentWithWebSearch: true, sentWithThink: true },
         {
           role: "assistant",
           thinking: PRIME_STEPS,
@@ -355,13 +387,15 @@ export const previews: Record<string, () => React.ReactElement> = {
   "Conversation · thinking (unnamed steps)": () => (
     <OpenThinkingFrame
       name="thinking-unnamed"
-      model="qwen3.5:4b"
+      model="qwen3.5:4b-mlx"
+      capabilities={[COMPLETION_CAPABILITY, THINKING_CAPABILITY]}
       openStep={null}
+      isThinkingOn
       turns={[
-        { role: "user", content: "Should I bring a jacket to Lisbon in late October?" },
+        { role: "user", content: "Should I bring a jacket to Lisbon in late October?", sentWithThink: true },
         {
           role: "assistant",
-          model: "qwen3.5:4b",
+          model: "qwen3.5:4b-mlx",
           thinkingSeconds: 7,
           thinking:
             "Late October in Lisbon: days around 21°C, nights closer to 14°C. Warm enough for a T-shirt at lunch.\n\nBut the wind off the river picks up after sunset, and autumn is when the rain comes back, maybe one day in three.\n\nSo not a coat. A light jacket that keeps out wind and a shower, something that packs small.",
@@ -375,13 +409,14 @@ export const previews: Record<string, () => React.ReactElement> = {
     <Seeded
       name="thinking-live"
       live={{ isStreaming: true, isReasoning: true }}
+      isThinkingOn
       extras={
         new Map<MessageId, MessageExtras>([
           [asMessageId(2), extrasOf({ stepStarts: [NOW, NOW + 2000, NOW + 5000] })],
         ])
       }
       turns={[
-        { role: "user", content: "How many weekdays are there between March 3 and April 18, 2027?" },
+        { role: "user", content: "How many weekdays are there between March 3 and April 18, 2027?", sentWithWebSearch: true, sentWithThink: true },
         {
           role: "assistant",
           status: "streaming",
@@ -396,11 +431,16 @@ export const previews: Record<string, () => React.ReactElement> = {
     <Seeded
       name="pending"
       live={{ isStreaming: true }}
+      isThinkingOn
       extras={new Map<MessageId, MessageExtras>([[asMessageId(2), extrasOf({ sources: KYOTO_SOURCES })]])}
       turns={[
         { role: "user", content: KYOTO_USER, sentWithWebSearch: true },
-        { role: "assistant", content: KYOTO_ANSWER },
-        { role: "user", content: "Plan a 3-day trip to Kyoto in early April on a moderate budget.", sentWithWebSearch: true },
+        {
+          role: "assistant",
+          content:
+            "Usually **late March to early April**. This year's forecast puts full bloom between March 28 and April 6.\n\nShady spots like the Philosopher's Path and Maruyama Park tend to peak a few days later than the city center, so they're a good bet if you arrive late.",
+        },
+        { role: "user", content: "Plan a 3-day trip to Kyoto in early April on a moderate budget.", sentWithWebSearch: true, sentWithThink: true },
         { role: "assistant", content: "", status: "pending" },
       ]}
     />
@@ -409,15 +449,16 @@ export const previews: Record<string, () => React.ReactElement> = {
     <Seeded
       name="streaming"
       live={{ isStreaming: true, tool: { name: "web_search", query: "Philosopher's Path hours" } }}
+      isThinkingOn
       turns={[
-        { role: "user", content: "Plan a 3-day trip to Kyoto in early April on a moderate budget.", sentWithWebSearch: true },
+        { role: "user", content: "Plan a 3-day trip to Kyoto in early April on a moderate budget.", sentWithWebSearch: true, sentWithThink: true },
         {
           role: "assistant",
           status: "streaming",
           thinking: "Plan around the bloom.",
           thinkingSeconds: 14,
           content:
-            "Aim for the **first week of April**, when the blossoms peak. Stay near Kyoto Station: every train and most buses start there, and a good business hotel runs about **¥14,000 a night**.\n\n### Day 1 · Higashiyama\n\n- Kiyomizu-dera at 8am, before the tour buses\n- Walk down Sannenzaka to Yasaka Shrine\n- Lunch in Gion, then the gardens of Kennin-ji\n\nIn the afternoon, walk the Philosopher's Path while the cherry trees are at their best",
+            "Aim for the **first week of April**, when the blossoms peak. Stay near Kyoto Station: every train and most buses start there, and a good business hotel runs about **¥14,000 a night**.\n\n## Day 1 · Higashiyama\n\n- Kiyomizu-dera at 8am, before the tour buses\n- Walk down Sannenzaka to Yasaka Shrine\n- Lunch in Gion, then the gardens of Kennin-ji\n\nIn the afternoon, walk the Philosopher's Path while the cherry trees are at their best",
         },
       ]}
     />
@@ -449,19 +490,19 @@ export const previews: Record<string, () => React.ReactElement> = {
     />
   ),
   "Conversation · markdown": () => (
-    <Seeded name="markdown" turns={[{ role: "assistant", content: MARKDOWN_REPLY }]} />
+    <Seeded name="markdown" isSearchOn={false} turns={[{ role: "assistant", content: MARKDOWN_REPLY }]} />
   ),
   "Conversation · interrupted": () => (
     <Seeded
       name="interrupted"
       turns={[
-        { role: "user", content: "Give me one word for the smell of rain" },
+        { role: "user", content: "Give me three words for the smell after rain", sentWithWebSearch: true },
         {
           role: "assistant",
           content:
             "**Petrichor** is the one you're after. Close cousins: *earthy*, *mineral* and *green*.",
         },
-        { role: "user", content: "Now describe autumn rain in a few lines" },
+        { role: "user", content: "Now describe autumn rain in a few lines", sentWithWebSearch: true },
         {
           role: "assistant",
           status: "interrupted",
@@ -474,14 +515,15 @@ export const previews: Record<string, () => React.ReactElement> = {
   "Conversation · interrupted (retry)": () => (
     <Seeded
       name="interrupted-retry"
+      isThinkingOn
       turns={[
-        { role: "user", content: "What's the fastest way from Rome to Florence?" },
+        { role: "user", content: "What’s the fastest way to get from Rome to Florence?", sentWithWebSearch: true },
         {
           role: "assistant",
           content:
             "The **Frecciarossa** high-speed train: about **1h 35m** from Roma Termini to Firenze Santa Maria Novella, with trains every 15 to 30 minutes.",
         },
-        { role: "user", content: "And how much does it cost if I book a week ahead?" },
+        { role: "user", content: "And how much does it cost if I book a week ahead?", sentWithWebSearch: true, sentWithThink: true },
         { role: "assistant", status: "interrupted", content: "", thinking: "Fares vary by day.", thinkingSeconds: 3 },
       ]}
     />
@@ -491,7 +533,7 @@ export const previews: Record<string, () => React.ReactElement> = {
       "error",
       "Summarize this week's AI news",
       {
-        user: "RAM vs VRAM?",
+        user: "What's the difference between RAM and VRAM?",
         reply:
           "**RAM** is your computer's working memory, shared by every app. **VRAM** sits on the graphics card and holds what the GPU works on: textures, frames and, for local AI, the model's weights.\n\nA model that fits in VRAM runs fast. One that spills into RAM still works, just several times slower.",
       },
@@ -502,7 +544,7 @@ export const previews: Record<string, () => React.ReactElement> = {
       "error-too-long",
       "Now the same for chapter 14, and a summary of the whole book so far.",
       {
-        user: "Give me notes on chapter 13.",
+        user: "Here are my notes on chapter 13 of the novel. Same format as before, please.",
         reply:
           "**Chapter 13.** Mara finally reads the letter, and the pace drops just when it should rise. Move the storm to the opening page so the letter lands in the middle of it.\n\nThe dialogue with Teo is the best in the book so far. Keep every line.",
       },
@@ -513,7 +555,7 @@ export const previews: Record<string, () => React.ReactElement> = {
       "error-declined",
       "Now write a doctor’s note saying I was sick last Friday.",
       {
-        user: "Write a short note asking my manager for Friday off.",
+        user: "I need a day off on Friday. Help me write to my manager.",
         reply: "Here’s a short, honest note:\n\n> Hi Sam, could I take Friday off? My work for the sprint will be done by Thursday, and Jo can cover any calls.",
       },
       "declined",
@@ -523,7 +565,7 @@ export const previews: Record<string, () => React.ReactElement> = {
       "error-rate",
       "Add a day bag and anything for the beach at Cascais",
       {
-        user: "What should I pack for Lisbon?",
+        user: "Turn these notes into a short packing list for Lisbon",
         reply:
           "**Clothes:** light layers, a sweater for the evenings and a packable rain jacket.\n\n**Shoes:** one pair with real grip. The cobbled hills get slippery when it rains.",
       },
@@ -534,7 +576,7 @@ export const previews: Record<string, () => React.ReactElement> = {
       "usage-limit",
       "Which one works better in a flat white?",
       {
-        user: "Ristretto vs espresso?",
+        user: "What’s the difference between an espresso and a ristretto?",
         reply:
           "Same coffee, less water. A **ristretto** stops the shot early, at about half the volume of an **espresso**.",
       },
@@ -546,20 +588,21 @@ export const previews: Record<string, () => React.ReactElement> = {
       "unexpected",
       "Give me five more, a bit more serious",
       {
-        user: "Names for a cat?",
+        user: "What’s a good name for a grey cat who likes boxes?",
         reply:
           "**Pixel**, **Tofu** or **Parcel**. Parcel is my favorite for a cat who climbs into every box that arrives.",
       },
       "cloud",
       undefined,
-      "qwen3.5:2b",
+      "qwen3.5:2b-mlx",
     ),
   "Conversation · no model": () => (
     <Seeded
       name="no-model"
       model={null}
+      draft="And in September?"
       turns={[
-        { role: "user", content: "Is Zermatt worth a visit in June?" },
+        { role: "user", content: "Is it worth visiting the Dolomites in June?", sentWithWebSearch: true },
         {
           role: "assistant",
           model: "glm-5.3",
@@ -572,6 +615,7 @@ export const previews: Record<string, () => React.ReactElement> = {
   "Conversation · complete · AX3": () => (
     <Seeded
       name="ax3"
+      isAtEnd
       turns={[
         { role: "user", content: BAT_USER },
         { role: "assistant", content: BAT_ANSWER },

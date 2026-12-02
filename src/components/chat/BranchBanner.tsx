@@ -5,7 +5,7 @@ import { Text, View } from "react-native";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import GitBranch from "lucide-react-native/icons/git-branch";
 import { Pressable } from "@/components/ui/Pressable";
-import { size, strokeWidth } from "@/lib/design/tokens";
+import { componentLayout, size, strokeWidth } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import type { ChatId } from "@/lib/types/ids";
 
@@ -25,11 +25,12 @@ export function BranchBanner({
     onOpenParent(parentId);
   }, [onOpenParent, parentId]);
   return (
+    // Sits in the thread like a turn, so the first turn keeps the thread's gap below it.
+    <View className="items-center" style={{ paddingBottom: componentLayout.thread.turnGap }}>
     <Pressable
       onPress={handlePress}
       accessibilityLabel={`Branched from ${parentTitle}. Open the original chat.`}
       testID="branch-banner"
-      className="self-center"
     >
       <View
         className="flex-row items-center justify-center px-4"
@@ -56,5 +57,6 @@ export function BranchBanner({
         />
       </View>
     </Pressable>
+    </View>
   );
 }

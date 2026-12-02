@@ -15,6 +15,7 @@ import {
 } from "@/modules/models/hooks/useModelCapabilities";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { usePrepareOnDeviceModel } from "@/modules/models/hooks/usePrepareOnDeviceModel";
+import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { useSendMessage } from "@/modules/chat/hooks/useSendMessage";
 import { useUIStore } from "@/lib/stores/ui.store";
@@ -47,6 +48,8 @@ export interface ComposerProps {
   // The scroll-to-latest button is hosted here (not in the list) so it rides the composer's keyboard lift; the list reports visibility and owns the scroll action.
   isJumpToLatestVisible?: boolean;
   onJumpToLatest?: () => void;
+  // Text already in the field when it mounts.
+  initialText?: string;
 }
 
 export function Composer({
@@ -61,8 +64,9 @@ export function Composer({
   onFieldGrowthChange,
   isJumpToLatestVisible,
   onJumpToLatest,
+  initialText = "",
 }: ComposerProps): React.ReactElement {
-  const [text, setText] = useState<string>("");
+  const [text, setText] = useState<string>(initialText);
   // Edit mode: the message comes back into the field; stopping or sending puts the draft that was there back.
   const editing = useEditMessageStore((st) => st.editing);
   const stopEdit = useEditMessageStore((st) => st.stopEdit);
@@ -85,6 +89,15 @@ export function Composer({
       setText(draftRef.current);
     }
   }, [editingId, editingContent]);
+  // A send that failed before streaming hands its text back here; a draft typed since stays ahead of it.
+  const restoreText = useComposerRestoreStore((st) => (st.pending?.chatId === chatId ? st.pending.text : null));
+  const takeRestore = useComposerRestoreStore((st) => st.take);
+  useEffect(() => {
+    if (restoreText === null) return;
+    const restored = takeRestore(chatId);
+    if (restored === null) return;
+    setText((current) => (current.trim().length > 0 ? `${restored}\n${current}` : restored));
+  }, [chatId, restoreText, takeRestore]);
   // An edit belongs to its chat: leaving the chat drops it.
   useEffect(() => stopEdit, [chatId, stopEdit]);
   const haptics = useHaptics();
@@ -93,7 +106,8 @@ export function Composer({
   const { model } = useChatModel(chatId);
   usePrepareOnDeviceModel(model?.name);
   const hasVision = useHasVisionCapability(model?.name);
-  const hasWebSearch = useHasToolsCapability(model?.name);
+  // With no model yet the Search pill keeps its state, so picking a model does not silently change it.
+  const hasWebSearch = useHasToolsCapability(model?.name) || model === null;
   const hasThinking = useHasThinkingCapability(model?.name);
   const [cardHeight, setCardHeight] = useState<number>(0);
   // Search and Thinking are pill toggles, each persisted per chat (DB-backed via useChatComposerModes) so a chat keeps its own setting across switches and restarts. Capability gates what shows; the persisted preference is kept, just inert under a model without the capability.

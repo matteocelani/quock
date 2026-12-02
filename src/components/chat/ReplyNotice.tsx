@@ -112,7 +112,7 @@ function ReplyNoticeImpl({
               <Button
                 key={action}
                 variant={isPrimary ? "primary" : "secondary"}
-                size="sm"
+                size="md"
                 onPress={handlers[action] as () => void}
               >
                 {ActionIcon !== undefined ? (
@@ -126,8 +126,9 @@ function ReplyNoticeImpl({
                   className={
                     isPrimary
                       ? "font-sans font-semibold text-subhead text-primary-foreground"
-                      : "ml-1.5 font-sans font-semibold text-subhead text-label"
+                      : "font-sans font-semibold text-subhead text-label"
                   }
+                  style={ActionIcon !== undefined ? { marginLeft: layout.actionIconGap } : undefined}
                 >
                   {ACTION_LABELS[action]}
                 </Text>

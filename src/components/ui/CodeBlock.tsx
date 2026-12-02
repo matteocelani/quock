@@ -9,17 +9,17 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, iconSize, timingsNamed } from "@/lib/design/tokens";
+import { withAlpha } from "@/lib/design/color";
+import { componentLayout, timingsNamed } from "@/lib/design/tokens";
 import Check from "lucide-react-native/icons/check";
 import Copy from "lucide-react-native/icons/copy";
 import { highlightCode } from "@/components/ui/markdown/highlight";
 import { Pressable } from "@/components/ui/Pressable";
 
-// Inner padding of the horizontally-scrollable code body — matches the visual rhythm of the surrounding mono text and the px-3 header above.
-const CODE_BODY_PADDING_X = 12;
-const CODE_BODY_PADDING_Y = 10;
+const CODE = componentLayout.codeBlock;
 
 export interface CodeBlockProps {
   lang?: string;
@@ -67,13 +67,19 @@ export function CodeBlock({
   return (
     <View
       testID={testID}
-      style={{ borderRadius: componentLayout.codeBlock.radius }}
-      className={clsx(
-        "bg-card border border-border overflow-hidden",
-        className,
-      )}
+      style={{ borderRadius: CODE.radius, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.separator }}
+      className={clsx("bg-card overflow-hidden", className)}
     >
-      <View className="flex-row items-center justify-between px-3 py-2 border-b border-border">
+      <View
+        className="flex-row items-center justify-between"
+        style={{
+          paddingLeft: CODE.headPadLeft,
+          paddingRight: CODE.headPadRight,
+          paddingVertical: CODE.headPadY,
+          borderBottomWidth: StyleSheet.hairlineWidth,
+          borderBottomColor: colors.separator,
+        }}
+      >
         <Text className="font-sans text-footnote text-label-secondary">
           {lang ?? "text"}
         </Text>
@@ -81,24 +87,27 @@ export function CodeBlock({
           onPress={() => {
             void handleCopy();
           }}
-          className="flex-row items-center gap-1 px-1 py-0.5"
+          accessibilityLabel={didCopy ? "Copied" : "Copy code"}
           // Copy actions feel best without a heavy haptic — the action is ambient.
           haptic={false}
         >
-          {didCopy ? (
-            <Check size={iconSize.xs + 1} color={colors.mutedForeground} />
-          ) : (
-            <Copy size={iconSize.xs + 1} color={colors.mutedForeground} />
-          )}
-          <Text className="font-sans text-footnote text-label-secondary">{didCopy ? "Copied" : "Copy"}</Text>
+          <View className="flex-row items-center" style={{ height: CODE.copyHeight, gap: CODE.copyGap }}>
+            {didCopy ? (
+              <Check size={CODE.copyIcon} color={colors.labelSecondary} strokeWidth={CODE.copyStroke} />
+            ) : (
+              <Copy size={CODE.copyIcon} color={colors.labelSecondary} strokeWidth={CODE.copyStroke} />
+            )}
+            <Text className="font-sans text-footnote font-medium text-label-secondary">{didCopy ? "Copied" : "Copy"}</Text>
+          </View>
         </Pressable>
       </View>
+      <View>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: CODE_BODY_PADDING_X, paddingVertical: CODE_BODY_PADDING_Y }}
+        contentContainerStyle={{ paddingHorizontal: CODE.bodyPadX, paddingVertical: CODE.bodyPadY }}
       >
-        <Text className="font-mono text-footnote text-foreground">
+        <Text className="font-mono text-footnote text-foreground" style={{ lineHeight: CODE.lineHeight }}>
           {segments.map((segment, index) => (
             <Text key={index} style={{ color: colors.syntax[segment.kind] }}>
               {segment.text}
@@ -106,6 +115,15 @@ export function CodeBlock({
           ))}
         </Text>
       </ScrollView>
+      {/* Lines run on sideways under a fade into the card, so a cut line reads as "scroll", not as the end. */}
+      <LinearGradient
+        pointerEvents="none"
+        colors={[withAlpha(colors.card, 0), colors.card]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: CODE.fadeWidth }}
+      />
+      </View>
     </View>
   );
 }
