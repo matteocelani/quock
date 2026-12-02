@@ -36,6 +36,8 @@ export interface TextFieldProps {
   maxLines?: number;
   /** Override the multi-line row height when the caller's typography differs from the default (22 = IBM Plex Sans 16pt). */
   lineHeight?: number;
+  /** Multi-line vertical padding inside the field; the composer card owns its own padding and passes 0. */
+  paddingY?: number;
   /** Mirrors RN TextInput.editable. Defaults to true. */
   editable?: boolean;
   /** Alias for `!editable` to match interactive primitives across the UI. */
@@ -69,6 +71,7 @@ export function TextField({
   maxLines = 8,
   // 22 = IBM Plex Sans 16pt rendered line-height; callers (e.g. Composer) override.
   lineHeight = componentLayout.composer.inputLineHeight,
+  paddingY = componentLayout.composer.inputPaddingY,
   editable = true,
   disabled,
   onFocus,
@@ -168,7 +171,6 @@ export function TextField({
   }
 
   // No explicit `height` — RN auto-sizes the multiline TextInput between minHeight and maxHeight; past maxHeight it scrolls internally. Manual contentSize tracking jittered on iOS Fabric, so the platform owns the layout.
-  const paddingY = componentLayout.composer.inputPaddingY;
   const oneLineHeight = lineHeight + paddingY * 2;
   const maxHeight = maxLines * lineHeight + paddingY * 2;
   // Pin to one line while empty: iOS Fabric keeps a stale multi-line contentSize for a frame after a programmatic

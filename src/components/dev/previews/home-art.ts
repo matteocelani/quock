@@ -8,7 +8,7 @@ function uri(svg: string): string {
 
 export function lakeArt(c: ThemeColors): string {
   return uri(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="302" viewBox="0 0 420 302"><rect width="420" height="302" fill="${c.cyan}"/><circle cx="99" cy="75" r="29" fill="${c.yellow}"/><ellipse cx="90" cy="290" rx="210" ry="140" fill="${c.mint}"/><ellipse cx="340" cy="323" rx="230" ry="140" fill="${c.green}"/></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="402" height="302" viewBox="0 0 402 302"><rect width="402" height="302" fill="${c.cyan}"/><circle cx="99" cy="75" r="29" fill="${c.yellow}"/><ellipse cx="90" cy="290" rx="210" ry="140" fill="${c.mint}"/><ellipse cx="340" cy="323" rx="230" ry="140" fill="${c.green}"/></svg>`,
   );
 }
 

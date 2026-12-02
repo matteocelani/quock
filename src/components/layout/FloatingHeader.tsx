@@ -124,7 +124,12 @@ export function FloatingHeaderView({
       }}
     >
       {/* Sits INSIDE the safe-area-top + the orb row's topGap: total blur at the screen edge, gone exactly at the orb seam. */}
-      <ScrollEdgeBlur edge="top" height={headerBlurHeight} intensity={componentLayout.scrollEdgeBlur.intensity} />
+      <ScrollEdgeBlur
+        edge="top"
+        height={headerBlurHeight}
+        intensity={componentLayout.scrollEdgeBlur.intensity}
+        fade={{ color: colors.background, height: insets.top + HEADER.height }}
+      />
       <View className="flex-row items-center justify-between">
         <View className="items-start" style={{ width: HEADER.actionsWidth }}>
           <GlassOrb
