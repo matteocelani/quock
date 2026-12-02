@@ -7,6 +7,7 @@ import ExternalLink from "lucide-react-native/icons/external-link";
 import FileText from "lucide-react-native/icons/file-text";
 import Info from "lucide-react-native/icons/info";
 import LifeBuoy from "lucide-react-native/icons/life-buoy";
+import Lock from "lucide-react-native/icons/lock";
 import ShieldCheck from "lucide-react-native/icons/shield-check";
 import {
   SETTINGS_SCROLL_PAD_TOP,
@@ -41,7 +42,7 @@ export function AboutView({
       bounces
       decelerationRate="normal"
     >
-      <Section label="About">
+      <Section label="Privacy">
         <ListRow
           icon={ShieldCheck}
           label="AI data sharing"
@@ -49,10 +50,21 @@ export function AboutView({
           trailing={
             <ChevronRight size={iconSize.md} color={colors.labelTertiary} />
           }
+          showDivider={false}
           testID="about-ai-consent"
         />
+      </Section>
+      <Section label="Help and legal">
         <ListRow
-          icon={FileText}
+          icon={LifeBuoy}
+          label="Support"
+          onPress={openSupport}
+          trailing={
+            <ExternalLink size={iconSize.md} color={colors.mutedForeground} />
+          }
+        />
+        <ListRow
+          icon={Lock}
           label="Privacy Policy"
           onPress={openPrivacy}
           trailing={
@@ -68,18 +80,10 @@ export function AboutView({
           }
         />
         <ListRow
-          icon={LifeBuoy}
-          label="Support"
-          onPress={openSupport}
-          trailing={
-            <ExternalLink size={iconSize.md} color={colors.mutedForeground} />
-          }
-        />
-        <ListRow
           icon={Info}
           label="Version"
           trailing={
-            <Text className="font-mono text-body text-muted-foreground">
+            <Text className="font-sans text-body text-label-secondary">
               {versionLabel}
             </Text>
           }

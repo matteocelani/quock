@@ -4,6 +4,7 @@ import * as WebBrowser from "expo-web-browser";
 import React, { useCallback } from "react";
 import { Linking, ScrollView, Text, View } from "react-native";
 import ExternalLink from "lucide-react-native/icons/external-link";
+import Info from "lucide-react-native/icons/info";
 import Mail from "lucide-react-native/icons/mail";
 import {
   SETTINGS_DRILL_SCROLL_PAD_TOP,
@@ -11,13 +12,12 @@ import {
 } from "@/modules/settings/constants";
 import DiscordSvg from "@/assets/icons/Discord.svg";
 import GithubSvg from "@/assets/icons/Github.svg";
-import OllamaSvg from "@/assets/icons/Ollama.svg";
 import XSvg from "@/assets/icons/X.svg";
 import { OLLAMA_LINKS } from "@/lib/api/config";
 import { ListRow } from "@/components/ui/ListRow";
 import { Section } from "@/components/ui/Section";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, iconSize, size } from "@/lib/design/tokens";
+import { iconSize, size } from "@/lib/design/tokens";
 import { useToast } from "@/lib/hooks/useToast";
 
 
@@ -52,28 +52,20 @@ export function OllamaView(): React.ReactElement {
       bounces
       decelerationRate="normal"
     >
-      <View
-        className="flex-row items-center gap-3 mt-2.5 mb-3"
-        style={{ paddingHorizontal: componentLayout.listSection.insetX }}
-      >
-        <OllamaSvg
-          width={iconSize["3xl"]}
-          height={iconSize["3xl"]}
-          color={colors.foreground}
-        />
-        <Text className="font-sans font-semibold text-title-3 text-foreground">
-          Ollama
-        </Text>
-      </View>
-      <Text
-        className="font-sans text-footnote text-muted-foreground mb-4.5"
-        style={{ paddingHorizontal: componentLayout.listSection.insetX }}
-      >
-        Quock is a third-party chat client for Ollama Cloud — your messages
-        go to Ollama&apos;s servers and the responses stream back to your
-        device. Quock is not affiliated with or endorsed by Ollama, Inc.
-      </Text>
       <Section>
+        <View
+          className="flex-row items-start gap-3 px-4 py-3.5"
+          testID="ollama-disclaimer"
+        >
+          <Info size={iconSize.md} color={colors.mutedForeground} />
+          <Text className="flex-1 font-sans text-subhead text-muted-foreground">
+            Quock is a third-party app: your messages go to Ollama&apos;s
+            servers and the replies come back to this device. It isn&apos;t
+            affiliated with or endorsed by Ollama, Inc.
+          </Text>
+        </View>
+      </Section>
+      <Section label="Official channels">
         <ListRow
           leading={
             <GithubSvg
