@@ -37,7 +37,6 @@ function chat(id: string, title: string, ageDays: number, extra: Partial<ChatSum
 
 const OPEN = asChatId("open");
 const RICE = asChatId("rice");
-const RN = asChatId("rn");
 const ESPRESSO = asChatId("espresso");
 
 function frameChats(overrides: { withoutEspresso?: boolean; branch?: boolean } = {}): ChatSummary[] {
