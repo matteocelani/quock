@@ -24,6 +24,7 @@ import {
   type ThemeMode,
 } from "@/lib/theme/ThemeContext";
 import { iconSize, strokeWidth } from "@/lib/design/tokens";
+import { isAnswerNotificationSupported } from "@/lib/notifications/answerNotification";
 import { isOnDeviceSupported } from "@/lib/onDevice/onDeviceLLM";
 import { useUIStore } from "@/lib/stores/ui.store";
 import type { AnchorRect } from "@/lib/types/geometry";
@@ -40,6 +41,7 @@ import { useSettingsStore } from "@/lib/stores/settings.store";
 import {
   countCustomInstructions,
   formatCustomCount,
+  formatMemoryValue,
 } from "@/modules/settings/lib/settingsSummary";
 
 const THEME_LABELS: Record<ThemeMode, string> = {
@@ -62,6 +64,7 @@ function ValueTrailing({ value, children }: { value: string; children: React.Rea
 export interface SettingsViewProps {
   onChangeModel?: () => void;
   onOpenTextActions?: () => void;
+  onOpenMemory?: () => void;
   // Publishes the centered overlay (the clear-chats chooser) up to AccountSheet so it renders in the Sheet's
   // `overlays` slot — full-display centering, not inside the settings card. Null clears it.
   onRenderOverlays?: (overlays: React.ReactNode) => void;
@@ -70,6 +73,7 @@ export interface SettingsViewProps {
 export function SettingsView({
   onChangeModel,
   onOpenTextActions,
+  onOpenMemory,
   onRenderOverlays,
 }: SettingsViewProps): React.ReactElement {
   const colors = useThemeColors();
@@ -77,7 +81,6 @@ export function SettingsView({
   const haptics = useSettingsStore((s) => s.hapticsEnabled);
   const setHapticsEnabled = useSettingsStore((s) => s.setHapticsEnabled);
   const isMemoryEnabled = useSettingsStore((s) => s.isMemoryEnabled);
-  const setMemoryEnabled = useSettingsStore((s) => s.setMemoryEnabled);
   const {
     isChooserOpen,
     openChooser,
@@ -227,12 +230,17 @@ export function SettingsView({
           <ListRow
             icon={BookUser}
             label="Memory"
+            onPress={onOpenMemory}
             trailing={
-              <Switch
-                value={isMemoryEnabled}
-                onValueChange={setMemoryEnabled}
-              />
+              <ValueTrailing value={formatMemoryValue(isMemoryEnabled)}>
+                <ChevronRight
+                  size={iconSize.md}
+                  color={colors.labelTertiary}
+                  strokeWidth={strokeWidth.bold}
+                />
+              </ValueTrailing>
             }
+            showDivider={isAnswerNotificationSupported}
           />
           <AnswerNotificationRow />
         </Section>

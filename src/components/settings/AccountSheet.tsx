@@ -13,6 +13,7 @@ import Animated, {
 import { AboutView } from "@/components/settings/AboutView";
 import { AccountView } from "@/components/settings/AccountView";
 import { AiDataView } from "@/components/settings/AiDataView";
+import { MemoryView } from "@/components/settings/MemoryView";
 import { OllamaView } from "@/components/settings/OllamaView";
 import { SettingsView } from "@/components/settings/SettingsView";
 import { TextActionsView } from "@/components/settings/TextActionsView";
@@ -96,7 +97,7 @@ export interface AccountSheetProps {
   onChangeModel?: () => void;
 }
 
-type AccountSheetView = "account" | "settings" | "about" | "ollama" | "aiData" | "textActions";
+type AccountSheetView = "account" | "settings" | "about" | "ollama" | "aiData" | "textActions" | "memory";
 
 export function AccountSheet({
   visible,
@@ -114,6 +115,7 @@ export function AccountSheet({
   // Text-actions pane publishes its editor dialog here, same reasoning.
   const [textActionsOverlays, setTextActionsOverlays] =
     useState<React.ReactNode>(null);
+  const [memoryOverlays, setMemoryOverlays] = useState<React.ReactNode>(null);
   const { user } = useAuth();
   const { signOut } = useSignOut();
   const toast = useToast();
@@ -127,6 +129,7 @@ export function AccountSheet({
   const [isSettlingAiData, setIsSettlingAiData] = useState<boolean>(false);
   const [isSettlingTextActions, setIsSettlingTextActions] =
     useState<boolean>(false);
+  const [isSettlingMemory, setIsSettlingMemory] = useState<boolean>(false);
   // Shared values drive the crossfade. Each view animates its own progress to 1 while the others animate to 0.
   const accountProgress = useSharedValue(1);
   const settingsProgress = useSharedValue(0);
@@ -134,6 +137,7 @@ export function AccountSheet({
   const ollamaProgress = useSharedValue(0);
   const aiDataProgress = useSharedValue(0);
   const textActionsProgress = useSharedValue(0);
+  const memoryProgress = useSharedValue(0);
   useEffect(() => {
     if (prevViewRef.current === view) return;
     prevViewRef.current = view;
@@ -143,6 +147,7 @@ export function AccountSheet({
     setIsSettlingOllama(true);
     setIsSettlingAiData(true);
     setIsSettlingTextActions(true);
+    setIsSettlingMemory(true);
     animatePane(settingsProgress, view === "settings", setIsSettlingSettings);
     animatePane(accountProgress, view === "account", setIsSettlingAccount);
     animatePane(aboutProgress, view === "about", setIsSettlingAbout);
@@ -153,6 +158,7 @@ export function AccountSheet({
       view === "textActions",
       setIsSettlingTextActions,
     );
+    animatePane(memoryProgress, view === "memory", setIsSettlingMemory);
   }, [
     view,
     settingsProgress,
@@ -161,6 +167,7 @@ export function AccountSheet({
     ollamaProgress,
     aiDataProgress,
     textActionsProgress,
+    memoryProgress,
   ]);
   const settingsAnimatedStyle = useDrillStyle(
     settingsProgress,
@@ -189,6 +196,11 @@ export function AccountSheet({
   );
   const textActionsAnimatedStyle = useDrillStyle(
     textActionsProgress,
+    SETTINGS_DRILL_SCALE_FROM,
+    SETTINGS_DRILL_SCALE_TO,
+  );
+  const memoryAnimatedStyle = useDrillStyle(
+    memoryProgress,
     SETTINGS_DRILL_SCALE_FROM,
     SETTINGS_DRILL_SCALE_TO,
   );
@@ -237,7 +249,9 @@ export function AccountSheet({
             ? aiDataOverlays
             : view === "textActions"
               ? textActionsOverlays
-              : null
+              : view === "memory"
+                ? memoryOverlays
+                : null
       }
     >
       {view === "settings" ? (
@@ -248,6 +262,9 @@ export function AccountSheet({
       ) : null}
       {view === "textActions" ? (
         <SheetHeader title="Text actions" left={renderBackChevron("settings")} />
+      ) : null}
+      {view === "memory" ? (
+        <SheetHeader title="Memory" left={renderBackChevron("settings")} />
       ) : null}
       {view === "ollama" ? (
         <SheetHeader title="Ollama" left={renderBackChevron("about")} />
@@ -281,6 +298,7 @@ export function AccountSheet({
             <SettingsView
               onChangeModel={onChangeModel}
               onOpenTextActions={(): void => setView("textActions")}
+              onOpenMemory={(): void => setView("memory")}
               onRenderOverlays={setSettingsOverlays}
             />
           </DrillFrame>
@@ -310,6 +328,14 @@ export function AccountSheet({
             animatedKey="textactions-view"
           >
             <TextActionsView onRenderOverlays={setTextActionsOverlays} />
+          </DrillFrame>
+        ) : view === "memory" ? (
+          <DrillFrame
+            isAnimating={isSettlingMemory}
+            animatedStyle={memoryAnimatedStyle}
+            animatedKey="memory-view"
+          >
+            <MemoryView onRenderOverlays={setMemoryOverlays} />
           </DrillFrame>
         ) : (
           <DrillFrame
