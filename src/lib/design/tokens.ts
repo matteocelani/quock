@@ -351,7 +351,8 @@ export interface DesignBoxShadow {
   attachStrip: string; // the strip floating above the composer
   attachRemove: string; // the 28pt remove x on a photo or file
   fileTile: string; // the type tile inside a file row
-  // Chats drawer: the open row's hairline lift, the row lifted by a long-press, and the tile of an empty or failed list.
+  // Chats drawer: the open row's hairline lift, the row lifted by a long-press, and the tile of an empty or failed list
+  // (also the Consent bear tile: both are the kit's q-tile).
   drawerRowOn: string;
   liftedRow: string;
   stateTile: string;
@@ -672,7 +673,7 @@ export interface DesignComponentLayout {
     heroTopGap: number; // 6 — under the status bar, to the bear tile
     heroToCards: number; // 18 — headline to the first promise
     promiseGap: number; // 10 — between the promise cards
-    cardRadius: number; // 26
+    cardRadius: number; // 22
     cardPadY: number; // 16
     cardPadLeft: number; // 14
     cardPadRight: number; // 16
@@ -1027,7 +1028,7 @@ export const componentLayout: DesignComponentLayout = {
     heroTopGap: 6,
     heroToCards: 18,
     promiseGap: 10,
-    cardRadius: 26,
+    cardRadius: 22,
     cardPadY: 16,
     cardPadLeft: 14,
     cardPadRight: 16,
