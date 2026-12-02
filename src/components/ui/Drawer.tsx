@@ -2,7 +2,7 @@
 // a Sheet is a Modal in its own window, so it can cover the screen but never move it, which is the whole gesture here.
 
 import React, { useCallback, useEffect, useRef } from "react";
-import { Pressable as RNPressable, StyleSheet, View } from "react-native";
+import { Pressable as RNPressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   clamp,
@@ -13,10 +13,9 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import { boxShadow, componentLayout, regularLayout, timingsNamed, zLayer } from "@/lib/design/tokens";
+import { boxShadow, componentLayout, timingsNamed, zLayer } from "@/lib/design/tokens";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import { decelerateEasing, sheetSpring } from "@/lib/design/motion";
-import { useLayout } from "@/lib/hooks/useLayout";
 
 export interface DrawerProps {
   // Owned by the caller so other surfaces can read the SAME value — the header's icon rides it and therefore follows a
@@ -25,8 +24,6 @@ export interface DrawerProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   panel: React.ReactNode;
-  // True where the chats list is tiled beside the page: nothing to pull in, and no scrim to catch taps.
-  isDisabled?: boolean;
   children: React.ReactNode;
 }
 
@@ -35,17 +32,13 @@ export function Drawer({
   isOpen,
   onOpenChange,
   panel,
-  isDisabled = false,
   children,
 }: DrawerProps): React.ReactElement {
-  const { width, isRegular } = useLayout();
+  const { width } = useWindowDimensions();
   const { resolved } = useTheme();
   const colors = useThemeColors();
   const { drawer } = componentLayout;
-  // A regular-width overlay keeps the sidebar's own width instead of three quarters of a tablet.
-  const panelWidth = isRegular
-    ? regularLayout.sidebarWidth
-    : Math.round(width * drawer.widthRatio);
+  const panelWidth = Math.round(width * drawer.widthRatio);
   const startProgress = useSharedValue<number>(0);
   // A closed drawer only answers a pull that STARTED at the left edge, otherwise every horizontal swipe in the chat
   // would drag the screen sideways.
@@ -76,7 +69,6 @@ export function Drawer({
   );
 
   const pan = Gesture.Pan()
-    .enabled(!isDisabled)
     .activeOffsetX([-drawer.activateX, drawer.activateX])
     .failOffsetY([-drawer.failY, drawer.failY])
     .onBegin((e) => {
@@ -119,7 +111,7 @@ export function Drawer({
       <View className="flex-1 bg-background">
         {children}
         <Animated.View
-          pointerEvents={isOpen && !isDisabled ? "auto" : "none"}
+          pointerEvents={isOpen ? "auto" : "none"}
           style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrimSheet, zIndex: zLayer.drawer }, scrimStyle]}
         >
           <RNPressable

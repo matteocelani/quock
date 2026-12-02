@@ -242,7 +242,6 @@ export function AccountSheet({
       visible={visible}
       onClose={onClose}
       snapPoints={[...snapPoints]}
-      regularPresentation="form"
       overlays={
         view === "settings"
           ? settingsOverlays

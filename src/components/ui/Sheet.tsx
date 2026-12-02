@@ -22,14 +22,11 @@ import Animated, {
   withSpring,
   withTiming,
   Easing,
-  interpolate,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import { sheetSpring } from "@/lib/design/motion";
-import { boxShadow, regularLayout, sheetPrimitive, timingsNamed } from "@/lib/design/tokens";
-import { bottomSheetWidth, formSheetSize, modalSize } from "@/lib/design/layout";
-import { useLayout } from "@/lib/hooks/useLayout";
+import { boxShadow, sheetPrimitive, timingsNamed } from "@/lib/design/tokens";
 
 import { ToastViewport } from "@/components/global/ToastContext";
 import { useUIStore } from "@/lib/stores/ui.store";
@@ -45,8 +42,6 @@ export interface SheetProps {
   contentPaddingHorizontal?: number;
   /** Nodes rendered inside the sheet's Modal but OUTSIDE the card — useful for dialogs that need to center against the full display, not against a 75%-height card. */
   overlays?: React.ReactNode;
-  // On regular width the sheet becomes a centred card instead of a bottom sheet: the model picker's modal or a form sheet.
-  regularPresentation?: "modal" | "form";
   className?: string;
   testID?: string;
 }
@@ -73,23 +68,12 @@ export function Sheet({
   children,
   contentPaddingHorizontal = 0,
   overlays,
-  regularPresentation,
   className,
   testID,
 }: SheetProps): React.ReactElement {
   const { resolved } = useTheme();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
-  const layout = useLayout();
-  const centeredSize =
-    regularPresentation === undefined || !layout.isRegular
-      ? null
-      : regularPresentation === "modal"
-        ? modalSize(layout)
-        : formSheetSize(layout);
-  const isCentered = centeredSize !== null;
-  // A wide display keeps a phone-card proportion for bottom sheets instead of stretching across it.
-  const cappedWidth = bottomSheetWidth(layout.width);
   // `translateY` is the rest offset (0=open, offscreen=closed); `dragY` is the live finger offset added during a pan.
   const translateY = useSharedValue<number>(sheetPrimitive.offscreenTranslateY);
   const scrimOpacity = useSharedValue<number>(0);
@@ -167,13 +151,6 @@ export function Sheet({
   const slideStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: translateY.value + dragY.value }],
   }));
-  // A centred card fades and settles instead of sliding up from the edge.
-  const centeredStyle = useAnimatedStyle(() => ({
-    opacity: scrimOpacity.value,
-    transform: [
-      { scale: interpolate(scrimOpacity.value, [0, 1], [regularLayout.modalFadeScaleFrom, 1]) },
-    ],
-  }));
   const scrimStyle = useAnimatedStyle(() => ({
     opacity: scrimOpacity.value,
   }));
@@ -215,44 +192,25 @@ export function Sheet({
           className={className}
           // Glass ring stays on this unclipped wrapper — Fabric drops outset box shadows under overflow:hidden.
           style={[
-            centeredSize !== null
-              ? {
-                  position: "absolute",
-                  left: (layout.width - centeredSize.width) / 2,
-                  top: (layout.height - centeredSize.height) / 2,
-                  width: centeredSize.width,
-                  height: centeredSize.height,
-                  boxShadow: boxShadow.sheet[resolved],
-                  borderRadius: regularLayout.modalRadius,
-                }
-              : {
-                  position: "absolute",
-                  ...(cappedWidth !== null
-                    ? { left: (layout.width - cappedWidth) / 2, width: cappedWidth }
-                    : {
-                        left: sheetPrimitive.insetMargin,
-                        right: sheetPrimitive.insetMargin,
-                      }),
-                  // 6pt off the bare display edge — the 58pt bottom radii exist to hug the device corner curve.
-                  bottom: sheetPrimitive.insetMargin,
-                  height: heightPercent as ViewStyle["height"],
-                  boxShadow: boxShadow.sheet[resolved],
-                  ...cardRadii,
-                },
-            isCentered ? centeredStyle : slideStyle,
+            {
+              position: "absolute",
+              left: sheetPrimitive.insetMargin,
+              right: sheetPrimitive.insetMargin,
+              // 6pt off the bare display edge — the 58pt bottom radii exist to hug the device corner curve.
+              bottom: sheetPrimitive.insetMargin,
+              height: heightPercent as ViewStyle["height"],
+              boxShadow: boxShadow.sheet[resolved],
+              ...cardRadii,
+            },
+            slideStyle,
           ]}
         >
           <View
             className="flex-1 bg-surface-raised"
             // Card extends under the home indicator, so the content pads for it internally.
-            style={
-              isCentered
-                ? { borderRadius: regularLayout.modalRadius, overflow: "hidden", paddingTop: sheetPrimitive.grabberTopOffset }
-                : { ...cardRadii, overflow: "hidden", paddingBottom: insets.bottom }
-            }
+            style={{ ...cardRadii, overflow: "hidden", paddingBottom: insets.bottom }}
           >
             {/* Grabber zone — owns the pan gesture. The title row is <SheetHeader>, rendered by each sheet as content. */}
-            {isCentered ? null : (
             <GestureDetector gesture={panGesture}>
               <View>
                 <View
@@ -271,7 +229,6 @@ export function Sheet({
                 </View>
               </View>
             </GestureDetector>
-            )}
             <View
               className="flex-1"
               // contentPaddingHorizontal is a runtime number prop — kept inline.

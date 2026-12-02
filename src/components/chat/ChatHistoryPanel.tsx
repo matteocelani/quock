@@ -40,8 +40,6 @@ export interface ChatHistoryPanelProps {
   onNewChat: () => void;
   // Excluded from `deleteEmpty()` so the currently-open empty chat is not removed under the Composer's feet.
   currentChatId?: ChatId;
-  // Tiled beside the conversation: always open, so the sweep must wait for a chat and deleting the open one must leave it.
-  isEmbedded?: boolean;
 }
 
 export function ChatHistoryPanel({
@@ -50,7 +48,6 @@ export function ChatHistoryPanel({
   onSelectChat,
   onNewChat,
   currentChatId,
-  isEmbedded = false,
 }: ChatHistoryPanelProps): React.ReactElement {
   const chatsQuery = useChats();
   const deleteWithUndo = useDeleteChatWithUndo();
@@ -65,20 +62,18 @@ export function ChatHistoryPanel({
   const [query, setQuery] = useState<string>("");
   const [renamingId, setRenamingId] = useState<ChatId | null>(null);
   const [renameValue, setRenameValue] = useState<string>("");
-  const refetchChats = chatsQuery.refetch;
-  // Sweep empty drafts on each open since /c creates a row on every new-chat tap. Embedded, the panel is always open,
-  // so it waits for a current chat: on /c one is still being created and must not be swept.
+  // Sweep empty drafts on each open since /c creates a row on every new-chat tap.
   React.useEffect(() => {
-    if (!isOpen || (isEmbedded && !currentChatId)) return;
+    if (!isOpen) return;
     void db.chats
       .deleteEmpty(currentChatId)
       .then((removed) => {
-        if (removed > 0) void refetchChats();
+        if (removed > 0) void chatsQuery.refetch();
       })
       .catch((err: unknown) => {
         console.warn("ChatHistoryPanel: deleteEmpty failed", err);
       });
-  }, [isOpen, isEmbedded, db.chats, refetchChats, currentChatId]);
+  }, [isOpen, db.chats, chatsQuery, currentChatId]);
   const buckets = useMemo<Bucket[]>(() => {
     const raw = chatsQuery.data ?? [];
     // Defense-in-depth: skip rows with empty title AND excerpt even before deleteEmpty runs.
@@ -123,10 +118,8 @@ export function ChatHistoryPanel({
     (id: ChatId): void => {
       clearOpenSwipeable();
       deleteWithUndo(id);
-      // Beside the conversation the panel never covers it, so deleting the open chat has to leave it.
-      if (isEmbedded && id === currentChatId) onNewChat();
     },
-    [clearOpenSwipeable, currentChatId, deleteWithUndo, isEmbedded, onNewChat],
+    [clearOpenSwipeable, deleteWithUndo],
   );
   const handleNew = useCallback((): void => {
     // Delegate creation to the `/c` route so exactly one chat row is created per tap.

@@ -17,7 +17,6 @@ import { formatModelName } from "@/modules/models/lib/formatModelName";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { Pressable } from "@/components/ui/Pressable";
 import { useUIStore } from "@/lib/stores/ui.store";
-import { useLayout } from "@/lib/hooks/useLayout";
 import type { ChatId } from "@/lib/types/ids";
 
 export interface FloatingHeaderProps {
@@ -32,8 +31,6 @@ export function FloatingHeader({
   onNewChat,
 }: FloatingHeaderProps): React.ReactElement {
   const colors = useThemeColors();
-  // The tiled sidebar is already on screen, so the Chats orb has nothing left to open.
-  const { isSidebarTiled } = useLayout();
   const insets = useSafeAreaInsets();
   // Cover top edge → bottom of orbs so the gradient's 0% mark lands exactly on the orb seam. insets.top adapts per device; the orb sums come from the design system.
   const headerBlurHeight =
@@ -71,7 +68,6 @@ export function FloatingHeader({
       />
       <View className="flex-row items-center justify-between">
         <View className="items-start" style={{ width: componentLayout.floatingHeader.actionsWidth }}>
-        {isSidebarTiled ? null : (
         <GlassOrb
           variant="regular"
           interactive
@@ -91,7 +87,6 @@ export function FloatingHeader({
             <PanelLeft size={iconSize.xl} color={colors.foreground} strokeWidth={strokeWidth.regular} />
           </View>
         </GlassOrb>
-        )}
         </View>
         <GlassOrb
           variant="regular"

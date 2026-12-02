@@ -181,7 +181,6 @@ export function ModelPickerSheet({
       visible={visible}
       onClose={onClose}
       snapPoints={[MODEL_PICKER_SHEET_SNAP]}
-      regularPresentation="modal"
       overlays={
         <>
           <ConfirmDialog
