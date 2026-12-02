@@ -37,7 +37,7 @@ import { Pressable } from "@/components/ui/Pressable";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { Sheet } from "@/components/ui/Sheet";
 import { SheetHeader } from "@/components/ui/SheetHeader";
-import { componentLayout } from "@/lib/design/tokens";
+import { componentLayout, timingsNamed } from "@/lib/design/tokens";
 import { NetworkError } from "@/lib/api/errors";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
 import {
@@ -62,6 +62,8 @@ import { useSelectedModel } from "@/modules/models/hooks/useSelectedModel";
 import { useOnDeviceDownloadsStore } from "@/modules/models/stores/onDeviceDownloads.store";
 import { useOnDevicePreparingStore } from "@/modules/models/stores/onDevicePreparing.store";
 import { useUIStore } from "@/lib/stores/ui.store";
+import { useAuth } from "@/modules/auth/hooks/useAuth";
+import { useStartSignIn } from "@/modules/auth/hooks/useStartSignIn";
 import type { ChatId } from "@/lib/types/ids";
 import {
   MODEL_PICKER_SHEET_SNAP,
@@ -95,6 +97,8 @@ export function ModelPickerSheet({
 }: ModelPickerSheetProps): React.ReactElement {
   const modelsQuery = useAvailableModels();
   const cloudQuery = useCloudModels();
+  const { isAuthenticated } = useAuth();
+  const startSignIn = useStartSignIn();
   const isOnDeviceEnabled = visible && isOnDeviceSupported();
   const isLargeText = useIsLargeText();
   // App Review 4.2.3: a model is several hundred MB, so its size is stated and the download confirmed before it starts.
@@ -311,6 +315,28 @@ export function ModelPickerSheet({
   const stillWorks = isOnDeviceEnabled ? `\nModels on this ${DEVICE_NOUN} still work.` : "";
 
   const cloudBody = ((): React.ReactElement => {
+    // On-device only: the cloud catalogue needs an account, and Sign In runs Consent again.
+    if (!isAuthenticated) {
+      return (
+        <PickerState
+          icon={CloudIcon}
+          title="Sign in to use cloud models"
+          message={`Models on this ${DEVICE_NOUN} work without an account.`}
+          actions={[
+            {
+              label: "Sign In",
+              isPrimary: true,
+              onPress: (): void => {
+                onClose();
+                setTimeout(startSignIn, timingsNamed.sheetCloseTail);
+              },
+              testID: "model-sign-in",
+            },
+          ]}
+          testID="model-signed-out"
+        />
+      );
+    }
     if (cloudQuery.isLoading) return <ModelSkeleton />;
     if (cloudQuery.isError && cloudModels.length === 0) {
       if (cloudQuery.error instanceof NetworkError) {

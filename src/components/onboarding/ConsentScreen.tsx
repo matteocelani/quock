@@ -21,7 +21,7 @@ import {
   CONSENT_TITLE_LEAD,
   type PromiseKey,
 } from "@/components/onboarding/consentCopy";
-import { useConsentScale } from "@/components/onboarding/useConsentScale";
+import { consentScaleFor, useConsentScale } from "@/components/onboarding/useConsentScale";
 import { ScrollEdgeBlur } from "@/components/ui/ScrollEdgeBlur";
 import { Switch } from "@/components/ui/Switch";
 import { componentLayout } from "@/lib/design/tokens";
@@ -55,6 +55,7 @@ export interface ConsentScreenProps {
   // Previews only: a promise that starts open, and a page that starts scrolled.
   initialOpenKey?: PromiseKey;
   initialScrollY?: number;
+  fontScale?: number;
 }
 
 export function ConsentScreen({
@@ -71,10 +72,12 @@ export function ConsentScreen({
   onOpenTerms,
   initialOpenKey,
   initialScrollY,
+  fontScale,
 }: ConsentScreenProps): React.ReactElement {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
-  const scale = useConsentScale();
+  const systemScale = useConsentScale();
+  const scale = fontScale === undefined ? systemScale : consentScaleFor(fontScale);
   const isStacked = scale.isStacked;
   const [openKey, setOpenKey] = React.useState<PromiseKey | null>(initialOpenKey ?? null);
   const [isScrolled, setScrolled] = React.useState<boolean>((initialScrollY ?? 0) > TOP_EDGE_SCROLL_THRESHOLD);
