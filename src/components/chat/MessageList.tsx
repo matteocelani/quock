@@ -134,6 +134,7 @@ function MessageListInner(
         isStreaming: isLastAssistantStreaming,
         anchorSpace,
       };
+      if (item.id === highlight?.messageId) aProps.searchHitTerm = highlight.query;
       if (onRegenerate !== undefined) aProps.onRegenerate = onRegenerate;
       if (onRetry !== undefined) aProps.onRetry = onRetry;
       if (onFork !== undefined) aProps.onFork = onFork;
@@ -150,7 +151,8 @@ function MessageListInner(
             ?.id ?? null;
       }
       if (isLast && onContinue !== undefined) aProps.onContinue = onContinue;
-      return markHit(item, <AssistantMessage {...aProps} />);
+      // A reply washes only the paragraph that matched (inside the row), so the row itself is left bare.
+      return <AssistantMessage {...aProps} />;
     },
     [isStreaming, onRegenerate, onRetry, onFork, onContinue, onEdit, onNewChat, extrasByMessage, onSelectVersion, attachmentsByMessage, anchorSpace, messages, highlight, markHit],
   );

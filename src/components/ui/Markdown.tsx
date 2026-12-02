@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/markdown/parseMarkdown";
 import { groupIntoUnits } from "@/components/ui/markdown/groupIntoUnits";
 import { NativeMarkdown } from "@/components/ui/markdown/NativeMarkdown";
+import { blockToPlainText } from "@/components/ui/markdown/toPlainText";
 import { isNativeSelectionSupported } from "@/lib/native/NativeSelectableText";
 
 // Hands the unit's message-scoped key and its on-screen bounds; the text is resolved from the reply when acted on.
@@ -50,6 +51,9 @@ export interface MarkdownProps {
   isSelectable?: boolean;
   // Dev previews only: a [start, length] range the native view selects on mount.
   previewSelection?: [number, number];
+  // A search term: the first block that holds it is drawn through `renderHit` (the hit's wash), the rest as usual.
+  hitTerm?: string;
+  renderHit?: (children: React.ReactNode) => React.ReactElement;
 }
 // Opens a markdown link externally; a rejected promise (bad scheme / no handler) is logged, never thrown, so a malformed LLM link can't crash the row.
 function openLink(href: string): void {
@@ -429,12 +433,26 @@ export function Markdown({
   trailing,
   isSelectable = false,
   previewSelection,
+  hitTerm,
+  renderHit,
 }: MarkdownProps): React.ReactElement {
   const unitRefs = React.useRef(new Map<string, View>());
   const prefix = highlightPrefix ?? "";
   // Reparsing on every render would run the whole reply through the parser twice per menu open/close.
   const blocks = React.useMemo(() => parseMarkdown(source), [source]);
   const units = React.useMemo(() => groupIntoUnits(blocks), [blocks]);
+  const hitIndex = React.useMemo<number | undefined>(() => {
+    const needle = hitTerm?.trim().toLowerCase() ?? "";
+    if (needle.length === 0 || renderHit === undefined) return undefined;
+    const found = blocks.findIndex((block) => blockToPlainText(block).toLowerCase().includes(needle));
+    return found < 0 ? undefined : found;
+  }, [blocks, hitTerm, renderHit]);
+  // The wash holds the block's own gap inside out, so the block keeps its place in the column's rhythm.
+  const wrapHit = (element: React.ReactElement, key: number): React.ReactElement => (
+    <View key={`hit${key}`} style={{ marginBottom: BLOCK_GAP }}>
+      {renderHit?.(<View style={{ marginBottom: -BLOCK_GAP }}>{element}</View>)}
+    </View>
+  );
   const isNative =
     isNativeSelectionSupported && (isSelectable || onLongPressExcerpt !== undefined);
   // Measure the unit's container and hand its top/bottom to the pill so it anchors above/below, not over the text.
@@ -484,6 +502,7 @@ export function Markdown({
             <QuoteBlock key={key}>{children}</QuoteBlock>
           )}
           {...(previewSelection !== undefined ? { previewSelection } : {})}
+          {...(hitIndex !== undefined ? { hitIndex, wrapHit } : {})}
         />
       </View>
     );
@@ -531,15 +550,14 @@ export function Markdown({
       const u = units[i];
       if ("itemKeys" in u || u.key !== key) break;
       const isTail = i === blocks.length - 1 && blocks[i].type === "paragraph";
-      grouped.push(
-        renderBlock(
-          blocks[i],
-          i,
-          (): void => open(key),
-          false,
-          isTail ? trailing : undefined,
-        ),
+      const drawn = renderBlock(
+        blocks[i],
+        i,
+        (): void => open(key),
+        false,
+        isTail ? trailing : undefined,
       );
+      grouped.push(i === hitIndex ? wrapHit(drawn, i) : drawn);
       i += 1;
     }
     // Pad the top by whatever the last block's bottom margin exceeds the first block's top margin, then pull the same

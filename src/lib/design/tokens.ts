@@ -601,7 +601,7 @@ export interface DesignComponentLayout {
     skeletonSectionHeight: number; // 18 — the placeholder for a section label
   };
   // The wash behind a message a search hit opened.
-  searchHit: { insetX: number; padY: number; radius: number }; // insetX 6 — the wash's inset from the screen edge: the 16pt reading margin less its 10pt bleed
+  searchHit: { insetX: number; padY: number; radius: number; bleedX: number }; // insetX 6 — the wash's inset from the screen edge: the 16pt reading margin less its 10pt bleed (bleedX) past the text
   // The pill search field (.q-search), shared by the chats drawer and the model picker.
   searchField: {
     height: number; // 40
@@ -1027,7 +1027,7 @@ export const componentLayout: DesignComponentLayout = {
     skeletonRowHeight: 14,
     skeletonSectionHeight: 18,
   },
-  searchHit: { insetX: 6, padY: 8, radius: 14 },
+  searchHit: { insetX: 6, padY: 8, radius: 14, bleedX: 10 },
   searchField: { height: 40, padLeft: 14, padRight: 6, gap: 8 },
   chatNotice: {
     insetX: 16,

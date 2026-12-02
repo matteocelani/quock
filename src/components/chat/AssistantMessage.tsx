@@ -13,6 +13,7 @@ import { Markdown } from "@/components/ui/Markdown";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, strokeWidth } from "@/lib/design/tokens";
 import { MessageBubble } from "@/components/chat/MessageBubble";
+import { SearchHitHighlight } from "@/components/chat/SearchHitHighlight";
 import { VersionPager } from "@/components/chat/VersionPager";
 import { MemoryNote } from "@/components/chat/MemoryNote";
 import { ReplyActions } from "@/components/chat/ReplyActions";
@@ -66,7 +67,13 @@ export interface AssistantMessageProps {
   onNewChat?: () => void;
   // Opens the reasoning block before any touch; only a frame preview passes it.
   initialThinking?: { isOpen: boolean; openStep: number | null };
+  // The term a search hit opened this reply on: the paragraph holding it gets the hit's wash.
+  searchHitTerm?: string;
 }
+
+const renderSearchHit = (children: React.ReactNode): React.ReactElement => (
+  <SearchHitHighlight variant="block">{children}</SearchHitHighlight>
+);
 
 // Non-fatal note on a landed bubble: the web search failed (auth/network) but the model still answered, so the user knows the reply wasn't grounded in a search.
 function WebSearchFailedNote(): React.ReactElement {
@@ -95,6 +102,7 @@ function AssistantMessageImpl({
   branchFromId = null,
   onNewChat,
   initialThinking,
+  searchHitTerm,
 }: AssistantMessageProps): React.ReactElement {
   const colors = useThemeColors();
   // Mid-stream web-tool status for this chat (cleared between rounds); shown only on the streaming row.
@@ -298,6 +306,7 @@ function AssistantMessageImpl({
           highlightPrefix={String(message.id)}
           activeHighlightKey={activeHighlightKey}
           trailing={isStreaming && !isPending ? <StreamingCursor /> : undefined}
+          {...(searchHitTerm !== undefined ? { hitTerm: searchHitTerm, renderHit: renderSearchHit } : {})}
         />
       ) : null}
       {sources.length > 0 && !isStreaming ? (
@@ -403,7 +412,8 @@ function areEqual(
     prev.precedingUser === next.precedingUser &&
     prev.branchFromId === next.branchFromId &&
     prev.onNewChat === next.onNewChat &&
-    prev.initialThinking === next.initialThinking
+    prev.initialThinking === next.initialThinking &&
+    prev.searchHitTerm === next.searchHitTerm
   );
 }
 

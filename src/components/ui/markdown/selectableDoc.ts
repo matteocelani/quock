@@ -99,7 +99,8 @@ export function blockToSelectable(
   }
 }
 
-export function segmentBlocks(blocks: BlockNode[], isQuoted = false): Segment[] {
+// `isolated` keeps one block in a text segment of its own, so it can be drawn apart (a search hit's wash).
+export function segmentBlocks(blocks: BlockNode[], isQuoted = false, isolated?: number): Segment[] {
   const segments: Segment[] = [];
   blocks.forEach((node, index) => {
     const drawn = blockToSelectable(node, isQuoted);
@@ -108,7 +109,8 @@ export function segmentBlocks(blocks: BlockNode[], isQuoted = false): Segment[] 
       return;
     }
     const last = segments[segments.length - 1];
-    if (last !== undefined && last.kind === "text") {
+    const canJoin = index !== isolated && (last?.kind !== "text" || last.start !== isolated);
+    if (last !== undefined && last.kind === "text" && canJoin) {
       last.blocks.push(...drawn);
       return;
     }
