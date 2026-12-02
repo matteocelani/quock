@@ -788,3 +788,16 @@ export const sheetPrimitive = {
   grabberHeight: 4,
   grabberTopOffset: 5,
 } as const;
+// Regular-width geometry (iPad, Mac "Designed for iPad"): below minWidth the iPhone layout applies untouched.
+export const regularLayout = {
+  minWidth: 744,
+  sidebarWidth: 320,
+  readingColumnMaxWidth: 672,
+  userBubbleMaxWidth: 480,
+  bottomSheetMaxWidth: 640,
+  modal: { width: 600, height: 760, heightInset: 112 },
+  modalLarge: { minShortSide: 1032, width: 620, height: 780, heightInset: 128 },
+  formSheet: { width: 540, height: 620, heightInset: 112 },
+  modalRadius: 34,
+  modalFadeScaleFrom: 0.97,
+} as const;

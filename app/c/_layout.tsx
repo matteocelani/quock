@@ -3,14 +3,18 @@
 
 import { Slot, useGlobalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 import { AccountSheet } from "@/components/settings/AccountSheet";
 import { ChatActionsMenu } from "@/components/chat/ChatActionsMenu";
 import { ChatHistoryPanel } from "@/components/chat/ChatHistoryPanel";
+import { ConversationColumn } from "@/components/layout/ConversationColumn";
 import { FloatingHeader } from "@/components/layout/FloatingHeader";
 import { ModelPickerSheet } from "@/components/models/ModelPickerSheet";
 import { Drawer } from "@/components/ui/Drawer";
+import { regularLayout } from "@/lib/design/tokens";
+import { useLayout } from "@/lib/hooks/useLayout";
+import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { useUIStore } from "@/lib/stores/ui.store";
 import { asChatId, type ChatId } from "@/lib/types/ids";
 import {
@@ -20,6 +24,9 @@ import {
 
 export default function ChatSectionLayout(): React.ReactElement {
   const router = useRouter();
+  const colors = useThemeColors();
+  // Regular landscape tiles the chats list beside the page; every other width keeps the slide-over drawer.
+  const { isSidebarTiled } = useLayout();
   // Null on `/c`, the route that creates a chat and redirects: the orbs stay up through that moment rather than
   // blinking out of existence mid-animation.
   const { chatId: rawChatId } = useGlobalSearchParams<{ chatId?: string }>();
@@ -40,6 +47,10 @@ export default function ChatSectionLayout(): React.ReactElement {
   );
   const openChatHistory = useUIStore((s) => s.openChatHistory);
   const closeChatHistory = useUIStore((s) => s.closeChatHistory);
+  // A flag left open from a narrow window would otherwise retarget the model picker once the drawer is gone.
+  useEffect(() => {
+    if (isSidebarTiled) closeChatHistory();
+  }, [isSidebarTiled, closeChatHistory]);
   const handleOpenChange = useCallback(
     (shouldOpen: boolean): void => {
       if (shouldOpen) openChatHistory();
@@ -76,22 +87,47 @@ export default function ChatSectionLayout(): React.ReactElement {
     closeChatHistory();
   }, [router, closeChatHistory]);
   return (
-    <View className="flex-1 bg-background">
-      <Drawer
-        progress={drawerProgress}
-        isOpen={isDrawerOpen}
-        onOpenChange={handleOpenChange}
-        panel={
+    <View className={isSidebarTiled ? "flex-1 flex-row bg-background" : "flex-1 bg-background"}>
+      {/* The page keeps one position in the tree across rotation, so the draft in the composer survives it. */}
+      {isSidebarTiled ? (
+        <View
+          className="bg-surface-raised"
+          style={{
+            width: regularLayout.sidebarWidth,
+            borderRightWidth: StyleSheet.hairlineWidth,
+            borderRightColor: colors.separator,
+          }}
+        >
           <ChatHistoryPanel
-            isOpen={isDrawerOpen}
+            isOpen
+            isEmbedded
             onClose={closeChatHistory}
             onSelectChat={handleSelectChat}
             onNewChat={handleNewChat}
             {...(chatId !== null ? { currentChatId: chatId } : {})}
           />
+        </View>
+      ) : null}
+      <Drawer
+        progress={drawerProgress}
+        isOpen={isDrawerOpen}
+        isDisabled={isSidebarTiled}
+        onOpenChange={handleOpenChange}
+        panel={
+          isSidebarTiled ? null : (
+            <ChatHistoryPanel
+              isOpen={isDrawerOpen}
+              onClose={closeChatHistory}
+              onSelectChat={handleSelectChat}
+              onNewChat={handleNewChat}
+              {...(chatId !== null ? { currentChatId: chatId } : {})}
+            />
+          )
         }
       >
-        <Slot />
+        <ConversationColumn>
+          <Slot />
+        </ConversationColumn>
         <FloatingHeader chatId={chatId} onNewChat={handleNewChat} />
       </Drawer>
       {chatId !== null ? (
