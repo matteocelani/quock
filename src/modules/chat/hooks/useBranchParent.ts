@@ -10,6 +10,9 @@ export interface BranchParent {
   title: string;
 }
 
+// A parent's title rarely changes while its branch is open; a minute spares the re-read on every mount.
+const PARENT_STALE_MS = 60_000;
+
 export function useBranchParent(
   chatId: ChatId,
   parentChatId: ChatId | null,
@@ -18,6 +21,7 @@ export function useBranchParent(
   const { data } = useQuery<BranchParent | null, Error>({
     queryKey: queryKeys.chatParent(chatId),
     enabled: parentChatId !== null,
+    staleTime: PARENT_STALE_MS,
     queryFn: async (): Promise<BranchParent | null> => {
       if (parentChatId === null) return null;
       const parent = await chats.get(parentChatId);
