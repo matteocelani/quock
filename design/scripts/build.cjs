@@ -1,7 +1,5 @@
-// Builds design/quock.fig from design/v2/*.html: the Quock redesign drawn with the app's own Tailwind classes, every
-// layer bound to the token variables. Pages: Tokens, Components, iPhone (a Light canvas and a Dark canvas), iPhone Duo,
-// iPad, Mac and App Store. `node design/scripts/build.cjs` rebuilds the file; `--only <a.html,…> --png <dir>` previews
-// a few files as PNGs without touching it.
+// Builds design/quock.fig from design/v2/*.html, every layer bound to the token variables, Light and Dark canvases.
+// `node design/scripts/build.cjs` rebuilds the file; `--only <a.html,…> --png <dir>` previews files as PNGs only.
 const fs = require("node:fs");
 const { Buffer } = require("node:buffer");
 const os = require("node:os");
@@ -9,6 +7,7 @@ const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const postcss = require("postcss");
 const tailwind = require("tailwindcss");
+const { loadTokensModule } = require("./load-tokens.cjs");
 
 const ROOT = path.resolve(module.path, "../..");
 const V2_DIR = path.join(ROOT, "design/v2");
@@ -48,6 +47,20 @@ const APP_STORE = [
 // expo-blur intensity (0–100) to a background blur radius in pt; close to what the native blur draws.
 const BLUR_PER_INTENSITY = 0.3;
 const GLASS_BLUR = { clear: 40, regular: 70, thick: 95, toolbar: 70 };
+// The OpenPencil CLI prints whole documents on stdout; Node's 1 MB default cuts them off.
+const EXEC_MAX_BUFFER = 64 * 1024 * 1024;
+// A PNG preview halves its scale until it fits the rasteriser, and gives up below this.
+const MIN_PREVIEW_SCALE = 0.125;
+const CHANNEL_MAX = 255;
+// Board chrome around the frames (not app colors): canvas fills, titles and App Store slots.
+const BOARD = {
+  lightCanvas: { r: 0.91, g: 0.91, b: 0.93 },
+  darkCanvas: { r: 0.24, g: 0.24, b: 0.26 },
+  lightInk: { r: 0.11, g: 0.11, b: 0.12 },
+  darkInk: { r: 1, g: 1, b: 1 },
+  titleInk: "#1C1C1E",
+  slot: { r: 0.95, g: 0.95, b: 0.97 },
+};
 
 const args = process.argv.slice(2);
 const argValue = (flag) =>
@@ -58,7 +71,7 @@ const pngDir = argValue("--png");
 function run(cmd, cmdArgs, options = {}) {
   return execFileSync(cmd, cmdArgs, {
     encoding: "utf8",
-    maxBuffer: 64 * 1024 * 1024,
+    maxBuffer: EXEC_MAX_BUFFER,
     ...options,
   });
 }
@@ -93,7 +106,7 @@ function sentinels(light) {
   const seen = new Map();
   const byVariable = {};
   for (const [name, value] of Object.entries(light)) {
-    const [r, g, b] = value.components.map((c) => Math.round(c * 255));
+    const [r, g, b] = value.components.map((c) => Math.round(c * CHANNEL_MAX));
     // Unique by RGB alone: SVG strokes lose their alpha on import, so RGB must still name the variable.
     const key = `${r},${g},${b}`;
     // Starting at 1 keeps every stand-in off the real value, so a literal color in a sketch never binds by accident.
@@ -174,22 +187,22 @@ const lucide = (name, size, stroke) =>
 // Chats orb · model pill · [More | New chat] capsule. The leading slot matches the capsule's width so the pill is centred.
 function header(attrs) {
   const asset = attr(attrs, "asset");
-  const select = attr(attrs, "state") === "select";
-  const icon = select
+  const isSelect = attr(attrs, "state") === "select";
+  const icon = isSelect
     ? lucide("circle-dashed", 18, 2)
     : asset
       ? `<i data-asset="${asset}" data-size="16"></i>`
       : lucide(attr(attrs, "icon") ?? "cloud", 18, 2);
-  const name = select ? "Select model" : attr(attrs, "model");
-  const dim = attr(attrs, "new-chat") === "dim";
+  const name = isSelect ? "Select model" : attr(attrs, "model");
+  const isDimmed = attr(attrs, "new-chat") === "dim";
   return (
     `<div class="q-header" id="Header"${attr(attrs, "style") ? ` style="${attr(attrs, "style")}"` : ""}>` +
     `<div class="q-header-slot" id="Leading"><div class="q-orb" id="Chats">${lucide("panel-left", 22, 2)}</div></div>` +
-    `<div class="q-pill" id="Model"><div class="q-pill-icon">${icon}</div><span class="text-callout font-medium${select ? " text-label-secondary" : ""}">${name}</span>` +
+    `<div class="q-pill" id="Model"><div class="q-pill-icon">${icon}</div><span class="text-callout font-medium${isSelect ? " text-label-secondary" : ""}">${name}</span>` +
     `<div class="q-pill-chevron">${lucide("chevron-down", 18, 2)}</div></div>` +
     `<div class="q-orb q-header-actions" id="More · New chat"><div class="q-header-action" id="More">${lucide("ellipsis", 22, 2)}</div>` +
     `<div class="q-header-divider" id="Divider"></div>` +
-    `<div class="q-header-action${dim ? " q-header-action-off" : ""}" id="New chat${dim ? " · dimmed" : ""}">${lucide("square-pen", 20, 2)}</div></div>` +
+    `<div class="q-header-action${isDimmed ? " q-header-action-off" : ""}" id="New chat${isDimmed ? " · dimmed" : ""}">${lucide("square-pen", 20, 2)}</div></div>` +
     `</div>`
   );
 }
@@ -197,9 +210,9 @@ function header(attrs) {
 // <kit-toggle name="Search" state="on|off"></kit-toggle> — the composer's Search / Thinking toggle pills.
 function toggle(attrs) {
   const name = attr(attrs, "name") ?? "Search";
-  const on = attr(attrs, "state") !== "off";
+  const isOn = attr(attrs, "state") !== "off";
   const glyph = name === "Thinking" ? "brain" : "globe";
-  if (!on)
+  if (!isOn)
     return (
       `<div class="q-pill-toggle" id="${name} · off" style="background: transparent; border: 1px solid var(--color-separator-opaque); color: var(--q-label-2); padding: 0 12px 0 9px; gap: 6px">` +
       `${lucide(glyph, 17, 2)}<span class="text-subhead font-semibold text-label-secondary">${name}</span></div>`
@@ -303,7 +316,7 @@ async function compileCss(bundle, colors) {
 function bundleHtml(sources) {
   const group = ({ title, body, kind, page }) =>
     `<div ${kind === "sheet" ? `id="Sheet · ${title}" ` : kind === "screens" ? `id="Screens · ${page}" ` : ""}class="${kind}-group" style="flex-direction:column;gap:32px">` +
-    `<span class="group-title" style="font-family:Inter,sans-serif;font-size:56px;line-height:64px;font-weight:700;color:#1C1C1E">${title}</span>` +
+    `<span class="group-title" style="font-family:Inter,sans-serif;font-size:56px;line-height:64px;font-weight:700;color:${BOARD.titleInk}">${title}</span>` +
     `<div style="flex-direction:row;gap:80px;align-items:flex-start">${body}</div></div>`;
   const rows = sources.map(group).join("\n");
   return `<!doctype html><html><head><meta charset="utf-8"></head><body><div id="Board" style="flex-direction:column;gap:240px;padding:0">${rows}</div></body></html>`;
@@ -322,7 +335,7 @@ const colorCol = figma.variables.getLocalVariableCollections().find((c) => c.nam
 const byName = Object.fromEntries(vars.map((v) => [v.name, v]));
 const lightMode = colorCol.modes.find((m) => m.name === "Light").modeId;
 const darkMode = colorCol.modes.find((m) => m.name === "Dark").modeId;
-const key = (c, a) => [Math.round(c.r * 255), Math.round(c.g * 255), Math.round(c.b * 255), Math.round((a ?? 1) * 100)].join(",");
+const key = (c, a) => [Math.round(c.r * DATA.channelMax), Math.round(c.g * DATA.channelMax), Math.round(c.b * DATA.channelMax), Math.round((a ?? 1) * 100)].join(",");
 const lookup = new Map(Object.entries(DATA.sentinels).map(([name, s]) => [[s.r, s.g, s.b, Math.round(s.a * 100)].join(","), name]));
 const lookupRgb = new Map(Object.entries(DATA.sentinels).map(([name, s]) => [[s.r, s.g, s.b].join(","), name]));
 const nameFor = (p) => lookup.get(key(p.color, p.opacity)) ?? lookupRgb.get(key(p.color, 1).split(",").slice(0, 3).join(","));
@@ -449,13 +462,13 @@ const edgeFill = (opaqueAtTop, bg) => ({
   ],
 });
 // An edge inside a raised layer (sheet, drawer) fades into that layer's colour, not the page's.
-const insideRaised = (n, root) => {
+const isInsideRaised = (n, root) => {
   for (let p = n.parent; p && p !== root.parent; p = p.parent) if (/sheet|drawer/i.test(p.name)) return true;
   return false;
 };
 const paintEdges = (root, bg) => {
   const mode = bg === DATA.background.dark ? "dark" : "light";
-  for (const n of root.findAll((n) => n.name in EDGES)) n.fills = [edgeFill(EDGES[n.name], insideRaised(n, root) ? DATA.raised[mode] : bg)];
+  for (const n of root.findAll((n) => n.name in EDGES)) n.fills = [edgeFill(EDGES[n.name], isInsideRaised(n, root) ? DATA.raised[mode] : bg)];
 };
 
 // The token import orders modes by name (Dark first), so every top frame pins its mode explicitly.
@@ -481,22 +494,22 @@ const swap = (effects) =>
   });
 for (const { page, pageName, light } of canvases) {
   paintEdges(light, DATA.background.light);
-  light.fills = [{ type: "SOLID", color: { r: 0.91, g: 0.91, b: 0.93 } }];
+  light.fills = [{ type: "SOLID", color: DATA.board.lightCanvas }];
   light.setExplicitVariableModeForCollection(colorCol, lightMode);
-  canvasHeader(light, pageName + " · Light", { r: 0.11, g: 0.11, b: 0.12 });
+  canvasHeader(light, pageName + " · Light", DATA.board.lightInk);
   const dark = light.clone();
   page.appendChild(dark);
   dark.name = "Dark";
   dark.x = 0;
   dark.y = light.height + 400;
-  dark.fills = [{ type: "SOLID", color: { r: 0.24, g: 0.24, b: 0.26 } }];
+  dark.fills = [{ type: "SOLID", color: DATA.board.darkCanvas }];
   dark.setExplicitVariableModeForCollection(colorCol, darkMode);
   for (const n of dark.findAll(() => true)) {
     if ("effects" in n && n.effects.length) n.effects = swap(n.effects);
     // Canvas labels are literal ink, not tokens, so they flip by hand.
-    if (n.type === "TEXT" && n.parent === dark) n.fills = [{ type: "SOLID", color: { r: 1, g: 1, b: 1 } }];
-    if (n.name === "group-title" && n.type === "TEXT") n.fills = [{ type: "SOLID", color: { r: 1, g: 1, b: 1 } }];
-    if (n.type === "TEXT" && n.parent && n.parent.name === "group-title") n.fills = [{ type: "SOLID", color: { r: 1, g: 1, b: 1 } }];
+    if (n.type === "TEXT" && n.parent === dark) n.fills = [{ type: "SOLID", color: DATA.board.darkInk }];
+    if (n.name === "group-title" && n.type === "TEXT") n.fills = [{ type: "SOLID", color: DATA.board.darkInk }];
+    if (n.type === "TEXT" && n.parent && n.parent.name === "group-title") n.fills = [{ type: "SOLID", color: DATA.board.darkInk }];
   }
   const darkHeader = dark.children.find((n) => n.type === "TEXT" && n.characters === pageName + " · Light");
   if (darkHeader) darkHeader.characters = pageName + " · Dark";
@@ -565,7 +578,7 @@ if (DATA.full) {
       f.resize(w, h);
       f.x = i * (w + 160);
       f.y = storeY + 200;
-      f.fills = [{ type: "SOLID", color: { r: 0.95, g: 0.95, b: 0.97 } }];
+      f.fills = [{ type: "SOLID", color: DATA.board.slot }];
       store.appendChild(f);
     }
     storeY += h + 600;
@@ -670,22 +683,22 @@ for (const [name, kind] of [["Spacing", "bar"], ["Radius", "box"]]) {
 `;
 }
 
-// Light → Dark pairs of the glass and sheet shadow layers (tokens.boxShadow), matched by geometry and Light color.
+// Light → Dark pairs of the glass, sheet and drawer shadow layers, read from tokens.boxShadow so they never drift.
 function shadowSwaps() {
   const parseColor = (text) => {
     if (text.startsWith("#")) {
-      const n = (i) => parseInt(text.slice(i, i + 2), 16) / 255;
+      const n = (i) => parseInt(text.slice(i, i + 2), 16) / CHANNEL_MAX;
       return { r: n(1), g: n(3), b: n(5), a: 1 };
     }
     const [r, g, b, a = 1] = text
       .match(/\(([^)]+)\)/)[1]
       .split(",")
       .map(Number);
-    return { r: r / 255, g: g / 255, b: b / 255, a };
+    return { r: r / CHANNEL_MAX, g: g / CHANNEL_MAX, b: b / CHANNEL_MAX, a };
   };
   const layers = (recipe) =>
     recipe.split(/,(?![^(]*\))/).map((part) => {
-      const inset = /inset/.test(part);
+      const isInset = /inset/.test(part);
       const nums = part
         .replace("inset", "")
         .trim()
@@ -693,27 +706,19 @@ function shadowSwaps() {
         .map(parseFloat);
       const color = part.match(/(#[0-9a-f]{6}|rgba?\([^)]+\))/i)[1];
       return {
-        type: inset ? "INNER_SHADOW" : "DROP_SHADOW",
+        type: isInset ? "INNER_SHADOW" : "DROP_SHADOW",
         x: nums[0],
         y: nums[1],
         spread: nums[3] ?? 0,
         color: parseColor(color),
       };
     });
+  const { glass, glassContained, sheet, pageEdge } = loadTokensModule().boxShadow;
   const recipes = [
-    [
-      "0 0 0 0.5px #ebebeb, 0 8px 24px rgba(0,0,0,0.12), inset 0 1px 1px rgba(255,255,255,0.55), inset 0 -1px 1px rgba(255,255,255,0.2)",
-      "0 0 0 0.5px #e6e6e6, 0 8px 24px rgba(0,0,0,0.4), inset 0 1px 1px rgba(255,255,255,0.18), inset 0 -1px 1px rgba(255,255,255,0.06)",
-    ],
-    [
-      "0 0 0 0.5px #ebebeb, 0 1px 4px rgba(0,0,0,0.08)",
-      "0 0 0 0.5px #e6e6e6, 0 1px 4px rgba(0,0,0,0.25)",
-    ],
-    [
-      "0 0 0 0.5px #dbdbdb, 0 8px 48px rgba(0,0,0,0.25)",
-      "0 0 0 0.5px rgba(255,255,255,0.15), 0 8px 48px rgba(0,0,0,0.5)",
-    ],
-    ["-6px 0 18px rgba(0,0,0,0.06)", "-6px 0 18px rgba(0,0,0,0.5)"],
+    [`${glass.light.ring}, ${glass.light.highlight}`, `${glass.dark.ring}, ${glass.dark.highlight}`],
+    [glassContained.light.ring, glassContained.dark.ring],
+    [sheet.light, sheet.dark],
+    [pageEdge.light, pageEdge.dark],
   ];
   return recipes.flatMap(([light, dark]) =>
     layers(light).map((l, i) => ({
@@ -807,6 +812,8 @@ async function main() {
     raised,
     glassBlur,
     shadowSwaps: shadowSwaps(),
+    channelMax: CHANNEL_MAX,
+    board: BOARD,
   });
   const result = run(
     "openpencil",
@@ -839,7 +846,7 @@ async function main() {
           break;
         } catch (error) {
           if (
-            scale <= 0.125 ||
+            scale <= MIN_PREVIEW_SCALE ||
             !/at most \d+ pixels/.test(String(error.stderr ?? error.message))
           )
             throw error;

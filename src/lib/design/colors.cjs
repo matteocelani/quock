@@ -23,6 +23,9 @@ const syntaxDark = {
   plain: "#FFFFFF",
 };
 
+// PANTONE 14-4812 Aqua Splash (Color of the Year 2027), Quock's signature. One value in both themes.
+const AQUA_SPLASH = "#85CED1";
+
 // Apple HIG system colors — light + dark — values copy-checked against the spec table.
 const appleLight = {
   red: "#FF383C",
@@ -159,9 +162,9 @@ const light = {
   surfaceRaised: grayLight.gray6,
   surfaceRaisedCard: "#FFFFFF",
   surfaceRaisedTile: "#FFFFFF",
-  // Quock's signature, PANTONE 14-4812 Aqua Splash (Color of the Year 2027). Light, not paint: the bear's aura, the
-  // onboarding glow and work in progress only, never text, fills or controls (1.8:1 on white). Taps stay `primary`.
-  signature: "#85CED1",
+  // Quock's signature. Light, not paint: the bear's aura, the onboarding glow and work in progress only, never text,
+  // fills or controls (1.8:1 on white). Taps stay `primary`.
+  signature: AQUA_SPLASH,
   // Signature marks on a surface (the thinking step being run). Aqua 500 in light: 3.35:1, enough for a mark, not text.
   signatureInk: "#219BA0",
   // Opaque like iOS Mail's swipe fills, so the rail reads solid over the panel; actionForeground is every rail glyph.
@@ -218,8 +221,8 @@ const dark = {
   surfaceRaisedCard: grayDark.gray5, // #2C2C2E
   surfaceRaisedTile: grayDark.gray4, // #3A3A3C
   // The Pantone as it is: 9.5:1 on the dark card, so dark is where the signature shows itself.
-  signature: "#85CED1",
-  signatureInk: "#85CED1",
+  signature: AQUA_SPLASH,
+  signatureInk: AQUA_SPLASH,
   actionPin: appleDark.orange,
   actionNeutral: grayDark.gray,
   actionForeground: "#FFFFFF",

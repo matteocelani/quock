@@ -1,11 +1,11 @@
 // Writes the app's design values as W3C design token files, so design/quock.fig uses the exact values the code renders.
 // Run `node design/scripts/export-tokens.cjs`; add `--import` to also load them into design/quock.fig through the OpenPencil CLI.
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const Module = require("node:module");
-const ts = require("typescript");
 const resolveConfig = require("tailwindcss/resolveConfig");
+const { loadTokensModule } = require("./load-tokens.cjs");
 
 // `module.path` is this script's folder; the lint config knows CommonJS `module` but not `__dirname`.
 const ROOT = path.resolve(module.path, "../..");
@@ -17,30 +17,13 @@ const SYSTEM_FONT = "SF Pro";
 // Apple's Emphasized tiers: titles 2 and up take bold, everything smaller takes semibold (AGENTS.md §Design system).
 const BOLD_STYLES = new Set(["title-2", "title-1", "large-title"]);
 const WEIGHT = { regular: 400, semibold: 600, bold: 700 };
+const CHANNEL_MAX = 255;
 
 const colors = require(path.join(ROOT, "src/lib/design/colors.cjs"));
 const theme = resolveConfig(
   require(path.join(ROOT, "tailwind.config.js")),
 ).theme;
-const tokens = loadTokensModule(path.join(ROOT, "src/lib/design/tokens.ts"));
-
-// tokens.ts imports colors through the `@/` alias, so it is transpiled and given a require that resolves that alias.
-function loadTokensModule(file) {
-  const { outputText } = ts.transpileModule(fs.readFileSync(file, "utf8"), {
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022,
-      esModuleInterop: true,
-    },
-  });
-  const mod = new Module(file);
-  mod.filename = file;
-  mod.paths = Module._nodeModulePaths(path.dirname(file));
-  mod.require = (id) =>
-    require(id.startsWith("@/") ? path.join(ROOT, "src", id.slice(2)) : id);
-  mod._compile(outputText, file);
-  return mod.exports;
-}
+const tokens = loadTokensModule();
 
 function kebab(name) {
   return name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
@@ -62,7 +45,7 @@ function colorToken(value) {
     $type: "color",
     $value: {
       colorSpace: "srgb",
-      components: [r / 255, g / 255, b / 255],
+      components: [r / CHANNEL_MAX, g / CHANNEL_MAX, b / CHANNEL_MAX],
       alpha,
       hex,
     },
@@ -210,7 +193,7 @@ if (process.argv.includes("--import")) {
   }));
   // The CLI's `--args-file -` does not read stdin in 0.17, so the arguments go through a temp file.
   const argsFile = path.join(
-    fs.mkdtempSync(path.join(require("node:os").tmpdir(), "quock-tokens-")),
+    fs.mkdtempSync(path.join(os.tmpdir(), "quock-tokens-")),
     "args.json",
   );
   fs.writeFileSync(argsFile, JSON.stringify({ files }));

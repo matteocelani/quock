@@ -23,10 +23,10 @@ Everything here is public and free to open. The design file is a standard `.fig`
 | --------------------- | ------------------------------------------------------------------------------------------------------ |
 | Tokens                | Color swatches in Light and Dark, the spacing scale and the radii, bound to the variables.             |
 | Logos                 | Every company behind a model on ollama.com, with its mark on light and dark tiles.                     |
+| Layout                | The device rules drawn: frames, sizes, sidebar, modals, Duo poses (`85-layout.html`).                     |
 | Components            | Every component in all its states, Light on top and a Dark copy below.                                 |
 | iPhone                | Every screen and state, on two canvases: **Light**, and below it **Dark**, built from the same layers. |
 | iPhone Duo, iPad, Mac | The screens that change on each device (from `*.duo.html`, `*.ipad.html`, `*.mac.html`), Light and Dark.                          |
-| Layout                | The device rules drawn: frames, sizes, sidebar, modals, Duo poses (`85-layout.html`).                     |
 | App Store             | Empty screenshot slots at App Store Connect's pixel sizes (iPhone 6.9″, iPad 13″).                     |
 
 ## Building
@@ -91,7 +91,7 @@ The variables in `quock.fig` carry the code's names, so a value picked in the de
 
 | Collection          | Names match                                                            | Example                                       |
 | ------------------- | ---------------------------------------------------------------------- | --------------------------------------------- |
-| Color (Light, Dark) | Tailwind color classes                                                 | `label-secondary` → `text-label-secondary`    |
+| Color (Light, Dark) | Tailwind color classes (a redesign token gets its class on first use) | `label-secondary` → `text-label-secondary`    |
 | Spacing             | Tailwind spacing keys (a `.` is written `_`), at NativeWind's 14px rem | `4` = 14pt → `p-4`, `4_5` = 18pt → `p-4.5`    |
 | Radius              | Tailwind radius keys, at 14px rem                                      | `2xl` = 14pt → `rounded-2xl`                  |
 | Layout              | Paths in `src/lib/design/tokens.ts`                                    | `sheetPrimitive/cornerRadiusTop` = 34         |

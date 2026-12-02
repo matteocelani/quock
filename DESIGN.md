@@ -3,6 +3,9 @@
 How Quock looks, why, and how to turn the design into code. The frames in `design/quock.fig` are the spec; this file
 is the map. Code rules stay in [AGENTS.md](./AGENTS.md); how to build the file is in [design/README.md](./design/README.md).
 
+**Status**: the design is ahead of the code. Where the app and a frame differ, the frame is the target; AGENTS.md §Design
+system describes what ships today, and the redesign PRs move the code to the frames.
+
 **North star**: open → pick a model → type → streamed answer, in three taps. Native iOS 27 first: a system behaviour
 beats a custom one. Restraint over decoration.
 
@@ -83,6 +86,8 @@ keyboards, Duo inner status bar 30, Mac title bar 52) are placeholders: confirm 
    | `.q-dialog`, `.q-toast`, `.q-toggle` | `ConfirmDialog`, `ToastContext`, `Switch` |
 
 3. A value the tokens lack goes into `src/lib/design/` first, then `node design/scripts/export-tokens.cjs --import`.
+   A token the app uses for the first time (`surface-raised*`, `signature*`) also gets its class in `tailwind.config.js`
+   and its variable in `src/lib/theme/ThemeContext.tsx`.
 4. Wider screens and Duo poses: prefer native containers (split view, toolbars, sheets). They give the Duo rail, fold
    avoidance, iPad sidebar and Mac menus for free; the custom glass header must be adapted to match the frames.
 5. Done means: matches the frame at 1:1 in Light and Dark, Dynamic Type holds, VoiceOver labels on every icon.
