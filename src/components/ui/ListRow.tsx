@@ -114,7 +114,7 @@ function ListRowImpl({
       }}
     >
       {leadingNode}
-      <View className="flex-1" style={{ minWidth: 0, gap: bodyGap }}>
+      <View className="flex-1" style={{ minWidth: 0, gap: isLargeText ? Math.max(bodyGap, layout.bodyGapLarge) : bodyGap }}>
         <View className="flex-row items-center justify-between" style={{ gap: layout.rowGap }}>
           <Text
             className={clsx("shrink font-sans text-body", TONE_CLASS[tone])}

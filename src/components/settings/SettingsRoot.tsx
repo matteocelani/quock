@@ -38,6 +38,7 @@ import { useStartSignIn } from "@/modules/auth/hooks/useStartSignIn";
 import { useListInstalledOnDeviceModels } from "@/modules/models/hooks/useOnDeviceModels";
 import { useSelectedModel } from "@/modules/models/hooks/useSelectedModel";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
+import { PROFILE_NAME_MAX_FONT_SCALE } from "@/modules/settings/constants";
 import { useClearChats } from "@/modules/settings/hooks/useClearChats";
 import {
   countCustomInstructions,
@@ -181,7 +182,11 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
         <View className="items-center" style={{ gap: 12, paddingTop: 6 }}>
           <ProfileAvatar uri={sample ? undefined : user?.avatarurl} name={userName} />
           <View className="items-center" style={{ gap: 2 }}>
-            <Text className="font-sans font-bold text-title-1 text-foreground text-center" numberOfLines={isLargeText ? undefined : 1}>
+            <Text
+              className="font-sans font-bold text-title-1 text-foreground text-center"
+              numberOfLines={isLargeText ? undefined : 1}
+              maxFontSizeMultiplier={PROFILE_NAME_MAX_FONT_SCALE}
+            >
               {userName}
             </Text>
             {userEmail.length > 0 ? (

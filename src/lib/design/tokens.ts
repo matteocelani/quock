@@ -533,6 +533,7 @@ export interface DesignComponentLayout {
     rowPadRight: number; // 14 — leaves the chevron optically inside the card edge
     rowGap: number; // 12 — between the tile, the body, the value and the chevron
     rowGapLarge: number; // 14 — the same gap at accessibility sizes, where rows also pad 14 top and bottom
+    bodyGapLarge: number; // 2 — between a row's title and the line under it at accessibility sizes
     labelGap: number; // 7 — section label, card and footnote
     labelGapLarge: number; // 8
     labelTracking: number; // 0.2 — letter spacing of the uppercase section labels
@@ -917,6 +918,7 @@ export const componentLayout: DesignComponentLayout = {
     rowPadRight: 14,
     rowGap: 12,
     rowGapLarge: 14,
+    bodyGapLarge: 2,
     labelGap: 7,
     labelGapLarge: 8,
     labelTracking: 0.2,
