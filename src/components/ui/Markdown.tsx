@@ -15,7 +15,7 @@ import {
 } from "react-native";
 import { CodeBlock } from "@/components/ui/CodeBlock";
 import { withAlpha } from "@/lib/design/color";
-import { componentLayout } from "@/lib/design/tokens";
+import { componentLayout, nativeText } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { anchorRelativeTo } from "@/components/ui/markdown/anchorRect";
 import { mathToSegments } from "@/components/ui/markdown/mathText";
@@ -110,12 +110,12 @@ function renderInline(node: InlineNode, key: number): React.ReactElement {
 // Headings walk the iOS type ramp (title-2 bold per Apple's Emphasized pairing, then semibold tiers); h6 leans on colour so deep headings read as headings without dwarfing the text.
 // The frame sets every heading 4pt below the block gap and 12pt above what follows.
 const HEADING_CLASS = {
-  1: "font-sans text-title-2 font-bold text-foreground mb-3.5",
-  2: "font-sans text-title-3 font-semibold text-foreground mb-3.5 mt-1",
-  3: "font-sans text-headline font-semibold text-foreground mb-3.5 mt-1",
-  4: "font-sans text-callout font-semibold text-foreground mb-3.5 mt-1",
-  5: "font-sans text-subhead font-semibold text-foreground mb-3.5 mt-1",
-  6: "font-sans text-subhead font-semibold text-muted-foreground mb-3.5 mt-1",
+  1: "font-sans text-title-2 font-bold text-foreground",
+  2: "font-sans text-title-3 font-semibold text-foreground",
+  3: "font-sans text-headline font-semibold text-foreground",
+  4: "font-sans text-callout font-semibold text-foreground",
+  5: "font-sans text-subhead font-semibold text-foreground",
+  6: "font-sans text-subhead font-semibold text-muted-foreground",
 } as const;
 
 // A wide table gives each column a readable min width and scrolls sideways; one that already fits fills the width instead.
@@ -129,10 +129,12 @@ const LIST_NUMBER_WIDTH = 19;
 const QUOTE_BAR_WIDTH = 3;
 
 // A unit's measured box swallows its children's vertical margins, so it reads bottom-heavy when highlighted. These
-// mirror the mb-*/mt-* classes below (NativeWind renders rem at 14px, so mb-3.5 is 12.25) so the box can be balanced.
-const BLOCK_GAP = 12.25;
+// mirror the block margins below so the box can be balanced. The frame stacks blocks 12 apart, lists 4.
+const BLOCK_GAP = nativeText.blockGap;
+const LIST_ITEM_GAP = nativeText.listGap;
+const HEADING_TOP = nativeText.headingTop;
 const BLOCK_MARGIN_TOP: Partial<Record<BlockNode["type"], number>> = {
-  heading: 3.5,
+  heading: HEADING_TOP,
   rule: 14,
 };
 const BLOCK_MARGIN_BOTTOM: Partial<Record<BlockNode["type"], number>> = {
@@ -206,7 +208,7 @@ function QuoteBlock({
   children: React.ReactNode;
 }): React.ReactElement {
   return (
-    <View className="mb-3.5 flex-row gap-3">
+    <View className="flex-row gap-3" style={{ marginBottom: BLOCK_GAP }}>
       <View
         className="rounded-full bg-fill-secondary"
         style={{ width: QUOTE_BAR_WIDTH }}
@@ -235,9 +237,10 @@ function renderBlock(
           suppressHighlighting
           onLongPress={onLongPress}
           className={clsx(
-            "font-sans text-reply mb-3.5",
+            "font-sans text-reply",
             isQuoted ? "text-label-secondary" : "text-foreground",
           )}
+          style={{ marginBottom: BLOCK_GAP }}
         >
           {node.children.map(renderInline)}
           {trailing}
@@ -250,6 +253,7 @@ function renderBlock(
           suppressHighlighting
           onLongPress={onLongPress}
           className={HEADING_CLASS[node.level]}
+          style={{ marginBottom: BLOCK_GAP, marginTop: node.level > 1 ? HEADING_TOP : 0 }}
         >
           {node.children.map(renderInline)}
         </Text>
@@ -258,7 +262,7 @@ function renderBlock(
     case "list":
     case "orderedList":
       return (
-        <View key={key} className="mb-3.5 gap-1">
+        <View key={key} style={{ marginBottom: BLOCK_GAP, gap: LIST_ITEM_GAP }}>
           {node.items.map((item, idx) => (
             <ListItem
               key={idx}
@@ -283,11 +287,12 @@ function renderBlock(
     // Display math is centered on its own line, as every math renderer sets it.
     case "math":
       return (
-        <View key={key} className="mb-3.5 items-center">
+        <View key={key} className="items-center" style={{ marginBottom: BLOCK_GAP }}>
           <Text
             suppressHighlighting
             onLongPress={onLongPress}
             className="font-sans text-reply text-foreground text-center"
+            style={{ lineHeight: nativeText.styles.math.lineHeight }}
           >
             {renderMath(node.value)}
           </Text>
@@ -295,7 +300,7 @@ function renderBlock(
       );
     case "code":
       return (
-        <View key={key} className="mb-3.5">
+        <View key={key} style={{ marginBottom: BLOCK_GAP }}>
           <CodeBlock {...(node.lang !== undefined ? { lang: node.lang } : {})}>
             {node.value}
           </CodeBlock>
@@ -346,7 +351,7 @@ function TableBlock({
   };
   const cell = componentLayout.markdownTable;
   return (
-    <View className="mb-3.5" onLayout={onLayout}>
+    <View style={{ marginBottom: BLOCK_GAP }} onLayout={onLayout}>
       {/* The rounded frame stays put at the column's width; the rows scroll sideways inside it, under a fade. */}
       <View
         className="overflow-hidden"
@@ -495,7 +500,7 @@ export function Markdown({
           ? block.items
           : [];
       out.push(
-        <View key={i} className="mb-3.5 gap-1">
+        <View key={i} style={{ marginBottom: BLOCK_GAP, gap: LIST_ITEM_GAP }}>
           {items.map((item, idx) => {
             const iKey = unit.itemKeys[idx];
             const marker =

@@ -451,7 +451,7 @@ export const previews: Record<string, () => React.ReactElement> = {
           thinking: "Plan around the bloom.",
           thinkingSeconds: 14,
           content:
-            "Aim for the **first week of April**, when the blossoms peak. Stay near Kyoto Station: every train and most buses start there, and a good business hotel runs about **¥14,000 a night**.\n\n### Day 1 · Higashiyama\n\n- Kiyomizu-dera at 8am, before the tour buses\n- Walk down Sannenzaka to Yasaka Shrine\n- Lunch in Gion, then the gardens of Kennin-ji\n\nIn the afternoon, walk the Philosopher's Path while the cherry trees are at their best",
+            "Aim for the **first week of April**, when the blossoms peak. Stay near Kyoto Station: every train and most buses start there, and a good business hotel runs about **¥14,000 a night**.\n\n## Day 1 · Higashiyama\n\n- Kiyomizu-dera at 8am, before the tour buses\n- Walk down Sannenzaka to Yasaka Shrine\n- Lunch in Gion, then the gardens of Kennin-ji\n\nIn the afternoon, walk the Philosopher's Path while the cherry trees are at their best",
         },
       ]}
     />

@@ -48,7 +48,8 @@ export function LaterTurnsSheet({
     >
       <View className="flex-1 justify-end">
         <RNPressable
-          className="absolute inset-0 bg-scrim"
+          className="absolute inset-0"
+          style={{ backgroundColor: colors.scrimSheet }}
           onPress={onCancel}
           accessibilityLabel="Cancel"
           accessibilityRole="button"

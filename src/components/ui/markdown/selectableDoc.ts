@@ -82,7 +82,7 @@ export function blockToSelectable(
         { style: HEADING_STYLES[node.level - 1], runs: inlineToRuns(node.children) },
       ];
     case "math":
-      return [{ style: "body", runs: inlineToRuns([node]), isCentered: true }];
+      return [{ style: "math", runs: inlineToRuns([node]), isCentered: true }];
     case "list":
     case "orderedList": {
       const isOrdered = node.type === "orderedList";

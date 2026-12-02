@@ -1303,14 +1303,17 @@ export interface NativeTextStyle {
   color: "label" | "secondary";
   markerWidth?: number;
 }
-const NATIVE_BLOCK_GAP = 12.25;
-const NATIVE_HEADING_TOP = 3.5;
+const NATIVE_BLOCK_GAP = 12;
+const NATIVE_HEADING_TOP = 4;
 export const nativeText = {
   codeFontSize: 15,
   blockGap: NATIVE_BLOCK_GAP,
-  listGap: 3.5,
+  headingTop: NATIVE_HEADING_TOP,
+  listGap: 4,
   styles: {
     body: { fontSize: 17, lineHeight: 24, weight: "regular", kern: -0.43, spacingAfter: NATIVE_BLOCK_GAP, color: "label" },
+    // Display math gets a taller line so superscripts clear the line above.
+    math: { fontSize: 17, lineHeight: 26, weight: "regular", kern: -0.43, spacingAfter: NATIVE_BLOCK_GAP, color: "label" },
     quote: { fontSize: 17, lineHeight: 24, weight: "regular", kern: -0.43, spacingAfter: NATIVE_BLOCK_GAP, color: "secondary" },
     bullet: { fontSize: 17, lineHeight: 24, weight: "regular", kern: -0.43, spacingAfter: NATIVE_BLOCK_GAP, color: "label", markerWidth: 22 },
     ordered: { fontSize: 17, lineHeight: 24, weight: "regular", kern: -0.43, spacingAfter: NATIVE_BLOCK_GAP, color: "label", markerWidth: 25 },
@@ -1324,6 +1327,7 @@ export const nativeText = {
 } as const satisfies {
   codeFontSize: number;
   blockGap: number;
+  headingTop: number;
   listGap: number;
   styles: Record<string, NativeTextStyle>;
 };
