@@ -1,53 +1,77 @@
-// Dev only: the Overlays, Toasts and System frames. Chat frames mount the real ChatHome on a seeded cache (no network,
-// no DB writes). Native menus (edit menu, message menu, link menu) are drawn by iOS on a long-press: the frame mounts
-// the real thread, and the selection frames pre-select "GIL" so the handles can be compared.
+// Dev only: the Overlays, Toasts and System frames. Chat frames mount the real ChatHome and header on a seeded cache (no
+// network, no DB writes). What iOS draws itself (edit menu, context menus, lock screen) is a stand-in drawn here.
 
 import { useQueryClient } from "@tanstack/react-query";
+import BatteryFull from "lucide-react-native/icons/battery-full";
+import ChevronLeft from "lucide-react-native/icons/chevron-left";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
+import Compass from "lucide-react-native/icons/compass";
+import Copy from "lucide-react-native/icons/copy";
+import Globe from "lucide-react-native/icons/globe";
+import LinkIcon from "lucide-react-native/icons/link";
 import Link2Off from "lucide-react-native/icons/link-2-off";
-import React, { useEffect, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import Lock from "lucide-react-native/icons/lock";
+import Pencil from "lucide-react-native/icons/pencil";
+import Reply from "lucide-react-native/icons/reply";
+import ShareIcon from "lucide-react-native/icons/share";
+import Signal from "lucide-react-native/icons/signal";
+import Wifi from "lucide-react-native/icons/wifi";
+import { type LucideIcon } from "lucide-react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
+import { useSharedValue } from "react-native-reanimated";
+import QuockSvg from "@/assets/icons/Quock.svg";
 import { ChatActionsMenu } from "@/components/chat/ChatActionsMenu";
+import { ChatHistoryView } from "@/components/chat/ChatHistoryView";
 import { ChatHome } from "@/components/chat/ChatHome";
+import { ComposerView } from "@/components/chat/ComposerView";
+import { previews as homePreviews } from "@/components/dev/previews/home";
+import { previews as onboardingPreviews } from "@/components/dev/previews/onboarding";
+import { previews as settingsPreviews } from "@/components/dev/previews/settings";
 import { NoticeScreen } from "@/components/global/NoticeScreen";
 import { StorageErrorScreen } from "@/components/global/StorageErrorScreen";
 import { ToastCapsule } from "@/components/global/ToastContext";
-import { devPreviewSelection } from "@/components/global/previewSelection";
 import { FloatingHeader } from "@/components/layout/FloatingHeader";
-import type { ChatSummary, DbAttachment, DbChat, DbMessage, MessageRole } from "@/lib/db/types";
+import { Drawer } from "@/components/ui/Drawer";
+import { GlassOrb } from "@/components/ui/GlassOrb";
+import type { ChatSummary, DbAttachment, DbChat, DbMessage, DbMessageSource, MessageRole, MessageStatus } from "@/lib/db/types";
+import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useToast } from "@/lib/hooks/useToast";
-import {
-  cameraDeniedToast,
-  notificationsDeniedToast,
-  notifyAskToast,
-} from "@/lib/hooks/toastCatalog";
+import { notifyAskToast } from "@/lib/hooks/toastCatalog";
 import type { ToastOptions } from "@/lib/stores/toast.store";
-import { asAttachmentId, asChatId, asMessageId } from "@/lib/types/ids";
-import { ChatHistoryPanel } from "@/components/chat/ChatHistoryPanel";
-import { SettingsRoot } from "@/components/settings/SettingsRoot";
+import { useUIStore } from "@/lib/stores/ui.store";
+import { useThemeColors } from "@/lib/theme/ThemeContext";
+import { asAttachmentId, asChatId, asMessageId, type ChatId, type MessageId } from "@/lib/types/ids";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
+import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
+import type { CloudModel } from "@/modules/models/api/models";
 
 const NOW = 1_800_000_000_000;
 const HOLD_MS = 86_400_000;
-const CHAT = asChatId("overlays-preview");
+const MODEL = "glm-5.3";
+const noop = (): void => undefined;
 
 interface Turn {
   role: MessageRole;
   content: string;
   sentWithWebSearch?: boolean;
+  status?: MessageStatus;
+  sources?: readonly string[];
 }
 
 const SCRAPER_USER = "Processes or threads for a small web scraper?";
-const SCRAPER_P3 =
-  "Reach for processes only if parsing gets heavy: they sidestep Python’s GIL, and one crash won’t take the rest down.";
 const SCRAPER_ANSWER = [
   "For a scraper, threads are usually the better fit. Most of the time goes to waiting on the network, not the CPU, and threads overlap that waiting cheaply.",
   "Threads share one process’s memory, so a single queue of URLs is easy to hand around. Guard it with a lock and you’re set.",
-  SCRAPER_P3,
+  "Reach for processes only if parsing gets heavy: they sidestep Python’s GIL, and one crash won’t take the rest down.",
 ].join("\n\n");
 const KYOTO_USER = "When do the cherry blossoms peak in Kyoto?";
 const KYOTO_ANSWER =
   "Usually **late March to early April**. The [Japan Meteorological Agency](https://www.jma.go.jp) puts full bloom between March 28 and April 6 this year.\n\nShady spots like the Philosopher’s Path and Maruyama Park tend to peak a few days later than the city center.";
+const KYOTO_FAILED_ANSWER =
+  "Usually **late March to early April**. This year's forecast puts full bloom between March 28 and April 6.\n\nShady spots like the Philosopher's Path and Maruyama Park peak a few days later than the city center, so they're a good bet if you arrive late.";
+const DEEP_DIVE = `Expand on this in depth — detail, reasoning, examples, caveats:\n\n“Threads share one process’s memory, so a single queue of URLs is easy to hand around. Guard it with a lock and you’re set.”`;
 
 const SCRAPER: readonly Turn[] = [
   { role: "user", content: SCRAPER_USER, sentWithWebSearch: true },
@@ -55,17 +79,23 @@ const SCRAPER: readonly Turn[] = [
 ];
 const KYOTO: readonly Turn[] = [
   { role: "user", content: KYOTO_USER, sentWithWebSearch: true },
-  { role: "assistant", content: KYOTO_ANSWER },
+  { role: "assistant", content: KYOTO_ANSWER, sources: ["jma.go.jp", "japan-guide.com", "kyoto.travel", "sakura.weathermap.jp", "kyoto.jp"] },
+];
+const KYOTO_FAILED: readonly Turn[] = [
+  { role: "user", content: KYOTO_USER },
+  { role: "assistant", content: KYOTO_FAILED_ANSWER, sources: ["jma.go.jp", "kyoto.travel", "japan-guide.com", "sakura.weathermap.jp"] },
 ];
 
-function chatOf(title: string): DbChat {
+const CLOUD: CloudModel[] = [{ name: MODEL, description: "Z.ai’s best model for coding", isRecommended: true }];
+
+function chatOf(id: ChatId): DbChat {
   return {
-    id: CHAT,
-    title,
+    id,
+    title: "Preview",
     createdAt: NOW,
     updatedAt: NOW,
     syncedAt: null,
-    model: "glm-5.3",
+    model: MODEL,
     thinkEnabled: false,
     webSearchEnabled: true,
     parentChatId: null,
@@ -73,25 +103,25 @@ function chatOf(title: string): DbChat {
   };
 }
 
-function messageOf(id: number, turn: Turn): DbMessage {
+function messageOf(chatId: ChatId, id: number, turn: Turn): DbMessage {
   const isUser = turn.role === "user";
   return {
     id: asMessageId(id),
-    chatId: CHAT,
+    chatId,
     role: turn.role,
     content: turn.content,
     thinking: null,
-    model: isUser ? null : "glm-5.3",
+    model: isUser ? null : MODEL,
     createdAt: NOW + id,
     updatedAt: NOW + id,
     thinkingTimeStart: null,
     thinkingTimeEnd: null,
-    status: "complete",
+    status: turn.status ?? "complete",
     errorCode: null,
     webSearchFailed: false,
     sentWithThink: false,
     sentWithWebSearch: turn.sentWithWebSearch ?? false,
-    hasReadWeb: false,
+    hasReadWeb: (turn.sources?.length ?? 0) > 0,
     versionIndex: 0,
     versionCount: 1,
   };
@@ -111,35 +141,89 @@ function pdfOf(messageId: number): DbAttachment {
   };
 }
 
-interface SeededProps {
+function extrasOf(turns: readonly Turn[]): Map<MessageId, MessageExtras> {
+  const extras = new Map<MessageId, MessageExtras>();
+  turns.forEach((turn, i) => {
+    if (turn.sources === undefined) return;
+    const sources: DbMessageSource[] = turn.sources.map((host) => ({ title: host, url: `https://${host}/` }));
+    extras.set(asMessageId(i + 1), { sources, memoryChanges: [], errorResetAt: null, stepStarts: [] });
+  });
+  return extras;
+}
+
+interface ChatFrameProps {
+  name: string;
   turns: readonly Turn[];
-  title?: string;
   withPdf?: boolean;
+  // A reply still coming: the composer shows Stop and the pending turn its Thinking line.
+  isStreaming?: boolean;
+  // Text that came back into the composer after a failed send.
+  draft?: string;
   children?: React.ReactNode;
 }
 
 // The cache is seeded before the first render so the real screen never reads the database.
-function Seeded({ turns, title = "Preview", withPdf = false, children }: SeededProps): React.ReactElement {
+function ChatFrame({ name, turns, withPdf = false, isStreaming = false, draft, children }: ChatFrameProps): React.ReactElement {
   const queryClient = useQueryClient();
+  const chatId = asChatId(`overlays-${name}`);
   useState(() => {
-    const messages = turns.map((turn, i) => messageOf(i + 1, turn));
     const data: UseChatData = {
-      chat: chatOf(title),
-      messages,
+      chat: chatOf(chatId),
+      messages: turns.map((turn, i) => messageOf(chatId, i + 1, turn)),
       attachmentsByMessage: new Map(withPdf ? [[asMessageId(1), [pdfOf(1)]]] : []),
     };
-    queryClient.setQueryData(queryKeys.chat(CHAT), data);
-    queryClient.setQueryDefaults(queryKeys.chat(CHAT), {
-      staleTime: Infinity,
-      queryFn: (): UseChatData => data,
-    });
+    queryClient.setQueryData(queryKeys.chat(chatId), data);
+    queryClient.setQueryData(queryKeys.messageExtras(chatId), extrasOf(turns));
+    queryClient.setQueryData(queryKeys.cloudModels(), CLOUD);
+    queryClient.setQueryData(queryKeys.chatModel(chatId), MODEL);
+    queryClient.setQueryData(queryKeys.modelCapabilities(MODEL), ["completion", "tools"]);
+    queryClient.setQueryData(queryKeys.chatComposerModes(chatId), { thinkEnabled: false, webSearchEnabled: true });
     return null;
   });
+  const controller = useRef<AbortController>(new AbortController());
+  useEffect(() => {
+    if (!isStreaming) return undefined;
+    useStreamingStore.getState().startStream(chatId, controller.current);
+    return (): void => useStreamingStore.getState().endStream(chatId);
+  }, [chatId, isStreaming]);
   return (
-    <>
-      <ChatHome chatId={CHAT} />
+    <View className="flex-1 bg-background">
+      <ChatHome chatId={chatId} />
+      <FloatingHeader chatId={chatId} onNewChat={noop} />
+      {draft !== undefined ? <DraftComposer text={draft} /> : null}
       {children}
-    </>
+    </View>
+  );
+}
+
+// The composer keeps its draft in local state, so a frame with text in it lays the same view over the live one.
+function DraftComposer({ text }: { text: string }): React.ReactElement {
+  return (
+    <ComposerView
+      text={text}
+      onChangeText={noop}
+      isEditing={false}
+      onStopEdit={noop}
+      attachments={[]}
+      isTotalTooLarge={false}
+      onRemoveAttachment={noop}
+      isAttachOpen={false}
+      onToggleAttach={noop}
+      panel={null}
+      hasWebSearch
+      isSearchOn
+      onToggleSearch={noop}
+      hasThinking={false}
+      isThinkingOn={false}
+      onToggleThinking={noop}
+      isStopMode={false}
+      isSendEnabled
+      onSend={noop}
+      onSubmit={noop}
+      isModelMissing={false}
+      onPickModel={noop}
+      shouldShowDisclaimer={false}
+    />
   );
 }
 
@@ -152,32 +236,135 @@ function HeldToast({ options }: { options: ToastOptions }): null {
   return null;
 }
 
-function selectionOf(source: string, word: string): [number, number] {
-  return [source.indexOf(word), word.length];
+// Another lane's frame with this frame's toast over it, so the page behind follows that screen as it is fixed.
+function WithToast({ base, options }: { base: string; options: ToastOptions }): React.ReactElement {
+  const all = { ...homePreviews, ...settingsPreviews, ...onboardingPreviews };
+  const render = all[base];
+  return (
+    <View className="flex-1 bg-background">
+      {render !== undefined ? render() : null}
+      <HeldToast options={options} />
+    </View>
+  );
 }
 
-function SelectingFrame(): React.ReactElement {
-  // The first native segment holds the whole reply, so the offset is the word's place in the joined paragraphs.
-  devPreviewSelection.current = selectionOf(SCRAPER_ANSWER, "GIL");
-  return <Seeded turns={SCRAPER} />;
+const DAY = 86_400_000;
+const OPEN_CHAT = asChatId("drawer-kyoto");
+const ANSWERING_CHAT = asChatId("drawer-rice");
+const DRAWER_CHATS: readonly [string, number, Partial<ChatSummary>?][] = [
+  ["Weekly meal plan for two", 9, { isPinned: true }],
+  ["Trip itinerary: four days in Lis…", 9, { isPinned: true }],
+  ["Cherry blossoms in Kyoto", 0],
+  ["Best way to cook rice", 0],
+  ["Explain React Native’s new ar…", 0, { isUnread: true }],
+  ["Regex to validate an email ad…", 1],
+  ["Summarize this article on sle…", 3],
+  ["Draft a polite reminder email", 3],
+  ["Plan a 10K training block", 4],
+  ["Why is the sky blue at noon b…", 5],
+  ["Python script to rename phot…", 12],
+  ["Birthday gift ideas for Sam", 13],
+  ["Learn Italian verbs: essere v…", 14],
+  ["Budget for the new flat", 15],
+  ["Fix the SwiftUI layout bug", 16],
+  ["Sourdough starter schedule", 17],
+  ["Compare glm-5.3 and deepseek", 18],
+  ["Cover letter for a UX role", 19],
+];
+
+function drawerChats(): ChatSummary[] {
+  const now = Date.now();
+  return DRAWER_CHATS.map(([title, ageDays, extra], i) => ({
+    id: i === 2 ? OPEN_CHAT : i === 3 ? ANSWERING_CHAT : asChatId(`drawer-${i}`),
+    title,
+    excerpt: title,
+    updatedAt: now - ageDays * DAY - (i + 1) * 60_000,
+    sizeBytes: 0,
+    isPinned: false,
+    isUnread: false,
+    parentChatId: null,
+    ...extra,
+  }));
+}
+
+// Delete Chat from the drawer: the open drawer over Home, and the Undo toast spanning the drawer (the UI store says it
+// is open, which is what the viewport reads).
+function DrawerToastFrame(): React.ReactElement {
+  const progress = useSharedValue<number>(1);
+  const controller = useRef<AbortController>(new AbortController());
+  useState(() => {
+    useUIStore.setState({ chatHistoryOpen: true });
+    return null;
+  });
+  useEffect(() => {
+    useStreamingStore.getState().startStream(ANSWERING_CHAT, controller.current);
+    return (): void => {
+      useStreamingStore.getState().endStream(ANSWERING_CHAT);
+      useUIStore.setState({ chatHistoryOpen: false });
+    };
+  }, []);
+  const home = homePreviews["Home · empty"];
+  return (
+    <>
+      <Drawer
+        progress={progress}
+        isOpen
+        onOpenChange={noop}
+        panel={
+          <ChatHistoryView
+            status="ready"
+            chats={drawerChats()}
+            messageHits={[]}
+            userName="Alex Morgan"
+            userAvatarUri={undefined}
+            userPlan="free"
+            currentChatId={OPEN_CHAT}
+            onQueryChange={noop}
+            onSelectChat={noop}
+            onNewChat={noop}
+            onPin={noop}
+            onDelete={noop}
+            onRename={noop}
+            onShare={noop}
+            onRetry={noop}
+            onOpenSettings={noop}
+          />
+        }
+      >
+        {home !== undefined ? home() : <View className="flex-1 bg-background" />}
+      </Drawer>
+      <HeldToast options={TOAST_UNDO} />
+    </>
+  );
 }
 
 const TOAST_INFO: ToastOptions = {
   title: "Model downloaded",
   description: "qwen3.5:2b · 1.6 GB · runs offline",
   tone: "success",
-  action: { label: "Use", onPress: (): void => undefined },
+  action: { label: "Use", onPress: noop },
 };
 const TOAST_WARNING: ToastOptions = {
-  title: "Only 2 of 5 files attached",
+  title: "Only 2 more files fit",
   description: "A message carries up to 8 attachments.",
   tone: "warning",
 };
 const TOAST_ERROR: ToastOptions = {
+  title: "Couldn’t send",
+  description: "Check your connection.",
+  tone: "error",
+  action: { label: "Try Again", onPress: noop },
+};
+const TOAST_SEND_FAILED: ToastOptions = {
   title: "Couldn't send.",
   description: "Check your connection. Your text is back in the composer.",
   tone: "error",
-  action: { label: "Try Again", onPress: (): void => undefined },
+  action: { label: "Try Again", onPress: noop },
+};
+const TOAST_UNDO: ToastOptions = {
+  title: "Chat deleted",
+  tone: "success",
+  action: { label: "Undo", onPress: noop },
 };
 const TOAST_SESSION: ToastOptions = {
   title: "Session expired",
@@ -189,14 +376,20 @@ const TOAST_TRIMMED: ToastOptions = {
   description: "Too much text to send in full; the newest parts were kept.",
   tone: "warning",
 };
-const TOAST_UNDO: ToastOptions = {
-  title: "Chat deleted",
-  tone: "success",
-  action: { label: "Undo", onPress: (): void => undefined },
+// The 70-system frames word these two as they stood then; the catalog's newer copy is what the app sends.
+const TOAST_CAMERA: ToastOptions = {
+  title: "Camera access is off",
+  description: "Allow it in iOS Settings to take photos.",
+  tone: "info",
+  action: { label: "Open Settings", onPress: noop },
 };
-const TOAST_CAMERA = cameraDeniedToast();
-const TOAST_NOTIFY_OFF = notificationsDeniedToast();
-const TOAST_ASK = notifyAskToast("Cherry blossoms in Kyoto", (): void => undefined);
+const TOAST_NOTIFY_OFF: ToastOptions = {
+  title: "Notifications are off for Quock",
+  description: "Turn them on in iOS Settings.",
+  tone: "info",
+  action: { label: "Open Settings", onPress: noop },
+};
+const TOAST_ASK = notifyAskToast("Cherry blossoms in Kyoto", noop);
 
 interface CatalogEntry {
   tone: ToastOptions["tone"];
@@ -283,160 +476,398 @@ function Catalog(): React.ReactElement {
   );
 }
 
-const DRAWER_CHATS: readonly [string, string, boolean][] = [
-  ["Weekly meal plan for two", "", true],
-  ["Cherry blossoms in Kyoto", "", false],
-  ["Best way to cook rice", "", false],
-  ["Regex to validate an email address", "", false],
-];
+// Stand-ins for what iOS draws. Values are the frames' own (60-overlays.html, 70-system.html).
+const MENU_WIDTH = 250;
+const MENU_RADIUS = 22;
+const LIFT_SHADOW = "0 10px 30px rgba(0, 0, 0, 0.18)";
+// Over the header and composer, as the system draws it.
+const STAND_IN_LAYER = { ...StyleSheet.absoluteFillObject, zIndex: 60 };
 
-// The drawer's own panel, full width: the frame shows the toast spanning the drawer.
-function DrawerFrame(): React.ReactElement {
-  const queryClient = useQueryClient();
-  useState(() => {
-    const rows: ChatSummary[] = DRAWER_CHATS.map(([title, excerpt, isPinned], i) => ({
-      id: asChatId(`drawer-${i}`),
-      title,
-      excerpt,
-      updatedAt: NOW - i * 3_600_000,
-      sizeBytes: 1024,
-      isPinned,
-      parentChatId: null,
-      isUnread: false,
-    }));
-    queryClient.setQueryData(queryKeys.chats(), rows);
-    queryClient.setQueryDefaults(queryKeys.chats(), { staleTime: Infinity, queryFn: (): ChatSummary[] => rows });
-    return null;
-  });
+function Scrim(): React.ReactElement {
+  const colors = useThemeColors();
+  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrimSheet }]} />;
+}
+
+interface StandInMenuItem {
+  label: string;
+  icon: LucideIcon;
+}
+
+// The system context menu: glass, 250 wide, 44pt rows, the symbol trailing.
+function StandInMenu({ items, top, side }: { items: readonly StandInMenuItem[]; top: number; side: "left" | "right" }): React.ReactElement {
+  const colors = useThemeColors();
   return (
-    <Blank>
-      <ChatHistoryPanel isOpen onClose={(): void => undefined} onSelectChat={(): void => undefined} onNewChat={(): void => undefined} />
-      <HeldToast options={TOAST_UNDO} />
-    </Blank>
+    <GlassOrb variant="regular" borderRadius={MENU_RADIUS} style={{ position: "absolute", top, [side]: 16, width: MENU_WIDTH }}>
+      {items.map(({ label, icon: Icon }, i) => (
+        <View
+          key={label}
+          className="flex-row items-center justify-between"
+          style={{
+            minHeight: 44,
+            paddingHorizontal: 16,
+            borderTopWidth: i === 0 ? 0 : StyleSheet.hairlineWidth,
+            borderTopColor: colors.separator,
+          }}
+        >
+          <Text className="font-sans text-body text-foreground">{label}</Text>
+          <Icon size={19} color={colors.label} strokeWidth={1.9} />
+        </View>
+      ))}
+    </GlassOrb>
   );
 }
 
-function Blank({ children }: { children: React.ReactNode }): React.ReactElement {
-  return <View className="flex-1 bg-background">{children}</View>;
-}
+const SELECTION_PAGES = {
+  first: ["Copy", "Select All", "Look Up", "Translate"],
+  more: ["Share…", "Deep Dive", "Search the Web"],
+} as const;
 
-function MoreMenuFrame(): React.ReactElement {
+// Where "GIL" lands in the reply on this simulator (SF Pro wraps the paragraph as iOS does); measured, not computed.
+// The frame keeps 53pt from the menu's top to the selected line's top.
+const EDIT_MENU_LIFT = 53;
+const GIL_BOX = { left: 145.5, top: 433, width: 24, height: 24 };
+
+// The selection on "GIL" with its handles, and the edit menu above it.
+function SelectionStandIn({ page }: { page: keyof typeof SELECTION_PAGES }): React.ReactElement {
+  const colors = useThemeColors();
+  const isMore = page === "more";
+  const divider = <View style={{ width: StyleSheet.hairlineWidth, height: 20, backgroundColor: colors.separator }} />;
   return (
-    <Seeded turns={SCRAPER}>
-      <FloatingHeader chatId={CHAT} onNewChat={(): void => undefined} />
-      <ChatActionsMenu visible chatId={CHAT} onClose={(): void => undefined} onDeleted={(): void => undefined} />
-    </Seeded>
+    <View pointerEvents="none" style={STAND_IN_LAYER}>
+      <View style={{ position: "absolute", ...GIL_BOX }}>
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.primary, opacity: 0.2 }]} />
+        <View className="items-center" style={{ position: "absolute", top: -9, left: -4, width: 9 }}>
+          <View style={{ width: 9, height: 9, borderRadius: 999, backgroundColor: colors.primary }} />
+          <View style={{ width: 2, height: 26, backgroundColor: colors.primary }} />
+        </View>
+        <View className="items-center" style={{ position: "absolute", top: -1, right: -5, width: 9 }}>
+          <View style={{ width: 2, height: 26, backgroundColor: colors.primary }} />
+          <View style={{ width: 9, height: 9, borderRadius: 999, backgroundColor: colors.primary }} />
+        </View>
+      </View>
+      <View className="items-center" style={{ position: "absolute", top: GIL_BOX.top - EDIT_MENU_LIFT, left: 0, right: 0 }}>
+        <GlassOrb variant="regular" borderRadius={999}>
+          <View className="flex-row items-center" style={{ height: 46, paddingHorizontal: 4 }}>
+            {isMore ? (
+              <>
+                <View className="items-center justify-center" style={{ width: 38, height: 44 }}>
+                  <ChevronLeft size={17} color={colors.label} strokeWidth={2.2} />
+                </View>
+                {divider}
+              </>
+            ) : null}
+            {SELECTION_PAGES[page].map((label, i) => (
+              <React.Fragment key={label}>
+                {i > 0 ? divider : null}
+                <View className="justify-center" style={{ height: 44, paddingHorizontal: 12 }}>
+                  <Text className="font-sans text-subhead font-medium text-foreground">{label}</Text>
+                </View>
+              </React.Fragment>
+            ))}
+            {isMore ? null : (
+              <>
+                {divider}
+                <View className="items-center justify-center" style={{ width: 38, height: 44 }}>
+                  <ChevronRight size={17} color={colors.label} strokeWidth={2.2} />
+                </View>
+              </>
+            )}
+          </View>
+        </GlassOrb>
+      </View>
+    </View>
   );
 }
 
-function ExcerptTurnFrame(): React.ReactElement {
-  const deepDive = `Expand on this in depth — detail, reasoning, examples, caveats:\n\n“Threads share one process’s memory, so a single queue of URLs is easy to hand around. Guard it with a lock and you’re set.”`;
+// Long-press on a sent message: dim, the bubble lifted in place, the menu under it.
+function MessageMenuStandIn(): React.ReactElement {
+  const colors = useThemeColors();
   return (
-    <Seeded
-      turns={[
-        { role: "user", content: SCRAPER_USER },
-        { role: "assistant", content: SCRAPER_ANSWER },
-        { role: "user", content: deepDive, sentWithWebSearch: true },
-      ]}
+    <View pointerEvents="none" style={STAND_IN_LAYER}>
+      <Scrim />
+      <View className="items-end" style={{ position: "absolute", top: 118, left: 16, right: 16 }}>
+        <View style={{ borderRadius: 22, backgroundColor: colors.background, boxShadow: LIFT_SHADOW }}>
+          <View className="bg-fill-secondary" style={{ maxWidth: 300, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 11 }}>
+            <Text className="font-sans text-body text-label">{SCRAPER_USER}</Text>
+          </View>
+        </View>
+      </View>
+      <StandInMenu
+        top={192}
+        side="right"
+        items={[
+          { label: "Copy", icon: Copy },
+          { label: "Edit", icon: Pencil },
+          { label: "Share…", icon: ShareIcon },
+        ]}
+      />
+    </View>
+  );
+}
+
+// Long-press on a link: the page preview and the link menu.
+function LinkMenuStandIn(): React.ReactElement {
+  const colors = useThemeColors();
+  const bar = (width: number, height: number): React.ReactElement => (
+    <View style={{ width, height, borderRadius: 4, backgroundColor: colors.fillSecondary }} />
+  );
+  return (
+    <View pointerEvents="none" style={STAND_IN_LAYER}>
+      <Scrim />
+      <View
+        className="bg-card"
+        style={{ position: "absolute", top: 170, left: 16, right: 16, height: 196, borderRadius: 22, boxShadow: LIFT_SHADOW }}
+      >
+        <View style={{ flex: 1, borderTopLeftRadius: 22, borderTopRightRadius: 22, overflow: "hidden" }}>
+          <View className="bg-fill-tertiary" style={{ flex: 1, padding: 18, gap: 10 }}>
+            {bar(140, 12)}
+            {bar(300, 8)}
+            {bar(260, 8)}
+            {bar(280, 8)}
+          </View>
+        </View>
+        <View className="flex-row items-center" style={{ height: 52, paddingHorizontal: 16, gap: 10 }}>
+          <Globe size={17} color={colors.labelSecondary} strokeWidth={1.9} />
+          <View className="flex-1">
+            <Text className="font-sans text-subhead font-semibold text-foreground">Sakura flowering forecast 2027</Text>
+            <Text className="font-sans text-caption-1 text-label-secondary">jma.go.jp</Text>
+          </View>
+        </View>
+      </View>
+      <StandInMenu
+        top={378}
+        side="left"
+        items={[
+          { label: "Open", icon: Compass },
+          { label: "Copy Link", icon: LinkIcon },
+          { label: "Share…", icon: ShareIcon },
+        ]}
+      />
+    </View>
+  );
+}
+
+const NOTIFICATION_RING = "0 0 0 0.5px #e6e6e6, 0 8px 24px rgba(0, 0, 0, 0.1)";
+
+interface BannerProps {
+  title: string;
+  when: string;
+  body: string;
+  top: number;
+  inset?: number;
+  opacity?: number;
+}
+
+function Banner({ title, when, body, top, inset = 10, opacity = 1 }: BannerProps): React.ReactElement {
+  const colors = useThemeColors();
+  return (
+    <GlassOrb
+      variant="regular"
+      borderRadius={24}
+      style={{ position: "absolute", top, left: inset, right: inset, opacity, boxShadow: NOTIFICATION_RING }}
+    >
+      <View className="flex-row items-start" style={{ paddingTop: 12, paddingRight: 16, paddingBottom: 12, paddingLeft: 12, gap: 12 }}>
+        <View
+          className="items-center justify-center bg-card"
+          style={{ width: 38, height: 38, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.separator, boxShadow: "0 2px 6px rgba(0, 0, 0, 0.08)" }}
+        >
+          <QuockSvg width={24} height={24} color={colors.foreground} />
+        </View>
+        <View className="flex-1" style={{ gap: 1 }}>
+          <View className="flex-row items-center justify-between" style={{ gap: 8 }}>
+            <Text className="flex-1 font-sans text-subhead font-semibold text-foreground">{title}</Text>
+            <Text className="font-sans text-footnote text-label-secondary">{when}</Text>
+          </View>
+          <Text className="font-sans text-subhead text-foreground">{body}</Text>
+        </View>
+      </View>
+    </GlassOrb>
+  );
+}
+
+// The older notifications of the same chat, peeking under the newest one.
+function StackPlate({ top, inset, opacity }: { top: number; inset: number; opacity: number }): React.ReactElement {
+  return (
+    <GlassOrb
+      variant="regular"
+      borderRadius={24}
+      style={{ position: "absolute", top, left: inset, right: inset, opacity, boxShadow: NOTIFICATION_RING }}
+    >
+      <View style={{ height: 76 }} />
+    </GlassOrb>
+  );
+}
+
+const KYOTO_LINE = "Peak bloom usually lands in the first week of April, a few days later than in Tokyo.";
+const KYOTO_MORE = `${KYOTO_LINE} For 2027 the forecasts point to April 2–6, so Maruyama Park and the Philosopher’s Path will be at their best…`;
+const TURIN_LINE = "Here’s a slow two-day plan, starting Saturday with a long lunch in San Salvario.";
+
+// The lock screen iOS draws for a finished reply; the app's part is only the title and body it posts.
+function LockScreenStandIn({ isExpanded }: { isExpanded: boolean }): React.ReactElement {
+  const colors = useThemeColors();
+  const glow = (left: number, top: number, color: string): React.ReactElement => (
+    <View
+      style={{ position: "absolute", left, top, width: 120, height: 120, borderRadius: 999, backgroundColor: color, boxShadow: `0 0 160px 110px ${color}` }}
     />
   );
-}
-
-// The two lock-screen frames are drawn by iOS; this is the app side: the banner text the module posts.
-function NotificationFrame({ isExpanded }: { isExpanded: boolean }): React.ReactElement {
   return (
-    <View className="flex-1 bg-background" style={{ paddingTop: 240, paddingHorizontal: 10, gap: 12 }}>
-      <View className="rounded-3xl bg-card" style={{ padding: 14, gap: 2 }}>
-        <Text className="font-sans text-subhead font-semibold text-foreground">Cherry blossoms in Kyoto</Text>
-        <Text className="font-sans text-subhead text-foreground" numberOfLines={isExpanded ? undefined : 2}>
-          {isExpanded
-            ? "Peak bloom usually lands in the first week of April, a few days later than in Tokyo. For 2027 the forecasts point to April 2–6, so Maruyama Park and the Philosopher’s Path will be at their best…"
-            : "Peak bloom usually lands in the first week of April, a few days later than in Tokyo."}
+    <View className="flex-1" style={{ overflow: "hidden", backgroundColor: colors.gray6 }}>
+      <StatusBar hidden />
+      {glow(40, 120, "rgba(0, 136, 255, 0.16)")}
+      {glow(250, 560, "rgba(255, 141, 40, 0.16)")}
+      <View
+        className="flex-row items-center justify-between"
+        style={{ position: "absolute", top: 0, left: 0, right: 0, height: 54, paddingTop: 18, paddingRight: 32, paddingLeft: 40 }}
+      >
+        <Text className="font-sans text-subhead font-semibold text-foreground">Carrier</Text>
+        <View className="flex-row items-center" style={{ gap: 6 }}>
+          <Signal size={17} color={colors.foreground} strokeWidth={2.4} />
+          <Wifi size={17} color={colors.foreground} strokeWidth={2.4} />
+          <BatteryFull size={24} color={colors.foreground} strokeWidth={1.8} />
+        </View>
+      </View>
+      <View className="items-center" style={{ position: "absolute", top: 64, left: 0, right: 0 }}>
+        <Lock size={16} color={colors.foreground} strokeWidth={2.4} />
+        <Text className="font-sans text-headline font-semibold text-foreground" style={{ marginTop: 10 }}>
+          Tuesday, December 1
+        </Text>
+        <Text className="font-sans text-foreground" style={{ fontSize: 96, lineHeight: 104, fontWeight: "600", letterSpacing: -3 }}>
+          9:41
         </Text>
       </View>
       {isExpanded ? (
-        <View className="rounded-2xl bg-card" style={{ width: 250, minHeight: 48, padding: 14 }}>
-          <Text className="font-sans text-body text-foreground">Reply</Text>
-        </View>
-      ) : null}
+        <>
+          <Banner title="Turin weekend plan" when="12m ago" body={TURIN_LINE} top={590} />
+          <Scrim />
+          <Banner title="Cherry blossoms in Kyoto" when="now" body={KYOTO_MORE} top={238} />
+          <GlassOrb
+            variant="regular"
+            borderRadius={22}
+            style={{ position: "absolute", top: 404, left: 10, width: 250, boxShadow: NOTIFICATION_RING }}
+          >
+            <View className="flex-row items-center justify-between" style={{ minHeight: 48, paddingHorizontal: 16 }}>
+              <Text className="font-sans text-body text-foreground">Reply</Text>
+              <Reply size={19} color={colors.foreground} strokeWidth={2} />
+            </View>
+          </GlassOrb>
+        </>
+      ) : (
+        <>
+          <StackPlate top={600} inset={30} opacity={0.35} />
+          <StackPlate top={591} inset={20} opacity={0.6} />
+          <Banner title="Cherry blossoms in Kyoto" when="now" body={KYOTO_LINE} top={556} />
+          <Banner title="Turin weekend plan" when="12m ago" body={TURIN_LINE} top={690} />
+        </>
+      )}
     </View>
   );
 }
 
 export const previews: Record<string, () => React.ReactElement> = {
-  "Overlays · selecting text": () => <SelectingFrame />,
-  "Overlays · selecting text · more": () => <SelectingFrame />,
-  "Overlays · message menu": () => <Seeded turns={SCRAPER} />,
-  "Overlays · link menu": () => <Seeded turns={KYOTO} />,
-  "Overlays · more menu": () => <MoreMenuFrame />,
+  "Overlays · selecting text": () => (
+    <ChatFrame name="select" turns={SCRAPER}>
+      <SelectionStandIn page="first" />
+    </ChatFrame>
+  ),
+  "Overlays · selecting text · more": () => (
+    <ChatFrame name="select-more" turns={SCRAPER}>
+      <SelectionStandIn page="more" />
+    </ChatFrame>
+  ),
+  "Overlays · message menu": () => (
+    <ChatFrame name="message-menu" turns={SCRAPER}>
+      <MessageMenuStandIn />
+    </ChatFrame>
+  ),
+  "Overlays · link menu": () => (
+    <ChatFrame name="link-menu" turns={KYOTO}>
+      <LinkMenuStandIn />
+    </ChatFrame>
+  ),
+  "Overlays · more menu": () => (
+    <ChatFrame name="more-menu" turns={SCRAPER}>
+      <ChatActionsMenu visible chatId={asChatId("overlays-more-menu")} onClose={noop} onDeleted={noop} />
+    </ChatFrame>
+  ),
   "Overlays · toast info": () => (
-    <Seeded turns={SCRAPER}>
+    <ChatFrame name="toast-info" turns={SCRAPER}>
       <HeldToast options={TOAST_INFO} />
-    </Seeded>
+    </ChatFrame>
   ),
   "Overlays · toast warning": () => (
-    <Seeded turns={SCRAPER}>
+    <ChatFrame name="toast-warning" turns={SCRAPER}>
       <HeldToast options={TOAST_WARNING} />
-    </Seeded>
+    </ChatFrame>
   ),
   "Overlays · toast error": () => (
-    <Seeded turns={SCRAPER}>
+    <ChatFrame name="toast-error" turns={SCRAPER} draft="Can you add retries with backoff to the scraper?">
       <HeldToast options={TOAST_ERROR} />
-    </Seeded>
+    </ChatFrame>
   ),
   "Toasts · catalog": () => <Catalog />,
-  "Toasts · session expired": () => (
-    <Blank>
-      <HeldToast options={TOAST_SESSION} />
-    </Blank>
-  ),
+  "Toasts · session expired": () => <WithToast base="Onboarding · welcome" options={TOAST_SESSION} />,
   "Toasts · PDF trimmed": () => (
-    <Seeded
+    <ChatFrame
+      name="pdf-trimmed"
       withPdf
-      turns={[{ role: "user", content: "What are the termination clauses, and what does leaving early cost?" }]}
+      isStreaming
+      turns={[
+        { role: "user", content: "What are the termination clauses, and what does leaving early cost?" },
+        { role: "assistant", content: "", status: "pending" },
+      ]}
     >
       <HeldToast options={TOAST_TRIMMED} />
-    </Seeded>
+    </ChatFrame>
   ),
   "Toasts · couldn't send": () => (
-    <Seeded turns={KYOTO}>
-      <HeldToast options={TOAST_ERROR} />
-    </Seeded>
+    <ChatFrame name="send-failed" turns={KYOTO_FAILED} draft="Plan a 3-day trip to Kyoto in early April on a moderate budget.">
+      <HeldToast options={TOAST_SEND_FAILED} />
+    </ChatFrame>
   ),
-  "Toasts · chat deleted with undo": () => <DrawerFrame />,
+  "Toasts · chat deleted with undo": () => <DrawerToastFrame />,
   "Toasts · couldn't send · AX3": () => (
-    <Seeded turns={KYOTO}>
-      <HeldToast options={TOAST_ERROR} />
-    </Seeded>
+    <ChatFrame name="send-failed-ax3" turns={KYOTO_FAILED} draft="Plan a 3-day trip to Kyoto in early April on a moderate budget.">
+      <HeldToast options={TOAST_SEND_FAILED} />
+    </ChatFrame>
   ),
-  "System · storage error (proposal)": () => <StorageErrorScreen onRetry={(): void => undefined} />,
-  "System · link can't be opened": () => (
-    <NoticeScreen
-      icon={Link2Off}
-      title="This link can’t be opened"
-      body="It may be incomplete, or made for a newer version of Quock."
-      actionLabel="New Chat"
-      onAction={(): void => undefined}
+  "System · storage error (proposal)": () => <StorageErrorScreen onRetry={noop} />,
+  "System · link can't be opened": () => <LinkFailedFrame />,
+  "System · camera denied": () => <WithToast base="Home · empty" options={TOAST_CAMERA} />,
+  "System · notifications denied": () => <WithToast base="Settings · top" options={TOAST_NOTIFY_OFF} />,
+  "System · notify ask": () => <WithToast base="Home · empty" options={TOAST_ASK} />,
+  "System · answer notification": () => <LockScreenStandIn isExpanded={false} />,
+  "System · answer notification, Reply": () => <LockScreenStandIn isExpanded />,
+  "System · excerpt turn sent": () => (
+    <ChatFrame
+      name="excerpt"
+      isStreaming
+      turns={[
+        { role: "user", content: SCRAPER_USER },
+        { role: "assistant", content: SCRAPER_ANSWER },
+        { role: "user", content: DEEP_DIVE, sentWithWebSearch: true },
+        { role: "assistant", content: "", status: "pending" },
+      ]}
     />
   ),
-  "System · camera denied": () => (
-    <Seeded turns={[]}>
-      <HeldToast options={TOAST_CAMERA} />
-    </Seeded>
-  ),
-  "System · notifications denied": () => (
-    <Blank>
-      <SettingsRoot />
-      <HeldToast options={TOAST_NOTIFY_OFF} />
-    </Blank>
-  ),
-  "System · notify ask": () => (
-    <Seeded turns={[]}>
-      <HeldToast options={TOAST_ASK} />
-    </Seeded>
-  ),
-  "System · answer notification": () => <NotificationFrame isExpanded={false} />,
-  "System · answer notification, Reply": () => <NotificationFrame isExpanded />,
-  "System · excerpt turn sent": () => <ExcerptTurnFrame />,
 };
 
+// An unknown link: the shared notice under the header that stays on /c.
+function LinkFailedFrame(): React.ReactElement {
+  const queryClient = useQueryClient();
+  useState(() => {
+    queryClient.setQueryData(queryKeys.cloudModels(), CLOUD);
+    return null;
+  });
+  return (
+    <View className="flex-1 bg-background">
+      <NoticeScreen
+        icon={Link2Off}
+        title="This link can’t be opened"
+        body="It may be incomplete, or made for a newer version of Quock."
+        actionLabel="New Chat"
+        onAction={noop}
+      />
+      <FloatingHeader chatId={null} onNewChat={noop} />
+    </View>
+  );
+}
