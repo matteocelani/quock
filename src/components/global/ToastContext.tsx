@@ -1,4 +1,4 @@
-// Toast viewport — renders the top-most queued item from `useToastStore`. Mounted once in `_layout.tsx`. Apple-style floating pill: bg-card surface, soft shadow, tone-coloured Lucide icon + title.
+// Toast viewport — renders the top-most queued item from `useToastStore`. Mounted once in `_layout.tsx`. Full-width glass capsule: tone icon, title, optional body and a trailing action.
 
 import AlertTriangle from "lucide-react-native/icons/triangle-alert";
 import Check from "lucide-react-native/icons/check";
@@ -12,7 +12,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFadeProgress } from "@/lib/hooks/useFadeProgress";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { baseAnimationDurationMs } from "@/lib/design/motion";
-import { componentLayout, iconSize, shadow, strokeWidth, zLayer } from "@/lib/design/tokens";
+import { componentLayout, iconSize, strokeWidth, zLayer } from "@/lib/design/tokens";
+import { Button } from "@/components/ui/Button";
+import { GlassOrb } from "@/components/ui/GlassOrb";
 import { useToastStore, type ToastItem, type ToastTone } from "@/lib/stores/toast.store";
 import { useUIStore } from "@/lib/stores/ui.store";
 
@@ -42,6 +44,7 @@ export function ToastViewport({
 }: ToastViewportProps): React.ReactElement | null {
   // Latest-wins: a new toast supersedes the visible one. `shown` lags `target` by one fade so a replacement reads as
   // a clean disappear → reappear, not a text morph in place.
+  const dismiss = useToastStore((s) => s.dismiss);
   const target = useToastStore((s) => s.items[s.items.length - 1]);
   const isSheetOpen = useUIStore((s) => s.openSheetCount > 0);
   const colors = useThemeColors();
@@ -94,56 +97,57 @@ export function ToastViewport({
         ? colors.destructive
         : shown.tone === "warning"
           ? colors.orange
-          : colors.foreground;
+          : colors.blue;
   const ToneIcon = TONE_ICON[shown.tone];
+  const action = shown.action;
+  const handleAction = (): void => {
+    action?.onPress();
+    dismiss(shown.id);
+  };
   return (
     <Animated.View
-      pointerEvents="none"
-      // Centered pill — the wrapper drives positioning; the pill itself wraps to its content width.
+      // Only a toast with an action takes taps; the rest let touches fall through to the screen.
+      pointerEvents={action ? "box-none" : "none"}
       style={[
         {
           position: "absolute",
-          left: 0,
-          right: 0,
+          left: T.insetX,
+          right: T.insetX,
           top: toastTop,
           zIndex: zLayer.toast,
-          alignItems: "center",
         },
         animatedStyle,
       ]}
     >
-      <View
-        className="bg-card rounded-full flex-row items-center px-4 py-2.5 border border-border"
-        style={{
-          shadowColor: colors.shadow,
-          shadowOpacity: shadow.dialog.opacity,
-          shadowRadius: shadow.dialog.radius,
-          shadowOffset: { width: 0, height: shadow.dialog.offsetY },
-          elevation: shadow.dialog.elevation,
-        }}
-      >
-        <ToneIcon
-          size={iconSize.md}
-          color={toneColor}
-          strokeWidth={strokeWidth.bold}
-        />
-        <View className="ml-2 max-w-65">
-          <Text
-            className="font-sans font-medium text-subhead text-foreground"
-            numberOfLines={1}
-          >
-            {shown.title}
-          </Text>
-          {shown.description !== undefined ? (
-            <Text
-              className="mt-0.5 font-sans text-footnote text-muted-foreground"
-              numberOfLines={2}
-            >
-              {shown.description}
+      <GlassOrb variant="regular" borderRadius={999} style={{ minHeight: T.minHeight }}>
+        <View
+          className="flex-row items-center"
+          style={{
+            minHeight: T.minHeight,
+            gap: T.gap,
+            paddingLeft: T.padLeft,
+            paddingRight: T.padRight,
+            paddingVertical: T.padRight,
+          }}
+        >
+          <ToneIcon size={iconSize.md} color={toneColor} strokeWidth={strokeWidth.bold} />
+          <View className="flex-1">
+            <Text className="font-sans font-semibold text-subhead text-foreground" numberOfLines={1}>
+              {shown.title}
             </Text>
+            {shown.description !== undefined ? (
+              <Text className="font-sans text-footnote text-label-secondary" numberOfLines={2}>
+                {shown.description}
+              </Text>
+            ) : null}
+          </View>
+          {action ? (
+            <Button variant="secondary" size="sm" onPress={handleAction}>
+              {action.label}
+            </Button>
           ) : null}
         </View>
-      </View>
+      </GlassOrb>
     </Animated.View>
   );
 }

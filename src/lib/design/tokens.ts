@@ -359,7 +359,11 @@ export const boxShadow: DesignBoxShadow = {
 // Per-component layout constants. Shape `{ component: { key: number } }` keeps the call sites unambiguous.
 export interface DesignComponentLayout {
   toast: {
-    insetX: number; // 12 — horizontal viewport inset
+    insetX: number; // 16 — horizontal viewport inset (full-width capsule)
+    minHeight: number; // 56 — capsule min height
+    gap: number; // 12 — icon / text / action gap
+    padLeft: number; // 16 — leading inset
+    padRight: number; // 8 — trailing inset, so the action pill hugs the edge
     topOffset: number; // 16 — gap below the FloatingHeader orb row so the pill never touches the orbs
     slideDistance: number; // 12 — enter/exit slide distance (slide down from above for top-anchored toast)
   };
@@ -579,7 +583,7 @@ export interface DesignComponentLayout {
   // Spinner rotation cadence ≈ iOS UIActivityIndicator at ~1.2 rps → 833ms (in timingsNamed).
 }
 export const componentLayout: DesignComponentLayout = {
-  toast: { insetX: 12, topOffset: 16, slideDistance: 12 },
+  toast: { insetX: 16, minHeight: 56, gap: 12, padLeft: 16, padRight: 8, topOffset: 16, slideDistance: 12 },
   composer: {
     inputFontSize: 17,
     inputLineHeight: 22,

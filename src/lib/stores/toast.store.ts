@@ -1,14 +1,26 @@
 // Toast queue as a volatile Zustand store. Replaces the previous `<ToastProvider>` Context wiring — the viewport (rendered in `_layout.tsx`) now reads the queue selectively, and call sites push via `useToast()`. Auto-dismiss timers live in a module-level Map so they survive React tree changes but never leak across stores.
 
 import { create } from "zustand";
+import {
+  TOAST_DEFAULT_DURATION_MS,
+  TOAST_ERROR_DURATION_MS,
+  TOAST_UNDO_DURATION_MS,
+} from "@/lib/constants/magic-numbers";
 
 export type ToastTone = "info" | "success" | "warning" | "error";
+
+// A trailing button on the capsule (Undo, Try Again); the toast only takes taps when it has one.
+export interface ToastAction {
+  label: string;
+  onPress: () => void;
+}
 
 export interface ToastOptions {
   title: string;
   description?: string;
   tone?: ToastTone;
   duration?: number;
+  action?: ToastAction;
 }
 
 export interface ToastItem {
@@ -17,17 +29,15 @@ export interface ToastItem {
   description?: string;
   tone: ToastTone;
   duration: number;
+  action?: ToastAction;
 }
 
-const DEFAULT_DURATION_MS = 3000;
 // A failure takes longer to read than a confirmation: it names a file, says what went wrong, and often asks for a
 // decision. Three seconds is enough to notice a success and not enough to finish reading an error.
-const ERROR_DURATION_MS = 6000;
 
-function defaultDurationFor(tone: ToastTone): number {
-  return tone === "error" || tone === "warning"
-    ? ERROR_DURATION_MS
-    : DEFAULT_DURATION_MS;
+export function defaultDurationFor(tone: ToastTone, hasAction = false): number {
+  if (tone === "error" || tone === "warning") return TOAST_ERROR_DURATION_MS;
+  return hasAction ? TOAST_UNDO_DURATION_MS : TOAST_DEFAULT_DURATION_MS;
 }
 
 interface ToastState {
@@ -48,10 +58,13 @@ export const useToastStore = create<ToastState>((set, get) => ({
       id,
       title: options.title,
       tone,
-      duration: options.duration ?? defaultDurationFor(tone),
+      duration: options.duration ?? defaultDurationFor(tone, options.action !== undefined),
     };
     if (options.description !== undefined) {
       item.description = options.description;
+    }
+    if (options.action !== undefined) {
+      item.action = options.action;
     }
     // Latest-wins: supersede any live toast (and cancel its timer) so the viewport can never regress to an older,
     // still-pending one when this one dismisses, and stale items never pile up holding timers.

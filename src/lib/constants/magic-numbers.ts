@@ -10,3 +10,8 @@ export const INITIAL_USER_VERSION = 0;
 // Web search is on for every new chat row: the globe reads active from the first frame, and it is capability-gated
 // downstream so a model without tools ignores it. Existing chats keep whatever they already had.
 export const WEB_SEARCH_DEFAULT_ON = true;
+
+// Toast auto-dismiss windows. A toast carrying Undo stays longer, and a deferred delete commits on the same clock.
+export const TOAST_DEFAULT_DURATION_MS = 3000;
+export const TOAST_ERROR_DURATION_MS = 6000;
+export const TOAST_UNDO_DURATION_MS = 6000;
