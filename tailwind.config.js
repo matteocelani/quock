@@ -66,6 +66,13 @@ module.exports = {
         gray4: "var(--color-gray4, " + colors.gray4 + ")",
         gray5: "var(--color-gray5, " + colors.gray5 + ")",
         gray6: "var(--color-gray6, " + colors.gray6 + ")",
+        // Raised layers (sheets, drawer, dialogs): page roles in Light, elevated backgrounds in Dark.
+        "surface-raised": "var(--color-surface-raised, " + colors.surfaceRaised + ")",
+        "surface-raised-card": "var(--color-surface-raised-card, " + colors.surfaceRaisedCard + ")",
+        "surface-raised-tile": "var(--color-surface-raised-tile, " + colors.surfaceRaisedTile + ")",
+        // Aqua Splash: light only (aura, live marks), never text or controls.
+        signature: "var(--color-signature, " + colors.signature + ")",
+        "signature-ink": "var(--color-signature-ink, " + colors.signatureInk + ")",
         // Utility.
         scrim: "var(--color-scrim, " + colors.scrim + ")",
       },

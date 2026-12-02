@@ -91,6 +91,12 @@ function palette(c: DesignColors): Record<string, string> {
     "--color-gray4": c.gray4,
     "--color-gray5": c.gray5,
     "--color-gray6": c.gray6,
+    // Raised layers and the Aqua Splash signature.
+    "--color-surface-raised": c.surfaceRaised,
+    "--color-surface-raised-card": c.surfaceRaisedCard,
+    "--color-surface-raised-tile": c.surfaceRaisedTile,
+    "--color-signature": c.signature,
+    "--color-signature-ink": c.signatureInk,
     // Utility.
     "--color-scrim": c.scrim,
   };
