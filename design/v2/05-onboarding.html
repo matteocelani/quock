@@ -1,0 +1,152 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Onboarding</title>
+  </head>
+  <body>
+    <!-- Launch screen (iOS draws it from the storyboard before Quock runs): Home’s background and the outline of its header and composer, no logo and no text, so the first frame of the app simply fills in. It also stands in while the chat database opens; signed-in people land on Home, everyone else on Welcome. -->
+    <section class="screen q" id="Onboarding · launch">
+      <kit-status-bar></kit-status-bar>
+      <div class="flex-row items-center justify-between" id="Header · outline" style="position: absolute; top: 62px; left: 16px; right: 16px"><div class="flex-row" style="width: 88.5px"><div id="Chats" style="width: 44px; height: 44px; border-radius: 999px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #ebebeb, 0 6px 18px rgba(0, 0, 0, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.55)"></div></div><div id="Model" style="width: 124px; height: 44px; border-radius: 999px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #ebebeb, 0 6px 18px rgba(0, 0, 0, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.55)"></div><div id="More · New chat" style="width: 88.5px; height: 44px; border-radius: 999px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #ebebeb, 0 6px 18px rgba(0, 0, 0, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.55)"></div></div>
+      <div class="q-composer" id="Composer · outline" style="bottom: 62px; height: 99px"></div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+
+    <!-- Welcome: the bear settles into its tile (0.85 → 1) with the signature light behind it, one headline, one action. No legal or version text here; both live on Consent and in About. “Private” is never claimed for the cloud. Motion: headline and button rise 8pt, 80ms apart (a plain fade with Reduce Motion). -->
+    <section class="screen q" id="Onboarding · welcome">
+      <kit-status-bar></kit-status-bar>
+      <kit-aura left="51" top="160"></kit-aura>
+      <div class="q-hero" id="Hero" style="top: 268px; gap: 28px">
+        <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
+        <div class="items-center" id="Headline">
+          <span class="text-foreground text-center" style="font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: -0.9px">Your AI,</span>
+          <span class="text-label-secondary text-center" style="font-size: 34px; line-height: 41px; font-weight: 400; letter-spacing: -0.9px">on Ollama Cloud</span>
+          <span class="text-label-secondary text-center" style="font-size: 34px; line-height: 41px; font-weight: 400; letter-spacing: -0.9px">or on <span style="font-family: Georgia, 'New York', serif; font-style: italic; font-weight: 400; letter-spacing: -0.4px">this iPhone.</span></span>
+        </div>
+      </div>
+      <div id="Actions" style="position: absolute; left: 16px; right: 16px; bottom: 50px">
+        <div class="q-btn q-btn-primary" id="Get Started">Get Started</div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+
+    <!-- Consent, three promises, honest about where text goes. 1 what stays on this iPhone (chat history), 2 what goes to Ollama Cloud for a cloud reply, 3 Memory with its own switch, off by default (remembered facts are sent with messages only when it’s on). Agree &amp; Sign In records consent and opens ollama.com in the system sheet; Use On-Device Only records no cloud consent and goes to Home with a model on this iPhone. One prominent button. -->
+    <section class="screen q" id="Onboarding · AI consent">
+      <kit-status-bar></kit-status-bar>
+      <div id="Hero" class="items-center" style="position: absolute; top: 68px; left: 16px; right: 16px; gap: 12px">
+        <div class="q-tile q-tile-sm" id="Bear"><i data-asset="Quock" data-size="34"></i></div>
+        <div class="items-center" id="Headline" style="gap: 6px">
+          <span class="q-greeting">Your chats stay <span style="font-family: Georgia, 'New York', serif; font-style: italic; font-weight: 400; letter-spacing: -0.4px">yours</span></span>
+          <div class="items-center" id="Subtitle"><span class="text-body text-label-secondary text-center">Quock is an open-source app for</span><div class="flex-row justify-center"><span class="text-body text-primary">Ollama Cloud</span><span class="text-body text-label-secondary">. Here’s the short version.</span></div></div>
+        </div>
+      </div>
+      <div id="Promises" style="position: absolute; top: 244px; left: 16px; right: 16px; gap: 10px">
+        <div class="q-card" id="Promise · On this iPhone"><div class="flex-row" style="padding: 16px 16px 14px 14px; gap: 14px; align-items: flex-start"><div id="Icon · green" style="width: 48px; height: 48px"><div style="position: absolute; inset: 0; border-radius: 15px; background: var(--color-green); opacity: 0.14"></div><div class="items-center justify-center" style="position: absolute; inset: 0; color: var(--color-green)"><i data-lucide="smartphone" data-size="24" data-stroke="2"></i></div></div><div class="flex-1" style="gap: 2px"><span class="text-headline font-semibold text-foreground">Your chat history stays on this iPhone</span><span class="text-subhead text-label-secondary">Quock has no servers and no tracking.</span><div class="flex-row items-center" id="Details" style="gap: 1px; margin-top: 6px"><span class="text-footnote font-semibold text-foreground">Details</span><div class="text-label-secondary"><i data-lucide="chevron-right" data-size="14" data-stroke="2.4"></i></div></div></div></div></div>
+        <div class="q-card" id="Promise · Ollama Cloud"><div class="flex-row" style="padding: 16px 16px 14px 14px; gap: 14px; align-items: flex-start"><div id="Icon · indigo" style="width: 48px; height: 48px"><div style="position: absolute; inset: 0; border-radius: 15px; background: var(--color-indigo); opacity: 0.14"></div><div class="items-center justify-center" style="position: absolute; inset: 0; color: var(--color-indigo)"><i data-lucide="cloud" data-size="24" data-stroke="2"></i></div></div><div class="flex-1" style="gap: 2px"><span class="text-headline font-semibold text-foreground">Cloud replies come from Ollama Cloud</span><span class="text-subhead text-label-secondary">Your text and attachments are sent there to generate each reply.</span><div class="flex-row items-center" id="Details" style="gap: 1px; margin-top: 6px"><span class="text-footnote font-semibold text-foreground">Details</span><div class="text-label-secondary"><i data-lucide="chevron-right" data-size="14" data-stroke="2.4"></i></div></div></div></div></div>
+        <div class="q-card" id="Promise · Memory"><div class="flex-row" style="padding: 16px 16px 14px 14px; gap: 14px; align-items: flex-start"><div id="Icon · orange" style="width: 48px; height: 48px"><div style="position: absolute; inset: 0; border-radius: 15px; background: var(--color-orange); opacity: 0.14"></div><div class="items-center justify-center" style="position: absolute; inset: 0; color: var(--color-orange)"><i data-lucide="book-user" data-size="24" data-stroke="2"></i></div></div><div class="flex-1" style="gap: 2px"><div class="flex-row" style="gap: 10px; align-items: flex-start"><span class="flex-1 text-headline font-semibold text-foreground" style="padding-top: 4px">Memory, on your terms</span><div class="q-toggle q-toggle-off" id="Memory switch · off"><div class="q-knob"></div></div></div><span class="text-subhead text-label-secondary">When it’s on, Quock remembers a few facts, like your name, and sends them with your messages.</span></div></div></div>
+      </div>
+      <div class="q-edge-bottom" id="Bottom edge" style="bottom: 182px; height: 40px"></div>
+      <div id="Footer" style="position: absolute; left: 0; right: 0; bottom: 0; height: 182px; background: var(--q-bg); padding: 0 16px 34px; gap: 6px; justify-content: flex-end">
+        <div class="q-btn q-btn-primary" id="Agree &amp; Sign In">Agree &amp; Sign In</div>
+        <div class="q-btn" id="Use On-Device Only" style="height: 44px; background: transparent; color: var(--q-accent)">Use On-Device Only</div>
+        <div class="flex-row items-center justify-center" id="Links" style="gap: 10px; padding-top: 4px"><span class="text-footnote text-label-secondary">Privacy Policy</span><span class="text-footnote text-label-tertiary">·</span><span class="text-footnote text-label-secondary">Terms of Service</span></div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+
+    <!-- Details on the Ollama Cloud promise opens inline with the full sentence and the Ollama Cloud docs link; the page scrolls under the pinned foot. Motion: the card grows from its bottom edge, the chevron turns, the cards below slide down (a crossfade with Reduce Motion). -->
+    <section class="screen q" id="Onboarding · AI consent, details open">
+      <kit-status-bar></kit-status-bar>
+      <div id="Scroll" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden">
+      <div id="Hero" class="items-center" style="position: absolute; top: -14px; left: 16px; right: 16px; gap: 12px">
+        <div class="q-tile q-tile-sm" id="Bear"><i data-asset="Quock" data-size="34"></i></div>
+        <div class="items-center" id="Headline" style="gap: 6px">
+          <span class="q-greeting">Your chats stay <span style="font-family: Georgia, 'New York', serif; font-style: italic; font-weight: 400; letter-spacing: -0.4px">yours</span></span>
+          <div class="items-center" id="Subtitle"><span class="text-body text-label-secondary text-center">Quock is an open-source app for</span><div class="flex-row justify-center"><span class="text-body text-primary">Ollama Cloud</span><span class="text-body text-label-secondary">. Here’s the short version.</span></div></div>
+        </div>
+      </div>
+      <div id="Promises" style="position: absolute; top: 162px; left: 16px; right: 16px; gap: 10px">
+        <div class="q-card" id="Promise · On this iPhone"><div class="flex-row" style="padding: 16px 16px 14px 14px; gap: 14px; align-items: flex-start"><div id="Icon · green" style="width: 48px; height: 48px"><div style="position: absolute; inset: 0; border-radius: 15px; background: var(--color-green); opacity: 0.14"></div><div class="items-center justify-center" style="position: absolute; inset: 0; color: var(--color-green)"><i data-lucide="smartphone" data-size="24" data-stroke="2"></i></div></div><div class="flex-1" style="gap: 2px"><span class="text-headline font-semibold text-foreground">Your chat history stays on this iPhone</span><span class="text-subhead text-label-secondary">Quock has no servers and no tracking.</span><div class="flex-row items-center" id="Details" style="gap: 1px; margin-top: 6px"><span class="text-footnote font-semibold text-foreground">Details</span><div class="text-label-secondary"><i data-lucide="chevron-right" data-size="14" data-stroke="2.4"></i></div></div></div></div></div>
+        <div class="q-card" id="Promise · Ollama Cloud · open"><div class="flex-row" style="padding: 16px 16px 14px 14px; gap: 14px; align-items: flex-start"><div id="Icon · indigo" style="width: 48px; height: 48px"><div style="position: absolute; inset: 0; border-radius: 15px; background: var(--color-indigo); opacity: 0.14"></div><div class="items-center justify-center" style="position: absolute; inset: 0; color: var(--color-indigo)"><i data-lucide="cloud" data-size="24" data-stroke="2"></i></div></div><div class="flex-1" style="gap: 2px"><span class="text-headline font-semibold text-foreground">Cloud replies come from Ollama Cloud</span><span class="text-subhead text-label-secondary">Your text and attachments are sent there to generate each reply.</span><div class="flex-row items-center" id="Details · open" style="gap: 1px; margin-top: 6px"><span class="text-footnote font-semibold text-foreground">Details</span><div class="text-label-secondary"><i data-lucide="chevron-down" data-size="14" data-stroke="2.4"></i></div></div></div></div><div id="Details panel" style="margin: 0 14px 14px; padding: 14px; border-radius: 16px; background: var(--q-bg); gap: 12px"><span class="text-subhead text-foreground">When you message a cloud model, your text and any attachments are sent to Ollama Cloud, a third-party service, to generate the reply. On-device models send nothing.</span><div class="flex-row items-center" id="Ollama Cloud docs" style="gap: 4px"><span class="text-subhead q-link">How Ollama Cloud works</span><div class="text-primary"><i data-lucide="arrow-up-right" data-size="15" data-stroke="2.4"></i></div></div></div></div>
+        <div class="q-card" id="Promise · Memory"><div class="flex-row" style="padding: 16px 16px 14px 14px; gap: 14px; align-items: flex-start"><div id="Icon · orange" style="width: 48px; height: 48px"><div style="position: absolute; inset: 0; border-radius: 15px; background: var(--color-orange); opacity: 0.14"></div><div class="items-center justify-center" style="position: absolute; inset: 0; color: var(--color-orange)"><i data-lucide="book-user" data-size="24" data-stroke="2"></i></div></div><div class="flex-1" style="gap: 2px"><div class="flex-row" style="gap: 10px; align-items: flex-start"><span class="flex-1 text-headline font-semibold text-foreground" style="padding-top: 4px">Memory, on your terms</span><div class="q-toggle q-toggle-off" id="Memory switch · off"><div class="q-knob"></div></div></div><span class="text-subhead text-label-secondary">When it’s on, Quock remembers a few facts, like your name, and sends them with your messages.</span></div></div></div>
+      </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge" style="bottom: 182px; height: 40px"></div>
+      <div id="Footer" style="position: absolute; left: 0; right: 0; bottom: 0; height: 182px; background: var(--q-bg); padding: 0 16px 34px; gap: 6px; justify-content: flex-end">
+        <div class="q-btn q-btn-primary" id="Agree &amp; Sign In">Agree &amp; Sign In</div>
+        <div class="q-btn" id="Use On-Device Only" style="height: 44px; background: transparent; color: var(--q-accent)">Use On-Device Only</div>
+        <div class="flex-row items-center justify-center" id="Links" style="gap: 10px; padding-top: 4px"><span class="text-footnote text-label-secondary">Privacy Policy</span><span class="text-footnote text-label-tertiary">·</span><span class="text-footnote text-label-secondary">Terms of Service</span></div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+
+    <!-- Agree &amp; Sign In tapped: nothing else moves. The button keeps its size and place; a spinner and “Opening sign-in…” replace its label while ollama.com opens (held at least 1.5s so it never flickers), and Use On-Device Only dims. Cancel in the system sheet comes straight back here in the ready state, with no error. -->
+    <section class="screen q" id="Onboarding · signing in">
+      <kit-status-bar></kit-status-bar>
+      <div id="Hero" class="items-center" style="position: absolute; top: 68px; left: 16px; right: 16px; gap: 12px">
+        <div class="q-tile q-tile-sm" id="Bear"><i data-asset="Quock" data-size="34"></i></div>
+        <div class="items-center" id="Headline" style="gap: 6px">
+          <span class="q-greeting">Your chats stay <span style="font-family: Georgia, 'New York', serif; font-style: italic; font-weight: 400; letter-spacing: -0.4px">yours</span></span>
+          <div class="items-center" id="Subtitle"><span class="text-body text-label-secondary text-center">Quock is an open-source app for</span><div class="flex-row justify-center"><span class="text-body text-primary">Ollama Cloud</span><span class="text-body text-label-secondary">. Here’s the short version.</span></div></div>
+        </div>
+      </div>
+      <div id="Promises" style="position: absolute; top: 244px; left: 16px; right: 16px; gap: 10px">
+        <div class="q-card" id="Promise · On this iPhone"><div class="flex-row" style="padding: 16px 16px 14px 14px; gap: 14px; align-items: flex-start"><div id="Icon · green" style="width: 48px; height: 48px"><div style="position: absolute; inset: 0; border-radius: 15px; background: var(--color-green); opacity: 0.14"></div><div class="items-center justify-center" style="position: absolute; inset: 0; color: var(--color-green)"><i data-lucide="smartphone" data-size="24" data-stroke="2"></i></div></div><div class="flex-1" style="gap: 2px"><span class="text-headline font-semibold text-foreground">Your chat history stays on this iPhone</span><span class="text-subhead text-label-secondary">Quock has no servers and no tracking.</span><div class="flex-row items-center" id="Details" style="gap: 1px; margin-top: 6px"><span class="text-footnote font-semibold text-foreground">Details</span><div class="text-label-secondary"><i data-lucide="chevron-right" data-size="14" data-stroke="2.4"></i></div></div></div></div></div>
+        <div class="q-card" id="Promise · Ollama Cloud"><div class="flex-row" style="padding: 16px 16px 14px 14px; gap: 14px; align-items: flex-start"><div id="Icon · indigo" style="width: 48px; height: 48px"><div style="position: absolute; inset: 0; border-radius: 15px; background: var(--color-indigo); opacity: 0.14"></div><div class="items-center justify-center" style="position: absolute; inset: 0; color: var(--color-indigo)"><i data-lucide="cloud" data-size="24" data-stroke="2"></i></div></div><div class="flex-1" style="gap: 2px"><span class="text-headline font-semibold text-foreground">Cloud replies come from Ollama Cloud</span><span class="text-subhead text-label-secondary">Your text and attachments are sent there to generate each reply.</span><div class="flex-row items-center" id="Details" style="gap: 1px; margin-top: 6px"><span class="text-footnote font-semibold text-foreground">Details</span><div class="text-label-secondary"><i data-lucide="chevron-right" data-size="14" data-stroke="2.4"></i></div></div></div></div></div>
+        <div class="q-card" id="Promise · Memory"><div class="flex-row" style="padding: 16px 16px 14px 14px; gap: 14px; align-items: flex-start"><div id="Icon · orange" style="width: 48px; height: 48px"><div style="position: absolute; inset: 0; border-radius: 15px; background: var(--color-orange); opacity: 0.14"></div><div class="items-center justify-center" style="position: absolute; inset: 0; color: var(--color-orange)"><i data-lucide="book-user" data-size="24" data-stroke="2"></i></div></div><div class="flex-1" style="gap: 2px"><div class="flex-row" style="gap: 10px; align-items: flex-start"><span class="flex-1 text-headline font-semibold text-foreground" style="padding-top: 4px">Memory, on your terms</span><div class="q-toggle q-toggle-off" id="Memory switch · off"><div class="q-knob"></div></div></div><span class="text-subhead text-label-secondary">When it’s on, Quock remembers a few facts, like your name, and sends them with your messages.</span></div></div></div>
+      </div>
+      <div class="q-edge-bottom" id="Bottom edge" style="bottom: 182px; height: 40px"></div>
+      <div id="Footer" style="position: absolute; left: 0; right: 0; bottom: 0; height: 182px; background: var(--q-bg); padding: 0 16px 34px; gap: 6px; justify-content: flex-end">
+        <div class="q-btn q-btn-primary" id="Agree &amp; Sign In · opening"><div id="Spinner"><i data-lucide="loader-circle" data-size="20" data-stroke="2.4"></i></div><span>Opening sign-in…</span></div>
+        <div class="q-btn" id="Use On-Device Only" style="height: 44px; background: transparent; color: var(--q-accent); opacity: 0.4">Use On-Device Only</div>
+        <div class="flex-row items-center justify-center" id="Links" style="gap: 10px; padding-top: 4px"><span class="text-footnote text-label-secondary">Privacy Policy</span><span class="text-footnote text-label-tertiary">·</span><span class="text-footnote text-label-secondary">Terms of Service</span></div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+
+    <!-- Sign-in failed: one line above the button, label text with a red icon, no toast and no red text. The reason follows the glossary (“Couldn’t sign in.” + what to do); when ollama.com returns its own message (for example a rate limit) that sentence replaces the second half, up to three lines. The button is ready to try again. -->
+    <section class="screen q" id="Onboarding · sign-in error">
+      <kit-status-bar></kit-status-bar>
+      <div id="Hero" class="items-center" style="position: absolute; top: 68px; left: 16px; right: 16px; gap: 12px">
+        <div class="q-tile q-tile-sm" id="Bear"><i data-asset="Quock" data-size="34"></i></div>
+        <div class="items-center" id="Headline" style="gap: 6px">
+          <span class="q-greeting">Your chats stay <span style="font-family: Georgia, 'New York', serif; font-style: italic; font-weight: 400; letter-spacing: -0.4px">yours</span></span>
+          <div class="items-center" id="Subtitle"><span class="text-body text-label-secondary text-center">Quock is an open-source app for</span><div class="flex-row justify-center"><span class="text-body text-primary">Ollama Cloud</span><span class="text-body text-label-secondary">. Here’s the short version.</span></div></div>
+        </div>
+      </div>
+      <div id="Promises" style="position: absolute; top: 244px; left: 16px; right: 16px; gap: 10px">
+        <div class="q-card" id="Promise · On this iPhone"><div class="flex-row" style="padding: 16px 16px 14px 14px; gap: 14px; align-items: flex-start"><div id="Icon · green" style="width: 48px; height: 48px"><div style="position: absolute; inset: 0; border-radius: 15px; background: var(--color-green); opacity: 0.14"></div><div class="items-center justify-center" style="position: absolute; inset: 0; color: var(--color-green)"><i data-lucide="smartphone" data-size="24" data-stroke="2"></i></div></div><div class="flex-1" style="gap: 2px"><span class="text-headline font-semibold text-foreground">Your chat history stays on this iPhone</span><span class="text-subhead text-label-secondary">Quock has no servers and no tracking.</span><div class="flex-row items-center" id="Details" style="gap: 1px; margin-top: 6px"><span class="text-footnote font-semibold text-foreground">Details</span><div class="text-label-secondary"><i data-lucide="chevron-right" data-size="14" data-stroke="2.4"></i></div></div></div></div></div>
+        <div class="q-card" id="Promise · Ollama Cloud"><div class="flex-row" style="padding: 16px 16px 14px 14px; gap: 14px; align-items: flex-start"><div id="Icon · indigo" style="width: 48px; height: 48px"><div style="position: absolute; inset: 0; border-radius: 15px; background: var(--color-indigo); opacity: 0.14"></div><div class="items-center justify-center" style="position: absolute; inset: 0; color: var(--color-indigo)"><i data-lucide="cloud" data-size="24" data-stroke="2"></i></div></div><div class="flex-1" style="gap: 2px"><span class="text-headline font-semibold text-foreground">Cloud replies come from Ollama Cloud</span><span class="text-subhead text-label-secondary">Your text and attachments are sent there to generate each reply.</span><div class="flex-row items-center" id="Details" style="gap: 1px; margin-top: 6px"><span class="text-footnote font-semibold text-foreground">Details</span><div class="text-label-secondary"><i data-lucide="chevron-right" data-size="14" data-stroke="2.4"></i></div></div></div></div></div>
+        <div class="q-card" id="Promise · Memory"><div class="flex-row" style="padding: 16px 16px 14px 14px; gap: 14px; align-items: flex-start"><div id="Icon · orange" style="width: 48px; height: 48px"><div style="position: absolute; inset: 0; border-radius: 15px; background: var(--color-orange); opacity: 0.14"></div><div class="items-center justify-center" style="position: absolute; inset: 0; color: var(--color-orange)"><i data-lucide="book-user" data-size="24" data-stroke="2"></i></div></div><div class="flex-1" style="gap: 2px"><div class="flex-row" style="gap: 10px; align-items: flex-start"><span class="flex-1 text-headline font-semibold text-foreground" style="padding-top: 4px">Memory, on your terms</span><div class="q-toggle q-toggle-off" id="Memory switch · off"><div class="q-knob"></div></div></div><span class="text-subhead text-label-secondary">When it’s on, Quock remembers a few facts, like your name, and sends them with your messages.</span></div></div></div>
+      </div>
+      <div class="q-edge-bottom" id="Bottom edge" style="bottom: 238px; height: 40px"></div>
+      <div id="Footer" style="position: absolute; left: 0; right: 0; bottom: 0; height: 238px; background: var(--q-bg); padding: 0 16px 34px; gap: 6px; justify-content: flex-end">
+        <div class="flex-row" id="Error" style="gap: 8px; padding: 0 6px 6px; align-items: flex-start"><div class="text-destructive" style="padding-top: 1px"><i data-lucide="circle-alert" data-size="18" data-stroke="2.2"></i></div><span class="flex-1 text-subhead text-foreground">Couldn’t sign in. Check your connection and try again.</span></div><div class="q-btn q-btn-primary" id="Agree &amp; Sign In">Agree &amp; Sign In</div>
+        <div class="q-btn" id="Use On-Device Only" style="height: 44px; background: transparent; color: var(--q-accent)">Use On-Device Only</div>
+        <div class="flex-row items-center justify-center" id="Links" style="gap: 10px; padding-top: 4px"><span class="text-footnote text-label-secondary">Privacy Policy</span><span class="text-footnote text-label-tertiary">·</span><span class="text-footnote text-label-secondary">Terms of Service</span></div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+
+    <!-- Consent at accessibility size AX3 (body 31pt): everything stacks. The icon sits above each promise, text runs full width, the headline wraps, and the page scrolls (indicator shown) under a pinned foot that keeps only the two buttons; the legal links and the Memory switch scroll with the content. Nothing truncates. -->
+    <section class="screen q" id="Onboarding · AI consent (AX3)">
+      <kit-status-bar></kit-status-bar>
+      <div id="Scroll" style="position: absolute; top: 54px; left: 0; right: 0; bottom: 0; overflow: hidden">
+        <div id="Content" style="position: absolute; top: 18px; left: 16px; right: 16px; gap: 22px">
+          <div class="q-tile q-tile-sm" id="Bear" style="align-self: center"><i data-asset="Quock" data-size="34"></i></div>
+          <div id="Headline" style="gap: 10px"><span class="text-foreground" style="font-size: 40px; line-height: 48px; font-weight: 700; letter-spacing: 0.2px">Your chats stay <span style="font-family: Georgia, 'New York', serif; font-style: italic; font-weight: 400; letter-spacing: -0.4px">yours</span></span><span class="text-label-secondary" style="font-size: 31px; line-height: 38px">Quock is an open-source app for Ollama Cloud. Here’s the short version.</span></div>
+          <div class="q-card" id="Promise · On this iPhone" style="padding: 18px; gap: 12px"><div id="Icon · green" style="width: 56px; height: 56px"><div style="position: absolute; inset: 0; border-radius: 17px; background: var(--color-green); opacity: 0.14"></div><div class="items-center justify-center" style="position: absolute; inset: 0; color: var(--color-green)"><i data-lucide="smartphone" data-size="28" data-stroke="2"></i></div></div><span class="text-foreground" style="font-size: 31px; line-height: 38px; font-weight: 600">Your chat history stays on this iPhone</span><span class="text-label-secondary" style="font-size: 28px; line-height: 34px">Quock has no servers and no tracking.</span><div class="flex-row items-center" id="Details" style="gap: 2px"><span class="text-foreground" style="font-size: 25px; line-height: 31px; font-weight: 600">Details</span><div class="text-label-secondary"><i data-lucide="chevron-right" data-size="24" data-stroke="2.4"></i></div></div></div>
+          <div class="q-card" id="Promise · Ollama Cloud" style="padding: 18px; gap: 12px"><div id="Icon · indigo" style="width: 56px; height: 56px"><div style="position: absolute; inset: 0; border-radius: 17px; background: var(--color-indigo); opacity: 0.14"></div><div class="items-center justify-center" style="position: absolute; inset: 0; color: var(--color-indigo)"><i data-lucide="cloud" data-size="28" data-stroke="2"></i></div></div><span class="text-foreground" style="font-size: 31px; line-height: 38px; font-weight: 600">Cloud replies come from Ollama Cloud</span></div>
+        </div>
+        <div id="Scroll indicator" style="position: absolute; right: 3px; top: 8px; width: 3px; height: 150px; border-radius: 999px; background: var(--color-gray3)"></div>
+      </div>
+      <div class="q-edge-bottom" id="Bottom edge" style="bottom: 196px; height: 40px"></div>
+      <div id="Footer · pinned" style="position: absolute; left: 0; right: 0; bottom: 0; height: 196px; background: var(--q-bg); padding: 0 16px 34px; gap: 4px; justify-content: flex-end">
+        <div class="q-btn q-btn-primary" id="Agree &amp; Sign In" style="height: 72px; border-radius: 999px; font-size: 31px; line-height: 38px; font-weight: 600">Agree &amp; Sign In</div>
+        <div class="q-btn" id="Use On-Device Only" style="height: 72px; background: transparent; color: var(--q-accent); font-size: 31px; line-height: 38px; font-weight: 600">Use On-Device Only</div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+  </body>
+</html>

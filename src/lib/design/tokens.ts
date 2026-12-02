@@ -81,6 +81,13 @@ export interface DesignColors {
   segmentedSelected: string;
   // Switch ON track — iOS system toggle green as a semantic control key.
   toggleOn: string;
+  // Raised layers (sheets, drawer, dialogs): page roles in light, iOS elevated backgrounds in dark.
+  surfaceRaised: string;
+  surfaceRaisedCard: string;
+  surfaceRaisedTile: string;
+  // Signature (Aqua Splash): the bear's aura and glow, and its ink for live marks. Never on text or controls.
+  signature: string;
+  signatureInk: string;
   // Opaque swipe-action fills (Pin, Rename) and the glyph colour that sits on every action, Delete included.
   actionPin: string;
   actionNeutral: string;

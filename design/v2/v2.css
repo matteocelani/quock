@@ -1,0 +1,939 @@
+/* Quock v2 design system (from the approved v1.3 sketches). Every color is an app token, so each layer binds to the
+   Light/Dark variables; type uses the app's iOS ramp classes (text-body, text-headline…) in the markup.
+   One class per component: change it here and every screen follows on the next build. */
+
+.q {
+  --q-bg: var(--color-background);
+  --q-surface: var(--color-card);
+  --q-fill: var(--color-fill-tertiary);
+  --q-fill-2: var(--color-fill-secondary);
+  --q-label: var(--color-foreground);
+  --q-label-2: var(--color-label-secondary);
+  --q-label-3: var(--color-label-tertiary);
+  --q-sep: var(--color-separator);
+  --q-accent: var(--color-primary);
+  --q-on-accent: var(--color-primary-foreground);
+  --q-danger: var(--color-destructive);
+  --q-ok: var(--color-toggle-on);
+  /* Live work in progress (the thinking step being run): the signature ink, a mark and never text. */
+  --q-live: var(--color-signature-ink);
+  background: var(--q-bg);
+  color: var(--q-label);
+  font-family: Inter, "SF Pro", system-ui, sans-serif;
+}
+
+/* ── Floating header: chats orb · model pill · profile orb (Liquid Glass: floats over content). */
+.q-header {
+  position: absolute;
+  top: 62px;
+  left: 16px;
+  right: 16px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 40;
+}
+.q-orb,
+.q-pill {
+  height: 44px;
+  border-radius: 999px;
+  background: var(--color-component-glass-orb-tint-regular);
+  box-shadow:
+    0 0 0 0.5px #ebebeb,
+    0 6px 18px rgba(0, 0, 0, 0.1),
+    inset 0 1px 1px rgba(255, 255, 255, 0.55);
+  align-items: center;
+  justify-content: center;
+  color: var(--q-label);
+}
+.q-orb {
+  width: 44px;
+}
+.q-pill {
+  flex-direction: row;
+  gap: 7px;
+  padding: 0 14px 0 16px;
+  max-width: 190px;
+}
+.q-pill-icon {
+  color: var(--q-label-2);
+}
+.q-pill-chevron {
+  color: var(--q-label-3);
+}
+.q-avatar {
+  display: flex;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--q-fill-2);
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--q-label);
+}
+
+/* ── Empty-chat hero: the bear tile, a personal greeting and a softer question. */
+.q-hero {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  align-items: center;
+  gap: 20px;
+}
+.q-tile {
+  width: 84px;
+  height: 84px;
+  border-radius: 26px;
+  background: var(--q-surface);
+  border: 0.5px solid var(--q-sep);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.1);
+  align-items: center;
+  justify-content: center;
+  color: var(--q-label);
+}
+.q-tile-sm {
+  width: 60px;
+  height: 60px;
+  border-radius: 19px;
+}
+.q-greeting {
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 700;
+  letter-spacing: -0.8px;
+  text-align: center;
+  color: var(--q-label);
+}
+
+/* ── Composer: one solid card; + on the left, optional Search pill, send (or stop) on the right. */
+.q-composer {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 34px;
+  border-radius: 28px;
+  background: var(--q-surface);
+  border: 0.5px solid var(--q-sep);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
+  padding: 14px 10px 10px 18px;
+  gap: 12px;
+  z-index: 30;
+}
+.q-composer-bar {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.q-placeholder {
+  color: var(--q-label-3);
+}
+.q-icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--q-fill);
+  align-items: center;
+  justify-content: center;
+  color: var(--q-label);
+}
+.q-send {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--q-label);
+  align-items: center;
+  justify-content: center;
+  color: var(--q-surface);
+}
+.q-send-off {
+  background: var(--q-fill);
+  color: var(--q-label-3);
+}
+/* Composer toggle pills (Search, Thinking): written by <kit-toggle> in build.cjs, on and off states inline there. */
+.q-pill-toggle {
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  background: var(--q-fill);
+  color: var(--q-accent);
+  font-size: 15px;
+  font-weight: 600;
+}
+/* Fades under the floating header and composer so content scrolls away softly (painted after import). */
+.q-edge-top,
+.q-edge-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.q-edge-top {
+  top: 0;
+  height: 118px;
+}
+.q-edge-bottom {
+  bottom: 0;
+  height: 150px;
+}
+
+/* ── Sheets: floating card over a dimmed screen (app sheetPrimitive: 6pt inset, 34 top / 58 bottom). */
+.q-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--color-scrim-sheet);
+  z-index: 50;
+}
+/* Raised layers: sheets and the drawer take iOS's elevated backgrounds, so in Dark they advance from the black page under
+   them (HIG Dark Mode, base vs elevated). Cards and logo tiles inside step up one more level. */
+.q-sheet,
+.q-drawer {
+  --q-bg: var(--color-surface-raised);
+  --q-surface: var(--color-surface-raised-card);
+  --q-tile: var(--color-surface-raised-tile);
+}
+.q-sheet {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  border-radius: 34px 34px 58px 58px;
+  background: var(--q-bg);
+  box-shadow:
+    0 0 0 0.5px #dbdbdb,
+    0 8px 48px rgba(0, 0, 0, 0.25);
+  padding: 8px 16px 34px;
+  gap: 14px;
+  overflow: hidden;
+  z-index: 60;
+}
+.q-grabber {
+  width: 40px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--color-separator-opaque);
+  align-self: center;
+}
+.q-sheet-head {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  gap: 8px;
+}
+.q-sheet-title {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+}
+.q-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--q-fill);
+  align-items: center;
+  justify-content: center;
+  color: var(--q-label-2);
+}
+
+/* ── Lists: grouped cards of rows. */
+.q-section {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  /* 16pt lines the label up with the text of the rows below it. */
+  padding: 0 16px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  text-transform: uppercase;
+  color: var(--q-label-2);
+}
+.q-card {
+  border-radius: 22px;
+  background: var(--q-surface);
+  border: 0.5px solid var(--q-sep);
+  overflow: hidden;
+}
+.q-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 14px 8px 16px;
+}
+.q-row + .q-row {
+  border-top: 0.5px solid var(--q-sep);
+}
+.q-row-body {
+  flex: 1;
+  min-width: 0;
+}
+.q-row-title {
+  font-size: 17px;
+  line-height: 22px;
+  letter-spacing: -0.43px;
+  color: var(--q-label);
+}
+.q-row-sub {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--q-label-2);
+}
+.q-row-value {
+  font-size: 17px;
+  line-height: 22px;
+  color: var(--q-label-2);
+}
+.q-chevron {
+  color: var(--q-label-3);
+}
+.q-icon-box {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--q-fill);
+  align-items: center;
+  justify-content: center;
+  color: var(--q-label);
+}
+.q-hue-indigo { color: var(--color-indigo); }
+.q-chips {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.q-chip {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--q-fill);
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--q-label);
+}
+.q-chip-on {
+  background: var(--q-accent);
+  color: var(--q-on-accent);
+}
+.q-chip-off {
+  background: transparent;
+  border: 0.5px solid var(--q-sep);
+  color: var(--q-label-3);
+}
+.q-chip-meta {
+  font-weight: 500;
+  color: var(--q-accent);
+}
+.q-seg {
+  flex-direction: row;
+  height: 36px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--q-fill);
+}
+.q-seg-item {
+  flex: 1;
+  flex-direction: row;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--q-label-2);
+}
+.q-seg-on {
+  background: var(--color-segmented-selected);
+  color: var(--q-label);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+.q-search {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 6px 0 14px;
+  border-radius: 999px;
+  background: var(--q-fill);
+  color: var(--q-label-3);
+  font-size: 17px;
+}
+.q-search-text {
+  flex: 1;
+}
+.q-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--q-fill-2);
+}
+.q-progress-fill {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--q-accent);
+}
+
+/* ── Buttons: same size, style tells them apart (HIG); destructive is red label on a neutral fill. */
+.q-btn {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 50px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--q-fill-2);
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--q-label);
+}
+.q-btn-primary {
+  background: var(--q-accent);
+  color: var(--q-on-accent);
+}
+.q-btn-danger {
+  color: var(--q-danger);
+}
+.q-btn-sm {
+  height: 34px;
+  padding: 0 14px;
+  font-size: 15px;
+}
+.q-link {
+  color: var(--q-accent);
+  font-weight: 600;
+}
+
+/* ── Controls. */
+.q-toggle {
+  width: 51px;
+  height: 31px;
+  border-radius: 999px;
+  background: var(--q-ok);
+  padding: 2px;
+  align-items: flex-end;
+}
+.q-toggle-off {
+  background: var(--q-fill-2);
+  align-items: flex-start;
+}
+.q-knob {
+  width: 27px;
+  height: 27px;
+  border-radius: 999px;
+  background: var(--color-thumb-fill);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+}
+
+/* ── Floating panels and menus (transient controls: glass). */
+.q-panel {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  max-width: 420px;
+  border-radius: 30px;
+  /* Glass, as approved in v1.3: a bright floating layer; its blur is added after import. */
+  background: var(--color-component-glass-orb-tint-regular);
+  box-shadow:
+    0 0 0 0.5px #ebebeb,
+    0 10px 30px rgba(0, 0, 0, 0.14),
+    inset 0 1px 1px rgba(255, 255, 255, 0.55);
+  padding: 10px;
+  gap: 8px;
+  z-index: 45;
+}
+.q-action-tile {
+  flex: 1;
+  height: 88px;
+  border-radius: 22px;
+  background: var(--q-surface);
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--q-label);
+}
+.q-menu {
+  position: absolute;
+  width: 250px;
+  border-radius: 22px;
+  background: var(--color-component-glass-orb-tint-regular);
+  box-shadow:
+    0 0 0 0.5px #ebebeb,
+    0 8px 24px rgba(0, 0, 0, 0.12),
+    inset 0 1px 1px rgba(255, 255, 255, 0.55);
+  overflow: hidden;
+  z-index: 70;
+}
+.q-menu-item {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 17px;
+  line-height: 22px;
+  color: var(--q-label);
+}
+.q-menu-item + .q-menu-item {
+  border-top: 0.5px solid var(--q-sep);
+}
+.q-menu-danger {
+  color: var(--q-danger);
+}
+
+/* ── Dialog (alert) and toast. */
+.q-dialog-wrap {
+  position: absolute;
+  inset: 0;
+  background: var(--color-scrim);
+  align-items: center;
+  justify-content: center;
+  z-index: 80;
+}
+.q-dialog {
+  width: 290px;
+  border-radius: 34px;
+  background: var(--color-surface-raised-card);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+  padding: 22px 16px 16px;
+  gap: 6px;
+}
+.q-dialog-title {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  text-align: center;
+}
+.q-dialog-message {
+  font-size: 15px;
+  line-height: 20px;
+  text-align: center;
+  color: var(--q-label-2);
+  padding: 0 4px 12px;
+}
+.q-dialog-actions {
+  flex-direction: row;
+  gap: 8px;
+}
+.q-dialog-actions .q-btn {
+  flex: 1;
+  height: 48px;
+}
+.q-toast {
+  position: absolute;
+  /* Below the header (62–106), never over its controls. */
+  top: 114px;
+  left: 16px;
+  right: 16px;
+  min-height: 56px;
+  border-radius: 999px;
+  background: var(--color-component-glass-orb-tint-regular);
+  box-shadow:
+    0 0 0 0.5px #ebebeb,
+    0 8px 24px rgba(0, 0, 0, 0.12);
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  z-index: 90;
+}
+
+/* ── Conversation. */
+.q-thread {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 118px;
+  bottom: 120px;
+  padding: 0 16px;
+  gap: 18px;
+  overflow: hidden;
+}
+.q-bubble {
+  align-self: flex-end;
+  max-width: 300px;
+  padding: 11px 16px;
+  border-radius: 22px;
+  background: var(--q-fill-2);
+  color: var(--q-label);
+}
+.q-reply {
+  gap: 12px;
+  color: var(--q-label);
+}
+.q-thinking {
+  flex-direction: row;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  background: var(--q-fill);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--q-label-2);
+}
+.q-status {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--q-label-2);
+}
+.q-code {
+  border-radius: 18px;
+  background: var(--q-surface);
+  border: 0.5px solid var(--q-sep);
+  overflow: hidden;
+}
+.q-code-head {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px 8px 14px;
+  border-bottom: 0.5px solid var(--q-sep);
+  font-size: 13px;
+  color: var(--q-label-2);
+}
+.q-code-body {
+  padding: 12px 14px;
+  font-family: Menlo, monospace;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--q-label);
+}
+.q-notice {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 12px 12px 14px;
+  border-radius: 18px;
+  background: var(--q-surface);
+  border: 0.5px solid var(--q-sep);
+}
+
+/* ── Drawer: slides over the screen at 3/4 width. */
+.q-drawer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 302px;
+  background: var(--q-bg);
+  border-radius: 0 34px 34px 0;
+  box-shadow: 6px 0 30px rgba(0, 0, 0, 0.12);
+  padding: 62px 0 34px;
+  /* Below the status bar and home indicator (60), above the scrim (50). */
+  z-index: 55;
+}
+.q-drawer-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  margin: 0 8px;
+  border-radius: 14px;
+}
+.q-drawer-row-on {
+  background: var(--q-surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+/* ── Pushed pages (settings): round back orb and a large title. */
+.q-nav {
+  position: absolute;
+  top: 62px;
+  left: 16px;
+  right: 16px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  z-index: 40;
+}
+.q-page {
+  position: absolute;
+  top: 116px;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  gap: 22px;
+  overflow: hidden;
+}
+
+/* ── Keyboard (iOS, Light). */
+.q-keyboard {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 336px;
+  background: var(--color-gray4);
+  padding: 10px 3px 0;
+  gap: 11px;
+  z-index: 20;
+}
+.q-keyrow {
+  flex-direction: row;
+  justify-content: center;
+  gap: 6px;
+}
+.q-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 45px;
+  border-radius: 8px;
+  background: var(--q-surface);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+  font-size: 22px;
+  color: var(--q-label);
+}
+.q-key-fn {
+  background: var(--color-gray2);
+  font-size: 16px;
+}
+
+/* Inside the attach panel the tools card sits borderless on the glass, as in v1.3. */
+.q-panel .q-card {
+  border: 0;
+}
+
+/* ── Model list: only what Ollama Cloud returns. A neutral tile with the provider's real mark (a monogram when there is
+   none), 44pt rows with inset hairlines, a quiet tag for a pinned version, and two toggle chips as the only filters. */
+.q-logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--q-tile, var(--q-surface));
+  border: 0.5px solid var(--q-sep);
+  align-items: center;
+  justify-content: center;
+  color: var(--q-label);
+}
+.q-logo-md {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+}
+.q-logo-lg {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+}
+.q-logo-xl {
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+}
+.q-logo-mono {
+  background: var(--q-fill);
+  border-color: transparent;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+.q-model-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding-left: 14px;
+}
+.q-model-main {
+  flex: 1;
+  min-width: 0;
+  flex-direction: row;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px 8px 0;
+}
+/* Inset separator: it starts at the text, as in iOS lists. */
+.q-model-row + .q-model-row .q-model-main {
+  border-top: 0.5px solid var(--q-sep);
+}
+/* Line 1: name, quiet tags, then the facts on the trailing edge (as the date in Mail); line 2 runs full width. */
+.q-model-line {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.q-model-name {
+  font-size: 17px;
+  line-height: 22px;
+  letter-spacing: -0.43px;
+  color: var(--q-label);
+}
+.q-tag {
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--q-fill);
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--q-label-2);
+}
+.q-tag-outline {
+  background: transparent;
+  border: 0.5px solid var(--color-separator-opaque);
+}
+.q-model-meta {
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+}
+.q-model-eye {
+  width: 15px;
+  align-items: center;
+  color: var(--q-label-2);
+}
+.q-model-ctx {
+  min-width: 26px;
+  text-align: right;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--q-label-3);
+}
+.q-model-check {
+  width: 18px;
+  align-items: flex-end;
+  color: var(--q-accent);
+}
+/* Usage meter: four rising bars, filled up to the plan-usage tier (Low 1 · Medium 2 · High 3 · Extra High 4). */
+.q-meter {
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 11px;
+}
+.q-meter-bar {
+  width: 3px;
+  border-radius: 1px;
+  background: var(--q-fill-2);
+}
+.q-meter-bar:nth-child(1) { height: 5px; }
+.q-meter-bar:nth-child(2) { height: 7px; }
+.q-meter-bar:nth-child(3) { height: 9px; }
+.q-meter-bar:nth-child(4) { height: 11px; }
+.q-meter-on {
+  background: var(--q-label-2);
+}
+/* On a chip's fill the empty bars need more ink to stay visible. */
+.q-chip .q-meter-bar,
+.q-filter-chip .q-meter-bar {
+  background: var(--q-label-3);
+}
+.q-chip .q-meter-on,
+.q-filter-chip .q-meter-on {
+  background: var(--q-label-2);
+}
+/* Filter chips scroll sideways; the row bleeds to the sheet edge. */
+.q-filter-row {
+  flex-direction: row;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 0 16px;
+  overflow: hidden;
+}
+.q-filter-chip {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--q-fill);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--q-label);
+}
+.q-filter-chip-on {
+  background: var(--q-accent);
+  color: var(--q-on-accent);
+}
+.q-filter-count {
+  font-weight: 400;
+  color: var(--q-label-2);
+}
+.q-filter-chip-on .q-filter-count {
+  color: var(--q-on-accent);
+  opacity: 0.75;
+}
+
+/* ── Actions under messages: icons only, all one size and on one line. An icon in these rows always means "tap";
+   information (how a message was sent) is plain text, never an icon, so the two can't be confused. Each icon sits in a
+   36×32 box (44pt hit area in code), pulled out by the box padding so the glyph lines up with the text edge.
+   `-off` = unavailable while a reply streams; `-on` = momentary confirmation (Copied). */
+.q-icon-actions {
+  flex-direction: row;
+  align-items: center;
+  gap: 2px;
+}
+.q-icon-action {
+  width: 36px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  color: var(--q-label);
+  opacity: 0.72;
+}
+.q-icon-action-off {
+  opacity: 0.28;
+}
+.q-icon-action-on {
+  color: var(--q-accent);
+  opacity: 1;
+}
+/* The icon box is wider than the glyph: pull the row out so the first/last glyph lines up with the text edge. */
+.q-reply .q-icon-actions {
+  margin-left: -9px;
+}
+.items-end > .q-icon-actions {
+  margin-right: -9px;
+}
+
+/* Header: leading slot and trailing capsule share one width, so the model pill is always centred. */
+.q-header-slot {
+  flex-direction: row;
+  width: 88.5px;
+}
+.q-header-actions {
+  flex-direction: row;
+  width: 88.5px;
+}
+.q-header-action {
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+}
+.q-header-action-off {
+  opacity: 0.4;
+}
+.q-header-divider {
+  width: 0.5px;
+  height: 20px;
+  background: var(--q-sep);
+}

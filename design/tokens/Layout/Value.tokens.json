@@ -1,0 +1,526 @@
+{
+  "iconSize": {
+    "2xs": {
+      "$type": "number",
+      "$value": 10
+    },
+    "xs": {
+      "$type": "number",
+      "$value": 12
+    },
+    "sm": {
+      "$type": "number",
+      "$value": 14
+    },
+    "md": {
+      "$type": "number",
+      "$value": 16
+    },
+    "lg": {
+      "$type": "number",
+      "$value": 18
+    },
+    "xl": {
+      "$type": "number",
+      "$value": 20
+    },
+    "2xl": {
+      "$type": "number",
+      "$value": 24
+    },
+    "3xl": {
+      "$type": "number",
+      "$value": 28
+    }
+  },
+  "strokeWidth": {
+    "thin": {
+      "$type": "number",
+      "$value": 1.4
+    },
+    "regular": {
+      "$type": "number",
+      "$value": 1.6
+    },
+    "medium": {
+      "$type": "number",
+      "$value": 1.8
+    },
+    "bold": {
+      "$type": "number",
+      "$value": 2
+    },
+    "heavy": {
+      "$type": "number",
+      "$value": 2.2
+    }
+  },
+  "size": {
+    "iconHeroBack": {
+      "$type": "number",
+      "$value": 22
+    },
+    "iconRowBrand": {
+      "$type": "number",
+      "$value": 22
+    },
+    "avatarHeader": {
+      "$type": "number",
+      "$value": 28
+    },
+    "hitTargetMin": {
+      "$type": "number",
+      "$value": 44
+    },
+    "segmentedSlot": {
+      "$type": "number",
+      "$value": 208
+    },
+    "avatarDefault": {
+      "$type": "number",
+      "$value": 36
+    },
+    "spinnerDefault": {
+      "$type": "number",
+      "$value": 18
+    }
+  },
+  "componentLayout": {
+    "toast": {
+      "insetX": {
+        "$type": "number",
+        "$value": 12
+      },
+      "topOffset": {
+        "$type": "number",
+        "$value": 16
+      },
+      "slideDistance": {
+        "$type": "number",
+        "$value": 12
+      }
+    },
+    "composer": {
+      "inputFontSize": {
+        "$type": "number",
+        "$value": 17
+      },
+      "inputLineHeight": {
+        "$type": "number",
+        "$value": 22
+      },
+      "inputPaddingY": {
+        "$type": "number",
+        "$value": 8
+      },
+      "inputAccentLetterSpacing": {
+        "$type": "number",
+        "$value": -0.43
+      },
+      "minBottomPad": {
+        "$type": "number",
+        "$value": 8
+      },
+      "chipScrollPadX": {
+        "$type": "number",
+        "$value": 12
+      },
+      "chipScrollPadTop": {
+        "$type": "number",
+        "$value": 10
+      },
+      "chipScrollGap": {
+        "$type": "number",
+        "$value": 8
+      },
+      "orbSize": {
+        "$type": "number",
+        "$value": 38
+      },
+      "orbRowPaddingY": {
+        "$type": "number",
+        "$value": 10
+      }
+    },
+    "modelPicker": {
+      "descriptionMaxLines": {
+        "$type": "number",
+        "$value": 2
+      }
+    },
+    "shimmerText": {
+      "bandWidth": {
+        "$type": "number",
+        "$value": 0.3
+      }
+    },
+    "scrollEdgeBlur": {
+      "intensity": {
+        "$type": "number",
+        "$value": 60
+      }
+    },
+    "drawer": {
+      "widthRatio": {
+        "$type": "number",
+        "$value": 1
+      },
+      "edgeWidth": {
+        "$type": "number",
+        "$value": 28
+      },
+      "activateX": {
+        "$type": "number",
+        "$value": 12
+      },
+      "failY": {
+        "$type": "number",
+        "$value": 12
+      },
+      "openThreshold": {
+        "$type": "number",
+        "$value": 0.5
+      },
+      "flingVelocity": {
+        "$type": "number",
+        "$value": 600
+      },
+      "panelScaleFrom": {
+        "$type": "number",
+        "$value": 0.95
+      },
+      "listFadeHeight": {
+        "$type": "number",
+        "$value": 76
+      }
+    },
+    "iconSwap": {
+      "startScale": {
+        "$type": "number",
+        "$value": 0.6
+      },
+      "exitScale": {
+        "$type": "number",
+        "$value": 1.2
+      },
+      "fadeOutBy": {
+        "$type": "number",
+        "$value": 0.45
+      },
+      "fadeInFrom": {
+        "$type": "number",
+        "$value": 0.35
+      }
+    },
+    "toggleSwitch": {
+      "trackWidth": {
+        "$type": "number",
+        "$value": 64
+      },
+      "trackHeight": {
+        "$type": "number",
+        "$value": 28
+      },
+      "knobWidth": {
+        "$type": "number",
+        "$value": 38
+      },
+      "knobHeight": {
+        "$type": "number",
+        "$value": 24
+      },
+      "inset": {
+        "$type": "number",
+        "$value": 2
+      },
+      "knobStretch": {
+        "$type": "number",
+        "$value": 6
+      }
+    },
+    "segmentedControl": {
+      "indicatorInset": {
+        "$type": "number",
+        "$value": 2
+      },
+      "trackHeightSmall": {
+        "$type": "number",
+        "$value": 32
+      },
+      "trackHeightLarge": {
+        "$type": "number",
+        "$value": 50
+      },
+      "optionGap": {
+        "$type": "number",
+        "$value": 4
+      },
+      "optionPaddingX": {
+        "$type": "number",
+        "$value": 6
+      }
+    },
+    "listSection": {
+      "cardRadius": {
+        "$type": "number",
+        "$value": 26
+      },
+      "insetX": {
+        "$type": "number",
+        "$value": 16
+      },
+      "rowHeightRegular": {
+        "$type": "number",
+        "$value": 52
+      }
+    },
+    "attachmentChipThumb": {
+      "$type": "number",
+      "$value": 60
+    },
+    "attachmentChipMaxWidth": {
+      "$type": "number",
+      "$value": 200
+    },
+    "attachmentChipIconWrap": {
+      "$type": "number",
+      "$value": 22
+    },
+    "attachmentChipRemoveBadge": {
+      "$type": "number",
+      "$value": 20
+    },
+    "attachmentChipRemoveBadgeHitSlop": {
+      "$type": "number",
+      "$value": 10
+    },
+    "floatingHeader": {
+      "topGap": {
+        "$type": "number",
+        "$value": 8
+      },
+      "sidePad": {
+        "$type": "number",
+        "$value": 12
+      },
+      "height": {
+        "$type": "number",
+        "$value": 60
+      },
+      "orbHeight": {
+        "$type": "number",
+        "$value": 44
+      }
+    },
+    "iconButton": {
+      "defaultIconSize": {
+        "$type": "number",
+        "$value": 22
+      }
+    },
+    "alertDialog": {
+      "widthRatio": {
+        "$type": "number",
+        "$value": 0.7
+      },
+      "widthMin": {
+        "$type": "number",
+        "$value": 260
+      },
+      "widthMax": {
+        "$type": "number",
+        "$value": 420
+      },
+      "cornerRadius": {
+        "$type": "number",
+        "$value": 34
+      },
+      "padding": {
+        "$type": "number",
+        "$value": 14
+      },
+      "blockPaddingTop": {
+        "$type": "number",
+        "$value": 8
+      },
+      "blockPaddingX": {
+        "$type": "number",
+        "$value": 8
+      },
+      "blockPaddingBottom": {
+        "$type": "number",
+        "$value": 24
+      },
+      "blockGap": {
+        "$type": "number",
+        "$value": 10
+      },
+      "buttonHeight": {
+        "$type": "number",
+        "$value": 48
+      },
+      "buttonGap": {
+        "$type": "number",
+        "$value": 8
+      },
+      "textAreaMinHeight": {
+        "$type": "number",
+        "$value": 52
+      },
+      "textAreaRadius": {
+        "$type": "number",
+        "$value": 20
+      }
+    },
+    "button": {
+      "heightLarge": {
+        "$type": "number",
+        "$value": 50
+      },
+      "heightMedium": {
+        "$type": "number",
+        "$value": 34
+      },
+      "heightSmall": {
+        "$type": "number",
+        "$value": 28
+      },
+      "largePaddingX": {
+        "$type": "number",
+        "$value": 20
+      }
+    },
+    "attachTile": {
+      "orbDiameter": {
+        "$type": "number",
+        "$value": 64
+      }
+    },
+    "excerptMenu": {
+      "spotlightRadius": {
+        "$type": "number",
+        "$value": 14
+      },
+      "spotlightPadding": {
+        "$type": "number",
+        "$value": 2
+      },
+      "dimBlurIntensity": {
+        "$type": "number",
+        "$value": 2
+      },
+      "glowReach": {
+        "$type": "number",
+        "$value": 26
+      },
+      "rimWidth": {
+        "$type": "number",
+        "$value": 1.5
+      },
+      "coneFadeStop": {
+        "$type": "number",
+        "$value": 0.52
+      }
+    },
+    "glassToolbar": {
+      "radius": {
+        "$type": "number",
+        "$value": 999
+      },
+      "height": {
+        "$type": "number",
+        "$value": 44
+      },
+      "padX": {
+        "$type": "number",
+        "$value": 4
+      },
+      "padY": {
+        "$type": "number",
+        "$value": 4
+      },
+      "actionPadX": {
+        "$type": "number",
+        "$value": 14
+      },
+      "actionRadius": {
+        "$type": "number",
+        "$value": 999
+      },
+      "iconLabelGap": {
+        "$type": "number",
+        "$value": 6
+      },
+      "dividerInsetY": {
+        "$type": "number",
+        "$value": 8
+      },
+      "anchorGap": {
+        "$type": "number",
+        "$value": 8
+      }
+    },
+    "glassOrb": {
+      "blurIntensity": {
+        "clear": {
+          "$type": "number",
+          "$value": 40
+        },
+        "regular": {
+          "$type": "number",
+          "$value": 70
+        },
+        "thick": {
+          "$type": "number",
+          "$value": 95
+        }
+      }
+    }
+  },
+  "sheetPrimitive": {
+    "offscreenTranslateY": {
+      "$type": "number",
+      "$value": 800
+    },
+    "scrimBlurIntensity": {
+      "$type": "number",
+      "$value": 14
+    },
+    "dismissDistanceThreshold": {
+      "$type": "number",
+      "$value": 120
+    },
+    "dismissVelocityThreshold": {
+      "$type": "number",
+      "$value": 1000
+    },
+    "upwardRubberBandFactor": {
+      "$type": "number",
+      "$value": 0.3
+    },
+    "insetMargin": {
+      "$type": "number",
+      "$value": 6
+    },
+    "cornerRadiusTop": {
+      "$type": "number",
+      "$value": 34
+    },
+    "cornerRadiusBottom": {
+      "$type": "number",
+      "$value": 58
+    },
+    "grabberWidth": {
+      "$type": "number",
+      "$value": 58
+    },
+    "grabberHeight": {
+      "$type": "number",
+      "$value": 4
+    },
+    "grabberTopOffset": {
+      "$type": "number",
+      "$value": 5
+    }
+  }
+}

@@ -74,6 +74,11 @@ declare module "*/design/colors.cjs" {
     thumbFill: string;
     segmentedSelected: string;
     toggleOn: string;
+    surfaceRaised: string;
+    surfaceRaisedCard: string;
+    surfaceRaisedTile: string;
+    signature: string;
+    signatureInk: string;
     syntax: SyntaxColors;
   }
 

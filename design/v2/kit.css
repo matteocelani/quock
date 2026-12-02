@@ -1,0 +1,84 @@
+/* Base for every screen: React Native's layout defaults and the device frames. App values come from the compiled
+   Tailwind classes; components live in v2.css. */
+
+/* React Native lays every View out as a column flexbox that never shrinks by default. */
+div,
+section,
+span,
+p {
+  box-sizing: border-box;
+  /* Tailwind's preflight is off, so border classes need a style to draw. */
+  border-width: 0;
+  border-style: solid;
+}
+div,
+section {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+}
+span,
+p {
+  display: block;
+  margin: 0;
+}
+span span,
+p span {
+  display: inline;
+  /* An inline run with a border style breaks the line it sits in. */
+  border-style: none;
+}
+
+.screen {
+  /* iPhone 17 Pro (402×874pt). Other devices set their own size with a device class below. */
+  width: 402px;
+  height: 874px;
+  overflow: hidden;
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: "SF Pro", system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 22px;
+  letter-spacing: -0.43px;
+}
+
+/* Device frames for the next pages (sizes in pt, as on the iPhone Duo, iPad and Mac pages of quock.fig). */
+.screen-duo-outer {
+  width: 466px;
+  height: 678px;
+}
+.screen-duo-inner {
+  width: 669px;
+  height: 951px;
+}
+.screen-duo-inner-landscape {
+  width: 951px;
+  height: 669px;
+}
+.screen-ipad-mini {
+  width: 744px;
+  height: 1133px;
+}
+.screen-ipad-11 {
+  width: 834px;
+  height: 1210px;
+}
+.screen-ipad-11-landscape {
+  width: 1210px;
+  height: 834px;
+}
+.screen-ipad-13 {
+  width: 1032px;
+  height: 1376px;
+}
+.screen-ipad-13-landscape {
+  width: 1376px;
+  height: 1032px;
+}
+.screen-mac {
+  width: 1280px;
+  height: 800px;
+}

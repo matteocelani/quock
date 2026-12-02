@@ -1,0 +1,65 @@
+{
+  "none": {
+    "$type": "dimension",
+    "$value": {
+      "value": 0,
+      "unit": "px"
+    }
+  },
+  "sm": {
+    "$type": "dimension",
+    "$value": {
+      "value": 1.75,
+      "unit": "px"
+    }
+  },
+  "default": {
+    "$type": "dimension",
+    "$value": {
+      "value": 3.5,
+      "unit": "px"
+    }
+  },
+  "md": {
+    "$type": "dimension",
+    "$value": {
+      "value": 5.25,
+      "unit": "px"
+    }
+  },
+  "lg": {
+    "$type": "dimension",
+    "$value": {
+      "value": 7,
+      "unit": "px"
+    }
+  },
+  "xl": {
+    "$type": "dimension",
+    "$value": {
+      "value": 10.5,
+      "unit": "px"
+    }
+  },
+  "2xl": {
+    "$type": "dimension",
+    "$value": {
+      "value": 14,
+      "unit": "px"
+    }
+  },
+  "3xl": {
+    "$type": "dimension",
+    "$value": {
+      "value": 21,
+      "unit": "px"
+    }
+  },
+  "full": {
+    "$type": "dimension",
+    "$value": {
+      "value": 9999,
+      "unit": "px"
+    }
+  }
+}

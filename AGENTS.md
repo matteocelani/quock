@@ -90,6 +90,7 @@ src/
   modules/<feature>/      Feature business logic: hooks/, stores/, api/, lib/, context/, types.ts, constants.ts.
   components/             UI only — ui/ (primitives), <feature>/ (feature UI), layout/, global/.
   lib/                    Infra shared by 2+ modules: api/, db/, design/, contexts/, theme/, stores/, hooks/, constants/, types/.
+design/                   The design workspace: quock.fig, its HTML sources (v2/), generated tokens and build scripts. See DESIGN.md.
 website/                  The marketing site: a separate static Next.js project with its own lockfile and rules (website/AGENTS.md).
 ```
 
@@ -124,6 +125,7 @@ Features today: `chat`, `auth`, `models`, `settings`.
 | Markdown parser (LLM-defensive) | `src/components/ui/markdown/parseMarkdown.ts` |
 | Floating header pattern | `src/components/layout/FloatingHeader.tsx` |
 | Magic number registry (shared) | `src/lib/constants/magic-numbers.ts` |
+| Design file, visual decisions, building UI from frames | `DESIGN.md` · `design/README.md` |
 
 ---
 
@@ -325,11 +327,13 @@ The parser at `src/components/ui/markdown/parseMarkdown.ts` is intentionally per
 
 ## Design system
 
+How the app looks, the settled visual decisions and how to build UI from the design file: [DESIGN.md](./DESIGN.md).
+
 The design source lives in four files. Components consume from them — never invent at the use-site. The target look is **iOS 27** (values extracted from the Apple iOS/iPadOS 27 Figma kit).
 
 **Who decides a visual question.** The maintainer, always. Agents propose options with a preference and never pick on their own (`/issue-work` CP-2). The options come from the app's existing surfaces (`/issue-work` L5); a design agent briefed with **Jony Ive's design philosophy** (restraint, reduction, iOS-native clarity) ranks them within this design system and states the preference. That brief is a lens, not an impersonation. The maintainer may answer CP-2 by delegating ("your call", "follow the designer"). A delegation is the maintainer's decision, not the agent's: the design agent's preferred option then applies and is reported back. Silence is never a delegation.
 
-- `src/lib/design/colors.cjs` — Apple HIG palette + shadcn semantic layer (background, foreground, card, primary, secondary, muted, destructive, destructive-soft, border, ring) + iOS 27 semantics: translucent label ramp (`label`, `label-secondary`, `label-tertiary`), translucent separators (`separator`, `separator-opaque`), system fills (`fill-secondary`, `fill-tertiary`, `fill-quaternary`), `segmented-selected`, `toggle-on`, `scrim-sheet`.
+- `src/lib/design/colors.cjs` — Apple HIG palette + shadcn semantic layer (background, foreground, card, primary, secondary, muted, destructive, destructive-soft, border, ring) + iOS 27 semantics: translucent label ramp (`label`, `label-secondary`, `label-tertiary`), translucent separators (`separator`, `separator-opaque`), system fills (`fill-secondary`, `fill-tertiary`, `fill-quaternary`), `segmented-selected`, `toggle-on`, `scrim-sheet`, plus the redesign's `surface-raised` / `-card` / `-tile` (raised layers, elevated in Dark) and `signature` / `signature-ink` (Aqua Splash). The last five are used by the design file today and get their Tailwind class and `ThemeContext` variable when a component first adopts them.
 - `tailwind.config.js` — named spacing, tracking presets, and the iOS 27 type ramp (`text-large-title` … `text-caption-2`) — px-defined so each style renders at its exact pt (NativeWind rem is 14px; stock `text-*` tiers cannot express the ramp). Emphasized pairings at use-sites: `text-headline`/`text-body` and below take `font-semibold`; `text-title-2`, `text-title-1` and `text-large-title` take `font-bold` (Apple's Emphasized tiers).
 - `src/lib/design/motion.ts` — springs and easing curves. Never call `Easing.bezier()` at a use-site.
 - `src/lib/design/tokens.ts` — numeric tokens (icon size, stroke width, motion timings, component layout, opacity tiers, shadow profiles, `boxShadow.glass` recipes, sheet primitive geometry).
@@ -351,7 +355,7 @@ Apple HIG iOS 27 uses pill shape (`rounded-full`) across the system. Quock follo
 
 - **Header dissolved.** Three independent `<GlassOrb>` floating on a `pointerEvents="box-none"` container — no monolithic bar. A `MaskedView` + `LinearGradient` mask paints a soft blur over the safe-area-top, fading to 0% exactly at the orb seam (iOS 27 calls this the Scroll Edge Effect). See `src/components/layout/FloatingHeader.tsx`.
 - **Composer floats.** Attach / think / send buttons are `<GlassOrb>` floating over the bare background; the `TextField` is a solid `bg-card` pill in the middle. Same MaskedView gradient blur paints the safe-area-bottom, fading to 0% at the top of the orbs.
-- **Sheets are floating cards (iOS 27).** Inset 6pt from the display sides and bottom (the card extends under the home indicator; content pads for it internally), corners 34pt top / 58pt bottom, glass shadow ring, 0.2 black scrim, 58×4 grabber — all from `sheetPrimitive` in tokens. Body is opaque `bg-card`.
+- **Sheets are floating cards (iOS 27).** Inset 6pt from the display sides and bottom (the card extends under the home indicator; content pads for it internally), corners 34pt top / 58pt bottom, glass shadow ring, 58×4 grabber — all from `sheetPrimitive` in tokens — over the `scrim-sheet` color (0.2 black, 0.48 in Dark so the raised sheet separates from the black page). Body is opaque `bg-card`.
 - **Solid CTAs stay solid.** `<Button>` for labeled actions — never compose raw `<Pressable bg-X rounded-full>` (sole exception: `ConfirmDialog`'s internal `AlertAction`, see §How to add things).
 
 ---

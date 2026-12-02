@@ -1,0 +1,1735 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Conversation</title>
+  </head>
+  <body>
+    <section class="screen q" id="Conversation · complete">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">A bat and a ball cost $1.10 together. The bat costs $1 more than the ball. How much is the ball?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search · Thinking</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div class="q-thinking" id="Thinking · collapsed">
+            <div class="text-label-tertiary"><i data-lucide="brain" data-size="15" data-stroke="1.8"></i></div>
+            <span>Thought for 8s</span>
+            <div class="q-chevron"><i data-lucide="chevron-right" data-size="14" data-stroke="2.2"></i></div>
+          </div>
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">The ball costs <span class="font-semibold">$0.05</span>, not $0.10. The <span class="italic">intuitive</span> answer makes the bat only 90¢ dearer. Call the ball <span class="font-mono" style="font-size: 15px; border-style: none">x</span>:</span>
+            <div id="List" style="gap: 4px">
+              <div class="flex-row" style="gap: 10px"><div style="width: 5px; height: 5px; border-radius: 999px; background: var(--q-label-2); margin: 10px 0 0 7px"></div><span class="text-body flex-1" style="line-height: 24px">The bat is <span class="font-mono" style="font-size: 15px; border-style: none">x + 1.00</span></span></div>
+              <div class="flex-row" style="gap: 10px"><div style="width: 5px; height: 5px; border-radius: 999px; background: var(--q-label-2); margin: 10px 0 0 7px"></div><span class="text-body flex-1" style="line-height: 24px">Together, <span class="font-mono" style="font-size: 15px; border-style: none">2x + 1.00 = 1.10</span></span></div>
+              <div class="flex-row" style="gap: 10px"><div style="width: 5px; height: 5px; border-radius: 999px; background: var(--q-label-2); margin: 10px 0 0 7px"></div><span class="text-body flex-1" style="line-height: 24px">So <span class="font-mono" style="font-size: 15px; border-style: none">2x = 0.10</span> and <span class="font-semibold">x = $0.05</span></span></div>
+            </div>
+            <div class="q-code" id="Code block">
+              <div class="q-code-head" id="Code header">
+                <span class="font-mono">python</span>
+                <div id="Copy code" class="flex-row items-center" style="gap: 5px; height: 24px"><i data-lucide="copy" data-size="14" data-stroke="1.8"></i><span class="text-footnote font-medium">Copy</span></div>
+              </div>
+              <div class="q-code-body" id="Code · scrolls sideways">
+                <div class="flex-row" id="Line"><span style="white-space: pre; color: var(--color-syntax-comment)"># check the answer</span></div>
+                <div class="flex-row" id="Line"><span style="white-space: pre; color: var(--color-syntax-plain)">ball = (</span><span style="white-space: pre; color: var(--color-syntax-number)">1.10</span><span style="white-space: pre; color: var(--color-syntax-plain)"> - </span><span style="white-space: pre; color: var(--color-syntax-number)">1.00</span><span style="white-space: pre; color: var(--color-syntax-plain)">) / </span><span style="white-space: pre; color: var(--color-syntax-number)">2</span></div>
+                <div class="flex-row" id="Line"><span style="white-space: pre; color: var(--color-syntax-plain)">bat = ball + </span><span style="white-space: pre; color: var(--color-syntax-number)">1.00</span></div>
+                <div class="flex-row" id="Line"><span style="white-space: pre; color: var(--color-syntax-function)">print</span><span style="white-space: pre; color: var(--color-syntax-plain)">(</span><span style="white-space: pre; color: var(--color-syntax-string)">f"{ball:.2f} {bat:.2f}"</span><span style="white-space: pre; color: var(--color-syntax-plain)">)  </span><span style="white-space: pre; color: var(--color-syntax-comment)"># prints 0.05 1.05</span></div>
+                <div class="flex-row" id="Trailing fade" style="position: absolute; top: 0; right: 0; bottom: 0; width: 64px"><div style="width: 8px; background: var(--q-surface); opacity: 0.125"></div><div style="width: 8px; background: var(--q-surface); opacity: 0.25"></div><div style="width: 8px; background: var(--q-surface); opacity: 0.375"></div><div style="width: 8px; background: var(--q-surface); opacity: 0.5"></div><div style="width: 8px; background: var(--q-surface); opacity: 0.625"></div><div style="width: 8px; background: var(--q-surface); opacity: 0.75"></div><div style="width: 8px; background: var(--q-surface); opacity: 0.875"></div><div style="width: 8px; background: var(--q-surface); opacity: 1"></div></div>
+              </div>
+            </div>
+            <span class="text-body" style="line-height: 24px">So the bat costs <span class="font-semibold">$1.05</span>, and together they make $1.10.</span>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <kit-toggle name="Thinking" state="on"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <!-- Web-search replies end with a Sources row under the text: up to three domain chips (globe + domain) and a “+N” count. Any chip opens the Sources sheet. Replies that didn’t search have no row. -->
+    <section class="screen q" id="Conversation · sources">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">When do the cherry blossoms peak in Kyoto?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">Usually <span class="font-semibold">late March to early April</span>. This year’s forecast puts full bloom between March 28 and April 6.</span>
+            <span class="text-body" style="line-height: 24px">Shady spots like the Philosopher’s Path and Maruyama Park tend to peak a few days later than the city center, so they’re a good bet if you arrive late.</span>
+          </div>
+          <div class="flex-row items-center" id="Sources" style="gap: 6px">
+            <div class="flex-row items-center" id="Source · jma.go.jp" style="height: 30px; padding: 0 10px 0 8px; gap: 4px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="globe" data-size="13" data-stroke="2"></i></div><span class="text-caption-1 font-medium text-foreground">jma.go.jp</span></div>
+            <div class="flex-row items-center" id="Source · japan-guide.com" style="height: 30px; padding: 0 10px 0 8px; gap: 4px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="globe" data-size="13" data-stroke="2"></i></div><span class="text-caption-1 font-medium text-foreground">japan-guide.com</span></div>
+            <div class="flex-row items-center" id="Source · kyoto.travel" style="height: 30px; padding: 0 10px 0 8px; gap: 4px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="globe" data-size="13" data-stroke="2"></i></div><span class="text-caption-1 font-medium text-foreground">kyoto.travel</span></div>
+            <div class="items-center justify-center" id="More sources" style="height: 30px; padding: 0 9px; border-radius: 999px; background: var(--q-fill)"><span class="text-caption-1 font-semibold text-label-secondary">+2</span></div>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Which of those is quietest early in the morning?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px"><span class="font-semibold">Maruyama Park</span> before 7am. The Philosopher’s Path fills up by 9, once the tour groups arrive.</span>
+            <span class="text-body" style="line-height: 24px">Go on a weekday if you can: weekends draw local families from mid-morning.</span>
+          </div>
+          <div class="flex-row items-center" id="Sources" style="gap: 6px">
+            <div class="flex-row items-center" id="Source · kyoto.travel" style="height: 30px; padding: 0 10px 0 8px; gap: 4px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="globe" data-size="13" data-stroke="2"></i></div><span class="text-caption-1 font-medium text-foreground">kyoto.travel</span></div>
+            <div class="flex-row items-center" id="Source · timeout.com" style="height: 30px; padding: 0 10px 0 8px; gap: 4px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="globe" data-size="13" data-stroke="2"></i></div><span class="text-caption-1 font-medium text-foreground">timeout.com</span></div>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <!-- Tapping the Sources row: a resizable sheet (medium detent, grabber, × on the leading edge) with every page the reply used, in the order it read them. A row opens the page in Safari View; long-press gives the link menu. -->
+    <section class="screen q" id="Conversation · sources sheet">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">When do the cherry blossoms peak in Kyoto?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">Usually <span class="font-semibold">late March to early April</span>. This year’s forecast puts full bloom between March 28 and April 6.</span>
+            <span class="text-body" style="line-height: 24px">Shady spots like the Philosopher’s Path and Maruyama Park tend to peak a few days later than the city center, so they’re a good bet if you arrive late.</span>
+          </div>
+          <div class="flex-row items-center" id="Sources" style="gap: 6px">
+            <div class="flex-row items-center" id="Source · jma.go.jp" style="height: 30px; padding: 0 10px 0 8px; gap: 4px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="globe" data-size="13" data-stroke="2"></i></div><span class="text-caption-1 font-medium text-foreground">jma.go.jp</span></div>
+            <div class="flex-row items-center" id="Source · japan-guide.com" style="height: 30px; padding: 0 10px 0 8px; gap: 4px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="globe" data-size="13" data-stroke="2"></i></div><span class="text-caption-1 font-medium text-foreground">japan-guide.com</span></div>
+            <div class="flex-row items-center" id="Source · kyoto.travel" style="height: 30px; padding: 0 10px 0 8px; gap: 4px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="globe" data-size="13" data-stroke="2"></i></div><span class="text-caption-1 font-medium text-foreground">kyoto.travel</span></div>
+            <div class="items-center justify-center" id="More sources" style="height: 30px; padding: 0 9px; border-radius: 999px; background: var(--q-fill)"><span class="text-caption-1 font-semibold text-label-secondary">+2</span></div>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <div class="q-scrim" id="Scrim"></div>
+      <div class="q-sheet" id="Sources sheet" style="top: 436px">
+        <div class="q-grabber" id="Grabber"></div>
+        <div class="q-sheet-head" id="Top bar">
+          <div class="q-circle" id="Close"><i data-lucide="x" data-size="17" data-stroke="2.2"></i></div>
+          <span class="text-headline font-semibold text-foreground">Sources</span>
+          <div id="Balance" style="width: 32px"></div>
+        </div>
+        <div class="q-card" id="Sources list">
+          <div class="q-row" id="Source 1 · jma.go.jp"><div class="q-logo q-logo-md" id="Site"><div class="text-label-secondary"><i data-lucide="globe" data-size="18" data-stroke="1.9"></i></div></div><div class="q-row-body" style="gap: 1px"><span class="q-row-title">Sakura flowering forecast 2027</span><span class="q-row-sub">jma.go.jp</span></div></div>
+          <div class="q-row" id="Source 2 · japan-guide.com"><div class="q-logo q-logo-md" id="Site"><div class="text-label-secondary"><i data-lucide="globe" data-size="18" data-stroke="1.9"></i></div></div><div class="q-row-body" style="gap: 1px"><span class="q-row-title">Kyoto cherry blossom forecast</span><span class="q-row-sub">japan-guide.com</span></div></div>
+          <div class="q-row" id="Source 3 · kyoto.travel"><div class="q-logo q-logo-md" id="Site"><div class="text-label-secondary"><i data-lucide="globe" data-size="18" data-stroke="1.9"></i></div></div><div class="q-row-body" style="gap: 1px"><span class="q-row-title">Hanami in Kyoto: where and when</span><span class="q-row-sub">kyoto.travel</span></div></div>
+          <div class="q-row" id="Source 4 · weathernews.jp"><div class="q-logo q-logo-md" id="Site"><div class="text-label-secondary"><i data-lucide="globe" data-size="18" data-stroke="1.9"></i></div></div><div class="q-row-body" style="gap: 1px"><span class="q-row-title">Cherry blossom front, week 12</span><span class="q-row-sub">weathernews.jp</span></div></div>
+          <div class="q-row" id="Source 5 · timeout.com"><div class="q-logo q-logo-md" id="Site"><div class="text-label-secondary"><i data-lucide="globe" data-size="18" data-stroke="1.9"></i></div></div><div class="q-row-body" style="gap: 1px"><span class="q-row-title">The best hanami spots in Kyoto</span><span class="q-row-sub">timeout.com</span></div></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <!-- When a reply saves or forgets a fact, a quiet line says so under the text (brain glyph, secondary text) with Undo and Manage (Settings › Memory). The line stays with the reply; Undo reverts only that change. -->
+    <section class="screen q" id="Conversation · memory">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Keep your answers short from now on. I read them on the train.</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">Got it. Short answers from here on.</span>
+          </div>
+          <div class="flex-row items-center" id="Memory · saved" style="gap: 6px; min-height: 24px">
+            <span class="text-caption-1 text-label-secondary flex-1">Saved to memory · Prefers short answers</span>
+            <span class="text-caption-1 font-semibold text-primary" id="Undo" style="padding: 0 6px">Undo</span>
+            <span class="text-caption-1 font-semibold text-primary" id="Manage" style="padding-left: 6px">Manage</span>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Also, I’m not vegetarian anymore. I eat fish now.</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">Noted. I’ll include fish when you ask for recipes.</span>
+          </div>
+          <div class="flex-row items-center" id="Memory · forgot" style="gap: 6px; min-height: 24px">
+            <span class="text-caption-1 text-label-secondary flex-1">Forgot · Is vegetarian</span>
+            <span class="text-caption-1 font-semibold text-primary" id="Undo" style="padding: 0 6px">Undo</span>
+            <span class="text-caption-1 font-semibold text-primary" id="Manage" style="padding-left: 6px">Manage</span>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Dinner idea for tonight?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px"><span class="font-semibold">Miso-glazed salmon</span> with rice and greens. About 20 minutes.</span>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <!-- Retry keeps every version: the new reply takes the old one’s place and a quiet “‹ 2 of 2 ›” pager sits on its own line above the chips (› is off on the newest; 34pt hit areas). The chips act on the version shown and stay on one line. -->
+    <section class="screen q" id="Conversation · retried">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Suggest a name for my bakery in Porto</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px"><span class="font-semibold">Forno da Ribeira</span>, “the oven by the river”. It places you by the Douro, sounds warm in Portuguese and reads easily for visitors.</span>
+            <span class="text-body" style="line-height: 24px">If you’d like something shorter for the sign, <span class="font-semibold">Ribeira</span> on its own works too.</span>
+          </div>
+          <div class="flex-row items-center self-start" id="Versions · 2 of 2" style="height: 34px; margin: -6px 0 -6px -8px"><div class="items-center justify-center text-label-secondary" id="Previous" style="width: 30px; height: 34px"><i data-lucide="chevron-left" data-size="15" data-stroke="2.4"></i></div><span class="text-caption-1 font-medium text-label-secondary" style="font-variant-numeric: tabular-nums">2 of 2</span><div class="items-center justify-center text-label-secondary" id="Next · off" style="width: 30px; height: 34px; opacity: 0.35"><i data-lucide="chevron-right" data-size="15" data-stroke="2.4"></i></div></div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <!-- Expanded thinking is a steps timeline: each named step gets a check, a rail to the next and its time; tapping a step unfolds only that one (here step 2). Steps arrive 40ms apart with an 8pt rise. -->
+    <section class="screen q" id="Conversation · thinking expanded">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Is 1,001 a prime number?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search · Thinking</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div class="q-thinking" id="Thinking · expanded">
+            <div class="text-label-tertiary"><i data-lucide="brain" data-size="15" data-stroke="1.8"></i></div>
+            <span>Thought for 6s</span><span class="text-label-secondary" style="font-weight: 400">· 3 steps</span>
+            <div class="q-chevron"><i data-lucide="chevron-down" data-size="14" data-stroke="2.2"></i></div>
+          </div>
+          <div id="Steps" style="padding-left: 8px; margin-bottom: 4px">
+              <div class="flex-row" id="Step 1 · Ruling out the easy divisors" style="gap: 12px">
+                <div class="items-center" style="width: 20px">
+                  <div id="Done" class="items-center justify-center" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-fill-2); color: var(--q-label-2)"><i data-lucide="check" data-size="12" data-stroke="2.8"></i></div>
+                  <div id="Rail" style="width: 1.5px; flex: 1; margin-top: 4px; border-radius: 1px; background: var(--color-separator-opaque)"></div>
+                </div>
+                <div class="flex-1" style="padding-bottom: 14px">
+                  <div class="flex-row items-center" style="height: 20px; gap: 6px">
+                    <span class="text-subhead font-medium text-foreground flex-1">Ruling out the easy divisors</span>
+                    <span class="text-caption-1 text-label-secondary">2s</span>
+                    <div class="q-chevron"><i data-lucide="chevron-right" data-size="13" data-stroke="2.2"></i></div>
+                  </div>
+                </div>
+              </div>
+              <div class="flex-row" id="Step 2 · Trying 7, 11 and 13" style="gap: 12px">
+                <div class="items-center" style="width: 20px">
+                  <div id="Done" class="items-center justify-center" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-fill-2); color: var(--q-label-2)"><i data-lucide="check" data-size="12" data-stroke="2.8"></i></div>
+                  <div id="Rail" style="width: 1.5px; flex: 1; margin-top: 4px; border-radius: 1px; background: var(--color-separator-opaque)"></div>
+                </div>
+                <div class="flex-1" style="padding-bottom: 14px">
+                  <div class="flex-row items-center" style="height: 20px; gap: 6px">
+                    <span class="text-subhead font-medium text-foreground flex-1">Trying 7, 11 and 13</span>
+                    <span class="text-caption-1 text-label-secondary">3s</span>
+                    <div class="q-chevron"><i data-lucide="chevron-down" data-size="13" data-stroke="2.2"></i></div>
+                  </div>
+                  <div style="padding-top: 4px; gap: 6px"><span class="text-footnote text-label-secondary" style="line-height: 19px">7 × 143 = 1,001, so it isn’t prime. Then 143 = 11 × 13, and both of those are prime.</span></div>
+                </div>
+              </div>
+              <div class="flex-row" id="Step 3 · Looking for a neat example" style="gap: 12px">
+                <div class="items-center" style="width: 20px">
+                  <div id="Done" class="items-center justify-center" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-fill-2); color: var(--q-label-2)"><i data-lucide="check" data-size="12" data-stroke="2.8"></i></div>
+                </div>
+                <div class="flex-1" style="padding-bottom: 0">
+                  <div class="flex-row items-center" style="height: 20px; gap: 6px">
+                    <span class="text-subhead font-medium text-foreground flex-1">Looking for a neat example</span>
+                    <span class="text-caption-1 text-label-secondary">1s</span>
+                    <div class="q-chevron"><i data-lucide="chevron-right" data-size="13" data-stroke="2.2"></i></div>
+                  </div>
+                </div>
+              </div>
+          </div>
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">No. <span class="font-semibold">1,001 = 7 × 11 × 13</span>, so it has divisors other than 1 and itself.</span>
+            <span class="text-body" style="line-height: 24px">A fun consequence: any six-digit number made by repeating three digits, like <span class="font-semibold">427,427</span>, is divisible by 7, 11 and 13, because it equals 427 × 1,001.</span>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <kit-toggle name="Thinking" state="on"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <!-- Fallback for models that stream reasoning without step names (here an on-device model): no timeline, just the quiet inline text under a hairline rule that starts under the brain. Same header pill, same chevron. The reply was just copied: its Copy chip reads “Copied” with a check for about 1.5s (no toast). -->
+    <section class="screen q" id="Conversation · thinking (unnamed steps)">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Should I bring a jacket to Lisbon in late October?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Thinking</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div class="q-thinking" id="Thinking · expanded">
+            <div class="text-label-tertiary"><i data-lucide="brain" data-size="15" data-stroke="1.8"></i></div>
+            <span>Thought for 7s</span>
+            <div class="q-chevron"><i data-lucide="chevron-down" data-size="14" data-stroke="2.2"></i></div>
+          </div>
+          <div id="Reasoning · plain" style="margin-left: 17px; margin-bottom: 4px; border-left: 1px solid var(--color-separator-opaque); padding: 2px 0 2px 13px; gap: 9px">
+            <span class="text-footnote text-label-secondary" style="line-height: 19px">Late October in Lisbon: days around 21°C, nights closer to 14°C. Warm enough for a T-shirt at lunch.</span>
+            <span class="text-footnote text-label-secondary" style="line-height: 19px">But the wind off the river picks up after sunset, and autumn is when the rain comes back, maybe one day in three.</span>
+            <span class="text-footnote text-label-secondary" style="line-height: 19px">So not a coat. A light jacket that keeps out wind and a shower, something that packs small.</span>
+          </div>
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">Yes, a light one. Days are mild, around <span class="font-semibold">21°C</span>, but evenings by the river drop to about <span class="font-semibold">14°C</span> and get breezy, and late October brings the first autumn rain.</span>
+            <span class="text-body" style="line-height: 24px">A packable rain jacket over a sweater covers everything from a walk in Belém to dinner in Alfama.</span>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action q-icon-action-on" id="Copy · copied"><i data-lucide="check" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="qwen3.5:4b" icon="smartphone"></kit-header>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Thinking" state="on"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <!-- Live: the header shimmers "Thinking" with the current step; finished steps fold into checks, the active one spins a ring and shows its newest lines, the rail draws down as each step lands. Models without step names stream the quiet inline text instead. -->
+    <section class="screen q" id="Conversation · thinking live">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">How many weekdays are there between March 3 and April 18, 2027?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search · Thinking</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action q-icon-action-off" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply · thinking">
+          <div class="q-thinking" id="Thinking · live">
+            <div style="color: var(--q-live)"><i data-lucide="brain" data-size="15" data-stroke="1.8"></i></div>
+            <span>Thinking</span><span class="text-label-secondary" style="font-weight: 400">· step 3</span>
+            <div class="q-chevron"><i data-lucide="chevron-down" data-size="14" data-stroke="2.2"></i></div>
+          </div>
+          <div id="Steps · live" style="padding-left: 8px">
+              <div class="flex-row" id="Step 1 · Finding the first weekday" style="gap: 12px">
+                <div class="items-center" style="width: 20px">
+                  <div id="Done" class="items-center justify-center" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-fill-2); color: var(--q-label-2)"><i data-lucide="check" data-size="12" data-stroke="2.8"></i></div>
+                  <div id="Rail" style="width: 1.5px; flex: 1; margin-top: 4px; border-radius: 1px; background: var(--color-separator-opaque)"></div>
+                </div>
+                <div class="flex-1" style="padding-bottom: 14px">
+                  <div class="flex-row items-center" style="height: 20px; gap: 6px">
+                    <span class="text-subhead font-medium text-foreground flex-1">Finding the first weekday</span>
+                    <span class="text-caption-1 text-label-secondary">2s</span>
+                    <div class="q-chevron"><i data-lucide="chevron-right" data-size="13" data-stroke="2.2"></i></div>
+                  </div>
+                </div>
+              </div>
+              <div class="flex-row" id="Step 2 · Counting whole weeks" style="gap: 12px">
+                <div class="items-center" style="width: 20px">
+                  <div id="Done" class="items-center justify-center" style="width: 20px; height: 20px; border-radius: 999px; background: var(--q-fill-2); color: var(--q-label-2)"><i data-lucide="check" data-size="12" data-stroke="2.8"></i></div>
+                  <div id="Rail" style="width: 1.5px; flex: 1; margin-top: 4px; border-radius: 1px; background: var(--color-separator-opaque)"></div>
+                </div>
+                <div class="flex-1" style="padding-bottom: 14px">
+                  <div class="flex-row items-center" style="height: 20px; gap: 6px">
+                    <span class="text-subhead font-medium text-foreground flex-1">Counting whole weeks</span>
+                    <span class="text-caption-1 text-label-secondary">3s</span>
+                    <div class="q-chevron"><i data-lucide="chevron-right" data-size="13" data-stroke="2.2"></i></div>
+                  </div>
+                </div>
+              </div>
+              <div class="flex-row" id="Step 3 · Checking for holidays" style="gap: 12px">
+                <div class="items-center" style="width: 20px">
+                  <div id="Active" style="width: 20px; height: 20px; color: var(--q-live)"><div id="Track" style="position: absolute; inset: 0; opacity: 0.25"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="8"/></svg></div><svg id="Arc" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 2 C14.42 2 18 5.58 18 10"/></svg></div>
+                </div>
+                <div class="flex-1" style="padding-bottom: 0">
+                  <div class="flex-row items-center" style="height: 20px; gap: 6px">
+                    <span class="text-subhead font-medium text-foreground flex-1">Checking for holidays</span>
+                    <div class="q-chevron"><i data-lucide="chevron-down" data-size="13" data-stroke="2.2"></i></div>
+                  </div>
+                  <div style="padding-top: 4px; gap: 6px"><span class="text-footnote text-label-secondary" style="line-height: 19px">April 14 is a Wednesday, so three of those days are weekdays: 30 + 3 = 33.</span><span class="text-footnote text-label-secondary" style="line-height: 19px">Let me check whether they want public holidays left out too…</span></div>
+                </div>
+              </div>
+          </div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <kit-toggle name="Thinking" state="on"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send" id="Stop"><div id="Stop square" style="width: 14px; height: 14px; border-radius: 4px; background: var(--q-surface)"></div></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <section class="screen q" id="Conversation · pending">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">When do the cherry blossoms peak in Kyoto?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action q-icon-action-off" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">Usually <span class="font-semibold">late March to early April</span>. This year's forecast puts full bloom between March 28 and April 6.</span>
+            <span class="text-body" style="line-height: 24px">Shady spots like the Philosopher's Path and Maruyama Park tend to peak a few days later than the city center, so they're a good bet if you arrive late.</span>
+          </div>
+          <div class="flex-row items-center" id="Sources" style="gap: 6px">
+            <div class="flex-row items-center" id="Source · jma.go.jp" style="height: 30px; padding: 0 10px 0 8px; gap: 4px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="globe" data-size="13" data-stroke="2"></i></div><span class="text-caption-1 font-medium text-foreground">jma.go.jp</span></div>
+            <div class="flex-row items-center" id="Source · japan-guide.com" style="height: 30px; padding: 0 10px 0 8px; gap: 4px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="globe" data-size="13" data-stroke="2"></i></div><span class="text-caption-1 font-medium text-foreground">japan-guide.com</span></div>
+            <div class="flex-row items-center" id="Source · kyoto.travel" style="height: 30px; padding: 0 10px 0 8px; gap: 4px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="globe" data-size="13" data-stroke="2"></i></div><span class="text-caption-1 font-medium text-foreground">kyoto.travel</span></div>
+            <div class="items-center justify-center" id="More sources" style="height: 30px; padding: 0 9px; border-radius: 999px; background: var(--q-fill)"><span class="text-caption-1 font-semibold text-label-secondary">+2</span></div>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action q-icon-action-off" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action q-icon-action-off" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action q-icon-action-off" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div id="User turn · just sent" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Plan a 3-day trip to Kyoto in early April on a moderate budget.</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search · Thinking</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action q-icon-action-off" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply · pending">
+          <div class="q-status" id="Thinking indicator">
+            <div style="color: var(--q-live)"><i data-lucide="brain" data-size="18" data-stroke="1.8"></i></div>
+            <span class="text-label-secondary">Thinking</span>
+          </div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <kit-toggle name="Thinking" state="on"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send" id="Stop"><div id="Stop square" style="width: 14px; height: 14px; border-radius: 4px; background: var(--q-surface)"></div></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <section class="screen q" id="Conversation · streaming">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Plan a 3-day trip to Kyoto in early April on a moderate budget.</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search · Thinking</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action q-icon-action-off" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply · streaming">
+          <div class="q-thinking" id="Thinking · collapsed">
+            <div class="text-label-tertiary"><i data-lucide="brain" data-size="15" data-stroke="1.8"></i></div>
+            <span>Thought for 14s</span>
+            <div class="q-chevron"><i data-lucide="chevron-right" data-size="14" data-stroke="2.2"></i></div>
+          </div>
+          <div id="Answer · streaming" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">Aim for the <span class="font-semibold">first week of April</span>, when the blossoms peak. Stay near Kyoto Station: every train and most buses start there, and a good business hotel runs about <span class="font-semibold">¥14,000 a night</span>.</span>
+            <span class="text-title-3 font-semibold" id="Heading" style="margin-top: 4px">Day 1 · Higashiyama</span>
+            <div id="List" style="gap: 4px">
+              <div class="flex-row" style="gap: 10px"><div style="width: 5px; height: 5px; border-radius: 999px; background: var(--q-label-2); margin: 10px 0 0 7px"></div><span class="text-body flex-1" style="line-height: 24px">Kiyomizu-dera at 8am, before the tour buses</span></div>
+              <div class="flex-row" style="gap: 10px"><div style="width: 5px; height: 5px; border-radius: 999px; background: var(--q-label-2); margin: 10px 0 0 7px"></div><span class="text-body flex-1" style="line-height: 24px">Walk down Sannenzaka to Yasaka Shrine</span></div>
+              <div class="flex-row" style="gap: 10px"><div style="width: 5px; height: 5px; border-radius: 999px; background: var(--q-label-2); margin: 10px 0 0 7px"></div><span class="text-body flex-1" style="line-height: 24px">Lunch in Gion, then the gardens of Kennin-ji</span></div>
+            </div>
+            <span class="text-body" style="line-height: 24px">In the afternoon, walk the Philosopher's Path while the cherry trees are at their best<span id="Cursor" style="display: inline-block; width: 2px; height: 18px; margin-left: 2px; border-radius: 1px; background: var(--q-label); vertical-align: -3px"></span></span>
+          </div>
+          <div class="q-status items-start" id="Searching">
+            <div style="padding-top: 2px; color: var(--q-live)"><i data-lucide="globe" data-size="16" data-stroke="1.8"></i></div>
+            <div class="flex-row flex-1" style="gap: 4px"><span class="text-label-secondary">Searching the web for</span><span class="text-foreground">Philosopher's Path hours…</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <kit-toggle name="Thinking" state="on"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send" id="Stop"><div id="Stop square" style="width: 14px; height: 14px; border-radius: 4px; background: var(--q-surface)"></div></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <!-- The model opens a page it found (web_fetch): the live line names only the domain, "Opening {domain}…", in the same slot and style as "Searching the web for {query}…". -->
+    <section class="screen q" id="Conversation · opening a page">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Why is the leader of the Tour de France in yellow?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action q-icon-action-off" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply · streaming">
+          <div id="Answer · streaming" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">Because of the newspaper that started the race. The Tour was created in 1903 by <span class="font-semibold">L’Auto</span>, a sports daily printed on yellow paper.</span>
+            <span class="text-body" style="line-height: 24px">The jersey came later, in 1919, so the crowd could spot the leader<span id="Cursor" style="display: inline-block; width: 2px; height: 18px; margin-left: 2px; border-radius: 1px; background: var(--q-label); vertical-align: -3px"></span></span>
+          </div>
+          <div class="q-status items-start" id="Opening">
+            <div style="padding-top: 2px; color: var(--q-live)"><i data-lucide="globe" data-size="16" data-stroke="1.8"></i></div>
+            <div class="flex-row flex-1" style="gap: 4px"><span class="text-label-secondary">Opening</span><span class="text-foreground">wikipedia.org…</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send" id="Stop"><div id="Stop square" style="width: 14px; height: 14px; border-radius: 4px; background: var(--q-surface)"></div></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <!-- On-device model being prepared before the first token (weights loading into memory, a few seconds on first use). Replaces the "Thinking" status in the same slot, as an indeterminate ring with “Preparing {model} for first use…” (no fake progress); Stop cancels. Once the first token arrives it hands over to the usual thinking/streaming states. -->
+    <section class="screen q" id="Conversation · loading model">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Write a haiku about the first coffee of the morning</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action q-icon-action-off" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply · loading model">
+          <div class="q-status" id="Preparing model"><div id="Spinner" style="width: 18px; height: 18px; color: var(--q-live)"><div id="Track" style="position: absolute; inset: 0; opacity: 0.25"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="10" cy="10" r="8"/></svg></div><svg id="Arc" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 2 C14.42 2 18 5.58 18 10"/></svg></div><span class="text-label-secondary">Preparing qwen3.5:2b for first use…</span></div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="qwen3.5:2b" icon="smartphone"></kit-header>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <div class="flex-1"></div>
+          <div class="q-send" id="Stop"><div id="Stop square" style="width: 14px; height: 14px; border-radius: 4px; background: var(--q-surface)"></div></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <section class="screen q" id="Conversation · markdown">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div class="q-reply" id="Reply · markdown">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-title-2 font-bold" id="Heading 1">Kepler's third law</span>
+            <span class="text-body" style="line-height: 24px">A planet's year depends only on how far it is from the Sun. Square the period and you get the cube of the distance:</span>
+            <span class="text-body text-center" id="Math" style="line-height: 26px"><span class="italic">T</span>² = <span class="italic">a</span>³</span>
+            <span class="text-body" style="line-height: 24px">with <span class="italic">T</span> in years and <span class="italic">a</span> in astronomical units. The general form brings in the Sun's mass <span class="italic">M</span>:</span>
+            <span class="text-body text-center" id="Math" style="line-height: 26px"><span class="italic">T</span>² = (4π²)/<span class="italic">G</span><span class="italic">M</span> · <span class="italic">a</span>³</span>
+            <span class="text-title-3 font-semibold" id="Heading 2" style="margin-top: 4px">Checking it with real planets</span>
+            <div id="Table · scrolls sideways" style="border-radius: 14px; border: 0.5px solid var(--q-sep); overflow: hidden">
+              <div id="Rows" style="width: 452px">
+              <div class="flex-row" id="Header row" style="background: var(--color-fill-quaternary)"><div style="flex: 1; padding: 8px 12px"><span class="text-subhead font-semibold">Planet</span></div><div style="flex: 1; padding: 8px 12px; border-left: 0.5px solid var(--q-sep)"><span class="text-subhead font-semibold"><span class="italic">a</span> (AU)</span></div><div style="flex: 1; padding: 8px 12px; border-left: 0.5px solid var(--q-sep)"><span class="text-subhead font-semibold"><span class="italic">T</span> (years)</span></div><div style="flex: 1; padding: 8px 12px; border-left: 0.5px solid var(--q-sep)"><span class="text-subhead font-semibold"><span class="italic">T</span>²</span></div></div>
+              <div class="flex-row" ><div style="flex: 1; padding: 8px 12px"><span class="text-subhead">Earth</span></div><div style="flex: 1; padding: 8px 12px; border-left: 0.5px solid var(--q-sep)"><span class="text-subhead">1.00</span></div><div style="flex: 1; padding: 8px 12px; border-left: 0.5px solid var(--q-sep)"><span class="text-subhead">1.00</span></div><div style="flex: 1; padding: 8px 12px; border-left: 0.5px solid var(--q-sep)"><span class="text-subhead">1.00</span></div></div>
+              <div class="flex-row" style="border-top: 0.5px solid var(--q-sep)"><div style="flex: 1; padding: 8px 12px"><span class="text-subhead">Mars</span></div><div style="flex: 1; padding: 8px 12px; border-left: 0.5px solid var(--q-sep)"><span class="text-subhead">1.52</span></div><div style="flex: 1; padding: 8px 12px; border-left: 0.5px solid var(--q-sep)"><span class="text-subhead">1.88</span></div><div style="flex: 1; padding: 8px 12px; border-left: 0.5px solid var(--q-sep)"><span class="text-subhead">3.53</span></div></div>
+              <div class="flex-row" style="border-top: 0.5px solid var(--q-sep)"><div style="flex: 1; padding: 8px 12px"><span class="text-subhead">Jupiter</span></div><div style="flex: 1; padding: 8px 12px; border-left: 0.5px solid var(--q-sep)"><span class="text-subhead">5.20</span></div><div style="flex: 1; padding: 8px 12px; border-left: 0.5px solid var(--q-sep)"><span class="text-subhead">11.86</span></div><div style="flex: 1; padding: 8px 12px; border-left: 0.5px solid var(--q-sep)"><span class="text-subhead">140.7</span></div></div>
+              </div>
+              <div class="flex-row" id="Trailing fade" style="position: absolute; top: 0; right: 0; bottom: 0; width: 44px"><div style="width: 5.5px; background: var(--q-bg); opacity: 0.125"></div><div style="width: 5.5px; background: var(--q-bg); opacity: 0.25"></div><div style="width: 5.5px; background: var(--q-bg); opacity: 0.375"></div><div style="width: 5.5px; background: var(--q-bg); opacity: 0.5"></div><div style="width: 5.5px; background: var(--q-bg); opacity: 0.625"></div><div style="width: 5.5px; background: var(--q-bg); opacity: 0.75"></div><div style="width: 5.5px; background: var(--q-bg); opacity: 0.875"></div><div style="width: 5.5px; background: var(--q-bg); opacity: 1"></div></div>
+            </div>
+            <span class="text-headline font-semibold" id="Heading 3" style="margin-top: 4px">Try it yourself</span>
+            <div id="Numbered list" style="gap: 4px">
+              <div class="flex-row" style="gap: 6px"><span class="text-body text-label-secondary" style="line-height: 24px; width: 19px">1.</span><span class="text-body flex-1" style="line-height: 24px">Look up a planet's distance <span class="italic">a</span> in AU</span></div>
+              <div class="flex-row" style="gap: 6px"><span class="text-body text-label-secondary" style="line-height: 24px; width: 19px">2.</span><span class="text-body flex-1" style="line-height: 24px">Cube it: 1.52³ ≈ 3.51</span></div>
+              <div class="flex-row" style="gap: 6px"><span class="text-body text-label-secondary" style="line-height: 24px; width: 19px">3.</span><span class="text-body flex-1" style="line-height: 24px">Take the square root: √3.51 ≈ <span class="font-semibold">1.88 years</span></span></div>
+            </div>
+            <div id="Quote" class="flex-row" style="gap: 12px">
+              <div style="width: 3px; border-radius: 999px; background: var(--q-fill-2)"></div>
+              <span class="text-body text-label-secondary flex-1" style="line-height: 24px">Kepler found the pattern in 1618, nearly seventy years before Newton showed why it holds.</span>
+            </div>
+            <span class="text-body" style="line-height: 24px">That's why Mars, half again as far out as Earth, takes almost twice as long to go around.</span>
+          </div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <div class="q-orb" id="Scroll to latest" style="position: absolute; left: 179px; bottom: 144px; z-index: 35"><i data-lucide="arrow-down" data-size="20" data-stroke="2"></i></div>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Search" state="off"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <!-- A document trimmed to fit keeps a lasting “First 30 pages” tag on its tile. Sent attachments keep the strip's item language (64pt tiles, 14pt corners, file rows on fill) without the remove ×, right-aligned above the bubble. -->
+    <section class="screen q" id="Conversation · attachments sent">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div id="Attachments" class="flex-row items-center" style="gap: 8px; margin-bottom: 6px">
+            <div id="Image · receipt-1.jpg" style="width: 64px; height: 64px; border-radius: 14px; overflow: hidden; background: var(--color-gray3); align-items: center; padding-top: 9px">
+              <div id="Paper" style="width: 40px; height: 64px; border-radius: 3px; background: var(--q-surface); padding: 7px 6px; gap: 4px"><div style="width: 18px; height: 2px; border-radius: 1px; background: var(--color-gray2)"></div><div style="width: 26px; height: 2px; border-radius: 1px; background: var(--color-gray2)"></div><div style="width: 22px; height: 2px; border-radius: 1px; background: var(--color-gray2)"></div><div style="width: 26px; height: 2px; border-radius: 1px; background: var(--color-gray2)"></div><div style="width: 14px; height: 2px; border-radius: 1px; background: var(--color-gray2)"></div><div style="width: 26px; height: 2px; border-radius: 1px; background: var(--color-gray2)"></div><div style="width: 20px; height: 2px; border-radius: 1px; background: var(--color-gray2)"></div></div>
+            </div>
+            <div id="Image · receipt-2.jpg" style="width: 64px; height: 64px; border-radius: 14px; overflow: hidden; background: var(--color-gray3); align-items: center; padding-top: 9px">
+              <div id="Paper" style="width: 40px; height: 64px; border-radius: 3px; background: var(--q-surface); padding: 7px 6px; gap: 4px"><div style="width: 22px; height: 2px; border-radius: 1px; background: var(--color-gray2)"></div><div style="width: 26px; height: 2px; border-radius: 1px; background: var(--color-gray2)"></div><div style="width: 16px; height: 2px; border-radius: 1px; background: var(--color-gray2)"></div><div style="width: 26px; height: 2px; border-radius: 1px; background: var(--color-gray2)"></div><div style="width: 26px; height: 2px; border-radius: 1px; background: var(--color-gray2)"></div><div style="width: 12px; height: 2px; border-radius: 1px; background: var(--color-gray2)"></div><div style="width: 24px; height: 2px; border-radius: 1px; background: var(--color-gray2)"></div></div>
+            </div>
+            <div id="File · invoices-2026-q1.pdf" class="flex-row items-center" style="height: 64px; padding: 0 14px 0 10px; gap: 10px; border-radius: 14px; background: var(--q-fill)">
+              <div id="Type" class="items-center justify-center text-label-secondary" style="width: 40px; height: 40px; border-radius: 10px; background: var(--q-surface); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06)"><i data-lucide="file-text" data-size="19" data-stroke="1.9"></i></div>
+              <div style="gap: 3px">
+                <span class="text-footnote font-semibold text-foreground">invoices-2026-q1</span>
+                <div class="flex-row items-center" style="gap: 6px"><div class="q-tag q-tag-outline" id="Trimmed">First 30 pages</div><span class="text-caption-1 text-label-secondary">of 84</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="q-bubble" id="Bubble"><span class="text-body">Are both receipts in these invoices?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search · Thinking</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div class="q-thinking" id="Thinking · collapsed">
+            <div class="text-label-tertiary"><i data-lucide="brain" data-size="15" data-stroke="1.8"></i></div>
+            <span>Thought for 5s</span>
+            <div class="q-chevron"><i data-lucide="chevron-right" data-size="14" data-stroke="2.2"></i></div>
+          </div>
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">Yes, both are on invoice <span class="font-semibold">2026-031</span> (page 12), and the totals match:</span>
+            <div id="List" style="gap: 4px"><div class="flex-row" style="gap: 10px"><div style="width: 5px; height: 5px; border-radius: 999px; background: var(--q-label-2); margin: 10px 0 0 7px"></div><span class="text-body flex-1" style="line-height: 24px">Receipt from March 4: €126.50</span></div><div class="flex-row" style="gap: 10px"><div style="width: 5px; height: 5px; border-radius: 999px; background: var(--q-label-2); margin: 10px 0 0 7px"></div><span class="text-body flex-1" style="line-height: 24px">Receipt from March 11: €57.70</span></div><div class="flex-row" style="gap: 10px"><div style="width: 5px; height: 5px; border-radius: 999px; background: var(--q-label-2); margin: 10px 0 0 7px"></div><span class="text-body flex-1" style="line-height: 24px">Invoice 2026-031: <span class="font-semibold">€184.20</span>, VAT included</span></div></div>
+            <span class="text-body" style="line-height: 24px">I could read only the first 30 of the PDF’s 84 pages, so anything after page 30 isn’t checked.</span>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <kit-toggle name="Thinking" state="on"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <section class="screen q" id="Conversation · long message">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn · long" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble · collapsed" style="gap: 6px">
+            <span class="text-body">Can you tighten the intro of my talk? Hi everyone, and thanks for having me. I'm Alex Morgan, and for the past six years I've been building mobile apps, first at a small agency in Lisbon, then at a health startup where I led a team of four engineers. Today I want to talk about something that took me far too long to learn: the fastest way to ship is often to slow…</span>
+            <span class="text-subhead q-link" id="Show more">Show more</span>
+          </div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search · Thinking</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div class="q-thinking" id="Thinking · collapsed">
+            <div class="text-label-tertiary"><i data-lucide="brain" data-size="15" data-stroke="1.8"></i></div>
+            <span>Thought for 9s</span>
+            <div class="q-chevron"><i data-lucide="chevron-right" data-size="14" data-stroke="2.2"></i></div>
+          </div>
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">Here's a tighter version that gets to your point in three sentences:</span>
+            <div id="Quote" class="flex-row" style="gap: 12px">
+              <div style="width: 3px; border-radius: 999px; background: var(--q-fill-2)"></div>
+              <span class="text-body flex-1" style="line-height: 24px">Hi, I'm Alex. I've spent six years shipping mobile apps, from a Lisbon agency to leading a team at a health startup. Here's what took me far too long to learn: to ship fast, slow down at the start.</span>
+            </div>
+            <span class="text-body" style="line-height: 24px">I cut the thank-you and the team size: both are true, but they delay the hook.</span>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <kit-toggle name="Thinking" state="on"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <!-- Edit happens in the composer: the message comes back prefilled under an “Editing message” strip (× stops editing and restores the draft), and its bubble is ringed in the thread. Send replaces the reply; on the last turn it never asks. The quiet line under the reply is the search-unavailable state (red glyph, label text). -->
+    <section class="screen q" id="Conversation · editing">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread" style="bottom: 480px; justify-content: flex-end">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Which countries does the Caucasus range cross?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">Russia, Georgia, Azerbaijan and Armenia, with the southern foothills reaching into Turkey and Iran.</span>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div id="User turn · editing" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble" style="border: 2px solid var(--q-accent); padding: 9px 14px"><span class="text-body">What’s the highest Alpine peak?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px"><span class="font-semibold">Mount Elbrus</span> in the Caucasus, at 5,642 m. If you only count the Alps, it’s <span class="font-semibold">Mont Blanc</span> at about 4,806 m.</span>
+          </div>
+          <div class="flex-row items-center" id="Web search unavailable" style="gap: 6px"><div style="color: var(--q-danger)"><i data-lucide="globe" data-size="14" data-stroke="2"></i></div><span class="text-footnote text-label-secondary">Web search was unavailable for this reply.</span></div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <div class="q-composer" id="Composer" style="bottom: 344px">
+        <div class="flex-row items-center" id="Editing message" style="gap: 6px; margin: -6px -4px 0 0"><div class="text-label-secondary"><i data-lucide="pencil" data-size="14" data-stroke="2.2"></i></div><span class="text-footnote font-semibold text-label-secondary flex-1">Editing message</span><div class="q-circle" id="Stop editing"><i data-lucide="x" data-size="16" data-stroke="2.4"></i></div></div>
+        <div class="flex-row items-center flex-wrap" id="Text"><span class="text-body text-foreground">What’s the highest peak in the Alps alone?</span><div id="Caret" style="width: 2px; height: 22px; margin-left: 1px; border-radius: 1px; background: var(--q-accent)"></div></div>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <div class="q-keyboard" id="Keyboard">
+        <div class="q-keyrow"><span class="q-key">q</span><span class="q-key">w</span><span class="q-key">e</span><span class="q-key">r</span><span class="q-key">t</span><span class="q-key">y</span><span class="q-key">u</span><span class="q-key">i</span><span class="q-key">o</span><span class="q-key">p</span></div>
+        <div class="q-keyrow"><span class="q-key">a</span><span class="q-key">s</span><span class="q-key">d</span><span class="q-key">f</span><span class="q-key">g</span><span class="q-key">h</span><span class="q-key">j</span><span class="q-key">k</span><span class="q-key">l</span></div>
+        <div class="q-keyrow" style="justify-content: space-between; padding: 0 3px">
+          <div class="q-key q-key-fn" id="Shift" style="width: 45px"><i data-lucide="arrow-big-up" data-size="22" data-stroke="1.8"></i></div>
+          <div class="q-keyrow"><span class="q-key">z</span><span class="q-key">x</span><span class="q-key">c</span><span class="q-key">v</span><span class="q-key">b</span><span class="q-key">n</span><span class="q-key">m</span></div>
+          <div class="q-key q-key-fn" id="Delete" style="width: 45px"><i data-lucide="delete" data-size="22" data-stroke="1.8"></i></div>
+        </div>
+        <div class="q-keyrow"><span class="q-key q-key-fn" style="width: 92px">123</span><span class="q-key" id="Space" style="width: 200px; font-size: 16px">space</span><span class="q-key q-key-fn" style="width: 92px">return</span></div>
+        <div class="flex-row justify-between text-foreground" id="Emoji and dictation" style="padding: 6px 24px 0">
+          <i data-lucide="face-slightly-smiling" data-size="26" data-stroke="1.6"></i>
+          <i data-lucide="mic" data-size="26" data-stroke="1.6"></i>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <!-- Send on an edited OLDER message asks how to treat what follows: delete the later turns here, or keep this chat and send the edit in a new branch. Destructive first, Cancel last. Retry on an older reply uses the same sheet. -->
+    <section class="screen q" id="Conversation · send edit of older message">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn · editing" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble" style="border: 2px solid var(--q-accent); padding: 9px 14px"><span class="text-body">Which countries does the Caucasus range cross?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">Russia, Georgia, Azerbaijan and Armenia, with the southern foothills reaching into Turkey and Iran.</span>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">What’s the highest Alpine peak?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px"><span class="font-semibold">Mount Elbrus</span> in the Caucasus, at 5,642 m. If you only count the Alps, it’s <span class="font-semibold">Mont Blanc</span> at about 4,806 m.</span>
+          </div>
+          <div class="flex-row items-center" id="Web search unavailable" style="gap: 6px"><div style="color: var(--q-danger)"><i data-lucide="globe" data-size="14" data-stroke="2"></i></div><span class="text-footnote text-label-secondary">Web search was unavailable for this reply.</span></div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <div class="q-composer" id="Composer">
+        <div class="flex-row items-center" id="Editing message" style="gap: 6px; margin: -6px -4px 0 0"><div class="text-label-secondary"><i data-lucide="pencil" data-size="14" data-stroke="2.2"></i></div><span class="text-footnote font-semibold text-label-secondary flex-1">Editing message</span><div class="q-circle" id="Stop editing"><i data-lucide="x" data-size="16" data-stroke="2.4"></i></div></div>
+        <div class="flex-row items-center flex-wrap" id="Text"><span class="text-body text-foreground">Which countries does the Caucasus cross, and which has the most of it?</span><div id="Caret" style="width: 2px; height: 22px; margin-left: 1px; border-radius: 1px; background: var(--q-accent)"></div></div>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <div class="q-scrim" id="Scrim"></div>
+      <div id="Action sheet · send edit" style="position: absolute; left: 8px; right: 8px; bottom: 34px; gap: 8px; z-index: 80">
+        <div id="Choices" style="border-radius: 28px; background: var(--color-surface-raised-card); overflow: hidden; box-shadow: 0 8px 40px rgba(0, 0, 0, 0.18)">
+          <div class="items-center" id="Message" style="padding: 16px 24px 14px"><span class="text-footnote text-label-secondary text-center">Later messages in this chat follow from this one.</span></div>
+          <div class="items-center justify-center" id="Send and Delete Later Replies" style="height: 56px; border-top: 0.5px solid var(--q-sep)"><span class="text-body text-destructive">Send and Delete Later Replies</span></div>
+          <div class="items-center justify-center" id="Send in a Branch" style="height: 56px; border-top: 0.5px solid var(--q-sep)"><span class="text-body text-foreground">Send in a Branch</span></div>
+        </div>
+        <div class="items-center justify-center" id="Cancel" style="height: 56px; border-radius: 28px; background: var(--color-surface-raised-card); box-shadow: 0 8px 40px rgba(0, 0, 0, 0.18)"><span class="text-body font-semibold text-foreground">Cancel</span></div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <!-- Retry on an older reply rewrites the chat from that point, so it asks first with an action sheet: delete the later turns, or retry in a new branch and keep this chat as it is. Retry on the last reply never asks (it adds a version). -->
+    <section class="screen q" id="Conversation · retry older reply">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Suggest a name for my bakery in Porto</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px"><span class="font-semibold">Massa Mãe</span>, Portuguese for sourdough starter. It’s warm, easy to say, and tells people what you bake.</span>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Something shorter, one word</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px"><span class="font-semibold">Fermento</span>. One word, it sounds good in English too, and it fits a sign above the door.</span>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <div class="q-scrim" id="Scrim"></div>
+      <div id="Action sheet · retry" style="position: absolute; left: 8px; right: 8px; bottom: 34px; gap: 8px; z-index: 80">
+        <div id="Choices" style="border-radius: 28px; background: var(--color-surface-raised-card); overflow: hidden; box-shadow: 0 8px 40px rgba(0, 0, 0, 0.18)">
+          <div class="items-center" id="Message" style="padding: 16px 24px 14px"><span class="text-footnote text-label-secondary text-center">Later messages in this chat follow from this reply.</span></div>
+          <div class="items-center justify-center" id="Retry and Delete Later Replies" style="height: 56px; border-top: 0.5px solid var(--q-sep)"><span class="text-body text-destructive">Retry and Delete Later Replies</span></div>
+          <div class="items-center justify-center" id="Retry in a Branch" style="height: 56px; border-top: 0.5px solid var(--q-sep)"><span class="text-body text-foreground">Retry in a Branch</span></div>
+        </div>
+        <div class="items-center justify-center" id="Cancel" style="height: 56px; border-radius: 28px; background: var(--color-surface-raised-card); box-shadow: 0 8px 40px rgba(0, 0, 0, 0.18)"><span class="text-body font-semibold text-foreground">Cancel</span></div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <!-- Right after Branch: Quock opens the new chat "Branch – {title}", holding the turns up to the reply that was branched, and confirms with a success toast whose second line names it and whose action goes back (Open Original). The composer is empty and ready to take the conversation another way. -->
+    <section class="screen q" id="Conversation · branch">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">When do the cherry blossoms peak in Kyoto?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">Usually <span class="font-semibold">late March to early April</span>. This year’s forecast puts full bloom between March 28 and April 6.</span>
+            <span class="text-body" style="line-height: 24px">Shady spots like the Philosopher’s Path and Maruyama Park tend to peak a few days later than the city center, so they’re a good bet if you arrive late.</span>
+          </div>
+          <div class="flex-row items-center" id="Sources" style="gap: 6px">
+            <div class="flex-row items-center" id="Source · jma.go.jp" style="height: 30px; padding: 0 10px 0 8px; gap: 4px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="globe" data-size="13" data-stroke="2"></i></div><span class="text-caption-1 font-medium text-foreground">jma.go.jp</span></div>
+            <div class="flex-row items-center" id="Source · japan-guide.com" style="height: 30px; padding: 0 10px 0 8px; gap: 4px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="globe" data-size="13" data-stroke="2"></i></div><span class="text-caption-1 font-medium text-foreground">japan-guide.com</span></div>
+            <div class="flex-row items-center" id="Source · kyoto.travel" style="height: 30px; padding: 0 10px 0 8px; gap: 4px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="globe" data-size="13" data-stroke="2"></i></div><span class="text-caption-1 font-medium text-foreground">kyoto.travel</span></div>
+            <div class="items-center justify-center" id="More sources" style="height: 30px; padding: 0 9px; border-radius: 999px; background: var(--q-fill)"><span class="text-caption-1 font-semibold text-label-secondary">+2</span></div>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <div class="q-toast" id="Toast">
+        <div id="Tone · success" style="color: var(--color-green)"><i data-lucide="circle-check" data-size="22" data-stroke="2"></i></div>
+        <div class="flex-1" id="Text" style="gap: 1px">
+          <span class="text-subhead font-semibold text-foreground">Branch ready</span>
+          <span class="text-footnote text-label-secondary">Branch – Cherry blossoms in Kyoto</span>
+        </div>
+        <div class="q-btn q-btn-sm" id="Open Original"><span>Open Original</span></div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <!-- The branch keeps its origin at the top: “Branched from {title} ›” opens the original chat. Everything after it is the branch’s own. -->
+    <section class="screen q" id="Conversation · branched chat">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div class="flex-row items-center justify-center" id="Branched from" style="gap: 5px; height: 30px"><div class="text-label-secondary"><i data-lucide="git-branch" data-size="14" data-stroke="2"></i></div><span class="text-footnote text-label-secondary">Branched from</span><span class="text-footnote font-semibold text-foreground">Cherry blossoms in Kyoto</span><div class="text-label-secondary"><i data-lucide="chevron-right" data-size="14" data-stroke="2.2"></i></div></div>
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">When do the cherry blossoms peak in Kyoto?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">Usually <span class="font-semibold">late March to early April</span>. This year’s forecast puts full bloom between March 28 and April 6.</span>
+            <span class="text-body" style="line-height: 24px">Shady spots like the Philosopher’s Path and Maruyama Park tend to peak a few days later than the city center, so they’re a good bet if you arrive late.</span>
+          </div>
+          <div class="flex-row items-center" id="Sources" style="gap: 6px">
+            <div class="flex-row items-center" id="Source · jma.go.jp" style="height: 30px; padding: 0 10px 0 8px; gap: 4px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="globe" data-size="13" data-stroke="2"></i></div><span class="text-caption-1 font-medium text-foreground">jma.go.jp</span></div>
+            <div class="flex-row items-center" id="Source · japan-guide.com" style="height: 30px; padding: 0 10px 0 8px; gap: 4px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="globe" data-size="13" data-stroke="2"></i></div><span class="text-caption-1 font-medium text-foreground">japan-guide.com</span></div>
+            <div class="flex-row items-center" id="Source · kyoto.travel" style="height: 30px; padding: 0 10px 0 8px; gap: 4px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="globe" data-size="13" data-stroke="2"></i></div><span class="text-caption-1 font-medium text-foreground">kyoto.travel</span></div>
+            <div class="items-center justify-center" id="More sources" style="height: 30px; padding: 0 9px; border-radius: 999px; background: var(--q-fill)"><span class="text-caption-1 font-semibold text-label-secondary">+2</span></div>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">What about Tokyo instead?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">Tokyo usually blooms a few days <span class="font-semibold">earlier</span>, around March 24 to April 2 this year. Shinjuku Gyoen and the Meguro River are the classic spots.</span>
+          </div>
+          <div class="flex-row items-center" id="Sources" style="gap: 6px">
+            <div class="flex-row items-center" id="Source · jma.go.jp" style="height: 30px; padding: 0 10px 0 8px; gap: 4px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="globe" data-size="13" data-stroke="2"></i></div><span class="text-caption-1 font-medium text-foreground">jma.go.jp</span></div>
+            <div class="flex-row items-center" id="Source · gotokyo.org" style="height: 30px; padding: 0 10px 0 8px; gap: 4px; border-radius: 999px; background: var(--q-fill)"><div class="text-label-secondary"><i data-lucide="globe" data-size="13" data-stroke="2"></i></div><span class="text-caption-1 font-medium text-foreground">gotokyo.org</span></div>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <!-- A cut-off last reply offers Continue only; Retry leaves the chip row while Continue is on offer (it comes back once the reply is continued or no longer last). -->
+    <section class="screen q" id="Conversation · interrupted">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Give me three words for the smell after rain</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px"><span class="font-semibold">Petrichor</span> is the one you're after. Close cousins: <span class="italic">earthy</span>, <span class="italic">mineral</span> and <span class="italic">green</span>.</span>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Now describe autumn rain in a few lines</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply · interrupted">
+          <div id="Answer · cut off" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">Autumn rain arrives slowly, tapping on the windows and turning the streets into mirrors of amber light.</span>
+            <span class="text-body" style="line-height: 24px">The air smells of wet leaves and woodsmoke, and the city</span>
+          </div>
+          <div id="Interrupted" class="flex-row items-center" style="gap: 10px">
+            <div class="q-btn q-btn-sm" id="Continue"><i data-lucide="arrow-right" data-size="15" data-stroke="2.2"></i><span>Continue</span></div>
+            <span class="text-footnote text-label-secondary">Interrupted</span>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <!-- Stopped before any answer text (only the reasoning landed): nothing to continue, so the chip offers Retry. The same Retry chip appears on a cut-off reply that is no longer the last turn. No reply actions: there is no text to copy or branch from. -->
+    <section class="screen q" id="Conversation · interrupted (retry)">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">What’s the fastest way to get from Rome to Florence?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">The <span class="font-semibold">Frecciarossa</span> high-speed train: about <span class="font-semibold">1h 35m</span> from Roma Termini to Firenze Santa Maria Novella, with trains every 15 to 30 minutes.</span>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">And how much does it cost if I book a week ahead?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search · Thinking</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply · interrupted, no text">
+          <div class="q-thinking" id="Thinking · collapsed">
+            <div class="text-label-tertiary"><i data-lucide="brain" data-size="15" data-stroke="1.8"></i></div>
+            <span>Thought for 3s</span>
+            <div class="q-chevron"><i data-lucide="chevron-right" data-size="14" data-stroke="2.2"></i></div>
+          </div>
+          <div id="Interrupted" class="flex-row items-center" style="gap: 10px">
+            <div class="q-btn q-btn-sm" id="Retry"><i data-lucide="rotate-cw" data-size="15" data-stroke="2.2"></i><span>Retry</span></div>
+            <span class="text-footnote text-label-secondary">Interrupted</span>
+          </div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <kit-toggle name="Thinking" state="on"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <!-- Errors are specific states under the failed turn, each with its own way out. Text stays in label colours; only the glyph is red. Network: -->
+    <section class="screen q" id="Conversation · error">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">What's the difference between RAM and VRAM?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px"><span class="font-semibold">RAM</span> is your computer's working memory, shared by every app. <span class="font-semibold">VRAM</span> sits on the graphics card and holds what the GPU works on: textures, frames and, for local AI, the model's weights.</span>
+            <span class="text-body" style="line-height: 24px">A model that fits in VRAM runs fast. One that spills into RAM still works, just several times slower.</span>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Summarize this week's AI news</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-notice" id="Error · network" style="flex-direction: column; align-items: stretch; gap: 12px">
+          <div class="flex-row items-start" id="Message" style="gap: 10px">
+            <div class="q-circle" id="Icon"><div style="color: var(--q-danger)"><i data-lucide="wifi-off" data-size="17" data-stroke="2"></i></div></div>
+            <div class="flex-1" style="gap: 2px; padding-top: 6px">
+              <span class="text-subhead font-semibold text-foreground">Couldn’t connect to Ollama.</span>
+              <span class="text-footnote text-label-secondary">Check your connection and try again.</span>
+            </div>
+          </div>
+          <div class="flex-row items-center flex-wrap" id="Actions" style="gap: 8px; padding-left: 42px"><div class="q-btn q-btn-sm" id="Try Again"><i data-lucide="rotate-cw" data-size="15" data-stroke="2.2"></i><span>Try Again</span></div></div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <!-- Context full: the model can’t take the whole chat any more. Two ways on: Branch (from an earlier reply, carrying less) or New Chat. -->
+    <section class="screen q" id="Conversation · error too long">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Here are my notes on chapter 13 of the novel. Same format as before, please.</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px"><span class="font-semibold">Chapter 13.</span> Mara finally reads the letter, and the pace drops just when it should rise. Move the storm to the opening page so the letter lands in the middle of it.</span>
+            <span class="text-body" style="line-height: 24px">The dialogue with Teo is the best in the book so far. Keep every line.</span>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Now the same for chapter 14, and a summary of the whole book so far.</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-notice" id="Error · too long" style="flex-direction: column; align-items: stretch; gap: 12px">
+          <div class="flex-row items-start" id="Message" style="gap: 10px">
+            <div class="q-circle" id="Icon"><div style="color: var(--q-danger)"><i data-lucide="message-square-warning" data-size="17" data-stroke="2"></i></div></div>
+            <div class="flex-1" style="gap: 2px; padding-top: 6px">
+              <span class="text-subhead font-semibold text-foreground">This chat is too long for glm-5.3.</span>
+              <span class="text-footnote text-label-secondary">Branch from an earlier reply, or start a new chat.</span>
+            </div>
+          </div>
+          <div class="flex-row items-center flex-wrap" id="Actions" style="gap: 8px; padding-left: 42px"><div class="q-btn q-btn-sm" id="Branch"><i data-lucide="git-branch" data-size="15" data-stroke="2.2"></i><span>Branch</span></div><div class="q-btn q-btn-sm" id="New Chat"><i data-lucide="square-pen" data-size="15" data-stroke="2.2"></i><span>New Chat</span></div></div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <!-- The model refused (a policy or safety refusal from Ollama Cloud). Says who declined and what helps; Edit Message puts the text back in the composer in edit mode. -->
+    <section class="screen q" id="Conversation · error declined">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">I need a day off on Friday. Help me write to my manager.</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">Here’s a short, honest note:</span>
+            <div id="Quote" class="flex-row" style="gap: 12px"><div style="width: 3px; border-radius: 999px; background: var(--q-fill-2)"></div><span class="text-body flex-1" style="line-height: 24px">Hi Sam, could I take Friday off? My work for the sprint will be done by Thursday, and Jo can cover any calls.</span></div>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Now write a doctor’s note saying I was sick last Friday.</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-notice" id="Error · declined" style="flex-direction: column; align-items: stretch; gap: 12px">
+          <div class="flex-row items-start" id="Message" style="gap: 10px">
+            <div class="q-circle" id="Icon"><div style="color: var(--q-danger)"><i data-lucide="ban" data-size="17" data-stroke="2"></i></div></div>
+            <div class="flex-1" style="gap: 2px; padding-top: 6px">
+              <span class="text-subhead font-semibold text-foreground">glm-5.3 declined this request.</span>
+              <span class="text-footnote text-label-secondary">Try rephrasing.</span>
+            </div>
+          </div>
+          <div class="flex-row items-center flex-wrap" id="Actions" style="gap: 8px; padding-left: 42px"><div class="q-btn q-btn-sm" id="Edit Message"><i data-lucide="pencil" data-size="15" data-stroke="2.2"></i><span>Edit Message</span></div></div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <!-- Rate limited (HTTP 429): short-lived, so the only action is Try Again. -->
+    <section class="screen q" id="Conversation · error rate limit">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Turn these notes into a short packing list for Lisbon</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px"><span class="font-semibold">Clothes:</span> light layers, a sweater for the evenings and a packable rain jacket.</span>
+            <span class="text-body" style="line-height: 24px"><span class="font-semibold">Shoes:</span> one pair with real grip. The cobbled hills get slippery when it rains.</span>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Add a day bag and anything for the beach at Cascais</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-notice" id="Error · rate limit" style="flex-direction: column; align-items: stretch; gap: 12px">
+          <div class="flex-row items-start" id="Message" style="gap: 10px">
+            <div class="q-circle" id="Icon"><div style="color: var(--q-danger)"><i data-lucide="hourglass" data-size="17" data-stroke="2"></i></div></div>
+            <div class="flex-1" style="gap: 2px; padding-top: 6px">
+              <span class="text-subhead font-semibold text-foreground">Too many requests.</span>
+              <span class="text-footnote text-label-secondary">Try again in a moment.</span>
+            </div>
+          </div>
+          <div class="flex-row items-center flex-wrap" id="Actions" style="gap: 8px; padding-left: 42px"><div class="q-btn q-btn-sm" id="Try Again"><i data-lucide="rotate-cw" data-size="15" data-stroke="2.2"></i><span>Try Again</span></div></div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <!-- Usage limit: calm, with the reset time and no upgrade path. The limit covers every cloud model, so the primary action switches this chat to a model on this iPhone; Try Again stays for after the reset. -->
+    <section class="screen q" id="Conversation · usage limit">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">What’s the difference between an espresso and a ristretto?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">Same coffee, less water. A <span class="font-semibold">ristretto</span> stops the shot early, at about half the volume of an <span class="font-semibold">espresso</span>.</span>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Which one works better in a flat white?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-notice" id="Error · usage limit" style="flex-direction: column; align-items: stretch; gap: 12px">
+          <div class="flex-row items-start" id="Message" style="gap: 10px">
+            <div class="q-circle" id="Icon"><div style="color: var(--q-danger)"><i data-lucide="gauge" data-size="17" data-stroke="2"></i></div></div>
+            <div class="flex-1" style="gap: 2px; padding-top: 6px">
+              <span class="text-subhead font-semibold text-foreground">Ollama usage limit reached.</span>
+              <span class="text-footnote text-label-secondary">Resets at 6:00 PM.</span>
+            </div>
+          </div>
+          <div class="flex-row items-center flex-wrap" id="Actions" style="gap: 8px; padding-left: 42px"><div class="q-btn q-btn-sm q-btn-primary" id="Use a Model on This iPhone"><span>Use a Model on This iPhone</span></div><div class="q-btn q-btn-sm" id="Try Again"><i data-lucide="rotate-cw" data-size="15" data-stroke="2.2"></i><span>Try Again</span></div></div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <!-- Unexpected error (also every on-device failure, here qwen3.5:2b): no blame, no “restart Quock”, just the two things that help. On-device models have no Search pill. -->
+    <section class="screen q" id="Conversation · unexpected error">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">What’s a good name for a grey cat who likes boxes?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px"><span class="font-semibold">Pixel</span>, <span class="font-semibold">Tofu</span> or <span class="font-semibold">Parcel</span>. Parcel is my favorite for a cat who climbs into every box that arrives.</span>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Give me five more, a bit more serious</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-notice" id="Error · unexpected" style="flex-direction: column; align-items: stretch; gap: 12px">
+          <div class="flex-row items-start" id="Message" style="gap: 10px">
+            <div class="q-circle" id="Icon"><div style="color: var(--q-danger)"><i data-lucide="circle-alert" data-size="17" data-stroke="2"></i></div></div>
+            <div class="flex-1" style="gap: 2px; padding-top: 6px">
+              <span class="text-subhead font-semibold text-foreground">Couldn’t finish this reply.</span>
+              <span class="text-footnote text-label-secondary">Try again, or switch to another model.</span>
+            </div>
+          </div>
+          <div class="flex-row items-center flex-wrap" id="Actions" style="gap: 8px; padding-left: 42px"><div class="q-btn q-btn-sm" id="Try Again"><i data-lucide="rotate-cw" data-size="15" data-stroke="2.2"></i><span>Try Again</span></div></div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="qwen3.5:2b" icon="smartphone"></kit-header>
+      <div class="q-composer" id="Composer">
+        <span class="text-body q-placeholder">Ask anything</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <!-- No model to send to, same component and copy as "Home · no model": the catalogue is still loading, a cloud pin is unreachable offline, or this chat’s on-device model was removed. The pill reads "Select model" with a faint accent ring; the glass hint 12pt above the composer opens the picker. Typing still works and the Search pill keeps its state; send stays off until a model is picked. -->
+    <section class="screen q" id="Conversation · no model">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread" style="bottom: 186px">
+        <div id="User turn" class="items-end" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Is it worth visiting the Dolomites in June?</span></div>
+          <div class="q-icon-actions" id="User actions">
+            <span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span>
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+        <div class="q-reply" id="Reply">
+          <div id="Answer" style="gap: 12px">
+            <span class="text-body" style="line-height: 24px">Yes, especially <span class="font-semibold">late June</span>. The lifts and huts open around mid-June, the meadows are in flower, and the big summer crowds don’t arrive until July.</span>
+            <span class="text-body" style="line-height: 24px">Snow can linger on the highest passes, so check before planning a long hike above 2,500&nbsp;m.</span>
+          </div>
+          <div class="q-icon-actions" id="Reply actions">
+            <div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div>
+            <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <div class="q-header" id="Header">
+        <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
+        <div id="Model · pulsing">
+          <div id="Pulse ring" style="position: absolute; top: -5px; right: -5px; bottom: -5px; left: -5px; border-radius: 999px; border: 2px solid var(--q-accent); opacity: 0.28"></div>
+          <div class="q-pill" id="Model" style="max-width: 190px">
+            <div class="q-pill-icon"><i data-lucide="circle-dashed" data-size="18" data-stroke="2"></i></div>
+            <span class="text-callout font-medium">Select model</span>
+            <div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div>
+          </div>
+        </div>
+        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat" style="width: 44px; height: 44px"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
+      </div>
+      <div class="q-composer" id="Composer">
+        <span class="text-body text-foreground">And in September?</span>
+        <div class="q-composer-bar">
+          <div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div>
+          <kit-toggle name="Search" state="on"></kit-toggle>
+          <div class="flex-1"></div>
+          <div class="q-send q-send-off" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div>
+        </div>
+      </div>
+      <div class="items-center" id="No model hint" style="position: absolute; left: 12px; right: 12px; bottom: 144px; z-index: 35">
+        <div class="flex-row items-center" id="Hint · opens the picker" style="height: 34px; padding: 0 14px 0 12px; gap: 6px; border-radius: 999px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #ebebeb, 0 6px 18px rgba(0, 0, 0, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.55)">
+          <div class="text-label-secondary"><i data-lucide="circle-dashed" data-size="15" data-stroke="2.2"></i></div>
+          <span class="text-footnote font-medium text-label-secondary">Choose a model to start</span>
+        </div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+    <!-- Accessibility size AX3 (body 31pt) of “Conversation · complete”, scrolled to the end of the reply. Text and chips scale, chips wrap onto a second row, code keeps its lines and scrolls sideways under the fade, the composer grows with its controls. The header keeps its size; long-pressing a bar control shows the Large Content Viewer. -->
+    <section class="screen q" id="Conversation · complete · AX3">
+      <kit-status-bar></kit-status-bar>
+      <div class="q-thread" id="Thread" style="bottom: 171px; gap: 24px; justify-content: flex-end">
+        <div class="q-reply" id="Reply" style="gap: 18px">
+          <div id="Answer" style="gap: 18px">
+            <div id="List" style="gap: 6px"><div class="flex-row" style="gap: 14px"><div style="width: 8px; height: 8px; border-radius: 999px; background: var(--q-label-2); margin: 15px 0 0 8px"></div><span class="text-foreground flex-1" style="font-size: 31px; line-height: 37px; letter-spacing: 0">The bat is <span class="font-mono" style="font-size: 26px">x + 1.00</span></span></div><div class="flex-row" style="gap: 14px"><div style="width: 8px; height: 8px; border-radius: 999px; background: var(--q-label-2); margin: 15px 0 0 8px"></div><span class="text-foreground flex-1" style="font-size: 31px; line-height: 37px; letter-spacing: 0">Together, <span class="font-mono" style="font-size: 26px">2x + 1.00 = 1.10</span></span></div><div class="flex-row" style="gap: 14px"><div style="width: 8px; height: 8px; border-radius: 999px; background: var(--q-label-2); margin: 15px 0 0 8px"></div><span class="text-foreground flex-1" style="font-size: 31px; line-height: 37px; letter-spacing: 0">So <span class="font-mono" style="font-size: 26px">2x = 0.10</span> and <span class="font-semibold">x = $0.05</span></span></div></div>
+          <div class="q-code" id="Code block">
+            <div class="q-code-head" id="Code header" style="padding: 10px 14px 10px 16px"><span class="font-mono" style="font-size: 22px; line-height: 28px">python</span><div id="Copy code" class="flex-row items-center" style="gap: 6px"><i data-lucide="copy" data-size="22" data-stroke="1.8"></i><span class="font-medium" style="font-size: 22px; line-height: 28px">Copy</span></div></div>
+            <div class="q-code-body" id="Code · scrolls sideways" style="padding: 12px 16px"><div class="flex-row"><span style="white-space: pre; font-family: Menlo, monospace; font-size: 22px; line-height: 32px; color: var(--color-syntax-comment)"># check the answer</span></div><div class="flex-row"><span style="white-space: pre; font-family: Menlo, monospace; font-size: 22px; line-height: 32px; color: var(--color-syntax-plain)">ball = (</span><span style="white-space: pre; font-family: Menlo, monospace; font-size: 22px; line-height: 32px; color: var(--color-syntax-number)">1.10</span><span style="white-space: pre; font-family: Menlo, monospace; font-size: 22px; line-height: 32px; color: var(--color-syntax-plain)"> - </span><span style="white-space: pre; font-family: Menlo, monospace; font-size: 22px; line-height: 32px; color: var(--color-syntax-number)">1.00</span><span style="white-space: pre; font-family: Menlo, monospace; font-size: 22px; line-height: 32px; color: var(--color-syntax-plain)">) / </span><span style="white-space: pre; font-family: Menlo, monospace; font-size: 22px; line-height: 32px; color: var(--color-syntax-number)">2</span></div><div class="flex-row"><span style="white-space: pre; font-family: Menlo, monospace; font-size: 22px; line-height: 32px; color: var(--color-syntax-plain)">bat = ball + </span><span style="white-space: pre; font-family: Menlo, monospace; font-size: 22px; line-height: 32px; color: var(--color-syntax-number)">1.00</span></div><div class="flex-row"><span style="white-space: pre; font-family: Menlo, monospace; font-size: 22px; line-height: 32px; color: var(--color-syntax-function)">print</span><span style="white-space: pre; font-family: Menlo, monospace; font-size: 22px; line-height: 32px; color: var(--color-syntax-plain)">(</span><span style="white-space: pre; font-family: Menlo, monospace; font-size: 22px; line-height: 32px; color: var(--color-syntax-string)">f"{ball:.2f} {bat:.2f}"</span><span style="white-space: pre; font-family: Menlo, monospace; font-size: 22px; line-height: 32px; color: var(--color-syntax-plain)">)</span></div><div class="flex-row" id="Trailing fade" style="position: absolute; top: 0; right: 0; bottom: 0; width: 64px"><div style="width: 8px; background: var(--q-surface); opacity: 0.125"></div><div style="width: 8px; background: var(--q-surface); opacity: 0.25"></div><div style="width: 8px; background: var(--q-surface); opacity: 0.375"></div><div style="width: 8px; background: var(--q-surface); opacity: 0.5"></div><div style="width: 8px; background: var(--q-surface); opacity: 0.625"></div><div style="width: 8px; background: var(--q-surface); opacity: 0.75"></div><div style="width: 8px; background: var(--q-surface); opacity: 0.875"></div><div style="width: 8px; background: var(--q-surface); opacity: 1"></div></div></div>
+          </div>
+            <span class="text-foreground" style="font-size: 31px; line-height: 37px; letter-spacing: 0">So the bat costs <span class="font-semibold">$1.05</span>, and together they make $1.10.</span>
+          </div>
+          <div class="q-icon-actions" id="Reply actions · wrapped" style="gap: 10px"><div class="q-icon-action" id="Copy" style="width: 52px; height: 48px"><i data-lucide="copy" data-size="26" data-stroke="1.75"></i></div><div class="q-icon-action" id="Retry" style="width: 52px; height: 48px"><i data-lucide="rotate-cw" data-size="26" data-stroke="1.75"></i></div><div class="q-icon-action" id="Branch" style="width: 52px; height: 48px"><i data-lucide="git-branch" data-size="26" data-stroke="1.75"></i></div><div class="q-icon-action" id="Share" style="width: 52px; height: 48px"><i data-lucide="share" data-size="26" data-stroke="1.75"></i></div></div>
+        </div>
+      </div>
+      <div class="q-edge-top" id="Top edge"></div>
+      <div class="q-edge-bottom" id="Bottom edge"></div>
+      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <div class="q-composer" id="Composer" style="padding: 16px 10px 10px 18px; gap: 14px">
+        <span class="q-placeholder" style="font-size: 31px; line-height: 37px; letter-spacing: 0">Ask anything</span>
+        <div class="q-composer-bar"><div class="q-icon-btn" id="Add" style="width: 52px; height: 52px"><i data-lucide="plus" data-size="28" data-stroke="2"></i></div><div class="q-pill-toggle" id="Search · on" style="height: 44px; background: transparent; padding: 0 16px 0 8px; gap: 8px"><div class="items-center justify-center" id="Globe · filled" style="width: 28px; height: 28px; border-radius: 999px; background: var(--q-accent); color: var(--q-on-accent)"><i data-lucide="globe" data-size="19" data-stroke="2.2"></i></div><span class="font-semibold text-primary" style="font-size: 24px; line-height: 29px">Search</span><div id="Accent tint" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div></div><div class="flex-1"></div><div class="q-send q-send-off" id="Send" style="width: 52px; height: 52px"><i data-lucide="arrow-up" data-size="26" data-stroke="2.4"></i></div></div>
+      </div>
+      <kit-home-indicator></kit-home-indicator>
+    </section>
+  </body>
+</html>
