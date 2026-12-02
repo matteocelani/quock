@@ -37,7 +37,8 @@ function MessageBubbleImpl({
       </View>
     );
   }
-  return <View className="px-4 py-3">{children}</View>;
+  // The design stacks a reply's parts 12pt apart.
+  return <View className="px-4 py-3 gap-3">{children}</View>;
 }
 
 function areEqual(prev: MessageBubbleProps, next: MessageBubbleProps): boolean {

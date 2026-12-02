@@ -14,15 +14,15 @@ export function ThinkingIndicator(): React.ReactElement {
     <View className="flex-row items-center gap-1.5">
       {/* Still: with the light already travelling, a second moving thing reads as clutter rather than as life. */}
       <Brain
-        size={iconSize.md}
-        color={colors.labelTertiary}
+        size={iconSize.lg}
+        color={colors.signatureInk}
         strokeWidth={strokeWidth.regular}
       />
       <ShimmerText
         text="Thinking"
         isActive
-        className="font-sans text-footnote"
-        baseColor={colors.labelTertiary}
+        className="font-sans text-subhead"
+        baseColor={colors.labelSecondary}
       />
     </View>
   );
