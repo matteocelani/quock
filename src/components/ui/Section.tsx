@@ -1,67 +1,82 @@
-// Grouped list block with an optional sentence-case header label.
+// Grouped list block of a pushed page: an uppercase label, the rounded card of rows with hairlines between them, and a footnote.
 
-import React, { type ReactNode } from "react";
+import React, { Children, isValidElement, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import clsx from "clsx";
+import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout } from "@/lib/design/tokens";
 
 export interface SectionProps {
   label?: string;
+  /** Plain secondary text on the label's right edge ("5 of 50"). */
+  labelAside?: string;
   children: ReactNode;
   /** Explanatory footnote under the card, on the same inset as the label. */
   footer?: string;
-  /** Wrap children in the `bg-surface-raised-card` card. Defaults to true: sections live on the raised sheet page. */
+  /** Wrap children in the card. Defaults to true. */
   card?: boolean;
-  /** True when the parent already insets its content by the list margin, so the section adds none. */
-  isInset?: boolean;
-  className?: string;
   testID?: string;
 }
+
 function SectionImpl({
   label,
+  labelAside,
   children,
   footer,
   card = true,
-  isInset = false,
-  className,
   testID,
 }: SectionProps): React.ReactElement {
   const colors = useThemeColors();
+  const isLargeText = useIsLargeText();
+  const layout = componentLayout.listSection;
+  const rows = Children.toArray(children).filter(isValidElement);
   return (
     <View
-      className={clsx("mb-6", className)}
-      style={isInset ? undefined : { marginHorizontal: componentLayout.listSection.insetX }}
+      style={{ gap: isLargeText ? layout.labelGapLarge : layout.labelGap }}
       testID={testID}
     >
       {label ? (
-        // Grouped-list header from the design: footnote semibold uppercase in the secondary tint, on the 16pt inset.
-        <Text
-          className="font-sans font-semibold text-footnote uppercase text-label-secondary mb-2"
-          style={{ marginLeft: componentLayout.listSection.insetX }}
+        <View
+          className="flex-row items-center justify-between"
+          style={{ paddingHorizontal: layout.insetX }}
         >
-          {label}
-        </Text>
+          <Text className="font-sans font-semibold text-footnote uppercase text-label-secondary">
+            {label}
+          </Text>
+          {labelAside ? (
+            <Text className="font-sans text-footnote text-label-secondary">{labelAside}</Text>
+          ) : null}
+        </View>
       ) : null}
       {card ? (
-        // 26pt iOS 27 inset-grouped rounding — exact pt lives in tokens (rounded-* tiers are rem-derived).
         <View
-          className="bg-surface-raised-card overflow-hidden"
+          className="bg-card overflow-hidden"
           style={{
-            borderRadius: componentLayout.listSection.cardRadius,
+            borderRadius: layout.cardRadius,
             borderWidth: StyleSheet.hairlineWidth,
             borderColor: colors.separator,
           }}
         >
-          {children}
+          {rows.map((row, index) => (
+            <View
+              key={row.key ?? index}
+              style={
+                index > 0
+                  ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator }
+                  : undefined
+              }
+            >
+              {row}
+            </View>
+          ))}
         </View>
       ) : (
         <View>{children}</View>
       )}
       {footer ? (
         <Text
-          className="font-sans text-footnote text-label-secondary mt-2"
-          style={{ marginHorizontal: componentLayout.listSection.insetX }}
+          className="font-sans text-footnote text-label-secondary"
+          style={{ paddingHorizontal: layout.insetX }}
         >
           {footer}
         </Text>

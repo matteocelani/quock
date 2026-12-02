@@ -27,7 +27,7 @@ import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { surfaceLayoutTransition } from "@/lib/design/motion";
 import { componentLayout, iconSize, size, strokeWidth } from "@/lib/design/tokens";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useRouter } from "expo-router";
 import { useChats } from "@/modules/chat/hooks/useChats";
 import { useDeleteChatWithUndo } from "@/modules/chat/hooks/useDeleteChatWithUndo";
 import { useRenameChat } from "@/modules/chat/hooks/useRenameChat";
@@ -87,7 +87,7 @@ export function ChatHistoryPanel({
   const updateChatPinned = useUpdateChatPinned();
   const toast = useToast();
   const { user } = useAuth();
-  const openAccount = useUIStore((s) => s.openAccount);
+  const router = useRouter();
   const db = useDb();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -382,7 +382,7 @@ export function ChatHistoryPanel({
         </ScrollView>
       )}
       <Pressable
-        onPress={openAccount}
+        onPress={(): void => router.push("/settings")}
         accessibilityLabel="Settings"
         testID="chats-profile"
         style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator }}

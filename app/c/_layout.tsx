@@ -1,11 +1,10 @@
 // The drawer and the floating orbs live HERE, above the router. Inside a screen they died with it: picking a chat
 // replaced the route, so the open drawer unmounted and a closed one took its place — a cut, not a transition.
 
-import { Slot, useGlobalSearchParams, useRouter } from "expo-router";
+import { Slot, useGlobalSearchParams, useRouter, useSegments } from "expo-router";
 import React, { useCallback, useEffect } from "react";
 import { View } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
-import { AccountSheet } from "@/components/settings/AccountSheet";
 import { ChatActionsMenu } from "@/components/chat/ChatActionsMenu";
 import { ChatHistoryPanel } from "@/components/chat/ChatHistoryPanel";
 import { FloatingHeader } from "@/components/layout/FloatingHeader";
@@ -30,14 +29,11 @@ export default function ChatSectionLayout(): React.ReactElement {
   const drawerProgress = useSharedValue<number>(0);
   const isDrawerOpen = useUIStore((s) => s.chatHistoryOpen);
   const modelPickerOpen = useUIStore((s) => s.modelPickerOpen);
-  const accountOpen = useUIStore((s) => s.accountOpen);
+  // Settings opens its own picker over itself, so this one steps aside while that page is on top.
+  const isOverSettings = useSegments()[0] === "settings";
   const closeModelPicker = useUIStore((s) => s.closeModelPicker);
-  const closeAccount = useUIStore((s) => s.closeAccount);
   const chatMenuOpen = useUIStore((s) => s.chatMenuOpen);
   const closeChatMenu = useUIStore((s) => s.closeChatMenu);
-  const switchToModelPickerFromAccount = useUIStore(
-    (s) => s.switchToModelPickerFromAccount,
-  );
   const openChatHistory = useUIStore((s) => s.openChatHistory);
   const closeChatHistory = useUIStore((s) => s.closeChatHistory);
   const handleOpenChange = useCallback(
@@ -63,13 +59,12 @@ export default function ChatSectionLayout(): React.ReactElement {
       addOpenedChatListener(() => {
         void takeOpenedChatId().then((openedChatId) => {
           if (openedChatId === null) return;
-          closeAccount();
           closeModelPicker();
           closeChatMenu();
           handleSelectChat(openedChatId);
         });
       }),
-    [closeAccount, closeModelPicker, closeChatMenu, handleSelectChat],
+    [closeModelPicker, closeChatMenu, handleSelectChat],
   );
   const handleNewChat = useCallback((): void => {
     router.replace("/c");
@@ -97,17 +92,12 @@ export default function ChatSectionLayout(): React.ReactElement {
       {chatId !== null ? (
         <ChatActionsMenu visible={chatMenuOpen} chatId={chatId} onClose={closeChatMenu} onDeleted={handleNewChat} />
       ) : null}
-      {/* These two belong to the header, not to the screen: on `/c` the screen does not exist yet, and a sheet mounted
+      {/* This belongs to the header, not to the screen: on `/c` the screen does not exist yet, and a sheet mounted
           there would leave the orbs raising a flag nobody renders — then fire it late on the next chat. */}
       <ModelPickerSheet
-        visible={modelPickerOpen}
+        visible={modelPickerOpen && !isOverSettings}
         onClose={closeModelPicker}
         chatId={chatId}
-      />
-      <AccountSheet
-        visible={accountOpen}
-        onClose={closeAccount}
-        onChangeModel={switchToModelPickerFromAccount}
       />
     </View>
   );

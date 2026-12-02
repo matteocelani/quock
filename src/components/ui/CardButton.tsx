@@ -1,4 +1,4 @@
-// Full-width action pill on the grouped-card surface (Sign Out, Delete All Data), with an optional caption below.
+// Full-width pill on the card surface (Sign Out, Forget All, Delete All Data), with an optional footnote below.
 
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -23,7 +23,7 @@ export function CardButton({
 }: CardButtonProps): React.ReactElement {
   const colors = useThemeColors();
   return (
-    <View style={{ marginHorizontal: componentLayout.listSection.insetX }}>
+    <View style={{ gap: componentLayout.listSection.labelGap }}>
       <Pressable
         onPress={onPress}
         scale={motion.scalePressFirm}
@@ -31,10 +31,9 @@ export function CardButton({
         testID={testID}
       >
         <View
-          className="items-center justify-center bg-surface-raised-card px-4 py-3"
+          className="items-center justify-center bg-card px-5 rounded-full"
           style={{
-            minHeight: componentLayout.listSection.rowHeightRegular,
-            borderRadius: componentLayout.listSection.cardRadius,
+            height: componentLayout.button.heightLarge,
             borderWidth: StyleSheet.hairlineWidth,
             borderColor: colors.separator,
           }}
@@ -48,8 +47,8 @@ export function CardButton({
       </Pressable>
       {caption ? (
         <Text
-          className="font-sans text-footnote text-label-secondary mt-2"
-          style={{ marginHorizontal: componentLayout.listSection.insetX }}
+          className="font-sans text-footnote text-label-secondary"
+          style={{ paddingHorizontal: componentLayout.listSection.insetX }}
         >
           {caption}
         </Text>

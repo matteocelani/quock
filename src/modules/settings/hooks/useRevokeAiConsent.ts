@@ -5,7 +5,6 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { useDb } from "@/lib/contexts/DbContext";
 import { useToast } from "@/lib/hooks/useToast";
 import { useSettingsStore } from "@/lib/stores/settings.store";
-import { useUIStore } from "@/lib/stores/ui.store";
 import { useDeleteDeviceData } from "@/modules/chat/hooks/useDeviceStorage";
 import { useSignOut } from "@/modules/auth/hooks/useAuth";
 
@@ -13,7 +12,7 @@ export interface UseRevokeAiConsentResult {
   isConfirmOpen: boolean;
   openConfirm: () => void;
   closeConfirm: () => void;
-  // Dismiss the dialog, then wipe chats and memory + sign out + clear consent + close the sheet.
+  // Dismiss the dialog, then wipe chats and memory + sign out + clear consent.
   confirmRevoke: () => void;
 }
 
@@ -23,19 +22,16 @@ export function useRevokeAiConsent(): UseRevokeAiConsentResult {
   const { clearDeviceData } = useDeleteDeviceData();
   const { signOut } = useSignOut();
   const revokeAiConsent = useSettingsStore((s) => s.revokeAiConsent);
-  const closeAccount = useUIStore((s) => s.closeAccount);
   const toast = useToast();
   // clearDeviceData/signOut (react-query mutations) + toast get a fresh identity each render. Behind refs so
-  // `confirmRevoke` stays stable and the dialog node published to AccountSheet doesn't loop the publish effect.
+  // `confirmRevoke` stays stable and the dialog props stay stable.
   const clearDeviceDataRef = useRef(clearDeviceData);
   const signOutRef = useRef(signOut);
   const revokeAiConsentRef = useRef(revokeAiConsent);
-  const closeAccountRef = useRef(closeAccount);
   const toastRef = useRef(toast);
   clearDeviceDataRef.current = clearDeviceData;
   signOutRef.current = signOut;
   revokeAiConsentRef.current = revokeAiConsent;
-  closeAccountRef.current = closeAccount;
   toastRef.current = toast;
   const openConfirm = useCallback((): void => {
     setIsConfirmOpen(true);
@@ -43,7 +39,7 @@ export function useRevokeAiConsent(): UseRevokeAiConsentResult {
   const closeConfirm = useCallback((): void => {
     setIsConfirmOpen(false);
   }, []);
-  // Wipe + sign out FIRST, then clear consent and close the sheet — a failed reset surfaces a toast instead of
+  // Wipe + sign out FIRST, then clear consent — a failed reset surfaces a toast instead of
   // silently leaving data behind while the consent gate implies the reset succeeded.
   const confirmRevoke = useCallback((): void => {
     setIsConfirmOpen(false);
@@ -61,7 +57,6 @@ export function useRevokeAiConsent(): UseRevokeAiConsentResult {
         return;
       }
       revokeAiConsentRef.current();
-      closeAccountRef.current();
     })();
   }, [memory]);
   return useMemo<UseRevokeAiConsentResult>(

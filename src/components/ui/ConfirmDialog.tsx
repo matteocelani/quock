@@ -42,6 +42,8 @@ export interface ConfirmDialogProps {
   inputPlaceholder?: string;
   inputMaxLength?: number;
   confirmDisabled?: boolean;
+  // Stacks the actions with the confirm first and Cancel last, as the destructive reset alerts draw them.
+  areActionsStacked?: boolean;
   testID?: string;
 }
 
@@ -94,6 +96,7 @@ export function ConfirmDialog({
   inputPlaceholder,
   inputMaxLength,
   confirmDisabled = false,
+  areActionsStacked = false,
   testID,
 }: ConfirmDialogProps): React.ReactElement | null {
   const { resolved } = useTheme();
@@ -217,7 +220,7 @@ export function ConfirmDialog({
               </View>
             ) : null}
             <View
-              className="flex-row"
+              className={areActionsStacked ? "flex-col-reverse" : "flex-row"}
               style={{ gap: componentLayout.alertDialog.buttonGap }}
             >
               <AlertAction

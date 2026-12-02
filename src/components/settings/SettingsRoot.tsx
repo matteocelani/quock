@@ -1,0 +1,227 @@
+// The Settings root: the profile header that opens Account, then Models, Chat, Appearance, Privacy & data, About and Sign Out.
+
+import { useRouter } from "expo-router";
+import React, { useCallback, useRef, useState } from "react";
+import { Text, View } from "react-native";
+import Smartphone from "lucide-react-native/icons/smartphone";
+import Sparkles from "lucide-react-native/icons/sparkles";
+import BookUser from "lucide-react-native/icons/book-user";
+import ShieldCheck from "lucide-react-native/icons/shield-check";
+import SunMoon from "lucide-react-native/icons/sun-moon";
+import TextCursorInput from "lucide-react-native/icons/text-cursor-input";
+import Trash2 from "lucide-react-native/icons/trash-2";
+import Vibrate from "lucide-react-native/icons/vibrate";
+import QuockSvg from "@/assets/icons/Quock.svg";
+import { AnswerNotificationRow } from "@/components/settings/AnswerNotificationRow";
+import { ClearChatsChooser } from "@/components/settings/ClearChatsChooser";
+import { formatOnDeviceSummary } from "@/components/settings/onDeviceSummary";
+import { SettingsPage } from "@/components/settings/SettingsPage";
+import { ThemeMenu } from "@/components/settings/ThemeMenu";
+import { Avatar } from "@/components/ui/Avatar";
+import { CardButton } from "@/components/ui/CardButton";
+import { ListRow } from "@/components/ui/ListRow";
+import { Pressable } from "@/components/ui/Pressable";
+import { Section } from "@/components/ui/Section";
+import { Switch } from "@/components/ui/Switch";
+import { componentLayout, iconSize, size } from "@/lib/design/tokens";
+import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
+import { useToast } from "@/lib/hooks/useToast";
+import { isAnswerNotificationSupported } from "@/lib/notifications/answerNotification";
+import { isOnDeviceSupported } from "@/lib/onDevice/onDeviceLLM";
+import { useSettingsStore } from "@/lib/stores/settings.store";
+import { useUIStore } from "@/lib/stores/ui.store";
+import { useTheme, useThemeColors, type ThemeMode } from "@/lib/theme/ThemeContext";
+import type { AnchorRect } from "@/lib/types/geometry";
+import { useAuth, useSignOut } from "@/modules/auth/hooks/useAuth";
+import { useListInstalledOnDeviceModels } from "@/modules/models/hooks/useOnDeviceModels";
+import { useSelectedModel } from "@/modules/models/hooks/useSelectedModel";
+import { formatModelName } from "@/modules/models/lib/formatModelName";
+import { useClearChats } from "@/modules/settings/hooks/useClearChats";
+import {
+  countCustomInstructions,
+  formatChatSize,
+  formatCustomCount,
+  formatMemoryValue,
+} from "@/modules/settings/lib/settingsSummary";
+
+const THEME_LABELS: Record<ThemeMode, string> = {
+  system: "System",
+  light: "Light",
+  dark: "Dark",
+};
+const ANSWER_NOTIFICATION_FOOTNOTE = "Get notified when a reply finishes while Quock is in the background.";
+const NO_ANCHOR: AnchorRect = { top: 0, bottom: 0, left: 0, width: 0 };
+
+export function SettingsRoot(): React.ReactElement {
+  const router = useRouter();
+  const colors = useThemeColors();
+  const isLargeText = useIsLargeText();
+  const toast = useToast();
+  const { user } = useAuth();
+  const { signOut } = useSignOut();
+  const { mode: themeMode, setMode: setThemeMode } = useTheme();
+  const isHapticsEnabled = useSettingsStore((s) => s.hapticsEnabled);
+  const setHapticsEnabled = useSettingsStore((s) => s.setHapticsEnabled);
+  const isMemoryEnabled = useSettingsStore((s) => s.isMemoryEnabled);
+  const customCount = useSettingsStore((s) =>
+    countCustomInstructions(s.deepDiveInstruction, s.webSearchInstruction),
+  );
+  const openModelPicker = useUIStore((s) => s.openModelPickerAsDefault);
+  const openLocalModels = useUIStore((s) => s.openModelPickerLocalAsDefault);
+  const selected = useSelectedModel();
+  const { data: installedModels } = useListInstalledOnDeviceModels();
+  const { isChooserOpen, openChooser, closeChooser, clearMine, clearDevice, totalChatBytes, deviceBytes } =
+    useClearChats();
+  const themeRowRef = useRef<View>(null);
+  const [themeAnchor, setThemeAnchor] = useState<AnchorRect | null>(null);
+  const openThemeMenu = useCallback((): void => {
+    themeRowRef.current?.measureInWindow((x, y, width, height) => {
+      setThemeAnchor({ top: y, bottom: y + height, left: x, width });
+    });
+  }, []);
+  const pickTheme = useCallback(
+    (next: ThemeMode): void => {
+      setThemeMode(next);
+      setThemeAnchor(null);
+    },
+    [setThemeMode],
+  );
+  const handleSignOut = useCallback((): void => {
+    signOut().catch((err: unknown) => {
+      console.warn("SettingsRoot: signOut failed", err);
+      toast({ title: "Sign-out failed", tone: "error" });
+    });
+  }, [signOut, toast]);
+  const userName = user?.name ?? "Guest";
+  const userEmail = user?.email ?? "";
+  const modelLabel = selected.model ? formatModelName(selected.model.name) : "Not set";
+  const onDeviceSummary = formatOnDeviceSummary(
+    installedModels?.length ?? 0,
+    (installedModels ?? []).reduce((sum, m) => sum + m.bytes, 0),
+  );
+  return (
+    <SettingsPage
+      title="Settings"
+      testID="settings-root"
+      overlays={
+        <>
+          <ThemeMenu
+            visible={themeAnchor !== null}
+            anchor={themeAnchor ?? NO_ANCHOR}
+            mode={themeMode}
+            onSelect={pickTheme}
+            onClose={(): void => setThemeAnchor(null)}
+          />
+          <ClearChatsChooser
+            visible={isChooserOpen}
+            mineBytes={totalChatBytes}
+            deviceBytes={deviceBytes}
+            onChooseMine={clearMine}
+            onChooseDevice={clearDevice}
+            onCancel={closeChooser}
+          />
+        </>
+      }
+    >
+      <Pressable
+        onPress={(): void => router.push("/settings/account")}
+        accessibilityLabel={`Account, ${userName}`}
+        testID="settings-profile"
+        scale={1}
+      >
+        <View className="items-center" style={{ gap: 12, paddingTop: 6 }}>
+          <Avatar uri={user?.avatarurl} name={userName} size={size.settingsAvatar} />
+          <View className="items-center" style={{ gap: 2 }}>
+            <Text className="font-sans font-bold text-title-1 text-foreground text-center" numberOfLines={isLargeText ? undefined : 1}>
+              {userName}
+            </Text>
+            {userEmail.length > 0 ? (
+              <Text className="font-sans text-body text-label-secondary text-center" numberOfLines={isLargeText ? undefined : 1}>
+                {userEmail}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+      </Pressable>
+      <Section label="Models">
+        <ListRow icon={Sparkles} label="Default model" value={modelLabel} accessory="chevron" onPress={openModelPicker} />
+        {isOnDeviceSupported() ? (
+          <ListRow
+            icon={Smartphone}
+            label="On-device models"
+            subtitle={onDeviceSummary}
+            accessory="chevron"
+            onPress={openLocalModels}
+          />
+        ) : null}
+      </Section>
+      <Section label="Chat" footer={isAnswerNotificationSupported ? ANSWER_NOTIFICATION_FOOTNOTE : undefined}>
+        <ListRow
+          icon={TextCursorInput}
+          label="Text actions"
+          value={formatCustomCount(customCount)}
+          accessory="chevron"
+          onPress={(): void => router.push("/settings/text-actions")}
+        />
+        <ListRow
+          icon={BookUser}
+          label="Memory"
+          value={formatMemoryValue(isMemoryEnabled)}
+          accessory="chevron"
+          onPress={(): void => router.push("/settings/memory")}
+        />
+        {isAnswerNotificationSupported ? <AnswerNotificationRow /> : null}
+      </Section>
+      <Section label="Appearance">
+        <View ref={themeRowRef} collapsable={false}>
+          <ListRow
+            icon={SunMoon}
+            label="Theme"
+            value={THEME_LABELS[themeMode]}
+            accessory="updown"
+            onPress={openThemeMenu}
+            testID="settings-theme"
+          />
+        </View>
+        <ListRow
+          icon={Vibrate}
+          label="Haptics"
+          trailing={<Switch value={isHapticsEnabled} onValueChange={setHapticsEnabled} accessibilityLabel="Haptics" />}
+        />
+      </Section>
+      <Section label="Privacy & data">
+        <ListRow
+          icon={ShieldCheck}
+          label="AI data sharing"
+          accessory="chevron"
+          onPress={(): void => router.push("/settings/ai-data")}
+          testID="settings-ai-data"
+        />
+        <ListRow icon={Trash2} label="Clear chats" value={formatChatSize(totalChatBytes)} onPress={openChooser} />
+      </Section>
+      <Section>
+        <ListRow
+          leading={
+            <View
+              className="items-center justify-center bg-fill-tertiary"
+              style={{
+                width: isLargeText ? componentLayout.listSection.iconTileLarge : componentLayout.listSection.iconTile,
+                height: isLargeText ? componentLayout.listSection.iconTileLarge : componentLayout.listSection.iconTile,
+                borderRadius: isLargeText
+                  ? componentLayout.listSection.iconTileLargeRadius
+                  : componentLayout.listSection.iconTileRadius,
+              }}
+            >
+              <QuockSvg width={iconSize.xl} height={iconSize.xl} color={colors.foreground} />
+            </View>
+          }
+          label="About Quock"
+          accessory="chevron"
+          onPress={(): void => router.push("/settings/about")}
+          testID="settings-about"
+        />
+      </Section>
+      <CardButton label="Sign Out" isDestructive onPress={handleSignOut} testID="settings-signout" />
+    </SettingsPage>
+  );
+}

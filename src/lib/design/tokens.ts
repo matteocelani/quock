@@ -449,11 +449,24 @@ export interface DesignComponentLayout {
   };
   // iOS 27 inset-grouped list geometry (§15).
   listSection: {
-    cardRadius: number; // 26
+    cardRadius: number; // 22 — the design's .q-card
     insetX: number; // 16 — horizontal inset of the card from the screen edge
     rowHeightRegular: number; // 52 — regular (single-line) row height inside the card
     iconTile: number; // 30 — the soft square behind a row's icon
     iconTileRadius: number; // 9
+    iconTileLarge: number; // 40 — the tile at accessibility text sizes
+    iconTileLargeRadius: number; // 11
+    rowPadY: number; // 8
+    rowPadRight: number; // 14 — leaves the chevron optically inside the card edge
+    rowGap: number; // 12 — between the tile, the body, the value and the chevron
+    rowGapLarge: number; // 14 — the same gap at accessibility sizes, where rows also pad 14 top and bottom
+    labelGap: number; // 7 — section label, card and footnote
+    labelGapLarge: number; // 8
+    pageGap: number; // 22 — between the sections of a pushed page
+    pageGapLarge: number; // 26
+    pageBottomPad: number; // 40 — air under the last section, beyond the safe area
+    navGap: number; // 10 — between the nav row and the first section
+    bottomEdge: number; // 34 — the scroll-edge fade above the home indicator, beyond the safe area
   };
   // Attachment chip image thumbnail (60-pt square).
   attachmentChipThumb: number; // 60
@@ -561,7 +574,9 @@ export interface DesignComponentLayout {
     itemHeight: number; // 44
     gap: number; // 8 — air between the header capsule and its menu
   };
-  themeMenu: { width: number; edgeInset: number }; // 200 — Settings theme menu; edgeInset 12 pulls it inside the row's trailing edge
+  // The iOS action sheet of Clear chats: a floating card of choices and a Cancel card apart, no grabber.
+  actionSheet: { rowHeight: number; sideInset: number; bottomInset: number; gap: number; radius: number };
+  themeMenu: { width: number; edgeInset: number; dropOffset: number }; // 220 — Settings theme menu; edgeInset 12 pulls it inside the row's trailing edge, dropOffset 12 grows it from the value
   iconButton: {
     defaultIconSize: number; // 22 — between iconSize.xl (20) and 2xl (24); tuned for 44pt tap targets
   };
@@ -584,6 +599,7 @@ export interface DesignComponentLayout {
   // iOS 27 button control heights — consumed as numeric style values (Tailwind h-* tiers stay rem-derived).
   button: {
     heightLarge: number; // 50
+    heightNav: number; // 44 — the Save pill in a pushed page's nav row
     heightMedium: number; // 34
     heightSmall: number; // 28
     largePaddingX: number; // 20
@@ -692,11 +708,24 @@ export const componentLayout: DesignComponentLayout = {
     optionPaddingX: 6,
   },
   listSection: {
-    cardRadius: 26,
+    cardRadius: 22,
     insetX: 16,
     rowHeightRegular: 52,
     iconTile: 30,
     iconTileRadius: 9,
+    iconTileLarge: 40,
+    iconTileLargeRadius: 11,
+    rowPadY: 8,
+    rowPadRight: 14,
+    rowGap: 12,
+    rowGapLarge: 14,
+    labelGap: 7,
+    labelGapLarge: 8,
+    pageGap: 22,
+    pageGapLarge: 26,
+    pageBottomPad: 40,
+    navGap: 10,
+    bottomEdge: 34,
   },
   attachmentChipThumb: 60,
   attachmentChipMaxWidth: 200,
@@ -791,7 +820,8 @@ export const componentLayout: DesignComponentLayout = {
   replyNotice: { radius: 18, iconCircle: 32, actionInset: 42 },
   reasoningRule: { marginLeft: 17, paddingLeft: 13 },
   chatMenu: { width: 250, itemHeight: 44, gap: 8 },
-  themeMenu: { width: 200, edgeInset: 12 },
+  themeMenu: { width: 220, edgeInset: 12, dropOffset: 12 },
+  actionSheet: { rowHeight: 56, sideInset: 8, bottomInset: 34, gap: 8, radius: 26 },
   iconButton: { defaultIconSize: 22 },
   alertDialog: {
     widthRatio: 0.7,
@@ -810,6 +840,7 @@ export const componentLayout: DesignComponentLayout = {
   },
   button: {
     heightLarge: 50,
+    heightNav: 44,
     heightMedium: 34,
     heightSmall: 28,
     largePaddingX: 20,

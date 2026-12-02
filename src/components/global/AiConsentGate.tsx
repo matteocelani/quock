@@ -93,6 +93,7 @@ export function AiConsentGate(): React.ReactElement | null {
   const colors = useThemeColors();
   const hasConsent = useSettingsStore(hasCurrentAiConsent);
   const acceptAiConsent = useSettingsStore((s) => s.acceptAiConsent);
+  const isOnDeviceOnly = useSettingsStore((s) => s.isOnDeviceOnly);
   const isMemoryEnabled = useSettingsStore((s) => s.isMemoryEnabled);
   const setMemoryEnabled = useSettingsStore((s) => s.setMemoryEnabled);
   const { status } = useAuthContext();
@@ -104,7 +105,7 @@ export function AiConsentGate(): React.ReactElement | null {
   }, []);
   // A signed-out first run meets Welcome first; a signed-in user re-consenting to new wording sees this at once.
   const isReady = status === "authenticated" || isOnboardingStarted;
-  if (hasConsent || !isReady) return null;
+  if (hasConsent || isOnDeviceOnly || !isReady) return null;
   const layout = componentLayout.consent;
   return (
     <View

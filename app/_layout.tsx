@@ -2,7 +2,7 @@
 
 import "../global.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Slot, useRouter, useSegments } from "expo-router";
+import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
@@ -106,7 +106,7 @@ export default function RootLayout(): React.ReactElement {
                 <ScopedDbProvider>
                   <ThemeProvider>
                     <AuthRouteGuard />
-                    {PREVIEW !== "" ? <PreviewHost /> : <Slot />}
+                    {PREVIEW !== "" ? <PreviewHost /> : <Stack screenOptions={{ headerShown: false }} />}
                     <ToastViewport />
                     <SystemChrome />
                     {/* Blocks the app on first launch until the user consents to messages leaving for Ollama Cloud (Apple 5.1.2(i)). */}
