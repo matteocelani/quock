@@ -1,6 +1,6 @@
 // Bottom input bar — attach + multi-line field + send-morphs-into-stop while streaming.
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ScrollView,
   StyleSheet,
@@ -25,6 +25,7 @@ import CircleAlert from "lucide-react-native/icons/circle-alert";
 import Brain from "lucide-react-native/icons/brain";
 import Globe from "lucide-react-native/icons/globe";
 import Plus from "lucide-react-native/icons/plus";
+import Pencil from "lucide-react-native/icons/pencil";
 import X from "lucide-react-native/icons/x";
 import Square from "lucide-react-native/icons/square";
 import { GlassOrb } from "@/components/ui/GlassOrb";
@@ -42,6 +43,7 @@ import {
 } from "@/modules/models/hooks/useModelCapabilities";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { usePrepareOnDeviceModel } from "@/modules/models/hooks/usePrepareOnDeviceModel";
+import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { useSendMessage } from "@/modules/chat/hooks/useSendMessage";
 import { useUIStore } from "@/lib/stores/ui.store";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
@@ -52,7 +54,7 @@ import {
   strokeWidth,
   zLayer,
 } from "@/lib/design/tokens";
-import type { ChatId } from "@/lib/types/ids";
+import type { ChatId, MessageId } from "@/lib/types/ids";
 import { AttachmentChip } from "@/components/chat/AttachmentChip";
 import { AttachPanel } from "@/components/chat/AttachSheet";
 import { invalidReasonText, TOTAL_TOO_LARGE_TEXT } from "@/modules/chat/lib/attachmentLabel";
@@ -70,6 +72,8 @@ export interface ComposerProps {
   // wrong-item removal during re-renders. UiAttachment.id already exists as the React list key below.
   onRemoveAttachment: (id: string) => void;
   onAttach: (file: UiAttachment) => void;
+  // Sends an edited user message: the thread is rewritten from that turn.
+  onEditSend: (messageId: MessageId, content: string) => void;
   // Clears all in-flight attachments once they've been handed to the send pipeline.
   onClearAttachments: () => void;
   // Reports the composer's measured resting height so the list can pad/scroll exactly clear of it — the bar grows with attachment + active-mode chip rows, and a stale inset leaves the last message (and the scroll-to-bottom button) trapped behind it.
@@ -83,6 +87,7 @@ export function Composer({
   chatId,
   attachments,
   onAttach,
+  onEditSend,
   onRemoveAttachment,
   onClearAttachments,
   onHeightChange,
@@ -91,6 +96,30 @@ export function Composer({
 }: ComposerProps): React.ReactElement {
   const colors = useThemeColors();
   const [text, setText] = useState<string>("");
+  // Edit mode: the message comes back into the field; stopping or sending puts the draft that was there back.
+  const editing = useEditMessageStore((st) => st.editing);
+  const stopEdit = useEditMessageStore((st) => st.stopEdit);
+  const editingId = editing !== null && editing.chatId === chatId ? editing.messageId : null;
+  const isEditing = editingId !== null;
+  const editingContent = editing?.content ?? "";
+  const textRef = useRef<string>("");
+  textRef.current = text;
+  const draftRef = useRef<string>("");
+  const wasEditingRef = useRef<boolean>(false);
+  const [focusSignal, setFocusSignal] = useState<number>(0);
+  useEffect(() => {
+    if (editingId !== null) {
+      if (!wasEditingRef.current) draftRef.current = textRef.current;
+      wasEditingRef.current = true;
+      setText(editingContent);
+      setFocusSignal((n) => n + 1);
+    } else if (wasEditingRef.current) {
+      wasEditingRef.current = false;
+      setText(draftRef.current);
+    }
+  }, [editingId, editingContent]);
+  // An edit belongs to its chat: leaving the chat drops it.
+  useEffect(() => stopEdit, [chatId, stopEdit]);
   const insets = useSafeAreaInsets();
   // Cover bottom edge → top of orbs so the gradient's 0% mark lands exactly on the orb seam. insets.bottom adapts per device; the orb sums come from the design system.
   const composerBlurHeight =
@@ -143,15 +172,17 @@ export function Composer({
       .reduce((sum, a) => sum + a.sizeBytes, 0);
     return total > ATTACHMENT_MAX_TOTAL_BYTES;
   }, [validatedAttachments]);
+  // Stop mode is a running reply with nothing being edited; an edit sent mid-reply replaces it.
+  const isStopMode = isStreaming && !isEditing;
   const sendDisabled =
-    (!hasText && !isStreaming) ||
-    (!model && !isStreaming) ||
-    ((hasInvalidAttachment || isAttachmentTotalTooLarge) && !isStreaming);
+    (!hasText && !isStopMode) ||
+    (!model && !isStopMode) ||
+    ((hasInvalidAttachment || isAttachmentTotalTooLarge) && !isStopMode && !isEditing);
   // Cross-fade + spring scale on the send/stop morph; the spring lets the new icon "settle" into shape.
-  const morphProgress = useSharedValue(isStreaming ? 1 : 0);
+  const morphProgress = useSharedValue(isStopMode ? 1 : 0);
   const morphScale = useSharedValue(1);
   useEffect(() => {
-    morphProgress.value = withTiming(isStreaming ? 1 : 0, {
+    morphProgress.value = withTiming(isStopMode ? 1 : 0, {
       duration: COMPOSER_SEND_MORPH_DURATION_MS,
       easing: springEasing,
     });
@@ -160,7 +191,7 @@ export function Composer({
       "worklet";
       morphScale.value = withSpring(1, pressSpring);
     });
-  }, [isStreaming, morphProgress, morphScale]);
+  }, [isStopMode, morphProgress, morphScale]);
   const sendStyle = useAnimatedStyle(() => ({
     opacity: 1 - morphProgress.value,
     transform: [{ scale: morphScale.value }],
@@ -173,8 +204,15 @@ export function Composer({
   // writes), leaving a window where a second tap would append a duplicate message. This blocks that window.
   const sendingRef = React.useRef(false);
   const handleSend = useCallback((): void => {
-    if (isStreaming) {
+    if (isStopMode) {
       abort();
+      return;
+    }
+    if (editingId !== null) {
+      if (!model || !hasText) return;
+      haptics.light();
+      onEditSend(editingId, text.trim());
+      stopEdit();
       return;
     }
     if (
@@ -219,9 +257,12 @@ export function Composer({
     hasInvalidAttachment,
     hasText,
     haptics,
-    isStreaming,
+    editingId,
+    isStopMode,
     model,
     onClearAttachments,
+    onEditSend,
+    stopEdit,
     send,
     text,
     validatedAttachments,
@@ -346,8 +387,25 @@ export function Composer({
             gap: card.gap,
           }}
         >
+          {isEditing ? (
+            <View className="flex-row items-center" style={{ gap: 6, marginTop: -6, marginRight: -4 }}>
+              <Pencil size={iconSize.sm} color={colors.labelSecondary} strokeWidth={strokeWidth.heavy} />
+              <Text className="flex-1 font-sans font-semibold text-footnote text-label-secondary">Editing message</Text>
+              <Pressable
+                onPress={stopEdit}
+                accessibilityLabel="Stop editing"
+                testID="composer-stop-edit"
+                className="items-center justify-center rounded-full bg-fill-tertiary"
+                style={{ width: 28, height: 28 }}
+                hitSlop={8}
+              >
+                <X size={iconSize.md} color={colors.foreground} strokeWidth={strokeWidth.heavy} />
+              </Pressable>
+            </View>
+          ) : null}
           <TextField
             value={text}
+            focusSignal={focusSignal}
             onChangeText={setText}
             placeholder="Ask anything"
             multiline
@@ -410,9 +468,9 @@ export function Composer({
             <Pressable
               disabled={sendDisabled}
               onPress={handleSend}
-              accessibilityLabel={isStreaming ? "Stop generation" : "Send message"}
+              accessibilityLabel={isStopMode ? "Stop generation" : "Send message"}
               testID="composer-send"
-              className={isStreaming || hasText ? "items-center justify-center rounded-full bg-foreground" : "items-center justify-center rounded-full bg-fill-tertiary"}
+              className={isStopMode || hasText ? "items-center justify-center rounded-full bg-foreground" : "items-center justify-center rounded-full bg-fill-tertiary"}
               style={{ width: card.buttonSize, height: card.buttonSize }}
             >
               <Animated.View className="absolute items-center justify-center" style={sendStyle}>

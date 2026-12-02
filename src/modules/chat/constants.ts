@@ -89,6 +89,10 @@ export const USER_MESSAGE_FRESH_WINDOW_MS = 1500;
 
 // Inline editor visible-rows cap for editing a user message — large enough for a paragraph, capped so a long message does not push surrounding chat off-screen.
 export const USER_MESSAGE_EDIT_MAX_LINES = 6;
+// A sent message past either budget folds to the line count below behind Show more.
+export const USER_MESSAGE_COLLAPSE_CHARS = 320;
+export const USER_MESSAGE_COLLAPSE_LINES = 8;
+export const USER_MESSAGE_COLLAPSED_LINES = 8;
 
 // First-message preview used to auto-title a brand-new chat in the sidebar list.
 export const CHAT_AUTO_TITLE_MAX_CHARS = 60;

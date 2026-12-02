@@ -373,6 +373,7 @@ export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
         chatId={chatId}
         attachments={attachments}
         onAttach={handleAttachResult}
+        onEditSend={handleEdit}
         onRemoveAttachment={handleRemoveAttachment}
         onClearAttachments={handleClearAttachments}
         onHeightChange={setComposerHeight}
