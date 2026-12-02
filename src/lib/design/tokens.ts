@@ -450,6 +450,7 @@ export interface DesignComponentLayout {
   // iOS 27 Scroll Edge Effect. One intensity for every edge that uses it: header, composer, drawer panel.
   scrollEdgeBlur: {
     intensity: number; // 60 — peak blur where content meets the edge
+    bottomFade: number; // 150 — the page-colour wash under the composer, from the screen's bottom edge
   };
   // Side drawer: the screen slides right to reveal the panel behind it. Gesture thresholds live here too, since the
   // pull has to lose to a vertical scroll and to a row's own swipe.
@@ -547,9 +548,9 @@ export interface DesignComponentLayout {
   attachmentChipRemoveBadgeHitSlop: number; // 10 — touch-target padding around the remove-X badge
   // Three floating orbs at the top of the chat screen (FloatingHeader).
   floatingHeader: {
-    topGap: number; // 8  — space above the orb row, beyond safe-area top
+    topGap: number; // 0  — the orb row sits right on the safe-area top (y 62 on a 402×874 iPhone)
     sidePad: number; // 16 — horizontal padding of the orb row
-    height: number; // 60 — header + topGap + orb height + breathing gap (used as MessageList topInset)
+    height: number; // 56 — topGap + orb height + breathing gap: the thread starts here below the safe area (MessageList topInset)
     actionsWidth: number; // 88 — the More | New chat capsule, and the leading slot that keeps the model pill centred
     pillMaxWidth: number; // 190 — the model pill truncates past this
     pulseInset: number; // 5 — how far the Select model ring sits outside the pill
@@ -566,7 +567,9 @@ export interface DesignComponentLayout {
     bearSize: number; // 48
     gap: number; // 20 — between the tile and the greeting
     greetingStyle: { fontSize: number; lineHeight: number; letterSpacing: number };
-    compact: { tileSize: number; tileRadius: number; bearSize: number; gap: number; textGap: number; minHeight: number };
+    maxTopGap: number; // 194 — the hero centres between the header and the composer stack, but never sits lower than this below the header
+    fadeGap: number; // 12 — the air it keeps above a growing composer before it fades out
+    compact: { tileSize: number; tileRadius: number; bearSize: number; gap: number; textGap: number; maxTopGap: number };
   };
   // Chats drawer states (empty, couldn't load, no results) and its swipe actions.
   drawerState: {
@@ -614,11 +617,13 @@ export interface DesignComponentLayout {
   };
   composerCard: {
     radius: number; // 28
-    padTop: number; // 14
+    // The frames' 100pt card (CSS 14 / 12 / 10 around a 22pt line and a 40pt bar, plus their 1pt borders); iOS sets a
+    // line's extra leading above the text, so the field's glyphs need 1pt less on top to land where the frames put them.
+    padTop: number; // 13
     padRight: number; // 10
-    padBottom: number; // 10
+    padBottom: number; // 11.5
     padLeft: number; // 18
-    gap: number; // 12 — between the text and the button bar
+    gap: number; // 13 — between the text and the button bar
     sidePad: number; // 12 — card inset from the screen edges
     buttonSize: number; // 40 — plus and send
     barGap: number; // 8
@@ -837,7 +842,7 @@ export const componentLayout: DesignComponentLayout = {
     sizeChipPadX: 11,
   },
   shimmerText: { bandWidth: 0.3 },
-  scrollEdgeBlur: { intensity: 60 },
+  scrollEdgeBlur: { intensity: 60, bottomFade: 150 },
   drawer: {
     profilePadY: 12,
     profileGap: 12,
@@ -925,9 +930,9 @@ export const componentLayout: DesignComponentLayout = {
   attachmentChipRemoveBadge: 20,
   attachmentChipRemoveBadgeHitSlop: 10,
   floatingHeader: {
-    topGap: 8,
+    topGap: 0,
     sidePad: 16,
-    height: 60,
+    height: 56,
     orbHeight: 44,
     actionsWidth: 88,
     dividerHeight: 20,
@@ -944,8 +949,10 @@ export const componentLayout: DesignComponentLayout = {
     bearSize: 48,
     gap: 20,
     greetingStyle: { fontSize: 30, lineHeight: 36, letterSpacing: -0.8 },
-    // With the keyboard up the hero shrinks; minHeight is the room it needs before it fades out.
-    compact: { tileSize: 60, tileRadius: 19, bearSize: 34, gap: 14, textGap: 2, minHeight: 130 },
+    maxTopGap: 194,
+    fadeGap: 12,
+    // With the keyboard up or the attach panel open the hero shrinks.
+    compact: { tileSize: 60, tileRadius: 19, bearSize: 34, gap: 14, textGap: 2, maxTopGap: 126 },
   },
   drawerState: {
     tileSize: 60,
@@ -977,11 +984,11 @@ export const componentLayout: DesignComponentLayout = {
   pillToggle: { height: 32, padLeftOn: 7, padLeftOff: 9, padRight: 12, gap: 6, glyphDisc: 20 },
   composerCard: {
     radius: 28,
-    padTop: 14,
+    padTop: 13,
     padRight: 10,
-    padBottom: 10,
+    padBottom: 11.5,
     padLeft: 18,
-    gap: 12,
+    gap: 13,
     sidePad: 12,
     buttonSize: 40,
     barGap: 8,
