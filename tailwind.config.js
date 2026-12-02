@@ -103,6 +103,8 @@ module.exports = {
         // Headline is body-sized but ships semibold — pair text-headline with font-semibold at use-sites.
         headline: ["17px", { lineHeight: "22px", letterSpacing: "-0.43px" }],
         body: ["17px", { lineHeight: "22px", letterSpacing: "-0.43px" }],
+        // Reply prose: body type on the design's 24pt reading leading.
+        reply: ["17px", { lineHeight: "24px", letterSpacing: "-0.43px" }],
         callout: ["16px", { lineHeight: "21px", letterSpacing: "-0.31px" }],
         subhead: ["15px", { lineHeight: "20px", letterSpacing: "-0.23px" }],
         footnote: ["13px", { lineHeight: "18px", letterSpacing: "-0.08px" }],
