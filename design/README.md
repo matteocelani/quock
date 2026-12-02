@@ -130,6 +130,6 @@ The CLI also works on the file without the app: `openpencil tree design/quock.fi
 
 ## Known gaps
 
-- **Text styles.** In OpenPencil 0.17 the headless import counts the typography tokens but does not save them as text styles. Create them once from the app: open `quock.fig`, click **Import design tokens**, and pick the files in `tokens/`. The type ramp uses SF Pro, which you can download from [Apple's fonts page](https://developer.apple.com/fonts/).
+- **Text styles.** In OpenPencil 0.17 the headless import counts the typography tokens but does not save them as text styles. Create them from the app after each build (the build rewrites the file): open `quock.fig`, click **Import design tokens**, and pick the files in `tokens/`. The type ramp uses SF Pro, which you can download from [Apple's fonts page](https://developer.apple.com/fonts/).
 - **Glass and shadows.** The `boxShadow` recipes and the blur of `GlassOrb` are not exported as tokens. Use OpenPencil's Glass and Background blur effects, and check the final look on a device: native Liquid Glass can only be approximated in a design file.
 - **One editor at a time.** A `.fig` file cannot be merged in git. Only one branch at a time changes `quock.fig`.

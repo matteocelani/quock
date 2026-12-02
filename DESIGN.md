@@ -15,7 +15,7 @@ beats a custom one. Restraint over decoration.
 | --- | --- |
 | `design/quock.fig` | The design file (OpenPencil or Figma). Generated: never edit it in the app. |
 | `design/v2/*.html` | Source of every frame. `v2.css` = components, `kit.css` = device frames. |
-| `src/lib/design/` | Tokens (colors, type, spacing, motion). The design file's variables carry the same names. |
+| `src/lib/design/`, `tailwind.config.js` | Tokens: colors, numeric tokens and motion; type ramp and spacing. The design file's variables carry the same names. |
 | `design/assets/providers/` | Model provider logos (lobe-icons, MIT). |
 | `design/bezels/` | Apple device bezels for store images. Local only, git-ignored (see the end of this file). |
 
@@ -33,7 +33,7 @@ beats a custom one. Restraint over decoration.
 
 **Color**
 - Apple systemBlue (`primary`) marks everything tappable. Toggles are green, destructive is red, neutrals are untinted.
-- Signature **Aqua Splash** (`signature` #85CED1, `signatureInk`) is light only: the aura behind the bear and live marks
+- Signature **Aqua Splash** (`signature` #85CED1, `signatureInk`) shows only as light, in both themes: the aura behind the bear and live marks
   (`--q-live`). Never text, fills, controls or the user bubble.
 - Dark: sheets, sidebar and dialogs sit on `surface-raised*` so they separate from the black page. Sheet scrim 0.48.
 
@@ -85,7 +85,7 @@ keyboards, Duo inner status bar 30, Mac title bar 52) are placeholders: confirm 
    | `.q-model-row`, `.q-seg`, `.q-search` | `ModelPickerSheet`, `SegmentedControl`, `SearchInput` |
    | `.q-dialog`, `.q-toast`, `.q-toggle` | `ConfirmDialog`, `ToastContext`, `Switch` |
 
-3. A value the tokens lack goes into `src/lib/design/` first, then `node design/scripts/export-tokens.cjs --import`.
+3. A value the tokens lack goes into its design file first (`colors.cjs`, `tokens.ts`, `motion.ts` or `tailwind.config.js`), then `node design/scripts/export-tokens.cjs --import`.
    A token the app uses for the first time (`surface-raised*`, `signature*`) also gets its class in `tailwind.config.js`
    and its variable in `src/lib/theme/ThemeContext.tsx`.
 4. Wider screens and Duo poses: prefer native containers (split view, toolbars, sheets). They give the Duo rail, fold

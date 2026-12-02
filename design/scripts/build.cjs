@@ -5,7 +5,10 @@ const { Buffer } = require("node:buffer");
 const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const postcss = require("postcss");
+// postcss is not a direct dependency: take the copy tailwindcss itself depends on, so no package is added.
+const postcss = require(
+  require.resolve("postcss", { paths: [require.resolve("tailwindcss")] }),
+);
 const tailwind = require("tailwindcss");
 const { loadTokensModule } = require("./load-tokens.cjs");
 
