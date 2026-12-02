@@ -118,3 +118,9 @@ export const MEMORY_SECRET_MIN_TOKEN_CHARS = 32;
 // Reply cap for a model running on the phone: long enough for a full answer, short enough that a runaway generation
 // cannot hold the GPU (and the battery) for minutes.
 export const ON_DEVICE_MAX_TOKENS = 2048;
+
+// Drawer search: wait for a pause in typing before scanning message text, and cap how many chats one scan returns.
+export const SEARCH_DEBOUNCE_MS = 200;
+export const MESSAGE_SEARCH_LIMIT = 50;
+// How long the soft highlight on an opened search hit stays before it fades.
+export const SEARCH_HIT_HIGHLIGHT_HOLD_MS = 1600;

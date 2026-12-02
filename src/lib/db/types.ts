@@ -92,6 +92,15 @@ export interface ChatSummary {
   /** Approximate on-device bytes used by this chat (message content + thinking + attachment blobs). */
   sizeBytes: number;
   isPinned: boolean;
+  // A reply finished here while another chat was open; cleared when this one is opened.
+  isUnread: boolean;
   // The chat this one was branched from, if any.
   parentChatId: ChatId | null;
+}
+
+// One chat whose messages contain the search term: its newest matching message, for the "In Messages" row.
+export interface MessageSearchHit {
+  chatId: ChatId;
+  messageId: MessageId;
+  content: string;
 }

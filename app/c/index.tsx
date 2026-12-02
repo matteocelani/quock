@@ -2,9 +2,10 @@
 
 import { useRouter } from "expo-router";
 import React from "react";
-import { Text, View } from "react-native";
-import { Button } from "@/components/ui/Button";
-import { Spinner } from "@/components/ui/Spinner";
+import { View } from "react-native";
+import MessageSquareWarning from "lucide-react-native/icons/message-square-warning";
+import { ChatLoading } from "@/components/chat/ChatLoading";
+import { ChatNotice } from "@/components/chat/ChatNotice";
 import { timingsNamed } from "@/lib/design/tokens";
 import { useCreateChat } from "@/modules/chat/hooks/useCreateChat";
 import { takeOpenedChatId } from "@/lib/notifications/answerNotification";
@@ -48,19 +49,16 @@ export default function NewChatRoute(): React.ReactElement {
   }, []);
   if (hasFailed) {
     return (
-      <View className="flex-1 items-center justify-center gap-5 bg-background px-8">
-        <Text className="text-center text-body text-foreground">
-          Couldn&apos;t start a new chat.
-        </Text>
-        <Button variant="primary" onPress={() => void createChat()}>
-          Try again
-        </Button>
+      <View className="flex-1 bg-background">
+        <ChatNotice
+          icon={MessageSquareWarning}
+          title="Couldn’t start a new chat"
+          message="Something went wrong on this iPhone. Try again in a moment."
+          primary={{ label: "Try Again", onPress: (): void => void createChat() }}
+          testID="new-chat-failed"
+        />
       </View>
     );
   }
-  return (
-    <View className="flex-1 items-center justify-center bg-background">
-      {shouldShowSpinner ? <Spinner /> : null}
-    </View>
-  );
+  return <View className="flex-1 bg-background">{shouldShowSpinner ? <ChatLoading isImmediate /> : null}</View>;
 }
