@@ -103,7 +103,7 @@ const CLOUD_LIST = buildCloudList({
           "thinking",
           ...(hasVision ? ["vision"] : []),
         ],
-        contextLength: null,
+        contextLength: name === "minimax-m3.1-flash" ? 1_000_000 : null,
       },
     ]),
   ),

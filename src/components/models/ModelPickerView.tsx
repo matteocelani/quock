@@ -163,11 +163,13 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
   const hasFilters = cloud.filters.length > 0;
   const isCloudBlocked = cloud.status !== "ready";
   const title = isLibrary ? "Get More Models" : isDefaultMode ? "Default Model" : "Model";
-  // The models this phone holds or is fetching; Apple Intelligence belongs to iOS and is not counted.
-  const localCount = new Set([
+  // The models this phone holds or is fetching. Apple Intelligence belongs to iOS: it counts only on a phone that
+  // holds nothing else, so the tab never reads 0 while a model is ready there.
+  const heldCount = new Set([
     ...local.installed.filter((i) => i.name !== APPLE_INTELLIGENCE_MODEL).map((i) => i.name),
     ...local.downloads.keys(),
   ]).size;
+  const localCount = heldCount === 0 && local.appleState === "available" ? 1 : heldCount;
   const cloudCount =
     cloud.status === "signedOut" || cloud.status === "loading" || cloud.status === "error" || (cloud.status === "offline" && cloud.list.all.length === 0)
       ? null
