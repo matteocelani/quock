@@ -50,9 +50,9 @@ export function groupLocalModels(
 
 const GB = 1024 ** 3;
 const MB = 1024 ** 2;
-// One decimal, the way iOS Storage reads: "3.9 GB", "700 MB".
+// One decimal in GB down to a tenth of one, as the design writes model sizes ("3.9 GB", "0.7 GB"); MB below that.
 export function formatModelBytes(bytes: number): string {
-  if (bytes >= GB) return `${(bytes / GB).toFixed(1)} GB`;
+  if (bytes >= GB / 10) return `${(bytes / GB).toFixed(1)} GB`;
   return `${Math.max(1, Math.round(bytes / MB))} MB`;
 }
 

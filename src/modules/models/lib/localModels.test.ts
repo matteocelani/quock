@@ -61,8 +61,9 @@ describe("download wording", () => {
 });
 
 describe("formatModelBytes", () => {
-  it("uses GB with one decimal and MB below a gigabyte", () => {
+  it("uses GB with one decimal down to a tenth of a gigabyte, MB below", () => {
     expect(formatModelBytes(3.9 * GB)).toBe("3.9 GB");
-    expect(formatModelBytes(700 * 1024 ** 2)).toBe("700 MB");
+    expect(formatModelBytes(700 * 1024 ** 2)).toBe("0.7 GB");
+    expect(formatModelBytes(80 * 1024 ** 2)).toBe("80 MB");
   });
 });

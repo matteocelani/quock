@@ -33,7 +33,7 @@ export interface AvatarProps {
   accessibilityLabel?: string;
 }
 // Take up to 2 uppercase initials so single-word names still produce a glyph.
-function getInitials(name: string): string {
+export function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "";
   if (parts.length === 1) return parts[0].charAt(0).toUpperCase();

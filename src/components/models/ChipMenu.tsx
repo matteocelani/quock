@@ -5,9 +5,12 @@
 import React, { useCallback, useRef, useState } from "react";
 import { Pressable as RNPressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { type LucideIcon } from "lucide-react-native";
+import { BlurView } from "expo-blur";
 import { GlassOrb } from "@/components/ui/GlassOrb";
 import { Pressable } from "@/components/ui/Pressable";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
+import { HAIRLINE_ROOM } from "@/components/models/ModelRows";
+import { componentLayout } from "@/lib/design/tokens";
+import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 
 type ViewRef = React.RefObject<React.ElementRef<typeof View> | null>;
 
@@ -37,6 +40,7 @@ interface ChipMenuProps {
 }
 export function ChipMenu({ menu, onDismiss }: ChipMenuProps): React.ReactElement | null {
   const colors = useThemeColors();
+  const { resolved } = useTheme();
   const { width, height } = useWindowDimensions();
   if (!menu) return null;
   const regular = menu.items.filter((i) => i.isDestructive !== true);
@@ -60,6 +64,7 @@ export function ChipMenu({ menu, onDismiss }: ChipMenuProps): React.ReactElement
           style={{
             minHeight: 44,
             paddingHorizontal: 16,
+            paddingTop: index === 0 ? 0 : HAIRLINE_ROOM,
             borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
             borderTopColor: colors.separator,
           }}
@@ -74,7 +79,11 @@ export function ChipMenu({ menu, onDismiss }: ChipMenuProps): React.ReactElement
   };
   return (
     <View style={StyleSheet.absoluteFill} testID="model-chip-menu">
-      <RNPressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrimExcerpt }]} onPress={onDismiss} accessibilityLabel="Dismiss menu" />
+      <RNPressable style={StyleSheet.absoluteFill} onPress={onDismiss} accessibilityLabel="Dismiss menu">
+        <BlurView intensity={componentLayout.modelPicker.menuBlur} tint="default" style={StyleSheet.absoluteFill} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: componentLayout.glassOrb.tint[resolved].clear }]} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrimExcerpt }]} />
+      </RNPressable>
       <View pointerEvents="none" style={{ position: "absolute", left: menu.rect.x, top: menu.rect.y }}>
         {menu.chip}
       </View>
@@ -83,7 +92,8 @@ export function ChipMenu({ menu, onDismiss }: ChipMenuProps): React.ReactElement
           className="items-center justify-center"
           style={{
             minHeight: 34,
-            paddingVertical: 6,
+            paddingTop: 6,
+            paddingBottom: 6 + HAIRLINE_ROOM,
             paddingHorizontal: 16,
             borderBottomWidth: StyleSheet.hairlineWidth,
             borderBottomColor: colors.separator,

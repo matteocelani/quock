@@ -5,9 +5,11 @@ import React, { useEffect } from "react";
 import {
   Pressable as RNPressable,
   Text,
+  TextInput,
   useWindowDimensions,
   View,
 } from "react-native";
+import CircleX from "lucide-react-native/icons/circle-x";
 import Animated, {
   FadeIn,
   FadeOut,
@@ -16,16 +18,17 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import { useTheme } from "@/lib/theme/ThemeContext";
+import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import { baseAnimationDurationMs, surfaceSpring } from "@/lib/design/motion";
 import { Pressable } from "@/components/ui/Pressable";
 import {
   boxShadow,
   componentLayout,
+  iconSize,
   motion,
+  strokeWidth,
   zLayer,
 } from "@/lib/design/tokens";
-import { TextField } from "@/components/ui/TextField";
 
 export interface ConfirmDialogProps {
   visible: boolean;
@@ -71,6 +74,7 @@ function AlertAction({
     // Surface lives on the wrapper: Pressable paints className on two nested views, which would double a translucent fill.
     <View
       className={clsx(!isStacked && "flex-1", "rounded-full overflow-hidden", surfaceClass)}
+      // Every alert action takes the 48pt alert tier, stacked or side by side (the kit's q-dialog actions).
       style={{ height: componentLayout.alertDialog.buttonHeight }}
     >
       <Pressable
@@ -105,6 +109,8 @@ export function ConfirmDialog({
   testID,
 }: ConfirmDialogProps): React.ReactElement | null {
   const { resolved } = useTheme();
+  const colors = useThemeColors();
+  const field = componentLayout.alertDialog.field;
   const { width: windowWidth } = useWindowDimensions();
   // Card scales from motion.scaleDialogFrom to 1 on a spring, giving the modal a confident pop on entrance.
   const scale = useSharedValue(visible ? 1 : motion.scaleDialogFrom);
@@ -197,40 +203,50 @@ export function ConfirmDialog({
                 {title}
               </Text>
               {message !== undefined ? (
-                <Text className="font-sans text-body text-label-secondary text-center">
+                <Text className="font-sans text-subhead text-label-secondary text-center">
                   {message}
                 </Text>
               ) : null}
             </View>
-            {/* Outside the text block on purpose: Apple lines the field up with the action row, and matching that inset
-                is what makes the concentric corner (card 34 − padding 14 = 20) correct instead of merely chosen. */}
+            {/* Outside the text block on purpose: Apple lines the field up with the action row. One line on the
+                tertiary fill, focused as the alert opens, with a clear button while it holds text, as drawn. */}
             {onChangeInput !== undefined ? (
               <View
+                className="flex-row items-center bg-fill-tertiary"
                 style={{
-                  paddingBottom: componentLayout.alertDialog.blockPaddingBottom,
+                  height: field.height,
+                  borderRadius: field.radius,
+                  paddingLeft: field.padLeft,
+                  paddingRight: field.padRight,
+                  gap: field.gap,
+                  marginTop: field.gapAbove - componentLayout.alertDialog.blockGap,
+                  marginBottom: field.gapBelow,
                 }}
               >
-                {/* Multiline (maxLines=3) instead of single-line: a long pre-filled value on iOS Fabric renders as a static UILabel (which wraps) until the input is focused, then snaps back to single-line — we couldn't stop it across three rewrites. Multiline lets the box grow with the content so the title is fully visible without that flicker. */}
-                <TextField
+                <TextInput
                   value={inputValue ?? ""}
                   onChangeText={onChangeInput}
                   placeholder={inputPlaceholder}
-                  {...(inputMaxLength !== undefined
-                    ? { maxLength: inputMaxLength }
-                    : {})}
+                  placeholderTextColor={colors.labelTertiary}
+                  {...(inputMaxLength !== undefined ? { maxLength: inputMaxLength } : {})}
                   autoCapitalize="sentences"
-                  multiline
-                  maxLines={3}
+                  autoFocus
+                  selectTextOnFocus={false}
+                  cursorColor={colors.primary}
+                  selectionColor={colors.primary}
+                  className="flex-1 font-sans text-body text-foreground"
                   testID="confirm-dialog-input"
-                  // Padding on the container, not the input: it insets the TextInput frame so the scroll indicator
-                  // rides 14pt inside the 20pt curve instead of on top of it.
-                  containerClassName="bg-fill-secondary justify-center px-4"
-                  containerStyle={{
-                    borderRadius: componentLayout.alertDialog.textAreaRadius,
-                    minHeight: componentLayout.alertDialog.textAreaMinHeight,
-                  }}
-                  className="text-body font-medium"
                 />
+                {(inputValue ?? "").length > 0 ? (
+                  <Pressable
+                    onPress={(): void => onChangeInput("")}
+                    haptic={false}
+                    accessibilityLabel="Clear text"
+                    testID="confirm-dialog-input-clear"
+                  >
+                    <CircleX size={iconSize.lg} color={colors.labelTertiary} strokeWidth={strokeWidth.bold} />
+                  </Pressable>
+                ) : null}
               </View>
             ) : null}
             <View

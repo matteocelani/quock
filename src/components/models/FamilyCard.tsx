@@ -9,7 +9,7 @@ import { Pressable } from "@/components/ui/Pressable";
 import { ProviderLogo } from "@/components/models/ProviderLogo";
 import { useAnchorRef } from "@/components/models/ChipMenu";
 import { PickerButton } from "@/components/models/PickerStates";
-import { useIsLargeText } from "@/components/models/ModelRows";
+import { HAIRLINE_ROOM, useIsLargeText } from "@/components/models/ModelRows";
 import { Spinner } from "@/components/ui/Spinner";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout } from "@/lib/design/tokens";
@@ -37,9 +37,9 @@ export function FamilyCard({ family, count, children }: FamilyCardProps): React.
         borderRadius: componentLayout.modelPicker.cardRadius,
         borderWidth: StyleSheet.hairlineWidth,
         borderColor: colors.separator,
-        paddingTop: 12,
-        paddingBottom: 14,
-        paddingHorizontal: 14,
+        paddingTop: 12 + HAIRLINE_ROOM,
+        paddingBottom: 14 + HAIRLINE_ROOM,
+        paddingHorizontal: 14 + HAIRLINE_ROOM,
         gap: 10,
       }}
       testID={`model-family-${family}`}
@@ -126,7 +126,7 @@ export function SizeChip({ label, tone, bytesLabel, percent = 0, trailing, onPre
         <Text className="font-sans font-medium text-footnote" style={{ color: colors.primary }}>
           {bytesLabel}
         </Text>
-      ) : bytesLabel && !isProgress && tone !== "preparing" ? (
+      ) : bytesLabel && !isProgress ? (
         <Text className="font-sans font-medium text-footnote" style={{ color: metaInk }}>
           {bytesLabel}
         </Text>
@@ -134,7 +134,15 @@ export function SizeChip({ label, tone, bytesLabel, percent = 0, trailing, onPre
       {trailing}
     </View>
   );
+  // A chip nothing can be done with (installed, in the library) is plain information: drawn as is, not dimmed.
   if (isLifted) return chip;
+  if (onPress === undefined && onLongPress === undefined) {
+    return (
+      <View accessible accessibilityLabel={`${label}${bytesLabel ? `, ${bytesLabel}` : ""}`} testID={testID}>
+        {chip}
+      </View>
+    );
+  }
   return (
     <Pressable
       onPress={onPress}

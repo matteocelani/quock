@@ -22,6 +22,9 @@ import {
 } from "@/modules/models/lib/cloudList";
 import { LOWER_USAGE_MAX_TIER } from "@/modules/models/lib/cloudList";
 
+// Room a hairline takes in the design's layout beyond its own width: added to the padding beside each border.
+export const HAIRLINE_ROOM = componentLayout.modelPicker.hairlineBox - StyleSheet.hairlineWidth;
+
 // Accessibility text sizes (AX1 and up) stack the rows and spell the facts out.
 const LARGE_TEXT_SCALE = 1.6;
 export function useIsLargeText(): boolean {
@@ -70,7 +73,7 @@ interface NameProps {
 }
 function ModelName({ family, tag, query, isLarge }: NameProps): React.ReactElement {
   return (
-    <View className="flex-row flex-wrap items-center flex-1" style={{ gap: isLarge ? 8 : 6 }}>
+    <View className="flex-row flex-wrap items-center shrink" style={{ gap: isLarge ? 8 : 6 }}>
       <Text className="font-sans text-body text-foreground" numberOfLines={isLarge ? undefined : 1}>
         {highlightName(family, query).map((segment, index) => (
           <Text key={index} className={segment.isMatch ? "font-semibold" : undefined}>
@@ -100,7 +103,7 @@ function RowFrame({ logo, isFirst, isLarge, children }: RowFramesProps): React.R
         className="flex-1"
         style={{
           minHeight: m.rowMinHeight,
-          paddingTop: isLarge ? 14 : 8,
+          paddingTop: (isLarge ? 14 : 8) + (isFirst ? 0 : HAIRLINE_ROOM),
           paddingBottom: isLarge ? 16 : 8,
           paddingRight: 14,
           justifyContent: "center",
@@ -129,7 +132,7 @@ export function CloudRow({ entry, isSelected, isFirst, query = "", onPress }: Cl
   const { family, tag } = entry;
   const label = tag ? `${family} ${tag}` : family;
   const facts = (
-    <View className="flex-row items-center" style={{ gap: isLarge ? 16 : 7 }}>
+    <View className={isLarge ? "flex-row flex-wrap items-center" : "flex-row items-center"} style={{ gap: isLarge ? 16 : 7 }}>
       {entry.hasVision ? (
         isLarge ? (
           <View className="flex-row items-center" style={{ gap: 6 }}>
@@ -178,7 +181,7 @@ export function CloudRow({ entry, isSelected, isFirst, query = "", onPress }: Cl
       >
         <View style={{ gap: isLarge ? 4 : 2 }}>
           <View className={isLarge ? "" : "flex-row items-center"} style={{ gap: 6 }}>
-            <View className="flex-row items-center flex-1" style={{ gap: 6 }}>
+            <View className={isLarge ? "flex-row flex-wrap items-center" : "flex-row items-center flex-1"} style={{ gap: isLarge ? 8 : 6 }}>
               <ModelName family={family} tag={tag} query={query} isLarge={isLarge} />
               {entry.isPro ? <ProTag isLarge={isLarge} /> : null}
             </View>
@@ -263,6 +266,7 @@ export function ModelCard({ children, testID }: ModelCardProps): React.ReactElem
         borderRadius: componentLayout.modelPicker.cardRadius,
         borderWidth: StyleSheet.hairlineWidth,
         borderColor: colors.separator,
+        padding: HAIRLINE_ROOM,
       }}
       testID={testID}
     >
@@ -313,7 +317,12 @@ function FactChip({ icon: Icon, tier, label }: FactChipProps): React.ReactElemen
     >
       {Icon ? <Icon size={m.capabilityIcon} color={colors.foreground} strokeWidth={2.2} /> : null}
       {tier ? <UsageMeter tier={tier} size={isLarge ? "large" : "regular"} /> : null}
-      <Text className="font-sans font-semibold text-footnote text-foreground">{label}</Text>
+      <Text
+        className="font-sans font-semibold text-footnote text-foreground"
+        style={isLarge ? undefined : { letterSpacing: componentLayout.modelPicker.capabilityTracking }}
+      >
+        {label}
+      </Text>
     </View>
   );
 }

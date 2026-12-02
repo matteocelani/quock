@@ -133,9 +133,9 @@ export function Button({
     fullWidth && "w-full",
     className,
   );
-  // Height on the content row (not the Pressable style) so the Pressable's inner animated wrapper keeps deriving the same box.
+  // Height on the content row (not the Pressable style) so the Pressable's inner animated wrapper keeps deriving the same box; a floor, so accessibility text sizes grow the pill instead of clipping it.
   const sizeStyle: ViewStyle = {
-    height: SIZE_HEIGHTS[size],
+    minHeight: SIZE_HEIGHTS[size],
     ...(size === "lg"
       ? { paddingHorizontal: componentLayout.button.largePaddingX }
       : {}),

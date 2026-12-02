@@ -443,11 +443,12 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
           />
         )}
       </View>
-      {/* A chat that failed to load keeps its composer in place but dimmed and inert, so nothing is sent into it. */}
+      {/* A chat that failed to load keeps its composer in place but dimmed and inert, so nothing is sent into it; one
+          that is not there at all has nothing to write into, so the notice stands alone. */}
       <View
         className="absolute inset-0"
         pointerEvents={showError ? "none" : "box-none"}
-        style={showError ? { opacity: opacity.pressDisabled } : undefined}
+        style={showError ? { opacity: opacity.pressDisabled } : showUnavailable ? { display: "none" } : undefined}
       >
       <Composer
         chatId={chatId}

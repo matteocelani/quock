@@ -2,7 +2,7 @@
 
 import { useRouter } from "expo-router";
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import FileText from "lucide-react-native/icons/file-text";
 import Info from "lucide-react-native/icons/info";
 import LifeBuoy from "lucide-react-native/icons/life-buoy";
@@ -15,15 +15,16 @@ import QuockSvg from "@/assets/icons/Quock.svg";
 import { SettingsPage } from "@/components/settings/SettingsPage";
 import { ListRow } from "@/components/ui/ListRow";
 import { Section } from "@/components/ui/Section";
-import { componentLayout, size } from "@/lib/design/tokens";
+import { boxShadow, componentLayout, size } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
+import type { SettingsSample } from "@/components/settings/settingsSample";
 import { useAbout } from "@/modules/settings/hooks/useAbout";
 
 const TILE = 84;
 const TILE_RADIUS = 26;
 const BEAR = 48;
 
-export function AboutView(): React.ReactElement {
+export function AboutView({ sample }: { sample?: SettingsSample }): React.ReactElement {
   const router = useRouter();
   const colors = useThemeColors();
   const { openPrivacy, openTerms, openSupport, openRepo, rate, share, versionLabel } = useAbout();
@@ -36,12 +37,9 @@ export function AboutView(): React.ReactElement {
             width: TILE,
             height: TILE,
             borderRadius: TILE_RADIUS,
-            borderWidth: StyleSheet.hairlineWidth,
+            borderWidth: componentLayout.listSection.stroke,
             borderColor: colors.separator,
-            shadowColor: colors.shadow,
-            shadowOpacity: 0.1,
-            shadowRadius: 15,
-            shadowOffset: { width: 0, height: 12 },
+            boxShadow: boxShadow.stateTile,
           }}
         >
           <QuockSvg width={BEAR} height={BEAR} color={colors.foreground} accessibilityLabel="Quock" />
@@ -81,7 +79,7 @@ export function AboutView(): React.ReactElement {
         <ListRow icon={LifeBuoy} label="Support" accessory="external" onPress={openSupport} />
         <ListRow icon={Lock} label="Privacy Policy" accessory="external" onPress={openPrivacy} />
         <ListRow icon={FileText} label="Terms of Service" accessory="external" onPress={openTerms} />
-        <ListRow icon={Info} label="Version" value={versionLabel} />
+        <ListRow icon={Info} label="Version" value={sample?.versionLabel ?? versionLabel} />
       </Section>
       <Section label="Ollama" footer="Quock isn’t affiliated with or endorsed by Ollama, Inc.">
         <ListRow

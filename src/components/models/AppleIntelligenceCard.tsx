@@ -8,6 +8,7 @@ import Check from "lucide-react-native/icons/check";
 import Sparkles from "lucide-react-native/icons/sparkles";
 import { Pressable } from "@/components/ui/Pressable";
 import { Spinner } from "@/components/ui/Spinner";
+import { HAIRLINE_ROOM } from "@/components/models/ModelRows";
 import { componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import type { AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
@@ -40,8 +41,8 @@ export function AppleIntelligenceCard({
         borderRadius: componentLayout.modelPicker.cardRadius,
         borderWidth: StyleSheet.hairlineWidth,
         borderColor: colors.separator,
-        paddingHorizontal: 14,
-        paddingVertical: 12,
+        paddingHorizontal: 14 + HAIRLINE_ROOM,
+        paddingVertical: 12 + HAIRLINE_ROOM,
         gap: 10,
       }}
       testID="model-apple-intelligence"

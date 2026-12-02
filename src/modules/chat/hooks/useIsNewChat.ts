@@ -14,6 +14,6 @@ export function useIsNewChat(chatId: ChatId | null): boolean {
     queryFn: skipToken,
     select: (chat) => chat.messages.length,
   });
-  // No row yet (on /c, or the cache not filled) reads as new, which is also what the header shows while one is created.
-  return chatId === null || data === undefined || data === 0;
+  // No row yet (on /c) reads as new. A chat still loading, failed or gone is not: its New chat stays live, as drawn.
+  return chatId === null || data === 0;
 }

@@ -79,6 +79,6 @@ describe("describeStoppedDownload", () => {
 describe("menuTitle", () => {
   it("shows progress while downloading and the size once installed", () => {
     expect(menuTitle("gemma4:e2b-mlx-bf16", download(), 0)).toBe("gemma4:e2b · 4.3 of 10.2 GB");
-    expect(menuTitle("qwen3.5:0.8b-mlx-bf16", undefined, 0.7 * GB)).toBe("qwen3.5:0.8b · 717 MB");
+    expect(menuTitle("qwen3.5:0.8b-mlx-bf16", undefined, 0.7 * GB)).toBe("qwen3.5:0.8b · 0.7 GB");
   });
 });

@@ -2,7 +2,7 @@
 // leading edge, Save on the trailing edge, off while the field is empty.
 
 import React, { useEffect, useRef } from "react";
-import { Pressable as RNPressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable as RNPressable, Text, TextInput, View } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import CircleX from "lucide-react-native/icons/circle-x";
@@ -95,7 +95,7 @@ export function FactEditorSheet({
             paddingLeft: 16,
             paddingRight: 12,
             borderRadius: FIELD_RADIUS,
-            borderWidth: StyleSheet.hairlineWidth,
+            borderWidth: componentLayout.listSection.stroke,
             borderColor: colors.separator,
             gap: 8,
           }}

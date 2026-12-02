@@ -9,6 +9,8 @@ import {
 } from "@/lib/constants/magic-numbers";
 
 export type ToastTone = "info" | "success" | "warning" | "error";
+// A glyph that names the toast's subject instead of its tone (the bell on the notifications ask).
+export type ToastGlyph = "bellRing";
 
 // A trailing button on the capsule (Undo, Try Again); the toast only takes taps when it has one.
 export interface ToastAction {
@@ -22,6 +24,7 @@ export interface ToastOptions {
   tone?: ToastTone;
   duration?: number;
   action?: ToastAction;
+  icon?: ToastGlyph;
 }
 
 export interface ToastItem {
@@ -31,6 +34,7 @@ export interface ToastItem {
   tone: ToastTone;
   duration: number;
   action?: ToastAction;
+  icon?: ToastGlyph;
 }
 
 // A failure takes longer to read than a confirmation: it names a file, says what went wrong, and often asks for a
@@ -67,6 +71,9 @@ export const useToastStore = create<ToastState>((set, get) => ({
     }
     if (options.action !== undefined) {
       item.action = options.action;
+    }
+    if (options.icon !== undefined) {
+      item.icon = options.icon;
     }
     // Latest-wins: supersede any live toast (and cancel its timer) so the viewport can never regress to an older,
     // still-pending one when this one dismisses, and stale items never pile up holding timers.

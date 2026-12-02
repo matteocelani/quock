@@ -64,6 +64,7 @@ export function notifyAskToast(
     title: "Notify you when replies finish?",
     description: `“${chatTitle}” is still replying.`,
     tone: "info",
+    icon: "bellRing",
     action: { label: "Notify Me", onPress: onNotify },
   };
 }

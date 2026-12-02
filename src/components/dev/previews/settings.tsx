@@ -1,6 +1,6 @@
 // Dev only: every Settings frame, mounted from the real pages with stand-in data (no network, no database reads or writes).
 
-import React, { useEffect, useState } from "react";
+import React, { useLayoutEffect, useState } from "react";
 import { AboutView } from "@/components/settings/AboutView";
 import { AccountPage } from "@/components/settings/AccountPage";
 import { AiDataView } from "@/components/settings/AiDataView";
@@ -15,6 +15,8 @@ import { useSettingsStore } from "@/lib/stores/settings.store";
 import { asFactId } from "@/lib/types/ids";
 
 const KIB = 1024;
+// The theme menu frame is scrolled past the profile header (its 164pt block and the 22pt gap under it).
+const THEME_FRAME_SCROLL = 186;
 const CONSENT_AT = new Date(2026, 2, 14, 12).getTime();
 const CUSTOM_DEEP_DIVE =
   "Go deeper on this: walk me through the reasoning, give two examples, then list the caveats:";
@@ -37,23 +39,22 @@ const ROOT: SettingsSample = {
   deviceBytes: 212 * KIB,
   facts: FACTS,
   agreedAt: CONSENT_AT,
+  isSignedIn: true,
 };
 
-// Sets persisted preferences for the frame and puts the user's own back when it unmounts.
+// Sets persisted preferences for the frame and puts the user's own back when it unmounts. A layout effect, so the
+// previous frame's restore (run on its unmount, before this mount) cannot overwrite the patch.
 function useStoreOverride(patch: Partial<ReturnType<typeof useSettingsStore.getState>>): void {
-  const [previous] = useState(() => {
-    const state = useSettingsStore.getState();
+  const [frozen] = useState(patch);
+  useLayoutEffect(() => {
+    const state = useSettingsStore.getState() as unknown as Record<string, unknown>;
     const before: Record<string, unknown> = {};
-    for (const key of Object.keys(patch)) before[key] = (state as unknown as Record<string, unknown>)[key];
-    useSettingsStore.setState(patch);
-    return before;
-  });
-  useEffect(
-    () => (): void => {
-      useSettingsStore.setState(previous as Partial<ReturnType<typeof useSettingsStore.getState>>);
-    },
-    [previous],
-  );
+    for (const key of Object.keys(frozen)) before[key] = state[key];
+    useSettingsStore.setState(frozen);
+    return (): void => {
+      useSettingsStore.setState(before as Partial<ReturnType<typeof useSettingsStore.getState>>);
+    };
+  }, [frozen]);
 }
 
 const FRAME_PREFS = {
@@ -93,7 +94,7 @@ function EditDeepDive(): React.ReactElement {
 export const previews: Record<string, () => React.ReactElement> = {
   "Settings · top": () => <Root />,
   "Settings · bottom": () => <Root sample={{ isAtEnd: true }} />,
-  "Settings · theme menu": () => <Root sample={{ overlay: "theme" }} />,
+  "Settings · theme menu": () => <Root sample={{ overlay: "theme", scrollY: THEME_FRAME_SCROLL }} />,
   "Settings · account": () => <AccountPage sample={ROOT} />,
   "Settings · text actions": () => <TextActions />,
   "Settings · edit deep dive": () => <EditDeepDive />,
@@ -104,7 +105,7 @@ export const previews: Record<string, () => React.ReactElement> = {
   "Settings · AI data": () => <AiData />,
   "Settings · AI data bottom": () => <AiData sample={{ isAtEnd: true }} />,
   "Settings · delete all data": () => <AiData sample={{ isAtEnd: true, overlay: "delete-all" }} />,
-  "Settings · about": () => <AboutView />,
+  "Settings · about": () => <AboutView sample={{ versionLabel: "0.2.1 (42)" }} />,
   "Settings · Ollama": () => <OllamaView />,
   "Settings · clear chats": () => <Root sample={{ isAtEnd: true, overlay: "clear" }} />,
   "Settings · AX3": () => <Root />,

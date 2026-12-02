@@ -19,10 +19,16 @@ export interface SettingsSample {
   mineBytes?: number;
   deviceBytes?: number;
   facts?: DbMemoryFact[];
+  // Draws the signed-in root (Sign Out) without an account.
+  isSignedIn?: boolean;
   // Epoch ms of the recorded consent.
   agreedAt?: number;
   // An overlay shown open from the first paint.
   overlay?: SettingsSampleOverlay;
   // Scrolled to the end of the page.
   isAtEnd?: boolean;
+  // The About page's version line.
+  versionLabel?: string;
+  // Scrolled this far from the top.
+  scrollY?: number;
 }
