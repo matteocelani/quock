@@ -71,7 +71,8 @@ function AlertAction({
     // Surface lives on the wrapper: Pressable paints className on two nested views, which would double a translucent fill.
     <View
       className={clsx(!isStacked && "flex-1", "rounded-full overflow-hidden", surfaceClass)}
-      style={{ height: componentLayout.alertDialog.buttonHeight }}
+      // Stacked actions are the full 50pt buttons; only the side-by-side pair takes the 48pt alert tier.
+      style={{ height: isStacked ? componentLayout.button.heightLarge : componentLayout.alertDialog.buttonHeight }}
     >
       <Pressable
         onPress={onPress}
@@ -197,7 +198,7 @@ export function ConfirmDialog({
                 {title}
               </Text>
               {message !== undefined ? (
-                <Text className="font-sans text-body text-label-secondary text-center">
+                <Text className="font-sans text-subhead text-label-secondary text-center">
                   {message}
                 </Text>
               ) : null}

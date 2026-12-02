@@ -1,7 +1,7 @@
 // Settings → Theme pull-down: System, Light, Dark with a check on the current one. It grows from the value, above it when there is no room below.
 
 import React from "react";
-import { Pressable as RNPressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable as RNPressable, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Check from "lucide-react-native/icons/check";
 import Moon from "lucide-react-native/icons/moon";
@@ -27,7 +27,7 @@ const OPTIONS: readonly { mode: ThemeMode; label: string; icon: LucideIcon }[] =
   { mode: "light", label: "Light", icon: Sun },
   { mode: "dark", label: "Dark", icon: Moon },
 ];
-const MENU_HEIGHT = componentLayout.chatMenu.itemHeight * OPTIONS.length + StyleSheet.hairlineWidth * (OPTIONS.length - 1);
+const MENU_HEIGHT = componentLayout.chatMenu.itemHeight * OPTIONS.length;
 
 export function ThemeMenu({ visible, anchor, mode, onSelect, onClose }: ThemeMenuProps): React.ReactElement | null {
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();

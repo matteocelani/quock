@@ -1,6 +1,6 @@
 // A row of a grouped card: icon tile, title with an optional line under it, a plain value and a trailing accessory.
 
-import React, { type ReactNode } from "react";
+import React, { useContext, type ReactNode } from "react";
 import { Pressable as RNPressable, StyleSheet, Text, View } from "react-native";
 import clsx from "clsx";
 import { type LucideIcon } from "lucide-react-native";
@@ -8,6 +8,7 @@ import ArrowUpRight from "lucide-react-native/icons/arrow-up-right";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import ChevronsUpDown from "lucide-react-native/icons/chevrons-up-down";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { RowSeparatorContext } from "@/components/ui/Section";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { baseAnimationDurationMs, springEasing } from "@/lib/design/motion";
@@ -39,6 +40,9 @@ export interface ListRowProps {
   titleLines?: number;
   // Secondary text on the title line's right edge ("Custom"), for a row whose subtitle runs long.
   meta?: string;
+  // Lines the subtitle may take (default 2), and the air between the title and it (default 0).
+  subtitleLines?: number;
+  bodyGap?: number;
   minHeight?: number;
   padY?: number;
   testID?: string;
@@ -64,6 +68,8 @@ function ListRowImpl({
   onLongPress,
   titleLines = 1,
   meta,
+  subtitleLines = 2,
+  bodyGap = 0,
   minHeight,
   padY,
   testID,
@@ -72,6 +78,8 @@ function ListRowImpl({
   const colors = useThemeColors();
   const isLargeText = useIsLargeText();
   const layout = componentLayout.listSection;
+  // Half the separator on each side keeps a 52pt row centred and makes a taller one grow by the stroke.
+  const strokePad = useContext(RowSeparatorContext) ? layout.stroke / 2 : 0;
   const tile = isLargeText ? layout.iconTileLarge : layout.iconTile;
   const tileRadius = isLargeText ? layout.iconTileLargeRadius : layout.iconTileRadius;
   const leadingNode =
@@ -99,14 +107,14 @@ function ListRowImpl({
       className="flex-row items-center"
       style={{
         minHeight: minHeight ?? layout.rowHeightRegular,
-        paddingVertical: isLargeText ? layout.rowGapLarge : (padY ?? layout.rowPadY),
+        paddingVertical: (isLargeText ? layout.rowGapLarge : (padY ?? layout.rowPadY)) + strokePad,
         paddingLeft: layout.insetX,
         paddingRight: layout.rowPadRight,
         gap: isLargeText ? layout.rowGapLarge : layout.rowGap,
       }}
     >
       {leadingNode}
-      <View className="flex-1" style={{ minWidth: 0, gap: 0 }}>
+      <View className="flex-1" style={{ minWidth: 0, gap: bodyGap }}>
         <View className="flex-row items-center justify-between" style={{ gap: layout.rowGap }}>
           <Text
             className={clsx("shrink font-sans text-body", TONE_CLASS[tone])}
@@ -117,7 +125,7 @@ function ListRowImpl({
           {meta ? <Text className="font-sans text-subhead text-label-secondary">{meta}</Text> : null}
         </View>
         {subtitle ? (
-          <Text className="font-sans text-footnote text-label-secondary" numberOfLines={isLargeText ? undefined : 2}>
+          <Text className="font-sans text-footnote text-label-secondary" numberOfLines={isLargeText ? undefined : subtitleLines}>
             {subtitle}
           </Text>
         ) : null}

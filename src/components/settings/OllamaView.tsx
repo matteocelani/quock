@@ -2,7 +2,7 @@
 
 import * as WebBrowser from "expo-web-browser";
 import React, { useCallback } from "react";
-import { Linking, StyleSheet, Text, View } from "react-native";
+import { Linking, Text, View } from "react-native";
 import Info from "lucide-react-native/icons/info";
 import Mail from "lucide-react-native/icons/mail";
 import DiscordSvg from "@/assets/icons/Discord.svg";
@@ -57,7 +57,7 @@ export function OllamaView(): React.ReactElement {
           paddingRight: 12,
           paddingLeft: 14,
           borderRadius: NOTICE_RADIUS,
-          borderWidth: StyleSheet.hairlineWidth,
+          borderWidth: tile.stroke,
           borderColor: colors.separator,
         }}
         testID="ollama-disclaimer"

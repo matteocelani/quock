@@ -2,7 +2,7 @@
 
 import { useRouter } from "expo-router";
 import React from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { Text, TextInput, View } from "react-native";
 import { SettingsPage } from "@/components/settings/SettingsPage";
 import { Button } from "@/components/ui/Button";
 import { ListRow } from "@/components/ui/ListRow";
@@ -46,7 +46,7 @@ export function TextActionEditPage({
       <View style={{ gap: layout.labelGap }}>
         <Text
           className="font-sans font-semibold text-footnote uppercase text-label-secondary"
-          style={{ paddingHorizontal: layout.insetX }}
+          style={{ paddingHorizontal: layout.insetX, letterSpacing: layout.labelTracking }}
         >
           Instruction
         </Text>
@@ -54,7 +54,7 @@ export function TextActionEditPage({
           className="bg-card"
           style={{
             borderRadius: layout.cardRadius,
-            borderWidth: StyleSheet.hairlineWidth,
+            borderWidth: layout.stroke,
             borderColor: colors.separator,
             paddingHorizontal: layout.insetX,
             paddingVertical: 12,
