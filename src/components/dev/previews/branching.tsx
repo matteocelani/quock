@@ -83,8 +83,17 @@ function SeededChat({
       attachmentsByMessage: new Map(),
     };
     queryClient.setQueryData(queryKeys.chat(chatId), data);
+    // Any refetch (an invalidation, a remount) answers with the same data instead of reading the empty database.
+    queryClient.setQueryDefaults(queryKeys.chat(chatId), {
+      staleTime: Infinity,
+      queryFn: (): UseChatData => data,
+    });
     if (parent !== undefined) {
       queryClient.setQueryData(queryKeys.chatParent(chatId), parent);
+      queryClient.setQueryDefaults(queryKeys.chatParent(chatId), {
+        staleTime: Infinity,
+        queryFn: () => parent,
+      });
     }
     return null;
   });
