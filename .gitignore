@@ -21,7 +21,7 @@ coverage/
 
 # Design reference (kept locally for visual reference, not committed)
 .design/
-# Apple product bezels: Apple's licence forbids redistributing them (see design/DESIGN.md)
+# Apple product bezels: Apple's licence forbids redistributing them (see DESIGN.md)
 design/bezels/
 
 # Editor
