@@ -10,6 +10,8 @@ Quock is a community-built mobile client for **Ollama Cloud**. React Native + Ex
 
 Quock is **not affiliated with Ollama, Inc.** It is an unofficial third-party client, distributed under MIT with the original Ollama copyright preserved.
 
+**Accounts are optional.** First run is Welcome, then Consent (`app/login.tsx`). Agree & Sign In records consent and opens ollama.com; Use On-Device Only records no cloud consent and sets `settings.store.isOnDeviceOnly`. Without an account everything is scoped to `LOCAL_ACCOUNT_ID` (`""`), every cloud query is gated on `useAuth().isAuthenticated`, and a later sign-in adopts the local chats (`useAdoptLocalChats`). Route rules live in `resolveAuthRoute`.
+
 **Design north star**: open the app → tap a model → type → streamed response, in under three taps from home.
 
 ---
