@@ -3,6 +3,15 @@
 import * as WebBrowser from "expo-web-browser";
 import React, { useCallback, useEffect, useMemo } from "react";
 import { ScrollView, Text, View } from "react-native";
+import BookUser from "lucide-react-native/icons/book-user";
+import EyeOff from "lucide-react-native/icons/eye-off";
+import ExternalLink from "lucide-react-native/icons/external-link";
+import Globe from "lucide-react-native/icons/globe";
+import MessageSquareText from "lucide-react-native/icons/message-square-text";
+import Paperclip from "lucide-react-native/icons/paperclip";
+import ServerOff from "lucide-react-native/icons/server-off";
+import ShieldCheck from "lucide-react-native/icons/shield-check";
+import Smartphone from "lucide-react-native/icons/smartphone";
 import {
   SETTINGS_DRILL_SCROLL_PAD_TOP,
   SETTINGS_SCROLL_PAD_BOTTOM,
@@ -12,9 +21,16 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/lib/hooks/useToast";
 import { useSettingsStore } from "@/lib/stores/settings.store";
-import { componentLayout } from "@/lib/design/tokens";
+import { ListRow } from "@/components/ui/ListRow";
+import { Section } from "@/components/ui/Section";
+import { useThemeColors } from "@/lib/theme/ThemeContext";
+import { componentLayout, iconSize } from "@/lib/design/tokens";
 import { useRevokeAiConsent } from "@/modules/settings/hooks/useRevokeAiConsent";
 
+
+function ValueText({ value }: { value: string }): React.ReactElement {
+  return <Text className="font-sans text-body text-label-secondary">{value}</Text>;
+}
 
 export interface AiDataViewProps {
   // Publishes the revoke confirmation up to AccountSheet so it renders in the Sheet's `overlays` slot — centered
@@ -25,6 +41,7 @@ export interface AiDataViewProps {
 export function AiDataView({
   onRenderOverlays,
 }: AiDataViewProps): React.ReactElement {
+  const colors = useThemeColors();
   const acceptedAt = useSettingsStore((s) => s.aiConsentAcceptedAt);
   const toast = useToast();
   const { isConfirmOpen, openConfirm, closeConfirm, confirmRevoke } =
@@ -76,33 +93,34 @@ export function AiDataView({
       bounces
       decelerationRate="normal"
     >
+      <Section>
+        <ListRow
+          icon={ShieldCheck}
+          label="Sharing is on"
+          subtitle={agreedOn !== null ? `You agreed on ${agreedOn}.` : undefined}
+          showDivider={false}
+        />
+      </Section>
+      <Section label="Sent to Ollama Cloud for each reply">
+        <ListRow icon={MessageSquareText} label="Your messages" />
+        <ListRow icon={Paperclip} label="Attachments" />
+        <ListRow icon={BookUser} label="Remembered facts" subtitle="When Memory is on" />
+        <ListRow icon={Globe} label="Web searches" subtitle="When Search is on" showDivider={false} />
+      </Section>
+      <Section label="Stored">
+        <ListRow icon={Smartphone} label="Chat history" trailing={<ValueText value="This device" />} />
+        <ListRow icon={ServerOff} label="Quock servers" trailing={<ValueText value="None" />} />
+        <ListRow icon={EyeOff} label="Analytics" trailing={<ValueText value="None" />} showDivider={false} />
+      </Section>
+      <Section label="Retention and training">
+        <ListRow
+          label="Ollama Cloud docs"
+          onPress={openCloudDocs}
+          trailing={<ExternalLink size={iconSize.md} color={colors.mutedForeground} />}
+          showDivider={false}
+        />
+      </Section>
       <View style={{ paddingHorizontal: componentLayout.listSection.insetX }}>
-        <Text className="font-sans text-subhead text-muted-foreground mb-4">
-          When you send a message, your text and any attachments are sent to{" "}
-          <Text
-            accessibilityRole="link"
-            className="text-foreground underline"
-            onPress={openCloudDocs}
-          >
-            Ollama Cloud
-          </Text>{" "}
-          — a third-party service — to generate the AI reply.
-        </Text>
-        <Text className="font-sans text-subhead text-muted-foreground mb-4">
-          Quock also remembers a few lasting facts you share, like your name or
-          your job, and sends them to Ollama Cloud with each message so replies
-          fit you. They&apos;re stored only on this device. You can turn off
-          Memory in Settings.
-        </Text>
-        <Text className="font-sans text-subhead text-muted-foreground mb-4">
-          Your chats are stored only on this device. Quock runs no servers of its
-          own and collects no analytics or tracking.
-        </Text>
-        {agreedOn !== null ? (
-          <Text className="font-sans text-footnote text-muted-foreground mb-6">
-            You agreed on {agreedOn}.
-          </Text>
-        ) : null}
         {/* Revoke section — flat like the rest of Settings; the red heading + warning + button carry the destructive intent, no boxed surface. */}
         <Text className="font-sans font-semibold text-body text-destructive mb-2.5">
           Revoke consent

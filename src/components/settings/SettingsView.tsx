@@ -1,33 +1,37 @@
 // Settings pane inside AccountSheet — appearance + chat preferences. About/legal lives in AboutView.
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ScrollView, View } from "react-native";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ScrollView, Text, View } from "react-native";
 import BookUser from "lucide-react-native/icons/book-user";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
+import ChevronsUpDown from "lucide-react-native/icons/chevrons-up-down";
 import Globe from "lucide-react-native/icons/globe";
 import Palette from "lucide-react-native/icons/palette";
+import Smartphone from "lucide-react-native/icons/smartphone";
 import Sparkles from "lucide-react-native/icons/sparkles";
 import Trash2 from "lucide-react-native/icons/trash-2";
 import Vibrate from "lucide-react-native/icons/vibrate";
 import { AnswerNotificationRow } from "@/components/settings/AnswerNotificationRow";
 import { ClearChatsChooser } from "@/components/settings/ClearChatsChooser";
+import { formatOnDeviceSummary } from "@/components/settings/onDeviceSummary";
+import { ThemeMenu } from "@/components/settings/ThemeMenu";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ListRow } from "@/components/ui/ListRow";
 import { Section } from "@/components/ui/Section";
-import {
-  SegmentedControl,
-  type SegmentedOption,
-} from "@/components/ui/SegmentedControl";
 import { Switch } from "@/components/ui/Switch";
 import {
   useTheme,
   useThemeColors,
   type ThemeMode,
 } from "@/lib/theme/ThemeContext";
-import { iconSize, size, strokeWidth } from "@/lib/design/tokens";
+import { iconSize, strokeWidth } from "@/lib/design/tokens";
+import { isOnDeviceSupported } from "@/lib/onDevice/onDeviceLLM";
+import { useUIStore } from "@/lib/stores/ui.store";
+import type { AnchorRect } from "@/lib/types/geometry";
 import { formatBytes } from "@/modules/chat/lib/formatBytes";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
 import { useSelectedModel } from "@/modules/models/hooks/useSelectedModel";
+import { useListInstalledOnDeviceModels } from "@/modules/models/hooks/useOnDeviceModels";
 import { useClearChats } from "@/modules/settings/hooks/useClearChats";
 import {
   DEFAULT_DEEP_DIVE_INSTRUCTION,
@@ -43,11 +47,22 @@ import { useSettingsStore } from "@/lib/stores/settings.store";
 // The two excerpt-menu actions whose wording is editable.
 type ExcerptAction = "deepDive" | "webSearch";
 
-const THEME_OPTIONS: readonly SegmentedOption[] = [
-  { value: "system", label: "System" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-];
+const THEME_LABELS: Record<ThemeMode, string> = {
+  system: "System",
+  light: "Light",
+  dark: "Dark",
+};
+
+function ValueTrailing({ value, children }: { value: string; children: React.ReactNode }): React.ReactElement {
+  return (
+    <View className="flex-row items-center gap-1.5">
+      <Text className="font-sans text-body text-label-secondary" numberOfLines={1}>
+        {value}
+      </Text>
+      {children}
+    </View>
+  );
+}
 
 export interface SettingsViewProps {
   onChangeModel?: () => void;
@@ -116,11 +131,30 @@ export function SettingsView({
     if (editingAction === "webSearch") setWebSearchInstruction(draft);
     setEditingAction(null);
   }, [draft, editingAction, setDeepDiveInstruction, setWebSearchInstruction]);
+  // The menu opens over the row, so its window rect is read at press time.
+  const themeRowRef = useRef<View>(null);
+  const [themeAnchor, setThemeAnchor] = useState<AnchorRect | null>(null);
+  const openThemeMenu = useCallback((): void => {
+    themeRowRef.current?.measureInWindow((x, y, width, height) => {
+      setThemeAnchor({ top: y, bottom: y + height, left: x, width });
+    });
+  }, []);
+  const closeThemeMenu = useCallback((): void => {
+    setThemeAnchor(null);
+  }, []);
   const handleThemeChange = useCallback(
-    (next: string): void => {
-      setThemeMode(next as ThemeMode);
+    (next: ThemeMode): void => {
+      setThemeMode(next);
+      setThemeAnchor(null);
     },
     [setThemeMode],
+  );
+  const switchToLocalModels = useUIStore((st) => st.switchToLocalModelsFromAccount);
+  const isOnDeviceAvailable = isOnDeviceSupported();
+  const { data: installedModels } = useListInstalledOnDeviceModels();
+  const onDeviceSummary = formatOnDeviceSummary(
+    installedModels?.length ?? 0,
+    (installedModels ?? []).reduce((sum, m) => sum + m.bytes, 0),
   );
   const handleHapticsChange = useCallback(
     (next: boolean): void => {
@@ -138,6 +172,13 @@ export function SettingsView({
           onChooseMine={clearMine}
           onChooseDevice={clearDevice}
           onCancel={closeChooser}
+        />
+        <ThemeMenu
+          visible={themeAnchor !== null}
+          anchor={themeAnchor ?? { top: 0, bottom: 0, left: 0, width: 0 }}
+          mode={themeMode}
+          onSelect={handleThemeChange}
+          onClose={closeThemeMenu}
         />
         {/* Same dialog the rename flow uses: a multiline field over the two actions. */}
         <ConfirmDialog
@@ -170,6 +211,10 @@ export function SettingsView({
       editingAction,
       saveEditor,
       closeEditor,
+      themeAnchor,
+      themeMode,
+      handleThemeChange,
+      closeThemeMenu,
     ],
   );
   useEffect(() => {
@@ -205,14 +250,26 @@ export function SettingsView({
           <ListRow
             icon={Sparkles}
             label="Default model"
-            subtitle={modelLabel}
             onPress={handleChangeModel}
             trailing={
-              // §15 drill-in chevrons carry the tertiary label tint (external-link rows stay secondary).
-              <ChevronRight size={iconSize.md} color={colors.labelTertiary} />
+              <ValueTrailing value={modelLabel}>
+                <ChevronRight size={iconSize.md} color={colors.labelTertiary} />
+              </ValueTrailing>
             }
-            showDivider={false}
+            showDivider={isOnDeviceAvailable}
           />
+          {isOnDeviceAvailable ? (
+            <ListRow
+              icon={Smartphone}
+              label="On-device models"
+              subtitle={onDeviceSummary}
+              onPress={switchToLocalModels}
+              trailing={
+                <ChevronRight size={iconSize.md} color={colors.labelTertiary} />
+              }
+              showDivider={false}
+            />
+          ) : null}
         </Section>
         <Section label="Chat">
           <ListRow
@@ -257,20 +314,18 @@ export function SettingsView({
           />
         </Section>
         <Section label="Appearance">
-          <ListRow
-            icon={Palette}
-            label="Theme"
-            trailing={
-              <View className="pr-2" style={{ width: size.segmentedSlot }}>
-                <SegmentedControl
-                  options={[...THEME_OPTIONS]}
-                  value={themeMode}
-                  onChange={handleThemeChange}
-                  size="compact"
-                />
-              </View>
-            }
-          />
+          <View ref={themeRowRef} collapsable={false}>
+            <ListRow
+              icon={Palette}
+              label="Theme"
+              onPress={openThemeMenu}
+              trailing={
+                <ValueTrailing value={THEME_LABELS[themeMode]}>
+                  <ChevronsUpDown size={iconSize.md} color={colors.labelTertiary} />
+                </ValueTrailing>
+              }
+            />
+          </View>
           <ListRow
             icon={Vibrate}
             label="Haptics"
