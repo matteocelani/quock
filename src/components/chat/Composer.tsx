@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ScrollView,
+  StyleSheet,
   Text,
   View,
   type LayoutChangeEvent,
@@ -20,16 +21,20 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
+import Brain from "lucide-react-native/icons/brain";
 import Globe from "lucide-react-native/icons/globe";
 import Plus from "lucide-react-native/icons/plus";
 import Square from "lucide-react-native/icons/square";
 import { GlassOrb } from "@/components/ui/GlassOrb";
+import { Pressable } from "@/components/ui/Pressable";
+import { PillToggle } from "@/components/ui/PillToggle";
 import { ScrollEdgeBlur } from "@/components/ui/ScrollEdgeBlur";
 import { TextField } from "@/components/ui/TextField";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
 import {
+  useHasThinkingCapability,
   useHasToolsCapability,
   useHasVisionCapability,
 } from "@/modules/models/hooks/useModelCapabilities";
@@ -38,12 +43,10 @@ import { usePrepareOnDeviceModel } from "@/modules/models/hooks/usePrepareOnDevi
 import { useSendMessage } from "@/modules/chat/hooks/useSendMessage";
 import { useUIStore } from "@/lib/stores/ui.store";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
-import { withAlpha } from "@/lib/design/color";
 import { pressSpring, springEasing } from "@/lib/design/motion";
 import {
   componentLayout,
   iconSize,
-  opacity,
   strokeWidth,
   zLayer,
 } from "@/lib/design/tokens";
@@ -110,8 +113,14 @@ export function Composer({
   usePrepareOnDeviceModel(model?.name);
   const hasVision = useHasVisionCapability(model?.name);
   const hasWebSearch = useHasToolsCapability(model?.name);
+  const hasThinking = useHasThinkingCapability(model?.name);
+  const card = componentLayout.composerCard;
+  const [cardHeight, setCardHeight] = useState<number>(0);
+  const handleCardLayout = useCallback((e: LayoutChangeEvent): void => {
+    setCardHeight(Math.round(e.nativeEvent.layout.height));
+  }, []);
   // Web search is the inline globe toggle, persisted per-chat (DB-backed via useChatComposerModes) so each chat keeps its own setting across switches and restarts. Think is no longer a composer control — it lives in the + hub and useSendMessage decides whether to send it. Capability is an EFFECTIVE gate (the persisted preference is kept; it's just inert under a model without tools).
-  const { webSearchEnabled, setWebSearchEnabled } = useChatComposerModes(chatId);
+  const { webSearchEnabled, setWebSearchEnabled, thinkEnabled, setThinkEnabled } = useChatComposerModes(chatId);
   const effectiveWebSearch = webSearchEnabled && hasWebSearch;
   const openAttach = useUIStore((s) => s.openAttach);
   const hasText = text.trim().length > 0;
@@ -332,69 +341,31 @@ export function Composer({
         ) : null}
         {/* Orb-row vertical padding is exact pt from the token (py-2.5 renders 8.75 under the 14px rem) so the blur height and jump-arrow anchor math stay true. */}
         <View
-          className="flex-row items-end px-3 gap-2"
-          style={{ paddingVertical: componentLayout.composer.orbRowPaddingY }}
+          className="bg-card"
+          onLayout={handleCardLayout}
+          style={{
+            marginHorizontal: card.sidePad,
+            borderRadius: card.radius,
+            borderWidth: StyleSheet.hairlineWidth,
+            borderColor: colors.separator,
+            paddingTop: card.padTop,
+            paddingRight: card.padRight,
+            paddingBottom: card.padBottom,
+            paddingLeft: card.padLeft,
+            gap: card.gap,
+          }}
         >
-          <GlassOrb
-            variant="regular"
-            interactive
-            onPress={openAttach}
-            borderRadius={999}
-            accessibilityLabel="Attach"
-            testID="composer-attach"
-          >
-            <View className="w-9.5 h-9.5 items-center justify-center">
-              <Plus
-                size={iconSize.lg}
-                color={colors.foreground}
-                strokeWidth={strokeWidth.medium}
-              />
-            </View>
-          </GlassOrb>
-          {/* Web-search toggle, always at hand (only when the model supports tools). Tinted while on; persisted per chat. */}
-          {hasWebSearch ? (
-            <GlassOrb
-              variant="regular"
-              interactive
-              onPress={(): void => {
-                setWebSearchEnabled(!webSearchEnabled);
-                haptics.light();
-              }}
-              tintColor={
-                webSearchEnabled
-                  ? withAlpha(colors.primary, opacity.tint)
-                  : undefined
-              }
-              borderRadius={999}
-              accessibilityLabel={
-                webSearchEnabled ? "Disable web search" : "Enable web search"
-              }
-              testID="composer-web-toggle"
-            >
-              <View className="w-9.5 h-9.5 items-center justify-center">
-                <Globe
-                  size={iconSize.lg}
-                  color={
-                    webSearchEnabled
-                      ? colors.primaryForeground
-                      : colors.foreground
-                  }
-                  strokeWidth={strokeWidth.medium}
-                />
-              </View>
-            </GlassOrb>
-          ) : null}
           <TextField
             value={text}
             onChangeText={setText}
-            placeholder="Type a message..."
+            placeholder="Ask anything"
             multiline
             maxLines={COMPOSER_MAX_LINES}
             lineHeight={componentLayout.composer.inputLineHeight}
-            // Always editable: the user can compose their next message while the assistant is still streaming. The send orb stays in STOP mode mid-stream, so this only enables typing — not sending (a send queue comes later).
+            // Always editable: the user can compose their next message while the assistant is still streaming. The send button stays in STOP mode mid-stream, so this only enables typing — not sending (a send queue comes later).
             editable
             testID="composer-input"
-            containerClassName="flex-1 bg-card border border-border rounded-3xl px-3.5"
+            containerClassName="flex-1"
             // Line-height locked to the shared token (iOS body 17/22) so the maxLines computation stays accurate.
             inputStyle={{
               fontSize: componentLayout.composer.inputFontSize,
@@ -403,49 +374,67 @@ export function Composer({
               color: colors.foreground,
             }}
           />
-          {/* Send / Stop morphing orb — the tint is primary whenever the action is "armed" (has text OR currently streaming); falls back to the muted recipe otherwise. */}
-          <GlassOrb
-            variant="regular"
-            interactive
-            disabled={sendDisabled}
-            onPress={handleSend}
-            tintColor={
-              isStreaming || hasText
-                ? withAlpha(colors.primary, opacity.tint)
-                : undefined
-            }
-            borderRadius={999}
-            accessibilityLabel={
-              isStreaming ? "Stop generation" : "Send message"
-            }
-            testID="composer-send"
-          >
-            <View className="w-9.5 h-9.5 items-center justify-center">
-              <Animated.View
-                className="absolute items-center justify-center"
-                style={sendStyle}
-              >
+          <View className="flex-row items-center" style={{ gap: card.barGap }}>
+            <Pressable
+              onPress={openAttach}
+              accessibilityLabel="Attach"
+              testID="composer-attach"
+              className="items-center justify-center rounded-full bg-fill-tertiary"
+              style={{ width: card.buttonSize, height: card.buttonSize }}
+            >
+              <Plus size={iconSize["2xl"]} color={colors.foreground} strokeWidth={strokeWidth.medium} />
+            </Pressable>
+            {/* Search shows only for a model that supports tools, and Thinking only for one that reasons; each is remembered per chat. */}
+            {hasWebSearch ? (
+              <PillToggle
+                icon={Globe}
+                label="Search"
+                isOn={webSearchEnabled}
+                onPress={(): void => {
+                  setWebSearchEnabled(!webSearchEnabled);
+                  haptics.light();
+                }}
+                testID="composer-web-toggle"
+              />
+            ) : null}
+            {hasThinking ? (
+              <PillToggle
+                icon={Brain}
+                label="Thinking"
+                isOn={thinkEnabled}
+                onPress={(): void => {
+                  setThinkEnabled(!thinkEnabled);
+                  haptics.light();
+                }}
+                testID="composer-think-toggle"
+              />
+            ) : null}
+            <View className="flex-1" />
+            {/* Send / Stop: a solid label-colored disc once armed (text or a running reply), the quiet fill otherwise. */}
+            <Pressable
+              disabled={sendDisabled}
+              onPress={handleSend}
+              accessibilityLabel={isStreaming ? "Stop generation" : "Send message"}
+              testID="composer-send"
+              className={isStreaming || hasText ? "items-center justify-center rounded-full bg-foreground" : "items-center justify-center rounded-full bg-fill-tertiary"}
+              style={{ width: card.buttonSize, height: card.buttonSize }}
+            >
+              <Animated.View className="absolute items-center justify-center" style={sendStyle}>
                 <ArrowUp
-                  size={iconSize.lg}
-                  color={
-                    hasText ? colors.primaryForeground : colors.mutedForeground
-                  }
+                  size={iconSize.xl}
+                  color={hasText ? colors.background : colors.labelTertiary}
                   strokeWidth={strokeWidth.heavy}
                 />
               </Animated.View>
-              <Animated.View
-                className="absolute items-center justify-center"
-                style={stopStyle}
-              >
-                <Square
-                  size={iconSize.md}
-                  color={colors.primaryForeground}
-                  strokeWidth={strokeWidth.heavy}
-                />
+              <Animated.View className="absolute items-center justify-center" style={stopStyle}>
+                <Square size={iconSize.md} color={colors.background} fill={colors.background} strokeWidth={strokeWidth.heavy} />
               </Animated.View>
-            </View>
-          </GlassOrb>
+            </Pressable>
+          </View>
         </View>
+        <Text className="mt-2 text-center font-sans text-footnote text-label-secondary">
+          Quock can make mistakes. Check important info.
+        </Text>
         {jumpToLatestOrb !== null ? (
           // One arrow for every state, out of flow so warning texts / chip band grow without moving it. Inline style
           // carries the computed bottom (restingBottomPad + orbRowPaddingY*2 + orbSize) that lands it above the send orb.
@@ -455,10 +444,7 @@ export function Composer({
             style={{
               position: "absolute",
               right: 0,
-              bottom:
-                restingBottomPad +
-                componentLayout.composer.orbRowPaddingY * 2 +
-                componentLayout.composer.orbSize,
+              bottom: restingBottomPad + cardHeight + card.jumpGap,
               zIndex: zLayer.composer + 1,
               elevation: zLayer.composer + 1,
             }}
