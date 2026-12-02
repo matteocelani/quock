@@ -4,7 +4,13 @@ import React, { useCallback, useRef, useState } from "react";
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
-import { runOnJS, useAnimatedReaction, type SharedValue } from "react-native-reanimated";
+import Animated, {
+  runOnJS,
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useSharedValue,
+  type SharedValue,
+} from "react-native-reanimated";
 import Pin from "lucide-react-native/icons/pin";
 import PinOff from "lucide-react-native/icons/pin-off";
 import Trash2 from "lucide-react-native/icons/trash-2";
@@ -74,6 +80,39 @@ function SwipeAction({ icon: Icon, fill, onPress, accessibilityLabel, testID }: 
   );
 }
 
+// The row slides by the block plus its gap: the row's own 8pt inset already clears the drawer edge, so the block
+// overhangs the rail by that inset minus the gap and lands 6pt from the row, 8pt from the edge, as drawn.
+const RAIL_WIDTH = componentLayout.drawerState.actionWidth + componentLayout.drawerState.actionGap;
+
+interface PinRailProps {
+  translation: SharedValue<number>;
+  // Mirrors the leading drag, so the row can keep its trailing edge in place while it slides.
+  leadingShift: SharedValue<number>;
+  isPinned: boolean;
+  onPress: () => void;
+}
+// The Pin block on the leading edge.
+function PinRail({ translation, leadingShift, isPinned, onPress }: PinRailProps): React.ReactElement {
+  const colors = useThemeColors();
+  useAnimatedReaction(
+    () => Math.max(0, translation.value),
+    (shift) => {
+      leadingShift.value = shift;
+    },
+  );
+  return (
+    <View style={{ width: RAIL_WIDTH, paddingLeft: componentLayout.drawer.rowInset }}>
+      <SwipeAction
+        icon={isPinned ? PinOff : Pin}
+        fill={colors.actionPin}
+        onPress={onPress}
+        accessibilityLabel={isPinned ? "Unpin chat" : "Pin chat"}
+        testID="chat-row-pin"
+      />
+    </View>
+  );
+}
+
 interface DeleteRailProps {
   translation: SharedValue<number>;
   // Drag distance past which letting go deletes at once.
@@ -92,7 +131,7 @@ function DeleteRail({ translation, armDistance, onArmedChange, onPress }: Delete
     [armDistance],
   );
   return (
-    <View style={{ paddingLeft: componentLayout.drawerState.actionGap, paddingRight: componentLayout.drawer.rowInset }}>
+    <View className="items-end" style={{ width: RAIL_WIDTH, paddingRight: componentLayout.drawer.rowInset }}>
       <SwipeAction
         icon={Trash2}
         fill={colors.destructive}
@@ -147,9 +186,16 @@ export function ChatRow({
     },
     [haptics],
   );
-  React.useEffect(() => {
-    if (initialSwipe === "pin") swipeableRef.current?.openLeft();
-    if (initialSwipe === "delete") swipeableRef.current?.openRight();
+  // The rails are measured on open, so a preset swipe waits for the first layout instead of opening at width 0.
+  const hasPresetSwipeRef = useRef<boolean>(false);
+  const handleLayout = useCallback((): void => {
+    if (initialSwipe === undefined || hasPresetSwipeRef.current) return;
+    hasPresetSwipeRef.current = true;
+    requestAnimationFrame(() => {
+      setIsSwiping(true);
+      if (initialSwipe === "pin") swipeableRef.current?.openLeft();
+      else swipeableRef.current?.openRight();
+    });
   }, [initialSwipe]);
   React.useEffect(
     () => () => {
@@ -165,19 +211,16 @@ export function ChatRow({
       onLongPress(chat, { x, y, width, height });
     });
   }, [chat, haptics, onLongPress]);
+  // A leading swipe narrows the row rather than pushing it off the drawer: its trailing edge stays where it was.
+  const leadingShift = useSharedValue<number>(0);
+  const rowStyle = useAnimatedStyle(() => ({
+    marginRight: componentLayout.drawer.rowInset + leadingShift.value,
+  }));
   const renderLeftActions = useCallback(
-    (): React.ReactElement => (
-      <View style={{ paddingLeft: componentLayout.drawer.rowInset, paddingRight: componentLayout.drawerState.actionGap }}>
-        <SwipeAction
-          icon={chat.isPinned ? PinOff : Pin}
-          fill={colors.actionPin}
-          onPress={handlePinPress}
-          accessibilityLabel={chat.isPinned ? "Unpin chat" : "Pin chat"}
-          testID="chat-row-pin"
-        />
-      </View>
+    (_progress: SharedValue<number>, translation: SharedValue<number>): React.ReactElement => (
+      <PinRail translation={translation} leadingShift={leadingShift} isPinned={chat.isPinned} onPress={handlePinPress} />
     ),
-    [chat.isPinned, colors.actionPin, handlePinPress],
+    [chat.isPinned, handlePinPress, leadingShift],
   );
   const armDistance = (windowWidth * componentLayout.drawer.widthRatio) * componentLayout.drawer.fullSwipeRatio;
   const renderRightActions = useCallback(
@@ -196,7 +239,7 @@ export function ChatRow({
   const isEmphasized = isCurrent || chat.isUnread;
   const isFilled = isCurrent || isSwiping;
   return (
-    <View>
+    <View onLayout={handleLayout}>
       <ReanimatedSwipeable
         ref={swipeableRef}
         renderLeftActions={renderLeftActions}
@@ -213,6 +256,8 @@ export function ChatRow({
         onSwipeableClose={(): void => setIsSwiping(false)}
         // `willOpen` fires at animation start; surfaces the ref for the parent's single-open rule and takes a full swipe to its delete.
         onSwipeableWillOpen={(direction): void => {
+          // An open rail keeps the row filled, so the slid row reads as one card beside its action.
+          setIsSwiping(true);
           onSwipeOpen?.(swipeableRef.current);
           if (direction === "right" && isArmedRef.current) {
             isArmedRef.current = false;
@@ -220,13 +265,16 @@ export function ChatRow({
           }
         }}
       >
-        <View
-          style={{
-            marginHorizontal: componentLayout.drawer.rowInset,
-            borderRadius: componentLayout.drawer.rowRadius,
-            backgroundColor: isFilled ? colors.surfaceRaisedCard : "transparent",
-            ...(isCurrent ? { boxShadow: boxShadow.drawerRowOn } : null),
-          }}
+        <Animated.View
+          style={[
+            {
+              marginLeft: componentLayout.drawer.rowInset,
+              borderRadius: componentLayout.drawer.rowRadius,
+              backgroundColor: isFilled ? colors.surfaceRaisedCard : "transparent",
+              ...(isCurrent ? { boxShadow: boxShadow.drawerRowOn } : null),
+            },
+            rowStyle,
+          ]}
         >
           <Pressable
             ref={rowRef}
@@ -265,7 +313,7 @@ export function ChatRow({
               ) : null}
             </View>
           </Pressable>
-        </View>
+        </Animated.View>
       </ReanimatedSwipeable>
     </View>
   );
