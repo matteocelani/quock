@@ -8,15 +8,15 @@ import FileText from "lucide-react-native/icons/file-text";
 import Info from "lucide-react-native/icons/info";
 import LifeBuoy from "lucide-react-native/icons/life-buoy";
 import Lock from "lucide-react-native/icons/lock";
+import MessagesSquare from "lucide-react-native/icons/messages-square";
 import {
   SETTINGS_SCROLL_PAD_TOP,
   SETTINGS_SCROLL_PAD_BOTTOM,
 } from "@/modules/settings/constants";
-import OllamaSvg from "@/assets/icons/Ollama.svg";
 import { Section } from "@/components/ui/Section";
 import { ListRow } from "@/components/ui/ListRow";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { iconSize, size } from "@/lib/design/tokens";
+import { iconSize } from "@/lib/design/tokens";
 import { useAbout } from "@/modules/settings/hooks/useAbout";
 
 export interface AboutViewProps {
@@ -75,17 +75,11 @@ export function AboutView({
           showDivider={false}
         />
       </Section>
-      {/* `OLLAMA` eyebrow names the brand once; the row label is the descriptive content. The drill panel re-states the full disclaimer at the top for legal prominence. */}
+      {/* The OLLAMA eyebrow names the brand once, with no logo; the drill panel opens with the non-affiliation note. */}
       <Section label="Ollama">
         <ListRow
-          leading={
-            <OllamaSvg
-              width={size.iconRowBrand}
-              height={size.iconRowBrand}
-              color={colors.foreground}
-            />
-          }
-          label="Official channels — not affiliated"
+          icon={MessagesSquare}
+          label="Official channels"
           onPress={onOpenOllama}
           trailing={
             <ChevronRight size={iconSize.md} color={colors.labelTertiary} />

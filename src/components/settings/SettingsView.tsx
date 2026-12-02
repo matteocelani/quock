@@ -1,7 +1,7 @@
 // Settings pane inside AccountSheet — appearance + chat preferences. About/legal lives in AboutView.
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import BookUser from "lucide-react-native/icons/book-user";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import ChevronsUpDown from "lucide-react-native/icons/chevrons-up-down";
@@ -13,7 +13,7 @@ import Sparkles from "lucide-react-native/icons/sparkles";
 import Trash2 from "lucide-react-native/icons/trash-2";
 import QuockSvg from "@/assets/icons/Quock.svg";
 import { Avatar } from "@/components/ui/Avatar";
-import { Pressable } from "@/components/ui/Pressable";
+import { CardButton } from "@/components/ui/CardButton";
 import Vibrate from "lucide-react-native/icons/vibrate";
 import { AnswerNotificationRow } from "@/components/settings/AnswerNotificationRow";
 import { ClearChatsChooser } from "@/components/settings/ClearChatsChooser";
@@ -27,7 +27,7 @@ import {
   useThemeColors,
   type ThemeMode,
 } from "@/lib/theme/ThemeContext";
-import { componentLayout, iconSize, motion, size, strokeWidth } from "@/lib/design/tokens";
+import { componentLayout, iconSize, size, strokeWidth } from "@/lib/design/tokens";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { isAnswerNotificationSupported } from "@/lib/notifications/answerNotification";
 import { isOnDeviceSupported } from "@/lib/onDevice/onDeviceLLM";
@@ -352,29 +352,13 @@ export function SettingsView({
             testID="settings-about"
           />
         </Section>
-        {/* The only Sign Out: a card-surface pill with a red label, set apart from the lists. */}
-        <View style={{ marginHorizontal: componentLayout.listSection.insetX }}>
-          <Pressable
-            onPress={onSignOut}
-            scale={motion.scalePressFirm}
-            accessibilityLabel="Sign Out"
-            testID="settings-signout"
-          >
-            <View
-              className="items-center justify-center bg-surface-raised-card"
-              style={{
-                minHeight: componentLayout.listSection.rowHeightRegular,
-                borderRadius: componentLayout.listSection.cardRadius,
-                borderWidth: StyleSheet.hairlineWidth,
-                borderColor: colors.separator,
-              }}
-            >
-              <Text className="font-sans font-semibold text-body text-destructive">
-                Sign Out
-              </Text>
-            </View>
-          </Pressable>
-        </View>
+        {/* The only Sign Out, set apart from the lists. */}
+        <CardButton
+          label="Sign Out"
+          isDestructive
+          onPress={onSignOut}
+          testID="settings-signout"
+        />
       </ScrollView>
     </>
   );

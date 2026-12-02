@@ -266,7 +266,7 @@ export function AccountSheet({
         <SheetHeader title="Ollama" left={renderBackChevron("about")} />
       ) : null}
       {view === "aiData" ? (
-        <SheetHeader title="AI data" left={renderBackChevron("settings")} />
+        <SheetHeader title="AI Data Sharing" left={renderBackChevron("settings")} />
       ) : null}
       <View className="flex-1">
         {view === "settings" ? (
