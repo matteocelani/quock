@@ -26,6 +26,8 @@ interface ChatRow {
   model: string | null;
   think_enabled: number;
   web_search_enabled: number;
+  parent_chat_id: string | null;
+  parent_message_id: number | null;
 }
 
 interface MessageHitRow {
@@ -51,6 +53,7 @@ interface ChatSummaryRow {
   size_bytes: number | null;
   pinned: number;
   unread: number;
+  parent_chat_id: string | null;
 }
 
 function rowToChat(row: ChatRow): DbChat {
@@ -63,6 +66,9 @@ function rowToChat(row: ChatRow): DbChat {
     model: row.model,
     thinkEnabled: row.think_enabled === 1,
     webSearchEnabled: row.web_search_enabled === 1,
+    parentChatId: row.parent_chat_id === null ? null : asChatId(row.parent_chat_id),
+    parentMessageId:
+      row.parent_message_id === null ? null : asMessageId(row.parent_message_id),
   };
 }
 
@@ -84,6 +90,7 @@ export class ChatRepository {
         c.updated_at  AS updated_at,
         c.pinned      AS pinned,
         c.unread      AS unread,
+        c.parent_chat_id AS parent_chat_id,
         (
           SELECT m.content
           FROM messages m
@@ -118,6 +125,8 @@ export class ChatRepository {
       sizeBytes: row.size_bytes ?? 0,
       isPinned: row.pinned === 1,
       isUnread: row.unread === 1,
+      parentChatId:
+        row.parent_chat_id === null ? null : asChatId(row.parent_chat_id),
     }));
   }
   // The newest matching user or assistant message of each chat (one row per chat), newest chat first. LIKE is a scan, which a phone's worth of chats absorbs; no index or extra table to keep in step with edits.
@@ -207,7 +216,7 @@ export class ChatRepository {
   async get(id: ChatId): Promise<DbChat | null> {
     const userId = this.getUserId();
     const row = await this.db.getFirstAsync<ChatRow>(
-      "SELECT id, title, created_at, updated_at, synced_at, model, think_enabled, web_search_enabled FROM chats WHERE id = ? AND user_id = ?",
+      "SELECT id, title, created_at, updated_at, synced_at, model, think_enabled, web_search_enabled, parent_chat_id, parent_message_id FROM chats WHERE id = ? AND user_id = ?",
       [id, userId],
     );
     return row ? rowToChat(row) : null;
@@ -232,6 +241,8 @@ export class ChatRepository {
       model: null,
       thinkEnabled: false,
       webSearchEnabled: true,
+      parentChatId: null,
+      parentMessageId: null,
     };
   }
   // The source's turns up to `upToMessageId`, with its model and toggles, as plain statements: a shared BEGIN lets other
@@ -245,8 +256,8 @@ export class ChatRepository {
     const now = Date.now();
     const userId = this.getUserId();
     const created = await this.db.runAsync(
-      "INSERT INTO chats (id, user_id, title, created_at, updated_at, synced_at, model, think_enabled, web_search_enabled) SELECT ?, ?, ?, ?, ?, NULL, model, think_enabled, web_search_enabled FROM chats WHERE id = ? AND user_id = ?",
-      [id, FORK_IN_PROGRESS_USER, title, now, now, sourceId, userId],
+      "INSERT INTO chats (id, user_id, title, created_at, updated_at, synced_at, model, think_enabled, web_search_enabled, parent_chat_id, parent_message_id) SELECT ?, ?, ?, ?, ?, NULL, model, think_enabled, web_search_enabled, id, ? FROM chats WHERE id = ? AND user_id = ?",
+      [id, FORK_IN_PROGRESS_USER, title, now, now, upToMessageId, sourceId, userId],
     );
     if (created.changes === 0) {
       throw new Error("ChatRepository.fork: source chat not found");

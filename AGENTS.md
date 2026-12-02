@@ -295,7 +295,7 @@ Non-server hooks (theme, haptics, keyboard state) keep plain `useX` names.
 - Endpoint `/api/chat` on `ollama.com`. Never `/api/v1/chat/:id` (that is the desktop app's proprietary endpoint).
 - JSONL parsing via `parseJsonlFromResponse` from `@/modules/chat/api/jsonl`.
 - Message lifecycle: `pending` → `streaming` → `complete` | `error` | `interrupted`. The `status` column is the source of truth. Never smuggle state inside `content`.
-- Retry mutates the same row id — never delete + recreate.
+- Retry mutates the same row id — never delete + recreate. A landed reply is first parked in `message_versions` (the row always holds the version on screen, so history, copy and memory gating read it as before); a failed or empty one is reset in place. The pager swaps versions through `MessageRepository.selectVersion`. Retry on an older reply, and an edit of an older message, ask first (delete the later turns, or branch); a branch records `parent_chat_id`/`parent_message_id` and is titled `Branch – {title}`.
 - **Thinking is opt-in; the `think` flag is omitted unless forced.** It rides as `think: true` only when the user has turned thinking on for the chat (a sticky per-chat toggle in the + hub) AND the model is thinking-capable; otherwise the flag is absent and the server applies the model's own default (thinking-capable models reason, others don't), so the user never has to manage it. `think: true` 400s on a non-thinking model, so the toggle is capability-gated. Detection being unreliable (`/api/show` sometimes omits `thinking` for a model that reasons, e.g. minimax-m3) is fine here: omitting lets such a model fall back to its own reasoning default rather than being suppressed.
 
 ### Markdown rendering (LLM-defensive)

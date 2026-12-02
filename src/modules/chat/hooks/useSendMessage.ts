@@ -1,4 +1,4 @@
-// Send / regenerate / retry pipeline as a hook. State setup + DB writes for the user turn + cache patching live here; the streaming wire/buffer/flush logic is delegated to `@/modules/chat/lib/streamPipeline.ts` so it can be tested without React.
+// Send / retry / continue / edit pipeline as a hook. State setup + DB writes for the user turn + cache patching live here; the streaming wire/buffer/flush logic is delegated to `@/modules/chat/lib/streamPipeline.ts` so it can be tested without React.
 
 import { useQueryClient } from "@tanstack/react-query";
 import React from "react";
@@ -71,10 +71,17 @@ export interface SendMessageInput {
   onPersisted?: () => void;
 }
 
+export interface RewriteOptions {
+  shouldDeleteLater?: boolean;
+}
+
 export interface UseSendMessageResult {
   send: (input: SendMessageInput) => Promise<void>;
-  regenerate: (assistantMessageId: MessageId) => Promise<void>;
-  retry: (assistantMessageId: MessageId) => Promise<void>;
+  // Keeps a landed reply as a version and writes the new one in its place. On a reply with later turns it refuses unless `shouldDeleteLater` says so.
+  retry: (
+    assistantMessageId: MessageId,
+    options?: RewriteOptions,
+  ) => Promise<void>;
   // Resumes the last interrupted answer from its saved text instead of paying for it a second time.
   continueTurn: (assistantMessageId: MessageId) => Promise<void>;
   // Updates a user message's content, drops every message after it (the now-stale assistant replies), then re-runs the stream from the edited turn. Mirrors ChatGPT / Claude "edit message" semantics.
@@ -554,150 +561,47 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       toast,
     ],
   );
-  const regenerate = React.useCallback(
-    async (assistantMessageId: MessageId): Promise<void> => {
+  // One rewrite path for Retry on a landed reply and on a failed one. A landed reply is parked as a version and the new
+  // one takes its place in the same row, so keys and FKs survive and the pager can bring the old answer back.
+  const rerun = React.useCallback(
+    async (
+      assistantMessageId: MessageId,
+      context: string,
+      shouldDeleteLater: boolean,
+    ): Promise<void> => {
       if (!model) {
         throw new Error("No model selected");
       }
-      // Source of truth for current order. The cache reflects optimistic state; SQLite would lag a streaming flush. We rebuild from SQLite to keep DB and cache consistent post-regenerate.
+      // SQLite is the source of truth for order; the cache may hold optimistic rows the flush has not reached.
       const dbMessages = await messages.listByChat(chatId);
       const { assistantIndex, priorUser } = locateAssistantTurn(
         dbMessages,
         assistantMessageId,
-        "Regenerate",
+        context,
       );
-      // Truncate the assistant turn AND every later turn: regenerate re-asks from the prior user turn, matching the
-      // head-sliced cache below. Deleting only the target row left the tail on disk to resurface, re-homed, on refetch.
-      await messages.deleteAfter(chatId, priorUser.id);
-      // Reload the user message's attachments so the regenerated turn carries the same wire payload as the original send.
-      const persistedAttachments = await attachments.listByMessage(
-        priorUser.id,
-      );
-      const placeholderAssistant = await messages.append({
-        chatId,
-        role: "assistant",
-        content: "",
-        thinking: null,
-        model: model.name,
-        thinkingTimeStart: null,
-        thinkingTimeEnd: null,
-        status: "pending",
-      });
-      await bumpSidebar(chats, queryClient, chatId);
-      // Patch the cache: keep messages up to and including the prior user message, then append the new placeholder so the streaming reducer can patch the same tail it expects.
-      const headSlice = dbMessages.slice(0, assistantIndex);
-      const updatedMessages: DbMessage[] = [...headSlice, placeholderAssistant];
-      const existing = queryClient.getQueryData<UseChatData>(
-        queryKeys.chat(chatId),
-      );
-      // Regenerate drops every message after the prior user turn; prune their orphaned attachment entries and
-      // re-assert the prior user turn's attachments from the DB so its chips survive even on a cold cache.
-      const preservedAttachments = pruneAttachmentMap(existing, updatedMessages, {
-        messageId: priorUser.id,
-        rows: persistedAttachments,
-      });
-      await patchChatCache(
-        queryClient,
-        chats,
-        chatId,
-        existing,
-        updatedMessages,
-        preservedAttachments,
-      );
-
-      // Wire history for regenerate: every turn UP TO AND INCLUDING the user message we're re-asking. `headSlice` already excludes the assistant turn being replaced.
-      let wireMessages: WireChatMessage[];
-      let hasUntrustedContext = false;
-      try {
-        const attachmentRows = await attachments.listByChatForWire(
-          chatId,
-          hasVision,
-        );
-        hasUntrustedContext = hasUntrustedHistory(
-          headSlice,
-          attachmentRows.length,
-        );
-        const wire = toWireHistory(headSlice, attachmentRows, hasVision);
-        wireMessages = wire.messages;
-        if (wire.isTruncated) {
-          toast({
-            title: "Document trimmed",
-            description:
-              "Too much text to send in full; the newest parts were kept.",
-          });
+      if (assistantIndex < dbMessages.length - 1) {
+        // Rewriting from an older reply is the caller's decision to ask for: never delete later turns by accident.
+        if (!shouldDeleteLater) {
+          throw new Error(`${context}: later turns follow this reply`);
         }
-      } catch (err) {
-        await failPending(placeholderAssistant.id, err);
-        return;
+        await messages.deleteAfter(chatId, assistantMessageId);
       }
-      await runStreamWithContext(
-        model.name,
-        placeholderAssistant.id,
-        wireMessages,
-        // Thinking: force on only if the chat's preference is on and supported; otherwise omit so the model decides.
-        forceThink || undefined,
-        // Web search is sticky: regenerate with it when it's currently on (and supported), so retrying for a better answer keeps searching.
-        webSearchEnabled && hasTools,
-        hasUntrustedContext,
-      );
-    },
-    [
-      attachments,
-      chatId,
-      chats,
-      failPending,
-      forceThink,
-      hasTools,
-      hasVision,
-      messages,
-      model,
-      queryClient,
-      runStreamWithContext,
-      toast,
-      webSearchEnabled,
-    ],
-  );
-  // Retry mutates the failed row in place so FlashList keys and FKs survive; the bubble animates from error chip back to dots.
-  const retry = React.useCallback(
-    async (assistantMessageId: MessageId): Promise<void> => {
-      if (!model) {
-        throw new Error("No model selected");
-      }
-      const dbMessages = await messages.listByChat(chatId);
-      const { assistantIndex, priorUser } = locateAssistantTurn(
-        dbMessages,
+      const restarted = await messages.restartAsVersion(
         assistantMessageId,
-        "Retry",
+        model.name,
       );
-      // Reset to a fresh pending placeholder, keeping the row id stable.
-      await messages.update(assistantMessageId, {
-        content: "",
-        thinking: null,
-        status: "pending",
-        errorCode: null,
-        webSearchFailed: false,
-      });
       const persistedAttachments = await attachments.listByMessage(
         priorUser.id,
       );
       await bumpSidebar(chats, queryClient, chatId);
-      // Cache patch so the bubble shows pending while the stream warms up.
+      // Cache patch so the bubble shows pending while the stream warms up: the head, then the restarted row.
       const headSlice = dbMessages.slice(0, assistantIndex);
-      const resetAssistant: DbMessage = {
-        ...dbMessages[assistantIndex],
-        content: "",
-        thinking: null,
-        status: "pending",
-        errorCode: null,
-        webSearchFailed: false,
-        updatedAt: Date.now(),
-      };
-      const updatedMessages: DbMessage[] = [...headSlice, resetAssistant];
+      const updatedMessages: DbMessage[] = [...headSlice, restarted];
       const existing = queryClient.getQueryData<UseChatData>(
         queryKeys.chat(chatId),
       );
-      // The cache keeps head + the reset row; prune orphaned attachment entries for any dropped tail and
-      // re-assert the prior user turn's attachments from the DB so its chips survive even on a cold cache.
+      // Drop the attachment entries of any deleted tail and re-assert the prior user turn's from the DB, so its chips
+      // survive even on a cold cache.
       const preservedAttachments = pruneAttachmentMap(existing, updatedMessages, {
         messageId: priorUser.id,
         rows: persistedAttachments,
@@ -710,7 +614,8 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         updatedMessages,
         preservedAttachments,
       );
-
+      // Wire history: every turn UP TO AND INCLUDING the user message being re-asked, each earlier reply as the
+      // version currently shown (the row holds it). `headSlice` excludes the reply being replaced.
       let wireMessages: WireChatMessage[];
       let hasUntrustedContext = false;
       try {
@@ -741,7 +646,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         wireMessages,
         // Thinking: force on only if the chat's preference is on and supported; otherwise omit so the model decides.
         forceThink || undefined,
-        // Web search is sticky: retry with it when it's currently on (and supported).
+        // Web search is sticky: retry with it when it's currently on (and supported), so a better answer keeps searching.
         webSearchEnabled && hasTools,
         hasUntrustedContext,
       );
@@ -761,6 +666,14 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       toast,
       webSearchEnabled,
     ],
+  );
+  const retry = React.useCallback(
+    (
+      assistantMessageId: MessageId,
+      options?: RewriteOptions,
+    ): Promise<void> =>
+      rerun(assistantMessageId, "Retry", options?.shouldDeleteLater === true),
+    [rerun],
   );
   // Retry's shape minus the wipe: the row keeps its id, text, reasoning and provenance, and only its status goes pending.
   const continueTurn = React.useCallback(
@@ -1000,13 +913,12 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
   return React.useMemo<UseSendMessageResult>(
     () => ({
       send,
-      regenerate,
       retry,
       continueTurn,
       editAndResend,
       abort,
       isStreaming,
     }),
-    [send, regenerate, retry, continueTurn, editAndResend, abort, isStreaming],
+    [send, retry, continueTurn, editAndResend, abort, isStreaming],
   );
 }

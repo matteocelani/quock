@@ -16,6 +16,8 @@ export const queryKeys = {
   // Per-chat sticky composer toggles (think + web search), kept off the heavy `chat(id)` entry
   // so the composer subscribes without re-rendering on every streamed token.
   chatComposerModes: (id: ChatId) => ["chat", id, "modes"] as const,
+  // The chat a branch came from (id + title), read once for the "Branched from" line.
+  chatParent: (id: ChatId) => ["chat", id, "parent"] as const,
   // Prefix key for matching every per-chat cache entry at once (e.g. bulk removeQueries).
   chatRoot: () => ["chat"] as const,
   cloudModels: () => ["models", "cloud"] as const,
