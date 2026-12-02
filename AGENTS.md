@@ -493,3 +493,9 @@ pnpm test         → all passing
 ```
 
 `.github/workflows/mobile-ci.yml` runs the same three commands on every PR into `develop`. PRs cannot merge on red CI.
+
+---
+
+## Model catalog
+
+`src/modules/models/data/catalog.json` (plain-words lines, usage tier, Popular order, context, pulls) is generated, not edited: run `node scripts/build-model-catalog.mjs`, review the diff, commit. The lines the app shows live in `scripts/model-copy.json` (hand-written; a model without one falls back to ollama.com's first sentence). A new provider is a row in `data/providers.json`, a file in `src/assets/icons/providers/` and one line in `src/components/models/providerLogos.ts`.
