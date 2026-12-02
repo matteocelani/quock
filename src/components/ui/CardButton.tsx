@@ -1,7 +1,7 @@
 // Full-width pill on the card surface (Sign Out, Forget All, Delete All Data), with an optional footnote below.
 
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { Pressable } from "@/components/ui/Pressable";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, motion } from "@/lib/design/tokens";
@@ -34,7 +34,7 @@ export function CardButton({
           className="items-center justify-center bg-card px-5 rounded-full"
           style={{
             height: componentLayout.button.heightLarge,
-            borderWidth: StyleSheet.hairlineWidth,
+            borderWidth: componentLayout.listSection.stroke,
             borderColor: colors.separator,
           }}
         >

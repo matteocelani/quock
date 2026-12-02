@@ -1,10 +1,13 @@
 // Grouped list block of a pushed page: an uppercase label, the rounded card of rows with hairlines between them, and a footnote.
 
-import React, { Children, isValidElement, type ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import React, { Children, createContext, isValidElement, type ReactNode } from "react";
+import { Text, View } from "react-native";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout } from "@/lib/design/tokens";
+
+// True for a row under a separator: the frames count that stroke into a row taller than the 52pt minimum.
+export const RowSeparatorContext = createContext(false);
 
 export interface SectionProps {
   label?: string;
@@ -40,7 +43,10 @@ function SectionImpl({
           className="flex-row items-center justify-between"
           style={{ paddingHorizontal: layout.insetX }}
         >
-          <Text className="font-sans font-semibold text-footnote uppercase text-label-secondary">
+          <Text
+            className="font-sans font-semibold text-footnote uppercase text-label-secondary"
+            style={{ letterSpacing: layout.labelTracking }}
+          >
             {label}
           </Text>
           {labelAside ? (
@@ -53,22 +59,25 @@ function SectionImpl({
           className="bg-card overflow-hidden"
           style={{
             borderRadius: layout.cardRadius,
-            borderWidth: StyleSheet.hairlineWidth,
+            borderWidth: layout.stroke,
             borderColor: colors.separator,
           }}
         >
-          {rows.map((row, index) => (
-            <View
-              key={row.key ?? index}
-              style={
-                index > 0
-                  ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator }
-                  : undefined
-              }
-            >
-              {row}
-            </View>
-          ))}
+          {/* Rows start under the outline, not inside it, so each sits on the 52pt pitch the frames draw. */}
+          <View style={{ marginTop: -layout.stroke, paddingBottom: layout.stroke }}>
+            {rows.map((row, index) => (
+              <View key={row.key ?? index}>
+                <RowSeparatorContext.Provider value={index > 0}>{row}</RowSeparatorContext.Provider>
+                {index > 0 ? (
+                  <View
+                    pointerEvents="none"
+                    className="absolute left-0 right-0 top-0"
+                    style={{ height: layout.stroke, backgroundColor: colors.separator }}
+                  />
+                ) : null}
+              </View>
+            ))}
+          </View>
         </View>
       ) : (
         <View>{children}</View>

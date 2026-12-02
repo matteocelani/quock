@@ -266,7 +266,7 @@ export const motion: DesignMotion = {
 // Hit-target / surface dimensions consumed as numeric props (Avatar `size`, icon slots, etc.). All in pts.
 export interface DesignSize {
   iconHeroBack: number; // 22 — back chevron — between iconSize.xl + 2xl
-  iconRowBrand: number; // 22 — brand SVG glyph in settings rows (Discord/X/Ollama)
+  iconRowBrand: number; // 17 — brand SVG glyph in settings rows (GitHub, Discord), the size of a row's Lucide glyph
   avatarHeader: number; // 28 — avatar size in the chat top bar
   hitTargetMin: number; // 44 — Apple HIG minimum + avatar in profile row + sheet header slot
   segmentedSlot: number; // 208 — segmented control width inside settings row trailing slot ("System" at footnote semibold needs ~53pt of label room per cell)
@@ -289,7 +289,7 @@ export interface DesignSize {
 }
 export const size: DesignSize = {
   iconHeroBack: 22,
-  iconRowBrand: 22,
+  iconRowBrand: 17,
   avatarHeader: 28,
   hitTargetMin: 44,
   segmentedSlot: 208,
@@ -356,6 +356,7 @@ export interface DesignBoxShadow {
   drawerRowOn: string;
   liftedRow: string;
   stateTile: string;
+  profileAvatar: string; // the Settings profile avatar's soft lift
 }
 export const boxShadow: DesignBoxShadow = {
   glass: {
@@ -399,6 +400,7 @@ export const boxShadow: DesignBoxShadow = {
   drawerRowOn: "0 1px 3px rgba(0,0,0,0.06)",
   liftedRow: "0 12px 32px rgba(0,0,0,0.18)",
   stateTile: "0 12px 30px rgba(0,0,0,0.1)",
+  profileAvatar: "0 8px 24px rgba(0,0,0,0.07)",
   excerptRim: [
     "0 0 0 1px rgba(245,218,163,1)",
     "0 0 1px rgba(245,218,163,0.6)",
@@ -527,6 +529,7 @@ export interface DesignComponentLayout {
   // iOS 27 inset-grouped list geometry (§15).
   listSection: {
     cardRadius: number; // 22 — the design's .q-card
+    stroke: number; // 1 — card outlines and row separators, inside the row pitch, as the frames draw them
     insetX: number; // 16 — horizontal inset of the card from the screen edge
     rowHeightRegular: number; // 52 — regular (single-line) row height inside the card
     iconTile: number; // 30 — the soft square behind a row's icon
@@ -537,13 +540,17 @@ export interface DesignComponentLayout {
     rowPadRight: number; // 14 — leaves the chevron optically inside the card edge
     rowGap: number; // 12 — between the tile, the body, the value and the chevron
     rowGapLarge: number; // 14 — the same gap at accessibility sizes, where rows also pad 14 top and bottom
+    bodyGapLarge: number; // 2 — between a row's title and the line under it at accessibility sizes
     labelGap: number; // 7 — section label, card and footnote
     labelGapLarge: number; // 8
+    labelTracking: number; // 0.2 — letter spacing of the uppercase section labels
     pageGap: number; // 22 — between the sections of a pushed page
     pageGapLarge: number; // 26
     pageBottomPad: number; // 40 — air under the last section, beyond the safe area
     navGap: number; // 10 — between the nav row and the first section
-    bottomEdge: number; // 34 — the scroll-edge fade above the home indicator, beyond the safe area
+    bottomEdge: number; // 150 — the page colour washes over content scrolling off the bottom, across this height
+    hardEdgeOverhang: number; // 6 — the hard scroll edge ends this far under the nav row
+    edgeShowDistance: number; // 12 — scroll travel over which an edge fades in once content moves under it
   };
   // Attachment chip image thumbnail (60-pt square).
   attachmentChipThumb: number; // 60
@@ -766,14 +773,14 @@ export interface DesignComponentLayout {
   // iOS 27 alert geometry — capsule-continuous 34pt card with full-width stacked buttons.
   alertDialog: {
     widthRatio: number; // 0.70 — share of the display width, clamped by the two below.
-    widthMin: number; // 260 — narrow Android/SE displays: 70% of 320 is 224, too tight for a sentence. Stays inside the 21pt screen padding.
+    widthMin: number; // 290 — the design's .q-dialog width, which 70% of an iPhone falls short of; narrower displays shrink it to fit.
     widthMax: number; // 420 — on a tablet 70% would stretch the card past a comfortable reading measure. The kit fixes its alert at 300pt, but ours also hosts an editable prompt, and 300 reads cramped for text you have to read and rewrite.
     cornerRadius: number; // 34
-    padding: number; // 14
-    blockPaddingTop: number; // 8  — title/message block top pad (§11)
-    blockPaddingX: number; // 8  — title/message block side pad (§11)
-    blockPaddingBottom: number; // 24 — space between the text block and the actions row (§11)
-    blockGap: number; // 10 — title→message gap (§11); stock mt-* tiers miss it at the 14px rem
+    padding: number; // 16 — .q-dialog's side and bottom padding
+    blockPaddingTop: number; // 6  — tops the 16pt padding up to the card's 22pt
+    blockPaddingX: number; // 4  — the message's own side inset
+    blockPaddingBottom: number; // 18 — the message's 12pt foot plus the card's 6pt gap before the actions
+    blockGap: number; // 6 — title→message gap; stock mt-* tiers miss it at the 14px rem
     buttonHeight: number; // 48
     buttonGap: number; // 8 — gap between the action pills (gap-2 renders 7px at the 14px rem, so exact pt lives here)
     // The one-line field of a prompt alert (Rename Chat): 44 tall, radius 14, 14 / 10 side insets, 16 below the title, 22 above the actions.
@@ -927,6 +934,7 @@ export const componentLayout: DesignComponentLayout = {
   },
   listSection: {
     cardRadius: 22,
+    stroke: 1,
     insetX: 16,
     rowHeightRegular: 52,
     iconTile: 30,
@@ -937,13 +945,17 @@ export const componentLayout: DesignComponentLayout = {
     rowPadRight: 14,
     rowGap: 12,
     rowGapLarge: 14,
+    bodyGapLarge: 2,
     labelGap: 7,
     labelGapLarge: 8,
+    labelTracking: 0.2,
     pageGap: 22,
     pageGapLarge: 26,
     pageBottomPad: 40,
     navGap: 10,
-    bottomEdge: 34,
+    bottomEdge: 150,
+    hardEdgeOverhang: 6,
+    edgeShowDistance: 12,
   },
   attachmentChipThumb: 60,
   attachmentChipMaxWidth: 200,
@@ -1123,14 +1135,14 @@ export const componentLayout: DesignComponentLayout = {
   iconButton: { defaultIconSize: 22 },
   alertDialog: {
     widthRatio: 0.7,
-    widthMin: 260,
+    widthMin: 290,
     widthMax: 420,
     cornerRadius: 34,
-    padding: 14,
-    blockPaddingTop: 8,
-    blockPaddingX: 8,
-    blockPaddingBottom: 24,
-    blockGap: 10,
+    padding: 16,
+    blockPaddingTop: 6,
+    blockPaddingX: 4,
+    blockPaddingBottom: 18,
+    blockGap: 6,
     buttonHeight: 48,
     buttonGap: 8,
     field: { height: 44, radius: 14, padLeft: 14, padRight: 10, gap: 8, gapAbove: 16, gapBelow: 22 },

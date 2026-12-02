@@ -13,6 +13,8 @@ import { useSettingsStore } from "@/lib/stores/settings.store";
 import { TEXT_ACTIONS, currentInstruction } from "@/modules/settings/lib/textActions";
 
 const ROW_PAD_Y = 12;
+const ROW_BODY_GAP = 2;
+const SUBTITLE_LINES = 4;
 
 export function TextActionsView(): React.ReactElement {
   const router = useRouter();
@@ -35,6 +37,8 @@ export function TextActionsView(): React.ReactElement {
           meta={deepDive === null ? "Default" : "Custom"}
           accessory="chevron"
           padY={ROW_PAD_Y}
+          bodyGap={ROW_BODY_GAP}
+          subtitleLines={SUBTITLE_LINES}
           onPress={(): void => router.push("/settings/text-actions/deepDive")}
         />
         <ListRow
@@ -44,6 +48,8 @@ export function TextActionsView(): React.ReactElement {
           meta={webSearch === null ? "Default" : "Custom"}
           accessory="chevron"
           padY={ROW_PAD_Y}
+          bodyGap={ROW_BODY_GAP}
+          subtitleLines={SUBTITLE_LINES}
           onPress={(): void => router.push("/settings/text-actions/webSearch")}
         />
       </Section>

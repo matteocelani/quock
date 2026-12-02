@@ -1,21 +1,19 @@
-// Long-press on a fact: the row lifts over a blurred scrim with a menu of Copy, Edit… and Forget (red, apart).
+// Long-press on a fact: the row lifts over the sheet scrim with a menu of Copy, Edit… and Forget (red, apart).
 
-import { BlurView } from "expo-blur";
 import React from "react";
-import { Pressable as RNPressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Pressable as RNPressable, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Copy from "lucide-react-native/icons/copy";
 import Pencil from "lucide-react-native/icons/pencil";
 import Trash2 from "lucide-react-native/icons/trash-2";
 import { MenuDivider, MenuGroupGap, MenuItem, MenuSurface } from "@/components/settings/MenuParts";
-import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, zLayer } from "@/lib/design/tokens";
+import { useThemeColors } from "@/lib/theme/ThemeContext";
+import { boxShadow, componentLayout, zLayer } from "@/lib/design/tokens";
 import type { AnchorRect } from "@/lib/types/geometry";
 
-const LIFT_RADIUS = 16;
-const MENU_GAP = 10;
-const MENU_HEIGHT =
-  componentLayout.chatMenu.itemHeight * 3 + componentLayout.chatMenu.gap + StyleSheet.hairlineWidth;
+const LIFT_RADIUS = componentLayout.drawer.profileRadius;
+const MENU_GAP = componentLayout.drawer.previewMenuGap;
+const MENU_HEIGHT = componentLayout.chatMenu.itemHeight * 3 + componentLayout.chatMenu.gap;
 
 export interface FactMenuProps {
   visible: boolean;
@@ -38,7 +36,6 @@ export function FactMenu({
   onForget,
 }: FactMenuProps): React.ReactElement | null {
   const colors = useThemeColors();
-  const { resolved } = useTheme();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   if (!visible) return null;
@@ -48,12 +45,11 @@ export function FactMenu({
     below + MENU_HEIGHT > windowHeight - insets.bottom ? anchor.top - MENU_GAP - MENU_HEIGHT : below;
   return (
     <View className="absolute inset-0" style={{ zIndex: zLayer.menu }} testID="fact-menu">
-      <BlurView tint={resolved === "dark" ? "dark" : "light"} intensity={24} style={StyleSheet.absoluteFill} />
       <RNPressable
-        className="absolute inset-0 bg-scrim"
+        className="absolute inset-0"
         onPress={onClose}
         accessibilityLabel="Close menu"
-        style={{ opacity: 0.5 }}
+        style={{ backgroundColor: colors.scrimSheet }}
       />
       <View
         className="absolute bg-surface-raised-card justify-center"
@@ -65,10 +61,7 @@ export function FactMenu({
           paddingLeft: inset,
           paddingRight: componentLayout.listSection.rowPadRight,
           borderRadius: LIFT_RADIUS,
-          shadowColor: colors.shadow,
-          shadowOpacity: 0.18,
-          shadowRadius: 16,
-          shadowOffset: { width: 0, height: 12 },
+          boxShadow: boxShadow.liftedRow,
         }}
       >
         <Text className="font-sans text-body text-label" numberOfLines={2}>

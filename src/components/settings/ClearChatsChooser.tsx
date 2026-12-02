@@ -2,7 +2,7 @@
 // The sheet is the confirmation, so a choice deletes straight away.
 
 import React from "react";
-import { Pressable as RNPressable, StyleSheet, Text, View } from "react-native";
+import { Pressable as RNPressable, Text, View } from "react-native";
 import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/ui/Pressable";
@@ -70,7 +70,14 @@ export function ClearChatsChooser({
     shadowOffset: { width: 0, height: shadow.dialog.offsetY },
     elevation: shadow.dialog.elevation,
   };
-  const hairline = { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator };
+  // The separator lies inside the 56pt action, as the frames draw it.
+  const separator = (
+    <View
+      pointerEvents="none"
+      className="absolute left-0 right-0 top-0"
+      style={{ height: componentLayout.listSection.stroke, backgroundColor: colors.separator }}
+    />
+  );
   return (
     <Animated.View
       entering={FadeIn.duration(baseAnimationDurationMs)}
@@ -83,7 +90,8 @@ export function ClearChatsChooser({
         accessibilityRole="button"
         accessibilityLabel="Dismiss"
         onPress={onCancel}
-        className="absolute inset-0 bg-scrim"
+        className="absolute inset-0"
+        style={{ backgroundColor: colors.scrimSheet }}
       />
       <Animated.View
         entering={SlideInDown.duration(baseAnimationDurationMs)}
@@ -111,16 +119,18 @@ export function ClearChatsChooser({
               {formatClearChatsMessage(mineBytes, deviceBytes)}
             </Text>
           </View>
-          <View style={hairline}>
+          <View>
             <SheetAction label="Delete My Chats" onPress={onChooseMine} isDestructive testID="clear-mine" />
+            {separator}
           </View>
-          <View style={hairline}>
+          <View>
             <SheetAction
               label="Delete All Chats on This iPhone"
               onPress={onChooseDevice}
               isDestructive
               testID="clear-device"
             />
+            {separator}
           </View>
         </View>
         <View
