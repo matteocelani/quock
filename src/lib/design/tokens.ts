@@ -644,7 +644,7 @@ export interface DesignComponentLayout {
     sidePad: number; // 12 — card inset from the screen edges
     buttonSize: number; // 40 — plus and send
     barGap: number; // 8
-    jumpGap: number; // 8 — air between the card and the scroll-to-latest orb
+    jumpGap: number; // 10 — air between the card and the scroll-to-latest orb
     floatGap: number; // 9 — air between the card and the strip or panel floating over it
     hintGap: number; // 13 — and the no-model hint
     sendStroke: number; // 2.4 — the send arrow
@@ -1054,7 +1054,7 @@ export const componentLayout: DesignComponentLayout = {
     sidePad: 12,
     buttonSize: 40,
     barGap: 8,
-    jumpGap: 8,
+    jumpGap: 10,
     floatGap: 9,
     hintGap: 13,
     sendStroke: 2.4,

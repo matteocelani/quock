@@ -267,6 +267,18 @@ function MessageListInner(
   }, [messages, isStreaming, setFollow, isHitPending]);
   // Retry and regenerate reuse the same row id, so the new-tail check misses them; any stream start is user-initiated generation and should re-pin.
   const shouldOpenAtStartRef = useRef<boolean>(shouldOpenAtStart);
+  // Opened at the start, a thread longer than the screen offers the jump to its latest turn straight away.
+  const viewportRef = useRef<number>(0);
+  const hasOfferedJumpRef = useRef<boolean>(!shouldOpenAtStart);
+  const offerJumpIfLong = useCallback(
+    (contentHeight: number): void => {
+      if (hasOfferedJumpRef.current || viewportRef.current === 0) return;
+      if (contentHeight - viewportRef.current <= AT_BOTTOM_CLAMP_PX) return;
+      hasOfferedJumpRef.current = true;
+      setFollow(false);
+    },
+    [setFollow],
+  );
   useEffect(() => {
     if (!isStreaming || isDraggingRef.current) return;
     // A thread opened at its start that is already streaming stays put until the user moves.
@@ -302,6 +314,10 @@ function MessageListInner(
         onScrollBeginDrag={onBeginDrag}
         onScrollEndDrag={onEndDrag}
         onMomentumScrollEnd={onMomentumEnd}
+        onLayout={(e): void => {
+          viewportRef.current = e.nativeEvent.layout.height;
+        }}
+        onContentSizeChange={(_w: number, h: number): void => offerJumpIfLong(h)}
         // The last turn already carries the thread's gap below it, so the tail ends right at the composer, as drawn.
         contentContainerStyle={{ paddingTop: topInset, paddingBottom: Math.max(0, bottomInset - componentLayout.thread.turnGap) }}
         drawDistance={LIST_DRAW_DISTANCE}
