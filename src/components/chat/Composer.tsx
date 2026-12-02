@@ -21,6 +21,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
+import CircleAlert from "lucide-react-native/icons/circle-alert";
 import Brain from "lucide-react-native/icons/brain";
 import Globe from "lucide-react-native/icons/globe";
 import Plus from "lucide-react-native/icons/plus";
@@ -52,24 +53,13 @@ import {
 } from "@/lib/design/tokens";
 import type { ChatId } from "@/lib/types/ids";
 import { AttachmentChip } from "@/components/chat/AttachmentChip";
+import { invalidReasonText, TOTAL_TOO_LARGE_TEXT } from "@/modules/chat/lib/attachmentLabel";
 import {
-  ATTACHMENT_MAX_BYTES,
   ATTACHMENT_MAX_TOTAL_BYTES,
-  BYTES_PER_MB,
   COMPOSER_MAX_LINES,
   COMPOSER_SEND_MORPH_DURATION_MS,
 } from "@/modules/chat/constants";
-import type {
-  UiAttachment,
-  UiAttachmentInvalidReason,
-} from "@/modules/chat/types";
-
-// Rejection copy keyed by chip `invalidReason` so the text is consistent everywhere a chip appears.
-const INVALID_COPY: Record<UiAttachmentInvalidReason, string> = {
-  too_large: `Too large — ${Math.floor(ATTACHMENT_MAX_BYTES / BYTES_PER_MB)} MB max`,
-  unsupported_type: "Unsupported file type",
-  vision_required: "Switch to a vision model",
-};
+import type { UiAttachment } from "@/modules/chat/types";
 
 export interface ComposerProps {
   chatId: ChatId;
@@ -115,6 +105,7 @@ export function Composer({
   const hasWebSearch = useHasToolsCapability(model?.name);
   const hasThinking = useHasThinkingCapability(model?.name);
   const card = componentLayout.composerCard;
+  const strip = componentLayout.attachStrip;
   const [cardHeight, setCardHeight] = useState<number>(0);
   const handleCardLayout = useCallback((e: LayoutChangeEvent): void => {
     setCardHeight(Math.round(e.nativeEvent.layout.height));
@@ -139,19 +130,6 @@ export function Composer({
     () => validatedAttachments.some((a) => a.status === "invalid"),
     [validatedAttachments],
   );
-  // One global rejection line (deduped) instead of repeating the reason under every chip — e.g. all images flip to "Switch to a vision model" at once.
-  const invalidReasonText = useMemo<string | null>(() => {
-    const reasons = [
-      ...new Set(
-        validatedAttachments
-          .filter((a) => a.status === "invalid" && a.invalidReason !== undefined)
-          .map((a) => a.invalidReason as UiAttachmentInvalidReason),
-      ),
-    ];
-    return reasons.length > 0
-      ? reasons.map((r) => INVALID_COPY[r]).join(" · ")
-      : null;
-  }, [validatedAttachments]);
   // Total payload across the ready chips: a single oversized file is caught per-chip, but a pile of in-budget ones can still overflow the request and stall the stream.
   const isAttachmentTotalTooLarge = useMemo<boolean>(() => {
     const total = validatedAttachments
@@ -302,42 +280,42 @@ export function Composer({
         onLayout={handleComposerLayout}
       >
         {validatedAttachments.length > 0 ? (
-          // Chip band: a single horizontal scroller. The scroll-to-latest arrow is anchored to the input row
-          // below, so it never overlaps the chips — symmetric padding, no right-side reservation.
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{
-              paddingHorizontal: componentLayout.composer.chipScrollPadX,
-              paddingTop: componentLayout.composer.chipScrollPadTop,
-              gap: componentLayout.composer.chipScrollGap,
+          // The strip floats above the composer at its width, on its own surface; each bad item carries its own reason.
+          <View
+            className="bg-card self-center"
+            style={{
+              marginHorizontal: card.sidePad,
+              marginBottom: strip.gap,
+              width: `100%`,
+              maxWidth: strip.maxWidth,
+              padding: strip.pad,
+              gap: strip.gap,
+              borderRadius: strip.radius,
+              borderWidth: StyleSheet.hairlineWidth,
+              borderColor: colors.separator,
             }}
           >
-            {validatedAttachments.map((a) => (
-              <AttachmentChip
-                key={a.id}
-                filename={a.filename}
-                isImage={a.mimeType?.startsWith("image/") === true}
-                uri={a.uri}
-                invalid={a.status === "invalid"}
-                onRemove={() => onRemoveAttachment(a.id)}
-              />
-            ))}
-          </ScrollView>
-        ) : null}
-        {invalidReasonText !== null ? (
-          <Text
-            className="font-sans text-caption-1 text-destructive px-3 pb-1.5"
-            numberOfLines={1}
-          >
-            {invalidReasonText}
-          </Text>
-        ) : null}
-        {isAttachmentTotalTooLarge ? (
-          <Text className="font-sans text-caption-1 text-destructive px-3 pb-1">
-            Attachments too large —{" "}
-            {Math.floor(ATTACHMENT_MAX_TOTAL_BYTES / BYTES_PER_MB)} MB max total
-          </Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: strip.gap, alignItems: "flex-start" }}>
+              {validatedAttachments.map((a) => (
+                <AttachmentChip
+                  key={a.id}
+                  filename={a.filename}
+                  isImage={a.mimeType?.startsWith("image/") === true}
+                  uri={a.uri}
+                  sizeBytes={a.sizeBytes}
+                  invalid={a.status === "invalid"}
+                  {...(a.invalidReason !== undefined ? { reason: invalidReasonText(a.invalidReason, a.filename) } : {})}
+                  onRemove={() => onRemoveAttachment(a.id)}
+                />
+              ))}
+            </ScrollView>
+            {isAttachmentTotalTooLarge ? (
+              <View className="flex-row items-center" style={{ gap: 6 }}>
+                <CircleAlert size={iconSize.sm} color={colors.destructive} strokeWidth={strokeWidth.bold} />
+                <Text className="flex-1 font-sans text-caption-1 text-foreground">{TOTAL_TOO_LARGE_TEXT}</Text>
+              </View>
+            ) : null}
+          </View>
         ) : null}
         {/* Orb-row vertical padding is exact pt from the token (py-2.5 renders 8.75 under the 14px rem) so the blur height and jump-arrow anchor math stay true. */}
         <View

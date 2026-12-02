@@ -495,6 +495,29 @@ export interface DesignComponentLayout {
     barGap: number; // 8
     jumpGap: number; // 8 — air between the card and the scroll-to-latest orb
   };
+  attachStrip: {
+    radius: number; // 24 — the floating card above the composer
+    pad: number; // 8
+    gap: number; // 8
+    maxWidth: number; // 420 — same cap as the composer on wide screens
+    tile: number; // 72 — photo tile, and the height of a file row
+    tileRadius: number; // 16
+    removeSize: number; // 28 — remove x
+    removeInset: number; // 4
+    badge: number; // 18 — red alert badge on a bad tile
+    sentTile: number; // 64 — photo tile in a sent message
+    sentRadius: number; // 14
+  };
+  attachPanel: {
+    radius: number; // 30
+    pad: number; // 10
+    gap: number; // 8
+    tileHeight: number; // 88 — Camera / Photos / Files
+    tileRadius: number; // 22
+    cardRadius: number; // 22 — the Thinking card
+    iconBox: number; // 30
+    iconBoxRadius: number; // 9
+  };
   consent: {
     sidePad: number; // 16
     topPad: number; // 24
@@ -690,6 +713,29 @@ export const componentLayout: DesignComponentLayout = {
     buttonSize: 40,
     barGap: 8,
     jumpGap: 8,
+  },
+  attachStrip: {
+    radius: 24,
+    pad: 8,
+    gap: 8,
+    maxWidth: 420,
+    tile: 72,
+    tileRadius: 16,
+    removeSize: 28,
+    removeInset: 4,
+    badge: 18,
+    sentTile: 64,
+    sentRadius: 14,
+  },
+  attachPanel: {
+    radius: 30,
+    pad: 10,
+    gap: 8,
+    tileHeight: 88,
+    tileRadius: 22,
+    cardRadius: 22,
+    iconBox: 30,
+    iconBoxRadius: 9,
   },
   consent: {
     sidePad: 16,
