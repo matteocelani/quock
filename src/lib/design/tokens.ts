@@ -867,3 +867,92 @@ export const sheetPrimitive = {
   grabberHeight: 4,
   grabberTopOffset: 5,
 } as const;
+
+// The model sheet's own measurements (design/v2/30-model.html), in two tiers: the regular one and the one Dynamic Type
+// at AX3 draws. Both live here so the sheet never carries a bare number; `isLargeText` picks the tier.
+interface ModelSheetMetrics {
+  closeSize: number; // the × circle, and the empty slot that balances it
+  segmentHeight: number; // Local | Cloud track
+  segmentInset: number;
+  searchHeight: number;
+  searchPadX: number;
+  searchIcon: number;
+  filterHeight: number; // a filter chip
+  filterPadX: number;
+  filterGap: number;
+  filterIcon: number;
+  inUsePad: number; // inside the In use card
+  inUseGap: number;
+  inUseLogo: number; // tile and mark
+  inUseMark: number;
+  capabilityHeight: number; // the chips under the description
+  capabilityPadX: number;
+  capabilityIcon: number;
+  rowLogo: number; // a list row's tile and mark
+  rowMark: number;
+  rowGap: number; // tile to text
+  rowMinHeight: number;
+  chipHeight: number; // a size chip on a family card
+  familyLogo: number;
+  familyMark: number;
+  listGap: number; // between groups in the scrolling list
+  sectionGap: number; // label to its card
+}
+export const modelSheetMetrics: Record<"regular" | "accessibility", ModelSheetMetrics> = {
+  regular: {
+    closeSize: 32,
+    segmentHeight: 36,
+    segmentInset: 3,
+    searchHeight: 40,
+    searchPadX: 14,
+    searchIcon: 18,
+    filterHeight: 32,
+    filterPadX: 12,
+    filterGap: 8,
+    filterIcon: 15,
+    inUsePad: 16,
+    inUseGap: 12,
+    inUseLogo: 52,
+    inUseMark: 28,
+    capabilityHeight: 28,
+    capabilityPadX: 11,
+    capabilityIcon: 14,
+    rowLogo: 30,
+    rowMark: 18,
+    rowGap: 12,
+    rowMinHeight: 44,
+    chipHeight: 28,
+    familyLogo: 36,
+    familyMark: 20,
+    listGap: 14,
+    sectionGap: 8,
+  },
+  accessibility: {
+    closeSize: 44,
+    segmentHeight: 52,
+    segmentInset: 4,
+    searchHeight: 56,
+    searchPadX: 16,
+    searchIcon: 26,
+    filterHeight: 48,
+    filterPadX: 18,
+    filterGap: 10,
+    filterIcon: 24,
+    inUsePad: 18,
+    inUseGap: 14,
+    inUseLogo: 52,
+    inUseMark: 30,
+    capabilityHeight: 44,
+    capabilityPadX: 16,
+    capabilityIcon: 22,
+    rowLogo: 46,
+    rowMark: 28,
+    rowGap: 14,
+    rowMinHeight: 44,
+    chipHeight: 44,
+    familyLogo: 48,
+    familyMark: 26,
+    listGap: 16,
+    sectionGap: 10,
+  },
+};

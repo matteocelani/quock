@@ -64,6 +64,12 @@ class OnDeviceLLMModule : Module() {
       mapOf("model" to installed.reference, "bytes" to installed.bytes)
     }
 
+    // The system DownloadManager has no public pause, so Android offers Cancel only; the JS side hides Pause.
+    Function("supportsPause") { false }
+
+    // Removing the download from the DownloadManager ends the transfer; the pull in flight then fails as cancelled.
+    AsyncFunction("cancelPull") Coroutine { model: String -> store.remove(ModelRef.parse(model)) }
+
     AsyncFunction("remove") Coroutine { model: String ->
       val ref = ModelRef.parse(model)
       // A reply in flight holds the model's files open; stop it before they go.

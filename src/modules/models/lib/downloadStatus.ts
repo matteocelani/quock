@@ -1,0 +1,95 @@
+// The words under a download: how far it is, how long it has left, and why it stopped. Pure, so the copy can be tested.
+
+import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
+import {
+  DEVICE_NOUN,
+  classifyDownloadError,
+  downloadPercent,
+  formatModelBytes,
+  formatProgressBytes,
+  splitModelName,
+  type DownloadErrorKind,
+} from "@/modules/models/lib/localModels";
+
+// Under this many seconds of data a rate is a guess, and a wrong "about 1 min" is worse than none.
+const MIN_SECONDS_FOR_ESTIMATE = 4;
+
+// "about 3 min", "about 2 hr"; null until there is enough to go on.
+export function estimateTimeLeft(download: OnDeviceDownload, now: number): string | null {
+  const seconds = (now - download.startedAt) / 1000;
+  const received = download.completed - download.startCompleted;
+  if (seconds < MIN_SECONDS_FOR_ESTIMATE || received <= 0 || download.total <= download.completed) return null;
+  const secondsLeft = (download.total - download.completed) / (received / seconds);
+  const minutes = Math.ceil(secondsLeft / 60);
+  if (minutes < 1) return null;
+  if (minutes < 60) return `about ${minutes} min`;
+  return `about ${Math.round(minutes / 60)} hr`;
+}
+
+export function downloadingLine(download: OnDeviceDownload, now: number): string {
+  if (download.total <= 0) return "Starting download…";
+  const parts = ["Downloading", formatProgressBytes(download.completed, download.total)];
+  const left = estimateTimeLeft(download, now);
+  if (left !== null) parts.push(left);
+  return parts.join(" · ");
+}
+
+export type StoppedKind = DownloadErrorKind | "paused";
+
+export interface StoppedDownload {
+  kind: StoppedKind;
+  text: string;
+  actionLabel: string;
+}
+
+function shortName(model: string): string {
+  const { family, tag } = splitModelName(model);
+  return tag ? `${family}:${tag}` : family;
+}
+
+// What a stopped download says and offers. The native store words its own failures; the picker words them again in the
+// design's register, keeping only the numbers.
+export function describeStoppedDownload(model: string, download: OnDeviceDownload): StoppedDownload {
+  const progress = download.total > 0 ? formatProgressBytes(download.completed, download.total) : null;
+  if (download.isPaused) {
+    return {
+      kind: "paused",
+      text: progress ? `Download paused at ${progress}.` : "Download paused.",
+      actionLabel: "Resume",
+    };
+  }
+  const kind = classifyDownloadError(download.errorMessage);
+  if (kind === "storage") {
+    // "This model needs 4.2 GB of free storage and 1.1 GB is available." is already the design's sentence.
+    return {
+      kind,
+      text: download.errorMessage ?? "There is not enough free storage for this model.",
+      actionLabel: `Open ${DEVICE_NOUN} Storage`,
+    };
+  }
+  if (kind === "damaged") {
+    return {
+      kind,
+      text: `The files of ${shortName(model)} are damaged. Download the model again to use it.`,
+      actionLabel: "Download Again",
+    };
+  }
+  return {
+    kind,
+    text: progress
+      ? `Download stopped. The connection was lost at ${progress}.`
+      : "Download stopped. The connection was lost.",
+    actionLabel: "Resume",
+  };
+}
+
+export function chipPercent(download: OnDeviceDownload): number {
+  return downloadPercent(download.completed, download.total);
+}
+
+// "4.3 of 10.2 GB" in the context menu's title.
+export function menuTitle(model: string, download: OnDeviceDownload | undefined, bytes: number): string {
+  const detail =
+    download && download.total > 0 ? formatProgressBytes(download.completed, download.total) : formatModelBytes(bytes);
+  return `${shortName(model)} · ${detail}`;
+}

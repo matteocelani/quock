@@ -1,5 +1,8 @@
 import {
+  canPauseOnDevicePull,
+  cancelOnDevicePull,
   isOnDeviceModelName,
+  pauseOnDevicePull,
   prepareOnDeviceModel,
 } from "@/lib/onDevice/onDeviceLLM";
 
@@ -25,6 +28,14 @@ describe("prepareOnDeviceModel", () => {
     await expect(prepareOnDeviceModel("qwen3.5:2b-mlx-bf16")).resolves.toBe(
       false,
     );
+  });
+});
+
+describe("pausing and cancelling a download", () => {
+  it("is a no-op where the native module is absent", async () => {
+    expect(canPauseOnDevicePull()).toBe(false);
+    await expect(pauseOnDevicePull("qwen3.5:2b-mlx-bf16")).resolves.toBeUndefined();
+    await expect(cancelOnDevicePull("qwen3.5:2b-mlx-bf16")).resolves.toBeUndefined();
   });
 });
 
