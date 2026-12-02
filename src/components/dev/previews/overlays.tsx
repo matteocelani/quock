@@ -525,7 +525,7 @@ const SELECTION_PAGES = {
 // Where "GIL" lands in the reply on this simulator (SF Pro wraps the paragraph as iOS does); measured, not computed.
 // The frame keeps 53pt from the menu's top to the selected line's top.
 const EDIT_MENU_LIFT = 53;
-const GIL_BOX = { left: 145.5, top: 433, width: 24, height: 24 };
+const GIL_BOX = { left: 145.5, top: 429, width: 24, height: 24 };
 
 // The selection on "GIL" with its handles, and the edit menu above it.
 function SelectionStandIn({ page }: { page: keyof typeof SELECTION_PAGES }): React.ReactElement {
