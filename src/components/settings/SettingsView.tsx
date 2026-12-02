@@ -201,31 +201,33 @@ export function SettingsView({
         decelerationRate="normal"
         keyboardShouldPersistTaps="handled"
       >
-        <Section label="Appearance">
+        <Section label="Models">
           <ListRow
-            icon={Palette}
-            label="Theme"
+            icon={Sparkles}
+            label="Default model"
+            subtitle={modelLabel}
+            onPress={handleChangeModel}
             trailing={
-              <View className="pr-2" style={{ width: size.segmentedSlot }}>
-                <SegmentedControl
-                  options={[...THEME_OPTIONS]}
-                  value={themeMode}
-                  onChange={handleThemeChange}
-                  size="compact"
-                />
-              </View>
-            }
-          />
-          <ListRow
-            icon={Vibrate}
-            label="Haptics"
-            trailing={
-              <Switch value={haptics} onValueChange={handleHapticsChange} />
+              // §15 drill-in chevrons carry the tertiary label tint (external-link rows stay secondary).
+              <ChevronRight size={iconSize.md} color={colors.labelTertiary} />
             }
             showDivider={false}
           />
         </Section>
-        <Section label="Excerpt actions">
+        <Section label="Chat">
+          <ListRow
+            icon={BookUser}
+            label="Memory"
+            trailing={
+              <Switch
+                value={isMemoryEnabled}
+                onValueChange={setMemoryEnabled}
+              />
+            }
+          />
+          <AnswerNotificationRow />
+        </Section>
+        <Section label="Text actions">
           <ListRow
             icon={Sparkles}
             label="Deep dive"
@@ -254,28 +256,31 @@ export function SettingsView({
             showDivider={false}
           />
         </Section>
-        <Section label="Chat">
+        <Section label="Appearance">
           <ListRow
-            icon={Sparkles}
-            label="Default model"
-            subtitle={modelLabel}
-            onPress={handleChangeModel}
+            icon={Palette}
+            label="Theme"
             trailing={
-              // §15 drill-in chevrons carry the tertiary label tint (external-link rows stay secondary).
-              <ChevronRight size={iconSize.md} color={colors.labelTertiary} />
+              <View className="pr-2" style={{ width: size.segmentedSlot }}>
+                <SegmentedControl
+                  options={[...THEME_OPTIONS]}
+                  value={themeMode}
+                  onChange={handleThemeChange}
+                  size="compact"
+                />
+              </View>
             }
           />
           <ListRow
-            icon={BookUser}
-            label="Memory"
+            icon={Vibrate}
+            label="Haptics"
             trailing={
-              <Switch
-                value={isMemoryEnabled}
-                onValueChange={setMemoryEnabled}
-              />
+              <Switch value={haptics} onValueChange={handleHapticsChange} />
             }
+            showDivider={false}
           />
-          <AnswerNotificationRow />
+        </Section>
+        <Section label="Privacy & data">
           <ListRow
             icon={Trash2}
             label="Clear all chats"

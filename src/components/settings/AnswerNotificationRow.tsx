@@ -16,6 +16,7 @@ function AnswerNotificationRowImpl(): React.ReactElement | null {
       icon={Bell}
       label="Answer notifications"
       trailing={<Switch value={isEnabled} onValueChange={onChange} />}
+      showDivider={false}
     />
   );
 }

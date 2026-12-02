@@ -85,7 +85,13 @@ function ListRowImpl({
   const leadingNode =
     leading ??
     (IconComponent ? (
-      <IconComponent size={iconSize.xl} color={iconColor} />
+      // The design's icon tile: a soft rounded square behind the glyph, so a row's icon reads as one mark.
+      <View
+        className="items-center justify-center bg-fill-tertiary"
+        style={{ width: componentLayout.listSection.iconTile, height: componentLayout.listSection.iconTile, borderRadius: componentLayout.listSection.iconTileRadius }}
+      >
+        <IconComponent size={iconSize.lg} color={iconColor} />
+      </View>
     ) : null);
   // ChatRow toggles this during swipe so the timestamp doesn't overlap the revealed action buttons.
   const trailingMetaOpacity = useSharedValue(hideTrailingMeta ? 0 : 1);
@@ -98,7 +104,7 @@ function ListRowImpl({
     opacity: trailingMetaOpacity.value,
   }));
   // `centerLeading` centers a radio/checkbox against the full label+chips+subtitle stack rather than just the label.
-  const alignmentClass = centerLeading ? "items-center" : "items-start";
+  const alignmentClass = centerLeading ? "items-center" : "items-center";
   // Render the divider as a `borderBottom` on the content itself — a sibling `<View>` with `height: hairlineWidth` rasterises irregularly above the Glass blur, while iOS's native border-hairline path stays stable.
   const contentStyle = React.useMemo(() => {
     // 16pt inset + 52pt regular-row floor from the token — minHeight lets stacked rows (chips/subtitle) grow past it naturally. §15 leading/content/trailing gap is the same 16pt as the inset (gap-* tiers miss it at the 14px rem).
@@ -118,7 +124,7 @@ function ListRowImpl({
       className={clsx("flex-row py-3.5", alignmentClass)}
       style={contentStyle}
     >
-      {leadingNode}
+      {leadingNode ? <View className="self-center">{leadingNode}</View> : null}
       <View className="flex-1">
         <View className="flex-row items-center gap-2">
           <Text
@@ -219,7 +225,7 @@ function ListRowImpl({
           </Text>
         ) : null}
       </View>
-      {trailing}
+      {trailing ? <View className="self-center">{trailing}</View> : null}
     </View>
   );
   return onPress ? (

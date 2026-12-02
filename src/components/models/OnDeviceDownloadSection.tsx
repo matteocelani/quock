@@ -98,7 +98,7 @@ export const OnDeviceDownloadSection = React.memo(
     }, [catalogQuery.data, models, query, activeFilters]);
     if (downloadable.length === 0) return null;
     return (
-      <Section label="Download to this device" className="mt-6">
+      <Section label="Download to this device" className="mt-6" isInset>
         {downloadable.map((entry, index) => (
           <DownloadRow
             key={entry.model}

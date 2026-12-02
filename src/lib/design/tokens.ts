@@ -443,6 +443,8 @@ export interface DesignComponentLayout {
     cardRadius: number; // 26
     insetX: number; // 16 — horizontal inset of the card from the screen edge
     rowHeightRegular: number; // 52 — regular (single-line) row height inside the card
+    iconTile: number; // 30 — the soft square behind a row's icon
+    iconTileRadius: number; // 9
   };
   // Attachment chip image thumbnail (60-pt square).
   attachmentChipThumb: number; // 60
@@ -626,6 +628,8 @@ export const componentLayout: DesignComponentLayout = {
     cardRadius: 26,
     insetX: 16,
     rowHeightRegular: 52,
+    iconTile: 30,
+    iconTileRadius: 9,
   },
   attachmentChipThumb: 60,
   attachmentChipMaxWidth: 200,
