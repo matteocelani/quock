@@ -323,7 +323,7 @@ export interface DesignShadows {
   orb: DesignShadowRecipe; // GlassOrb Android solid-fallback lift (iOS lift lives in boxShadow.glass)
 }
 export const shadow: DesignShadows = {
-  thumb: { opacity: 0.15, radius: 2, offsetY: 1, elevation: 2 },
+  thumb: { opacity: 0.15, radius: 2, offsetY: 2, elevation: 2 },
   dialog: { opacity: 0.24, radius: 30, offsetY: 12, elevation: 12 },
   orb: { opacity: 0.1, radius: 8, offsetY: 3, elevation: 3 },
 };
@@ -501,12 +501,12 @@ export interface DesignComponentLayout {
     fadeOutBy: number; // 0.45 — fully gone by here
     fadeInFrom: number; // 0.35 — starts here, overlapping just enough to read as a cross-fade
   };
-  // iOS 27 UISwitch geometry — wide track, white pill knob.
+  // UISwitch geometry — 51×31 track, round white knob (the frames' Memory switch).
   toggleSwitch: {
-    trackWidth: number; // 64
-    trackHeight: number; // 28
-    knobWidth: number; // 38
-    knobHeight: number; // 24
+    trackWidth: number; // 51
+    trackHeight: number; // 31
+    knobWidth: number; // 27
+    knobHeight: number; // 27
     inset: number; // 2 — knob padding inside the track
     knobStretch: number; // 6 — press-state width growth, anchored to the active edge (kit Pressed variants)
   };
@@ -884,10 +884,10 @@ export const componentLayout: DesignComponentLayout = {
     fadeInFrom: 0.35,
   },
   toggleSwitch: {
-    trackWidth: 64,
-    trackHeight: 28,
-    knobWidth: 38,
-    knobHeight: 24,
+    trackWidth: 51,
+    trackHeight: 31,
+    knobWidth: 27,
+    knobHeight: 27,
     inset: 2,
     knobStretch: 6,
   },
