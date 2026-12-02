@@ -138,7 +138,7 @@ export function Button({
       : {}),
   };
   const textClass = clsx(
-    "font-sans font-medium",
+    "font-sans font-semibold",
     VARIANT_TEXT_CLASSES[variant],
     SIZE_TEXT_CLASSES[size],
   );
