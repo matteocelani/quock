@@ -124,6 +124,7 @@ Features today: `chat`, `auth`, `models`, `settings`.
 | GlassOrb / Button primitives | `src/components/ui/{GlassOrb,Button}.tsx` |
 | Markdown parser (LLM-defensive) | `src/components/ui/markdown/parseMarkdown.ts` |
 | Floating header pattern | `src/components/layout/FloatingHeader.tsx` |
+| Regular-width layout (iPad, Mac window) | `src/lib/design/layout.ts` (rules) · `src/lib/hooks/useLayout.ts` · `regularLayout` in `tokens.ts` |
 | Magic number registry (shared) | `src/lib/constants/magic-numbers.ts` |
 | Design file, visual decisions, building UI from frames | `DESIGN.md` · `design/README.md` |
 
