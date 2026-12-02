@@ -115,6 +115,15 @@ describe("text matching", () => {
     expect(parts?.before.startsWith("…")).toBe(true);
     expect(parts?.after.endsWith("…")).toBe(true);
   });
+
+  it("leads in with one word and cuts the tail at a word boundary", () => {
+    expect(snippetAround("Anchor it, then this regex finds every date in that format.", "regex")).toEqual({
+      before: "…this ",
+      match: "regex",
+      after: " finds every date…",
+    });
+    expect(snippetAround("A regex here", "regex")).toEqual({ before: "A ", match: "regex", after: " here" });
+  });
 });
 
 describe("searchChats", () => {

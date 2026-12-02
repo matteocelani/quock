@@ -1,11 +1,12 @@
 // The chats drawer's content: title and search, the bucketed list (or its loading, empty, failed and search states) and the profile row. Pure UI: the container feeds it data and actions.
 
 import React, { useCallback, useMemo, useRef, useState } from "react";
-import { Keyboard, ScrollView, Text, View } from "react-native";
+import { Keyboard, Modal, ScrollView, Text, View } from "react-native";
 import Reanimated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import MessagesSquare from "lucide-react-native/icons/messages-square";
+import Search from "lucide-react-native/icons/search";
 import SquarePen from "lucide-react-native/icons/square-pen";
 import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import { ChatDrawerProfile } from "@/components/chat/ChatDrawerProfile";
@@ -35,6 +36,8 @@ export interface ChatHistoryInitial {
   menu?: { chatId: ChatId; frame: ChatRowFrame };
   renamingChatId?: ChatId;
   swipe?: { chatId: ChatId; action: "pin" | "delete" };
+  // How far the list starts scrolled.
+  scrollY?: number;
 }
 
 export interface ChatHistoryViewProps {
@@ -202,9 +205,8 @@ export function ChatHistoryView({
   return (
     <View
       className="flex-1"
-      // Starts below the floating orbs, not under them: they stay anchored while this page slides in, so the same inset
-      // the message list uses to clear them applies here — otherwise the title and the search field sit beneath glass.
-      style={{ paddingTop: insets.top + componentLayout.floatingHeader.topGap }}
+      // The panel slides over the orbs, so its title row starts right at the safe area, where the frames draw it.
+      style={{ paddingTop: insets.top }}
     >
       <View
         style={{
@@ -279,6 +281,7 @@ export function ChatHistoryView({
         />
       ) : isSearching && !hasResults ? (
         <ChatDrawerState
+          icon={Search}
           title={`No Results for “${trimmedQuery}”`}
           message="Try a different word or phrase."
           bottomInset={keyboardHeight}
@@ -307,6 +310,7 @@ export function ChatHistoryView({
           className="flex-1"
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
+          {...(initial?.scrollY !== undefined ? { contentOffset: { x: 0, y: initial.scrollY } } : {})}
           // Runs to the very bottom edge and pads past it, so the last row can scroll clear of the blur instead of
           // ending underneath it.
           contentContainerStyle={{ paddingBottom: layout.listBottomPad }}
@@ -364,6 +368,9 @@ export function ChatHistoryView({
           handleDelete(menuTarget.chat.id);
         }}
       />
+      {/* Its own window: an alert is centred on the display and rides above the keyboard, not inside the drawer. */}
+      <Modal visible={renamingId !== null} transparent animationType="fade" statusBarTranslucent>
+      <View className="flex-1" style={{ marginBottom: keyboardHeight }}>
       <ConfirmDialog
         visible={renamingId !== null}
         title="Rename Chat"
@@ -381,6 +388,8 @@ export function ChatHistoryView({
           setRenamingId(null);
         }}
       />
+      </View>
+      </Modal>
     </View>
   );
 }

@@ -589,7 +589,7 @@ export interface DesignComponentLayout {
     skeletonSectionHeight: number; // 18 — the placeholder for a section label
   };
   // The wash behind a message a search hit opened.
-  searchHit: { bleed: number; padY: number; radius: number };
+  searchHit: { insetX: number; padY: number; radius: number }; // insetX 6 — the wash's inset from the screen edge: the 16pt reading margin less its 10pt bleed
   // The pill search field (.q-search), shared by the chats drawer and the model picker.
   searchField: {
     height: number; // 40
@@ -776,8 +776,8 @@ export interface DesignComponentLayout {
     blockGap: number; // 10 — title→message gap (§11); stock mt-* tiers miss it at the 14px rem
     buttonHeight: number; // 48
     buttonGap: number; // 8 — gap between the action pills (gap-2 renders 7px at the 14px rem, so exact pt lives here)
-    textAreaMinHeight: number; // 52 — a MINIMUM, not a height: the field grows to maxLines (3 x 22 + 2 x 8 = 82) before it scrolls
-    textAreaRadius: number; // 20 — concentric with the card (34 - padding 14). The kit's 26 is half of its fixed 52pt single-line field, i.e. a capsule; ours grows, and a radius that equals half the height at one line stops doing so at three, so the control would change identity mid-typing
+    // The one-line field of a prompt alert (Rename Chat): 44 tall, radius 14, 14 / 10 side insets, 16 below the title, 22 above the actions.
+    field: { height: number; radius: number; padLeft: number; padRight: number; gap: number; gapAbove: number; gapBelow: number };
   };
   // iOS 27 button control heights — consumed as numeric style values (Tailwind h-* tiers stay rem-derived).
   button: {
@@ -986,7 +986,7 @@ export const componentLayout: DesignComponentLayout = {
     skeletonRowHeight: 14,
     skeletonSectionHeight: 18,
   },
-  searchHit: { bleed: 10, padY: 8, radius: 14 },
+  searchHit: { insetX: 6, padY: 8, radius: 14 },
   searchField: { height: 40, padLeft: 14, padRight: 6, gap: 8 },
   chatNotice: {
     insetX: 16,
@@ -1133,8 +1133,7 @@ export const componentLayout: DesignComponentLayout = {
     blockGap: 10,
     buttonHeight: 48,
     buttonGap: 8,
-    textAreaMinHeight: 52,
-    textAreaRadius: 20,
+    field: { height: 44, radius: 14, padLeft: 14, padRight: 10, gap: 8, gapAbove: 16, gapBelow: 22 },
   },
   button: {
     heightLarge: 50,
