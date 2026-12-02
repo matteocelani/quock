@@ -1,20 +1,15 @@
-// Single row in ChatHistoryPanel — ListRow + ReanimatedSwipeable revealing Pin, Rename and Delete.
+// Single row in ChatHistoryPanel — swipe right to Pin, swipe left to Delete, long-press for the full menu.
 
 import React, { useCallback, useRef } from "react";
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
-import Reanimated, {
-  type SharedValue,
-  useAnimatedStyle,
-} from "react-native-reanimated";
-import Pencil from "lucide-react-native/icons/pencil";
 import Pin from "lucide-react-native/icons/pin";
 import PinOff from "lucide-react-native/icons/pin-off";
 import Trash2 from "lucide-react-native/icons/trash-2";
 import { type LucideIcon } from "lucide-react-native";
 import { Text, View } from "react-native";
-import { GlassOrb } from "@/components/ui/GlassOrb";
+import { AnsweringDots } from "@/components/chat/AnsweringDots";
 import { Pressable } from "@/components/ui/Pressable";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -22,137 +17,54 @@ import {
   componentLayout,
   iconSize,
   motion,
-  opacity,
+  strokeWidth,
   timingsNamed,
 } from "@/lib/design/tokens";
 import type { ChatSummary } from "@/lib/db/types";
 import type { ChatId } from "@/lib/types/ids";
+import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
+
+export interface ChatRowFrame {
+  // Window-space top and height of the row, for placing the long-press menu under it.
+  y: number;
+  height: number;
+}
 
 export interface ChatRowProps {
   chat: ChatSummary;
   isCurrent: boolean;
   onTap: (id: ChatId) => void;
   onDelete: (id: ChatId) => void;
-  onRename: (id: ChatId, currentTitle: string) => void;
   onPin: (id: ChatId, isPinned: boolean) => void;
+  onLongPress: (chat: ChatSummary, frame: ChatRowFrame) => void;
   /** Called whenever this row's swipe opens. The parent uses it to enforce a "single open at a time" rule by closing any previously opened row. */
   onSwipeOpen?: (swipeable: SwipeableMethods | null) => void;
 }
 
-interface RailActionProps {
+interface SwipeActionProps {
   icon: LucideIcon;
-  label: string;
   fill: string;
   onPress: () => void;
   accessibilityLabel: string;
   testID: string;
 }
-function RailAction({
-  icon: Icon,
-  label,
-  fill,
-  onPress,
-  accessibilityLabel,
-  testID,
-}: RailActionProps): React.ReactElement {
+// Opaque rounded block the row's height, like Mail's: icon only, the label lives in the accessibility name.
+function SwipeAction({ icon: Icon, fill, onPress, accessibilityLabel, testID }: SwipeActionProps): React.ReactElement {
   const colors = useThemeColors();
   return (
-    <View className="items-center gap-1">
-      <GlassOrb
-        variant="regular"
-        lift="contained"
-        interactive
-        onPress={onPress}
-        tintColor={fill}
-        borderRadius={999}
-        accessibilityLabel={accessibilityLabel}
-        testID={testID}
+    <Pressable onPress={onPress} accessibilityLabel={accessibilityLabel} testID={testID}>
+      <View
+        className="items-center justify-center"
+        style={{
+          width: componentLayout.drawerState.actionWidth,
+          height: componentLayout.drawer.rowMinHeight,
+          borderRadius: componentLayout.drawer.rowRadius,
+          backgroundColor: fill,
+        }}
       >
-        <View className="w-15 h-8.5 items-center justify-center">
-          <Icon size={iconSize.lg} color={colors.actionForeground} />
-        </View>
-      </GlassOrb>
-      {/* Hidden from VoiceOver: the capsule's own label already says it, and twice reads as a stutter. */}
-      <Text
-        className="font-sans text-caption-2 text-label-secondary"
-        numberOfLines={1}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        {label}
-      </Text>
-    </View>
-  );
-}
-
-interface RightActionsProps {
-  progress: SharedValue<number>;
-  isPinned: boolean;
-  onPin: () => void;
-  onRename: () => void;
-  onDelete: () => void;
-}
-// Own component so `useAnimatedStyle` (a hook) can read the progress SharedValue from renderRightActions.
-function RightActions({
-  progress,
-  isPinned,
-  onPin,
-  onRename,
-  onDelete,
-}: RightActionsProps): React.ReactElement {
-  const colors = useThemeColors();
-  const animatedStyle = useAnimatedStyle(() => {
-    "worklet";
-    const p = progress.value;
-    // Buttons grow from motion.scaleFrom → 1 mirroring the swipe distance.
-    const scale = motion.scaleFrom + p * (1 - motion.scaleFrom);
-    // Two-segment ramp so buttons look "ready" well before the row is fully open.
-    const op =
-      p < opacity.midpoint
-        ? p
-        : opacity.midpoint +
-          ((p - opacity.midpoint) / (1 - opacity.midpoint)) *
-            (1 - opacity.midpoint);
-    return {
-      opacity: op,
-      transform: [{ scale }],
-    };
-  });
-  return (
-    <Reanimated.View
-      className="flex-row items-center gap-2"
-      // Right edge on the same 16pt grid as the timestamp; the sliding row brings its own left inset.
-      style={[
-        { paddingRight: componentLayout.listSection.insetX },
-        animatedStyle,
-      ]}
-    >
-      <RailAction
-        icon={isPinned ? PinOff : Pin}
-        label={isPinned ? "Unpin" : "Pin"}
-        fill={colors.actionPin}
-        onPress={onPin}
-        accessibilityLabel={isPinned ? "Unpin chat" : "Pin chat"}
-        testID="chat-row-pin"
-      />
-      {/* `Pencil` (classic edit glyph) distinguishes the swipe rename action from the `PenLine` compose icon used for "New chat" at the top of the sheet. */}
-      <RailAction
-        icon={Pencil}
-        label="Rename"
-        fill={colors.actionNeutral}
-        onPress={onRename}
-        accessibilityLabel="Rename chat"
-        testID="chat-row-rename"
-      />
-      <RailAction
-        icon={Trash2}
-        label="Delete"
-        fill={colors.destructive}
-        onPress={onDelete}
-        accessibilityLabel="Delete chat"
-        testID="chat-row-delete"
-      />
-    </Reanimated.View>
+        <Icon size={iconSize.xl} color={colors.actionForeground} strokeWidth={strokeWidth.regular} />
+      </View>
+    </Pressable>
   );
 }
 
@@ -161,24 +73,19 @@ export function ChatRow({
   isCurrent,
   onTap,
   onDelete,
-  onRename,
   onPin,
+  onLongPress,
   onSwipeOpen,
 }: ChatRowProps): React.ReactElement {
   const haptics = useHaptics();
+  const colors = useThemeColors();
+  const isAnswering = useIsStreaming(chat.id);
   const swipeableRef = useRef<SwipeableMethods>(null);
-  // Tracks the swipe state so we can fade out the trailing meta caption while the action rail is exposed.
-  // Holds the deferred-dialog timer so we can cancel it if the row unmounts (sheet dismissed) before it fires —
-  // otherwise the rename/delete dialog would pop up over the parent after the sheet has already closed.
+  const rowRef = useRef<View>(null);
+  // Holds the deferred-action timer so we can cancel it if the row unmounts before it fires.
   const pendingActionRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Defer the dialog until the swipeable close animation finishes — otherwise its gesture handler stays armed and the row refuses to reopen on the next swipe.
-  const handleRenamePress = useCallback((): void => {
-    swipeableRef.current?.close();
-    pendingActionRef.current = setTimeout(() => {
-      onRename(chat.id, chat.title);
-    }, timingsNamed.swipeCloseTail);
-  }, [chat.id, chat.title, onRename]);
-  // A light tap on press: unlike rename and delete there is no dialog after it, so the hand needs the confirmation.
+  // Defer the action until the swipeable close animation finishes — otherwise its gesture handler stays armed and the row refuses to reopen on the next swipe.
+  // A light tap on pin: unlike delete there is no toast after it, so the hand needs the confirmation.
   const handlePinPress = useCallback((): void => {
     haptics.light();
     swipeableRef.current?.close();
@@ -200,17 +107,39 @@ export function ChatRow({
     },
     [],
   );
-  const renderRightActions = useCallback(
-    (progress: SharedValue<number>): React.ReactElement => (
-      <RightActions
-        progress={progress}
-        isPinned={chat.isPinned}
-        onPin={handlePinPress}
-        onRename={handleRenamePress}
-        onDelete={handleDeletePress}
-      />
+  const handleLongPress = useCallback((): void => {
+    haptics.medium();
+    rowRef.current?.measureInWindow((_x, y, _width, height) => {
+      onLongPress(chat, { y, height });
+    });
+  }, [chat, haptics, onLongPress]);
+  const renderLeftActions = useCallback(
+    (): React.ReactElement => (
+      <View style={{ paddingLeft: componentLayout.drawer.rowInset, paddingRight: componentLayout.drawerState.actionGap }}>
+        <SwipeAction
+          icon={chat.isPinned ? PinOff : Pin}
+          fill={colors.actionPin}
+          onPress={handlePinPress}
+          accessibilityLabel={chat.isPinned ? "Unpin chat" : "Pin chat"}
+          testID="chat-row-pin"
+        />
+      </View>
     ),
-    [chat.isPinned, handlePinPress, handleRenamePress, handleDeletePress],
+    [chat.isPinned, colors.actionPin, handlePinPress],
+  );
+  const renderRightActions = useCallback(
+    (): React.ReactElement => (
+      <View style={{ paddingLeft: componentLayout.drawerState.actionGap, paddingRight: componentLayout.drawer.rowInset }}>
+        <SwipeAction
+          icon={Trash2}
+          fill={colors.destructive}
+          onPress={handleDeletePress}
+          accessibilityLabel="Delete chat"
+          testID="chat-row-delete"
+        />
+      </View>
+    ),
+    [colors.destructive, handleDeletePress],
   );
   // Fallback to the excerpt when the chat has no title yet (drafts).
   const rowLabel = chat.title.length > 0 ? chat.title : chat.excerpt;
@@ -218,17 +147,22 @@ export function ChatRow({
     <View>
       <ReanimatedSwipeable
         ref={swipeableRef}
+        renderLeftActions={renderLeftActions}
         renderRightActions={renderRightActions}
+        overshootLeft={false}
         overshootRight={false}
         friction={motion.swipeFriction}
+        leftThreshold={motion.swipeRightThreshold}
         rightThreshold={motion.swipeRightThreshold}
-        // `willOpen` fires at animation start so meta-fade aligns; surfaces the ref for the parent's single-open rule.
+        // `willOpen` fires at animation start; surfaces the ref for the parent's single-open rule.
         onSwipeableWillOpen={(): void => {
           onSwipeOpen?.(swipeableRef.current);
         }}
       >
         <Pressable
+          ref={rowRef}
           onPress={(): void => onTap(chat.id)}
+          onLongPress={handleLongPress}
           accessibilityLabel={rowLabel}
           testID={`chat-row-${chat.id}`}
           className={isCurrent ? "bg-surface-raised-card" : undefined}
@@ -240,12 +174,15 @@ export function ChatRow({
             justifyContent: "center",
           }}
         >
-          <Text
-            className={isCurrent ? "font-sans font-semibold text-body text-label" : "font-sans text-body text-label"}
-            numberOfLines={1}
-          >
-            {rowLabel}
-          </Text>
+          <View className="flex-row items-center" style={{ gap: 10 }}>
+            <Text
+              className={isCurrent ? "flex-1 font-sans font-semibold text-body text-label" : "flex-1 font-sans text-body text-label"}
+              numberOfLines={1}
+            >
+              {rowLabel}
+            </Text>
+            {isAnswering ? <AnsweringDots /> : null}
+          </View>
         </Pressable>
       </ReanimatedSwipeable>
     </View>

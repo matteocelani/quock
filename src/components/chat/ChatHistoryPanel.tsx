@@ -3,13 +3,20 @@
 
 import clsx from "clsx";
 import React, { useCallback, useMemo, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Keyboard, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Reanimated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
+import MessagesSquare from "lucide-react-native/icons/messages-square";
+import Search from "lucide-react-native/icons/search";
 import SquarePen from "lucide-react-native/icons/square-pen";
-import { ChatRow } from "@/components/chat/ChatRow";
+import TriangleAlert from "lucide-react-native/icons/triangle-alert";
+import { ChatDrawerState, ChatListSkeleton } from "@/components/chat/ChatDrawerState";
+import { ChatRow, type ChatRowFrame } from "@/components/chat/ChatRow";
+import { ChatRowMenu } from "@/components/chat/ChatRowMenu";
+import { ChatSearchRow } from "@/components/chat/ChatSearchRow";
+import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { GlassOrb } from "@/components/ui/GlassOrb";
 import { SearchInput } from "@/components/ui/SearchInput";
@@ -28,9 +35,18 @@ import { useUpdateChatPinned } from "@/modules/chat/hooks/useUpdateChatPinned";
 import { useToast } from "@/lib/hooks/useToast";
 import {
   groupChats,
+  searchChats,
   type Bucket,
 } from "@/modules/chat/lib/chatTimestamp";
+import type { ChatSummary } from "@/lib/db/types";
 import type { ChatId } from "@/lib/types/ids";
+
+interface MenuTarget {
+  chat: ChatSummary;
+  // Row top relative to the panel, and its height.
+  top: number;
+  height: number;
+}
 
 export interface ChatHistoryPanelProps {
   // Drives the empty-draft sweep only; the panel itself is always mounted behind the screen.
@@ -40,6 +56,22 @@ export interface ChatHistoryPanelProps {
   onNewChat: () => void;
   // Excluded from `deleteEmpty()` so the currently-open empty chat is not removed under the Composer's feet.
   currentChatId?: ChatId;
+}
+
+function SectionLabel({ label, isFirst }: { label: string; isFirst: boolean }): React.ReactElement {
+  return (
+    <Text
+      // Below the kit's Body-17-semibold section header on purpose: chat titles are 17 themselves, so a
+      // header at that size matches its content and the page flattens. 16pt inset shared with the rows.
+      className={clsx(
+        "font-sans font-semibold text-footnote uppercase text-label-secondary mb-1",
+        isFirst ? "mt-4.5" : "mt-6",
+      )}
+      style={{ paddingLeft: componentLayout.listSection.insetX }}
+    >
+      {label}
+    </Text>
+  );
 }
 
 export function ChatHistoryPanel({
@@ -59,9 +91,23 @@ export function ChatHistoryPanel({
   const db = useDb();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const panelHeight = useWindowDimensions().height;
   const [query, setQuery] = useState<string>("");
   const [renamingId, setRenamingId] = useState<ChatId | null>(null);
   const [renameValue, setRenameValue] = useState<string>("");
+  const [isSearchFocused, setIsSearchFocused] = useState<boolean>(false);
+  const [menuTarget, setMenuTarget] = useState<MenuTarget | null>(null);
+  const [keyboardHeight, setKeyboardHeight] = useState<number>(0);
+  const panelRef = useRef<View>(null);
+  // Centres the no-results state in the space the keyboard leaves.
+  React.useEffect(() => {
+    const show = Keyboard.addListener("keyboardWillShow", (e) => setKeyboardHeight(e.endCoordinates.height));
+    const hide = Keyboard.addListener("keyboardWillHide", () => setKeyboardHeight(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
   // Sweep empty drafts on each open since /c creates a row on every new-chat tap.
   React.useEffect(() => {
     if (!isOpen) return;
@@ -74,23 +120,17 @@ export function ChatHistoryPanel({
         console.warn("ChatHistoryPanel: deleteEmpty failed", err);
       });
   }, [isOpen, db.chats, chatsQuery, currentChatId]);
-  const buckets = useMemo<Bucket[]>(() => {
-    const raw = chatsQuery.data ?? [];
-    // Defense-in-depth: skip rows with empty title AND excerpt even before deleteEmpty runs.
-    const nonEmpty = raw.filter(
-      (c) => c.title.trim().length > 0 || c.excerpt.trim().length > 0,
-    );
-    const trimmed = query.trim().toLowerCase();
-    const filtered =
-      trimmed.length === 0
-        ? nonEmpty
-        : nonEmpty.filter(
-            (c) =>
-              c.title.toLowerCase().includes(trimmed) ||
-              c.excerpt.toLowerCase().includes(trimmed),
-          );
-    return groupChats(filtered);
-  }, [chatsQuery.data, query]);
+  // Defense-in-depth: skip rows with empty title AND excerpt even before deleteEmpty runs.
+  const nonEmpty = useMemo<ChatSummary[]>(
+    () => (chatsQuery.data ?? []).filter((c) => c.title.trim().length > 0 || c.excerpt.trim().length > 0),
+    [chatsQuery.data],
+  );
+  const trimmedQuery = query.trim();
+  const isSearching = trimmedQuery.length > 0;
+  const buckets = useMemo<Bucket[]>(() => groupChats(nonEmpty), [nonEmpty]);
+  const results = useMemo(() => searchChats(nonEmpty, trimmedQuery), [nonEmpty, trimmedQuery]);
+  const hasResults = results.titles.length + results.messages.length > 0;
+  const now = new Date();
   const handleSelect = useCallback(
     (id: ChatId): void => {
       onSelectChat(id);
@@ -144,10 +184,47 @@ export function ChatHistoryPanel({
     },
     [toast, updateChatPinned],
   );
+  const handleLongPress = useCallback((chat: ChatSummary, frame: ChatRowFrame): void => {
+    panelRef.current?.measureInWindow((_x, panelY) => {
+      setMenuTarget({ chat, top: frame.y - panelY, height: frame.height });
+    });
+  }, []);
+  const closeMenu = useCallback((): void => {
+    setMenuTarget(null);
+  }, []);
+  const handleShare = useCallback(
+    (id: ChatId): void => {
+      db.messages
+        .listByChat(id)
+        .then((rows) => {
+          const transcript = rows
+            .filter((m) => (m.role === "user" || m.role === "assistant") && m.content.length > 0)
+            .map((m) => `${m.role === "user" ? "You" : "Quock"}: ${m.content}`)
+            .join("\n\n");
+          if (transcript.length === 0) {
+            toast({ title: "Nothing to share yet", tone: "info" });
+            return;
+          }
+          return Share.share({ message: transcript });
+        })
+        .catch((err: unknown) => {
+          console.warn("ChatHistoryPanel: share failed", err);
+        });
+    },
+    [db.messages, toast],
+  );
+  const handleCancelSearch = useCallback((): void => {
+    setQuery("");
+    setIsSearchFocused(false);
+    Keyboard.dismiss();
+  }, []);
   const handleRename = useCallback((id: ChatId, currentTitle: string): void => {
     setRenamingId(id);
     setRenameValue(currentTitle);
   }, []);
+  const isLoading = chatsQuery.isLoading;
+  const isError = chatsQuery.isError && chatsQuery.data === undefined;
+  const isEmpty = !isLoading && !isError && nonEmpty.length === 0;
   const trimmedRename = renameValue.trim();
   const confirmRenameNow = useCallback((): void => {
     if (renamingId === null || trimmedRename.length === 0) return;
@@ -168,6 +245,7 @@ export function ChatHistoryPanel({
   }, [renameChat, renamingId, toast, trimmedRename]);
   return (
     <View
+      ref={panelRef}
       className="flex-1"
       // Starts below the floating orbs, not under them: they stay anchored while this page slides in, so the same inset
       // the message list uses to clear them applies here — otherwise the title and the search field sit beneath glass.
@@ -190,29 +268,84 @@ export function ChatHistoryPanel({
         </GlassOrb>
       </View>
       <View
-        className="pt-3 pb-2"
-        style={{ paddingHorizontal: componentLayout.listSection.insetX }}
+        className="flex-row items-center pt-3 pb-2"
+        style={{ paddingHorizontal: componentLayout.listSection.insetX, gap: componentLayout.drawer.titleGap + 2 }}
       >
-        <SearchInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search chats and messages"
-          testID="chats-search"
-        />
-      </View>
-      {buckets.length === 0 ? (
-        <View className="flex-1 px-4 py-10 items-center">
-          <Text className="font-sans font-semibold text-body text-foreground text-center mb-1">
-            {query.trim().length > 0
-              ? `No chats match "${query.trim()}"`
-              : "No chats yet"}
-          </Text>
-          <Text className="font-sans text-footnote text-muted-foreground text-center">
-            {query.trim().length > 0
-              ? "Try a different search term"
-              : "Tap the compose button to start a conversation"}
-          </Text>
+        <View className="flex-1">
+          <SearchInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search chats and messages"
+            onFocus={(): void => setIsSearchFocused(true)}
+            onBlur={(): void => setIsSearchFocused(false)}
+            isDisabled={isEmpty}
+            testID="chats-search"
+          />
         </View>
+        {isSearchFocused || isSearching ? (
+          <Pressable onPress={handleCancelSearch} haptic={false} accessibilityLabel="Cancel search" testID="chats-search-cancel">
+            <Text className="font-sans text-body text-primary">Cancel</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {isLoading ? (
+        <View className="flex-1 overflow-hidden">
+          <ChatListSkeleton />
+        </View>
+      ) : isError ? (
+        <ChatDrawerState
+          icon={TriangleAlert}
+          title="Couldn’t load chats."
+          isTitleLarge
+          message="They’re still on this iPhone."
+          action={
+            <Button variant="secondary" size="md" onPress={(): void => void chatsQuery.refetch()} testID="chats-retry">
+              Try Again
+            </Button>
+          }
+          testID="chats-error"
+        />
+      ) : isEmpty ? (
+        <ChatDrawerState
+          icon={MessagesSquare}
+          message="Chats you start show up here."
+          isMessageBody
+          action={
+            <Button variant="primary" size="md" onPress={handleNew} testID="chats-empty-new">
+              <View className="flex-row items-center" style={{ gap: 6 }}>
+                <SquarePen size={iconSize.md} color={colors.primaryForeground} strokeWidth={strokeWidth.regular} />
+                <Text className="font-sans font-semibold text-subhead text-primary-foreground">New Chat</Text>
+              </View>
+            </Button>
+          }
+          testID="chats-empty"
+        />
+      ) : isSearching && !hasResults ? (
+        <ChatDrawerState
+          icon={Search}
+          title={`No Results for “${trimmedQuery}”`}
+          message="Try a different word or phrase."
+          bottomInset={keyboardHeight}
+          testID="chats-no-results"
+        />
+      ) : isSearching ? (
+        <ScrollView
+          className="flex-1"
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingBottom: componentLayout.drawer.listBottomPad + keyboardHeight }}
+        >
+          {results.titles.length > 0 ? <SectionLabel label="Titles" isFirst /> : null}
+          {results.titles.map((hit) => (
+            <ChatSearchRow key={hit.chat.id} hit={hit} now={now} onTap={handleSelect} />
+          ))}
+          {results.messages.length > 0 ? (
+            <SectionLabel label="In Messages" isFirst={results.titles.length === 0} />
+          ) : null}
+          {results.messages.map((hit) => (
+            <ChatSearchRow key={hit.chat.id} hit={hit} now={now} onTap={handleSelect} />
+          ))}
+        </ScrollView>
       ) : (
         <ScrollView
           className="flex-1"
@@ -229,17 +362,7 @@ export function ChatHistoryPanel({
                 key={`bucket-${bucket.label}`}
                 layout={surfaceLayoutTransition}
               >
-                <Text
-                  // Below the kit's Body-17-semibold section header on purpose: chat titles are 17 themselves, so a
-                  // header at that size matches its content and the page flattens. 16pt inset shared with the rows.
-                  className={clsx(
-                    "font-sans font-semibold text-footnote uppercase text-label-secondary mb-1",
-                    bucketIndex === 0 ? "mt-4.5" : "mt-6",
-                  )}
-                  style={{ paddingLeft: componentLayout.listSection.insetX }}
-                >
-                  {bucket.label}
-                </Text>
+                <SectionLabel label={bucket.label} isFirst={bucketIndex === 0} />
               </Reanimated.View>,
               ...bucket.rows.map((chat) => (
                 <Reanimated.View key={chat.id} layout={surfaceLayoutTransition}>
@@ -248,7 +371,7 @@ export function ChatHistoryPanel({
                     isCurrent={chat.id === currentChatId}
                     onTap={handleSelect}
                     onDelete={handleDelete}
-                    onRename={handleRename}
+                    onLongPress={handleLongPress}
                     onPin={handlePin}
                     onSwipeOpen={handleSwipeOpen}
                   />
@@ -284,6 +407,30 @@ export function ChatHistoryPanel({
           <ChevronRight size={iconSize.xl} color={colors.labelTertiary} strokeWidth={strokeWidth.regular} />
         </View>
       </Pressable>
+      {menuTarget !== null ? (
+        <ChatRowMenu
+          isPinned={menuTarget.chat.isPinned}
+          anchor={{ top: menuTarget.top, height: menuTarget.height }}
+          containerHeight={panelHeight}
+          onClose={closeMenu}
+          onPin={(): void => {
+            closeMenu();
+            handlePin(menuTarget.chat.id, !menuTarget.chat.isPinned);
+          }}
+          onRename={(): void => {
+            closeMenu();
+            handleRename(menuTarget.chat.id, menuTarget.chat.title);
+          }}
+          onShare={(): void => {
+            closeMenu();
+            handleShare(menuTarget.chat.id);
+          }}
+          onDelete={(): void => {
+            closeMenu();
+            handleDelete(menuTarget.chat.id);
+          }}
+        />
+      ) : null}
       <ConfirmDialog
         visible={renamingId !== null}
         title="Rename chat"
