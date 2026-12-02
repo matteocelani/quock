@@ -1,8 +1,8 @@
-// Entry route — redirects to /c (authed) or /login; spinner is a fallback while the native splash is still up.
+// Entry route — redirects to /c (authed) or /login; while the check runs, Home's outline holds the screen.
 
 import { Redirect } from "expo-router";
 import React from "react";
-import { View } from "react-native";
+import { LaunchOutline } from "@/components/global/LaunchOutline";
 import { Spinner } from "@/components/ui/Spinner";
 import { timingsNamed } from "@/lib/design/tokens";
 import { useAuthContext } from "@/modules/auth/context/AuthContext";
@@ -22,9 +22,7 @@ export default function Index(): React.ReactElement {
   }, [status]);
   if (status === "checking") {
     return (
-      <View className="flex-1 items-center justify-center bg-background">
-        {shouldShowSpinner ? <Spinner /> : null}
-      </View>
+      <LaunchOutline>{shouldShowSpinner ? <Spinner /> : null}</LaunchOutline>
     );
   }
   if (status === "authenticated") {
