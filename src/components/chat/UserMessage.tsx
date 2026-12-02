@@ -129,6 +129,10 @@ function UserMessageImpl({
       console.warn("UserMessage: clipboard write failed", err);
     }
   }, [message.content]);
+  const bubbleMenu = useMemo(
+    () => ({ content: message.content, ...(onEdit !== undefined ? { onEdit: handleStartEdit } : {}) }),
+    [message.content, onEdit, handleStartEdit],
+  );
   return (
     <Animated.View style={animatedStyle}>
       {hasAttachments ? (
@@ -159,7 +163,7 @@ function UserMessageImpl({
           onClose={(): void => setViewing(null)}
         />
       ) : null}
-      <MessageBubble role="user" isEditing={isEditing}>
+      <MessageBubble role="user" isEditing={isEditing} menu={bubbleMenu}>
         <Text
           className="font-sans text-body text-label"
           numberOfLines={isFolded ? USER_MESSAGE_COLLAPSED_LINES : undefined}

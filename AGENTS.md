@@ -126,6 +126,8 @@ Features today: `chat`, `auth`, `models`, `settings`.
 | GlassOrb / Button primitives | `src/components/ui/{GlassOrb,Button}.tsx` |
 | Markdown parser (LLM-defensive) | `src/components/ui/markdown/parseMarkdown.ts` |
 | Floating header pattern | `src/components/layout/FloatingHeader.tsx` |
+| Native selectable reply text, context menus (iOS, `modules/native-text/`, JS wrappers in `src/lib/native/`; Android and Jest fall back to the React renderer and the old excerpt menu) | `src/components/ui/markdown/NativeMarkdown.tsx` · `src/components/global/UserMessageMenu.tsx` |
+| Toast wording shared by 2+ call sites | `src/lib/hooks/toastCatalog.ts` (copy follows `design/v2/65-toasts.html`) |
 | Magic number registry (shared) | `src/lib/constants/magic-numbers.ts` |
 | Design file, visual decisions, building UI from frames | `DESIGN.md` · `design/README.md` |
 

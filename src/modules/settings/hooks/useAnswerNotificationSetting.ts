@@ -2,8 +2,9 @@
 // Extracted from SettingsView so the view stays under the size budget.
 
 import { useCallback, useEffect } from "react";
-import { AppState, Linking } from "react-native";
+import { AppState } from "react-native";
 import { useToast } from "@/lib/hooks/useToast";
+import { notificationsDeniedToast } from "@/lib/hooks/toastCatalog";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import {
   hasAnswerNotificationPermission,
@@ -30,18 +31,7 @@ export function useAnswerNotificationSetting(): UseAnswerNotificationSettingResu
         .then((isGranted) => {
           setEnabled(isGranted);
           if (!isGranted) {
-            toast({
-              title: "Notifications are off for Quock",
-              description: "Turn them on in iOS Settings.",
-              action: {
-                label: "Open Settings",
-                onPress: (): void => {
-                  Linking.openSettings().catch((err: unknown) => {
-                    console.warn("[settings] opening iOS Settings failed:", err);
-                  });
-                },
-              },
-            });
+            toast(notificationsDeniedToast());
           }
         })
         .catch((err: unknown) => {
@@ -51,6 +41,16 @@ export function useAnswerNotificationSetting(): UseAnswerNotificationSettingResu
             title: "Couldn't turn on notifications.",
             description: "Try again in a moment.",
             tone: "error",
+            action: {
+              label: "Try Again",
+              onPress: (): void => {
+                requestAnswerNotificationPermission()
+                  .then(setEnabled)
+                  .catch((retryErr: unknown) => {
+                    console.warn("[settings] notification permission retry failed:", retryErr);
+                  });
+              },
+            },
           });
         });
     },

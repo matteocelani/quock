@@ -11,6 +11,7 @@ import { FloatingHeader } from "@/components/layout/FloatingHeader";
 import { ModelPickerSheet } from "@/components/models/ModelPickerSheet";
 import { Drawer } from "@/components/ui/Drawer";
 import { useUIStore } from "@/lib/stores/ui.store";
+import { useNotifyAsk } from "@/lib/notifications/useNotifyAsk";
 import { asChatId, type ChatId } from "@/lib/types/ids";
 import type { SearchHitTarget } from "@/modules/chat/types";
 import {
@@ -46,8 +47,10 @@ export default function ChatSectionLayout(): React.ReactElement {
   );
   // Navigate FIRST, then close: the new chat mounts behind a panel that still covers the screen, so the slide reveals
   // it already loaded instead of revealing the old one and swapping under the user's eyes.
+  const askToNotify = useNotifyAsk();
   const handleSelectChat = useCallback(
     (selectedId: ChatId, hit?: SearchHitTarget): void => {
+      askToNotify(chatId);
       router.replace(
         hit === undefined
           ? `/c/${selectedId}`
@@ -55,7 +58,7 @@ export default function ChatSectionLayout(): React.ReactElement {
       );
       closeChatHistory();
     },
-    [router, closeChatHistory],
+    [router, closeChatHistory, askToNotify, chatId],
   );
   // A tap while Quock is still running. The tap that launches it is taken by `/c` instead, before it makes a new chat.
   // A sheet left open would cover the answer, and the model picker would retarget the tapped chat under the user.
@@ -72,9 +75,10 @@ export default function ChatSectionLayout(): React.ReactElement {
     [closeModelPicker, closeChatMenu, handleSelectChat],
   );
   const handleNewChat = useCallback((): void => {
+    askToNotify(chatId);
     router.replace("/c");
     closeChatHistory();
-  }, [router, closeChatHistory]);
+  }, [router, closeChatHistory, askToNotify, chatId]);
   return (
     <View className="flex-1 bg-background">
       <Drawer

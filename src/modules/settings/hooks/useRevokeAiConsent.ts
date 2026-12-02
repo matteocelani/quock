@@ -33,6 +33,7 @@ export function useRevokeAiConsent(): UseRevokeAiConsentResult {
   signOutRef.current = signOut;
   revokeAiConsentRef.current = revokeAiConsent;
   toastRef.current = toast;
+  const retryRef = useRef<() => void>(() => undefined);
   const openConfirm = useCallback((): void => {
     setIsConfirmOpen(true);
   }, []);
@@ -53,12 +54,18 @@ export function useRevokeAiConsent(): UseRevokeAiConsentResult {
         await memory.clearAllDevice();
       } catch (err) {
         console.warn("useRevokeAiConsent: revoke reset failed", err);
-        toastRef.current({ title: "Could not complete the reset", tone: "error" });
+        toastRef.current({
+          title: "Couldn't delete all data.",
+          description: "Check your connection, then try again.",
+          tone: "error",
+          action: { label: "Try Again", onPress: (): void => retryRef.current() },
+        });
         return;
       }
       revokeAiConsentRef.current();
     })();
   }, [memory]);
+  retryRef.current = confirmRevoke;
   return useMemo<UseRevokeAiConsentResult>(
     () => ({ isConfirmOpen, openConfirm, closeConfirm, confirmRevoke }),
     [isConfirmOpen, openConfirm, closeConfirm, confirmRevoke],

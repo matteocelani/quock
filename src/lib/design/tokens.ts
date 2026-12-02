@@ -719,6 +719,7 @@ export interface DesignComponentLayout {
     width: number; // 250 — the header More menu
     itemHeight: number; // 44
     gap: number; // 8 — air between the header capsule and its menu
+    groupGap: number; // 8 — the band that sets Delete Chat apart
     itemPadX: number; // 16
     iconSize: number; // 19 — the trailing glyph of a menu row
     scaleFrom: number; // 0.9 — a chat row's menu opens out of its row from this scale
@@ -1053,9 +1054,9 @@ export const componentLayout: DesignComponentLayout = {
   thinkingPill: { height: 30, padLeft: 10, padRight: 12 },
   replyNotice: { radius: 18, iconCircle: 32, actionInset: 42 },
   reasoningRule: { marginLeft: 17, paddingLeft: 13 },
-  chatMenu: { width: 250, itemHeight: 44, gap: 8, itemPadX: 16, iconSize: 19, scaleFrom: 0.9, pressedOpacity: 0.5 },
   themeMenu: { width: 220, edgeInset: 12, dropOffset: 12 },
   actionSheet: { rowHeight: 56, sideInset: 8, bottomInset: 34, gap: 8, radius: 26 },
+  chatMenu: { width: 250, itemHeight: 44, gap: 8, groupGap: 8, itemPadX: 16, iconSize: 19, scaleFrom: 0.9, pressedOpacity: 0.5 },
   iconButton: { defaultIconSize: 22 },
   alertDialog: {
     widthRatio: 0.7,
@@ -1132,6 +1133,45 @@ export const sheetPrimitive = {
   grabberHeight: 4,
   grabberTopOffset: 5,
 } as const;
+// Type table for the native selectable reply text: mirrors the Markdown tiers (text-reply, title-2…subhead) so the
+// UITextView sets the same sizes, leading and gaps as the React tree it stands in for.
+export interface NativeTextStyle {
+  fontSize: number;
+  lineHeight: number;
+  weight: "regular" | "medium" | "semibold" | "bold";
+  kern: number;
+  spacingAfter: number;
+  spacingBefore?: number;
+  color: "label" | "secondary";
+  markerWidth?: number;
+}
+const NATIVE_BLOCK_GAP = 12.25;
+const NATIVE_HEADING_TOP = 3.5;
+export const nativeText = {
+  codeFontSize: 15,
+  blockGap: NATIVE_BLOCK_GAP,
+  listGap: 3.5,
+  styles: {
+    body: { fontSize: 17, lineHeight: 24, weight: "regular", kern: -0.43, spacingAfter: NATIVE_BLOCK_GAP, color: "label" },
+    quote: { fontSize: 17, lineHeight: 24, weight: "regular", kern: -0.43, spacingAfter: NATIVE_BLOCK_GAP, color: "secondary" },
+    bullet: { fontSize: 17, lineHeight: 24, weight: "regular", kern: -0.43, spacingAfter: NATIVE_BLOCK_GAP, color: "label", markerWidth: 22 },
+    ordered: { fontSize: 17, lineHeight: 24, weight: "regular", kern: -0.43, spacingAfter: NATIVE_BLOCK_GAP, color: "label", markerWidth: 25 },
+    heading1: { fontSize: 22, lineHeight: 28, weight: "bold", kern: -0.26, spacingAfter: NATIVE_BLOCK_GAP, spacingBefore: NATIVE_HEADING_TOP, color: "label" },
+    heading2: { fontSize: 20, lineHeight: 25, weight: "semibold", kern: -0.45, spacingAfter: NATIVE_BLOCK_GAP, spacingBefore: NATIVE_HEADING_TOP, color: "label" },
+    heading3: { fontSize: 17, lineHeight: 22, weight: "semibold", kern: -0.43, spacingAfter: NATIVE_BLOCK_GAP, spacingBefore: NATIVE_HEADING_TOP, color: "label" },
+    heading4: { fontSize: 16, lineHeight: 21, weight: "semibold", kern: -0.31, spacingAfter: NATIVE_BLOCK_GAP, spacingBefore: NATIVE_HEADING_TOP, color: "label" },
+    heading5: { fontSize: 15, lineHeight: 20, weight: "semibold", kern: -0.23, spacingAfter: NATIVE_BLOCK_GAP, spacingBefore: NATIVE_HEADING_TOP, color: "label" },
+    heading6: { fontSize: 15, lineHeight: 20, weight: "semibold", kern: -0.23, spacingAfter: NATIVE_BLOCK_GAP, spacingBefore: NATIVE_HEADING_TOP, color: "secondary" },
+  },
+} as const satisfies {
+  codeFontSize: number;
+  blockGap: number;
+  listGap: number;
+  styles: Record<string, NativeTextStyle>;
+};
+export type NativeTextStyleKey = keyof typeof nativeText.styles;
+// The lifted preview of a sent message is clipped to the bubble's corner (frame: Lift, radius 22).
+export const nativeMenu = { bubbleRadius: 22 } as const;
 
 // The italic serif accent word in the onboarding headlines.
 export const typeAccent = {

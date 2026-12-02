@@ -74,7 +74,15 @@ export function ChatHistoryPanel({
         {
           onError: (err: Error) => {
             console.warn("ChatHistoryPanel: failed to update pin", err);
-            toast({ title: isPinned ? "Could not pin chat" : "Could not unpin chat", tone: "error" });
+            toast({
+              title: isPinned ? "Couldn't pin the chat." : "Couldn't unpin the chat.",
+              description: "Quock couldn't save the change on this iPhone.",
+              tone: "error",
+              action: {
+                label: "Try Again",
+                onPress: (): void => updateChatPinned.mutate({ id, isPinned }),
+              },
+            });
           },
         },
       );
@@ -110,7 +118,15 @@ export function ChatHistoryPanel({
         {
           onError: (err: Error) => {
             console.warn("ChatHistoryPanel: failed to rename", err);
-            toast({ title: "Could not rename chat", tone: "error" });
+            toast({
+              title: "Couldn't rename the chat.",
+              description: "Quock couldn't save the change on this iPhone.",
+              tone: "error",
+              action: {
+                label: "Try Again",
+                onPress: (): void => renameChat.mutate({ id, title }),
+              },
+            });
           },
         },
       );

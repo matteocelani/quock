@@ -48,16 +48,23 @@ export function useClearChats(): UseClearChatsResult {
   clearAllRef.current = clearAll;
   clearDeviceDataRef.current = clearDeviceData;
   toastRef.current = toast;
+  // Try Again re-runs the choice that failed; set below, once both callbacks exist.
+  const retryClearMineRef = useRef<() => void>(() => undefined);
+  const retryClearDeviceRef = useRef<() => void>(() => undefined);
   // The chooser IS the confirmation, so a choice deletes straight away — no second dialog.
   const clearMine = useCallback((): void => {
     setIsChooserOpen(false);
     void (async (): Promise<void> => {
       try {
         await clearAllRef.current();
-        toastRef.current({ title: "My chats cleared", tone: "success" });
       } catch (err) {
         console.warn("useClearChats: failed to clear chats", err);
-        toastRef.current({ title: "Could not clear chats", tone: "error" });
+        toastRef.current({
+          title: "Couldn't delete your chats.",
+          description: "Quock couldn't save the change on this iPhone.",
+          tone: "error",
+          action: { label: "Try Again", onPress: (): void => retryClearMineRef.current() },
+        });
       }
     })();
   }, []);
@@ -66,16 +73,19 @@ export function useClearChats(): UseClearChatsResult {
     void (async (): Promise<void> => {
       try {
         await clearDeviceDataRef.current();
-        toastRef.current({
-          title: "All chats cleared on this device",
-          tone: "success",
-        });
       } catch (err) {
         console.warn("useClearChats: failed to clear device data", err);
-        toastRef.current({ title: "Could not clear chats", tone: "error" });
+        toastRef.current({
+          title: "Couldn't delete your chats.",
+          description: "Quock couldn't save the change on this iPhone.",
+          tone: "error",
+          action: { label: "Try Again", onPress: (): void => retryClearDeviceRef.current() },
+        });
       }
     })();
   }, []);
+  retryClearMineRef.current = clearMine;
+  retryClearDeviceRef.current = clearDevice;
   return useMemo<UseClearChatsResult>(
     () => ({
       isChooserOpen,

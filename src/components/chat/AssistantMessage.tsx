@@ -126,12 +126,14 @@ function AssistantMessageImpl({
   );
   const handleCopy = useCallback((): void => {
     Clipboard.setStringAsync(message.content)
-      .then(() => {
-        toast({ title: "Copied to clipboard", tone: "success" });
-      })
       .catch((err: unknown) => {
         console.warn("AssistantMessage: clipboard write failed", err);
-        toast({ title: "Copy failed", tone: "error" });
+        toast({
+          title: "Couldn't copy the reply.",
+          description: "The clipboard isn't available right now.",
+          tone: "error",
+          action: { label: "Try Again", onPress: (): void => void Clipboard.setStringAsync(message.content) },
+        });
       });
   }, [message.content, toast]);
   const handleRegenerate = useCallback((): void => {

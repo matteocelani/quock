@@ -20,6 +20,8 @@ interface SettingsState {
   isMemoryEnabled: boolean;
   // Off by default: turning it on is what asks iOS for permission, so nobody is prompted for a feature they never chose.
   isAnswerNotificationEnabled: boolean;
+  // The in-context notification ask has been shown; it is never repeated.
+  hasAskedAnswerNotification: boolean;
   // Excerpt-action instructions the user can reword. Null means "use the shipped default", so improving a default
   // reaches everyone instead of being shadowed by a copy written into storage on first launch.
   deepDiveInstruction: string | null;
@@ -29,6 +31,7 @@ interface SettingsState {
   setHapticsEnabled: (enabled: boolean) => void;
   setMemoryEnabled: (isMemoryEnabled: boolean) => void;
   setAnswerNotificationEnabled: (isAnswerNotificationEnabled: boolean) => void;
+  setHasAskedAnswerNotification: (hasAsked: boolean) => void;
   acceptAiConsent: () => void;
   setOnDeviceOnly: (isOnDeviceOnly: boolean) => void;
   revokeAiConsent: () => void;
@@ -71,6 +74,7 @@ export const useSettingsStore = create<SettingsState>()(
       isOnDeviceOnly: false,
       isMemoryEnabled: DEFAULT_MEMORY,
       isAnswerNotificationEnabled: false,
+      hasAskedAnswerNotification: false,
       deepDiveInstruction: null,
       webSearchInstruction: null,
       setThemeMode: (themeMode): void => {
@@ -87,6 +91,9 @@ export const useSettingsStore = create<SettingsState>()(
       },
       setAnswerNotificationEnabled: (isAnswerNotificationEnabled): void => {
         set({ isAnswerNotificationEnabled });
+      },
+      setHasAskedAnswerNotification: (hasAskedAnswerNotification): void => {
+        set({ hasAskedAnswerNotification });
       },
       acceptAiConsent: (): void => {
         set({
@@ -127,6 +134,7 @@ export const useSettingsStore = create<SettingsState>()(
         isOnDeviceOnly: state.isOnDeviceOnly,
         isMemoryEnabled: state.isMemoryEnabled,
         isAnswerNotificationEnabled: state.isAnswerNotificationEnabled,
+        hasAskedAnswerNotification: state.hasAskedAnswerNotification,
         deepDiveInstruction: state.deepDiveInstruction,
         webSearchInstruction: state.webSearchInstruction,
       }),

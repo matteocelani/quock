@@ -39,6 +39,65 @@ const TONE_ICON: Record<ToastTone, LucideIcon> = {
   error: XCircle,
 };
 
+export interface ToastCapsuleProps {
+  tone: ToastTone;
+  title: string;
+  description?: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}
+
+// The capsule alone, so the catalog preview can lay every toast out at once.
+export function ToastCapsule({
+  tone,
+  title,
+  description,
+  actionLabel,
+  onAction,
+}: ToastCapsuleProps): React.ReactElement {
+  const colors = useThemeColors();
+  const toneColor =
+    tone === "success"
+      ? colors.green
+      : tone === "error"
+        ? colors.destructive
+        : tone === "warning"
+          ? colors.orange
+          : colors.blue;
+  const ToneIcon = TONE_ICON[tone];
+  return (
+    <GlassOrb variant="regular" borderRadius={999} style={{ minHeight: T.minHeight }}>
+      <View
+        className="flex-row items-center"
+        style={{
+          minHeight: T.minHeight,
+          gap: T.gap,
+          paddingLeft: T.padLeft,
+          paddingRight: T.padRight,
+          paddingVertical: T.padRight,
+        }}
+      >
+        <ToneIcon size={iconSize.md} color={toneColor} strokeWidth={strokeWidth.bold} />
+        <View className="flex-1">
+          <Text className="font-sans font-semibold text-subhead text-foreground" numberOfLines={1}>
+            {title}
+          </Text>
+          {description !== undefined ? (
+            <Text className="font-sans text-footnote text-label-secondary" numberOfLines={2}>
+              {description}
+            </Text>
+          ) : null}
+        </View>
+        {actionLabel !== undefined ? (
+          <Button variant="secondary" size="sm" onPress={onAction}>
+            {actionLabel}
+          </Button>
+        ) : null}
+      </View>
+    </GlassOrb>
+  );
+}
+
 export interface ToastViewportProps {
   // Hosted inside a Sheet's Modal: anchor just below the Dynamic Island (no FloatingHeader exists over a sheet);
   // the chat-tree viewport keeps its FloatingHeader anchor.
@@ -53,7 +112,6 @@ export function ToastViewport({
   const dismiss = useToastStore((s) => s.dismiss);
   const target = useToastStore((s) => s.items[s.items.length - 1]);
   const isSheetOpen = useUIStore((s) => s.openSheetCount > 0);
-  const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const [shown, setShown] = useState<ToastItem | undefined>(target);
   const [isVisible, setIsVisible] = useState<boolean>(target !== undefined);
@@ -119,15 +177,6 @@ export function ToastViewport({
       componentLayout.floatingHeader.topGap +
       componentLayout.floatingHeader.orbHeight +
       T.topOffset;
-  const toneColor =
-    shown.tone === "success"
-      ? colors.green
-      : shown.tone === "error"
-        ? colors.destructive
-        : shown.tone === "warning"
-          ? colors.orange
-          : colors.blue;
-  const ToneIcon = TONE_ICON[shown.tone];
   const action = shown.action;
   const handleAction = (): void => {
     action?.onPress();
@@ -147,35 +196,12 @@ export function ToastViewport({
         animatedStyle,
       ]}
     >
-      <GlassOrb variant="regular" borderRadius={999} style={{ minHeight: T.minHeight }}>
-        <View
-          className="flex-row items-center"
-          style={{
-            minHeight: T.minHeight,
-            gap: T.gap,
-            paddingLeft: T.padLeft,
-            paddingRight: T.padRight,
-            paddingVertical: T.padRight,
-          }}
-        >
-          <ToneIcon size={iconSize.md} color={toneColor} strokeWidth={strokeWidth.bold} />
-          <View className="flex-1">
-            <Text className="font-sans font-semibold text-subhead text-foreground" numberOfLines={1}>
-              {shown.title}
-            </Text>
-            {shown.description !== undefined ? (
-              <Text className="font-sans text-footnote text-label-secondary" numberOfLines={2}>
-                {shown.description}
-              </Text>
-            ) : null}
-          </View>
-          {action ? (
-            <Button variant="secondary" size="sm" onPress={handleAction}>
-              {action.label}
-            </Button>
-          ) : null}
-        </View>
-      </GlassOrb>
+      <ToastCapsule
+        tone={shown.tone}
+        title={shown.title}
+        {...(shown.description !== undefined ? { description: shown.description } : {})}
+        {...(action !== undefined ? { actionLabel: action.label, onAction: handleAction } : {})}
+      />
     </Animated.View>
     </GestureDetector>
   );

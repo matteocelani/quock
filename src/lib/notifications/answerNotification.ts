@@ -3,11 +3,13 @@
 
 import { requireOptionalNativeModule } from "expo";
 import { asChatId, type ChatId } from "@/lib/types/ids";
+import { useBranchResumeStore } from "@/modules/chat/stores/branchResume.store";
 
 interface AnswerNotificationModule {
   requestPermission: () => Promise<boolean>;
   isAuthorized: () => Promise<boolean>;
-  post: (body: string, chatId: ChatId) => Promise<void>;
+  post: (title: string, body: string, chatId: ChatId) => Promise<void>;
+  takeReply: () => Promise<string | null>;
   takeOpenedChatId: () => Promise<string | null>;
   addListener: (
     eventName: "onOpenChat",
@@ -17,8 +19,29 @@ interface AnswerNotificationModule {
   };
 }
 
-// Fixed and content-free on purpose: a chat title or excerpt would sit on the lock screen for anyone to read.
-const ANSWER_READY_BODY = "Your answer is ready.";
+const FALLBACK_TITLE = "Quock";
+const FALLBACK_BODY = "Your answer is ready.";
+// Longer than two lines of banner; iOS cuts it there, this only keeps the payload small.
+const BODY_MAX_CHARS = 180;
+
+/** The banner as the design draws it: the chat's title, then the first line of the reply without its markdown marks. */
+export function describeAnswer(
+  chatTitle: string | undefined,
+  reply: string,
+): { title: string; body: string } {
+  const firstLine =
+    reply
+      .split("\n")
+      .map((line) =>
+        line.replace(/^[\s#>*\-]+/, "").replace(/[*_`]/g, "").trim(),
+      )
+      .find((line) => line.length > 0) ?? "";
+  const title = chatTitle?.trim() ?? "";
+  return {
+    title: title === "" ? FALLBACK_TITLE : title,
+    body: firstLine === "" ? FALLBACK_BODY : firstLine.slice(0, BODY_MAX_CHARS),
+  };
+}
 
 const native =
   requireOptionalNativeModule<AnswerNotificationModule>("AnswerNotification");
@@ -39,9 +62,14 @@ export async function hasAnswerNotificationPermission(): Promise<boolean> {
 }
 
 /** Never throws: a lost banner must not turn a finished answer into a failed one. */
-export async function notifyAnswerReady(chatId: ChatId): Promise<void> {
+export async function notifyAnswerReady(
+  chatId: ChatId,
+  chatTitle?: string,
+  reply = "",
+): Promise<void> {
   try {
-    await native?.post(ANSWER_READY_BODY, chatId);
+    const { title, body } = describeAnswer(chatTitle, reply);
+    await native?.post(title, body, chatId);
   } catch (err) {
     console.warn("[chat] answer notification failed:", err);
   }
@@ -51,7 +79,13 @@ export async function notifyAnswerReady(chatId: ChatId): Promise<void> {
 export async function takeOpenedChatId(): Promise<ChatId | null> {
   try {
     const chatId = (await native?.takeOpenedChatId()) ?? null;
-    return chatId === null ? null : asChatId(chatId);
+    if (chatId === null) return null;
+    // A Reply typed on the banner opens the chat and sends once the chat is up, the way a branch resumes.
+    const reply = (await native?.takeReply()) ?? null;
+    if (reply !== null) {
+      useBranchResumeStore.getState().set({ chatId: asChatId(chatId), content: reply });
+    }
+    return asChatId(chatId);
   } catch (err) {
     console.warn("[chat] reading the tapped notification failed:", err);
     return null;

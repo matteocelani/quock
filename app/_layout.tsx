@@ -22,6 +22,7 @@ import { useUIStore } from "@/lib/stores/ui.store";
 import { useAdoptLocalChats } from "@/modules/auth/hooks/useAdoptLocalChats";
 import { resolveAuthRoute } from "@/modules/auth/lib/authRoute";
 import { ToastViewport } from "@/components/global/ToastContext";
+import { StorageErrorScreen } from "@/components/global/StorageErrorScreen";
 import { LaunchOutline } from "@/components/global/LaunchOutline";
 import {
   ThemeProvider,
@@ -114,7 +115,15 @@ function ScopedDbProvider({
 }): React.ReactElement {
   const { user } = useAuthContext();
   return (
-    <DbProvider userId={user?.id ?? LOCAL_ACCOUNT_ID} fallback={<SplashOutline />}>
+    <DbProvider
+      userId={user?.id ?? LOCAL_ACCOUNT_ID}
+      fallback={<SplashOutline />}
+      errorFallback={(_error, retry): React.ReactElement => (
+        <ThemeProvider>
+          <StorageErrorScreen onRetry={retry} />
+        </ThemeProvider>
+      )}
+    >
       {children}
     </DbProvider>
   );
