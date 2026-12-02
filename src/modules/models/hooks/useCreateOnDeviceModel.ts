@@ -29,7 +29,7 @@ export function useCreateOnDeviceModel(): UseCreateOnDeviceModelResult {
     },
     onError: (err, model) => {
       console.warn("useCreateOnDeviceModel: pull failed", err);
-      setFailed(model);
+      setFailed(model, err.message);
     },
   });
   return { pull: mutation.mutate };

@@ -7,12 +7,14 @@ export interface OnDeviceDownload {
   completed: number;
   total: number;
   hasFailed: boolean;
+  // What the native store said when the pull failed; it tells a full disk from damaged files.
+  errorMessage?: string;
 }
 
 interface OnDeviceDownloadsState {
   downloads: ReadonlyMap<string, OnDeviceDownload>;
   setProgress: (model: string, completed: number, total: number) => void;
-  setFailed: (model: string) => void;
+  setFailed: (model: string, errorMessage?: string) => void;
   clear: (model: string) => void;
 }
 
@@ -26,7 +28,7 @@ export const useOnDeviceDownloadsStore = create<OnDeviceDownloadsState>(
         return { downloads: next };
       });
     },
-    setFailed: (model): void => {
+    setFailed: (model, errorMessage): void => {
       set((state) => {
         const previous = state.downloads.get(model);
         const next = new Map(state.downloads);
@@ -34,6 +36,7 @@ export const useOnDeviceDownloadsStore = create<OnDeviceDownloadsState>(
           completed: previous?.completed ?? 0,
           total: previous?.total ?? 0,
           hasFailed: true,
+          ...(errorMessage === undefined ? {} : { errorMessage }),
         });
         return { downloads: next };
       });

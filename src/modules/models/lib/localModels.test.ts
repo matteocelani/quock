@@ -1,0 +1,68 @@
+import {
+  classifyDownloadError,
+  downloadPercent,
+  formatProgressBytes,
+  groupLocalModels,
+  formatModelBytes,
+  installedSizeEstimate,
+  splitModelName,
+} from "@/modules/models/lib/localModels";
+
+const GB = 1024 ** 3;
+
+describe("splitModelName", () => {
+  it("drops the on-device build suffix from the tag", () => {
+    expect(splitModelName("qwen3.5:2b-mlx-bf16")).toEqual({ family: "qwen3.5", tag: "2b" });
+    expect(splitModelName("gemma4:e2b-mlx")).toEqual({ family: "gemma4", tag: "e2b" });
+  });
+  it("keeps a cloud tag and ignores the cloud suffix", () => {
+    expect(splitModelName("gemma4:31b")).toEqual({ family: "gemma4", tag: "31b" });
+    expect(splitModelName("glm-5.2:cloud")).toEqual({ family: "glm-5.2", tag: "" });
+  });
+});
+
+describe("groupLocalModels", () => {
+  it("groups sizes by family, smallest first", () => {
+    const groups = groupLocalModels([
+      { name: "qwen3.5:2b-mlx-bf16", bytes: 2 },
+      { name: "gemma4:e2b-mlx-bf16", bytes: 4 },
+      { name: "qwen3.5:0.8b-mlx-bf16", bytes: 1 },
+    ]);
+    expect(groups.map((g) => g.family)).toEqual(["qwen3.5", "gemma4"]);
+    expect(groups[0]?.sizes.map((s) => s.label)).toEqual(["0.8b", "2b"]);
+  });
+});
+
+describe("classifyDownloadError", () => {
+  it("recognises both stores' storage wording", () => {
+    expect(classifyDownloadError("This model needs 4.2 GB of free storage and 1.1 GB is available.")).toBe("storage");
+    expect(classifyDownloadError("Not enough storage: 900 MB needed, 100 MB free.")).toBe("storage");
+  });
+  it("recognises damaged files and falls back to other", () => {
+    expect(classifyDownloadError("The files of qwen3.5:2b are damaged. Remove the model and download it again.")).toBe("damaged");
+    expect(classifyDownloadError("timeout")).toBe("other");
+    expect(classifyDownloadError(undefined)).toBe("other");
+  });
+});
+
+describe("download wording", () => {
+  it("computes a clamped percent", () => {
+    expect(downloadPercent(5, 10)).toBe(50);
+    expect(downloadPercent(1, 0)).toBe(0);
+    expect(downloadPercent(11, 10)).toBe(100);
+  });
+  it("shares the unit when both sides match", () => {
+    expect(formatProgressBytes(4.3 * GB, 10.2 * GB)).toBe("4.3 of 10.2 GB");
+  });
+  it("estimates the installed size only for compacted builds", () => {
+    expect(installedSizeEstimate(10, true)).toBe(4);
+    expect(installedSizeEstimate(10, false)).toBe(10);
+  });
+});
+
+describe("formatModelBytes", () => {
+  it("uses GB with one decimal and MB below a gigabyte", () => {
+    expect(formatModelBytes(3.9 * GB)).toBe("3.9 GB");
+    expect(formatModelBytes(700 * 1024 ** 2)).toBe("700 MB");
+  });
+});

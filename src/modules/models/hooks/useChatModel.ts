@@ -21,6 +21,8 @@ const NO_CHAT = asChatId("");
 
 export interface UseChatModelResult {
   model: CloudModel | null;
+  // The on-device model this chat is pinned to once it was removed from the phone; null otherwise.
+  removedName: string | null;
   setForCurrentChat: (model: CloudModel) => void;
 }
 
@@ -77,11 +79,16 @@ export function useChatModel(chatId: ChatId | null): UseChatModelResult {
     !!cloudModels &&
     (isOnDeviceModelName(pinnedName) ||
       isCloudChoiceUnavailable(pinnedName, cloudModels));
+  const removedName =
+    isPinHeldBack && pinnedModel === null && pinnedName && isOnDeviceModelName(pinnedName)
+      ? pinnedName
+      : null;
   return React.useMemo<UseChatModelResult>(
     () => ({
       model: pinnedModel ?? (isPinHeldBack ? null : defaultModel),
+      removedName,
       setForCurrentChat,
     }),
-    [pinnedModel, isPinHeldBack, defaultModel, setForCurrentChat],
+    [pinnedModel, isPinHeldBack, removedName, defaultModel, setForCurrentChat],
   );
 }
