@@ -35,6 +35,8 @@ export interface AttachmentChipProps {
   invalid?: boolean;
   // The one short reason under a bad item, one string per line; only the composer strip passes it.
   reasonLines?: string[];
+  // A type Quock can't read: its file glyph is crossed out (a file that is only too large keeps the plain one).
+  isUnreadable?: boolean;
   sizeBytes?: number;
   // A photo still being read and shrunk: the ring replaces the x, and tapping it calls onCancel.
   isPreparing?: boolean;
@@ -113,6 +115,7 @@ export function AttachmentChip({
   isImage,
   invalid,
   reasonLines,
+  isUnreadable = false,
   sizeBytes,
   isPreparing = false,
   progress,
@@ -204,7 +207,7 @@ export function AttachmentChip({
     );
   }
   const label = fileLabel(filename, sizeBytes ?? 0);
-  const FileIcon = isInvalid && reasonLines !== undefined ? FileX : FileText;
+  const FileIcon = isInvalid && isUnreadable ? FileX : FileText;
   return (
     <Animated.View style={[{ alignItems: "center", gap: 5 }, animatedStyle]}>
       <View

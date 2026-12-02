@@ -1,21 +1,25 @@
 // Dev only: the Home frames and the user-side Conversation frames, each rendering the production components with mock data.
 
+import { useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AttachPanelView } from "@/components/chat/AttachSheet";
+import { ChatHome } from "@/components/chat/ChatHome";
 import { ComposerView } from "@/components/chat/ComposerView";
 import { EmptyState } from "@/components/chat/EmptyState";
 import { LaterTurnsSheet } from "@/components/chat/LaterTurnsSheet";
 import { PhotoViewer } from "@/components/chat/PhotoViewer";
-import { UserMessage } from "@/components/chat/UserMessage";
-import { FloatingHeaderView } from "@/components/layout/FloatingHeader";
+import { FloatingHeader, FloatingHeaderView } from "@/components/layout/FloatingHeader";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout } from "@/lib/design/tokens";
 import { homeHeroRoom } from "@/modules/chat/lib/homeHeroRoom";
-import type { DbAttachment, DbMessage } from "@/lib/db/types";
-import { asAttachmentId, asChatId, asMessageId } from "@/lib/types/ids";
+import type { DbAttachment, DbChat, DbMessage } from "@/lib/db/types";
+import { queryKeys } from "@/lib/hooks/queryKeys";
+import { asAttachmentId, asChatId, asMessageId, type ChatId, type MessageId } from "@/lib/types/ids";
+import type { UseChatData } from "@/modules/chat/hooks/useChat";
+import type { CloudModel } from "@/modules/models/api/models";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { laterTurnsCopy } from "@/modules/chat/lib/laterTurnsCopy";
 import type { UiAttachment } from "@/modules/chat/types";
@@ -194,6 +198,9 @@ function WithArt({ render }: { render: (art: ReturnType<typeof useArt>) => React
 
 // A user turn drawn by the real UserMessage, from mock rows.
 const CHAT = asChatId("preview-chat");
+const MODEL = "glm-5.3";
+const SEED_NOW = 1_800_000_000_000;
+const OVERLAY_DELAY_MS = 1200;
 const message = (id: number, content: string, over: Partial<DbMessage> = {}): DbMessage => ({
   id: asMessageId(id),
   chatId: CHAT,
@@ -227,28 +234,118 @@ const dbFile = (id: number, messageId: number, filename: string, mimeType: strin
   derivedFrom: null,
 });
 
-function Thread({ children }: { children: React.ReactNode }): React.ReactElement {
-  const insets = useSafeAreaInsets();
-  return <View className="flex-1 justify-end" style={{ paddingTop: insets.top + componentLayout.floatingHeader.height, paddingBottom: 130 }}>{children}</View>;
+// The user-side Conversation frames: the real ChatHome under the real header, fed from a seeded cache (no network, no DB).
+interface SeedTurn {
+  role: "user" | "assistant";
+  content: string;
+  thinkingSeconds?: number;
+  sentWithWebSearch?: boolean;
+  sentWithThink?: boolean;
+  webSearchFailed?: boolean;
 }
 
-function EditingThread(): React.ReactElement {
+interface SeededChatProps {
+  name: string;
+  turns: readonly SeedTurn[];
+  isThinkingOn?: boolean;
+  attachments?: (chat: ChatId) => ReadonlyMap<MessageId, DbAttachment[]>;
+  // The user turn being edited and the text the composer holds for it.
+  edit?: { messageId: number; text: string };
+  overlay?: React.ReactNode;
+}
+
+// Pins the value and answers any refetch with it, so an invalidation never falls through to the empty database.
+function pin<T>(client: QueryClient, key: QueryKey, value: T): void {
+  client.setQueryData(key, value);
+  client.setQueryDefaults(key, { staleTime: Infinity, queryFn: (): T => value });
+}
+
+function seedRow(chatId: ChatId, id: number, turn: SeedTurn): DbMessage {
+  const isUser = turn.role === "user";
+  const thinkingStart = turn.thinkingSeconds !== undefined ? SEED_NOW : null;
+  return {
+    ...message(id, turn.content),
+    chatId,
+    role: turn.role,
+    model: isUser ? null : MODEL,
+    thinking: turn.thinkingSeconds !== undefined ? "Reading the request." : null,
+    thinkingTimeStart: thinkingStart,
+    thinkingTimeEnd: thinkingStart === null ? null : thinkingStart + (turn.thinkingSeconds ?? 0) * 1000,
+    sentWithWebSearch: turn.sentWithWebSearch ?? false,
+    sentWithThink: turn.sentWithThink ?? false,
+    webSearchFailed: turn.webSearchFailed ?? false,
+  };
+}
+
+function SeededChat({ name, turns, isThinkingOn = false, attachments, edit, overlay }: SeededChatProps): React.ReactElement {
+  const queryClient = useQueryClient();
+  const chatId = asChatId(`preview-home-${name}`);
+  useState(() => {
+    const chat: DbChat = {
+      id: chatId,
+      title: "Preview",
+      createdAt: SEED_NOW,
+      updatedAt: SEED_NOW,
+      syncedAt: null,
+      model: MODEL,
+      thinkEnabled: isThinkingOn,
+      webSearchEnabled: true,
+      parentChatId: null,
+      parentMessageId: null,
+    };
+    const data: UseChatData = {
+      chat,
+      messages: turns.map((turn, i) => seedRow(chatId, i + 1, turn)),
+      attachmentsByMessage: attachments?.(chatId) ?? new Map(),
+    };
+    pin(queryClient, queryKeys.chat(chatId), data);
+    pin(queryClient, queryKeys.messageExtras(chatId), new Map());
+    pin(queryClient, queryKeys.chatModel(chatId), MODEL);
+    pin(queryClient, queryKeys.chatComposerModes(chatId), { thinkEnabled: isThinkingOn, webSearchEnabled: true });
+    pin<CloudModel[]>(queryClient, queryKeys.cloudModels(), [{ name: MODEL }]);
+    pin(queryClient, queryKeys.modelCapabilities(MODEL), ["completion", "tools", "thinking", "vision"]);
+    return null;
+  });
   const start = useEditMessageStore((s) => s.startEdit);
   const stop = useEditMessageStore((s) => s.stopEdit);
+  const editId = edit?.messageId;
+  const editText = edit?.text ?? "";
   useEffect(() => {
-    start({ chatId: CHAT, messageId: asMessageId(2), content: "What’s the highest peak in the Alps alone?" });
+    if (editId === undefined) return undefined;
+    start({ chatId, messageId: asMessageId(editId), content: editText });
     return stop;
-  }, [start, stop]);
+  }, [chatId, editId, editText, start, stop]);
+  // The sheet comes up once the edit has focused the field, as after a tap on send, so it can put the keyboard away.
+  const [isOverlayUp, setIsOverlayUp] = useState<boolean>(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setIsOverlayUp(true), OVERLAY_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, []);
   return (
-    <Thread>
-      <UserMessage message={message(1, "Which countries does the Caucasus range cross?", { sentWithWebSearch: true })} onEdit={noop} />
-      <UserMessage message={message(2, "What’s the highest Alpine peak?", { sentWithWebSearch: true })} onEdit={noop} />
-    </Thread>
+    <View className="flex-1 bg-background">
+      <ChatHome chatId={chatId} />
+      <FloatingHeader chatId={chatId} onNewChat={noop} />
+      {isOverlayUp ? overlay : null}
+    </View>
   );
 }
 
 const LONG_TEXT =
   "Can you tighten the intro of my talk? Hi everyone, and thanks for having me. I'm Alex Morgan, and for the past six years I've been building mobile apps, first at a small agency in Lisbon, then at a health startup where I led a team of four engineers. Today I want to talk about something that took me far too long to learn: the fastest way to ship is often to slow down at the start.";
+const RECEIPTS_ANSWER =
+  "Yes, both are on invoice **2026-031** (page 12), and the totals match:\n\n- Receipt from March 4: €126.50\n- Receipt from March 11: €57.70\n- Invoice 2026-031: **€184.20**, VAT included\n\nI could read only the first 30 of the PDF’s 84 pages, so anything after page 30 isn’t checked.";
+const TIGHTER_ANSWER =
+  "Here's a tighter version that gets to your point in three sentences:\n\n> Hi, I'm Alex. I've spent six years shipping mobile apps, from a Lisbon agency to leading a team at a health startup. Here's what took me far too long to learn: to ship fast, slow down at the start.\n\nI cut the thank-you and the team size: both are true, but they delay the hook.";
+const PEAK_TURNS: readonly SeedTurn[] = [
+  { role: "user", content: "Which countries does the Caucasus range cross?", sentWithWebSearch: true },
+  { role: "assistant", content: "Russia, Georgia, Azerbaijan and Armenia, with the southern foothills reaching into Turkey and Iran." },
+  { role: "user", content: "What’s the highest Alpine peak?", sentWithWebSearch: true },
+  {
+    role: "assistant",
+    content: "**Mount Elbrus** in the Caucasus, at 5,642 m. If you only count the Alps, it’s **Mont Blanc** at about 4,806 m.",
+    webSearchFailed: true,
+  },
+];
 const LONG_NOTE =
   "Help me rewrite this note to the team so it sounds warmer but stays clear. Here it is: starting Monday the weekly sync moves from Tuesday to Thursday at 10:00, because half of us are on calls with the Lisbon office on Tuesdays. The agenda doc stays the same, so please add your updates by Wednesday evening. If the new slot doesn’t work for you, tell me this week and we’ll find another one. Keep it under 120 words.";
 
@@ -268,7 +365,7 @@ export const previews: Record<string, () => React.ReactElement> = {
           attachments={[
             photo("1", "lake.jpg", a.lake),
             photo("2", "receipt.jpg", a.receipt, { status: "preparing", progress: 0.64 }),
-            file("3", "Budget 2026.pdf", 1_200_000),
+            file("3", "Budget 2026.pdf", 1_258_291),
           ]}
         />
       )}
@@ -282,7 +379,7 @@ export const previews: Record<string, () => React.ReactElement> = {
           text="What do these slides say about Q3?"
           attachments={[
             photo("1", "whiteboard.jpg", a.whiteboard, { status: "invalid", invalidReason: "vision_required" }),
-            file("2", "Q3 review.pdf", 38_000_000, { status: "invalid", invalidReason: "too_large" }),
+            file("2", "Q3 review.pdf", 39_845_888, { status: "invalid", invalidReason: "too_large" }),
           ]}
         />
       )}
@@ -297,7 +394,7 @@ export const previews: Record<string, () => React.ReactElement> = {
           attachments={[
             photo("1", "lake.jpg", a.lake, { sizeBytes: 4_800_000 }),
             photo("2", "espresso.jpg", a.espresso, { sizeBytes: 5_100_000 }),
-            file("3", "Site survey.pdf", 12_400_000),
+            file("3", "Site survey.pdf", 13_002_342),
           ]}
         />
       )}
@@ -310,7 +407,7 @@ export const previews: Record<string, () => React.ReactElement> = {
           text="Is there room for a desk by the window?"
           attachments={[
             photo("1", "living room.jpg", a.livingRoom),
-            file("2", "Floor plan.dwg", 2_400_000, { mimeType: "application/octet-stream", status: "invalid", invalidReason: "unsupported_type" }),
+            file("2", "Floor plan.dwg", 2_516_582, { mimeType: "application/octet-stream", status: "invalid", invalidReason: "unsupported_type" }),
           ]}
         />
       )}
@@ -349,42 +446,45 @@ export const previews: Record<string, () => React.ReactElement> = {
   "Conversation · attachments sent": () => (
     <WithArt
       render={(a) => (
-        <HomeScene
-          hasThinking
+        <SeededChat
+          name="attachments-sent"
           isThinkingOn
-          thread={
-            <Thread>
-              <UserMessage
-                message={message(1, "Are both receipts in these invoices?", { sentWithWebSearch: true, sentWithThink: true })}
-                attachments={[
+          turns={[
+            { role: "user", content: "Are both receipts in these invoices?", sentWithWebSearch: true, sentWithThink: true },
+            { role: "assistant", content: RECEIPTS_ANSWER, thinkingSeconds: 5 },
+          ]}
+          attachments={(): ReadonlyMap<MessageId, DbAttachment[]> =>
+            new Map([
+              [
+                asMessageId(1),
+                [
                   dbFile(1, 1, "receipt-1.jpg", "image/jpeg", 900_000, a.receiptFill, null),
                   dbFile(2, 1, "receipt-2.jpg", "image/jpeg", 900_000, a.receiptFill, null),
                   dbFile(3, 1, "invoices-2026-q1.pdf", "application/pdf", 4_000_000, null, JSON.stringify({ pageCount: 84, pages: [{ page: 1, text: "x", isFromOcr: true }] })),
-                ]}
-                onEdit={noop}
-              />
-            </Thread>
+                ],
+              ],
+            ])
           }
         />
       )}
     />
   ),
   "Conversation · long message": () => (
-    <HomeScene
+    <SeededChat
+      name="long-message"
       isThinkingOn
-      thread={
-        <Thread>
-          <UserMessage message={message(1, LONG_TEXT, { sentWithWebSearch: true, sentWithThink: true })} onEdit={noop} />
-        </Thread>
-      }
+      turns={[
+        { role: "user", content: LONG_TEXT, sentWithWebSearch: true, sentWithThink: true },
+        { role: "assistant", content: TIGHTER_ANSWER, thinkingSeconds: 9 },
+      ]}
     />
   ),
-  "Conversation · editing": () => <HomeScene isEditing text="What’s the highest peak in the Alps alone?" thread={<EditingThread />} />,
+  "Conversation · editing": () => <SeededChat name="editing" turns={PEAK_TURNS} edit={{ messageId: 3, text: "What’s the highest peak in the Alps alone?" }} />,
   "Conversation · send edit of older message": () => (
-    <HomeScene
-      isEditing
-      text="Which countries does the Caucasus cross, and which has the most of it?"
-      thread={<EditingThread />}
+    <SeededChat
+      name="send-edit"
+      turns={PEAK_TURNS}
+      edit={{ messageId: 1, text: "Which countries does the Caucasus cross, and which has the most of it?" }}
       overlay={<LaterTurnsSheet visible copy={laterTurnsCopy("edit")} onDeleteLater={noop} onBranch={noop} onCancel={noop} />}
     />
   ),

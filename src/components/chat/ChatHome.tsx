@@ -31,7 +31,7 @@ import { useUIStore } from "@/lib/stores/ui.store";
 import type { ChatId, MessageId } from "@/lib/types/ids";
 import { Composer } from "@/components/chat/Composer";
 import { EmptyState } from "@/components/chat/EmptyState";
-import { homeHeroRoom } from "@/modules/chat/lib/homeHeroRoom";
+import { composerKeyboardLift, homeHeroRoom } from "@/modules/chat/lib/homeHeroRoom";
 import {
   MessageList,
   type MessageListHandle,
@@ -82,7 +82,7 @@ export function ChatHome({ chatId, highlight }: ChatHomeProps): React.ReactEleme
   const [fieldGrowth, setFieldGrowth] = useState<number>(0);
   const isAttachOpen = useUIStore((s) => s.attachOpen);
   const listBottomInset = isKeyboardVisible
-    ? composerHeight + keyboardHeight
+    ? composerHeight + composerKeyboardLift(keyboardHeight, insets.bottom)
     : composerHeight;
   // Sheet visibility comes from the UI store; individual selectors so each sheet only re-renders when its own flag flips.
   const selectTextOpen = useUIStore((s) => s.selectTextOpen);

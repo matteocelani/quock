@@ -176,7 +176,12 @@ export function ComposerView({
     >
       {/* Total blur at the screen edge, gone exactly at the orb seam. Hidden with the keyboard up: it would sit on the keyboard surface, which has its own material. */}
       {!isKeyboardVisible ? (
-        <ScrollEdgeBlur edge="bottom" height={composerBlurHeight} intensity={componentLayout.scrollEdgeBlur.intensity} />
+        <ScrollEdgeBlur
+          edge="bottom"
+          height={composerBlurHeight}
+          intensity={componentLayout.scrollEdgeBlur.intensity}
+          fade={{ color: colors.background, height: componentLayout.scrollEdgeBlur.bottomFade }}
+        />
       ) : null}
       <View style={{ position: "relative", paddingBottom: restingBottomPad }} onLayout={handleComposerLayout}>
         {isModelMissing ? (

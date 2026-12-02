@@ -6,7 +6,7 @@ import type { LucideIcon } from "lucide-react-native";
 import { Pressable } from "@/components/ui/Pressable";
 import { Switch } from "@/components/ui/Switch";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
+import { componentLayout, iconSize, motion, strokeWidth } from "@/lib/design/tokens";
 
 interface AttachTileProps {
   icon: LucideIcon;
@@ -19,14 +19,18 @@ function AttachTileImpl({ icon: IconComponent, label, isDisabled = false, onPres
   const colors = useThemeColors();
   const panel = componentLayout.attachPanel;
   return (
+    // Not Pressable's `disabled`: that dims the whole tile, where the frames keep its fill and quiet only the glyph and label.
     <Pressable
-      onPress={onPress}
-      disabled={isDisabled}
+      {...(isDisabled ? {} : { onPress })}
+      haptic={!isDisabled}
+      scale={isDisabled ? 1 : motion.scalePressDefault}
+      accessibilityState={{ disabled: isDisabled }}
       accessibilityLabel={label}
-      className="flex-1 bg-fill-tertiary"
-      style={{ height: panel.tileHeight, borderRadius: panel.tileRadius }}
+      className="flex-1"
+      style={{ height: panel.tileHeight }}
     >
-      <View className="items-center justify-center" style={{ height: panel.tileHeight, gap: 8 }}>
+      {/* The fill and its corners sit on the inner view: Pressable repeats its classes on the scaling layer but not its style. */}
+      <View className="items-center justify-center bg-fill-tertiary" style={{ height: panel.tileHeight, gap: 8, borderRadius: panel.tileRadius }}>
         {/* Unavailable keeps its place: the glyph drops to tertiary and the label to secondary, nothing is dimmed whole. */}
         <IconComponent size={iconSize["3xl"]} color={isDisabled ? colors.labelTertiary : colors.foreground} strokeWidth={strokeWidth.medium} />
         <Text className={isDisabled ? "font-sans font-medium text-subhead text-label-secondary" : "font-sans font-medium text-subhead text-foreground"}>{label}</Text>

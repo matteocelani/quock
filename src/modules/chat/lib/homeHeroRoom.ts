@@ -20,11 +20,15 @@ export interface HomeHeroRoomInput {
   safeBottom: number;
 }
 
-// The room the Home hero centres in. With the keyboard up the composer's resting pad gives way to the minimum one
-// (ComposerView's keyboard offset), so the stack starts that much lower than its height plus the keyboard.
-export function homeHeroRoom({ top, composerHeight, fieldGrowth, keyboardHeight, safeBottom }: HomeHeroRoomInput): HeroRoom {
+// How far the keyboard lifts the composer: its resting bottom pad gives way to the minimum one (ComposerView's keyboard
+// offset), so the composer rises less than the keyboard's height.
+export function composerKeyboardLift(keyboardHeight: number, safeBottom: number): number {
   const minPad = componentLayout.composer.minBottomPad;
-  const lift = keyboardHeight > 0 ? keyboardHeight - (Math.max(safeBottom, minPad) - minPad) : 0;
-  const visibleBottom = composerHeight + lift;
+  return keyboardHeight > 0 ? keyboardHeight - (Math.max(safeBottom, minPad) - minPad) : 0;
+}
+
+// The room the Home hero centres in, measured to where the composer stack starts.
+export function homeHeroRoom({ top, composerHeight, fieldGrowth, keyboardHeight, safeBottom }: HomeHeroRoomInput): HeroRoom {
+  const visibleBottom = composerHeight + composerKeyboardLift(keyboardHeight, safeBottom);
   return { top, bottom: visibleBottom - fieldGrowth, visibleBottom };
 }

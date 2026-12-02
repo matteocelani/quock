@@ -449,6 +449,7 @@ export interface DesignComponentLayout {
   // iOS 27 Scroll Edge Effect. One intensity for every edge that uses it: header, composer, drawer panel.
   scrollEdgeBlur: {
     intensity: number; // 60 — peak blur where content meets the edge
+    bottomFade: number; // 150 — the page-colour wash under the composer, from the screen's bottom edge
   };
   // Side drawer: the screen slides right to reveal the panel behind it. Gesture thresholds live here too, since the
   // pull has to lose to a vertical scroll and to a row's own swipe.
@@ -840,7 +841,7 @@ export const componentLayout: DesignComponentLayout = {
     sizeChipPadX: 11,
   },
   shimmerText: { bandWidth: 0.3 },
-  scrollEdgeBlur: { intensity: 60 },
+  scrollEdgeBlur: { intensity: 60, bottomFade: 150 },
   drawer: {
     profilePadY: 12,
     profileGap: 12,
