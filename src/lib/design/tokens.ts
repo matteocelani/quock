@@ -313,6 +313,10 @@ export interface DesignBoxShadow {
   // Leading edge of the page that slides aside for the drawer. Barely there on purpose: enough to say the chat is ON
   // TOP of the page behind it, not enough to read as a drop shadow.
   pageEdge: Record<"light" | "dark", string>;
+  // Chats drawer: the open row's hairline lift, the row lifted by a long-press, and the tile of an empty or failed list.
+  drawerRowOn: string;
+  liftedRow: string;
+  stateTile: string;
 }
 export const boxShadow: DesignBoxShadow = {
   glass: {
@@ -349,6 +353,9 @@ export const boxShadow: DesignBoxShadow = {
     dark: "0 0 0 0.5px rgba(255,255,255,0.15), 0 8px 48px rgba(0,0,0,0.5)",
   },
   control: "0 2px 10px rgba(0,0,0,0.06)",
+  drawerRowOn: "0 1px 3px rgba(0,0,0,0.06)",
+  liftedRow: "0 12px 32px rgba(0,0,0,0.18)",
+  stateTile: "0 12px 30px rgba(0,0,0,0.1)",
   excerptRim: [
     "0 0 0 1px rgba(245,218,163,1)",
     "0 0 1px rgba(245,218,163,0.6)",
@@ -421,6 +428,27 @@ export interface DesignComponentLayout {
     flingVelocity: number; // 600 — px/s that decides direction regardless of position
     panelScaleFrom: number; // 0.95 — the arriving page grows the last 5% into place, so it reads as coming forward
     listFadeHeight: number; // 76 — the chat list dissolves into blur over this much of the bottom edge, never gets cut
+    sectionInsetX: number; // 22 — section labels sit inside the rows' own text inset
+    sectionTopFirst: number; // 6 — air above the first section label
+    sectionTop: number; // 18 — air above every later one
+    sectionBottom: number; // 6
+    titleTracking: number; // -0.4 — the Chats title
+    sectionTracking: number; // 0.2 — letter spacing of the uppercase section labels
+    headerGap: number; // 12 — between the title row and the search field
+    headerPadBottom: number; // 8
+    searchHeight: number; // 40
+    unreadDot: number; // 9 — the accent dot on a finished reply not seen yet
+    profileRowHeight: number; // 56
+    profileRadius: number; // 16
+    profileInset: number; // 8 — the profile row's inset from the drawer edge
+    profilePadLeft: number; // 8
+    profilePadRight: number; // 12
+    previewMinHeight: number; // 48 — the row lifted by a long-press
+    previewMenuGap: number; // 10 — between the lifted row and its menu
+    menuRadius: number; // 22
+    menuBlur: number; // 24 — blur of the page behind a long-press preview
+    menuGroupGap: number; // 8 — the fill band that sets Delete Chat apart
+    fullSwipeRatio: number; // 0.6 — drag past this share of the row width and Delete takes effect at once
   };
   // Cross-fade between two icons in one box (menu ↔ close). The fades are OFFSET, not mirrored: a shrinking glyph
   // collapses onto the centre where the arriving one already has strokes, and two lines in one pixel read as doubled.
@@ -491,6 +519,29 @@ export interface DesignComponentLayout {
     actionWidth: number; // 74 — Pin / Delete swipe action
     actionGap: number; // 6 — between the action and the sliding row
     skeletonRowHeight: number; // 14
+    skeletonSectionHeight: number; // 18 — the placeholder for a section label
+  };
+  // The pill search field (.q-search), shared by the chats drawer and the model picker.
+  searchField: {
+    height: number; // 40
+    padLeft: number; // 14
+    padRight: number; // 6 — the clear button sits close to the edge
+    gap: number; // 8
+  };
+  // Shared notice for a chat that cannot open (loading failed, unavailable, a new chat that failed): tile, title, line, actions.
+  chatNotice: {
+    insetX: number; // 16 — outer inset from the screen edge
+    padX: number; // 24 — inner padding
+    gap: number; // 16 — between the tile, the text and the actions
+    tileSize: number; // 64
+    tileRadius: number; // 20
+    iconSize: number; // 28
+    textGap: number; // 6
+    actionsGap: number; // 2
+    actionsTop: number; // 4
+    actionPadX: number; // 28 — the primary button's side padding
+    plainActionHeight: number; // 44 — the borderless second action
+    composerRoom: number; // 140 — kept clear at the bottom when the composer stays on screen
   };
   pillToggle: {
     height: number; // 32
@@ -560,6 +611,10 @@ export interface DesignComponentLayout {
     width: number; // 250 — the header More menu
     itemHeight: number; // 44
     gap: number; // 8 — air between the header capsule and its menu
+    itemPadX: number; // 16
+    iconSize: number; // 19 — the trailing glyph of a menu row
+    scaleFrom: number; // 0.9 — a chat row's menu opens out of its row from this scale
+    pressedOpacity: number; // 0.5
   };
   themeMenu: { width: number; edgeInset: number }; // 200 — Settings theme menu; edgeInset 12 pulls it inside the row's trailing edge
   iconButton: {
@@ -669,6 +724,27 @@ export const componentLayout: DesignComponentLayout = {
     flingVelocity: 600,
     panelScaleFrom: 0.95,
     listFadeHeight: 76,
+    sectionInsetX: 22,
+    sectionTopFirst: 6,
+    sectionTop: 18,
+    sectionBottom: 6,
+    titleTracking: -0.4,
+    sectionTracking: 0.2,
+    headerGap: 12,
+    headerPadBottom: 8,
+    searchHeight: 40,
+    unreadDot: 9,
+    profileRowHeight: 56,
+    profileRadius: 16,
+    profileInset: 8,
+    profilePadLeft: 8,
+    profilePadRight: 12,
+    previewMinHeight: 48,
+    previewMenuGap: 10,
+    menuRadius: 22,
+    menuBlur: 24,
+    menuGroupGap: 8,
+    fullSwipeRatio: 0.6,
   },
   iconSwap: {
     startScale: 0.6,
@@ -732,6 +808,22 @@ export const componentLayout: DesignComponentLayout = {
     actionWidth: 74,
     actionGap: 6,
     skeletonRowHeight: 14,
+    skeletonSectionHeight: 18,
+  },
+  searchField: { height: 40, padLeft: 14, padRight: 6, gap: 8 },
+  chatNotice: {
+    insetX: 16,
+    padX: 24,
+    gap: 16,
+    tileSize: 64,
+    tileRadius: 20,
+    iconSize: 28,
+    textGap: 6,
+    actionsGap: 2,
+    actionsTop: 4,
+    actionPadX: 28,
+    plainActionHeight: 44,
+    composerRoom: 140,
   },
   pillToggle: { height: 32, padLeftOn: 7, padLeftOff: 9, padRight: 12, gap: 6, glyphDisc: 20 },
   composerCard: {
@@ -790,7 +882,7 @@ export const componentLayout: DesignComponentLayout = {
   thinkingPill: { height: 30, padLeft: 10, padRight: 12 },
   replyNotice: { radius: 18, iconCircle: 32, actionInset: 42 },
   reasoningRule: { marginLeft: 17, paddingLeft: 13 },
-  chatMenu: { width: 250, itemHeight: 44, gap: 8 },
+  chatMenu: { width: 250, itemHeight: 44, gap: 8, itemPadX: 16, iconSize: 19, scaleFrom: 0.9, pressedOpacity: 0.5 },
   themeMenu: { width: 200, edgeInset: 12 },
   iconButton: { defaultIconSize: 22 },
   alertDialog: {

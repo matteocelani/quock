@@ -110,6 +110,12 @@ const ADD_CHAT_PINNED = `
   ALTER TABLE chats ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0;
 `;
 
+// A finished reply the person has not seen yet: set when an assistant turn completes while the chat is not the open one, cleared when it is opened.
+// Numbered 30, clear of the ids parallel branches may take next.
+const ADD_CHAT_UNREAD = `
+  ALTER TABLE chats ADD COLUMN unread INTEGER NOT NULL DEFAULT 0;
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   { id: 1, up: INITIAL_SCHEMA },
   { id: 2, up: ADD_MESSAGE_STATUS },
@@ -124,6 +130,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { id: 19, up: ADD_MEMORY_FACTS },
   { id: 20, up: ADD_MESSAGE_READ_WEB },
   { id: 21, up: ADD_CHAT_PINNED },
+  { id: 30, up: ADD_CHAT_UNREAD },
 ];
 export const CURRENT_VERSION: number =
   MIGRATIONS.length > 0

@@ -22,6 +22,7 @@ import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useToast } from "@/lib/hooks/useToast";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
+import { markReplyUnread } from "@/modules/chat/lib/markReplyUnread";
 import { runStream, type StreamSeed } from "@/modules/chat/lib/streamPipeline";
 import {
   bumpSidebar,
@@ -164,6 +165,9 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
           setToolActivity,
           setReasoning,
           haptics,
+          onReplyFinished: (): void => {
+            void markReplyUnread(chats, queryClient, chatId);
+          },
           controllerRef,
         },
         modelName,
@@ -177,6 +181,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
     },
     [
       chatId,
+      chats,
       client,
       endStream,
       haptics,

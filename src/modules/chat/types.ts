@@ -1,5 +1,7 @@
 // In-flight UI attachment shape used by AttachSheet, Composer, ChatHome, useSendMessage. The DB layer narrows to DbAttachment via the repository.
 
+import type { MessageId } from "@/lib/types/ids";
+
 // `ready` chips are sendable; `invalid` chips render red and block the send button.
 export type UiAttachmentStatus = "ready" | "invalid";
 export type UiAttachmentInvalidReason =
@@ -24,4 +26,10 @@ export interface UiAttachment {
   originalHeight?: number;
   status: UiAttachmentStatus;
   invalidReason?: UiAttachmentInvalidReason;
+}
+
+// Where a message search hit opens: the chat scrolls to this message and marks the term in it.
+export interface SearchHitTarget {
+  messageId: MessageId;
+  query: string;
 }
