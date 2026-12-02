@@ -9,6 +9,12 @@ import {
   type OnDeviceModelInfo,
 } from "@/lib/onDevice/onDeviceLLM";
 import { useListInstalledOnDeviceModels } from "@/modules/models/hooks/useOnDeviceModels";
+import { useAppleIntelligence } from "@/modules/models/hooks/useAppleIntelligence";
+import {
+  appleIntelligenceModel,
+  canPickAppleIntelligence,
+} from "@/modules/models/lib/appleIntelligenceModel";
+import type { AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
 
 export interface UseAvailableModelsResult {
   data: CloudModel[] | undefined;
@@ -24,12 +30,15 @@ export function mergeAvailableModels(
     "data" | "isLoading" | "isError"
   >,
   installed: readonly OnDeviceModelInfo[] | undefined,
+  apple: AppleIntelligenceState = "notEligible",
 ): UseAvailableModelsResult {
   const local: CloudModel[] = (installed ?? []).map((m) => ({
     name: m.model,
     isOnDevice: true,
     bytes: m.bytes,
   }));
+  // Apple Intelligence leads the local models, as the picker draws it, and only while it can answer.
+  if (canPickAppleIntelligence(apple)) local.unshift(appleIntelligenceModel);
   const data = [...(cloud.data ?? []), ...local];
   if (data.length === 0) {
     return {
@@ -53,8 +62,9 @@ export function isCloudChoiceUnavailable(
 export function useAvailableModels(): UseAvailableModelsResult {
   const cloud = useCloudModels();
   const installed = useListInstalledOnDeviceModels();
+  const apple = useAppleIntelligence();
   return React.useMemo<UseAvailableModelsResult>(
-    () => mergeAvailableModels(cloud, installed.data),
-    [cloud, installed.data],
+    () => mergeAvailableModels(cloud, installed.data, apple),
+    [cloud, installed.data, apple],
   );
 }

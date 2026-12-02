@@ -44,6 +44,9 @@ export interface MessageListProps {
   onFork?: (assistantMessageId: MessageId) => void;
   onContinue?: (assistantMessageId: MessageId) => void;
   onEdit?: (userMessageId: MessageId, newContent: string) => void;
+  onSelectVersion?: (assistantMessageId: MessageId, index: number) => void;
+  // Sits at the top of the thread, above the first turn (the "Branched from" line).
+  header?: React.ReactElement;
   attachmentsByMessage?: ReadonlyMap<MessageId, DbAttachment[]>;
   anchorSpace: React.RefObject<View | null>;
 }
@@ -60,6 +63,8 @@ function MessageListInner(
     onFork,
     onContinue,
     onEdit,
+    onSelectVersion,
+    header,
     attachmentsByMessage,
     anchorSpace,
   }: MessageListProps,
@@ -108,10 +113,11 @@ function MessageListInner(
       if (onRegenerate !== undefined) aProps.onRegenerate = onRegenerate;
       if (onRetry !== undefined) aProps.onRetry = onRetry;
       if (onFork !== undefined) aProps.onFork = onFork;
+      if (onSelectVersion !== undefined) aProps.onSelectVersion = onSelectVersion;
       if (isLast && onContinue !== undefined) aProps.onContinue = onContinue;
       return <AssistantMessage {...aProps} />;
     },
-    [messages.length, isStreaming, onRegenerate, onRetry, onFork, onContinue, onEdit, attachmentsByMessage, anchorSpace],
+    [messages.length, isStreaming, onRegenerate, onRetry, onFork, onContinue, onEdit, onSelectVersion, attachmentsByMessage, anchorSpace],
   );
   const keyExtractor = useCallback(
     (item: DbMessage): string => String(item.id),
@@ -223,6 +229,7 @@ function MessageListInner(
         renderItem={renderItem}
         keyExtractor={keyExtractor}
         getItemType={getItemType}
+        ListHeaderComponent={header}
         onScrollBeginDrag={onBeginDrag}
         onScrollEndDrag={onEndDrag}
         onMomentumScrollEnd={onMomentumEnd}

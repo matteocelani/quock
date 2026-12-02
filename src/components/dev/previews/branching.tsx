@@ -1,0 +1,245 @@
+// Dev only: the branching frames of 20-conversation, on the real ChatHome fed from a seeded cache (no network, no DB writes).
+
+import { useQueryClient } from "@tanstack/react-query";
+import React, { useEffect, useState } from "react";
+import { ChatHome } from "@/components/chat/ChatHome";
+import { LaterTurnsSheet } from "@/components/chat/LaterTurnsSheet";
+import type { DbChat, DbMessage, MessageRole } from "@/lib/db/types";
+import { queryKeys } from "@/lib/hooks/queryKeys";
+import { useToast } from "@/lib/hooks/useToast";
+import { asChatId, asMessageId, type ChatId } from "@/lib/types/ids";
+import type { UseChatData } from "@/modules/chat/hooks/useChat";
+import { laterTurnsCopy } from "@/modules/chat/lib/laterTurnsCopy";
+import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
+
+const NOW = 1_800_000_000_000;
+
+interface TurnSpec {
+  role: MessageRole;
+  content: string;
+  versionIndex?: number;
+  versionCount?: number;
+  webSearchFailed?: boolean;
+}
+
+function chatOf(id: ChatId, parentChatId: ChatId | null): DbChat {
+  return {
+    id,
+    title: "Preview",
+    createdAt: NOW,
+    updatedAt: NOW,
+    syncedAt: null,
+    model: "glm-5.3",
+    thinkEnabled: false,
+    webSearchEnabled: true,
+    parentChatId,
+    parentMessageId: parentChatId === null ? null : asMessageId(2),
+  };
+}
+
+function messageOf(chatId: ChatId, id: number, spec: TurnSpec): DbMessage {
+  const isUser = spec.role === "user";
+  return {
+    id: asMessageId(id),
+    chatId,
+    role: spec.role,
+    content: spec.content,
+    thinking: null,
+    model: isUser ? null : "glm-5.3",
+    createdAt: NOW + id,
+    updatedAt: NOW + id,
+    thinkingTimeStart: null,
+    thinkingTimeEnd: null,
+    status: "complete",
+    errorCode: null,
+    webSearchFailed: spec.webSearchFailed ?? false,
+    sentWithThink: false,
+    sentWithWebSearch: isUser,
+    hasReadWeb: false,
+    versionIndex: spec.versionIndex ?? 0,
+    versionCount: spec.versionCount ?? 1,
+  };
+}
+
+interface SeededChatProps {
+  chatId: ChatId;
+  turns: readonly TurnSpec[];
+  parent?: { id: ChatId; title: string };
+  children?: React.ReactNode;
+}
+
+// The cache is seeded before the first render so the real screen never reads the database.
+function SeededChat({
+  chatId,
+  turns,
+  parent,
+  children,
+}: SeededChatProps): React.ReactElement {
+  const queryClient = useQueryClient();
+  useState(() => {
+    const data: UseChatData = {
+      chat: chatOf(chatId, parent?.id ?? null),
+      messages: turns.map((spec, i) => messageOf(chatId, i + 1, spec)),
+      attachmentsByMessage: new Map(),
+    };
+    queryClient.setQueryData(queryKeys.chat(chatId), data);
+    // Any refetch (an invalidation, a remount) answers with the same data instead of reading the empty database.
+    queryClient.setQueryDefaults(queryKeys.chat(chatId), {
+      staleTime: Infinity,
+      queryFn: (): UseChatData => data,
+    });
+    if (parent !== undefined) {
+      queryClient.setQueryData(queryKeys.chatParent(chatId), parent);
+      queryClient.setQueryDefaults(queryKeys.chatParent(chatId), {
+        staleTime: Infinity,
+        queryFn: () => parent,
+      });
+    }
+    return null;
+  });
+  return (
+    <>
+      <ChatHome chatId={chatId} />
+      {children}
+    </>
+  );
+}
+
+const BAKERY_USER = "Suggest a name for my bakery in Porto";
+const KYOTO_USER = "When do the cherry blossoms peak in Kyoto?";
+const KYOTO_ANSWER =
+  "Usually late March to early April. This year’s forecast puts full bloom between March 28 and April 6.\n\nShady spots like the Philosopher’s Path and Maruyama Park tend to peak a few days later than the city center, so they’re a good bet if you arrive late.";
+
+function BranchToast(): null {
+  const toast = useToast();
+  useEffect(() => {
+    toast({
+      title: "Branch ready",
+      description: "Branch – Cherry blossoms in Kyoto",
+      tone: "success",
+      action: { label: "Open Original", onPress: (): void => undefined },
+    });
+  }, [toast]);
+  return null;
+}
+
+function EditingOlderMessage(): null {
+  const startEdit = useEditMessageStore((s) => s.startEdit);
+  const stopEdit = useEditMessageStore((s) => s.stopEdit);
+  useEffect(() => {
+    startEdit({
+      chatId: asChatId("preview-edit-older"),
+      messageId: asMessageId(1),
+      content:
+        "Which countries does the Caucasus cross, and which has the most of it?",
+    });
+    return stopEdit;
+  }, [startEdit, stopEdit]);
+  return null;
+}
+
+const noop = (): void => undefined;
+
+export const previews: Record<string, () => React.ReactElement> = {
+  "Conversation · retried": () => (
+    <SeededChat
+      chatId={asChatId("preview-retried")}
+      turns={[
+        { role: "user", content: BAKERY_USER },
+        {
+          role: "assistant",
+          content:
+            "**Forno da Ribeira**, “the oven by the river”. It places you by the Douro, sounds warm in Portuguese and reads easily for visitors.\n\nIf you’d like something shorter for the sign, **Ribeira** on its own works too.",
+          versionIndex: 1,
+          versionCount: 2,
+        },
+      ]}
+    />
+  ),
+  "Conversation · retry older reply": () => (
+    <SeededChat
+      chatId={asChatId("preview-retry-older")}
+      turns={[
+        { role: "user", content: BAKERY_USER },
+        {
+          role: "assistant",
+          content:
+            "**Massa Mãe**, Portuguese for sourdough starter. It’s warm, easy to say, and tells people what you bake.",
+        },
+        { role: "user", content: "Something shorter, one word" },
+        {
+          role: "assistant",
+          content:
+            "**Fermento**. One word, it sounds good in English too, and it fits a sign above the door.",
+        },
+      ]}
+    >
+      <LaterTurnsSheet
+        visible
+        copy={laterTurnsCopy("retry")}
+        onDeleteLater={noop}
+        onBranch={noop}
+        onCancel={noop}
+      />
+    </SeededChat>
+  ),
+  "Conversation · send edit of older message": () => (
+    <SeededChat
+      chatId={asChatId("preview-edit-older")}
+      turns={[
+        {
+          role: "user",
+          content: "Which countries does the Caucasus range cross?",
+        },
+        {
+          role: "assistant",
+          content:
+            "Russia, Georgia, Azerbaijan and Armenia, with the southern foothills reaching into Turkey and Iran.",
+        },
+        { role: "user", content: "What’s the highest Alpine peak?" },
+        {
+          role: "assistant",
+          content:
+            "**Mount Elbrus** in the Caucasus, at 5,642 m. If you only count the Alps, it’s **Mont Blanc** at about 4,806 m.",
+          webSearchFailed: true,
+        },
+      ]}
+    >
+      <EditingOlderMessage />
+      <LaterTurnsSheet
+        visible
+        copy={laterTurnsCopy("edit")}
+        onDeleteLater={noop}
+        onBranch={noop}
+        onCancel={noop}
+      />
+    </SeededChat>
+  ),
+  "Conversation · branch": () => (
+    <SeededChat
+      chatId={asChatId("preview-branch")}
+      turns={[
+        { role: "user", content: KYOTO_USER },
+        { role: "assistant", content: KYOTO_ANSWER },
+      ]}
+    >
+      <BranchToast />
+    </SeededChat>
+  ),
+  "Conversation · branched chat": () => (
+    <SeededChat
+      chatId={asChatId("preview-branched")}
+      parent={{ id: asChatId("preview-parent"), title: "Cherry blossoms in Kyoto" }}
+      turns={[
+        { role: "user", content: KYOTO_USER },
+        { role: "assistant", content: KYOTO_ANSWER },
+        { role: "user", content: "What about Tokyo instead?" },
+        {
+          role: "assistant",
+          content:
+            "Tokyo usually blooms a few days **earlier**, around March 24 to April 2 this year. Shinjuku Gyoen and the Meguro River are the classic spots.",
+        },
+      ]}
+    />
+  ),
+};

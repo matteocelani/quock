@@ -48,6 +48,8 @@ function dbMsg(
     sentWithThink: false,
     sentWithWebSearch: false,
     hasReadWeb: false,
+    versionIndex: 0,
+    versionCount: 1,
   };
 }
 

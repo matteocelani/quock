@@ -110,6 +110,38 @@ const ADD_CHAT_PINNED = `
   ALTER TABLE chats ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0;
 `;
 
+// Retrying a reply keeps the earlier answers. The `messages` row always holds the version on screen (and so the one the
+// next request replays); every OTHER version sits here, keyed by its position in the pager. Older rows have none.
+// Numbered 30 so a parallel branch's migrations 22+ cannot collide with it; ids only need to ascend.
+const ADD_MESSAGE_VERSIONS = `
+  ALTER TABLE messages ADD COLUMN version_index INTEGER NOT NULL DEFAULT 0;
+  CREATE TABLE IF NOT EXISTS message_versions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    message_id INTEGER NOT NULL,
+    ordinal INTEGER NOT NULL,
+    content TEXT NOT NULL,
+    thinking TEXT,
+    model TEXT,
+    thinking_time_start INTEGER,
+    thinking_time_end INTEGER,
+    status TEXT NOT NULL DEFAULT 'complete',
+    error_code TEXT,
+    web_search_failed INTEGER NOT NULL DEFAULT 0,
+    read_web INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    FOREIGN KEY (message_id) REFERENCES messages(id) ON DELETE CASCADE
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_message_versions_slot
+    ON message_versions(message_id, ordinal);
+`;
+
+// A branch remembers where it came from so its thread can open the original. Plain columns, no foreign key: the parent
+// may be deleted later, and the branch must outlive it (its banner just hides).
+const ADD_CHAT_PARENT = `
+  ALTER TABLE chats ADD COLUMN parent_chat_id TEXT;
+  ALTER TABLE chats ADD COLUMN parent_message_id INTEGER;
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   { id: 1, up: INITIAL_SCHEMA },
   { id: 2, up: ADD_MESSAGE_STATUS },
@@ -124,6 +156,8 @@ export const MIGRATIONS: readonly Migration[] = [
   { id: 19, up: ADD_MEMORY_FACTS },
   { id: 20, up: ADD_MESSAGE_READ_WEB },
   { id: 21, up: ADD_CHAT_PINNED },
+  { id: 30, up: ADD_MESSAGE_VERSIONS },
+  { id: 31, up: ADD_CHAT_PARENT },
 ];
 export const CURRENT_VERSION: number =
   MIGRATIONS.length > 0
