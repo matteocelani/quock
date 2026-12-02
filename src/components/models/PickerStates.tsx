@@ -5,8 +5,9 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import ArrowDownToLine from "lucide-react-native/icons/arrow-down-to-line";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
+import Info from "lucide-react-native/icons/info";
 import { type LucideIcon } from "lucide-react-native";
-import { ModelCard, useIsLargeText } from "@/components/models/ModelRows";
+import { HAIRLINE_ROOM, ModelCard, useIsLargeText } from "@/components/models/ModelRows";
 import { Pressable } from "@/components/ui/Pressable";
 import { Spinner } from "@/components/ui/Spinner";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -86,7 +87,7 @@ export function PickerState({ icon: Icon, title, lines, actions, testID }: Picke
             borderColor: colors.separator,
           }}
         >
-          <Icon size={26} color={colors.labelSecondary} strokeWidth={2} />
+          <Icon size={26} color={colors.labelSecondary} strokeWidth={1.8} />
         </View>
         <Text className="font-sans font-semibold text-headline text-foreground text-center">{title}</Text>
         <Text className="font-sans text-subhead text-label-secondary text-center">{lines.join("\n")}</Text>
@@ -132,22 +133,21 @@ export function ModelSkeleton(): React.ReactElement {
           <View key={index} className="flex-row items-center" style={{ gap: 12, paddingLeft: 14 }}>
             <View className="bg-fill-tertiary items-center justify-center" style={{ width: 30, height: 30, borderRadius: 9 }} />
             <View
-              className="flex-1"
+              className="flex-1 flex-row items-center"
               style={{
                 minHeight: 44,
-                paddingVertical: 8,
+                paddingTop: 8 + (index === 0 ? 0 : HAIRLINE_ROOM),
+                paddingBottom: 8,
                 paddingRight: 14,
-                justifyContent: "center",
-                gap: 7,
                 borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
                 borderTopColor: colors.separator,
               }}
             >
-              <View className="bg-fill-secondary" style={{ width: name, height: 12, borderRadius: 6 }} />
-              <View className="flex-row items-center justify-between">
+              <View className="flex-1" style={{ gap: 7 }}>
+                <View className="bg-fill-secondary" style={{ width: name, height: 12, borderRadius: 6 }} />
                 <View className="bg-fill-tertiary" style={{ width: line, height: 9, borderRadius: 5 }} />
-                <View className="bg-fill-tertiary" style={{ width: 26, height: 10, borderRadius: 5 }} />
               </View>
+              <View className="bg-fill-tertiary" style={{ width: 26, height: 10, borderRadius: 5 }} />
             </View>
           </View>
         ))}
@@ -158,8 +158,10 @@ export function ModelSkeleton(): React.ReactElement {
 
 // One quiet line above the list, no card: used when the model in use was removed.
 export function PickerNotice({ text }: { text: string }): React.ReactElement {
+  const colors = useThemeColors();
   return (
     <View className="flex-row items-center" style={{ gap: 8, paddingHorizontal: 4 }}>
+      <Info size={16} color={colors.labelSecondary} strokeWidth={2.2} />
       <Text className="flex-1 font-sans text-footnote text-label-secondary">{text}</Text>
     </View>
   );

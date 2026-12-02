@@ -108,6 +108,7 @@ interface PickerSearchProps {
   placeholder: string;
   // Dimmed and inert while there is nothing to search (offline, loading).
   isDisabled?: boolean;
+  autoFocus?: boolean;
   testID?: string;
 }
 export function PickerSearch({
@@ -115,6 +116,7 @@ export function PickerSearch({
   onChangeText,
   placeholder,
   isDisabled = false,
+  autoFocus = false,
   testID,
 }: PickerSearchProps): React.ReactElement {
   const colors = useThemeColors();
@@ -137,6 +139,7 @@ export function PickerSearch({
         placeholder={placeholder}
         placeholderTextColor={colors.labelTertiary}
         editable={!isDisabled}
+        autoFocus={autoFocus}
         autoCapitalize="none"
         autoCorrect={false}
         returnKeyType="search"
