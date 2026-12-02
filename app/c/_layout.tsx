@@ -6,6 +6,7 @@ import React, { useCallback, useEffect } from "react";
 import { View } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 import { AccountSheet } from "@/components/settings/AccountSheet";
+import { ChatActionsMenu } from "@/components/chat/ChatActionsMenu";
 import { ChatHistoryPanel } from "@/components/chat/ChatHistoryPanel";
 import { FloatingHeader } from "@/components/layout/FloatingHeader";
 import { ModelPickerSheet } from "@/components/models/ModelPickerSheet";
@@ -32,6 +33,8 @@ export default function ChatSectionLayout(): React.ReactElement {
   const accountOpen = useUIStore((s) => s.accountOpen);
   const closeModelPicker = useUIStore((s) => s.closeModelPicker);
   const closeAccount = useUIStore((s) => s.closeAccount);
+  const chatMenuOpen = useUIStore((s) => s.chatMenuOpen);
+  const closeChatMenu = useUIStore((s) => s.closeChatMenu);
   const switchToModelPickerFromAccount = useUIStore(
     (s) => s.switchToModelPickerFromAccount,
   );
@@ -91,7 +94,10 @@ export default function ChatSectionLayout(): React.ReactElement {
       </Drawer>
       {/* Outside the drawer on purpose: the orbs stay anchored while the page slides out from under them, which is what
           turns a panel that merely appears into one the screen makes room for. */}
-      <FloatingHeader chatId={chatId} drawerProgress={drawerProgress} />
+      <FloatingHeader chatId={chatId} drawerProgress={drawerProgress} onNewChat={handleNewChat} />
+      {chatId !== null ? (
+        <ChatActionsMenu visible={chatMenuOpen} chatId={chatId} onClose={closeChatMenu} onDeleted={handleNewChat} />
+      ) : null}
       {/* These two belong to the header, not to the screen: on `/c` the screen does not exist yet, and a sheet mounted
           there would leave the orbs raising a flag nobody renders — then fire it late on the next chat. */}
       <ModelPickerSheet

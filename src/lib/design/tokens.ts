@@ -434,9 +434,17 @@ export interface DesignComponentLayout {
   // Three floating orbs at the top of the chat screen (FloatingHeader).
   floatingHeader: {
     topGap: number; // 8  — space above the orb row, beyond safe-area top
-    sidePad: number; // 12 — horizontal padding of the orb row
+    sidePad: number; // 16 — horizontal padding of the orb row
     height: number; // 60 — header + topGap + orb height + breathing gap (used as MessageList topInset)
+    actionsWidth: number; // 88 — the More | New chat capsule, and the leading slot that keeps the model pill centred
+    pillMaxWidth: number; // 190 — the model pill truncates past this
+    dividerHeight: number; // 20 — hairline between More and New chat
     orbHeight: number; // 44 — header orb diameter (HIG tap-target minimum; applied numerically — w-11/h-11 render 38.5 under the 14px rem)
+  };
+  chatMenu: {
+    width: number; // 250 — the header More menu
+    itemHeight: number; // 44
+    gap: number; // 8 — air between the header capsule and its menu
   };
   iconButton: {
     defaultIconSize: number; // 22 — between iconSize.xl (20) and 2xl (24); tuned for 44pt tap targets
@@ -561,10 +569,14 @@ export const componentLayout: DesignComponentLayout = {
   attachmentChipRemoveBadgeHitSlop: 10,
   floatingHeader: {
     topGap: 8,
-    sidePad: 12,
+    sidePad: 16,
     height: 60,
     orbHeight: 44,
+    actionsWidth: 88,
+    dividerHeight: 20,
+    pillMaxWidth: 190,
   },
+  chatMenu: { width: 250, itemHeight: 44, gap: 8 },
   iconButton: { defaultIconSize: 22 },
   alertDialog: {
     widthRatio: 0.7,

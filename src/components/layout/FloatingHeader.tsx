@@ -4,18 +4,21 @@ import React, { useCallback } from "react";
 import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
-import Menu from "lucide-react-native/icons/menu";
+import Cloud from "lucide-react-native/icons/cloud";
+import Ellipsis from "lucide-react-native/icons/ellipsis";
+import PanelLeft from "lucide-react-native/icons/panel-left";
+import Smartphone from "lucide-react-native/icons/smartphone";
+import SquarePen from "lucide-react-native/icons/square-pen";
 import X from "lucide-react-native/icons/x";
 import type { SharedValue } from "react-native-reanimated";
-import { Avatar } from "@/components/ui/Avatar";
 import { GlassOrb } from "@/components/ui/GlassOrb";
 import { ScrollEdgeBlur } from "@/components/ui/ScrollEdgeBlur";
 import { IconSwap } from "@/components/ui/IconSwap";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, iconSize, size, strokeWidth, zLayer } from "@/lib/design/tokens";
-import { useAuth } from "@/modules/auth/hooks/useAuth";
+import { componentLayout, iconSize, strokeWidth, zLayer } from "@/lib/design/tokens";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
+import { Pressable } from "@/components/ui/Pressable";
 import { useUIStore } from "@/lib/stores/ui.store";
 import type { ChatId } from "@/lib/types/ids";
 
@@ -26,11 +29,13 @@ export interface FloatingHeaderProps {
   // The open chat, or null while one is being created: the orbs outlive the screen under them, so the badge falls back
   // to the global default — which is the model that chat is about to be born with anyway.
   chatId: ChatId | null;
+  onNewChat: () => void;
 }
 
 export function FloatingHeader({
   chatId,
   drawerProgress,
+  onNewChat,
 }: FloatingHeaderProps): React.ReactElement {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -39,7 +44,6 @@ export function FloatingHeader({
     insets.top +
     componentLayout.floatingHeader.topGap +
     componentLayout.floatingHeader.orbHeight;
-  const { user } = useAuth();
   const openChatHistory = useUIStore((s) => s.openChatHistory);
   const closeChatHistory = useUIStore((s) => s.closeChatHistory);
   // The orbs stay put while the screen slides out from under them, so this one has to say which way it now points.
@@ -49,7 +53,8 @@ export function FloatingHeader({
   const { model } = useChatModel(isDrawerOpen ? null : chatId);
   const openModelPicker = useUIStore((s) => s.openModelPicker);
   const openModelPickerAsDefault = useUIStore((s) => s.openModelPickerAsDefault);
-  const openAccount = useUIStore((s) => s.openAccount);
+  const openChatMenu = useUIStore((s) => s.openChatMenu);
+  const orbHeight = componentLayout.floatingHeader.orbHeight;
   const modelName = model ? formatModelName(model.name) : "Select model";
   const onHamburger = useCallback(
     () => (isDrawerOpen ? closeChatHistory() : openChatHistory()),
@@ -60,7 +65,6 @@ export function FloatingHeader({
     () => (isDrawerOpen ? openModelPickerAsDefault() : openModelPicker()),
     [isDrawerOpen, openModelPickerAsDefault, openModelPicker],
   );
-  const onAccount = useCallback(() => openAccount(), [openAccount]);
   return (
     <View
       // `box-none` lets taps fall through to the MessageList wherever an orb isn't covering the screen.
@@ -83,6 +87,7 @@ export function FloatingHeader({
         intensity={componentLayout.scrollEdgeBlur.intensity}
       />
       <View className="flex-row items-center justify-between">
+        <View className="items-start" style={{ width: componentLayout.floatingHeader.actionsWidth }}>
         <GlassOrb
           variant="regular"
           interactive
@@ -103,7 +108,7 @@ export function FloatingHeader({
               progress={drawerProgress}
               size={iconSize.xl}
               first={
-                <Menu
+                <PanelLeft
                   size={iconSize.xl}
                   color={colors.foreground}
                   strokeWidth={strokeWidth.regular}
@@ -119,6 +124,7 @@ export function FloatingHeader({
             />
           </View>
         </GlassOrb>
+        </View>
         <GlassOrb
           variant="regular"
           interactive
@@ -129,15 +135,22 @@ export function FloatingHeader({
         >
           <View
             className="flex-row items-center px-4"
-            style={{ height: componentLayout.floatingHeader.orbHeight }}
+            style={{ height: componentLayout.floatingHeader.orbHeight, maxWidth: componentLayout.floatingHeader.pillMaxWidth }}
           >
+            <View className="mr-2">
+              {model?.isOnDevice ? (
+                <Smartphone size={iconSize.md} color={colors.mutedForeground} strokeWidth={strokeWidth.bold} />
+              ) : (
+                <Cloud size={iconSize.md} color={colors.mutedForeground} strokeWidth={strokeWidth.bold} />
+              )}
+            </View>
             <Text
-              className="font-mono text-footnote text-foreground font-medium"
+              className="shrink font-sans text-callout text-foreground font-medium"
               numberOfLines={1}
             >
               {modelName}
             </Text>
-            <View className="ml-1">
+            <View className="ml-1.5">
               <ChevronDown
                 size={iconSize.md}
                 color={colors.mutedForeground}
@@ -146,26 +159,29 @@ export function FloatingHeader({
             </View>
           </View>
         </GlassOrb>
-        <GlassOrb
-          variant="regular"
-          interactive
-          onPress={onAccount}
-          borderRadius={999}
-          accessibilityLabel="Open account"
-          testID="header-account"
-        >
-          <View
-            className="items-center justify-center"
-            style={{
-              width: componentLayout.floatingHeader.orbHeight,
-              height: componentLayout.floatingHeader.orbHeight,
-            }}
-          >
-            <Avatar
-              size={size.avatarHeader}
-              uri={user?.avatarurl}
-              name={user?.name}
-            />
+        <GlassOrb variant="regular" borderRadius={999} testID="header-actions">
+          <View className="flex-row items-center" style={{ width: componentLayout.floatingHeader.actionsWidth, height: orbHeight }}>
+            <Pressable
+              onPress={openChatMenu}
+              disabled={chatId === null}
+              accessibilityLabel="More"
+              testID="header-more"
+              className={chatId === null ? "items-center justify-center opacity-40" : "items-center justify-center"}
+              style={{ width: orbHeight, height: orbHeight }}
+            >
+              <Ellipsis size={iconSize.xl} color={colors.foreground} strokeWidth={strokeWidth.regular} />
+            </Pressable>
+            <View className="bg-separator" style={{ width: 0.5, height: componentLayout.floatingHeader.dividerHeight }} />
+            <Pressable
+              onPress={onNewChat}
+              disabled={chatId === null}
+              accessibilityLabel="New chat"
+              testID="header-new-chat"
+              className={chatId === null ? "items-center justify-center opacity-40" : "items-center justify-center"}
+              style={{ width: orbHeight, height: orbHeight }}
+            >
+              <SquarePen size={iconSize.lg} color={colors.foreground} strokeWidth={strokeWidth.regular} />
+            </Pressable>
           </View>
         </GlassOrb>
       </View>

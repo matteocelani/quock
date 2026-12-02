@@ -35,6 +35,9 @@ interface UIState {
   openModelPicker: () => void;
   openModelPickerAsDefault: () => void;
   closeModelPicker: () => void;
+  chatMenuOpen: boolean;
+  openChatMenu: () => void;
+  closeChatMenu: () => void;
   openAccount: () => void;
   closeAccount: () => void;
   openAttach: () => void;
@@ -54,6 +57,7 @@ export const useUIStore = create<UIState>((set) => ({
   modelPickerOpen: false,
   modelPickerMode: "current",
   accountOpen: false,
+  chatMenuOpen: false,
   attachOpen: false,
   openSheetCount: 0,
   selectTextOpen: false,
@@ -78,6 +82,12 @@ export const useUIStore = create<UIState>((set) => ({
   },
   closeModelPicker: (): void => {
     set({ modelPickerOpen: false });
+  },
+  openChatMenu: (): void => {
+    set({ chatMenuOpen: true });
+  },
+  closeChatMenu: (): void => {
+    set({ chatMenuOpen: false });
   },
   openAccount: (): void => {
     set({ accountOpen: true });
