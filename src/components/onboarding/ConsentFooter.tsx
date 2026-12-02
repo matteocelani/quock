@@ -81,8 +81,12 @@ export function ConsentFooter({
   const buttonText = isStacked ? scale.fit(AX.button) : undefined;
   return (
     <View
-      className="absolute bottom-0 left-0 right-0 bg-background"
+      className="bg-background"
       style={{
+        position: "absolute",
+        bottom: 0,
+        left: 0,
+        right: 0,
         paddingHorizontal: L.sidePad,
         paddingTop: L.footerTopPad,
         paddingBottom: bottomInset,
@@ -109,7 +113,7 @@ export function ConsentFooter({
         onPress={onAgree}
         accessibilityLabel={isOpening ? CONSENT_OPENING : isSignedIn ? CONSENT_AGREE_SIGNED_IN : CONSENT_AGREE}
         accessibilityState={{ busy: isOpening }}
-        className="bg-primary rounded-full"
+        className="bg-primary rounded-full w-full"
         testID="consent-agree"
       >
         <View
@@ -135,6 +139,7 @@ export function ConsentFooter({
           onPress={onUseOnDevice}
           disabled={isOpening}
           accessibilityState={{ disabled: isOpening }}
+          className="w-full"
           testID="consent-on-device"
         >
           <View
