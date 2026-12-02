@@ -13,6 +13,8 @@ import { EXCERPT_INSTRUCTION_MAX_CHARS, TEXT_VIEW_MIN_HEIGHT } from "@/modules/s
 import { useExcerptEditor } from "@/modules/settings/hooks/useExcerptEditor";
 import type { TextAction } from "@/modules/settings/lib/textActions";
 
+const TEXT_VIEW_PAD_Y = 12;
+
 export function TextActionEditPage({
   action,
   initialDraft,
@@ -57,7 +59,8 @@ export function TextActionEditPage({
             borderWidth: layout.stroke,
             borderColor: colors.separator,
             paddingHorizontal: layout.insetX,
-            paddingVertical: 12,
+            // The 1pt outline counts into the 12pt inset, as the frame draws the text view.
+            paddingVertical: TEXT_VIEW_PAD_Y - layout.stroke,
             minHeight: TEXT_VIEW_MIN_HEIGHT,
           }}
         >
@@ -72,7 +75,7 @@ export function TextActionEditPage({
             placeholder="Default wording"
             accessibilityLabel="Instruction"
             className="font-sans text-body text-foreground"
-            style={{ padding: 0, minHeight: TEXT_VIEW_MIN_HEIGHT - 24 }}
+            style={{ padding: 0, minHeight: TEXT_VIEW_MIN_HEIGHT - 2 * TEXT_VIEW_PAD_Y }}
             testID="instruction-input"
           />
         </View>
