@@ -42,6 +42,8 @@ export interface ComposerProps {
   onClearAttachments: () => void;
   // Reports the composer's measured resting height so the list can pad/scroll exactly clear of it — the bar grows with attachment + active-mode chip rows, and a stale inset leaves the last message (and the scroll-to-bottom button) trapped behind it.
   onHeightChange?: (height: number) => void;
+  // How far the field has grown past one line (Home keeps its hero in place while the text grows).
+  onFieldGrowthChange?: (growth: number) => void;
   // The scroll-to-latest button is hosted here (not in the list) so it rides the composer's keyboard lift; the list reports visibility and owns the scroll action.
   isJumpToLatestVisible?: boolean;
   onJumpToLatest?: () => void;
@@ -56,6 +58,7 @@ export function Composer({
   onRemoveAttachment,
   onClearAttachments,
   onHeightChange,
+  onFieldGrowthChange,
   isJumpToLatestVisible,
   onJumpToLatest,
 }: ComposerProps): React.ReactElement {
@@ -216,6 +219,7 @@ export function Composer({
       shouldShowDisclaimer={shouldShowDisclaimer}
       isDropTarget={isDropTarget}
       {...(onHeightChange !== undefined ? { onHeightChange } : {})}
+      {...(onFieldGrowthChange !== undefined ? { onFieldGrowthChange } : {})}
       {...(isJumpToLatestVisible !== undefined ? { isJumpToLatestVisible } : {})}
       {...(onJumpToLatest !== undefined ? { onJumpToLatest } : {})}
       onCardHeightChange={setCardHeight}

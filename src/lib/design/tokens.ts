@@ -323,7 +323,7 @@ export interface DesignShadows {
   orb: DesignShadowRecipe; // GlassOrb Android solid-fallback lift (iOS lift lives in boxShadow.glass)
 }
 export const shadow: DesignShadows = {
-  thumb: { opacity: 0.15, radius: 2, offsetY: 1, elevation: 2 },
+  thumb: { opacity: 0.15, radius: 2, offsetY: 2, elevation: 2 },
   dialog: { opacity: 0.24, radius: 30, offsetY: 12, elevation: 12 },
   orb: { opacity: 0.1, radius: 8, offsetY: 3, elevation: 3 },
 };
@@ -351,7 +351,8 @@ export interface DesignBoxShadow {
   attachStrip: string; // the strip floating above the composer
   attachRemove: string; // the 28pt remove x on a photo or file
   fileTile: string; // the type tile inside a file row
-  // Chats drawer: the open row's hairline lift, the row lifted by a long-press, and the tile of an empty or failed list.
+  // Chats drawer: the open row's hairline lift, the row lifted by a long-press, and the tile of an empty or failed list
+  // (also the Consent bear tile: both are the kit's q-tile).
   drawerRowOn: string;
   liftedRow: string;
   stateTile: string;
@@ -449,6 +450,7 @@ export interface DesignComponentLayout {
   // iOS 27 Scroll Edge Effect. One intensity for every edge that uses it: header, composer, drawer panel.
   scrollEdgeBlur: {
     intensity: number; // 60 — peak blur where content meets the edge
+    bottomFade: number; // 150 — the page-colour wash under the composer, from the screen's bottom edge
   };
   // Side drawer: the screen slides right to reveal the panel behind it. Gesture thresholds live here too, since the
   // pull has to lose to a vertical scroll and to a row's own swipe.
@@ -501,12 +503,12 @@ export interface DesignComponentLayout {
     fadeOutBy: number; // 0.45 — fully gone by here
     fadeInFrom: number; // 0.35 — starts here, overlapping just enough to read as a cross-fade
   };
-  // iOS 27 UISwitch geometry — wide track, white pill knob.
+  // UISwitch geometry — 51×31 track, round white knob (the frames' Memory switch).
   toggleSwitch: {
-    trackWidth: number; // 64
-    trackHeight: number; // 28
-    knobWidth: number; // 38
-    knobHeight: number; // 24
+    trackWidth: number; // 51
+    trackHeight: number; // 31
+    knobWidth: number; // 27
+    knobHeight: number; // 27
     inset: number; // 2 — knob padding inside the track
     knobStretch: number; // 6 — press-state width growth, anchored to the active edge (kit Pressed variants)
   };
@@ -546,9 +548,9 @@ export interface DesignComponentLayout {
   attachmentChipRemoveBadgeHitSlop: number; // 10 — touch-target padding around the remove-X badge
   // Three floating orbs at the top of the chat screen (FloatingHeader).
   floatingHeader: {
-    topGap: number; // 8  — space above the orb row, beyond safe-area top
+    topGap: number; // 0  — the orb row sits right on the safe-area top (y 62 on a 402×874 iPhone)
     sidePad: number; // 16 — horizontal padding of the orb row
-    height: number; // 60 — header + topGap + orb height + breathing gap (used as MessageList topInset)
+    height: number; // 56 — topGap + orb height + breathing gap: the thread starts here below the safe area (MessageList topInset)
     actionsWidth: number; // 88 — the More | New chat capsule, and the leading slot that keeps the model pill centred
     pillMaxWidth: number; // 190 — the model pill truncates past this
     pulseInset: number; // 5 — how far the Select model ring sits outside the pill
@@ -565,7 +567,9 @@ export interface DesignComponentLayout {
     bearSize: number; // 48
     gap: number; // 20 — between the tile and the greeting
     greetingStyle: { fontSize: number; lineHeight: number; letterSpacing: number };
-    compact: { tileSize: number; tileRadius: number; bearSize: number; gap: number; textGap: number; minHeight: number };
+    maxTopGap: number; // 194 — the hero centres between the header and the composer stack, but never sits lower than this below the header
+    fadeGap: number; // 12 — the air it keeps above a growing composer before it fades out
+    compact: { tileSize: number; tileRadius: number; bearSize: number; gap: number; textGap: number; maxTopGap: number };
   };
   // Chats drawer states (empty, couldn't load, no results) and its swipe actions.
   drawerState: {
@@ -613,11 +617,13 @@ export interface DesignComponentLayout {
   };
   composerCard: {
     radius: number; // 28
-    padTop: number; // 14
+    // The frames' 100pt card (CSS 14 / 12 / 10 around a 22pt line and a 40pt bar, plus their 1pt borders); iOS sets a
+    // line's extra leading above the text, so the field's glyphs need 1pt less on top to land where the frames put them.
+    padTop: number; // 13
     padRight: number; // 10
-    padBottom: number; // 10
+    padBottom: number; // 11.5
     padLeft: number; // 18
-    gap: number; // 12 — between the text and the button bar
+    gap: number; // 13 — between the text and the button bar
     sidePad: number; // 12 — card inset from the screen edges
     buttonSize: number; // 40 — plus and send
     barGap: number; // 8
@@ -672,7 +678,7 @@ export interface DesignComponentLayout {
     heroTopGap: number; // 6 — under the status bar, to the bear tile
     heroToCards: number; // 18 — headline to the first promise
     promiseGap: number; // 10 — between the promise cards
-    cardRadius: number; // 26
+    cardRadius: number; // 22
     cardPadY: number; // 16
     cardPadLeft: number; // 14
     cardPadRight: number; // 16
@@ -836,7 +842,7 @@ export const componentLayout: DesignComponentLayout = {
     sizeChipPadX: 11,
   },
   shimmerText: { bandWidth: 0.3 },
-  scrollEdgeBlur: { intensity: 60 },
+  scrollEdgeBlur: { intensity: 60, bottomFade: 150 },
   drawer: {
     profilePadY: 12,
     profileGap: 12,
@@ -884,10 +890,10 @@ export const componentLayout: DesignComponentLayout = {
     fadeInFrom: 0.35,
   },
   toggleSwitch: {
-    trackWidth: 64,
-    trackHeight: 28,
-    knobWidth: 38,
-    knobHeight: 24,
+    trackWidth: 51,
+    trackHeight: 31,
+    knobWidth: 27,
+    knobHeight: 27,
     inset: 2,
     knobStretch: 6,
   },
@@ -924,9 +930,9 @@ export const componentLayout: DesignComponentLayout = {
   attachmentChipRemoveBadge: 20,
   attachmentChipRemoveBadgeHitSlop: 10,
   floatingHeader: {
-    topGap: 8,
+    topGap: 0,
     sidePad: 16,
-    height: 60,
+    height: 56,
     orbHeight: 44,
     actionsWidth: 88,
     dividerHeight: 20,
@@ -943,8 +949,10 @@ export const componentLayout: DesignComponentLayout = {
     bearSize: 48,
     gap: 20,
     greetingStyle: { fontSize: 30, lineHeight: 36, letterSpacing: -0.8 },
-    // With the keyboard up the hero shrinks; minHeight is the room it needs before it fades out.
-    compact: { tileSize: 60, tileRadius: 19, bearSize: 34, gap: 14, textGap: 2, minHeight: 130 },
+    maxTopGap: 194,
+    fadeGap: 12,
+    // With the keyboard up or the attach panel open the hero shrinks.
+    compact: { tileSize: 60, tileRadius: 19, bearSize: 34, gap: 14, textGap: 2, maxTopGap: 126 },
   },
   drawerState: {
     tileSize: 60,
@@ -976,11 +984,11 @@ export const componentLayout: DesignComponentLayout = {
   pillToggle: { height: 32, padLeftOn: 7, padLeftOff: 9, padRight: 12, gap: 6, glyphDisc: 20 },
   composerCard: {
     radius: 28,
-    padTop: 14,
+    padTop: 13,
     padRight: 10,
-    padBottom: 10,
+    padBottom: 11.5,
     padLeft: 18,
-    gap: 12,
+    gap: 13,
     sidePad: 12,
     buttonSize: 40,
     barGap: 8,
@@ -1027,7 +1035,7 @@ export const componentLayout: DesignComponentLayout = {
     heroTopGap: 6,
     heroToCards: 18,
     promiseGap: 10,
-    cardRadius: 26,
+    cardRadius: 22,
     cardPadY: 16,
     cardPadLeft: 14,
     cardPadRight: 16,

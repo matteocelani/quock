@@ -77,6 +77,8 @@ export interface ComposerViewProps {
   // An image is being dragged over the composer: the whole card is the drop target.
   isDropTarget?: boolean;
   onHeightChange?: (height: number) => void;
+  // How far the field has grown past one line, so Home can keep its hero in place while the text grows.
+  onFieldGrowthChange?: (growth: number) => void;
   // The scroll-to-latest button rides the composer's keyboard lift, so it is hosted here.
   isJumpToLatestVisible?: boolean;
   onJumpToLatest?: () => void;
@@ -115,6 +117,7 @@ export function ComposerView({
   shouldShowDisclaimer,
   isDropTarget = false,
   onHeightChange,
+  onFieldGrowthChange,
   isJumpToLatestVisible = false,
   onJumpToLatest,
   onCardHeightChange,
@@ -156,6 +159,10 @@ export function ComposerView({
     (e: LayoutChangeEvent): void => onHeightChange?.(Math.round(e.nativeEvent.layout.height)),
     [onHeightChange],
   );
+  const handleFieldLayout = useCallback(
+    (e: LayoutChangeEvent): void => onFieldGrowthChange?.(Math.max(0, Math.round(e.nativeEvent.layout.height) - COMPOSER.inputLineHeight)),
+    [onFieldGrowthChange],
+  );
   // The drop outline is 2pt where the rest border is a hairline; the padding gives the difference back so nothing shifts.
   const borderWidth = isDropTarget ? DROP_BORDER : StyleSheet.hairlineWidth;
   const inset = borderWidth - StyleSheet.hairlineWidth;
@@ -169,7 +176,12 @@ export function ComposerView({
     >
       {/* Total blur at the screen edge, gone exactly at the orb seam. Hidden with the keyboard up: it would sit on the keyboard surface, which has its own material. */}
       {!isKeyboardVisible ? (
-        <ScrollEdgeBlur edge="bottom" height={composerBlurHeight} intensity={componentLayout.scrollEdgeBlur.intensity} />
+        <ScrollEdgeBlur
+          edge="bottom"
+          height={composerBlurHeight}
+          intensity={componentLayout.scrollEdgeBlur.intensity}
+          fade={{ color: colors.background, height: componentLayout.scrollEdgeBlur.bottomFade }}
+        />
       ) : null}
       <View style={{ position: "relative", paddingBottom: restingBottomPad }} onLayout={handleComposerLayout}>
         {isModelMissing ? (
@@ -224,33 +236,36 @@ export function ComposerView({
             </View>
           ) : null}
           {isDropTarget ? (
-            <View className="flex-row items-center" style={{ gap: 8, minHeight: COMPOSER.inputLineHeight + COMPOSER.inputPaddingY * 2 }}>
+            <View className="flex-row items-center" style={{ gap: 8, minHeight: COMPOSER.inputLineHeight }}>
               <ImagePlus size={iconSize.orb} color={colors.primary} strokeWidth={strokeWidth.bold} />
               <Text className="font-sans text-body font-semibold text-primary">Drop to attach</Text>
             </View>
           ) : (
-            <TextField
-              value={text}
-              focusSignal={focusSignal ?? 0}
-              onChangeText={onChangeText}
-              onSubmit={onSubmit}
-              onFocus={(): void => onFieldFocusChange?.(true)}
-              onBlur={(): void => onFieldFocusChange?.(false)}
-              placeholder="Ask anything"
-              multiline
-              maxLines={COMPOSER_MAX_LINES}
-              lineHeight={COMPOSER.inputLineHeight}
-              // Always editable: the next message can be written while the assistant is still streaming; send stays stop until it ends.
-              editable
-              testID="composer-input"
-              containerClassName="flex-1"
-              inputStyle={{
-                fontSize: COMPOSER.inputFontSize,
-                lineHeight: COMPOSER.inputLineHeight,
-                letterSpacing: COMPOSER.inputAccentLetterSpacing,
-                color: colors.foreground,
-              }}
-            />
+            <View onLayout={handleFieldLayout}>
+              <TextField
+                value={text}
+                focusSignal={focusSignal ?? 0}
+                onChangeText={onChangeText}
+                onSubmit={onSubmit}
+                onFocus={(): void => onFieldFocusChange?.(true)}
+                onBlur={(): void => onFieldFocusChange?.(false)}
+                placeholder="Ask anything"
+                multiline
+                maxLines={COMPOSER_MAX_LINES}
+                lineHeight={COMPOSER.inputLineHeight}
+                paddingY={0}
+                // Always editable: the next message can be written while the assistant is still streaming; send stays stop until it ends.
+                editable
+                testID="composer-input"
+                containerClassName="flex-1"
+                inputStyle={{
+                  fontSize: COMPOSER.inputFontSize,
+                  lineHeight: COMPOSER.inputLineHeight,
+                  letterSpacing: COMPOSER.inputAccentLetterSpacing,
+                  color: colors.foreground,
+                }}
+              />
+            </View>
           )}
           <View className="flex-row items-center" style={{ gap: CARD.barGap }}>
             <Pressable
