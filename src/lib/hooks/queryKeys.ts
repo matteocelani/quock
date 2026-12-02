@@ -16,6 +16,8 @@ export const queryKeys = {
   chatComposerModes: (id: ChatId) => ["chat", id, "modes"] as const,
   // Sources, memory changes and run facts of every reply in a chat, read apart from the heavy `chat(id)` entry.
   messageExtras: (id: ChatId) => ["chat", id, "extras"] as const,
+  // The chat a branch came from (id + title), read once for the "Branched from" line.
+  chatParent: (id: ChatId) => ["chat", id, "parent"] as const,
   // Prefix key for matching every per-chat cache entry at once (e.g. bulk removeQueries).
   chatRoot: () => ["chat"] as const,
   cloudModels: () => ["models", "cloud"] as const,

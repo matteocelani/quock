@@ -17,7 +17,7 @@ import { ShimmerText } from "@/components/ui/ShimmerText";
 import { Spinner } from "@/components/ui/Spinner";
 import { thoughtLabel } from "@/components/chat/replyCopy";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, iconSize, strokeWidth, timings } from "@/lib/design/tokens";
+import { componentLayout, iconSize, timings } from "@/lib/design/tokens";
 import { springEasing } from "@/lib/design/motion";
 import {
   extendStepStarts,

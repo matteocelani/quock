@@ -17,6 +17,11 @@ import { Pressable } from "@/components/ui/Pressable";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { iconSize, size, strokeWidth } from "@/lib/design/tokens";
 import { MessageBubble } from "@/components/chat/MessageBubble";
+import { VersionPager } from "@/components/chat/VersionPager";
+import {
+  isPagerShown,
+  stepVersionIndex,
+} from "@/modules/chat/lib/messageVersions";
 import { StreamingCursor } from "@/components/chat/StreamingCursor";
 import { ReplyNotice } from "@/components/chat/ReplyNotice";
 import { SearchingIndicator } from "@/components/chat/ReplyStatus";
@@ -39,6 +44,8 @@ export interface AssistantMessageProps {
   onRegenerate?: (assistantMessageId: MessageId) => void;
   onRetry?: (assistantMessageId: MessageId) => void;
   onFork?: (assistantMessageId: MessageId) => void;
+  // Pages between the kept versions of a retried reply; the pager shows only when there is more than one.
+  onSelectVersion?: (assistantMessageId: MessageId, index: number) => void;
   // Passed only to the last row: a continuation appends, so it is meaningful only where the conversation ends.
   onContinue?: (assistantMessageId: MessageId) => void;
 }
@@ -100,6 +107,7 @@ function AssistantMessageImpl({
   onRegenerate,
   onRetry,
   onFork,
+  onSelectVersion,
   onContinue,
 }: AssistantMessageProps): React.ReactElement {
   const colors = useThemeColors();
@@ -135,6 +143,14 @@ function AssistantMessageImpl({
   const handleFork = useCallback((): void => {
     onFork?.(message.id);
   }, [onFork, message.id]);
+  const handlePreviousVersion = useCallback((): void => {
+    const target = stepVersionIndex(message.versionIndex, message.versionCount, "previous");
+    if (target !== null) onSelectVersion?.(message.id, target);
+  }, [onSelectVersion, message.id, message.versionIndex, message.versionCount]);
+  const handleNextVersion = useCallback((): void => {
+    const target = stepVersionIndex(message.versionIndex, message.versionCount, "next");
+    if (target !== null) onSelectVersion?.(message.id, target);
+  }, [onSelectVersion, message.id, message.versionIndex, message.versionCount]);
   const handleContinue = useCallback((): void => {
     onContinue?.(message.id);
   }, [onContinue, message.id]);
@@ -249,6 +265,16 @@ function AssistantMessageImpl({
           </View>
         ) : null}
       </MessageBubble>
+      {onSelectVersion !== undefined && isPagerShown(message) ? (
+        <View className="px-4">
+          <VersionPager
+            index={message.versionIndex}
+            total={message.versionCount}
+            onPrevious={handlePreviousVersion}
+            onNext={handleNextVersion}
+          />
+        </View>
+      ) : null}
       {showActionRow ? (
         <View className="px-4 mb-2 flex-row items-center">
           <ActionButton
@@ -302,6 +328,7 @@ function areEqual(
     prev.onRegenerate === next.onRegenerate &&
     prev.onRetry === next.onRetry &&
     prev.onFork === next.onFork &&
+    prev.onSelectVersion === next.onSelectVersion &&
     prev.onContinue === next.onContinue
   );
 }

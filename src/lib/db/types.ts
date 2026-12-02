@@ -31,6 +31,9 @@ export interface DbChat {
   // Sticky composer toggles remembered per chat (both default false). Reset to false when the bound model loses the capability.
   thinkEnabled: boolean;
   webSearchEnabled: boolean;
+  // Where a branch came from; both null for a chat that was started fresh. The parent may since have been deleted.
+  parentChatId: ChatId | null;
+  parentMessageId: MessageId | null;
 }
 
 export interface DbMessage {
@@ -53,6 +56,10 @@ export interface DbMessage {
   sentWithWebSearch: boolean;
   // A web tool actually ran for this assistant turn (set on user turns only by the migration for older chats).
   hasReadWeb: boolean;
+  // Which version of this reply the row holds (zero-based) and how many exist. The row IS the selected version, so
+  // history, memory gating and copy all read it directly; the others live in `message_versions`.
+  versionIndex: number;
+  versionCount: number;
 }
 
 export interface DbAttachment {
@@ -86,6 +93,8 @@ export interface ChatSummary {
   /** Approximate on-device bytes used by this chat (message content + thinking + attachment blobs). */
   sizeBytes: number;
   isPinned: boolean;
+  // The chat this one was branched from, if any.
+  parentChatId: ChatId | null;
 }
 
 // One page a reply read through a web tool, in reading order; the Sources row and sheet render these.
