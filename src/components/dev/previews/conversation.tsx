@@ -149,10 +149,17 @@ function useSeed({ name, turns, model = "glm-5.3", extras, live, isThinkingOn = 
     if (spec?.isStreaming === true) store.startStream(chatId, new AbortController());
     if (spec?.isReasoning === true) store.setReasoning(chatId, true);
     if (spec?.tool !== undefined) store.setToolActivity(chatId, spec.tool);
-    if (spec?.preparing !== undefined) {
-      useOnDevicePreparingStore.getState().setModel(spec.preparing);
-    }
+    const preparing = spec?.preparing;
+    // The composer warms the model on mount and clears the flag when that settles, so the frame's state is held.
+    const unsubscribe =
+      preparing === undefined
+        ? undefined
+        : useOnDevicePreparingStore.subscribe((state) => {
+            if (state.model === null) state.setModel(preparing);
+          });
+    if (preparing !== undefined) useOnDevicePreparingStore.getState().setModel(preparing);
     return (): void => {
+      unsubscribe?.();
       useStreamingStore.getState().endStream(chatId);
       useOnDevicePreparingStore.getState().setModel(null);
     };
