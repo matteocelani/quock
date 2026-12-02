@@ -7,8 +7,8 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import QuockSvg from "@/assets/icons/Quock.svg";
+import { SignatureAura } from "@/components/ui/SignatureAura";
 import { springEasing } from "@/lib/design/motion";
 import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -16,7 +16,6 @@ import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { EMPTY_STATE_FADE_MS } from "@/modules/chat/constants";
 import { greetingFor } from "@/modules/chat/lib/greeting";
 
-const AURA = componentLayout.emptyState.auraSize;
 const TILE = componentLayout.emptyState.tileSize;
 
 export function EmptyState(): React.ReactElement {
@@ -36,18 +35,7 @@ export function EmptyState(): React.ReactElement {
     <Animated.View style={animatedStyle} className="flex-1 items-center justify-center px-6">
       <View className="items-center" style={{ gap: componentLayout.emptyState.gap }}>
         <View className="items-center justify-center" style={{ width: TILE, height: TILE }}>
-          {/* Light, not paint: the signature only glows behind the bear and never touches text or controls. */}
-          <View pointerEvents="none" style={{ position: "absolute", width: AURA, height: AURA }}>
-            <Svg width={AURA} height={AURA}>
-              <Defs>
-                <RadialGradient id="aura" cx="50%" cy="50%" r="50%">
-                  <Stop offset="0" stopColor={colors.signature} stopOpacity={componentLayout.emptyState.auraOpacity} />
-                  <Stop offset="1" stopColor={colors.signature} stopOpacity={0} />
-                </RadialGradient>
-              </Defs>
-              <Rect width={AURA} height={AURA} fill="url(#aura)" />
-            </Svg>
-          </View>
+          <SignatureAura />
           <View
             className="items-center justify-center bg-surface-raised-card"
             style={{ width: TILE, height: TILE, borderRadius: componentLayout.emptyState.tileRadius, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.separator }}

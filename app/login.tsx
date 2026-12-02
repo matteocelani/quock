@@ -5,7 +5,7 @@ import { useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
 import React from "react";
-import { DevSettings, Text, View } from "react-native";
+import { DevSettings, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, {
   useAnimatedStyle,
@@ -24,7 +24,6 @@ import {
   LOGIN_ERROR_FADE_MS,
   LOGIN_ERROR_SLIDE_DISTANCE,
   LOGIN_LOGO_SCALE_FROM,
-  LOGIN_LOGO_SIZE,
   LOGIN_MIN_LOADING_MS,
   LOGIN_STAGGER_BUTTON_DELAY_MS,
   LOGIN_STAGGER_LEGAL_DELAY_MS,
@@ -33,8 +32,15 @@ import {
 } from "@/modules/auth/constants";
 import { springEasing, surfaceSpring } from "@/lib/design/motion";
 import QuockSvg from "@/assets/icons/Quock.svg";
+import { SignatureAura } from "@/components/ui/SignatureAura";
+import { componentLayout } from "@/lib/design/tokens";
+import { hasCurrentAiConsent, useSettingsStore } from "@/lib/stores/settings.store";
+import { useUIStore } from "@/lib/stores/ui.store";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { useSignIn } from "@/modules/auth/hooks/useAuth";
+
+// The design's 34pt welcome headline, one line per clause.
+const WELCOME_HEADLINE = { fontSize: 34, lineHeight: 41, letterSpacing: -0.9 } as const;
 
 function formatVersion(): string {
   // `expo-application` returns null on web / some sim configurations.
@@ -50,6 +56,8 @@ export default function Login(): React.ReactElement {
   const router = useRouter();
   const colors = useThemeColors();
   const { signIn, isLoading, error } = useSignIn();
+  const hasConsent = useSettingsStore(hasCurrentAiConsent);
+  const startOnboarding = useUIStore((s) => s.startOnboarding);
   const [isPerceivedLoading, setPerceivedLoading] = React.useState(false);
   // Stagger choreography: each element starts at opacity 0 / translateY 8 / logo at scale 0.85 and animates in on a delayed spring.
   const logoOpacity = useSharedValue(0);
@@ -187,20 +195,22 @@ export default function Login(): React.ReactElement {
         )}
         {/* Optical centering pulls the visual mass slightly above the geometric center via pb-15. */}
         <View className="flex-1 items-center justify-center pb-15">
-          <Animated.View style={logoAnimatedStyle} className="mb-8">
-            <QuockSvg
-              width={LOGIN_LOGO_SIZE}
-              height={LOGIN_LOGO_SIZE}
-              color={colors.foreground}
-              accessibilityLabel="Quock"
-            />
+          <Animated.View style={logoAnimatedStyle} className="mb-7 items-center justify-center">
+            <SignatureAura />
+            <View
+              className="items-center justify-center bg-surface-raised-card"
+              style={{ width: componentLayout.emptyState.tileSize, height: componentLayout.emptyState.tileSize, borderRadius: componentLayout.emptyState.tileRadius, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.separator }}
+            >
+              <QuockSvg width={componentLayout.emptyState.bearSize} height={componentLayout.emptyState.bearSize} color={colors.foreground} accessibilityLabel="Quock" />
+            </View>
           </Animated.View>
-          <Animated.Text
-            className="mb-8 text-center font-sans text-foreground font-bold text-title-2 max-w-title"
-            style={titleAnimatedStyle}
-          >
-            Sign in to your Ollama account
-          </Animated.Text>
+          <Animated.View style={titleAnimatedStyle} className="mb-8 items-center">
+            <Text className="font-sans font-bold text-foreground text-center" style={WELCOME_HEADLINE}>Your AI,</Text>
+            <Text className="font-sans text-label-secondary text-center" style={WELCOME_HEADLINE}>on Ollama Cloud</Text>
+            <Text className="font-sans text-label-secondary text-center" style={WELCOME_HEADLINE}>
+              or on <Text className="italic">this device.</Text>
+            </Text>
+          </Animated.View>
           <Animated.View
             style={buttonAnimatedStyle}
             className="w-full max-w-card"
@@ -212,10 +222,12 @@ export default function Login(): React.ReactElement {
               loading={isShowingSpinner}
               testID="login-continue"
               onPress={() => {
-                void handleContinue();
+                // Consent comes before the account: Get Started raises it, and the same button then signs in.
+                if (!hasConsent) startOnboarding();
+                else void handleContinue();
               }}
             >
-              {isShowingSpinner ? "Opening sign-in…" : "Continue with Ollama"}
+              {isShowingSpinner ? "Opening sign-in…" : hasConsent ? "Continue with Ollama" : "Get Started"}
             </Button>
           </Animated.View>
         </View>

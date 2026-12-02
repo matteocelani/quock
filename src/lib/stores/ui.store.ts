@@ -36,6 +36,9 @@ interface UIState {
   openModelPickerAsDefault: () => void;
   closeModelPicker: () => void;
   chatMenuOpen: boolean;
+  // First run: Welcome → Consent. Volatile on purpose, a launch that ends at the consent starts over at Welcome.
+  isOnboardingStarted: boolean;
+  startOnboarding: () => void;
   openChatMenu: () => void;
   closeChatMenu: () => void;
   openAccount: () => void;
@@ -58,6 +61,7 @@ export const useUIStore = create<UIState>((set) => ({
   modelPickerMode: "current",
   accountOpen: false,
   chatMenuOpen: false,
+  isOnboardingStarted: false,
   attachOpen: false,
   openSheetCount: 0,
   selectTextOpen: false,
@@ -82,6 +86,9 @@ export const useUIStore = create<UIState>((set) => ({
   },
   closeModelPicker: (): void => {
     set({ modelPickerOpen: false });
+  },
+  startOnboarding: (): void => {
+    set({ isOnboardingStarted: true });
   },
   openChatMenu: (): void => {
     set({ chatMenuOpen: true });

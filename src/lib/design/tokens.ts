@@ -491,6 +491,23 @@ export interface DesignComponentLayout {
     barGap: number; // 8
     jumpGap: number; // 8 — air between the card and the scroll-to-latest orb
   };
+  consent: {
+    sidePad: number; // 16
+    topPad: number; // 24
+    scrollBottomPad: number; // 16
+    footerBottomPad: number; // 8
+    promiseGap: number; // 10 — between the promise cards
+    cardRadius: number; // 26
+    cardPadY: number; // 16
+    cardPadLeft: number; // 14
+    cardPadRight: number; // 16
+    cardGap: number; // 14
+    iconBox: number; // 48
+    iconRadius: number; // 15
+    tile: number; // 60
+    tileRadius: number; // 19
+    bear: number; // 34
+  };
   chatMenu: {
     width: number; // 250 — the header More menu
     itemHeight: number; // 44
@@ -666,6 +683,23 @@ export const componentLayout: DesignComponentLayout = {
     buttonSize: 40,
     barGap: 8,
     jumpGap: 8,
+  },
+  consent: {
+    sidePad: 16,
+    topPad: 24,
+    scrollBottomPad: 16,
+    footerBottomPad: 8,
+    promiseGap: 10,
+    cardRadius: 26,
+    cardPadY: 16,
+    cardPadLeft: 14,
+    cardPadRight: 16,
+    cardGap: 14,
+    iconBox: 48,
+    iconRadius: 15,
+    tile: 60,
+    tileRadius: 19,
+    bear: 34,
   },
   chatMenu: { width: 250, itemHeight: 44, gap: 8 },
   iconButton: { defaultIconSize: 22 },
