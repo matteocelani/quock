@@ -17,7 +17,7 @@ import { useToast } from "@/lib/hooks/useToast";
 import { useDb } from "@/lib/contexts/DbContext";
 import { useChats } from "@/modules/chat/hooks/useChats";
 import { useRenameChat } from "@/modules/chat/hooks/useRenameChat";
-import { useDeleteChat } from "@/modules/chat/hooks/useDeleteChat";
+import { useDeleteChatWithUndo } from "@/modules/chat/hooks/useDeleteChatWithUndo";
 import { useUpdateChatPinned } from "@/modules/chat/hooks/useUpdateChatPinned";
 import type { ChatId } from "@/lib/types/ids";
 
@@ -64,11 +64,9 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
   const [isRenaming, setIsRenaming] = React.useState<boolean>(false);
   const [renameValue, setRenameValue] = React.useState<string>("");
   const updatePinned = useUpdateChatPinned();
-  const deleteChat = useDeleteChat();
-  const [isConfirmingDelete, setIsConfirmingDelete] = React.useState<boolean>(false);
+  const deleteChat = useDeleteChatWithUndo();
   React.useEffect(() => {
     setIsRenaming(false);
-    setIsConfirmingDelete(false);
   }, [chatId]);
   const isPinned = chats?.find((c) => c.id === chatId)?.isPinned === true;
   const handlePin = useCallback((): void => {
@@ -127,21 +125,9 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
   }, [chatId, renameChat, toast, trimmedRename]);
   const handleDelete = useCallback((): void => {
     onClose();
-    setIsConfirmingDelete(true);
-  }, [onClose]);
-  const confirmDelete = useCallback((): void => {
-    setIsConfirmingDelete(false);
-    deleteChat.mutate(chatId, {
-      onSuccess: () => {
-        toast({ title: "Chat deleted", tone: "success" });
-        onDeleted();
-      },
-      onError: (err: Error) => {
-        console.warn("ChatActionsMenu: failed to delete", err);
-        toast({ title: "Could not delete chat", tone: "error" });
-      },
-    });
-  }, [chatId, deleteChat, onDeleted, toast]);
+    deleteChat(chatId);
+    onDeleted();
+  }, [chatId, deleteChat, onClose, onDeleted]);
   return (
     <>
       {visible ? (
@@ -178,17 +164,6 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
         onConfirm={confirmRename}
         onCancel={(): void => {
           setIsRenaming(false);
-        }}
-      />
-      <ConfirmDialog
-        visible={isConfirmingDelete}
-        title="Delete chat?"
-        message="This will permanently remove the conversation from this device."
-        destructive
-        confirmLabel="Delete"
-        onConfirm={confirmDelete}
-        onCancel={(): void => {
-          setIsConfirmingDelete(false);
         }}
       />
     </>

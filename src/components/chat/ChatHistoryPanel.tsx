@@ -22,7 +22,7 @@ import { componentLayout, iconSize, size, strokeWidth } from "@/lib/design/token
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { useUIStore } from "@/lib/stores/ui.store";
 import { useChats } from "@/modules/chat/hooks/useChats";
-import { useDeleteChat } from "@/modules/chat/hooks/useDeleteChat";
+import { useDeleteChatWithUndo } from "@/modules/chat/hooks/useDeleteChatWithUndo";
 import { useRenameChat } from "@/modules/chat/hooks/useRenameChat";
 import { useUpdateChatPinned } from "@/modules/chat/hooks/useUpdateChatPinned";
 import { useToast } from "@/lib/hooks/useToast";
@@ -50,7 +50,7 @@ export function ChatHistoryPanel({
   currentChatId,
 }: ChatHistoryPanelProps): React.ReactElement {
   const chatsQuery = useChats();
-  const deleteChat = useDeleteChat();
+  const deleteWithUndo = useDeleteChatWithUndo();
   const renameChat = useRenameChat();
   const updateChatPinned = useUpdateChatPinned();
   const toast = useToast();
@@ -60,7 +60,6 @@ export function ChatHistoryPanel({
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState<string>("");
-  const [pendingDelete, setPendingDelete] = useState<ChatId | null>(null);
   const [renamingId, setRenamingId] = useState<ChatId | null>(null);
   const [renameValue, setRenameValue] = useState<string>("");
   // Sweep empty drafts on each open since /c creates a row on every new-chat tap.
@@ -115,29 +114,18 @@ export function ChatHistoryPanel({
   const clearOpenSwipeable = useCallback((): void => {
     openSwipeableRef.current = null;
   }, []);
+  const handleDelete = useCallback(
+    (id: ChatId): void => {
+      clearOpenSwipeable();
+      deleteWithUndo(id);
+    },
+    [clearOpenSwipeable, deleteWithUndo],
+  );
   const handleNew = useCallback((): void => {
     // Delegate creation to the `/c` route so exactly one chat row is created per tap.
     onNewChat();
     onClose();
   }, [onNewChat, onClose]);
-  // Confirmation acts as a safety net until the undo-toast UX lands.
-  const handleDelete = useCallback((id: ChatId): void => {
-    setPendingDelete(id);
-  }, []);
-  const confirmDeleteNow = useCallback((): void => {
-    if (pendingDelete === null) return;
-    const id = pendingDelete;
-    setPendingDelete(null);
-    deleteChat.mutate(id, {
-      onSuccess: () => {
-        toast({ title: "Chat deleted", tone: "success" });
-      },
-      onError: (err: Error) => {
-        console.warn("ChatHistoryPanel: failed to delete", err);
-        toast({ title: "Could not delete chat", tone: "error" });
-      },
-    });
-  }, [deleteChat, pendingDelete, toast]);
   // No toast on success: the row moving to or from Pinned is the confirmation.
   const handlePin = useCallback(
     (id: ChatId, isPinned: boolean): void => {
@@ -296,21 +284,6 @@ export function ChatHistoryPanel({
           <ChevronRight size={iconSize.xl} color={colors.labelTertiary} strokeWidth={strokeWidth.regular} />
         </View>
       </Pressable>
-      <ConfirmDialog
-        visible={pendingDelete !== null}
-        title="Delete chat?"
-        message="This will permanently remove the conversation from this device."
-        destructive
-        confirmLabel="Delete"
-        onConfirm={(): void => {
-          clearOpenSwipeable();
-          confirmDeleteNow();
-        }}
-        onCancel={(): void => {
-          clearOpenSwipeable();
-          setPendingDelete(null);
-        }}
-      />
       <ConfirmDialog
         visible={renamingId !== null}
         title="Rename chat"
