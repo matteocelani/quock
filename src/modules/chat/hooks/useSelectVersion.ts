@@ -1,0 +1,44 @@
+// Switches the reply a pager shows. The row swaps in the chosen version, so the cache only has to replace that row.
+
+import React from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useDb } from "@/lib/contexts/DbContext";
+import { queryKeys } from "@/lib/hooks/queryKeys";
+import type { ChatId, MessageId } from "@/lib/types/ids";
+import type { UseChatData } from "@/modules/chat/hooks/useChat";
+import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
+
+export function useSelectVersion(
+  chatId: ChatId,
+): (messageId: MessageId, index: number) => void {
+  const { messages } = useDb();
+  const queryClient = useQueryClient();
+  const isStreaming = useIsStreaming(chatId);
+  return React.useCallback(
+    (messageId: MessageId, index: number): void => {
+      // The streaming row is the one being written; a swap now would race the flush.
+      if (isStreaming) return;
+      messages
+        .selectVersion(messageId, index)
+        .then((picked) => {
+          if (picked === null) return;
+          queryClient.setQueryData<UseChatData>(
+            queryKeys.chat(chatId),
+            (old) =>
+              old === undefined
+                ? old
+                : {
+                    ...old,
+                    messages: old.messages.map((m) =>
+                      m.id === picked.id ? picked : m,
+                    ),
+                  },
+          );
+        })
+        .catch((err: unknown) => {
+          console.warn("useSelectVersion: switch failed", err);
+        });
+    },
+    [chatId, isStreaming, messages, queryClient],
+  );
+}
