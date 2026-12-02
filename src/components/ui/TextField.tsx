@@ -53,6 +53,8 @@ export interface TextFieldProps {
   accessibilityLabel?: string;
   /** Each increase focuses the multi-line input, e.g. when an edit drops its text into the composer. */
   focusSignal?: number;
+  /** Return sends instead of adding a line (multi-line only), as a chat composer does. */
+  onSubmit?: () => void;
 }
 
 export function TextField({
@@ -78,6 +80,7 @@ export function TextField({
   testID,
   accessibilityLabel,
   focusSignal = 0,
+  onSubmit,
 }: TextFieldProps): React.ReactElement {
   const colors = useThemeColors();
   const isEditable = disabled !== undefined ? !disabled : editable;
@@ -209,6 +212,9 @@ export function TextField({
         onBlur={handleBlur}
         multiline
         placeholderTextColor={colors.labelTertiary}
+        // The caret and the selection wear the accent, as the design draws them.
+        selectionColor={colors.primary}
+        {...(onSubmit !== undefined ? { submitBehavior: "submit" as const, onSubmitEditing: onSubmit } : {})}
         testID={testID}
         accessibilityLabel={accessibilityLabel}
         style={[
