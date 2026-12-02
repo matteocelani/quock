@@ -19,9 +19,11 @@ import { greetingFor } from "@/modules/chat/lib/greeting";
 export interface EmptyStateProps {
   isCompact?: boolean;
   isHidden?: boolean;
+  // Overrides the time-of-day greeting (the first-run welcome, and previews).
+  greeting?: string;
 }
 
-export function EmptyState({ isCompact = false, isHidden = false }: EmptyStateProps): React.ReactElement {
+export function EmptyState({ isCompact = false, isHidden = false, greeting: greetingOverride }: EmptyStateProps): React.ReactElement {
   const layout = componentLayout.emptyState;
   const tile = isCompact ? layout.compact.tileSize : layout.tileSize;
   const tileRadius = isCompact ? layout.compact.tileRadius : layout.tileRadius;
@@ -41,7 +43,7 @@ export function EmptyState({ isCompact = false, isHidden = false }: EmptyStatePr
     hiddenProgress.value = withTiming(isHidden ? 1 : 0, { duration: EMPTY_STATE_FADE_MS, easing: springEasing });
   }, [isHidden, hiddenProgress]);
   const animatedStyle = useAnimatedStyle(() => ({ opacity: opacity.value * (1 - hiddenProgress.value) }));
-  const greeting = greetingFor(new Date().getHours(), user?.firstname);
+  const greeting = greetingOverride ?? greetingFor(new Date().getHours(), user?.firstname);
   return (
     <Animated.View style={animatedStyle} className="flex-1 items-center justify-center px-6">
       <View className="items-center" style={{ gap: isCompact ? layout.compact.gap : layout.gap }}>

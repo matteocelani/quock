@@ -197,21 +197,21 @@ function UserMessageImpl({
           }}
           accessibilityLabel="Copy message"
           haptic={false}
-          className="items-center justify-center opacity-70"
+          className="items-center justify-center opacity-[0.72]"
           style={{ width: size.actionIconBoxWidth, height: size.actionIconBoxHeight }}
           hitSlop={size.actionIconHitSlop}
         >
           {isCopied ? (
             <Check
-              size={iconSize.sm}
+              size={iconSize.lg}
               color={colors.label}
-              strokeWidth={strokeWidth.bold}
+              strokeWidth={strokeWidth.medium}
             />
           ) : (
             <Copy
-              size={iconSize.sm}
+              size={iconSize.lg}
               color={colors.label}
-              strokeWidth={strokeWidth.bold}
+              strokeWidth={strokeWidth.medium}
             />
           )}
         </Pressable>
@@ -220,14 +220,14 @@ function UserMessageImpl({
             onPress={handleStartEdit}
             accessibilityLabel="Edit message"
             testID="user-message-edit"
-            className="items-center justify-center opacity-70"
+            className="items-center justify-center opacity-[0.72]"
             style={{ width: size.actionIconBoxWidth, height: size.actionIconBoxHeight }}
             hitSlop={size.actionIconHitSlop}
           >
             <Pencil
-              size={iconSize.sm}
+              size={iconSize.lg}
               color={colors.label}
-              strokeWidth={strokeWidth.bold}
+              strokeWidth={strokeWidth.medium}
             />
           </Pressable>
         ) : null}
