@@ -9,6 +9,8 @@ import { componentLayout } from "@/lib/design/tokens";
 export interface SectionProps {
   label?: string;
   children: ReactNode;
+  /** Explanatory footnote under the card, on the same inset as the label. */
+  footer?: string;
   /** Wrap children in the `bg-surface-raised-card` card. Defaults to true: sections live on the raised sheet page. */
   card?: boolean;
   /** True when the parent already insets its content by the list margin, so the section adds none. */
@@ -19,6 +21,7 @@ export interface SectionProps {
 function SectionImpl({
   label,
   children,
+  footer,
   card = true,
   isInset = false,
   className,
@@ -55,6 +58,14 @@ function SectionImpl({
       ) : (
         <View>{children}</View>
       )}
+      {footer ? (
+        <Text
+          className="font-sans text-footnote text-label-secondary mt-2"
+          style={{ marginHorizontal: componentLayout.listSection.insetX }}
+        >
+          {footer}
+        </Text>
+      ) : null}
     </View>
   );
 }

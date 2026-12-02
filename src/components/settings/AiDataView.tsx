@@ -2,7 +2,7 @@
 
 import * as WebBrowser from "expo-web-browser";
 import React, { useCallback, useEffect, useMemo } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, Text } from "react-native";
 import BookUser from "lucide-react-native/icons/book-user";
 import EyeOff from "lucide-react-native/icons/eye-off";
 import ExternalLink from "lucide-react-native/icons/external-link";
@@ -17,14 +17,14 @@ import {
   SETTINGS_SCROLL_PAD_BOTTOM,
 } from "@/modules/settings/constants";
 import { OLLAMA_LINKS } from "@/lib/api/config";
-import { Button } from "@/components/ui/Button";
+import { CardButton } from "@/components/ui/CardButton";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/lib/hooks/useToast";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { ListRow } from "@/components/ui/ListRow";
 import { Section } from "@/components/ui/Section";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, iconSize } from "@/lib/design/tokens";
+import { iconSize } from "@/lib/design/tokens";
 import { useRevokeAiConsent } from "@/modules/settings/hooks/useRevokeAiConsent";
 
 
@@ -57,9 +57,9 @@ export function AiDataView({
       <ConfirmDialog
         visible={isConfirmOpen}
         title="Delete all data?"
-        message="This permanently erases every chat and remembered fact on this device and signs you out. It can't be undone."
+        message="This erases every chat and remembered fact on this device and signs you out. It can't be undone."
         destructive
-        confirmLabel="Delete everything"
+        confirmLabel="Delete All Data"
         onConfirm={confirmRevoke}
         onCancel={closeConfirm}
         testID="ai-data-revoke-confirm"
@@ -107,12 +107,15 @@ export function AiDataView({
         <ListRow icon={BookUser} label="Remembered facts" subtitle="When Memory is on" />
         <ListRow icon={Globe} label="Web searches" subtitle="When Search is on" showDivider={false} />
       </Section>
-      <Section label="Stored">
+      <Section label="Stored" footer="Chat history is also in your device backup, if it's on.">
         <ListRow icon={Smartphone} label="Chat history" trailing={<ValueText value="This device" />} />
         <ListRow icon={ServerOff} label="Quock servers" trailing={<ValueText value="None" />} />
         <ListRow icon={EyeOff} label="Analytics" trailing={<ValueText value="None" />} showDivider={false} />
       </Section>
-      <Section label="Retention and training">
+      <Section
+        label="Retention and training"
+        footer="How long Ollama Cloud keeps what you send, and whether it's used for training, is up to Ollama."
+      >
         <ListRow
           label="Ollama Cloud docs"
           onPress={openCloudDocs}
@@ -120,37 +123,13 @@ export function AiDataView({
           showDivider={false}
         />
       </Section>
-      <View style={{ paddingHorizontal: componentLayout.listSection.insetX }}>
-        {/* Revoke section — flat like the rest of Settings; the red heading + warning + button carry the destructive intent, no boxed surface. */}
-        <Text className="font-sans font-semibold text-body text-destructive mb-2.5">
-          Revoke consent
-        </Text>
-        <Text className="font-sans text-subhead text-foreground mb-3">
-          Revoking is a full reset of Quock on this device — it will:
-        </Text>
-        <Text className="font-sans text-subhead text-foreground">
-          1.  Delete every chat and remembered fact on this device
-        </Text>
-        <Text className="font-sans text-subhead text-foreground">
-          2.  Sign you out of your account
-        </Text>
-        <Text className="font-sans text-subhead text-foreground mb-3">
-          3.  Turn off AI data sharing
-        </Text>
-        <Text className="font-sans text-footnote text-destructive mb-4">
-          This wipes data for every account on this phone and can&apos;t be
-          undone.
-        </Text>
-        <Button
-          variant="destructiveSoft"
-          size="lg"
-          fullWidth
-          onPress={openConfirm}
-          testID="ai-data-revoke"
-        >
-          Revoke &amp; delete all data
-        </Button>
-      </View>
+      <CardButton
+        label="Delete All Data"
+        isDestructive
+        caption="Erases every chat and remembered fact on this device and signs you out."
+        onPress={openConfirm}
+        testID="ai-data-revoke"
+      />
     </ScrollView>
   );
 }

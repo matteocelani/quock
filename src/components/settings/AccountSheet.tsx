@@ -1,4 +1,4 @@
-// Owns the sheet and the drill animation between AccountView (40%) and the Settings / About / Ollama / AI-data / Text actions / Memory panes (75%).
+// Owns the sheet and the drill animation between the Settings root (profile, sections, About, Sign Out) and its About / Ollama / AI-data / Text actions / Memory panes.
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, type ViewStyle } from "react-native";
@@ -11,13 +11,13 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { AboutView } from "@/components/settings/AboutView";
-import { AccountView } from "@/components/settings/AccountView";
 import { AiDataView } from "@/components/settings/AiDataView";
 import { MemoryView } from "@/components/settings/MemoryView";
 import { OllamaView } from "@/components/settings/OllamaView";
 import { SettingsView } from "@/components/settings/SettingsView";
 import { TextActionsView } from "@/components/settings/TextActionsView";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
+import X from "lucide-react-native/icons/x";
 import { Pressable } from "@/components/ui/Pressable";
 import { Sheet } from "@/components/ui/Sheet";
 import { SheetHeader } from "@/components/ui/SheetHeader";
@@ -27,8 +27,6 @@ import { motion, size, strokeWidth } from "@/lib/design/tokens";
 import { useToast } from "@/lib/hooks/useToast";
 import { useAuth, useSignOut } from "@/modules/auth/hooks/useAuth";
 import {
-  ACCOUNT_DRILL_SCALE_FROM,
-  ACCOUNT_SHEET_SNAP_ACCOUNT,
   ACCOUNT_SHEET_SNAP_SETTINGS,
   SETTINGS_DRILL_SCALE_FROM,
   SETTINGS_DRILL_SCALE_TO,
@@ -97,7 +95,7 @@ export interface AccountSheetProps {
   onChangeModel?: () => void;
 }
 
-type AccountSheetView = "account" | "settings" | "about" | "ollama" | "aiData" | "textActions" | "memory";
+type AccountSheetView = "settings" | "about" | "ollama" | "aiData" | "textActions" | "memory";
 
 export function AccountSheet({
   visible,
@@ -105,7 +103,7 @@ export function AccountSheet({
   onChangeModel,
 }: AccountSheetProps): React.ReactElement {
   const colors = useThemeColors();
-  const [view, setView] = useState<AccountSheetView>("account");
+  const [view, setView] = useState<AccountSheetView>("settings");
   // The settings pane publishes its centered overlay (clear-chats chooser) here so it renders in the Sheet's
   // full-display `overlays` slot, not inside the card. Gated on the settings view so it never paints over other panes.
   const [settingsOverlays, setSettingsOverlays] =
@@ -123,7 +121,6 @@ export function AccountSheet({
   const prevViewRef = useRef<AccountSheetView>(view);
   // Once settled, render the live content without an animated wrapper so theme re-renders don't retrigger the transform (diag30 zoom bug).
   const [isSettlingSettings, setIsSettlingSettings] = useState<boolean>(false);
-  const [isSettlingAccount, setIsSettlingAccount] = useState<boolean>(false);
   const [isSettlingAbout, setIsSettlingAbout] = useState<boolean>(false);
   const [isSettlingOllama, setIsSettlingOllama] = useState<boolean>(false);
   const [isSettlingAiData, setIsSettlingAiData] = useState<boolean>(false);
@@ -131,8 +128,7 @@ export function AccountSheet({
     useState<boolean>(false);
   const [isSettlingMemory, setIsSettlingMemory] = useState<boolean>(false);
   // Shared values drive the crossfade. Each view animates its own progress to 1 while the others animate to 0.
-  const accountProgress = useSharedValue(1);
-  const settingsProgress = useSharedValue(0);
+  const settingsProgress = useSharedValue(1);
   const aboutProgress = useSharedValue(0);
   const ollamaProgress = useSharedValue(0);
   const aiDataProgress = useSharedValue(0);
@@ -142,14 +138,12 @@ export function AccountSheet({
     if (prevViewRef.current === view) return;
     prevViewRef.current = view;
     setIsSettlingSettings(true);
-    setIsSettlingAccount(true);
     setIsSettlingAbout(true);
     setIsSettlingOllama(true);
     setIsSettlingAiData(true);
     setIsSettlingTextActions(true);
     setIsSettlingMemory(true);
     animatePane(settingsProgress, view === "settings", setIsSettlingSettings);
-    animatePane(accountProgress, view === "account", setIsSettlingAccount);
     animatePane(aboutProgress, view === "about", setIsSettlingAbout);
     animatePane(ollamaProgress, view === "ollama", setIsSettlingOllama);
     animatePane(aiDataProgress, view === "aiData", setIsSettlingAiData);
@@ -162,7 +156,6 @@ export function AccountSheet({
   }, [
     view,
     settingsProgress,
-    accountProgress,
     aboutProgress,
     ollamaProgress,
     aiDataProgress,
@@ -173,11 +166,6 @@ export function AccountSheet({
     settingsProgress,
     SETTINGS_DRILL_SCALE_FROM,
     SETTINGS_DRILL_SCALE_TO,
-  );
-  const accountAnimatedStyle = useDrillStyle(
-    accountProgress,
-    ACCOUNT_DRILL_SCALE_FROM,
-    1,
   );
   const aboutAnimatedStyle = useDrillStyle(
     aboutProgress,
@@ -204,15 +192,12 @@ export function AccountSheet({
     SETTINGS_DRILL_SCALE_FROM,
     SETTINGS_DRILL_SCALE_TO,
   );
-  // Always re-enter on the account view so the user does not land back inside Settings or Ollama after a dismiss.
+  // Always re-enter on the Settings root so the user does not land back inside a drilled pane after a dismiss.
   useEffect(() => {
-    if (visible) setView("account");
+    if (visible) setView("settings");
   }, [visible]);
-  // Sheet wrapper memoises on identity, so a fresh array is required each toggle. Every drill pane shares the taller snap; only the account landing uses the shorter one.
-  const snapPoints =
-    view === "account"
-      ? ([ACCOUNT_SHEET_SNAP_ACCOUNT] as const)
-      : ([ACCOUNT_SHEET_SNAP_SETTINGS] as const);
+  // Sheet wrapper memoises on identity, so a fresh array is required each render.
+  const snapPoints = [ACCOUNT_SHEET_SNAP_SETTINGS] as const;
   // iOS Modals can't stack so dismiss the sheet first; sign-out is reversible so skip the confirmation.
   const handleSignOut = useCallback((): void => {
     onClose();
@@ -237,6 +222,17 @@ export function AccountSheet({
     ),
     [colors.foreground],
   );
+  // The root closes the sheet with the × on the leading edge; drilled panes get the back chevron.
+  const closeButton = (
+    <Pressable
+      onPress={onClose}
+      scale={motion.scalePressFirm}
+      className="w-10 h-10 items-center justify-center"
+      accessibilityLabel="Close"
+    >
+      <X size={size.iconHeroBack} color={colors.foreground} strokeWidth={strokeWidth.bold} />
+    </Pressable>
+  );
   return (
     <Sheet
       visible={visible}
@@ -255,10 +251,10 @@ export function AccountSheet({
       }
     >
       {view === "settings" ? (
-        <SheetHeader title="Settings" left={renderBackChevron("account")} />
+        <SheetHeader title="Settings" left={closeButton} />
       ) : null}
       {view === "about" ? (
-        <SheetHeader title="About" left={renderBackChevron("account")} />
+        <SheetHeader title="About" left={renderBackChevron("settings")} />
       ) : null}
       {view === "textActions" ? (
         <SheetHeader title="Text actions" left={renderBackChevron("settings")} />
@@ -270,26 +266,10 @@ export function AccountSheet({
         <SheetHeader title="Ollama" left={renderBackChevron("about")} />
       ) : null}
       {view === "aiData" ? (
-        <SheetHeader title="AI data" left={renderBackChevron("settings")} />
+        <SheetHeader title="AI Data Sharing" left={renderBackChevron("settings")} />
       ) : null}
       <View className="flex-1">
-        {view === "account" ? (
-          <DrillFrame
-            isAnimating={isSettlingAccount}
-            animatedStyle={accountAnimatedStyle}
-            animatedKey="account-view"
-          >
-            <AccountView
-              userName={user?.name ?? "Guest"}
-              userEmail={user?.email ?? ""}
-              userPlan={user?.plan ?? null}
-              avatarUri={user?.avatarurl}
-              onOpenSettings={(): void => setView("settings")}
-              onOpenAbout={(): void => setView("about")}
-              onSignOut={handleSignOut}
-            />
-          </DrillFrame>
-        ) : view === "settings" ? (
+        {view === "settings" ? (
           <DrillFrame
             isAnimating={isSettlingSettings}
             animatedStyle={settingsAnimatedStyle}
@@ -300,6 +280,11 @@ export function AccountSheet({
               onOpenTextActions={(): void => setView("textActions")}
               onOpenMemory={(): void => setView("memory")}
               onOpenAiData={(): void => setView("aiData")}
+              onOpenAbout={(): void => setView("about")}
+              onSignOut={handleSignOut}
+              userName={user?.name ?? "Guest"}
+              userEmail={user?.email ?? ""}
+              avatarUri={user?.avatarurl}
               onRenderOverlays={setSettingsOverlays}
             />
           </DrillFrame>
