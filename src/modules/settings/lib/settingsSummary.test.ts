@@ -1,0 +1,27 @@
+import {
+  countCustomInstructions,
+  formatCustomCount,
+  formatFactCount,
+  formatMemoryValue,
+} from "@/modules/settings/lib/settingsSummary";
+
+describe("settingsSummary", () => {
+  it("counts only the reworded instructions", () => {
+    expect(countCustomInstructions(null, null)).toBe(0);
+    expect(countCustomInstructions("x", null)).toBe(1);
+    expect(countCustomInstructions(null, "y")).toBe(1);
+    expect(countCustomInstructions("x", "y")).toBe(2);
+  });
+
+  it("formats the custom count", () => {
+    expect(formatCustomCount(0)).toBe("Default");
+    expect(formatCustomCount(1)).toBe("1 custom");
+    expect(formatCustomCount(2)).toBe("2 custom");
+  });
+
+  it("formats the memory value and the fact count", () => {
+    expect(formatMemoryValue(true)).toBe("On");
+    expect(formatMemoryValue(false)).toBe("Off");
+    expect(formatFactCount(5, 50)).toBe("5 of 50");
+  });
+});

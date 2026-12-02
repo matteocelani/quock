@@ -5,9 +5,10 @@ import { ScrollView, Text, View } from "react-native";
 import BookUser from "lucide-react-native/icons/book-user";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import ChevronsUpDown from "lucide-react-native/icons/chevrons-up-down";
-import Globe from "lucide-react-native/icons/globe";
 import Palette from "lucide-react-native/icons/palette";
+import ShieldCheck from "lucide-react-native/icons/shield-check";
 import Smartphone from "lucide-react-native/icons/smartphone";
+import ALargeSmall from "lucide-react-native/icons/a-large-small";
 import Sparkles from "lucide-react-native/icons/sparkles";
 import Trash2 from "lucide-react-native/icons/trash-2";
 import Vibrate from "lucide-react-native/icons/vibrate";
@@ -15,7 +16,6 @@ import { AnswerNotificationRow } from "@/components/settings/AnswerNotificationR
 import { ClearChatsChooser } from "@/components/settings/ClearChatsChooser";
 import { formatOnDeviceSummary } from "@/components/settings/onDeviceSummary";
 import { ThemeMenu } from "@/components/settings/ThemeMenu";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ListRow } from "@/components/ui/ListRow";
 import { Section } from "@/components/ui/Section";
 import { Switch } from "@/components/ui/Switch";
@@ -25,6 +25,7 @@ import {
   type ThemeMode,
 } from "@/lib/theme/ThemeContext";
 import { iconSize, strokeWidth } from "@/lib/design/tokens";
+import { isAnswerNotificationSupported } from "@/lib/notifications/answerNotification";
 import { isOnDeviceSupported } from "@/lib/onDevice/onDeviceLLM";
 import { useUIStore } from "@/lib/stores/ui.store";
 import type { AnchorRect } from "@/lib/types/geometry";
@@ -34,18 +35,15 @@ import { useSelectedModel } from "@/modules/models/hooks/useSelectedModel";
 import { useListInstalledOnDeviceModels } from "@/modules/models/hooks/useOnDeviceModels";
 import { useClearChats } from "@/modules/settings/hooks/useClearChats";
 import {
-  DEFAULT_DEEP_DIVE_INSTRUCTION,
-  DEFAULT_WEB_SEARCH_INSTRUCTION,
-} from "@/modules/chat/lib/selectionPrompts";
-import {
-  EXCERPT_INSTRUCTION_MAX_CHARS,
   SETTINGS_SCROLL_PAD_BOTTOM,
   SETTINGS_SCROLL_PAD_TOP,
 } from "@/modules/settings/constants";
 import { useSettingsStore } from "@/lib/stores/settings.store";
-
-// The two excerpt-menu actions whose wording is editable.
-type ExcerptAction = "deepDive" | "webSearch";
+import {
+  countCustomInstructions,
+  formatCustomCount,
+  formatMemoryValue,
+} from "@/modules/settings/lib/settingsSummary";
 
 const THEME_LABELS: Record<ThemeMode, string> = {
   system: "System",
@@ -66,6 +64,9 @@ function ValueTrailing({ value, children }: { value: string; children: React.Rea
 
 export interface SettingsViewProps {
   onChangeModel?: () => void;
+  onOpenTextActions?: () => void;
+  onOpenMemory?: () => void;
+  onOpenAiData?: () => void;
   // Publishes the centered overlay (the clear-chats chooser) up to AccountSheet so it renders in the Sheet's
   // `overlays` slot — full-display centering, not inside the settings card. Null clears it.
   onRenderOverlays?: (overlays: React.ReactNode) => void;
@@ -73,6 +74,9 @@ export interface SettingsViewProps {
 
 export function SettingsView({
   onChangeModel,
+  onOpenTextActions,
+  onOpenMemory,
+  onOpenAiData,
   onRenderOverlays,
 }: SettingsViewProps): React.ReactElement {
   const colors = useThemeColors();
@@ -80,7 +84,6 @@ export function SettingsView({
   const haptics = useSettingsStore((s) => s.hapticsEnabled);
   const setHapticsEnabled = useSettingsStore((s) => s.setHapticsEnabled);
   const isMemoryEnabled = useSettingsStore((s) => s.isMemoryEnabled);
-  const setMemoryEnabled = useSettingsStore((s) => s.setMemoryEnabled);
   const {
     isChooserOpen,
     openChooser,
@@ -91,46 +94,9 @@ export function SettingsView({
     deviceBytes,
   } = useClearChats();
   const selected = useSelectedModel();
-  const deepDiveInstruction = useSettingsStore((st) => st.deepDiveInstruction);
-  const webSearchInstruction = useSettingsStore(
-    (st) => st.webSearchInstruction,
+  const customCount = useSettingsStore((st) =>
+    countCustomInstructions(st.deepDiveInstruction, st.webSearchInstruction),
   );
-  const setDeepDiveInstruction = useSettingsStore(
-    (st) => st.setDeepDiveInstruction,
-  );
-  const setWebSearchInstruction = useSettingsStore(
-    (st) => st.setWebSearchInstruction,
-  );
-  // Which excerpt action is being reworded, and the live draft. Null = the editor is closed.
-  const [editingAction, setEditingAction] = useState<ExcerptAction | null>(
-    null,
-  );
-  const [draft, setDraft] = useState<string>("");
-  const openEditor = useCallback((action: ExcerptAction): void => {
-    setDraft(
-      action === "deepDive"
-        ? (useSettingsStore.getState().deepDiveInstruction ??
-            DEFAULT_DEEP_DIVE_INSTRUCTION)
-        : (useSettingsStore.getState().webSearchInstruction ??
-            DEFAULT_WEB_SEARCH_INSTRUCTION),
-    );
-    setEditingAction(action);
-  }, []);
-  const closeEditor = useCallback((): void => {
-    setEditingAction(null);
-  }, []);
-  const handleEditDeepDive = useCallback((): void => {
-    openEditor("deepDive");
-  }, [openEditor]);
-  const handleEditWebSearch = useCallback((): void => {
-    openEditor("webSearch");
-  }, [openEditor]);
-  // A blanked draft is stored as null, which restores the shipped wording rather than sending an empty instruction.
-  const saveEditor = useCallback((): void => {
-    if (editingAction === "deepDive") setDeepDiveInstruction(draft);
-    if (editingAction === "webSearch") setWebSearchInstruction(draft);
-    setEditingAction(null);
-  }, [draft, editingAction, setDeepDiveInstruction, setWebSearchInstruction]);
   // The menu opens over the row, so its window rect is read at press time.
   const themeRowRef = useRef<View>(null);
   const [themeAnchor, setThemeAnchor] = useState<AnchorRect | null>(null);
@@ -180,24 +146,6 @@ export function SettingsView({
           onSelect={handleThemeChange}
           onClose={closeThemeMenu}
         />
-        {/* Same dialog the rename flow uses: a multiline field over the two actions. */}
-        <ConfirmDialog
-          visible={editingAction !== null}
-          title={editingAction === "webSearch" ? "Web search" : "Deep dive"}
-          message={
-            editingAction === "webSearch"
-              ? "Sent with the excerpt when you tap Web search."
-              : "Sent with the excerpt when you tap Deep dive."
-          }
-          confirmLabel="Save"
-          inputValue={draft}
-          onChangeInput={setDraft}
-          // Short on purpose: an empty multiline field is pinned to one line, so a long placeholder would be clipped.
-          inputPlaceholder="Default wording"
-          inputMaxLength={EXCERPT_INSTRUCTION_MAX_CHARS}
-          onConfirm={saveEditor}
-          onCancel={closeEditor}
-        />
       </>
     ),
     [
@@ -207,10 +155,6 @@ export function SettingsView({
       clearMine,
       clearDevice,
       closeChooser,
-      draft,
-      editingAction,
-      saveEditor,
-      closeEditor,
       themeAnchor,
       themeMode,
       handleThemeChange,
@@ -273,45 +217,35 @@ export function SettingsView({
         </Section>
         <Section label="Chat">
           <ListRow
+            icon={ALargeSmall}
+            label="Text actions"
+            onPress={onOpenTextActions}
+            trailing={
+              <ValueTrailing value={formatCustomCount(customCount)}>
+                <ChevronRight
+                size={iconSize.md}
+                color={colors.labelTertiary}
+                strokeWidth={strokeWidth.bold}
+              />
+              </ValueTrailing>
+            }
+          />
+          <ListRow
             icon={BookUser}
             label="Memory"
+            onPress={onOpenMemory}
             trailing={
-              <Switch
-                value={isMemoryEnabled}
-                onValueChange={setMemoryEnabled}
-              />
+              <ValueTrailing value={formatMemoryValue(isMemoryEnabled)}>
+                <ChevronRight
+                  size={iconSize.md}
+                  color={colors.labelTertiary}
+                  strokeWidth={strokeWidth.bold}
+                />
+              </ValueTrailing>
             }
+            showDivider={isAnswerNotificationSupported}
           />
           <AnswerNotificationRow />
-        </Section>
-        <Section label="Text actions">
-          <ListRow
-            icon={Sparkles}
-            label="Deep dive"
-            subtitle={deepDiveInstruction === null ? "Default" : "Custom"}
-            onPress={handleEditDeepDive}
-            trailing={
-              <ChevronRight
-                size={iconSize.md}
-                color={colors.labelTertiary}
-                strokeWidth={strokeWidth.bold}
-              />
-            }
-          />
-          <ListRow
-            icon={Globe}
-            label="Web search"
-            subtitle={webSearchInstruction === null ? "Default" : "Custom"}
-            onPress={handleEditWebSearch}
-            trailing={
-              <ChevronRight
-                size={iconSize.md}
-                color={colors.labelTertiary}
-                strokeWidth={strokeWidth.bold}
-              />
-            }
-            showDivider={false}
-          />
         </Section>
         <Section label="Appearance">
           <View ref={themeRowRef} collapsable={false}>
@@ -336,6 +270,19 @@ export function SettingsView({
           />
         </Section>
         <Section label="Privacy & data">
+          <ListRow
+            icon={ShieldCheck}
+            label="AI data sharing"
+            onPress={onOpenAiData}
+            trailing={
+              <ChevronRight
+                size={iconSize.md}
+                color={colors.labelTertiary}
+                strokeWidth={strokeWidth.bold}
+              />
+            }
+            testID="settings-ai-data"
+          />
           <ListRow
             icon={Trash2}
             label="Clear all chats"
