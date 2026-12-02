@@ -2,6 +2,7 @@
 // The native module is optional, so the simulator and Jest see `isOnDeviceSupported() === false` and calls no-op.
 
 import { requireOptionalNativeModule } from "expo";
+import { isAppleIntelligenceModel } from "@/lib/onDevice/appleIntelligence";
 import {
   ON_DEVICE_CATALOG,
   ON_DEVICE_CATALOG_ANDROID,
@@ -84,6 +85,7 @@ const ANDROID_BUILDS: ReadonlySet<string> = new Set(ON_DEVICE_CATALOG_ANDROID);
 
 export function isOnDeviceModelName(name: string): boolean {
   return (
+    isAppleIntelligenceModel(name) ||
     ON_DEVICE_TAG.test(name) ||
     (ON_DEVICE_CATALOG === ON_DEVICE_CATALOG_ANDROID && ANDROID_BUILDS.has(name))
   );
