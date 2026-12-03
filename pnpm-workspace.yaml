@@ -10,9 +10,9 @@ allowBuilds:
   unrs-resolver: true
 
 # RN dev-middleware wants ws@7 (no `WebSocketServer` export), @expo/cli wants ws@8; with both, hoisting picks
-# one non-deterministically and Metro crashes. Pin ws@7 → 8.21.0 so the dev server is deterministic everywhere.
+# one non-deterministically and Metro crashes. Pin ws@7 → 8.23.0 so the dev server is deterministic everywhere.
 overrides:
-  ws@7: 8.21.0
+  ws@7: 8.23.0
 
 # The renderer's podspec asks for pods RN 0.83 no longer ships, and its Swift draws the page into a 9x oversized
 # canvas. package.json pins the version EXACTLY: a 0.2.2 would silently resolve unpatched and break the iOS build.
