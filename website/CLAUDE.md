@@ -1,3 +1,5 @@
 # Claude Code instructions
 
-→ **See [`AGENTS.md`](./AGENTS.md)** — the rulebook for the website. The repo-wide rules stay in [`../AGENTS.md`](../AGENTS.md).
+@AGENTS.md
+
+`AGENTS.md` here is the rulebook for the website; the repo-wide rules stay in [`../AGENTS.md`](../AGENTS.md), which the root `CLAUDE.md` already loads.

@@ -4,6 +4,7 @@
     <title>Conversation</title>
   </head>
   <body>
+    <!-- A finished exchange, the reference state of a chat. The user bubble sits on the trailing side with a quiet “Web search · Thinking” label and the Copy and Edit icons under it; the reply opens with collapsed thinking (“Thought for 8s”), then rich text with a list and a code block that scrolls sideways under a fade, then the icon-only actions Copy, Retry, Branch, Share. The composer keeps Search and Thinking on for the next message. -->
     <section class="screen q" id="Conversation · complete">
       <kit-status-bar></kit-status-bar>
       <div class="q-thread" id="Thread">
@@ -532,6 +533,7 @@
       </div>
       <kit-home-indicator></kit-home-indicator>
     </section>
+    <!-- Just sent, before the first token: the new bubble is in place and the reply slot shows only “Thinking” with a brain glyph in the live colour. Send has turned into Stop (a square) while the reply runs; the earlier reply above ends with its Sources row and its actions. -->
     <section class="screen q" id="Conversation · pending">
       <kit-status-bar></kit-status-bar>
       <div class="q-thread" id="Thread">
@@ -591,6 +593,7 @@
       </div>
       <kit-home-indicator></kit-home-indicator>
     </section>
+    <!-- Mid-reply: thinking has folded into “Thought for 14s”, text arrives under it with a cursor at its end, and a live line below names the current step (“Searching the web for {query}…”). No reply actions until the reply finishes; Send stays Stop. -->
     <section class="screen q" id="Conversation · streaming">
       <kit-status-bar></kit-status-bar>
       <div class="q-thread" id="Thread">
@@ -704,6 +707,7 @@
       </div>
       <kit-home-indicator></kit-home-indicator>
     </section>
+    <!-- Markdown coverage in a reply: three heading levels, centred display math, a table that scrolls sideways under a fade, a numbered list and a quote. The view is scrolled away from the end, so a Scroll to latest orb (arrow down) floats centred above the composer; Search is off in this chat. -->
     <section class="screen q" id="Conversation · markdown">
       <kit-status-bar></kit-status-bar>
       <div class="q-thread" id="Thread">
@@ -814,6 +818,7 @@
       </div>
       <kit-home-indicator></kit-home-indicator>
     </section>
+    <!-- A long user message is collapsed: the bubble shows its first lines, cut with an ellipsis, and ends with a “Show more” link in accent. The label and the Copy and Edit icons sit under it as usual; the reply below is an ordinary complete reply with a quote block. -->
     <section class="screen q" id="Conversation · long message">
       <kit-status-bar></kit-status-bar>
       <div class="q-thread" id="Thread">
