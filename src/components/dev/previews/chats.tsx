@@ -283,6 +283,9 @@ const HIT_TURNS: readonly string[] = [
   "Pick one format and keep to it. Mixed formats are what make a log hard to search: some lines start with a time, others with a level, and a few with nothing useful at all.\n\nWrite one event per line, in a fixed order, so each line starts with an ISO date, then the level and the message.",
   "How do I pull out only the lines from March 3?",
   "Anchor a regex at the start of each line. This regex finds every date in that format, and grep keeps only those lines:\n\n```bash\ngrep -E '^2026-03-03' server.log\n```\n\nTo keep a range, swap the date for a pattern like 2026-03-0[3-5].",
+  // The talk went on after the hit, so the list has the room to open it where the frame draws it.
+  "Thanks, that works.",
+  "Glad it helped. The same anchor works for any date format: change the pattern, keep the caret.",
 ];
 
 // The frame catches the wash before it fades, so the preview holds it up.
