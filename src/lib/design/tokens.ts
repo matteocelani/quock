@@ -1277,7 +1277,6 @@ export const sheetPrimitive = {
 // The model sheet's own measurements (design/v2/30-model.html), in two tiers: the regular one and the one Dynamic Type
 // at AX3 draws. Both live here so the sheet never carries a bare number; `isLargeText` picks the tier.
 interface ModelSheetMetrics {
-  closeSize: number; // the × circle, and the empty slot that balances it
   segmentHeight: number; // Local | Cloud track
   segmentInset: number;
   searchHeight: number;
@@ -1306,7 +1305,6 @@ interface ModelSheetMetrics {
 }
 export const modelSheetMetrics: Record<"regular" | "accessibility", ModelSheetMetrics> = {
   regular: {
-    closeSize: 32,
     segmentHeight: 36,
     segmentInset: 3,
     searchHeight: 40,
@@ -1334,7 +1332,6 @@ export const modelSheetMetrics: Record<"regular" | "accessibility", ModelSheetMe
     sectionGap: 8,
   },
   accessibility: {
-    closeSize: 44,
     segmentHeight: 52,
     segmentInset: 4,
     searchHeight: 56,
