@@ -1,5 +1,5 @@
 # Claude Code instructions
 
-→ **See [`AGENTS.md`](./AGENTS.md)** — single source of truth for all AI coding agents (industry standard 2026).
+@AGENTS.md
 
-This file exists for Claude Code auto-detection. All project rules, workflow, and references live in `AGENTS.md`.
+`AGENTS.md` is the single source of truth for all AI coding agents. The import above loads it into every Claude Code session; this file adds nothing of its own.

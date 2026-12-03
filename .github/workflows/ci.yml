@@ -39,6 +39,10 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      # The screen catalogue is generated from design/v2; a stale copy or a `// design:` marker to no frame fails here.
+      - name: Screen catalogue
+        run: node design/scripts/catalogue.cjs --check
+
   test:
     name: jest
     runs-on: ubuntu-latest

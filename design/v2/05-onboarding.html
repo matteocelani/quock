@@ -4,7 +4,8 @@
     <title>Onboarding</title>
   </head>
   <body>
-    <!-- Launch screen (iOS draws it from the storyboard before Quock runs): Home’s background and the outline of its header and composer, no logo and no text, so the first frame of the app simply fills in. It also stands in while the chat database opens; signed-in people land on Home, everyone else on Welcome. -->
+    <!-- Launch screen (iOS draws it from the storyboard before Quock runs): Home’s background and the outline of its header and composer, no logo and no text, so the first frame of the app simply fills in. It also stands in while the chat database opens; signed-in people land on Home, everyone else on Welcome.
+    Code: the native launch screen, `expo-splash-screen` in `app.json` -->
     <section class="screen q" id="Onboarding · launch">
       <kit-status-bar></kit-status-bar>
       <div class="flex-row items-center justify-between" id="Header · outline" style="position: absolute; top: 62px; left: 16px; right: 16px"><div class="flex-row" style="width: 88.5px"><div id="Chats" style="width: 44px; height: 44px; border-radius: 999px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #ebebeb, 0 6px 18px rgba(0, 0, 0, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.55)"></div></div><div id="Model" style="width: 124px; height: 44px; border-radius: 999px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #ebebeb, 0 6px 18px rgba(0, 0, 0, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.55)"></div><div id="More · New chat" style="width: 88.5px; height: 44px; border-radius: 999px; background: var(--color-component-glass-orb-tint-regular); box-shadow: 0 0 0 0.5px #ebebeb, 0 6px 18px rgba(0, 0, 0, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.55)"></div></div>
