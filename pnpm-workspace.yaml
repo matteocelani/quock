@@ -13,6 +13,12 @@ allowBuilds:
 # one non-deterministically and Metro crashes. Pin ws@7 → 8.23.0 so the dev server is deterministic everywhere.
 overrides:
   ws@7: 8.23.0
+  # SDK 55 parents call APIs retained by these minimum patched releases.
+  # Keep each override scoped to the vulnerable major so newer branches still resolve normally.
+  glob@13: 14.0.6
+  minimatch@10: 11.0.8
+  uuid@7: 11.1.1
+  zod@3: 4.6.6
 
 # The renderer's podspec asks for pods RN 0.83 no longer ships, and its Swift draws the page into a 9x oversized
 # canvas. package.json pins the version EXACTLY: a 0.2.2 would silently resolve unpatched and break the iOS build.
