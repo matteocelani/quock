@@ -102,7 +102,8 @@ function SourcesSheetImpl({
 }: SourcesSheetProps): React.ReactElement {
   const colors = useThemeColors();
   return (
-    <Sheet visible={visible} onClose={onClose} snapPoints={[SOURCES_SHEET_SNAP]}>
+    // The frame keeps the thread sharp under the scrim, so the chips stay legible behind the list they open.
+    <Sheet visible={visible} onClose={onClose} snapPoints={[SOURCES_SHEET_SNAP]} isScrimBlurred={false}>
       {/* The frame's sheet head: a filled × disc, the title, and a matching blank so the title stays centred. */}
       <View
         className="flex-row items-center justify-between"
