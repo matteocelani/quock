@@ -20,9 +20,8 @@ const WEIGHT = { regular: 400, semibold: 600, bold: 700 };
 const CHANNEL_MAX = 255;
 
 const colors = require(path.join(ROOT, "src/lib/design/colors.cjs"));
-const theme = resolveConfig(
-  require(path.join(ROOT, "tailwind.config.js")),
-).theme;
+const { designTracking, ...tailwindConfig } = require(path.join(ROOT, "tailwind.config.js"));
+const theme = resolveConfig(tailwindConfig).theme;
 const tokens = loadTokensModule();
 
 function kebab(name) {
@@ -110,9 +109,8 @@ function walk(node, keys, visit) {
 
 function typography() {
   const group = {};
-  for (const [name, [size, { lineHeight, letterSpacing }]] of Object.entries(
-    theme.fontSize,
-  )) {
+  for (const [name, [size, { lineHeight }]] of Object.entries(theme.fontSize)) {
+    const letterSpacing = designTracking[name];
     const sizePx = toPx(size);
     // Only the iOS ramp is px-defined; stock rem tiers are left out so designers reach for the ramp.
     if (!size.endsWith("px")) continue;

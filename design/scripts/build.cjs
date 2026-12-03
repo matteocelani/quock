@@ -21,7 +21,23 @@ const ICON_TYPES = path.join(
   "node_modules/lucide-react-native/dist/types/icons",
 );
 const ASSET_ICONS = path.join(ROOT, "src/assets/icons");
-const tailwindConfig = require(path.join(ROOT, "tailwind.config.js"));
+const { designTracking, ...appTailwindConfig } = require(path.join(ROOT, "tailwind.config.js"));
+// The frames set Inter, so the type ramp gets back the SF tracking the app leaves to iOS.
+const tailwindConfig = {
+  ...appTailwindConfig,
+  theme: {
+    ...appTailwindConfig.theme,
+    extend: {
+      ...appTailwindConfig.theme.extend,
+      fontSize: Object.fromEntries(
+        Object.entries(appTailwindConfig.theme.extend.fontSize).map(([name, [size, options]]) => [
+          name,
+          [size, { ...options, letterSpacing: designTracking[name] }],
+        ]),
+      ),
+    },
+  },
+};
 
 const IPHONE_PAGE = "iPhone";
 // File suffix → page for device screens; the iPhone files have no suffix.

@@ -95,21 +95,22 @@ module.exports = {
         title: "320px",
       },
       fontSize: {
-        // iOS 27 type ramp — px-defined so each style renders at its exact pt (NativeWind rem is 14px, so stock text-* tiers can't express these). Tracking per Apple's SF Pro table.
-        "large-title": ["34px", { lineHeight: "41px", letterSpacing: "0.4px" }],
-        "title-1": ["28px", { lineHeight: "34px", letterSpacing: "0.38px" }],
-        "title-2": ["22px", { lineHeight: "28px", letterSpacing: "-0.26px" }],
-        "title-3": ["20px", { lineHeight: "25px", letterSpacing: "-0.45px" }],
+        // iOS 27 type ramp — px-defined so each style renders at its exact pt (NativeWind rem is 14px, so stock text-* tiers can't express these).
+        // No letterSpacing: any explicit kern switches off the tracking iOS gives the system font per size, and the HIG table set on top measured ~6% tighter than native text.
+        "large-title": ["34px", { lineHeight: "41px" }],
+        "title-1": ["28px", { lineHeight: "34px" }],
+        "title-2": ["22px", { lineHeight: "28px" }],
+        "title-3": ["20px", { lineHeight: "25px" }],
         // Headline is body-sized but ships semibold — pair text-headline with font-semibold at use-sites.
-        headline: ["17px", { lineHeight: "22px", letterSpacing: "-0.43px" }],
-        body: ["17px", { lineHeight: "22px", letterSpacing: "-0.43px" }],
+        headline: ["17px", { lineHeight: "22px" }],
+        body: ["17px", { lineHeight: "22px" }],
         // Reply prose: body type on the design's 24pt reading leading.
-        reply: ["17px", { lineHeight: "24px", letterSpacing: "-0.43px" }],
-        callout: ["16px", { lineHeight: "21px", letterSpacing: "-0.31px" }],
-        subhead: ["15px", { lineHeight: "20px", letterSpacing: "-0.23px" }],
-        footnote: ["13px", { lineHeight: "18px", letterSpacing: "-0.08px" }],
-        "caption-1": ["12px", { lineHeight: "16px", letterSpacing: "0px" }],
-        "caption-2": ["11px", { lineHeight: "13px", letterSpacing: "0.06px" }],
+        reply: ["17px", { lineHeight: "24px" }],
+        callout: ["16px", { lineHeight: "21px" }],
+        subhead: ["15px", { lineHeight: "20px" }],
+        footnote: ["13px", { lineHeight: "18px" }],
+        "caption-1": ["12px", { lineHeight: "16px" }],
+        "caption-2": ["11px", { lineHeight: "13px" }],
       },
       fontFamily: {
         // System = SF Pro on iOS, Roboto on Android — Apple HIG defaults. No custom font is loaded.
@@ -119,4 +120,21 @@ module.exports = {
     },
   },
   plugins: [],
+};
+
+// Apple's SF Pro tracking table, for the design file only: the frames set Inter, which needs it to read as SF does on a
+// device. The app leaves tracking to iOS (see fontSize above). Read by design/scripts/build.cjs and export-tokens.cjs.
+module.exports.designTracking = {
+  "large-title": "0.4px",
+  "title-1": "0.38px",
+  "title-2": "-0.26px",
+  "title-3": "-0.45px",
+  headline: "-0.43px",
+  body: "-0.43px",
+  reply: "-0.43px",
+  callout: "-0.31px",
+  subhead: "-0.23px",
+  footnote: "-0.08px",
+  "caption-1": "0px",
+  "caption-2": "0.06px",
 };
