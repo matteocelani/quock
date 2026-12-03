@@ -19,7 +19,7 @@ import { SettingsPage } from "@/components/settings/SettingsPage";
 import type { SettingsSample } from "@/components/settings/settingsSample";
 import { ThemeMenu } from "@/components/settings/ThemeMenu";
 import { Avatar, getInitials } from "@/components/ui/Avatar";
-import { CardButton } from "@/components/ui/CardButton";
+import { Button } from "@/components/ui/Button";
 import { ListRow } from "@/components/ui/ListRow";
 import { Pressable } from "@/components/ui/Pressable";
 import { Section } from "@/components/ui/Section";
@@ -275,7 +275,9 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
           testID="settings-about"
         />
       </Section>
-      <CardButton label={isSignedIn ? "Sign Out" : "Sign In"} isDestructive={isSignedIn} onPress={handleSignOut} testID="settings-signout" />
+      <Button variant={isSignedIn ? "cardDestructive" : "card"} size="lg" fullWidth onPress={handleSignOut} testID="settings-signout">
+        {isSignedIn ? "Sign Out" : "Sign In"}
+      </Button>
     </SettingsPage>
   );
 }

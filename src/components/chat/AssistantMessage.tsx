@@ -11,7 +11,7 @@ import RotateCw from "lucide-react-native/icons/rotate-cw";
 import { Button } from "@/components/ui/Button";
 import { Markdown } from "@/components/ui/Markdown";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, strokeWidth } from "@/lib/design/tokens";
+import { strokeWidth } from "@/lib/design/tokens";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { SearchHitHighlight } from "@/components/chat/SearchHitHighlight";
 import { VersionPager } from "@/components/chat/VersionPager";
@@ -107,7 +107,6 @@ function AssistantMessageImpl({
   initialThinking,
   searchHitTerm,
 }: AssistantMessageProps): React.ReactElement {
-  const colors = useThemeColors();
   // Mid-stream web-tool status for this chat (cleared between rounds); shown only on the streaming row.
   const toolActivity = useStreamingStore((s) =>
     s.toolActivity.get(message.chatId),
@@ -346,18 +345,12 @@ function AssistantMessageImpl({
       {isInterrupted ? (
         <View className="flex-row flex-wrap items-center" style={{ gap: 10 }}>
           {canContinue ? (
-            <Button variant="secondary" size="md" onPress={handleContinue}>
-              <ArrowRight size={15} color={colors.label} strokeWidth={strokeWidth.heavy} />
-              <Text className="font-sans font-semibold text-subhead text-label" style={{ marginLeft: componentLayout.replyNotice.actionIconGap }}>
-                Continue
-              </Text>
+            <Button variant="secondary" size="md" icon={ArrowRight} onPress={handleContinue}>
+              Continue
             </Button>
           ) : onRetry !== undefined ? (
-            <Button variant="secondary" size="md" onPress={handleRetry}>
-              <RotateCw size={15} color={colors.label} strokeWidth={strokeWidth.heavy} />
-              <Text className="font-sans font-semibold text-subhead text-label" style={{ marginLeft: componentLayout.replyNotice.actionIconGap }}>
-                Retry
-              </Text>
+            <Button variant="secondary" size="md" icon={RotateCw} onPress={handleRetry}>
+              Retry
             </Button>
           ) : null}
           <Text className="font-sans text-footnote text-label-secondary">

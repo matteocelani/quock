@@ -94,9 +94,7 @@ export function ToastCapsule({
           ) : null}
           {hasAction ? (
             <Button variant="secondary" size="md" fullWidth onPress={onAction}>
-              <Text className="font-sans font-semibold text-subhead text-label" style={{ paddingVertical: S.actionPadY }}>
-                {actionLabel}
-              </Text>
+              {actionLabel}
             </Button>
           ) : null}
         </View>

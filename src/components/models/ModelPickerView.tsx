@@ -27,15 +27,17 @@ import {
   useSheetMetrics,
 } from "@/components/models/ModelRows";
 import { OnDeviceLibrary } from "@/components/models/OnDeviceDownloadSection";
-import { PickerHead, PickerSearch, PickerSegment, type PickerTab } from "@/components/models/PickerChrome";
+import { PickerHead, type PickerTab } from "@/components/models/PickerChrome";
 import {
   LibraryLinkCard,
   ModelSkeleton,
-  PickerButton,
   PickerState,
   type PickerStateAction,
 } from "@/components/models/PickerStates";
 import { AppleIntelligenceCard } from "@/components/models/AppleIntelligenceCard";
+import { SearchInput } from "@/components/ui/SearchInput";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Pressable } from "@/components/ui/Pressable";
 import { Sheet, SheetDragZone } from "@/components/ui/Sheet";
@@ -215,7 +217,9 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
       <Text className="font-sans font-semibold text-headline text-foreground text-center">No models match</Text>
       <Text className="font-sans text-subhead text-label-secondary text-center">{describeNoMatches(query, filterLabels, isEverywhere)}</Text>
       <View style={{ marginTop: 10 }}>
-        <PickerButton label="Show All Models" onPress={resetAll} size="sm" testID="model-reset" />
+        <Button variant="plain" size="md" onPress={resetAll} testID="model-reset">
+          Show All Models
+        </Button>
       </View>
     </View>
   );
@@ -422,13 +426,21 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
   const body = isLibrary ? libraryBody : isSearching ? searchBody : showsCloud ? cloudBody : localBody;
 
   const controls = isLibrary ? (
-    <PickerSearch value={props.libraryQuery} onChangeText={props.onLibraryQueryChange} placeholder="Search the Ollama library" testID="model-library-search" />
+    <SearchInput value={props.libraryQuery} onChangeText={props.onLibraryQueryChange} placeholder="Search the Ollama library" testID="model-library-search" />
   ) : (
     <>
       {isOnDeviceEnabled && !isSearching ? (
-        <PickerSegment tab={tab} localCount={localCount} cloudCount={cloudCount} onChange={props.onTabChange} />
+        <SegmentedControl<PickerTab>
+          options={[
+            { value: "local", label: "Local", count: localCount, testID: "model-tab-local" },
+            { value: "cloud", label: "Cloud", count: cloudCount, testID: "model-tab-cloud" },
+          ]}
+          value={tab}
+          onChange={props.onTabChange}
+          testID="model-tabs"
+        />
       ) : null}
-      <PickerSearch
+      <SearchInput
         value={query}
         onChangeText={props.onQueryChange}
         placeholder="Search models"

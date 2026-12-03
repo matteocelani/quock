@@ -9,7 +9,7 @@ import { FactEditorSheet } from "@/components/settings/FactEditorSheet";
 import { FactMenu } from "@/components/settings/FactMenu";
 import type { SettingsSample } from "@/components/settings/settingsSample";
 import { SettingsPage } from "@/components/settings/SettingsPage";
-import { CardButton } from "@/components/ui/CardButton";
+import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ListRow } from "@/components/ui/ListRow";
 import { Section } from "@/components/ui/Section";
@@ -161,7 +161,9 @@ export function MemoryView({ sample }: { sample?: SettingsSample }): React.React
         )}
       </Section>
       {facts.length > 0 ? (
-        <CardButton label="Forget All" isDestructive onPress={memory.askForgetAll} testID="memory-forget-all" />
+        <Button variant="cardDestructive" size="lg" fullWidth onPress={memory.askForgetAll} testID="memory-forget-all">
+          Forget All
+        </Button>
       ) : null}
       {isFull ? (
         <Text

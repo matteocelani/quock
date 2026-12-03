@@ -8,7 +8,7 @@ import Check from "lucide-react-native/icons/check";
 import { Pressable } from "@/components/ui/Pressable";
 import { ProviderLogo } from "@/components/models/ProviderLogo";
 import { useAnchorRef } from "@/components/models/ChipMenu";
-import { PickerButton } from "@/components/models/PickerStates";
+import { Button } from "@/components/ui/Button";
 import { HAIRLINE_ROOM, useIsLargeText } from "@/components/models/ModelRows";
 import { Spinner } from "@/components/ui/Spinner";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -191,7 +191,11 @@ export function StoppedNote({ icon: Icon, tint, text, actionLabel, actionIcon, o
         </View>
         <Text className="flex-1 font-sans text-footnote text-label-secondary">{text}</Text>
       </View>
-      <PickerButton label={actionLabel} icon={actionIcon} onPress={onAction} variant="primary" size="sm" />
+      <View className="self-start">
+        <Button variant="primary" size="md" icon={actionIcon} onPress={onAction}>
+          {actionLabel}
+        </Button>
+      </View>
     </View>
   );
 }

@@ -16,7 +16,7 @@ import Smartphone from "lucide-react-native/icons/smartphone";
 import { type LucideIcon } from "lucide-react-native";
 import type { SettingsSample } from "@/components/settings/settingsSample";
 import { SettingsPage } from "@/components/settings/SettingsPage";
-import { CardButton } from "@/components/ui/CardButton";
+import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ListRow } from "@/components/ui/ListRow";
 import { Section } from "@/components/ui/Section";
@@ -141,27 +141,23 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
         <ListRow label="Ollama’s privacy policy" tone="accent" accessory="external" onPress={openPrivacy} />
       </Section>
       {isSharing ? (
-        <CardButton
-          label="Stop Sharing (Use On-Device Only)"
-          caption="Cloud models stop; your chats stay. On-device models keep working."
-          onPress={stopSharing}
-          testID="ai-data-stop"
-        />
+        <Section card={false} footer="Cloud models stop; your chats stay. On-device models keep working.">
+          <Button variant="card" size="lg" fullWidth onPress={stopSharing} testID="ai-data-stop">
+            Stop Sharing (Use On-Device Only)
+          </Button>
+        </Section>
       ) : (
-        <CardButton
-          label="Review and Turn Sharing On"
-          caption="Opens the consent again. Cloud models work once you agree and sign in."
-          onPress={startSignIn}
-          testID="ai-data-resume"
-        />
+        <Section card={false} footer="Opens the consent again. Cloud models work once you agree and sign in.">
+          <Button variant="card" size="lg" fullWidth onPress={startSignIn} testID="ai-data-resume">
+            Review and Turn Sharing On
+          </Button>
+        </Section>
       )}
-      <CardButton
-        label="Delete All Data"
-        isDestructive
-        caption="Erases every chat and remembered fact on this iPhone and signs you out."
-        onPress={openConfirm}
-        testID="ai-data-revoke"
-      />
+      <Section card={false} footer="Erases every chat and remembered fact on this iPhone and signs you out.">
+        <Button variant="cardDestructive" size="lg" fullWidth onPress={openConfirm} testID="ai-data-revoke">
+          Delete All Data
+        </Button>
+      </Section>
     </SettingsPage>
   );
 }

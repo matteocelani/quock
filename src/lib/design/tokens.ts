@@ -339,7 +339,7 @@ export interface DesignBoxShadow {
   glassContained: Record<"light" | "dark", DesignBoxShadowGlass>;
   // Sheet card ring — iOS 27 kit values (hairline + deep ambient), heavier than the orb glass ring. The kit's 1.25px side speculars are deliberately omitted: sub-pixel ticks read as noise at card scale and the kit extracts no dark values for them.
   sheet: Record<"light" | "dark", string>;
-  // SegmentedControl selected-pill lift — kit CSS blur rendered verbatim by Fabric (legacy shadowRadius would halve it).
+  // SegmentedControl selected-pill lift (.q-seg-on) — CSS blur rendered verbatim by Fabric (legacy shadowRadius would halve it).
   control: string;
   // Excerpt spotlight edge light: the web BorderGlow's ladder, cut where the mask cuts. Its 50px tier blurred past
   // glowReach (26) and was rasterised only to be masked away; its inset half is invisible over a white paragraph.
@@ -392,7 +392,7 @@ export const boxShadow: DesignBoxShadow = {
     light: "0 0 0 0.5px #dbdbdb, 0 8px 48px rgba(0,0,0,0.25)",
     dark: "0 0 0 0.5px rgba(255,255,255,0.15), 0 8px 48px rgba(0,0,0,0.5)",
   },
-  control: "0 2px 10px rgba(0,0,0,0.06)",
+  control: "0 2px 6px rgba(0,0,0,0.08)",
   composerCard: "0 6px 24px rgba(0,0,0,0.08)",
   attachStrip: "0 8px 24px rgba(0,0,0,0.1)",
   attachRemove: "0 0 0 0.5px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.14)",
@@ -492,7 +492,6 @@ export interface DesignComponentLayout {
     sectionTracking: number; // 0.2 — letter spacing of the uppercase section labels
     headerGap: number; // 12 — between the title row and the search field
     headerPadBottom: number; // 8
-    searchHeight: number; // 40
     unreadDot: number; // 9 — the accent dot on a finished reply not seen yet
     profileRowHeight: number; // 56
     profileRadius: number; // 16
@@ -524,12 +523,13 @@ export interface DesignComponentLayout {
     inset: number; // 2 — knob padding inside the track
     knobStretch: number; // 6 — press-state width growth, anchored to the active edge (kit Pressed variants)
   };
+  // The design's .q-seg: a 36pt pill track, the selected option inset 3, a count beside its label. AX: 52 / 4.
   segmentedControl: {
-    indicatorInset: number; // 2 — pad between track edge and the selected option (option height = track - 2*inset)
-    trackHeightSmall: number; // 32 — iOS 27 small track
-    trackHeightLarge: number; // 50 — iOS 27 large track
-    optionGap: number; // 4  — gap between options
-    optionPaddingX: number; // 6  — label padding inside the option pill so long labels never touch the edge
+    height: number; // 36
+    inset: number; // 3 — pad between the track edge and the selected option
+    countGap: number; // 6 — between a label and its count
+    optionPaddingX: number; // 6 — so a long label never touches the pill's edge
+    ax: { height: number; inset: number }; // 52 / 4 at accessibility text sizes
   };
   // iOS 27 inset-grouped list geometry (§15).
   listSection: {
@@ -610,7 +610,11 @@ export interface DesignComponentLayout {
     height: number; // 40
     padLeft: number; // 14
     padRight: number; // 6 — the clear button sits close to the edge
+    padRightClear: number; // 10 — with the clear button showing
     gap: number; // 8
+    icon: number; // 18 — magnifier and clear glyph
+    disabledOpacity: number; // 0.55 — nothing to search yet (the model sheet frames; the drawer's 0.45 is the minority)
+    ax: { height: number; padX: number; gap: number; icon: number }; // 56 / 16 / 10 / 26 at accessibility text sizes
   };
   // Shared notice for a chat that cannot open (loading failed, unavailable, a new chat that failed): tile, title, line, actions.
   chatNotice: {
@@ -814,12 +818,19 @@ export interface DesignComponentLayout {
     field: { height: number; radius: number; padLeft: number; padRight: number; gap: number; gapAbove: number; gapBelow: number };
   };
   // iOS 27 button control heights — consumed as numeric style values (Tailwind h-* tiers stay rem-derived).
+  // The design's .q-btn: 50 tall padded 20, .q-btn-sm 34 padded 14, the nav row's Save 44 padded 18; a leading glyph 6
+  // before the label (18 large, 15 small). At accessibility sizes the pill grows from 56 with 12 above and below the label.
   button: {
     heightLarge: number; // 50
-    heightNav: number; // 44 — the Save pill in a pushed page's nav row
+    heightNav: number; // 44
     heightMedium: number; // 34
-    heightSmall: number; // 28
     largePaddingX: number; // 20
+    navPaddingX: number; // 18
+    mediumPaddingX: number; // 14
+    gap: number; // 6
+    iconLarge: number; // 18
+    iconMedium: number; // 15
+    ax: { minHeight: number; padY: number }; // 56 / 12
   };
   // AttachSheet round tile (Apple share-sheet style: circular orb + label below).
   attachTile: {
@@ -929,7 +940,6 @@ export const componentLayout: DesignComponentLayout = {
     sectionTracking: 0.2,
     headerGap: 12,
     headerPadBottom: 8,
-    searchHeight: 40,
     unreadDot: 9,
     profileRowHeight: 56,
     profileRadius: 16,
@@ -957,13 +967,7 @@ export const componentLayout: DesignComponentLayout = {
     inset: 2,
     knobStretch: 6,
   },
-  segmentedControl: {
-    indicatorInset: 2,
-    trackHeightSmall: 32,
-    trackHeightLarge: 50,
-    optionGap: 4,
-    optionPaddingX: 6,
-  },
+  segmentedControl: { height: 36, inset: 3, countGap: 6, optionPaddingX: 6, ax: { height: 52, inset: 4 } },
   listSection: {
     cardRadius: 22,
     stroke: 1,
@@ -1032,7 +1036,16 @@ export const componentLayout: DesignComponentLayout = {
     skeletonSectionHeight: 18,
   },
   searchHit: { insetX: 6, padY: 8, radius: 14, bleedX: 10, contextAbove: 142 },
-  searchField: { height: 40, padLeft: 14, padRight: 6, gap: 8 },
+  searchField: {
+    height: 40,
+    padLeft: 14,
+    padRight: 6,
+    padRightClear: 10,
+    gap: 8,
+    icon: 18,
+    disabledOpacity: 0.55,
+    ax: { height: 56, padX: 16, gap: 10, icon: 26 },
+  },
   chatNotice: {
     insetX: 16,
     padX: 24,
@@ -1199,8 +1212,13 @@ export const componentLayout: DesignComponentLayout = {
     heightLarge: 50,
     heightNav: 44,
     heightMedium: 34,
-    heightSmall: 28,
     largePaddingX: 20,
+    navPaddingX: 18,
+    mediumPaddingX: 14,
+    gap: 6,
+    iconLarge: 18,
+    iconMedium: 15,
+    ax: { minHeight: 56, padY: 12 },
   },
   attachTile: { orbDiameter: 64 },
   excerptMenu: {
@@ -1260,11 +1278,6 @@ export const sheetPrimitive = {
 // at AX3 draws. Both live here so the sheet never carries a bare number; `isLargeText` picks the tier.
 interface ModelSheetMetrics {
   closeSize: number; // the × circle, and the empty slot that balances it
-  segmentHeight: number; // Local | Cloud track
-  segmentInset: number;
-  searchHeight: number;
-  searchPadX: number;
-  searchIcon: number;
   filterHeight: number; // a filter chip
   filterPadX: number;
   filterGap: number;
@@ -1289,11 +1302,6 @@ interface ModelSheetMetrics {
 export const modelSheetMetrics: Record<"regular" | "accessibility", ModelSheetMetrics> = {
   regular: {
     closeSize: 32,
-    segmentHeight: 36,
-    segmentInset: 3,
-    searchHeight: 40,
-    searchPadX: 14,
-    searchIcon: 18,
     filterHeight: 32,
     filterPadX: 12,
     filterGap: 8,
@@ -1317,11 +1325,6 @@ export const modelSheetMetrics: Record<"regular" | "accessibility", ModelSheetMe
   },
   accessibility: {
     closeSize: 44,
-    segmentHeight: 52,
-    segmentInset: 4,
-    searchHeight: 56,
-    searchPadX: 16,
-    searchIcon: 26,
     filterHeight: 48,
     filterPadX: 18,
     filterGap: 10,

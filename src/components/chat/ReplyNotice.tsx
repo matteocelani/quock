@@ -46,7 +46,6 @@ const ACTION_LABELS: Record<ReplyNoticeAction, string> = {
   useOnDevice: "Use a Model on This iPhone",
 };
 const GLYPH_SIZE = 17;
-const ACTION_ICON_SIZE = 15;
 
 export interface ReplyNoticeProps extends ReplyNoticeContext {
   code: MessageErrorCode | null;
@@ -113,25 +112,10 @@ function ReplyNoticeImpl({
                 key={action}
                 variant={isPrimary ? "primary" : "secondary"}
                 size="md"
+                icon={ActionIcon}
                 onPress={handlers[action] as () => void}
               >
-                {ActionIcon !== undefined ? (
-                  <ActionIcon
-                    size={ACTION_ICON_SIZE}
-                    color={colors.label}
-                    strokeWidth={strokeWidth.heavy}
-                  />
-                ) : null}
-                <Text
-                  className={
-                    isPrimary
-                      ? "font-sans font-semibold text-subhead text-primary-foreground"
-                      : "font-sans font-semibold text-subhead text-label"
-                  }
-                  style={ActionIcon !== undefined ? { marginLeft: layout.actionIconGap } : undefined}
-                >
-                  {ACTION_LABELS[action]}
-                </Text>
+                {ACTION_LABELS[action]}
               </Button>
             );
           })}
