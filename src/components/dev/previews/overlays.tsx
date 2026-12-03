@@ -24,7 +24,6 @@ import QuockSvg from "@/assets/icons/Quock.svg";
 import { ChatActionsMenu } from "@/components/chat/ChatActionsMenu";
 import { ChatHistoryView } from "@/components/chat/ChatHistoryView";
 import { ChatHome } from "@/components/chat/ChatHome";
-import { ComposerView } from "@/components/chat/ComposerView";
 import { previews as homePreviews } from "@/components/dev/previews/home";
 import { previews as onboardingPreviews } from "@/components/dev/previews/onboarding";
 import { previews as settingsPreviews } from "@/components/dev/previews/settings";
@@ -85,6 +84,14 @@ const KYOTO_FAILED: readonly Turn[] = [
   { role: "user", content: KYOTO_USER },
   { role: "assistant", content: KYOTO_FAILED_ANSWER, sources: ["jma.go.jp", "kyoto.travel", "japan-guide.com", "sakura.weathermap.jp"] },
 ];
+
+// The in-context toast frames pad their thread clear of the toast (top 114, 76 tall); the app itself does not move
+// the thread for a toast, so only these previews do.
+const TOAST_CLEARANCE = 92;
+// At the simulator's AX2 the stacked toast runs to about 400pt, so its frame's thread starts below that.
+const AX3_TOAST_CLEARANCE = 326;
+// The excerpt frame draws only the last reply and the new turn, low in the thread: the question above is scrolled off.
+const EXCERPT_OFFSET = 49;
 
 const CLOUD: CloudModel[] = [{ name: MODEL, description: "Z.ai’s best model for coding", isRecommended: true }];
 
@@ -159,11 +166,24 @@ interface ChatFrameProps {
   isStreaming?: boolean;
   // Text that came back into the composer after a failed send.
   draft?: string;
+  // The thread drawn from its first turn, not scrolled to its latest.
+  isAtStart?: boolean;
+  // How far below the header the frame starts its thread (it clears a toast, or shows a turn already scrolled off).
+  threadOffset?: number;
   children?: React.ReactNode;
 }
 
 // The cache is seeded before the first render so the real screen never reads the database.
-function ChatFrame({ name, turns, withPdf = false, isStreaming = false, draft, children }: ChatFrameProps): React.ReactElement {
+function ChatFrame({
+  name,
+  turns,
+  withPdf = false,
+  isStreaming = false,
+  draft,
+  isAtStart = false,
+  threadOffset = 0,
+  children,
+}: ChatFrameProps): React.ReactElement {
   const queryClient = useQueryClient();
   const chatId = asChatId(`overlays-${name}`);
   useState(() => {
@@ -188,42 +208,12 @@ function ChatFrame({ name, turns, withPdf = false, isStreaming = false, draft, c
   }, [chatId, isStreaming]);
   return (
     <View className="flex-1 bg-background">
-      <ChatHome chatId={chatId} />
+      <View className="flex-1" style={{ marginTop: threadOffset }}>
+        <ChatHome chatId={chatId} shouldOpenAtStart={isAtStart} {...(draft !== undefined ? { initialText: draft } : {})} />
+      </View>
       <FloatingHeader chatId={chatId} onNewChat={noop} />
-      {draft !== undefined ? <DraftComposer text={draft} /> : null}
       {children}
     </View>
-  );
-}
-
-// The composer keeps its draft in local state, so a frame with text in it lays the same view over the live one.
-function DraftComposer({ text }: { text: string }): React.ReactElement {
-  return (
-    <ComposerView
-      text={text}
-      onChangeText={noop}
-      isEditing={false}
-      onStopEdit={noop}
-      attachments={[]}
-      isTotalTooLarge={false}
-      onRemoveAttachment={noop}
-      isAttachOpen={false}
-      onToggleAttach={noop}
-      panel={null}
-      hasWebSearch
-      isSearchOn
-      onToggleSearch={noop}
-      hasThinking={false}
-      isThinkingOn={false}
-      onToggleThinking={noop}
-      isStopMode={false}
-      isSendEnabled
-      onSend={noop}
-      onSubmit={noop}
-      isModelMissing={false}
-      onPickModel={noop}
-      shouldShowDisclaimer={false}
-    />
   );
 }
 
@@ -811,6 +801,8 @@ export const previews: Record<string, () => React.ReactElement> = {
       name="pdf-trimmed"
       withPdf
       isStreaming
+      isAtStart
+      threadOffset={TOAST_CLEARANCE}
       turns={[
         { role: "user", content: "What are the termination clauses, and what does leaving early cost?" },
         { role: "assistant", content: "", status: "pending" },
@@ -820,13 +812,13 @@ export const previews: Record<string, () => React.ReactElement> = {
     </ChatFrame>
   ),
   "Toasts · couldn't send": () => (
-    <ChatFrame name="send-failed" turns={KYOTO_FAILED} draft="Plan a 3-day trip to Kyoto in early April on a moderate budget.">
+    <ChatFrame name="send-failed" turns={KYOTO_FAILED} isAtStart threadOffset={TOAST_CLEARANCE} draft="Plan a 3-day trip to Kyoto in early April on a moderate budget.">
       <HeldToast options={TOAST_SEND_FAILED} />
     </ChatFrame>
   ),
   "Toasts · chat deleted with undo": () => <DrawerToastFrame />,
   "Toasts · couldn't send · AX3": () => (
-    <ChatFrame name="send-failed-ax3" turns={KYOTO_FAILED} draft="Plan a 3-day trip to Kyoto in early April on a moderate budget.">
+    <ChatFrame name="send-failed-ax3" turns={KYOTO_FAILED} isAtStart threadOffset={AX3_TOAST_CLEARANCE} draft="Plan a 3-day trip to Kyoto in early April on a moderate budget.">
       <HeldToast options={TOAST_SEND_FAILED} />
     </ChatFrame>
   ),
@@ -841,8 +833,8 @@ export const previews: Record<string, () => React.ReactElement> = {
     <ChatFrame
       name="excerpt"
       isStreaming
+      threadOffset={EXCERPT_OFFSET}
       turns={[
-        { role: "user", content: SCRAPER_USER },
         { role: "assistant", content: SCRAPER_ANSWER },
         { role: "user", content: DEEP_DIVE, sentWithWebSearch: true },
         { role: "assistant", content: "", status: "pending" },
