@@ -4,6 +4,7 @@ import { useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
+import Plus from "lucide-react-native/icons/plus";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AttachPanelView } from "@/components/chat/AttachSheet";
 import { ChatHome } from "@/components/chat/ChatHome";
@@ -91,6 +92,7 @@ function HomeScene({
     fieldGrowth,
     keyboardHeight: isKeyboardVisible ? keyboardHeight : 0,
     safeBottom: insets.bottom,
+    isCrowded: isOpen && attachments.length > 0,
   });
   const isLocal = model?.isOnDevice === true;
   return (
@@ -137,7 +139,7 @@ function HomeScene({
         isThinkingOn={isThinking}
         onToggleThinking={(): void => setIsThinking((v) => !v)}
         isStopMode={false}
-        isSendEnabled={draft.trim().length > 0 && model !== null && !isTotalTooLarge && !attachments.some((a) => a.status !== "ready")}
+        isSendEnabled={draft.trim().length > 0 && model !== null && !isTotalTooLarge && !attachments.some((a) => a.status === "invalid")}
         onSend={noop}
         onSubmit={noop}
         isModelMissing={model === null}
@@ -150,6 +152,36 @@ function HomeScene({
       />
       {overlay}
     </View>
+  );
+}
+
+const DRAG_SHADOW = "0 18px 40px rgba(0, 0, 0, 0.28), 0 0 0 0.5px rgba(0, 0, 0, 0.08)";
+const BADGE_SHADOW = "0 2px 6px rgba(0, 0, 0, 0.2)";
+
+// iOS draws a dragged photo and its green copy badge itself; this stand-in draws them where the frame does.
+function DraggedPhoto(): React.ReactElement {
+  const c = useThemeColors();
+  const blob = (left: number, top: number, width: number, height: number, color: string): React.ReactElement => (
+    <View style={{ position: "absolute", left, top, width, height, borderRadius: 999, backgroundColor: color }} />
+  );
+  return (
+    <>
+      <View
+        pointerEvents="none"
+        style={{ position: "absolute", left: 196, bottom: 112, width: 128, height: 96, borderRadius: 16, overflow: "hidden", backgroundColor: c.cyan, boxShadow: DRAG_SHADOW, zIndex: 70 }}
+      >
+        {blob(22, 14, 20, 20, c.yellow)}
+        {blob(-40, 46, 140, 90, c.mint)}
+        {blob(36, 56, 150, 90, c.green)}
+      </View>
+      <View
+        pointerEvents="none"
+        className="items-center justify-center"
+        style={{ position: "absolute", left: 310, bottom: 192, width: 26, height: 26, borderRadius: 999, backgroundColor: c.green, boxShadow: BADGE_SHADOW, zIndex: 71 }}
+      >
+        <Plus size={16} color={c.primaryForeground} strokeWidth={3} />
+      </View>
+    </>
   );
 }
 
@@ -437,7 +469,7 @@ export const previews: Record<string, () => React.ReactElement> = {
       )}
     />
   ),
-  "Home · drop image": () => <HomeScene isDropTarget />,
+  "Home · drop image": () => <HomeScene isDropTarget overlay={<DraggedPhoto />} />,
   "Home · photo viewer": () => (
     <WithArt render={(a) => <PhotoViewer visible uri={a.lake} filename="lake.jpg" stamp="Today, 9:41 AM" onClose={noop} />} />
   ),

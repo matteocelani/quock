@@ -41,6 +41,7 @@ const COMPOSER = componentLayout.composer;
 // The accent halo around the card while an image is dragged over it.
 const DROP_HALO_ALPHA = 0.14;
 const DROP_BORDER = 2;
+const CARD_FRAME_BORDER = 1;
 
 export interface ComposerViewProps {
   text: string;
@@ -163,9 +164,10 @@ export function ComposerView({
     (e: LayoutChangeEvent): void => onFieldGrowthChange?.(Math.max(0, Math.round(e.nativeEvent.layout.height) - COMPOSER.inputLineHeight)),
     [onFieldGrowthChange],
   );
-  // The drop outline is 2pt where the rest border is a hairline; the padding gives the difference back so nothing shifts.
+  // The drop outline is 2pt; the card paddings already absorb the frames' 1pt resting border, so the card grows by the
+  // rest, to the drop frame's 102pt.
   const borderWidth = isDropTarget ? DROP_BORDER : StyleSheet.hairlineWidth;
-  const inset = borderWidth - StyleSheet.hairlineWidth;
+  const inset = isDropTarget ? DROP_BORDER - CARD_FRAME_BORDER : 0;
   const sendBg = isSendArmed ? colors.foreground : colors.fillTertiary;
   const sendGlyph = isSendArmed ? colors.background : colors.labelTertiary;
   return (

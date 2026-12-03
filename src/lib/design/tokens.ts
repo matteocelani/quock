@@ -586,6 +586,7 @@ export interface DesignComponentLayout {
     greetingStyle: { fontSize: number; lineHeight: number; letterSpacing: number };
     maxTopGap: number; // 194 — the hero centres between the header and the composer stack, but never sits lower than this below the header
     fadeGap: number; // 12 — the air it keeps above a growing composer before it fades out
+    crowdedTopShare: number; // 0.25 — with the attach panel over a strip, the hero takes a quarter of the free room above it
     compact: { tileSize: number; tileRadius: number; bearSize: number; gap: number; textGap: number; maxTopGap: number };
   };
   // Chats drawer states (empty, couldn't load, no results) and its swipe actions.
@@ -1015,6 +1016,7 @@ export const componentLayout: DesignComponentLayout = {
     greetingStyle: { fontSize: 30, lineHeight: 36, letterSpacing: -0.8 },
     maxTopGap: 194,
     fadeGap: 12,
+    crowdedTopShare: 0.25,
     // With the keyboard up or the attach panel open the hero shrinks.
     compact: { tileSize: 60, tileRadius: 19, bearSize: 34, gap: 14, textGap: 2, maxTopGap: 126 },
   },

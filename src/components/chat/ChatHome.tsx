@@ -380,6 +380,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
     fieldGrowth,
     keyboardHeight: isKeyboardVisible ? keyboardHeight : 0,
     safeBottom: insets.bottom,
+    isCrowded: isAttachOpen && attachments.length > 0,
   });
   return (
     <SelectionActionsProvider value={selectionActions}>
