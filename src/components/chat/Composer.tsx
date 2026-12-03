@@ -126,8 +126,9 @@ export function Composer({
   const isOverTotal = useMemo<boolean>(() => isTotalTooLarge(validatedAttachments), [validatedAttachments]);
   // Stop mode is a running reply with nothing being edited; an edit sent mid-reply replaces it.
   const isStopMode = isStreaming && !isEditing;
-  const isSendEnabled =
-    hasText && model !== null && (isEditing || (!hasInvalidAttachment && !isOverTotal && !hasPreparingAttachment));
+  // A photo still being prepared doesn't hold send back: the send waits for it (see the queued send below).
+  const isSendEnabled = hasText && model !== null && (isEditing || (!hasInvalidAttachment && !isOverTotal));
+  const [isSendQueued, setIsSendQueued] = useState<boolean>(false);
   // Synchronous double-send gate: `isStreaming` only flips true deep inside the async send (after the DB
   // writes), leaving a window where a second tap would append a duplicate message. This blocks that window.
   const sendingRef = useRef(false);
@@ -144,6 +145,11 @@ export function Composer({
       return;
     }
     if (sendingRef.current || !isSendEnabled) return;
+    if (hasPreparingAttachment) {
+      haptics.light();
+      setIsSendQueued(true);
+      return;
+    }
     const trimmed = text.trim();
     // Only ship valid tiles over the wire.
     const outgoingAttachments = validatedAttachments.filter((a) => a.status === "ready");
@@ -175,6 +181,7 @@ export function Composer({
     hasText,
     haptics,
     editingId,
+    hasPreparingAttachment,
     isSendEnabled,
     isStopMode,
     model,
@@ -185,6 +192,14 @@ export function Composer({
     text,
     validatedAttachments,
   ]);
+  // A queued send belongs to the chat it was made in.
+  useEffect(() => setIsSendQueued(false), [chatId]);
+  // Sent while a photo was still being prepared: it goes out once the photo is ready, if it can still be sent then.
+  useEffect(() => {
+    if (!isSendQueued || hasPreparingAttachment) return;
+    setIsSendQueued(false);
+    handleSend();
+  }, [handleSend, hasPreparingAttachment, isSendQueued]);
   const { isDropTarget, measureCard, setFieldFocused } = useComposerImageIntake({ onAttach, currentCount: attachments.length });
   const cardRef = useRef<View>(null);
   const isKeyboardVisible = useKeyboardState((st) => st.isVisible);

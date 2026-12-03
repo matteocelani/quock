@@ -107,6 +107,9 @@ export function FloatingHeaderView({
   const headerBlurHeight = insets.top + HEADER.topGap + HEADER.orbHeight;
   const orbHeight = HEADER.orbHeight;
   const isSelect = modelName === null;
+  // A name made of words ("Apple Intelligence") wraps onto a second line at the 190pt cap, as the frames draw it; a
+  // model tag has none and is cut instead.
+  const hasWordBreak = modelName !== null && /\s/.test(modelName.trim());
   const isNewChatOff = isChatPending || isNewChat;
   return (
     <View
@@ -169,7 +172,7 @@ export function FloatingHeaderView({
               )}
               <Text
                 className={isSelect ? "shrink font-sans text-callout text-label-secondary font-medium" : "shrink font-sans text-callout text-foreground font-medium"}
-                numberOfLines={1}
+                numberOfLines={hasWordBreak ? 2 : 1}
               >
                 {modelName ?? "Select model"}
               </Text>

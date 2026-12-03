@@ -6,7 +6,12 @@ describe("homeHeroRoom", () => {
       top: 106,
       bottom: 162,
       visibleBottom: 162,
+      topShare: 0.5,
     });
+  });
+
+  it("leans toward the header with the panel open over a strip", () => {
+    expect(homeHeroRoom({ top: 106, composerHeight: 471, fieldGrowth: 0, keyboardHeight: 0, safeBottom: 34, isCrowded: true }).topShare).toBe(0.25);
   });
 
   it("rides the keyboard with the card 8pt above it", () => {
