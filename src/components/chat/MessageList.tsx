@@ -223,13 +223,12 @@ function MessageListInner(
       if (index < 0) return;
       isDraggingRef.current = false;
       setFollow(false);
-      // A reply opens under the question that led to it, both clear of the floating header. By offset, not by index:
-      // FlashList caps an index scroll short of the composer's room, which would leave the hit under the composer.
-      const target = index > 0 && messages[index - 1]?.role === "user" && messages[index].role === "assistant" ? index - 1 : index;
+      // The hit opens a fixed band under the header, so the question that led to it stays in view above it. By offset,
+      // not by index: FlashList caps an index scroll short of the composer's room, which would leave the hit under it.
       const list = listRef.current;
-      const layout = list?.getLayout(target);
+      const layout = list?.getLayout(index);
       if (list === null || list === undefined || layout === undefined) return;
-      list.scrollToOffset({ offset: Math.max(0, list.getFirstItemOffset() + layout.y - topInset), animated: false });
+      list.scrollToOffset({ offset: Math.max(0, list.getFirstItemOffset() + layout.y - topInset - componentLayout.searchHit.contextAbove), animated: false });
     },
     [messages, setFollow, topInset],
   );
