@@ -4,9 +4,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AssistantMessage } from "@/components/chat/AssistantMessage";
+import { AssistantMessage, devPreviewOnDeviceSupport } from "@/components/chat/AssistantMessage";
 import { ChatHome } from "@/components/chat/ChatHome";
 import { Composer } from "@/components/chat/Composer";
+import { devPreviewOfferJump } from "@/components/chat/MessageList";
 import { SourcesSheet } from "@/components/chat/SourcesSheet";
 import { UserMessage } from "@/components/chat/UserMessage";
 import { seedChat } from "@/components/dev/previews/chatSeed";
@@ -102,6 +103,24 @@ interface LiveSpec {
   isReasoning?: boolean;
   tool?: { name: string; query: string };
   preparing?: string;
+}
+
+// Sets a dev-only module flag before the screen's first render; PreviewHost clears it when the next preview mounts.
+function useDevFlag<T>(flag: { current: T }, value: T): void {
+  useState(() => {
+    flag.current = value;
+    return null;
+  });
+}
+
+function OnDevicePhone({ children }: { children: React.ReactNode }): React.ReactElement {
+  useDevFlag<boolean | null>(devPreviewOnDeviceSupport, true);
+  return <>{children}</>;
+}
+
+function ScrolledUp({ children }: { children: React.ReactNode }): React.ReactElement {
+  useDevFlag(devPreviewOfferJump, true);
+  return <>{children}</>;
 }
 
 interface SeededProps {
@@ -490,7 +509,9 @@ export const previews: Record<string, () => React.ReactElement> = {
     />
   ),
   "Conversation · markdown": () => (
-    <Seeded name="markdown" isSearchOn={false} turns={[{ role: "assistant", content: MARKDOWN_REPLY }]} />
+    <ScrolledUp>
+      <Seeded name="markdown" isSearchOn={false} turns={[{ role: "assistant", content: MARKDOWN_REPLY }]} />
+    </ScrolledUp>
   ),
   "Conversation · interrupted": () => (
     <Seeded
@@ -571,8 +592,9 @@ export const previews: Record<string, () => React.ReactElement> = {
       },
       "rateLimited",
     ),
-  "Conversation · usage limit": () =>
-    errorFrame(
+  "Conversation · usage limit": () => (
+    <OnDevicePhone>
+      {errorFrame(
       "usage-limit",
       "Which one works better in a flat white?",
       {
@@ -582,7 +604,9 @@ export const previews: Record<string, () => React.ReactElement> = {
       },
       "subscription",
       { errorResetAt: new Date(2026, 11, 2, 18, 0).getTime() },
-    ),
+      )}
+    </OnDevicePhone>
+  ),
   "Conversation · unexpected error": () =>
     errorFrame(
       "unexpected",

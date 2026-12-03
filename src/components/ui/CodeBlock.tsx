@@ -10,7 +10,7 @@ import React, {
   useState,
 } from "react";
 import { LinearGradient } from "expo-linear-gradient";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { withAlpha } from "@/lib/design/color";
 import { componentLayout, timingsNamed } from "@/lib/design/tokens";
@@ -35,6 +35,8 @@ export function CodeBlock({
   testID,
 }: CodeBlockProps): React.ReactElement {
   const colors = useThemeColors();
+  // The glyph grows with the label beside it, as the AX3 frame draws it.
+  const copyIcon = CODE.copyIcon * useWindowDimensions().fontScale;
   const [didCopy, setDidCopy] = useState<boolean>(false);
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
@@ -91,11 +93,12 @@ export function CodeBlock({
           // Copy actions feel best without a heavy haptic — the action is ambient.
           haptic={false}
         >
-          <View className="flex-row items-center" style={{ height: CODE.copyHeight, gap: CODE.copyGap }}>
+          {/* A floor, not a fixed height: at accessibility sizes the label grows past 24pt and must not be clipped. */}
+          <View className="flex-row items-center" style={{ minHeight: CODE.copyHeight, gap: CODE.copyGap }}>
             {didCopy ? (
-              <Check size={CODE.copyIcon} color={colors.labelSecondary} strokeWidth={CODE.copyStroke} />
+              <Check size={copyIcon} color={colors.labelSecondary} strokeWidth={CODE.copyStroke} />
             ) : (
-              <Copy size={CODE.copyIcon} color={colors.labelSecondary} strokeWidth={CODE.copyStroke} />
+              <Copy size={copyIcon} color={colors.labelSecondary} strokeWidth={CODE.copyStroke} />
             )}
             <Text className="font-sans text-footnote font-medium text-label-secondary">{didCopy ? "Copied" : "Copy"}</Text>
           </View>

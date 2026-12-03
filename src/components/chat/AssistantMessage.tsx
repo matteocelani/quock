@@ -71,6 +71,9 @@ export interface AssistantMessageProps {
   searchHitTerm?: string;
 }
 
+// Dev previews only: stands in for an iPhone that runs on-device models, which the simulator cannot. Null in the app.
+export const devPreviewOnDeviceSupport: { current: boolean | null } = { current: null };
+
 const renderSearchHit = (children: React.ReactNode): React.ReactElement => (
   <SearchHitHighlight variant="block">{children}</SearchHitHighlight>
 );
@@ -337,7 +340,7 @@ function AssistantMessageImpl({
           model={message.model}
           resetAt={extras?.errorResetAt ?? null}
           isOnDevice={isOnDevice}
-          canUseOnDevice={isOnDeviceSupported()}
+          canUseOnDevice={devPreviewOnDeviceSupport.current ?? isOnDeviceSupported()}
         />
       ) : null}
       {isInterrupted ? (
