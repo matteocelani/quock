@@ -8,9 +8,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import CircleX from "lucide-react-native/icons/circle-x";
 import X from "lucide-react-native/icons/x";
 import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { Pressable } from "@/components/ui/Pressable";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
-import { boxShadow, componentLayout, sheetPrimitive, zLayer } from "@/lib/design/tokens";
+import { boxShadow, componentLayout, iconSize, sheetPrimitive, zLayer } from "@/lib/design/tokens";
 import { MEMORY_FACT_MAX_CHARS } from "@/modules/chat/constants";
 import { FACT_FIELD_MIN_HEIGHT, FACT_SHEET_KEYBOARD_GAP } from "@/modules/settings/constants";
 
@@ -69,14 +70,17 @@ export function FactEditorSheet({
         accessibilityViewIsModal
       >
         <View className="flex-row items-center justify-between" style={{ minHeight: componentLayout.floatingHeader.orbHeight }}>
-          <Pressable
+          {/* The frame's × here is a full 44pt solid disc in the label colour, matching the Save capsule beside it. */}
+          <IconButton
+            variant="circle"
+            icon={X}
+            circleSize={componentLayout.floatingHeader.orbHeight}
+            size={iconSize.xl}
+            tone="default"
             onPress={onClose}
             accessibilityLabel="Close"
-            className="items-center justify-center rounded-full bg-fill-tertiary"
-            style={{ width: componentLayout.floatingHeader.orbHeight, height: componentLayout.floatingHeader.orbHeight }}
-          >
-            <X size={20} color={colors.foreground} strokeWidth={2.2} />
-          </Pressable>
+            testID="fact-close"
+          />
           <Text
             className="absolute font-sans font-semibold text-headline text-foreground text-center"
             style={{ left: 90, right: 90 }}

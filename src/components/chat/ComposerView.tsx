@@ -24,6 +24,7 @@ import Square from "lucide-react-native/icons/square";
 import X from "lucide-react-native/icons/x";
 import { AttachmentStrip } from "@/components/chat/AttachmentStrip";
 import { GlassOrb } from "@/components/ui/GlassOrb";
+import { IconButton } from "@/components/ui/IconButton";
 import { IconSwap } from "@/components/ui/IconSwap";
 import { PillToggle } from "@/components/ui/PillToggle";
 import { Pressable } from "@/components/ui/Pressable";
@@ -225,16 +226,15 @@ export function ComposerView({
             <View className="flex-row items-center" style={{ gap: 6, marginTop: -6, marginRight: -4 }}>
               <Pencil size={iconSize.sm} color={colors.labelSecondary} strokeWidth={strokeWidth.heavy} />
               <Text className="flex-1 font-sans font-semibold text-footnote text-label-secondary">Editing message</Text>
-              <Pressable
+              <IconButton
+                variant="circle"
+                icon={X}
+                size={iconSize.md}
+                strokeWidth={CARD.sendStroke}
                 onPress={onStopEdit}
                 accessibilityLabel="Stop editing"
                 testID="composer-stop-edit"
-                className="items-center justify-center rounded-full bg-fill-tertiary"
-                style={{ width: 32, height: 32 }}
-                hitSlop={6}
-              >
-                <X size={iconSize.md} color={colors.labelSecondary} strokeWidth={CARD.sendStroke} />
-              </Pressable>
+              />
             </View>
           ) : null}
           {isDropTarget ? (
