@@ -101,7 +101,7 @@ export function SearchInput({
         <Pressable
           onPress={handleClear}
           scale={motion.scalePressTight}
-          haptic={false}
+          hasHaptic={false}
           accessibilityLabel={clearAccessibilityLabel}
           testID={testID ? `${testID}-clear` : undefined}
         >

@@ -152,7 +152,7 @@ export function FloatingHeaderView({
         <View className="items-start" style={{ width: HEADER.actionsWidth }}>
           <GlassOrb
             variant="regular"
-            interactive
+            isInteractive
             onPress={onOpenChats}
             borderRadius={999}
             accessibilityLabel="Open chats"
@@ -170,7 +170,7 @@ export function FloatingHeaderView({
           {isSelect && !isPickerOpen ? <PulseRing /> : null}
           <GlassOrb
             variant="regular"
-            interactive
+            isInteractive
             onPress={onOpenModelPicker}
             borderRadius={999}
             accessibilityLabel={modelName === null ? "Select model" : `Model, ${modelName}`}
@@ -205,7 +205,7 @@ export function FloatingHeaderView({
           <View className="flex-row items-center" style={{ width: HEADER.actionsWidth, height: orbHeight }}>
             <Pressable
               onPress={onMore}
-              disabled={isMoreOff}
+              isDisabled={isMoreOff}
               accessibilityLabel="More"
               testID="header-more"
               className={isMoreOff ? "items-center justify-center opacity-40" : "items-center justify-center"}
@@ -216,7 +216,7 @@ export function FloatingHeaderView({
             <View style={{ width: 0.5, height: HEADER.dividerHeight, backgroundColor: colors.separator }} />
             <Pressable
               onPress={onNewChat}
-              disabled={isNewChatOff}
+              isDisabled={isNewChatOff}
               accessibilityLabel="New chat"
               testID="header-new-chat"
               className={isNewChatOff ? "items-center justify-center opacity-40" : "items-center justify-center"}

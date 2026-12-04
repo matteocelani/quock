@@ -164,7 +164,7 @@ function StepRow({
         <Pressable
           onPress={onToggle}
           scale={1}
-          haptic={false}
+          hasHaptic={false}
           accessibilityLabel={step.title}
           accessibilityState={{ expanded: isOpen }}
         >
@@ -283,7 +283,7 @@ function ThinkingBlockImpl({
     <View className="items-start" style={{ alignSelf: "stretch" }}>
       <Pressable
         onPress={(): void => setOpenOverride(!open)}
-        haptic={false}
+        hasHaptic={false}
         accessibilityLabel={open ? "Hide thinking" : "Show thinking"}
         accessibilityState={{ expanded: open }}
         testID="thinking-block-toggle"

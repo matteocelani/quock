@@ -7,7 +7,7 @@ import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { Avatar } from "@/components/ui/Avatar";
 import { Pressable } from "@/components/ui/Pressable";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, iconSize, size, strokeWidth } from "@/lib/design/tokens";
+import { componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
 import { profileSubtitle } from "@/modules/chat/lib/profileSubtitle";
 
 export interface ChatDrawerProfileProps {
@@ -45,7 +45,7 @@ export function ChatDrawerProfile({ name, avatarUri, plan, onPress }: ChatDrawer
             borderRadius: layout.profileRadius,
           }}
         >
-          <Avatar size={size.avatarDefault} uri={avatarUri} name={name} />
+          <Avatar size="md" uri={avatarUri} name={name} />
           <View className="flex-1" style={{ gap: layout.profileTextGap }}>
             <Text className="font-sans font-semibold text-body text-foreground" numberOfLines={1}>
               {displayName}

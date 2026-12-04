@@ -5,72 +5,61 @@ import clsx from "clsx";
 import { type LucideIcon } from "lucide-react-native";
 import React from "react";
 import { View } from "react-native";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
-import {
-  componentLayout,
-  motion,
-  size as designSize,
-  type DesignColors,
-} from "@/lib/design/tokens";
+import { Icon, type IconSizeStep, type IconStroke } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
+import type { Size, Tone } from "@/components/ui/vocabulary";
+import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
+import { componentLayout, iconSize as iconSizes, motion, size as designSize } from "@/lib/design/tokens";
 
 const CIRCLE = componentLayout.iconButton.circle;
 
-export type IconButtonTone = "default" | "muted" | "danger";
 export type IconButtonVariant = "plain" | "circle";
 export interface IconButtonProps {
   icon: LucideIcon;
   onPress?: () => void;
-  /** Glyph size: 22 plain, 18 in the circle. */
-  size?: number;
-  strokeWidth?: number;
+  /** The circle's tier: sm 32 (close and back in sheets and pages), md 40 (the composer), lg 44 (a floating card). */
+  size?: Size;
+  /** Glyph: 22 plain, 18 in the circle, unless the frame draws another step. */
+  iconSize?: IconSizeStep;
+  /** Defaults to heavy in the circle and bold plain. */
+  stroke?: IconStroke;
   /** Defaults to "default" plain and "muted" (secondary label) in the circle. */
-  tone?: IconButtonTone;
+  tone?: Tone;
   variant?: IconButtonVariant;
-  /** Circle diameter (32 by default); it grows to 44 at accessibility text sizes. */
-  circleSize?: number;
   /** Required for screen-readers and E2E targeting. */
   accessibilityLabel: string;
   className?: string;
-  disabled?: boolean;
+  isDisabled?: boolean;
   testID?: string;
 }
 
-function resolveToneColor(tone: IconButtonTone, colors: DesignColors): string {
-  if (tone === "muted") return colors.mutedForeground;
-  if (tone === "danger") return colors.destructive;
-  return colors.foreground;
-}
-
-// The circle's drawn diameter, for the blank slot that balances it across a centred title.
-export function useIconCircleSize(circleSize: number = CIRCLE.size): number {
-  return useIsLargeText() ? Math.max(circleSize, CIRCLE.sizeLarge) : circleSize;
+// The circle's drawn diameter, for a sibling drawn to the same size (the composer's send button).
+export function useIconCircleSize(size: Size = "sm"): number {
+  const tier = CIRCLE[size];
+  return useIsLargeText() ? tier.ax.size : tier.size;
 }
 
 export function IconButton({
-  icon: IconComponent,
+  icon,
   onPress,
-  size,
-  strokeWidth,
+  size = "sm",
+  iconSize,
+  stroke,
   tone,
   variant = "plain",
-  circleSize = CIRCLE.size,
   accessibilityLabel,
   className,
-  disabled,
+  isDisabled = false,
   testID,
 }: IconButtonProps): React.ReactElement {
-  const colors = useThemeColors();
-  const diameter = useIconCircleSize(circleSize);
+  const diameter = useIconCircleSize(size);
   if (variant === "circle") {
-    const glyph =
-      (size ?? CIRCLE.glyph) +
-      (diameter > circleSize ? CIRCLE.glyphGrowLarge : 0);
+    const tier = CIRCLE[size];
+    const glyph = (iconSize !== undefined ? iconSizes[iconSize] : CIRCLE.glyph) + (diameter > tier.size ? tier.ax.glyphGrow : 0);
     return (
       <Pressable
         onPress={onPress}
-        disabled={disabled ?? false}
+        isDisabled={isDisabled}
         scale={motion.scalePressTight}
         // The layout box is the circle itself, so it sits on the sheet's content edge; the slop makes up the 44pt target.
         hitSlop={Math.max(0, (designSize.hitTargetMin - diameter) / 2)}
@@ -82,11 +71,7 @@ export function IconButton({
           className="items-center justify-center rounded-full bg-fill-tertiary"
           style={{ width: diameter, height: diameter }}
         >
-          <IconComponent
-            size={glyph}
-            color={resolveToneColor(tone ?? "muted", colors)}
-            strokeWidth={strokeWidth ?? CIRCLE.stroke}
-          />
+          <Icon icon={icon} size={glyph} stroke={stroke ?? "heavy"} tone={tone ?? "muted"} />
         </View>
       </Pressable>
     );
@@ -94,17 +79,18 @@ export function IconButton({
   return (
     <Pressable
       onPress={onPress}
-      disabled={disabled ?? false}
+      isDisabled={isDisabled}
       className={clsx("items-center justify-center rounded-lg", className)}
       // Exact 44pt HIG target — w-11/h-11 render 38.5px under the 14px rem.
       style={{ width: designSize.hitTargetMin, height: designSize.hitTargetMin }}
       accessibilityLabel={accessibilityLabel}
       testID={testID}
     >
-      <IconComponent
-        size={size ?? componentLayout.iconButton.defaultIconSize}
-        color={resolveToneColor(tone ?? "default", colors)}
-        {...(strokeWidth === undefined ? {} : { strokeWidth })}
+      <Icon
+        icon={icon}
+        size={iconSize ?? componentLayout.iconButton.defaultIconSize}
+        stroke={stroke ?? "bold"}
+        tone={tone ?? "default"}
       />
     </Pressable>
   );

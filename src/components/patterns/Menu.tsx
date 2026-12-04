@@ -111,7 +111,7 @@ function MenuRow({ action, hasCheckColumn, hasHairline }: MenuRowProps): React.R
       onPress={action.onPress}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
-      disabled={isDisabled}
+      isDisabled={isDisabled}
       accessibilityRole="menuitem"
       accessibilityLabel={action.accessibilityLabel ?? label}
       accessibilityState={hasCheckColumn ? { selected: isChecked, disabled: isDisabled } : { disabled: isDisabled }}
@@ -222,7 +222,7 @@ function MenuBarButton({
     // haptic off: the long-press that opened the bar already answered the touch.
     <Pressable
       scale={1}
-      haptic={false}
+      hasHaptic={false}
       onPress={onPress}
       onPressIn={onPressIn}
       onPressOut={onPressOut}

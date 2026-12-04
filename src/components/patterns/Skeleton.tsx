@@ -3,9 +3,11 @@
 
 import clsx from "clsx";
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Section } from "@/components/patterns/Section";
+import { HStack } from "@/components/ui/HStack";
 import { Spinner } from "@/components/ui/Spinner";
+import { Text } from "@/components/ui/Text";
 import { componentLayout, iconSize, modelSheetMetrics } from "@/lib/design/tokens";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -91,10 +93,12 @@ function ModelListSkeleton(): React.ReactElement {
   const m = modelSheetMetrics[useIsLargeText() ? "accessibility" : "regular"];
   return (
     <View style={{ gap: m.listGap }} testID="model-loading">
-      <View className="flex-row items-center justify-center" style={{ gap: MP.notice.gap, paddingVertical: MODELS.labelPadY }}>
+      <HStack gap={MP.notice.gap} justify="center" style={{ paddingVertical: MODELS.labelPadY }}>
         <Spinner size={iconSize.md} color={colors.labelSecondary} />
-        <Text className="font-sans text-footnote text-label-secondary">Loading models…</Text>
-      </View>
+        <Text variant="footnote" tone="muted">
+          Loading models…
+        </Text>
+      </HStack>
       <Section isRaised hasSeparators={false}>
         {MODEL_ROWS.map(([name, line], index) => (
           <View key={index} className="flex-row items-center" style={{ gap: m.rowGap, paddingLeft: MP.rowPadX }}>

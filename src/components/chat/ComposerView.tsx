@@ -146,7 +146,7 @@ export function ComposerView({
   const isLarge = useIsLargeText();
   const { fontScale } = useWindowDimensions();
   const fieldLineHeight = Math.round(COMPOSER.inputLineHeight * fontScale);
-  const buttonSize = useIconCircleSize(isLarge ? CARD.ax.buttonSize : CARD.buttonSize);
+  const buttonSize = useIconCircleSize("md");
   // Cross-fade + spring scale on the send/stop morph; the spring lets the new icon "settle" into shape.
   const morphProgress = useSharedValue(isStopMode ? 1 : 0);
   const morphScale = useSharedValue(1);
@@ -201,7 +201,7 @@ export function ComposerView({
         {/* design: 10-home.html#Home · no model */}
         {isModelMissing ? (
           <View className="items-center" style={{ marginBottom: CARD.hintGap, paddingHorizontal: CARD.sidePad }}>
-            <GlassOrb variant="regular" interactive onPress={onPickModel} borderRadius={999} accessibilityLabel="Choose a model to start">
+            <GlassOrb variant="regular" isInteractive onPress={onPickModel} borderRadius={999} accessibilityLabel="Choose a model to start">
               <View
                 className="flex-row items-center"
                 style={{
@@ -251,8 +251,8 @@ export function ComposerView({
               <IconButton
                 variant="circle"
                 icon={X}
-                size={iconSize.md}
-                strokeWidth={CARD.sendStroke}
+                iconSize="md"
+                stroke="max"
                 onPress={onStopEdit}
                 accessibilityLabel="Stop editing"
                 testID="composer-stop-edit"
@@ -280,12 +280,12 @@ export function ComposerView({
                 }}
                 onBlur={(): void => onFieldFocusChange?.(false)}
                 placeholder="Ask anything"
-                multiline
+                isMultiline
                 maxLines={COMPOSER_MAX_LINES}
                 lineHeight={fieldLineHeight}
                 paddingY={0}
                 // Always editable: the next message can be written while the assistant is still streaming; send stays stop until it ends.
-                editable
+                isDisabled={false}
                 testID="composer-input"
                 containerClassName="flex-1"
                 inputStyle={{
@@ -301,10 +301,10 @@ export function ComposerView({
             {/* + turns into × in place while the panel is open. */}
             <IconButton
               variant="circle"
-              circleSize={buttonSize}
+              size="md"
               icon={isAttachOpen ? X : Plus}
-              size={isLarge ? CARD.ax.plusGlyph : iconSize.orb}
-              strokeWidth={strokeWidth.bold}
+              iconSize="orb"
+              stroke="bold"
               tone="default"
               onPress={onToggleAttach}
               accessibilityLabel={isAttachOpen ? "Close attach panel" : "Attach"}
@@ -320,18 +320,17 @@ export function ComposerView({
                 label="Search"
                 accessibilityLabel="Web search"
                 isOn={isSearchOn}
-                isLarge={isLarge}
                 onPress={onToggleSearch}
                 testID="composer-web-toggle"
               />
             ) : null}
             {hasThinking && isThinkingOn ? (
-              <PillToggle icon={Brain} label="Thinking" isOn isLarge={isLarge} onPress={onToggleThinking} testID="composer-think-toggle" />
+              <PillToggle icon={Brain} label="Thinking" isOn onPress={onToggleThinking} testID="composer-think-toggle" />
             ) : null}
             <View className="flex-1" />
             {/* Send / Stop: a solid label-colored disc once armed (a sendable message or a running reply), the quiet fill otherwise. */}
             <Pressable
-              disabled={!isSendArmed}
+              isDisabled={!isSendArmed}
               onPress={onSend}
               accessibilityLabel={isStopMode ? "Stop generation" : "Send message"}
               testID="composer-send"
@@ -371,7 +370,7 @@ export function ComposerView({
               elevation: zLayer.composer + 1,
             }}
           >
-            <GlassOrb variant="regular" interactive onPress={onJumpToLatest} borderRadius={999} accessibilityLabel="Scroll to latest">
+            <GlassOrb variant="regular" isInteractive onPress={onJumpToLatest} borderRadius={999} accessibilityLabel="Scroll to latest">
               <View
                 className="items-center justify-center"
                 style={{ width: componentLayout.floatingHeader.orbHeight, height: componentLayout.floatingHeader.orbHeight }}

@@ -132,7 +132,7 @@ export function MemoryView({ sample }: { sample?: SettingsSample }): React.React
         <ListRow
           icon={BookUser}
           label="Memory"
-          trailing={<Switch value={isMemoryEnabled} onValueChange={setMemoryEnabled} accessibilityLabel="Memory" />}
+          trailing={<Switch isOn={isMemoryEnabled} onValueChange={setMemoryEnabled} accessibilityLabel="Memory" />}
         />
       </Section>
       <Section
@@ -171,7 +171,7 @@ export function MemoryView({ sample }: { sample?: SettingsSample }): React.React
         )}
       </Section>
       {facts.length > 0 ? (
-        <Button variant="cardDestructive" size="lg" fullWidth onPress={memory.askForgetAll} testID="memory-forget-all">
+        <Button variant="card" tone="destructive" size="lg" isFullWidth onPress={memory.askForgetAll} testID="memory-forget-all">
           Forget All
         </Button>
       ) : null}

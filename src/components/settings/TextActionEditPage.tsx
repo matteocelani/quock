@@ -38,8 +38,8 @@ export function TextActionEditPage({
       testID="settings-edit-instruction"
       trailing={
         <Button
-          size="nav"
-          disabled={!canSave}
+          size="md"
+          isDisabled={!canSave}
           maxFontSizeMultiplier={SETTINGS_TITLE_MAX_FONT_SCALE}
           onPress={(): void => {
             save();

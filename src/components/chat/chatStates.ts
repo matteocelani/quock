@@ -6,6 +6,7 @@ import MessagesSquare from "lucide-react-native/icons/messages-square";
 import SquarePen from "lucide-react-native/icons/square-pen";
 import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import type { StateContent } from "@/components/patterns/StateView";
+import { deviceNoun } from "@/lib/device/idiom";
 
 // An empty chat id, or a link to a chat that was deleted or lives on another device: the way forward is a new chat.
 // design: 70-system.html#System · chat unavailable
@@ -25,7 +26,7 @@ export function chatFailedState(onRetry: () => void, onNewChat: () => void): Sta
   return {
     icon: MessageSquareWarning,
     title: "Couldn’t load this chat",
-    message: "Something went wrong reading it from this iPhone.",
+    message: `Something went wrong reading it from this ${deviceNoun()}.`,
     actions: [
       { label: "Try Again", onPress: onRetry, testID: "chat-notice-primary" },
       { label: "New Chat", onPress: onNewChat, variant: "plain", testID: "chat-notice-secondary" },
@@ -40,7 +41,7 @@ export function newChatFailedState(onRetry: () => void): StateContent {
   return {
     icon: MessageSquareWarning,
     title: "Couldn’t start a new chat",
-    message: "Something went wrong on this iPhone. Try again in a moment.",
+    message: `Something went wrong on this ${deviceNoun()}. Try again in a moment.`,
     actions: [{ label: "Try Again", onPress: onRetry, testID: "chat-notice-primary" }],
     testID: "new-chat-failed",
   };
@@ -52,7 +53,7 @@ export function chatsFailedState(_error: unknown, retry: () => void): StateConte
     icon: TriangleAlert,
     title: "Couldn’t load chats.",
     isTitleLarge: true,
-    message: "They’re still on this iPhone.",
+    message: `They’re still on this ${deviceNoun()}.`,
     actions: [{ label: "Try Again", onPress: retry, variant: "secondary", testID: "chats-retry" }],
     testID: "chats-error",
   };

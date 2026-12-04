@@ -82,7 +82,7 @@ function AlertAction({
     >
       <Pressable
         onPress={onPress}
-        disabled={disabled}
+        isDisabled={disabled}
         className="flex-1 items-center justify-center"
       >
         <Text className={clsx("font-sans font-semibold text-body", labelClass)}>
@@ -264,7 +264,7 @@ export function ConfirmDialog({
                 {(inputValue ?? "").length > 0 ? (
                   <Pressable
                     onPress={(): void => onChangeInput("")}
-                    haptic={false}
+                    hasHaptic={false}
                     accessibilityLabel="Clear text"
                     testID="confirm-dialog-input-clear"
                   >

@@ -249,11 +249,11 @@ export function StoppedNote({ icon: Icon, tint, text, actionLabel, actionIcon, o
         <Text className="flex-1 font-sans text-footnote text-label-secondary">{text}</Text>
       </View>
       <View className="flex-row flex-wrap" style={{ gap: NOTE.gap }}>
-        <Button variant="primary" size="md" icon={actionIcon} onPress={onAction}>
+        <Button variant="primary" size="sm" icon={actionIcon} onPress={onAction}>
           {actionLabel}
         </Button>
         {retry ? (
-          <Button variant="secondary" size="md" icon={retry.icon} onPress={retry.onPress} testID="model-storage-retry">
+          <Button variant="secondary" size="sm" icon={retry.icon} onPress={retry.onPress} testID="model-storage-retry">
             {retry.label}
           </Button>
         ) : null}

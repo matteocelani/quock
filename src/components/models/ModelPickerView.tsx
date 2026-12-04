@@ -46,7 +46,7 @@ import { Sheet } from "@/components/layout/Sheet";
 import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
 import { Section } from "@/components/patterns/Section";
 import { SheetHeader } from "@/components/layout/SheetHeader";
-import { componentLayout, iconSize } from "@/lib/design/tokens";
+import { componentLayout } from "@/lib/design/tokens";
 import type { AsyncStatus } from "@/lib/hooks/asyncStatus";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -450,7 +450,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
                 variant="circle"
                 icon={isLibrary ? ChevronLeft : X}
                 // The chevron draws a step larger than the × (20 against 18), as the frames do.
-                {...(isLibrary ? { size: iconSize.xl } : {})}
+                {...(isLibrary ? { iconSize: "xl" as const } : {})}
                 onPress={isLibrary ? (): void => props.onPageChange("list") : props.onClose}
                 accessibilityLabel={isLibrary ? "Back" : "Close"}
                 testID={isLibrary ? "model-library-back" : "model-close"}

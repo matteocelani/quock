@@ -1,16 +1,19 @@
 // A state in place of content (empty, failed, unavailable): a quiet tile, a title, a message and its actions, spaced
 // for where it is drawn. Every screen, drawer and sheet state goes through it, so the four layouts stay one design.
 
-import clsx from "clsx";
 import React from "react";
-import { ScrollView, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ScrollView, View } from "react-native";
 import { type LucideIcon } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
+import { Heading } from "@/components/ui/Heading";
+import { Icon } from "@/components/ui/Icon";
+import { Stack } from "@/components/ui/Stack";
+import { Text, type TextVariant } from "@/components/ui/Text";
 import { Tile } from "@/components/ui/Tile";
-import { componentLayout, strokeWidth } from "@/lib/design/tokens";
+import { componentLayout } from "@/lib/design/tokens";
+import type { SpaceStep } from "@/lib/design/tokens/foundation";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
 
 // screen = the whole page (System) · drawer = the chats list's place · sheet = a sheet's list · inline = in a list's flow.
 export type StateLayout = "screen" | "drawer" | "sheet" | "inline";
@@ -46,11 +49,11 @@ interface StateMetrics {
   padX: number;
   padTop: number;
   padBottom: number;
-  gap: number;
+  gap: SpaceStep;
   tileGap: number;
-  textGap: number;
+  textGap: SpaceStep;
   actionsTop: number;
-  actionsGap: number;
+  actionsGap: SpaceStep;
   icon: number;
 }
 
@@ -98,28 +101,12 @@ function metricsFor(layout: StateLayout, isLone: boolean): StateMetrics {
   }
 }
 
-const TITLE_CLASS: Record<StateLayout, string> = {
-  screen: "text-title-3",
-  drawer: "text-headline",
-  sheet: "text-headline",
-  inline: "text-headline",
-};
-const MESSAGE_CLASS: Record<StateLayout, string> = {
-  screen: "text-body",
-  drawer: "text-subhead",
-  sheet: "text-subhead",
-  inline: "text-subhead",
-};
-const LONE_MESSAGE_CLASS: Record<StateLayout, string> = {
-  screen: "text-body",
-  drawer: "text-body",
-  sheet: "text-subhead",
-  inline: "text-footnote",
-};
+const TITLE_VARIANT: Record<StateLayout, TextVariant> = { screen: "title3", drawer: "headline", sheet: "headline", inline: "headline" };
+const MESSAGE_VARIANT: Record<StateLayout, TextVariant> = { screen: "body", drawer: "subhead", sheet: "subhead", inline: "subhead" };
+const LONE_MESSAGE_VARIANT: Record<StateLayout, TextVariant> = { screen: "body", drawer: "body", sheet: "subhead", inline: "footnote" };
 
-function StateTile({ layout, icon: Icon, metrics }: { layout: StateLayout; icon: LucideIcon; metrics: StateMetrics }): React.ReactElement {
-  const colors = useThemeColors();
-  const glyph = <Icon size={metrics.icon} color={colors.labelSecondary} strokeWidth={strokeWidth.medium} />;
+function StateTile({ layout, icon, metrics }: { layout: StateLayout; icon: LucideIcon; metrics: StateMetrics }): React.ReactElement {
+  const glyph = <Icon icon={icon} size={metrics.icon} stroke="medium" tone="muted" />;
   if (layout === "screen") {
     return (
       <View
@@ -145,7 +132,7 @@ function StateButton({ layout, action }: { layout: StateLayout; action: StateAct
   const shared = { variant, onPress: action.onPress, testID: action.testID, ...(action.icon ? { icon: action.icon } : {}) };
   if (layout === "screen") {
     return variant === "plain" ? (
-      <Button {...shared} size="nav">
+      <Button {...shared} size="md">
         {action.label}
       </Button>
     ) : (
@@ -155,7 +142,7 @@ function StateButton({ layout, action }: { layout: StateLayout; action: StateAct
     );
   }
   return (
-    <Button {...shared} size={layout === "sheet" ? "lg" : "md"} fullWidth={layout === "sheet"}>
+    <Button {...shared} size={layout === "sheet" ? "lg" : "sm"} isFullWidth={layout === "sheet"}>
       {action.label}
     </Button>
   );
@@ -171,7 +158,7 @@ export function StateView({
   bottomInset,
   testID,
 }: StateViewProps): React.ReactElement {
-  const insets = useSafeAreaInsets();
+  const { insets } = useDevice();
   const isLargeText = useIsLargeText();
   const isLone = title === undefined;
   const m = metricsFor(layout, isLone);
@@ -180,31 +167,30 @@ export function StateView({
     <>
       {icon !== undefined && layout !== "inline" ? <StateTile layout={layout} icon={icon} metrics={m} /> : null}
       {/* In a sheet or a list's flow each line centres across the full width; elsewhere the block centres as one. */}
-      <View className={layout === "sheet" || layout === "inline" ? "items-center self-stretch" : "items-center"} style={{ gap: m.textGap }}>
+      <Stack align="center" gap={m.textGap} className={layout === "sheet" || layout === "inline" ? "self-stretch" : undefined}>
         {title !== undefined ? (
-          <Text
-            className={clsx("font-sans font-semibold text-foreground text-center", isTitleLarge ? "text-title-3" : TITLE_CLASS[layout])}
-            accessibilityRole="header"
-          >
+          <Heading variant={isTitleLarge ? "title3" : TITLE_VARIANT[layout]} weight="semibold" className="text-center">
             {title}
-          </Text>
+          </Heading>
         ) : null}
         {lines.map((line) => (
-          <Text key={line} className={clsx("font-sans text-label-secondary text-center", isLone ? LONE_MESSAGE_CLASS[layout] : MESSAGE_CLASS[layout])}>
+          <Text key={line} variant={isLone ? LONE_MESSAGE_VARIANT[layout] : MESSAGE_VARIANT[layout]} tone="muted" className="text-center">
             {line}
           </Text>
         ))}
-      </View>
+      </Stack>
       {actions.length > 0 ? (
         // A sheet stacks its actions full width; elsewhere they centre under the text.
-        <View
-          className={layout === "sheet" ? "self-stretch" : "items-center"}
-          style={{ marginTop: m.actionsTop, gap: m.actionsGap }}
+        <Stack
+          align={layout === "sheet" ? undefined : "center"}
+          gap={m.actionsGap}
+          className={layout === "sheet" ? "self-stretch" : undefined}
+          style={{ marginTop: m.actionsTop }}
         >
           {actions.map((action) => (
             <StateButton key={action.label} layout={layout} action={action} />
           ))}
-        </View>
+        </Stack>
       ) : null}
     </>
   );
@@ -236,19 +222,15 @@ export function StateView({
   if (layout === "sheet") {
     return (
       <View className="flex-1 justify-center" testID={testID}>
-        <View className="items-center" style={{ paddingHorizontal: m.padX, gap: m.gap }}>
+        <Stack align="center" gap={m.gap} style={{ paddingHorizontal: m.padX }}>
           {content}
-        </View>
+        </Stack>
       </View>
     );
   }
   return (
-    <View
-      className="items-center"
-      style={{ paddingTop: m.padTop, paddingBottom: m.padBottom, paddingHorizontal: m.padX, gap: m.gap }}
-      testID={testID}
-    >
+    <Stack align="center" gap={m.gap} style={{ paddingTop: m.padTop, paddingBottom: m.padBottom, paddingHorizontal: m.padX }} testID={testID}>
       {content}
-    </View>
+    </Stack>
   );
 }

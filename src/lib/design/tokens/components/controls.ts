@@ -62,12 +62,12 @@ export const tag = {
 export const iconButton = {
   // Tuned between iconSize.xl and 2xl for a 44pt target.
   defaultIconSize: 22,
+  // Diameter per size tier, and the diameter and glyph growth at accessibility text sizes.
   circle: {
-    size: 32,
-    sizeLarge: 44,
+    sm: { size: 32, ax: { size: 44, glyphGrow: 4 } },
+    md: { size: 40, ax: { size: 52, glyphGrow: 6 } },
+    lg: { size: 44, ax: { size: 44, glyphGrow: 0 } },
     glyph: 18,
-    glyphGrowLarge: 4,
-    stroke: 2.2,
   },
 } as const;
 

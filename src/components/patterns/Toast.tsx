@@ -76,7 +76,7 @@ export function ToastCapsule({
             <Text className="font-sans text-footnote text-label-secondary">{description}</Text>
           ) : null}
           {hasAction ? (
-            <Button variant="secondary" size="lg" fullWidth onPress={onAction}>
+            <Button variant="secondary" size="lg" isFullWidth onPress={onAction}>
               {actionLabel}
             </Button>
           ) : null}
@@ -107,7 +107,7 @@ export function ToastCapsule({
           ) : null}
         </View>
         {hasAction ? (
-          <Button variant="secondary" size="md" onPress={onAction}>
+          <Button variant="secondary" size="sm" onPress={onAction}>
             {actionLabel}
           </Button>
         ) : null}

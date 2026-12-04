@@ -138,19 +138,19 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
       {/* design: 50-settings.html#Settings · AI data bottom */}
       {isSharing ? (
         <Section card={false} footer="Cloud models stop; your chats stay. On-device models keep working.">
-          <Button variant="card" size="lg" fullWidth onPress={stopSharing} testID="ai-data-stop">
+          <Button variant="card" size="lg" isFullWidth onPress={stopSharing} testID="ai-data-stop">
             Stop Sharing (Use On-Device Only)
           </Button>
         </Section>
       ) : (
         <Section card={false} footer="Opens the consent again. Cloud models work once you agree and sign in.">
-          <Button variant="card" size="lg" fullWidth onPress={startSignIn} testID="ai-data-resume">
+          <Button variant="card" size="lg" isFullWidth onPress={startSignIn} testID="ai-data-resume">
             Review and Turn Sharing On
           </Button>
         </Section>
       )}
       <Section card={false} footer="Erases every chat and remembered fact on this iPhone and signs you out.">
-        <Button variant="cardDestructive" size="lg" fullWidth onPress={openConfirm} testID="ai-data-revoke">
+        <Button variant="card" tone="destructive" size="lg" isFullWidth onPress={openConfirm} testID="ai-data-revoke">
           Delete All Data
         </Button>
       </Section>

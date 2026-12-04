@@ -27,9 +27,9 @@ export interface GlassOrbProps {
   /** `contained` shortens the ambient lift so the orb can sit inside a list row without shadowing its neighbours. */
   lift?: "floating" | "contained";
   /** Adds the press-down feedback (scale + brightness boost). Default false. */
-  interactive?: boolean;
+  isInteractive?: boolean;
   /** Suppresses the press handler + dims children + flags accessibility. */
-  disabled?: boolean;
+  isDisabled?: boolean;
   /** Override the resolved tint with an accent (e.g. send-button blue, destructive red). */
   tintColor?: string;
   /** Corner radius applied to the wrapper. Pill orbs use 999. */
@@ -49,8 +49,8 @@ export function GlassOrb({
   children,
   variant = "regular",
   lift = "floating",
-  interactive = false,
-  disabled = false,
+  isInteractive = false,
+  isDisabled = false,
   tintColor,
   borderRadius = 999,
   className,
@@ -100,7 +100,7 @@ export function GlassOrb({
     borderRadius,
     overflow: "hidden",
   };
-  const dimStyle: ViewStyle = disabled ? { opacity: opacity.disabled } : {};
+  const dimStyle: ViewStyle = isDisabled ? { opacity: opacity.disabled } : {};
   // Blur + tint + optional press-brightness; pointer-events none so taps reach the wrapper Pressable.
   const stack = (
     <>
@@ -126,7 +126,7 @@ export function GlassOrb({
           ]}
         />
       ) : null}
-      {interactive ? (
+      {isInteractive ? (
         <Animated.View
           pointerEvents="none"
           className="bg-white"
@@ -135,7 +135,7 @@ export function GlassOrb({
       ) : null}
     </>
   );
-  if (interactive && onPress !== undefined) {
+  if (isInteractive && onPress !== undefined) {
     return (
       // dimStyle and className both belong on the OUTER wrapper: the disabled fade has to cover the Android opaque base
       // + shadow that live here, and a caller's `flex-1` would flatten the orb to zero height on the inner column node.
@@ -144,12 +144,12 @@ export function GlassOrb({
         className={className}
       >
         <RNPressable
-          onPress={disabled ? undefined : onPress}
-          onPressIn={disabled ? undefined : handlePressIn}
-          onPressOut={disabled ? undefined : handlePressOut}
+          onPress={isDisabled ? undefined : onPress}
+          onPressIn={isDisabled ? undefined : handlePressIn}
+          onPressOut={isDisabled ? undefined : handlePressOut}
           accessibilityRole={accessibilityRole ?? "button"}
           accessibilityLabel={accessibilityLabel}
-          accessibilityState={{ disabled }}
+          accessibilityState={{ disabled: isDisabled }}
           accessibilityShowsLargeContentViewer={accessibilityShowsLargeContentViewer}
           accessibilityLargeContentTitle={accessibilityLargeContentTitle}
           testID={testID}
@@ -169,7 +169,7 @@ export function GlassOrb({
       testID={testID}
       accessibilityLabel={accessibilityLabel}
       accessibilityRole={accessibilityRole}
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled: isDisabled }}
       accessibilityShowsLargeContentViewer={accessibilityShowsLargeContentViewer}
       accessibilityLargeContentTitle={accessibilityLargeContentTitle}
     >

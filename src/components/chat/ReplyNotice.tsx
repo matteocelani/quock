@@ -110,7 +110,7 @@ function ReplyNoticeImpl({
               <Button
                 key={action}
                 variant={isPrimary ? "primary" : "secondary"}
-                size="md"
+                size="sm"
                 icon={ActionIcon}
                 onPress={handlers[action] as () => void}
               >
