@@ -6,7 +6,6 @@ import BatteryFull from "lucide-react-native/icons/battery-full";
 import Compass from "lucide-react-native/icons/compass";
 import Globe from "lucide-react-native/icons/globe";
 import LinkIcon from "lucide-react-native/icons/link";
-import Link2Off from "lucide-react-native/icons/link-2-off";
 import Lock from "lucide-react-native/icons/lock";
 import Reply from "lucide-react-native/icons/reply";
 import ShareIcon from "lucide-react-native/icons/share";
@@ -22,7 +21,7 @@ import { ChatHome } from "@/components/chat/ChatHome";
 import { previews as homePreviews } from "@/components/dev/previews/home";
 import { previews as onboardingPreviews } from "@/components/dev/previews/onboarding";
 import { previews as settingsPreviews } from "@/components/dev/previews/settings";
-import { NoticeScreen } from "@/components/global/NoticeScreen";
+import { LinkFailedScreen } from "@/components/global/LinkFailedScreen";
 import { devPreviewMessageMenu } from "@/components/global/UserMessageMenu";
 import { StorageErrorScreen } from "@/components/global/StorageErrorScreen";
 import { ToastCapsule } from "@/components/global/ToastContext";
@@ -742,23 +741,12 @@ export const previews: Record<string, () => React.ReactElement> = {
   ),
 };
 
-// An unknown link: the shared notice under the header that stays on /c.
+// The real not-found screen; the cloud list is seeded so the pill shows the default model without the network.
 function LinkFailedFrame(): React.ReactElement {
   const queryClient = useQueryClient();
   useState(() => {
     queryClient.setQueryData(queryKeys.cloudModels(), CLOUD);
     return null;
   });
-  return (
-    <View className="flex-1 bg-background">
-      <NoticeScreen
-        icon={Link2Off}
-        title="This link can’t be opened"
-        body="It may be incomplete, or made for a newer version of Quock."
-        actionLabel="New Chat"
-        onAction={noop}
-      />
-      <FloatingHeader chatId={null} onNewChat={noop} />
-    </View>
-  );
+  return <LinkFailedScreen />;
 }

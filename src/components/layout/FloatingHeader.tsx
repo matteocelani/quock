@@ -85,6 +85,8 @@ export interface FloatingHeaderViewProps {
   isNewChat: boolean;
   // No chat to act on yet (one is being created).
   isChatPending: boolean;
+  // A page with no chat under it (an unknown link): More has nothing to hold, while New chat stays live.
+  hasNoChat?: boolean;
   onOpenChats: () => void;
   onOpenModelPicker: () => void;
   onMore: () => void;
@@ -97,6 +99,7 @@ export function FloatingHeaderView({
   isOnDevice,
   isNewChat,
   isChatPending,
+  hasNoChat = false,
   onOpenChats,
   onOpenModelPicker,
   onMore,
@@ -112,6 +115,7 @@ export function FloatingHeaderView({
   // model tag has none and is cut instead.
   const hasWordBreak = modelName !== null && /\s/.test(modelName.trim());
   const isNewChatOff = isChatPending || isNewChat;
+  const isMoreOff = isChatPending || hasNoChat;
   return (
     <View
       // `box-none` lets taps fall through to the MessageList wherever an orb isn't covering the screen.
@@ -188,10 +192,10 @@ export function FloatingHeaderView({
           <View className="flex-row items-center" style={{ width: HEADER.actionsWidth, height: orbHeight }}>
             <Pressable
               onPress={onMore}
-              disabled={isChatPending}
+              disabled={isMoreOff}
               accessibilityLabel="More"
               testID="header-more"
-              className={isChatPending ? "items-center justify-center opacity-40" : "items-center justify-center"}
+              className={isMoreOff ? "items-center justify-center opacity-40" : "items-center justify-center"}
               style={{ width: orbHeight, height: orbHeight }}
             >
               <Ellipsis size={iconSize.orb} color={colors.foreground} strokeWidth={strokeWidth.bold} />
