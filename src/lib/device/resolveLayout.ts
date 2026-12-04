@@ -233,6 +233,7 @@ export function resolveLayout(input: LayoutInput): LayoutSpec {
     margin,
     bar: { placement, leading },
     regions: {
+      display: areas.display,
       reading,
       composer,
       alert: areas.alert,

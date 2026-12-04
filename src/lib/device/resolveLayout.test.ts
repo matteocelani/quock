@@ -221,6 +221,12 @@ describe("resolveLayout", () => {
     const spec = resolveLayout(frame("Duo, closed (outer)").input);
     expect(spec.pane).toEqual({ x: 0, y: 0, width: 402, height: 678 });
     expect(spec.regions.sheet).toEqual({ x: 0, y: 0, width: 466, height: 678 });
+    expect(spec.regions.display).toEqual({
+      x: 0,
+      y: 0,
+      width: 402,
+      height: 678,
+    });
     expect(spec.regions.alert.width).toBe(402);
   });
 

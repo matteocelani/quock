@@ -64,6 +64,8 @@ export interface LayoutSpec {
   margin: number;
   bar: { placement: BarPlacement; leading: BarLeading };
   regions: {
+    // The window less the rail: menus and popovers clamp to it.
+    display: Rect;
     reading: Rect;
     composer: Rect;
     alert: Rect;
