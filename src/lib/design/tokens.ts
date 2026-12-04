@@ -708,6 +708,14 @@ export interface DesignComponentLayout {
     panelMargin: number; // 14 — the open Details panel inside its card
     panelRadius: number; // 16
     panelPad: number; // 14
+    panelGap: number; // 12 — the sentence to its link
+    linkGap: number; // 4 — the link's label to its arrow
+    linkIcon: number; // 15 — the arrow after the link
+    textGap: number; // 2 — title, sentence and Details
+    titleGap: number; // 10 — the title to Memory's switch
+    titleSwitchPad: number; // 4 — drops the title to the switch's centre line
+    detailsGap: number; // 1 — Details to its chevron
+    detailsTop: number; // 6 — above the Details row
     footerTopPad: number; // 20 — above the first button
     footerGap: number; // 6
     edgeHeight: number; // 40 — the fade above the pinned foot
@@ -730,6 +738,8 @@ export interface DesignComponentLayout {
       iconBox: number; // 56
       iconRadius: number; // 17
       iconGlyph: number; // 28
+      detailsGap: number; // 2
+      chevron: number; // 24 — the Details chevron and the link's arrow
       headline: { fontSize: number; lineHeight: number };
       subtitle: { fontSize: number; lineHeight: number };
       title: { fontSize: number; lineHeight: number };
@@ -1151,6 +1161,14 @@ export const componentLayout: DesignComponentLayout = {
     panelMargin: 14,
     panelRadius: 16,
     panelPad: 14,
+    panelGap: 12,
+    linkGap: 4,
+    linkIcon: 15,
+    textGap: 2,
+    titleGap: 10,
+    titleSwitchPad: 4,
+    detailsGap: 1,
+    detailsTop: 6,
     footerTopPad: 20,
     footerGap: 6,
     edgeHeight: 40,
@@ -1171,6 +1189,8 @@ export const componentLayout: DesignComponentLayout = {
       iconBox: 56,
       iconRadius: 17,
       iconGlyph: 28,
+      detailsGap: 2,
+      chevron: 24,
       headline: { fontSize: 40, lineHeight: 48 },
       subtitle: { fontSize: 31, lineHeight: 38 },
       title: { fontSize: 31, lineHeight: 38 },
