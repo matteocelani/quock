@@ -12,6 +12,7 @@ import React, { useMemo } from "react";
 import { Platform, Text, View } from "react-native";
 import { type LucideIcon } from "lucide-react-native";
 import { CHIP_INDENT, ChipStatus, FamilyCard, SizeChip } from "@/components/models/FamilyCard";
+import { useSheetMetrics } from "@/components/models/ModelRows";
 import { ListRow } from "@/components/ui/ListRow";
 import { Section } from "@/components/ui/Section";
 import { Spinner } from "@/components/ui/Spinner";
@@ -78,6 +79,7 @@ export const OnDeviceLibrary = React.memo(function OnDeviceLibrary({
   onResume,
 }: OnDeviceLibraryProps): React.ReactElement {
   const colors = useThemeColors();
+  const m = useSheetMetrics();
   const entries = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return catalog.filter((e) => !needle || e.model.toLowerCase().includes(needle));
@@ -119,9 +121,9 @@ export const OnDeviceLibrary = React.memo(function OnDeviceLibrary({
                         {...(!isInstalled && !download ? { bytesLabel: formatModelBytes(s.bytes) } : {})}
                         trailing={
                           isInstalled ? (
-                            <Check size={iconSize.sm} color={colors.toggleOn} strokeWidth={strokeWidth.strong} />
+                            <Check size={m.noteGlyph} color={colors.toggleOn} strokeWidth={strokeWidth.strong} />
                           ) : !download ? (
-                            <ArrowDown size={MP.chipGlyph} color={colors.primary} strokeWidth={strokeWidth.max} />
+                            <ArrowDown size={m.chipGlyph} color={colors.primary} strokeWidth={strokeWidth.max} />
                           ) : undefined
                         }
                         onPress={

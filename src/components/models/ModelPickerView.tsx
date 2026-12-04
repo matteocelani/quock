@@ -543,6 +543,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
           <SheetHeader
             title={title}
             isInset={false}
+            maxTitleScale={MP.titleMaxScale}
             left={
               <IconButton
                 variant="circle"

@@ -94,6 +94,7 @@ interface FamilyProps extends LocalActions {
 function LocalFamilyCard(props: FamilyProps): React.ReactElement {
   const { family, sizes, activeName, preparingName, downloads, isDefaultMode, resolve } = props;
   const colors = useThemeColors();
+  const m = useSheetMetrics();
   const swipeRef = useRef<SwipeableMethods>(null);
   useEffect(() => {
     if (props.isSwipeOpen !== true) return;
@@ -116,9 +117,9 @@ function LocalFamilyCard(props: FamilyProps): React.ReactElement {
     const bytesLabel = size.bytes > 0 && tone !== "storage" ? formatModelBytes(size.bytes) : undefined;
     const trailing =
       tone === "storage" ? (
-        <TriangleAlert size={componentLayout.modelPicker.chipGlyph} color={colors.orange} strokeWidth={strokeWidth.heavy} />
+        <TriangleAlert size={m.chipGlyph} color={colors.orange} strokeWidth={strokeWidth.heavy} />
       ) : tone === "damaged" ? (
-        <CircleX size={componentLayout.modelPicker.chipGlyph} color={colors.destructive} strokeWidth={strokeWidth.heavy} />
+        <CircleX size={m.chipGlyph} color={colors.destructive} strokeWidth={strokeWidth.heavy} />
       ) : undefined;
     const chipProps = {
       label: size.label,

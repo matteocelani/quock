@@ -464,6 +464,7 @@ export interface DesignComponentLayout {
     libraryLink: Record<"sm" | "md", { minHeight: number; padY: number; glyph: number }>; // 52/8/17 · 60/12/19
     filterSummary: { gap: number; pullUp: number; pullDown: number }; // 4 / 4 / 2 — "7 of 24 models · Clear" tucked between the chips and the list
     headGap: number; // 2 — the sheet head to the Default Model line under it
+    titleMaxScale: number; // 28 / 17 — the AX frame stops the sheet's title at 28pt
     defaultLinePull: number; // 4 — that line tucked up under the title
     edgeFade: { top: number; bottom: number }; // 24 / 56 — the list fading into the sheet under the controls and at its foot
     libraryGap: number; // 14 — the families, then How it works, in Get More Models
@@ -490,9 +491,8 @@ export interface DesignComponentLayout {
       chipIndent: number; // 48 — chips start under the title text: the 36pt logo plus 12
       statusIndent: number; // 50 — the line under the chips
     };
-    liftedChip: { height: number; padX: number }; // 32 / 13 — the chip lifted by its menu, a step taller
-    chipProgress: { width: number; height: number; margin: number }; // 34 / 4 / 2 — the bar inside a downloading chip
-    chipGlyph: number; // 13 — the check, spinner or warning inside a size chip, and a footnote link's arrow
+    liftedChip: { grow: number; padGrow: number }; // 4 / 2 — the chip lifted by its menu, a step taller and wider (28 → 32)
+    chipProgressMargin: number; // 2 — the bar inside a downloading chip, off its label and percent
     linkGlyphGap: number; // 3 — "Turn On in Settings" to its arrow
     // A provider's tile (.q-logo): tile, corner and mark for sm 30, md 36, lg 48, xl 52; at accessibility text sizes each
     // steps up (a row's 30 tile to 46, a family's 36 to 48, the In use card's mark to 30).
@@ -984,6 +984,7 @@ export const componentLayout: DesignComponentLayout = {
     libraryLink: { sm: { minHeight: 52, padY: 8, glyph: 17 }, md: { minHeight: 60, padY: 12, glyph: 19 } },
     filterSummary: { gap: 4, pullUp: 4, pullDown: 2 },
     headGap: 2,
+    titleMaxScale: 28 / 17,
     defaultLinePull: 4,
     edgeFade: { top: 24, bottom: 56 },
     libraryGap: 14,
@@ -1000,9 +1001,8 @@ export const componentLayout: DesignComponentLayout = {
     sizeChipGap: 4,
     stoppedNote: { gap: 10, iconGap: 6, iconTop: 1 },
     familyCard: { padTop: 12, padX: 14, padBottom: 14, gap: 10, headGap: 12, lineGap: 1, titleGap: 8, chipIndent: 48, statusIndent: 50 },
-    liftedChip: { height: 32, padX: 13 },
-    chipProgress: { width: 34, height: 4, margin: 2 },
-    chipGlyph: 13,
+    liftedChip: { grow: 4, padGrow: 2 },
+    chipProgressMargin: 2,
     linkGlyphGap: 3,
     logo: {
       sm: { tile: 30, radius: 9, mark: 18 },
@@ -1444,6 +1444,10 @@ interface ModelSheetMetrics {
   rowMinHeight: number;
   chipHeight: number; // a size chip on a family card, its minimum: the label grows it
   chipPadX: number;
+  chipGlyph: number; // the check, spinner, warning or arrow inside a chip, and a footnote's glyph (13; 14 for a note)
+  noteGlyph: number;
+  chipProgressWidth: number; // the bar inside a downloading chip
+  chipProgressHeight: number;
   listGap: number; // between groups in the scrolling list
   sectionGap: number; // label to its card
 }
@@ -1476,6 +1480,10 @@ export const modelSheetMetrics: Record<"regular" | "accessibility", ModelSheetMe
     rowMinHeight: 44,
     chipHeight: 28,
     chipPadX: 11,
+    chipGlyph: 13,
+    noteGlyph: 14,
+    chipProgressWidth: 34,
+    chipProgressHeight: 4,
     listGap: 14,
     sectionGap: 8,
   },
@@ -1507,6 +1515,10 @@ export const modelSheetMetrics: Record<"regular" | "accessibility", ModelSheetMe
     rowMinHeight: 44,
     chipHeight: 44,
     chipPadX: 16,
+    chipGlyph: 20,
+    noteGlyph: 22,
+    chipProgressWidth: 52,
+    chipProgressHeight: 6,
     listGap: 16,
     sectionGap: 10,
   },

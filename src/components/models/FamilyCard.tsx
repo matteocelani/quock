@@ -11,8 +11,9 @@ import { useAnchorRef, type ChipMenuItem } from "@/components/models/ChipMenu";
 import { Button } from "@/components/ui/Button";
 import { cardPadding, useSheetMetrics } from "@/components/models/ModelRows";
 import { Spinner } from "@/components/ui/Spinner";
+import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { boxShadow, componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
+import { boxShadow, componentLayout, strokeWidth } from "@/lib/design/tokens";
 import { catalogModel, providerOf } from "@/modules/models/lib/catalog";
 
 export interface FamilyCardProps {
@@ -32,6 +33,8 @@ export function FamilyCard({ family, count, children }: FamilyCardProps): React.
   const provider = providerOf(family);
   const line = catalogModel(family)?.localSummary;
   const name = provider?.label ?? family;
+  // Stacked text at accessibility sizes: the tile stays with the first line, as a model row's does.
+  const isLarge = useIsLargeText();
   return (
     <View
       className="bg-surface-raised-card"
@@ -45,7 +48,7 @@ export function FamilyCard({ family, count, children }: FamilyCardProps): React.
       testID={`model-family-${family}`}
     >
       <View
-        className="flex-row items-center"
+        className={isLarge ? "flex-row items-start" : "flex-row items-center"}
         style={{ gap: CARD.headGap }}
         accessible
         accessibilityRole="header"
@@ -127,16 +130,16 @@ export function SizeChip({
       ref={anchor}
       className="flex-row items-center rounded-full"
       style={{
-        minHeight: isLifted ? MP.liftedChip.height : m.chipHeight,
-        paddingHorizontal: isLifted ? MP.liftedChip.padX : m.chipPadX,
+        minHeight: m.chipHeight + (isLifted ? MP.liftedChip.grow : 0),
+        paddingHorizontal: m.chipPadX + (isLifted ? MP.liftedChip.padGrow : 0),
         gap: MP.sizeChipGap,
         backgroundColor: isLifted ? colors.surfaceRaisedTile : isOn ? colors.primary : tone === "unfit" ? "transparent" : colors.fillTertiary,
         ...(isLifted ? { boxShadow: boxShadow.liftedChip } : {}),
         ...(isLifted || tone === "unfit" ? { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.separator } : {}),
       }}
     >
-      {tone === "selected" ? <Check size={MP.chipGlyph} color={ink} strokeWidth={strokeWidth.heavy} /> : null}
-      {tone === "preparing" ? <Spinner size={MP.chipGlyph} color={ink} /> : null}
+      {tone === "selected" ? <Check size={m.chipGlyph} color={ink} strokeWidth={strokeWidth.heavy} /> : null}
+      {tone === "preparing" ? <Spinner size={m.chipGlyph} color={ink} /> : null}
       <Text className="font-sans font-semibold text-footnote" style={{ color: ink }}>
         {label}
       </Text>
@@ -144,11 +147,11 @@ export function SizeChip({
         <>
           <View
             className="overflow-hidden rounded-full bg-fill-secondary"
-            style={{ width: MP.chipProgress.width, height: MP.chipProgress.height, marginHorizontal: MP.chipProgress.margin }}
+            style={{ width: m.chipProgressWidth, height: m.chipProgressHeight, marginHorizontal: MP.chipProgressMargin }}
           >
             <View
               className={tone === "stopped" ? "bg-label-tertiary" : "bg-primary"}
-              style={{ width: `${percent}%`, height: MP.chipProgress.height }}
+              style={{ width: `${percent}%`, height: m.chipProgressHeight }}
             />
           </View>
           <Text className={tone === "stopped" ? "font-sans font-medium text-footnote text-label-secondary" : "font-sans font-medium text-footnote text-primary"}>
@@ -236,11 +239,12 @@ interface StoppedNoteProps {
 const NOTE = componentLayout.modelPicker.stoppedNote;
 // Why a download stopped, and the one thing to do about it.
 export function StoppedNote({ icon: Icon, tint, text, actionLabel, actionIcon, onAction, retry, testID }: StoppedNoteProps): React.ReactElement {
+  const m = useSheetMetrics();
   return (
     <View style={{ paddingLeft: STATUS_INDENT, gap: NOTE.gap }} testID={testID}>
       <View className="flex-row" style={{ gap: NOTE.iconGap }}>
         <View style={{ paddingTop: NOTE.iconTop }}>
-          <Icon size={iconSize.sm} color={tint} strokeWidth={strokeWidth.heavy} />
+          <Icon size={m.noteGlyph} color={tint} strokeWidth={strokeWidth.heavy} />
         </View>
         <Text className="flex-1 font-sans text-footnote text-label-secondary">{text}</Text>
       </View>

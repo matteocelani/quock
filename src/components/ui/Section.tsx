@@ -52,7 +52,8 @@ function SectionImpl({
     >
       {label ? (
         <View
-          className="flex-row items-center justify-between"
+          // Wraps only when the two no longer fit side by side (accessibility text sizes).
+          className="flex-row flex-wrap items-center justify-between"
           style={{ paddingHorizontal: layout.insetX }}
         >
           <Text

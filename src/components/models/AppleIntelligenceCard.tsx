@@ -13,9 +13,10 @@ import Check from "lucide-react-native/icons/check";
 import Sparkles from "lucide-react-native/icons/sparkles";
 import { Pressable } from "@/components/ui/Pressable";
 import { Spinner } from "@/components/ui/Spinner";
-import { cardPadding } from "@/components/models/ModelRows";
+import { cardPadding, useSheetMetrics } from "@/components/models/ModelRows";
 import { ProviderLogo } from "@/components/models/ProviderLogo";
 import { componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
+import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { APPLE_INTELLIGENCE_LABEL, type AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
 import { DEVICE_NOUN } from "@/modules/models/lib/localModels";
@@ -47,6 +48,8 @@ export function AppleIntelligenceCard({
   const colors = useThemeColors();
   const isReady = state === "available";
   const isLive = isReady || state === "preparing";
+  const isLarge = useIsLargeText();
+  const m = useSheetMetrics();
   const body = (
     <View
       className="bg-surface-raised-card"
@@ -58,7 +61,7 @@ export function AppleIntelligenceCard({
       }}
       testID="model-apple-intelligence"
     >
-      <View className="flex-row items-center" style={{ gap: CARD.headGap }}>
+      <View className={isLarge ? "flex-row items-start" : "flex-row items-center"} style={{ gap: CARD.headGap }}>
         <ProviderLogo provider={null} size="md">
           <Sparkles size={iconSize.xl} color={isLive ? colors.indigo : colors.labelTertiary} strokeWidth={strokeWidth.bold} />
         </ProviderLogo>
@@ -81,12 +84,12 @@ export function AppleIntelligenceCard({
             >
               <View className="flex-row items-center" style={{ gap: MP.linkGlyphGap }}>
                 <Text className="font-sans font-semibold text-footnote text-primary">{SUBTITLE.off}</Text>
-                <ArrowUpRight size={MP.chipGlyph} color={colors.primary} strokeWidth={strokeWidth.max} />
+                <ArrowUpRight size={m.chipGlyph} color={colors.primary} strokeWidth={strokeWidth.max} />
               </View>
             </Pressable>
           ) : state === "preparing" ? (
             <View className="flex-row items-center" style={{ gap: MP.spinnerGap }}>
-              <Spinner size={MP.chipGlyph} color={colors.labelSecondary} />
+              <Spinner size={m.chipGlyph} color={colors.labelSecondary} />
               <Text className="font-sans text-footnote text-label-secondary">{SUBTITLE.preparing}</Text>
             </View>
           ) : (

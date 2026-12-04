@@ -14,10 +14,12 @@ export interface SheetHeaderProps {
   right?: React.ReactNode;
   /** False when the sheet's content already pads 16 from the card's sides. */
   isInset?: boolean;
+  /** Caps how far Dynamic Type grows the title (the model sheet's AX frame stops its 17pt title at 28). */
+  maxTitleScale?: number;
   testID?: string;
 }
 
-export function SheetHeader({ title, left, right, isInset = true, testID }: SheetHeaderProps): React.ReactElement {
+export function SheetHeader({ title, left, right, isInset = true, maxTitleScale, testID }: SheetHeaderProps): React.ReactElement {
   return (
     <SheetDragZone>
       <View
@@ -32,6 +34,7 @@ export function SheetHeader({ title, left, right, isInset = true, testID }: Shee
         <Text
           className="shrink text-center font-sans font-semibold text-foreground text-headline"
           numberOfLines={1}
+          maxFontSizeMultiplier={maxTitleScale}
           accessibilityRole="header"
         >
           {title}
