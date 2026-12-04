@@ -3,20 +3,15 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import BatteryFull from "lucide-react-native/icons/battery-full";
-import ChevronLeft from "lucide-react-native/icons/chevron-left";
-import ChevronRight from "lucide-react-native/icons/chevron-right";
 import Compass from "lucide-react-native/icons/compass";
-import Copy from "lucide-react-native/icons/copy";
 import Globe from "lucide-react-native/icons/globe";
 import LinkIcon from "lucide-react-native/icons/link";
 import Link2Off from "lucide-react-native/icons/link-2-off";
 import Lock from "lucide-react-native/icons/lock";
-import Pencil from "lucide-react-native/icons/pencil";
 import Reply from "lucide-react-native/icons/reply";
 import ShareIcon from "lucide-react-native/icons/share";
 import Signal from "lucide-react-native/icons/signal";
 import Wifi from "lucide-react-native/icons/wifi";
-import { type LucideIcon } from "lucide-react-native";
 import React, { useEffect, useRef, useState } from "react";
 import { ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
@@ -28,11 +23,13 @@ import { previews as homePreviews } from "@/components/dev/previews/home";
 import { previews as onboardingPreviews } from "@/components/dev/previews/onboarding";
 import { previews as settingsPreviews } from "@/components/dev/previews/settings";
 import { NoticeScreen } from "@/components/global/NoticeScreen";
+import { devPreviewMessageMenu } from "@/components/global/UserMessageMenu";
 import { StorageErrorScreen } from "@/components/global/StorageErrorScreen";
 import { ToastCapsule } from "@/components/global/ToastContext";
 import { FloatingHeader } from "@/components/layout/FloatingHeader";
 import { Drawer } from "@/components/ui/Drawer";
 import { GlassOrb } from "@/components/ui/GlassOrb";
+import { Menu, MenuBar, type MenuSection } from "@/components/ui/Menu";
 import type { ChatSummary, DbAttachment, DbChat, DbMessage, DbMessageSource, MessageRole, MessageStatus } from "@/lib/db/types";
 import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import { queryKeys } from "@/lib/hooks/queryKeys";
@@ -467,8 +464,6 @@ function Catalog(): React.ReactElement {
 }
 
 // Stand-ins for what iOS draws. Values are the frames' own (60-overlays.html, 70-system.html).
-const MENU_WIDTH = 250;
-const MENU_RADIUS = 22;
 const LIFT_SHADOW = "0 10px 30px rgba(0, 0, 0, 0.18)";
 // Over the header and composer, as the system draws it.
 const STAND_IN_LAYER = { ...StyleSheet.absoluteFillObject, zIndex: 60 };
@@ -478,33 +473,9 @@ function Scrim(): React.ReactElement {
   return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrimSheet }]} />;
 }
 
-interface StandInMenuItem {
-  label: string;
-  icon: LucideIcon;
-}
-
-// The system context menu: glass, 250 wide, 44pt rows, the symbol trailing.
-function StandInMenu({ items, top, side }: { items: readonly StandInMenuItem[]; top: number; side: "left" | "right" }): React.ReactElement {
-  const colors = useThemeColors();
-  return (
-    <GlassOrb variant="regular" borderRadius={MENU_RADIUS} style={{ position: "absolute", top, [side]: 16, width: MENU_WIDTH }}>
-      {items.map(({ label, icon: Icon }, i) => (
-        <View
-          key={label}
-          className="flex-row items-center justify-between"
-          style={{
-            minHeight: 44,
-            paddingHorizontal: 16,
-            borderTopWidth: i === 0 ? 0 : StyleSheet.hairlineWidth,
-            borderTopColor: colors.separator,
-          }}
-        >
-          <Text className="font-sans text-body text-foreground">{label}</Text>
-          <Icon size={19} color={colors.label} strokeWidth={1.9} />
-        </View>
-      ))}
-    </GlassOrb>
-  );
+// The system context menu, drawn with the app's own Menu: glass, 250 wide, 44pt rows, the symbol trailing.
+function StandInMenu({ items, top, side }: { items: MenuSection; top: number; side: "left" | "right" }): React.ReactElement {
+  return <Menu sections={[items]} style={{ position: "absolute", top, [side]: 16 }} />;
 }
 
 const SELECTION_PAGES = {
@@ -521,7 +492,6 @@ const GIL_BOX = { left: 145.5, top: 429, width: 24, height: 24 };
 function SelectionStandIn({ page }: { page: keyof typeof SELECTION_PAGES }): React.ReactElement {
   const colors = useThemeColors();
   const isMore = page === "more";
-  const divider = <View style={{ width: StyleSheet.hairlineWidth, height: 20, backgroundColor: colors.separator }} />;
   return (
     <View pointerEvents="none" style={STAND_IN_LAYER}>
       <View style={{ position: "absolute", ...GIL_BOX }}>
@@ -536,61 +506,11 @@ function SelectionStandIn({ page }: { page: keyof typeof SELECTION_PAGES }): Rea
         </View>
       </View>
       <View className="items-center" style={{ position: "absolute", top: GIL_BOX.top - EDIT_MENU_LIFT, left: 0, right: 0 }}>
-        <GlassOrb variant="regular" borderRadius={999}>
-          <View className="flex-row items-center" style={{ height: 46, paddingHorizontal: 4 }}>
-            {isMore ? (
-              <>
-                <View className="items-center justify-center" style={{ width: 38, height: 44 }}>
-                  <ChevronLeft size={17} color={colors.label} strokeWidth={2.2} />
-                </View>
-                {divider}
-              </>
-            ) : null}
-            {SELECTION_PAGES[page].map((label, i) => (
-              <React.Fragment key={label}>
-                {i > 0 ? divider : null}
-                <View className="justify-center" style={{ height: 44, paddingHorizontal: 12 }}>
-                  <Text className="font-sans text-subhead font-medium text-foreground">{label}</Text>
-                </View>
-              </React.Fragment>
-            ))}
-            {isMore ? null : (
-              <>
-                {divider}
-                <View className="items-center justify-center" style={{ width: 38, height: 44 }}>
-                  <ChevronRight size={17} color={colors.label} strokeWidth={2.2} />
-                </View>
-              </>
-            )}
-          </View>
-        </GlassOrb>
+        <MenuBar
+          actions={SELECTION_PAGES[page].map((label) => ({ label, onPress: noop }))}
+          {...(isMore ? { onPreviousPage: noop } : { onNextPage: noop })}
+        />
       </View>
-    </View>
-  );
-}
-
-// Long-press on a sent message: dim, the bubble lifted in place, the menu under it.
-function MessageMenuStandIn(): React.ReactElement {
-  const colors = useThemeColors();
-  return (
-    <View pointerEvents="none" style={STAND_IN_LAYER}>
-      <Scrim />
-      <View className="items-end" style={{ position: "absolute", top: 118, left: 16, right: 16 }}>
-        <View style={{ borderRadius: 22, backgroundColor: colors.background, boxShadow: LIFT_SHADOW }}>
-          <View className="bg-fill-secondary" style={{ maxWidth: 300, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 11 }}>
-            <Text className="font-sans text-body text-label">{SCRAPER_USER}</Text>
-          </View>
-        </View>
-      </View>
-      <StandInMenu
-        top={192}
-        side="right"
-        items={[
-          { label: "Copy", icon: Copy },
-          { label: "Edit", icon: Pencil },
-          { label: "Share…", icon: ShareIcon },
-        ]}
-      />
     </View>
   );
 }
@@ -628,9 +548,9 @@ function LinkMenuStandIn(): React.ReactElement {
         top={378}
         side="left"
         items={[
-          { label: "Open", icon: Compass },
-          { label: "Copy Link", icon: LinkIcon },
-          { label: "Share…", icon: ShareIcon },
+          { label: "Open", icon: Compass, onPress: noop },
+          { label: "Copy Link", icon: LinkIcon, onPress: noop },
+          { label: "Share…", icon: ShareIcon, onPress: noop },
         ]}
       />
     </View>
@@ -753,6 +673,21 @@ function LockScreenStandIn({ isExpanded }: { isExpanded: boolean }): React.React
   );
 }
 
+// Without the native module (the simulator), the real fallback menu opens on the sent bubble.
+function MessageMenuFrame(): React.ReactElement {
+  useState(() => {
+    devPreviewMessageMenu.current = true;
+    return null;
+  });
+  useEffect(
+    () => (): void => {
+      devPreviewMessageMenu.current = false;
+    },
+    [],
+  );
+  return <ChatFrame name="message-menu" turns={SCRAPER} />;
+}
+
 export const previews: Record<string, () => React.ReactElement> = {
   "Overlays · selecting text": () => (
     <ChatFrame name="select" turns={SCRAPER}>
@@ -764,11 +699,7 @@ export const previews: Record<string, () => React.ReactElement> = {
       <SelectionStandIn page="more" />
     </ChatFrame>
   ),
-  "Overlays · message menu": () => (
-    <ChatFrame name="message-menu" turns={SCRAPER}>
-      <MessageMenuStandIn />
-    </ChatFrame>
-  ),
+  "Overlays · message menu": () => <MessageMenuFrame />,
   "Overlays · link menu": () => (
     <ChatFrame name="link-menu" turns={KYOTO}>
       <LinkMenuStandIn />

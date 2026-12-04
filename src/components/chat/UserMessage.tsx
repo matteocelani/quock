@@ -23,8 +23,9 @@ import { Pressable } from "@/components/ui/Pressable";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import { surfaceSpring } from "@/lib/design/motion";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, iconSize, opacity as opacityTier, size, strokeWidth, timingsNamed } from "@/lib/design/tokens";
+import { componentLayout, size, timingsNamed } from "@/lib/design/tokens";
+import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
+import { MessageAction } from "@/components/chat/ReplyActions";
 import type { MessageId } from "@/lib/types/ids";
 import { shouldCollapseUserMessage } from "@/modules/chat/lib/collapseMessage";
 import { USER_MESSAGE_COLLAPSED_LINES, USER_MESSAGE_ENTER_FADE_MS, USER_MESSAGE_ENTER_TRANSLATE_Y, USER_MESSAGE_FRESH_WINDOW_MS } from "@/modules/chat/constants";
@@ -74,7 +75,7 @@ function UserMessageImpl({
   attachments,
   onEdit,
 }: UserMessageProps): React.ReactElement {
-  const colors = useThemeColors();
+  const isLarge = useIsLargeText();
   // Pages the app rendered from a PDF are hidden here: you attached one document, you see one document. They still
   // travel to the model, which is where they earn their keep.
   const picked = useMemo(
@@ -187,10 +188,16 @@ function UserMessageImpl({
           </Pressable>
         ) : null}
       </MessageBubble>
-      <View className="px-4 flex-row justify-end items-center" style={{ marginTop: componentLayout.thread.userActionsGap }}>
+      <View
+        className="px-4 flex-row flex-wrap justify-end items-center"
+        style={{ marginTop: componentLayout.thread.userActionsGap }}
+      >
         {message.sentWithWebSearch || message.sentWithThink ? (
           // Information is plain text, never an icon: an icon in this row always means tap.
-          <Text className="font-sans text-caption-1 text-label-secondary mr-1.5">
+          <Text
+            className="font-sans text-caption-1 text-label-secondary"
+            style={{ marginRight: componentLayout.messageActions.labelGap }}
+          >
             {[
               message.sentWithWebSearch ? "Web search" : null,
               message.sentWithThink ? "Thinking" : null,
@@ -199,51 +206,27 @@ function UserMessageImpl({
               .join(" · ")}
           </Text>
         ) : null}
-        <Pressable
-          onPress={() => {
-            void handleCopy();
-          }}
-          accessibilityLabel="Copy message"
-          haptic={false}
-          className="items-center justify-center opacity-[0.72]"
-          style={{ width: size.actionIconBoxWidth, height: size.actionIconBoxHeight }}
-          hitSlop={size.actionIconHitSlop}
-        >
-          {isCopied ? (
-            <Check
-              size={iconSize.lg}
-              color={colors.label}
-              strokeWidth={strokeWidth.medium}
-            />
-          ) : (
-            <Copy
-              size={iconSize.lg}
-              color={colors.label}
-              strokeWidth={strokeWidth.medium}
-            />
-          )}
-        </Pressable>
-        {onEdit !== undefined ? (
-          <Pressable
-            onPress={handleStartEdit}
-            disabled={isChatBusy}
-            accessibilityLabel="Edit message"
-            testID="user-message-edit"
-            className="items-center justify-center"
-            style={{
-              width: size.actionIconBoxWidth,
-              height: size.actionIconBoxHeight,
-              opacity: isChatBusy ? opacityTier.actionOff : opacityTier.actionIdle,
+        {/* The trailing glyph meets the bubble's edge, as the reply's first glyph meets its text. */}
+        <View className="flex-row items-center" style={{ gap: isLarge ? componentLayout.replyAx.actionGap : componentLayout.messageActions.gap, marginRight: componentLayout.messageActions.pull }}>
+          <MessageAction
+            icon={isCopied ? Check : Copy}
+            label={isCopied ? "Copied" : "Copy message"}
+            isOn={isCopied}
+            onPress={(): void => {
+              void handleCopy();
             }}
-            hitSlop={size.actionIconHitSlop}
-          >
-            <Pencil
-              size={iconSize.lg}
-              color={colors.label}
-              strokeWidth={strokeWidth.medium}
+            testID="user-message-copy"
+          />
+          {onEdit !== undefined ? (
+            <MessageAction
+              icon={Pencil}
+              label="Edit message"
+              isOff={isChatBusy}
+              onPress={handleStartEdit}
+              testID="user-message-edit"
             />
-          </Pressable>
-        ) : null}
+          ) : null}
+        </View>
       </View>
     </Animated.View>
   );

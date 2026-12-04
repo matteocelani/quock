@@ -6,6 +6,9 @@ import { Pressable } from "@/components/ui/Pressable";
 import type { DbMemoryChange } from "@/lib/db/types";
 
 const NOTE_MIN_HEIGHT = 24;
+const LINK_GAP = 6;
+// The 24pt line lifted to the 44pt minimum target, so Undo and Manage stay quiet links yet easy to hit.
+const LINK_HIT_SLOP = { top: 10, bottom: 10, left: 4, right: 4 } as const;
 
 export interface MemoryNoteProps {
   change: DbMemoryChange;
@@ -19,6 +22,7 @@ export function memoryNoteLabel(change: DbMemoryChange): string {
     : `Forgot · ${change.content}`;
 }
 
+// design: 20-conversation.html#Conversation · memory
 function MemoryNoteImpl({
   change,
   onUndo,
@@ -27,7 +31,7 @@ function MemoryNoteImpl({
   return (
     <View
       className="flex-row items-center"
-      style={{ gap: 6, minHeight: NOTE_MIN_HEIGHT }}
+      style={{ gap: LINK_GAP, minHeight: NOTE_MIN_HEIGHT }}
       testID="memory-note"
     >
       <Text
@@ -40,9 +44,10 @@ function MemoryNoteImpl({
         onPress={(): void => onUndo(change)}
         scale={1}
         accessibilityLabel="Undo"
+        hitSlop={LINK_HIT_SLOP}
         testID="memory-undo"
       >
-        <View style={{ paddingHorizontal: 6 }}>
+        <View style={{ paddingHorizontal: LINK_GAP }}>
           <Text className="font-sans text-caption-1 font-semibold text-primary">
             Undo
           </Text>
@@ -52,9 +57,10 @@ function MemoryNoteImpl({
         onPress={onManage}
         scale={1}
         accessibilityLabel="Manage memory"
+        hitSlop={LINK_HIT_SLOP}
         testID="memory-manage"
       >
-        <View style={{ paddingLeft: 6 }}>
+        <View style={{ paddingLeft: LINK_GAP }}>
           <Text className="font-sans text-caption-1 font-semibold text-primary">
             Manage
           </Text>

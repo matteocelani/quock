@@ -454,7 +454,6 @@ export interface DesignComponentLayout {
     sizeChipPadX: number; // 11
     listPadBottom: number; // 40 — air under the list's last line, above the home indicator
     capabilityTracking: number; // -0.3 — the In use chips' label, so all its facts fit on one line
-    menuBlur: number; // 24 — blur of the page behind a size chip's long-press menu
     hairlineBox: number; // 1 — the design lays each 0.5pt card border and row hairline out as a full point
   };
   shimmerText: {
@@ -501,10 +500,6 @@ export interface DesignComponentLayout {
     profilePadLeft: number; // 8
     profilePadRight: number; // 12
     previewMinHeight: number; // 48 — the row lifted by a long-press
-    previewMenuGap: number; // 10 — between the lifted row and its menu
-    menuRadius: number; // 22
-    menuBlur: number; // 24 — blur of the page behind a long-press preview
-    menuGroupGap: number; // 8 — the fill band that sets Delete Chat apart
     fullSwipeRatio: number; // 0.6 — drag past this share of the row width and Delete takes effect at once
   };
   // Cross-fade between two icons in one box (menu ↔ close). The fades are OFFSET, not mirrored: a shrinking glyph
@@ -758,6 +753,9 @@ export interface DesignComponentLayout {
   };
   thinkingPill: { height: number; padLeft: number; padRight: number }; // 30 — the collapsed reasoning chip
   replyNotice: { radius: number; iconCircle: number; actionInset: number; actionIconGap: number }; // 18 / 32 / 42 / 6 — failure card (.q-notice): corner, glyph disc, actions aligned under the text, glyph to label in its buttons
+  // The failure card's insides: padded 12 (14 leading), message and actions 12 apart, disc 10 before the text, which
+  // starts 6 down to centre its first line on the disc, title and detail 2 apart, buttons 8 apart.
+  replyNoticeBody: { padY: number; padLeft: number; padRight: number; gap: number; glyphGap: number; textTop: number; textGap: number; actionGap: number; glyph: number; actionIcon: number };
   reasoningRule: { marginLeft: number; paddingLeft: number }; // 17 / 13 — plain reasoning under a hairline that starts below the brain
   sourceChip: { height: number; padLeft: number; padRight: number; moreInset: number; gap: number }; // 30 / 8 / 10 / 9 / 4 — a site in the Sources row; the "+N" chip pads 9 each side
   thinkingSteps: {
@@ -765,6 +763,7 @@ export interface DesignComponentLayout {
     mark: number; // 20 — the check disc and the live ring
     markGap: number; // 12 — between the mark and the step text
     rail: number; // 1.5 — the line joining a step to the next
+    railTop: number; // 4 — air between a mark and the rail under it
     titleHeight: number; // 20
     stepGap: number; // 14 — under a step that has a successor
     bodyTop: number; // 4
@@ -774,6 +773,12 @@ export interface DesignComponentLayout {
     stagger: number; // 40 — ms between steps arriving
   };
   replyAx: { actionBoxWidth: number; actionBoxHeight: number; actionIcon: number; actionGap: number; replyGap: number }; // AX3 sizes: icons 26 in 52x48 boxes, 10 apart, a reply's parts 18 apart
+  // The icon row under a message (.q-icon-actions): boxes 2 apart, pulled 9 out so the glyph meets the text edge, and
+  // the "Web search · Thinking" label 8 before the first box.
+  messageActions: { gap: number; pull: number; stroke: number; labelGap: number };
+  // A user bubble (.q-bubble): 300 wide at most on iPhone (every frame draws 300), 22 corners, padded 11/16; the edit
+  // ring takes 2 of that padding so the bubble does not grow.
+  userBubble: { maxWidth: number; radius: number; padX: number; padY: number; editRing: number };
   // The conversation column (design .q-thread): first turn 12 under the header orbs, turns 18 apart, a user bubble's
   // icons 4 under it, a reply's parts 12 apart, sent attachments 10 above their bubble.
   thread: { topGap: number; turnGap: number; userActionsGap: number; partGap: number; attachmentsGap: number };
@@ -781,17 +786,26 @@ export interface DesignComponentLayout {
   markdownTable: { radius: number; padX: number; padY: number; fadeWidth: number };
   // A reply's quote: a 3pt bar in fill-secondary, its text 12pt after it in label-secondary.
   markdownQuote: { barWidth: number; gap: number };
-  chatMenu: {
-    width: number; // 250 — the header More menu
+  // The design's .q-menu: every context and pull-down menu (Menu in components/ui), and the long-press layer under it.
+  menu: {
+    width: number; // 250
     itemHeight: number; // 44
-    gap: number; // 8 — air between the header capsule and its menu
-    groupGap: number; // 8 — the band that sets Delete Chat apart
     itemPadX: number; // 16
-    iconSize: number; // 19 — the trailing glyph of a menu row
+    itemPadY: number; // 11 — keeps the 44pt row at one line of body text, and air around it as the text grows
+    iconSize: number; // 19 — the trailing glyph of a row
     iconStroke: number; // 1.9 — its stroke
-    radius: number; // 22 — the glass menu's corner
-    scaleFrom: number; // 0.9 — a chat row's menu opens out of its row from this scale
-    pressedOpacity: number; // 0.5
+    radius: number; // 22 — the glass panel's corner
+    groupGap: number; // 8 — the fill band that sets the destructive group apart
+    titleMinHeight: number; // 34 — the footnote line that names what the menu acts on
+    titlePadY: number; // 6
+    checkWidth: number; // 18 — the leading column of a picker's check
+    checkGap: number; // 10 — between that column and the label
+    previewGap: number; // 10 — between a lifted preview and its menu
+    nearGap: number; // 8 — between the header capsule, or a sent bubble, and its menu
+    scaleFrom: number; // 0.9 — a menu opens out of its source from this scale
+    backdropBlur: number; // 24 — blur of the page behind a long-press preview
+    maxTextScale: number; // 2 — labels stop growing here; past it the menu widens instead, toward the display
+    sideInset: number; // 8 — the nearest a menu comes to the display's sides
   };
   // The iOS action sheet of Clear chats: a floating card of choices and a Cancel card apart, no grabber.
   actionSheet: { rowHeight: number; sideInset: number; bottomInset: number; gap: number; radius: number };
@@ -862,6 +876,8 @@ export interface DesignComponentLayout {
     actionRadius: number; // 999 — a pressed action reads as a pill chip inside the bar
     dividerInsetY: number; // 12 — hairline stops short of the rim, the way iOS insets its menu separators
     anchorGap: number; // 8  — gap between the bar and the content it points at (not a kit value; iOS leaves the source visible)
+    pageWidth: number; // 38 — the ‹ › box that turns the edit menu's page
+    pageIcon: number; // 17 — its chevron
     // Kit fills the menu at 0.70 where the orb sits at 0.90, so the backdrop reads through; same bases as glassOrb.
     tint: Record<"light" | "dark", string>;
   };
@@ -915,7 +931,6 @@ export const componentLayout: DesignComponentLayout = {
     sizeChipPadX: 11,
     listPadBottom: 40,
     capabilityTracking: -0.3,
-    menuBlur: 24,
     hairlineBox: 1,
   },
   shimmerText: { bandWidth: 0.3 },
@@ -953,10 +968,6 @@ export const componentLayout: DesignComponentLayout = {
     profilePadLeft: 8,
     profilePadRight: 12,
     previewMinHeight: 48,
-    previewMenuGap: 10,
-    menuRadius: 22,
-    menuBlur: 24,
-    menuGroupGap: 8,
     fullSwipeRatio: 0.6,
   },
   iconSwap: {
@@ -1171,6 +1182,7 @@ export const componentLayout: DesignComponentLayout = {
   },
   thinkingPill: { height: 30, padLeft: 10, padRight: 12 },
   replyNotice: { radius: 18, iconCircle: 32, actionInset: 42, actionIconGap: 6 },
+  replyNoticeBody: { padY: 12, padLeft: 14, padRight: 12, gap: 12, glyphGap: 10, textTop: 6, textGap: 2, actionGap: 8, glyph: 17, actionIcon: 15 },
   reasoningRule: { marginLeft: 17, paddingLeft: 13 },
   sourceChip: { height: 30, padLeft: 8, padRight: 10, moreInset: 9, gap: 4 },
   thinkingSteps: {
@@ -1178,6 +1190,7 @@ export const componentLayout: DesignComponentLayout = {
     mark: 20,
     markGap: 12,
     rail: 1.5,
+    railTop: 4,
     titleHeight: 20,
     stepGap: 14,
     bodyTop: 4,
@@ -1187,12 +1200,33 @@ export const componentLayout: DesignComponentLayout = {
     stagger: 40,
   },
   replyAx: { actionBoxWidth: 52, actionBoxHeight: 48, actionIcon: 26, actionGap: 10, replyGap: 18 },
+  messageActions: { gap: 2, pull: -9, stroke: 1.75, labelGap: 8 },
+  userBubble: { maxWidth: 300, radius: 22, padX: 16, padY: 11, editRing: 2 },
   thread: { topGap: 12, turnGap: 18, userActionsGap: 4, partGap: 12, attachmentsGap: 10 },
   markdownTable: { radius: 14, padX: 12, padY: 8, fadeWidth: 44 },
   markdownQuote: { barWidth: 3, gap: 12 },
   themeMenu: { width: 220, edgeInset: 12, dropOffset: 12 },
   actionSheet: { rowHeight: 56, sideInset: 8, bottomInset: 34, gap: 8, radius: 26 },
-  chatMenu: { width: 250, itemHeight: 44, gap: 8, groupGap: 8, itemPadX: 16, iconSize: 19, iconStroke: 1.9, radius: 22, scaleFrom: 0.9, pressedOpacity: 0.5 },
+  menu: {
+    width: 250,
+    itemHeight: 44,
+    itemPadX: 16,
+    itemPadY: 11,
+    iconSize: 19,
+    iconStroke: 1.9,
+    radius: 22,
+    groupGap: 8,
+    titleMinHeight: 34,
+    titlePadY: 6,
+    checkWidth: 18,
+    checkGap: 10,
+    previewGap: 10,
+    nearGap: 8,
+    scaleFrom: 0.9,
+    backdropBlur: 24,
+    maxTextScale: 2,
+    sideInset: 8,
+  },
   iconButton: {
     defaultIconSize: 22,
     circle: {
@@ -1247,6 +1281,8 @@ export const componentLayout: DesignComponentLayout = {
     actionRadius: 999,
     dividerInsetY: 12,
     anchorGap: 8,
+    pageWidth: 38,
+    pageIcon: 17,
     tint: {
       light: "rgba(255,255,255,0.70)",
       dark: "rgba(58,58,60,0.70)",

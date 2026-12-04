@@ -180,6 +180,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
             if (resumeContent !== null) {
               setBranchResume({ chatId: branch.id, content: resumeContent });
             }
+            // design: 20-conversation.html#Conversation · branch
             router.replace(`/c/${branch.id}`);
             toast({
               title: "Branch ready",

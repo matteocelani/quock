@@ -1,8 +1,10 @@
-// Every page a web-search reply read, in reading order. A row opens the page in Safari View; a long press shares its link.
+// Every page a web-search reply read, in reading order. A row opens the page in Safari View; a long press opens the
+// link menu.
 
+import * as Clipboard from "expo-clipboard";
 import * as WebBrowser from "expo-web-browser";
 import React, { useCallback } from "react";
-import { ScrollView, Share, StyleSheet, View } from "react-native";
+import { ActionSheetIOS, Platform, ScrollView, Share, StyleSheet, View } from "react-native";
 import Globe from "lucide-react-native/icons/globe";
 import X from "lucide-react-native/icons/x";
 import { IconButton } from "@/components/ui/IconButton";
@@ -11,14 +13,16 @@ import { Section } from "@/components/ui/Section";
 import { Sheet } from "@/components/ui/Sheet";
 import { SheetHeader } from "@/components/ui/SheetHeader";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, sheetPrimitive } from "@/lib/design/tokens";
+import { componentLayout, iconSize, sheetPrimitive } from "@/lib/design/tokens";
 import type { DbMessageSource } from "@/lib/db/types";
 import { SOURCES_SHEET_SNAP } from "@/modules/chat/constants";
 import { domainOf } from "@/modules/chat/lib/sources";
 
 const LOGO_SIZE = 36;
 const LOGO_RADIUS = 11;
-const LOGO_ICON = 18;
+const LOGO_STROKE = 1.9;
+const ROW_BODY_GAP = 1;
+const LINK_MENU = ["Open", "Copy Link", "Share…", "Cancel"] as const;
 const LIST_PAD_BOTTOM = 34;
 
 export interface SourcesSheetProps {
@@ -31,6 +35,32 @@ interface SourceRowProps {
   source: DbMessageSource;
 }
 
+// The link menu a long press opens, until the shared menu can hold it: the system action sheet on iOS.
+function openLinkMenu(url: string, open: () => void): void {
+  const share = (): void => {
+    Share.share({ message: url, url }).catch((err: unknown) => {
+      console.warn("SourcesSheet: share failed", err);
+    });
+  };
+  if (Platform.OS !== "ios") {
+    share();
+    return;
+  }
+  // TODO(redesign): the native link menu (preview, Open, Copy Link, Share) once modules/native-text or the shared Menu draws it.
+  ActionSheetIOS.showActionSheetWithOptions(
+    { title: domainOf(url), options: [...LINK_MENU], cancelButtonIndex: LINK_MENU.length - 1 },
+    (index: number): void => {
+      if (LINK_MENU[index] === "Open") open();
+      if (LINK_MENU[index] === "Copy Link") {
+        Clipboard.setStringAsync(url).catch((err: unknown) => {
+          console.warn("SourcesSheet: copy failed", err);
+        });
+      }
+      if (LINK_MENU[index] === "Share…") share();
+    },
+  );
+}
+
 function SourceRow({ source }: SourceRowProps): React.ReactElement {
   const colors = useThemeColors();
   const open = useCallback((): void => {
@@ -38,16 +68,11 @@ function SourceRow({ source }: SourceRowProps): React.ReactElement {
       console.warn("SourcesSheet: could not open the page", err);
     });
   }, [source.url]);
-  const share = useCallback((): void => {
-    Share.share({ message: source.url, url: source.url }).catch(
-      (err: unknown) => {
-        console.warn("SourcesSheet: share failed", err);
-      },
-    );
-  }, [source.url]);
+  const domain = domainOf(source.url);
   return (
     <ListRow
       leading={
+        // The site tile (.q-logo-md): a raised tile with a hairline, larger than a settings icon tile.
         <View
           className="items-center justify-center bg-surface-raised-tile"
           style={{
@@ -58,21 +83,23 @@ function SourceRow({ source }: SourceRowProps): React.ReactElement {
             borderColor: colors.separator,
           }}
         >
-          <Globe size={LOGO_ICON} color={colors.labelSecondary} strokeWidth={1.9} />
+          <Globe size={iconSize.lg} color={colors.labelSecondary} strokeWidth={LOGO_STROKE} />
         </View>
       }
       label={source.title}
-      subtitle={domainOf(source.url)}
+      subtitle={domain}
       titleLines={2}
       subtitleLines={1}
-      bodyGap={1}
+      bodyGap={ROW_BODY_GAP}
       onPress={open}
-      onLongPress={share}
+      onLongPress={(): void => openLinkMenu(source.url, open)}
+      accessibilityLabel={`${source.title}, ${domain}`}
       testID="source-row"
     />
   );
 }
 
+// design: 20-conversation.html#Conversation · sources sheet
 function SourcesSheetImpl({
   visible,
   sources,

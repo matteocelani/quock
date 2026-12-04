@@ -28,7 +28,7 @@ beats a custom one. Restraint over decoration.
 **Structure**
 - Header: Chats orb · model pill · [More | New chat]. Settings opens only from the profile row in the drawer or sidebar
   (Mac: also Quock › Settings… ⌘,).
-- Messages: reading column 672 max, user bubble 480 max (Mac 370). Margins 16 compact, 20 regular.
+- Messages: reading column 672 max, user bubble 300 max on iPhone (every frame draws it), 480 on regular width (Mac 370). Margins 16 compact, 20 regular.
 - Actions under messages are **icons only**. Reply: Copy · Retry · Branch · Share, with a versions pager. User: Copy ·
   Edit. An icon means tap; information is plain text; a disabled icon is at 28% opacity.
 - Native text selection (no custom select mode): `modules/native-text/` draws replies in a UITextView so iOS owns
@@ -106,11 +106,11 @@ A family that is missing here stops `/design-implement` until the maintainer app
 | `q-row`, `q-chevron`, `q-hue` | `ListRow` (disclosure chevron and tinted leading icon included) |
 | `q-card`, `q-section` | `Section` (its label and grouped card; a footer needs a new slot) |
 | `q-link` | inline link text in `primary`; a whole row that links is `ListRow` |
-| `q-notice` | an informational `ListRow` with a leading icon and no action |
+| `q-notice` | an informational `ListRow` with a leading icon and no action; with actions under it (a failed reply's card: `q-circle` glyph, `q-btn`s) → `ReplyNotice` |
 | `q-sheet`, `q-grabber`, `q-scrim` | `Sheet` + `SheetHeader` (scrim and grabber belong to `Sheet`) |
 | `q-dialog` | `ConfirmDialog` |
 | `q-toast` | `ToastContext` |
-| `q-menu` | context and pull-down menus: no shared component yet (`ExcerptMenu` covers the excerpt only), ask before building |
+| `q-menu` | `Menu` (rows with a trailing glyph, the check column of a picker, the title line, the destructive group after the band) placed by `MenuLayer` (backdrop, lifted preview, anchoring, dismissal); the edit-menu bar (`q-menu flex-row`) → `MenuBar`. Menus iOS draws itself (`modules/native-text`) stay native; `Menu` draws their fallbacks |
 | `q-header`, `q-pill` | `FloatingHeader` with the model pill; `q-pill-toggle` → the Search / Thinking toggles of `Composer` |
 | `q-composer`, `q-send`, `q-placeholder` | `Composer` (`TextField` inside) |
 | `q-panel`, `q-action` | the "+" panel: `AttachSheet`, `AttachSheetRows` |
