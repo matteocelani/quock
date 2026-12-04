@@ -1,5 +1,5 @@
-// Contextual menu for a long-pressed reply unit — Deep Dive / Search the Web on that excerpt. RN cannot extend iOS's own
-// selection menu, so the platter is <GlassToolbar> and this file owns anchoring, the dim behind it, and the transitions.
+// Contextual menu for a long-pressed reply unit — Deep Dive / Search the Web on that excerpt, where the native selection
+// is missing (Android, Jest). The platter is <MenuBar>; this file owns anchoring, the dim behind it, and the transitions.
 
 import { BlurView } from "expo-blur";
 import MaskedView from "@react-native-masked-view/masked-view";
@@ -21,11 +21,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import {
-  GlassToolbar,
-  GLASS_TOOLBAR_HEIGHT,
-  type GlassToolbarAction,
-} from "@/components/ui/GlassToolbar";
+import { MENU_BAR_HEIGHT, MenuBar, type MenuBarAction } from "@/components/ui/Menu";
 import { SpotlightGlow } from "@/components/chat/SpotlightGlow";
 import type { SpotlightRect } from "@/lib/types/geometry";
 import { useHaptics } from "@/lib/hooks/useHaptics";
@@ -151,7 +147,7 @@ export const ExcerptMenu = React.memo(function ExcerptMenu({
       },
     ],
   }));
-  const actions = useMemo<GlassToolbarAction[]>(
+  const actions = useMemo<MenuBarAction[]>(
     () => [
       {
         label: "Deep Dive",
@@ -197,7 +193,7 @@ export const ExcerptMenu = React.memo(function ExcerptMenu({
         topInset,
         bottomInset,
         screenHeight,
-        barHeight: GLASS_TOOLBAR_HEIGHT,
+        barHeight: MENU_BAR_HEIGHT,
         gap: TOOLBAR.anchorGap,
       }),
       // Centred on the display rather than leading-aligned to the block: the kit anchors to the content, but a centred
@@ -275,7 +271,7 @@ export const ExcerptMenu = React.memo(function ExcerptMenu({
         ]}
       >
         <View style={{ maxWidth: position.maxWidth }}>
-          <GlassToolbar actions={actions} />
+          <MenuBar actions={actions} />
         </View>
       </Animated.View>
     </View>

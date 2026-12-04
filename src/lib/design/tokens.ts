@@ -452,7 +452,6 @@ export interface DesignComponentLayout {
     sheetPadTop: number; // 14 — the sheet has no grabber: its head sits this far under the top edge
     listPadBottom: number; // 40 — air under the list's last line, above the home indicator
     capabilityTracking: number; // -0.3 — the In use chips' label, so all its facts fit on one line
-    menuBlur: number; // 24 — blur of the page behind a size chip's long-press menu
     hairlineBox: number; // 1 — the design lays each 0.5pt card border and row hairline out as a full point
   };
   shimmerText: {
@@ -500,10 +499,6 @@ export interface DesignComponentLayout {
     profilePadLeft: number; // 8
     profilePadRight: number; // 12
     previewMinHeight: number; // 48 — the row lifted by a long-press
-    previewMenuGap: number; // 10 — between the lifted row and its menu
-    menuRadius: number; // 22
-    menuBlur: number; // 24 — blur of the page behind a long-press preview
-    menuGroupGap: number; // 8 — the fill band that sets Delete Chat apart
     fullSwipeRatio: number; // 0.6 — drag past this share of the row width and Delete takes effect at once
   };
   // Cross-fade between two icons in one box (menu ↔ close). The fades are OFFSET, not mirrored: a shrinking glyph
@@ -779,17 +774,26 @@ export interface DesignComponentLayout {
   thread: { topGap: number; turnGap: number; userActionsGap: number; partGap: number; attachmentsGap: number };
   // A reply's table: 14 corners, cells padded 8/12, a 44pt fade into the page where its rows run on sideways.
   markdownTable: { radius: number; padX: number; padY: number; fadeWidth: number };
-  chatMenu: {
-    width: number; // 250 — the header More menu
+  // The design's .q-menu: every context and pull-down menu (Menu in components/ui), and the long-press layer under it.
+  menu: {
+    width: number; // 250
     itemHeight: number; // 44
-    gap: number; // 8 — air between the header capsule and its menu
-    groupGap: number; // 8 — the band that sets Delete Chat apart
     itemPadX: number; // 16
-    iconSize: number; // 19 — the trailing glyph of a menu row
+    itemPadY: number; // 11 — keeps the 44pt row at one line of body text, and air around it as the text grows
+    iconSize: number; // 19 — the trailing glyph of a row
     iconStroke: number; // 1.9 — its stroke
-    radius: number; // 22 — the glass menu's corner
-    scaleFrom: number; // 0.9 — a chat row's menu opens out of its row from this scale
-    pressedOpacity: number; // 0.5
+    radius: number; // 22 — the glass panel's corner
+    groupGap: number; // 8 — the fill band that sets the destructive group apart
+    titleMinHeight: number; // 34 — the footnote line that names what the menu acts on
+    titlePadY: number; // 6
+    checkWidth: number; // 18 — the leading column of a picker's check
+    checkGap: number; // 10 — between that column and the label
+    previewGap: number; // 10 — between a lifted preview and its menu
+    nearGap: number; // 8 — between the header capsule, or a sent bubble, and its menu
+    scaleFrom: number; // 0.9 — a menu opens out of its source from this scale
+    backdropBlur: number; // 24 — blur of the page behind a long-press preview
+    maxTextScale: number; // 2 — labels stop growing here; past it the menu widens instead, toward the display
+    sideInset: number; // 8 — the nearest a menu comes to the display's sides
   };
   // The iOS action sheet of Clear chats: a floating card of choices and a Cancel card apart, no grabber.
   actionSheet: { rowHeight: number; sideInset: number; bottomInset: number; gap: number; radius: number };
@@ -853,6 +857,8 @@ export interface DesignComponentLayout {
     actionRadius: number; // 999 — a pressed action reads as a pill chip inside the bar
     dividerInsetY: number; // 12 — hairline stops short of the rim, the way iOS insets its menu separators
     anchorGap: number; // 8  — gap between the bar and the content it points at (not a kit value; iOS leaves the source visible)
+    pageWidth: number; // 38 — the ‹ › box that turns the edit menu's page
+    pageIcon: number; // 17 — its chevron
     // Kit fills the menu at 0.70 where the orb sits at 0.90, so the backdrop reads through; same bases as glassOrb.
     tint: Record<"light" | "dark", string>;
   };
@@ -907,7 +913,6 @@ export const componentLayout: DesignComponentLayout = {
     sheetPadTop: 14,
     listPadBottom: 40,
     capabilityTracking: -0.3,
-    menuBlur: 24,
     hairlineBox: 1,
   },
   shimmerText: { bandWidth: 0.3 },
@@ -946,10 +951,6 @@ export const componentLayout: DesignComponentLayout = {
     profilePadLeft: 8,
     profilePadRight: 12,
     previewMinHeight: 48,
-    previewMenuGap: 10,
-    menuRadius: 22,
-    menuBlur: 24,
-    menuGroupGap: 8,
     fullSwipeRatio: 0.6,
   },
   iconSwap: {
@@ -1188,7 +1189,26 @@ export const componentLayout: DesignComponentLayout = {
   markdownTable: { radius: 14, padX: 12, padY: 8, fadeWidth: 44 },
   themeMenu: { width: 220, edgeInset: 12, dropOffset: 12 },
   actionSheet: { rowHeight: 56, sideInset: 8, bottomInset: 34, gap: 8, radius: 26 },
-  chatMenu: { width: 250, itemHeight: 44, gap: 8, groupGap: 8, itemPadX: 16, iconSize: 19, iconStroke: 1.9, radius: 22, scaleFrom: 0.9, pressedOpacity: 0.5 },
+  menu: {
+    width: 250,
+    itemHeight: 44,
+    itemPadX: 16,
+    itemPadY: 11,
+    iconSize: 19,
+    iconStroke: 1.9,
+    radius: 22,
+    groupGap: 8,
+    titleMinHeight: 34,
+    titlePadY: 6,
+    checkWidth: 18,
+    checkGap: 10,
+    previewGap: 10,
+    nearGap: 8,
+    scaleFrom: 0.9,
+    backdropBlur: 24,
+    maxTextScale: 2,
+    sideInset: 8,
+  },
   iconButton: {
     defaultIconSize: 22,
     circle: {
@@ -1238,6 +1258,8 @@ export const componentLayout: DesignComponentLayout = {
     actionRadius: 999,
     dividerInsetY: 12,
     anchorGap: 8,
+    pageWidth: 38,
+    pageIcon: 17,
     tint: {
       light: "rgba(255,255,255,0.70)",
       dark: "rgba(58,58,60,0.70)",
