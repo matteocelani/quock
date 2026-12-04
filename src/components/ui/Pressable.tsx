@@ -1,6 +1,5 @@
 // Press-scale + haptic wrapper; animation runs on the UI thread via Reanimated.
 
-import * as Haptics from "expo-haptics";
 import React from "react";
 import {
   Pressable as RNPressable,
@@ -15,6 +14,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
+import { useHaptics } from "@/lib/hooks/useHaptics";
 import { pressSpring } from "@/lib/design/motion";
 import { splitPressableClass, splitPressableStyle } from "@/components/ui/pressableClass";
 import { motion, opacity } from "@/lib/design/tokens";
@@ -25,7 +25,7 @@ export interface PressableProps {
   onLongPress?: () => void;
   /** Press-state scale target. Defaults to motion.scalePressDefault (0.97). */
   scale?: number;
-  /** Trigger `ImpactFeedbackStyle.Light` on press. Defaults to true. */
+  /** Trigger `ImpactFeedbackStyle.Light` on press, unless Settings › Haptics is off. Defaults to true. */
   haptic?: boolean;
   disabled?: boolean;
   className?: string;
@@ -63,6 +63,7 @@ export const Pressable = React.forwardRef<View, PressableProps>(
     },
     ref,
   ) {
+    const haptics = useHaptics();
     const pressed = useSharedValue(0);
     const animatedStyle = useAnimatedStyle(() => {
       const scaleValue = 1 - pressed.value * (1 - scale);
@@ -83,14 +84,8 @@ export const Pressable = React.forwardRef<View, PressableProps>(
 
     const handlePress = (): void => {
       if (disabled) return;
-      if (haptic) {
-        // Fire-and-forget — simulators without taptic reject; we log and continue.
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(
-          (err: unknown) => {
-            console.warn("Pressable: haptic failed", err);
-          },
-        );
-      }
+      // Through useHaptics, so Settings › Haptics silences it like every other haptic.
+      if (haptic) haptics.light();
       onPress?.();
     };
     // Wrapping an `Animated.createAnimatedComponent(RNPressable)` breaks hit-testing on RN 0.83, so the transform animates on an inner Animated.View while the outer Pressable stays plain.
