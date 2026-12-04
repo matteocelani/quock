@@ -1,19 +1,17 @@
-// Long-press on a fact: the row lifts over the sheet scrim with a menu of Copy, Edit… and Forget (red, apart).
+// Long-press on a fact: the row lifts over the blurred, dimmed page with a menu of Copy, Edit… and Forget (red, apart).
+
+// design: 50-settings.html#Settings · memory fact menu
 
 import React from "react";
-import { Pressable as RNPressable, Text, View, useWindowDimensions } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Text, View } from "react-native";
 import Copy from "lucide-react-native/icons/copy";
 import Pencil from "lucide-react-native/icons/pencil";
 import Trash2 from "lucide-react-native/icons/trash-2";
-import { MenuDivider, MenuGroupGap, MenuItem, MenuSurface } from "@/components/settings/MenuParts";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { boxShadow, componentLayout, zLayer } from "@/lib/design/tokens";
+import { MenuLayer } from "@/components/ui/MenuLayer";
+import { boxShadow, componentLayout } from "@/lib/design/tokens";
 import type { AnchorRect } from "@/lib/types/geometry";
 
 const LIFT_RADIUS = componentLayout.drawer.profileRadius;
-const MENU_GAP = componentLayout.drawer.previewMenuGap;
-const MENU_HEIGHT = componentLayout.chatMenu.itemHeight * 3 + componentLayout.chatMenu.gap;
 
 export interface FactMenuProps {
   visible: boolean;
@@ -35,46 +33,41 @@ export function FactMenu({
   onEdit,
   onForget,
 }: FactMenuProps): React.ReactElement | null {
-  const colors = useThemeColors();
-  const insets = useSafeAreaInsets();
-  const { height: windowHeight } = useWindowDimensions();
-  if (!visible) return null;
   const inset = componentLayout.listSection.insetX;
-  const below = anchor.bottom + MENU_GAP;
-  const top =
-    below + MENU_HEIGHT > windowHeight - insets.bottom ? anchor.top - MENU_GAP - MENU_HEIGHT : below;
   return (
-    <View className="absolute inset-0" style={{ zIndex: zLayer.menu }} testID="fact-menu">
-      <RNPressable
-        className="absolute inset-0"
-        onPress={onClose}
-        accessibilityLabel="Close menu"
-        style={{ backgroundColor: colors.scrimSheet }}
-      />
-      <View
-        className="absolute bg-surface-raised-card justify-center"
-        style={{
-          left: inset,
-          right: inset,
-          top: anchor.top,
-          minHeight: anchor.bottom - anchor.top,
-          paddingLeft: inset,
-          paddingRight: componentLayout.listSection.rowPadRight,
-          borderRadius: LIFT_RADIUS,
-          boxShadow: boxShadow.liftedRow,
-        }}
-      >
-        <Text className="font-sans text-body text-label" numberOfLines={2}>
-          {content}
-        </Text>
-      </View>
-      <MenuSurface style={{ left: inset, top, width: componentLayout.chatMenu.width }}>
-        <MenuItem label="Copy" icon={Copy} onPress={onCopy} />
-        <MenuDivider />
-        <MenuItem label="Edit…" icon={Pencil} onPress={onEdit} />
-        <MenuGroupGap />
-        <MenuItem label="Forget" icon={Trash2} onPress={onForget} isDanger />
-      </MenuSurface>
-    </View>
+    <MenuLayer
+      isOpen={visible}
+      anchor={anchor}
+      edge={{ left: inset }}
+      backdrop="dim"
+      preview={
+        <View
+          className="absolute bg-surface-raised-card justify-center"
+          style={{
+            left: inset,
+            right: inset,
+            top: anchor.top,
+            minHeight: anchor.bottom - anchor.top,
+            paddingLeft: inset,
+            paddingRight: componentLayout.listSection.rowPadRight,
+            borderRadius: LIFT_RADIUS,
+            boxShadow: boxShadow.liftedRow,
+          }}
+        >
+          <Text className="font-sans text-body text-label" numberOfLines={2}>
+            {content}
+          </Text>
+        </View>
+      }
+      sections={[
+        [
+          { label: "Copy", icon: Copy, onPress: onCopy },
+          { label: "Edit…", icon: Pencil, onPress: onEdit },
+        ],
+        [{ label: "Forget", icon: Trash2, onPress: onForget, isDestructive: true }],
+      ]}
+      onClose={onClose}
+      testID="fact-menu"
+    />
   );
 }
