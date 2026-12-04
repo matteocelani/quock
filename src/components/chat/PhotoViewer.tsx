@@ -26,6 +26,10 @@ const BAR_FADE_MS = 160;
 // How far a drag down has to travel before the black has fully let go of the chat behind it.
 const BACKDROP_FADE_DISTANCE = 400;
 const SUBTITLE_OPACITY = 0.7;
+// A pinch may shrink the photo this far while the fingers are down; it springs back to fit on release.
+const MIN_PINCH_SCALE = 0.6;
+// At rest a drag is a dismiss: the photo follows the finger down fully and sideways only this much.
+const DISMISS_DRAG_SIDEWAYS = 0.4;
 
 export interface PhotoViewerProps {
   visible: boolean;
@@ -64,7 +68,7 @@ export function PhotoViewer({ visible, uri, filename, stamp, onClose }: PhotoVie
   }, [uri]);
   const pinch = Gesture.Pinch()
     .onUpdate((e) => {
-      scale.value = Math.min(VIEWER.maxZoom, Math.max(0.6, savedScale.value * e.scale));
+      scale.value = Math.min(VIEWER.maxZoom, Math.max(MIN_PINCH_SCALE, savedScale.value * e.scale));
     })
     .onEnd(() => {
       if (scale.value <= 1) {
@@ -91,7 +95,7 @@ export function PhotoViewer({ visible, uri, filename, stamp, onClose }: PhotoVie
       } else {
         // At rest a drag is a dismiss: the photo follows the finger down (and up, a little).
         y.value = e.translationY;
-        x.value = e.translationX * 0.4;
+        x.value = e.translationX * DISMISS_DRAG_SIDEWAYS;
       }
     })
     .onEnd((e) => {

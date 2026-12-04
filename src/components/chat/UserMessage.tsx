@@ -15,12 +15,11 @@ import Animated, {
 import type { DbAttachment, DbMessage } from "@/lib/db/types";
 import { bytesToBase64 } from "@/lib/encoding/base64";
 import { AttachmentChip } from "@/components/chat/AttachmentChip";
-import { PhotoViewer } from "@/components/chat/PhotoViewer";
-import { photoStamp } from "@/modules/chat/lib/photoStamp";
 import { pdfTrimOf } from "@/modules/chat/lib/pdfTrim";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { Pressable } from "@/components/ui/Pressable";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
+import { usePhotoViewerStore } from "@/modules/chat/stores/photoViewer.store";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import { surfaceSpring } from "@/lib/design/motion";
 import { componentLayout, size, timingsNamed } from "@/lib/design/tokens";
@@ -82,8 +81,8 @@ function UserMessageImpl({
     [attachments],
   );
   const hasAttachments = picked.length > 0;
-  // The photo open in the full-screen viewer, if any.
-  const [viewing, setViewing] = useState<{ uri: string; filename: string } | null>(null);
+  // A tapped photo opens in the viewer the chat screen holds.
+  const openPhoto = usePhotoViewerStore((st) => st.open);
   const isEditing = useEditMessageStore((st) => st.editing?.messageId === message.id);
   const startEdit = useEditMessageStore((st) => st.startEdit);
   // Edit rewrites the turns a running reply is still writing, so its icon rests at the unavailable tier until it lands.
@@ -159,19 +158,10 @@ function UserMessageImpl({
             <PersistedAttachmentChip
               key={String(a.id)}
               attachment={a}
-              onOpen={(uri: string): void => setViewing({ uri, filename: a.filename })}
+              onOpen={(uri: string): void => openPhoto({ uri, filename: a.filename, sentAt: message.createdAt })}
             />
           ))}
         </ScrollView>
-      ) : null}
-      {viewing !== null ? (
-        <PhotoViewer
-          visible
-          uri={viewing.uri}
-          filename={viewing.filename}
-          stamp={photoStamp(message.createdAt, new Date())}
-          onClose={(): void => setViewing(null)}
-        />
       ) : null}
       <MessageBubble role="user" isEditing={isEditing} menu={bubbleMenu}>
         <View>

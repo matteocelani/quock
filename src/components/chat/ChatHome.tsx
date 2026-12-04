@@ -22,6 +22,9 @@ import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { laterTurnsCopy } from "@/modules/chat/lib/laterTurnsCopy";
 import { BranchBanner } from "@/components/chat/BranchBanner";
 import { LaterTurnsSheet } from "@/components/chat/LaterTurnsSheet";
+import { PhotoViewer } from "@/components/chat/PhotoViewer";
+import { photoStamp } from "@/modules/chat/lib/photoStamp";
+import { usePhotoViewerStore } from "@/modules/chat/stores/photoViewer.store";
 import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
 import {
   useSendMessage,
@@ -96,6 +99,13 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
   const selectTextMessageId = useUIStore((s) => s.selectTextMessageId);
   const closeSelectText = useUIStore((s) => s.closeSelectText);
   const closeExcerptMenu = useUIStore((s) => s.closeExcerptMenu);
+  const viewedPhoto = usePhotoViewerStore((st) => st.photo);
+  const closePhoto = usePhotoViewerStore((st) => st.close);
+  // A photo belongs to the chat it was opened in. The last one stays drawn while the viewer fades out.
+  useEffect(() => closePhoto, [chatId, closePhoto]);
+  const shownPhotoRef = useRef(viewedPhoto);
+  if (viewedPhoto !== null) shownPhotoRef.current = viewedPhoto;
+  const shownPhoto = shownPhotoRef.current;
   // Attachment draft lives here because it is composer-scoped, not navigation state.
   const { attachments, add: handleAttachResult, remove: handleRemoveAttachment, clear: handleClearAttachments } = useAttachmentDraft();
   // Scroll-to-latest button lives in the composer (rides its keyboard lift); the list reports visibility here and is driven via ref.
@@ -499,6 +509,13 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
         onDeleteLater={rewrite.confirmDeleteLater}
         onBranch={handleConfirmBranch}
         onCancel={rewrite.cancel}
+      />
+      <PhotoViewer
+        visible={viewedPhoto !== null}
+        uri={shownPhoto?.uri ?? ""}
+        filename={shownPhoto?.filename ?? ""}
+        stamp={shownPhoto === null ? "" : photoStamp(shownPhoto.sentAt, new Date())}
+        onClose={closePhoto}
       />
       <ExcerptMenu
         canWebSearch={canWebSearch}
