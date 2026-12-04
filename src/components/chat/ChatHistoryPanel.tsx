@@ -12,6 +12,7 @@ import { useListMessageHits } from "@/modules/chat/hooks/useListMessageHits";
 import { useRenameChat } from "@/modules/chat/hooks/useRenameChat";
 import { useUpdateChatPinned } from "@/modules/chat/hooks/useUpdateChatPinned";
 import { useToast } from "@/lib/hooks/useToast";
+import { nothingToShareToast, pinFailedToast, renameFailedToast } from "@/lib/hooks/toastCatalog";
 import type { ChatId } from "@/lib/types/ids";
 import type { SearchHitTarget } from "@/modules/chat/types";
 
@@ -74,15 +75,7 @@ export function ChatHistoryPanel({
         {
           onError: (err: Error) => {
             console.warn("ChatHistoryPanel: failed to update pin", err);
-            toast({
-              title: isPinned ? "Couldn't pin the chat." : "Couldn't unpin the chat.",
-              description: "Quock couldn't save the change on this iPhone.",
-              tone: "error",
-              action: {
-                label: "Try Again",
-                onPress: (): void => updateChatPinned.mutate({ id, isPinned }),
-              },
-            });
+            toast(pinFailedToast(isPinned, (): void => updateChatPinned.mutate({ id, isPinned })));
           },
         },
       );
@@ -99,7 +92,7 @@ export function ChatHistoryPanel({
             .map((m) => `${m.role === "user" ? "You" : "Quock"}: ${m.content}`)
             .join("\n\n");
           if (transcript.length === 0) {
-            toast({ title: "Nothing to share yet", tone: "info" });
+            toast(nothingToShareToast());
             return;
           }
           return Share.share({ message: transcript });
@@ -118,15 +111,7 @@ export function ChatHistoryPanel({
         {
           onError: (err: Error) => {
             console.warn("ChatHistoryPanel: failed to rename", err);
-            toast({
-              title: "Couldn't rename the chat.",
-              description: "Quock couldn't save the change on this iPhone.",
-              tone: "error",
-              action: {
-                label: "Try Again",
-                onPress: (): void => renameChat.mutate({ id, title }),
-              },
-            });
+            toast(renameFailedToast((): void => renameChat.mutate({ id, title })));
           },
         },
       );

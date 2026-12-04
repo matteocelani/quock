@@ -34,7 +34,17 @@ import type { ChatSummary, DbAttachment, DbChat, DbMessage, DbMessageSource, Mes
 import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useToast } from "@/lib/hooks/useToast";
-import { notifyAskToast } from "@/lib/hooks/toastCatalog";
+import {
+  cameraDeniedToast,
+  chatDeletedToast,
+  documentTrimmedToast,
+  modelReadyToast,
+  notificationsDeniedToast,
+  notifyAskToast,
+  partialAttachToast,
+  sendFailedToast,
+  sessionExpiredToast,
+} from "@/lib/hooks/toastCatalog";
 import type { ToastOptions } from "@/lib/stores/toast.store";
 import { useUIStore } from "@/lib/stores/ui.store";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -325,57 +335,15 @@ function DrawerToastFrame(): React.ReactElement {
   );
 }
 
-const TOAST_INFO: ToastOptions = {
-  title: "Model downloaded",
-  description: "qwen3.5:2b · 1.6 GB · runs offline",
-  tone: "success",
-  action: { label: "Use", onPress: noop },
-};
-const TOAST_WARNING: ToastOptions = {
-  title: "Only 2 more files fit",
-  description: "A message carries up to 8 attachments.",
-  tone: "warning",
-};
-const TOAST_ERROR: ToastOptions = {
-  title: "Couldn’t send",
-  description: "Check your connection.",
-  tone: "error",
-  action: { label: "Try Again", onPress: noop },
-};
-const TOAST_SEND_FAILED: ToastOptions = {
-  title: "Couldn't send.",
-  description: "Check your connection. Your text is back in the composer.",
-  tone: "error",
-  action: { label: "Try Again", onPress: noop },
-};
-const TOAST_UNDO: ToastOptions = {
-  title: "Chat deleted",
-  tone: "success",
-  action: { label: "Undo", onPress: noop },
-};
-const TOAST_SESSION: ToastOptions = {
-  title: "Session expired",
-  description: "Sign in again to use cloud models.",
-  tone: "warning",
-};
-const TOAST_TRIMMED: ToastOptions = {
-  title: "Document trimmed",
-  description: "Too much text to send in full; the newest parts were kept.",
-  tone: "warning",
-};
-// The 70-system frames word these two as they stood then; the catalog's newer copy is what the app sends.
-const TOAST_CAMERA: ToastOptions = {
-  title: "Camera access is off",
-  description: "Allow it in iOS Settings to take photos.",
-  tone: "info",
-  action: { label: "Open Settings", onPress: noop },
-};
-const TOAST_NOTIFY_OFF: ToastOptions = {
-  title: "Notifications are off for Quock",
-  description: "Turn them on in iOS Settings.",
-  tone: "info",
-  action: { label: "Open Settings", onPress: noop },
-};
+// The catalogue (65-toasts.html) is the source of truth; the 60/70 frames that word these otherwise are older drafts.
+const TOAST_INFO = modelReadyToast("qwen3.5:2b", "1.6 GB", noop);
+const TOAST_WARNING = partialAttachToast(2, 5, true, 8);
+const TOAST_SEND_FAILED = sendFailedToast(noop);
+const TOAST_UNDO = chatDeletedToast(noop);
+const TOAST_SESSION = sessionExpiredToast();
+const TOAST_TRIMMED = documentTrimmedToast();
+const TOAST_CAMERA = cameraDeniedToast();
+const TOAST_NOTIFY_OFF = notificationsDeniedToast();
 const TOAST_ASK = notifyAskToast("Cherry blossoms in Kyoto", noop);
 
 interface CatalogEntry {
@@ -722,7 +690,7 @@ export const previews: Record<string, () => React.ReactElement> = {
   ),
   "Overlays · toast error": () => (
     <ChatFrame name="toast-error" turns={SCRAPER} draft="Can you add retries with backoff to the scraper?">
-      <HeldToast options={TOAST_ERROR} />
+      <HeldToast options={TOAST_SEND_FAILED} />
     </ChatFrame>
   ),
   "Toasts · catalog": () => <Catalog />,

@@ -14,6 +14,7 @@ import { Section } from "@/components/ui/Section";
 import { OLLAMA_LINKS } from "@/lib/api/config";
 import { componentLayout, size } from "@/lib/design/tokens";
 import { useToast } from "@/lib/hooks/useToast";
+import { linkFailedToast, mailUnavailableToast } from "@/lib/hooks/toastCatalog";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
 const NOTICE_RADIUS = 18;
@@ -27,7 +28,7 @@ export function OllamaView(): React.ReactElement {
     (url: string): void => {
       WebBrowser.openBrowserAsync(url).catch((err: unknown) => {
         console.warn("OllamaView: failed to open Ollama link", err);
-        toast({ title: "Could not open link", tone: "error" });
+        toast(linkFailedToast(url));
       });
     },
     [toast],
@@ -36,7 +37,7 @@ export function OllamaView(): React.ReactElement {
   const openEmail = useCallback((): void => {
     Linking.openURL(`mailto:${OLLAMA_LINKS.contactEmail}`).catch((err: unknown) => {
       console.warn("OllamaView: failed to open mail composer", err);
-      toast({ title: `Email: ${OLLAMA_LINKS.contactEmail}`, tone: "info" });
+      toast(mailUnavailableToast(OLLAMA_LINKS.contactEmail));
     });
   }, [toast]);
   const tileOf = (glyph: React.ReactNode): React.ReactElement => (

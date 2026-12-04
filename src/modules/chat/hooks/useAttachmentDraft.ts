@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@/lib/hooks/useToast";
+import { photoPrepareFailedToast } from "@/lib/hooks/toastCatalog";
 import { materializeImageAttachment } from "@/modules/chat/lib/imageUpload";
 import { settlePrepared } from "@/modules/chat/lib/attachmentDraft";
 import { ATTACHMENT_SELECTION_LIMIT } from "@/modules/chat/constants";
@@ -39,7 +40,7 @@ export function useAttachmentDraft(): AttachmentDraft {
         console.warn("useAttachmentDraft: a photo could not be prepared", err);
         if (!isMountedRef.current || cancelledRef.current.has(file.id)) return;
         setAttachments((prev) => prev.filter((a) => a.id !== file.id));
-        toast({ title: `Couldn't prepare ${file.filename}`, tone: "error" });
+        toast(photoPrepareFailedToast(file.filename));
       }
     },
     [toast],

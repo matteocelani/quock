@@ -3,6 +3,7 @@
 import { useRouter } from "expo-router";
 import { useCallback } from "react";
 import { useToast } from "@/lib/hooks/useToast";
+import { stopSharingFailedToast } from "@/lib/hooks/toastCatalog";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { useSignOut } from "@/modules/auth/hooks/useAuth";
 
@@ -14,15 +15,18 @@ export function useStopSharing(): () => void {
   const setOnDeviceOnly = useSettingsStore((s) => s.setOnDeviceOnly);
   return useCallback((): void => {
     // Signing out comes first: while an account is signed in, the route guard clears the on-device choice.
-    signOut()
-      .then(() => {
-        revokeAiConsent();
-        setOnDeviceOnly(true);
-        router.dismissAll();
-      })
-      .catch((err: unknown) => {
-        console.warn("useStopSharing: sign-out failed", err);
-        toast({ title: "Could not stop sharing", tone: "error" });
-      });
+    const run = (): void => {
+      signOut()
+        .then(() => {
+          revokeAiConsent();
+          setOnDeviceOnly(true);
+          router.dismissAll();
+        })
+        .catch((err: unknown) => {
+          console.warn("useStopSharing: sign-out failed", err);
+          toast(stopSharingFailedToast(run));
+        });
+    };
+    run();
   }, [revokeAiConsent, router, setOnDeviceOnly, signOut, toast]);
 }

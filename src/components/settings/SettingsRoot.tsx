@@ -27,6 +27,7 @@ import { Switch } from "@/components/ui/Switch";
 import { componentLayout, iconSize, size } from "@/lib/design/tokens";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useToast } from "@/lib/hooks/useToast";
+import { signOutFailedToast } from "@/lib/hooks/toastCatalog";
 import { isAnswerNotificationSupported } from "@/lib/notifications/answerNotification";
 import { isOnDeviceSupported } from "@/lib/onDevice/onDeviceLLM";
 import { useSettingsStore } from "@/lib/stores/settings.store";
@@ -105,10 +106,13 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
       startSignIn();
       return;
     }
-    signOut().catch((err: unknown) => {
-      console.warn("SettingsRoot: signOut failed", err);
-      toast({ title: "Sign-out failed", tone: "error" });
-    });
+    const run = (): void => {
+      signOut().catch((err: unknown) => {
+        console.warn("SettingsRoot: signOut failed", err);
+        toast(signOutFailedToast(run));
+      });
+    };
+    run();
   }, [isAuthenticated, signOut, startSignIn, toast]);
   const userName = sample?.name ?? user?.name ?? "Guest";
   const userEmail = sample?.email ?? user?.email ?? "";

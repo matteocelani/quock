@@ -14,6 +14,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { MenuLayer } from "@/components/ui/MenuLayer";
 import { componentLayout } from "@/lib/design/tokens";
 import { useToast } from "@/lib/hooks/useToast";
+import { nothingToShareToast, pinFailedToast, renameFailedToast } from "@/lib/hooks/toastCatalog";
 import { useDb } from "@/lib/contexts/DbContext";
 import { useChats } from "@/modules/chat/hooks/useChats";
 import { useRenameChat } from "@/modules/chat/hooks/useRenameChat";
@@ -50,15 +51,7 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
       {
         onError: (err: Error) => {
           console.warn("ChatActionsMenu: failed to update pin", err);
-          toast({
-            title: isPinned ? "Couldn't unpin the chat." : "Couldn't pin the chat.",
-            description: "Quock couldn't save the change on this iPhone.",
-            tone: "error",
-            action: {
-              label: "Try Again",
-              onPress: (): void => updatePinned.mutate({ id: chatId, isPinned: !isPinned }),
-            },
-          });
+          toast(pinFailedToast(!isPinned, (): void => updatePinned.mutate({ id: chatId, isPinned: !isPinned })));
         },
       },
     );
@@ -74,7 +67,7 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
           .map((m) => `${m.role === "user" ? "You" : "Quock"}: ${m.content}`)
           .join("\n\n");
         if (transcript.length === 0) {
-          toast({ title: "Nothing to share yet", tone: "info" });
+          toast(nothingToShareToast());
           return;
         }
         return Share.share({ message: transcript });
@@ -97,15 +90,7 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
       {
         onError: (err: Error) => {
           console.warn("ChatActionsMenu: failed to rename", err);
-          toast({
-            title: "Couldn't rename the chat.",
-            description: "Quock couldn't save the change on this iPhone.",
-            tone: "error",
-            action: {
-              label: "Try Again",
-              onPress: (): void => renameChat.mutate({ id: chatId, title: trimmedRename }),
-            },
-          });
+          toast(renameFailedToast((): void => renameChat.mutate({ id: chatId, title: trimmedRename })));
         },
       },
     );

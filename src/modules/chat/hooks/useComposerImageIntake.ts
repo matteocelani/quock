@@ -12,6 +12,7 @@ import {
   type IntakeImage,
 } from "@/lib/composerIntake/composerIntake";
 import { useToast } from "@/lib/hooks/useToast";
+import { attachLimitToast } from "@/lib/hooks/toastCatalog";
 import { buildAttachment } from "@/modules/chat/lib/attachmentDraft";
 import { ATTACHMENT_SELECTION_LIMIT } from "@/modules/chat/constants";
 import type { UiAttachment } from "@/modules/chat/types";
@@ -35,7 +36,7 @@ export function useComposerImageIntake({ onAttach, currentCount }: UseComposerIm
   const accept = useCallback(
     (image: IntakeImage): void => {
       if (currentCount >= ATTACHMENT_SELECTION_LIMIT) {
-        toast({ title: `You can attach up to ${ATTACHMENT_SELECTION_LIMIT} images`, tone: "error" });
+        toast(attachLimitToast("images", ATTACHMENT_SELECTION_LIMIT));
         return;
       }
       onAttach(
