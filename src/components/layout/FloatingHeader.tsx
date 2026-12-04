@@ -173,6 +173,8 @@ export function FloatingHeaderView({
               <Text
                 className="shrink font-sans text-callout text-foreground font-medium"
                 numberOfLines={hasWordBreak ? 2 : 1}
+                // A bar keeps its size at every text size (HIG); the label is the bar's, not the page's.
+                allowFontScaling={false}
               >
                 {modelName ?? "Select model"}
               </Text>
