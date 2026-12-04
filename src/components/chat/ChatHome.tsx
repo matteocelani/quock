@@ -3,12 +3,11 @@
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, Pressable as RNPressable, View } from "react-native";
-import MessageSquareOff from "lucide-react-native/icons/message-square-off";
 import MessageSquareWarning from "lucide-react-native/icons/message-square-warning";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChatLoading } from "@/components/chat/ChatLoading";
-import { ChatNotice } from "@/components/chat/ChatNotice";
+import { ChatNotice, ChatUnavailableNotice } from "@/components/chat/ChatNotice";
 import { componentLayout, opacity } from "@/lib/design/tokens";
 import { DEFAULT_BOTTOM_INSET } from "@/modules/chat/constants";
 import { isChatNotFoundError, useChat } from "@/modules/chat/hooks/useChat";
@@ -391,14 +390,9 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
         {showLoading ? (
           <ChatLoading />
         ) : showUnavailable ? (
-          <ChatNotice
-            icon={MessageSquareOff}
-            title="This chat isn’t available"
-            message="It may have been deleted, or the link is incomplete."
-            primary={{ label: "New Chat", onPress: (): void => router.replace("/c") }}
-            testID="chat-unavailable"
-          />
+          <ChatUnavailableNotice onNewChat={(): void => router.replace("/c")} />
         ) : showError ? (
+          // design: 70-system.html#System · chat failed
           <ChatNotice
             icon={MessageSquareWarning}
             title="Couldn’t load this chat"
@@ -450,6 +444,9 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
       <View
         className="absolute inset-0"
         pointerEvents={showError ? "none" : "box-none"}
+        // Inert, so VoiceOver skips it too rather than landing in a field that cannot send.
+        accessibilityElementsHidden={showError}
+        importantForAccessibility={showError ? "no-hide-descendants" : "auto"}
         style={showError ? { opacity: opacity.pressDisabled } : showUnavailable ? { display: "none" } : undefined}
       >
       <Composer

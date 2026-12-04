@@ -3,9 +3,8 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React from "react";
 import { View } from "react-native";
-import MessageSquareOff from "lucide-react-native/icons/message-square-off";
 import { ChatHome } from "@/components/chat/ChatHome";
-import { ChatNotice } from "@/components/chat/ChatNotice";
+import { ChatUnavailableNotice } from "@/components/chat/ChatNotice";
 import { asChatId, asMessageId } from "@/lib/types/ids";
 import { useTrackOpenChat } from "@/modules/chat/hooks/useTrackOpenChat";
 import type { SearchHitTarget } from "@/modules/chat/types";
@@ -29,13 +28,7 @@ export default function ChatRoute(): React.ReactElement {
   if (chatId === undefined || chatId === "") {
     return (
       <View className="flex-1 bg-background">
-        <ChatNotice
-          icon={MessageSquareOff}
-          title="This chat isn’t available"
-          message="It may have been deleted, or the link is incomplete."
-          primary={{ label: "New Chat", onPress: (): void => router.replace("/c") }}
-          testID="chat-unavailable"
-        />
+        <ChatUnavailableNotice onNewChat={(): void => router.replace("/c")} />
       </View>
     );
   }

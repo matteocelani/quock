@@ -11,6 +11,7 @@ export interface ChatLoadingProps {
   isImmediate?: boolean;
 }
 
+// design: 70-system.html#System · chat loading
 export function ChatLoading({ isImmediate = false }: ChatLoadingProps): React.ReactElement {
   const colors = useThemeColors();
   const [isVisible, setIsVisible] = useState<boolean>(isImmediate);
