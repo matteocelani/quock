@@ -627,6 +627,8 @@ export interface DesignComponentLayout {
     plainActionHeight: number; // 44 — the borderless second action
     composerRoom: number; // 140 — kept clear at the bottom when the composer stays on screen
   };
+  // The design's .q-tag: 20 tall, 6 sides, 6 corners; 34 / 9 / 9 at accessibility sizes (the model sheet's AX frames).
+  tag: { regular: { height: number; padX: number; radius: number }; large: { height: number; padX: number; radius: number } };
   pillToggle: {
     height: number; // 32
     padLeftOn: number; // 7 — the glyph disc sits close to the edge
@@ -685,6 +687,26 @@ export interface DesignComponentLayout {
     fileIconBox: number; // 40 — the type tile inside a file row
     removeHit: number; // 44 — hit area of the 28pt remove x
     invalidPhotoWidth: number; // 84 — a bad photo's column, wide enough for its two-line reason
+    invalidBorder: number; // 2 — the red border of a bad item
+    badgeInset: number; // 5 — the alert badge from the tile's corner (outside the file glyph's box)
+    reasonGap: number; // 5 — item to its reason line
+    metaGap: number; // 6 — size and tag on a file row
+    // The strip's one line for the whole pile: 10 under it, 6 gap, 4 in, a 15pt glyph at 2.2.
+    reason: { padBottom: number; gap: number; padLeft: number; glyph: number; stroke: number };
+    // A file row: 12 / 8 sides in the strip, 10 / 14 sent, 10 gap, a 40pt type tile with 10 corners and a 19pt glyph.
+    fileRow: {
+      padLeft: number;
+      padRight: number;
+      sentPadLeft: number;
+      sentPadRight: number;
+      padY: number;
+      gap: number;
+      iconRadius: number;
+      glyph: number;
+      glyphStroke: number;
+      textGap: number;
+      sentTextGap: number;
+    };
   };
   attachPanel: {
     radius: number; // 30
@@ -1096,6 +1118,7 @@ export const componentLayout: DesignComponentLayout = {
     plainActionHeight: 44,
     composerRoom: 140,
   },
+  tag: { regular: { height: 20, padX: 6, radius: 6 }, large: { height: 34, padX: 9, radius: 9 } },
   pillToggle: {
     height: 32,
     padLeftOn: 7,
@@ -1148,6 +1171,12 @@ export const componentLayout: DesignComponentLayout = {
     fileIconBox: 40,
     removeHit: 44,
     invalidPhotoWidth: 84,
+    invalidBorder: 2,
+    badgeInset: 5,
+    reasonGap: 5,
+    metaGap: 6,
+    reason: { padBottom: 10, gap: 6, padLeft: 4, glyph: 15, stroke: 2.2 },
+    fileRow: { padLeft: 12, padRight: 8, sentPadLeft: 10, sentPadRight: 14, padY: 8, gap: 10, iconRadius: 10, glyph: 19, glyphStroke: 1.9, textGap: 1, sentTextGap: 3 },
   },
   attachPanel: {
     radius: 30,

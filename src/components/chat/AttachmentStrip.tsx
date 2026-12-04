@@ -6,7 +6,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import CircleAlert from "lucide-react-native/icons/circle-alert";
 import { AttachmentChip } from "@/components/chat/AttachmentChip";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { boxShadow, componentLayout, iconSize } from "@/lib/design/tokens";
+import { boxShadow, componentLayout } from "@/lib/design/tokens";
 import { invalidReasonLines, TOTAL_TOO_LARGE_TEXT } from "@/modules/chat/lib/attachmentLabel";
 import type { UiAttachment } from "@/modules/chat/types";
 
@@ -26,7 +26,7 @@ export function AttachmentStrip({ attachments, isTotalTooLarge, onRemove }: Atta
       style={{
         paddingHorizontal: STRIP.pad,
         paddingTop: STRIP.pad,
-        paddingBottom: isTotalTooLarge ? 10 : STRIP.pad,
+        paddingBottom: isTotalTooLarge ? STRIP.reason.padBottom : STRIP.pad,
         gap: STRIP.gap,
         borderRadius: STRIP.radius,
         borderWidth: StyleSheet.hairlineWidth,
@@ -56,8 +56,8 @@ export function AttachmentStrip({ attachments, isTotalTooLarge, onRemove }: Atta
         })}
       </ScrollView>
       {isTotalTooLarge ? (
-        <View className="flex-row items-center" style={{ gap: 6, paddingLeft: 4 }}>
-          <CircleAlert size={iconSize.sm + 1} color={colors.destructive} strokeWidth={2.2} />
+        <View className="flex-row items-center" style={{ gap: STRIP.reason.gap, paddingLeft: STRIP.reason.padLeft }}>
+          <CircleAlert size={STRIP.reason.glyph} color={colors.destructive} strokeWidth={STRIP.reason.stroke} />
           <Text className="flex-1 font-sans font-medium text-caption-1 text-foreground">{TOTAL_TOO_LARGE_TEXT}</Text>
         </View>
       ) : null}

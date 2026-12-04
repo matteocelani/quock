@@ -16,6 +16,7 @@ import FileX from "lucide-react-native/icons/file-x";
 import X from "lucide-react-native/icons/x";
 import { AttachmentRing } from "@/components/chat/AttachmentRing";
 import { Pressable } from "@/components/ui/Pressable";
+import { Tag } from "@/components/ui/Tag";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import { boxShadow, componentLayout, iconSize, motion, strokeWidth } from "@/lib/design/tokens";
 import { baseAnimationDurationMs, surfaceSpring } from "@/lib/design/motion";
@@ -24,6 +25,7 @@ import { fileLabel } from "@/modules/chat/lib/attachmentLabel";
 import type { PdfTrim } from "@/modules/chat/lib/pdfTrim";
 
 const STRIP = componentLayout.attachStrip;
+const FILE = STRIP.fileRow;
 const THUMB_DECODE_SCALE = 2;
 // The badge's ring is a 1.5pt halo in the surface colour, so it reads against whatever the tile sits on.
 const BADGE_HALO = 1.5;
@@ -63,7 +65,7 @@ function AlertBadge({ haloColor }: { haloColor: string }): React.ReactElement {
         className="items-center justify-center rounded-full"
         style={{ width: size, height: size, backgroundColor: colors.destructive }}
       >
-        <Text className="font-sans text-destructive-foreground" style={{ fontSize: 13, lineHeight: 16, fontWeight: "800" }}>
+        <Text className="font-sans font-extrabold text-footnote text-destructive-foreground" maxFontSizeMultiplier={1}>
           !
         </Text>
       </View>
@@ -94,25 +96,10 @@ function RemoveButton({ onPress }: { onPress: () => void }): React.ReactElement 
   );
 }
 
-// The design's outlined .q-tag.
-function OutlineTag({ label }: { label: string }): React.ReactElement {
-  const colors = useThemeColors();
-  return (
-    <View
-      className="items-center justify-center"
-      style={{ height: 20, paddingHorizontal: 6, borderRadius: 6, borderWidth: 0.5, borderColor: colors.separatorOpaque }}
-    >
-      <Text className="font-sans font-semibold text-label-secondary" style={{ fontSize: 12, lineHeight: 16 }}>
-        {label}
-      </Text>
-    </View>
-  );
-}
-
 function TrimTag({ trim }: { trim: PdfTrim }): React.ReactElement {
   return (
-    <View className="flex-row items-center" style={{ gap: 6 }}>
-      <OutlineTag label={`First ${trim.readPages} pages`} />
+    <View className="flex-row flex-wrap items-center" style={{ gap: STRIP.metaGap }}>
+      <Tag variant="outline" label={`First ${trim.readPages} pages`} />
       <Text className="font-sans text-caption-1 text-label-secondary">{`of ${trim.pageCount}`}</Text>
     </View>
   );
@@ -158,7 +145,7 @@ export function AttachmentChip({
     () => ({ uri, width: tile * THUMB_DECODE_SCALE, height: tile * THUMB_DECODE_SCALE }),
     [uri, tile],
   );
-  const borderStyle = isInvalid ? { borderWidth: 2, borderColor: colors.destructive } : null;
+  const borderStyle = isInvalid ? { borderWidth: STRIP.invalidBorder, borderColor: colors.destructive } : null;
   const reason =
     isInvalid && reasonLines !== undefined && reasonLines.length > 0 ? (
       <View className="items-center">
@@ -173,7 +160,7 @@ export function AttachmentChip({
     const body = (
       <View
         className="overflow-hidden"
-        style={[{ width: tile, height: tile, borderRadius: tileRadius, backgroundColor: colors.gray4 }, borderStyle]}
+        style={[{ width: tile, height: tile, borderRadius: tileRadius, backgroundColor: colors.fillSecondary }, borderStyle]}
       >
         <Image source={imageSource} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={120} />
         {isPreparing ? (
@@ -190,7 +177,7 @@ export function AttachmentChip({
           </View>
         ) : null}
         {isInvalid ? (
-          <View className="absolute" style={{ left: 5 - BADGE_HALO, bottom: 5 - BADGE_HALO }}>
+          <View className="absolute" style={{ left: STRIP.badgeInset - BADGE_HALO, bottom: STRIP.badgeInset - BADGE_HALO }}>
             <AlertBadge haloColor={colors.card} />
           </View>
         ) : null}
@@ -203,7 +190,7 @@ export function AttachmentChip({
     );
     return (
       <Animated.View
-        style={[{ width: isInvalid && !isSent ? STRIP.invalidPhotoWidth : tile, alignItems: "center", gap: 5 }, animatedStyle]}
+        style={[{ width: isInvalid && !isSent ? STRIP.invalidPhotoWidth : tile, alignItems: "center", gap: STRIP.reasonGap }, animatedStyle]}
       >
         {onOpen !== undefined ? (
           <Pressable onPress={onOpen} haptic={false} accessibilityLabel={`Open ${filename}`}>
@@ -219,41 +206,42 @@ export function AttachmentChip({
   const label = fileLabel(filename, sizeBytes ?? 0);
   const FileIcon = isInvalid && isUnreadable ? FileX : FileText;
   return (
-    <Animated.View style={[{ alignItems: "center", gap: 5 }, animatedStyle]}>
+    <Animated.View style={[{ alignItems: "center", gap: STRIP.reasonGap }, animatedStyle]}>
       <View
         className="flex-row items-center bg-fill-tertiary"
         style={[
+          // The row's height is a floor: at accessibility sizes its two lines push it taller instead of being clipped.
           isSent
-            ? { height: tile, paddingLeft: 10, paddingRight: 14, gap: 10, borderRadius: tileRadius }
-            : { width: STRIP.fileRowWidth, height: tile, paddingLeft: 12, paddingRight: 8, gap: 10, borderRadius: tileRadius },
+            ? { minHeight: tile, paddingVertical: FILE.padY, paddingLeft: FILE.sentPadLeft, paddingRight: FILE.sentPadRight, gap: FILE.gap, borderRadius: tileRadius }
+            : { width: STRIP.fileRowWidth, minHeight: tile, paddingVertical: FILE.padY, paddingLeft: FILE.padLeft, paddingRight: FILE.padRight, gap: FILE.gap, borderRadius: tileRadius },
           borderStyle,
         ]}
       >
         <View
           className="items-center justify-center bg-card"
-          style={{ width: STRIP.fileIconBox, height: STRIP.fileIconBox, borderRadius: 10, boxShadow: boxShadow.fileTile }}
+          style={{ width: STRIP.fileIconBox, height: STRIP.fileIconBox, borderRadius: FILE.iconRadius, boxShadow: boxShadow.fileTile }}
         >
-          <FileIcon size={iconSize.lg + 1} color={colors.labelSecondary} strokeWidth={1.9} />
+          <FileIcon size={FILE.glyph} color={colors.labelSecondary} strokeWidth={FILE.glyphStroke} />
           {isInvalid ? (
-            <View className="absolute" style={{ right: -5 - BADGE_HALO, bottom: -5 - BADGE_HALO }}>
+            <View className="absolute" style={{ right: -STRIP.badgeInset - BADGE_HALO, bottom: -STRIP.badgeInset - BADGE_HALO }}>
               <AlertBadge haloColor={colors.fillTertiary} />
             </View>
           ) : null}
         </View>
-        <View className={isSent ? "flex-shrink" : "flex-1"} style={{ gap: isSent ? 3 : 1 }}>
+        <View className={isSent ? "flex-shrink" : "flex-1"} style={{ gap: isSent ? FILE.sentTextGap : FILE.textGap }}>
           <Text className="font-sans font-semibold text-footnote text-foreground" numberOfLines={1} ellipsizeMode="middle">
             {label.title}
           </Text>
           {trim !== undefined && trim !== null ? (
             <TrimTag trim={trim} />
           ) : label.meta !== "" || isTextTrimmed ? (
-            <View className="flex-row items-center" style={{ gap: 6 }}>
+            <View className="flex-row flex-wrap items-center" style={{ gap: STRIP.metaGap }}>
               {label.meta !== "" ? (
                 <Text className="font-sans text-caption-1 text-label-secondary" numberOfLines={1}>
                   {label.meta}
                 </Text>
               ) : null}
-              {isTextTrimmed ? <OutlineTag label="Trimmed" /> : null}
+              {isTextTrimmed ? <Tag variant="outline" label="Trimmed" /> : null}
             </View>
           ) : null}
         </View>
