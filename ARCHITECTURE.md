@@ -11,7 +11,7 @@ Each level imports only from the levels below it. `scripts/check-imports.cjs` re
 ```
 app/                         routes, thin: read params, pick a screen
   ↓
-src/components/<feature>/    screens and feature UI: chat, models, settings, onboarding
+src/components/<feature>/    screens and feature UI: chat, models, settings, onboarding, system (app-wide states)
   ↓
 src/components/layout/       3 · Layouts: where things go, never what they are
   ↓
@@ -21,7 +21,8 @@ src/components/ui/           1 · Atoms: each draws one thing
   ↓
 src/lib/design/ · src/lib/device/ · src/lib/theme/      0 · Tokens and the device model
   ↓
-src/modules/<feature>/  →  src/lib/      logic, stores, repositories (never import components)
+src/modules/<feature>/  →  src/lib/      logic, stores, repositories, plain helpers (markdown, crypto, geometry);
+                                         never import components
 ```
 
 - **Feature UI** may import `modules/` (hooks, stores, types) and every level from layout down.
@@ -69,8 +70,8 @@ Each draws one thing and owns its accessibility (role, label, large text, hover 
 
 Atoms put together for one job. Loading, error and empty are built in, not branched by hand.
 
-`Row` presets (list, card, inset, notice) · `Section` · `StateView` · `AsyncContent` · `Skeleton` · `Notice` · `Menu` +
-`MenuBar` · `ConfirmDialog` · `ActionSheet` · `Toast` · `NavBar` · `Chip` · `InlineNote`
+`Row` presets (list, card, inset, notice) · `Section` · `Toast` (the capsule; `layout/ToastViewport` places it) · `StateView` · `AsyncContent` · `Skeleton` · `Notice` · `Menu` +
+`MenuBar` · `ConfirmDialog` · `ActionSheet` · `NavBar` · `Chip` · `InlineNote`
 
 - `AsyncContent` takes `{ status, data, error, retry }` and an `empty` description; it draws `Skeleton`, `StateView` or the
   children. A screen never writes `isLoading ? … : error ? … : …`.

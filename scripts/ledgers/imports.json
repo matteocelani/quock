@@ -1,8 +1,4 @@
 {
-  "dev": [
-    "app/_layout.tsx -> src/components/dev/PreviewHost.tsx",
-    "app/_layout.tsx -> src/components/dev/current.ts"
-  ],
   "view-db": [
     "app/_layout.tsx -> src/lib/contexts/DbContext.tsx",
     "app/_layout.tsx -> src/lib/db/types.ts"
