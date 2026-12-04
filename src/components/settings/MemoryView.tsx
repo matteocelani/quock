@@ -14,6 +14,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ListRow } from "@/components/ui/ListRow";
 import { Section } from "@/components/ui/Section";
 import { Switch } from "@/components/ui/Switch";
+import { anchorRelativeTo } from "@/components/ui/markdown/anchorRect";
 import { componentLayout } from "@/lib/design/tokens";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -55,9 +56,15 @@ export function MemoryView({ sample }: { sample?: SettingsSample }): React.React
     sample?.overlay === "edit-fact" ? { fact: sample.facts?.[2] ?? null } : null,
   );
   const [draft, setDraft] = useState<string>(sample?.overlay === "edit-fact" ? SAMPLE_EDITED_FACT : "");
+  const pageRef = useRef<View>(null);
+  // Measured against the page the menu is laid out in, so Android's viewport offset cancels out.
   const openMenu = useCallback((fact: DbMemoryFact): void => {
+    const page = pageRef.current;
     rowRefs.current.get(fact.id)?.measureInWindow((x, y, width, height) => {
-      setMenu({ fact, anchor: { top: y, bottom: y + height, left: x, width } });
+      if (!page) return;
+      page.measureInWindow((originX, originY) => {
+        setMenu({ fact, anchor: anchorRelativeTo({ x, y, width, height }, { x: originX, y: originY }) });
+      });
     });
   }, []);
   const openEditor = useCallback((fact: DbMemoryFact | null): void => {
@@ -79,6 +86,7 @@ export function MemoryView({ sample }: { sample?: SettingsSample }): React.React
     <SettingsPage
       title="Memory"
       testID="settings-memory"
+      overlayOriginRef={pageRef}
       overlays={
         <>
           <FactMenu

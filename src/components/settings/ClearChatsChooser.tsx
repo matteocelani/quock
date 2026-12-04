@@ -1,21 +1,25 @@
 // Clear chats as an action sheet (no grabber, no ×): the two destructive choices first, Cancel apart at the bottom.
 // The sheet is the confirmation, so a choice deletes straight away.
 
+import clsx from "clsx";
 import React from "react";
-import { Pressable as RNPressable, Text, View } from "react-native";
-import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown } from "react-native-reanimated";
+import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/ui/Pressable";
+import { Sheet } from "@/components/ui/Sheet";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { baseAnimationDurationMs } from "@/lib/design/motion";
-import { componentLayout, shadow, zLayer } from "@/lib/design/tokens";
+import { boxShadow, componentLayout } from "@/lib/design/tokens";
 import { formatClearChatsMessage } from "@/modules/settings/lib/settingsSummary";
+
+const A = componentLayout.actionSheet;
+const MESSAGE = componentLayout.actionSheetMessage;
 
 interface SheetActionProps {
   label: string;
   onPress: () => void;
   isDestructive?: boolean;
   isBold?: boolean;
+  hasSeparator?: boolean;
   testID?: string;
 }
 function SheetAction({
@@ -23,22 +27,34 @@ function SheetAction({
   onPress,
   isDestructive = false,
   isBold = false,
+  hasSeparator = false,
   testID,
 }: SheetActionProps): React.ReactElement {
+  const colors = useThemeColors();
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityLabel={label}
-      testID={testID}
-      className="items-center justify-center px-4"
-      style={{ minHeight: componentLayout.actionSheet.rowHeight }}
-    >
-      <Text
-        className={`font-sans text-title-3 text-center ${isDestructive ? "text-destructive" : "text-label"} ${isBold ? "font-semibold" : ""}`}
-      >
-        {label}
-      </Text>
-    </Pressable>
+    <View>
+      <Pressable onPress={onPress} accessibilityLabel={label} testID={testID}>
+        <View className="items-center justify-center px-4" style={{ minHeight: A.rowHeight }}>
+          <Text
+            className={clsx(
+              "font-sans text-title-3 text-center",
+              isDestructive ? "text-destructive" : "text-label",
+              isBold && "font-semibold",
+            )}
+          >
+            {label}
+          </Text>
+        </View>
+      </Pressable>
+      {/* The separator lies inside the 56pt action, as the frames draw it. */}
+      {hasSeparator ? (
+        <View
+          pointerEvents="none"
+          className="absolute left-0 right-0 top-0"
+          style={{ height: componentLayout.listSection.stroke, backgroundColor: colors.separator }}
+        />
+      ) : null}
+    </View>
   );
 }
 
@@ -51,6 +67,7 @@ export interface ClearChatsChooserProps {
   onCancel: () => void;
 }
 
+// design: 50-settings.html#Settings · clear chats
 export function ClearChatsChooser({
   visible,
   mineBytes,
@@ -58,88 +75,50 @@ export function ClearChatsChooser({
   onChooseMine,
   onChooseDevice,
   onCancel,
-}: ClearChatsChooserProps): React.ReactElement | null {
-  const colors = useThemeColors();
+}: ClearChatsChooserProps): React.ReactElement {
   const insets = useSafeAreaInsets();
-  if (!visible) return null;
-  const layout = componentLayout.actionSheet;
-  const cardShadow = {
-    shadowColor: colors.shadow,
-    shadowOpacity: shadow.dialog.opacity,
-    shadowRadius: shadow.dialog.radius,
-    shadowOffset: { width: 0, height: shadow.dialog.offsetY },
-    elevation: shadow.dialog.elevation,
-  };
-  // The separator lies inside the 56pt action, as the frames draw it.
-  const separator = (
-    <View
-      pointerEvents="none"
-      className="absolute left-0 right-0 top-0"
-      style={{ height: componentLayout.listSection.stroke, backgroundColor: colors.separator }}
-    />
-  );
+  const cardStyle = { borderRadius: A.radius, boxShadow: boxShadow.actionSheet } as const;
   return (
-    <Animated.View
-      entering={FadeIn.duration(baseAnimationDurationMs)}
-      exiting={FadeOut.duration(baseAnimationDurationMs)}
-      className="absolute inset-0 justify-end"
-      style={{ zIndex: zLayer.dialog }}
-      testID="clear-chats-chooser"
-    >
-      <RNPressable
-        accessibilityRole="button"
-        accessibilityLabel="Dismiss"
-        onPress={onCancel}
-        className="absolute inset-0"
-        style={{ backgroundColor: colors.scrimSheet }}
-      />
-      <Animated.View
-        entering={SlideInDown.duration(baseAnimationDurationMs)}
-        exiting={SlideOutDown.duration(baseAnimationDurationMs)}
-        style={{
-          paddingHorizontal: layout.sideInset,
-          paddingBottom: Math.max(insets.bottom, layout.bottomInset),
-          gap: layout.gap,
-        }}
-        pointerEvents="box-none"
+    <Sheet visible={visible} onClose={onCancel} snapPoints={[]} layout="bare" isScrimBlurred={false} testID="clear-chats-chooser">
+      <View
+        style={{ marginHorizontal: A.sideInset, marginBottom: Math.max(insets.bottom, A.bottomInset), gap: A.gap }}
         accessibilityViewIsModal
       >
-        <View
-          className="bg-surface-raised-card overflow-hidden"
-          style={[{ borderRadius: layout.radius }, cardShadow]}
-        >
-          <View
-            className="items-center"
-            style={{ paddingTop: 14, paddingBottom: 12, paddingHorizontal: 20, gap: 2 }}
-          >
-            <Text className="font-sans font-semibold text-footnote text-label-secondary text-center">
-              Clear chats
-            </Text>
-            <Text className="font-sans text-footnote text-label-secondary text-center">
-              {formatClearChatsMessage(mineBytes, deviceBytes)}
-            </Text>
-          </View>
-          <View>
-            <SheetAction label="Delete My Chats" onPress={onChooseMine} isDestructive testID="clear-mine" />
-            {separator}
-          </View>
-          <View>
+        {/* The lift sits on an unclipped wrapper: Fabric drops an outset box shadow under overflow hidden. */}
+        <View className="bg-surface-raised-card" style={cardStyle}>
+          <View className="overflow-hidden" style={{ borderRadius: A.radius }}>
+            <View
+              className="items-center"
+              style={{
+                paddingTop: MESSAGE.padTop,
+                paddingBottom: MESSAGE.padBottom,
+                paddingHorizontal: MESSAGE.padX,
+                gap: MESSAGE.gap,
+              }}
+            >
+              <Text className="font-sans font-semibold text-footnote text-label-secondary text-center" accessibilityRole="header">
+                Clear chats
+              </Text>
+              <Text className="font-sans text-footnote text-label-secondary text-center">
+                {formatClearChatsMessage(mineBytes, deviceBytes)}
+              </Text>
+            </View>
+            <SheetAction label="Delete My Chats" onPress={onChooseMine} isDestructive hasSeparator testID="clear-mine" />
             <SheetAction
               label="Delete All Chats on This iPhone"
               onPress={onChooseDevice}
               isDestructive
+              hasSeparator
               testID="clear-device"
             />
-            {separator}
           </View>
         </View>
-        <View
-          className="bg-surface-raised-card overflow-hidden"
-          style={[{ borderRadius: layout.radius }, cardShadow]}
-        >
-          <SheetAction label="Cancel" onPress={onCancel} isBold testID="clear-cancel" />
+        <View className="bg-surface-raised-card" style={cardStyle}>
+          <View className="overflow-hidden" style={{ borderRadius: A.radius }}>
+            <SheetAction label="Cancel" onPress={onCancel} isBold testID="clear-cancel" />
+          </View>
         </View>
-      </Animated.View>
-    </Animated.View>
+      </View>
+    </Sheet>
   );
 }
