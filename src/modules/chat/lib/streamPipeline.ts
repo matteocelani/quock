@@ -47,10 +47,7 @@ import {
   TOOL_MAX_ROUNDS,
 } from "@/modules/chat/constants";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
-import type {
-  DownloadProgress,
-  ToolActivity,
-} from "@/modules/chat/stores/streaming.store";
+import type { ToolActivity } from "@/modules/chat/stores/streaming.store";
 
 // Per-call mutable buffer held in a closure so it survives every flush micro-task.
 interface StreamBuffers {
@@ -100,7 +97,6 @@ export interface RunStreamContext {
   >;
   startStream: (chatId: ChatId, controller: AbortController) => void;
   endStream: (chatId: ChatId) => void;
-  updateProgress: (chatId: ChatId, progress: DownloadProgress) => void;
   setToolActivity: (chatId: ChatId, activity: ToolActivity | null) => void;
   setReasoning: (chatId: ChatId, isReasoning: boolean) => void;
   // Fired once a reply lands complete, so the chat list can flag it unread when the person is elsewhere.
@@ -210,7 +206,6 @@ export async function runStream(
     extras,
     startStream,
     endStream,
-    updateProgress,
     setToolActivity,
     setReasoning,
     onReplyFinished,
@@ -559,15 +554,6 @@ export async function runStream(
               scheduleReactFlush();
               scheduleDbFlush();
             }
-            break;
-          }
-          case "download": {
-            const progress: DownloadProgress = {
-              total: event.total,
-              completed: event.completed,
-              done: event.done,
-            };
-            updateProgress(chatId, progress);
             break;
           }
           case "tool_calls": {

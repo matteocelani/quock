@@ -79,7 +79,7 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
     countCustomInstructions(s.deepDiveInstruction, s.webSearchInstruction),
   );
   const openModelPicker = useUIStore((s) => s.openModelPickerAsDefault);
-  const openLocalModels = useUIStore((s) => s.openModelPickerLocalAsDefault);
+  const openLocalModels = useUIStore((s) => s.openLocalModels);
   const selected = useSelectedModel();
   const { data: installedModels } = useListInstalledOnDeviceModels();
   const { isChooserOpen, openChooser, closeChooser, clearMine, clearDevice, totalChatBytes, deviceBytes } =
