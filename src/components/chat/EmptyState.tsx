@@ -1,17 +1,16 @@
 // Shown when a chat has zero messages: the bear on a soft Aqua aura, a greeting by time of day and a quieter question. With the keyboard up it shrinks, and it fades out when it no longer fits.
 
 import React, { useCallback, useEffect, useState } from "react";
-import { StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
+import { Text, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import QuockSvg from "@/assets/icons/Quock.svg";
 import { SignatureAura } from "@/components/ui/SignatureAura";
+import { BearTile } from "@/components/ui/Tile";
 import { springEasing } from "@/lib/design/motion";
 import { componentLayout } from "@/lib/design/tokens";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { EMPTY_STATE_FADE_MS } from "@/modules/chat/constants";
 import { heroCopyFor, type HeroCopy } from "@/modules/chat/lib/greeting";
@@ -28,10 +27,7 @@ export interface EmptyStateProps {
 
 export function EmptyState({ isCompact = false, isHidden = false, room, heroOverride }: EmptyStateProps): React.ReactElement {
   const layout = componentLayout.emptyState;
-  const tile = isCompact ? layout.compact.tileSize : layout.tileSize;
-  const tileRadius = isCompact ? layout.compact.tileRadius : layout.tileRadius;
-  const bear = isCompact ? layout.compact.bearSize : layout.bearSize;
-  const colors = useThemeColors();
+  const tile = componentLayout.tile[isCompact ? "sm" : "lg"].size;
   const { user } = useAuth();
   const { height: windowHeight } = useWindowDimensions();
   // The hero's bottom edge within the room, so it can tell when the growing composer would cover it.
@@ -68,12 +64,7 @@ export function EmptyState({ isCompact = false, isHidden = false, room, heroOver
       <View className="items-center" style={{ gap: isCompact ? layout.compact.gap : layout.gap }} onLayout={handleHeroLayout}>
         <View className="items-center justify-center" style={{ width: tile, height: tile }}>
           {isCompact ? null : <SignatureAura />}
-          <View
-            className="items-center justify-center bg-surface-raised-card"
-            style={{ width: tile, height: tile, borderRadius: tileRadius, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.separator }}
-          >
-            <QuockSvg width={bear} height={bear} color={colors.foreground} />
-          </View>
+          <BearTile size={isCompact ? "sm" : "lg"} />
         </View>
         <View className="items-center" style={{ gap: isCompact ? layout.compact.textGap : 4 }}>
           <Text className={isCompact ? "font-sans font-bold text-title-2 text-foreground text-center" : "font-sans font-bold text-foreground text-center"} style={isCompact ? undefined : layout.greetingStyle}>

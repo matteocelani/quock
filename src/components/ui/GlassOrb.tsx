@@ -39,6 +39,9 @@ export interface GlassOrbProps {
   onPress?: () => void;
   accessibilityLabel?: string;
   accessibilityRole?: AccessibilityRole;
+  // iOS Large Content Viewer: an orb whose glyph does not grow with Dynamic Type shows it enlarged on a long press.
+  accessibilityShowsLargeContentViewer?: boolean;
+  accessibilityLargeContentTitle?: string;
   testID?: string;
 }
 
@@ -55,6 +58,8 @@ export function GlassOrb({
   onPress,
   accessibilityLabel,
   accessibilityRole,
+  accessibilityShowsLargeContentViewer,
+  accessibilityLargeContentTitle,
   testID,
 }: GlassOrbProps): React.ReactElement {
   const { resolved } = useTheme();
@@ -145,6 +150,8 @@ export function GlassOrb({
           accessibilityRole={accessibilityRole ?? "button"}
           accessibilityLabel={accessibilityLabel}
           accessibilityState={{ disabled }}
+          accessibilityShowsLargeContentViewer={accessibilityShowsLargeContentViewer}
+          accessibilityLargeContentTitle={accessibilityLargeContentTitle}
           testID={testID}
           style={wrapperStyle}
         >
@@ -163,6 +170,8 @@ export function GlassOrb({
       accessibilityLabel={accessibilityLabel}
       accessibilityRole={accessibilityRole}
       accessibilityState={{ disabled }}
+      accessibilityShowsLargeContentViewer={accessibilityShowsLargeContentViewer}
+      accessibilityLargeContentTitle={accessibilityLargeContentTitle}
     >
       <View style={wrapperStyle}>
         {stack}

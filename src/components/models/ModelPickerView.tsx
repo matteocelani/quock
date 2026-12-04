@@ -5,12 +5,14 @@ import { LinearGradient } from "expo-linear-gradient";
 import React, { useRef, useState } from "react";
 import { Platform, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import CloudAlert from "lucide-react-native/icons/cloud-alert";
 import CloudIcon from "lucide-react-native/icons/cloud";
 import CloudOff from "lucide-react-native/icons/cloud-off";
 import LogIn from "lucide-react-native/icons/log-in";
 import RotateCw from "lucide-react-native/icons/rotate-cw";
 import Smartphone from "lucide-react-native/icons/smartphone";
+import X from "lucide-react-native/icons/x";
 import type { CloudModel } from "@/modules/models/api/models";
 import { ChipMenu, useChipMenu, type ChipMenuState } from "@/components/models/ChipMenu";
 import { LocalModels, type LocalActions } from "@/components/models/LocalModels";
@@ -26,20 +28,23 @@ import {
   useSheetMetrics,
 } from "@/components/models/ModelRows";
 import { OnDeviceLibrary } from "@/components/models/OnDeviceDownloadSection";
-import { PickerHead, PickerSearch, PickerSegment, type PickerTab } from "@/components/models/PickerChrome";
 import {
   LibraryLinkCard,
   ModelSkeleton,
-  PickerButton,
   PickerState,
   type PickerStateAction,
 } from "@/components/models/PickerStates";
 import { AppleIntelligenceCard } from "@/components/models/AppleIntelligenceCard";
+import { SearchInput } from "@/components/ui/SearchInput";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Pressable } from "@/components/ui/Pressable";
-import { Sheet, SheetDragZone } from "@/components/ui/Sheet";
+import { IconButton } from "@/components/ui/IconButton";
+import { Sheet } from "@/components/ui/Sheet";
+import { SheetHeader } from "@/components/ui/SheetHeader";
 import { withAlpha } from "@/lib/design/color";
-import { componentLayout } from "@/lib/design/tokens";
+import { componentLayout, iconSize } from "@/lib/design/tokens";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import {
@@ -67,6 +72,7 @@ import {
 import { MODEL_PICKER_SHEET_SNAP } from "@/modules/models/constants";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 
+export type PickerTab = "local" | "cloud";
 export type CloudStatus = "signedOut" | "loading" | "offline" | "error" | "empty" | "ready";
 export type PickerPage = "list" | "library";
 
@@ -221,7 +227,9 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
       <Text className="font-sans font-semibold text-headline text-foreground text-center">No models match</Text>
       <Text className="font-sans text-subhead text-label-secondary text-center">{describeNoMatches(query, filterLabels, isEverywhere)}</Text>
       <View style={{ marginTop: 10 }}>
-        <PickerButton label="Show All Models" onPress={resetAll} size="sm" testID="model-reset" />
+        <Button variant="plain" size="md" onPress={resetAll} testID="model-reset">
+          Show All Models
+        </Button>
       </View>
     </View>
   );
@@ -432,13 +440,21 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
   const body = isLibrary ? libraryBody : isSearching ? searchBody : showsCloud ? cloudBody : localBody;
 
   const controls = isLibrary ? (
-    <PickerSearch value={props.libraryQuery} onChangeText={props.onLibraryQueryChange} placeholder="Search the Ollama library" testID="model-library-search" />
+    <SearchInput value={props.libraryQuery} onChangeText={props.onLibraryQueryChange} placeholder="Search the Ollama library" testID="model-library-search" />
   ) : (
     <>
       {isOnDeviceEnabled && !isSearching ? (
-        <PickerSegment tab={tab} localCount={localCount} cloudCount={cloudCount} onChange={props.onTabChange} />
+        <SegmentedControl<PickerTab>
+          options={[
+            { value: "local", label: "Local", count: localCount, testID: "model-tab-local" },
+            { value: "cloud", label: "Cloud", count: cloudCount, testID: "model-tab-cloud" },
+          ]}
+          value={tab}
+          onChange={props.onTabChange}
+          testID="model-tabs"
+        />
       ) : null}
-      <PickerSearch
+      <SearchInput
         value={query}
         onChangeText={props.onQueryChange}
         placeholder="Search models"
@@ -514,7 +530,6 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
       visible={props.visible}
       onClose={props.onClose}
       snapPoints={[MODEL_PICKER_SHEET_SNAP]}
-      hasGrabber={false}
       padsBottomInset={false}
       isScrimBlurred={false}
       overlays={
@@ -524,15 +539,23 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
         </>
       }
     >
-      <View className="flex-1" style={{ paddingHorizontal: 16, paddingTop: componentLayout.modelPicker.sheetPadTop, gap: m.listGap }}>
+      <View className="flex-1" style={{ paddingHorizontal: 16, gap: m.listGap }}>
         <View style={{ gap: 2 }}>
-          <SheetDragZone>
-            <PickerHead
-              title={title}
-              leading={isLibrary ? "back" : "close"}
-              onLeading={isLibrary ? (): void => props.onPageChange("list") : props.onClose}
-            />
-          </SheetDragZone>
+          <SheetHeader
+            title={title}
+            isInset={false}
+            left={
+              <IconButton
+                variant="circle"
+                icon={isLibrary ? ChevronLeft : X}
+                // The chevron draws a step larger than the × (20 against 18), as the frames do.
+                {...(isLibrary ? { size: iconSize.xl } : {})}
+                onPress={isLibrary ? (): void => props.onPageChange("list") : props.onClose}
+                accessibilityLabel={isLibrary ? "Back" : "Close"}
+                testID={isLibrary ? "model-library-back" : "model-close"}
+              />
+            }
+          />
           {isDefaultMode && !isLibrary ? (
             <Text className="font-sans text-footnote text-label-secondary text-center" style={{ marginTop: -4 }} testID="model-default-explanation">
               Used for new chats. Open chats keep their model.

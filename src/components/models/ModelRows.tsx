@@ -149,6 +149,7 @@ interface CloudRowProps {
 }
 // Line 1: the name, quiet tags, then the facts on the trailing edge; line 2 runs full width. At accessibility sizes the
 // facts drop under the name and are spelled out.
+// design: 00-components.html#Components · Models
 export function CloudRow({ entry, isSelected, isFirst, query = "", onPress }: CloudRowProps): React.ReactElement {
   const colors = useThemeColors();
   const m = useSheetMetrics();

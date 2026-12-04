@@ -18,13 +18,13 @@ import { formatOnDeviceSummary } from "@/components/settings/onDeviceSummary";
 import { SettingsPage } from "@/components/settings/SettingsPage";
 import type { SettingsSample } from "@/components/settings/settingsSample";
 import { ThemeMenu } from "@/components/settings/ThemeMenu";
-import { Avatar, getInitials } from "@/components/ui/Avatar";
-import { CardButton } from "@/components/ui/CardButton";
+import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/components/ui/Button";
 import { ListRow } from "@/components/ui/ListRow";
 import { Pressable } from "@/components/ui/Pressable";
 import { Section } from "@/components/ui/Section";
 import { Switch } from "@/components/ui/Switch";
-import { boxShadow, componentLayout, iconSize, size } from "@/lib/design/tokens";
+import { componentLayout, iconSize, size } from "@/lib/design/tokens";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useToast } from "@/lib/hooks/useToast";
 import { isAnswerNotificationSupported } from "@/lib/notifications/answerNotification";
@@ -56,33 +56,6 @@ const ANSWER_NOTIFICATION_FOOTNOTE = "Get notified when a reply finishes while Q
 const NO_ANCHOR: AnchorRect = { top: 0, bottom: 0, left: 0, width: 0 };
 // Where the Theme row sits in the design frame, for the menu of a sample (the frame grows the menu 13pt below its top).
 const SAMPLE_THEME_ANCHOR: AnchorRect = { top: 548, bottom: 600, left: 16, width: 370 };
-
-// The profile avatar: a raised disc with the initials, or the account photo when there is one.
-function ProfileAvatar({ uri, name }: { uri?: string; name: string }): React.ReactElement {
-  const colors = useThemeColors();
-  const diameter = size.settingsAvatar;
-  return (
-    <View
-      className="items-center justify-center bg-card"
-      style={{
-        width: diameter,
-        height: diameter,
-        borderRadius: diameter / 2,
-        borderWidth: componentLayout.listSection.stroke,
-        borderColor: colors.separator,
-        boxShadow: boxShadow.profileAvatar,
-      }}
-    >
-      {uri !== undefined && uri.length > 0 ? (
-        <Avatar uri={uri} name={name} size={diameter} />
-      ) : (
-        <Text className="font-sans font-semibold text-title-1 text-foreground" maxFontSizeMultiplier={1}>
-          {getInitials(name)}
-        </Text>
-      )}
-    </View>
-  );
-}
 
 export interface SettingsRootProps {
   sample?: SettingsSample;
@@ -180,7 +153,7 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
         scale={1}
       >
         <View className="items-center" style={{ gap: 12, paddingTop: 6 }}>
-          <ProfileAvatar uri={sample ? undefined : user?.avatarurl} name={userName} />
+          <Avatar isRaised size={size.settingsAvatar} uri={sample ? undefined : user?.avatarurl} name={userName} />
           <View className="items-center" style={{ gap: 2 }}>
             <Text
               className="font-sans font-bold text-title-1 text-foreground text-center"
@@ -275,7 +248,9 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
           testID="settings-about"
         />
       </Section>
-      <CardButton label={isSignedIn ? "Sign Out" : "Sign In"} isDestructive={isSignedIn} onPress={handleSignOut} testID="settings-signout" />
+      <Button variant={isSignedIn ? "cardDestructive" : "card"} size="lg" fullWidth onPress={handleSignOut} testID="settings-signout">
+        {isSignedIn ? "Sign Out" : "Sign In"}
+      </Button>
     </SettingsPage>
   );
 }

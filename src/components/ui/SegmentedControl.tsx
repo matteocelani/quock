@@ -1,4 +1,4 @@
-// N-option iOS 27 segmented control — fill-tertiary pill track with a sliding selected-option pill.
+// The design's segmented control (.q-seg): a fill-tertiary pill track, a sliding selected pill, an optional count per option.
 
 import clsx from "clsx";
 import React, { useEffect, useState } from "react";
@@ -9,20 +9,22 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { Pressable } from "@/components/ui/Pressable";
+import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { toggleSpring } from "@/lib/design/motion";
 import { boxShadow, componentLayout } from "@/lib/design/tokens";
 
-export interface SegmentedOption {
+export interface SegmentedOption<T extends string = string> {
   label: string;
-  value: string;
+  value: T;
+  // Shown in secondary beside the label ("Cloud 24"); null while it is not known yet.
+  count?: number | null;
+  testID?: string;
 }
 
-export type SegmentedControlSize = "default" | "compact";
-export interface SegmentedControlProps {
-  options: SegmentedOption[];
-  value: string;
-  onChange: (v: string) => void;
-  size?: SegmentedControlSize;
+export interface SegmentedControlProps<T extends string = string> {
+  options: readonly SegmentedOption<T>[];
+  value: T;
+  onChange: (v: T) => void;
   disabled?: boolean;
   className?: string;
   testID?: string;
@@ -30,47 +32,38 @@ export interface SegmentedControlProps {
 }
 
 const SC = componentLayout.segmentedControl;
-// iOS 27 track tiers: default = 50pt standalone control, compact = 32pt tier that fits a ListRow trailing slot.
-const TRACK_HEIGHTS: Record<SegmentedControlSize, number> = {
-  default: SC.trackHeightLarge,
-  compact: SC.trackHeightSmall,
-};
 
-export function SegmentedControl({
+export function SegmentedControl<T extends string = string>({
   options,
   value,
   onChange,
-  size = "default",
   disabled = false,
   className,
   testID,
   accessibilityLabel,
-}: SegmentedControlProps): React.ReactElement {
-  // Indicator positions in absolute px; hidden until first layout measurement arrives.
+}: SegmentedControlProps<T>): React.ReactElement {
+  const isLargeText = useIsLargeText();
+  const height = isLargeText ? SC.ax.height : SC.height;
+  const inset = isLargeText ? SC.ax.inset : SC.inset;
+  // Indicator positions in absolute px; hidden until the first layout measurement arrives.
   const [width, setWidth] = useState<number>(0);
-  // Inner width = track minus the inset on each side and the inter-option gaps, so option cells and indicator share one grid.
-  const innerWidth = Math.max(
-    0,
-    width - SC.indicatorInset * 2 - SC.optionGap * Math.max(0, options.length - 1),
-  );
-  const segmentWidth = options.length > 0 ? innerWidth / options.length : 0;
+  const segmentWidth = options.length > 0 ? Math.max(0, width - inset * 2) / options.length : 0;
   const selectedIndex = Math.max(
     0,
     options.findIndex((o) => o.value === value),
   );
   const progress = useSharedValue(selectedIndex);
-  // Spring with overshoot — replaces the timing-cut for the iOS feel.
   useEffect(() => {
     progress.value = withSpring(selectedIndex, toggleSpring);
   }, [selectedIndex, progress]);
   const indicatorStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: progress.value * (segmentWidth + SC.optionGap) }],
+    transform: [{ translateX: progress.value * segmentWidth }],
     width: segmentWidth,
   }));
   const handleLayout = (e: LayoutChangeEvent): void => {
     setWidth(e.nativeEvent.layout.width);
   };
-  // Percentage fallback paints an approximate first frame until onLayout delivers exact px widths — Fabric+Pressable drops `flex: 1` here, so widths stay explicit.
+  // Percentage fallback paints an approximate first frame until onLayout delivers exact widths: Fabric drops `flex: 1` on Pressable here.
   const segmentPercent: `${number}%` =
     options.length > 0 ? `${100 / options.length}%` : "100%";
   return (
@@ -78,63 +71,55 @@ export function SegmentedControl({
       onLayout={handleLayout}
       testID={testID}
       accessibilityLabel={accessibilityLabel}
+      accessibilityRole="tablist"
       className={clsx(
-        "bg-fill-tertiary rounded-full flex-row relative",
+        "bg-fill-tertiary rounded-full flex-row",
         disabled && "opacity-50",
         className,
       )}
-      style={{
-        height: TRACK_HEIGHTS[size],
-        padding: SC.indicatorInset,
-        columnGap: SC.optionGap,
-      }}
+      style={{ height, padding: inset }}
     >
-      {/* Hidden until width is measured so the first paint is not misaligned. */}
       {width > 0 ? (
         <Animated.View
           pointerEvents="none"
           className="absolute bg-segmented-selected rounded-full"
-          // Fabric boxShadow renders the kit's CSS blur verbatim (legacy shadowRadius would halve the halo).
-          style={[
-            {
-              top: SC.indicatorInset,
-              bottom: SC.indicatorInset,
-              left: SC.indicatorInset,
-              boxShadow: boxShadow.control,
-            },
-            indicatorStyle,
-          ]}
+          style={[{ top: inset, bottom: inset, left: inset, boxShadow: boxShadow.control }, indicatorStyle]}
         />
       ) : null}
       {options.map((opt) => {
         const isSelected = opt.value === value;
+        const hasCount = opt.count !== undefined && opt.count !== null;
         return (
-          // Design-system Pressable for haptics; no press-scale (a scaling cell inside the track reads wrong). The inner View owns its height explicitly — the Pressable's animated wrapper has no definite height for flex-1 to resolve against.
+          // No press-scale: a scaling cell inside the track reads wrong. The inner View owns its height, since the
+          // Pressable's animated wrapper has no definite height for flex-1 to resolve against.
           <Pressable
             key={opt.value}
-            onPress={() => onChange(opt.value)}
+            onPress={(): void => onChange(opt.value)}
             disabled={disabled}
             scale={1}
+            accessibilityRole="tab"
             accessibilityState={{ selected: isSelected, disabled }}
+            accessibilityLabel={hasCount ? `${opt.label}, ${opt.count}` : opt.label}
+            testID={opt.testID}
             style={{ width: width > 0 ? segmentWidth : segmentPercent }}
           >
             <View
-              className="items-center justify-center"
-              style={{
-                height: TRACK_HEIGHTS[size] - SC.indicatorInset * 2,
-                paddingHorizontal: SC.optionPaddingX,
-              }}
+              className="flex-row items-center justify-center"
+              style={{ height: height - inset * 2, paddingHorizontal: SC.optionPaddingX, gap: SC.countGap }}
             >
+              {/* Selection is the pill and the label's ink: the weight stays medium in both states. */}
               <Text
                 numberOfLines={1}
-                className={clsx(
-                  // Both states use the primary label tint — iOS marks selection with the pill + weight, not color.
-                  "text-footnote text-label",
-                  isSelected ? "font-semibold" : "font-medium",
-                )}
+                maxFontSizeMultiplier={SC.ax.maxTextScale}
+                className={clsx("shrink font-sans font-medium text-subhead", isSelected ? "text-foreground" : "text-label-secondary")}
               >
                 {opt.label}
               </Text>
+              {hasCount ? (
+                <Text numberOfLines={1} maxFontSizeMultiplier={SC.ax.maxTextScale} className="font-sans font-medium text-subhead text-label-secondary">
+                  {opt.count}
+                </Text>
+              ) : null}
             </View>
           </Pressable>
         );

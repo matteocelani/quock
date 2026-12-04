@@ -8,7 +8,7 @@ import Check from "lucide-react-native/icons/check";
 import { Pressable } from "@/components/ui/Pressable";
 import { ProviderLogo } from "@/components/models/ProviderLogo";
 import { useAnchorRef, type ChipMenuItem } from "@/components/models/ChipMenu";
-import { PickerButton } from "@/components/models/PickerStates";
+import { Button } from "@/components/ui/Button";
 import { cardPadding, useSheetMetrics } from "@/components/models/ModelRows";
 import { Spinner } from "@/components/ui/Spinner";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -245,8 +245,14 @@ export function StoppedNote({ icon: Icon, tint, text, actionLabel, actionIcon, o
         <Text className="flex-1 font-sans text-footnote text-label-secondary">{text}</Text>
       </View>
       <View className="flex-row flex-wrap" style={{ gap: NOTE.gap }}>
-        <PickerButton label={actionLabel} icon={actionIcon} onPress={onAction} variant="primary" size="sm" />
-        {retry ? <PickerButton label={retry.label} icon={retry.icon} onPress={retry.onPress} size="sm" testID="model-storage-retry" /> : null}
+        <Button variant="primary" size="md" icon={actionIcon} onPress={onAction}>
+          {actionLabel}
+        </Button>
+        {retry ? (
+          <Button variant="secondary" size="md" icon={retry.icon} onPress={retry.onPress} testID="model-storage-retry">
+            {retry.label}
+          </Button>
+        ) : null}
       </View>
     </View>
   );
