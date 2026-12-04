@@ -115,7 +115,7 @@ Features today: `chat`, `auth`, `models`, `settings`.
 | Repository pattern | `src/lib/db/chatRepository.ts` · `messageRepository.ts` · `attachmentRepository.ts` |
 | DB schema | `src/lib/db/schema.ts` |
 | Branded ID types | `src/lib/types/ids.ts` |
-| Design tokens (numeric) | `src/lib/design/tokens.ts` |
+| Design tokens (numeric) | `src/lib/design/tokens/` |
 | Spring configs | `src/lib/design/motion.ts` |
 | Color palette + semantic layer | `src/lib/design/colors.cjs` |
 | Theme context | `src/lib/theme/ThemeContext.tsx` |
@@ -146,7 +146,7 @@ Features today: `chat`, `auth`, `models`, `settings`.
 | Icon-only floating button | `<GlassOrb interactive>` with `borderRadius={999}`. |
 | New native capability | Only when the JS surface genuinely cannot reach it. A LOCAL Expo module in `modules/<name>/` — autolinked at prebuild, so it adds no npm package, and the generated root `ios/`/`android/` stay gitignored while the module's own native sources are committed. The JS wrapper is not part of it: the native side registers by name, so the wrapper follows the placement rule and lives with its consumer. Load it with `requireOptionalNativeModule` so the platforms you did not build for, and Jest, degrade to a no-op instead of throwing. No gate in this repo compiles native code — run a device build before calling it done. |
 | New magic number | Module-local → `src/modules/<feature>/constants.ts`. Shared by 2+ modules → `src/lib/constants/magic-numbers.ts`. Never inline. |
-| New design value (color, spacing, motion) | Extend one of the three design files (`colors.cjs`, `tailwind.config.js`, `tokens.ts`). Never inline at the use-site. |
+| New design value (color, spacing, motion) | Extend one of the three design files (`colors.cjs`, `tailwind.config.js`, `tokens/`). Never inline at the use-site. |
 
 ---
 
@@ -188,7 +188,7 @@ Features today: `chat`, `auth`, `models`, `settings`.
 - No arbitrary Tailwind values (`w-[50px]`, `text-[13px]`, `bg-[#xxx]`). Use the scale or extend `tailwind.config.js`.
 - Semantic color classes (`bg-card`, `text-muted-foreground`) or `useThemeColors()` — never palette accessors (`gray2`), never inline hex.
 - `clsx` for dynamic class merges — never template strings.
-- **Tailwind-first scale.** Use stock Tailwind classes for fonts, spacing, tracking, radii. Never redefine a stock name with a different value, and never add a custom tier that's a synonym for a value a stock class already renders. NativeWind inlines `rem` at **14px** here (metro default, not overridden), so a stock class renders at 0.875× its web px — e.g. `text-xs` = 10.5px, `rounded-lg` = 7px. A custom px tier is allowed only where stock genuinely lacks a step a layout needs (e.g. `p-4.5` = 18px). `tokens.ts` holds only axes Tailwind can't express (icons, shadows, z-layers, motion, per-component layout) — one home per value, no synonyms.
+- **Tailwind-first scale.** Use stock Tailwind classes for fonts, spacing, tracking, radii. Never redefine a stock name with a different value, and never add a custom tier that's a synonym for a value a stock class already renders. NativeWind inlines `rem` at **14px** here (metro default, not overridden), so a stock class renders at 0.875× its web px — e.g. `text-xs` = 10.5px, `rounded-lg` = 7px. A custom px tier is allowed only where stock genuinely lacks a step a layout needs (e.g. `p-4.5` = 18px). `tokens/` holds only axes Tailwind can't express (icons, shadows, z-layers, motion, per-component layout) — one home per value, no synonyms.
 
 ### Components & React
 
@@ -340,7 +340,7 @@ The design source lives in four files. Components consume from them — never in
 - `src/lib/design/colors.cjs` — Apple HIG palette + shadcn semantic layer (background, foreground, card, primary, secondary, muted, destructive, destructive-soft, border, ring) + iOS 27 semantics: translucent label ramp (`label`, `label-secondary`, `label-tertiary`), translucent separators (`separator`, `separator-opaque`), system fills (`fill-secondary`, `fill-tertiary`, `fill-quaternary`), `segmented-selected`, `toggle-on`, `scrim-sheet`, plus the redesign's `surface-raised` / `-card` / `-tile` (raised layers, elevated in Dark) and `signature` / `signature-ink` (Aqua Splash). The last five have their Tailwind class (`bg-surface-raised`, `bg-surface-raised-card`, `bg-surface-raised-tile`, `signature`, `signature-ink`) and their `ThemeContext` variable; the signature shows only as light.
 - `tailwind.config.js` — named spacing, tracking presets, and the iOS 27 type ramp (`text-large-title` … `text-caption-2`) — px-defined so each style renders at its exact pt (NativeWind rem is 14px; stock `text-*` tiers cannot express the ramp). Emphasized pairings at use-sites: `text-headline`/`text-body` and below take `font-semibold`; `text-title-2`, `text-title-1` and `text-large-title` take `font-bold` (Apple's Emphasized tiers).
 - `src/lib/design/motion.ts` — springs and easing curves. Never call `Easing.bezier()` at a use-site.
-- `src/lib/design/tokens.ts` — numeric tokens (icon size, stroke width, motion timings, component layout, opacity tiers, shadow profiles, `boxShadow.glass` recipes, sheet primitive geometry).
+- `src/lib/design/tokens/` — numeric tokens (icon size, stroke width, motion timings, component layout, opacity tiers, shadow profiles, `boxShadow.glass` recipes, sheet primitive geometry). `index.ts` is the compatibility entrypoint for `@/lib/design/tokens`; `colors.ts`, `foundation.ts`, `type.ts`, `sheet.ts` and `components/` own their sectors. Split only on a clean sector seam, not at a fixed line count.
 
 **Layering**: body = gray6, cards = white; secondary text = translucent `label-secondary` (via `muted-foreground`); hairlines = translucent `separator` (via `border`) — iOS grouped-list pattern, mandatory.
 
@@ -497,7 +497,7 @@ pnpm lint         → 0 errors, 0 new warnings
 pnpm test         → all passing
 ```
 
-`.github/workflows/ci.yml` runs the same three commands, plus the screen catalogue check (`node design/scripts/catalogue.cjs --check`), on every PR into `develop`. PRs cannot merge on red CI.
+`.github/workflows/ci.yml` runs the same three commands, plus the screen catalogue (`node design/scripts/catalogue.cjs --check`), retired token names (`node design/scripts/check-tokens.cjs`) and generated tokens (`node design/scripts/export-tokens.cjs --check`), on every PR into `develop`. PRs cannot merge on red CI.
 
 ---
 

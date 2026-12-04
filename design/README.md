@@ -17,7 +17,7 @@ Everything here is public and free to open. The design file is a standard `.fig`
 | `assets/providers/`         | Model provider logos (MIT, lobe-icons), shown only to identify each provider's models. No Ollama mark.                                                                                                                                                                                                                        |
 | `scripts/build.cjs`         | Rebuilds `quock.fig` from `v2/` and the tokens.                                                                                                                                                                                                                                                                               |
 | `scripts/catalogue.cjs`     | Regenerates `SCREENS.md` from the frames' comments; `--check` is the CI gate.                                                                                                                                                                                                                                                  |
-| `scripts/export-tokens.cjs` | Regenerates `tokens/` from the code and, with `--import`, loads them into `quock.fig`.                                                                                                                                                                                                                                        |
+| `scripts/export-tokens.cjs` | Regenerates `tokens/` from the code; `--check` is the CI gate and `--import` loads them into `quock.fig`.                                                                                                                                                                                                                                        |
 
 ## Pages in `quock.fig`
 
@@ -105,7 +105,7 @@ The variables in `quock.fig` carry the code's names, so a value picked in the de
 | Color (Light, Dark) | Tailwind color classes (a redesign token gets its class on first use) | `label-secondary` → `text-label-secondary`    |
 | Spacing             | Tailwind spacing keys (a `.` is written `_`), at NativeWind's 14px rem | `4` = 14pt → `p-4`, `4_5` = 18pt → `p-4.5`    |
 | Radius              | Tailwind radius keys, at 14px rem                                      | `2xl` = 14pt → `rounded-2xl`                  |
-| Layout              | Paths in `src/lib/design/tokens.ts`                                    | `sheetPrimitive/cornerRadiusTop` = 34         |
+| Layout              | Paths in `src/lib/design/tokens/`                                    | `sheetPrimitive/cornerRadiusTop` = 34         |
 | Typography          | The iOS 27 type ramp in `tailwind.config.js`                           | `body/emphasized` → `text-body font-semibold` |
 
 To bring the file up to date after a design value changes in code:
