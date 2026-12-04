@@ -6,7 +6,6 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ModelPickerView,
   type CloudStatus,
-  type PickerDialog,
   type PickerPage,
   type PickerTab,
 } from "@/components/models/ModelPickerView";
@@ -31,7 +30,10 @@ import { SHEET_CLOSE_DELAY_MS } from "@/modules/models/constants";
 import { buildCloudList, type CloudFilter } from "@/modules/models/lib/cloudList";
 import { IS_COMPACTED } from "@/components/models/OnDeviceDownloadSection";
 import { useOnDeviceDownloadsStore } from "@/modules/models/stores/onDeviceDownloads.store";
+import type { PickerDialog } from "@/components/models/PickerDialogs";
 import { useOnDevicePreparingStore } from "@/modules/models/stores/onDevicePreparing.store";
+import { useRetryWhenSpaceFrees } from "@/modules/models/hooks/useRetryWhenSpaceFrees";
+import { isDamaged } from "@/modules/models/lib/downloadStatus";
 import type { CloudModel } from "@/modules/models/api/models";
 
 export interface ModelPickerSheetProps {
@@ -49,7 +51,7 @@ export function ModelPickerSheet({ visible, onClose, chatId }: ModelPickerSheetP
   const startSignIn = useStartSignIn();
   const isOnDeviceEnabled = visible && isOnDeviceSupported();
   const appleState = useAppleIntelligence();
-  const { pull, pause, cancel } = useCreateOnDeviceModel();
+  const { pull, pause, cancel, redownload } = useCreateOnDeviceModel();
   const { remove } = useDeleteOnDeviceModel();
   const downloads = useOnDeviceDownloadsStore((s) => s.downloads);
   const preparingName = useOnDevicePreparingStore((s) => s.model);
@@ -66,6 +68,7 @@ export function ModelPickerSheet({ visible, onClose, chatId }: ModelPickerSheetP
   const [tab, setTab] = useState<PickerTab>("cloud");
   const [query, setQuery] = useState("");
   const [libraryQuery, setLibraryQuery] = useState("");
+  const [isFitsOnly, setIsFitsOnly] = useState(true);
   // Independent toggles rather than one selection: asking for a model that sees and is cheap is a real request.
   const [filters, setFilters] = useState<readonly CloudFilter[]>([]);
   // Tracks which model is being confirmed (showing the check) before close.
@@ -79,6 +82,7 @@ export function ModelPickerSheet({ visible, onClose, chatId }: ModelPickerSheetP
       setFilters([]);
       setQuery("");
       setLibraryQuery("");
+      setIsFitsOnly(true);
       setPage("list");
       setDialog(null);
     }
@@ -96,6 +100,16 @@ export function ModelPickerSheet({ visible, onClose, chatId }: ModelPickerSheetP
   );
   const catalogQuery = useListOnDeviceCatalog(isOnDeviceEnabled && page === "library");
   const freeBytes = useFreeDiskSpace(isOnDeviceEnabled, `${localModels.length}:${downloads.size}`);
+  // Damaged files are deleted before the model comes down again (82); anything else carries on from what it has.
+  const resume = useCallback(
+    (model: string): void => {
+      const download = downloads.get(model);
+      if (download !== undefined && isDamaged(download)) redownload(model);
+      else pull(model);
+    },
+    [downloads, pull, redownload],
+  );
+  const retryable = useRetryWhenSpaceFrees(isOnDeviceEnabled, downloads, pull);
 
   // Opens on the tab the current model lives on, so "in use" is always in view.
   useEffect(() => {
@@ -136,7 +150,7 @@ export function ModelPickerSheet({ visible, onClose, chatId }: ModelPickerSheetP
   );
   const dismissDialog = useCallback((): void => setDialog(null), []);
   const confirmDialog = useCallback((): void => {
-    if (dialog?.kind === "remove") remove(dialog.model.name);
+    if (dialog?.kind === "remove") dialog.models.forEach((m) => remove(m.name));
     else if (dialog?.kind === "cancel") cancel(dialog.model);
     else if (dialog?.kind === "download") pull(dialog.entry.model);
     setDialog(null);
@@ -184,12 +198,13 @@ export function ModelPickerSheet({ visible, onClose, chatId }: ModelPickerSheetP
         preparingName,
         removedName,
         freeBytes,
+        retryable,
         appleState,
         actions: {
           onUse: handlePick,
           onSetDefault: handleSetDefault,
-          onRemove: (model): void => setDialog({ kind: "remove", model }),
-          onResume: pull,
+          onRemove: (models): void => setDialog({ kind: "remove", models }),
+          onResume: resume,
           onPause: pause,
           onCancelDownload: (model): void =>
             setDialog({ kind: "cancel", model, completedBytes: downloads.get(model)?.completed ?? 0 }),
@@ -200,7 +215,9 @@ export function ModelPickerSheet({ visible, onClose, chatId }: ModelPickerSheetP
         catalog: catalogQuery.data ?? [],
         isLoading: catalogQuery.isLoading,
         onRequestDownload: requestDownload,
-        onResume: pull,
+        onResume: resume,
+        isFitsOnly,
+        onToggleFits: (): void => setIsFitsOnly((prev) => !prev),
       }}
       dialog={dialog}
       onDialogConfirm={confirmDialog}

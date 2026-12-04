@@ -8,6 +8,7 @@ export function formatBytes(bytes: number): string {
   if (bytes <= 0) return "—";
   if (bytes < BYTES_PER_KB) return `${bytes} B`;
   if (bytes < BYTES_PER_MB) return `${Math.round(bytes / BYTES_PER_KB)} KB`;
-  if (bytes < BYTES_PER_GB) return `${(bytes / BYTES_PER_MB).toFixed(1)} MB`;
+  // One decimal only when it says something: "38 MB", "12.4 MB", as the frames write them.
+  if (bytes < BYTES_PER_GB) return `${(bytes / BYTES_PER_MB).toFixed(1).replace(/\.0$/, "")} MB`;
   return `${(bytes / BYTES_PER_GB).toFixed(2)} GB`;
 }

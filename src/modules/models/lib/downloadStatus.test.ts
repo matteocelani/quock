@@ -2,6 +2,9 @@ import {
   describeStoppedDownload,
   downloadingLine,
   estimateTimeLeft,
+  hasSpaceGrown,
+  isDamaged,
+  isStoppedForStorage,
   menuTitle,
 } from "@/modules/models/lib/downloadStatus";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
@@ -80,5 +83,24 @@ describe("menuTitle", () => {
   it("shows progress while downloading and the size once installed", () => {
     expect(menuTitle("gemma4:e2b-mlx-bf16", download(), 0)).toBe("gemma4:e2b · 4.3 of 10.2 GB");
     expect(menuTitle("qwen3.5:0.8b-mlx-bf16", undefined, 0.7 * GB)).toBe("qwen3.5:0.8b · 0.7 GB");
+  });
+});
+
+describe("hasSpaceGrown", () => {
+  it("tries again only once the space grew by the threshold", () => {
+    expect(hasSpaceGrown(1.1 * GB, 1.15 * GB, 0.1 * GB)).toBe(false);
+    expect(hasSpaceGrown(1.1 * GB, 5.3 * GB, 0.1 * GB)).toBe(true);
+    expect(hasSpaceGrown(1.1 * GB, 0.9 * GB, 0.1 * GB)).toBe(false);
+  });
+});
+
+describe("isStoppedForStorage and isDamaged", () => {
+  it("tell the two failures that a plain resume cannot fix", () => {
+    const storage = download({ hasFailed: true, errorMessage: "This model needs 4.2 GB of free storage and 1.1 GB is available." });
+    const damaged = download({ hasFailed: true, errorMessage: "The files of gemma4:e2b are damaged. Remove the model and download it again." });
+    expect(isStoppedForStorage(storage)).toBe(true);
+    expect(isDamaged(storage)).toBe(false);
+    expect(isDamaged(damaged)).toBe(true);
+    expect(isStoppedForStorage(download())).toBe(false);
   });
 });

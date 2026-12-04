@@ -6,6 +6,7 @@ import { useRef } from "react";
 import { removeOnDeviceModel } from "@/lib/onDevice/onDeviceLLM";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useToast } from "@/lib/hooks/useToast";
+import { removeModelFailedToast } from "@/lib/hooks/toastCatalog";
 
 export interface UseDeleteOnDeviceModelResult {
   remove: (model: string) => void;
@@ -29,12 +30,7 @@ export function useDeleteOnDeviceModel(): UseDeleteOnDeviceModelResult {
     },
     onError: (err, model) => {
       console.warn("useDeleteOnDeviceModel: remove failed", err);
-      toast({
-        title: `Couldn't remove ${model}.`,
-        description: err.message,
-        tone: "error",
-        action: { label: "Try Again", onPress: (): void => retryRef.current(model) },
-      });
+      toast(removeModelFailedToast(model, err.message, (): void => retryRef.current(model)));
     },
   });
   retryRef.current = mutation.mutate;

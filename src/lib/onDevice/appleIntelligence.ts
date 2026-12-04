@@ -11,6 +11,8 @@ import type {
 
 // The model name a chat pins; it is not an Ollama tag, so nothing else can collide with it.
 export const APPLE_INTELLIGENCE_MODEL = "apple-intelligence";
+// Its name wherever a person reads it: the header pill, the picker card, a search match.
+export const APPLE_INTELLIGENCE_LABEL = "Apple Intelligence";
 
 export type AppleIntelligenceState =
   | "available"

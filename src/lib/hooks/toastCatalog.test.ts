@@ -1,8 +1,8 @@
 import {
   attachLimitToast,
   cameraDeniedToast,
-  mailUnavailableToast,
   modelReadyToast,
+  noMailAccountToast,
   sendFailedToast,
   linkFailedToast,
   notificationsDeniedToast,
@@ -59,7 +59,7 @@ describe("toast catalog", () => {
   });
 
   it("words the mail and model-ready toasts as the catalogue does", () => {
-    expect(mailUnavailableToast("hello@ollama.com").description).toBe("Write to hello@ollama.com.");
+    expect(noMailAccountToast("hello@ollama.com").description).toBe("Write to hello@ollama.com.");
     const ready = modelReadyToast("qwen3.5:2b", "1.6 GB", () => undefined);
     expect(ready.title).toBe("qwen3.5:2b is ready");
     expect(ready.description).toBe("1.6 GB · works offline");

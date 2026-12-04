@@ -56,6 +56,25 @@ export function linkFailedToast(url: string): ToastOptions {
   };
 }
 
+// Mail has no account to send from: the address goes in the body and on the clipboard.
+export function noMailAccountToast(address: string): ToastOptions {
+  return {
+    title: "No Mail account on this iPhone",
+    description: `Write to ${address}.`,
+    tone: "info",
+    action: copyAction("Copy Address", address),
+  };
+}
+
+export function signOutFailedToast(onRetry: () => void): ToastOptions {
+  return {
+    title: "Couldn't sign out.",
+    description: "Check your connection, then try again.",
+    tone: "error",
+    action: { label: "Try Again", onPress: onRetry },
+  };
+}
+
 export function notifyAskToast(
   chatTitle: string,
   onNotify: () => void,
@@ -157,15 +176,6 @@ export function partialAttachToast(attached: number, picked: number, isOverCap: 
   };
 }
 
-export function signOutFailedToast(onTryAgain: () => void): ToastOptions {
-  return {
-    title: "Couldn't sign out.",
-    description: "Check your connection, then try again.",
-    tone: "error",
-    action: tryAgainAction(onTryAgain),
-  };
-}
-
 export function stopSharingFailedToast(onTryAgain: () => void): ToastOptions {
   return {
     title: "Couldn't stop sharing.",
@@ -181,16 +191,6 @@ export function notifyFailedToast(onTryAgain: () => void): ToastOptions {
     description: "Try again in a moment.",
     tone: "error",
     action: tryAgainAction(onTryAgain),
-  };
-}
-
-// No mail app set up: the address is the way out.
-export function mailUnavailableToast(address: string): ToastOptions {
-  return {
-    title: "No Mail account on this iPhone",
-    description: `Write to ${address}.`,
-    tone: "info",
-    action: copyAction("Copy Address", address),
   };
 }
 
@@ -234,4 +234,51 @@ export function sessionExpiredToast(): ToastOptions {
 // Delete Chat acts at once; Undo stays for 6 s.
 export function chatDeletedToast(onUndo: () => void): ToastOptions {
   return { title: "Chat deleted", tone: "success", action: { label: "Undo", onPress: onUndo } };
+}
+
+export function continueFailedToast(onTryAgain: () => void): ToastOptions {
+  return {
+    title: "Couldn't continue this reply.",
+    description: "Check your connection, then try again.",
+    tone: "error",
+    action: tryAgainAction(onTryAgain),
+  };
+}
+
+export function copyFailedToast(onTryAgain: () => void): ToastOptions {
+  return {
+    title: "Couldn't copy the reply.",
+    description: "The clipboard isn't available right now.",
+    tone: "error",
+    action: tryAgainAction(onTryAgain),
+  };
+}
+
+// Branch tapped: the person lands in the new branch, and the toast leads back.
+export function branchReadyToast(branchTitle: string, onOpenOriginal: () => void): ToastOptions {
+  return {
+    title: "Branch ready",
+    description: branchTitle,
+    tone: "success",
+    action: { label: "Open Original", onPress: onOpenOriginal },
+  };
+}
+
+// The branch finished after the person left the chat it came from.
+export function branchReadyElsewhereToast(onOpen: () => void): ToastOptions {
+  return { title: "Branch ready", description: "It's at the top of your chats.", tone: "info", action: { label: "Open", onPress: onOpen } };
+}
+
+export function branchFailedToast(onTryAgain: () => void): ToastOptions {
+  return {
+    title: "Couldn't create the branch.",
+    description: "This iPhone may be low on storage.",
+    tone: "error",
+    action: tryAgainAction(onTryAgain),
+  };
+}
+
+// The body is the engine's own reason ("It's still loading. Try again in a moment.").
+export function removeModelFailedToast(model: string, reason: string, onTryAgain: () => void): ToastOptions {
+  return { title: `Couldn't remove ${model}.`, description: reason, tone: "error", action: tryAgainAction(onTryAgain) };
 }

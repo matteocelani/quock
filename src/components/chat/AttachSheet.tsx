@@ -3,7 +3,7 @@
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import React, { useCallback } from "react";
-import { Text, View } from "react-native";
+import { ScrollView, Text, View, useWindowDimensions } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import Brain from "lucide-react-native/icons/brain";
 import Camera from "lucide-react-native/icons/camera";
@@ -16,7 +16,8 @@ import { readUriAsBytes } from "@/modules/chat/lib/imageUpload";
 import { baseAnimationDurationMs } from "@/lib/design/motion";
 import { useToast } from "@/lib/hooks/useToast";
 import { attachLimitToast, cameraDeniedToast, partialAttachToast } from "@/lib/hooks/toastCatalog";
-import { componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
+import { componentLayout, strokeWidth } from "@/lib/design/tokens";
+import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { GlassOrb } from "@/components/ui/GlassOrb";
 import { AttachTile, ThinkingRow } from "@/components/chat/AttachSheetRows";
@@ -217,6 +218,8 @@ export interface AttachPanelViewProps {
 }
 
 // The panel itself: glass, the composer's width, the sources over the Thinking card. Web search is not here, its pill in the composer is the toggle.
+// design: 10-home.html#Home · attach panel
+// design: 10-home.html#Home · attach limits
 export function AttachPanelView({
   isFull,
   hasThinking,
@@ -229,19 +232,24 @@ export function AttachPanelView({
 }: AttachPanelViewProps): React.ReactElement {
   const colors = useThemeColors();
   const panel = componentLayout.attachPanel;
+  const isLarge = useIsLargeText();
+  const { height: windowHeight } = useWindowDimensions();
+  // The composer's column: the panel is always as wide as the card under it.
+  const card = componentLayout.composerCard;
   return (
     <Animated.View
       entering={FadeIn.duration(baseAnimationDurationMs)}
       exiting={FadeOut.duration(baseAnimationDurationMs)}
       className="self-center"
-      style={{ width: "100%", maxWidth: componentLayout.attachStrip.maxWidth, paddingHorizontal: componentLayout.composerCard.sidePad, marginBottom: panel.gap }}
+      style={{ width: "100%", maxWidth: card.maxWidth + card.sidePad * 2, paddingHorizontal: card.sidePad, marginBottom: panel.gap }}
     >
       <GlassOrb variant="regular" borderRadius={panel.radius}>
-        <View style={{ padding: panel.pad, gap: panel.gap }}>
+        {/* At accessibility sizes the panel may outgrow the room above the composer: it scrolls instead of running under the header. */}
+        <ScrollView scrollEnabled={isLarge} bounces={false} style={{ maxHeight: isLarge ? windowHeight * panel.maxHeightRatioLarge : undefined }} contentContainerStyle={{ padding: panel.pad, gap: panel.gap }}>
           {isFull ? (
-            <View className="flex-row items-center" style={{ gap: 6, paddingHorizontal: 8, paddingTop: 4 }}>
-              <Info size={iconSize.sm + 1} color={colors.labelSecondary} strokeWidth={strokeWidth.bold} />
-              <Text className="font-sans text-footnote text-label-secondary">
+            <View className="flex-row items-center" style={{ gap: panel.notice.gap, paddingHorizontal: panel.notice.padX, paddingTop: panel.notice.padTop }}>
+              <Info size={panel.notice.glyph} color={colors.labelSecondary} strokeWidth={strokeWidth.bold} />
+              <Text className="flex-1 font-sans text-footnote text-label-secondary">
                 A message carries up to {ATTACHMENT_SELECTION_LIMIT} attachments.
               </Text>
             </View>
@@ -260,7 +268,7 @@ export function AttachPanelView({
               onToggle={onToggleThinking}
             />
           </View>
-        </View>
+        </ScrollView>
       </GlassOrb>
     </Animated.View>
   );

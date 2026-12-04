@@ -1,5 +1,4 @@
 // The Settings "Answer notifications" switch: asks iOS when turned on and stays in step with the real permission.
-// Extracted from SettingsView so the view stays under the size budget.
 
 import { useCallback, useEffect } from "react";
 import { AppState } from "react-native";

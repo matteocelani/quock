@@ -16,19 +16,18 @@ import { ListRow } from "@/components/ui/ListRow";
 import { Section } from "@/components/ui/Section";
 import { BearTile } from "@/components/ui/Tile";
 import { componentLayout, size } from "@/lib/design/tokens";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
 import type { SettingsSample } from "@/components/settings/settingsSample";
 import { useAbout } from "@/modules/settings/hooks/useAbout";
 
 
+// design: 50-settings.html#Settings · about
 export function AboutView({ sample }: { sample?: SettingsSample }): React.ReactElement {
   const router = useRouter();
-  const colors = useThemeColors();
   const { openPrivacy, openTerms, openSupport, openRepo, rate, share, versionLabel } = useAbout();
   return (
     <SettingsPage title="About" testID="settings-about-page">
       <View className="items-center" style={{ gap: 14, paddingTop: 6 }}>
-        <BearTile accessibilityLabel="Quock" />
+        <BearTile />
         <View className="items-center" style={{ gap: 4 }}>
           <Text className="font-sans font-bold text-title-1 text-foreground">Quock</Text>
           <Text
@@ -43,18 +42,9 @@ export function AboutView({ sample }: { sample?: SettingsSample }): React.ReactE
         <ListRow icon={Share} label="Share Quock" onPress={share} />
         <ListRow icon={Star} label="Rate Quock" accessory="external" onPress={rate} />
         <ListRow
-          leading={
-            <View
-              className="items-center justify-center bg-fill-tertiary"
-              style={{
-                width: componentLayout.listSection.iconTile,
-                height: componentLayout.listSection.iconTile,
-                borderRadius: componentLayout.listSection.iconTileRadius,
-              }}
-            >
-              <GithubSvg width={size.iconRowBrand} height={size.iconRowBrand} color={colors.foreground} />
-            </View>
-          }
+          renderGlyph={(color, scale): React.ReactNode => (
+            <GithubSvg width={size.iconRowBrand * scale} height={size.iconRowBrand * scale} color={color} />
+          )}
           label="Quock on GitHub"
           accessory="external"
           onPress={openRepo}

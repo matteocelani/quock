@@ -1,11 +1,21 @@
 // The model sheet, drawn from what it is handed: no network, no stores. `ModelPickerSheet` wires it to the real data and
 // the previews feed it mock data, so the same screen can be compared with every frame of the design.
 
-import { LinearGradient } from "expo-linear-gradient";
+// design: 30-model.html#Model · cloud
+// design: 30-model.html#Model · cloud · scrolled
+// design: 30-model.html#Model · cloud · searching
+// design: 30-model.html#Model · cloud · filtered
+// design: 30-model.html#Model · offline
+// design: 30-model.html#Model · no matches
+// design: 30-model.html#Model · loading
+// design: 30-model.html#Model · could not load
+// design: 30-model.html#Model · no cloud models
+// design: 30-model.html#Model · default model
+// design: 30-model.html#Model · cloud · AX3
+
 import React, { useRef, useState } from "react";
 import { Platform, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Check from "lucide-react-native/icons/check";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import CloudAlert from "lucide-react-native/icons/cloud-alert";
 import CloudIcon from "lucide-react-native/icons/cloud";
@@ -19,13 +29,11 @@ import { ChipMenu, useChipMenu, type ChipMenuState } from "@/components/models/C
 import { LocalModels, type LocalActions } from "@/components/models/LocalModels";
 import {
   CloudRow,
+  FilterChip,
   FilterRow,
   InUseCard,
   LocalSearchRow,
-  ModelCard,
-  ModelSection,
   filterLabel,
-  useIsLargeText,
   useSheetMetrics,
 } from "@/components/models/ModelRows";
 import { OnDeviceLibrary } from "@/components/models/OnDeviceDownloadSection";
@@ -36,16 +44,18 @@ import {
   type PickerStateAction,
 } from "@/components/models/PickerStates";
 import { AppleIntelligenceCard } from "@/components/models/AppleIntelligenceCard";
+import { PickerDialogs, type PickerDialog } from "@/components/models/PickerDialogs";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Button } from "@/components/ui/Button";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Pressable } from "@/components/ui/Pressable";
 import { IconButton } from "@/components/ui/IconButton";
 import { Sheet } from "@/components/ui/Sheet";
+import { ScrollEdgeBlur } from "@/components/ui/ScrollEdgeBlur";
+import { Section } from "@/components/ui/Section";
 import { SheetHeader } from "@/components/ui/SheetHeader";
-import { withAlpha } from "@/lib/design/color";
 import { componentLayout, iconSize } from "@/lib/design/tokens";
+import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import {
   APPLE_INTELLIGENCE_MODEL,
@@ -66,7 +76,6 @@ import {
   DEVICE_NOUN,
   describeNoMatches,
   formatModelBytes,
-  installedSizeEstimate,
   splitModelName,
 } from "@/modules/models/lib/localModels";
 import { MODEL_PICKER_SHEET_SNAP } from "@/modules/models/constants";
@@ -75,11 +84,6 @@ import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads
 export type PickerTab = "local" | "cloud";
 export type CloudStatus = "signedOut" | "loading" | "offline" | "error" | "empty" | "ready";
 export type PickerPage = "list" | "library";
-
-export type PickerDialog =
-  | { kind: "remove"; model: CloudModel }
-  | { kind: "cancel"; model: string; completedBytes: number }
-  | { kind: "download"; entry: OnDeviceModelInfo; isCompacted: boolean };
 
 export interface ModelPickerViewProps {
   visible: boolean;
@@ -114,6 +118,8 @@ export interface ModelPickerViewProps {
     preparingName: string | null;
     removedName: string | null;
     freeBytes: number | null;
+    // Downloads stopped for storage whose free space has changed since: they offer Try Again.
+    retryable?: ReadonlySet<string>;
     appleState: AppleIntelligenceState;
     actions: Omit<LocalActions, "openMenu">;
   };
@@ -122,6 +128,9 @@ export interface ModelPickerViewProps {
     isLoading: boolean;
     onRequestDownload: (entry: OnDeviceModelInfo) => void;
     onResume: (model: string) => void;
+    // "Fits this iPhone": on (the default), the sizes this device can't run are left out with a line saying which.
+    isFitsOnly?: boolean;
+    onToggleFits?: () => void;
   };
   // Previews only: a menu already open, and a list already scrolled (to the end, or by this many points).
   menuOverride?: ChipMenuState | null;
@@ -139,17 +148,12 @@ function isActive(name: string, activeName: string | undefined, confirming: stri
   return (activeName !== undefined && normalizeModelName(activeName) === target) || confirming === name;
 }
 
-// Fades the list into the sheet at its edges, in place of a hard cut.
-function Fade({ edge, height, color }: { edge: "top" | "bottom"; height: number; color: string }): React.ReactElement {
-  const clear = withAlpha(color, 0);
-  return (
-    <LinearGradient
-      pointerEvents="none"
-      colors={edge === "top" ? [color, clear] : [clear, color]}
-      style={{ position: "absolute", left: 0, right: 0, height, ...(edge === "top" ? { top: 0 } : { bottom: 0 }) }}
-    />
-  );
+function EdgeFade({ edge, color }: { edge: "top" | "bottom"; color: string }): React.ReactElement | null {
+  const height = componentLayout.modelPicker.edgeFade[edge];
+  return <ScrollEdgeBlur edge={edge} height={height} intensity={0} variant="fade" fade={{ color, height }} />;
 }
+
+const MP = componentLayout.modelPicker;
 
 export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement {
   const { page, tab, query, isDefaultMode, isOnDeviceEnabled, activeName, confirmingName, cloud, local, dialog } = props;
@@ -201,9 +205,8 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
 
   const activeEntry: CloudEntry | undefined =
     !hasFilters && needle === "" ? cloud.list.all.find((e) => isActive(e.model.name, activeName, null)) : undefined;
-  const renderCloudRows = (entries: readonly CloudEntry[], highlight: string): React.ReactElement => (
-    <ModelCard>
-      {entries.map((entry, index) => (
+  const renderCloudRows = (entries: readonly CloudEntry[], highlight: string): React.ReactElement[] =>
+    entries.map((entry, index) => (
         <CloudRow
           key={entry.model.name}
           entry={entry}
@@ -212,15 +215,17 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
           isSelected={isActive(entry.model.name, activeName, confirmingName)}
           onPress={(): void => props.onPickCloud(entry.model)}
         />
-      ))}
-    </ModelCard>
-  );
+    ));
 
   const noMatches = (isEverywhere: boolean): React.ReactElement => (
-    <View className="items-center" style={{ paddingTop: 22, paddingHorizontal: 20, paddingBottom: 6, gap: 6 }} testID="model-no-matches">
+    <View
+      className="items-center"
+      style={{ paddingTop: MP.noMatches.padTop, paddingHorizontal: MP.state.padX, paddingBottom: MP.noMatches.padBottom, gap: MP.state.gap }}
+      testID="model-no-matches"
+    >
       <Text className="font-sans font-semibold text-headline text-foreground text-center">No models match</Text>
       <Text className="font-sans text-subhead text-label-secondary text-center">{describeNoMatches(query, filterLabels, isEverywhere)}</Text>
-      <View style={{ marginTop: 10 }}>
+      <View style={{ marginTop: MP.noMatches.buttonTop }}>
         <Button variant="plain" size="md" onPress={resetAll} testID="model-reset">
           Show All Models
         </Button>
@@ -268,11 +273,8 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
         <PickerState
           icon={CloudIcon}
           title="No cloud models available"
-          lines={
-            stillWorks
-              ? ["Ollama has no cloud models for this account", `right now. ${stillWorks}`]
-              : ["Ollama has no cloud models for this account right now."]
-          }
+          // One paragraph: it wraps where the width and the text size put the break.
+          lines={[stillWorks ? `Ollama has no cloud models for this account right now. ${stillWorks}` : "Ollama has no cloud models for this account right now."]}
           actions={localAction}
           testID="model-empty"
         />
@@ -283,7 +285,15 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
     return (
       <>
         {hasFilters ? (
-          <View className="flex-row items-center" style={{ paddingHorizontal: 16, marginTop: -4, marginBottom: -2, gap: 4 }}>
+          <View
+            className="flex-row flex-wrap items-center"
+            style={{
+              paddingHorizontal: componentLayout.listSection.insetX,
+              marginTop: -MP.filterSummary.pullUp,
+              marginBottom: -MP.filterSummary.pullDown,
+              gap: MP.filterSummary.gap,
+            }}
+          >
             <Text className="font-sans text-footnote text-label-secondary" testID="model-filter-summary">
               {cloud.list.matches.length} of {cloud.list.all.length} models ·
             </Text>
@@ -294,14 +304,14 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
         ) : null}
         {activeEntry ? <InUseCard entry={activeEntry} label={isDefaultMode ? "Default" : "In use"} /> : null}
         {cloud.list.suggested.length > 0 ? (
-          <ModelSection title="Suggested by Ollama" testID="model-suggested">
+          <Section labelGap={m.sectionGap} label="Suggested by Ollama" isRaised hasSeparators={false} testID="model-suggested">
             {renderCloudRows(cloud.list.suggested, "")}
-          </ModelSection>
+          </Section>
         ) : null}
         {cloud.list.popular.length > 0 ? (
-          <ModelSection title="Popular on Ollama" testID="model-popular">
+          <Section labelGap={m.sectionGap} label="Popular on Ollama" isRaised hasSeparators={false} testID="model-popular">
             {renderCloudRows(cloud.list.popular, "")}
-          </ModelSection>
+          </Section>
         ) : null}
         {hasNoQuery ? (
           <Text className="font-sans text-footnote text-label-secondary text-center" testID="model-count-footer">
@@ -341,8 +351,8 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
     return (
       <>
         {localMatches.length > 0 || appleMatches ? (
-          <ModelSection title={`On this ${DEVICE_NOUN}`} testID="model-search-local">
-            <View style={{ gap: 10 }}>
+          <Section labelGap={m.sectionGap} label={`On this ${DEVICE_NOUN}`} card={false} testID="model-search-local">
+            <View style={{ gap: componentLayout.modelPicker.familyCard.gap }}>
               {appleMatches ? (
                 <AppleIntelligenceCard
                   state={local.appleState}
@@ -351,7 +361,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
                 />
               ) : null}
               {localMatches.length > 0 ? (
-                <ModelCard>
+                <Section isRaised hasSeparators={false}>
                   {localMatches.map((model, index) => {
                     const { family, tag } = splitModelName(model.name);
                     return (
@@ -370,15 +380,15 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
                       />
                     );
                   })}
-                </ModelCard>
+                </Section>
               ) : null}
             </View>
-          </ModelSection>
+          </Section>
         ) : null}
         {cloudMatches.length > 0 ? (
-          <ModelSection title="Ollama Cloud" testID="model-search-cloud">
+          <Section labelGap={m.sectionGap} label="Ollama Cloud" isRaised hasSeparators={false} testID="model-search-cloud">
             {renderCloudRows(cloudMatches, needle)}
-          </ModelSection>
+          </Section>
         ) : null}
         {libraryLink}
       </>
@@ -400,15 +410,18 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
     />
   );
 
+  const isFitsOnly = props.library.isFitsOnly ?? true;
   const libraryBody = (
     <>
-      <View className="flex-row items-center justify-between" testID="model-library-filters">
-        <View className="flex-row items-center rounded-full bg-primary" style={{ height: m.filterHeight, paddingHorizontal: m.filterPadX, gap: 6 }}>
-          <Check size={m.filterIcon} color={colors.primaryForeground} strokeWidth={2.6} />
-          <Text className="font-sans font-medium text-subhead text-primary-foreground">Fits this {DEVICE_NOUN}</Text>
-        </View>
+      <View className="flex-row flex-wrap items-center justify-between" style={{ rowGap: m.filterGap }} testID="model-library-filters">
+        <FilterChip
+          label={`Fits this ${DEVICE_NOUN}`}
+          isOn={isFitsOnly}
+          onPress={(): void => props.library.onToggleFits?.()}
+          testID="model-library-fits"
+        />
         {local.freeBytes !== null ? (
-          <Text className="font-sans text-footnote text-label-secondary" style={{ paddingRight: 6 }}>
+          <Text className="font-sans text-footnote text-label-secondary" style={{ paddingRight: componentLayout.modelPicker.freeSpaceInset }}>
             {formatModelBytes(local.freeBytes)} free
           </Text>
         ) : null}
@@ -419,6 +432,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
         installedNames={new Set(local.installed.map((i) => i.name))}
         downloads={local.downloads}
         query={props.libraryQuery}
+        isFitsOnly={isFitsOnly}
         onRequestDownload={props.library.onRequestDownload}
         onResume={props.library.onResume}
       />
@@ -458,60 +472,6 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
     </>
   );
 
-  const dialogOverlay = ((): React.ReactElement => {
-    const shortName = (model: string): string => {
-      const { family, tag } = splitModelName(model);
-      return tag ? `${family}:${tag}` : family;
-    };
-    if (dialog?.kind === "remove") {
-      return (
-        <ConfirmDialog
-          visible
-          title={`Remove ${shortName(dialog.model.name)}?`}
-          message={`Frees ${formatModelBytes(dialog.model.bytes ?? 0)} on this ${DEVICE_NOUN}. You can download it again at any time.`}
-          confirmLabel="Remove"
-          destructive
-          onConfirm={props.onDialogConfirm}
-          onCancel={props.onDialogDismiss}
-          testID="model-remove-confirm"
-        />
-      );
-    }
-    if (dialog?.kind === "cancel") {
-      return (
-        <ConfirmDialog
-          visible
-          title={`Delete the ${formatModelBytes(dialog.completedBytes)} downloaded so far?`}
-          message={`${shortName(dialog.model)} stops downloading. You can download it again at any time.`}
-          confirmLabel="Delete"
-          cancelLabel="Keep Downloading"
-          destructive
-          actionLayout="stacked"
-          titleLines={3}
-          onConfirm={props.onDialogConfirm}
-          onCancel={props.onDialogDismiss}
-          testID="model-cancel-download-confirm"
-        />
-      );
-    }
-    if (dialog?.kind === "download") {
-      const installed = dialog.isCompacted
-        ? `, about ${formatModelBytes(installedSizeEstimate(dialog.entry.bytes, true))} once installed`
-        : "";
-      return (
-        <ConfirmDialog
-          visible
-          title={`Download ${shortName(dialog.entry.model)}?`}
-          message={`${formatModelBytes(dialog.entry.bytes)} download${installed}. Wi‑Fi is recommended.`}
-          confirmLabel="Download"
-          onConfirm={props.onDialogConfirm}
-          onCancel={props.onDialogDismiss}
-          testID="model-download-confirm"
-        />
-      );
-    }
-    return <></>;
-  })();
 
   return (
     <Sheet
@@ -523,15 +483,16 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
       overlays={
         <>
           <ChipMenu menu={props.menuOverride ?? chipMenu.menu} onDismiss={chipMenu.close} />
-          {dialogOverlay}
+          <PickerDialogs dialog={dialog} onConfirm={props.onDialogConfirm} onDismiss={props.onDialogDismiss} />
         </>
       }
     >
-      <View className="flex-1" style={{ paddingHorizontal: 16, gap: m.listGap }}>
-        <View style={{ gap: 2 }}>
+      <View className="flex-1" style={{ paddingHorizontal: componentLayout.listSection.insetX, gap: m.listGap }}>
+        <View style={{ gap: MP.headGap }}>
           <SheetHeader
             title={title}
             isInset={false}
+            titleMaxFontScale={MP.titleMaxScale}
             left={
               <IconButton
                 variant="circle"
@@ -545,13 +506,13 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
             }
           />
           {isDefaultMode && !isLibrary ? (
-            <Text className="font-sans text-footnote text-label-secondary text-center" style={{ marginTop: -4 }} testID="model-default-explanation">
+            <Text className="font-sans text-footnote text-label-secondary text-center" style={{ marginTop: -MP.defaultLinePull }} testID="model-default-explanation">
               Used for new chats. Open chats keep their model.
             </Text>
           ) : null}
         </View>
         {isLarge ? null : controls}
-        <View className="flex-1" style={{ marginHorizontal: -16 }}>
+        <View className="flex-1" style={{ marginHorizontal: -componentLayout.listSection.insetX }}>
           <ScrollView
             ref={scrollRef}
             className="flex-1"
@@ -559,7 +520,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
             onContentSizeChange={(): void => {
               if (props.startsScrolled === "end") scrollRef.current?.scrollToEnd({ animated: false });
             }}
-            contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: isCentredState ? insets.bottom : componentLayout.modelPicker.listPadBottom, gap: m.listGap, flexGrow: 1 }}
+            contentContainerStyle={{ paddingHorizontal: componentLayout.listSection.insetX, paddingBottom: isCentredState ? insets.bottom : MP.listPadBottom, gap: m.listGap, flexGrow: 1 }}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             onScroll={(e): void => setIsScrolled(e.nativeEvent.contentOffset.y > 4)}
@@ -569,8 +530,9 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
             {isLarge ? controls : null}
             {body}
           </ScrollView>
-          {isScrolled ? <Fade edge="top" height={24} color={colors.surfaceRaised} /> : null}
-          <Fade edge="bottom" height={56} color={colors.surfaceRaised} />
+          {/* The list fades into the sheet at its edges, in place of a hard cut. */}
+          {isScrolled ? <EdgeFade edge="top" color={colors.surfaceRaised} /> : null}
+          <EdgeFade edge="bottom" color={colors.surfaceRaised} />
         </View>
       </View>
     </Sheet>

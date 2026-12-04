@@ -14,15 +14,16 @@ import { FloatingHeaderView } from "@/components/layout/FloatingHeader";
 import { SizeChip } from "@/components/models/FamilyCard";
 import { SettingsRoot } from "@/components/settings/SettingsRoot";
 import { componentLayout } from "@/lib/design/tokens";
-import { APPLE_INTELLIGENCE_MODEL, type AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
+import { APPLE_INTELLIGENCE_LABEL, APPLE_INTELLIGENCE_MODEL, type AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
+import { useUIStore } from "@/lib/stores/ui.store";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
 import { splitModelName } from "@/modules/models/lib/localModels";
 import {
   ModelPickerView,
   type ModelPickerViewProps,
-  type PickerDialog,
 } from "@/components/models/ModelPickerView";
 import type { ChipMenuState } from "@/components/models/ChipMenu";
+import type { PickerDialog } from "@/components/models/PickerDialogs";
 import type { CloudModel } from "@/modules/models/api/models";
 import { mergeCloudModels } from "@/modules/models/api/models";
 import { buildCloudList, type CloudFilter } from "@/modules/models/lib/cloudList";
@@ -106,6 +107,10 @@ export type Behind = { model: string | null } | "settings";
 // Home as the frames draw it behind the sheet: the header and the hero (the sheet hides the composer).
 export function Backdrop({ behind }: { behind: Behind }): React.ReactElement {
   const insets = useSafeAreaInsets();
+  // The header behind the sheet draws as it does with the picker open.
+  useEffect(() => {
+    useUIStore.setState({ modelPickerOpen: true });
+  }, []);
   if (behind === "settings") return <SettingsRoot sample={{ name: "Alex Morgan", email: "alex@example.com", plan: "free", modelLabel: "glm-5.2" }} />;
   const name = behind.model;
   const isOnDevice = name !== null && (name.includes("-mlx") || name === APPLE_INTELLIGENCE_MODEL);
@@ -120,12 +125,13 @@ export function Backdrop({ behind }: { behind: Behind }): React.ReactElement {
           name === null || parts === null
             ? null
             : name === APPLE_INTELLIGENCE_MODEL
-              ? "Apple Intelligence"
+              ? APPLE_INTELLIGENCE_LABEL
               : isOnDevice
                 ? `${parts.family}:${parts.tag}`
                 : formatModelName(name)
         }
         isOnDevice={isOnDevice}
+        isAppleIntelligence={name === APPLE_INTELLIGENCE_MODEL}
         isNewChat={false}
         isChatPending={false}
         onOpenChats={noop}
@@ -230,7 +236,7 @@ export function screen(options: Options = {}): React.ReactElement {
               canPause: true,
             },
           }}
-          library={{ catalog: LIBRARY_CATALOG, isLoading: false, onRequestDownload: noop, onResume: noop }}
+          library={{ catalog: LIBRARY_CATALOG, isLoading: false, onRequestDownload: noop, onResume: noop, isFitsOnly: true, onToggleFits: noop }}
           {...(options.menu !== undefined ? { menuOverride: options.menu } : {})}
           {...(options.startsScrolled !== undefined ? { startsScrolled: options.startsScrolled } : {})}
           {...(options.openSwipeFor !== undefined ? { openSwipeFor: options.openSwipeFor } : {})}
@@ -297,7 +303,7 @@ export const previews: Record<string, () => React.ReactElement> = {
       downloads: [],
       openSwipeFor: "gemma4",
       freeBytes: 37.3 * GB,
-      dialog: { kind: "remove", model: local(GEMMA_E2B, 3.9 * GB) },
+      dialog: { kind: "remove", models: [local(GEMMA_E2B, 3.9 * GB)] },
     }),
   "Model · cancel download confirm": () =>
     localScreen({ dialog: { kind: "cancel", model: GEMMA_E2B, completedBytes: 4.3 * GB } }),

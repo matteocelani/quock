@@ -363,7 +363,7 @@ function SeededChat({ name, turns, isThinkingOn = false, attachments, edit, over
 }
 
 const LONG_TEXT =
-  "Can you tighten the intro of my talk? Hi everyone, and thanks for having me. I'm Alex Morgan, and for the past six years I've been building mobile apps, first at a small agency in Lisbon, then at a health startup where I led a team of four engineers. Today I want to talk about something that took me far too long to learn: the fastest way to ship is often to slow down at the start.";
+  "Can you tighten the intro of my talk? Hi everyone, and thanks for having me. I'm Alex Morgan, and for the past six years I've been building mobile apps, first at a small agency in Lisbon, then at a health startup where I led a team of four engineers. Today I want to talk about something that took me far too long to learn: the fastest way to ship is often to slow down at the start. I'll show you three projects where a week of planning saved us a month, and one where skipping it cost us a launch.";
 const RECEIPTS_ANSWER =
   "Yes, both are on invoice **2026-031** (page 12), and the totals match:\n\n- Receipt from March 4: €126.50\n- Receipt from March 11: €57.70\n- Invoice 2026-031: **€184.20**, VAT included\n\nI could read only the first 30 of the PDF’s 84 pages, so anything after page 30 isn’t checked.";
 const TIGHTER_ANSWER =

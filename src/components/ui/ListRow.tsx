@@ -15,7 +15,8 @@ import { baseAnimationDurationMs, springEasing } from "@/lib/design/motion";
 import { withAlpha } from "@/lib/design/color";
 import { componentLayout, opacity, strokeWidth, timingsNamed } from "@/lib/design/tokens";
 
-export type ListRowTone = "default" | "accent" | "danger";
+// `muted` is an unavailable row that stays to give its reason: the title steps down to secondary.
+export type ListRowTone = "default" | "accent" | "danger" | "muted";
 export type ListRowAccessory = "chevron" | "updown" | "external" | "none";
 
 const ROW_ICON_SIZE = 17;
@@ -30,11 +31,18 @@ export interface ListRowProps {
   icon?: LucideIcon;
   // A system hue for the tile (.q-hue): the glyph in the hue over a 15% wash of it, instead of label on fill.
   iconTint?: string;
+  // A glyph that is not a Lucide icon (a brand mark, the bear) in the same tile; `scale` grows it with the tile at AX sizes.
+  renderGlyph?: (color: string, scale: number) => ReactNode;
   leading?: ReactNode;
   label: string;
   subtitle?: string;
   // Plain secondary text before the accessory. At accessibility text sizes it moves under the title.
   value?: string;
+  // Draws the value as a capsule badge on the secondary fill (Plan), instead of plain text.
+  isValueBadge?: boolean;
+  // An informational notice (.q-notice): its own rounded surface, the icon bare in secondary label and the label as a
+  // wrapping subhead. Not pressable and not inside a Section.
+  isNotice?: boolean;
   trailing?: ReactNode;
   accessory?: ListRowAccessory;
   tone?: ListRowTone;
@@ -49,24 +57,40 @@ export interface ListRowProps {
   bodyGap?: number;
   minHeight?: number;
   padY?: number;
+  // The leading inset, for a row whose frame draws it at 14 (the model sheet's link rows); defaults to 16.
+  padLeft?: number;
+  // The title's style: body (default), headline (semibold body, a link row that leads a page) or subhead (semibold,
+  // the denser facts of How it works).
+  titleVariant?: ListRowTitleVariant;
   testID?: string;
   accessibilityLabel?: string;
 }
+
+export type ListRowTitleVariant = "body" | "headline" | "subhead";
+const TITLE_CLASS: Record<ListRowTitleVariant, string> = {
+  body: "text-body",
+  headline: "text-headline font-semibold",
+  subhead: "text-subhead font-semibold",
+};
 
 const TONE_CLASS: Record<ListRowTone, string> = {
   default: "text-label",
   accent: "text-primary",
   danger: "text-destructive",
+  muted: "text-label-secondary",
 };
 
 // design: 00-components.html#Components · Settings rows
 function ListRowImpl({
   icon: Icon,
   iconTint,
+  renderGlyph,
   leading,
   label,
   subtitle,
   value,
+  isValueBadge = false,
+  isNotice = false,
   trailing,
   accessory = "none",
   tone = "default",
@@ -78,6 +102,8 @@ function ListRowImpl({
   bodyGap = 0,
   minHeight,
   padY,
+  padLeft,
+  titleVariant = "body",
   testID,
   accessibilityLabel,
 }: ListRowProps): React.ReactElement {
@@ -88,9 +114,43 @@ function ListRowImpl({
   const strokePad = useContext(RowSeparatorContext) ? layout.stroke / 2 : 0;
   const tile = isLargeText ? layout.iconTileLarge : layout.iconTile;
   const tileRadius = isLargeText ? layout.iconTileLargeRadius : layout.iconTileRadius;
+  if (isNotice) {
+    return (
+      <View
+        className="flex-row items-start bg-card"
+        style={{
+          gap: componentLayout.replyNoticeBody.glyphGap,
+          paddingVertical: componentLayout.replyNoticeBody.padY,
+          paddingLeft: componentLayout.replyNoticeBody.padLeft,
+          paddingRight: componentLayout.replyNoticeBody.padRight,
+          borderRadius: componentLayout.replyNotice.radius,
+          borderWidth: layout.stroke,
+          borderColor: colors.separator,
+        }}
+        accessible
+        accessibilityLabel={accessibilityLabel ?? label}
+        testID={testID}
+      >
+        {Icon ? (
+          <View style={{ paddingTop: layout.noticeGlyphTop }}>
+            <Icon size={layout.noticeGlyph} color={colors.labelSecondary} strokeWidth={ROW_ICON_STROKE} />
+          </View>
+        ) : null}
+        <Text className="flex-1 font-sans text-subhead text-label-secondary">{label}</Text>
+      </View>
+    );
+  }
+  const glyphScale = isLargeText ? ROW_ICON_SIZE_LARGE / ROW_ICON_SIZE : 1;
   const leadingNode =
     leading ??
-    (Icon ? (
+    (renderGlyph ? (
+      <View
+        className="items-center justify-center bg-fill-tertiary"
+        style={{ width: tile, height: tile, borderRadius: tileRadius }}
+      >
+        {renderGlyph(colors.foreground, glyphScale)}
+      </View>
+    ) : Icon ? (
       <View
         className={clsx("items-center justify-center", iconTint === undefined && "bg-fill-tertiary")}
         style={{
@@ -112,6 +172,15 @@ function ListRowImpl({
   const accessoryNode = AccessoryIcon ? (
     <AccessoryIcon size={ACCESSORY_SIZE} color={colors.labelTertiary} strokeWidth={ACCESSORY_STROKE} />
   ) : null;
+  const badge =
+    value !== undefined && isValueBadge ? (
+      <View
+        className="items-center justify-center rounded-full bg-fill-secondary"
+        style={{ minHeight: layout.badgeHeight, paddingHorizontal: layout.badgePadX }}
+      >
+        <Text className="font-sans font-semibold text-footnote text-label-secondary">{value}</Text>
+      </View>
+    ) : null;
   const belowTitle = isLargeText ? value : undefined;
   const content = (
     <View
@@ -119,7 +188,7 @@ function ListRowImpl({
       style={{
         minHeight: minHeight ?? layout.rowHeightRegular,
         paddingVertical: (isLargeText ? layout.rowGapLarge : (padY ?? layout.rowPadY)) + strokePad,
-        paddingLeft: layout.insetX,
+        paddingLeft: padLeft ?? layout.insetX,
         paddingRight: layout.rowPadRight,
         gap: isLargeText ? layout.rowGapLarge : layout.rowGap,
       }}
@@ -128,7 +197,7 @@ function ListRowImpl({
       <View className="flex-1" style={{ minWidth: 0, gap: isLargeText ? Math.max(bodyGap, layout.bodyGapLarge) : bodyGap }}>
         <View className="flex-row items-center justify-between" style={{ gap: layout.rowGap }}>
           <Text
-            className={clsx("shrink font-sans text-body", TONE_CLASS[tone])}
+            className={clsx("shrink font-sans", TITLE_CLASS[titleVariant], TONE_CLASS[tone])}
             numberOfLines={isLargeText ? undefined : titleLines}
           >
             {label}
@@ -141,10 +210,15 @@ function ListRowImpl({
           </Text>
         ) : null}
         {belowTitle !== undefined ? (
-          <Text className="font-sans text-subhead text-label-secondary">{belowTitle}</Text>
+          badge !== null ? (
+            <View className="items-start">{badge}</View>
+          ) : (
+            <Text className="font-sans text-subhead text-label-secondary">{belowTitle}</Text>
+          )
         ) : null}
       </View>
-      {!isLargeText && value !== undefined ? (
+      {!isLargeText && badge !== null ? badge : null}
+      {!isLargeText && value !== undefined && badge === null ? (
         <Text className="shrink font-sans text-body text-label-secondary" numberOfLines={1}>
           {value}
         </Text>

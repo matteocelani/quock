@@ -11,6 +11,8 @@ export interface OnDeviceDownload {
   isPaused: boolean;
   // What the native store said when the pull failed; it tells a full disk from damaged files.
   errorMessage?: string;
+  // Free storage when it stopped for want of it: the space has to grow past this before a retry can work.
+  freeBytesAtFailure?: number;
   // When this run began and how much it already had, which is what the time left is worked out from.
   startedAt: number;
   startCompleted: number;
@@ -21,7 +23,7 @@ interface OnDeviceDownloadsState {
   // A pull is starting or starting again: it keeps what was already downloaded on screen.
   begin: (model: string) => void;
   setProgress: (model: string, completed: number, total: number) => void;
-  setFailed: (model: string, errorMessage?: string) => void;
+  setFailed: (model: string, errorMessage?: string, freeBytes?: number) => void;
   setPaused: (model: string) => void;
   clear: (model: string) => void;
 }
@@ -68,7 +70,7 @@ export const useOnDeviceDownloadsStore = create<OnDeviceDownloadsState>(
         });
       });
     },
-    setFailed: (model, errorMessage): void => {
+    setFailed: (model, errorMessage, freeBytes): void => {
       set((state) => {
         const previous = state.downloads.get(model);
         return withEntry(state, model, {
@@ -79,6 +81,7 @@ export const useOnDeviceDownloadsStore = create<OnDeviceDownloadsState>(
           startedAt: previous?.startedAt ?? Date.now(),
           startCompleted: previous?.startCompleted ?? 0,
           ...(errorMessage === undefined ? {} : { errorMessage }),
+          ...(freeBytes === undefined ? {} : { freeBytesAtFailure: freeBytes }),
         });
       });
     },

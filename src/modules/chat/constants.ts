@@ -89,11 +89,10 @@ export const USER_MESSAGE_FRESH_WINDOW_MS = 1500;
 
 // Inline editor visible-rows cap for editing a user message — large enough for a paragraph, capped so a long message does not push surrounding chat off-screen.
 export const USER_MESSAGE_EDIT_MAX_LINES = 6;
-// A sent message past either budget folds to the line count below behind Show more.
-export const USER_MESSAGE_COLLAPSE_CHARS = 320;
-export const USER_MESSAGE_COLLAPSE_LINES = 8;
 // The frame's folded bubble shows eleven lines above Show more.
 export const USER_MESSAGE_COLLAPSED_LINES = 11;
+// Shorter than this (and on fewer lines) a sent message can't pass eleven lines even at the largest text size, so it is never measured.
+export const USER_MESSAGE_FOLD_MIN_CHARS = 64;
 
 // First-message preview used to auto-title a brand-new chat in the sidebar list.
 export const CHAT_AUTO_TITLE_MAX_CHARS = 60;

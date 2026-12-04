@@ -10,7 +10,3 @@ export const PROFILE_NAME_MAX_FONT_SCALE = 1.43;
 export const EXCERPT_INSTRUCTION_MAX_CHARS = 400;
 // The instruction card is a roomy text view even when the wording is short.
 export const TEXT_VIEW_MIN_HEIGHT = 132;
-
-// The Edit Fact card: the height of its field, and the gap above the keyboard.
-export const FACT_FIELD_MIN_HEIGHT = 52;
-export const FACT_SHEET_KEYBOARD_GAP = 6;

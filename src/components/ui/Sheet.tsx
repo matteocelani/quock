@@ -26,6 +26,7 @@ import Animated, {
   withTiming,
   Easing,
 } from "react-native-reanimated";
+import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import { sheetSpring } from "@/lib/design/motion";
@@ -53,6 +54,9 @@ export interface SheetProps {
   padsBottomInset?: boolean;
   /** False keeps the page behind sharp under the scrim, as the model sheet's frames draw it. */
   isScrimBlurred?: boolean;
+  /** "detents" sizes the card by `snapPoints`. "floating" is a small fixed card sized by its content, every corner at the
+   * top radius, riding just above the keyboard (Edit Fact). "bare" draws no card: the children are the cards (an action sheet). */
+  layout?: "detents" | "floating" | "bare";
 }
 
 // The pan that drags the sheet down, handed to a head drawn without a grabber.
@@ -76,6 +80,9 @@ const cardRadii = {
   borderBottomRightRadius: sheetPrimitive.cornerRadiusBottom,
 } as const;
 
+// A floating card clears the display's corners, so it rounds evenly at the top radius.
+const floatingRadii = { borderRadius: sheetPrimitive.cornerRadiusTop } as const;
+
 const FALLBACK_DETENT = 60;
 function resolvePercent(snap: string | number): number {
   if (typeof snap === "number") return snap;
@@ -96,6 +103,7 @@ export function Sheet({
   hasGrabber = false,
   padsBottomInset = true,
   isScrimBlurred = true,
+  layout = "detents",
 }: SheetProps): React.ReactElement {
   const { resolved } = useTheme();
   const colors = useThemeColors();
@@ -219,11 +227,15 @@ export function Sheet({
       cardHeight.value = withSpring(target, sheetSpring);
       dragY.value = withSpring(0, sheetSpring);
     });
-  const slideStyle = useAnimatedStyle(() => ({
-    height: cardHeight.value,
-    opacity: cardOpacity.value,
-    transform: [{ translateY: translateY.value + dragY.value }],
-  }));
+  const isDetents = layout === "detents";
+  const isFloating = layout === "floating";
+  const keyboardHeight = useKeyboardState((st) => (isFloating ? st.height : 0));
+  const slideStyle = useAnimatedStyle(() => {
+    const transform = [{ translateY: translateY.value + dragY.value }];
+    return isDetents
+      ? { height: cardHeight.value, opacity: cardOpacity.value, transform }
+      : { opacity: cardOpacity.value, transform };
+  });
   const scrimStyle = useAnimatedStyle(() => ({
     opacity: scrimOpacity.value,
   }));
@@ -261,55 +273,71 @@ export function Sheet({
             accessibilityLabel="Dismiss sheet"
           />
         </Animated.View>
-        <Animated.View
-          className={className}
-          // Glass ring stays on this unclipped wrapper — Fabric drops outset box shadows under overflow:hidden.
-          style={[
-            {
-              position: "absolute",
-              left: sheetPrimitive.insetMargin,
-              right: sheetPrimitive.insetMargin,
-              // 6pt off the bare display edge — the 58pt bottom radii exist to hug the device corner curve.
-              bottom: sheetPrimitive.insetMargin,
-              boxShadow: boxShadow.sheet[resolved],
-              ...cardRadii,
-            },
-            slideStyle,
-          ]}
-        >
-          <View
-            className="flex-1 bg-surface-raised"
-            // Card extends under the home indicator, so the content pads for it internally.
-            style={{ ...cardRadii, overflow: "hidden", paddingBottom: padsBottomInset ? insets.bottom : 0 }}
+        {layout === "bare" ? (
+          <Animated.View
+            className={className}
+            style={[{ position: "absolute", left: 0, right: 0, bottom: 0 }, slideStyle]}
+            pointerEvents="box-none"
           >
-            {/* Grabber zone — owns the pan gesture. The title row is <SheetHeader>, rendered by each sheet as content. */}
-            {hasGrabber ? (
-              <GestureDetector gesture={panGesture}>
-                <View>
-                  <View
-                    className="items-center"
-                    style={{ paddingTop: sheetPrimitive.grabberTopOffset, paddingBottom: sheetPrimitive.grabberGap }}
-                  >
-                    {/* Kit grabber is fills/vibrant #CCCCCC; separator-opaque (#C6C6C8 light, #38383A dark — §20) is visually equivalent on both themes, so no extra color token. */}
-                    <View
-                      className="rounded-full bg-separator-opaque"
-                      style={{
-                        width: sheetPrimitive.grabberWidth,
-                        height: sheetPrimitive.grabberHeight,
-                      }}
-                    />
-                  </View>
-                </View>
-              </GestureDetector>
-            ) : null}
+            {children}
+          </Animated.View>
+        ) : (
+          <Animated.View
+            className={className}
+            // Glass ring stays on this unclipped wrapper — Fabric drops outset box shadows under overflow:hidden.
+            style={[
+              {
+                position: "absolute",
+                left: sheetPrimitive.insetMargin,
+                right: sheetPrimitive.insetMargin,
+                // 6pt off the bare display edge — the 58pt bottom radii exist to hug the device corner curve.
+                bottom: isFloating
+                  ? Math.max(keyboardHeight, insets.bottom) + sheetPrimitive.insetMargin
+                  : sheetPrimitive.insetMargin,
+                boxShadow: boxShadow.sheet[resolved],
+                ...(isFloating ? floatingRadii : cardRadii),
+              },
+              slideStyle,
+            ]}
+          >
             <View
-              className="flex-1"
-              style={{ paddingHorizontal: contentPaddingHorizontal, paddingTop: hasGrabber ? 0 : sheetPrimitive.headTop }}
+              className={isDetents ? "flex-1 bg-surface-raised" : "bg-surface-raised"}
+              // Card extends under the home indicator, so the content pads for it internally.
+              style={{
+                ...(isFloating ? floatingRadii : cardRadii),
+                overflow: "hidden",
+                paddingBottom: padsBottomInset && !isFloating ? insets.bottom : 0,
+              }}
             >
-              <SheetPanContext.Provider value={hasGrabber ? null : panGesture}>{children}</SheetPanContext.Provider>
+              {/* Grabber zone — owns the pan gesture. The title row is <SheetHeader>, rendered by each sheet as content. */}
+              {hasGrabber ? (
+                <GestureDetector gesture={panGesture}>
+                  <View>
+                    <View
+                      className="items-center"
+                      style={{ paddingTop: sheetPrimitive.grabberTopOffset, paddingBottom: sheetPrimitive.grabberGap }}
+                    >
+                      {/* Kit grabber is fills/vibrant #CCCCCC; separator-opaque (#C6C6C8 light, #38383A dark — §20) is visually equivalent on both themes, so no extra color token. */}
+                      <View
+                        className="rounded-full bg-separator-opaque"
+                        style={{
+                          width: sheetPrimitive.grabberWidth,
+                          height: sheetPrimitive.grabberHeight,
+                        }}
+                      />
+                    </View>
+                  </View>
+                </GestureDetector>
+              ) : null}
+              <View
+                className={isDetents ? "flex-1" : undefined}
+                style={{ paddingHorizontal: contentPaddingHorizontal, paddingTop: hasGrabber ? 0 : sheetPrimitive.headTop }}
+              >
+                <SheetPanContext.Provider value={hasGrabber ? null : panGesture}>{children}</SheetPanContext.Provider>
+              </View>
             </View>
-          </View>
-        </Animated.View>
+          </Animated.View>
+        )}
         {/* Overlays — modals/dialogs that should center against the full display, not against the sheet card. Rendered AFTER the card so they paint above it within the same Modal layer. */}
         {overlays}
         {/* The main-tree toast viewport sits behind this Modal, so host one here too — alerts (e.g. "cleared") must surface above the open sheet, not vanish under it. Anchored below the Dynamic Island (no header over a sheet). */}
