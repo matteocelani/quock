@@ -17,7 +17,7 @@ export interface ChatDrawerStateProps {
   // True when the message is the only line and so reads as body text, not as a caption.
   isMessageBody?: boolean;
   action?: React.ReactNode;
-  // Space between the tile, the text and the action: 14 by default, 16 for the lone-message empty list.
+  // Space between the tile, the text and the action: drawerState.gap by default, emptyGap for the lone-message list.
   gap?: number;
   // Extra air above the action, on top of the gap.
   actionTop?: number;
@@ -35,7 +35,7 @@ export function ChatDrawerState({
   action,
   gap,
   actionTop = 0,
-  bottomInset = 24,
+  bottomInset = componentLayout.drawerState.bottomPad,
   testID,
 }: ChatDrawerStateProps): React.ReactElement {
   const colors = useThemeColors();
@@ -61,7 +61,7 @@ export function ChatDrawerState({
           <Icon size={state.iconSize} color={colors.labelSecondary} strokeWidth={strokeWidth.medium} />
         </View>
       ) : null}
-      <View className="items-center" style={{ gap: 4 }}>
+      <View className="items-center" style={{ gap: state.textGap }}>
         {title !== undefined ? (
           <Text
             className={
@@ -111,7 +111,10 @@ export function ChatListSkeleton(): React.ReactElement {
               marginBottom: componentLayout.drawer.sectionBottom,
             }}
           >
-            <View className="bg-fill-secondary" style={{ width: section.label, height: 10, borderRadius: 999 }} />
+            <View
+              className="bg-fill-secondary rounded-full"
+              style={{ width: section.label, height: componentLayout.drawerState.skeletonLabelHeight }}
+            />
           </View>
           {section.rows.map((width, rowIndex) => (
             <View
@@ -123,7 +126,7 @@ export function ChatListSkeleton(): React.ReactElement {
                 paddingHorizontal: componentLayout.drawer.rowPadX,
               }}
             >
-              <View className="bg-fill-secondary" style={{ width, height: rowHeight, borderRadius: 999 }} />
+              <View className="bg-fill-secondary rounded-full" style={{ width, height: rowHeight }} />
             </View>
           ))}
         </View>

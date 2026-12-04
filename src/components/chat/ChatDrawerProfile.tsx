@@ -21,6 +21,8 @@ export function ChatDrawerProfile({ name, avatarUri, plan, onPress }: ChatDrawer
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const layout = componentLayout.drawer;
+  const displayName = name ?? "Account";
+  const subtitle = profileSubtitle(plan);
   return (
     <View
       style={{
@@ -31,12 +33,12 @@ export function ChatDrawerProfile({ name, avatarUri, plan, onPress }: ChatDrawer
         paddingBottom: insets.bottom,
       }}
     >
-      <Pressable onPress={onPress} accessibilityLabel="Settings" testID="chats-profile">
+      <Pressable onPress={onPress} accessibilityLabel={`${displayName}, ${subtitle}`} testID="chats-profile">
         {/* The row lives inside: Pressable wraps its children, so a gap or padding on it would not reach them. */}
         <View
           className="flex-row items-center"
           style={{
-            height: layout.profileRowHeight,
+            minHeight: layout.profileRowHeight,
             paddingLeft: layout.profilePadLeft,
             paddingRight: layout.profilePadRight,
             gap: layout.profileGap,
@@ -44,12 +46,12 @@ export function ChatDrawerProfile({ name, avatarUri, plan, onPress }: ChatDrawer
           }}
         >
           <Avatar size={size.avatarDefault} uri={avatarUri} name={name} />
-          <View className="flex-1" style={{ gap: 1 }}>
+          <View className="flex-1" style={{ gap: layout.profileTextGap }}>
             <Text className="font-sans font-semibold text-body text-foreground" numberOfLines={1}>
-              {name ?? "Account"}
+              {displayName}
             </Text>
             <Text className="font-sans text-footnote text-label-secondary" numberOfLines={1}>
-              {profileSubtitle(plan)}
+              {subtitle}
             </Text>
           </View>
           <ChevronRight size={iconSize.lg} color={colors.labelTertiary} strokeWidth={strokeWidth.heavy} />

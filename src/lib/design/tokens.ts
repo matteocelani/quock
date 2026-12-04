@@ -131,6 +131,7 @@ export interface DesignTimingsNamed {
   copyFeedback: number; // 1000 — CodeBlock copy checkmark linger
   spinnerRotation: number; // 833  — iOS UIActivityIndicator cadence (~1.2 rps)
   routeSpinnerDefer: number; // 250 — wait before showing route spinner
+  answeringCycle: number; // 1200 — one ripple across the three dots of a chat still answering
   sheetCloseTail: number; // 350  — iOS Modal dismiss safety pad
 }
 export const timingsNamed: DesignTimingsNamed = {
@@ -146,6 +147,7 @@ export const timingsNamed: DesignTimingsNamed = {
   copyFeedback: 1000,
   spinnerRotation: 833,
   routeSpinnerDefer: 250,
+  answeringCycle: 1200,
   sheetCloseTail: 350,
 };
 // Lucide glyph sizes — consumed as `size` prop (number), not Tailwind classes.
@@ -463,17 +465,18 @@ export interface DesignComponentLayout {
     intensity: number; // 60 — peak blur where content meets the edge
     bottomFade: number; // 150 — the page-colour wash under the composer, from the screen's bottom edge
   };
-  // Side drawer: the screen slides right to reveal the panel behind it. Gesture thresholds live here too, since the
-  // pull has to lose to a vertical scroll and to a row's own swipe.
+  // Side drawer: the chats panel slides over the page. Gesture thresholds live here too, since the pull has to lose to
+  // a vertical scroll and to a row's own swipe.
   drawer: {
-    profilePadY: number; // 12 — profile row at the foot of the drawer
     profileGap: number; // 12
+    profileTextGap: number; // 1 — between the name and the plan line
     listBottomPad: number; // 16 — air under the last chat row
     titleGap: number; // 10 — between the Chats title and its New chat orb
     rowInset: number; // 8 — chat row inset from the drawer edge
     rowRadius: number; // 14
     rowMinHeight: number; // 44
     rowPadX: number; // 14
+    rowGap: number; // 10 — between a row's title and its trailing mark (dots, unread dot, date)
     panelRadius: number; // 34 — the panel's trailing corners
     widthRatio: number; // 0.75 — three quarters of the screen, the page stays visible beside it
     edgeWidth: number; // 28 — how far in from the screen edge a pull is accepted: left to open, right to close
@@ -481,8 +484,6 @@ export interface DesignComponentLayout {
     failY: number; // 12 — vertical travel that hands it back to the list
     openThreshold: number; // 0.5 — released past halfway, it opens
     flingVelocity: number; // 600 — px/s that decides direction regardless of position
-    panelScaleFrom: number; // 0.95 — the arriving page grows the last 5% into place, so it reads as coming forward
-    listFadeHeight: number; // 76 — the chat list dissolves into blur over this much of the bottom edge, never gets cut
     sectionInsetX: number; // 22 — section labels sit inside the rows' own text inset
     sectionTopFirst: number; // 6 — air above the first section label
     sectionTop: number; // 18 — air above every later one
@@ -493,6 +494,12 @@ export interface DesignComponentLayout {
     headerPadBottom: number; // 8
     searchHeight: number; // 40
     unreadDot: number; // 9 — the accent dot on a finished reply not seen yet
+    answeringDot: number; // 6 — each of the three dots on a chat still answering
+    answeringGap: number; // 3
+    answeringDim: number; // 0.3 — the faintest a dot gets as the ripple passes, and the last dot at rest
+    searchRowPadY: number; // 9 — air above and below a two-line message hit, so it keeps the list's 44pt rhythm
+    searchLineGap: number; // 2 — between a message hit's title line and its matching line
+    searchDateGap: number; // 8 — title to date on a message hit (a title hit keeps rowGap)
     profileRowHeight: number; // 56
     profileRadius: number; // 16
     profileInset: number; // 8 — the profile row's inset from the drawer edge
@@ -595,6 +602,11 @@ export interface DesignComponentLayout {
     actionGap: number; // 6 — between the action and the sliding row
     skeletonRowHeight: number; // 14
     skeletonSectionHeight: number; // 18 — the placeholder for a section label
+    skeletonLabelHeight: number; // 10 — the bar inside that placeholder
+    textGap: number; // 4 — between a state's title and its line
+    emptyGap: number; // 16 — the lone-line empty list spaces its tile, line and button wider
+    actionTop: number; // 4 — extra air above Try Again on the couldn't-load state
+    bottomPad: number; // 24 — keeps a state's group a little above the drawer's centre
   };
   // The wash behind a message a search hit opened.
   // insetX 6 — the wash's inset from the screen edge: the 16pt reading margin less its 10pt bleed (bleedX) past the text.
@@ -918,14 +930,15 @@ export const componentLayout: DesignComponentLayout = {
   shimmerText: { bandWidth: 0.3 },
   scrollEdgeBlur: { intensity: 60, bottomFade: 150 },
   drawer: {
-    profilePadY: 12,
     profileGap: 12,
+    profileTextGap: 1,
     listBottomPad: 16,
     titleGap: 10,
     rowInset: 8,
     rowRadius: 14,
     rowMinHeight: 44,
     rowPadX: 14,
+    rowGap: 10,
     widthRatio: 0.75,
     panelRadius: 34,
     edgeWidth: 28,
@@ -933,8 +946,6 @@ export const componentLayout: DesignComponentLayout = {
     failY: 12,
     openThreshold: 0.5,
     flingVelocity: 600,
-    panelScaleFrom: 0.95,
-    listFadeHeight: 76,
     sectionInsetX: 22,
     sectionTopFirst: 6,
     sectionTop: 18,
@@ -945,6 +956,12 @@ export const componentLayout: DesignComponentLayout = {
     headerPadBottom: 8,
     searchHeight: 40,
     unreadDot: 9,
+    answeringDot: 6,
+    answeringGap: 3,
+    answeringDim: 0.3,
+    searchRowPadY: 9,
+    searchLineGap: 2,
+    searchDateGap: 8,
     profileRowHeight: 56,
     profileRadius: 16,
     profileInset: 8,
@@ -1040,6 +1057,11 @@ export const componentLayout: DesignComponentLayout = {
     actionGap: 6,
     skeletonRowHeight: 14,
     skeletonSectionHeight: 18,
+    skeletonLabelHeight: 10,
+    textGap: 4,
+    emptyGap: 16,
+    actionTop: 4,
+    bottomPad: 24,
   },
   searchHit: { insetX: 6, padY: 8, radius: 14, bleedX: 10, contextAbove: 142 },
   searchField: { height: 40, padLeft: 14, padRight: 6, gap: 8 },
