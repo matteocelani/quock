@@ -74,8 +74,10 @@ Atoms put together for one job. Loading, error and empty are built in, not branc
 `Row` presets (list, card, inset, notice) · `Section` · `Toast` (the capsule; `layout/ToastViewport` places it) · `StateView` · `AsyncContent` · `Skeleton` · `Notice` · `Menu` +
 `MenuBar` · `ConfirmDialog` · `ActionSheet` · `NavBar` · `Chip` · `InlineNote`
 
-- `AsyncContent` takes `{ status, data, error, retry }` and an `empty` description; it draws `Skeleton`, `StateView` or the
-  children. A screen never writes `isLoading ? … : error ? … : …`.
+- `AsyncContent` takes `{ status, data, error, retry }` from `toAsyncStatus()` (`src/lib/hooks/asyncStatus.ts`), a `loading`
+  shape, `failed(error, retry)` and `empty` + `isEmpty`; it draws `Skeleton`, `StateView` or the children. A screen never
+  writes `isLoading ? … : error ? … : …`. `StateView` has one `layout`: `screen`, `drawer`, `sheet` or `inline`;
+  `DeferredSpinner` is the one 250ms-deferred spinner.
 - The inventory is searched before a new pattern is made; a second copy of a pattern fails review.
 
 ### 3 · Layouts (`src/components/layout/`)
@@ -90,7 +92,7 @@ Where things go. Every region is specified per size class from `useDevice()`.
 | `ChatScreen` | header, thread, composer, banner | conversation and Home |
 | `ScrollPage` | nav, title, body, footer; edges and insets built in | `SettingsPage`, `OnboardingPage`, `SheetPage` |
 | `DrawerList` | header, search, sections, footer | Chats |
-| `NoticeScreen` | tile, title, message, actions | system states |
+| `NoticeScreen` | `header` + `StateView` content | system states |
 
 A screen picks a layout and fills its slots; it does not compute insets, header offsets or edges.
 
@@ -115,10 +117,10 @@ tool). Status is updated here as phases land.
 
 | Phase | Content | Status |
 | --- | --- | --- |
-| P0 · Safety net | the guards above at today's counts; dead code out; dev previews out of the shipped bundle; shared share/rename logic; the two upward `ui/` imports and the six folder cycles fixed | in progress |
-| P1 · Device model | `src/lib/device/` with its table test; `DeviceProvider`; the window-sized components on `useDevice`; `useTextScale`; `ReadingColumn`; `deviceNoun()` | in progress |
-| P2 · Atoms | `Text`, `Heading`, `Label`, `Stack`, `HStack`, `Icon`; one vocabulary; `ui/` re-tiered (markdown to chat); codemods over feature code | in progress |
-| P3 · Components | `patterns/`: `StateView`, `AsyncContent`, `Skeleton`, `ActionSheet`, `Row` presets, `Chip`, `InlineNote`, `Link` | in progress |
+| P0 · Safety net | the guards above at today's counts; dead code out; dev previews out of the shipped bundle; shared share/rename logic; the two upward `ui/` imports and the six folder cycles fixed | done |
+| P1 · Device model | `src/lib/device/` with its table test; `DeviceProvider`; `useTextScale`; `ReadingColumn`; `deviceNoun()` (done) · the window-sized components on `useDevice` (in progress) | in progress |
+| P2 · Atoms | `Text`, `Heading`, `Label`, `Stack`, `HStack`, `Icon`; one vocabulary; `ui/` re-tiered (done) · codemods over feature code (in progress) | in progress |
+| P3 · Components | `patterns/`: `StateView`, `AsyncContent`, `Skeleton` (done) · `ActionSheet`, `Row` presets, `Chip`, `InlineNote`, `Link` (in progress) | in progress |
 | P4 · Layouts and logic | `ScrollPage` family; `OverlayHost` + `Presenter`; `ChatScreen` + `useConversationActions` (hook tests first); `ui.store` split into `shell` and `overlay` stores; `AppShell` | next |
 | P5 · Devices | iPad (`supportsTablet`, form-sheet Settings), then iPhone Duo (pose, fold, rail), then Mac (menu bar, hover, commands) | after P4 |
 
