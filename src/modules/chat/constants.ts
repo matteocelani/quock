@@ -121,6 +121,8 @@ export const ON_DEVICE_MAX_TOKENS = 2048;
 
 // The Sources sheet opens at the medium detent.
 export const SOURCES_SHEET_SNAP = "49.4%" as const;
+// The large detent the grabber pulls it up to: the model sheet's height, the tallest a sheet stands here.
+export const SOURCES_SHEET_SNAP_LARGE = "86.5%" as const;
 // How long a Copy chip reads as a check before settling back.
 export const COPIED_CONFIRM_MS = 1500;
 // Drawer search: wait for a pause in typing before scanning message text, and cap how many chats one scan returns.

@@ -56,6 +56,7 @@ export interface ToastCapsuleProps {
 
 // The capsule alone, so the catalog preview can lay every toast out at once. At accessibility sizes it stacks: icon and
 // title, then the body, then the action as a full-width button.
+// design: 00-components.html#Components · Toasts and notices
 export function ToastCapsule({
   tone,
   title,
@@ -94,9 +95,7 @@ export function ToastCapsule({
           ) : null}
           {hasAction ? (
             <Button variant="secondary" size="md" fullWidth onPress={onAction}>
-              <Text className="font-sans font-semibold text-subhead text-label" style={{ paddingVertical: S.actionPadY }}>
-                {actionLabel}
-              </Text>
+              {actionLabel}
             </Button>
           ) : null}
         </View>

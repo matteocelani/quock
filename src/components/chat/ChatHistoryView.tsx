@@ -83,6 +83,7 @@ function SectionLabel({ label, isFirst }: { label: string; isFirst: boolean }): 
   );
 }
 
+// design: 00-components.html#Components · Drawer
 export function ChatHistoryView({
   status,
   chats,
@@ -270,11 +271,8 @@ export function ChatHistoryView({
           isMessageBody
           gap={16}
           action={
-            <Button variant="primary" size="md" onPress={onNewChat} testID="chats-empty-new">
-              <View className="flex-row items-center" style={{ gap: 6 }}>
-                <SquarePen size={iconSize.md + 1} color={colors.primaryForeground} strokeWidth={strokeWidth.bold} />
-                <Text className="font-sans font-semibold text-subhead text-primary-foreground">New Chat</Text>
-              </View>
+            <Button variant="primary" size="md" icon={SquarePen} onPress={onNewChat} testID="chats-empty-new">
+              New Chat
             </Button>
           }
           testID="chats-empty"

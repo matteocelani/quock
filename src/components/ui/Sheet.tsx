@@ -8,7 +8,7 @@ import {
   Pressable,
   StyleSheet,
   View,
-  type ViewStyle,
+  useWindowDimensions,
 } from "react-native";
 import {
   Gesture,
@@ -35,7 +35,7 @@ import { useUIStore } from "@/lib/stores/ui.store";
 export interface SheetProps {
   visible: boolean;
   onClose: () => void;
-  // First numeric/percent entry is the target height (API compatibility shim).
+  // Detents as a share of the display ("50%", 90): the sheet opens at the first and the grabber drags between them.
   snapPoints: (string | number)[];
   children: React.ReactNode;
   enableDynamicSizing?: boolean;
@@ -45,7 +45,7 @@ export interface SheetProps {
   overlays?: React.ReactNode;
   className?: string;
   testID?: string;
-  /** False for a sheet whose head sits at the top edge (the model sheet): it wraps that head in `<SheetDragZone>`. */
+  /** The grabber says the sheet can be resized, so a one-detent sheet has none; its `<SheetHeader>` carries the drag. */
   hasGrabber?: boolean;
   /** False lets the content run under the home indicator; the sheet then pads its own scroll for it. */
   padsBottomInset?: boolean;
@@ -74,13 +74,14 @@ const cardRadii = {
   borderBottomRightRadius: sheetPrimitive.cornerRadiusBottom,
 } as const;
 
-function resolveHeight(snap: string | number): string {
-  if (typeof snap === "number") return `${snap}%`;
-  if (snap.endsWith("%")) return snap;
-  // Plain pixel string falls back to 60% so the percent-based layout still composes with safe-areas.
-  return "60%";
+const FALLBACK_DETENT = 60;
+function resolvePercent(snap: string | number): number {
+  if (typeof snap === "number") return snap;
+  // A plain pixel string falls back to 60% so the percent-based layout still composes with safe-areas.
+  return snap.endsWith("%") ? parseFloat(snap) : FALLBACK_DETENT;
 }
 
+// design: 00-components.html#Components · Sheets and alerts
 export function Sheet({
   visible,
   onClose,
@@ -90,7 +91,7 @@ export function Sheet({
   overlays,
   className,
   testID,
-  hasGrabber = true,
+  hasGrabber = false,
   padsBottomInset = true,
   isScrimBlurred = true,
 }: SheetProps): React.ReactElement {
@@ -103,7 +104,14 @@ export function Sheet({
   const dragY = useSharedValue<number>(0);
   // Keep the Modal mounted through the slide-down so children don't flicker out before the animation ends.
   const [mounted, setMounted] = React.useState(visible);
-  const heightPercent = resolveHeight(snapPoints[0] ?? "60%");
+  const { height: windowHeight } = useWindowDimensions();
+  // Each detent is a card height; a drag resizes the card between them, and past the lowest one it slides away.
+  const detents = (snapPoints.length > 0 ? snapPoints.map(resolvePercent) : [FALLBACK_DETENT]).map((p) => (p / 100) * windowHeight);
+  const tallest = Math.max(...detents);
+  const lowest = Math.min(...detents);
+  const cardHeight = useSharedValue<number>(detents[0]);
+  // The height a drag started from; 0 between drags.
+  const startHeight = useSharedValue<number>(0);
   // JS bridge for the worklet — Reanimated callbacks can't call React setters directly.
   const setMountedFromWorklet = useCallback((next: boolean): void => {
     setMounted(next);
@@ -111,8 +119,9 @@ export function Sheet({
   useEffect(() => {
     if (visible) {
       setMounted(true);
-      // Reset live drag so the open animation always starts from the true offscreen position.
+      // Reset live drag so the open animation always starts from the true offscreen position, at the first detent.
       dragY.value = 0;
+      cardHeight.value = detents[0];
       translateY.value = withTiming(0, {
         duration: timingsNamed.sheetSlide,
         easing: Easing.out(Easing.cubic),
@@ -136,6 +145,8 @@ export function Sheet({
         duration: timingsNamed.sheetSlide,
       });
     }
+    // Detents are read when the sheet opens; a rotation while open keeps the one the sheet sits at.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, translateY, scrimOpacity, dragY, setMountedFromWorklet]);
   const pushSheet = useUIStore((s) => s.pushSheet);
   const popSheet = useUIStore((s) => s.popSheet);
@@ -151,27 +162,42 @@ export function Sheet({
     .activeOffsetY([10, 9999])
     .onUpdate((e) => {
       "worklet";
-      // Rubber-band upward drag so the user feels resistance instead of pulling past the rest position.
-      if (e.translationY < 0) {
-        dragY.value = e.translationY * sheetPrimitive.upwardRubberBandFactor;
+      if (startHeight.value === 0) startHeight.value = cardHeight.value;
+      const wanted = startHeight.value - e.translationY;
+      if (wanted > tallest) {
+        // Rubber-band past the tallest detent, so the user feels resistance instead of pulling the card off its edge.
+        cardHeight.value = tallest + (wanted - tallest) * sheetPrimitive.upwardRubberBandFactor;
+        dragY.value = 0;
+      } else if (wanted < lowest) {
+        cardHeight.value = lowest;
+        dragY.value = lowest - wanted;
       } else {
-        dragY.value = e.translationY;
+        cardHeight.value = wanted;
+        dragY.value = 0;
       }
     })
     .onEnd((e) => {
       "worklet";
-      const shouldDismiss =
-        e.translationY > sheetPrimitive.dismissDistanceThreshold ||
-        e.velocityY > sheetPrimitive.dismissVelocityThreshold;
-      if (shouldDismiss) {
+      const wasAtLowest = startHeight.value <= lowest;
+      startHeight.value = 0;
+      const isFling = e.velocityY > sheetPrimitive.dismissVelocityThreshold;
+      // Pulled past the lowest detent by the dismiss distance, or flung down from it, the sheet closes.
+      if (dragY.value > sheetPrimitive.dismissDistanceThreshold || (isFling && wasAtLowest)) {
         // The useEffect drives the timing-to-offscreen; `dragY` stays put so the slide continues from the finger.
         runOnJS(onClose)();
-      } else {
-        // Spring back home.
-        dragY.value = withSpring(0, sheetSpring);
+        return;
       }
+      // Otherwise it settles on the detent nearest where the throw would carry it.
+      const projected = cardHeight.value - dragY.value - e.velocityY * sheetPrimitive.detentProjection;
+      let target = detents[0];
+      for (const height of detents) {
+        if (Math.abs(height - projected) < Math.abs(target - projected)) target = height;
+      }
+      cardHeight.value = withSpring(target, sheetSpring);
+      dragY.value = withSpring(0, sheetSpring);
     });
   const slideStyle = useAnimatedStyle(() => ({
+    height: cardHeight.value,
     transform: [{ translateY: translateY.value + dragY.value }],
   }));
   const scrimStyle = useAnimatedStyle(() => ({
@@ -221,7 +247,6 @@ export function Sheet({
               right: sheetPrimitive.insetMargin,
               // 6pt off the bare display edge — the 58pt bottom radii exist to hug the device corner curve.
               bottom: sheetPrimitive.insetMargin,
-              height: heightPercent as ViewStyle["height"],
               boxShadow: boxShadow.sheet[resolved],
               ...cardRadii,
             },
@@ -238,9 +263,8 @@ export function Sheet({
               <GestureDetector gesture={panGesture}>
                 <View>
                   <View
-                    className="pb-2 items-center"
-                    // Grabber offset + pill size are exact pt values from tokens — the Tailwind scale has no 5/58/4 steps.
-                    style={{ paddingTop: sheetPrimitive.grabberTopOffset }}
+                    className="items-center"
+                    style={{ paddingTop: sheetPrimitive.grabberTopOffset, paddingBottom: sheetPrimitive.grabberGap }}
                   >
                     {/* Kit grabber is fills/vibrant #CCCCCC; separator-opaque (#C6C6C8 light, #38383A dark — §20) is visually equivalent on both themes, so no extra color token. */}
                     <View
@@ -256,8 +280,7 @@ export function Sheet({
             ) : null}
             <View
               className="flex-1"
-              // contentPaddingHorizontal is a runtime number prop — kept inline.
-              style={{ paddingHorizontal: contentPaddingHorizontal }}
+              style={{ paddingHorizontal: contentPaddingHorizontal, paddingTop: hasGrabber ? 0 : sheetPrimitive.headTop }}
             >
               <SheetPanContext.Provider value={hasGrabber ? null : panGesture}>{children}</SheetPanContext.Provider>
             </View>

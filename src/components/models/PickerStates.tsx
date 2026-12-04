@@ -8,51 +8,11 @@ import ChevronRight from "lucide-react-native/icons/chevron-right";
 import Info from "lucide-react-native/icons/info";
 import { type LucideIcon } from "lucide-react-native";
 import { HAIRLINE_ROOM, ModelCard, useIsLargeText } from "@/components/models/ModelRows";
+import { Button } from "@/components/ui/Button";
 import { Pressable } from "@/components/ui/Pressable";
 import { Spinner } from "@/components/ui/Spinner";
+import { Tile } from "@/components/ui/Tile";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-
-interface PickerButtonProps {
-  label: string;
-  icon?: LucideIcon;
-  onPress: () => void;
-  // "primary" is the accent pill, "secondary" the quiet fill; "sm" is the 34pt size used inside a card.
-  variant?: "primary" | "secondary";
-  size?: "md" | "sm";
-  testID?: string;
-}
-export function PickerButton({
-  label,
-  icon: Icon,
-  onPress,
-  variant = "secondary",
-  size = "md",
-  testID,
-}: PickerButtonProps): React.ReactElement {
-  const colors = useThemeColors();
-  const isPrimary = variant === "primary";
-  const isSmall = size === "sm";
-  const ink = isPrimary ? colors.primaryForeground : colors.foreground;
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} testID={testID}>
-      <View
-        className="flex-row items-center justify-center rounded-full"
-        style={{
-          height: isSmall ? 34 : 50,
-          paddingHorizontal: isSmall ? 14 : 20,
-          gap: 8,
-          backgroundColor: isPrimary ? colors.primary : colors.fillSecondary,
-          alignSelf: isSmall ? "flex-start" : "stretch",
-        }}
-      >
-        {Icon ? <Icon size={isSmall ? 15 : 18} color={ink} strokeWidth={2.2} /> : null}
-        <Text className={isSmall ? "font-sans font-semibold text-subhead" : "font-sans font-semibold text-body"} style={{ color: ink }}>
-          {label}
-        </Text>
-      </View>
-    </Pressable>
-  );
-}
 
 export interface PickerStateAction {
   label: string;
@@ -76,31 +36,26 @@ export function PickerState({ icon: Icon, title, lines, actions, testID }: Picke
   return (
     <View className="flex-1 justify-center" testID={testID}>
       <View className="items-center" style={{ paddingHorizontal: 20, gap: 6 }}>
-        <View
-          className="items-center justify-center bg-surface-raised-card"
-          style={{
-            width: 60,
-            height: 60,
-            borderRadius: 19,
-            marginBottom: 10,
-            borderWidth: StyleSheet.hairlineWidth,
-            borderColor: colors.separator,
-          }}
-        >
-          <Icon size={26} color={colors.labelSecondary} strokeWidth={1.8} />
+        <View style={{ marginBottom: 10 }}>
+          <Tile size="sm" isRaised hasShadow={false}>
+            <Icon size={26} color={colors.labelSecondary} strokeWidth={1.8} />
+          </Tile>
         </View>
         <Text className="font-sans font-semibold text-headline text-foreground text-center">{title}</Text>
         <Text className="font-sans text-subhead text-label-secondary text-center">{lines.join("\n")}</Text>
         <View style={{ gap: 10, paddingTop: 18, alignSelf: "stretch" }}>
           {actions.map((a) => (
-            <PickerButton
+            <Button
               key={a.label}
-              label={a.label}
               icon={a.icon}
               onPress={a.onPress}
               variant={a.isPrimary === true ? "primary" : "secondary"}
+              size="lg"
+              fullWidth
               testID={a.testID}
-            />
+            >
+              {a.label}
+            </Button>
           ))}
         </View>
       </View>

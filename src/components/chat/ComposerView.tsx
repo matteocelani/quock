@@ -94,6 +94,7 @@ export interface ComposerViewProps {
   onFieldFocusChange?: (isFocused: boolean) => void;
 }
 
+// design: 00-components.html#Components · Composer
 export function ComposerView({
   text,
   onChangeText,

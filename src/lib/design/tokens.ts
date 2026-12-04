@@ -96,6 +96,7 @@ export interface DesignColors {
   syntax: SyntaxColors;
 }
 // Both palettes exposed to the ThemeProvider so it can pick at runtime.
+// design: 00-components.html#Components · Foundations
 export const lightColors: DesignColors = brandColors.__light;
 export const darkColors: DesignColors = brandColors.__dark;
 // Apple's standard spring/easing curve, exported as a 4-tuple for Reanimated.
@@ -204,6 +205,7 @@ export interface DesignOpacity {
   actionIdle: number; // 0.72 — an icon under a message
   actionOff: number; // 0.28 — the same icon while it is unavailable
   promiseWash: number; // 0.14 — tint behind a Consent promise icon
+  hueWash: number; // 0.15 — a ListRow's tinted tile: the hue behind a glyph of the same hue (.q-hue)
 }
 export const opacity: DesignOpacity = {
   pressBrightnessBoost: 0.08,
@@ -218,6 +220,7 @@ export const opacity: DesignOpacity = {
   actionIdle: 0.72,
   actionOff: 0.28,
   promiseWash: 0.14,
+  hueWash: 0.15,
 };
 // Mask paint, not palette: MaskedView and SVG masks read alpha, so these mean "show" and "hide".
 export const maskPaint = { opaque: "#000000", clear: "rgba(0,0,0,0)" } as const;
@@ -341,7 +344,7 @@ export interface DesignBoxShadow {
   glassContained: Record<"light" | "dark", DesignBoxShadowGlass>;
   // Sheet card ring — iOS 27 kit values (hairline + deep ambient), heavier than the orb glass ring. The kit's 1.25px side speculars are deliberately omitted: sub-pixel ticks read as noise at card scale and the kit extracts no dark values for them.
   sheet: Record<"light" | "dark", string>;
-  // SegmentedControl selected-pill lift — kit CSS blur rendered verbatim by Fabric (legacy shadowRadius would halve it).
+  // SegmentedControl selected-pill lift (.q-seg-on) — CSS blur rendered verbatim by Fabric (legacy shadowRadius would halve it).
   control: string;
   // Excerpt spotlight edge light: the web BorderGlow's ladder, cut where the mask cuts. Its 50px tier blurred past
   // glowReach (26) and was rasterised only to be masked away; its inset half is invisible over a white paragraph.
@@ -369,7 +372,8 @@ export const boxShadow: DesignBoxShadow = {
         "inset 0 1px 1px rgba(255,255,255,0.55), inset 0 -1px 1px rgba(255,255,255,0.2)",
     },
     dark: {
-      ring: "0 0 0 0.5px #e6e6e6, 0 8px 24px rgba(0,0,0,0.4)",
+      // No hairline in Dark: the frames draw none, and a light rim reads as a bright outline on the black page.
+      ring: "0 8px 24px rgba(0,0,0,0.4)",
       highlight:
         "inset 0 1px 1px rgba(255,255,255,0.18), inset 0 -1px 1px rgba(255,255,255,0.06)",
     },
@@ -385,7 +389,7 @@ export const boxShadow: DesignBoxShadow = {
         "inset 0 1px 1px rgba(255,255,255,0.55), inset 0 -1px 1px rgba(255,255,255,0.2)",
     },
     dark: {
-      ring: "0 0 0 0.5px #e6e6e6, 0 1px 4px rgba(0,0,0,0.25)",
+      ring: "0 1px 4px rgba(0,0,0,0.25)",
       highlight:
         "inset 0 1px 1px rgba(255,255,255,0.18), inset 0 -1px 1px rgba(255,255,255,0.06)",
     },
@@ -394,7 +398,7 @@ export const boxShadow: DesignBoxShadow = {
     light: "0 0 0 0.5px #dbdbdb, 0 8px 48px rgba(0,0,0,0.25)",
     dark: "0 0 0 0.5px rgba(255,255,255,0.15), 0 8px 48px rgba(0,0,0,0.5)",
   },
-  control: "0 2px 10px rgba(0,0,0,0.06)",
+  control: "0 2px 6px rgba(0,0,0,0.08)",
   composerCard: "0 6px 24px rgba(0,0,0,0.08)",
   attachStrip: "0 8px 24px rgba(0,0,0,0.1)",
   attachRemove: "0 0 0 0.5px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.14)",
@@ -451,7 +455,6 @@ export interface DesignComponentLayout {
     chipPadX: number; // 14
     sizeChipHeight: number; // 28 — a size chip on a Local card
     sizeChipPadX: number; // 11
-    sheetPadTop: number; // 14 — the sheet has no grabber: its head sits this far under the top edge
     listPadBottom: number; // 40 — air under the list's last line, above the home indicator
     capabilityTracking: number; // -0.3 — the In use chips' label, so all its facts fit on one line
     hairlineBox: number; // 1 — the design lays each 0.5pt card border and row hairline out as a full point
@@ -493,7 +496,6 @@ export interface DesignComponentLayout {
     sectionTracking: number; // 0.2 — letter spacing of the uppercase section labels
     headerGap: number; // 12 — between the title row and the search field
     headerPadBottom: number; // 8
-    searchHeight: number; // 40
     unreadDot: number; // 9 — the accent dot on a finished reply not seen yet
     profileRowHeight: number; // 56
     profileRadius: number; // 16
@@ -521,12 +523,13 @@ export interface DesignComponentLayout {
     inset: number; // 2 — knob padding inside the track
     knobStretch: number; // 6 — press-state width growth, anchored to the active edge (kit Pressed variants)
   };
+  // The design's .q-seg: a 36pt pill track, the selected option inset 3, a count beside its label. AX: 52 / 4.
   segmentedControl: {
-    indicatorInset: number; // 2 — pad between track edge and the selected option (option height = track - 2*inset)
-    trackHeightSmall: number; // 32 — iOS 27 small track
-    trackHeightLarge: number; // 50 — iOS 27 large track
-    optionGap: number; // 4  — gap between options
-    optionPaddingX: number; // 6  — label padding inside the option pill so long labels never touch the edge
+    height: number; // 36
+    inset: number; // 3 — pad between the track edge and the selected option
+    countGap: number; // 6 — between a label and its count
+    optionPaddingX: number; // 6 — so a long label never touches the pill's edge
+    ax: { height: number; inset: number; maxTextScale: number }; // 52 / 4 at accessibility sizes, labels capped at AX3's 24pt (1.6)
   };
   // iOS 27 inset-grouped list geometry (§15).
   listSection: {
@@ -576,20 +579,17 @@ export interface DesignComponentLayout {
   emptyState: {
     auraSize: number; // 340 — the Aqua glow behind the bear: the frames' ten 300pt rings reach this far with their glow
     auraOpacity: number; // 0.42 — centre strength of the glow, falling off evenly to nothing at its edge
-    tileSize: number; // 84
-    tileRadius: number; // 26
-    bearSize: number; // 48
     gap: number; // 20 — between the tile and the greeting
     greetingStyle: { fontSize: number; lineHeight: number; letterSpacing: number };
     maxTopGap: number; // 194 — the hero centres between the header and the composer stack, but never sits lower than this below the header
     fadeGap: number; // 12 — the air it keeps above a growing composer before it fades out
     crowdedTopShare: number; // 0.25 — with the attach panel over a strip, the hero takes a quarter of the free room above it
-    compact: { tileSize: number; tileRadius: number; bearSize: number; gap: number; textGap: number; maxTopGap: number };
+    compact: { gap: number; textGap: number; maxTopGap: number };
   };
+  // The design's tile (.q-tile): the bear's square, and a state's icon square. lg 84/26 with the 48pt bear, sm 60/19 with 34.
+  tile: { lg: { size: number; radius: number; bear: number }; sm: { size: number; radius: number; bear: number } };
   // Chats drawer states (empty, couldn't load, no results) and its swipe actions.
   drawerState: {
-    tileSize: number; // 60
-    tileRadius: number; // 19
     iconSize: number; // 26
     gap: number; // 14 — between the tile, the text and the button
     padX: number; // 28
@@ -607,7 +607,11 @@ export interface DesignComponentLayout {
     height: number; // 40
     padLeft: number; // 14
     padRight: number; // 6 — the clear button sits close to the edge
+    padRightClear: number; // 10 — with the clear button showing
     gap: number; // 8
+    icon: number; // 18 — magnifier and clear glyph
+    disabledOpacity: number; // 0.55 — nothing to search yet (the model sheet frames; the drawer's 0.45 is the minority)
+    ax: { height: number; padX: number; gap: number; icon: number; maxTextScale: number }; // 56 / 16 / 10 / 26 at accessibility sizes, text capped at AX3's 31pt
   };
   // Shared notice for a chat that cannot open (loading failed, unavailable, a new chat that failed): tile, title, line, actions.
   chatNotice: {
@@ -713,9 +717,6 @@ export interface DesignComponentLayout {
     cardGap: number; // 14
     iconBox: number; // 48
     iconRadius: number; // 15
-    tile: number; // 60
-    tileRadius: number; // 19
-    bear: number; // 34
     panelMargin: number; // 14 — the open Details panel inside its card
     panelRadius: number; // 16
     panelPad: number; // 14
@@ -762,12 +763,14 @@ export interface DesignComponentLayout {
     bodyPadY: number;
     lineHeight: number;
     fadeWidth: number;
+    // At accessibility sizes the code stops at 22 on 32 (AX3), padded 16 a side, the head 10 / 14 / 10 / 16.
+    ax: { fontSize: number; lineHeight: number; bodyPadX: number; headPadLeft: number; headPadRight: number; headPadY: number };
   };
   thinkingPill: { height: number; padLeft: number; padRight: number }; // 30 — the collapsed reasoning chip
-  replyNotice: { radius: number; iconCircle: number; actionInset: number; actionIconGap: number }; // 18 / 32 / 42 / 6 — failure card (.q-notice): corner, glyph disc, actions aligned under the text, glyph to label in its buttons
+  replyNotice: { radius: number; iconCircle: number; actionInset: number }; // 18 / 32 / 42 — failure card (.q-notice): corner, glyph disc, actions aligned under the text
   // The failure card's insides: padded 12 (14 leading), message and actions 12 apart, disc 10 before the text, which
   // starts 6 down to centre its first line on the disc, title and detail 2 apart, buttons 8 apart.
-  replyNoticeBody: { padY: number; padLeft: number; padRight: number; gap: number; glyphGap: number; textTop: number; textGap: number; actionGap: number; glyph: number; actionIcon: number };
+  replyNoticeBody: { padY: number; padLeft: number; padRight: number; gap: number; glyphGap: number; textTop: number; textGap: number; actionGap: number; glyph: number };
   reasoningRule: { marginLeft: number; paddingLeft: number }; // 17 / 13 — plain reasoning under a hairline that starts below the brain
   sourceChip: { height: number; padLeft: number; padRight: number; moreInset: number; gap: number }; // 30 / 8 / 10 / 9 / 4 — a site in the Sources row; the "+N" chip pads 9 each side
   thinkingSteps: {
@@ -795,7 +798,10 @@ export interface DesignComponentLayout {
   // icons 4 under it, a reply's parts 12 apart, sent attachments 10 above their bubble.
   thread: { topGap: number; turnGap: number; userActionsGap: number; partGap: number; attachmentsGap: number; showMoreGap: number };
   // A reply's table: 14 corners, cells padded 8/12, a 44pt fade into the page where its rows run on sideways.
-  markdownTable: { radius: number; padX: number; padY: number; fadeWidth: number };
+  // rule 0.5 — the column and row rules at the frame's 0.5pt: the 1px hairline read lighter than the table frame draws.
+  markdownTable: { radius: number; padX: number; padY: number; fadeWidth: number; rule: number };
+  // A reply's quote: a 3pt bar in fill-secondary, its text 12pt after it in label-secondary.
+  markdownQuote: { barWidth: number; gap: number };
   // The design's .q-menu: every context and pull-down menu (Menu in components/ui), and the long-press layer under it.
   menu: {
     width: number; // 250
@@ -849,12 +855,19 @@ export interface DesignComponentLayout {
     field: { height: number; radius: number; padLeft: number; padRight: number; gap: number; gapAbove: number; gapBelow: number };
   };
   // iOS 27 button control heights — consumed as numeric style values (Tailwind h-* tiers stay rem-derived).
+  // The design's .q-btn: 50 tall padded 20, .q-btn-sm 34 padded 14, the nav row's Save 44 padded 18; a leading glyph 6
+  // before the label (18 large, 15 small). At accessibility sizes the pill grows from 56 with 12 above and below the label.
   button: {
     heightLarge: number; // 50
-    heightNav: number; // 44 — the Save pill in a pushed page's nav row
+    heightNav: number; // 44
     heightMedium: number; // 34
-    heightSmall: number; // 28
     largePaddingX: number; // 20
+    navPaddingX: number; // 18
+    mediumPaddingX: number; // 14
+    gap: number; // 6
+    iconLarge: number; // 18
+    iconMedium: number; // 15
+    ax: { minHeight: number; padY: number }; // 56 / 12
   };
   // AttachSheet round tile (Apple share-sheet style: circular orb + label below).
   attachTile: {
@@ -932,7 +945,6 @@ export const componentLayout: DesignComponentLayout = {
     chipPadX: 14,
     sizeChipHeight: 28,
     sizeChipPadX: 11,
-    sheetPadTop: 14,
     listPadBottom: 40,
     capabilityTracking: -0.3,
     hairlineBox: 1,
@@ -965,7 +977,6 @@ export const componentLayout: DesignComponentLayout = {
     sectionTracking: 0.2,
     headerGap: 12,
     headerPadBottom: 8,
-    searchHeight: 40,
     unreadDot: 9,
     profileRowHeight: 56,
     profileRadius: 16,
@@ -989,13 +1000,7 @@ export const componentLayout: DesignComponentLayout = {
     inset: 2,
     knobStretch: 6,
   },
-  segmentedControl: {
-    indicatorInset: 2,
-    trackHeightSmall: 32,
-    trackHeightLarge: 50,
-    optionGap: 4,
-    optionPaddingX: 6,
-  },
+  segmentedControl: { height: 36, inset: 3, countGap: 6, optionPaddingX: 6, ax: { height: 52, inset: 4, maxTextScale: 1.6 } },
   listSection: {
     cardRadius: 22,
     stroke: 1,
@@ -1041,20 +1046,16 @@ export const componentLayout: DesignComponentLayout = {
   emptyState: {
     auraSize: 340,
     auraOpacity: 0.42,
-    tileSize: 84,
-    tileRadius: 26,
-    bearSize: 48,
     gap: 20,
     greetingStyle: { fontSize: 30, lineHeight: 36, letterSpacing: -0.8 },
     maxTopGap: 194,
     fadeGap: 12,
     crowdedTopShare: 0.25,
     // With the keyboard up or the attach panel open the hero shrinks.
-    compact: { tileSize: 60, tileRadius: 19, bearSize: 34, gap: 14, textGap: 2, maxTopGap: 126 },
+    compact: { gap: 14, textGap: 2, maxTopGap: 126 },
   },
+  tile: { lg: { size: 84, radius: 26, bear: 48 }, sm: { size: 60, radius: 19, bear: 34 } },
   drawerState: {
-    tileSize: 60,
-    tileRadius: 19,
     iconSize: 26,
     gap: 14,
     padX: 28,
@@ -1064,7 +1065,16 @@ export const componentLayout: DesignComponentLayout = {
     skeletonSectionHeight: 18,
   },
   searchHit: { insetX: 6, padY: 8, radius: 14, bleedX: 10, contextAbove: 142 },
-  searchField: { height: 40, padLeft: 14, padRight: 6, gap: 8 },
+  searchField: {
+    height: 40,
+    padLeft: 14,
+    padRight: 6,
+    padRightClear: 10,
+    gap: 8,
+    icon: 18,
+    disabledOpacity: 0.55,
+    ax: { height: 56, padX: 16, gap: 10, icon: 26, maxTextScale: 1.8235 },
+  },
   chatNotice: {
     insetX: 16,
     padX: 24,
@@ -1148,9 +1158,6 @@ export const componentLayout: DesignComponentLayout = {
     cardGap: 14,
     iconBox: 48,
     iconRadius: 15,
-    tile: 60,
-    tileRadius: 19,
-    bear: 34,
     panelMargin: 14,
     panelRadius: 16,
     panelPad: 14,
@@ -1195,10 +1202,11 @@ export const componentLayout: DesignComponentLayout = {
     bodyPadY: 12,
     lineHeight: 19,
     fadeWidth: 64,
+    ax: { fontSize: 22, lineHeight: 32, bodyPadX: 16, headPadLeft: 16, headPadRight: 14, headPadY: 10 },
   },
   thinkingPill: { height: 30, padLeft: 10, padRight: 12 },
-  replyNotice: { radius: 18, iconCircle: 32, actionInset: 42, actionIconGap: 6 },
-  replyNoticeBody: { padY: 12, padLeft: 14, padRight: 12, gap: 12, glyphGap: 10, textTop: 6, textGap: 2, actionGap: 8, glyph: 17, actionIcon: 15 },
+  replyNotice: { radius: 18, iconCircle: 32, actionInset: 42 },
+  replyNoticeBody: { padY: 12, padLeft: 14, padRight: 12, gap: 12, glyphGap: 10, textTop: 6, textGap: 2, actionGap: 8, glyph: 17 },
   reasoningRule: { marginLeft: 17, paddingLeft: 13 },
   sourceChip: { height: 30, padLeft: 8, padRight: 10, moreInset: 9, gap: 4 },
   thinkingSteps: {
@@ -1219,7 +1227,8 @@ export const componentLayout: DesignComponentLayout = {
   messageActions: { gap: 2, pull: -9, stroke: 1.75, labelGap: 8 },
   userBubble: { maxWidth: 300, radius: 22, padX: 16, padY: 11, editRing: 2 },
   thread: { topGap: 12, turnGap: 18, userActionsGap: 4, partGap: 12, attachmentsGap: 10, showMoreGap: 6 },
-  markdownTable: { radius: 14, padX: 12, padY: 8, fadeWidth: 44 },
+  markdownTable: { radius: 14, padX: 12, padY: 8, fadeWidth: 44, rule: 0.5 },
+  markdownQuote: { barWidth: 3, gap: 12 },
   themeMenu: { width: 220, edgeInset: 12, dropOffset: 12 },
   actionSheet: { rowHeight: 56, sideInset: 8, bottomInset: 34, gap: 8, radius: 26 },
   menu: {
@@ -1270,8 +1279,13 @@ export const componentLayout: DesignComponentLayout = {
     heightLarge: 50,
     heightNav: 44,
     heightMedium: 34,
-    heightSmall: 28,
     largePaddingX: 20,
+    navPaddingX: 18,
+    mediumPaddingX: 14,
+    gap: 6,
+    iconLarge: 18,
+    iconMedium: 15,
+    ax: { minHeight: 56, padY: 12 },
   },
   attachTile: { orbDiameter: 64 },
   excerptMenu: {
@@ -1321,22 +1335,25 @@ export const sheetPrimitive = {
   dismissDistanceThreshold: 120,
   dismissVelocityThreshold: 1000,
   upwardRubberBandFactor: 0.3,
+  detentProjection: 0.1, // seconds of release velocity added to the drop point when picking the nearest detent
   insetMargin: 6,
   cornerRadiusTop: 34,
   cornerRadiusBottom: 58,
-  grabberWidth: 58,
-  grabberHeight: 4,
-  grabberTopOffset: 5,
+  // .q-grabber: 40×5, 8 under the card's top edge and 14 above the head; drawn only on a sheet that can be resized.
+  grabberWidth: 40,
+  grabberHeight: 5,
+  grabberTopOffset: 8,
+  grabberGap: 14,
+  // .q-sheet-head: at least 36 tall (the 32pt circle and its title), 16 in from the card's sides.
+  headMinHeight: 36,
+  headInsetX: 16,
+  headTop: 14, // where the head starts on a sheet with no grabber
+
 } as const;
 
 // The model sheet's own measurements (design/v2/30-model.html), in two tiers: the regular one and the one Dynamic Type
 // at AX3 draws. Both live here so the sheet never carries a bare number; `isLargeText` picks the tier.
 interface ModelSheetMetrics {
-  segmentHeight: number; // Local | Cloud track
-  segmentInset: number;
-  searchHeight: number;
-  searchPadX: number;
-  searchIcon: number;
   filterHeight: number; // a filter chip
   filterPadX: number;
   filterGap: number;
@@ -1360,11 +1377,6 @@ interface ModelSheetMetrics {
 }
 export const modelSheetMetrics: Record<"regular" | "accessibility", ModelSheetMetrics> = {
   regular: {
-    segmentHeight: 36,
-    segmentInset: 3,
-    searchHeight: 40,
-    searchPadX: 14,
-    searchIcon: 18,
     filterHeight: 32,
     filterPadX: 12,
     filterGap: 8,
@@ -1387,11 +1399,6 @@ export const modelSheetMetrics: Record<"regular" | "accessibility", ModelSheetMe
     sectionGap: 8,
   },
   accessibility: {
-    segmentHeight: 52,
-    segmentInset: 4,
-    searchHeight: 56,
-    searchPadX: 16,
-    searchIcon: 26,
     filterHeight: 48,
     filterPadX: 18,
     filterGap: 10,
