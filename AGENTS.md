@@ -20,7 +20,7 @@ Quock is **not affiliated with Ollama, Inc.** It is an unofficial third-party cl
 
 Working memory is not persistent across tasks. Re-read at the start of every iteration:
 
-1. This file end-to-end.
+1. This file end-to-end, and [`ARCHITECTURE.md`](./ARCHITECTURE.md) when the task adds or moves UI code (levels, import direction, device model).
 2. The file the task touches end-to-end, plus its immediate consumers (`grep -rn "SymbolName"`).
 3. The slash command procedure when invoking `/issue`, `/issue-work`, `/council`, `/commit`, `/pr`, `/review` or `/design-implement` — `.agent/commands/{issue,issue-work,council,commit,pr,code-review,design-implement}.md`.
 
@@ -90,7 +90,7 @@ assets/                   Static app resources (app.json icons, splash, doc PDFs
 modules/                  Local Expo native modules (Swift/Kotlin + expo-module.config.json). Autolinked at prebuild; adds no npm package.
 src/
   modules/<feature>/      Feature business logic: hooks/, stores/, api/, lib/, context/, types.ts, constants.ts.
-  components/             UI only — ui/ (primitives), <feature>/ (feature UI), layout/, global/.
+  components/             UI only, in levels: ui/ (atoms), patterns/ (components), layout/ (layouts), <feature>/ (screens). See ARCHITECTURE.md.
   lib/                    Infra shared by 2+ modules: api/, db/, design/, contexts/, theme/, stores/, hooks/, constants/, types/.
 design/                   The design workspace: quock.fig, its HTML sources (v2/), generated tokens and build scripts. See DESIGN.md.
 website/                  The marketing site: a separate static Next.js project with its own lockfile and rules (website/AGENTS.md).

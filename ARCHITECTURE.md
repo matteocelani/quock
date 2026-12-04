@@ -1,0 +1,126 @@
+# ARCHITECTURE.md — Quock
+
+How the app's code is layered so that a new screen, or a new device (iPad, iPhone Duo, Mac), is composition, not
+hand-writing. Rules every PR follows stay in [AGENTS.md](./AGENTS.md); the look and the frames are in
+[DESIGN.md](./DESIGN.md). This file is the target, the guards that hold it, and where we are.
+
+## The levels
+
+Each level imports only from the levels below it. `scripts/check-imports.cjs` refuses an upward import in CI.
+
+```
+app/                         routes, thin: read params, pick a screen
+  ↓
+src/components/<feature>/    screens and feature UI: chat, models, settings, onboarding
+  ↓
+src/components/layout/       3 · Layouts: where things go, never what they are
+  ↓
+src/components/patterns/     2 · Components: atoms put together for one job, states built in
+  ↓
+src/components/ui/           1 · Atoms: each draws one thing
+  ↓
+src/lib/design/ · src/lib/device/ · src/lib/theme/      0 · Tokens and the device model
+  ↓
+src/modules/<feature>/  →  src/lib/      logic, stores, repositories (never import components)
+```
+
+- **Feature UI** may import `modules/` (hooks, stores, types) and every level from layout down.
+- **Layouts, patterns and atoms** never import `modules/`, a feature folder, or a store. They take data and callbacks as
+  props; a pattern that needs app state gets it from its caller.
+- **`modules/`** never imports `components/`. Modules return intents (what happened); the screen decides what opens.
+- **`lib/`** never imports `modules/`.
+- **Views never touch `lib/db`** except for row types; reads and writes go through a module hook or repository.
+
+### 0 · Tokens and the device model
+
+- `src/lib/design/tokens/` (see AGENTS.md › Design system): `foundation.ts` holds the closed steps (radius, size, icon,
+  stroke, opacity, motion, shadow); component files reference a step before adding a number.
+- **One Dynamic Type strategy.** `useTextScale()` from `src/lib/device/` is the only reader of the font scale. A token with
+  accessibility sizes carries an `ax` override (`{ ...regular, ax: { … } }`) picked by `isLarge`; text caps are named
+  steps in `foundation.ts` (`textScaleCap.title`, `.control`, `.code`), never a literal `maxFontSizeMultiplier`.
+- **One "disabled" opacity** (`opacity.disabled`, 28% per DESIGN.md), one hit-target rule (`Pressable minTarget`).
+- **Values per size class.** A token that changes with the device is `{ compact, regular }` (Mac and Duo only where the
+  frames differ), resolved by `useLayoutMetrics()`. A component never branches on the device itself.
+- `src/lib/device/` is the only place that reads the window, the safe area, `Platform`, or native capability:
+  - `resolveLayout(input)` is pure and table-tested against every row of DESIGN.md › Devices. Input: window, insets, size
+    class, idiom (phone, pad, mac), pose (flat, book, tabletop, fold rect), pointer, hardware keyboard. Output: sidebar
+    mode (overlay, tiled), the content pane and reading column, bar placement, regions for reading, composer, alerts
+    and toasts, modal and form-sheet sizes.
+  - `DeviceProvider` (one per window) computes it; `useDevice()` and `useLayoutMetrics()` read it.
+  - `deviceNoun()` names the device in copy ("iPhone", "iPad", "Mac"); no string hard-codes one.
+
+### 1 · Atoms (`src/components/ui/`)
+
+Each draws one thing and owns its accessibility (role, label, large text, hover and focus on pointer devices).
+
+`Text` · `Heading` · `Label` · `Stack` · `Row` · `Icon` · `Pressable` · `Button` · `IconButton` · `Switch` ·
+`SegmentedControl` · `SearchInput` · `TextField` · `Tag` · `Link` · `Avatar` · `Spinner` · `GlassOrb` · `Tile`
+
+- **One vocabulary.** `size` (`sm`, `md`, `lg`; `ax` grows automatically), `tone` (`default`, `muted`, `accent`,
+  `destructive`), `variant` for shape, booleans `is…`/`has…`, `isOpen` for anything that opens, `onPress` for a press.
+- No react-native `Text`, `Pressable` or `TouchableOpacity` outside `ui/`; no `<Text className="font-sans …">` or
+  `flex-row` + `gap` written by hand in feature code: that is `Text`/`Heading` and `Row`/`Stack`.
+
+### 2 · Components (`src/components/patterns/`)
+
+Atoms put together for one job. Loading, error and empty are built in, not branched by hand.
+
+`Row` presets (list, card, inset, notice) · `Section` · `StateView` · `AsyncContent` · `Skeleton` · `Notice` · `Menu` +
+`MenuBar` · `ConfirmDialog` · `ActionSheet` · `Toast` · `NavBar` · `Chip` · `InlineNote`
+
+- `AsyncContent` takes `{ status, data, error, retry }` and an `empty` description; it draws `Skeleton`, `StateView` or the
+  children. A screen never writes `isLoading ? … : error ? … : …`.
+- The inventory is searched before a new pattern is made; a second copy of a pattern fails review.
+
+### 3 · Layouts (`src/components/layout/`)
+
+Where things go. Every region is specified per size class from `useDevice()`.
+
+| Layout | Slots | Used by |
+| --- | --- | --- |
+| `AppShell` | sidebar, content; overlay or tiled from `resolveLayout` | the chat routes |
+| `ReadingColumn` | children, capped at 672 with the device margins | thread, composer, onboarding |
+| `OverlayHost` + `Presenter` | the one open sheet, modal, alert or menu; sheet on compact, centred modal on regular; alerts in the alert region | every overlay |
+| `ChatScreen` | header, thread, composer, banner | conversation and Home |
+| `ScrollPage` | nav, title, body, footer; edges and insets built in | `SettingsPage`, `OnboardingPage`, `SheetPage` |
+| `DrawerList` | header, search, sections, footer | Chats |
+| `NoticeScreen` | tile, title, message, actions | system states |
+
+A screen picks a layout and fills its slots; it does not compute insets, header offsets or edges.
+
+## Guards (ledgers only go down)
+
+Each runs in CI and fails with a sentence that names the fix. A ledger starts at today's count; a PR that lowers a
+count updates the ledger in the same commit.
+
+| Guard | Script |
+| --- | --- |
+| Import direction, views reading `lib/db`, modules importing UI | `node scripts/check-imports.cjs` |
+| react-native primitives outside `ui/`; window, inset or `Platform` reads outside `lib/device` and `layout/`; a new `<Modal>` | ESLint `no-restricted-imports` / `no-restricted-syntax` |
+| Hand-written patterns (styled `<Text>`, `flex-row` + `gap`, numeric `style`, hand-made buttons) | `node scripts/check-ledger.cjs` |
+| Files over 300 lines, platform checks, copy that names a device | `node scripts/check-ledger.cjs` |
+| Every DESIGN.md device has a `resolveLayout` test case | `node scripts/check-ledger.cjs` |
+| Unused design tokens; stale generated tokens; the screen catalogue | `design/scripts/check-tokens.cjs` · `export-tokens.cjs --check` · `catalogue.cjs --check` |
+
+## Phases
+
+Each phase is small PRs into `feat/redesign`; iPhone pixels do not change (checked frame by frame with the compare
+tool). Status is updated here as phases land.
+
+| Phase | Content | Status |
+| --- | --- | --- |
+| P0 · Safety net | the guards above at today's counts; dead code out; dev previews out of the shipped bundle; shared share/rename logic; the two upward `ui/` imports and the six folder cycles fixed | in progress |
+| P1 · Device model | `src/lib/device/` with its table test; `DeviceProvider`; the window-sized components on `useDevice`; `useTextScale`; `ReadingColumn`; `deviceNoun()` | in progress |
+| P2 · Atoms | `Text`, `Heading`, `Label`, `Stack`, `Row`, `Icon`; one vocabulary; `ui/` re-tiered (markdown to chat); codemods over feature code | in progress |
+| P3 · Components | `patterns/`: `StateView`, `AsyncContent`, `Skeleton`, `ActionSheet`, `Row` presets, `Chip`, `InlineNote`, `Link` | in progress |
+| P4 · Layouts and logic | `ScrollPage` family; `OverlayHost` + `Presenter`; `ChatScreen` + `useConversationActions` (hook tests first); `ui.store` split into `shell` and `overlay` stores; `AppShell` | next |
+| P5 · Devices | iPad (`supportsTablet`, form-sheet Settings), then iPhone Duo (pose, fold, rail), then Mac (menu bar, hover, commands) | after P4 |
+
+## Decisions
+
+- **Size class, not orientation, except where the frames say otherwise:** the iPad frames tile the sidebar in landscape
+  and lay it over the content in portrait; the frames win.
+- **Mac** uses its drawn values (model modal 480 × 560, radius 12); Settings is a form sheet in v1, a window later.
+- **`inlineRem` stays 14** for now: moving to 16 would line Tailwind's scale up with iOS points (85% of today's spacing
+  tokens would match a stock class, against 15%) but changes the spacing variables in `quock.fig`. Open for the maintainer.
+- **Previews** stay as a dev tool (`src/components/dev/`), loaded only in development builds, never by shipped code.
