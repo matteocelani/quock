@@ -7,10 +7,10 @@ import { useSharedValue } from "react-native-reanimated";
 import { ChatHistoryView, type ChatHistoryInitial } from "@/components/chat/ChatHistoryView";
 import { ChatHome } from "@/components/chat/ChatHome";
 import { newChatFailedState } from "@/components/chat/chatStates";
-import { devPreviewHoldSearchHit } from "@/components/chat/SearchHitHighlight";
+import { usePreviewFlag } from "@/components/dev/usePreviewFlag";
 import { FloatingHeader } from "@/components/layout/FloatingHeader";
+import { Drawer } from "@/components/layout/Drawer";
 import { StateView } from "@/components/patterns/StateView";
-import { Drawer } from "@/components/ui/Drawer";
 import type { ChatSummary, DbChat, DbMessage, MessageSearchHit } from "@/lib/db/types";
 import type { AsyncStatus } from "@/lib/hooks/asyncStatus";
 import { queryKeys } from "@/lib/hooks/queryKeys";
@@ -291,16 +291,7 @@ const HIT_TURNS: readonly string[] = [
 
 // The frame catches the wash before it fades, so the preview holds it up.
 function HitOpened(): React.ReactElement {
-  useState(() => {
-    devPreviewHoldSearchHit.current = true;
-    return null;
-  });
-  useEffect(
-    () => (): void => {
-      devPreviewHoldSearchHit.current = false;
-    },
-    [],
-  );
+  usePreviewFlag("holdSearchHit", true);
   return (
     <View className="flex-1 bg-background">
       <Page chatId={HIT} state={{ turns: HIT_TURNS }} highlight={{ messageId: asMessageId(4), query: "regex" }} />

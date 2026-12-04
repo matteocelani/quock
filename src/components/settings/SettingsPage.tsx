@@ -15,7 +15,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import { GlassOrb } from "@/components/ui/GlassOrb";
-import { ScrollEdgeBlur } from "@/components/ui/ScrollEdgeBlur";
+import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, iconSize, zLayer } from "@/lib/design/tokens";

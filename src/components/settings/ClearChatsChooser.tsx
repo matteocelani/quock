@@ -6,7 +6,7 @@ import React from "react";
 import { ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/ui/Pressable";
-import { Sheet } from "@/components/ui/Sheet";
+import { Sheet } from "@/components/layout/Sheet";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { boxShadow, componentLayout } from "@/lib/design/tokens";
 import { formatClearChatsMessage } from "@/modules/settings/lib/settingsSummary";

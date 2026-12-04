@@ -26,7 +26,7 @@ import { GlassOrb } from "@/components/ui/GlassOrb";
 import { IconButton, useIconCircleSize } from "@/components/ui/IconButton";
 import { PillToggle } from "@/components/ui/PillToggle";
 import { Pressable } from "@/components/ui/Pressable";
-import { ScrollEdgeBlur } from "@/components/ui/ScrollEdgeBlur";
+import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
 import { TextField } from "@/components/ui/TextField";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";

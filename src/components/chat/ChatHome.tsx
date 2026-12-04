@@ -50,11 +50,10 @@ import {
 } from "@/components/chat/MessageList";
 import { useAttachmentDraft } from "@/modules/chat/hooks/useAttachmentDraft";
 import type { SearchHitTarget } from "@/modules/chat/types";
-import { SelectTextSheet } from "@/components/chat/SelectTextSheet";
 import {
   SelectionActionsProvider,
   type SelectionActions,
-} from "@/components/global/SelectionActionsContext";
+} from "@/components/chat/SelectionActionsContext";
 import { ExcerptMenu } from "@/components/chat/ExcerptMenu";
 import { useReplyAnnouncements } from "@/components/chat/useReplyAnnouncements";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
@@ -104,9 +103,6 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
     ? composerHeight + composerKeyboardLift(keyboardHeight, insets.bottom)
     : composerHeight;
   // Sheet visibility comes from the UI store; individual selectors so each sheet only re-renders when its own flag flips.
-  const selectTextOpen = useUIStore((s) => s.selectTextOpen);
-  const selectTextMessageId = useUIStore((s) => s.selectTextMessageId);
-  const closeSelectText = useUIStore((s) => s.closeSelectText);
   const closeExcerptMenu = useUIStore((s) => s.closeExcerptMenu);
   const viewedPhoto = usePhotoViewerStore((st) => st.photo);
   const closePhoto = usePhotoViewerStore((st) => st.close);
@@ -370,9 +366,6 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
     if (resume === null) return;
     handleEdit(lastMessage.id, resume.content);
   }, [chatId, handleEdit, lastMessage, takeBranchResume]);
-  // Resolve the select-text body from the loaded chat cache — never mirror server data into the UI store.
-  const selectTextContent =
-    messages.find((m) => m.id === selectTextMessageId)?.content ?? "";
   // Hold the spinner while redirecting away from a deleted chat so the error/empty states never flash.
   const status = toAsyncStatus({ isLoading: isLoading || (chatGone && !isUnavailable), isError }, messages.length > 0);
   // A failed load that ISN'T a deletion (corrupt row, DB error) reads as an error, not a blank "new chat".
@@ -479,11 +472,6 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
       </View>
       {/* Sheets render unconditionally so their mount cost is paid once at
           screen-mount rather than on first open. */}
-      <SelectTextSheet
-        visible={selectTextOpen}
-        content={selectTextContent}
-        onClose={closeSelectText}
-      />
       {/* design: 20-conversation.html#Conversation · send edit of older message */}
       <LaterTurnsSheet
         visible={rewrite.kind !== null}

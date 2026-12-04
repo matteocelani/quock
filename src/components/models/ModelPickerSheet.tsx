@@ -9,6 +9,8 @@ import {
 } from "@/components/models/ModelPickerView";
 import { toAsyncStatus } from "@/lib/hooks/asyncStatus";
 import { useHaptics } from "@/lib/hooks/useHaptics";
+import { modelReadyToast } from "@/lib/hooks/toastCatalog";
+import { useToast } from "@/lib/hooks/useToast";
 import { useUIStore } from "@/lib/stores/ui.store";
 import { timingsNamed } from "@/lib/design/tokens";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
@@ -19,7 +21,10 @@ import { useAppleIntelligence } from "@/modules/models/hooks/useAppleIntelligenc
 import { useAvailableModels } from "@/modules/models/hooks/useAvailableModels";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { useCloudModels } from "@/modules/models/hooks/useCloudModels";
-import { useCreateOnDeviceModel } from "@/modules/models/hooks/useCreateOnDeviceModel";
+import { type OnDeviceModelReady, useCreateOnDeviceModel } from "@/modules/models/hooks/useCreateOnDeviceModel";
+import { usePinModelToActiveChat } from "@/modules/chat/hooks/usePinModelToActiveChat";
+import { formatModelName } from "@/modules/models/lib/formatModelName";
+import { formatModelBytes } from "@/modules/models/lib/localModels";
 import { useDeleteOnDeviceModel } from "@/modules/models/hooks/useDeleteOnDeviceModel";
 import { useFreeDiskSpace } from "@/modules/models/hooks/useFreeDiskSpace";
 import { useModelDetailsForPicker } from "@/modules/models/hooks/useModelDetailsForPicker";
@@ -50,7 +55,17 @@ export function ModelPickerSheet({ visible, onClose, chatId }: ModelPickerSheetP
   const startSignIn = useStartSignIn();
   const isOnDeviceEnabled = visible && isOnDeviceSupported();
   const appleState = useAppleIntelligence();
-  const { pull, pause, cancel, redownload } = useCreateOnDeviceModel();
+  const toast = useToast();
+  const pinToActiveChat = usePinModelToActiveChat();
+  const announceReady = useCallback(
+    ({ model, totalBytes }: OnDeviceModelReady): void => {
+      // The picker's row already says it while the picker is open; finished elsewhere, a toast says it and offers Use.
+      if (useUIStore.getState().modelPickerOpen) return;
+      toast(modelReadyToast(formatModelName(model), formatModelBytes(totalBytes), (): void => pinToActiveChat(model)));
+    },
+    [pinToActiveChat, toast],
+  );
+  const { pull, pause, cancel, redownload } = useCreateOnDeviceModel(announceReady);
   const { remove } = useDeleteOnDeviceModel();
   const downloads = useOnDeviceDownloadsStore((s) => s.downloads);
   const preparingName = useOnDevicePreparingStore((s) => s.model);

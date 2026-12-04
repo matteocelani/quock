@@ -46,7 +46,7 @@ function classify(edge) {
   const from = levelOf(edge.from);
   const to = levelOf(edge.to);
   if (from === "dev") return null;
-  if (to === "dev") return "dev";
+  if (to === "dev") return edge.isDevOnly ? null : "dev";
   if (VIEW_LEVELS.has(from) && isDb(edge.to) && !edge.isTypeOnly) return "view-db";
   if (from in VIEW_RANK && to in VIEW_RANK && VIEW_RANK[to] > VIEW_RANK[from]) return "upward";
   if (KIT_LEVELS.has(from) && to === "modules") return "kit-module";
@@ -83,19 +83,26 @@ function isTypeOnlyClause(node) {
 function collectEdges(rel) {
   const sourceFile = parse(rel);
   const edges = [];
-  const add = (spec, node, isTypeOnly) => {
+  const add = (spec, node, isTypeOnly, isDevOnly = false) => {
     const to = resolve(spec, rel);
-    if (to) edges.push({ from: rel, to, line: lineOf(sourceFile, node), isTypeOnly });
+    if (to) edges.push({ from: rel, to, line: lineOf(sourceFile, node), isTypeOnly, isDevOnly });
+  };
+  // A require in the true branch of `__DEV__ ? … : …` is folded away by release builds, so it never ships.
+  const isUnderDev = (node) => {
+    for (let child = node, parent = node.parent; parent; child = parent, parent = parent.parent)
+      if (ts.isConditionalExpression(parent) && parent.whenTrue === child && ts.isIdentifier(parent.condition) && parent.condition.text === "__DEV__")
+        return true;
+    return false;
   };
   const visit = (node) => {
     if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier))
       add(node.moduleSpecifier.text, node, isTypeOnlyClause(node));
     else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && ts.isStringLiteral(node.argument.literal))
-      add(node.argument.literal.text, node, true);
+      add(node.argument.literal.text, node, true, isUnderDev(node));
     else if (ts.isCallExpression(node) && node.arguments.length > 0 && ts.isStringLiteral(node.arguments[0])) {
       const callee = node.expression;
       const isRequire = ts.isIdentifier(callee) && callee.text === "require";
-      if (isRequire || callee.kind === ts.SyntaxKind.ImportKeyword) add(node.arguments[0].text, node, false);
+      if (isRequire || callee.kind === ts.SyntaxKind.ImportKeyword) add(node.arguments[0].text, node, false, isRequire && isUnderDev(node));
     }
     ts.forEachChild(node, visit);
   };

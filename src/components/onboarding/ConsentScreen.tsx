@@ -21,7 +21,7 @@ import {
   type PromiseKey,
 } from "@/components/onboarding/consentCopy";
 import { useConsentScale } from "@/components/onboarding/useConsentScale";
-import { ScrollEdgeBlur } from "@/components/ui/ScrollEdgeBlur";
+import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
 import { Switch } from "@/components/ui/Switch";
 import { BearTile } from "@/components/ui/Tile";
 import { componentLayout } from "@/lib/design/tokens";

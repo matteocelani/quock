@@ -10,7 +10,7 @@ import ArrowRight from "lucide-react-native/icons/arrow-right";
 import Globe from "lucide-react-native/icons/globe";
 import RotateCw from "lucide-react-native/icons/rotate-cw";
 import { Button } from "@/components/ui/Button";
-import { Markdown } from "@/components/ui/Markdown";
+import { Markdown } from "@/components/chat/markdown/Markdown";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { iconSize, strokeWidth } from "@/lib/design/tokens";
 import { MessageBubble } from "@/components/chat/MessageBubble";
@@ -41,6 +41,7 @@ import { COPIED_CONFIRM_MS } from "@/modules/chat/constants";
 import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import type { DbMemoryChange, DbMessage } from "@/lib/db/types";
 import { isOnDeviceModelName, isOnDeviceSupported } from "@/lib/onDevice/onDeviceLLM";
+import { previewFlag } from "@/lib/dev/previewFlags";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { useOnDevicePreparingStore } from "@/modules/models/stores/onDevicePreparing.store";
@@ -77,9 +78,6 @@ export interface AssistantMessageProps {
 const NOTE_GAP = 6;
 const CHIP_ROW_GAP = 10;
 
-// Dev previews only: stands in for an iPhone that runs on-device models, which the simulator cannot. Null in the app.
-export const devPreviewOnDeviceSupport: { current: boolean | null } = { current: null };
-
 const renderSearchHit = (children: React.ReactNode): React.ReactElement => (
   <SearchHitHighlight variant="block">{children}</SearchHitHighlight>
 );
@@ -101,7 +99,7 @@ function FailedReplyNotice({ message, resetAt, handlers }: FailedReplyNoticeProp
       model={message.model}
       resetAt={resetAt}
       isOnDevice={isOnDeviceModelName(message.model ?? "")}
-      canUseOnDevice={devPreviewOnDeviceSupport.current ?? isOnDeviceSupported()}
+      canUseOnDevice={previewFlag("onDeviceSupport") ?? isOnDeviceSupported()}
     />
   );
 }

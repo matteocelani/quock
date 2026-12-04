@@ -7,7 +7,7 @@ import Reanimated, { FadeIn } from "react-native-reanimated";
 import { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import { ChatRow, type ChatRowFrame } from "@/components/chat/ChatRow";
 import { ChatSearchRow } from "@/components/chat/ChatSearchRow";
-import { SectionLabel } from "@/components/ui/Section";
+import { SectionLabel } from "@/components/patterns/Section";
 import { surfaceLayoutTransition } from "@/lib/design/motion";
 import { componentLayout, timings } from "@/lib/design/tokens";
 import type { Bucket, SearchHit, SearchResults } from "@/modules/chat/lib/chatTimestamp";

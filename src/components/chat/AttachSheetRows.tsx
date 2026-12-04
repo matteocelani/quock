@@ -3,7 +3,7 @@
 import React from "react";
 import { Text, View } from "react-native";
 import type { LucideIcon } from "lucide-react-native";
-import { ListRow } from "@/components/ui/ListRow";
+import { ListRow } from "@/components/patterns/ListRow";
 import { Pressable } from "@/components/ui/Pressable";
 import { Switch } from "@/components/ui/Switch";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";

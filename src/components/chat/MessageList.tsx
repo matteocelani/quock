@@ -17,6 +17,7 @@ import {
 import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import type { DbAttachment, DbMessage } from "@/lib/db/types";
 import { componentLayout } from "@/lib/design/tokens";
+import { previewFlag } from "@/lib/dev/previewFlags";
 import type { MessageId } from "@/lib/types/ids";
 import { AssistantMessage } from "@/components/chat/AssistantMessage";
 import {
@@ -30,9 +31,6 @@ import { UserMessage } from "@/components/chat/UserMessage";
 import { SearchHitHighlight } from "@/components/chat/SearchHitHighlight";
 import { markSearchTerm } from "@/modules/chat/lib/markSearchTerm";
 import type { SearchHitTarget } from "@/modules/chat/types";
-
-// Dev previews only: a frame drawn scrolled up shows the jump button without a drag. False in the shipped app.
-export const devPreviewOfferJump: { current: boolean } = { current: false };
 
 // Lets the composer drive scroll-to-latest while OWNING the floating button itself — the button rides the composer's keyboard lift, so it lives there, not here.
 export interface MessageListHandle {
@@ -276,7 +274,7 @@ function MessageListInner(
   // The jump to the latest turn is offered once the user has scrolled; a dev preview of a scrolled-up thread offers it
   // as soon as the thread is longer than the screen.
   const viewportRef = useRef<number>(0);
-  const hasOfferedJumpRef = useRef<boolean>(!devPreviewOfferJump.current);
+  const hasOfferedJumpRef = useRef<boolean>(!previewFlag("offerJump"));
   const offerJumpIfLong = useCallback(
     (contentHeight: number): void => {
       if (hasOfferedJumpRef.current || viewportRef.current === 0) return;

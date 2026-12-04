@@ -3,7 +3,7 @@
 
 import { Redirect } from "expo-router";
 import React from "react";
-import { LaunchOutline } from "@/components/global/LaunchOutline";
+import { LaunchOutline } from "@/components/onboarding/LaunchOutline";
 import { DeferredSpinner } from "@/components/patterns/DeferredSpinner";
 import { hasCurrentAiConsent, useSettingsStore } from "@/lib/stores/settings.store";
 import { useAuthContext } from "@/modules/auth/context/AuthContext";

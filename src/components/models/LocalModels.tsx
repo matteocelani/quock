@@ -29,7 +29,7 @@ import { ChipStatus, FamilyCard, SizeChip, StoppedNote, CHIP_INDENT, type ChipTo
 import type { ChipMenuItem, ChipMenuState } from "@/components/models/ChipMenu";
 import { LibraryLinkCard, PickerNotice } from "@/components/models/PickerStates";
 import { Pressable } from "@/components/ui/Pressable";
-import { Section } from "@/components/ui/Section";
+import { Section } from "@/components/patterns/Section";
 import { componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import {

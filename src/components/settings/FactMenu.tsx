@@ -7,7 +7,7 @@ import { Text, View } from "react-native";
 import Copy from "lucide-react-native/icons/copy";
 import Pencil from "lucide-react-native/icons/pencil";
 import Trash2 from "lucide-react-native/icons/trash-2";
-import { MenuLayer } from "@/components/ui/MenuLayer";
+import { MenuLayer } from "@/components/layout/MenuLayer";
 import { boxShadow, componentLayout } from "@/lib/design/tokens";
 import type { AnchorRect } from "@/lib/types/geometry";
 

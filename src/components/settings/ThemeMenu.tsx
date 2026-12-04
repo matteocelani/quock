@@ -8,7 +8,7 @@ import Moon from "lucide-react-native/icons/moon";
 import Sun from "lucide-react-native/icons/sun";
 import SunMoon from "lucide-react-native/icons/sun-moon";
 import { type LucideIcon } from "lucide-react-native";
-import { MenuLayer } from "@/components/ui/MenuLayer";
+import { MenuLayer } from "@/components/layout/MenuLayer";
 import type { ThemeMode } from "@/lib/theme/ThemeContext";
 import { componentLayout } from "@/lib/design/tokens";
 import type { AnchorRect } from "@/lib/types/geometry";

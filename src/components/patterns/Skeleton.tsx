@@ -4,7 +4,7 @@
 import clsx from "clsx";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Section } from "@/components/ui/Section";
+import { Section } from "@/components/patterns/Section";
 import { Spinner } from "@/components/ui/Spinner";
 import { componentLayout, iconSize, modelSheetMetrics } from "@/lib/design/tokens";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";

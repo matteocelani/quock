@@ -8,7 +8,7 @@
 import React, { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 import { type LucideIcon } from "lucide-react-native";
-import { MenuLayer } from "@/components/ui/MenuLayer";
+import { MenuLayer } from "@/components/layout/MenuLayer";
 import { componentLayout } from "@/lib/design/tokens";
 
 type ViewRef = React.RefObject<React.ElementRef<typeof View> | null>;

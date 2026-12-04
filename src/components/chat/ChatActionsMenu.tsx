@@ -4,24 +4,19 @@
 // design: 60-overlays.html#Overlays · more menu
 
 import React, { useCallback } from "react";
-import { Share } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Pin from "lucide-react-native/icons/pin";
 import PinOff from "lucide-react-native/icons/pin-off";
 import Pencil from "lucide-react-native/icons/pencil";
 import ShareIcon from "lucide-react-native/icons/share";
 import Trash2 from "lucide-react-native/icons/trash-2";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { MenuLayer } from "@/components/ui/MenuLayer";
+import { ConfirmDialog } from "@/components/patterns/ConfirmDialog";
+import { MenuLayer } from "@/components/layout/MenuLayer";
 import { componentLayout } from "@/lib/design/tokens";
-import { useToast } from "@/lib/hooks/useToast";
-import { chatChangeFailedToast, nothingToShareToast } from "@/lib/hooks/toastCatalog";
-import { useDb } from "@/lib/contexts/DbContext";
 import { useChats } from "@/modules/chat/hooks/useChats";
 import { useIsNewChat } from "@/modules/chat/hooks/useIsNewChat";
-import { useRenameChat } from "@/modules/chat/hooks/useRenameChat";
+import { useChatActions } from "@/modules/chat/hooks/useChatActions";
 import { useDeleteChatWithUndo } from "@/modules/chat/hooks/useDeleteChatWithUndo";
-import { useUpdateChatPinned } from "@/modules/chat/hooks/useUpdateChatPinned";
 import type { ChatId } from "@/lib/types/ids";
 
 export interface ChatActionsMenuProps {
@@ -34,13 +29,10 @@ export interface ChatActionsMenuProps {
 
 export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatActionsMenuProps): React.ReactElement | null {
   const insets = useSafeAreaInsets();
-  const toast = useToast();
   const { data: chats } = useChats();
-  const { messages: messageRepo } = useDb();
-  const renameChat = useRenameChat();
+  const actions = useChatActions();
   const [isRenaming, setIsRenaming] = React.useState<boolean>(false);
   const [renameValue, setRenameValue] = React.useState<string>("");
-  const updatePinned = useUpdateChatPinned();
   const deleteChat = useDeleteChatWithUndo();
   React.useEffect(() => {
     setIsRenaming(false);
@@ -49,36 +41,12 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
   const isEmpty = useIsNewChat(chatId);
   const handlePin = useCallback((): void => {
     onClose();
-    updatePinned.mutate(
-      { id: chatId, isPinned: !isPinned },
-      {
-        onError: (err: Error) => {
-          console.warn("ChatActionsMenu: failed to update pin", err);
-          toast(chatChangeFailedToast(isPinned ? "unpin" : "pin", (): void => updatePinned.mutate({ id: chatId, isPinned: !isPinned })));
-        },
-      },
-    );
-  }, [chatId, isPinned, onClose, toast, updatePinned]);
-  // Read when asked, not subscribed: a live chat query would re-render this menu on every streamed token.
+    actions.setPinned(chatId, !isPinned);
+  }, [actions, chatId, isPinned, onClose]);
   const handleShare = useCallback((): void => {
     onClose();
-    messageRepo
-      .listByChat(chatId)
-      .then((rows) => {
-        const transcript = rows
-          .filter((m) => (m.role === "user" || m.role === "assistant") && m.content.length > 0)
-          .map((m) => `${m.role === "user" ? "You" : "Quock"}: ${m.content}`)
-          .join("\n\n");
-        if (transcript.length === 0) {
-          toast(nothingToShareToast());
-          return;
-        }
-        return Share.share({ message: transcript });
-      })
-      .catch((err: unknown) => {
-        console.warn("ChatActionsMenu: share failed", err);
-      });
-  }, [chatId, messageRepo, onClose, toast]);
+    actions.share(chatId);
+  }, [actions, chatId, onClose]);
   const handleRename = useCallback((): void => {
     onClose();
     setRenameValue(chats?.find((c) => c.id === chatId)?.title ?? "");
@@ -88,16 +56,8 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
   const confirmRename = useCallback((): void => {
     if (trimmedRename.length === 0) return;
     setIsRenaming(false);
-    renameChat.mutate(
-      { id: chatId, title: trimmedRename },
-      {
-        onError: (err: Error) => {
-          console.warn("ChatActionsMenu: failed to rename", err);
-          toast(chatChangeFailedToast("rename", (): void => renameChat.mutate({ id: chatId, title: trimmedRename })));
-        },
-      },
-    );
-  }, [chatId, renameChat, toast, trimmedRename]);
+    actions.rename(chatId, trimmedRename);
+  }, [actions, chatId, trimmedRename]);
   const handleDelete = useCallback((): void => {
     onClose();
     deleteChat(chatId);

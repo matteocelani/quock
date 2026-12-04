@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as WebBrowser from "expo-web-browser";
 import { EmptyState } from "@/components/chat/EmptyState";
 import { ComposerView } from "@/components/chat/ComposerView";
-import { LaunchOutline } from "@/components/global/LaunchOutline";
+import { LaunchOutline } from "@/components/onboarding/LaunchOutline";
 import { FloatingHeaderView } from "@/components/layout/FloatingHeader";
 import { ModelPickerView } from "@/components/models/ModelPickerView";
 import { ConsentScreen, type ConsentScreenProps } from "@/components/onboarding/ConsentScreen";

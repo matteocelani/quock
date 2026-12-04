@@ -8,10 +8,10 @@ import { ActionSheetIOS, Platform, ScrollView, Share, StyleSheet, View } from "r
 import Globe from "lucide-react-native/icons/globe";
 import X from "lucide-react-native/icons/x";
 import { IconButton } from "@/components/ui/IconButton";
-import { ListRow } from "@/components/ui/ListRow";
-import { Section } from "@/components/ui/Section";
-import { Sheet } from "@/components/ui/Sheet";
-import { SheetHeader } from "@/components/ui/SheetHeader";
+import { ListRow } from "@/components/patterns/ListRow";
+import { Section } from "@/components/patterns/Section";
+import { Sheet } from "@/components/layout/Sheet";
+import { SheetHeader } from "@/components/layout/SheetHeader";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, iconSize, sheetPrimitive } from "@/lib/design/tokens";
 import type { DbMessageSource } from "@/lib/db/types";
