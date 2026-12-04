@@ -357,6 +357,7 @@ export interface DesignBoxShadow {
   liftedRow: string;
   stateTile: string;
   profileAvatar: string; // the Settings profile avatar's soft lift
+  liftedChip: string; // a size chip lifted by its long-press menu, under its separator ring
 }
 export const boxShadow: DesignBoxShadow = {
   glass: {
@@ -401,6 +402,7 @@ export const boxShadow: DesignBoxShadow = {
   liftedRow: "0 12px 32px rgba(0,0,0,0.18)",
   stateTile: "0 12px 30px rgba(0,0,0,0.1)",
   profileAvatar: "0 8px 24px rgba(0,0,0,0.07)",
+  liftedChip: "0 10px 30px rgba(0,0,0,0.18)",
   excerptRim: [
     "0 0 0 1px rgba(245,218,163,1)",
     "0 0 1px rgba(245,218,163,0.6)",
@@ -442,17 +444,38 @@ export interface DesignComponentLayout {
   modelPicker: {
     descriptionMaxLines: number; // 2 — Ollama-site mirror
     cardRadius: number; // 22 — grouped model cards
-    cardPad: number; // 16 — inside the in-use card
-    rowMinHeight: number; // 64
-    rowPadX: number; // 16
-    chipHeight: number; // 36 — the capability filter chips
-    chipPadX: number; // 14
-    sizeChipHeight: number; // 28 — a size chip on a Local card
-    sizeChipPadX: number; // 11
+    rowPadX: number; // 14 — a model row's leading and trailing inset
+    contextMinWidth: number; // 26 — the context column, so the meters line up down the list
+    filterCountOnOpacity: number; // 0.75 — a filter chip's count while it is on
+    inUse: { logoGap: number; textGap: number; labelTracking: number; titleTracking: number; chipsTop: number }; // 14 / 2 / 0.3 / -0.4 / 2
     sheetPadTop: number; // 14 — the sheet has no grabber: its head sits this far under the top edge
     listPadBottom: number; // 40 — air under the list's last line, above the home indicator
     capabilityTracking: number; // -0.3 — the In use chips' label, so all its facts fit on one line
     hairlineBox: number; // 1 — the design lays each 0.5pt card border and row hairline out as a full point
+    chipGap: number; // 6 — between the size chips of a family card (.q-chips)
+    sizeChipGap: number; // 4 — inside a size chip, between its glyph, label and size
+    stoppedNote: { gap: number; iconGap: number; iconTop: number }; // 10 / 6 / 1 — why a download stopped, its buttons under it
+    familyCard: {
+      padTop: number; // 12
+      padX: number; // 14
+      padBottom: number; // 14
+      gap: number; // 10 — head, chips, status lines
+      headGap: number; // 12 — logo to text
+      lineGap: number; // 1 — title to the line under it
+      titleGap: number; // 8 — the provider's name to its count
+      chipIndent: number; // 48 — chips start under the title text: the 36pt logo plus 12
+      statusIndent: number; // 50 — the line under the chips
+    };
+    liftedChip: { height: number; padX: number }; // 32 / 13 — the chip lifted by its menu, a step taller
+    chipProgress: { width: number; height: number; margin: number }; // 34 / 4 / 2 — the bar inside a downloading chip
+    chipGlyph: number; // 13 — the check, spinner or warning inside a size chip, and a footnote link's arrow
+    linkGlyphGap: number; // 3 — "Turn On in Settings" to its arrow
+    // A provider's tile (.q-logo): tile, corner and mark for sm 30, md 36, lg 48, xl 52; at accessibility text sizes each
+    // steps up (a row's 30 tile to 46, a family's 36 to 48, the In use card's mark to 30).
+    logo: Record<"sm" | "md" | "lg" | "xl", { tile: number; radius: number; mark: number }>;
+    logoLarge: Record<"sm" | "md" | "lg" | "xl", { tile: number; radius: number; mark: number }>;
+    spinnerGap: number; // 5 — a footnote spinner to its words ("Getting ready…")
+    swipeAction: { width: number; gap: number; labelGap: number }; // 84 / 8 / 4 — a card's Remove behind its swipe
   };
   shimmerText: {
     bandWidth: number; // 0.3 — share of the label the highlight spans. Spread wider it stops being a band and becomes
@@ -913,17 +936,36 @@ export const componentLayout: DesignComponentLayout = {
   modelPicker: {
     descriptionMaxLines: 2,
     cardRadius: 22,
-    cardPad: 16,
-    rowMinHeight: 64,
-    rowPadX: 16,
-    chipHeight: 36,
-    chipPadX: 14,
-    sizeChipHeight: 28,
-    sizeChipPadX: 11,
+    rowPadX: 14,
+    contextMinWidth: 26,
+    filterCountOnOpacity: 0.75,
+    inUse: { logoGap: 14, textGap: 2, labelTracking: 0.3, titleTracking: -0.4, chipsTop: 2 },
     sheetPadTop: 14,
     listPadBottom: 40,
     capabilityTracking: -0.3,
     hairlineBox: 1,
+    chipGap: 6,
+    sizeChipGap: 4,
+    stoppedNote: { gap: 10, iconGap: 6, iconTop: 1 },
+    familyCard: { padTop: 12, padX: 14, padBottom: 14, gap: 10, headGap: 12, lineGap: 1, titleGap: 8, chipIndent: 48, statusIndent: 50 },
+    liftedChip: { height: 32, padX: 13 },
+    chipProgress: { width: 34, height: 4, margin: 2 },
+    chipGlyph: 13,
+    linkGlyphGap: 3,
+    logo: {
+      sm: { tile: 30, radius: 9, mark: 18 },
+      md: { tile: 36, radius: 11, mark: 20 },
+      lg: { tile: 48, radius: 14, mark: 26 },
+      xl: { tile: 52, radius: 15, mark: 28 },
+    },
+    logoLarge: {
+      sm: { tile: 46, radius: 13, mark: 28 },
+      md: { tile: 48, radius: 14, mark: 26 },
+      lg: { tile: 48, radius: 14, mark: 26 },
+      xl: { tile: 52, radius: 15, mark: 30 },
+    },
+    spinnerGap: 5,
+    swipeAction: { width: 84, gap: 8, labelGap: 4 },
   },
   shimmerText: { bandWidth: 0.3 },
   scrollEdgeBlur: { intensity: 60, bottomFade: 150 },
@@ -1324,18 +1366,27 @@ interface ModelSheetMetrics {
   filterIcon: number;
   inUsePad: number; // inside the In use card
   inUseGap: number;
-  inUseLogo: number; // tile and mark
-  inUseMark: number;
   capabilityHeight: number; // the chips under the description
   capabilityPadX: number;
   capabilityIcon: number;
-  rowLogo: number; // a list row's tile and mark
-  rowMark: number;
   rowGap: number; // tile to text
+  rowLogoTop: number; // the tile's drop when a stacked row aligns to the top
+  rowPadTop: number;
+  rowPadBottom: number;
+  rowBodyGap: number; // the name line, the facts and the description
+  nameGap: number; // the name to its tags
+  tagHeight: number; // a version or Pro tag, its minimum
+  tagPadX: number;
+  tagRadius: number;
+  factsGap: number; // between the facts on a row's trailing edge
+  factIcon: number; // the eye of "sees images"
+  factLabelGap: number; // the eye to its words, where they are spelled out
+  capabilityGap: number; // inside an In use chip
+  capabilityRowGap: number; // between the In use chips
+  filterInnerGap: number; // inside a filter chip
   rowMinHeight: number;
-  chipHeight: number; // a size chip on a family card
-  familyLogo: number;
-  familyMark: number;
+  chipHeight: number; // a size chip on a family card, its minimum: the label grows it
+  chipPadX: number;
   listGap: number; // between groups in the scrolling list
   sectionGap: number; // label to its card
 }
@@ -1352,18 +1403,27 @@ export const modelSheetMetrics: Record<"regular" | "accessibility", ModelSheetMe
     filterIcon: 15,
     inUsePad: 16,
     inUseGap: 12,
-    inUseLogo: 52,
-    inUseMark: 28,
     capabilityHeight: 28,
     capabilityPadX: 11,
     capabilityIcon: 14,
-    rowLogo: 30,
-    rowMark: 18,
     rowGap: 12,
+    rowLogoTop: 0,
+    rowPadTop: 8,
+    rowPadBottom: 8,
+    rowBodyGap: 2,
+    nameGap: 6,
+    tagHeight: 20,
+    tagPadX: 6,
+    tagRadius: 6,
+    factsGap: 7,
+    factIcon: 15,
+    factLabelGap: 6,
+    capabilityGap: 4,
+    capabilityRowGap: 6,
+    filterInnerGap: 6,
     rowMinHeight: 44,
     chipHeight: 28,
-    familyLogo: 36,
-    familyMark: 20,
+    chipPadX: 11,
     listGap: 14,
     sectionGap: 8,
   },
@@ -1379,18 +1439,27 @@ export const modelSheetMetrics: Record<"regular" | "accessibility", ModelSheetMe
     filterIcon: 24,
     inUsePad: 18,
     inUseGap: 14,
-    inUseLogo: 52,
-    inUseMark: 30,
     capabilityHeight: 44,
     capabilityPadX: 16,
     capabilityIcon: 22,
-    rowLogo: 46,
-    rowMark: 28,
     rowGap: 14,
+    rowLogoTop: 16,
+    rowPadTop: 14,
+    rowPadBottom: 16,
+    rowBodyGap: 4,
+    nameGap: 8,
+    tagHeight: 34,
+    tagPadX: 9,
+    tagRadius: 9,
+    factsGap: 16,
+    factIcon: 24,
+    factLabelGap: 6,
+    capabilityGap: 8,
+    capabilityRowGap: 8,
+    filterInnerGap: 8,
     rowMinHeight: 44,
     chipHeight: 44,
-    familyLogo: 48,
-    familyMark: 26,
+    chipPadX: 16,
     listGap: 16,
     sectionGap: 10,
   },

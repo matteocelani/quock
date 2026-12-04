@@ -1,6 +1,11 @@
 // The picker's Apple Intelligence card, first in the Local tab. One card, four states as the design draws them: ready
 // (tap to use, a check once chosen), turned off in Settings, not on this iPhone, and iOS still fetching its model.
 
+// design: 30-model.html#Model · Apple Intelligence selected
+// design: 30-model.html#Model · Apple Intelligence off
+// design: 30-model.html#Model · Apple Intelligence not available
+// design: 30-model.html#Model · Apple Intelligence getting ready
+
 import React from "react";
 import { Linking, StyleSheet, Text, View } from "react-native";
 import ArrowUpRight from "lucide-react-native/icons/arrow-up-right";
@@ -8,14 +13,15 @@ import Check from "lucide-react-native/icons/check";
 import Sparkles from "lucide-react-native/icons/sparkles";
 import { Pressable } from "@/components/ui/Pressable";
 import { Spinner } from "@/components/ui/Spinner";
-import { HAIRLINE_ROOM } from "@/components/models/ModelRows";
+import { cardPadding } from "@/components/models/ModelRows";
+import { ProviderLogo } from "@/components/models/ProviderLogo";
 import { componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import type { AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
+import { APPLE_INTELLIGENCE_LABEL, type AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
+import { DEVICE_NOUN } from "@/modules/models/lib/localModels";
 
-const LOGO_SIZE = 36;
-const LOGO_RADIUS = 11;
-const CHECK_SIZE = 20;
+const MP = componentLayout.modelPicker;
+const CARD = MP.familyCard;
 
 export interface AppleIntelligenceCardProps {
   state: AppleIntelligenceState;
@@ -24,6 +30,13 @@ export interface AppleIntelligenceCardProps {
   // Defaults to opening this app's page in Settings, the closest iOS lets an app get to Apple Intelligence.
   onOpenSettings?: () => void;
 }
+
+const SUBTITLE: Record<AppleIntelligenceState, string> = {
+  available: "Built into iOS · private, no download",
+  off: "Turn On in Settings",
+  notEligible: `Not available on this ${DEVICE_NOUN}`,
+  preparing: "Getting ready…",
+};
 
 export function AppleIntelligenceCard({
   state,
@@ -38,33 +51,18 @@ export function AppleIntelligenceCard({
     <View
       className="bg-surface-raised-card"
       style={{
-        borderRadius: componentLayout.modelPicker.cardRadius,
+        borderRadius: MP.cardRadius,
         borderWidth: StyleSheet.hairlineWidth,
         borderColor: colors.separator,
-        paddingHorizontal: 14 + HAIRLINE_ROOM,
-        paddingVertical: 12 + HAIRLINE_ROOM,
-        gap: 10,
+        ...cardPadding(CARD.padTop, CARD.padX, CARD.padTop),
       }}
       testID="model-apple-intelligence"
     >
-      <View className="flex-row items-center" style={{ gap: 12 }}>
-        <View
-          className="items-center justify-center bg-surface-raised-tile"
-          style={{
-            width: LOGO_SIZE,
-            height: LOGO_SIZE,
-            borderRadius: LOGO_RADIUS,
-            borderWidth: StyleSheet.hairlineWidth,
-            borderColor: colors.separator,
-          }}
-        >
-          <Sparkles
-            size={iconSize.xl}
-            color={isLive ? colors.indigo : colors.labelTertiary}
-            strokeWidth={strokeWidth.bold}
-          />
-        </View>
-        <View className="flex-1" style={{ gap: 1 }}>
+      <View className="flex-row items-center" style={{ gap: CARD.headGap }}>
+        <ProviderLogo provider={null} size="md">
+          <Sparkles size={iconSize.xl} color={isLive ? colors.indigo : colors.labelTertiary} strokeWidth={strokeWidth.bold} />
+        </ProviderLogo>
+        <View className="flex-1" style={{ gap: CARD.lineGap }}>
           <Text
             className={
               isLive
@@ -72,59 +70,48 @@ export function AppleIntelligenceCard({
                 : "font-sans font-semibold text-headline text-label-secondary"
             }
           >
-            Apple Intelligence
+            {APPLE_INTELLIGENCE_LABEL}
           </Text>
           {state === "off" ? (
             <Pressable
               onPress={onOpenSettings}
               accessibilityRole="link"
-              accessibilityLabel="Turn On in Settings"
+              accessibilityLabel={SUBTITLE.off}
               testID="model-apple-intelligence-turn-on"
             >
-              <View className="flex-row items-center" style={{ gap: 3 }}>
-                <Text className="font-sans font-semibold text-footnote text-primary">
-                  Turn On in Settings
-                </Text>
-                <ArrowUpRight
-                  size={13}
-                  color={colors.primary}
-                  strokeWidth={strokeWidth.bold}
-                />
+              <View className="flex-row items-center" style={{ gap: MP.linkGlyphGap }}>
+                <Text className="font-sans font-semibold text-footnote text-primary">{SUBTITLE.off}</Text>
+                <ArrowUpRight size={MP.chipGlyph} color={colors.primary} strokeWidth={strokeWidth.max} />
               </View>
             </Pressable>
           ) : state === "preparing" ? (
-            <View className="flex-row items-center" style={{ gap: 5 }}>
-              <Spinner size={13} color={colors.labelSecondary} />
-              <Text className="font-sans text-footnote text-label-secondary">
-                Getting ready…
-              </Text>
+            <View className="flex-row items-center" style={{ gap: MP.spinnerGap }}>
+              <Spinner size={MP.chipGlyph} color={colors.labelSecondary} />
+              <Text className="font-sans text-footnote text-label-secondary">{SUBTITLE.preparing}</Text>
             </View>
           ) : (
-            <Text className="font-sans text-footnote text-label-secondary">
-              {isReady
-                ? "Built into iOS · private, no download"
-                : "Not available on this iPhone"}
-            </Text>
+            <Text className="font-sans text-footnote text-label-secondary">{SUBTITLE[state]}</Text>
           )}
         </View>
-        {isSelected && isReady ? (
-          <View style={{ width: CHECK_SIZE, alignItems: "flex-end" }}>
-            <Check
-              size={CHECK_SIZE}
-              color={colors.primary}
-              strokeWidth={2.6}
-            />
-          </View>
-        ) : null}
+        {isSelected && isReady ? <Check size={iconSize.xl} color={colors.primary} strokeWidth={strokeWidth.strong} /> : null}
       </View>
     </View>
   );
-  if (!isReady) return body;
+  if (!isReady) {
+    // Not pickable, but still read as one thing: its name and why ("Turn On in Settings" stays its own link).
+    return state === "off" ? (
+      body
+    ) : (
+      <View accessible accessibilityLabel={`${APPLE_INTELLIGENCE_LABEL}, ${SUBTITLE[state]}`} accessibilityState={{ disabled: true }}>
+        {body}
+      </View>
+    );
+  }
   return (
     <Pressable
       onPress={onUse}
       accessibilityRole="button"
-      accessibilityLabel="Apple Intelligence"
+      accessibilityLabel={`${APPLE_INTELLIGENCE_LABEL}, ${SUBTITLE.available}`}
       accessibilityState={{ selected: isSelected }}
       testID="model-apple-intelligence-use"
     >

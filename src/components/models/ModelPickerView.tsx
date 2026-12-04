@@ -23,7 +23,6 @@ import {
   ModelCard,
   ModelSection,
   filterLabel,
-  useIsLargeText,
   useSheetMetrics,
 } from "@/components/models/ModelRows";
 import { OnDeviceLibrary } from "@/components/models/OnDeviceDownloadSection";
@@ -41,6 +40,7 @@ import { Pressable } from "@/components/ui/Pressable";
 import { Sheet, SheetDragZone } from "@/components/ui/Sheet";
 import { withAlpha } from "@/lib/design/color";
 import { componentLayout } from "@/lib/design/tokens";
+import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import {
   APPLE_INTELLIGENCE_MODEL,
@@ -71,7 +71,8 @@ export type CloudStatus = "signedOut" | "loading" | "offline" | "error" | "empty
 export type PickerPage = "list" | "library";
 
 export type PickerDialog =
-  | { kind: "remove"; model: CloudModel }
+  // One model from its chip's menu, or every size a card holds from its swipe.
+  | { kind: "remove"; models: readonly CloudModel[] }
   | { kind: "cancel"; model: string; completedBytes: number }
   | { kind: "download"; entry: OnDeviceModelInfo; isCompacted: boolean };
 
@@ -453,8 +454,10 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
       return (
         <ConfirmDialog
           visible
-          title={`Remove ${shortName(dialog.model.name)}?`}
-          message={`Frees ${formatModelBytes(dialog.model.bytes ?? 0)} on this ${DEVICE_NOUN}. You can download it again at any time.`}
+          title={`Remove ${dialog.models.map((m) => shortName(m.name)).join(" and ")}?`}
+          message={`Frees ${formatModelBytes(dialog.models.reduce((sum, m) => sum + (m.bytes ?? 0), 0))} on this ${DEVICE_NOUN}. You can download ${
+            dialog.models.length > 1 ? "them" : "it"
+          } again at any time.`}
           confirmLabel="Remove"
           destructive
           onConfirm={props.onDialogConfirm}

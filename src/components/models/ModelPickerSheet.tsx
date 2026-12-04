@@ -148,7 +148,7 @@ export function ModelPickerSheet({ visible, onClose, chatId }: ModelPickerSheetP
   );
   const dismissDialog = useCallback((): void => setDialog(null), []);
   const confirmDialog = useCallback((): void => {
-    if (dialog?.kind === "remove") remove(dialog.model.name);
+    if (dialog?.kind === "remove") dialog.models.forEach((m) => remove(m.name));
     else if (dialog?.kind === "cancel") cancel(dialog.model);
     else if (dialog?.kind === "download") pull(dialog.entry.model);
     setDialog(null);
@@ -201,7 +201,7 @@ export function ModelPickerSheet({ visible, onClose, chatId }: ModelPickerSheetP
         actions: {
           onUse: handlePick,
           onSetDefault: handleSetDefault,
-          onRemove: (model): void => setDialog({ kind: "remove", model }),
+          onRemove: (models): void => setDialog({ kind: "remove", models }),
           onResume: resume,
           onPause: pause,
           onCancelDownload: (model): void =>

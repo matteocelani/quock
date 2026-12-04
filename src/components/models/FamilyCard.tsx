@@ -7,12 +7,12 @@ import { type LucideIcon } from "lucide-react-native";
 import Check from "lucide-react-native/icons/check";
 import { Pressable } from "@/components/ui/Pressable";
 import { ProviderLogo } from "@/components/models/ProviderLogo";
-import { useAnchorRef } from "@/components/models/ChipMenu";
+import { useAnchorRef, type ChipMenuItem } from "@/components/models/ChipMenu";
 import { PickerButton } from "@/components/models/PickerStates";
-import { HAIRLINE_ROOM, useIsLargeText } from "@/components/models/ModelRows";
+import { cardPadding, useSheetMetrics } from "@/components/models/ModelRows";
 import { Spinner } from "@/components/ui/Spinner";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout } from "@/lib/design/tokens";
+import { boxShadow, componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
 import { catalogModel, providerOf } from "@/modules/models/lib/catalog";
 
 export interface FamilyCardProps {
@@ -22,14 +22,16 @@ export interface FamilyCardProps {
   children: React.ReactNode;
 }
 
-// Chips sit under the title text, not under the logo: 12pt of gap plus the 36pt tile.
-export const CHIP_INDENT = 48;
-export const STATUS_INDENT = 50;
+const CARD = componentLayout.modelPicker.familyCard;
+// Chips sit under the title text, not under the logo; the status line a hair further in, as the frames draw it.
+export const CHIP_INDENT = CARD.chipIndent;
+export const STATUS_INDENT = CARD.statusIndent;
 
 export function FamilyCard({ family, count, children }: FamilyCardProps): React.ReactElement {
   const colors = useThemeColors();
   const provider = providerOf(family);
   const line = catalogModel(family)?.localSummary;
+  const name = provider?.label ?? family;
   return (
     <View
       className="bg-surface-raised-card"
@@ -37,18 +39,22 @@ export function FamilyCard({ family, count, children }: FamilyCardProps): React.
         borderRadius: componentLayout.modelPicker.cardRadius,
         borderWidth: StyleSheet.hairlineWidth,
         borderColor: colors.separator,
-        paddingTop: 12 + HAIRLINE_ROOM,
-        paddingBottom: 14 + HAIRLINE_ROOM,
-        paddingHorizontal: 14 + HAIRLINE_ROOM,
-        gap: 10,
+        ...cardPadding(CARD.padTop, CARD.padX, CARD.padBottom),
+        gap: CARD.gap,
       }}
       testID={`model-family-${family}`}
     >
-      <View className="flex-row items-center" style={{ gap: 12 }}>
+      <View
+        className="flex-row items-center"
+        style={{ gap: CARD.headGap }}
+        accessible
+        accessibilityRole="header"
+        accessibilityLabel={`${name}, ${count === 1 ? "1 model" : `${count} models`}${line ? `, ${line}` : ""}`}
+      >
         <ProviderLogo provider={provider} size="md" />
-        <View className="flex-1" style={{ gap: 1 }}>
-          <View className="flex-row items-center" style={{ gap: 8 }}>
-            <Text className="font-sans font-semibold text-headline text-foreground">{provider?.label ?? family}</Text>
+        <View className="flex-1" style={{ gap: CARD.lineGap }}>
+          <View className="flex-row flex-wrap items-center" style={{ columnGap: CARD.titleGap }}>
+            <Text className="font-sans font-semibold text-headline text-foreground">{name}</Text>
             <Text className="font-sans font-semibold text-caption-1 text-label-secondary">{count}</Text>
           </View>
           <Text className="font-sans text-footnote text-label-secondary">{line ? `${family} · ${line}` : family}</Text>
@@ -60,7 +66,7 @@ export function FamilyCard({ family, count, children }: FamilyCardProps): React.
 }
 
 // What a chip is doing, which decides its colours and what sits beside the label.
-export type ChipTone = "plain" | "selected" | "preparing" | "downloading" | "stopped" | "storage" | "damaged" | "installed" | "offer";
+export type ChipTone = "plain" | "selected" | "preparing" | "downloading" | "stopped" | "storage" | "damaged" | "installed" | "offer" | "unfit";
 
 export interface SizeChipProps {
   label: string;
@@ -73,17 +79,47 @@ export interface SizeChipProps {
   onPress?: () => void;
   // Handed the chip's own ref so the menu can lift it from where it sits.
   onLongPress?: (anchor: React.RefObject<React.ElementRef<typeof View> | null>) => void;
+  // What its long-press menu offers, read by VoiceOver as the chip's own actions.
+  actions?: readonly ChipMenuItem[];
   // Drawn as the lifted copy inside the context menu: raised tile, a shadow, a little taller.
   isLifted?: boolean;
   testID?: string;
 }
 
-export function SizeChip({ label, tone, bytesLabel, percent = 0, trailing, onPress, onLongPress, isLifted = false, testID }: SizeChipProps): React.ReactElement {
+// What VoiceOver says for a chip: its size, then what it is doing.
+function spokenChip(label: string, tone: ChipTone, bytesLabel: string | undefined, percent: number): string {
+  const state: Partial<Record<ChipTone, string>> = {
+    selected: "in use",
+    preparing: "preparing",
+    downloading: `downloading, ${percent}%`,
+    stopped: `stopped at ${percent}%`,
+    storage: "not enough storage",
+    damaged: "files damaged",
+    installed: "downloaded",
+    offer: "download",
+    unfit: "too large for this device",
+  };
+  return [label, bytesLabel, state[tone]].filter((part) => part !== undefined && part !== "").join(", ");
+}
+
+export function SizeChip({
+  label,
+  tone,
+  bytesLabel,
+  percent = 0,
+  trailing,
+  onPress,
+  onLongPress,
+  actions,
+  isLifted = false,
+  testID,
+}: SizeChipProps): React.ReactElement {
   const colors = useThemeColors();
   const anchor = useAnchorRef();
-  const isLarge = useIsLargeText();
+  const m = useSheetMetrics();
+  const MP = componentLayout.modelPicker;
   const isOn = tone === "selected" || tone === "preparing";
-  const ink = isOn ? colors.primaryForeground : colors.foreground;
+  const ink = isOn ? colors.primaryForeground : tone === "unfit" ? colors.labelTertiary : colors.foreground;
   const metaInk = isOn ? colors.primaryForeground : colors.labelSecondary;
   const isProgress = tone === "downloading" || tone === "stopped";
   const chip = (
@@ -91,41 +127,37 @@ export function SizeChip({ label, tone, bytesLabel, percent = 0, trailing, onPre
       ref={anchor}
       className="flex-row items-center rounded-full"
       style={{
-        height: isLifted ? 32 : isLarge ? 44 : componentLayout.modelPicker.sizeChipHeight,
-        paddingHorizontal: isLifted ? 13 : isLarge ? 16 : componentLayout.modelPicker.sizeChipPadX,
-        gap: 4,
-        backgroundColor: isLifted ? colors.surfaceRaisedTile : isOn ? colors.primary : colors.fillTertiary,
-        ...(isLifted ? { boxShadow: `0 0 0 0.5px ${colors.separator}, 0 10px 30px rgba(0,0,0,0.18)` } : {}),
+        minHeight: isLifted ? MP.liftedChip.height : m.chipHeight,
+        paddingHorizontal: isLifted ? MP.liftedChip.padX : m.chipPadX,
+        gap: MP.sizeChipGap,
+        backgroundColor: isLifted ? colors.surfaceRaisedTile : isOn ? colors.primary : tone === "unfit" ? "transparent" : colors.fillTertiary,
+        ...(isLifted ? { boxShadow: boxShadow.liftedChip } : {}),
+        ...(isLifted || tone === "unfit" ? { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.separator } : {}),
       }}
     >
-      {tone === "selected" ? <Check size={13} color={ink} strokeWidth={2.8} /> : null}
-      {tone === "preparing" ? <Spinner size={13} color={ink} /> : null}
+      {tone === "selected" ? <Check size={MP.chipGlyph} color={ink} strokeWidth={strokeWidth.heavy} /> : null}
+      {tone === "preparing" ? <Spinner size={MP.chipGlyph} color={ink} /> : null}
       <Text className="font-sans font-semibold text-footnote" style={{ color: ink }}>
         {label}
       </Text>
       {isProgress ? (
         <>
-          <View className="overflow-hidden rounded-full" style={{ width: 34, height: 4, marginHorizontal: 2, backgroundColor: colors.fillSecondary }}>
+          <View
+            className="overflow-hidden rounded-full bg-fill-secondary"
+            style={{ width: MP.chipProgress.width, height: MP.chipProgress.height, marginHorizontal: MP.chipProgress.margin }}
+          >
             <View
-              style={{
-                width: `${percent}%`,
-                height: 4,
-                backgroundColor: tone === "stopped" ? colors.labelTertiary : colors.primary,
-              }}
+              className={tone === "stopped" ? "bg-label-tertiary" : "bg-primary"}
+              style={{ width: `${percent}%`, height: MP.chipProgress.height }}
             />
           </View>
-          <Text
-            className="font-sans font-medium text-footnote"
-            style={{ color: tone === "stopped" ? colors.labelSecondary : colors.primary }}
-          >
+          <Text className={tone === "stopped" ? "font-sans font-medium text-footnote text-label-secondary" : "font-sans font-medium text-footnote text-primary"}>
             {percent}%
           </Text>
         </>
       ) : null}
       {tone === "offer" ? (
-        <Text className="font-sans font-medium text-footnote" style={{ color: colors.primary }}>
-          {bytesLabel}
-        </Text>
+        <Text className="font-sans font-medium text-footnote text-primary">{bytesLabel}</Text>
       ) : bytesLabel && !isProgress ? (
         <Text className="font-sans font-medium text-footnote" style={{ color: metaInk }}>
           {bytesLabel}
@@ -134,26 +166,44 @@ export function SizeChip({ label, tone, bytesLabel, percent = 0, trailing, onPre
       {trailing}
     </View>
   );
-  // A chip nothing can be done with (installed, in the library) is plain information: drawn as is, not dimmed.
   if (isLifted) return chip;
+  const spoken = spokenChip(label, tone, bytesLabel, percent);
+  // A chip nothing can be done with (installed, in the library) is plain information: drawn as is, not dimmed.
   if (onPress === undefined && onLongPress === undefined) {
     return (
-      <View accessible accessibilityLabel={`${label}${bytesLabel ? `, ${bytesLabel}` : ""}`} testID={testID}>
+      <View accessible accessibilityLabel={spoken} testID={testID}>
         {chip}
       </View>
     );
   }
-  return (
+  const pressable = (
     <Pressable
       onPress={onPress}
       onLongPress={onLongPress ? (): void => onLongPress(anchor) : undefined}
-      disabled={onPress === undefined && onLongPress === undefined}
-      accessibilityLabel={`${label}${bytesLabel ? `, ${bytesLabel}` : ""}`}
+      accessibilityLabel={spoken}
       accessibilityState={{ selected: tone === "selected" }}
       testID={testID}
     >
       {chip}
     </Pressable>
+  );
+  if (actions === undefined || actions.length === 0) return pressable;
+  // VoiceOver focuses this wrapper and offers the menu's items as actions; touches still reach the chip under it.
+  return (
+    <View
+      accessible
+      accessibilityRole="button"
+      accessibilityLabel={spoken}
+      accessibilityState={{ selected: tone === "selected" }}
+      accessibilityActions={[{ name: "activate" }, ...actions.map((item, index) => ({ name: `menu-${index}`, label: item.label }))]}
+      onAccessibilityAction={(event): void => {
+        const name = event.nativeEvent.actionName;
+        if (name === "activate") onPress?.();
+        else actions[Number(name.replace("menu-", ""))]?.onPress();
+      }}
+    >
+      {pressable}
+    </View>
   );
 }
 
@@ -179,19 +229,25 @@ interface StoppedNoteProps {
   actionLabel: string;
   actionIcon: LucideIcon;
   onAction: () => void;
+  // A second way out beside the first (Try Again once the free space has changed).
+  retry?: { label: string; icon: LucideIcon; onPress: () => void };
   testID?: string;
 }
+const NOTE = componentLayout.modelPicker.stoppedNote;
 // Why a download stopped, and the one thing to do about it.
-export function StoppedNote({ icon: Icon, tint, text, actionLabel, actionIcon, onAction, testID }: StoppedNoteProps): React.ReactElement {
+export function StoppedNote({ icon: Icon, tint, text, actionLabel, actionIcon, onAction, retry, testID }: StoppedNoteProps): React.ReactElement {
   return (
-    <View style={{ paddingLeft: STATUS_INDENT, gap: 10 }} testID={testID}>
-      <View className="flex-row" style={{ gap: 6 }}>
-        <View style={{ paddingTop: 1 }}>
-          <Icon size={14} color={tint} strokeWidth={2.2} />
+    <View style={{ paddingLeft: STATUS_INDENT, gap: NOTE.gap }} testID={testID}>
+      <View className="flex-row" style={{ gap: NOTE.iconGap }}>
+        <View style={{ paddingTop: NOTE.iconTop }}>
+          <Icon size={iconSize.sm} color={tint} strokeWidth={strokeWidth.heavy} />
         </View>
         <Text className="flex-1 font-sans text-footnote text-label-secondary">{text}</Text>
       </View>
-      <PickerButton label={actionLabel} icon={actionIcon} onPress={onAction} variant="primary" size="sm" />
+      <View className="flex-row flex-wrap" style={{ gap: NOTE.gap }}>
+        <PickerButton label={actionLabel} icon={actionIcon} onPress={onAction} variant="primary" size="sm" />
+        {retry ? <PickerButton label={retry.label} icon={retry.icon} onPress={retry.onPress} size="sm" testID="model-storage-retry" /> : null}
+      </View>
     </View>
   );
 }

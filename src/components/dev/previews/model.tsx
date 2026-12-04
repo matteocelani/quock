@@ -303,7 +303,7 @@ export const previews: Record<string, () => React.ReactElement> = {
       downloads: [],
       openSwipeFor: "gemma4",
       freeBytes: 37.3 * GB,
-      dialog: { kind: "remove", model: local(GEMMA_E2B, 3.9 * GB) },
+      dialog: { kind: "remove", models: [local(GEMMA_E2B, 3.9 * GB)] },
     }),
   "Model · cancel download confirm": () =>
     localScreen({ dialog: { kind: "cancel", model: GEMMA_E2B, completedBytes: 4.3 * GB } }),
