@@ -9,6 +9,7 @@ import { ChatActionsMenu } from "@/components/chat/ChatActionsMenu";
 import { ChatHistoryPanel } from "@/components/chat/ChatHistoryPanel";
 import { FloatingHeader } from "@/components/layout/FloatingHeader";
 import { ModelPickerSheet } from "@/components/models/ModelPickerSheet";
+import { NotificationReplies } from "@/components/chat/NotificationReplies";
 import { Drawer } from "@/components/ui/Drawer";
 import { useUIStore } from "@/lib/stores/ui.store";
 import { useNotifyAsk } from "@/lib/notifications/useNotifyAsk";
@@ -16,7 +17,7 @@ import { asChatId, type ChatId } from "@/lib/types/ids";
 import type { SearchHitTarget } from "@/modules/chat/types";
 import {
   addOpenedChatListener,
-  takeOpenedChatId,
+  takeOpenedChat,
 } from "@/lib/notifications/answerNotification";
 
 export default function ChatSectionLayout(): React.ReactElement {
@@ -58,7 +59,10 @@ export default function ChatSectionLayout(): React.ReactElement {
       router.replace(
         hit === undefined
           ? `/c/${selectedId}`
-          : { pathname: "/c/[chatId]", params: { chatId: selectedId, messageId: String(hit.messageId), q: hit.query } },
+          : {
+              pathname: "/c/[chatId]",
+              params: { chatId: selectedId, messageId: String(hit.messageId), ...(hit.query !== "" ? { q: hit.query } : {}) },
+            },
       );
       closeChatHistory();
     },
@@ -69,11 +73,12 @@ export default function ChatSectionLayout(): React.ReactElement {
   useEffect(
     () =>
       addOpenedChatListener(() => {
-        void takeOpenedChatId().then((openedChatId) => {
-          if (openedChatId === null) return;
+        void takeOpenedChat().then((opened) => {
+          if (opened === null) return;
           closeModelPicker();
           closeChatMenu();
-          handleSelectChat(openedChatId);
+          // An empty query opens at the reply without marking a search term in it.
+          handleSelectChat(opened.chatId, opened.messageId === null ? undefined : { messageId: opened.messageId, query: "" });
         });
       }),
     [closeModelPicker, closeChatMenu, handleSelectChat],
@@ -112,6 +117,8 @@ export default function ChatSectionLayout(): React.ReactElement {
         onClose={closeModelPicker}
         chatId={chatId}
       />
+      {/* Above the router, so a Reply typed on a banner is sent whichever chat is open, or none. */}
+      <NotificationReplies />
     </View>
   );
 }

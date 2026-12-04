@@ -634,6 +634,22 @@ describe("runStream when the app leaves the foreground", () => {
     );
   });
 
+  // A Reply typed on a banner starts its stream with Quock already away; a suspension then is not a failed reply.
+  it("counts a stream started in the background as away from the start", async () => {
+    setAppState("background");
+    mockSendChat.mockImplementation(async function* () {
+      yield chatEvent("Half an ans");
+      throw new TypeError("Network request failed");
+    });
+    const { ctx, update } = makeCtx();
+
+    await run(ctx);
+    expect(update).toHaveBeenLastCalledWith(
+      ASSISTANT_ID,
+      expect.objectContaining({ status: "interrupted", errorCode: null }),
+    );
+  });
+
   // Android stops the activity on a screen lock without suspending anything, so the socket outlives the trip and
   // every later failure would otherwise be relabelled for the rest of the stream.
   it("forgets the trip once the user is back and events still arrive", async () => {
@@ -743,10 +759,21 @@ describe("runStream when the app leaves the foreground", () => {
 
       await run(ctx);
 
-      expect(mockNotify).toHaveBeenCalledWith(CHAT_ID, undefined, "Done while away.");
+      expect(mockNotify).toHaveBeenCalledWith(CHAT_ID, ASSISTANT_ID, undefined, "Done while away.");
       expect(mockNotify.mock.invocationCallOrder[0]).toBeLessThan(
         mockRelease.mock.invocationCallOrder[0] ?? 0,
       );
+    });
+
+    // A banner's Reply runs with its chat never opened, so only the drawer's list knows the title.
+    it("takes the title from the chat list when the chat itself is not loaded", async () => {
+      const { ctx } = makeCtx();
+      ctx.queryClient.removeQueries({ queryKey: queryKeys.chat(CHAT_ID) });
+      ctx.queryClient.setQueryData(queryKeys.chats(), [{ id: CHAT_ID, title: "Cherry blossoms in Kyoto" }]);
+
+      await run(ctx);
+
+      expect(mockNotify).toHaveBeenCalledWith(CHAT_ID, ASSISTANT_ID, "Cherry blossoms in Kyoto", "Done while away.");
     });
 
     it("stays quiet while the switch is off", async () => {

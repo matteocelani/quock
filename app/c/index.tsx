@@ -7,7 +7,7 @@ import MessageSquareWarning from "lucide-react-native/icons/message-square-warni
 import { ChatLoading } from "@/components/chat/ChatLoading";
 import { ChatNotice } from "@/components/chat/ChatNotice";
 import { useCreateChat } from "@/modules/chat/hooks/useCreateChat";
-import { takeOpenedChatId } from "@/lib/notifications/answerNotification";
+import { takeOpenedChat } from "@/lib/notifications/answerNotification";
 
 export default function NewChatRoute(): React.ReactElement {
   const router = useRouter();
@@ -18,10 +18,14 @@ export default function NewChatRoute(): React.ReactElement {
   const createChat = React.useCallback(async (): Promise<void> => {
     setHasFailed(false);
     try {
-      // A notification tap that launched the app lands here first: it opens that chat, not a new one.
-      const openedChatId = await takeOpenedChatId();
-      if (openedChatId !== null) {
-        router.replace(`/c/${openedChatId}`);
+      // A notification tap that launched the app lands here first: it opens that chat at the reply, not a new one.
+      const opened = await takeOpenedChat();
+      if (opened !== null) {
+        router.replace(
+          opened.messageId === null
+            ? `/c/${opened.chatId}`
+            : { pathname: "/c/[chatId]", params: { chatId: opened.chatId, messageId: String(opened.messageId) } },
+        );
         return;
       }
       // A new chat is created with a NULL model column, so it follows the user's global default until they pin one; no carry-over from the previous chat to clear.

@@ -1,21 +1,57 @@
 import ExpoModulesCore
+import UIKit
 import UserNotifications
 
 private let chatIdKey = "chatId"
+private let messageIdKey = "messageId"
+private let textKey = "text"
 private let answerCategory = "answer"
 private let replyAction = "reply"
+// Typed replies wait on disk until JS sends them: a Reply that wakes a suspended or killed Quock must outlive the process.
+private let pendingRepliesKey = "quock.answerNotification.pendingReplies"
 
-// Holds a tapped chat until JS takes it: a tap that cold-starts the app lands before any listener exists.
+// Holds a tapped answer until JS takes it: a tap that cold-starts the app lands before any listener exists.
 // Main-thread only, which is where the notification center delivers and where the module reads it.
 enum AnswerNotificationTaps {
   static var pendingChatId: String?
-  // Text typed into the Reply action; sent to pendingChatId once the app is up.
-  static var pendingReply: String?
+  static var pendingMessageId: String?
   static var onTap: (() -> Void)?
+  static var onReply: (() -> Void)?
+  // Keeps a woken app running from the Reply until JS starts the send, which then holds its own assertion.
+  static var replyWindow: UIBackgroundTaskIdentifier = .invalid
 
-  static func record(_ chatId: String) {
+  static func record(_ chatId: String, messageId: String?) {
     pendingChatId = chatId
+    pendingMessageId = messageId
     onTap?()
+  }
+
+  static func queueReply(chatId: String, text: String) {
+    let defaults = UserDefaults.standard
+    var queue = defaults.array(forKey: pendingRepliesKey) as? [[String: String]] ?? []
+    queue.append([chatIdKey: chatId, textKey: text])
+    defaults.set(queue, forKey: pendingRepliesKey)
+    openReplyWindow()
+    onReply?()
+  }
+
+  static func takeReplies() -> [[String: String]] {
+    let defaults = UserDefaults.standard
+    let queue = defaults.array(forKey: pendingRepliesKey) as? [[String: String]] ?? []
+    defaults.removeObject(forKey: pendingRepliesKey)
+    closeReplyWindow()
+    return queue
+  }
+
+  private static func openReplyWindow() {
+    guard replyWindow == .invalid else { return }
+    replyWindow = UIApplication.shared.beginBackgroundTask(withName: "quock.reply") { closeReplyWindow() }
+  }
+
+  private static func closeReplyWindow() {
+    guard replyWindow != .invalid else { return }
+    UIApplication.shared.endBackgroundTask(replyWindow)
+    replyWindow = .invalid
   }
 }
 
@@ -29,9 +65,11 @@ public class AnswerNotificationAppDelegate: BaseExpoAppDelegateSubscriber, ExpoA
   ) -> Bool {
     let center = UNUserNotificationCenter.current()
     center.delegate = self
-    // Reply opens the app in front, so the answer streams where the user can see it and the send is not cut off.
+    // No .foreground: what is typed is sent from the background, and the answer comes back as its own banner.
+    // design: 70-system.html#System · answer notification, Reply
     let reply = UNTextInputNotificationAction(
-      identifier: replyAction, title: "Reply", options: [.foreground],
+      identifier: replyAction, title: "Reply", options: [],
+      icon: UNNotificationActionIcon(systemImageName: "arrowshape.turn.up.left"),
       textInputButtonTitle: "Send", textInputPlaceholder: "Reply")
     center.setNotificationCategories([
       UNNotificationCategory(
@@ -54,13 +92,18 @@ public class AnswerNotificationAppDelegate: BaseExpoAppDelegateSubscriber, ExpoA
     didReceive response: UNNotificationResponse,
     withCompletionHandler completionHandler: @escaping () -> Void
   ) {
-    if let chatId = response.notification.request.content.userInfo[chatIdKey] as? String {
-      if response.actionIdentifier == replyAction,
-        let typed = response as? UNTextInputNotificationResponse, !typed.userText.isEmpty
-      {
-        AnswerNotificationTaps.pendingReply = typed.userText
+    let userInfo = response.notification.request.content.userInfo
+    if let chatId = userInfo[chatIdKey] as? String {
+      if response.actionIdentifier == replyAction {
+        // Queued before the handler returns, so the reply window is open before iOS may suspend the app again.
+        if let typed = response as? UNTextInputNotificationResponse,
+          !typed.userText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        {
+          AnswerNotificationTaps.queueReply(chatId: chatId, text: typed.userText)
+        }
+      } else if response.actionIdentifier == UNNotificationDefaultActionIdentifier {
+        AnswerNotificationTaps.record(chatId, messageId: userInfo[messageIdKey] as? String)
       }
-      AnswerNotificationTaps.record(chatId)
     }
     completionHandler()
   }
@@ -70,16 +113,20 @@ public class AnswerNotificationModule: Module {
   public func definition() -> ModuleDefinition {
     Name("AnswerNotification")
 
-    Events("onOpenChat")
+    Events("onOpenChat", "onReply")
 
     OnStartObserving {
       DispatchQueue.main.async { [weak self] in
         AnswerNotificationTaps.onTap = { self?.sendEvent("onOpenChat") }
+        AnswerNotificationTaps.onReply = { self?.sendEvent("onReply") }
       }
     }
 
     OnStopObserving {
-      DispatchQueue.main.async { AnswerNotificationTaps.onTap = nil }
+      DispatchQueue.main.async {
+        AnswerNotificationTaps.onTap = nil
+        AnswerNotificationTaps.onReply = nil
+      }
     }
 
     // Local notifications only: nothing registers with APNs, so the app carries no push entitlement.
@@ -92,31 +139,52 @@ public class AnswerNotificationModule: Module {
       await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .authorized
     }
 
-    // Resolves once iOS has the request, so the caller can hold the background window open until then.
+    // Kept for JS from before answers were keyed by message: one banner per chat.
     AsyncFunction("post") { (title: String, body: String, chatId: String) async throws in
-      let content = UNMutableNotificationContent()
-      content.title = title
-      content.body = body
-      content.sound = .default
-      // One stack per chat, with the Reply action.
-      content.threadIdentifier = chatId
-      content.categoryIdentifier = answerCategory
-      content.userInfo = [chatIdKey: chatId]
-      // Keyed by chat, so a second answer in the same chat replaces its banner instead of stacking another.
-      let request = UNNotificationRequest(identifier: "answer.\(chatId)", content: content, trigger: nil)
-      try await UNUserNotificationCenter.current().add(request)
+      try await AnswerNotificationModule.post(title: title, body: body, chatId: chatId, messageId: nil)
     }
 
-    AsyncFunction("takeReply") { () -> String? in
-      let text = AnswerNotificationTaps.pendingReply
-      AnswerNotificationTaps.pendingReply = nil
-      return text
+    // Resolves once iOS has the request, so the caller can hold the background window open until then.
+    AsyncFunction("postAnswer") { (title: String, body: String, chatId: String, messageId: String) async throws in
+      try await AnswerNotificationModule.post(title: title, body: body, chatId: chatId, messageId: messageId)
+    }
+
+    AsyncFunction("takeOpenedAnswer") { () -> [String: String]? in
+      guard let chatId = AnswerNotificationTaps.pendingChatId else { return nil }
+      var opened = [chatIdKey: chatId]
+      opened[messageIdKey] = AnswerNotificationTaps.pendingMessageId
+      AnswerNotificationTaps.pendingChatId = nil
+      AnswerNotificationTaps.pendingMessageId = nil
+      return opened
     }.runOnQueue(.main)
 
     AsyncFunction("takeOpenedChatId") { () -> String? in
       let chatId = AnswerNotificationTaps.pendingChatId
       AnswerNotificationTaps.pendingChatId = nil
+      AnswerNotificationTaps.pendingMessageId = nil
       return chatId
     }.runOnQueue(.main)
+
+    // Closes the reply window: JS holds its own background assertion before it asks.
+    AsyncFunction("takeReplies") { () -> [[String: String]] in
+      AnswerNotificationTaps.takeReplies()
+    }.runOnQueue(.main)
+  }
+
+  private static func post(title: String, body: String, chatId: String, messageId: String?) async throws {
+    let content = UNMutableNotificationContent()
+    content.title = title
+    content.body = body
+    content.sound = .default
+    // One stack per chat, with the Reply action.
+    content.threadIdentifier = chatId
+    content.categoryIdentifier = answerCategory
+    var userInfo: [String: String] = [chatIdKey: chatId]
+    userInfo[messageIdKey] = messageId
+    content.userInfo = userInfo
+    // Keyed by reply, so several finished answers in one chat stack under its thread instead of replacing each other.
+    let identifier = messageId.map { "answer.\(chatId).\($0)" } ?? "answer.\(chatId)"
+    let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
+    try await UNUserNotificationCenter.current().add(request)
   }
 }

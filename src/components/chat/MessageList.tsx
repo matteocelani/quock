@@ -107,10 +107,12 @@ function MessageListInner(
   useEffect(() => {
     onScrolledUpChange?.(isScrolledUp);
   }, [isScrolledUp, onScrolledUpChange]);
+  // An empty term only opens the chat at the message (a tapped answer notification): nothing to mark.
+  const marked = highlight !== undefined && highlight.query !== "" ? highlight : undefined;
   const markHit = useCallback(
     (item: DbMessage, row: React.ReactElement): React.ReactElement =>
-      item.id === highlight?.messageId ? <SearchHitHighlight key={`${item.id}:${highlight.query}`}>{row}</SearchHitHighlight> : row,
-    [highlight],
+      item.id === marked?.messageId ? <SearchHitHighlight key={`${item.id}:${marked.query}`}>{row}</SearchHitHighlight> : row,
+    [marked],
   );
   const renderItem = useCallback(
     ({
@@ -134,11 +136,11 @@ function MessageListInner(
       }
       // Tool messages reuse the assistant row in v1 since their content already contains the formatted tool output.
       const aProps: React.ComponentProps<typeof AssistantMessage> = {
-        message: item.id === highlight?.messageId ? { ...item, content: markSearchTerm(item.content, highlight.query) } : item,
+        message: item.id === marked?.messageId ? { ...item, content: markSearchTerm(item.content, marked.query) } : item,
         isStreaming: isLastAssistantStreaming,
         anchorSpace,
       };
-      if (item.id === highlight?.messageId) aProps.searchHitTerm = highlight.query;
+      if (item.id === marked?.messageId) aProps.searchHitTerm = marked.query;
       if (onRegenerate !== undefined) aProps.onRegenerate = onRegenerate;
       if (onRetry !== undefined) aProps.onRetry = onRetry;
       if (onFork !== undefined) aProps.onFork = onFork;
@@ -158,7 +160,7 @@ function MessageListInner(
       // A reply washes only the paragraph that matched (inside the row), so the row itself is left bare.
       return <AssistantMessage {...aProps} />;
     },
-    [isStreaming, onRegenerate, onRetry, onFork, onContinue, onEdit, onNewChat, extrasByMessage, onSelectVersion, attachmentsByMessage, anchorSpace, messages, highlight, markHit],
+    [isStreaming, onRegenerate, onRetry, onFork, onContinue, onEdit, onNewChat, extrasByMessage, onSelectVersion, attachmentsByMessage, anchorSpace, messages, marked, markHit],
   );
   const keyExtractor = useCallback(
     (item: DbMessage): string => String(item.id),

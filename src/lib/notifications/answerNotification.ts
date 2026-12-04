@@ -2,17 +2,30 @@
 // stream there almost never reaches "complete" in the background, and the module is absent (null) there and in Jest.
 
 import { requireOptionalNativeModule } from "expo";
-import { asChatId, type ChatId } from "@/lib/types/ids";
-import { useBranchResumeStore } from "@/modules/chat/stores/branchResume.store";
+import { asChatId, asMessageId, type ChatId, type MessageId } from "@/lib/types/ids";
+
+interface OpenedAnswer {
+  chatId: string;
+  // Absent on a banner posted by a build before replies were keyed by message.
+  messageId?: string;
+}
+
+interface TypedReply {
+  chatId: string;
+  text: string;
+}
 
 interface AnswerNotificationModule {
   requestPermission: () => Promise<boolean>;
   isAuthorized: () => Promise<boolean>;
+  // Optional: an update can land this JS on a binary built before them, which must keep working without them.
   post: (title: string, body: string, chatId: ChatId) => Promise<void>;
-  takeReply: () => Promise<string | null>;
+  postAnswer?: (title: string, body: string, chatId: ChatId, messageId: string) => Promise<void>;
+  takeOpenedAnswer?: () => Promise<OpenedAnswer | null>;
   takeOpenedChatId: () => Promise<string | null>;
+  takeReplies?: () => Promise<TypedReply[]>;
   addListener: (
-    eventName: "onOpenChat",
+    eventName: "onOpenChat" | "onReply",
     listener: () => void,
   ) => {
     remove: () => void;
@@ -62,38 +75,76 @@ export async function hasAnswerNotificationPermission(): Promise<boolean> {
 }
 
 /** Never throws: a lost banner must not turn a finished answer into a failed one. */
+// design: 70-system.html#System · answer notification
 export async function notifyAnswerReady(
   chatId: ChatId,
+  messageId: MessageId,
   chatTitle?: string,
   reply = "",
 ): Promise<void> {
   try {
     const { title, body } = describeAnswer(chatTitle, reply);
-    await native?.post(title, body, chatId);
+    // Keyed by reply, so a chat with several finished answers stacks under its thread instead of replacing one.
+    if (native?.postAnswer !== undefined) await native.postAnswer(title, body, chatId, String(messageId));
+    else await native?.post(title, body, chatId);
   } catch (err) {
     console.warn("[chat] answer notification failed:", err);
   }
 }
 
-/** The chat whose notification the user tapped, handed out once. Never throws: a lost tap only means no jump. */
-export async function takeOpenedChatId(): Promise<ChatId | null> {
+export interface OpenedChat {
+  chatId: ChatId;
+  // The reply the banner announced; the chat opens at it.
+  messageId: MessageId | null;
+}
+
+function toMessageId(raw: string | undefined): MessageId | null {
+  const id = Number(raw);
+  return Number.isInteger(id) && id > 0 ? asMessageId(id) : null;
+}
+
+/** The answer whose notification the user tapped, handed out once. Never throws: a lost tap only means no jump. */
+export async function takeOpenedChat(): Promise<OpenedChat | null> {
   try {
-    const chatId = (await native?.takeOpenedChatId()) ?? null;
-    if (chatId === null) return null;
-    // A Reply typed on the banner opens the chat and sends once the chat is up, the way a branch resumes.
-    const reply = (await native?.takeReply()) ?? null;
-    if (reply !== null) {
-      useBranchResumeStore.getState().set({ chatId: asChatId(chatId), content: reply });
+    if (native?.takeOpenedAnswer === undefined) {
+      const chatId = (await native?.takeOpenedChatId()) ?? null;
+      return chatId === null ? null : { chatId: asChatId(chatId), messageId: null };
     }
-    return asChatId(chatId);
+    const opened = await native.takeOpenedAnswer();
+    if (opened === null) return null;
+    return { chatId: asChatId(opened.chatId), messageId: toMessageId(opened.messageId) };
   } catch (err) {
     console.warn("[chat] reading the tapped notification failed:", err);
     return null;
   }
 }
 
-/** Fires when a notification is tapped while the app is still running; read the chat with `takeOpenedChatId`. */
+/** Fires when a notification is tapped while the app is still running; read the chat with `takeOpenedChat`. */
 export function addOpenedChatListener(listener: () => void): () => void {
   const subscription = native?.addListener("onOpenChat", listener);
+  return () => subscription?.remove();
+}
+
+export interface NotificationReply {
+  chatId: ChatId;
+  text: string;
+}
+
+/** What was typed into Reply on a banner, oldest first, handed out once. Never throws: native keeps nothing it gave. */
+export async function takeNotificationReplies(): Promise<NotificationReply[]> {
+  try {
+    const replies = (await native?.takeReplies?.()) ?? [];
+    return replies
+      .filter((r) => r.chatId !== "" && r.text.trim() !== "")
+      .map((r) => ({ chatId: asChatId(r.chatId), text: r.text }));
+  } catch (err) {
+    console.warn("[chat] reading the notification replies failed:", err);
+    return [];
+  }
+}
+
+/** Fires when Reply is sent from a banner while Quock is running, in front or not; read it with `takeNotificationReplies`. */
+export function addReplyListener(listener: () => void): () => void {
+  const subscription = native?.addListener("onReply", listener);
   return () => subscription?.remove();
 }

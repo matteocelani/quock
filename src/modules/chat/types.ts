@@ -31,7 +31,7 @@ export interface UiAttachment {
   invalidReason?: UiAttachmentInvalidReason;
 }
 
-// Where a message search hit opens: the chat scrolls to this message and marks the term in it.
+// Where a message search hit opens: the chat scrolls to this message and marks the term in it (none when it is empty).
 export interface SearchHitTarget {
   messageId: MessageId;
   query: string;

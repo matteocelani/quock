@@ -12,7 +12,7 @@ import {
 } from "@/lib/api/errors";
 import type { MessageExtrasRepository } from "@/lib/db/messageExtrasRepository";
 import type { MessageRepository } from "@/lib/db/messageRepository";
-import type { MessageErrorCode, MessageStatus } from "@/lib/db/types";
+import type { ChatSummary, MessageErrorCode, MessageStatus } from "@/lib/db/types";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import type { UseHapticsResult } from "@/lib/hooks/useHaptics";
@@ -219,9 +219,9 @@ export async function runStream(
     onReplyFinished,
     controllerRef,
   } = ctx;
-  // A suspended app cannot drain its own socket, so recording the trip is what lets the catch tell that death apart
-  // from a real network failure. Only `background`: `inactive` also fires for Control Center, which suspends nothing.
-  let hasLeftForeground = false;
+  // A suspended app cannot drain its own socket, so the trip is recorded to tell that death from a network failure.
+  // Only `background` (`inactive` also fires for Control Center); a stream started there, a banner's Reply, is away.
+  let hasLeftForeground = AppState.currentState === "background";
   // Subscribed before the stream is registered: a throw here must not strand a chat on the typing dots with no owner.
   const foregroundWatch = AppState.addEventListener("change", (state) => {
     if (state === "background") hasLeftForeground = true;
@@ -709,9 +709,12 @@ export async function runStream(
       AppState.currentState === "background" &&
       useSettingsStore.getState().isAnswerNotificationEnabled
     ) {
+      // A Reply sent from a banner runs with its chat unopened, so the title may only be in the drawer's list.
       await notifyAnswerReady(
         chatId,
-        queryClient.getQueryData<UseChatData>(queryKeys.chat(chatId))?.chat.title,
+        assistantId,
+        queryClient.getQueryData<UseChatData>(queryKeys.chat(chatId))?.chat.title ??
+          queryClient.getQueryData<ChatSummary[]>(queryKeys.chats())?.find((c) => c.id === chatId)?.title,
         buffers.content,
       );
     }
