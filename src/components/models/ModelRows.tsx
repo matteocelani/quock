@@ -343,6 +343,7 @@ export function FilterChip({ label, icon: Icon, leading, count, isOn, onPress, t
       accessibilityState={{ checked: isOn }}
       accessibilityLabel={count === undefined ? label : `${label}, ${count}`}
       testID={testID}
+      className="max-w-full"
     >
       <View
         className={isOn ? "flex-row items-center rounded-full bg-primary" : "flex-row items-center rounded-full bg-fill-tertiary"}
@@ -353,7 +354,8 @@ export function FilterChip({ label, icon: Icon, leading, count, isOn, onPress, t
         ) : (
           leading ?? (Icon ? <Icon size={m.filterIcon} color={ink} strokeWidth={strokeWidth.heavy} /> : null)
         )}
-        <Text className="font-sans font-medium text-subhead" style={{ color: ink }}>
+        {/* A wrapped row gives each chip at most the sheet's width: past it the label wraps inside the capsule. */}
+        <Text className="shrink font-sans font-medium text-subhead" style={{ color: ink }}>
           {label}
         </Text>
         {count !== undefined ? (
@@ -375,10 +377,27 @@ interface FilterRowProps {
   onToggle: (filter: CloudFilter) => void;
 }
 // Chips that are on move to the leading edge, the rest follow; the row scrolls sideways and bleeds to the sheet edge.
+// At accessibility sizes the chips wrap onto more lines instead (70-system behaviour spec).
 export function FilterRow({ active, counts, onToggle }: FilterRowProps): React.ReactElement {
   const m = useSheetMetrics();
+  const isLarge = useIsLargeText();
   const inset = componentLayout.listSection.insetX;
   const ordered = [...CLOUD_FILTERS.filter((f) => active.includes(f)), ...CLOUD_FILTERS.filter((f) => !active.includes(f))];
+  const chips = ordered.map((f) => (
+    <FilterChip
+      key={f}
+      label={FILTER_LABELS[f]}
+      icon={f === "vision" ? Eye : Ruler}
+      {...(f === "usage" ? { leading: <UsageMeter tier={LOWER_USAGE_MAX_TIER} /> } : {})}
+      count={counts[f]}
+      isOn={active.includes(f)}
+      onPress={(): void => onToggle(f)}
+      testID={`model-filter-${f}`}
+    />
+  ));
+  if (isLarge) {
+    return <View className="flex-row flex-wrap" style={{ gap: m.filterGap }}>{chips}</View>;
+  }
   return (
     <ScrollView
       horizontal
@@ -386,18 +405,7 @@ export function FilterRow({ active, counts, onToggle }: FilterRowProps): React.R
       style={{ marginHorizontal: -inset, flexGrow: 0 }}
       contentContainerStyle={{ paddingHorizontal: inset, gap: m.filterGap }}
     >
-      {ordered.map((f) => (
-        <FilterChip
-          key={f}
-          label={FILTER_LABELS[f]}
-          icon={f === "vision" ? Eye : Ruler}
-          {...(f === "usage" ? { leading: <UsageMeter tier={LOWER_USAGE_MAX_TIER} /> } : {})}
-          count={counts[f]}
-          isOn={active.includes(f)}
-          onPress={(): void => onToggle(f)}
-          testID={`model-filter-${f}`}
-        />
-      ))}
+      {chips}
     </ScrollView>
   );
 }
