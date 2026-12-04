@@ -19,11 +19,13 @@ import Cloud from "lucide-react-native/icons/cloud";
 import Ellipsis from "lucide-react-native/icons/ellipsis";
 import PanelLeft from "lucide-react-native/icons/panel-left";
 import Smartphone from "lucide-react-native/icons/smartphone";
+import Sparkles from "lucide-react-native/icons/sparkles";
 import SquarePen from "lucide-react-native/icons/square-pen";
 import { GlassOrb } from "@/components/ui/GlassOrb";
 import { ScrollEdgeBlur } from "@/components/ui/ScrollEdgeBlur";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, iconSize, strokeWidth, zLayer } from "@/lib/design/tokens";
+import { APPLE_INTELLIGENCE_LABEL, isAppleIntelligenceModel } from "@/lib/onDevice/appleIntelligence";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { useIsNewChat } from "@/modules/chat/hooks/useIsNewChat";
@@ -35,10 +37,12 @@ const HEADER = componentLayout.floatingHeader;
 const PULSE_MS = 1100;
 const PULSE_PEAK = 0.6;
 
-// The soft accent ring around "Select model": it breathes, and holds still with Reduce Motion.
-function PulseRing(): React.ReactElement {
+// The soft accent ring around "Select model": it breathes, and holds still with Reduce Motion. With the picker already
+// open there is nothing left to point at, so it steps aside (the Model frames draw none).
+function PulseRing(): React.ReactElement | null {
   const colors = useThemeColors();
   const isReduced = useReducedMotion();
+  const isPickerOpen = useUIStore((s) => s.modelPickerOpen);
   const level = useSharedValue<number>(HEADER.pulseRest);
   useEffect(() => {
     if (isReduced) {
@@ -57,6 +61,7 @@ function PulseRing(): React.ReactElement {
     return () => cancelAnimation(level);
   }, [isReduced, level]);
   const style = useAnimatedStyle(() => ({ opacity: level.value }));
+  if (isPickerOpen) return null;
   return (
     <Animated.View
       pointerEvents="none"
@@ -81,6 +86,8 @@ export interface FloatingHeaderViewProps {
   // The model's display name, or null when there is nothing to send to: the pill then reads "Select model".
   modelName: string | null;
   isOnDevice: boolean;
+  // Apple Intelligence takes its sparkles in place of the on-device glyph (72 spec).
+  isAppleIntelligence?: boolean;
   // This chat is empty (Home): New chat is dimmed, since the chat you are in is already new.
   isNewChat: boolean;
   // No chat to act on yet (one is being created).
@@ -94,6 +101,7 @@ export interface FloatingHeaderViewProps {
 export function FloatingHeaderView({
   modelName,
   isOnDevice,
+  isAppleIntelligence = false,
   isNewChat,
   isChatPending,
   onOpenChats,
@@ -165,6 +173,8 @@ export function FloatingHeaderView({
             >
               {isSelect ? (
                 <CircleDashed size={iconSize.lg} color={colors.labelSecondary} strokeWidth={strokeWidth.bold} />
+              ) : isAppleIntelligence ? (
+                <Sparkles size={iconSize.lg} color={colors.labelSecondary} strokeWidth={strokeWidth.bold} />
               ) : isOnDevice ? (
                 <Smartphone size={iconSize.lg} color={colors.labelSecondary} strokeWidth={strokeWidth.bold} />
               ) : (
@@ -220,17 +230,22 @@ export interface FloatingHeaderProps {
 export function FloatingHeader({ chatId, onNewChat }: FloatingHeaderProps): React.ReactElement {
   const openChatHistory = useUIStore((s) => s.openChatHistory);
   const openModelPicker = useUIStore((s) => s.openModelPicker);
+  // With the chats open no conversation is in focus, so the pill picks the default model instead (80 spec).
+  const openModelPickerAsDefault = useUIStore((s) => s.openModelPickerAsDefault);
+  const isDrawerOpen = useUIStore((s) => s.chatHistoryOpen);
   const openChatMenu = useUIStore((s) => s.openChatMenu);
   const { model } = useChatModel(chatId);
   const isNewChat = useIsNewChat(chatId);
+  const isApple = model !== null && isAppleIntelligenceModel(model.name);
   return (
     <FloatingHeaderView
-      modelName={model ? formatModelName(model.name) : null}
+      modelName={model ? (isApple ? APPLE_INTELLIGENCE_LABEL : formatModelName(model.name)) : null}
       isOnDevice={model?.isOnDevice === true}
+      isAppleIntelligence={isApple}
       isNewChat={isNewChat}
       isChatPending={chatId === null}
       onOpenChats={openChatHistory}
-      onOpenModelPicker={openModelPicker}
+      onOpenModelPicker={isDrawerOpen ? openModelPickerAsDefault : openModelPicker}
       onMore={openChatMenu}
       onNewChat={onNewChat}
     />

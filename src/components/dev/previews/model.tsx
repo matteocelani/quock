@@ -14,7 +14,8 @@ import { FloatingHeaderView } from "@/components/layout/FloatingHeader";
 import { SizeChip } from "@/components/models/FamilyCard";
 import { SettingsRoot } from "@/components/settings/SettingsRoot";
 import { componentLayout } from "@/lib/design/tokens";
-import { APPLE_INTELLIGENCE_MODEL, type AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
+import { APPLE_INTELLIGENCE_LABEL, APPLE_INTELLIGENCE_MODEL, type AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
+import { useUIStore } from "@/lib/stores/ui.store";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
 import { splitModelName } from "@/modules/models/lib/localModels";
 import {
@@ -106,6 +107,10 @@ export type Behind = { model: string | null } | "settings";
 // Home as the frames draw it behind the sheet: the header and the hero (the sheet hides the composer).
 export function Backdrop({ behind }: { behind: Behind }): React.ReactElement {
   const insets = useSafeAreaInsets();
+  // The header behind the sheet draws as it does with the picker open.
+  useEffect(() => {
+    useUIStore.setState({ modelPickerOpen: true });
+  }, []);
   if (behind === "settings") return <SettingsRoot sample={{ name: "Alex Morgan", email: "alex@example.com", plan: "free", modelLabel: "glm-5.2" }} />;
   const name = behind.model;
   const isOnDevice = name !== null && (name.includes("-mlx") || name === APPLE_INTELLIGENCE_MODEL);
@@ -120,12 +125,13 @@ export function Backdrop({ behind }: { behind: Behind }): React.ReactElement {
           name === null || parts === null
             ? null
             : name === APPLE_INTELLIGENCE_MODEL
-              ? "Apple Intelligence"
+              ? APPLE_INTELLIGENCE_LABEL
               : isOnDevice
                 ? `${parts.family}:${parts.tag}`
                 : formatModelName(name)
         }
         isOnDevice={isOnDevice}
+        isAppleIntelligence={name === APPLE_INTELLIGENCE_MODEL}
         isNewChat={false}
         isChatPending={false}
         onOpenChats={noop}
