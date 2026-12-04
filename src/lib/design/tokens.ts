@@ -756,6 +756,12 @@ export interface DesignComponentLayout {
       footerGap: number; // 4
     };
   };
+  // The launch outline (Onboarding · launch): Home's header and composer as bare shapes, measured off the frame.
+  launchOutline: {
+    pillWidth: number; // 124 — the model pill at rest
+    cardHeight: number; // 99 — the composer card with an empty field
+    cardBottomGap: number; // 28 — the card above the safe area
+  };
   welcome: {
     sidePad: number; // 16
     heroLift: number; // 104 — bottom padding that lifts the hero above the screen's centre
@@ -1224,6 +1230,7 @@ export const componentLayout: DesignComponentLayout = {
       footerGap: 4,
     },
   },
+  launchOutline: { pillWidth: 124, cardHeight: 99, cardBottomGap: 28 },
   welcome: {
     sidePad: 16,
     heroLift: 104,
