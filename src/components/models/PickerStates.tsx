@@ -1,127 +1,88 @@
-// The picker's quiet states: a centred message with its actions, loading skeleton rows, an inline notice, the buttons
-// the states share and the link card that leads into the Ollama library.
+// The picker's states (signed out, offline, could not load, no cloud models), the inline notice above the list and the
+// link card that leads into the Ollama library.
 
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import ArrowDownToLine from "lucide-react-native/icons/arrow-down-to-line";
+import CloudAlert from "lucide-react-native/icons/cloud-alert";
+import CloudIcon from "lucide-react-native/icons/cloud";
+import CloudOff from "lucide-react-native/icons/cloud-off";
 import Info from "lucide-react-native/icons/info";
-import { type LucideIcon } from "lucide-react-native";
-import { HAIRLINE_ROOM, useSheetMetrics } from "@/components/models/ModelRows";
+import LogIn from "lucide-react-native/icons/log-in";
+import RotateCw from "lucide-react-native/icons/rotate-cw";
+import Smartphone from "lucide-react-native/icons/smartphone";
 import { ProviderLogo } from "@/components/models/ProviderLogo";
+import type { StateAction, StateContent } from "@/components/patterns/StateView";
 import { Section } from "@/components/patterns/Section";
-import { Button } from "@/components/ui/Button";
 import { ListRow } from "@/components/patterns/ListRow";
-import { Spinner } from "@/components/ui/Spinner";
-import { Tile } from "@/components/ui/Tile";
 import { componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
+import { NetworkError } from "@/lib/api/errors";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
+import { DEVICE_NOUN } from "@/modules/models/lib/localModels";
 
 const MP = componentLayout.modelPicker;
 
-export interface PickerStateAction {
-  label: string;
-  icon: LucideIcon;
-  onPress: () => void;
-  isPrimary?: boolean;
-  testID?: string;
-}
-interface PickerStateProps {
-  icon: LucideIcon;
-  title: string;
-  // Two lines at most: what happened, then what still works.
-  lines: readonly string[];
-  actions: readonly PickerStateAction[];
-  testID?: string;
+// `onUseLocal` is null where this phone cannot run models: the states then leave out what still works here.
+type UseLocal = (() => void) | null;
+
+function localAction(onUseLocal: UseLocal, variant: StateAction["variant"]): StateAction[] {
+  return onUseLocal === null
+    ? []
+    : [{ label: `Use a Model on This ${DEVICE_NOUN}`, icon: Smartphone, onPress: onUseLocal, variant, testID: "model-use-local" }];
 }
 
-// Offline, could not load and no cloud models share one shape: a tile, what happened, what still works, what to do next.
-export function PickerState({ icon: Icon, title, lines, actions, testID }: PickerStateProps): React.ReactElement {
-  const colors = useThemeColors();
-  return (
-    <View className="flex-1 justify-center" testID={testID}>
-      <View className="items-center" style={{ paddingHorizontal: MP.state.padX, gap: MP.state.gap }}>
-        <View style={{ marginBottom: MP.state.tileGap }}>
-          <Tile size="sm" isRaised hasShadow={false}>
-            <Icon size={MP.state.icon} color={colors.labelSecondary} strokeWidth={strokeWidth.medium} />
-          </Tile>
-        </View>
-        <Text className="font-sans font-semibold text-headline text-foreground text-center">{title}</Text>
-        {lines.map((line) => (
-          <Text key={line} className="font-sans text-subhead text-label-secondary text-center">
-            {line}
-          </Text>
-        ))}
-        <View style={{ gap: MP.state.actionsGap, paddingTop: MP.state.actionsTop, alignSelf: "stretch" }}>
-          {actions.map((a) => (
-            <Button
-              key={a.label}
-              icon={a.icon}
-              onPress={a.onPress}
-              variant={a.isPrimary === true ? "primary" : "secondary"}
-              size="lg"
-              isFullWidth
-              testID={a.testID}
-            >
-              {a.label}
-            </Button>
-          ))}
-        </View>
-      </View>
-    </View>
-  );
+function tryAgainAction(retry: () => void, variant: StateAction["variant"]): StateAction {
+  return { label: "Try Again", icon: RotateCw, onPress: retry, variant, testID: "model-retry" };
 }
 
-// Bar widths per skeleton row: a name, a line and the context label, varied so it does not read as a pattern.
-const SKELETON_ROWS: readonly (readonly [number, number])[] = [
-  [112, 212],
-  [96, 182],
-  [132, 250],
-  [64, 121],
-  [118, 224],
-  [140, 250],
-  [80, 152],
-  [104, 197],
-];
-// Grey bars where the rows will be: the list's shape arrives before its content does.
-export function ModelSkeleton(): React.ReactElement {
-  const colors = useThemeColors();
-  const m = useSheetMetrics();
-  const bones = MP.skeleton;
-  return (
-    <View style={{ gap: m.listGap }} testID="model-loading">
-      <View className="flex-row items-center justify-center" style={{ gap: MP.notice.gap, paddingVertical: bones.labelPadY }}>
-        <Spinner size={iconSize.md} color={colors.labelSecondary} />
-        <Text className="font-sans text-footnote text-label-secondary">Loading models…</Text>
-      </View>
-      <Section isRaised hasSeparators={false}>
-        {SKELETON_ROWS.map(([name, line], index) => (
-          <View key={index} className="flex-row items-center" style={{ gap: m.rowGap, paddingLeft: MP.rowPadX }}>
-            <View className="bg-fill-tertiary" style={{ width: MP.logo.sm.tile, height: MP.logo.sm.tile, borderRadius: MP.logo.sm.radius }} />
-            <View
-              className="flex-1 flex-row items-center"
-              style={{
-                minHeight: m.rowMinHeight,
-                paddingTop: m.rowPadTop + (index === 0 ? 0 : HAIRLINE_ROOM),
-                paddingBottom: m.rowPadBottom,
-                paddingRight: MP.rowPadX,
-                borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
-                borderTopColor: colors.separator,
-              }}
-            >
-              <View className="flex-1" style={{ gap: bones.barGap }}>
-                <View className="bg-fill-secondary" style={{ width: name, height: bones.name.height, borderRadius: bones.name.radius }} />
-                <View className="bg-fill-tertiary" style={{ width: line, height: bones.line.height, borderRadius: bones.line.radius }} />
-              </View>
-              <View
-                className="bg-fill-tertiary"
-                style={{ width: MP.contextMinWidth, height: bones.context.height, borderRadius: bones.context.radius }}
-              />
-            </View>
-          </View>
-        ))}
-      </Section>
-    </View>
-  );
+function stillWorksLine(onUseLocal: UseLocal): string {
+  return onUseLocal === null ? "" : `Models on this ${DEVICE_NOUN} still work.`;
+}
+
+export function signedOutState(onSignIn: () => void): StateContent {
+  return {
+    icon: CloudIcon,
+    title: "Sign in to use cloud models",
+    message: `Models on this ${DEVICE_NOUN} work without an account.`,
+    actions: [{ label: "Sign In", icon: LogIn, onPress: onSignIn, testID: "model-sign-in" }],
+    testID: "model-signed-out",
+  };
+}
+
+// design: 30-model.html#Model · offline
+// design: 30-model.html#Model · could not load
+export function cloudFailedState(error: unknown, retry: () => void, onUseLocal: UseLocal): StateContent {
+  const stillWorks = stillWorksLine(onUseLocal);
+  const lines = (first: string): string[] => (stillWorks ? [first, stillWorks] : [first]);
+  return error instanceof NetworkError
+    ? {
+        icon: CloudOff,
+        title: "You’re offline",
+        message: lines("Cloud models need a connection."),
+        actions: [...localAction(onUseLocal, "primary"), tryAgainAction(retry, onUseLocal === null ? "primary" : "secondary")],
+        testID: "model-offline",
+      }
+    : {
+        icon: CloudAlert,
+        title: "Couldn’t load models",
+        message: lines("Ollama couldn’t be reached this time."),
+        actions: [tryAgainAction(retry, "primary"), ...localAction(onUseLocal, "secondary")],
+        testID: "model-error",
+      };
+}
+
+// design: 30-model.html#Model · no cloud models
+export function noCloudModelsState(onUseLocal: UseLocal): StateContent {
+  const stillWorks = stillWorksLine(onUseLocal);
+  const first = "Ollama has no cloud models for this account right now.";
+  return {
+    icon: CloudIcon,
+    title: "No cloud models available",
+    // One paragraph: it wraps where the width and the text size put the break.
+    message: stillWorks ? `${first} ${stillWorks}` : first,
+    actions: localAction(onUseLocal, "primary"),
+    testID: "model-empty",
+  };
 }
 
 // One quiet line above the list, no card: used when the model in use was removed.

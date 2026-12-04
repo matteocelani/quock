@@ -129,7 +129,9 @@ function FirstRunPicker(): React.ReactElement {
       activeName={undefined}
       confirmingName={null}
       cloud={{
+        isSignedIn: true,
         status: "ready",
+        error: null,
         list: CLOUD_LIST,
         filters: [],
         onToggleFilter: noop,

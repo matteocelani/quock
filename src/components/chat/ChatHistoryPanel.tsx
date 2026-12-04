@@ -7,6 +7,7 @@ import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { useChats } from "@/modules/chat/hooks/useChats";
 import { useDeleteChatWithUndo } from "@/modules/chat/hooks/useDeleteChatWithUndo";
 import { useListMessageHits } from "@/modules/chat/hooks/useListMessageHits";
+import { toAsyncStatus } from "@/lib/hooks/asyncStatus";
 import { useChatActions } from "@/modules/chat/hooks/useChatActions";
 import { useSweepEmptyChats } from "@/modules/chat/hooks/useSweepEmptyChats";
 import type { ChatId } from "@/lib/types/ids";
@@ -50,11 +51,7 @@ export function ChatHistoryPanel({
     onNewChat();
     onClose();
   }, [onNewChat, onClose]);
-  const status = chatsQuery.isLoading
-    ? "loading"
-    : chatsQuery.isError && chatsQuery.data === undefined
-      ? "error"
-      : "ready";
+  const status = toAsyncStatus(chatsQuery, chatsQuery.data !== undefined);
   return (
     <ChatHistoryView
       status={status}

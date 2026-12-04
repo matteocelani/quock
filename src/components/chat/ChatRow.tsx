@@ -108,7 +108,7 @@ function SwipeAction({ icon: Icon, fill, onPress, accessibilityLabel, testID }: 
       <View
         className="flex-1 items-center justify-center"
         style={{
-          width: componentLayout.drawerState.actionWidth,
+          width: componentLayout.drawer.swipeActionWidth,
           minHeight: componentLayout.drawer.rowMinHeight,
           borderRadius: componentLayout.drawer.rowRadius,
           backgroundColor: fill,
@@ -122,7 +122,7 @@ function SwipeAction({ icon: Icon, fill, onPress, accessibilityLabel, testID }: 
 
 // The row slides by the block plus its gap: the row's own 8pt inset already clears the drawer edge, so the block
 // overhangs the rail by that inset minus the gap and lands 6pt from the row, 8pt from the edge, as drawn.
-const RAIL_WIDTH = componentLayout.drawerState.actionWidth + componentLayout.drawerState.actionGap;
+const RAIL_WIDTH = componentLayout.drawer.swipeActionWidth + componentLayout.drawer.swipeActionGap;
 
 interface PinRailProps {
   translation: SharedValue<number>;

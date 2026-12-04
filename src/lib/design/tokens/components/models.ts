@@ -4,23 +4,7 @@ export const modelPicker = {
   descriptionMaxLines: 2,
   cardRadius: radius.card,
   rowPadX: 14,
-  state: {
-    padX: 20,
-    gap: 6,
-    tileGap: 10,
-    icon: 26,
-    actionsTop: 18,
-    actionsGap: 10,
-  },
-  noMatches: { padTop: 22, padBottom: 6, buttonTop: 10 },
   notice: { gap: 8, padX: 4 },
-  skeleton: {
-    labelPadY: 2,
-    barGap: 7,
-    name: { height: 12, radius: 6 },
-    line: { height: 9, radius: 5 },
-    context: { height: 10, radius: 5 },
-  },
   libraryLink: {
     sm: { minHeight: 52, padY: 8, glyph: 17 },
     md: { minHeight: 60, padY: 12, glyph: 19 },
@@ -33,7 +17,6 @@ export const modelPicker = {
   defaultLinePull: 4,
   edgeFade: { top: 24, bottom: 56 },
   libraryGap: 14,
-  libraryStatePadY: 32,
   howItWorks: { minHeight: 56 },
   freeSpaceInset: 6,
   // Aligns the usage meters down the list.

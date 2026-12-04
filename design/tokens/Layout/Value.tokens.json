@@ -201,46 +201,6 @@
         "$type": "number",
         "$value": 14
       },
-      "state": {
-        "padX": {
-          "$type": "number",
-          "$value": 20
-        },
-        "gap": {
-          "$type": "number",
-          "$value": 6
-        },
-        "tileGap": {
-          "$type": "number",
-          "$value": 10
-        },
-        "icon": {
-          "$type": "number",
-          "$value": 26
-        },
-        "actionsTop": {
-          "$type": "number",
-          "$value": 18
-        },
-        "actionsGap": {
-          "$type": "number",
-          "$value": 10
-        }
-      },
-      "noMatches": {
-        "padTop": {
-          "$type": "number",
-          "$value": 22
-        },
-        "padBottom": {
-          "$type": "number",
-          "$value": 6
-        },
-        "buttonTop": {
-          "$type": "number",
-          "$value": 10
-        }
-      },
       "notice": {
         "gap": {
           "$type": "number",
@@ -249,46 +209,6 @@
         "padX": {
           "$type": "number",
           "$value": 4
-        }
-      },
-      "skeleton": {
-        "labelPadY": {
-          "$type": "number",
-          "$value": 2
-        },
-        "barGap": {
-          "$type": "number",
-          "$value": 7
-        },
-        "name": {
-          "height": {
-            "$type": "number",
-            "$value": 12
-          },
-          "radius": {
-            "$type": "number",
-            "$value": 6
-          }
-        },
-        "line": {
-          "height": {
-            "$type": "number",
-            "$value": 9
-          },
-          "radius": {
-            "$type": "number",
-            "$value": 5
-          }
-        },
-        "context": {
-          "height": {
-            "$type": "number",
-            "$value": 10
-          },
-          "radius": {
-            "$type": "number",
-            "$value": 5
-          }
         }
       },
       "libraryLink": {
@@ -360,10 +280,6 @@
       "libraryGap": {
         "$type": "number",
         "$value": 14
-      },
-      "libraryStatePadY": {
-        "$type": "number",
-        "$value": 32
       },
       "howItWorks": {
         "minHeight": {
@@ -794,6 +710,14 @@
       "fullSwipeRatio": {
         "$type": "number",
         "$value": 0.6
+      },
+      "swipeActionWidth": {
+        "$type": "number",
+        "$value": 74
+      },
+      "swipeActionGap": {
+        "$type": "number",
+        "$value": 6
       }
     },
     "toggleSwitch": {
@@ -1108,54 +1032,210 @@
         }
       }
     },
-    "drawerState": {
-      "iconSize": {
-        "$type": "number",
-        "$value": 26
+    "stateView": {
+      "screen": {
+        "insetX": {
+          "$type": "number",
+          "$value": 16
+        },
+        "padX": {
+          "$type": "number",
+          "$value": 24
+        },
+        "gap": {
+          "$type": "number",
+          "$value": 16
+        },
+        "tileSize": {
+          "$type": "number",
+          "$value": 64
+        },
+        "tileRadius": {
+          "$type": "number",
+          "$value": 20
+        },
+        "icon": {
+          "$type": "number",
+          "$value": 28
+        },
+        "textGap": {
+          "$type": "number",
+          "$value": 6
+        },
+        "actionsTop": {
+          "$type": "number",
+          "$value": 4
+        },
+        "actionsGap": {
+          "$type": "number",
+          "$value": 2
+        },
+        "actionPadX": {
+          "$type": "number",
+          "$value": 28
+        },
+        "composerRoom": {
+          "$type": "number",
+          "$value": 140
+        }
       },
-      "gap": {
-        "$type": "number",
-        "$value": 14
+      "drawer": {
+        "padX": {
+          "$type": "number",
+          "$value": 28
+        },
+        "padBottom": {
+          "$type": "number",
+          "$value": 24
+        },
+        "gap": {
+          "$type": "number",
+          "$value": 14
+        },
+        "icon": {
+          "$type": "number",
+          "$value": 26
+        },
+        "textGap": {
+          "$type": "number",
+          "$value": 4
+        },
+        "actionsTop": {
+          "$type": "number",
+          "$value": 4
+        },
+        "lone": {
+          "gap": {
+            "$type": "number",
+            "$value": 16
+          },
+          "actionsTop": {
+            "$type": "number",
+            "$value": 0
+          }
+        }
       },
-      "padX": {
-        "$type": "number",
-        "$value": 28
+      "sheet": {
+        "padX": {
+          "$type": "number",
+          "$value": 20
+        },
+        "gap": {
+          "$type": "number",
+          "$value": 6
+        },
+        "tileGap": {
+          "$type": "number",
+          "$value": 10
+        },
+        "icon": {
+          "$type": "number",
+          "$value": 26
+        },
+        "textGap": {
+          "$type": "number",
+          "$value": 6
+        },
+        "actionsTop": {
+          "$type": "number",
+          "$value": 18
+        },
+        "actionsGap": {
+          "$type": "number",
+          "$value": 10
+        }
       },
-      "actionWidth": {
-        "$type": "number",
-        "$value": 74
+      "inline": {
+        "padX": {
+          "$type": "number",
+          "$value": 20
+        },
+        "padTop": {
+          "$type": "number",
+          "$value": 22
+        },
+        "padBottom": {
+          "$type": "number",
+          "$value": 6
+        },
+        "gap": {
+          "$type": "number",
+          "$value": 6
+        },
+        "textGap": {
+          "$type": "number",
+          "$value": 6
+        },
+        "actionsTop": {
+          "$type": "number",
+          "$value": 10
+        },
+        "lone": {
+          "padTop": {
+            "$type": "number",
+            "$value": 32
+          },
+          "padBottom": {
+            "$type": "number",
+            "$value": 32
+          }
+        }
+      }
+    },
+    "skeleton": {
+      "chatList": {
+        "rowHeight": {
+          "$type": "number",
+          "$value": 14
+        },
+        "sectionHeight": {
+          "$type": "number",
+          "$value": 18
+        },
+        "labelHeight": {
+          "$type": "number",
+          "$value": 10
+        }
       },
-      "actionGap": {
-        "$type": "number",
-        "$value": 6
-      },
-      "skeletonRowHeight": {
-        "$type": "number",
-        "$value": 14
-      },
-      "skeletonSectionHeight": {
-        "$type": "number",
-        "$value": 18
-      },
-      "skeletonLabelHeight": {
-        "$type": "number",
-        "$value": 10
-      },
-      "textGap": {
-        "$type": "number",
-        "$value": 4
-      },
-      "emptyGap": {
-        "$type": "number",
-        "$value": 16
-      },
-      "actionTop": {
-        "$type": "number",
-        "$value": 4
-      },
-      "bottomPad": {
-        "$type": "number",
-        "$value": 24
+      "modelList": {
+        "labelPadY": {
+          "$type": "number",
+          "$value": 2
+        },
+        "barGap": {
+          "$type": "number",
+          "$value": 7
+        },
+        "name": {
+          "height": {
+            "$type": "number",
+            "$value": 12
+          },
+          "radius": {
+            "$type": "number",
+            "$value": 6
+          }
+        },
+        "line": {
+          "height": {
+            "$type": "number",
+            "$value": 9
+          },
+          "radius": {
+            "$type": "number",
+            "$value": 5
+          }
+        },
+        "context": {
+          "height": {
+            "$type": "number",
+            "$value": 10
+          },
+          "radius": {
+            "$type": "number",
+            "$value": 5
+          }
+        }
       }
     },
     "searchHit": {
@@ -1230,52 +1310,6 @@
           "$type": "number",
           "$value": 1.8235
         }
-      }
-    },
-    "chatNotice": {
-      "insetX": {
-        "$type": "number",
-        "$value": 16
-      },
-      "padX": {
-        "$type": "number",
-        "$value": 24
-      },
-      "gap": {
-        "$type": "number",
-        "$value": 16
-      },
-      "tileSize": {
-        "$type": "number",
-        "$value": 64
-      },
-      "tileRadius": {
-        "$type": "number",
-        "$value": 20
-      },
-      "iconSize": {
-        "$type": "number",
-        "$value": 28
-      },
-      "textGap": {
-        "$type": "number",
-        "$value": 6
-      },
-      "actionsGap": {
-        "$type": "number",
-        "$value": 2
-      },
-      "actionsTop": {
-        "$type": "number",
-        "$value": 4
-      },
-      "actionPadX": {
-        "$type": "number",
-        "$value": 28
-      },
-      "composerRoom": {
-        "$type": "number",
-        "$value": 140
       }
     },
     "tag": {

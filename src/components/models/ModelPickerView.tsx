@@ -5,11 +5,8 @@
 // design: 30-model.html#Model · cloud · scrolled
 // design: 30-model.html#Model · cloud · searching
 // design: 30-model.html#Model · cloud · filtered
-// design: 30-model.html#Model · offline
 // design: 30-model.html#Model · no matches
 // design: 30-model.html#Model · loading
-// design: 30-model.html#Model · could not load
-// design: 30-model.html#Model · no cloud models
 // design: 30-model.html#Model · default model
 // design: 30-model.html#Model · cloud · AX3
 
@@ -17,12 +14,6 @@ import React, { useRef, useState } from "react";
 import { Platform, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
-import CloudAlert from "lucide-react-native/icons/cloud-alert";
-import CloudIcon from "lucide-react-native/icons/cloud";
-import CloudOff from "lucide-react-native/icons/cloud-off";
-import LogIn from "lucide-react-native/icons/log-in";
-import RotateCw from "lucide-react-native/icons/rotate-cw";
-import Smartphone from "lucide-react-native/icons/smartphone";
 import X from "lucide-react-native/icons/x";
 import type { CloudModel } from "@/modules/models/api/models";
 import { ChipMenu, useChipMenu, type ChipMenuState } from "@/components/models/ChipMenu";
@@ -39,15 +30,16 @@ import {
 import { OnDeviceLibrary } from "@/components/models/OnDeviceDownloadSection";
 import {
   LibraryLinkCard,
-  ModelSkeleton,
-  PickerState,
-  type PickerStateAction,
+  cloudFailedState,
+  noCloudModelsState,
+  signedOutState,
 } from "@/components/models/PickerStates";
+import { AsyncContent } from "@/components/patterns/AsyncContent";
+import { StateView } from "@/components/patterns/StateView";
 import { AppleIntelligenceCard } from "@/components/models/AppleIntelligenceCard";
 import { PickerDialogs, type PickerDialog } from "@/components/models/PickerDialogs";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { Button } from "@/components/ui/Button";
 import { Pressable } from "@/components/ui/Pressable";
 import { IconButton } from "@/components/ui/IconButton";
 import { Sheet } from "@/components/layout/Sheet";
@@ -55,6 +47,7 @@ import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
 import { Section } from "@/components/patterns/Section";
 import { SheetHeader } from "@/components/layout/SheetHeader";
 import { componentLayout } from "@/lib/design/tokens";
+import type { AsyncStatus } from "@/lib/hooks/asyncStatus";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import {
@@ -82,7 +75,6 @@ import { MODEL_PICKER_SHEET_SNAP } from "@/modules/models/constants";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 
 export type PickerTab = "local" | "cloud";
-export type CloudStatus = "signedOut" | "loading" | "offline" | "error" | "empty" | "ready";
 export type PickerPage = "list" | "library";
 
 export interface ModelPickerViewProps {
@@ -103,7 +95,10 @@ export interface ModelPickerViewProps {
   // The model just picked, kept checked while the sheet closes.
   confirmingName: string | null;
   cloud: {
-    status: CloudStatus;
+    // On-device only: the cloud list asks for an account before anything is read.
+    isSignedIn: boolean;
+    status: AsyncStatus;
+    error: unknown;
     list: CloudList;
     filters: readonly CloudFilter[];
     onToggleFilter: (filter: CloudFilter) => void;
@@ -171,7 +166,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
   const showsCloud = tab === "cloud" || isSearching || !isOnDeviceEnabled;
   const counts = filterCounts(cloud.list.all);
   const hasFilters = cloud.filters.length > 0;
-  const isCloudBlocked = cloud.status !== "ready";
+  const isCloudBlocked = !cloud.isSignedIn || cloud.status !== "ready" || cloud.list.all.length === 0;
   const title = isLibrary ? "Get More Models" : isDefaultMode ? "Default Model" : "Model";
   // The models this phone holds or is fetching. Apple Intelligence belongs to iOS: it counts only on a phone that
   // holds nothing else, so the tab never reads 0 while a model is ready there.
@@ -180,28 +175,16 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
     ...local.downloads.keys(),
   ]).size;
   const localCount = heldCount === 0 && local.appleState === "available" ? 1 : heldCount;
-  const cloudCount =
-    cloud.status === "signedOut" || cloud.status === "loading" || cloud.status === "error" || (cloud.status === "offline" && cloud.list.all.length === 0)
-      ? null
-      : cloud.list.all.length;
+  // The count shows whenever there is a list to count, even behind a failed refresh.
+  const hasNoCount = !cloud.isSignedIn || cloud.status === "loading" || (cloud.status === "error" && cloud.list.all.length === 0);
+  const cloudCount = hasNoCount ? null : cloud.list.all.length;
   const filterLabels = cloud.filters.map(filterLabel);
   const resetAll = (): void => {
     props.onQueryChange("");
     cloud.onClearFilters();
   };
 
-  const stillWorks = isOnDeviceEnabled ? `Models on this ${DEVICE_NOUN} still work.` : "";
-  const localAction: PickerStateAction[] = isOnDeviceEnabled
-    ? [{ label: `Use a Model on This ${DEVICE_NOUN}`, icon: Smartphone, onPress: (): void => props.onTabChange("local"), isPrimary: true, testID: "model-use-local" }]
-    : [];
-  const retry = (isPrimary: boolean): PickerStateAction => ({
-    label: "Try Again",
-    icon: RotateCw,
-    onPress: cloud.onRetry,
-    isPrimary,
-    testID: "model-retry",
-  });
-  const lines = (first: string): string[] => (stillWorks ? [first, stillWorks] : [first]);
+  const onUseLocal = isOnDeviceEnabled ? (): void => props.onTabChange("local") : null;
 
   const activeEntry: CloudEntry | undefined =
     !hasFilters && needle === "" ? cloud.list.all.find((e) => isActive(e.model.name, activeName, null)) : undefined;
@@ -218,69 +201,17 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
     ));
 
   const noMatches = (isEverywhere: boolean): React.ReactElement => (
-    <View
-      className="items-center"
-      style={{ paddingTop: MP.noMatches.padTop, paddingHorizontal: MP.state.padX, paddingBottom: MP.noMatches.padBottom, gap: MP.state.gap }}
+    <StateView
+      layout="inline"
+      title="No models match"
+      message={describeNoMatches(query, filterLabels, isEverywhere)}
+      actions={[{ label: "Show All Models", onPress: resetAll, variant: "plain", testID: "model-reset" }]}
       testID="model-no-matches"
-    >
-      <Text className="font-sans font-semibold text-headline text-foreground text-center">No models match</Text>
-      <Text className="font-sans text-subhead text-label-secondary text-center">{describeNoMatches(query, filterLabels, isEverywhere)}</Text>
-      <View style={{ marginTop: MP.noMatches.buttonTop }}>
-        <Button variant="plain" size="sm" onPress={resetAll} testID="model-reset">
-          Show All Models
-        </Button>
-      </View>
-    </View>
+    />
   );
 
-  const cloudBody = ((): React.ReactElement => {
-    if (cloud.status === "signedOut") {
-      return (
-        <PickerState
-          icon={CloudIcon}
-          title="Sign in to use cloud models"
-          lines={[`Models on this ${DEVICE_NOUN} work without an account.`]}
-          actions={[{ label: "Sign In", icon: LogIn, onPress: cloud.onSignIn, isPrimary: true, testID: "model-sign-in" }]}
-          testID="model-signed-out"
-        />
-      );
-    }
-    if (cloud.status === "loading") return <ModelSkeleton />;
-    if (cloud.status === "offline") {
-      return (
-        <PickerState
-          icon={CloudOff}
-          title="You’re offline"
-          lines={lines("Cloud models need a connection.")}
-          actions={[...localAction, retry(!isOnDeviceEnabled)]}
-          testID="model-offline"
-        />
-      );
-    }
-    if (cloud.status === "error") {
-      return (
-        <PickerState
-          icon={CloudAlert}
-          title="Couldn’t load models"
-          lines={lines("Ollama couldn’t be reached this time.")}
-          actions={[retry(true), ...localAction.map((a) => ({ ...a, isPrimary: false }))]}
-          testID="model-error"
-        />
-      );
-    }
-    if (cloud.status === "empty") {
-      return (
-        <PickerState
-          icon={CloudIcon}
-          title="No cloud models available"
-          // One paragraph: it wraps where the width and the text size put the break.
-          lines={[stillWorks ? `Ollama has no cloud models for this account right now. ${stillWorks}` : "Ollama has no cloud models for this account right now."]}
-          actions={localAction}
-          testID="model-empty"
-        />
-      );
-    }
-    if (cloud.list.matches.length === 0) return noMatches(false);
+  const cloudRows = (list: CloudList): React.ReactElement => {
+    if (list.matches.length === 0) return noMatches(false);
     const hasNoQuery = needle === "" && !hasFilters;
     return (
       <>
@@ -295,7 +226,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
             }}
           >
             <Text className="font-sans text-footnote text-label-secondary" testID="model-filter-summary">
-              {cloud.list.matches.length} of {cloud.list.all.length} models ·
+              {list.matches.length} of {list.all.length} models ·
             </Text>
             <Pressable onPress={cloud.onClearFilters} accessibilityLabel="Clear filters" testID="model-filter-clear">
               <Text className="font-sans font-semibold text-footnote text-primary">Clear</Text>
@@ -303,22 +234,43 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
           </View>
         ) : null}
         {activeEntry ? <InUseCard entry={activeEntry} label={isDefaultMode ? "Default" : "In use"} /> : null}
-        {cloud.list.suggested.length > 0 ? (
+        {list.suggested.length > 0 ? (
           <Section labelGap={m.sectionGap} label="Suggested by Ollama" isRaised hasSeparators={false} testID="model-suggested">
-            {renderCloudRows(cloud.list.suggested, "")}
+            {renderCloudRows(list.suggested, "")}
           </Section>
         ) : null}
-        {cloud.list.popular.length > 0 ? (
+        {list.popular.length > 0 ? (
           <Section labelGap={m.sectionGap} label="Popular on Ollama" isRaised hasSeparators={false} testID="model-popular">
-            {renderCloudRows(cloud.list.popular, "")}
+            {renderCloudRows(list.popular, "")}
           </Section>
         ) : null}
         {hasNoQuery ? (
           <Text className="font-sans text-footnote text-label-secondary text-center" testID="model-count-footer">
-            {cloud.list.all.length} models on Ollama Cloud
+            {list.all.length} models on Ollama Cloud
           </Text>
         ) : null}
       </>
+    );
+  };
+
+  const cloudBody = ((): React.ReactElement => {
+    if (!cloud.isSignedIn) {
+      return <StateView layout="sheet" {...signedOutState(cloud.onSignIn)} />;
+    }
+    return (
+      <AsyncContent
+        status={cloud.status}
+        data={cloud.list}
+        error={cloud.error}
+        retry={cloud.onRetry}
+        layout="sheet"
+        loading="modelList"
+        failed={(error, retry) => cloudFailedState(error, retry, onUseLocal)}
+        empty={noCloudModelsState(onUseLocal)}
+        isEmpty={(list) => list.all.length === 0}
+      >
+        {(list) => cloudRows(list)}
+      </AsyncContent>
     );
   })();
 

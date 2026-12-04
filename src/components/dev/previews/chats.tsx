@@ -4,14 +4,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
-import MessageSquareWarning from "lucide-react-native/icons/message-square-warning";
-import { ChatHistoryView, type ChatHistoryInitial, type ChatHistoryStatus } from "@/components/chat/ChatHistoryView";
+import { ChatHistoryView, type ChatHistoryInitial } from "@/components/chat/ChatHistoryView";
 import { ChatHome } from "@/components/chat/ChatHome";
-import { ChatNotice } from "@/components/chat/ChatNotice";
+import { newChatFailedState } from "@/components/chat/chatStates";
 import { usePreviewFlag } from "@/components/dev/usePreviewFlag";
 import { FloatingHeader } from "@/components/layout/FloatingHeader";
 import { Drawer } from "@/components/layout/Drawer";
+import { StateView } from "@/components/patterns/StateView";
 import type { ChatSummary, DbChat, DbMessage, MessageSearchHit } from "@/lib/db/types";
+import type { AsyncStatus } from "@/lib/hooks/asyncStatus";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { asChatId, asMessageId, type ChatId } from "@/lib/types/ids";
 import { useToastStore } from "@/lib/stores/toast.store";
@@ -180,7 +181,7 @@ function Page({ chatId, state, highlight }: PageProps): React.ReactElement {
 }
 
 interface DrawerFrameProps {
-  status?: ChatHistoryStatus;
+  status?: AsyncStatus;
   chats?: ChatSummary[];
   hits?: readonly MessageSearchHit[];
   initial?: ChatHistoryInitial;
@@ -303,12 +304,7 @@ function NewChatFailed(): React.ReactElement {
   useSeedPage(asChatId("new"), "loading");
   return (
     <View className="flex-1 bg-background">
-      <ChatNotice
-        icon={MessageSquareWarning}
-        title="Couldn’t start a new chat"
-        message="Something went wrong on this iPhone. Try again in a moment."
-        primary={{ label: "Try Again", onPress: noop }}
-      />
+      <StateView layout="screen" {...newChatFailedState(noop)} />
       <FloatingHeader chatId={null} onNewChat={noop} />
     </View>
   );
