@@ -8,8 +8,8 @@ import {
   type CloudStatus,
   type PickerDialog,
   type PickerPage,
+  type PickerTab,
 } from "@/components/models/ModelPickerView";
-import type { PickerTab } from "@/components/models/PickerChrome";
 import { NetworkError } from "@/lib/api/errors";
 import { useUIStore } from "@/lib/stores/ui.store";
 import { timingsNamed } from "@/lib/design/tokens";

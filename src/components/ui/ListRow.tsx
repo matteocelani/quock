@@ -12,13 +12,15 @@ import { RowSeparatorContext } from "@/components/ui/Section";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { baseAnimationDurationMs, springEasing } from "@/lib/design/motion";
-import { componentLayout, timingsNamed } from "@/lib/design/tokens";
+import { withAlpha } from "@/lib/design/color";
+import { componentLayout, opacity, strokeWidth, timingsNamed } from "@/lib/design/tokens";
 
 export type ListRowTone = "default" | "accent" | "danger";
 export type ListRowAccessory = "chevron" | "updown" | "external" | "none";
 
 const ROW_ICON_SIZE = 17;
 const ROW_ICON_SIZE_LARGE = 23;
+// The settings frames draw row glyphs at 1.9 (the Components board's 2 is the minority); a tinted glyph takes 2, as AI Data draws it.
 const ROW_ICON_STROKE = 1.9;
 const ACCESSORY_SIZE = 18;
 const ACCESSORY_STROKE = 2.2;
@@ -26,6 +28,8 @@ const ACCESSORY_STROKE = 2.2;
 export interface ListRowProps {
   // Lucide icon in the soft tile. Use `leading` for a brand glyph or a custom tile.
   icon?: LucideIcon;
+  // A system hue for the tile (.q-hue): the glyph in the hue over a 15% wash of it, instead of label on fill.
+  iconTint?: string;
   leading?: ReactNode;
   label: string;
   subtitle?: string;
@@ -55,8 +59,10 @@ const TONE_CLASS: Record<ListRowTone, string> = {
   danger: "text-destructive",
 };
 
+// design: 00-components.html#Components · Settings rows
 function ListRowImpl({
   icon: Icon,
+  iconTint,
   leading,
   label,
   subtitle,
@@ -86,13 +92,18 @@ function ListRowImpl({
     leading ??
     (Icon ? (
       <View
-        className="items-center justify-center bg-fill-tertiary"
-        style={{ width: tile, height: tile, borderRadius: tileRadius }}
+        className={clsx("items-center justify-center", iconTint === undefined && "bg-fill-tertiary")}
+        style={{
+          width: tile,
+          height: tile,
+          borderRadius: tileRadius,
+          ...(iconTint !== undefined ? { backgroundColor: withAlpha(iconTint, opacity.hueWash) } : null),
+        }}
       >
         <Icon
           size={isLargeText ? ROW_ICON_SIZE_LARGE : ROW_ICON_SIZE}
-          color={colors.foreground}
-          strokeWidth={ROW_ICON_STROKE}
+          color={iconTint ?? colors.foreground}
+          strokeWidth={iconTint !== undefined ? strokeWidth.bold : ROW_ICON_STROKE}
         />
       </View>
     ) : null);
@@ -142,13 +153,26 @@ function ListRowImpl({
       {accessoryNode}
     </View>
   );
-  if (!onPress && !onLongPress) return <View testID={testID}>{content}</View>;
+  // VoiceOver reads the row as one element: its title and subtitle, then the value ("Theme, System").
+  const spokenLabel = accessibilityLabel ?? (subtitle ? `${label}, ${subtitle}` : label);
+  const spokenValue = value !== undefined ? { text: value } : undefined;
+  if (!onPress && !onLongPress) {
+    // A row with its own control (a switch) stays open so the control keeps its own focus.
+    if (trailing !== undefined) return <View testID={testID}>{content}</View>;
+    return (
+      <View testID={testID} accessible accessibilityLabel={spokenLabel} accessibilityValue={spokenValue}>
+        {content}
+      </View>
+    );
+  }
   return (
     <ListRowPressable
       onPress={onPress}
       onLongPress={onLongPress}
       testID={testID}
-      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityLabel={spokenLabel}
+      accessibilityValue={spokenValue}
+      accessibilityRole={accessory === "external" ? "link" : "button"}
       highlightColor={colors.fillTertiary}
     >
       {content}
@@ -161,6 +185,8 @@ interface ListRowPressableProps {
   onLongPress?: () => void;
   testID?: string;
   accessibilityLabel: string;
+  accessibilityValue?: { text: string };
+  accessibilityRole: "button" | "link";
   highlightColor: string;
   children: ReactNode;
 }
@@ -170,6 +196,8 @@ function ListRowPressable({
   onLongPress,
   testID,
   accessibilityLabel,
+  accessibilityValue,
+  accessibilityRole,
   highlightColor,
   children,
 }: ListRowPressableProps): React.ReactElement {
@@ -186,8 +214,9 @@ function ListRowPressable({
         pressed.value = withTiming(0, { duration: baseAnimationDurationMs, easing: springEasing });
       }}
       testID={testID}
-      accessibilityRole="button"
+      accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
+      accessibilityValue={accessibilityValue}
     >
       <View>
         <Animated.View

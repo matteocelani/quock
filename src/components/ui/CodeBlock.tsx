@@ -11,6 +11,7 @@ import React, {
 } from "react";
 import { LinearGradient } from "expo-linear-gradient";
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { withAlpha } from "@/lib/design/color";
 import { componentLayout, timingsNamed } from "@/lib/design/tokens";
@@ -37,6 +38,7 @@ export function CodeBlock({
   const colors = useThemeColors();
   // The glyph grows with the label beside it, as the AX3 frame draws it.
   const copyIcon = CODE.copyIcon * useWindowDimensions().fontScale;
+  const isLargeText = useIsLargeText();
   const [didCopy, setDidCopy] = useState<boolean>(false);
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
@@ -75,9 +77,9 @@ export function CodeBlock({
       <View
         className="flex-row items-center justify-between"
         style={{
-          paddingLeft: CODE.headPadLeft,
-          paddingRight: CODE.headPadRight,
-          paddingVertical: CODE.headPadY,
+          paddingLeft: isLargeText ? CODE.ax.headPadLeft : CODE.headPadLeft,
+          paddingRight: isLargeText ? CODE.ax.headPadRight : CODE.headPadRight,
+          paddingVertical: isLargeText ? CODE.ax.headPadY : CODE.headPadY,
           borderBottomWidth: StyleSheet.hairlineWidth,
           borderBottomColor: colors.separator,
         }}
@@ -108,9 +110,14 @@ export function CodeBlock({
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: CODE.bodyPadX, paddingVertical: CODE.bodyPadY }}
+        contentContainerStyle={{ paddingHorizontal: isLargeText ? CODE.ax.bodyPadX : CODE.bodyPadX, paddingVertical: CODE.bodyPadY }}
       >
-        <Text className="font-mono text-footnote text-foreground" style={{ lineHeight: CODE.lineHeight }}>
+        {/* Code does not follow Dynamic Type past AX3's 22pt: wider lines would only scroll further sideways. */}
+        <Text
+          className="font-mono text-footnote text-foreground"
+          allowFontScaling={!isLargeText}
+          style={isLargeText ? { fontSize: CODE.ax.fontSize, lineHeight: CODE.ax.lineHeight } : { lineHeight: CODE.lineHeight }}
+        >
           {segments.map((segment, index) => (
             <Text key={index} style={{ color: colors.syntax[segment.kind] }}>
               {segment.text}

@@ -16,6 +16,7 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { pressSpring } from "@/lib/design/motion";
+import { splitPressableClass, splitPressableStyle } from "@/components/ui/pressableClass";
 import { motion, opacity } from "@/lib/design/tokens";
 
 export interface PressableProps {
@@ -65,11 +66,10 @@ export const Pressable = React.forwardRef<View, PressableProps>(
     const pressed = useSharedValue(0);
     const animatedStyle = useAnimatedStyle(() => {
       const scaleValue = 1 - pressed.value * (1 - scale);
-      return {
-        transform: [{ scale: scaleValue }],
-        opacity: disabled ? opacity.pressDisabled : 1,
-      };
-    }, [disabled, scale]);
+      return { transform: [{ scale: scaleValue }] };
+    }, [scale]);
+    const split = splitPressableClass(className);
+    const styleSplit = splitPressableStyle(style);
     // Spring (not timing) gives the in-out asymmetry the iOS finger-lift feel relies on.
     const handlePressIn = (): void => {
       pressed.value = withSpring(1, pressSpring);
@@ -107,10 +107,13 @@ export const Pressable = React.forwardRef<View, PressableProps>(
         accessibilityLabel={accessibilityLabel}
         accessibilityRole={accessibilityRole}
         accessibilityState={accessibilityState}
-        className={className}
-        style={style}
+        className={split.outer}
+        style={styleSplit.outer}
       >
-        <Animated.View className={className} style={animatedStyle}>
+        <Animated.View
+          className={split.inner}
+          style={[styleSplit.inner, animatedStyle, disabled ? { opacity: opacity.pressDisabled } : null]}
+        >
           {children}
         </Animated.View>
       </RNPressable>

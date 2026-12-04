@@ -2,7 +2,7 @@
 
 import { useRouter } from "expo-router";
 import React from "react";
-import { Text, TextInput, View } from "react-native";
+import { TextInput, View } from "react-native";
 import { SettingsPage } from "@/components/settings/SettingsPage";
 import { Button } from "@/components/ui/Button";
 import { ListRow } from "@/components/ui/ListRow";
@@ -45,23 +45,13 @@ export function TextActionEditPage({
         </Button>
       }
     >
-      <View style={{ gap: layout.labelGap }}>
-        <Text
-          className="font-sans font-semibold text-footnote uppercase text-label-secondary"
-          style={{ paddingHorizontal: layout.insetX, letterSpacing: layout.labelTracking }}
-        >
-          Instruction
-        </Text>
+      <Section label="Instruction" footer={info.footer}>
         <View
-          className="bg-card"
           style={{
-            borderRadius: layout.cardRadius,
-            borderWidth: layout.stroke,
-            borderColor: colors.separator,
             paddingHorizontal: layout.insetX,
             // The 1pt outline counts into the 12pt inset, as the frame draws the text view.
             paddingVertical: TEXT_VIEW_PAD_Y - layout.stroke,
-            minHeight: TEXT_VIEW_MIN_HEIGHT,
+            minHeight: TEXT_VIEW_MIN_HEIGHT - 2 * layout.stroke,
           }}
         >
           <TextInput
@@ -79,10 +69,7 @@ export function TextActionEditPage({
             testID="instruction-input"
           />
         </View>
-        <Text className="font-sans text-footnote text-label-secondary" style={{ paddingHorizontal: layout.insetX }}>
-          {info.footer}
-        </Text>
-      </View>
+      </Section>
       <Section>
         <ListRow
           label="Reset to Default"

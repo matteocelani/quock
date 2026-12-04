@@ -111,25 +111,10 @@ function ReplyNoticeImpl({
                 key={action}
                 variant={isPrimary ? "primary" : "secondary"}
                 size="md"
+                icon={ActionIcon}
                 onPress={handlers[action] as () => void}
               >
-                {ActionIcon !== undefined ? (
-                  <ActionIcon
-                    size={body.actionIcon}
-                    color={colors.label}
-                    strokeWidth={strokeWidth.heavy}
-                  />
-                ) : null}
-                <Text
-                  className={
-                    isPrimary
-                      ? "font-sans font-semibold text-subhead text-primary-foreground"
-                      : "font-sans font-semibold text-subhead text-label"
-                  }
-                  style={ActionIcon !== undefined ? { marginLeft: layout.actionIconGap } : undefined}
-                >
-                  {ACTION_LABELS[action]}
-                </Text>
+                {ACTION_LABELS[action]}
               </Button>
             );
           })}

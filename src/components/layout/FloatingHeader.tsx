@@ -91,6 +91,7 @@ export interface FloatingHeaderViewProps {
   onNewChat: () => void;
 }
 
+// design: 00-components.html#Components · Header
 export function FloatingHeaderView({
   modelName,
   isOnDevice,
