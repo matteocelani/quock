@@ -12,7 +12,8 @@ import React, { useMemo } from "react";
 import { Platform, StyleSheet, Text, View } from "react-native";
 import { type LucideIcon } from "lucide-react-native";
 import { CHIP_INDENT, ChipStatus, FamilyCard, SizeChip } from "@/components/models/FamilyCard";
-import { HAIRLINE_ROOM, ModelCard } from "@/components/models/ModelRows";
+import { HAIRLINE_ROOM } from "@/components/models/ModelRows";
+import { Section } from "@/components/ui/Section";
 import { Spinner } from "@/components/ui/Spinner";
 import { componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
@@ -182,13 +183,13 @@ export const OnDeviceLibrary = React.memo(function OnDeviceLibrary({
           })
         )}
       </View>
-      <ModelCard testID="model-how-it-works">
+      <Section isRaised hasSeparators={false} testID="model-how-it-works">
         <HowItWorksRow isFirst icon={Lock} title="Private" text={`Runs on this ${DEVICE_NOUN}. Nothing is sent.`} />
         <HowItWorksRow isFirst={false} icon={WifiOff} title="Works offline" text="No connection or account needed." />
         {IS_COMPACTED ? (
           <HowItWorksRow isFirst={false} icon={HardDrive} title="Smaller once installed" text="Quock compacts each model to about 40%." />
         ) : null}
-      </ModelCard>
+      </Section>
     </View>
   );
 });

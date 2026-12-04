@@ -16,11 +16,12 @@ import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import WifiOff from "lucide-react-native/icons/wifi-off";
 import type { CloudModel } from "@/modules/models/api/models";
 import { AppleIntelligenceCard } from "@/components/models/AppleIntelligenceCard";
+import { useSheetMetrics } from "@/components/models/ModelRows";
 import { ChipStatus, FamilyCard, SizeChip, StoppedNote, CHIP_INDENT, type ChipTone } from "@/components/models/FamilyCard";
 import type { ChipMenuItem, ChipMenuState } from "@/components/models/ChipMenu";
-import { ModelSection } from "@/components/models/ModelRows";
 import { LibraryLinkCard, PickerNotice } from "@/components/models/PickerStates";
 import { Pressable } from "@/components/ui/Pressable";
+import { Section } from "@/components/ui/Section";
 import { componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import {
@@ -263,8 +264,9 @@ export function LocalModels(props: LocalModelsProps): React.ReactElement {
   const families = useMemo(() => groupLocalModels(entries), [entries]);
   const resolve = (name: string): CloudModel => byName.get(name) ?? { name, isOnDevice: true };
   const removed = removedName ? splitModelName(removedName) : null;
+  const m = useSheetMetrics();
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: m.listGap }}>
       {removed ? (
         <PickerNotice text={`${removed.tag ? `${removed.family}:${removed.tag}` : removed.family} was removed. Choose a model to keep chatting.`} />
       ) : null}
@@ -276,8 +278,15 @@ export function LocalModels(props: LocalModelsProps): React.ReactElement {
         />
       ) : null}
       {families.length > 0 ? (
-        <ModelSection title="Downloaded" {...(freeBytes !== null ? { trailing: `${formatModelBytes(freeBytes)} free` } : {})} testID="model-downloaded">
-          <View style={{ gap: 10 }}>
+        <Section
+          labelGap={m.sectionGap}
+          label="Downloaded"
+          {...(freeBytes !== null ? { labelAside: `${formatModelBytes(freeBytes)} free` } : {})}
+          isAsideLabel
+          card={false}
+          testID="model-downloaded"
+        >
+          <View style={{ gap: componentLayout.modelPicker.familyCard.gap }}>
             {families.map((f) => (
               <LocalFamilyCard
                 key={f.family}
@@ -294,7 +303,7 @@ export function LocalModels(props: LocalModelsProps): React.ReactElement {
               />
             ))}
           </View>
-        </ModelSection>
+        </Section>
       ) : null}
       <LibraryLinkCard title="Get more models" subtitle="Free, private, work offline" onPress={onOpenLibrary} testID="model-get-more" />
     </View>

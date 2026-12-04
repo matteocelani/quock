@@ -16,6 +16,8 @@ export interface ScrollEdgeBlurProps {
   intensity: number;
   // The page colour washed over the blur, solid at the edge and gone by `height`, so content leaves under it as the frames fade it.
   fade?: { color: string; height: number };
+  // The wash alone, no blur: an opaque surface (a sheet's list) fades its content into itself as the frames draw it.
+  isFadeOnly?: boolean;
 }
 
 export function ScrollEdgeBlur({
@@ -23,6 +25,7 @@ export function ScrollEdgeBlur({
   height,
   intensity,
   fade,
+  isFadeOnly = false,
 }: ScrollEdgeBlurProps): React.ReactElement | null {
   if (height <= 0) return null;
   const isTop = edge === "top";
@@ -41,6 +44,7 @@ export function ScrollEdgeBlur({
         style={{ position: "absolute", left: 0, right: 0, height: fade.height, ...(isTop ? { top: 0 } : { bottom: 0 }) }}
       />
     );
+  if (isFadeOnly) return wash;
   return (
     <>
       <MaskedView

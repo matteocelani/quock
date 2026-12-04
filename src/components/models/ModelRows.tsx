@@ -8,6 +8,7 @@ import Eye from "lucide-react-native/icons/eye";
 import Ruler from "lucide-react-native/icons/ruler";
 import { type LucideIcon } from "lucide-react-native";
 import { Pressable } from "@/components/ui/Pressable";
+import { Section } from "@/components/ui/Section";
 import { ProviderLogo } from "@/components/models/ProviderLogo";
 import { UsageMeter } from "@/components/models/UsageMeter";
 import { componentLayout, iconSize, modelSheetMetrics, strokeWidth } from "@/lib/design/tokens";
@@ -171,8 +172,8 @@ export function CloudRow({ entry, isSelected, isFirst, query = "", onPress }: Cl
       )}
       {entry.context !== null ? (
         <Text
-          className={isLarge ? "font-sans text-subhead text-label-secondary" : "font-sans text-caption-1 text-label-secondary text-right"}
-          style={isLarge ? undefined : { minWidth: MP.contextMinWidth }}
+          className={isLarge ? "font-sans text-subhead text-label-secondary" : "font-sans text-caption-1 text-label-secondary"}
+          style={isLarge ? undefined : { minWidth: MP.contextMinWidth, textAlign: "right" }}
         >
           {formatContext(entry.context)}
         </Text>
@@ -260,57 +261,6 @@ export function LocalSearchRow({
   );
 }
 
-interface ModelCardProps {
-  children: React.ReactNode;
-  testID?: string;
-}
-// TODO(redesign): becomes `Section isRaised hasSeparators={false}` once the primitives lane lands it on feat/redesign.
-export function ModelCard({ children, testID }: ModelCardProps): React.ReactElement {
-  const colors = useThemeColors();
-  return (
-    <View
-      className="bg-surface-raised-card overflow-hidden"
-      style={{
-        borderRadius: MP.cardRadius,
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: colors.separator,
-        padding: HAIRLINE_ROOM,
-      }}
-      testID={testID}
-    >
-      {children}
-    </View>
-  );
-}
-
-interface ModelSectionProps {
-  title: string;
-  // Right-aligned beside the title ("41.2 GB free").
-  trailing?: string;
-  children: React.ReactNode;
-  testID?: string;
-}
-// TODO(redesign): becomes `Section` (label, labelAside) once the primitives lane lands its raised card on feat/redesign.
-export function ModelSection({ title, trailing, children, testID }: ModelSectionProps): React.ReactElement {
-  const m = useSheetMetrics();
-  const tracking = { letterSpacing: componentLayout.listSection.labelTracking };
-  return (
-    <View style={{ gap: m.sectionGap }} testID={testID}>
-      <View className="flex-row flex-wrap items-center justify-between" style={{ paddingHorizontal: componentLayout.listSection.insetX }}>
-        <Text className="font-sans font-semibold text-footnote uppercase text-label-secondary" style={tracking} accessibilityRole="header">
-          {title}
-        </Text>
-        {trailing ? (
-          <Text className="font-sans font-semibold text-footnote uppercase text-label-secondary" style={tracking}>
-            {trailing}
-          </Text>
-        ) : null}
-      </View>
-      {children}
-    </View>
-  );
-}
-
 interface FactChipProps {
   icon?: LucideIcon;
   tier?: CloudEntry["usage"];
@@ -348,8 +298,16 @@ export function InUseCard({ entry, label }: InUseCardProps): React.ReactElement 
   const provider = entry.provider?.label;
   const name = entry.tag ? `${entry.family}:${entry.tag}` : entry.family;
   return (
-    <ModelCard testID="model-in-use">
-      <View style={{ padding: m.inUsePad, gap: m.inUseGap }}>
+    <Section isRaised hasSeparators={false} testID="model-in-use">
+      {/* The frame sets the card's content a stroke lower than Section's rows start. */}
+      <View
+        style={{
+          paddingHorizontal: m.inUsePad,
+          paddingTop: m.inUsePad + componentLayout.listSection.stroke,
+          paddingBottom: m.inUsePad - componentLayout.listSection.stroke,
+          gap: m.inUseGap,
+        }}
+      >
         <View className="flex-row items-center" style={{ gap: MP.inUse.logoGap }} accessible accessibilityRole="header">
           <ProviderLogo provider={entry.provider} size="xl" />
           <View className="flex-1" style={{ gap: MP.inUse.textGap }}>
@@ -369,7 +327,7 @@ export function InUseCard({ entry, label }: InUseCardProps): React.ReactElement 
           {entry.usage !== null ? <FactChip tier={entry.usage} label={usageLabel(entry.usage)} /> : null}
         </View>
       </View>
-    </ModelCard>
+    </Section>
   );
 }
 

@@ -449,6 +449,7 @@ export interface DesignComponentLayout {
     descriptionMaxLines: number; // 2 — Ollama-site mirror
     cardRadius: number; // 22 — grouped model cards
     rowPadX: number; // 14 — a model row's leading and trailing inset
+    edgeFade: { top: number; bottom: number }; // 24 / 56 — the list fading into the sheet under the controls and at its foot
     libraryGap: number; // 14 — the families, then How it works, in Get More Models
     libraryStatePadY: number; // 32 — around the library's spinner or its empty line
     howItWorks: { minHeight: number; icon: number }; // 56 / 17 — a How it works row and its glyph
@@ -954,6 +955,7 @@ export const componentLayout: DesignComponentLayout = {
     descriptionMaxLines: 2,
     cardRadius: 22,
     rowPadX: 14,
+    edgeFade: { top: 24, bottom: 56 },
     libraryGap: 14,
     libraryStatePadY: 32,
     howItWorks: { minHeight: 56, icon: 17 },

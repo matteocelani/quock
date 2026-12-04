@@ -1,7 +1,6 @@
 // The model sheet, drawn from what it is handed: no network, no stores. `ModelPickerSheet` wires it to the real data and
 // the previews feed it mock data, so the same screen can be compared with every frame of the design.
 
-import { LinearGradient } from "expo-linear-gradient";
 import React, { useRef, useState } from "react";
 import { Platform, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -22,8 +21,6 @@ import {
   FilterRow,
   InUseCard,
   LocalSearchRow,
-  ModelCard,
-  ModelSection,
   filterLabel,
   useSheetMetrics,
 } from "@/components/models/ModelRows";
@@ -42,8 +39,9 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Pressable } from "@/components/ui/Pressable";
 import { IconButton } from "@/components/ui/IconButton";
 import { Sheet } from "@/components/ui/Sheet";
+import { ScrollEdgeBlur } from "@/components/ui/ScrollEdgeBlur";
+import { Section } from "@/components/ui/Section";
 import { SheetHeader } from "@/components/ui/SheetHeader";
-import { withAlpha } from "@/lib/design/color";
 import { componentLayout, iconSize } from "@/lib/design/tokens";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -145,16 +143,9 @@ function isActive(name: string, activeName: string | undefined, confirming: stri
   return (activeName !== undefined && normalizeModelName(activeName) === target) || confirming === name;
 }
 
-// Fades the list into the sheet at its edges, in place of a hard cut.
-function Fade({ edge, height, color }: { edge: "top" | "bottom"; height: number; color: string }): React.ReactElement {
-  const clear = withAlpha(color, 0);
-  return (
-    <LinearGradient
-      pointerEvents="none"
-      colors={edge === "top" ? [color, clear] : [clear, color]}
-      style={{ position: "absolute", left: 0, right: 0, height, ...(edge === "top" ? { top: 0 } : { bottom: 0 }) }}
-    />
-  );
+function EdgeFade({ edge, color }: { edge: "top" | "bottom"; color: string }): React.ReactElement | null {
+  const height = componentLayout.modelPicker.edgeFade[edge];
+  return <ScrollEdgeBlur edge={edge} height={height} intensity={0} isFadeOnly fade={{ color, height }} />;
 }
 
 export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement {
@@ -207,9 +198,8 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
 
   const activeEntry: CloudEntry | undefined =
     !hasFilters && needle === "" ? cloud.list.all.find((e) => isActive(e.model.name, activeName, null)) : undefined;
-  const renderCloudRows = (entries: readonly CloudEntry[], highlight: string): React.ReactElement => (
-    <ModelCard>
-      {entries.map((entry, index) => (
+  const renderCloudRows = (entries: readonly CloudEntry[], highlight: string): React.ReactElement[] =>
+    entries.map((entry, index) => (
         <CloudRow
           key={entry.model.name}
           entry={entry}
@@ -218,9 +208,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
           isSelected={isActive(entry.model.name, activeName, confirmingName)}
           onPress={(): void => props.onPickCloud(entry.model)}
         />
-      ))}
-    </ModelCard>
-  );
+    ));
 
   const noMatches = (isEverywhere: boolean): React.ReactElement => (
     <View className="items-center" style={{ paddingTop: 22, paddingHorizontal: 20, paddingBottom: 6, gap: 6 }} testID="model-no-matches">
@@ -300,14 +288,14 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
         ) : null}
         {activeEntry ? <InUseCard entry={activeEntry} label={isDefaultMode ? "Default" : "In use"} /> : null}
         {cloud.list.suggested.length > 0 ? (
-          <ModelSection title="Suggested by Ollama" testID="model-suggested">
+          <Section labelGap={m.sectionGap} label="Suggested by Ollama" isRaised hasSeparators={false} testID="model-suggested">
             {renderCloudRows(cloud.list.suggested, "")}
-          </ModelSection>
+          </Section>
         ) : null}
         {cloud.list.popular.length > 0 ? (
-          <ModelSection title="Popular on Ollama" testID="model-popular">
+          <Section labelGap={m.sectionGap} label="Popular on Ollama" isRaised hasSeparators={false} testID="model-popular">
             {renderCloudRows(cloud.list.popular, "")}
-          </ModelSection>
+          </Section>
         ) : null}
         {hasNoQuery ? (
           <Text className="font-sans text-footnote text-label-secondary text-center" testID="model-count-footer">
@@ -347,8 +335,8 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
     return (
       <>
         {localMatches.length > 0 || appleMatches ? (
-          <ModelSection title={`On this ${DEVICE_NOUN}`} testID="model-search-local">
-            <View style={{ gap: 10 }}>
+          <Section labelGap={m.sectionGap} label={`On this ${DEVICE_NOUN}`} card={false} testID="model-search-local">
+            <View style={{ gap: componentLayout.modelPicker.familyCard.gap }}>
               {appleMatches ? (
                 <AppleIntelligenceCard
                   state={local.appleState}
@@ -357,7 +345,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
                 />
               ) : null}
               {localMatches.length > 0 ? (
-                <ModelCard>
+                <Section isRaised hasSeparators={false}>
                   {localMatches.map((model, index) => {
                     const { family, tag } = splitModelName(model.name);
                     return (
@@ -376,15 +364,15 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
                       />
                     );
                   })}
-                </ModelCard>
+                </Section>
               ) : null}
             </View>
-          </ModelSection>
+          </Section>
         ) : null}
         {cloudMatches.length > 0 ? (
-          <ModelSection title="Ollama Cloud" testID="model-search-cloud">
+          <Section labelGap={m.sectionGap} label="Ollama Cloud" isRaised hasSeparators={false} testID="model-search-cloud">
             {renderCloudRows(cloudMatches, needle)}
-          </ModelSection>
+          </Section>
         ) : null}
         {libraryLink}
       </>
@@ -581,8 +569,9 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
             {isLarge ? controls : null}
             {body}
           </ScrollView>
-          {isScrolled ? <Fade edge="top" height={24} color={colors.surfaceRaised} /> : null}
-          <Fade edge="bottom" height={56} color={colors.surfaceRaised} />
+          {/* The list fades into the sheet at its edges, in place of a hard cut. */}
+          {isScrolled ? <EdgeFade edge="top" color={colors.surfaceRaised} /> : null}
+          <EdgeFade edge="bottom" color={colors.surfaceRaised} />
         </View>
       </View>
     </Sheet>

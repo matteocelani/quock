@@ -7,7 +7,8 @@ import ArrowDownToLine from "lucide-react-native/icons/arrow-down-to-line";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import Info from "lucide-react-native/icons/info";
 import { type LucideIcon } from "lucide-react-native";
-import { HAIRLINE_ROOM, ModelCard } from "@/components/models/ModelRows";
+import { HAIRLINE_ROOM } from "@/components/models/ModelRows";
+import { Section } from "@/components/ui/Section";
 import { Button } from "@/components/ui/Button";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { Pressable } from "@/components/ui/Pressable";
@@ -84,7 +85,7 @@ export function ModelSkeleton(): React.ReactElement {
         <Spinner size={16} color={colors.labelSecondary} />
         <Text className="font-sans text-footnote text-label-secondary">Loading models…</Text>
       </View>
-      <ModelCard>
+      <Section isRaised hasSeparators={false}>
         {SKELETON_ROWS.map(([name, line], index) => (
           <View key={index} className="flex-row items-center" style={{ gap: 12, paddingLeft: 14 }}>
             <View className="bg-fill-tertiary items-center justify-center" style={{ width: 30, height: 30, borderRadius: 9 }} />
@@ -107,7 +108,7 @@ export function ModelSkeleton(): React.ReactElement {
             </View>
           </View>
         ))}
-      </ModelCard>
+      </Section>
     </View>
   );
 }
@@ -137,7 +138,7 @@ export function LibraryLinkCard({ title, subtitle, onPress, size = "md", testID 
   const isMd = size === "md";
   const tile = isMd ? 36 : 30;
   return (
-    <ModelCard>
+    <Section isRaised hasSeparators={false}>
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title} testID={testID}>
         <View
           className="flex-row items-center"
@@ -174,6 +175,6 @@ export function LibraryLinkCard({ title, subtitle, onPress, size = "md", testID 
           <ChevronRight size={18} color={colors.labelTertiary} strokeWidth={2.2} />
         </View>
       </Pressable>
-    </ModelCard>
+    </Section>
   );
 }
