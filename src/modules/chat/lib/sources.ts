@@ -9,6 +9,26 @@ export function domainOf(url: string): string {
   return host.replace(/^www\./i, "");
 }
 
+// Second-level labels that registries sell under a country code (bbc.co.uk, jma.go.jp, abc.net.au).
+const COUNTRY_SECOND_LEVELS: ReadonlySet<string> = new Set([
+  "ac", "ad", "co", "com", "ed", "edu", "go", "gob", "gov", "govt", "gr", "lg", "ltd", "mil", "ne", "net", "nhs",
+  "nom", "or", "org", "plc", "sch",
+]);
+const COUNTRY_CODE_LENGTH = 2;
+const IPV4_HOST = /^\d+(\.\d+){3}$/;
+
+// "Opening {domain}…" names the site, not the host: en.wikipedia.org reads wikipedia.org, news.bbc.co.uk bbc.co.uk.
+export function siteOf(url: string): string {
+  const host = domainOf(url);
+  if (IPV4_HOST.test(host)) return host;
+  const labels = host.split(".");
+  if (labels.length <= 2) return host;
+  const tld = labels[labels.length - 1] ?? "";
+  const second = labels[labels.length - 2] ?? "";
+  const isCountrySecondLevel = tld.length === COUNTRY_CODE_LENGTH && COUNTRY_SECOND_LEVELS.has(second.toLowerCase());
+  return labels.slice(isCountrySecondLevel ? -3 : -2).join(".");
+}
+
 function isHttpUrl(value: unknown): value is string {
   return typeof value === "string" && /^https?:\/\//i.test(value.trim());
 }

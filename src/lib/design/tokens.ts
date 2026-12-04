@@ -753,6 +753,9 @@ export interface DesignComponentLayout {
   };
   thinkingPill: { height: number; padLeft: number; padRight: number }; // 30 — the collapsed reasoning chip
   replyNotice: { radius: number; iconCircle: number; actionInset: number; actionIconGap: number }; // 18 / 32 / 42 / 6 — failure card (.q-notice): corner, glyph disc, actions aligned under the text, glyph to label in its buttons
+  // The failure card's insides: padded 12 (14 leading), message and actions 12 apart, disc 10 before the text, which
+  // starts 6 down to centre its first line on the disc, title and detail 2 apart, buttons 8 apart.
+  replyNoticeBody: { padY: number; padLeft: number; padRight: number; gap: number; glyphGap: number; textTop: number; textGap: number; actionGap: number; glyph: number; actionIcon: number };
   reasoningRule: { marginLeft: number; paddingLeft: number }; // 17 / 13 — plain reasoning under a hairline that starts below the brain
   sourceChip: { height: number; padLeft: number; padRight: number; moreInset: number; gap: number }; // 30 / 8 / 10 / 9 / 4 — a site in the Sources row; the "+N" chip pads 9 each side
   thinkingSteps: {
@@ -760,6 +763,7 @@ export interface DesignComponentLayout {
     mark: number; // 20 — the check disc and the live ring
     markGap: number; // 12 — between the mark and the step text
     rail: number; // 1.5 — the line joining a step to the next
+    railTop: number; // 4 — air between a mark and the rail under it
     titleHeight: number; // 20
     stepGap: number; // 14 — under a step that has a successor
     bodyTop: number; // 4
@@ -769,6 +773,12 @@ export interface DesignComponentLayout {
     stagger: number; // 40 — ms between steps arriving
   };
   replyAx: { actionBoxWidth: number; actionBoxHeight: number; actionIcon: number; actionGap: number; replyGap: number }; // AX3 sizes: icons 26 in 52x48 boxes, 10 apart, a reply's parts 18 apart
+  // The icon row under a message (.q-icon-actions): boxes 2 apart, pulled 9 out so the glyph meets the text edge, and
+  // the "Web search · Thinking" label 8 before the first box.
+  messageActions: { gap: number; pull: number; stroke: number; labelGap: number };
+  // A user bubble (.q-bubble): 300 wide at most on iPhone (every frame draws 300), 22 corners, padded 11/16; the edit
+  // ring takes 2 of that padding so the bubble does not grow.
+  userBubble: { maxWidth: number; radius: number; padX: number; padY: number; editRing: number };
   // The conversation column (design .q-thread): first turn 12 under the header orbs, turns 18 apart, a user bubble's
   // icons 4 under it, a reply's parts 12 apart, sent attachments 10 above their bubble.
   thread: { topGap: number; turnGap: number; userActionsGap: number; partGap: number; attachmentsGap: number };
@@ -1169,6 +1179,7 @@ export const componentLayout: DesignComponentLayout = {
   },
   thinkingPill: { height: 30, padLeft: 10, padRight: 12 },
   replyNotice: { radius: 18, iconCircle: 32, actionInset: 42, actionIconGap: 6 },
+  replyNoticeBody: { padY: 12, padLeft: 14, padRight: 12, gap: 12, glyphGap: 10, textTop: 6, textGap: 2, actionGap: 8, glyph: 17, actionIcon: 15 },
   reasoningRule: { marginLeft: 17, paddingLeft: 13 },
   sourceChip: { height: 30, padLeft: 8, padRight: 10, moreInset: 9, gap: 4 },
   thinkingSteps: {
@@ -1176,6 +1187,7 @@ export const componentLayout: DesignComponentLayout = {
     mark: 20,
     markGap: 12,
     rail: 1.5,
+    railTop: 4,
     titleHeight: 20,
     stepGap: 14,
     bodyTop: 4,
@@ -1185,6 +1197,8 @@ export const componentLayout: DesignComponentLayout = {
     stagger: 40,
   },
   replyAx: { actionBoxWidth: 52, actionBoxHeight: 48, actionIcon: 26, actionGap: 10, replyGap: 18 },
+  messageActions: { gap: 2, pull: -9, stroke: 1.75, labelGap: 8 },
+  userBubble: { maxWidth: 300, radius: 22, padX: 16, padY: 11, editRing: 2 },
   thread: { topGap: 12, turnGap: 18, userActionsGap: 4, partGap: 12, attachmentsGap: 10 },
   markdownTable: { radius: 14, padX: 12, padY: 8, fadeWidth: 44 },
   themeMenu: { width: 220, edgeInset: 12, dropOffset: 12 },

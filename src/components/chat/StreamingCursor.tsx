@@ -11,6 +11,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { STREAMING_CURSOR_DURATION_MS, STREAMING_CURSOR_MIN_OPACITY } from "@/modules/chat/constants";
 
+// design: 20-conversation.html#Conversation · streaming
 export function StreamingCursor(): React.ReactElement {
   const opacity = useSharedValue(1);
   useEffect(() => {
