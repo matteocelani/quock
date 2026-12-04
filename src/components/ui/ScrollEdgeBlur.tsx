@@ -13,6 +13,7 @@ export interface ScrollEdgeBlurProps {
   edge: "top" | "bottom";
   // Where the blur is total; it fades to nothing across this distance.
   height: number;
+  // 0 is the fade-only edge: the page colour wash alone, where the frame fades content without blurring it.
   intensity: number;
   // The page colour washed over the blur, solid at the edge and gone by `height`, so content leaves under it as the frames fade it.
   fade?: { color: string; height: number };
@@ -41,6 +42,7 @@ export function ScrollEdgeBlur({
         style={{ position: "absolute", left: 0, right: 0, height: fade.height, ...(isTop ? { top: 0 } : { bottom: 0 }) }}
       />
     );
+  if (intensity <= 0) return wash;
   return (
     <>
       <MaskedView
