@@ -11,6 +11,7 @@ import { hasCurrentAiConsent, useSettingsStore } from "@/lib/stores/settings.sto
 import { useAuthContext } from "@/modules/auth/context/AuthContext";
 import { resolveAuthRoute } from "@/modules/auth/lib/authRoute";
 
+// design: 70-system.html#System · checking sign-in
 export default function Index(): React.ReactElement {
   const { status } = useAuthContext();
   const colors = useThemeColors();

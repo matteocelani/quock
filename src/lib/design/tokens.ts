@@ -630,8 +630,10 @@ export interface DesignComponentLayout {
     orbHeight: number; // 44 — header orb diameter (HIG tap-target minimum; applied numerically — w-11/h-11 render 38.5 under the 14px rem)
   };
   emptyState: {
-    auraSize: number; // 340 — the Aqua glow behind the bear: the frames' ten 300pt rings reach this far with their glow
-    auraOpacity: number; // 0.42 — centre strength of the glow, falling off evenly to nothing at its edge
+    auraSize: number; // 360 — the Aqua glow behind the bear, light to its edge as the kit's rings and their 40pt glow reach
+    // The glow's falloff from the centre (offset 0) to its edge (1), measured off the Welcome and Home frames.
+    auraStops: readonly { offset: number; opacity: number }[];
+    auraStrength: { light: number; dark: number }; // 1 / 0.8 — the same light reads stronger on black, so Dark draws less
     gap: number; // 20 — between the tile and the greeting
     greetingStyle: { fontSize: number; lineHeight: number; letterSpacing: number };
     maxTopGap: number; // 194 — the hero centres between the header and the composer stack, but never sits lower than this below the header
@@ -792,6 +794,8 @@ export interface DesignComponentLayout {
     sidePad: number; // 16
     heroTopGap: number; // 6 — under the status bar, to the bear tile
     heroToCards: number; // 18 — headline to the first promise
+    heroGap: number; // 12 — the bear tile to the headline
+    headlineGap: number; // 6 — the headline to its subtitle
     promiseGap: number; // 10 — between the promise cards
     cardRadius: number; // 22
     cardPadY: number; // 16
@@ -804,27 +808,55 @@ export interface DesignComponentLayout {
     panelMargin: number; // 14 — the open Details panel inside its card
     panelRadius: number; // 16
     panelPad: number; // 14
+    panelGap: number; // 12 — the sentence to its link
+    linkGap: number; // 4 — the link's label to its arrow
+    linkIcon: number; // 15 — the arrow after the link
+    textGap: number; // 2 — title, sentence and Details
+    titleGap: number; // 10 — the title to Memory's switch
+    titleSwitchPad: number; // 4 — drops the title to the switch's centre line
+    detailsGap: number; // 1 — Details to its chevron
+    detailsTop: number; // 6 — above the Details row
     footerTopPad: number; // 20 — above the first button
     footerGap: number; // 6
-    ghostHeight: number; // 44 — Use On-Device Only
     edgeHeight: number; // 40 — the fade above the pinned foot
+    topEdgeExtra: number; // 56 — the top edge reaches this far under the status bar once the page scrolls
+    errorGap: number; // 8 — the error's icon to its line
+    errorPadX: number; // 6
+    errorPadBottom: number; // 6 — above the button
+    errorIconTop: number; // 1 — centres the icon on the first line
+    linksGap: number; // 10 — between Privacy Policy, the dot and Terms of Service
+    linksRowGap: number; // 2 — when the links wrap
+    linksPadTop: number; // 4
+    // The links' touch area, grown to 44pt without reaching into the button above.
+    linkHitSlop: { top: number; bottom: number; left: number; right: number };
     // At AX3 (body 31pt) everything stacks; these are the frame's values at that size and scale with it beyond.
     ax: {
       referenceScale: number; // 1.8235 — AX3 body 31 / 17
       contentGap: number; // 22
+      topGap: number; // 10 — under the status bar, to the bear tile
+      headlineGap: number; // 10 — the headline to its subtitle
+      headlineTracking: number; // 0.2
       cardPad: number; // 18
       cardGap: number; // 12
       iconBox: number; // 56
       iconRadius: number; // 17
       iconGlyph: number; // 28
+      detailsGap: number; // 2
+      chevron: number; // 24 — the Details chevron and the link's arrow
+      errorIcon: number; // 32 — the sign-in error's icon, grown with its line
       headline: { fontSize: number; lineHeight: number };
       subtitle: { fontSize: number; lineHeight: number };
       title: { fontSize: number; lineHeight: number };
       summary: { fontSize: number; lineHeight: number };
       details: { fontSize: number; lineHeight: number };
-      button: { height: number; fontSize: number; lineHeight: number };
       footerGap: number; // 4
     };
+  };
+  // The launch outline (Onboarding · launch): Home's header and composer as bare shapes, measured off the frame.
+  launchOutline: {
+    pillWidth: number; // 124 — the model pill at rest
+    cardHeight: number; // 99 — the composer card with an empty field
+    cardBottomGap: number; // 28 — the card above the safe area
   };
   welcome: {
     sidePad: number; // 16
@@ -832,6 +864,7 @@ export interface DesignComponentLayout {
     heroGap: number; // 28 — between the tile and the headline
     buttonLift: number; // 16 — above the safe area
     headline: { fontSize: number; lineHeight: number; letterSpacing: number };
+    headlineMaxScale: number; // 1.76 — the headline stops at 60pt, as iOS's Large Title does at AX5
   };
   // Fenced code in a reply: 18 corners, a 40pt head (lang + Copy), Menlo 13 on 19 in a 12/14 body under a 64pt fade.
   codeBlock: {
@@ -956,6 +989,7 @@ export interface DesignComponentLayout {
     gap: number; // 6
     iconLarge: number; // 18
     iconMedium: number; // 15
+    spinnerLarge: number; // 20 — the spinner beside a loading label (Onboarding · signing in)
     ax: { minHeight: number; padY: number }; // 56 / 12
   };
   // AttachSheet round tile (Apple share-sheet style: circular orb + label below).
@@ -1174,8 +1208,18 @@ export const componentLayout: DesignComponentLayout = {
     pulseRest: 0.28,
   },
   emptyState: {
-    auraSize: 340,
-    auraOpacity: 0.42,
+    auraSize: 360,
+    auraStops: [
+      { offset: 0, opacity: 0.36 },
+      { offset: 0.28, opacity: 0.31 },
+      { offset: 0.56, opacity: 0.19 },
+      { offset: 0.61, opacity: 0.17 },
+      { offset: 0.67, opacity: 0.125 },
+      { offset: 0.78, opacity: 0.052 },
+      { offset: 0.89, opacity: 0.018 },
+      { offset: 1, opacity: 0 },
+    ],
+    auraStrength: { light: 1, dark: 0.8 },
     gap: 20,
     greetingStyle: { fontSize: 30, lineHeight: 36, letterSpacing: -0.8 },
     maxTopGap: 194,
@@ -1300,6 +1344,8 @@ export const componentLayout: DesignComponentLayout = {
     sidePad: 16,
     heroTopGap: 6,
     heroToCards: 18,
+    heroGap: 12,
+    headlineGap: 6,
     promiseGap: 10,
     cardRadius: 22,
     cardPadY: 16,
@@ -1312,33 +1358,56 @@ export const componentLayout: DesignComponentLayout = {
     panelMargin: 14,
     panelRadius: 16,
     panelPad: 14,
+    panelGap: 12,
+    linkGap: 4,
+    linkIcon: 15,
+    textGap: 2,
+    titleGap: 10,
+    titleSwitchPad: 4,
+    detailsGap: 1,
+    detailsTop: 6,
     footerTopPad: 20,
     footerGap: 6,
-    ghostHeight: 44,
     edgeHeight: 40,
+    topEdgeExtra: 56,
+    errorGap: 8,
+    errorPadX: 6,
+    errorPadBottom: 6,
+    errorIconTop: 1,
+    linksGap: 10,
+    linksRowGap: 2,
+    linksPadTop: 4,
+    linkHitSlop: { top: 10, bottom: 16, left: 5, right: 5 },
     ax: {
       referenceScale: 1.8235,
       contentGap: 22,
+      topGap: 10,
+      headlineGap: 10,
+      headlineTracking: 0.2,
       cardPad: 18,
       cardGap: 12,
       iconBox: 56,
       iconRadius: 17,
       iconGlyph: 28,
+      detailsGap: 2,
+      chevron: 24,
+      errorIcon: 32,
       headline: { fontSize: 40, lineHeight: 48 },
       subtitle: { fontSize: 31, lineHeight: 38 },
       title: { fontSize: 31, lineHeight: 38 },
       summary: { fontSize: 28, lineHeight: 34 },
       details: { fontSize: 25, lineHeight: 31 },
-      button: { height: 72, fontSize: 31, lineHeight: 38 },
       footerGap: 4,
     },
   },
+  launchOutline: { pillWidth: 124, cardHeight: 99, cardBottomGap: 28 },
   welcome: {
     sidePad: 16,
     heroLift: 104,
     heroGap: 28,
     buttonLift: 16,
     headline: { fontSize: 34, lineHeight: 41, letterSpacing: -0.9 },
+    headlineMaxScale: 1.76,
   },
   codeBlock: {
     radius: 18,
@@ -1438,6 +1507,7 @@ export const componentLayout: DesignComponentLayout = {
     gap: 6,
     iconLarge: 18,
     iconMedium: 15,
+    spinnerLarge: 20,
     ax: { minHeight: 56, padY: 12 },
   },
   attachTile: { orbDiameter: 64 },

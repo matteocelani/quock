@@ -31,6 +31,8 @@ export interface ButtonProps {
   icon?: LucideIcon;
   disabled?: boolean;
   loading?: boolean;
+  // While loading, the spinner sits beside this label instead of replacing the whole label, and the pill keeps its colour.
+  loadingLabel?: string;
   fullWidth?: boolean;
   className?: string;
   testID?: string;
@@ -79,6 +81,7 @@ export function Button({
   icon: Icon,
   disabled = false,
   loading = false,
+  loadingLabel,
   fullWidth = false,
   className,
   testID,
@@ -89,6 +92,9 @@ export function Button({
   const isLargeText = useIsLargeText();
   // Loading implies non-interactive to prevent double-fires during async work.
   const isDisabled = disabled || loading;
+  const isLabelledLoading = loading && loadingLabel !== undefined;
+  // A labelled wait keeps the pill at full strength: only a disabled button dims.
+  const isDimmed = isLabelledLoading ? disabled : isDisabled;
   const ink = inkOf(variant, colors);
   // Neutral and borderless pills take a soft tint on press: the scale alone is too subtle on a light fill.
   const tintOpacity = useSharedValue(0);
@@ -120,22 +126,24 @@ export function Button({
     paddingHorizontal: SIZE_PAD_X[size],
     gap: B.gap,
   };
+  const labelText = isLabelledLoading ? loadingLabel : children;
   const label =
-    typeof children === "string" || typeof children === "number" ? (
+    typeof labelText === "string" || typeof labelText === "number" ? (
       <Text
         className={clsx("shrink text-center font-sans font-semibold", TEXT_CLASSES[variant], SIZE_TEXT_CLASSES[size])}
         maxFontSizeMultiplier={maxFontSizeMultiplier}
       >
-        {children}
+        {labelText}
       </Text>
     ) : (
-      children
+      labelText
     );
   const button = (
     <Pressable
-      onPress={onPress}
-      disabled={isDisabled}
-      scale={hasPressTint ? 1 : motion.scalePressDefault}
+      onPress={isLabelledLoading ? undefined : onPress}
+      disabled={isDimmed}
+      haptic={!isLabelledLoading}
+      scale={hasPressTint || isLabelledLoading ? 1 : motion.scalePressDefault}
       className={clsx(
         "items-center justify-center rounded-full flex-row overflow-hidden",
         !isWrapped && SURFACE_CLASSES[variant],
@@ -143,7 +151,7 @@ export function Button({
         !isWrapped && className,
       )}
       testID={testID}
-      accessibilityLabel={accessibilityLabel ?? (typeof children === "string" ? children : undefined)}
+      accessibilityLabel={accessibilityLabel ?? (typeof labelText === "string" ? labelText : undefined)}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
@@ -152,7 +160,12 @@ export function Button({
         <Animated.View pointerEvents="none" className="absolute inset-0 bg-foreground" style={tintStyle} />
       ) : null}
       <View className={clsx("flex-row items-center justify-center", fullWidth && "w-full")} style={contentStyle}>
-        {loading ? (
+        {isLabelledLoading ? (
+          <>
+            <Spinner size={size === "md" ? B.iconMedium : B.spinnerLarge} color={ink} />
+            {label}
+          </>
+        ) : loading ? (
           <Spinner size={size === "md" ? B.iconMedium : B.iconLarge} color={ink} />
         ) : (
           <>

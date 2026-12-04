@@ -13,7 +13,7 @@ export interface ConsentScale {
   px: (value: number) => number;
 }
 
-export function consentScaleFor(fontScale: number): ConsentScale {
+function consentScaleFor(fontScale: number): ConsentScale {
   const isStacked = isLargeTextScale(fontScale);
   const k = isStacked ? fontScale / componentLayout.consent.ax.referenceScale : 1;
   return {
