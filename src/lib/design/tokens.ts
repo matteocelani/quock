@@ -696,6 +696,8 @@ export interface DesignComponentLayout {
     sidePad: number; // 16
     heroTopGap: number; // 6 — under the status bar, to the bear tile
     heroToCards: number; // 18 — headline to the first promise
+    heroGap: number; // 12 — the bear tile to the headline
+    headlineGap: number; // 6 — the headline to its subtitle
     promiseGap: number; // 10 — between the promise cards
     cardRadius: number; // 22
     cardPadY: number; // 16
@@ -733,6 +735,9 @@ export interface DesignComponentLayout {
     ax: {
       referenceScale: number; // 1.8235 — AX3 body 31 / 17
       contentGap: number; // 22
+      topGap: number; // 10 — under the status bar, to the bear tile
+      headlineGap: number; // 10 — the headline to its subtitle
+      headlineTracking: number; // 0.2
       cardPad: number; // 18
       cardGap: number; // 12
       iconBox: number; // 56
@@ -1149,6 +1154,8 @@ export const componentLayout: DesignComponentLayout = {
     sidePad: 16,
     heroTopGap: 6,
     heroToCards: 18,
+    heroGap: 12,
+    headlineGap: 6,
     promiseGap: 10,
     cardRadius: 22,
     cardPadY: 16,
@@ -1184,6 +1191,9 @@ export const componentLayout: DesignComponentLayout = {
     ax: {
       referenceScale: 1.8235,
       contentGap: 22,
+      topGap: 10,
+      headlineGap: 10,
+      headlineTracking: 0.2,
       cardPad: 18,
       cardGap: 12,
       iconBox: 56,

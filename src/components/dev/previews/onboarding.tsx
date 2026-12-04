@@ -21,7 +21,6 @@ import { buildCloudList } from "@/modules/models/lib/cloudList";
 import { homeHeroRoom } from "@/modules/chat/lib/homeHeroRoom";
 
 const noop = (): void => undefined;
-const AX3_FONT_SCALE = 1.8235;
 const SIGN_IN_URL = "https://ollama.com/signin";
 const SESSION_SETTLE_MS = 1000;
 
@@ -267,7 +266,8 @@ export const previews: Record<string, () => React.ReactElement> = {
   "Onboarding · AI consent, details open": () => <Consent initialOpenKey="cloud" initialScrollY={82} />,
   "Onboarding · signing in": () => <Consent isOpening />,
   "Onboarding · sign-in error": () => <Consent errorMessage={SIGN_IN_FAILED_DEFAULT} />,
-  "Onboarding · AI consent (AX3)": () => <Consent fontScale={AX3_FONT_SCALE} />,
+  // Captured with the simulator at AX3 (accessibility-extra-large): iOS sets the sizes, not the frame.
+  "Onboarding · AI consent (AX3)": () => <Consent />,
   "System · checking sign-in": () => <Checking />,
   "System · sign-in alert": () => <SystemSignIn isEphemeral={false} />,
   "System · sign-in sheet": () => <SystemSignIn isEphemeral />,
