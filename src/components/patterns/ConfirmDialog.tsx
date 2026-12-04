@@ -149,7 +149,7 @@ export function ConfirmDialog({
       label={cancelLabel}
       onPress={onCancel}
       surfaceClass="bg-fill-secondary"
-      labelClass="text-label"
+      labelClass="text-foreground"
       isStacked={actionLayout === "stacked"}
     />
   );
@@ -212,7 +212,7 @@ export function ConfirmDialog({
               }}
             >
               <Text
-                className="font-sans font-semibold text-headline text-label text-center"
+                className="font-sans font-semibold text-headline text-foreground text-center"
                 numberOfLines={titleLines}
               >
                 {title}

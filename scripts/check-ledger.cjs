@@ -52,6 +52,11 @@ const RULES = {
     fix: "split the file on a clean logical seam (AGENTS.md › Components & React).",
     applies: () => true,
   },
+  "label-ink": {
+    what: "`label` (#000) as an ink",
+    fix: "primary text is `text-foreground` / `colors.foreground` (the design's --q-label), or a `<Text>` tone.",
+    applies: isComponent,
+  },
   "device-name": {
     what: 'string naming "iPhone"',
     fix: "name the device with `deviceNoun()` from src/lib/device/, so iPad and Mac read right.",
@@ -115,6 +120,8 @@ function scan(rel) {
       if (style) for (let i = countNumbers(style); i > 0; i--) hit("style-number", style);
     }
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && DEVICE_HOOKS.has(node.expression.text)) hit("device-read", node);
+    if (ts.isPropertyAccessExpression(node) && node.name.text === "label" && /(^|\.)colors$/.test(node.expression.getText())) hit("label-ink", node);
+    if ((ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) && hasClass(node.text, "(text|bg|border)-label")) hit("label-ink", node);
     if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "Platform")
       hit("device-read", node);
     const isString = ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateHead(node) ||

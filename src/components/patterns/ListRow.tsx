@@ -74,7 +74,7 @@ const TITLE_CLASS: Record<ListRowTitleVariant, string> = {
 };
 
 const TONE_CLASS: Record<ListRowTone, string> = {
-  default: "text-label",
+  default: "text-foreground",
   accent: "text-primary",
   danger: "text-destructive",
   muted: "text-label-secondary",

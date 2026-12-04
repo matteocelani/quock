@@ -102,7 +102,7 @@ function MenuRow({ action, hasCheckColumn, hasHairline }: MenuRowProps): React.R
   const colors = useThemeColors();
   const { tintStyle, onPressIn, onPressOut } = usePressTint();
   const { label, icon: Icon, isDestructive = false, isChecked = false, isDisabled = false } = action;
-  const ink = isDestructive ? colors.destructive : colors.label;
+  const ink = isDestructive ? colors.destructive : colors.foreground;
   const glyph = useGlyphScale();
   return (
     // scale locked to 1: a press tint under a scaling child diverges at the edges on Fabric (AGENTS.md §Platform notes).
@@ -128,7 +128,7 @@ function MenuRow({ action, hasCheckColumn, hasHairline }: MenuRowProps): React.R
           </View>
         ) : null}
         <Text
-          className={isDestructive ? "flex-1 font-sans text-body text-destructive" : "flex-1 font-sans text-body text-label"}
+          className={isDestructive ? "flex-1 font-sans text-body text-destructive" : "flex-1 font-sans text-body text-foreground"}
           maxFontSizeMultiplier={M.maxTextScale}
         >
           {label}
@@ -253,7 +253,7 @@ function MenuBarImpl({ actions, onPreviousPage, onNextPage }: MenuBarProps): Rea
         {onPreviousPage ? (
           <>
             <MenuBarButton isPage onPress={onPreviousPage} accessibilityLabel="Previous actions">
-              <ChevronLeft size={BAR.pageIcon} color={colors.label} strokeWidth={strokeWidth.heavy} />
+              <ChevronLeft size={BAR.pageIcon} color={colors.foreground} strokeWidth={strokeWidth.heavy} />
             </MenuBarButton>
             <Hairline isVertical />
           </>
@@ -272,7 +272,7 @@ function MenuBarImpl({ actions, onPreviousPage, onNextPage }: MenuBarProps): Rea
           <>
             <Hairline isVertical />
             <MenuBarButton isPage onPress={onNextPage} accessibilityLabel="More actions">
-              <ChevronRight size={BAR.pageIcon} color={colors.label} strokeWidth={strokeWidth.heavy} />
+              <ChevronRight size={BAR.pageIcon} color={colors.foreground} strokeWidth={strokeWidth.heavy} />
             </MenuBarButton>
           </>
         ) : null}

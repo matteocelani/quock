@@ -38,7 +38,7 @@ function SheetAction({
           <Text
             className={clsx(
               "font-sans text-title-3 text-center",
-              isDestructive ? "text-destructive" : "text-label",
+              isDestructive ? "text-destructive" : "text-foreground",
               isBold && "font-semibold",
             )}
           >

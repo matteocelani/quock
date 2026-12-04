@@ -71,7 +71,7 @@ export function MessageAction({
     >
       <Icon
         size={isLarge ? ax.actionIcon : iconSize.lg}
-        color={isOn ? colors.primary : colors.label}
+        color={isOn ? colors.primary : colors.foreground}
         strokeWidth={componentLayout.messageActions.stroke}
       />
     </Pressable>

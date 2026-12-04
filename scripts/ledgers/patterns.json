@@ -214,6 +214,7 @@
     "src/modules/chat/lib/sendHelpers.ts": 323,
     "src/modules/chat/lib/streamPipeline.ts": 738
   },
+  "label-ink": {},
   "device-name": {
     "src/components/chat/ReplyNotice.tsx": 1,
     "src/components/models/OnDeviceDownloadSection.tsx": 1,

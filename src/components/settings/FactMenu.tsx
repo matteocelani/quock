@@ -54,7 +54,7 @@ export function FactMenu({
             boxShadow: boxShadow.liftedRow,
           }}
         >
-          <Text className="font-sans text-body text-label" numberOfLines={2}>
+          <Text className="font-sans text-body text-foreground" numberOfLines={2}>
             {content}
           </Text>
         </View>
