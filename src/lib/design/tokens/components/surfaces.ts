@@ -102,6 +102,22 @@ export const listSection = {
   badgePadX: 10,
 } as const;
 
+// The capsule chip: md toggles a filter, sm states a fact; ax is the accessibility frame's.
+export const chip = {
+  md: { height: 32, padX: 12, gap: 6, icon: 15, ax: { height: 48, padX: 18, gap: 8, icon: 24 } },
+  // Tracking keeps every fact of the In use chips on one line.
+  sm: { height: 28, padX: 11, gap: 4, icon: 14, tracking: -0.3, ax: { height: 44, padX: 16, gap: 8, icon: 22 } },
+  countOnOpacity: 0.75,
+} as const;
+
+// A text link: the line lifted toward the 44pt minimum target, so it stays quiet yet easy to hit.
+export const link = {
+  glyph: 13,
+  glyphGap: 3,
+  hitSlop: { top: 10, bottom: 10, left: 4, right: 4 },
+  ax: { glyph: 20 },
+} as const;
+
 // Row presets over ListRow: a card row stands alone on a raised card; a sheet's rows start at its 14pt inset.
 export const row = {
   sheetInsetX: 14,

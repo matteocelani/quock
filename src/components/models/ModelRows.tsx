@@ -6,7 +6,7 @@ import Brain from "lucide-react-native/icons/brain";
 import Check from "lucide-react-native/icons/check";
 import Eye from "lucide-react-native/icons/eye";
 import Ruler from "lucide-react-native/icons/ruler";
-import { type LucideIcon } from "lucide-react-native";
+import { Chip } from "@/components/patterns/Chip";
 import { Pressable } from "@/components/ui/Pressable";
 import { Section } from "@/components/patterns/Section";
 import { Tag } from "@/components/ui/Tag";
@@ -242,32 +242,6 @@ export function LocalSearchRow({
   );
 }
 
-interface FactChipProps {
-  icon?: LucideIcon;
-  tier?: CloudEntry["usage"];
-  label: string;
-}
-function FactChip({ icon: Icon, tier, label }: FactChipProps): React.ReactElement {
-  const colors = useThemeColors();
-  const m = useSheetMetrics();
-  const isLarge = useIsLargeText();
-  return (
-    <View
-      className="flex-row items-center rounded-full bg-fill-tertiary"
-      style={{ minHeight: m.capabilityHeight, paddingHorizontal: m.capabilityPadX, gap: m.capabilityGap }}
-    >
-      {Icon ? <Icon size={m.capabilityIcon} color={colors.foreground} strokeWidth={strokeWidth.heavy} /> : null}
-      {tier ? <UsageMeter tier={tier} size={isLarge ? "large" : "regular"} /> : null}
-      <Text
-        className="font-sans font-semibold text-footnote text-foreground"
-        style={isLarge ? undefined : { letterSpacing: MP.capabilityTracking }}
-      >
-        {label}
-      </Text>
-    </View>
-  );
-}
-
 interface InUseCardProps {
   entry: CloudEntry;
   // "In use" in a chat's picker; "Default" when the picker edits the default model.
@@ -275,6 +249,7 @@ interface InUseCardProps {
 }
 export function InUseCard({ entry, label }: InUseCardProps): React.ReactElement {
   const m = useSheetMetrics();
+  const isLarge = useIsLargeText();
   const description = modelDescription(entry.model.name) ?? entry.model.description;
   const provider = entry.provider?.label;
   const name = entry.tag ? `${entry.family}:${entry.tag}` : entry.family;
@@ -302,10 +277,12 @@ export function InUseCard({ entry, label }: InUseCardProps): React.ReactElement 
         </View>
         {description ? <Text className="font-sans text-subhead text-label-secondary">{description}</Text> : null}
         <View className="flex-row flex-wrap" style={{ gap: m.capabilityRowGap, marginTop: MP.inUse.chipsTop }}>
-          {entry.hasVision ? <FactChip icon={Eye} label="Sees images" /> : null}
-          {entry.isThinking ? <FactChip icon={Brain} label="Thinking" /> : null}
-          {entry.context !== null ? <FactChip icon={Ruler} label={`${formatContext(entry.context)} context`} /> : null}
-          {entry.usage !== null ? <FactChip tier={entry.usage} label={usageLabel(entry.usage)} /> : null}
+          {entry.hasVision ? <Chip size="sm" icon={Eye} label="Sees images" /> : null}
+          {entry.isThinking ? <Chip size="sm" icon={Brain} label="Thinking" /> : null}
+          {entry.context !== null ? <Chip size="sm" icon={Ruler} label={`${formatContext(entry.context)} context`} /> : null}
+          {entry.usage !== null ? (
+            <Chip size="sm" leading={<UsageMeter tier={entry.usage} size={isLarge ? "large" : "regular"} />} label={usageLabel(entry.usage)} />
+          ) : null}
         </View>
       </View>
     </Section>
@@ -321,56 +298,6 @@ export function filterLabel(filter: CloudFilter): string {
   return FILTER_LABELS[filter];
 }
 
-interface FilterChipProps {
-  label: string;
-  // The glyph while off; a chip that is on always shows a check.
-  icon?: LucideIcon;
-  leading?: React.ReactNode;
-  count?: number;
-  isOn: boolean;
-  onPress: () => void;
-  testID?: string;
-}
-// A toggle chip (.q-filter-chip): the cloud list's filters, and "Fits this iPhone" in Get More Models.
-export function FilterChip({ label, icon: Icon, leading, count, isOn, onPress, testID }: FilterChipProps): React.ReactElement {
-  const colors = useThemeColors();
-  const m = useSheetMetrics();
-  const ink = isOn ? colors.primaryForeground : colors.foreground;
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="switch"
-      accessibilityState={{ checked: isOn }}
-      accessibilityLabel={count === undefined ? label : `${label}, ${count}`}
-      testID={testID}
-      className="max-w-full"
-    >
-      <View
-        className={isOn ? "flex-row items-center rounded-full bg-primary" : "flex-row items-center rounded-full bg-fill-tertiary"}
-        style={{ minHeight: m.filterHeight, paddingHorizontal: m.filterPadX, gap: m.filterInnerGap }}
-      >
-        {isOn ? (
-          <Check size={m.filterIcon} color={ink} strokeWidth={strokeWidth.strong} />
-        ) : (
-          leading ?? (Icon ? <Icon size={m.filterIcon} color={ink} strokeWidth={strokeWidth.heavy} /> : null)
-        )}
-        {/* A wrapped row gives each chip at most the sheet's width: past it the label wraps inside the capsule. */}
-        <Text className="shrink font-sans font-medium text-subhead" style={{ color: ink }}>
-          {label}
-        </Text>
-        {count !== undefined ? (
-          <Text
-            className={isOn ? "font-sans text-subhead text-primary-foreground" : "font-sans text-subhead text-label-secondary"}
-            style={isOn ? { opacity: MP.filterCountOnOpacity } : undefined}
-          >
-            {count}
-          </Text>
-        ) : null}
-      </View>
-    </Pressable>
-  );
-}
-
 interface FilterRowProps {
   active: readonly CloudFilter[];
   counts: Record<CloudFilter, number>;
@@ -384,7 +311,7 @@ export function FilterRow({ active, counts, onToggle }: FilterRowProps): React.R
   const inset = componentLayout.listSection.insetX;
   const ordered = [...CLOUD_FILTERS.filter((f) => active.includes(f)), ...CLOUD_FILTERS.filter((f) => !active.includes(f))];
   const chips = ordered.map((f) => (
-    <FilterChip
+    <Chip
       key={f}
       label={FILTER_LABELS[f]}
       icon={f === "vision" ? Eye : Ruler}

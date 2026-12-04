@@ -217,28 +217,12 @@
       },
       "libraryLink": {
         "sm": {
-          "minHeight": {
-            "$type": "number",
-            "$value": 52
-          },
-          "padY": {
-            "$type": "number",
-            "$value": 8
-          },
           "glyph": {
             "$type": "number",
             "$value": 17
           }
         },
         "md": {
-          "minHeight": {
-            "$type": "number",
-            "$value": 60
-          },
-          "padY": {
-            "$type": "number",
-            "$value": 12
-          },
           "glyph": {
             "$type": "number",
             "$value": 19
@@ -295,10 +279,6 @@
         "$type": "number",
         "$value": 26
       },
-      "filterCountOnOpacity": {
-        "$type": "number",
-        "$value": 0.75
-      },
       "inUse": {
         "logoGap": {
           "$type": "number",
@@ -324,10 +304,6 @@
       "listPadBottom": {
         "$type": "number",
         "$value": 40
-      },
-      "capabilityTracking": {
-        "$type": "number",
-        "$value": -0.3
       },
       "hairlineBox": {
         "$type": "number",
@@ -406,10 +382,6 @@
       "chipProgressMargin": {
         "$type": "number",
         "$value": 2
-      },
-      "linkGlyphGap": {
-        "$type": "number",
-        "$value": 3
       },
       "logo": {
         "sm": {
@@ -924,6 +896,24 @@
       "dividerHeight": {
         "$type": "number",
         "$value": 20
+      },
+      "dividerWidth": {
+        "$type": "number",
+        "$value": 0.5
+      },
+      "pill": {
+        "gap": {
+          "$type": "number",
+          "$value": 7
+        },
+        "padLeft": {
+          "$type": "number",
+          "$value": 16
+        },
+        "padRight": {
+          "$type": "number",
+          "$value": 14
+        }
       },
       "pillMaxWidth": {
         "$type": "number",
@@ -2951,6 +2941,122 @@
             "$type": "number",
             "$value": 12
           }
+        }
+      }
+    },
+    "chip": {
+      "md": {
+        "height": {
+          "$type": "number",
+          "$value": 32
+        },
+        "padX": {
+          "$type": "number",
+          "$value": 12
+        },
+        "gap": {
+          "$type": "number",
+          "$value": 6
+        },
+        "icon": {
+          "$type": "number",
+          "$value": 15
+        },
+        "ax": {
+          "height": {
+            "$type": "number",
+            "$value": 48
+          },
+          "padX": {
+            "$type": "number",
+            "$value": 18
+          },
+          "gap": {
+            "$type": "number",
+            "$value": 8
+          },
+          "icon": {
+            "$type": "number",
+            "$value": 24
+          }
+        }
+      },
+      "sm": {
+        "height": {
+          "$type": "number",
+          "$value": 28
+        },
+        "padX": {
+          "$type": "number",
+          "$value": 11
+        },
+        "gap": {
+          "$type": "number",
+          "$value": 4
+        },
+        "icon": {
+          "$type": "number",
+          "$value": 14
+        },
+        "tracking": {
+          "$type": "number",
+          "$value": -0.3
+        },
+        "ax": {
+          "height": {
+            "$type": "number",
+            "$value": 44
+          },
+          "padX": {
+            "$type": "number",
+            "$value": 16
+          },
+          "gap": {
+            "$type": "number",
+            "$value": 8
+          },
+          "icon": {
+            "$type": "number",
+            "$value": 22
+          }
+        }
+      },
+      "countOnOpacity": {
+        "$type": "number",
+        "$value": 0.75
+      }
+    },
+    "link": {
+      "glyph": {
+        "$type": "number",
+        "$value": 13
+      },
+      "glyphGap": {
+        "$type": "number",
+        "$value": 3
+      },
+      "hitSlop": {
+        "top": {
+          "$type": "number",
+          "$value": 10
+        },
+        "bottom": {
+          "$type": "number",
+          "$value": 10
+        },
+        "left": {
+          "$type": "number",
+          "$value": 4
+        },
+        "right": {
+          "$type": "number",
+          "$value": 4
+        }
+      },
+      "ax": {
+        "glyph": {
+          "$type": "number",
+          "$value": 20
         }
       }
     }

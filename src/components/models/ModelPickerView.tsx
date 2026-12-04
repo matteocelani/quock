@@ -18,9 +18,9 @@ import X from "lucide-react-native/icons/x";
 import type { CloudModel } from "@/modules/models/api/models";
 import { ChipMenu, useChipMenu, type ChipMenuState } from "@/components/models/ChipMenu";
 import { LocalModels, type LocalActions } from "@/components/models/LocalModels";
+import { Chip } from "@/components/patterns/Chip";
 import {
   CloudRow,
-  FilterChip,
   FilterRow,
   InUseCard,
   LocalSearchRow,
@@ -366,7 +366,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
   const libraryBody = (
     <>
       <View className="flex-row flex-wrap items-center justify-between" style={{ rowGap: m.filterGap }} testID="model-library-filters">
-        <FilterChip
+        <Chip
           label={`Fits this ${DEVICE_NOUN}`}
           isOn={isFitsOnly}
           onPress={(): void => props.library.onToggleFits?.()}

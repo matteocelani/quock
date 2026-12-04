@@ -11,6 +11,7 @@ import { Linking, StyleSheet, Text, View } from "react-native";
 import ArrowUpRight from "lucide-react-native/icons/arrow-up-right";
 import Check from "lucide-react-native/icons/check";
 import Sparkles from "lucide-react-native/icons/sparkles";
+import { Link } from "@/components/ui/Link";
 import { Pressable } from "@/components/ui/Pressable";
 import { Spinner } from "@/components/ui/Spinner";
 import { cardPadding, useSheetMetrics } from "@/components/models/ModelRows";
@@ -76,17 +77,9 @@ export function AppleIntelligenceCard({
             {APPLE_INTELLIGENCE_LABEL}
           </Text>
           {state === "off" ? (
-            <Pressable
-              onPress={onOpenSettings}
-              accessibilityRole="link"
-              accessibilityLabel={SUBTITLE.off}
-              testID="model-apple-intelligence-turn-on"
-            >
-              <View className="flex-row items-center" style={{ gap: MP.linkGlyphGap }}>
-                <Text className="font-sans font-semibold text-footnote text-primary">{SUBTITLE.off}</Text>
-                <ArrowUpRight size={m.chipGlyph} color={colors.primary} strokeWidth={strokeWidth.max} />
-              </View>
-            </Pressable>
+            <Link icon={ArrowUpRight} accessibilityRole="link" onPress={onOpenSettings} testID="model-apple-intelligence-turn-on">
+              {SUBTITLE.off}
+            </Link>
           ) : state === "preparing" ? (
             <View className="flex-row items-center" style={{ gap: MP.spinnerGap }}>
               <Spinner size={m.chipGlyph} color={colors.labelSecondary} />
