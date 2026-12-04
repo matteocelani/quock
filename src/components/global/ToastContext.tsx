@@ -2,21 +2,23 @@
 
 import AlertTriangle from "lucide-react-native/icons/triangle-alert";
 import BellRing from "lucide-react-native/icons/bell-ring";
-import Check from "lucide-react-native/icons/check";
+import CircleCheck from "lucide-react-native/icons/circle-check";
 import Info from "lucide-react-native/icons/info";
 import XCircle from "lucide-react-native/icons/circle-x";
 import { type LucideIcon } from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
-import { Text, View, useWindowDimensions } from "react-native";
+import { AccessibilityInfo, Text, View, useWindowDimensions, type AccessibilityActionEvent } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   runOnJS,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFadeProgress } from "@/lib/hooks/useFadeProgress";
+import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { baseAnimationDurationMs } from "@/lib/design/motion";
@@ -36,7 +38,7 @@ export type {
 
 const TONE_ICON: Record<ToastTone, LucideIcon> = {
   info: Info,
-  success: Check,
+  success: CircleCheck,
   warning: AlertTriangle,
   error: XCircle,
 };
@@ -76,8 +78,6 @@ export function ToastCapsule({
           ? colors.orange
           : colors.blue;
   const ToneIcon = icon !== undefined ? GLYPH_ICON[icon] : TONE_ICON[tone];
-  // The bare check needs the heavier stroke to weigh as much as the circled glyphs.
-  const toneStroke = icon === undefined && tone === "success" ? strokeWidth.strong : strokeWidth.heavy;
   const hasAction = actionLabel !== undefined;
   if (isStacked) {
     const S = T.stacked;
@@ -94,7 +94,7 @@ export function ToastCapsule({
             <Text className="font-sans text-footnote text-label-secondary">{description}</Text>
           ) : null}
           {hasAction ? (
-            <Button variant="secondary" size="md" fullWidth onPress={onAction}>
+            <Button variant="secondary" size="lg" fullWidth onPress={onAction}>
               {actionLabel}
             </Button>
           ) : null}
@@ -115,11 +115,9 @@ export function ToastCapsule({
           paddingVertical: padY,
         }}
       >
-        <ToneIcon size={T.iconSize} color={toneColor} strokeWidth={toneStroke} />
+        <ToneIcon size={T.iconSize} color={toneColor} strokeWidth={strokeWidth.heavy} />
         <View className="flex-1" style={{ gap: T.textGap }}>
-          <Text className="font-sans font-semibold text-subhead text-foreground" numberOfLines={2}>
-            {title}
-          </Text>
+          <Text className="font-sans font-semibold text-subhead text-foreground">{title}</Text>
           {description !== undefined ? (
             <Text className="font-sans text-footnote text-label-secondary" numberOfLines={2}>
               {description}
@@ -148,6 +146,11 @@ export function ToastViewport({
   // Latest-wins: a new toast supersedes the visible one. `shown` lags `target` by one fade so a replacement reads as
   // a clean disappear → reappear, not a text morph in place.
   const dismiss = useToastStore((s) => s.dismiss);
+  const hold = useToastStore((s) => s.hold);
+  const haptics = useHaptics();
+  // Reduce Motion: the capsule only fades, it does not slide.
+  const isReducedMotion = useReducedMotion();
+  const slideDistance = isReducedMotion ? 0 : T.slideDistance;
   const target = useToastStore((s) => s.items[s.items.length - 1]);
   const isSheetOpen = useUIStore((s) => s.openSheetCount > 0);
   const isDrawerOpen = useUIStore((s) => s.chatHistoryOpen);
@@ -165,13 +168,31 @@ export function ToastViewport({
   useEffect(() => {
     drag.value = 0;
   }, [shownId, drag]);
+  // As each toast lands: its haptic, and VoiceOver reads it without moving focus. With VoiceOver on, a toast that
+  // offers an action stays until it is used, dismissed or replaced. Only the root viewport does it, never a sheet's twin.
+  const landed = isInSheet ? undefined : target;
+  useEffect(() => {
+    if (landed === undefined) return;
+    if (landed.haptic === "error") haptics.error();
+    else if (landed.haptic === "warning") haptics.warning();
+    const spoken = [landed.title, landed.description, landed.action?.label].filter((part) => part !== undefined);
+    AccessibilityInfo.announceForAccessibility(spoken.join(". "));
+    if (landed.action === undefined) return;
+    AccessibilityInfo.isScreenReaderEnabled()
+      .then((isOn) => {
+        if (isOn) hold(landed.id);
+      })
+      .catch((err: unknown) => {
+        console.warn("ToastViewport: screen reader check failed", err);
+      });
+  }, [landed, haptics, hold]);
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: progress.value,
     // Slide down from above the resting position as progress climbs from 0 → 1; a swipe up adds to it.
     transform: [
       {
         translateY:
-          -T.slideDistance + progress.value * T.slideDistance + drag.value,
+          -slideDistance + progress.value * slideDistance + drag.value,
       },
     ],
   }));
@@ -227,28 +248,41 @@ export function ToastViewport({
     action?.onPress();
     dismiss(shown.id);
   };
+  // One element for VoiceOver: it reads title and body, activating runs the action, the escape gesture dismisses.
+  const handleAccessibilityAction = (event: AccessibilityActionEvent): void => {
+    if (event.nativeEvent.actionName === "activate" && action !== undefined) handleAction();
+    if (event.nativeEvent.actionName === "escape") dismiss(shown.id);
+  };
+  const a11yLabel = shown.description !== undefined ? `${shown.title} ${shown.description}` : shown.title;
   return (
     <GestureDetector gesture={swipeUp}>
-    <Animated.View
-      style={[
-        {
-          position: "absolute",
-          left: T.insetX,
-          right: rightInset,
-          top: toastTop,
-          zIndex: zLayer.toast,
-        },
-        animatedStyle,
-      ]}
-    >
-      <ToastCapsule
-        tone={shown.tone}
-        title={shown.title}
-        {...(shown.description !== undefined ? { description: shown.description } : {})}
-        {...(action !== undefined ? { actionLabel: action.label, onAction: handleAction } : {})}
-        {...(shown.icon !== undefined ? { icon: shown.icon } : {})}
-      />
-    </Animated.View>
+      <Animated.View
+        accessible
+        accessibilityLabel={a11yLabel}
+        {...(action !== undefined ? { accessibilityHint: action.label } : {})}
+        accessibilityActions={
+          action !== undefined ? [{ name: "activate", label: action.label }, { name: "escape" }] : [{ name: "escape" }]
+        }
+        onAccessibilityAction={handleAccessibilityAction}
+        style={[
+          {
+            position: "absolute",
+            left: T.insetX,
+            right: rightInset,
+            top: toastTop,
+            zIndex: zLayer.toast,
+          },
+          animatedStyle,
+        ]}
+      >
+        <ToastCapsule
+          tone={shown.tone}
+          title={shown.title}
+          {...(shown.description !== undefined ? { description: shown.description } : {})}
+          {...(action !== undefined ? { actionLabel: action.label, onAction: handleAction } : {})}
+          {...(shown.icon !== undefined ? { icon: shown.icon } : {})}
+        />
+      </Animated.View>
     </GestureDetector>
   );
 }

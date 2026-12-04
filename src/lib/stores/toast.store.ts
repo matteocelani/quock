@@ -11,6 +11,8 @@ import {
 export type ToastTone = "info" | "success" | "warning" | "error";
 // A glyph that names the toast's subject instead of its tone (the bell on the notifications ask).
 export type ToastGlyph = "bellRing";
+// The haptic a toast plays as it lands: errors play Error, partial losses and refused limits play Warning.
+export type ToastHaptic = "warning" | "error";
 
 // A trailing button on the capsule (Undo, Try Again); the toast only takes taps when it has one.
 export interface ToastAction {
@@ -25,6 +27,8 @@ export interface ToastOptions {
   duration?: number;
   action?: ToastAction;
   icon?: ToastGlyph;
+  // Defaults from the tone; a refused limit (an info toast) asks for Warning itself.
+  haptic?: ToastHaptic;
 }
 
 export interface ToastItem {
@@ -35,6 +39,14 @@ export interface ToastItem {
   duration: number;
   action?: ToastAction;
   icon?: ToastGlyph;
+  haptic?: ToastHaptic;
+}
+
+export function hapticFor(tone: ToastTone, haptic?: ToastHaptic): ToastHaptic | null {
+  if (haptic !== undefined) return haptic;
+  if (tone === "error") return "error";
+  if (tone === "warning") return "warning";
+  return null;
 }
 
 // A failure takes longer to read than a confirmation: it names a file, says what went wrong, and often asks for a
@@ -50,6 +62,8 @@ interface ToastState {
   items: readonly ToastItem[];
   show: (options: ToastOptions) => void;
   dismiss: (id: number) => void;
+  // Stops the clock on a toast VoiceOver is reading, so its action is still there when it is reached.
+  hold: (id: number) => void;
 }
 // Module-level timer registry so dismissals can clean up after the timeout fires; map key is the toast id, value is the Node/RN timeout handle.
 const timers: Map<number, ReturnType<typeof setTimeout>> = new Map();
@@ -75,6 +89,10 @@ export const useToastStore = create<ToastState>((set, get) => ({
     if (options.icon !== undefined) {
       item.icon = options.icon;
     }
+    const haptic = hapticFor(tone, options.haptic);
+    if (haptic !== null) {
+      item.haptic = haptic;
+    }
     // Latest-wins: supersede any live toast (and cancel its timer) so the viewport can never regress to an older,
     // still-pending one when this one dismisses, and stale items never pile up holding timers.
     for (const prev of get().items) {
@@ -89,6 +107,13 @@ export const useToastStore = create<ToastState>((set, get) => ({
       get().dismiss(id);
     }, item.duration);
     timers.set(id, timer);
+  },
+  hold: (id): void => {
+    const t = timers.get(id);
+    if (t) {
+      clearTimeout(t);
+      timers.delete(id);
+    }
   },
   dismiss: (id): void => {
     set({ items: get().items.filter((t) => t.id !== id) });
