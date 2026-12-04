@@ -298,19 +298,18 @@ export function ComposerView({
             {/* Search shows only for a model that supports tools, and Thinking appears next to it once it is switched on; each is remembered per chat. */}
             {hasWebSearch ? (
               // VoiceOver reads the toggle by what it does, "Web search", while the pill keeps its short word.
-              <View
-                accessible
-                accessibilityRole="switch"
+              <PillToggle
+                icon={Globe}
+                label="Search"
                 accessibilityLabel="Web search"
-                accessibilityState={{ checked: isSearchOn }}
-                accessibilityActions={[{ name: "activate" }]}
-                onAccessibilityAction={onToggleSearch}
-              >
-                <PillToggle icon={Globe} label="Search" isOn={isSearchOn} onPress={onToggleSearch} testID="composer-web-toggle" />
-              </View>
+                isOn={isSearchOn}
+                isLarge={isLarge}
+                onPress={onToggleSearch}
+                testID="composer-web-toggle"
+              />
             ) : null}
             {hasThinking && isThinkingOn ? (
-              <PillToggle icon={Brain} label="Thinking" isOn onPress={onToggleThinking} testID="composer-think-toggle" />
+              <PillToggle icon={Brain} label="Thinking" isOn isLarge={isLarge} onPress={onToggleThinking} testID="composer-think-toggle" />
             ) : null}
             <View className="flex-1" />
             {/* Send / Stop: a solid label-colored disc once armed (a sendable message or a running reply), the quiet fill otherwise. */}

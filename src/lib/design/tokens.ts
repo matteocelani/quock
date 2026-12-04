@@ -634,6 +634,8 @@ export interface DesignComponentLayout {
     padRight: number; // 12
     gap: number; // 6
     glyphDisc: number; // 20 — accent disc behind the glyph while on
+    // Accessibility sizes (frame 054): 44pt tall, disc 28 with a 19 glyph, label capped at 24pt (1.6× subhead).
+    large: { height: number; padLeftOn: number; padLeftOff: number; padRight: number; gap: number; glyphDisc: number; glyph: number; maxTextScale: number };
   };
   composerCard: {
     radius: number; // 28
@@ -691,8 +693,15 @@ export interface DesignComponentLayout {
     tileHeight: number; // 88 — Camera / Photos / Files
     tileRadius: number; // 22
     cardRadius: number; // 22 — the Thinking card
-    iconBox: number; // 30
-    iconBoxRadius: number; // 9
+    tilePadY: number; // 10 — a source tile grows past 88 with the text
+    tilePadX: number; // 6
+    tileGap: number; // 8 — glyph to word
+    labelMinScale: number; // 0.6 — how far a tile's word shrinks before it would be cut
+    rowBodyGap: number; // 1 — Thinking to its line
+    rowGlyph: number; // 17 — the brain in the Thinking row's box
+    maxHeightRatioLarge: number; // 0.32 — at accessibility sizes the panel scrolls past this share of the screen
+    // The full-panel line ("A message carries up to 8 attachments."): 6 gap, 8 sides, 4 on top, 15 glyph.
+    notice: { gap: number; padX: number; padTop: number; glyph: number };
   };
   // The full-screen view of a sent photo.
   photoViewer: {
@@ -1087,7 +1096,15 @@ export const componentLayout: DesignComponentLayout = {
     plainActionHeight: 44,
     composerRoom: 140,
   },
-  pillToggle: { height: 32, padLeftOn: 7, padLeftOff: 9, padRight: 12, gap: 6, glyphDisc: 20 },
+  pillToggle: {
+    height: 32,
+    padLeftOn: 7,
+    padLeftOff: 9,
+    padRight: 12,
+    gap: 6,
+    glyphDisc: 20,
+    large: { height: 44, padLeftOn: 8, padLeftOff: 12, padRight: 16, gap: 8, glyphDisc: 28, glyph: 19, maxTextScale: 1.6 },
+  },
   composerCard: {
     radius: 28,
     padTop: 13,
@@ -1139,8 +1156,14 @@ export const componentLayout: DesignComponentLayout = {
     tileHeight: 88,
     tileRadius: 22,
     cardRadius: 22,
-    iconBox: 30,
-    iconBoxRadius: 9,
+    tilePadY: 10,
+    tilePadX: 6,
+    tileGap: 8,
+    labelMinScale: 0.6,
+    rowBodyGap: 1,
+    rowGlyph: 17,
+    maxHeightRatioLarge: 0.32,
+    notice: { gap: 6, padX: 8, padTop: 4, glyph: 15 },
   },
   photoViewer: { buttonSize: 44, maxZoom: 5, doubleTapZoom: 2.5, dismissDistance: 120, dismissVelocity: 900, sideInset: 16 },
   consent: {
