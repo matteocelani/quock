@@ -3,7 +3,7 @@
 import clsx from "clsx";
 import { type LucideIcon } from "lucide-react-native";
 import React, { useState } from "react";
-import { Text, View, type ViewStyle } from "react-native";
+import { Text, View, type NativeSyntheticEvent, type TextLayoutEventData, type ViewStyle } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -113,6 +113,14 @@ export function Button({
     tintOpacity.value = withTiming(0, { duration: baseAnimationDurationMs, easing: springEasing });
   };
   const tintStyle = useAnimatedStyle(() => ({ opacity: tintOpacity.value }));
+  // A long label at accessibility sizes wraps; a full pill around several lines turns into a blob, so the corner
+  // stops at half the AX floor (the frames keep a one-line label a full pill).
+  const [isMultiLine, setIsMultiLine] = useState<boolean>(false);
+  const handleTextLayout = (event: NativeSyntheticEvent<TextLayoutEventData>): void => {
+    const next = event.nativeEvent.lines.length > 1;
+    if (next !== isMultiLine) setIsMultiLine(next);
+  };
+  const cornerStyle: ViewStyle | undefined = isMultiLine ? { borderRadius: B.ax.wrapRadius } : undefined;
   // Translucent fills paint ONCE: Pressable repeats className on two nested views, which would double the wash. Tinted
   // variants lock the scale anyway, so their surface sits on a static wrapper; primary keeps it so the press-scale moves it.
   const isWrapped = hasPressTint;
@@ -135,6 +143,7 @@ export function Button({
       <Text
         className={clsx("shrink text-center font-sans font-semibold", TEXT_CLASSES[variant], SIZE_TEXT_CLASSES[size])}
         maxFontSizeMultiplier={maxFontSizeMultiplier}
+        onTextLayout={handleTextLayout}
       >
         {labelText}
       </Text>
@@ -148,11 +157,13 @@ export function Button({
       haptic={!isLabelledLoading}
       scale={hasPressTint || isLabelledLoading ? 1 : motion.scalePressDefault}
       className={clsx(
-        "items-center justify-center rounded-full flex-row overflow-hidden",
+        "items-center justify-center flex-row overflow-hidden",
+        !isMultiLine && "rounded-full",
         !isWrapped && SURFACE_CLASSES[variant],
         fullWidth && "w-full",
         !isWrapped && className,
       )}
+      {...(cornerStyle !== undefined ? { style: cornerStyle } : {})}
       testID={testID}
       accessibilityLabel={accessibilityLabel ?? (typeof labelText === "string" ? labelText : undefined)}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
@@ -182,8 +193,8 @@ export function Button({
   if (!isWrapped) return button;
   return (
     <View
-      className={clsx("rounded-full overflow-hidden", SURFACE_CLASSES[variant], fullWidth && "w-full", className)}
-      style={surfaceStyle}
+      className={clsx("overflow-hidden", !isMultiLine && "rounded-full", SURFACE_CLASSES[variant], fullWidth && "w-full", className)}
+      style={[surfaceStyle, cornerStyle]}
     >
       {button}
     </View>

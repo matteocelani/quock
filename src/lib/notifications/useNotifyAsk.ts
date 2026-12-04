@@ -3,7 +3,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
-import { notificationsDeniedToast, notifyAskToast } from "@/lib/hooks/toastCatalog";
+import { notificationsDeniedToast, notifyAskToast, notifyFailedToast } from "@/lib/hooks/toastCatalog";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useToast } from "@/lib/hooks/useToast";
 import {
@@ -30,23 +30,18 @@ export function useNotifyAsk(): (leavingChatId: ChatId | null) => void {
       const title =
         queryClient.getQueryData<UseChatData>(queryKeys.chat(leavingChatId))?.chat.title ??
         UNTITLED_CHAT;
-      toast(
-        notifyAskToast(title, (): void => {
-          requestAnswerNotificationPermission()
-            .then((isGranted) => {
-              useSettingsStore.getState().setAnswerNotificationEnabled(isGranted);
-              if (!isGranted) toast(notificationsDeniedToast());
-            })
-            .catch((err: unknown) => {
-              console.warn("[notifications] the in-context ask failed:", err);
-              toast({
-                title: "Couldn't turn on notifications.",
-                description: "Try again in a moment.",
-                tone: "error",
-              });
-            });
-        }),
-      );
+      const turnOn = (): void => {
+        requestAnswerNotificationPermission()
+          .then((isGranted) => {
+            useSettingsStore.getState().setAnswerNotificationEnabled(isGranted);
+            if (!isGranted) toast(notificationsDeniedToast());
+          })
+          .catch((err: unknown) => {
+            console.warn("[notifications] the in-context ask failed:", err);
+            toast(notifyFailedToast(turnOn));
+          });
+      };
+      toast(notifyAskToast(title, turnOn));
     },
     [queryClient, toast],
   );

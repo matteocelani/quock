@@ -11,7 +11,7 @@ import { useDeleteChatWithUndo } from "@/modules/chat/hooks/useDeleteChatWithUnd
 import { useListMessageHits } from "@/modules/chat/hooks/useListMessageHits";
 import { useRenameChat } from "@/modules/chat/hooks/useRenameChat";
 import { useUpdateChatPinned } from "@/modules/chat/hooks/useUpdateChatPinned";
-import { chatChangeFailedToast } from "@/lib/hooks/toastCatalog";
+import { chatChangeFailedToast, nothingToShareToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
 import type { ChatId } from "@/lib/types/ids";
 import type { SearchHitTarget } from "@/modules/chat/types";
@@ -94,7 +94,7 @@ export function ChatHistoryPanel({
             .map((m) => `${m.role === "user" ? "You" : "Quock"}: ${m.content}`)
             .join("\n\n");
           if (transcript.length === 0) {
-            toast({ title: "Nothing to share yet", tone: "info" });
+            toast(nothingToShareToast());
             return;
           }
           return Share.share({ message: transcript });

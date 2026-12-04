@@ -45,7 +45,7 @@ export function useAbout(): UseAboutResult {
   const rate = useCallback((): void => {
     Linking.openURL(QUOCK_LINKS.appStoreReview).catch((err: unknown) => {
       console.warn("useAbout: failed to open the review page", err);
-      toast({ title: "Could not open the App Store", tone: "error" });
+      toast(linkFailedToast(QUOCK_LINKS.appStoreReview));
     });
   }, [toast]);
   const share = useCallback((): void => {

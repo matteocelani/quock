@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect } from "react";
 import { AppState } from "react-native";
-import { chatChangeFailedToast } from "@/lib/hooks/toastCatalog";
+import { chatChangeFailedToast, chatDeletedToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
 import type { ChatId } from "@/lib/types/ids";
 import { useDeleteChat } from "@/modules/chat/hooks/useDeleteChat";
@@ -35,16 +35,11 @@ export function useDeleteChatWithUndo(): (id: ChatId) => void {
           );
         }
       });
-      toast({
-        title: "Chat deleted",
-        tone: "success",
-        action: {
-          label: "Undo",
-          onPress: (): void => {
-            pendingDeletes.undo(id);
-          },
-        },
-      });
+      toast(
+        chatDeletedToast((): void => {
+          pendingDeletes.undo(id);
+        }),
+      );
     },
     [mutateAsync, toast],
   );

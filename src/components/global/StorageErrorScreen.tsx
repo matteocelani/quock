@@ -8,6 +8,7 @@ export interface StorageErrorScreenProps {
   onRetry: () => void;
 }
 
+// design: 70-system.html#System · storage error (proposal)
 export function StorageErrorScreen({
   onRetry,
 }: StorageErrorScreenProps): React.ReactElement {

@@ -1,11 +1,13 @@
 // Press-scale + haptic wrapper; animation runs on the UI thread via Reanimated.
 
-import * as Haptics from "expo-haptics";
 import React from "react";
 import {
   Pressable as RNPressable,
+  type AccessibilityActionEvent,
+  type AccessibilityActionInfo,
   type AccessibilityRole,
   type AccessibilityState,
+  type AccessibilityValue,
   type Insets,
   type View,
   type ViewStyle,
@@ -15,6 +17,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
+import { useHaptics } from "@/lib/hooks/useHaptics";
 import { pressSpring } from "@/lib/design/motion";
 import { splitPressableClass, splitPressableStyle } from "@/components/ui/pressableClass";
 import { motion, opacity } from "@/lib/design/tokens";
@@ -25,7 +28,7 @@ export interface PressableProps {
   onLongPress?: () => void;
   /** Press-state scale target. Defaults to motion.scalePressDefault (0.97). */
   scale?: number;
-  /** Trigger `ImpactFeedbackStyle.Light` on press. Defaults to true. */
+  /** Trigger `ImpactFeedbackStyle.Light` on press, unless Settings › Haptics is off. Defaults to true. */
   haptic?: boolean;
   disabled?: boolean;
   className?: string;
@@ -35,6 +38,10 @@ export interface PressableProps {
   /** Defaults to "button"; pass "switch" for toggles, etc. */
   accessibilityRole?: AccessibilityRole;
   accessibilityState?: AccessibilityState;
+  /** Forwarded as-is: a slider's value, or the custom actions VoiceOver offers in its rotor (with their handler). */
+  accessibilityValue?: AccessibilityValue;
+  accessibilityActions?: readonly AccessibilityActionInfo[];
+  onAccessibilityAction?: (event: AccessibilityActionEvent) => void;
   /** Extends the touchable area past the visual bounds — for small targets like a remove badge. */
   hitSlop?: number | Insets;
   /** Optional press-state observers — let parents layer their own animations (e.g. background tint). */
@@ -57,12 +64,16 @@ export const Pressable = React.forwardRef<View, PressableProps>(
       accessibilityLabel,
       accessibilityRole = "button",
       accessibilityState,
+      accessibilityValue,
+      accessibilityActions,
+      onAccessibilityAction,
       hitSlop,
       onPressIn,
       onPressOut,
     },
     ref,
   ) {
+    const haptics = useHaptics();
     const pressed = useSharedValue(0);
     const animatedStyle = useAnimatedStyle(() => {
       const scaleValue = 1 - pressed.value * (1 - scale);
@@ -83,14 +94,8 @@ export const Pressable = React.forwardRef<View, PressableProps>(
 
     const handlePress = (): void => {
       if (disabled) return;
-      if (haptic) {
-        // Fire-and-forget — simulators without taptic reject; we log and continue.
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(
-          (err: unknown) => {
-            console.warn("Pressable: haptic failed", err);
-          },
-        );
-      }
+      // Through useHaptics, so Settings › Haptics silences it like every other haptic.
+      if (haptic) haptics.light();
       onPress?.();
     };
     // Wrapping an `Animated.createAnimatedComponent(RNPressable)` breaks hit-testing on RN 0.83, so the transform animates on an inner Animated.View while the outer Pressable stays plain.
@@ -107,6 +112,9 @@ export const Pressable = React.forwardRef<View, PressableProps>(
         accessibilityLabel={accessibilityLabel}
         accessibilityRole={accessibilityRole}
         accessibilityState={accessibilityState}
+        accessibilityValue={accessibilityValue}
+        accessibilityActions={accessibilityActions}
+        onAccessibilityAction={onAccessibilityAction}
         className={split.outer}
         style={styleSplit.outer}
       >

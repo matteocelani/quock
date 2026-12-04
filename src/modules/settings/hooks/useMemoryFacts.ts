@@ -1,10 +1,11 @@
 // The remembered facts of the Memory page: list, forget with Undo, forget all, and add or edit one.
 
 import * as Clipboard from "expo-clipboard";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { DbMemoryFact } from "@/lib/db/types";
 import { useDb } from "@/lib/contexts/DbContext";
 import { useToast } from "@/lib/hooks/useToast";
+import { factChangeFailedToast, factForgottenToast } from "@/lib/hooks/toastCatalog";
 import { MEMORY_MAX_FACTS } from "@/modules/chat/constants";
 import {
   checkTypedFact,
@@ -33,6 +34,10 @@ export function useMemoryFacts(seed?: DbMemoryFact[]): UseMemoryFactsResult {
   const toast = useToast();
   const [facts, setFacts] = useState<DbMemoryFact[]>(seed ?? []);
   const [isForgetAllOpen, setIsForgetAllOpen] = useState<boolean>(false);
+  // A failure toast's Try Again runs the same change once more; the callbacks are defined below.
+  const forgetRef = useRef<(fact: DbMemoryFact) => void>(() => undefined);
+  const forgetAllRef = useRef<() => void>(() => undefined);
+  const saveRef = useRef<(fact: DbMemoryFact | null, text: string) => Promise<boolean>>(() => Promise.resolve(false));
   useEffect(() => {
     if (seed !== undefined) return;
     let isCurrent = true;
@@ -60,28 +65,23 @@ export function useMemoryFacts(seed?: DbMemoryFact[]): UseMemoryFactsResult {
       memory
         .remove(fact.id)
         .then(() => {
-          toast({
-            title: "Fact forgotten",
-            tone: "info",
-            action: {
-              label: "Undo",
-              onPress: (): void => {
-                memory
-                  .restore(fact)
-                  .then(() => {
-                    setFacts((prev) => withInsertedFact(prev, fact));
-                  })
-                  .catch((err: unknown) => {
-                    console.warn("useMemoryFacts: restore failed", err);
-                  });
-              },
-            },
-          });
+          toast(
+            factForgottenToast((): void => {
+              memory
+                .restore(fact)
+                .then(() => {
+                  setFacts((prev) => withInsertedFact(prev, fact));
+                })
+                .catch((err: unknown) => {
+                  console.warn("useMemoryFacts: restore failed", err);
+                });
+            }),
+          );
         })
         .catch((err: unknown) => {
           console.warn("useMemoryFacts: remove failed", err);
           setFacts((prev) => withInsertedFact(prev, fact));
-          toast({ title: "Could not forget that fact", tone: "error" });
+          toast(factChangeFailedToast("forget", "that fact", (): void => forgetRef.current(fact)));
         });
     },
     [memory, toast],
@@ -101,7 +101,7 @@ export function useMemoryFacts(seed?: DbMemoryFact[]): UseMemoryFactsResult {
       })
       .catch((err: unknown) => {
         console.warn("useMemoryFacts: clear failed", err);
-        toast({ title: "Could not forget the facts", tone: "error" });
+        toast(factChangeFailedToast("forget", "the facts", (): void => forgetAllRef.current()));
       });
   }, [memory, toast]);
   const save = useCallback(
@@ -122,12 +122,15 @@ export function useMemoryFacts(seed?: DbMemoryFact[]): UseMemoryFactsResult {
         return true;
       } catch (err) {
         console.warn("useMemoryFacts: save failed", err);
-        toast({ title: "Could not save that fact", tone: "error" });
+        toast(factChangeFailedToast("save", "that fact", (): void => void saveRef.current(fact, text)));
         return false;
       }
     },
     [facts, memory, toast],
   );
+  forgetRef.current = forget;
+  forgetAllRef.current = confirmForgetAll;
+  saveRef.current = save;
   return {
     facts,
     isFull: facts.length >= MEMORY_MAX_FACTS,

@@ -1,4 +1,5 @@
 // The header's More menu for the open chat: Share…, Rename…, Pin, then Delete Chat apart, under the trailing capsule.
+// An empty new chat has nothing to share, pin or delete, so its menu holds Rename… alone.
 
 // design: 60-overlays.html#Overlays · more menu
 
@@ -14,8 +15,10 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { MenuLayer } from "@/components/ui/MenuLayer";
 import { componentLayout } from "@/lib/design/tokens";
 import { useToast } from "@/lib/hooks/useToast";
+import { chatChangeFailedToast, nothingToShareToast } from "@/lib/hooks/toastCatalog";
 import { useDb } from "@/lib/contexts/DbContext";
 import { useChats } from "@/modules/chat/hooks/useChats";
+import { useIsNewChat } from "@/modules/chat/hooks/useIsNewChat";
 import { useRenameChat } from "@/modules/chat/hooks/useRenameChat";
 import { useDeleteChatWithUndo } from "@/modules/chat/hooks/useDeleteChatWithUndo";
 import { useUpdateChatPinned } from "@/modules/chat/hooks/useUpdateChatPinned";
@@ -43,6 +46,7 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
     setIsRenaming(false);
   }, [chatId]);
   const isPinned = chats?.find((c) => c.id === chatId)?.isPinned === true;
+  const isEmpty = useIsNewChat(chatId);
   const handlePin = useCallback((): void => {
     onClose();
     updatePinned.mutate(
@@ -50,15 +54,7 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
       {
         onError: (err: Error) => {
           console.warn("ChatActionsMenu: failed to update pin", err);
-          toast({
-            title: isPinned ? "Couldn't unpin the chat." : "Couldn't pin the chat.",
-            description: "Quock couldn't save the change on this iPhone.",
-            tone: "error",
-            action: {
-              label: "Try Again",
-              onPress: (): void => updatePinned.mutate({ id: chatId, isPinned: !isPinned }),
-            },
-          });
+          toast(chatChangeFailedToast(isPinned ? "unpin" : "pin", (): void => updatePinned.mutate({ id: chatId, isPinned: !isPinned })));
         },
       },
     );
@@ -74,7 +70,7 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
           .map((m) => `${m.role === "user" ? "You" : "Quock"}: ${m.content}`)
           .join("\n\n");
         if (transcript.length === 0) {
-          toast({ title: "Nothing to share yet", tone: "info" });
+          toast(nothingToShareToast());
           return;
         }
         return Share.share({ message: transcript });
@@ -97,15 +93,7 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
       {
         onError: (err: Error) => {
           console.warn("ChatActionsMenu: failed to rename", err);
-          toast({
-            title: "Couldn't rename the chat.",
-            description: "Quock couldn't save the change on this iPhone.",
-            tone: "error",
-            action: {
-              label: "Try Again",
-              onPress: (): void => renameChat.mutate({ id: chatId, title: trimmedRename }),
-            },
-          });
+          toast(chatChangeFailedToast("rename", (): void => renameChat.mutate({ id: chatId, title: trimmedRename })));
         },
       },
     );
@@ -124,14 +112,18 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
         anchor={{ top: capsuleTop, bottom: capsuleTop + header.orbHeight, left: 0, width: 0 }}
         gap={componentLayout.menu.nearGap}
         edge={{ right: header.sidePad }}
-        sections={[
-          [
-            { label: "Share…", icon: ShareIcon, onPress: handleShare },
-            { label: "Rename…", icon: Pencil, onPress: handleRename },
-            { label: isPinned ? "Unpin" : "Pin", icon: isPinned ? PinOff : Pin, onPress: handlePin },
-          ],
-          [{ label: "Delete Chat", icon: Trash2, onPress: handleDelete, isDestructive: true }],
-        ]}
+        sections={
+          isEmpty
+            ? [[{ label: "Rename…", icon: Pencil, onPress: handleRename }]]
+            : [
+                [
+                  { label: "Share…", icon: ShareIcon, onPress: handleShare },
+                  { label: "Rename…", icon: Pencil, onPress: handleRename },
+                  { label: isPinned ? "Unpin" : "Pin", icon: isPinned ? PinOff : Pin, onPress: handlePin },
+                ],
+                [{ label: "Delete Chat", icon: Trash2, onPress: handleDelete, isDestructive: true }],
+              ]
+        }
         onClose={onClose}
         testID="chat-actions-menu"
       />

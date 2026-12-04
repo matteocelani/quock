@@ -1000,7 +1000,7 @@ export interface DesignComponentLayout {
     iconLarge: number; // 18
     iconMedium: number; // 15
     spinnerLarge: number; // 20 — the spinner beside a loading label (Onboarding · signing in)
-    ax: { minHeight: number; padY: number }; // 56 / 12
+    ax: { minHeight: number; padY: number; wrapRadius: number }; // 56 / 12 / 28: a label that wraps keeps this corner, not a pill
   };
   // AttachSheet round tile (Apple share-sheet style: circular orb + label below).
   attachTile: {
@@ -1526,7 +1526,7 @@ export const componentLayout: DesignComponentLayout = {
     iconLarge: 18,
     iconMedium: 15,
     spinnerLarge: 20,
-    ax: { minHeight: 56, padY: 12 },
+    ax: { minHeight: 56, padY: 12, wrapRadius: 28 },
   },
   attachTile: { orbDiameter: 64 },
   excerptMenu: {

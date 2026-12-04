@@ -6,9 +6,11 @@ import { Pressable as RNPressable, StyleSheet, useWindowDimensions, View } from 
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   clamp,
+  ReduceMotion,
   type SharedValue,
   runOnJS,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withSpring,
   withTiming,
@@ -39,6 +41,8 @@ export function Drawer({
   const colors = useThemeColors();
   const { drawer } = componentLayout;
   const panelWidth = Math.round(width * drawer.widthRatio);
+  // Reduce Motion: the panel crossfades in place instead of sliding (70-system behaviour spec).
+  const isReduced = useReducedMotion();
   const startProgress = useSharedValue<number>(0);
   // A closed drawer only answers a pull that STARTED at the left edge, otherwise every horizontal swipe in the chat
   // would drag the screen sideways.
@@ -56,6 +60,8 @@ export function Drawer({
     progress.value = withTiming(isOpen ? 1 : 0, {
       duration: isOpen ? timingsNamed.drawerOpen : timingsNamed.drawerClose,
       easing: decelerateEasing,
+      // The crossfade that stands in for the slide still runs; the default would jump straight to the end.
+      reduceMotion: ReduceMotion.Never,
     });
   }, [isOpen, progress]);
 
@@ -101,9 +107,11 @@ export function Drawer({
 
   // The panel slides over the page, which stays where it is; the scrim and the panel ride the same progress, so a drag
   // can never move one without the other.
-  const panelStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: (progress.value - 1) * panelWidth }],
-  }));
+  const panelStyle = useAnimatedStyle(() =>
+    isReduced
+      ? { opacity: progress.value, transform: [{ translateX: 0 }] }
+      : { opacity: 1, transform: [{ translateX: (progress.value - 1) * panelWidth }] },
+  );
   const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
 
   return (
@@ -125,6 +133,8 @@ export function Drawer({
           // Off-screen while closed, so a screen reader must not reach its rows.
           accessibilityElementsHidden={!isOpen}
           importantForAccessibility={isOpen ? "auto" : "no-hide-descendants"}
+          // A faded-out panel still sits over the page, so it must not take the page's touches.
+          pointerEvents={isReduced && !isOpen ? "none" : "auto"}
           style={[
             {
               position: "absolute",

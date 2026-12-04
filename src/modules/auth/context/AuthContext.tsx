@@ -8,6 +8,7 @@ import { fetchCurrentUser, signOut as apiSignOut } from "@/modules/auth/api/auth
 import { KEYPAIR_SEED_STORE_KEY } from "@/modules/auth/constants";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useToast } from "@/lib/hooks/useToast";
+import { sessionExpiredToast } from "@/lib/hooks/toastCatalog";
 import { useApi } from "@/lib/contexts/ApiContext";
 
 export type AuthStatus = "checking" | "authenticated" | "unauthenticated";
@@ -115,11 +116,7 @@ export function AuthProvider({
   React.useEffect(() => {
     const handler = (_signinUrl?: string): void => {
       clearLocalAuth();
-      showToast({
-        title: "Session expired",
-        description: "Sign in again to use cloud models.",
-        tone: "warning",
-      });
+      showToast(sessionExpiredToast());
     };
     return setOnAuthExpired(handler);
   }, [setOnAuthExpired, clearLocalAuth, showToast]);

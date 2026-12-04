@@ -96,8 +96,9 @@ export function Composer({
     if (restoreText === null) return;
     const restored = takeRestore(chatId);
     if (restored === null) return;
-    setText((current) => (current.trim().length > 0 ? `${restored}\n${current}` : restored));
-  }, [chatId, restoreText, takeRestore]);
+    setText((current) => (current.trim().length > 0 ? `${restored.text}\n${current}` : restored.text));
+    restored.attachments?.forEach(onAttach);
+  }, [chatId, onAttach, restoreText, takeRestore]);
   // An edit belongs to its chat: leaving the chat drops it.
   useEffect(() => stopEdit, [chatId, stopEdit]);
   const haptics = useHaptics();
@@ -211,6 +212,11 @@ export function Composer({
   const handleSubmit = useCallback((): void => {
     if (!isStopMode) handleSend();
   }, [handleSend, isStopMode]);
+  // The failed-send toast's Try Again sends what the field holds now, through the same path as Return.
+  const submitRef = useRef<() => void>(handleSubmit);
+  submitRef.current = handleSubmit;
+  const registerSender = useComposerRestoreStore((st) => st.registerSender);
+  useEffect(() => registerSender({ chatId, send: () => submitRef.current() }), [chatId, registerSender]);
   return (
     <ComposerView
       text={text}

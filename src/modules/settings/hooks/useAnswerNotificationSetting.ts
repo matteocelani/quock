@@ -3,7 +3,7 @@
 import { useCallback, useEffect } from "react";
 import { AppState } from "react-native";
 import { useToast } from "@/lib/hooks/useToast";
-import { notificationsDeniedToast } from "@/lib/hooks/toastCatalog";
+import { notificationsDeniedToast, notifyFailedToast } from "@/lib/hooks/toastCatalog";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import {
   hasAnswerNotificationPermission,
@@ -36,21 +36,15 @@ export function useAnswerNotificationSetting(): UseAnswerNotificationSettingResu
         .catch((err: unknown) => {
           console.warn("[settings] notification permission failed:", err);
           setEnabled(false);
-          toast({
-            title: "Couldn't turn on notifications.",
-            description: "Try again in a moment.",
-            tone: "error",
-            action: {
-              label: "Try Again",
-              onPress: (): void => {
-                requestAnswerNotificationPermission()
-                  .then(setEnabled)
-                  .catch((retryErr: unknown) => {
-                    console.warn("[settings] notification permission retry failed:", retryErr);
-                  });
-              },
-            },
-          });
+          toast(
+            notifyFailedToast((): void => {
+              requestAnswerNotificationPermission()
+                .then(setEnabled)
+                .catch((retryErr: unknown) => {
+                  console.warn("[settings] notification permission retry failed:", retryErr);
+                });
+            }),
+          );
         });
     },
     [setEnabled, toast],

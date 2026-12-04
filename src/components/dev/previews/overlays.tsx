@@ -6,7 +6,6 @@ import BatteryFull from "lucide-react-native/icons/battery-full";
 import Compass from "lucide-react-native/icons/compass";
 import Globe from "lucide-react-native/icons/globe";
 import LinkIcon from "lucide-react-native/icons/link";
-import Link2Off from "lucide-react-native/icons/link-2-off";
 import Lock from "lucide-react-native/icons/lock";
 import Reply from "lucide-react-native/icons/reply";
 import ShareIcon from "lucide-react-native/icons/share";
@@ -22,7 +21,7 @@ import { ChatHome } from "@/components/chat/ChatHome";
 import { previews as homePreviews } from "@/components/dev/previews/home";
 import { previews as onboardingPreviews } from "@/components/dev/previews/onboarding";
 import { previews as settingsPreviews } from "@/components/dev/previews/settings";
-import { NoticeScreen } from "@/components/global/NoticeScreen";
+import { LinkFailedScreen } from "@/components/global/LinkFailedScreen";
 import { devPreviewMessageMenu } from "@/components/global/UserMessageMenu";
 import { StorageErrorScreen } from "@/components/global/StorageErrorScreen";
 import { ToastCapsule } from "@/components/global/ToastContext";
@@ -34,7 +33,31 @@ import type { ChatSummary, DbAttachment, DbChat, DbMessage, DbMessageSource, Mes
 import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useToast } from "@/lib/hooks/useToast";
-import { notifyAskToast } from "@/lib/hooks/toastCatalog";
+import {
+  attachLimitToast,
+  branchFailedToast,
+  branchReadyElsewhereToast,
+  branchReadyToast,
+  cameraDeniedToast,
+  chatChangeFailedToast,
+  chatDeletedToast,
+  continueFailedToast,
+  copyFailedToast,
+  documentTrimmedToast,
+  editFailedToast,
+  linkFailedToast,
+  modelReadyToast,
+  noMailAccountToast,
+  notificationsDeniedToast,
+  notifyAskToast,
+  notifyFailedToast,
+  partialAttachToast,
+  removeModelFailedToast,
+  retryFailedToast,
+  sendFailedToast,
+  sessionExpiredToast,
+  signOutFailedToast,
+} from "@/lib/hooks/toastCatalog";
 import type { ToastOptions } from "@/lib/stores/toast.store";
 import { useUIStore } from "@/lib/stores/ui.store";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -325,88 +348,35 @@ function DrawerToastFrame(): React.ReactElement {
   );
 }
 
-const TOAST_INFO: ToastOptions = {
-  title: "Model downloaded",
-  description: "qwen3.5:2b · 1.6 GB · runs offline",
-  tone: "success",
-  action: { label: "Use", onPress: noop },
-};
-const TOAST_WARNING: ToastOptions = {
-  title: "Only 2 more files fit",
-  description: "A message carries up to 8 attachments.",
-  tone: "warning",
-};
-const TOAST_ERROR: ToastOptions = {
-  title: "Couldn’t send",
-  description: "Check your connection.",
-  tone: "error",
-  action: { label: "Try Again", onPress: noop },
-};
-const TOAST_SEND_FAILED: ToastOptions = {
-  title: "Couldn't send.",
-  description: "Check your connection. Your text is back in the composer.",
-  tone: "error",
-  action: { label: "Try Again", onPress: noop },
-};
-const TOAST_UNDO: ToastOptions = {
-  title: "Chat deleted",
-  tone: "success",
-  action: { label: "Undo", onPress: noop },
-};
-const TOAST_SESSION: ToastOptions = {
-  title: "Session expired",
-  description: "Sign in again to use cloud models.",
-  tone: "warning",
-};
-const TOAST_TRIMMED: ToastOptions = {
-  title: "Document trimmed",
-  description: "Too much text to send in full; the newest parts were kept.",
-  tone: "warning",
-};
-// The 70-system frames word these two as they stood then; the catalog's newer copy is what the app sends.
-const TOAST_CAMERA: ToastOptions = {
-  title: "Camera access is off",
-  description: "Allow it in iOS Settings to take photos.",
-  tone: "info",
-  action: { label: "Open Settings", onPress: noop },
-};
-const TOAST_NOTIFY_OFF: ToastOptions = {
-  title: "Notifications are off for Quock",
-  description: "Turn them on in iOS Settings.",
-  tone: "info",
-  action: { label: "Open Settings", onPress: noop },
-};
+// The catalogue (65-toasts.html) is the source of truth; the 60/70 frames that word these otherwise are older drafts.
+const TOAST_INFO = modelReadyToast("qwen3.5:2b", "1.6 GB", noop);
+const TOAST_WARNING = partialAttachToast(2, 5, true, 8);
+const TOAST_SEND_FAILED = sendFailedToast(noop);
+const TOAST_UNDO = chatDeletedToast(noop);
+const TOAST_SESSION = sessionExpiredToast();
+const TOAST_TRIMMED = documentTrimmedToast();
+const TOAST_CAMERA = cameraDeniedToast();
+const TOAST_NOTIFY_OFF = notificationsDeniedToast();
 const TOAST_ASK = notifyAskToast("Cherry blossoms in Kyoto", noop);
 
-interface CatalogEntry {
-  tone: ToastOptions["tone"];
-  title: string;
-  description?: string;
-  action?: string;
-}
-const E = "error" as const;
+// The catalogue frame, built from the same builders the app calls; only the per-file warnings are worded in place.
 const W = "warning" as const;
-const I = "info" as const;
-const S = "success" as const;
-const CATALOG: Record<string, readonly CatalogEntry[]> = {
-  Auth: [
-    { tone: W, title: "Session expired", description: "Sign in again to use cloud models." },
-    { tone: E, title: "Couldn't sign out.", description: "Check your connection, then try again.", action: "Try Again" },
-  ],
+const CATALOG: Record<string, readonly ToastOptions[]> = {
+  Auth: [sessionExpiredToast(), signOutFailedToast(noop)],
   Chat: [
-    { tone: E, title: "Couldn't send.", description: "Check your connection. Your text is back in the composer.", action: "Try Again" },
-    { tone: E, title: "Couldn't retry this reply.", description: "Check your connection, then try again.", action: "Try Again" },
-    { tone: E, title: "Couldn't continue this reply.", description: "Check your connection, then try again.", action: "Try Again" },
-    { tone: E, title: "Couldn't send your edit.", description: "Check your connection. Your edit is back in the composer.", action: "Try Again" },
-    { tone: E, title: "Couldn't create the branch.", description: "This iPhone may be low on storage.", action: "Try Again" },
-    { tone: E, title: "Couldn't copy the reply.", description: "The clipboard isn't available right now.", action: "Try Again" },
-    { tone: S, title: "Branch ready", description: "Branch – Cherry blossoms in Kyoto", action: "Open Original" },
-    { tone: I, title: "Branch ready", description: "It's at the top of your chats.", action: "Open" },
+    sendFailedToast(noop),
+    retryFailedToast(noop),
+    continueFailedToast(noop),
+    editFailedToast(noop),
+    branchFailedToast(noop),
+    copyFailedToast(noop),
+    branchReadyToast("Branch – Cherry blossoms in Kyoto", noop),
+    branchReadyElsewhereToast(noop),
   ],
   "Attachments and PDFs": [
-    { tone: I, title: "You can attach up to 8 images", description: "Remove one to add another." },
-    { tone: I, title: "You can attach up to 8 files", description: "Remove one to add another." },
-    { tone: W, title: "Only 2 of 5 files attached", description: "A message carries up to 8 attachments." },
+    attachLimitToast("images", 8),
+    attachLimitToast("files", 8),
+    partialAttachToast(2, 5, true, 8),
     { tone: W, title: "Couldn't read lease-2026.pdf.", description: "It's password protected. Your message was sent without it." },
     { tone: W, title: "Couldn't read invoice.pdf.", description: "It's damaged, or not really a PDF. Your message was sent without it." },
     { tone: W, title: "Couldn't save notes.txt.", description: "Your message was sent without it." },
@@ -416,30 +386,22 @@ const CATALOG: Record<string, readonly CatalogEntry[]> = {
     { tone: W, title: "Some pages were left out", description: "Only the first 30 pages of a scan are read." },
     { tone: W, title: "Some pages were left out", description: "Some pages were too large to send." },
     { tone: W, title: "Some pages were left out", description: "Some pages couldn't be prepared." },
-    { tone: W, title: "Document trimmed", description: "Too much text to send in full; the newest parts were kept." },
-    { tone: I, title: "Camera access is off", description: "Allow it in Settings to take photos.", action: "Open Settings" },
+    documentTrimmedToast(),
+    cameraDeniedToast(),
   ],
   "Chats drawer": [
-    { tone: S, title: "Chat deleted", action: "Undo" },
-    { tone: E, title: "Couldn't delete the chat.", description: "Quock couldn't save the change on this iPhone.", action: "Try Again" },
-    { tone: E, title: "Couldn't rename the chat.", description: "Quock couldn't save the change on this iPhone.", action: "Try Again" },
-    { tone: E, title: "Couldn't pin the chat.", description: "Quock couldn't save the change on this iPhone.", action: "Try Again" },
-    { tone: E, title: "Couldn't unpin the chat.", description: "Quock couldn't save the change on this iPhone.", action: "Try Again" },
+    chatDeletedToast(noop),
+    chatChangeFailedToast("delete", noop),
+    chatChangeFailedToast("rename", noop),
+    chatChangeFailedToast("pin", noop),
+    chatChangeFailedToast("unpin", noop),
   ],
-  Settings: [
-    { tone: E, title: "Couldn't delete your chats.", description: "Quock couldn't save the change on this iPhone.", action: "Try Again" },
-    { tone: E, title: "Couldn't delete all data.", description: "Check your connection, then try again.", action: "Try Again" },
-    { tone: E, title: "Couldn't open the link.", description: "Copy it and open it in Safari.", action: "Copy Link" },
-    { tone: I, title: "No Mail account on this iPhone", description: "Write to hello@ollama.com.", action: "Copy Address" },
-  ],
+  Settings: [linkFailedToast("https://ollama.com"), noMailAccountToast("hello@ollama.com")],
   Models: [
-    { tone: S, title: "qwen3.5:2b is ready", description: "1.6 GB · works offline", action: "Use" },
-    { tone: E, title: "Couldn't remove qwen3.5:2b.", description: "It's still loading. Try again in a moment.", action: "Try Again" },
+    modelReadyToast("qwen3.5:2b", "1.6 GB", noop),
+    removeModelFailedToast("qwen3.5:2b", "It's still loading. Try again in a moment.", noop),
   ],
-  Notifications: [
-    { tone: I, title: "Notifications are off for Quock", description: "Allow them in Settings to hear when a reply finishes.", action: "Open Settings" },
-    { tone: E, title: "Couldn't turn on notifications.", description: "Try again in a moment.", action: "Try Again" },
-  ],
+  Notifications: [notificationsDeniedToast(), notifyFailedToast(noop)],
 };
 
 function Catalog(): React.ReactElement {
@@ -454,7 +416,7 @@ function Catalog(): React.ReactElement {
               tone={entry.tone ?? "info"}
               title={entry.title}
               {...(entry.description !== undefined ? { description: entry.description } : {})}
-              {...(entry.action !== undefined ? { actionLabel: entry.action } : {})}
+              {...(entry.action !== undefined ? { actionLabel: entry.action.label } : {})}
             />
           ))}
         </View>
@@ -722,7 +684,7 @@ export const previews: Record<string, () => React.ReactElement> = {
   ),
   "Overlays · toast error": () => (
     <ChatFrame name="toast-error" turns={SCRAPER} draft="Can you add retries with backoff to the scraper?">
-      <HeldToast options={TOAST_ERROR} />
+      <HeldToast options={TOAST_SEND_FAILED} />
     </ChatFrame>
   ),
   "Toasts · catalog": () => <Catalog />,
@@ -774,23 +736,12 @@ export const previews: Record<string, () => React.ReactElement> = {
   ),
 };
 
-// An unknown link: the shared notice under the header that stays on /c.
+// The real not-found screen; the cloud list is seeded so the pill shows the default model without the network.
 function LinkFailedFrame(): React.ReactElement {
   const queryClient = useQueryClient();
   useState(() => {
     queryClient.setQueryData(queryKeys.cloudModels(), CLOUD);
     return null;
   });
-  return (
-    <View className="flex-1 bg-background">
-      <NoticeScreen
-        icon={Link2Off}
-        title="This link can’t be opened"
-        body="It may be incomplete, or made for a newer version of Quock."
-        actionLabel="New Chat"
-        onAction={noop}
-      />
-      <FloatingHeader chatId={null} onNewChat={noop} />
-    </View>
-  );
+  return <LinkFailedScreen />;
 }

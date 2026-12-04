@@ -400,17 +400,18 @@ export class ChatRepository {
     await this.db.runAsync("DELETE FROM chats WHERE id = ?", [id]);
   }
   // Removes chats that never received a single message. `keepId` excludes the user's currently-open chat so we don't delete the row the Composer is about to append messages to (FK violation).
+  // A chat named before its first message (More › Rename… on an empty chat) was kept on purpose, so it stays.
   async deleteEmpty(keepId?: ChatId): Promise<number> {
     const userId = this.getUserId();
     if (keepId !== undefined) {
       const result = await this.db.runAsync(
-        "DELETE FROM chats WHERE user_id = ? AND id != ? AND NOT EXISTS (SELECT 1 FROM messages WHERE chat_id = chats.id)",
+        "DELETE FROM chats WHERE user_id = ? AND id != ? AND title = '' AND NOT EXISTS (SELECT 1 FROM messages WHERE chat_id = chats.id)",
         [userId, keepId],
       );
       return result.changes;
     }
     const result = await this.db.runAsync(
-      "DELETE FROM chats WHERE user_id = ? AND NOT EXISTS (SELECT 1 FROM messages WHERE chat_id = chats.id)",
+      "DELETE FROM chats WHERE user_id = ? AND title = '' AND NOT EXISTS (SELECT 1 FROM messages WHERE chat_id = chats.id)",
       [userId],
     );
     return result.changes;

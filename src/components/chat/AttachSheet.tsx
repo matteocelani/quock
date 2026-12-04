@@ -15,7 +15,7 @@ import { buildAttachment, deriveFilename } from "@/modules/chat/lib/attachmentDr
 import { readUriAsBytes } from "@/modules/chat/lib/imageUpload";
 import { baseAnimationDurationMs } from "@/lib/design/motion";
 import { useToast } from "@/lib/hooks/useToast";
-import { cameraDeniedToast } from "@/lib/hooks/toastCatalog";
+import { attachLimitToast, cameraDeniedToast, partialAttachToast } from "@/lib/hooks/toastCatalog";
 import { componentLayout, strokeWidth } from "@/lib/design/tokens";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -51,11 +51,7 @@ export function AttachPanel({
   // The panel closes first so the picker opens over a clean composer; a cancelled pick just leaves it closed.
   const handleCamera = useCallback(async (): Promise<void> => {
     if (currentCount >= ATTACHMENT_SELECTION_LIMIT) {
-      toast({
-        title: `You can attach up to ${ATTACHMENT_SELECTION_LIMIT} images`,
-        description: "Remove one to add another.",
-        tone: "info",
-      });
+      toast(attachLimitToast("images", ATTACHMENT_SELECTION_LIMIT));
       return;
     }
     onClose();
@@ -94,21 +90,12 @@ export function AttachPanel({
     // Cap the picker to slots left on the running total — selectionLimit only bounds one pick session, so reopening the sheet would otherwise stack past the cap.
     const remaining = ATTACHMENT_SELECTION_LIMIT - currentCount;
     if (remaining <= 0) {
-      toast({
-        title: `You can attach up to ${ATTACHMENT_SELECTION_LIMIT} images`,
-        description: "Remove one to add another.",
-        tone: "info",
-      });
+      toast(attachLimitToast("images", ATTACHMENT_SELECTION_LIMIT));
       return;
     }
     onClose();
     try {
-      const permission =
-        await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        console.warn("AttachSheet: photo library permission denied");
-        return;
-      }
+      // The system photo picker runs outside Quock and needs no library permission, so none is asked for.
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ["images"],
         // Pick several photos in one trip instead of reopening the sheet per image; the OS picker handles the multi-select + confirm UI.
@@ -148,11 +135,7 @@ export function AttachPanel({
     // otherwise stack past the cap.
     const remaining = ATTACHMENT_SELECTION_LIMIT - currentCount;
     if (remaining <= 0) {
-      toast({
-        title: `You can attach up to ${ATTACHMENT_SELECTION_LIMIT} files`,
-        description: "Remove one to add another.",
-        tone: "info",
-      });
+      toast(attachLimitToast("files", ATTACHMENT_SELECTION_LIMIT));
       return;
     }
     onClose();
@@ -196,14 +179,7 @@ export function AttachPanel({
       const attached = attempted - unread;
       const overCap = result.assets.length - attempted;
       if (unread > 0 || overCap > 0) {
-        toast({
-          title: `Only ${attached} of ${result.assets.length} files attached`,
-          description:
-            overCap > 0
-              ? `A message carries up to ${ATTACHMENT_SELECTION_LIMIT} attachments.`
-              : "Some files couldn't be read.",
-          tone: "warning",
-        });
+        toast(partialAttachToast(attached, result.assets.length, overCap > 0, ATTACHMENT_SELECTION_LIMIT));
       }
     } catch (err) {
       console.warn("AttachSheet: document picker failed", err);
