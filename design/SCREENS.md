@@ -13,7 +13,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 - **Spec**: ═════════════════════════ 1. Foundations ═════════════════════════
 - **Code target**: `src/components/ui/`
 - **Builds with**: `Section` (its label, grouped card and footer, a string or a node; `isRaised` on a sheet or the drawer) · `ChatHome` / `EmptyState` (the greeting) · `ListRow` (disclosure chevron included; `iconTint` draws the tinted leading icon; `renderGlyph` puts a brand mark or the bear in the same tile; `isValueBadge` draws the value as a capsule, Plan) · `Sheet` + `SheetHeader` (scrim, detents and grabber belong to `Sheet`; the grabber only on a sheet with more than one detent; `layout="floating"` is a small fixed card riding the keyboard, Edit Fact; `layout="bare"` hosts an action sheet's own cards, Clear chats)
-- **Built**: `src/lib/design/tokens.ts`
+- **Built**: `src/lib/design/tokens/colors.ts`
 
 ### Components · Header
 - **Key**: `00-components.html#Components · Header`

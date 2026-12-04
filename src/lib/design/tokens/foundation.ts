@@ -1,0 +1,207 @@
+// Apple's standard spring/easing curve, exported as a 4-tuple for Reanimated.
+export const spring = [0.32, 0.72, 0, 1] as const;
+export type CubicBezier = typeof spring;
+
+// Millisecond durations matching the design system.
+export const timings = {
+  fast: 120,
+  base: 180,
+  slow: 240,
+  page: 320,
+} as const;
+export type DesignTimings = typeof timings;
+
+// Named behaviours keep fast/base/slow from becoming misleading at call sites.
+export const timingsNamed = {
+  press: 60,
+  trailingFade: 140,
+  focus: 200,
+  sheetSlide: 220,
+  searchHitFade: 600,
+  swipeCloseTail: 260,
+  // A fast shimmer cycle reads as stuck in a loop; a slow one reads as working.
+  shimmerSweep: 1500,
+  // The drawer choreography needs enough time for its page, zoom, veil and icon to be read.
+  drawerOpen: 500,
+  drawerClose: 420,
+  copyFeedback: 1000,
+  spinnerRotation: 833,
+  routeSpinnerDefer: 250,
+  answeringCycle: 1200,
+  sheetCloseTail: 350,
+} as const;
+export type DesignTimingsNamed = typeof timingsNamed;
+
+// Lucide glyph sizes are numeric props, not Tailwind classes.
+export const iconSize = {
+  "2xs": 10,
+  xs: 12,
+  sm: 14,
+  md: 16,
+  lg: 18,
+  xl: 20,
+  "2xl": 24,
+  "3xl": 28,
+  orb: 22,
+} as const;
+export type DesignIconSize = typeof iconSize;
+
+export const strokeWidth = {
+  thin: 1.4,
+  regular: 1.6,
+  medium: 1.8,
+  bold: 2,
+  heavy: 2.2,
+  max: 2.4,
+  strong: 2.6,
+} as const;
+export type DesignStrokeWidth = typeof strokeWidth;
+
+// Lucide and Reanimated do not accept Tailwind opacity utilities.
+export const opacity = {
+  pressBrightnessBoost: 0.08,
+  pressTintMax: 0.1,
+  midpoint: 0.4,
+  disabled: 0.4,
+  // Slightly less dim than GlassOrb so Pressable chevrons stay legible.
+  pressDisabled: 0.45,
+  half: 0.5,
+  tint: 0.8,
+  pillToggleWash: 0.12,
+  dropHalo: 0.14,
+  actionIdle: 0.72,
+  actionOff: 0.28,
+  promiseWash: 0.14,
+  hueWash: 0.15,
+} as const;
+export type DesignOpacity = typeof opacity;
+
+// MaskedView and SVG masks read alpha, so these mean show and hide rather than palette colors.
+export const maskPaint = { opaque: "#000000", clear: "rgba(0,0,0,0)" } as const;
+
+// NativeWind has no z-index utility past z-50, so layers flow through numeric styles.
+export const zLayer = {
+  composer: 20,
+  header: 30,
+  menu: 40,
+  drawer: 45,
+  toast: 50,
+  dialog: 10000,
+} as const;
+export type DesignZLayer = typeof zLayer;
+
+export const motion = {
+  scaleFrom: 0.5,
+  scaleCheckBase: 0.6,
+  scaleCheckRange: 0.4,
+  scalePressDefault: 0.97,
+  scalePressFirm: 0.94,
+  scalePressTight: 0.92,
+  scalePressXTight: 0.9,
+  swipeFriction: 2,
+  swipeRightThreshold: 40,
+  // Keeps the Switch thumb inside its track throughout the spring.
+  thumbOvershoot: 0.05,
+  scaleDialogFrom: 0.94,
+} as const;
+export type DesignMotion = typeof motion;
+
+// Numeric hit targets and surface dimensions consumed by primitive props.
+export const size = {
+  iconHeroBack: 22,
+  iconRowBrand: 17,
+  // The solid X mark is smaller so its weight matches the outlined brand marks beside it.
+  iconRowBrandX: 15,
+  iconRowBear: 20,
+  avatarHeader: 28,
+  hitTargetMin: 44,
+  segmentedSlot: 208,
+  avatarDefault: 36,
+  settingsAvatar: 88,
+  spinnerDefault: 18,
+  actionIconBoxWidth: 36,
+  actionIconBoxHeight: 32,
+  actionIconHitSlop: { top: 6, bottom: 6, left: 4, right: 4 },
+  versionPagerButtonWidth: 30,
+  versionPagerHeight: 34,
+  versionPagerIcon: 15,
+  versionPagerStroke: 2.4,
+  versionPagerOffOpacity: 0.35,
+  versionPagerOffsetLeft: -8,
+  // Pulls the pager in so it costs the thread no extra height.
+  versionPagerOffsetVertical: -6,
+  branchBannerHeight: 30,
+  branchBannerGap: 5,
+  branchBannerIcon: 14,
+} as const;
+export type DesignSize = typeof size;
+
+// NativeWind has no React Native shadow utility map, so recipes flow through numeric styles.
+export const shadow = {
+  thumb: { opacity: 0.15, radius: 2, offsetY: 2, elevation: 2 },
+  dialog: { opacity: 0.24, radius: 30, offsetY: 12, elevation: 12 },
+  orb: { opacity: 0.1, radius: 8, offsetY: 3, elevation: 3 },
+} as const;
+export type DesignShadows = typeof shadow;
+export type DesignShadowRecipe = DesignShadows[keyof DesignShadows];
+
+// Fabric paints inset shadows under children: ring sits on the unclipped wrapper and highlight on a clipped overlay.
+export const boxShadow = {
+  glass: {
+    light: {
+      ring: "0 0 0 0.5px #ebebeb, 0 8px 24px rgba(0,0,0,0.12)",
+      highlight:
+        "inset 0 1px 1px rgba(255,255,255,0.55), inset 0 -1px 1px rgba(255,255,255,0.2)",
+    },
+    dark: {
+      // A light rim reads as a bright outline on the black page, so Dark draws no hairline.
+      ring: "0 8px 24px rgba(0,0,0,0.4)",
+      highlight:
+        "inset 0 1px 1px rgba(255,255,255,0.18), inset 0 -1px 1px rgba(255,255,255,0.06)",
+    },
+  },
+  pageEdge: {
+    light: "-6px 0 18px rgba(0,0,0,0.06)",
+    dark: "-6px 0 18px rgba(0,0,0,0.5)",
+  },
+  // Contained glass has less air around it, so the ambient lift must not spill onto neighbouring rows.
+  glassContained: {
+    light: {
+      ring: "0 0 0 0.5px #ebebeb, 0 1px 4px rgba(0,0,0,0.08)",
+      highlight:
+        "inset 0 1px 1px rgba(255,255,255,0.55), inset 0 -1px 1px rgba(255,255,255,0.2)",
+    },
+    dark: {
+      ring: "0 1px 4px rgba(0,0,0,0.25)",
+      highlight:
+        "inset 0 1px 1px rgba(255,255,255,0.18), inset 0 -1px 1px rgba(255,255,255,0.06)",
+    },
+  },
+  // The kit's sub-pixel sheet side speculars are omitted because they read as noise at card scale.
+  sheet: {
+    light: "0 0 0 0.5px #dbdbdb, 0 8px 48px rgba(0,0,0,0.25)",
+    dark: "0 0 0 0.5px rgba(255,255,255,0.15), 0 8px 48px rgba(0,0,0,0.5)",
+  },
+  control: "0 2px 6px rgba(0,0,0,0.08)",
+  composerCard: "0 6px 24px rgba(0,0,0,0.08)",
+  attachStrip: "0 8px 24px rgba(0,0,0,0.1)",
+  attachRemove: "0 0 0 0.5px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.14)",
+  actionSheet: "0 8px 32px rgba(0,0,0,0.18)",
+  fileTile: "0 1px 2px rgba(0,0,0,0.06)",
+  drawerRowOn: "0 1px 3px rgba(0,0,0,0.06)",
+  liftedRow: "0 12px 32px rgba(0,0,0,0.18)",
+  stateTile: "0 12px 30px rgba(0,0,0,0.1)",
+  profileAvatar: "0 8px 24px rgba(0,0,0,0.07)",
+  liftedChip: "0 10px 30px rgba(0,0,0,0.18)",
+  // The web glow's 50px tier was rasterised only to be masked away; its inset half is invisible over white text.
+  excerptRim: [
+    "0 0 0 1px rgba(245,218,163,1)",
+    "0 0 1px rgba(245,218,163,0.6)",
+    "0 0 3px rgba(245,218,163,0.5)",
+    "0 0 6px rgba(245,218,163,0.4)",
+    "0 0 15px rgba(245,218,163,0.3)",
+    "0 0 24px 2px rgba(245,218,163,0.2)",
+  ].join(", "),
+} as const;
+export type DesignBoxShadow = typeof boxShadow;
+export type DesignBoxShadowGlass = DesignBoxShadow["glass"]["light"];
