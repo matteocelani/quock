@@ -1,13 +1,8 @@
-// Toast viewport — renders the top-most queued item from `useToastStore`. Mounted once in `_layout.tsx`. Full-width glass capsule: tone icon, title, optional body and a trailing action.
+// Places the top-most queued toast from `useToastStore`: under the floating header in chat, under the safe area over a
+// sheet, across the drawer while it is open. Mounted once in `_layout.tsx`, and once inside each sheet's Modal.
 
-import AlertTriangle from "lucide-react-native/icons/triangle-alert";
-import BellRing from "lucide-react-native/icons/bell-ring";
-import CircleCheck from "lucide-react-native/icons/circle-check";
-import Info from "lucide-react-native/icons/info";
-import XCircle from "lucide-react-native/icons/circle-x";
-import { type LucideIcon } from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
-import { AccessibilityInfo, Text, View, useWindowDimensions, type AccessibilityActionEvent } from "react-native";
+import { AccessibilityInfo, useWindowDimensions, type AccessibilityActionEvent } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   runOnJS,
@@ -17,122 +12,15 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ToastCapsule } from "@/components/patterns/Toast";
 import { useFadeProgress } from "@/lib/hooks/useFadeProgress";
 import { useHaptics } from "@/lib/hooks/useHaptics";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { baseAnimationDurationMs } from "@/lib/design/motion";
-import { componentLayout, strokeWidth, zLayer } from "@/lib/design/tokens";
-import { Button } from "@/components/ui/Button";
-import { GlassOrb } from "@/components/ui/GlassOrb";
-import { useToastStore, type ToastGlyph, type ToastItem, type ToastTone } from "@/lib/stores/toast.store";
+import { componentLayout, zLayer } from "@/lib/design/tokens";
+import { useToastStore, type ToastItem } from "@/lib/stores/toast.store";
 import { useUIStore } from "@/lib/stores/ui.store";
 
 const T = componentLayout.toast;
-
-export type {
-  ToastItem,
-  ToastOptions,
-  ToastTone,
-} from "@/lib/stores/toast.store";
-
-const TONE_ICON: Record<ToastTone, LucideIcon> = {
-  info: Info,
-  success: CircleCheck,
-  warning: AlertTriangle,
-  error: XCircle,
-};
-
-const GLYPH_ICON: Record<ToastGlyph, LucideIcon> = {
-  bellRing: BellRing,
-};
-
-export interface ToastCapsuleProps {
-  tone: ToastTone;
-  title: string;
-  description?: string;
-  actionLabel?: string;
-  onAction?: () => void;
-  icon?: ToastGlyph;
-}
-
-// The capsule alone, so the catalog preview can lay every toast out at once. At accessibility sizes it stacks: icon and
-// title, then the body, then the action as a full-width button.
-// design: 00-components.html#Components · Toasts and notices
-export function ToastCapsule({
-  tone,
-  title,
-  description,
-  actionLabel,
-  onAction,
-  icon,
-}: ToastCapsuleProps): React.ReactElement {
-  const colors = useThemeColors();
-  const isStacked = useIsLargeText();
-  const toneColor =
-    tone === "success"
-      ? colors.green
-      : tone === "error"
-        ? colors.destructive
-        : tone === "warning"
-          ? colors.orange
-          : colors.blue;
-  const ToneIcon = icon !== undefined ? GLYPH_ICON[icon] : TONE_ICON[tone];
-  const hasAction = actionLabel !== undefined;
-  if (isStacked) {
-    const S = T.stacked;
-    return (
-      <GlassOrb variant="regular" borderRadius={S.radius}>
-        <View style={{ gap: S.gap, paddingTop: S.padTop, paddingRight: S.padRight, paddingBottom: S.padBottom, paddingLeft: S.padLeft }}>
-          <View className="flex-row items-start" style={{ gap: S.headGap }}>
-            <View style={{ paddingTop: S.iconTop }}>
-              <ToneIcon size={S.iconSize} color={toneColor} strokeWidth={strokeWidth.heavy} />
-            </View>
-            <Text className="flex-1 font-sans font-semibold text-subhead text-foreground">{title}</Text>
-          </View>
-          {description !== undefined ? (
-            <Text className="font-sans text-footnote text-label-secondary">{description}</Text>
-          ) : null}
-          {hasAction ? (
-            <Button variant="secondary" size="lg" fullWidth onPress={onAction}>
-              {actionLabel}
-            </Button>
-          ) : null}
-        </View>
-      </GlassOrb>
-    );
-  }
-  const padY = description !== undefined ? T.padY : T.padRight;
-  return (
-    <GlassOrb variant="regular" borderRadius={999} style={{ minHeight: T.minHeight }}>
-      <View
-        className="flex-row items-center"
-        style={{
-          minHeight: T.minHeight,
-          gap: T.gap,
-          paddingLeft: T.padLeft,
-          paddingRight: hasAction ? T.padRight : T.padRightBare,
-          paddingVertical: padY,
-        }}
-      >
-        <ToneIcon size={T.iconSize} color={toneColor} strokeWidth={strokeWidth.heavy} />
-        <View className="flex-1" style={{ gap: T.textGap }}>
-          <Text className="font-sans font-semibold text-subhead text-foreground">{title}</Text>
-          {description !== undefined ? (
-            <Text className="font-sans text-footnote text-label-secondary" numberOfLines={2}>
-              {description}
-            </Text>
-          ) : null}
-        </View>
-        {hasAction ? (
-          <Button variant="secondary" size="md" onPress={onAction}>
-            {actionLabel}
-          </Button>
-        ) : null}
-      </View>
-    </GlassOrb>
-  );
-}
 
 export interface ToastViewportProps {
   // Hosted inside a Sheet's Modal: anchor just below the Dynamic Island (no FloatingHeader exists over a sheet);

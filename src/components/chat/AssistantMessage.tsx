@@ -10,7 +10,7 @@ import ArrowRight from "lucide-react-native/icons/arrow-right";
 import Globe from "lucide-react-native/icons/globe";
 import RotateCw from "lucide-react-native/icons/rotate-cw";
 import { Button } from "@/components/ui/Button";
-import { Markdown } from "@/components/ui/Markdown";
+import { Markdown } from "@/components/chat/markdown/Markdown";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { iconSize, strokeWidth } from "@/lib/design/tokens";
 import { MessageBubble } from "@/components/chat/MessageBubble";

@@ -7,10 +7,6 @@
     "app/_layout.tsx -> src/lib/contexts/DbContext.tsx",
     "app/_layout.tsx -> src/lib/db/types.ts"
   ],
-  "upward": [
-    "src/components/ui/Sheet.tsx -> src/components/global/ToastContext.tsx",
-    "src/components/ui/markdown/NativeMarkdown.tsx -> src/components/global/SelectionActionsContext.tsx"
-  ],
   "kit-module": [
     "src/components/layout/FloatingHeader.tsx -> src/modules/chat/hooks/useIsNewChat.ts",
     "src/components/layout/FloatingHeader.tsx -> src/modules/models/hooks/useChatModel.ts",
@@ -18,7 +14,9 @@
   ],
   "kit-store": [
     "src/components/layout/FloatingHeader.tsx -> src/lib/stores/ui.store.ts",
-    "src/components/ui/Sheet.tsx -> src/lib/stores/ui.store.ts"
+    "src/components/layout/Sheet.tsx -> src/lib/stores/ui.store.ts",
+    "src/components/layout/ToastViewport.tsx -> src/lib/stores/toast.store.ts",
+    "src/components/layout/ToastViewport.tsx -> src/lib/stores/ui.store.ts"
   ],
   "lib-module": [
     "src/lib/onDevice/appleIntelligence.test.ts -> src/modules/models/hooks/useAvailableModels.ts"

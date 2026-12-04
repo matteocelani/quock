@@ -5,8 +5,8 @@ import React from "react";
 import { TextInput, View } from "react-native";
 import { SettingsPage } from "@/components/settings/SettingsPage";
 import { Button } from "@/components/ui/Button";
-import { ListRow } from "@/components/ui/ListRow";
-import { Section } from "@/components/ui/Section";
+import { ListRow } from "@/components/patterns/ListRow";
+import { Section } from "@/components/patterns/Section";
 import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import {

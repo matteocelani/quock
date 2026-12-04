@@ -3,7 +3,7 @@
 
 import React from "react";
 import { Text, View } from "react-native";
-import { SheetDragZone } from "@/components/ui/Sheet";
+import { SheetDragZone } from "@/components/layout/Sheet";
 import { sheetPrimitive, size } from "@/lib/design/tokens";
 
 export interface SheetHeaderProps {

@@ -8,7 +8,7 @@ import ArrowUpRight from "lucide-react-native/icons/arrow-up-right";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import ChevronsUpDown from "lucide-react-native/icons/chevrons-up-down";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import { RowSeparatorContext } from "@/components/ui/Section";
+import { RowSeparatorContext } from "@/components/patterns/Section";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { baseAnimationDurationMs, springEasing } from "@/lib/design/motion";

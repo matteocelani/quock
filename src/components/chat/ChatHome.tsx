@@ -53,7 +53,7 @@ import type { SearchHitTarget } from "@/modules/chat/types";
 import {
   SelectionActionsProvider,
   type SelectionActions,
-} from "@/components/global/SelectionActionsContext";
+} from "@/components/chat/SelectionActionsContext";
 import { ExcerptMenu } from "@/components/chat/ExcerptMenu";
 import { useReplyAnnouncements } from "@/components/chat/useReplyAnnouncements";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";

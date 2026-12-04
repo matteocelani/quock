@@ -10,7 +10,7 @@ import { ChatHome } from "@/components/chat/ChatHome";
 import { ChatNotice } from "@/components/chat/ChatNotice";
 import { usePreviewFlag } from "@/components/dev/usePreviewFlag";
 import { FloatingHeader } from "@/components/layout/FloatingHeader";
-import { Drawer } from "@/components/ui/Drawer";
+import { Drawer } from "@/components/layout/Drawer";
 import type { ChatSummary, DbChat, DbMessage, MessageSearchHit } from "@/lib/db/types";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { asChatId, asMessageId, type ChatId } from "@/lib/types/ids";

@@ -11,7 +11,7 @@ import Copy from "lucide-react-native/icons/copy";
 import Pencil from "lucide-react-native/icons/pencil";
 import ShareIcon from "lucide-react-native/icons/share";
 import { type LucideIcon } from "lucide-react-native";
-import { MenuLayer } from "@/components/ui/MenuLayer";
+import { MenuLayer } from "@/components/layout/MenuLayer";
 import { boxShadow, componentLayout, nativeMenu } from "@/lib/design/tokens";
 import { previewFlag } from "@/lib/dev/previewFlags";
 import { useHaptics } from "@/lib/hooks/useHaptics";

@@ -5,7 +5,7 @@ import { useRouter } from "expo-router";
 import Link2Off from "lucide-react-native/icons/link-2-off";
 import React, { useCallback } from "react";
 import { View } from "react-native";
-import { NoticeScreen } from "@/components/global/NoticeScreen";
+import { NoticeScreen } from "@/components/system/NoticeScreen";
 import { FloatingHeaderView } from "@/components/layout/FloatingHeader";
 import { useUIStore } from "@/lib/stores/ui.store";
 import { formatModelName } from "@/modules/models/lib/formatModelName";

@@ -122,11 +122,11 @@ Features today: `chat`, `auth`, `models`, `settings`.
 | Query keys factory | `src/lib/hooks/queryKeys.ts` |
 | Zustand store pattern | `src/lib/stores/ui.store.ts` |
 | Persistent store (MMKV) | `src/lib/stores/settings.store.ts` |
-| Sheet primitive (gesture, overlays slot) | `src/components/ui/Sheet.tsx` |
+| Sheet primitive (gesture, overlays slot) | `src/components/layout/Sheet.tsx` |
 | GlassOrb / Button primitives | `src/components/ui/{GlassOrb,Button}.tsx` |
 | Markdown parser (LLM-defensive) | `src/lib/markdown/parseMarkdown.ts` |
 | Floating header pattern | `src/components/layout/FloatingHeader.tsx` |
-| Native selectable reply text, context menus (iOS, `modules/native-text/`, JS wrappers in `src/lib/native/`; Android and Jest fall back to the React renderer and the old excerpt menu) | `src/components/ui/markdown/NativeMarkdown.tsx` · `src/components/global/UserMessageMenu.tsx` |
+| Native selectable reply text, context menus (iOS, `modules/native-text/`, JS wrappers in `src/lib/native/`; Android and Jest fall back to the React renderer and the old excerpt menu) | `src/components/chat/markdown/NativeMarkdown.tsx` · `src/components/chat/UserMessageMenu.tsx` |
 | Toast wording shared by 2+ call sites | `src/lib/hooks/toastCatalog.ts` (copy follows `design/v2/65-toasts.html`) |
 | Magic number registry (shared) | `src/lib/constants/magic-numbers.ts` |
 | Design decisions, class → code map · one screen · editing the design file | `DESIGN.md` · `design/SCREENS.md` · `design/README.md` |
@@ -276,7 +276,7 @@ Non-server hooks (theme, haptics, keyboard state) keep plain `useX` names.
 
 ### Sheets & modals
 
-- `<Sheet>` from `@/components/ui/Sheet` is the only sheet primitive. Never `@gorhom/bottom-sheet`.
+- `<Sheet>` from `@/components/layout/Sheet` is the only sheet primitive. Never `@gorhom/bottom-sheet`.
 - `<SheetHeader>` for the header row (title + optional left/right slots, 44pt height). All sheets consume it for visual unity.
 - Sheets render unconditionally as siblings of whatever owns their trigger — visibility is a prop, never a conditional render. A sheet mounted where its trigger is not lets the trigger raise a store flag nobody renders, which then fires late on the next screen.
 - `<Drawer>` is the second navigation primitive: a full page revealed by sliding the screen aside. A `<Sheet>` is a Modal in its own window and cannot move the screen, so it can never do this.

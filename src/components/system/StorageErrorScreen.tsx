@@ -2,7 +2,7 @@
 
 import HardDrive from "lucide-react-native/icons/hard-drive";
 import React from "react";
-import { NoticeScreen } from "@/components/global/NoticeScreen";
+import { NoticeScreen } from "@/components/system/NoticeScreen";
 
 export interface StorageErrorScreenProps {
   onRetry: () => void;

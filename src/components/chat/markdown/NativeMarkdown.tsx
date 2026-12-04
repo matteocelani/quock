@@ -9,7 +9,7 @@ import {
   selectionMenuItems,
   useOptionalSelectionActions,
   WEB_SEARCH_ACTION_ID,
-} from "@/components/global/SelectionActionsContext";
+} from "@/components/chat/SelectionActionsContext";
 import type { BlockNode } from "@/lib/markdown/parseMarkdown";
 import {
   buildPayload,

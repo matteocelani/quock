@@ -2,7 +2,7 @@
 
 import React from "react";
 import { View } from "react-native";
-import { UserMessageMenu, type UserMessageMenuProps } from "@/components/global/UserMessageMenu";
+import { UserMessageMenu, type UserMessageMenuProps } from "@/components/chat/UserMessageMenu";
 import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 

@@ -22,7 +22,7 @@ import Smartphone from "lucide-react-native/icons/smartphone";
 import Sparkles from "lucide-react-native/icons/sparkles";
 import SquarePen from "lucide-react-native/icons/square-pen";
 import { GlassOrb } from "@/components/ui/GlassOrb";
-import { ScrollEdgeBlur } from "@/components/ui/ScrollEdgeBlur";
+import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, iconSize, strokeWidth, zLayer } from "@/lib/design/tokens";
 import { APPLE_INTELLIGENCE_LABEL, isAppleIntelligenceModel } from "@/lib/onDevice/appleIntelligence";

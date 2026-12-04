@@ -13,7 +13,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { estimateMenuHeight, Menu, useMenuWidth, type MenuAction, type MenuSection } from "@/components/ui/Menu";
+import { estimateMenuHeight, Menu, useMenuWidth, type MenuAction, type MenuSection } from "@/components/patterns/Menu";
 import { springEasing, surfaceSpring } from "@/lib/design/motion";
 import { componentLayout, timings, zLayer } from "@/lib/design/tokens";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";

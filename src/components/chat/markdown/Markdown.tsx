@@ -13,7 +13,7 @@ import {
   type LayoutChangeEvent,
   type ViewStyle,
 } from "react-native";
-import { CodeBlock } from "@/components/ui/CodeBlock";
+import { CodeBlock } from "@/components/chat/markdown/CodeBlock";
 import { withAlpha } from "@/lib/design/color";
 import { componentLayout, nativeText } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -26,7 +26,7 @@ import {
   parseMarkdown,
 } from "@/lib/markdown/parseMarkdown";
 import { groupIntoUnits } from "@/lib/markdown/groupIntoUnits";
-import { NativeMarkdown } from "@/components/ui/markdown/NativeMarkdown";
+import { NativeMarkdown } from "@/components/chat/markdown/NativeMarkdown";
 import { blockToPlainText } from "@/lib/markdown/toPlainText";
 import { isNativeSelectionSupported } from "@/lib/native/NativeSelectableText";
 

@@ -19,9 +19,9 @@ import { hasCurrentAiConsent, useSettingsStore } from "@/lib/stores/settings.sto
 import { useUIStore } from "@/lib/stores/ui.store";
 import { useAdoptLocalChats } from "@/modules/auth/hooks/useAdoptLocalChats";
 import { resolveAuthRoute } from "@/modules/auth/lib/authRoute";
-import { ToastViewport } from "@/components/global/ToastContext";
-import { StorageErrorScreen } from "@/components/global/StorageErrorScreen";
-import { LaunchOutline } from "@/components/global/LaunchOutline";
+import { ToastViewport } from "@/components/layout/ToastViewport";
+import { StorageErrorScreen } from "@/components/system/StorageErrorScreen";
+import { LaunchOutline } from "@/components/onboarding/LaunchOutline";
 import {
   ThemeProvider,
   useTheme,

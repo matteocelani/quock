@@ -32,7 +32,7 @@ import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import { sheetSpring } from "@/lib/design/motion";
 import { boxShadow, sheetPrimitive, timingsNamed } from "@/lib/design/tokens";
 
-import { ToastViewport } from "@/components/global/ToastContext";
+import { ToastViewport } from "@/components/layout/ToastViewport";
 import { useUIStore } from "@/lib/stores/ui.store";
 
 export interface SheetProps {
