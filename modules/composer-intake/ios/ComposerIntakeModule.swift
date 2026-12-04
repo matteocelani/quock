@@ -5,12 +5,13 @@ import UniformTypeIdentifiers
 
 // Images that reach the composer from outside its field: Paste in the field's edit menu, and a drag from another app
 // dropped on the card. It also gives the field Shift-Return for a line break on a hardware keyboard. Both are written to the cache as a JPEG or PNG file and handed to JS as a plain description, so
-// the attachment draft treats them exactly like a photo picked from the library.
+// the attachment draft treats them exactly like a photo picked from the library. The app's hardware-keyboard shortcuts
+// (⌘N, ⌘F, Esc and ⌘.) live here too, since they share the composer's key handling.
 public class ComposerIntakeModule: Module {
   public func definition() -> ModuleDefinition {
     Name("ComposerIntake")
 
-    Events("onPasteImage", "onDropImage", "onDropHover")
+    Events("onPasteImage", "onDropImage", "onDropHover", "onKeyCommand")
 
     OnCreate {
       PasteInterceptor.shared.install()
@@ -22,6 +23,10 @@ public class ComposerIntakeModule: Module {
       }
       DropReceiver.shared.onImage = { [weak self] image in
         self?.sendEvent("onDropImage", image)
+      }
+      KeyCommandRouter.shared.install()
+      KeyCommandRouter.shared.onCommand = { [weak self] command in
+        self?.sendEvent("onKeyCommand", ["command": command])
       }
     }
 
@@ -40,6 +45,7 @@ public class ComposerIntakeModule: Module {
       PasteInterceptor.shared.onImage = nil
       DropReceiver.shared.onHover = nil
       DropReceiver.shared.onImage = nil
+      KeyCommandRouter.shared.onCommand = nil
     }
   }
 }
@@ -90,17 +96,17 @@ final class PasteInterceptor {
   func install() {
     guard !isInstalled else { return }
     isInstalled = true
-    swizzle(
+    swizzleMethod(
       UITextView.self,
       #selector(UITextView.paste(_:)),
       #selector(UITextView.quock_paste(_:))
     )
-    swizzle(
+    swizzleMethod(
       UITextView.self,
       #selector(UITextView.canPerformAction(_:withSender:)),
       #selector(UITextView.quock_canPerformAction(_:withSender:))
     )
-    swizzle(
+    swizzleMethod(
       UITextView.self,
       #selector(getter: UIResponder.keyCommands),
       #selector(getter: UITextView.quock_keyCommands)
@@ -116,21 +122,21 @@ final class PasteInterceptor {
     onImage?(described)
     return true
   }
+}
 
-  private func swizzle(_ cls: AnyClass, _ original: Selector, _ replacement: Selector) {
-    guard
-      let originalMethod = class_getInstanceMethod(cls, original),
-      let replacementMethod = class_getInstanceMethod(cls, replacement)
-    else { return }
-    // Added first so an inherited implementation is swapped on this class only, never on the superclass for everyone.
-    if class_addMethod(
-      cls, original, method_getImplementation(replacementMethod), method_getTypeEncoding(replacementMethod))
-    {
-      class_replaceMethod(
-        cls, replacement, method_getImplementation(originalMethod), method_getTypeEncoding(originalMethod))
-    } else {
-      method_exchangeImplementations(originalMethod, replacementMethod)
-    }
+private func swizzleMethod(_ cls: AnyClass, _ original: Selector, _ replacement: Selector) {
+  guard
+    let originalMethod = class_getInstanceMethod(cls, original),
+    let replacementMethod = class_getInstanceMethod(cls, replacement)
+  else { return }
+  // Added first so an inherited implementation is swapped on this class only, never on the superclass for everyone.
+  if class_addMethod(
+    cls, original, method_getImplementation(replacementMethod), method_getTypeEncoding(replacementMethod))
+  {
+    class_replaceMethod(
+      cls, replacement, method_getImplementation(originalMethod), method_getTypeEncoding(originalMethod))
+  } else {
+    method_exchangeImplementations(originalMethod, replacementMethod)
   }
 }
 
@@ -146,7 +152,8 @@ extension UITextView {
   @objc var quock_keyCommands: [UIKeyCommand]? {
     let inherited = self.quock_keyCommands
     guard isFirstResponder, PasteInterceptor.shared.isActive else { return inherited }
-    let lineBreak = UIKeyCommand(input: "\r", modifierFlags: .shift, action: #selector(UITextView.quock_insertLineBreak(_:)))
+    let lineBreak = UIKeyCommand(
+      title: "New Line", action: #selector(UITextView.quock_insertLineBreak(_:)), input: "\r", modifierFlags: .shift)
     lineBreak.wantsPriorityOverSystemBehavior = true
     return (inherited ?? []) + [lineBreak]
   }
@@ -166,6 +173,63 @@ extension UITextView {
       return true
     }
     return quock_canPerformAction(action, withSender: sender)
+  }
+}
+
+// MARK: - Hardware keyboard
+
+// The shortcuts any screen answers, listed in the ⌘ overlay. They sit on the window, the end of every responder chain,
+// so they work whether or not a field is being typed in; JS decides what each one does on the screen that is showing.
+final class KeyCommandRouter {
+  static let shared = KeyCommandRouter()
+  var onCommand: ((String) -> Void)?
+  private var isInstalled = false
+
+  lazy var commands: [UIKeyCommand] = {
+    let stop = #selector(UIWindow.quock_stopReply(_:))
+    let list = [
+      UIKeyCommand(title: "New Chat", action: #selector(UIWindow.quock_newChat(_:)), input: "n", modifierFlags: .command),
+      UIKeyCommand(
+        title: "Search Chats", action: #selector(UIWindow.quock_searchChats(_:)), input: "f", modifierFlags: .command),
+      UIKeyCommand(title: "Stop the Reply", action: stop, input: UIKeyCommand.inputEscape, modifierFlags: []),
+      UIKeyCommand(title: "Stop the Reply", action: stop, input: ".", modifierFlags: .command),
+    ]
+    // Ahead of the text view's own handling, which would otherwise take Esc and ⌘. while the composer is focused.
+    for command in list { command.wantsPriorityOverSystemBehavior = true }
+    return list
+  }()
+
+  func install() {
+    guard !isInstalled else { return }
+    isInstalled = true
+    swizzleMethod(
+      UIWindow.self,
+      #selector(getter: UIResponder.keyCommands),
+      #selector(getter: UIWindow.quock_windowKeyCommands)
+    )
+  }
+
+  func send(_ command: String) {
+    onCommand?(command)
+  }
+}
+
+extension UIWindow {
+  // After the swap this name calls the ORIGINAL implementation.
+  @objc var quock_windowKeyCommands: [UIKeyCommand]? {
+    (self.quock_windowKeyCommands ?? []) + KeyCommandRouter.shared.commands
+  }
+
+  @objc func quock_newChat(_ sender: Any?) {
+    KeyCommandRouter.shared.send("newChat")
+  }
+
+  @objc func quock_searchChats(_ sender: Any?) {
+    KeyCommandRouter.shared.send("searchChats")
+  }
+
+  @objc func quock_stopReply(_ sender: Any?) {
+    KeyCommandRouter.shared.send("stopReply")
   }
 }
 

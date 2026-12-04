@@ -11,6 +11,8 @@ import { FloatingHeader } from "@/components/layout/FloatingHeader";
 import { ModelPickerSheet } from "@/components/models/ModelPickerSheet";
 import { Drawer } from "@/components/ui/Drawer";
 import { useUIStore } from "@/lib/stores/ui.store";
+import { onKeyCommand } from "@/lib/composerIntake/composerIntake";
+import { timingsNamed } from "@/lib/design/tokens";
 import { useNotifyAsk } from "@/lib/notifications/useNotifyAsk";
 import { asChatId, type ChatId } from "@/lib/types/ids";
 import type { SearchHitTarget } from "@/modules/chat/types";
@@ -83,6 +85,24 @@ export default function ChatSectionLayout(): React.ReactElement {
     router.replace("/c");
     closeChatHistory();
   }, [router, closeChatHistory, askToNotify, chatId]);
+  // ⌘N and ⌘F from a hardware keyboard; Settings on top keeps its own page. Search waits for the drawer to finish
+  // opening, whose arrival puts every keyboard away.
+  const focusChatSearch = useUIStore((s) => s.focusChatSearch);
+  useEffect(
+    () =>
+      onKeyCommand((command) => {
+        if (isOverSettings) return;
+        if (command === "newChat") handleNewChat();
+        if (command !== "searchChats") return;
+        if (useUIStore.getState().chatHistoryOpen) {
+          focusChatSearch();
+          return;
+        }
+        openChatHistory();
+        setTimeout(focusChatSearch, timingsNamed.drawerOpen);
+      }),
+    [focusChatSearch, handleNewChat, isOverSettings, openChatHistory],
+  );
   return (
     <View className="flex-1 bg-background">
       <Drawer

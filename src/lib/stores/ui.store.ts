@@ -13,6 +13,9 @@ export type ModelPickerTab = "local" | "cloud" | null;
 interface UIState {
   // Sheet visibility — the four chat-home sheets render unconditionally and pay their mount cost once at boot; only their `visible` flag toggles.
   chatHistoryOpen: boolean;
+  // Bumped to focus the chats search field (⌘F on a hardware keyboard).
+  chatSearchFocusSignal: number;
+  focusChatSearch: () => void;
   modelPickerOpen: boolean;
   modelPickerMode: ModelPickerMode;
   modelPickerTab: ModelPickerTab;
@@ -61,6 +64,10 @@ interface UIState {
 
 export const useUIStore = create<UIState>((set) => ({
   chatHistoryOpen: false,
+  chatSearchFocusSignal: 0,
+  focusChatSearch: (): void => {
+    set((s) => ({ chatSearchFocusSignal: s.chatSearchFocusSignal + 1 }));
+  },
   modelPickerOpen: false,
   modelPickerMode: "current",
   modelPickerTab: null,

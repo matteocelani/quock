@@ -7,6 +7,7 @@ import { useKeyboardState } from "react-native-keyboard-controller";
 import { ComposerView } from "@/components/chat/ComposerView";
 import { AttachPanel } from "@/components/chat/AttachSheet";
 import { useFieldReturnAfterOverlay } from "@/components/chat/useFieldReturnAfterOverlay";
+import { onKeyCommand } from "@/lib/composerIntake/composerIntake";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
 import {
@@ -217,7 +218,15 @@ export function Composer({
     const timer = setTimeout(() => measureCard(cardRef.current), KEYBOARD_SETTLE_MS);
     return () => clearTimeout(timer);
   }, [isKeyboardVisible, cardHeight, measureCard]);
-  // Return sends, but a running reply is only ever stopped by the stop button.
+  // Esc or ⌘. on a hardware keyboard stops the running reply, as the stop button does.
+  useEffect(
+    () =>
+      onKeyCommand((command) => {
+        if (command === "stopReply" && isStopMode) abort();
+      }),
+    [abort, isStopMode],
+  );
+  // Return sends, but a running reply is only ever stopped by the stop button or the keyboard's stop.
   const handleSubmit = useCallback((): void => {
     if (!isStopMode) handleSend();
   }, [handleSend, isStopMode]);

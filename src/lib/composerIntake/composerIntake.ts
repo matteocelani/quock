@@ -1,5 +1,6 @@
-// Images arriving at the composer from outside the field: Paste in its edit menu and a drag from another app. The native
-// half is modules/composer-intake (iOS); where it is not built the module is null and both simply never happen.
+// Images arriving at the composer from outside the field: Paste in its edit menu and a drag from another app, plus the
+// app's hardware-keyboard shortcuts. The native half is modules/composer-intake (iOS); where it is not built the module is
+// null and none of it ever happens.
 
 import { requireOptionalNativeModule } from "expo";
 
@@ -20,6 +21,9 @@ export interface IntakeRegion {
   height: number;
 }
 
+// ⌘N, ⌘F, and Esc or ⌘. (70-system behaviour spec).
+export type KeyCommand = "newChat" | "searchChats" | "stopReply";
+
 interface Subscription {
   remove: () => void;
 }
@@ -32,6 +36,7 @@ interface ComposerIntakeModule {
   setDropRegion: (x: number, y: number, width: number, height: number) => void;
   addListener(event: "onPasteImage" | "onDropImage", listener: (image: IntakeImage) => void): Subscription;
   addListener(event: "onDropHover", listener: (hover: { isOver: boolean }) => void): Subscription;
+  addListener(event: "onKeyCommand", listener: (event: { command: KeyCommand }) => void): Subscription;
 }
 
 const native = requireOptionalNativeModule<ComposerIntakeModule>("ComposerIntake");
@@ -58,5 +63,10 @@ export function onDropImage(listener: (image: IntakeImage) => void): () => void 
 
 export function onDropHover(listener: (isOver: boolean) => void): () => void {
   const sub = native?.addListener("onDropHover", (hover) => listener(hover.isOver));
+  return () => sub?.remove();
+}
+
+export function onKeyCommand(listener: (command: KeyCommand) => void): () => void {
+  const sub = native?.addListener("onKeyCommand", (event) => listener(event.command));
   return () => sub?.remove();
 }
