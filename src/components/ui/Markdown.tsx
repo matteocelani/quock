@@ -327,8 +327,8 @@ function renderBlock(
 // Hairline rule between cells, matching the frame's 0.5pt separators.
 function divider(color: string, edge: "left" | "top"): ViewStyle {
   return edge === "left"
-    ? { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: color }
-    : { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color };
+    ? { borderLeftWidth: componentLayout.markdownTable.rule, borderLeftColor: color }
+    : { borderTopWidth: componentLayout.markdownTable.rule, borderTopColor: color };
 }
 
 interface TableBlockProps {

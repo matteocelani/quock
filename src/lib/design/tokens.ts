@@ -750,6 +750,8 @@ export interface DesignComponentLayout {
     bodyPadY: number;
     lineHeight: number;
     fadeWidth: number;
+    // At accessibility sizes the code stops at 22 on 32 (AX3), padded 16 a side, the head 10 / 14 / 10 / 16.
+    ax: { fontSize: number; lineHeight: number; bodyPadX: number; headPadLeft: number; headPadRight: number; headPadY: number };
   };
   thinkingPill: { height: number; padLeft: number; padRight: number }; // 30 — the collapsed reasoning chip
   replyNotice: { radius: number; iconCircle: number; actionInset: number; actionIconGap: number }; // 18 / 32 / 42 / 6 — failure card (.q-notice): corner, glyph disc, actions aligned under the text, glyph to label in its buttons
@@ -783,7 +785,8 @@ export interface DesignComponentLayout {
   // icons 4 under it, a reply's parts 12 apart, sent attachments 10 above their bubble.
   thread: { topGap: number; turnGap: number; userActionsGap: number; partGap: number; attachmentsGap: number };
   // A reply's table: 14 corners, cells padded 8/12, a 44pt fade into the page where its rows run on sideways.
-  markdownTable: { radius: number; padX: number; padY: number; fadeWidth: number };
+  // rule 0.5 — the column and row rules at the frame's 0.5pt: the 1px hairline read lighter than the table frame draws.
+  markdownTable: { radius: number; padX: number; padY: number; fadeWidth: number; rule: number };
   // A reply's quote: a 3pt bar in fill-secondary, its text 12pt after it in label-secondary.
   markdownQuote: { barWidth: number; gap: number };
   // The design's .q-menu: every context and pull-down menu (Menu in components/ui), and the long-press layer under it.
@@ -1179,6 +1182,7 @@ export const componentLayout: DesignComponentLayout = {
     bodyPadY: 12,
     lineHeight: 19,
     fadeWidth: 64,
+    ax: { fontSize: 22, lineHeight: 32, bodyPadX: 16, headPadLeft: 16, headPadRight: 14, headPadY: 10 },
   },
   thinkingPill: { height: 30, padLeft: 10, padRight: 12 },
   replyNotice: { radius: 18, iconCircle: 32, actionInset: 42, actionIconGap: 6 },
@@ -1203,7 +1207,7 @@ export const componentLayout: DesignComponentLayout = {
   messageActions: { gap: 2, pull: -9, stroke: 1.75, labelGap: 8 },
   userBubble: { maxWidth: 300, radius: 22, padX: 16, padY: 11, editRing: 2 },
   thread: { topGap: 12, turnGap: 18, userActionsGap: 4, partGap: 12, attachmentsGap: 10 },
-  markdownTable: { radius: 14, padX: 12, padY: 8, fadeWidth: 44 },
+  markdownTable: { radius: 14, padX: 12, padY: 8, fadeWidth: 44, rule: 0.5 },
   markdownQuote: { barWidth: 3, gap: 12 },
   themeMenu: { width: 220, edgeInset: 12, dropOffset: 12 },
   actionSheet: { rowHeight: 56, sideInset: 8, bottomInset: 34, gap: 8, radius: 26 },
