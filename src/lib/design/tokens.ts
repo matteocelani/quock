@@ -452,7 +452,6 @@ export interface DesignComponentLayout {
     sheetPadTop: number; // 14 — the sheet has no grabber: its head sits this far under the top edge
     listPadBottom: number; // 40 — air under the list's last line, above the home indicator
     capabilityTracking: number; // -0.3 — the In use chips' label, so all its facts fit on one line
-    menuBlur: number; // 24 — blur of the page behind a size chip's long-press menu
     hairlineBox: number; // 1 — the design lays each 0.5pt card border and row hairline out as a full point
   };
   shimmerText: {
@@ -500,10 +499,6 @@ export interface DesignComponentLayout {
     profilePadLeft: number; // 8
     profilePadRight: number; // 12
     previewMinHeight: number; // 48 — the row lifted by a long-press
-    previewMenuGap: number; // 10 — between the lifted row and its menu
-    menuRadius: number; // 22
-    menuBlur: number; // 24 — blur of the page behind a long-press preview
-    menuGroupGap: number; // 8 — the fill band that sets Delete Chat apart
     fullSwipeRatio: number; // 0.6 — drag past this share of the row width and Delete takes effect at once
   };
   // Cross-fade between two icons in one box (menu ↔ close). The fades are OFFSET, not mirrored: a shrinking glyph
@@ -800,18 +795,6 @@ export interface DesignComponentLayout {
     maxTextScale: number; // 2 — labels stop growing here; past it the menu widens instead, toward the display
     sideInset: number; // 8 — the nearest a menu comes to the display's sides
   };
-  chatMenu: {
-    width: number; // 250 — the header More menu
-    itemHeight: number; // 44
-    gap: number; // 8 — air between the header capsule and its menu
-    groupGap: number; // 8 — the band that sets Delete Chat apart
-    itemPadX: number; // 16
-    iconSize: number; // 19 — the trailing glyph of a menu row
-    iconStroke: number; // 1.9 — its stroke
-    radius: number; // 22 — the glass menu's corner
-    scaleFrom: number; // 0.9 — a chat row's menu opens out of its row from this scale
-    pressedOpacity: number; // 0.5
-  };
   // The iOS action sheet of Clear chats: a floating card of choices and a Cancel card apart, no grabber.
   actionSheet: { rowHeight: number; sideInset: number; bottomInset: number; gap: number; radius: number };
   themeMenu: { width: number; edgeInset: number; dropOffset: number }; // 220 — Settings theme menu; edgeInset 12 pulls it inside the row's trailing edge, dropOffset 12 grows it from the value
@@ -930,7 +913,6 @@ export const componentLayout: DesignComponentLayout = {
     sheetPadTop: 14,
     listPadBottom: 40,
     capabilityTracking: -0.3,
-    menuBlur: 24,
     hairlineBox: 1,
   },
   shimmerText: { bandWidth: 0.3 },
@@ -969,10 +951,6 @@ export const componentLayout: DesignComponentLayout = {
     profilePadLeft: 8,
     profilePadRight: 12,
     previewMinHeight: 48,
-    previewMenuGap: 10,
-    menuRadius: 22,
-    menuBlur: 24,
-    menuGroupGap: 8,
     fullSwipeRatio: 0.6,
   },
   iconSwap: {
@@ -1230,7 +1208,7 @@ export const componentLayout: DesignComponentLayout = {
     backdropBlur: 24,
     maxTextScale: 2,
     sideInset: 8,
-  },  chatMenu: { width: 250, itemHeight: 44, gap: 8, groupGap: 8, itemPadX: 16, iconSize: 19, iconStroke: 1.9, radius: 22, scaleFrom: 0.9, pressedOpacity: 0.5 },
+  },
   iconButton: {
     defaultIconSize: 22,
     circle: {
