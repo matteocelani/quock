@@ -25,7 +25,8 @@ interface Subscription {
 }
 
 interface ComposerIntakeModule {
-  // Only while the composer's field is focused does a paste of an image go to the composer instead of the system.
+  // Only while the composer's field is focused does a paste of an image go to the composer instead of the system, and
+  // only then does Shift-Return on a hardware keyboard add a line break (Return itself sends).
   setPasteActive: (isActive: boolean) => void;
   // The composer's frame in window coordinates: a drag counts as over it inside this rectangle.
   setDropRegion: (x: number, y: number, width: number, height: number) => void;

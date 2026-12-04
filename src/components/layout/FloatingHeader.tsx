@@ -127,12 +127,13 @@ export function FloatingHeaderView({
         zIndex: zLayer.header,
       }}
     >
-      {/* Sits INSIDE the safe-area-top + the orb row's topGap: total blur at the screen edge, gone exactly at the orb seam. */}
+      {/* Sits INSIDE the safe-area-top + the orb row's topGap: total blur at the screen edge, gone exactly at the orb seam.
+          The wash is solid under the status bar, as the frames hide the thread there, and fades across the orb row. */}
       <ScrollEdgeBlur
         edge="top"
         height={headerBlurHeight}
         intensity={componentLayout.scrollEdgeBlur.intensity}
-        fade={{ color: colors.background, height: insets.top + HEADER.height }}
+        fade={{ color: colors.background, height: insets.top + HEADER.height, solid: insets.top }}
       />
       <View className="flex-row items-center justify-between">
         <View className="items-start" style={{ width: HEADER.actionsWidth }}>

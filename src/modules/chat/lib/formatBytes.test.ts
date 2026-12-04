@@ -22,8 +22,9 @@ describe("formatBytes", () => {
     expect(formatBytes(Math.round(1.5 * KB))).toBe("2 KB");
   });
 
-  it("renders one decimal of MB between 1 MB and 1 GB", () => {
-    expect(formatBytes(MB)).toBe("1.0 MB");
+  it("renders one decimal of MB between 1 MB and 1 GB, none when it is zero", () => {
+    expect(formatBytes(MB)).toBe("1 MB");
+    expect(formatBytes(38 * MB)).toBe("38 MB");
     expect(formatBytes(Math.round(1.2 * MB))).toBe("1.2 MB");
   });
 

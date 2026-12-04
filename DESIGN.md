@@ -77,7 +77,7 @@ Where each area of the design lives. A frame's comment can name another target o
 | Area | Code |
 | --- | --- |
 | `Onboarding` | `app/login.tsx` (Welcome, sign-in) and `src/components/global/AiConsentGate.tsx` (Consent). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`). |
-| `Home` | `app/c/index.tsx` → `ChatHome`, `EmptyState`, `Composer` |
+| `Home` | `app/c/[chatId].tsx` → `ChatHome` with an empty chat: `EmptyState`, `Composer` (`ComposerView`, `AttachSheet`, `AttachmentStrip`); the photo viewer is `PhotoViewer`, mounted by `ChatHome`. `app/c/index.tsx` only creates the chat and replaces itself with it. |
 | `Conversation` | `app/c/[chatId].tsx` → `MessageList`, `UserMessage`, `AssistantMessage`, `Composer` |
 | `Model` | `src/components/models/ModelPickerSheet.tsx` |
 | `Chats`, `Sidebar` | `src/components/chat/ChatHistoryPanel.tsx` inside `Drawer` (a tiled sidebar on regular width) |
