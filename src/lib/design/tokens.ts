@@ -203,6 +203,7 @@ export interface DesignOpacity {
   half: number; // 0.5  — generic threshold
   tint: number; // 0.8  — accent tint alpha for highlighted orbs/chips
   pillToggleWash: number; // 0.12 — accent wash behind an on Search / Thinking pill
+  dropHalo: number; // 0.14 — the accent halo around the composer while an image is dragged over it
   actionIdle: number; // 0.72 — an icon under a message
   actionOff: number; // 0.28 — the same icon while it is unavailable
   promiseWash: number; // 0.14 — tint behind a Consent promise icon
@@ -217,6 +218,7 @@ export const opacity: DesignOpacity = {
   half: 0.5,
   tint: 0.8,
   pillToggleWash: 0.12,
+  dropHalo: 0.14,
   actionIdle: 0.72,
   actionOff: 0.28,
   promiseWash: 0.14,
@@ -437,7 +439,6 @@ export interface DesignComponentLayout {
     inputFontSize: number; // 17 — iOS body (iMessage compose size)
     inputLineHeight: number; // 22 — iOS body leading (shared with maxLines calc)
     inputPaddingY: number; // 8  — symmetric vertical padding (shared with maxLines calc)
-    inputAccentLetterSpacing: number; // -0.43 — iOS body tracking
     minBottomPad: number; // 8  — used when the safe-area bottom is 0 (no notch); also when the keyboard is open
     chipScrollPadX: number; // 12 — attachment chip ScrollView horizontal padding
     chipScrollPadTop: number; // 10 — attachment chip ScrollView top padding
@@ -581,8 +582,8 @@ export interface DesignComponentLayout {
     orbHeight: number; // 44 — header orb diameter (HIG tap-target minimum; applied numerically — w-11/h-11 render 38.5 under the 14px rem)
   };
   emptyState: {
-    auraSize: number; // 300 — the Aqua glow behind the bear
-    auraOpacity: number; // centre strength of the glow
+    auraSize: number; // 340 — the Aqua glow behind the bear: the frames' ten 300pt rings reach this far with their glow
+    auraOpacity: number; // 0.42 — centre strength of the glow, falling off evenly to nothing at its edge
     gap: number; // 20 — between the tile and the greeting
     greetingStyle: { fontSize: number; lineHeight: number; letterSpacing: number };
     maxTopGap: number; // 194 — the hero centres between the header and the composer stack, but never sits lower than this below the header
@@ -636,6 +637,8 @@ export interface DesignComponentLayout {
     actionPadX: number; // 28 — the primary button's side padding
     composerRoom: number; // 140 — kept clear at the bottom when the composer stays on screen
   };
+  // The design's .q-tag: 20 tall, 6 sides, 6 corners; 34 / 9 / 9 at accessibility sizes (the model sheet's AX frames).
+  tag: { regular: { height: number; padX: number; radius: number }; large: { height: number; padX: number; radius: number } };
   pillToggle: {
     height: number; // 32
     padLeftOn: number; // 7 — the glyph disc sits close to the edge
@@ -643,6 +646,8 @@ export interface DesignComponentLayout {
     padRight: number; // 12
     gap: number; // 6
     glyphDisc: number; // 20 — accent disc behind the glyph while on
+    // Accessibility sizes (frame 054): 44pt tall, disc 28 with a 19 glyph, label capped at 24pt (1.6× subhead).
+    large: { height: number; padLeftOn: number; padLeftOff: number; padRight: number; gap: number; glyphDisc: number; glyph: number; maxTextScale: number };
   };
   composerCard: {
     radius: number; // 28
@@ -658,17 +663,27 @@ export interface DesignComponentLayout {
     barGap: number; // 8
     jumpGap: number; // 10 — air between the card and the scroll-to-latest orb
     floatGap: number; // 9 — air between the card and the strip or panel floating over it
-    hintGap: number; // 13 — and the no-model hint
+    hintGap: number; // 12 — and the no-model hint
+    // The no-model hint: a 34pt glass capsule (it grows with the text), circle-dashed glyph 15.
+    hint: { height: number; padY: number; padLeft: number; padRight: number; gap: number; glyph: number };
     sendStroke: number; // 2.4 — the send arrow
+    stopGlyph: number; // 14 — the stop square while a reply runs
+    stopGlyphRadius: number; // 4
     dropRing: number; // 4 — the accent halo around the card while an image is dragged over it
+    dropBorder: number; // 2 — the accent outline of the drop target
+    frameBorder: number; // 1 — the frames' resting border, already inside the paddings above
     disclaimerGapTop: number; // 6 — below the card
     disclaimerGapBottom: number; // 4
+    maxWidth: number; // 672 — the reading column: the card, its strip and the panel stop growing here on wide screens
+    // "Editing message" strip over the field: 6 gap, pulled 6 up and 4 right so the × sits in the card's corner.
+    editStrip: { gap: number; pullTop: number; pullRight: number };
+    // Accessibility sizes (frame 054, AX3): 52pt + and send with 28 / 26 glyphs, 2pt more on top, 1pt more between rows.
+    ax: { buttonSize: number; plusGlyph: number; sendGlyph: number; padTopGrow: number; gapGrow: number };
   };
   attachStrip: {
     radius: number; // 24 — the floating card above the composer
     pad: number; // 8
     gap: number; // 8
-    maxWidth: number; // 420 — same cap as the composer on wide screens
     tile: number; // 72 — photo tile, and the height of a file row
     tileRadius: number; // 16
     removeSize: number; // 28 — remove x
@@ -682,6 +697,26 @@ export interface DesignComponentLayout {
     fileIconBox: number; // 40 — the type tile inside a file row
     removeHit: number; // 44 — hit area of the 28pt remove x
     invalidPhotoWidth: number; // 84 — a bad photo's column, wide enough for its two-line reason
+    invalidBorder: number; // 2 — the red border of a bad item
+    badgeInset: number; // 5 — the alert badge from the tile's corner (outside the file glyph's box)
+    reasonGap: number; // 5 — item to its reason line
+    metaGap: number; // 6 — size and tag on a file row
+    // The strip's one line for the whole pile: 10 under it, 6 gap, 4 in, a 15pt glyph at 2.2.
+    reason: { padBottom: number; gap: number; padLeft: number; glyph: number; stroke: number };
+    // A file row: 12 / 8 sides in the strip, 10 / 14 sent, 10 gap, a 40pt type tile with 10 corners and a 19pt glyph.
+    fileRow: {
+      padLeft: number;
+      padRight: number;
+      sentPadLeft: number;
+      sentPadRight: number;
+      padY: number;
+      gap: number;
+      iconRadius: number;
+      glyph: number;
+      glyphStroke: number;
+      textGap: number;
+      sentTextGap: number;
+    };
   };
   attachPanel: {
     radius: number; // 30
@@ -690,8 +725,15 @@ export interface DesignComponentLayout {
     tileHeight: number; // 88 — Camera / Photos / Files
     tileRadius: number; // 22
     cardRadius: number; // 22 — the Thinking card
-    iconBox: number; // 30
-    iconBoxRadius: number; // 9
+    tilePadY: number; // 10 — a source tile grows past 88 with the text
+    tilePadX: number; // 6
+    tileGap: number; // 8 — glyph to word
+    labelMinScale: number; // 0.6 — how far a tile's word shrinks before it would be cut
+    rowBodyGap: number; // 1 — Thinking to its line
+    rowGlyph: number; // 17 — the brain in the Thinking row's box
+    maxHeightRatioLarge: number; // 0.32 — at accessibility sizes the panel scrolls past this share of the screen
+    // The full-panel line ("A message carries up to 8 attachments."): 6 gap, 8 sides, 4 on top, 15 glyph.
+    notice: { gap: number; padX: number; padTop: number; glyph: number };
   };
   // The full-screen view of a sent photo.
   photoViewer: {
@@ -794,7 +836,7 @@ export interface DesignComponentLayout {
   userBubble: { maxWidth: number; radius: number; padX: number; padY: number; editRing: number };
   // The conversation column (design .q-thread): first turn 12 under the header orbs, turns 18 apart, a user bubble's
   // icons 4 under it, a reply's parts 12 apart, sent attachments 10 above their bubble.
-  thread: { topGap: number; turnGap: number; userActionsGap: number; partGap: number; attachmentsGap: number };
+  thread: { topGap: number; turnGap: number; userActionsGap: number; partGap: number; attachmentsGap: number; showMoreGap: number };
   // A reply's table: 14 corners, cells padded 8/12, a 44pt fade into the page where its rows run on sideways.
   // rule 0.5 — the column and row rules at the frame's 0.5pt: the 1px hairline read lighter than the table frame draws.
   markdownTable: { radius: number; padX: number; padY: number; fadeWidth: number; rule: number };
@@ -925,7 +967,6 @@ export const componentLayout: DesignComponentLayout = {
     inputFontSize: 17,
     inputLineHeight: 22,
     inputPaddingY: 8,
-    inputAccentLetterSpacing: -0.43,
     minBottomPad: 8,
     chipScrollPadX: 12,
     chipScrollPadTop: 10,
@@ -1046,8 +1087,8 @@ export const componentLayout: DesignComponentLayout = {
     pulseRest: 0.28,
   },
   emptyState: {
-    auraSize: 300,
-    auraOpacity: 0.35,
+    auraSize: 340,
+    auraOpacity: 0.42,
     gap: 20,
     greetingStyle: { fontSize: 30, lineHeight: 36, letterSpacing: -0.8 },
     maxTopGap: 194,
@@ -1095,7 +1136,16 @@ export const componentLayout: DesignComponentLayout = {
     actionPadX: 28,
     composerRoom: 140,
   },
-  pillToggle: { height: 32, padLeftOn: 7, padLeftOff: 9, padRight: 12, gap: 6, glyphDisc: 20 },
+  tag: { regular: { height: 20, padX: 6, radius: 6 }, large: { height: 34, padX: 9, radius: 9 } },
+  pillToggle: {
+    height: 32,
+    padLeftOn: 7,
+    padLeftOff: 9,
+    padRight: 12,
+    gap: 6,
+    glyphDisc: 20,
+    large: { height: 44, padLeftOn: 8, padLeftOff: 12, padRight: 16, gap: 8, glyphDisc: 28, glyph: 19, maxTextScale: 1.6 },
+  },
   composerCard: {
     radius: 28,
     padTop: 13,
@@ -1108,17 +1158,24 @@ export const componentLayout: DesignComponentLayout = {
     barGap: 8,
     jumpGap: 10,
     floatGap: 9,
-    hintGap: 13,
+    hintGap: 12,
+    hint: { height: 34, padY: 6, padLeft: 12, padRight: 14, gap: 6, glyph: 15 },
     sendStroke: 2.4,
+    stopGlyph: 14,
+    stopGlyphRadius: 4,
     dropRing: 4,
+    dropBorder: 2,
+    frameBorder: 1,
     disclaimerGapTop: 6,
     disclaimerGapBottom: 4,
+    maxWidth: 672,
+    editStrip: { gap: 6, pullTop: 6, pullRight: 4 },
+    ax: { buttonSize: 52, plusGlyph: 28, sendGlyph: 26, padTopGrow: 2, gapGrow: 1 },
   },
   attachStrip: {
     radius: 24,
     pad: 8,
     gap: 8,
-    maxWidth: 420,
     tile: 72,
     tileRadius: 16,
     removeSize: 28,
@@ -1132,6 +1189,12 @@ export const componentLayout: DesignComponentLayout = {
     fileIconBox: 40,
     removeHit: 44,
     invalidPhotoWidth: 84,
+    invalidBorder: 2,
+    badgeInset: 5,
+    reasonGap: 5,
+    metaGap: 6,
+    reason: { padBottom: 10, gap: 6, padLeft: 4, glyph: 15, stroke: 2.2 },
+    fileRow: { padLeft: 12, padRight: 8, sentPadLeft: 10, sentPadRight: 14, padY: 8, gap: 10, iconRadius: 10, glyph: 19, glyphStroke: 1.9, textGap: 1, sentTextGap: 3 },
   },
   attachPanel: {
     radius: 30,
@@ -1140,8 +1203,14 @@ export const componentLayout: DesignComponentLayout = {
     tileHeight: 88,
     tileRadius: 22,
     cardRadius: 22,
-    iconBox: 30,
-    iconBoxRadius: 9,
+    tilePadY: 10,
+    tilePadX: 6,
+    tileGap: 8,
+    labelMinScale: 0.6,
+    rowBodyGap: 1,
+    rowGlyph: 17,
+    maxHeightRatioLarge: 0.32,
+    notice: { gap: 6, padX: 8, padTop: 4, glyph: 15 },
   },
   photoViewer: { buttonSize: 44, maxZoom: 5, doubleTapZoom: 2.5, dismissDistance: 120, dismissVelocity: 900, sideInset: 16 },
   consent: {
@@ -1225,7 +1294,7 @@ export const componentLayout: DesignComponentLayout = {
   replyAx: { actionBoxWidth: 52, actionBoxHeight: 48, actionIcon: 26, actionGap: 10, replyGap: 18 },
   messageActions: { gap: 2, pull: -9, stroke: 1.75, labelGap: 8 },
   userBubble: { maxWidth: 300, radius: 22, padX: 16, padY: 11, editRing: 2 },
-  thread: { topGap: 12, turnGap: 18, userActionsGap: 4, partGap: 12, attachmentsGap: 10 },
+  thread: { topGap: 12, turnGap: 18, userActionsGap: 4, partGap: 12, attachmentsGap: 10, showMoreGap: 6 },
   markdownTable: { radius: 14, padX: 12, padY: 8, fadeWidth: 44, rule: 0.5 },
   markdownQuote: { barWidth: 3, gap: 12 },
   themeMenu: { width: 220, edgeInset: 12, dropOffset: 12 },

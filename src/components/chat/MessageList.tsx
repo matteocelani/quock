@@ -318,6 +318,8 @@ function MessageListInner(
         ListHeaderComponent={header}
         onScrollBeginDrag={onBeginDrag}
         onScrollEndDrag={onEndDrag}
+        // Dragging the thread down takes the keyboard away with the finger, as iOS does.
+        keyboardDismissMode="interactive"
         onMomentumScrollEnd={onMomentumEnd}
         onLayout={(e): void => {
           viewportRef.current = e.nativeEvent.layout.height;

@@ -2,7 +2,7 @@
 
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Keyboard, Pressable as RNPressable, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import MessageSquareWarning from "lucide-react-native/icons/message-square-warning";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -17,9 +17,13 @@ import { useBranchParent } from "@/modules/chat/hooks/useBranchParent";
 import { useRewriteChoice } from "@/modules/chat/hooks/useRewriteChoice";
 import { useSelectVersion } from "@/modules/chat/hooks/useSelectVersion";
 import { useBranchResumeStore } from "@/modules/chat/stores/branchResume.store";
+import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { laterTurnsCopy } from "@/modules/chat/lib/laterTurnsCopy";
 import { BranchBanner } from "@/components/chat/BranchBanner";
 import { LaterTurnsSheet } from "@/components/chat/LaterTurnsSheet";
+import { PhotoViewer } from "@/components/chat/PhotoViewer";
+import { photoStamp } from "@/modules/chat/lib/photoStamp";
+import { usePhotoViewerStore } from "@/modules/chat/stores/photoViewer.store";
 import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
 import {
   useSendMessage,
@@ -94,6 +98,13 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
   const selectTextMessageId = useUIStore((s) => s.selectTextMessageId);
   const closeSelectText = useUIStore((s) => s.closeSelectText);
   const closeExcerptMenu = useUIStore((s) => s.closeExcerptMenu);
+  const viewedPhoto = usePhotoViewerStore((st) => st.photo);
+  const closePhoto = usePhotoViewerStore((st) => st.close);
+  // A photo belongs to the chat it was opened in. The last one stays drawn while the viewer fades out.
+  useEffect(() => closePhoto, [chatId, closePhoto]);
+  const shownPhotoRef = useRef(viewedPhoto);
+  if (viewedPhoto !== null) shownPhotoRef.current = viewedPhoto;
+  const shownPhoto = shownPhotoRef.current;
   // Attachment draft lives here because it is composer-scoped, not navigation state.
   const { attachments, add: handleAttachResult, remove: handleRemoveAttachment, clear: handleClearAttachments } = useAttachmentDraft();
   // Scroll-to-latest button lives in the composer (rides its keyboard lift); the list reports visibility here and is driven via ref.
@@ -132,6 +143,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
   const deepDiveInstruction = useSettingsStore((s) => s.deepDiveInstruction);
   const webSearchInstruction = useSettingsStore((s) => s.webSearchInstruction);
   const toast = useToast();
+  const stopEdit = useEditMessageStore((st) => st.stopEdit);
   // A ref, not the mutation's isPending: that flips a render later, so a double-fired tap would still copy twice. Also
   // read by regenerate, retry and edit, which rewrite rows the copy may not have reached yet.
   const isForkingRef = useRef<boolean>(false);
@@ -250,6 +262,8 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
       if (isForkingRef.current) return;
       // A starting Continue is not abortable yet (no stream registered), and the edit would delete the row it resumes.
       if (isContinuingRef.current) return;
+      // The edit leaves the composer only now: an older turn asked first, and a refused send keeps it in the field.
+      stopEdit();
       // Editing mid-stream means "abandon this answer and re-ask": abort the in-flight stream, then resend. The
       // pipeline's teardown is ownership-gated, so the aborted stream can't tear down the fresh one that replaces it.
       if (isStreaming) {
@@ -265,7 +279,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
         });
       });
     },
-    [abort, editAndResend, isStreaming, toast],
+    [abort, editAndResend, isStreaming, stopEdit, toast],
   );
   // Both actions resolve the same way, and an unresolvable key means the renderer and the cache disagree — worth a log,
   // not just a toast, since the key was emitted from this very array a frame earlier.
@@ -347,6 +361,12 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
     runEdit: handleEdit,
     runBranch: handleBranch,
   });
+  // Sending an edit in a branch hands it to the new chat (a failed branch's Try Again still carries it), so it leaves here.
+  const { kind: rewriteKind, confirmBranch } = rewrite;
+  const handleConfirmBranch = useCallback((): void => {
+    if (rewriteKind === "edit") stopEdit();
+    confirmBranch();
+  }, [confirmBranch, rewriteKind, stopEdit]);
   const selectVersion = useSelectVersion(chatId);
   const branchParent = useBranchParent(chatId, data?.chat.parentChatId ?? null);
   const handleOpenParent = useCallback(
@@ -403,10 +423,20 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
             testID="chat-failed"
           />
         ) : showEmpty ? (
-          // A tap on the empty canvas, or a drag down, puts the keyboard away.
-          <RNPressable accessible={false} onPress={Keyboard.dismiss} className="flex-1">
+          // The empty canvas scrolls only to hand the keyboard back: a drag down takes it away with the finger, as iOS
+          // does, and a tap outside the field puts it away too.
+          <ScrollView
+            className="flex-1"
+            contentContainerClassName="flex-grow"
+            keyboardDismissMode="interactive"
+            contentInsetAdjustmentBehavior="never"
+            alwaysBounceVertical
+            showsVerticalScrollIndicator={false}
+            testID="home-canvas"
+          >
+            {/* design: 10-home.html#Home · keyboard */}
             <EmptyState isCompact={isKeyboardVisible || isAttachOpen} room={heroRoom} />
-          </RNPressable>
+          </ScrollView>
         ) : (
           <MessageList
             ref={messageListRef}
@@ -471,12 +501,20 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
         content={selectTextContent}
         onClose={closeSelectText}
       />
+      {/* design: 20-conversation.html#Conversation · send edit of older message */}
       <LaterTurnsSheet
         visible={rewrite.kind !== null}
         copy={laterTurnsCopy(rewrite.kind ?? "retry")}
         onDeleteLater={rewrite.confirmDeleteLater}
-        onBranch={rewrite.confirmBranch}
+        onBranch={handleConfirmBranch}
         onCancel={rewrite.cancel}
+      />
+      <PhotoViewer
+        visible={viewedPhoto !== null}
+        uri={shownPhoto?.uri ?? ""}
+        filename={shownPhoto?.filename ?? ""}
+        stamp={shownPhoto === null ? "" : photoStamp(shownPhoto.sentAt, new Date())}
+        onClose={closePhoto}
       />
       <ExcerptMenu
         canWebSearch={canWebSearch}

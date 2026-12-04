@@ -14,17 +14,23 @@ export interface PillToggleProps {
   isOn: boolean;
   onPress: () => void;
   testID?: string;
+  // What VoiceOver reads when it differs from the short word on the pill ("Web search" for Search).
+  accessibilityLabel?: string;
+  // The accessibility-size pill (frame 054): taller, with a bigger disc; it grows with the text, up to 24pt.
+  isLarge?: boolean;
 }
 
-export function PillToggle({ icon: Icon, label, isOn, onPress, testID }: PillToggleProps): React.ReactElement {
+export function PillToggle({ icon: Icon, label, isOn, onPress, testID, accessibilityLabel, isLarge = false }: PillToggleProps): React.ReactElement {
   const colors = useThemeColors();
-  const layout = componentLayout.pillToggle;
+  const regular = componentLayout.pillToggle;
+  const layout = isLarge ? regular.large : regular;
+  const glyph = isLarge ? regular.large.glyph : iconSize.sm;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="switch"
       accessibilityState={{ checked: isOn }}
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       testID={testID}
       className="rounded-full"
       style={{
@@ -37,7 +43,7 @@ export function PillToggle({ icon: Icon, label, isOn, onPress, testID }: PillTog
       <View
         className="flex-row items-center"
         style={{
-          height: isOn ? layout.height : layout.height - 2,
+          ...(isLarge ? { minHeight: isOn ? layout.height : layout.height - 2 } : { height: isOn ? layout.height : layout.height - 2 }),
           paddingLeft: isOn ? layout.padLeftOn : layout.padLeftOff,
           paddingRight: layout.padRight,
           gap: layout.gap,
@@ -48,12 +54,15 @@ export function PillToggle({ icon: Icon, label, isOn, onPress, testID }: PillTog
           className="items-center justify-center rounded-full"
           style={{ width: layout.glyphDisc, height: layout.glyphDisc, backgroundColor: colors.primary }}
         >
-          <Icon size={iconSize.sm} color={colors.primaryForeground} strokeWidth={strokeWidth.bold} />
+          <Icon size={glyph} color={colors.primaryForeground} strokeWidth={strokeWidth.bold} />
         </View>
       ) : (
-        <Icon size={iconSize.md} color={colors.labelSecondary} strokeWidth={strokeWidth.bold} />
+        <Icon size={isLarge ? iconSize["2xl"] : iconSize.md} color={colors.labelSecondary} strokeWidth={strokeWidth.bold} />
       )}
-      <Text className={isOn ? "font-sans font-semibold text-subhead text-primary" : "font-sans font-semibold text-subhead text-label-secondary"}>
+      <Text
+        className={isOn ? "font-sans font-semibold text-subhead text-primary" : "font-sans font-semibold text-subhead text-label-secondary"}
+        {...(isLarge ? { maxFontSizeMultiplier: regular.large.maxTextScale } : {})}
+      >
         {label}
       </Text>
       </View>
