@@ -574,8 +574,8 @@ export interface DesignComponentLayout {
     orbHeight: number; // 44 — header orb diameter (HIG tap-target minimum; applied numerically — w-11/h-11 render 38.5 under the 14px rem)
   };
   emptyState: {
-    auraSize: number; // 300 — the Aqua glow behind the bear
-    auraOpacity: number; // centre strength of the glow
+    auraSize: number; // 340 — the Aqua glow behind the bear: the frames' ten 300pt rings reach this far with their glow
+    auraOpacity: number; // 0.42 — centre strength of the glow, falling off evenly to nothing at its edge
     tileSize: number; // 84
     tileRadius: number; // 26
     bearSize: number; // 48
@@ -1039,8 +1039,8 @@ export const componentLayout: DesignComponentLayout = {
     pulseRest: 0.28,
   },
   emptyState: {
-    auraSize: 300,
-    auraOpacity: 0.35,
+    auraSize: 340,
+    auraOpacity: 0.42,
     tileSize: 84,
     tileRadius: 26,
     bearSize: 48,
