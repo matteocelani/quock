@@ -14,6 +14,8 @@ interface ComposerModes {
 }
 
 export interface UseChatComposerModesResult extends ComposerModes {
+  // False while the modes still show the defaults, before the chat row is read.
+  isLoaded: boolean;
   setThinkEnabled: (enabled: boolean) => void;
   setWebSearchEnabled: (enabled: boolean) => void;
 }
@@ -31,7 +33,7 @@ export function useChatComposerModes(
   const queryClient = useQueryClient();
   // staleTime Infinity (same guard as useChatModel): the setters below patch this cache, so a mount refetch
   // must not re-read the DB and revert an optimistic flip before its write commits.
-  const { data: modes = MODES_DEFAULT } = useQuery<ComposerModes>({
+  const { data: modes = MODES_DEFAULT, isSuccess: isLoaded } = useQuery<ComposerModes>({
     queryKey: queryKeys.chatComposerModes(chatId),
     queryFn: async (): Promise<ComposerModes> => {
       const chat = await chats.get(chatId);
@@ -98,12 +100,14 @@ export function useChatComposerModes(
     () => ({
       thinkEnabled: modes.thinkEnabled,
       webSearchEnabled: modes.webSearchEnabled,
+      isLoaded,
       setThinkEnabled,
       setWebSearchEnabled,
     }),
     [
       modes.thinkEnabled,
       modes.webSearchEnabled,
+      isLoaded,
       setThinkEnabled,
       setWebSearchEnabled,
     ],
