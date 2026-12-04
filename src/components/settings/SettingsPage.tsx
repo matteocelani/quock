@@ -1,10 +1,8 @@
 // A pushed Settings page: the back orb and centred title float over a scroller. Content moving under the nav meets
 // the hard scroll edge (frosted toolbar tint); content still below the fold fades into the page colour.
 
-import { BlurView } from "expo-blur";
 import { useRouter } from "expo-router";
-import { LinearGradient } from "expo-linear-gradient";
-import React, { type ReactNode } from "react";
+import React, { type ReactNode, type RefObject } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, {
   Extrapolation,
@@ -17,7 +15,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import { GlassOrb } from "@/components/ui/GlassOrb";
-import { withAlpha } from "@/lib/design/color";
+import { ScrollEdgeBlur } from "@/components/ui/ScrollEdgeBlur";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, iconSize, zLayer } from "@/lib/design/tokens";
@@ -37,6 +35,8 @@ export interface SettingsPageProps {
   isAtEnd?: boolean;
   // Opens scrolled this far, as a frame drawn mid-page is.
   initialScrollY?: number;
+  // The page's root, the space `overlays` are laid out in: anchors are measured against it (`anchorRelativeTo`).
+  overlayOriginRef?: RefObject<View | null>;
   testID?: string;
 }
 
@@ -49,6 +49,7 @@ export function SettingsPage({
   hasKeyboardInsets = false,
   isAtEnd = false,
   initialScrollY,
+  overlayOriginRef,
   testID,
 }: SettingsPageProps): React.ReactElement {
   const router = useRouter();
@@ -87,7 +88,7 @@ export function SettingsPage({
     else router.replace("/c");
   };
   return (
-    <View className="flex-1 bg-background" testID={testID}>
+    <View ref={overlayOriginRef} collapsable={false} className="flex-1 bg-background" testID={testID}>
       <Animated.ScrollView
         ref={scrollRef}
         onScroll={onScroll}
@@ -110,29 +111,22 @@ export function SettingsPage({
       >
         {children}
       </Animated.ScrollView>
-      <Animated.View
-        pointerEvents="none"
-        style={[{ position: "absolute", left: 0, right: 0, bottom: 0, height: list.bottomEdge }, bottomEdgeStyle]}
-      >
-        <LinearGradient
-          colors={[withAlpha(colors.background, 0), colors.background]}
-          style={StyleSheet.absoluteFill}
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, bottomEdgeStyle]}>
+        <ScrollEdgeBlur
+          edge="bottom"
+          variant="fade"
+          height={list.bottomEdge}
+          intensity={componentLayout.scrollEdgeBlur.intensity}
+          fade={{ color: colors.background, height: list.bottomEdge }}
         />
       </Animated.View>
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          { position: "absolute", left: 0, right: 0, top: 0, height: navBottom + list.hardEdgeOverhang },
-          topEdgeStyle,
-        ]}
-      >
-        <BlurView
-          tint="default"
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, topEdgeStyle]}>
+        <ScrollEdgeBlur
+          edge="top"
+          variant="hard"
+          height={navBottom + list.hardEdgeOverhang}
           intensity={componentLayout.scrollEdgeBlur.intensity}
-          style={StyleSheet.absoluteFill}
-        />
-        <View
-          style={[StyleSheet.absoluteFill, { backgroundColor: componentLayout.glassToolbar.tint[resolved] }]}
+          tint={componentLayout.glassToolbar.tint[resolved]}
         />
       </Animated.View>
       <View
