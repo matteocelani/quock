@@ -108,6 +108,8 @@ export interface ModelPickerViewProps {
     preparingName: string | null;
     removedName: string | null;
     freeBytes: number | null;
+    // Downloads stopped for storage whose free space has changed since: they offer Try Again.
+    retryable?: ReadonlySet<string>;
     appleState: AppleIntelligenceState;
     actions: Omit<LocalActions, "openMenu">;
   };

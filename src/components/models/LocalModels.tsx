@@ -237,6 +237,7 @@ export interface LocalModelsProps extends LocalActions {
   // Set when the model this chat used was removed from the phone.
   removedName: string | null;
   freeBytes: number | null;
+  retryable?: ReadonlySet<string>;
   isDefaultMode: boolean;
   appleState: AppleIntelligenceState;
   onOpenLibrary: () => void;

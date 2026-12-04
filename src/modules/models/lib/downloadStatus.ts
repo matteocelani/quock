@@ -83,6 +83,20 @@ export function describeStoppedDownload(model: string, download: OnDeviceDownloa
   };
 }
 
+// A download that stopped because the phone had no room for it: the one kind that free space alone can unblock.
+export function isStoppedForStorage(download: OnDeviceDownload): boolean {
+  return download.hasFailed && classifyDownloadError(download.errorMessage) === "storage";
+}
+
+export function isDamaged(download: OnDeviceDownload): boolean {
+  return download.hasFailed && classifyDownloadError(download.errorMessage) === "damaged";
+}
+
+// Whether the free space grew enough since `baseline` to be worth trying again.
+export function hasSpaceGrown(baseline: number, current: number, minGrowth: number): boolean {
+  return current - baseline >= minGrowth;
+}
+
 export function chipPercent(download: OnDeviceDownload): number {
   return downloadPercent(download.completed, download.total);
 }
