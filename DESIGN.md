@@ -110,7 +110,7 @@ A family that is missing here stops `/design-implement` until the maintainer app
 | `q-sheet`, `q-grabber`, `q-scrim` | `Sheet` + `SheetHeader` (scrim and grabber belong to `Sheet`) |
 | `q-dialog` | `ConfirmDialog` |
 | `q-toast` | `ToastContext` |
-| `q-menu` | context and pull-down menus: no shared component yet (`ExcerptMenu` covers the excerpt only), ask before building |
+| `q-menu` | `Menu` (rows with a trailing glyph, the check column of a picker, the title line, the destructive group after the band) placed by `MenuLayer` (backdrop, lifted preview, anchoring, dismissal); the edit-menu bar (`q-menu flex-row`) → `MenuBar`. Menus iOS draws itself (`modules/native-text`) stay native; `Menu` draws their fallbacks |
 | `q-header`, `q-pill` | `FloatingHeader` with the model pill; `q-pill-toggle` → the Search / Thinking toggles of `Composer` |
 | `q-composer`, `q-send`, `q-placeholder` | `Composer` (`TextField` inside) |
 | `q-panel`, `q-action` | the "+" panel: `AttachSheet`, `AttachSheetRows` |
