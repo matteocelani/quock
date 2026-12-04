@@ -51,6 +51,14 @@ jobs:
       - name: Generated tokens
         run: node design/scripts/export-tokens.cjs --check
 
+      # An import against ARCHITECTURE.md's levels fails here unless scripts/ledgers/imports.json already lists it.
+      - name: Import direction
+        run: node scripts/check-imports.cjs
+
+      # Hand-written patterns, big files and device checks per file: a count may fall, never rise (scripts/ledgers/patterns.json).
+      - name: Pattern ledger
+        run: node scripts/check-ledger.cjs
+
   test:
     name: jest
     runs-on: ubuntu-latest
