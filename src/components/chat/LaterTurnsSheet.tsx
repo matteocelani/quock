@@ -1,10 +1,11 @@
 // Action sheet shown before a retry or an edit rewrites an older turn: delete what follows, or branch and keep this chat.
 
+import clsx from "clsx";
 import React, { useEffect } from "react";
 import { Keyboard, Modal, Pressable as RNPressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/ui/Pressable";
-import { boxShadow } from "@/lib/design/tokens";
+import { boxShadow, componentLayout } from "@/lib/design/tokens";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import type { LaterTurnsCopy } from "@/modules/chat/lib/laterTurnsCopy";
 
@@ -16,12 +17,11 @@ export interface LaterTurnsSheetProps {
   onCancel: () => void;
 }
 
-// 8pt off the display edges and 8pt between the card and Cancel, per the frame.
-const EDGE_INSET = 8;
-const GROUP_GAP = 8;
-const ROW_HEIGHT = 56;
+// The frame rounds this sheet's cards at 28, a step past the shared action sheet's 26.
 const CARD_RADIUS = 28;
-const MIN_BOTTOM = 34;
+const SHEET = componentLayout.actionSheet;
+const MESSAGE_PAD_TOP = 16;
+const MESSAGE_PAD_BOTTOM = 14;
 
 export function LaterTurnsSheet({
   visible,
@@ -61,15 +61,16 @@ export function LaterTurnsSheet({
         />
         <View
           style={{
-            marginBottom: Math.max(insets.bottom, MIN_BOTTOM),
-            marginHorizontal: EDGE_INSET,
-            gap: GROUP_GAP,
+            marginBottom: Math.max(insets.bottom, SHEET.bottomInset),
+            marginHorizontal: SHEET.sideInset,
+            gap: SHEET.gap,
           }}
           testID="later-turns-sheet"
+          accessibilityViewIsModal
         >
           <View style={[cardStyle, { overflow: "hidden" }]}>
-            <View className="items-center" style={{ paddingTop: 16, paddingBottom: 14, paddingHorizontal: 24 }}>
-              <Text className="font-sans text-footnote text-label-secondary text-center">
+            <View className="items-center px-6" style={{ paddingTop: MESSAGE_PAD_TOP, paddingBottom: MESSAGE_PAD_BOTTOM }}>
+              <Text className="font-sans text-footnote text-label-secondary text-center" accessibilityRole="header">
                 {copy.message}
               </Text>
             </View>
@@ -89,15 +90,12 @@ export function LaterTurnsSheet({
             />
           </View>
           <View style={cardStyle}>
-            <Pressable
-              onPress={onCancel}
-              className="items-center justify-center"
-              style={{ height: ROW_HEIGHT }}
-              testID="later-turns-cancel"
-            >
-              <Text className="font-sans text-body font-semibold text-foreground">
-                Cancel
-              </Text>
+            <Pressable onPress={onCancel} testID="later-turns-cancel">
+              <View className="items-center justify-center px-6 py-2" style={{ minHeight: SHEET.rowHeight }}>
+                <Text className="font-sans text-body font-semibold text-foreground text-center">
+                  Cancel
+                </Text>
+              </View>
             </Pressable>
           </View>
         </View>
@@ -125,13 +123,10 @@ function SheetRow({
     <View
       style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: hairline }}
     >
-      <Pressable
-        onPress={onPress}
-        className="items-center justify-center"
-        style={{ height: ROW_HEIGHT }}
-        testID={testID}
-      >
-        <Text className={`font-sans text-body ${labelClass}`}>{label}</Text>
+      <Pressable onPress={onPress} testID={testID}>
+        <View className="items-center justify-center px-6 py-2" style={{ minHeight: SHEET.rowHeight }}>
+          <Text className={clsx("font-sans text-body text-center", labelClass)}>{label}</Text>
+        </View>
       </Pressable>
     </View>
   );
