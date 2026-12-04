@@ -30,7 +30,7 @@ export function VersionPager({
     <View
       className="flex-row items-center self-start"
       style={{
-        height: size.versionPagerHeight,
+        minHeight: size.versionPagerHeight,
         marginLeft: size.versionPagerOffsetLeft,
         marginVertical: size.versionPagerOffsetVertical,
       }}

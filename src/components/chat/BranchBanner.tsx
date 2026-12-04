@@ -34,7 +34,7 @@ export function BranchBanner({
     >
       <View
         className="flex-row items-center justify-center px-4"
-        style={{ height: size.branchBannerHeight, gap: size.branchBannerGap }}
+        style={{ minHeight: size.branchBannerHeight, gap: size.branchBannerGap }}
       >
         <GitBranch
           size={size.branchBannerIcon}
