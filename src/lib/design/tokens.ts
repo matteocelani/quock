@@ -786,6 +786,8 @@ export interface DesignComponentLayout {
   thread: { topGap: number; turnGap: number; userActionsGap: number; partGap: number; attachmentsGap: number };
   // A reply's table: 14 corners, cells padded 8/12, a 44pt fade into the page where its rows run on sideways.
   markdownTable: { radius: number; padX: number; padY: number; fadeWidth: number };
+  // A reply's quote: a 3pt bar in fill-secondary, its text 12pt after it in label-secondary.
+  markdownQuote: { barWidth: number; gap: number };
   chatMenu: {
     width: number; // 250 — the header More menu
     itemHeight: number; // 44
@@ -1193,6 +1195,7 @@ export const componentLayout: DesignComponentLayout = {
   replyAx: { actionBoxWidth: 52, actionBoxHeight: 48, actionIcon: 26, actionGap: 10, replyGap: 18 },
   thread: { topGap: 12, turnGap: 18, userActionsGap: 4, partGap: 12, attachmentsGap: 10 },
   markdownTable: { radius: 14, padX: 12, padY: 8, fadeWidth: 44 },
+  markdownQuote: { barWidth: 3, gap: 12 },
   themeMenu: { width: 220, edgeInset: 12, dropOffset: 12 },
   actionSheet: { rowHeight: 56, sideInset: 8, bottomInset: 34, gap: 8, radius: 26 },
   chatMenu: { width: 250, itemHeight: 44, gap: 8, groupGap: 8, itemPadX: 16, iconSize: 19, iconStroke: 1.9, radius: 22, scaleFrom: 0.9, pressedOpacity: 0.5 },

@@ -89,8 +89,9 @@ function renderInline(node: InlineNode, key: number): React.ReactElement {
       );
     case "code":
       return (
-        // The frame sets inline code as plain 15pt mono, one step under the 17pt prose, with no chip behind it.
-        <Text key={key} className="font-mono text-subhead text-foreground">
+        // The frame sets inline code as plain 15pt mono, one step under the 17pt prose, with no chip behind it. Its ink is
+        // the paragraph's, so a quote keeps its secondary tint.
+        <Text key={key} className="font-mono text-subhead">
           {node.value}
         </Text>
       );
@@ -130,7 +131,6 @@ const LIST_DOT_TOP = 10;
 const LIST_DOT_LEFT = 7;
 const LIST_NUMBER_GAP = 6;
 const LIST_NUMBER_WIDTH = 19;
-const QUOTE_BAR_WIDTH = 3;
 
 // A unit's measured box swallows its children's vertical margins, so it reads bottom-heavy when highlighted. These
 // mirror the block margins below so the box can be balanced. The frame stacks blocks 12 apart, lists 4.
@@ -212,10 +212,10 @@ function QuoteBlock({
   children: React.ReactNode;
 }): React.ReactElement {
   return (
-    <View className="flex-row gap-3" style={{ marginBottom: BLOCK_GAP }}>
+    <View className="flex-row" style={{ marginBottom: BLOCK_GAP, gap: componentLayout.markdownQuote.gap }}>
       <View
         className="rounded-full bg-fill-secondary"
-        style={{ width: QUOTE_BAR_WIDTH }}
+        style={{ width: componentLayout.markdownQuote.barWidth }}
       />
       {/* The last paragraph's own gap would hang under the quote, so it is pulled back out. */}
       <View className="flex-1" style={{ marginBottom: -BLOCK_GAP }}>
