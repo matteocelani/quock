@@ -3,7 +3,7 @@
 
 import clsx from "clsx";
 import React from "react";
-import { Text, View } from "react-native";
+import { ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/ui/Pressable";
 import { Sheet } from "@/components/ui/Sheet";
@@ -77,16 +77,24 @@ export function ClearChatsChooser({
   onCancel,
 }: ClearChatsChooserProps): React.ReactElement {
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const bottom = Math.max(insets.bottom, A.bottomInset);
   const cardStyle = { borderRadius: A.radius, boxShadow: boxShadow.actionSheet } as const;
   return (
     <Sheet visible={visible} onClose={onCancel} snapPoints={[]} layout="bare" isScrimBlurred={false} testID="clear-chats-chooser">
       <View
-        style={{ marginHorizontal: A.sideInset, marginBottom: Math.max(insets.bottom, A.bottomInset), gap: A.gap }}
+        // At accessibility sizes the choices can outgrow the display: they scroll under the status bar, Cancel stays put.
+        style={{
+          marginHorizontal: A.sideInset,
+          marginBottom: bottom,
+          maxHeight: windowHeight - insets.top - bottom,
+          gap: A.gap,
+        }}
         accessibilityViewIsModal
       >
         {/* The lift sits on an unclipped wrapper: Fabric drops an outset box shadow under overflow hidden. */}
-        <View className="bg-surface-raised-card" style={cardStyle}>
-          <View className="overflow-hidden" style={{ borderRadius: A.radius }}>
+        <View className="shrink bg-surface-raised-card" style={cardStyle}>
+          <ScrollView className="shrink" style={{ borderRadius: A.radius }} bounces={false} showsVerticalScrollIndicator={false}>
             <View
               className="items-center"
               style={{
@@ -111,7 +119,7 @@ export function ClearChatsChooser({
               hasSeparator
               testID="clear-device"
             />
-          </View>
+          </ScrollView>
         </View>
         <View className="bg-surface-raised-card" style={cardStyle}>
           <View className="overflow-hidden" style={{ borderRadius: A.radius }}>

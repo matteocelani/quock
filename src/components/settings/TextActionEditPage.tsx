@@ -9,7 +9,11 @@ import { ListRow } from "@/components/ui/ListRow";
 import { Section } from "@/components/ui/Section";
 import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { EXCERPT_INSTRUCTION_MAX_CHARS, TEXT_VIEW_MIN_HEIGHT } from "@/modules/settings/constants";
+import {
+  EXCERPT_INSTRUCTION_MAX_CHARS,
+  SETTINGS_TITLE_MAX_FONT_SCALE,
+  TEXT_VIEW_MIN_HEIGHT,
+} from "@/modules/settings/constants";
 import { useExcerptEditor } from "@/modules/settings/hooks/useExcerptEditor";
 import type { TextAction } from "@/modules/settings/lib/textActions";
 
@@ -35,6 +39,7 @@ export function TextActionEditPage({
         <Button
           size="nav"
           disabled={!canSave}
+          maxFontSizeMultiplier={SETTINGS_TITLE_MAX_FONT_SCALE}
           onPress={(): void => {
             save();
             router.back();

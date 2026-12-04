@@ -13,6 +13,7 @@ import { SheetHeader } from "@/components/ui/SheetHeader";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
 import { MEMORY_FACT_MAX_CHARS } from "@/modules/chat/constants";
+import { SETTINGS_TITLE_MAX_FONT_SCALE } from "@/modules/settings/constants";
 
 const F = componentLayout.factSheet;
 
@@ -51,6 +52,7 @@ export function FactEditorSheet({
         <SheetHeader
           title={title}
           isInset={false}
+          titleMaxFontScale={SETTINGS_TITLE_MAX_FONT_SCALE}
           left={
             // The frame's × here is a full 44pt disc on the fill, matching the Save capsule beside it.
             <IconButton
@@ -65,7 +67,13 @@ export function FactEditorSheet({
             />
           }
           right={
-            <Button size="nav" disabled={!canSave} onPress={onSave} testID="fact-save">
+            <Button
+              size="nav"
+              disabled={!canSave}
+              onPress={onSave}
+              maxFontSizeMultiplier={SETTINGS_TITLE_MAX_FONT_SCALE}
+              testID="fact-save"
+            >
               Save
             </Button>
           }

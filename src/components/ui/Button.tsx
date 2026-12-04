@@ -35,6 +35,8 @@ export interface ButtonProps {
   className?: string;
   testID?: string;
   accessibilityLabel?: string;
+  // Caps how far the label grows with Dynamic Type, for a pill sharing a nav row with a capped title.
+  maxFontSizeMultiplier?: number;
 }
 
 const B = componentLayout.button;
@@ -81,6 +83,7 @@ export function Button({
   className,
   testID,
   accessibilityLabel,
+  maxFontSizeMultiplier,
 }: ButtonProps): React.ReactElement {
   const colors = useThemeColors();
   const isLargeText = useIsLargeText();
@@ -119,7 +122,10 @@ export function Button({
   };
   const label =
     typeof children === "string" || typeof children === "number" ? (
-      <Text className={clsx("shrink text-center font-sans font-semibold", TEXT_CLASSES[variant], SIZE_TEXT_CLASSES[size])}>
+      <Text
+        className={clsx("shrink text-center font-sans font-semibold", TEXT_CLASSES[variant], SIZE_TEXT_CLASSES[size])}
+        maxFontSizeMultiplier={maxFontSizeMultiplier}
+      >
         {children}
       </Text>
     ) : (
