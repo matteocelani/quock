@@ -7,14 +7,12 @@ export const timings = {
   fast: 120,
   base: 180,
   slow: 240,
-  page: 320,
 } as const;
 export type DesignTimings = typeof timings;
 
 // Named behaviours keep fast/base/slow from becoming misleading at call sites.
 export const timingsNamed = {
   press: 60,
-  trailingFade: 140,
   focus: 200,
   sheetSlide: 220,
   searchHitFade: 600,
@@ -34,7 +32,6 @@ export type DesignTimingsNamed = typeof timingsNamed;
 
 // Lucide glyph sizes are numeric props, not Tailwind classes.
 export const iconSize = {
-  "2xs": 10,
   xs: 12,
   sm: 14,
   md: 16,
@@ -47,8 +44,6 @@ export const iconSize = {
 export type DesignIconSize = typeof iconSize;
 
 export const strokeWidth = {
-  thin: 1.4,
-  regular: 1.6,
   medium: 1.8,
   bold: 2,
   heavy: 2.2,
@@ -61,12 +56,10 @@ export type DesignStrokeWidth = typeof strokeWidth;
 export const opacity = {
   pressBrightnessBoost: 0.08,
   pressTintMax: 0.1,
-  midpoint: 0.4,
   disabled: 0.4,
   // Slightly less dim than GlassOrb so Pressable chevrons stay legible.
   pressDisabled: 0.45,
   half: 0.5,
-  tint: 0.8,
   pillToggleWash: 0.12,
   dropHalo: 0.14,
   actionIdle: 0.72,
@@ -91,11 +84,9 @@ export const zLayer = {
 export type DesignZLayer = typeof zLayer;
 
 export const motion = {
-  scaleFrom: 0.5,
   scaleCheckBase: 0.6,
   scaleCheckRange: 0.4,
   scalePressDefault: 0.97,
-  scalePressFirm: 0.94,
   scalePressTight: 0.92,
   scalePressXTight: 0.9,
   swipeFriction: 2,
@@ -108,14 +99,11 @@ export type DesignMotion = typeof motion;
 
 // Numeric hit targets and surface dimensions consumed by primitive props.
 export const size = {
-  iconHeroBack: 22,
   iconRowBrand: 17,
   // The solid X mark is smaller so its weight matches the outlined brand marks beside it.
   iconRowBrandX: 15,
   iconRowBear: 20,
-  avatarHeader: 28,
   hitTargetMin: 44,
-  segmentedSlot: 208,
   avatarDefault: 36,
   settingsAvatar: 88,
   spinnerDefault: 18,
@@ -139,7 +127,6 @@ export type DesignSize = typeof size;
 // NativeWind has no React Native shadow utility map, so recipes flow through numeric styles.
 export const shadow = {
   thumb: { opacity: 0.15, radius: 2, offsetY: 2, elevation: 2 },
-  dialog: { opacity: 0.24, radius: 30, offsetY: 12, elevation: 12 },
   orb: { opacity: 0.1, radius: 8, offsetY: 3, elevation: 3 },
 } as const;
 export type DesignShadows = typeof shadow;

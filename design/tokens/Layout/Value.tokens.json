@@ -1,9 +1,5 @@
 {
   "iconSize": {
-    "2xs": {
-      "$type": "number",
-      "$value": 10
-    },
     "xs": {
       "$type": "number",
       "$value": 12
@@ -38,14 +34,6 @@
     }
   },
   "strokeWidth": {
-    "thin": {
-      "$type": "number",
-      "$value": 1.4
-    },
-    "regular": {
-      "$type": "number",
-      "$value": 1.6
-    },
     "medium": {
       "$type": "number",
       "$value": 1.8
@@ -68,10 +56,6 @@
     }
   },
   "size": {
-    "iconHeroBack": {
-      "$type": "number",
-      "$value": 22
-    },
     "iconRowBrand": {
       "$type": "number",
       "$value": 17
@@ -84,17 +68,9 @@
       "$type": "number",
       "$value": 20
     },
-    "avatarHeader": {
-      "$type": "number",
-      "$value": 28
-    },
     "hitTargetMin": {
       "$type": "number",
       "$value": 44
-    },
-    "segmentedSlot": {
-      "$type": "number",
-      "$value": 208
     },
     "avatarDefault": {
       "$type": "number",
@@ -914,24 +890,6 @@
         "$value": 0.6
       }
     },
-    "iconSwap": {
-      "startScale": {
-        "$type": "number",
-        "$value": 0.6
-      },
-      "exitScale": {
-        "$type": "number",
-        "$value": 1.2
-      },
-      "fadeOutBy": {
-        "$type": "number",
-        "$value": 0.45
-      },
-      "fadeInFrom": {
-        "$type": "number",
-        "$value": 0.35
-      }
-    },
     "toggleSwitch": {
       "trackWidth": {
         "$type": "number",
@@ -1099,26 +1057,6 @@
         "$type": "number",
         "$value": 10
       }
-    },
-    "attachmentChipThumb": {
-      "$type": "number",
-      "$value": 60
-    },
-    "attachmentChipMaxWidth": {
-      "$type": "number",
-      "$value": 200
-    },
-    "attachmentChipIconWrap": {
-      "$type": "number",
-      "$value": 22
-    },
-    "attachmentChipRemoveBadge": {
-      "$type": "number",
-      "$value": 20
-    },
-    "attachmentChipRemoveBadgeHitSlop": {
-      "$type": "number",
-      "$value": 10
     },
     "floatingHeader": {
       "topGap": {
@@ -2898,12 +2836,6 @@
           "$type": "number",
           "$value": 28
         }
-      }
-    },
-    "attachTile": {
-      "orbDiameter": {
-        "$type": "number",
-        "$value": 64
       }
     },
     "excerptMenu": {
