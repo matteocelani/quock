@@ -755,10 +755,10 @@ export interface DesignComponentLayout {
     ax: { fontSize: number; lineHeight: number; bodyPadX: number; headPadLeft: number; headPadRight: number; headPadY: number };
   };
   thinkingPill: { height: number; padLeft: number; padRight: number }; // 30 — the collapsed reasoning chip
-  replyNotice: { radius: number; iconCircle: number; actionInset: number; actionIconGap: number }; // 18 / 32 / 42 / 6 — failure card (.q-notice): corner, glyph disc, actions aligned under the text, glyph to label in its buttons
+  replyNotice: { radius: number; iconCircle: number; actionInset: number }; // 18 / 32 / 42 — failure card (.q-notice): corner, glyph disc, actions aligned under the text
   // The failure card's insides: padded 12 (14 leading), message and actions 12 apart, disc 10 before the text, which
   // starts 6 down to centre its first line on the disc, title and detail 2 apart, buttons 8 apart.
-  replyNoticeBody: { padY: number; padLeft: number; padRight: number; gap: number; glyphGap: number; textTop: number; textGap: number; actionGap: number; glyph: number; actionIcon: number };
+  replyNoticeBody: { padY: number; padLeft: number; padRight: number; gap: number; glyphGap: number; textTop: number; textGap: number; actionGap: number; glyph: number };
   reasoningRule: { marginLeft: number; paddingLeft: number }; // 17 / 13 — plain reasoning under a hairline that starts below the brain
   sourceChip: { height: number; padLeft: number; padRight: number; moreInset: number; gap: number }; // 30 / 8 / 10 / 9 / 4 — a site in the Sources row; the "+N" chip pads 9 each side
   thinkingSteps: {
@@ -1186,8 +1186,8 @@ export const componentLayout: DesignComponentLayout = {
     ax: { fontSize: 22, lineHeight: 32, bodyPadX: 16, headPadLeft: 16, headPadRight: 14, headPadY: 10 },
   },
   thinkingPill: { height: 30, padLeft: 10, padRight: 12 },
-  replyNotice: { radius: 18, iconCircle: 32, actionInset: 42, actionIconGap: 6 },
-  replyNoticeBody: { padY: 12, padLeft: 14, padRight: 12, gap: 12, glyphGap: 10, textTop: 6, textGap: 2, actionGap: 8, glyph: 17, actionIcon: 15 },
+  replyNotice: { radius: 18, iconCircle: 32, actionInset: 42 },
+  replyNoticeBody: { padY: 12, padLeft: 14, padRight: 12, gap: 12, glyphGap: 10, textTop: 6, textGap: 2, actionGap: 8, glyph: 17 },
   reasoningRule: { marginLeft: 17, paddingLeft: 13 },
   sourceChip: { height: 30, padLeft: 8, padRight: 10, moreInset: 9, gap: 4 },
   thinkingSteps: {
