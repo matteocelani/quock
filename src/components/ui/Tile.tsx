@@ -1,8 +1,8 @@
-// The design's tile (.q-tile): a rounded square on the card surface with a hairline and a soft lift, holding the bear or a
+// The design's tile (.q-tile): a rounded square on the card surface with a 1pt stroke and a soft lift, holding the bear or a
 // state's icon. On a raised layer (drawer, sheet) it takes the raised card, as the frames step it up in Dark.
 
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import QuockSvg from "@/assets/icons/Quock.svg";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { boxShadow, componentLayout } from "@/lib/design/tokens";
@@ -29,7 +29,7 @@ export function Tile({ size = "lg", isRaised = false, hasShadow = true, children
         width: tile.size,
         height: tile.size,
         borderRadius: tile.radius,
-        borderWidth: StyleSheet.hairlineWidth,
+        borderWidth: componentLayout.listSection.stroke,
         borderColor: colors.separator,
         ...(hasShadow ? { boxShadow: boxShadow.stateTile } : null),
       }}

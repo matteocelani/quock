@@ -37,12 +37,11 @@ const HEADER = componentLayout.floatingHeader;
 const PULSE_MS = 1100;
 const PULSE_PEAK = 0.6;
 
-// The soft accent ring around "Select model": it breathes, and holds still with Reduce Motion. With the picker already
-// open there is nothing left to point at, so it steps aside (the Model frames draw none).
-function PulseRing(): React.ReactElement | null {
+// The soft accent ring around "Select model": it breathes, and holds still with Reduce Motion. The view drops it while
+// the picker is open (the Model frames draw none).
+function PulseRing(): React.ReactElement {
   const colors = useThemeColors();
   const isReduced = useReducedMotion();
-  const isPickerOpen = useUIStore((s) => s.modelPickerOpen);
   const level = useSharedValue<number>(HEADER.pulseRest);
   useEffect(() => {
     if (isReduced) {
@@ -61,7 +60,6 @@ function PulseRing(): React.ReactElement | null {
     return () => cancelAnimation(level);
   }, [isReduced, level]);
   const style = useAnimatedStyle(() => ({ opacity: level.value }));
-  if (isPickerOpen) return null;
   return (
     <Animated.View
       pointerEvents="none"
@@ -94,6 +92,8 @@ export interface FloatingHeaderViewProps {
   isChatPending: boolean;
   // A page with no chat under it (an unknown link): More has nothing to hold, while New chat stays live.
   hasNoChat?: boolean;
+  // The picker is up: "Select model" stops calling for it, as the model sheet frames draw the pill with no ring.
+  isPickerOpen?: boolean;
   onOpenChats: () => void;
   onOpenModelPicker: () => void;
   onMore: () => void;
@@ -108,6 +108,7 @@ export function FloatingHeaderView({
   isNewChat,
   isChatPending,
   hasNoChat = false,
+  isPickerOpen = false,
   onOpenChats,
   onOpenModelPicker,
   onMore,
@@ -165,7 +166,8 @@ export function FloatingHeaderView({
         </View>
         <View>
           {/* design: 20-conversation.html#Conversation · no model */}
-          {isSelect ? <PulseRing /> : null}
+          {/* design: 30-model.html#Model · first run */}
+          {isSelect && !isPickerOpen ? <PulseRing /> : null}
           <GlassOrb
             variant="regular"
             interactive
@@ -242,6 +244,7 @@ export function FloatingHeader({ chatId, onNewChat }: FloatingHeaderProps): Reac
   // With the chats open no conversation is in focus, so the pill picks the default model instead (80 spec).
   const openModelPickerAsDefault = useUIStore((s) => s.openModelPickerAsDefault);
   const isDrawerOpen = useUIStore((s) => s.chatHistoryOpen);
+  const isPickerOpen = useUIStore((s) => s.modelPickerOpen);
   const openChatMenu = useUIStore((s) => s.openChatMenu);
   const { model } = useChatModel(chatId);
   const isNewChat = useIsNewChat(chatId);
@@ -253,6 +256,7 @@ export function FloatingHeader({ chatId, onNewChat }: FloatingHeaderProps): Reac
       isAppleIntelligence={isApple}
       isNewChat={isNewChat}
       isChatPending={chatId === null}
+      isPickerOpen={isPickerOpen}
       onOpenChats={openChatHistory}
       onOpenModelPicker={isDrawerOpen ? openModelPickerAsDefault : openModelPicker}
       onMore={openChatMenu}

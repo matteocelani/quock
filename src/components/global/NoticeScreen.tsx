@@ -11,8 +11,6 @@ export interface NoticeScreenProps {
   body: string;
   actionLabel: string;
   onAction: () => void;
-  // The header's height when one floats over the notice.
-  topInset?: number;
 }
 
 export function NoticeScreen({
@@ -21,7 +19,6 @@ export function NoticeScreen({
   body,
   actionLabel,
   onAction,
-  topInset = 0,
 }: NoticeScreenProps): React.ReactElement {
   return (
     <View className="flex-1 bg-background">
@@ -30,7 +27,6 @@ export function NoticeScreen({
         title={title}
         message={body}
         primary={{ label: actionLabel, onPress: onAction }}
-        topInset={topInset}
       />
     </View>
   );

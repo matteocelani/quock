@@ -41,10 +41,10 @@ export function ConsentFlow(): React.ReactElement {
     if (isOpening) return;
     acceptAiConsent();
     setMemoryEnabled(isMemoryOn);
-    setOnDeviceOnly(false);
+    // The on-device choice stays until sign-in lands (the route guard clears it then), so a cancelled sheet keeps it.
     // Signed in already (new wording): nothing to open, the route guard carries on to Home.
     if (!isSignedIn) void start();
-  }, [acceptAiConsent, isMemoryOn, isOpening, isSignedIn, setMemoryEnabled, setOnDeviceOnly, start]);
+  }, [acceptAiConsent, isMemoryOn, isOpening, isSignedIn, setMemoryEnabled, start]);
   const handleUseOnDevice = React.useCallback((): void => {
     if (isOpening) return;
     setMemoryEnabled(isMemoryOn);

@@ -6,14 +6,12 @@ import { View } from "react-native";
 import MessageSquareWarning from "lucide-react-native/icons/message-square-warning";
 import { ChatLoading } from "@/components/chat/ChatLoading";
 import { ChatNotice } from "@/components/chat/ChatNotice";
-import { timingsNamed } from "@/lib/design/tokens";
 import { useCreateChat } from "@/modules/chat/hooks/useCreateChat";
 import { takeOpenedChatId } from "@/lib/notifications/answerNotification";
 
 export default function NewChatRoute(): React.ReactElement {
   const router = useRouter();
   const { mutateAsync } = useCreateChat();
-  const [shouldShowSpinner, setShouldShowSpinner] = React.useState(false);
   const [hasFailed, setHasFailed] = React.useState(false);
   // Guard against React 19 strict-mode double-invocation re-firing the mutation.
   const startedRef = React.useRef(false);
@@ -30,9 +28,9 @@ export default function NewChatRoute(): React.ReactElement {
       const newChatId = await mutateAsync();
       router.replace(`/c/${newChatId}`);
     } catch (err) {
-      console.error("useCreateChat failed", err);
+      console.warn("useCreateChat failed", err);
       // Don't navigate: `/c` is the creator route and `/` redirects back to it, so either would strand the user.
-      // Surface a retry affordance instead; the toast layer still reports the error via TanStack onError.
+      // The notice below is the only report: no toast doubles it.
       setHasFailed(true);
     }
   }, [mutateAsync, router]);
@@ -41,15 +39,10 @@ export default function NewChatRoute(): React.ReactElement {
     startedRef.current = true;
     void createChat();
   }, [createChat]);
-  React.useEffect(() => {
-    const timer = setTimeout(() => {
-      setShouldShowSpinner(true);
-    }, timingsNamed.routeSpinnerDefer);
-    return () => clearTimeout(timer);
-  }, []);
   if (hasFailed) {
     return (
       <View className="flex-1 bg-background">
+        {/* design: 70-system.html#System · new chat failed */}
         <ChatNotice
           icon={MessageSquareWarning}
           title="Couldn’t start a new chat"
@@ -60,5 +53,10 @@ export default function NewChatRoute(): React.ReactElement {
       </View>
     );
   }
-  return <View className="flex-1 bg-background">{shouldShowSpinner ? <ChatLoading isImmediate /> : null}</View>;
+  // ChatLoading holds the spinner back itself, so a fast creation never flashes it.
+  return (
+    <View className="flex-1 bg-background">
+      <ChatLoading />
+    </View>
+  );
 }

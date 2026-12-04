@@ -15,7 +15,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { MenuLayer } from "@/components/ui/MenuLayer";
 import { componentLayout } from "@/lib/design/tokens";
 import { useToast } from "@/lib/hooks/useToast";
-import { nothingToShareToast, pinFailedToast, renameFailedToast } from "@/lib/hooks/toastCatalog";
+import { chatChangeFailedToast, nothingToShareToast } from "@/lib/hooks/toastCatalog";
 import { useDb } from "@/lib/contexts/DbContext";
 import { useChats } from "@/modules/chat/hooks/useChats";
 import { useIsNewChat } from "@/modules/chat/hooks/useIsNewChat";
@@ -54,7 +54,7 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
       {
         onError: (err: Error) => {
           console.warn("ChatActionsMenu: failed to update pin", err);
-          toast(pinFailedToast(!isPinned, (): void => updatePinned.mutate({ id: chatId, isPinned: !isPinned })));
+          toast(chatChangeFailedToast(isPinned ? "unpin" : "pin", (): void => updatePinned.mutate({ id: chatId, isPinned: !isPinned })));
         },
       },
     );
@@ -93,7 +93,7 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
       {
         onError: (err: Error) => {
           console.warn("ChatActionsMenu: failed to rename", err);
-          toast(renameFailedToast((): void => renameChat.mutate({ id: chatId, title: trimmedRename })));
+          toast(chatChangeFailedToast("rename", (): void => renameChat.mutate({ id: chatId, title: trimmedRename })));
         },
       },
     );

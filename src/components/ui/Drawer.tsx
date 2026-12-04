@@ -1,5 +1,5 @@
-// Side drawer: the screen itself slides right and reveals a panel that was always behind it. Deliberately NOT a Sheet —
-// a Sheet is a Modal in its own window, so it can cover the screen but never move it, which is the whole gesture here.
+// Side drawer: a panel slides in over the page from the leading edge, under a scrim. Deliberately NOT a Sheet — a Sheet
+// is a Modal in its own window, and the panel must share the page's gesture and stay under its toasts.
 
 import React, { useCallback, useEffect, useRef } from "react";
 import { Pressable as RNPressable, StyleSheet, useWindowDimensions, View } from "react-native";

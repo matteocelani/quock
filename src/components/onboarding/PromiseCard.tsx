@@ -2,9 +2,10 @@
 // opens the full sentence inline. Memory carries its switch instead. At AX sizes the icon moves above the text.
 
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, {
   FadeIn,
+  FadeOut,
   LinearTransition,
   useAnimatedStyle,
   useReducedMotion,
@@ -46,6 +47,7 @@ export interface PromiseCardProps {
   testID?: string;
 }
 
+// design: 05-onboarding.html#Onboarding · AI consent, details open
 export function PromiseCard({
   icon: Icon,
   tone,
@@ -93,7 +95,7 @@ export function PromiseCard({
       className="flex-1 font-sans font-semibold text-headline text-foreground"
       style={[
         scale.fit(AX.title),
-        trailing !== undefined && !isStacked ? { paddingTop: 4 } : null,
+        trailing !== undefined && !isStacked ? { paddingTop: L.titleSwitchPad } : null,
       ]}
     >
       {title}
@@ -112,7 +114,7 @@ export function PromiseCard({
     details !== undefined ? (
       <Pressable
         onPress={onToggle}
-        accessibilityLabel={isOpen ? "Hide details" : "Show details"}
+        accessibilityLabel={`Details, ${title}`}
         accessibilityState={{ expanded: isOpen }}
         haptic={false}
         className="self-start"
@@ -120,7 +122,7 @@ export function PromiseCard({
       >
         <View
           className="flex-row items-center"
-          style={{ gap: isStacked ? 2 : 1, marginTop: isStacked ? 0 : 6 }}
+          style={{ gap: isStacked ? AX.detailsGap : L.detailsGap, marginTop: isStacked ? 0 : L.detailsTop }}
         >
           <Text
             allowFontScaling={!isStacked}
@@ -131,7 +133,7 @@ export function PromiseCard({
           </Text>
           <Animated.View style={chevronStyle}>
             <ChevronRight
-              size={isStacked ? scale.px(24) : iconSize.sm}
+              size={isStacked ? scale.px(AX.chevron) : iconSize.sm}
               color={colors.labelSecondary}
               strokeWidth={strokeWidth.max}
             />
@@ -141,15 +143,17 @@ export function PromiseCard({
     ) : null;
   const panel =
     details !== undefined && isOpen ? (
+      // The card's own layout transition moves its clipped bottom edge, so the panel is uncovered rather than faded in.
       <Animated.View
-        entering={FadeIn.duration(timingsNamed.focus)}
+        entering={isReduced ? FadeIn.duration(timingsNamed.focus) : undefined}
+        exiting={FadeOut.duration(timingsNamed.focus)}
         className="bg-background"
         style={{
           marginHorizontal: L.panelMargin,
           marginBottom: L.panelMargin,
           padding: L.panelPad,
           borderRadius: L.panelRadius,
-          gap: 12,
+          gap: L.panelGap,
         }}
         testID={testID !== undefined ? `${testID}-panel` : undefined}
       >
@@ -167,7 +171,7 @@ export function PromiseCard({
             haptic={false}
             className="self-start"
           >
-            <View className="flex-row items-center" style={{ gap: 4 }}>
+            <View className="flex-row items-center" style={{ gap: L.linkGap }}>
               <Text
                 allowFontScaling={!isStacked}
                 className="font-sans font-semibold text-subhead text-primary"
@@ -176,7 +180,7 @@ export function PromiseCard({
                 {details.link.label}
               </Text>
               <ArrowUpRight
-                size={isStacked ? scale.px(24) : 15}
+                size={isStacked ? scale.px(AX.chevron) : L.linkIcon}
                 color={colors.primary}
                 strokeWidth={strokeWidth.max}
               />
@@ -191,7 +195,7 @@ export function PromiseCard({
       className="bg-card overflow-hidden"
       style={{
         borderRadius: L.cardRadius,
-        borderWidth: StyleSheet.hairlineWidth,
+        borderWidth: componentLayout.listSection.stroke,
         borderColor: colors.separator,
       }}
       testID={testID}
@@ -199,7 +203,7 @@ export function PromiseCard({
       {isStacked ? (
         <View style={{ padding: scale.px(AX.cardPad), gap: scale.px(AX.cardGap) }}>
           {iconView}
-          <View className="flex-row items-start" style={{ gap: 10 }}>
+          <View className="flex-row items-start" style={{ gap: L.titleGap }}>
             {titleView}
             {trailing}
           </View>
@@ -218,8 +222,8 @@ export function PromiseCard({
           }}
         >
           {iconView}
-          <View className="flex-1" style={{ gap: 2 }}>
-            <View className="flex-row items-start" style={{ gap: 10 }}>
+          <View className="flex-1" style={{ gap: L.textGap }}>
+            <View className="flex-row items-start" style={{ gap: L.titleGap }}>
               {titleView}
               {trailing}
             </View>

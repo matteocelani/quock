@@ -144,23 +144,6 @@ export function documentTrimmedToast(): ToastOptions {
 
 const SAVE_FAILED = "Quock couldn't save the change on this iPhone.";
 
-export function pinFailedToast(isPinning: boolean, onTryAgain: () => void): ToastOptions {
-  return {
-    title: isPinning ? "Couldn't pin the chat." : "Couldn't unpin the chat.",
-    description: SAVE_FAILED,
-    tone: "error",
-    action: tryAgainAction(onTryAgain),
-  };
-}
-
-export function renameFailedToast(onTryAgain: () => void): ToastOptions {
-  return { title: "Couldn't rename the chat.", description: SAVE_FAILED, tone: "error", action: tryAgainAction(onTryAgain) };
-}
-
-export function deleteChatFailedToast(onTryAgain: () => void): ToastOptions {
-  return { title: "Couldn't delete the chat.", description: SAVE_FAILED, tone: "error", action: tryAgainAction(onTryAgain) };
-}
-
 // A refused tap is info: the slots are full, and the body says how to make room.
 export function attachLimitToast(kind: "images" | "files", limit: number): ToastOptions {
   return {
@@ -285,4 +268,16 @@ export function branchFailedToast(onTryAgain: () => void): ToastOptions {
 // The body is the engine's own reason ("It's still loading. Try again in a moment.").
 export function removeModelFailedToast(model: string, reason: string, onTryAgain: () => void): ToastOptions {
   return { title: `Couldn't remove ${model}.`, description: reason, tone: "error", action: tryAgainAction(onTryAgain) };
+}
+
+export type ChatChange = "delete" | "rename" | "pin" | "unpin";
+
+// A change to one chat that never reached the database: the reason is the device, the way out is to try again.
+export function chatChangeFailedToast(change: ChatChange, onRetry: () => void): ToastOptions {
+  return {
+    title: `Couldn't ${change} the chat.`,
+    description: "Quock couldn't save the change on this iPhone.",
+    tone: "error",
+    action: { label: "Try Again", onPress: onRetry },
+  };
 }

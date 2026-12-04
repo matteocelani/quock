@@ -11,8 +11,8 @@ import { useDeleteChatWithUndo } from "@/modules/chat/hooks/useDeleteChatWithUnd
 import { useListMessageHits } from "@/modules/chat/hooks/useListMessageHits";
 import { useRenameChat } from "@/modules/chat/hooks/useRenameChat";
 import { useUpdateChatPinned } from "@/modules/chat/hooks/useUpdateChatPinned";
+import { chatChangeFailedToast, nothingToShareToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
-import { nothingToShareToast, pinFailedToast, renameFailedToast } from "@/lib/hooks/toastCatalog";
 import type { ChatId } from "@/lib/types/ids";
 import type { SearchHitTarget } from "@/modules/chat/types";
 
@@ -43,18 +43,20 @@ export function ChatHistoryPanel({
   const db = useDb();
   const [query, setQuery] = useState<string>("");
   const messageHits = useListMessageHits(query);
+  // The stable refetch, not the query object: that changes on every render and re-ran the sweep while the drawer was open.
+  const { refetch: refetchChats } = chatsQuery;
   // Sweep empty drafts on each open since /c creates a row on every new-chat tap.
   React.useEffect(() => {
     if (!isOpen) return;
     void db.chats
       .deleteEmpty(currentChatId)
       .then((removed) => {
-        if (removed > 0) void chatsQuery.refetch();
+        if (removed > 0) void refetchChats();
       })
       .catch((err: unknown) => {
         console.warn("ChatHistoryPanel: deleteEmpty failed", err);
       });
-  }, [isOpen, db.chats, chatsQuery, currentChatId]);
+  }, [isOpen, db.chats, refetchChats, currentChatId]);
   const handleSelect = useCallback(
     (id: ChatId, hit?: SearchHitTarget): void => {
       onSelectChat(id, hit);
@@ -75,7 +77,7 @@ export function ChatHistoryPanel({
         {
           onError: (err: Error) => {
             console.warn("ChatHistoryPanel: failed to update pin", err);
-            toast(pinFailedToast(isPinned, (): void => updateChatPinned.mutate({ id, isPinned })));
+            toast(chatChangeFailedToast(isPinned ? "pin" : "unpin", (): void => updateChatPinned.mutate({ id, isPinned })));
           },
         },
       );
@@ -111,7 +113,7 @@ export function ChatHistoryPanel({
         {
           onError: (err: Error) => {
             console.warn("ChatHistoryPanel: failed to rename", err);
-            toast(renameFailedToast((): void => renameChat.mutate({ id, title })));
+            toast(chatChangeFailedToast("rename", (): void => renameChat.mutate({ id, title })));
           },
         },
       );
@@ -139,7 +141,7 @@ export function ChatHistoryPanel({
       onDelete={deleteWithUndo}
       onRename={handleRename}
       onShare={handleShare}
-      onRetry={(): void => void chatsQuery.refetch()}
+      onRetry={(): void => void refetchChats()}
       onOpenSettings={(): void => router.push("/settings")}
     />
   );

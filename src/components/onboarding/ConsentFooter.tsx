@@ -1,11 +1,11 @@
-// The pinned foot of Consent: an optional one-line error, the one prominent button, Use On-Device Only and the legal
+// The pinned foot of Consent: an optional error line, the one prominent button, Use On-Device Only and the legal
 // links. At AX sizes the foot keeps only the two buttons; the links scroll with the page instead.
 
 import React from "react";
 import { Text, View } from "react-native";
 import CircleAlert from "lucide-react-native/icons/circle-alert";
+import { Button } from "@/components/ui/Button";
 import { Pressable } from "@/components/ui/Pressable";
-import { Spinner } from "@/components/ui/Spinner";
 import {
   CONSENT_AGREE,
   CONSENT_AGREE_SIGNED_IN,
@@ -18,7 +18,6 @@ import { useThemeColors } from "@/lib/theme/ThemeContext";
 
 const L = componentLayout.consent;
 const AX = L.ax;
-const ERROR_MAX_LINES = 3;
 
 export interface LegalLinksProps {
   onOpenPrivacy: () => void;
@@ -30,8 +29,11 @@ export function LegalLinks({ onOpenPrivacy, onOpenTerms, scale }: LegalLinksProp
   const textClass = "font-sans text-footnote";
   const isFixed = scale.isStacked;
   return (
-    <View className="flex-row flex-wrap items-center justify-center" style={{ columnGap: 10, rowGap: 2, paddingTop: 4 }}>
-      <Pressable onPress={onOpenPrivacy} accessibilityRole="link" haptic={false}>
+    <View
+      className="flex-row flex-wrap items-center justify-center"
+      style={{ columnGap: L.linksGap, rowGap: L.linksRowGap, paddingTop: L.linksPadTop }}
+    >
+      <Pressable onPress={onOpenPrivacy} accessibilityRole="link" haptic={false} hitSlop={L.linkHitSlop}>
         <Text allowFontScaling={!isFixed} className={`${textClass} text-label-secondary`} style={scale.fit(AX.details)}>
           Privacy Policy
         </Text>
@@ -39,11 +41,42 @@ export function LegalLinks({ onOpenPrivacy, onOpenTerms, scale }: LegalLinksProp
       <Text allowFontScaling={!isFixed} className={`${textClass} text-label-tertiary`} style={scale.fit(AX.details)}>
         ·
       </Text>
-      <Pressable onPress={onOpenTerms} accessibilityRole="link" haptic={false}>
+      <Pressable onPress={onOpenTerms} accessibilityRole="link" haptic={false} hitSlop={L.linkHitSlop}>
         <Text allowFontScaling={!isFixed} className={`${textClass} text-label-secondary`} style={scale.fit(AX.details)}>
           Terms of Service
         </Text>
       </Pressable>
+    </View>
+  );
+}
+
+export interface SignInErrorProps {
+  message: string;
+  scale: ConsentScale;
+}
+
+// One line above the button: label text with a red icon. At AX sizes it scrolls with the page, at the end of it.
+export function SignInError({ message, scale }: SignInErrorProps): React.ReactElement {
+  const colors = useThemeColors();
+  const isStacked = scale.isStacked;
+  return (
+    <View
+      className="flex-row items-start"
+      style={{ gap: L.errorGap, paddingHorizontal: L.errorPadX, paddingBottom: L.errorPadBottom }}
+      accessibilityRole="alert"
+      testID="consent-error"
+    >
+      <View style={{ paddingTop: L.errorIconTop }}>
+        <CircleAlert
+          size={isStacked ? scale.px(AX.errorIcon) : iconSize.lg}
+          color={colors.destructive}
+          strokeWidth={strokeWidth.heavy}
+        />
+      </View>
+      {/* Never cut: a sentence from ollama.com can run past the glossary's one line, and AX sizes wrap it further. */}
+      <Text className="flex-1 font-sans text-subhead text-foreground" allowFontScaling={!isStacked} style={scale.fit(AX.summary)}>
+        {message}
+      </Text>
     </View>
   );
 }
@@ -63,6 +96,8 @@ export interface ConsentFooterProps {
   onLayoutHeight?: (height: number) => void;
 }
 
+// design: 05-onboarding.html#Onboarding · signing in
+// design: 05-onboarding.html#Onboarding · sign-in error
 export function ConsentFooter({
   isOpening,
   errorMessage,
@@ -76,9 +111,7 @@ export function ConsentFooter({
   onOpenTerms,
   onLayoutHeight,
 }: ConsentFooterProps): React.ReactElement {
-  const colors = useThemeColors();
   const isStacked = scale.isStacked;
-  const buttonText = isStacked ? scale.fit(AX.button) : undefined;
   return (
     <View
       className="bg-background"
@@ -94,67 +127,22 @@ export function ConsentFooter({
       }}
       onLayout={(e): void => onLayoutHeight?.(e.nativeEvent.layout.height)}
     >
-      {errorMessage !== null ? (
-        <View className="flex-row items-start" style={{ gap: 8, paddingHorizontal: 6, paddingBottom: 6 }} accessibilityRole="alert" testID="consent-error">
-          <View style={{ paddingTop: 1 }}>
-            <CircleAlert size={iconSize.lg} color={colors.destructive} strokeWidth={strokeWidth.heavy} />
-          </View>
-          <Text
-            className="flex-1 font-sans text-subhead text-foreground"
-            numberOfLines={ERROR_MAX_LINES}
-            allowFontScaling={!isStacked}
-            style={scale.fit(AX.summary)}
-          >
-            {errorMessage}
-          </Text>
-        </View>
-      ) : null}
-      <Pressable
+      {errorMessage !== null && !isStacked ? <SignInError message={errorMessage} scale={scale} /> : null}
+      <Button
+        variant="primary"
+        size="lg"
+        fullWidth
+        loading={isOpening}
+        loadingLabel={CONSENT_OPENING}
         onPress={onAgree}
-        accessibilityLabel={isOpening ? CONSENT_OPENING : isSignedIn ? CONSENT_AGREE_SIGNED_IN : CONSENT_AGREE}
-        accessibilityState={{ busy: isOpening }}
-        className="bg-primary rounded-full w-full"
         testID="consent-agree"
       >
-        <View
-          className="flex-row items-center justify-center"
-          style={{
-            gap: 6,
-            height: isStacked ? scale.px(AX.button.height) : componentLayout.button.heightLarge,
-            paddingHorizontal: componentLayout.button.largePaddingX,
-          }}
-        >
-          {isOpening ? <Spinner size={iconSize.xl} color={colors.primaryForeground} /> : null}
-          <Text
-            allowFontScaling={!isStacked}
-            className="font-sans font-semibold text-body text-primary-foreground"
-            style={buttonText}
-          >
-            {isOpening ? CONSENT_OPENING : isSignedIn ? CONSENT_AGREE_SIGNED_IN : CONSENT_AGREE}
-          </Text>
-        </View>
-      </Pressable>
+        {isSignedIn ? CONSENT_AGREE_SIGNED_IN : CONSENT_AGREE}
+      </Button>
       {isSignedIn || !canUseOnDevice ? null : (
-        <Pressable
-          onPress={onUseOnDevice}
-          disabled={isOpening}
-          accessibilityState={{ disabled: isOpening }}
-          className="w-full"
-          testID="consent-on-device"
-        >
-          <View
-            className="items-center justify-center"
-            style={{ height: isStacked ? scale.px(AX.button.height) : L.ghostHeight }}
-          >
-            <Text
-              allowFontScaling={!isStacked}
-              className="font-sans font-semibold text-body text-primary"
-              style={buttonText}
-            >
-              {CONSENT_ON_DEVICE}
-            </Text>
-          </View>
-        </Pressable>
+        <Button variant="plain" size="nav" fullWidth disabled={isOpening} onPress={onUseOnDevice} testID="consent-on-device">
+          {CONSENT_ON_DEVICE}
+        </Button>
       )}
       {isStacked ? null : <LegalLinks onOpenPrivacy={onOpenPrivacy} onOpenTerms={onOpenTerms} scale={scale} />}
     </View>

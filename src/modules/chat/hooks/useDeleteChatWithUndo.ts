@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect } from "react";
 import { AppState } from "react-native";
+import { chatChangeFailedToast, chatDeletedToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
-import { chatDeletedToast, deleteChatFailedToast } from "@/lib/hooks/toastCatalog";
 import type { ChatId } from "@/lib/types/ids";
 import { useDeleteChat } from "@/modules/chat/hooks/useDeleteChat";
 import { pendingDeletes } from "@/modules/chat/stores/pendingDelete.store";
 
+// design: 40-chats.html#Chats · deleted with undo
 export function useDeleteChatWithUndo(): (id: ChatId) => void {
   const { mutateAsync } = useDeleteChat();
   const toast = useToast();
@@ -26,7 +27,7 @@ export function useDeleteChatWithUndo(): (id: ChatId) => void {
         } catch (err) {
           console.warn("useDeleteChatWithUndo: failed to delete", err);
           toast(
-            deleteChatFailedToast((): void => {
+            chatChangeFailedToast("delete", (): void => {
               mutateAsync(id).catch((retryErr: unknown) => {
                 console.warn("useDeleteChatWithUndo: retry failed", retryErr);
               });

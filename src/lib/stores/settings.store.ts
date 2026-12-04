@@ -99,7 +99,6 @@ export const useSettingsStore = create<SettingsState>()(
         set({
           aiConsentAcceptedAt: Date.now(),
           aiConsentVersion: AI_CONSENT_VERSION,
-          isOnDeviceOnly: false,
         });
       },
       setOnDeviceOnly: (isOnDeviceOnly): void => {

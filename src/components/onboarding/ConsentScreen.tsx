@@ -3,13 +3,12 @@
 
 import React from "react";
 import { ScrollView, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BookUser from "lucide-react-native/icons/book-user";
 import Cloud from "lucide-react-native/icons/cloud";
 import Smartphone from "lucide-react-native/icons/smartphone";
 import { type LucideIcon } from "lucide-react-native";
-import { ConsentFooter, LegalLinks } from "@/components/onboarding/ConsentFooter";
+import { ConsentFooter, LegalLinks, SignInError } from "@/components/onboarding/ConsentFooter";
 import { PromiseCard } from "@/components/onboarding/PromiseCard";
 import {
   CONSENT_PROMISES,
@@ -21,10 +20,10 @@ import {
   CONSENT_TITLE_LEAD,
   type PromiseKey,
 } from "@/components/onboarding/consentCopy";
-import { consentScaleFor, useConsentScale } from "@/components/onboarding/useConsentScale";
+import { useConsentScale } from "@/components/onboarding/useConsentScale";
+import { ScrollEdgeBlur } from "@/components/ui/ScrollEdgeBlur";
 import { Switch } from "@/components/ui/Switch";
 import { BearTile } from "@/components/ui/Tile";
-import { withAlpha } from "@/lib/design/color";
 import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { SERIF_ITALIC } from "@/components/onboarding/serif";
@@ -38,7 +37,8 @@ const ICONS: Record<PromiseKey, LucideIcon> = {
 };
 // How far the page must travel before the top edge starts to dissolve the content under the status bar.
 const TOP_EDGE_SCROLL_THRESHOLD = 4;
-const TOP_EDGE_EXTRA = 56;
+// Fade-only: the frames fade the page into its own colour, and a blur would smear the headline as it leaves.
+const EDGE_INTENSITY = 0;
 
 export interface ConsentScreenProps {
   isOpening: boolean;
@@ -56,9 +56,10 @@ export interface ConsentScreenProps {
   // Previews only: a promise that starts open, and a page that starts scrolled.
   initialOpenKey?: PromiseKey;
   initialScrollY?: number;
-  fontScale?: number;
 }
 
+// design: 05-onboarding.html#Onboarding · AI consent
+// design: 05-onboarding.html#Onboarding · AI consent (AX3)
 export function ConsentScreen({
   isOpening,
   errorMessage,
@@ -73,12 +74,10 @@ export function ConsentScreen({
   onOpenTerms,
   initialOpenKey,
   initialScrollY,
-  fontScale,
 }: ConsentScreenProps): React.ReactElement {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
-  const systemScale = useConsentScale();
-  const scale = fontScale === undefined ? systemScale : consentScaleFor(fontScale);
+  const scale = useConsentScale();
   const isStacked = scale.isStacked;
   const [openKey, setOpenKey] = React.useState<PromiseKey | null>(initialOpenKey ?? null);
   const [isScrolled, setScrolled] = React.useState<boolean>((initialScrollY ?? 0) > TOP_EDGE_SCROLL_THRESHOLD);
@@ -89,6 +88,18 @@ export function ConsentScreen({
     if (initialScrollY === undefined || footerHeight === 0) return;
     scrollRef.current?.scrollTo({ y: initialScrollY, animated: false });
   }, [initialScrollY, footerHeight]);
+  // At AX sizes the page runs well past the screen: show the indicator once, as iOS does for a page that scrolls.
+  React.useEffect(() => {
+    if (!isStacked || footerHeight === 0) return;
+    scrollRef.current?.flashScrollIndicators();
+  }, [isStacked, footerHeight]);
+  // A stacked page carries the error at its end, just above the pinned button, so it scrolls there once laid out.
+  const shownErrorRef = React.useRef<string | null>(null);
+  const handleContentSize = React.useCallback((): void => {
+    if (!isStacked || errorMessage === null || footerHeight === 0 || shownErrorRef.current === errorMessage) return;
+    shownErrorRef.current = errorMessage;
+    scrollRef.current?.scrollToEnd({ animated: true });
+  }, [isStacked, errorMessage, footerHeight]);
   const tones: Record<PromiseKey, string> = { device: colors.green, cloud: colors.indigo, memory: colors.orange };
   const handleScroll = React.useCallback((e: NativeSyntheticEvent<NativeScrollEvent>): void => {
     setScrolled(e.nativeEvent.contentOffset.y > TOP_EDGE_SCROLL_THRESHOLD);
@@ -100,25 +111,26 @@ export function ConsentScreen({
         ref={scrollRef}
         className="flex-1"
         onScroll={handleScroll}
+        onContentSizeChange={handleContentSize}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={isStacked}
         contentContainerStyle={{
-          paddingTop: insets.top + (isStacked ? AX.contentGap - 12 : L.heroTopGap),
+          paddingTop: insets.top + (isStacked ? AX.topGap : L.heroTopGap),
           paddingHorizontal: L.sidePad,
           paddingBottom: footerHeight + L.edgeHeight,
         }}
       >
         <View style={{ gap: isStacked ? scale.px(AX.contentGap) : 0 }}>
-          <View className={isStacked ? "items-stretch" : "items-center"} style={{ gap: isStacked ? scale.px(AX.contentGap) : 12 }}>
+          <View className={isStacked ? "items-stretch" : "items-center"} style={{ gap: isStacked ? scale.px(AX.contentGap) : L.heroGap }}>
             <View className={isStacked ? "self-center" : undefined}>
               <BearTile size="sm" accessibilityLabel="Quock" />
             </View>
             {isStacked ? (
-              <View style={{ gap: 10 }}>
+              <View style={{ gap: AX.headlineGap }}>
                 <Text
                   allowFontScaling={false}
                   className="font-sans font-bold text-foreground"
-                  style={{ ...scale.fit(AX.headline), letterSpacing: 0.2 }}
+                  style={{ ...scale.fit(AX.headline), letterSpacing: AX.headlineTracking }}
                   accessibilityRole="header"
                 >
                   {CONSENT_TITLE_LEAD}
@@ -131,7 +143,7 @@ export function ConsentScreen({
                 </Text>
               </View>
             ) : (
-              <View className="items-center" style={{ gap: 6 }}>
+              <View className="items-center" style={{ gap: L.headlineGap }}>
                 <Text
                   className="font-sans font-bold text-foreground text-center"
                   style={componentLayout.emptyState.greetingStyle}
@@ -176,21 +188,27 @@ export function ConsentScreen({
             ))}
           </View>
           {isStacked ? <LegalLinks onOpenPrivacy={onOpenPrivacy} onOpenTerms={onOpenTerms} scale={scale} /> : null}
+          {isStacked && errorMessage !== null ? <SignInError message={errorMessage} scale={scale} /> : null}
         </View>
       </ScrollView>
-      {/* The page fades into its own colour at both edges: a blur would wash the black page grey in Dark. */}
       {isScrolled ? (
-        <LinearGradient
-          pointerEvents="none"
-          colors={[colors.background, withAlpha(colors.background, 0)]}
-          style={{ position: "absolute", left: 0, right: 0, top: 0, height: insets.top + TOP_EDGE_EXTRA }}
+        <ScrollEdgeBlur
+          edge="top"
+          height={insets.top + L.topEdgeExtra}
+          intensity={EDGE_INTENSITY}
+          variant="fade"
+          fade={{ color: colors.background, height: insets.top + L.topEdgeExtra }}
         />
       ) : null}
-      <LinearGradient
-        pointerEvents="none"
-        colors={[withAlpha(colors.background, 0), colors.background]}
-        style={{ position: "absolute", left: 0, right: 0, bottom: footerHeight, height: L.edgeHeight }}
-      />
+      <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: footerHeight, height: L.edgeHeight }}>
+        <ScrollEdgeBlur
+          edge="bottom"
+          height={L.edgeHeight}
+          intensity={EDGE_INTENSITY}
+          variant="fade"
+          fade={{ color: colors.background, height: L.edgeHeight }}
+        />
+      </View>
       <ConsentFooter
         isOpening={isOpening}
         errorMessage={errorMessage}

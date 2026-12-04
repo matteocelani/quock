@@ -12,16 +12,14 @@ import {
 
 const HEADER = componentLayout.floatingHeader;
 const CARD = componentLayout.composerCard;
-// Measured off the System · checking sign-in frame: the model pill's resting width and the composer card's height.
-const PILL_WIDTH = 124;
-const CARD_HEIGHT = 99;
-const CARD_BOTTOM_GAP = 28;
+const OUTLINE = componentLayout.launchOutline;
 
 export interface LaunchOutlineProps {
   /** Centred over the outline; the sign-in check passes its spinner here once it runs long. */
   children?: React.ReactNode;
 }
 
+// design: 05-onboarding.html#Onboarding · launch
 export function LaunchOutline({
   children,
 }: LaunchOutlineProps): React.ReactElement {
@@ -38,7 +36,7 @@ export function LaunchOutline({
   const card = {
     backgroundColor: colors.card,
     borderColor: colors.separator,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: componentLayout.listSection.stroke,
     boxShadow: boxShadow.composerCard,
   };
   return (
@@ -68,7 +66,7 @@ export function LaunchOutline({
           style={[
             shape,
             {
-              width: PILL_WIDTH,
+              width: OUTLINE.pillWidth,
               height: HEADER.orbHeight,
               borderRadius: HEADER.orbHeight,
             },
@@ -92,8 +90,8 @@ export function LaunchOutline({
             position: "absolute",
             left: CARD.sidePad,
             right: CARD.sidePad,
-            bottom: insets.bottom + CARD_BOTTOM_GAP,
-            height: CARD_HEIGHT,
+            bottom: insets.bottom + OUTLINE.cardBottomGap,
+            height: OUTLINE.cardHeight,
             borderRadius: CARD.radius,
           },
         ]}
