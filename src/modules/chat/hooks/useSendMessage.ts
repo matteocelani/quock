@@ -40,6 +40,7 @@ import {
   locateAssistantTurn,
   patchChatCache,
   pruneAttachmentMap,
+  recordTextTrim,
   toWireHistory,
   topNotice,
   withContinueInstruction,
@@ -578,6 +579,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         if (wire.isTruncated) {
           notices.push(documentTrimmedToast());
         }
+        await recordTextTrim(attachments, queryClient, chatId, wire.trimmedAttachmentIds);
       } catch (err) {
         await failPending(placeholderAssistant.id, err, {
           userId: userMessage.id,
@@ -685,6 +687,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         if (wire.isTruncated) {
           toast(documentTrimmedToast());
         }
+        await recordTextTrim(attachments, queryClient, chatId, wire.trimmedAttachmentIds);
       } catch (err) {
         await failPending(
           assistantMessageId,
@@ -807,6 +810,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         if (wire.isTruncated) {
           toast(documentTrimmedToast());
         }
+        await recordTextTrim(attachments, queryClient, chatId, wire.trimmedAttachmentIds);
       } catch (err) {
         return revertToInterrupted(err);
       }
@@ -928,6 +932,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         if (editedWire.isTruncated) {
           toast(documentTrimmedToast());
         }
+        await recordTextTrim(attachments, queryClient, chatId, editedWire.trimmedAttachmentIds);
       } catch (err) {
         await failPending(
           placeholderAssistant.id,
