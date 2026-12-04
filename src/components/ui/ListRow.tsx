@@ -49,9 +49,21 @@ export interface ListRowProps {
   bodyGap?: number;
   minHeight?: number;
   padY?: number;
+  // The leading inset, for a row whose frame draws it at 14 (the model sheet's link rows); defaults to 16.
+  padLeft?: number;
+  // The title's style: body (default), headline (semibold body, a link row that leads a page) or subhead (semibold,
+  // the denser facts of How it works).
+  titleVariant?: ListRowTitleVariant;
   testID?: string;
   accessibilityLabel?: string;
 }
+
+export type ListRowTitleVariant = "body" | "headline" | "subhead";
+const TITLE_CLASS: Record<ListRowTitleVariant, string> = {
+  body: "text-body",
+  headline: "text-headline font-semibold",
+  subhead: "text-subhead font-semibold",
+};
 
 const TONE_CLASS: Record<ListRowTone, string> = {
   default: "text-label",
@@ -78,6 +90,8 @@ function ListRowImpl({
   bodyGap = 0,
   minHeight,
   padY,
+  padLeft,
+  titleVariant = "body",
   testID,
   accessibilityLabel,
 }: ListRowProps): React.ReactElement {
@@ -119,7 +133,7 @@ function ListRowImpl({
       style={{
         minHeight: minHeight ?? layout.rowHeightRegular,
         paddingVertical: (isLargeText ? layout.rowGapLarge : (padY ?? layout.rowPadY)) + strokePad,
-        paddingLeft: layout.insetX,
+        paddingLeft: padLeft ?? layout.insetX,
         paddingRight: layout.rowPadRight,
         gap: isLargeText ? layout.rowGapLarge : layout.rowGap,
       }}
@@ -128,7 +142,7 @@ function ListRowImpl({
       <View className="flex-1" style={{ minWidth: 0, gap: isLargeText ? Math.max(bodyGap, layout.bodyGapLarge) : bodyGap }}>
         <View className="flex-row items-center justify-between" style={{ gap: layout.rowGap }}>
           <Text
-            className={clsx("shrink font-sans text-body", TONE_CLASS[tone])}
+            className={clsx("shrink font-sans", TITLE_CLASS[titleVariant], TONE_CLASS[tone])}
             numberOfLines={isLargeText ? undefined : titleLines}
           >
             {label}

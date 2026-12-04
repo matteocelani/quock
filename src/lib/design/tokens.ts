@@ -449,10 +449,26 @@ export interface DesignComponentLayout {
     descriptionMaxLines: number; // 2 — Ollama-site mirror
     cardRadius: number; // 22 — grouped model cards
     rowPadX: number; // 14 — a model row's leading and trailing inset
+    // A centred state (offline, could not load, no models, no matches): its tile, lines and buttons.
+    state: { padX: number; gap: number; tileGap: number; icon: number; actionsTop: number; actionsGap: number };
+    noMatches: { padTop: number; padBottom: number; buttonTop: number }; // 22 / 6 / 10
+    notice: { gap: number; padX: number }; // 8 / 4 — a quiet line with its glyph
+    // Loading: the label's air, the gap between a row's two bars, and each bar's height and corner.
+    skeleton: {
+      labelPadY: number;
+      barGap: number;
+      name: { height: number; radius: number };
+      line: { height: number; radius: number };
+      context: { height: number; radius: number };
+    };
+    libraryLink: Record<"sm" | "md", { minHeight: number; padY: number; glyph: number }>; // 52/8/17 · 60/12/19
+    filterSummary: { gap: number; pullUp: number; pullDown: number }; // 4 / 4 / 2 — "7 of 24 models · Clear" tucked between the chips and the list
+    headGap: number; // 2 — the sheet head to the Default Model line under it
+    defaultLinePull: number; // 4 — that line tucked up under the title
     edgeFade: { top: number; bottom: number }; // 24 / 56 — the list fading into the sheet under the controls and at its foot
     libraryGap: number; // 14 — the families, then How it works, in Get More Models
     libraryStatePadY: number; // 32 — around the library's spinner or its empty line
-    howItWorks: { minHeight: number; icon: number }; // 56 / 17 — a How it works row and its glyph
+    howItWorks: { minHeight: number }; // 56 — a How it works row
     freeSpaceInset: number; // 6 — "41.2 GB free" off the trailing edge, beside the Fits chip
     contextMinWidth: number; // 26 — the context column, so the meters line up down the list
     filterCountOnOpacity: number; // 0.75 — a filter chip's count while it is on
@@ -955,10 +971,24 @@ export const componentLayout: DesignComponentLayout = {
     descriptionMaxLines: 2,
     cardRadius: 22,
     rowPadX: 14,
+    state: { padX: 20, gap: 6, tileGap: 10, icon: 26, actionsTop: 18, actionsGap: 10 },
+    noMatches: { padTop: 22, padBottom: 6, buttonTop: 10 },
+    notice: { gap: 8, padX: 4 },
+    skeleton: {
+      labelPadY: 2,
+      barGap: 7,
+      name: { height: 12, radius: 6 },
+      line: { height: 9, radius: 5 },
+      context: { height: 10, radius: 5 },
+    },
+    libraryLink: { sm: { minHeight: 52, padY: 8, glyph: 17 }, md: { minHeight: 60, padY: 12, glyph: 19 } },
+    filterSummary: { gap: 4, pullUp: 4, pullDown: 2 },
+    headGap: 2,
+    defaultLinePull: 4,
     edgeFade: { top: 24, bottom: 56 },
     libraryGap: 14,
     libraryStatePadY: 32,
-    howItWorks: { minHeight: 56, icon: 17 },
+    howItWorks: { minHeight: 56 },
     freeSpaceInset: 6,
     contextMinWidth: 26,
     filterCountOnOpacity: 0.75,

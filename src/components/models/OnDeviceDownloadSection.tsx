@@ -9,14 +9,13 @@ import HardDrive from "lucide-react-native/icons/hard-drive";
 import Lock from "lucide-react-native/icons/lock";
 import WifiOff from "lucide-react-native/icons/wifi-off";
 import React, { useMemo } from "react";
-import { Platform, StyleSheet, Text, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 import { type LucideIcon } from "lucide-react-native";
 import { CHIP_INDENT, ChipStatus, FamilyCard, SizeChip } from "@/components/models/FamilyCard";
-import { HAIRLINE_ROOM } from "@/components/models/ModelRows";
+import { ListRow } from "@/components/ui/ListRow";
 import { Section } from "@/components/ui/Section";
 import { Spinner } from "@/components/ui/Spinner";
 import { componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { ON_DEVICE_CATALOG } from "@/lib/onDevice/catalog";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
@@ -30,49 +29,12 @@ import {
 } from "@/modules/models/lib/localModels";
 
 const MP = componentLayout.modelPicker;
-const ROW = MP.howItWorks;
 
-interface HowItWorksRowProps {
-  icon: LucideIcon;
-  title: string;
-  text: string;
-  isFirst: boolean;
-}
-// TODO(redesign): a ListRow once it takes the frame's subhead-semibold title (it draws body); same tile, same hairline.
-function HowItWorksRow({ icon: Icon, title, text, isFirst }: HowItWorksRowProps): React.ReactElement {
-  const colors = useThemeColors();
-  const isLarge = useIsLargeText();
-  const layout = componentLayout.listSection;
-  const tile = isLarge ? layout.iconTileLarge : layout.iconTile;
-  return (
-    <View
-      className="flex-row items-center"
-      accessible
-      accessibilityLabel={`${title}. ${text}`}
-      style={{
-        minHeight: ROW.minHeight,
-        paddingTop: layout.rowPadY + (isFirst ? 0 : HAIRLINE_ROOM),
-        paddingBottom: layout.rowPadY,
-        paddingLeft: layout.insetX,
-        paddingRight: layout.rowPadRight,
-        gap: layout.rowGap,
-        borderTopWidth: isFirst ? 0 : StyleSheet.hairlineWidth,
-        borderTopColor: colors.separator,
-      }}
-    >
-      <View
-        className="items-center justify-center bg-fill-tertiary"
-        style={{ width: tile, height: tile, borderRadius: isLarge ? layout.iconTileLargeRadius : layout.iconTileRadius }}
-      >
-        <Icon size={ROW.icon} color={colors.foreground} strokeWidth={strokeWidth.bold} />
-      </View>
-      <View className="flex-1" style={{ gap: MP.familyCard.lineGap }}>
-        <Text className="font-sans font-semibold text-subhead text-foreground">{title}</Text>
-        <Text className="font-sans text-footnote text-label-secondary">{text}</Text>
-      </View>
-    </View>
-  );
-}
+const HOW_IT_WORKS: readonly { icon: LucideIcon; title: string; text: string }[] = [
+  { icon: Lock, title: "Private", text: `Runs on this ${DEVICE_NOUN}. Nothing is sent.` },
+  { icon: WifiOff, title: "Works offline", text: "No connection or account needed." },
+  { icon: HardDrive, title: "Smaller once installed", text: "Quock compacts each model to about 40%." },
+];
 
 // Apple builds are compacted at install (see `installedSizeEstimate`); Android runs its GGUF as published.
 export const IS_COMPACTED = Platform.OS !== "android";
@@ -183,12 +145,18 @@ export const OnDeviceLibrary = React.memo(function OnDeviceLibrary({
           })
         )}
       </View>
-      <Section isRaised hasSeparators={false} testID="model-how-it-works">
-        <HowItWorksRow isFirst icon={Lock} title="Private" text={`Runs on this ${DEVICE_NOUN}. Nothing is sent.`} />
-        <HowItWorksRow isFirst={false} icon={WifiOff} title="Works offline" text="No connection or account needed." />
-        {IS_COMPACTED ? (
-          <HowItWorksRow isFirst={false} icon={HardDrive} title="Smaller once installed" text="Quock compacts each model to about 40%." />
-        ) : null}
+      <Section isRaised testID="model-how-it-works">
+        {HOW_IT_WORKS.filter((row) => IS_COMPACTED || row.icon !== HardDrive).map((row) => (
+          <ListRow
+            key={row.title}
+            icon={row.icon}
+            label={row.title}
+            subtitle={row.text}
+            titleVariant="subhead"
+            bodyGap={MP.familyCard.lineGap}
+            minHeight={MP.howItWorks.minHeight}
+          />
+        ))}
       </Section>
     </View>
   );

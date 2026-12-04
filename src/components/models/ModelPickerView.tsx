@@ -148,6 +148,8 @@ function EdgeFade({ edge, color }: { edge: "top" | "bottom"; color: string }): R
   return <ScrollEdgeBlur edge={edge} height={height} intensity={0} isFadeOnly fade={{ color, height }} />;
 }
 
+const MP = componentLayout.modelPicker;
+
 export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement {
   const { page, tab, query, isDefaultMode, isOnDeviceEnabled, activeName, confirmingName, cloud, local, dialog } = props;
   const colors = useThemeColors();
@@ -211,10 +213,14 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
     ));
 
   const noMatches = (isEverywhere: boolean): React.ReactElement => (
-    <View className="items-center" style={{ paddingTop: 22, paddingHorizontal: 20, paddingBottom: 6, gap: 6 }} testID="model-no-matches">
+    <View
+      className="items-center"
+      style={{ paddingTop: MP.noMatches.padTop, paddingHorizontal: MP.state.padX, paddingBottom: MP.noMatches.padBottom, gap: MP.state.gap }}
+      testID="model-no-matches"
+    >
       <Text className="font-sans font-semibold text-headline text-foreground text-center">No models match</Text>
       <Text className="font-sans text-subhead text-label-secondary text-center">{describeNoMatches(query, filterLabels, isEverywhere)}</Text>
-      <View style={{ marginTop: 10 }}>
+      <View style={{ marginTop: MP.noMatches.buttonTop }}>
         <Button variant="plain" size="md" onPress={resetAll} testID="model-reset">
           Show All Models
         </Button>
@@ -262,11 +268,8 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
         <PickerState
           icon={CloudIcon}
           title="No cloud models available"
-          lines={
-            stillWorks
-              ? ["Ollama has no cloud models for this account", `right now. ${stillWorks}`]
-              : ["Ollama has no cloud models for this account right now."]
-          }
+          // One paragraph: it wraps where the width and the text size put the break.
+          lines={[stillWorks ? `Ollama has no cloud models for this account right now. ${stillWorks}` : "Ollama has no cloud models for this account right now."]}
           actions={localAction}
           testID="model-empty"
         />
@@ -277,7 +280,15 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
     return (
       <>
         {hasFilters ? (
-          <View className="flex-row items-center" style={{ paddingHorizontal: 16, marginTop: -4, marginBottom: -2, gap: 4 }}>
+          <View
+            className="flex-row flex-wrap items-center"
+            style={{
+              paddingHorizontal: componentLayout.listSection.insetX,
+              marginTop: -MP.filterSummary.pullUp,
+              marginBottom: -MP.filterSummary.pullDown,
+              gap: MP.filterSummary.gap,
+            }}
+          >
             <Text className="font-sans text-footnote text-label-secondary" testID="model-filter-summary">
               {cloud.list.matches.length} of {cloud.list.all.length} models ·
             </Text>
@@ -527,8 +538,8 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
         </>
       }
     >
-      <View className="flex-1" style={{ paddingHorizontal: 16, gap: m.listGap }}>
-        <View style={{ gap: 2 }}>
+      <View className="flex-1" style={{ paddingHorizontal: componentLayout.listSection.insetX, gap: m.listGap }}>
+        <View style={{ gap: MP.headGap }}>
           <SheetHeader
             title={title}
             isInset={false}
@@ -545,13 +556,13 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
             }
           />
           {isDefaultMode && !isLibrary ? (
-            <Text className="font-sans text-footnote text-label-secondary text-center" style={{ marginTop: -4 }} testID="model-default-explanation">
+            <Text className="font-sans text-footnote text-label-secondary text-center" style={{ marginTop: -MP.defaultLinePull }} testID="model-default-explanation">
               Used for new chats. Open chats keep their model.
             </Text>
           ) : null}
         </View>
         {isLarge ? null : controls}
-        <View className="flex-1" style={{ marginHorizontal: -16 }}>
+        <View className="flex-1" style={{ marginHorizontal: -componentLayout.listSection.insetX }}>
           <ScrollView
             ref={scrollRef}
             className="flex-1"
@@ -559,7 +570,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
             onContentSizeChange={(): void => {
               if (props.startsScrolled === "end") scrollRef.current?.scrollToEnd({ animated: false });
             }}
-            contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: isCentredState ? insets.bottom : componentLayout.modelPicker.listPadBottom, gap: m.listGap, flexGrow: 1 }}
+            contentContainerStyle={{ paddingHorizontal: componentLayout.listSection.insetX, paddingBottom: isCentredState ? insets.bottom : MP.listPadBottom, gap: m.listGap, flexGrow: 1 }}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             onScroll={(e): void => setIsScrolled(e.nativeEvent.contentOffset.y > 4)}
