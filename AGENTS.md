@@ -55,7 +55,7 @@ Rules:
 
 ## Tech stack (locked)
 
-Expo SDK 55 (New Architecture, Fabric, TurboModules) · React 19 + React Native 0.83.6 · Expo Router · NativeWind v4 + Tailwind v3 · TanStack Query 5 · react-native-reanimated 4 + react-native-worklets · `@shopify/flash-list` · `expo-sqlite` · `expo-secure-store` · `react-native-mmkv` · `expo/fetch` (streaming) · `tweetnacl` (Ed25519) · `expo-blur` · `expo-linear-gradient` + `@react-native-masked-view/masked-view` (gradient blur masks behind the floating header / composer) · `zustand` 5 · `react-native-keyboard-controller` · `react-native-gesture-handler` v2.
+Expo SDK 58 (New Architecture, Fabric, TurboModules) · React 19 + React Native 0.88.1 · Expo Router · NativeWind v4 + Tailwind v3 · TanStack Query 5 · react-native-reanimated 4 + react-native-worklets · `@shopify/flash-list` · `expo-sqlite` · `expo-secure-store` · `react-native-mmkv` · `expo/fetch` (streaming) · `tweetnacl` (Ed25519) · `expo-blur` · `expo-linear-gradient` + `@react-native-masked-view/masked-view` (gradient blur masks behind the floating header / composer) · `zustand` 5 · `react-native-keyboard-controller` · `react-native-gesture-handler` v2.
 
 **Banned (categorical)**: any third-party design / UI / component library (we own the design system) · Redux · Jotai · Recoil · axios · moment / dayjs (use `Intl.*`) · `@gorhom/bottom-sheet` (fails silently on iOS Fabric — we use our own `<Sheet>`) · native `<FlatList>` for messages · RN `Animated.*` legacy · `<TouchableOpacity>` (use `<Pressable>`).
 
