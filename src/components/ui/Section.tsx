@@ -27,6 +27,25 @@ export interface SectionProps {
   testID?: string;
 }
 
+export interface SectionLabelProps {
+  label: string;
+  // A VoiceOver heading, so a swipe by headings walks the groups (the chats drawer's days).
+  isHeader?: boolean;
+}
+
+// The uppercase label on its own, for a list that lays its rows out itself.
+export function SectionLabel({ label, isHeader = false }: SectionLabelProps): React.ReactElement {
+  return (
+    <Text
+      className="font-sans font-semibold text-footnote uppercase text-label-secondary"
+      {...(isHeader ? { accessibilityRole: "header" as const } : {})}
+      style={{ letterSpacing: componentLayout.listSection.labelTracking }}
+    >
+      {label}
+    </Text>
+  );
+}
+
 function SectionImpl({
   label,
   labelAside,
@@ -52,12 +71,7 @@ function SectionImpl({
           className="flex-row items-center justify-between"
           style={{ paddingHorizontal: layout.insetX }}
         >
-          <Text
-            className="font-sans font-semibold text-footnote uppercase text-label-secondary"
-            style={{ letterSpacing: layout.labelTracking }}
-          >
-            {label}
-          </Text>
+          <SectionLabel label={label} />
           {labelAside ? (
             <Text
               className={isAsideLabel ? "font-sans font-semibold text-footnote uppercase text-label-secondary" : "font-sans text-footnote text-label-secondary"}

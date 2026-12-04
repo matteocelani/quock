@@ -2,11 +2,12 @@
 // Messages). Both share the drawer's uppercase section label.
 
 import React from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import Reanimated, { FadeIn } from "react-native-reanimated";
 import { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import { ChatRow, type ChatRowFrame } from "@/components/chat/ChatRow";
 import { ChatSearchRow } from "@/components/chat/ChatSearchRow";
+import { SectionLabel } from "@/components/ui/Section";
 import { surfaceLayoutTransition } from "@/lib/design/motion";
 import { componentLayout, timings } from "@/lib/design/tokens";
 import type { Bucket, SearchHit, SearchResults } from "@/modules/chat/lib/chatTimestamp";
@@ -15,21 +16,18 @@ import type { ChatId } from "@/lib/types/ids";
 
 const LAYOUT = componentLayout.drawer;
 
-// TODO(redesign): draw this with Section's label once Section exposes it at the drawer's 22pt inset.
+// Section's label at the drawer's own inset: 22pt lines it up with the rows' text, the first group sits closer to the search.
 function ChatSectionLabel({ label, isFirst }: { label: string; isFirst: boolean }): React.ReactElement {
   return (
-    <Text
-      className="font-sans font-semibold text-footnote uppercase text-label-secondary"
-      accessibilityRole="header"
+    <View
       style={{
         paddingHorizontal: LAYOUT.sectionInsetX,
         paddingTop: isFirst ? LAYOUT.sectionTopFirst : LAYOUT.sectionTop,
         paddingBottom: LAYOUT.sectionBottom,
-        letterSpacing: LAYOUT.sectionTracking,
       }}
     >
-      {label}
-    </Text>
+      <SectionLabel label={label} isHeader />
+    </View>
   );
 }
 

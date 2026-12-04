@@ -492,7 +492,6 @@ export interface DesignComponentLayout {
     sectionTop: number; // 18 — air above every later one
     sectionBottom: number; // 6
     titleTracking: number; // -0.4 — the Chats title
-    sectionTracking: number; // 0.2 — letter spacing of the uppercase section labels
     headerGap: number; // 12 — between the title row and the search field
     headerPadBottom: number; // 8
     unreadDot: number; // 9 — the accent dot on a finished reply not seen yet
@@ -972,7 +971,6 @@ export const componentLayout: DesignComponentLayout = {
     sectionTop: 18,
     sectionBottom: 6,
     titleTracking: -0.4,
-    sectionTracking: 0.2,
     headerGap: 12,
     headerPadBottom: 8,
     unreadDot: 9,
