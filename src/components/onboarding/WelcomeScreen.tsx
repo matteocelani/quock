@@ -5,6 +5,7 @@ import React from "react";
 import { ScrollView, Text } from "react-native";
 import Animated, {
   FadeIn,
+  ReduceMotion,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -51,12 +52,13 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps): React.React
   const headlineProgress = useSharedValue(0);
   const buttonProgress = useSharedValue(0);
   React.useEffect(() => {
-    const fade = { duration: LOGIN_ELEMENT_FADE_MS, easing: springEasing };
+    // The fades run through Reduce Motion: they are what stands in for the rise.
+    const fade = { duration: LOGIN_ELEMENT_FADE_MS, easing: springEasing, reduceMotion: ReduceMotion.Never };
     tileOpacity.value = withTiming(1, fade);
     bearScale.value = withSpring(1, surfaceSpring);
     // Headline, then the button 80ms later; Reduce Motion keeps the fades and drops the rise.
-    headlineProgress.value = withDelay(LOGIN_STAGGER_TITLE_DELAY_MS, withTiming(1, fade));
-    buttonProgress.value = withDelay(LOGIN_STAGGER_BUTTON_DELAY_MS, withTiming(1, fade));
+    headlineProgress.value = withDelay(LOGIN_STAGGER_TITLE_DELAY_MS, withTiming(1, fade), ReduceMotion.Never);
+    buttonProgress.value = withDelay(LOGIN_STAGGER_BUTTON_DELAY_MS, withTiming(1, fade), ReduceMotion.Never);
   }, [tileOpacity, bearScale, headlineProgress, buttonProgress]);
   // At accessibility sizes the headline runs past the screen: show the indicator once, as iOS does.
   React.useEffect(() => {

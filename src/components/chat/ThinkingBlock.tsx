@@ -4,6 +4,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, {
+  ReduceMotion,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -117,16 +118,19 @@ function StepRow({
   const colors = useThemeColors();
   const isReduced = useReducedMotion();
   const layout = componentLayout.thinkingSteps;
-  const arrive = useSharedValue(isReduced ? 1 : 0);
+  const arrive = useSharedValue(0);
   useEffect(() => {
+    // Reduce Motion keeps the fade and drops the rise, so the fade must run through the setting.
     arrive.value = withDelay(
       delayMs,
-      withTiming(1, { duration: timings.base, easing: springEasing }),
+      withTiming(1, { duration: timings.base, easing: springEasing, reduceMotion: ReduceMotion.Never }),
+      ReduceMotion.Never,
     );
   }, [arrive, delayMs]);
+  const rise = isReduced ? 0 : layout.rise;
   const arriveStyle = useAnimatedStyle(() => ({
     opacity: arrive.value,
-    transform: [{ translateY: (1 - arrive.value) * layout.rise }],
+    transform: [{ translateY: (1 - arrive.value) * rise }],
   }));
   const lines = isActive ? step.lines.slice(-LIVE_LINES_SHOWN) : step.lines;
   const Chevron = isOpen ? ChevronDown : ChevronRight;
