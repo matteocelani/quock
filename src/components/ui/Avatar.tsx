@@ -1,26 +1,19 @@
-// Circular user avatar — photo or initials fallback.
+// The design's avatar (.q-avatar): the account photo, or the initials on fill-secondary. The raised kind is the Settings
+// profile disc: the card surface, a hairline and a soft lift, the initials at title-1.
 
 import { Image, type ImageSource } from "expo-image";
 import React, { useMemo } from "react";
-import { StyleSheet, View } from "react-native";
-import Svg, { Circle, Path, Text as SvgText } from "react-native-svg";
-import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
-import { size as sizeTokens } from "@/lib/design/tokens";
+import { StyleSheet, Text, View } from "react-native";
+import User from "lucide-react-native/icons/user";
+import { useThemeColors } from "@/lib/theme/ThemeContext";
+import { boxShadow, size as sizeTokens, strokeWidth } from "@/lib/design/tokens";
 
-// Fallback-glyph geometry as ratios of the avatar diameter so the face scales with `size`.
-const AVATAR_INITIALS_FONT_RATIO = 0.4;
-const AVATAR_INITIALS_FONT_MIN = 10;
-const AVATAR_INITIALS_BASELINE_RATIO = 0.35;
-const AVATAR_FACE_STROKE_WIDTH = 1.4;
-const AVATAR_EYE_RADIUS = 1.2;
-const AVATAR_EYE_Y_RATIO = 0.42;
-const AVATAR_EYE_LEFT_X_RATIO = 0.4;
-const AVATAR_EYE_RIGHT_X_RATIO = 0.6;
-const AVATAR_MOUTH_X_RATIO = 0.375;
-const AVATAR_MOUTH_Y_RATIO = 0.5;
-// Image cross-fade duration and the light-theme ring (1pt reads where the hairline vanishes over gray5).
+// The frames set the initials at 0.39 of the diameter (14 on 36, 11 on 28), semibold.
+const AVATAR_INITIALS_FONT_RATIO = 0.39;
+const AVATAR_INITIALS_LINE_RATIO = 1.2;
 const AVATAR_IMAGE_TRANSITION_MS = 120;
-const AVATAR_LIGHT_RING_WIDTH = 1;
+// With no name to draw (signed out), a person glyph at half the diameter.
+const AVATAR_GLYPH_RATIO = 0.5;
 
 export interface AvatarProps {
   /** Remote image URL. */
@@ -29,6 +22,7 @@ export interface AvatarProps {
   source?: ImageSource | number;
   name?: string;
   size?: number;
+  isRaised?: boolean;
   testID?: string;
   accessibilityLabel?: string;
 }
@@ -48,112 +42,51 @@ export function Avatar({
   source,
   name,
   size = sizeTokens.avatarDefault,
+  isRaised = false,
   testID,
   accessibilityLabel,
 }: AvatarProps): React.ReactElement {
   const colors = useThemeColors();
-  const { resolved } = useTheme();
-  const initials = useMemo(
-    () => (name !== undefined ? getInitials(name) : ""),
-    [name],
-  );
-  // Wrapper enforces the circular clip so the SVG fallback path is symmetric with the expo-image rendering.
-  const containerStyle = {
-    width: size,
-    height: size,
-    borderRadius: size / 2,
-    overflow: "hidden" as const,
-    backgroundColor: colors.muted,
-  };
-  // Bundled local source wins over the remote `uri`; either renders the image.
-  const imageSource =
-    source !== undefined
-      ? source
-      : uri !== undefined && uri.length > 0
-        ? { uri }
-        : null;
-  // Light gets 1pt — hairline over the gray5 avatar bg disappears; dark keeps the iOS hairline.
-  const ringStyle = {
-    position: "absolute" as const,
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    borderRadius: size / 2,
-    borderWidth:
-      resolved === "light" ? AVATAR_LIGHT_RING_WIDTH : StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-  };
-  if (imageSource !== null) {
-    return (
-      <View
-        style={containerStyle}
-        testID={testID}
-        accessibilityLabel={accessibilityLabel}
-      >
-        <Image
-          source={imageSource}
-          style={{ width: size, height: size }}
-          contentFit="cover"
-          transition={AVATAR_IMAGE_TRANSITION_MS}
-        />
-        <View pointerEvents="none" style={ringStyle} />
-      </View>
-    );
-  }
-  // Font-size scales with the avatar diameter so small and large avatars stay legible.
-  const fontSize = Math.max(
-    AVATAR_INITIALS_FONT_MIN,
-    Math.round(size * AVATAR_INITIALS_FONT_RATIO),
-  );
+  const initials = useMemo(() => (name !== undefined ? getInitials(name) : ""), [name]);
+  const imageSource = source !== undefined ? source : uri !== undefined && uri.length > 0 ? { uri } : null;
+  const fontSize = Math.round(size * AVATAR_INITIALS_FONT_RATIO);
   return (
     <View
-      style={containerStyle}
+      className={isRaised ? "items-center justify-center bg-card" : "items-center justify-center bg-fill-secondary"}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        ...(isRaised
+          ? { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.separator, boxShadow: boxShadow.profileAvatar }
+          : null),
+      }}
       testID={testID}
       accessibilityLabel={accessibilityLabel}
     >
-      <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <Circle
-          cx={size / 2}
-          cy={size / 2}
-          r={size / 2}
-          fill={colors.muted}
+      {imageSource !== null ? (
+        <Image
+          source={imageSource}
+          style={{ width: size, height: size, borderRadius: size / 2 }}
+          contentFit="cover"
+          transition={AVATAR_IMAGE_TRANSITION_MS}
         />
-        {initials.length > 0 ? (
-          <SvgText
-            x={size / 2}
-            y={size / 2 + fontSize * AVATAR_INITIALS_BASELINE_RATIO}
-            fontSize={fontSize}
-            fontWeight="600"
-            fill={colors.foreground}
-            textAnchor="middle"
-          >
-            {initials}
-          </SvgText>
-        ) : (
-          <>
-            <Path
-              d={`M${size * AVATAR_MOUTH_X_RATIO} ${size * AVATAR_MOUTH_Y_RATIO}c0.5 0.4 1 0.6 1.5 0.6s1-0.2 1.5-0.6`}
-              stroke={colors.foreground}
-              strokeWidth={AVATAR_FACE_STROKE_WIDTH}
-              fill="none"
-              strokeLinecap="round"
-            />
-            <Circle
-              cx={size * AVATAR_EYE_LEFT_X_RATIO}
-              cy={size * AVATAR_EYE_Y_RATIO}
-              r={AVATAR_EYE_RADIUS}
-              fill={colors.foreground}
-            />
-            <Circle
-              cx={size * AVATAR_EYE_RIGHT_X_RATIO}
-              cy={size * AVATAR_EYE_Y_RATIO}
-              r={AVATAR_EYE_RADIUS}
-              fill={colors.foreground}
-            />
-          </>
-        )}
-      </Svg>
+      ) : initials === "" ? (
+        <User size={Math.round(size * AVATAR_GLYPH_RATIO)} color={colors.labelSecondary} strokeWidth={strokeWidth.bold} />
+      ) : isRaised ? (
+        <Text className="font-sans font-semibold text-title-1 text-foreground" maxFontSizeMultiplier={1}>
+          {initials}
+        </Text>
+      ) : (
+        // The initials stay inside the disc at every text size, as the disc itself does not grow.
+        <Text
+          allowFontScaling={false}
+          className="font-sans font-semibold text-foreground"
+          style={{ fontSize, lineHeight: Math.round(fontSize * AVATAR_INITIALS_LINE_RATIO) }}
+        >
+          {initials}
+        </Text>
+      )}
     </View>
   );
 }
