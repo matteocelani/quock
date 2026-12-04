@@ -40,20 +40,7 @@ export const drawer = {
   profilePadRight: 12,
   previewMinHeight: 48,
   fullSwipeRatio: 0.6,
+  swipeActionWidth: 74,
+  swipeActionGap: 6,
 } as const;
 
-export const drawerState = {
-  iconSize: 26,
-  gap: 14,
-  padX: 28,
-  actionWidth: 74,
-  actionGap: 6,
-  skeletonRowHeight: 14,
-  skeletonSectionHeight: 18,
-  skeletonLabelHeight: 10,
-  textGap: 4,
-  // The lone-line empty list spaces its tile, line and button wider.
-  emptyGap: 16,
-  actionTop: 4,
-  bottomPad: 24,
-} as const;

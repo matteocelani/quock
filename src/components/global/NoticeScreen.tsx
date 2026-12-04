@@ -1,9 +1,9 @@
-// The System frames' full-screen notice (storage error, link can't be opened): the chat notice template on a page.
+// The System frames' full-screen notice (storage error, link can't be opened): a screen StateView on the page.
 
 import React from "react";
 import { View } from "react-native";
 import { type LucideIcon } from "lucide-react-native";
-import { ChatNotice } from "@/components/chat/ChatNotice";
+import { StateView } from "@/components/patterns/StateView";
 
 export interface NoticeScreenProps {
   icon: LucideIcon;
@@ -22,11 +22,12 @@ export function NoticeScreen({
 }: NoticeScreenProps): React.ReactElement {
   return (
     <View className="flex-1 bg-background">
-      <ChatNotice
+      <StateView
+        layout="screen"
         icon={icon}
         title={title}
         message={body}
-        primary={{ label: actionLabel, onPress: onAction }}
+        actions={[{ label: actionLabel, onPress: onAction }]}
       />
     </View>
   );

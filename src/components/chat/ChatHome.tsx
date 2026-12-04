@@ -3,12 +3,12 @@
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
-import MessageSquareWarning from "lucide-react-native/icons/message-square-warning";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ChatLoading } from "@/components/chat/ChatLoading";
-import { ChatNotice, ChatUnavailableNotice } from "@/components/chat/ChatNotice";
+import { chatFailedState, chatUnavailableState } from "@/components/chat/chatStates";
+import { AsyncContent } from "@/components/patterns/AsyncContent";
 import { componentLayout, opacity } from "@/lib/design/tokens";
+import { toAsyncStatus } from "@/lib/hooks/asyncStatus";
 import { DEFAULT_BOTTOM_INSET } from "@/modules/chat/constants";
 import { isChatNotFoundError, useChat } from "@/modules/chat/hooks/useChat";
 import { useCreateFork } from "@/modules/chat/hooks/useCreateFork";
@@ -373,12 +373,12 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
   // Resolve the select-text body from the loaded chat cache — never mirror server data into the UI store.
   const selectTextContent =
     messages.find((m) => m.id === selectTextMessageId)?.content ?? "";
-  // A failed load that ISN'T a deletion (corrupt row, DB error) reads as an error, not a blank "new chat".
-  const showError = isError && !chatGone && messages.length === 0;
-  const showUnavailable = isUnavailable && messages.length === 0;
   // Hold the spinner while redirecting away from a deleted chat so the error/empty states never flash.
-  const showLoading = (isLoading || (chatGone && !isUnavailable)) && messages.length === 0;
-  const showEmpty = !showLoading && !showError && !showUnavailable && messages.length === 0;
+  const status = toAsyncStatus({ isLoading: isLoading || (chatGone && !isUnavailable), isError }, messages.length > 0);
+  // A failed load that ISN'T a deletion (corrupt row, DB error) reads as an error, not a blank "new chat".
+  const showError = status === "error" && !chatGone;
+  const showUnavailable = status === "error" && chatGone;
+  const showEmpty = status === "ready" && messages.length === 0;
   // On Home the hero centres between the header and the composer stack; it shrinks with the keyboard or the attach panel up.
   const heroRoom = homeHeroRoom({
     top: insets.top + componentLayout.floatingHeader.orbHeight,
@@ -393,22 +393,18 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
     <View ref={rootRef} className="flex-1 bg-background">
       {/* Body fills the screen edge-to-edge; the FloatingHeader orbs float on top, and the list's top inset pushes the first message clear of them so content scrolls under the orbs (Apple HIG topmost-layer pattern). */}
       <View className="flex-1 bg-background">
-        {showLoading ? (
-          <ChatLoading />
-        ) : showUnavailable ? (
-          <ChatUnavailableNotice onNewChat={(): void => router.replace("/c")} />
-        ) : showError ? (
-          // design: 70-system.html#System · chat failed
-          <ChatNotice
-            icon={MessageSquareWarning}
-            title="Couldn’t load this chat"
-            message="Something went wrong reading it from this iPhone."
-            primary={{ label: "Try Again", onPress: (): void => void chatQuery.refetch() }}
-            secondary={{ label: "New Chat", onPress: (): void => router.replace("/c") }}
-            bottomInset={componentLayout.chatNotice.composerRoom}
-            testID="chat-failed"
-          />
-        ) : showEmpty ? (
+        {/* design: 70-system.html#System · chat loading */}
+        <AsyncContent
+          status={status}
+          data={messages}
+          layout="screen"
+          loading="spinner"
+          retry={(): void => void chatQuery.refetch()}
+          failed={(_error, retry) => (chatGone ? chatUnavailableState(handleNewChat) : chatFailedState(retry, handleNewChat))}
+          // A failed chat keeps its dimmed composer in view; an unavailable one stands alone.
+          bottomInset={chatGone ? 0 : componentLayout.stateView.screen.composerRoom}
+        >
+          {(turns) => turns.length === 0 ? (
           // The empty canvas scrolls only to hand the keyboard back: a drag down takes it away with the finger, as iOS
           // does, and a tap outside the field puts it away too.
           <ScrollView
@@ -453,7 +449,8 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
             shouldOpenAtStart={shouldOpenAtStart}
             {...(highlight !== undefined ? { highlight } : {})}
           />
-        )}
+          )}
+        </AsyncContent>
       </View>
       {/* A chat that failed to load keeps its composer in place but dimmed and inert, so nothing is sent into it; one
           that is not there at all has nothing to write into, so the notice stands alone. */}

@@ -138,17 +138,3 @@ export const searchHit = {
   contextAbove: 142,
 } as const;
 
-export const chatNotice = {
-  insetX: 16,
-  padX: 24,
-  gap: 16,
-  tileSize: 64,
-  tileRadius: 20,
-  iconSize: 28,
-  textGap: 6,
-  actionsGap: 2,
-  actionsTop: 4,
-  actionPadX: 28,
-  // Kept clear at the bottom when the composer stays on screen.
-  composerRoom: 140,
-} as const;

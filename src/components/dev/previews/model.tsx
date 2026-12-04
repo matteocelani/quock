@@ -13,15 +13,13 @@ import { EmptyState } from "@/components/chat/EmptyState";
 import { FloatingHeaderView } from "@/components/layout/FloatingHeader";
 import { SizeChip } from "@/components/models/FamilyCard";
 import { SettingsRoot } from "@/components/settings/SettingsRoot";
+import { NetworkError } from "@/lib/api/errors";
 import { componentLayout } from "@/lib/design/tokens";
 import { APPLE_INTELLIGENCE_LABEL, APPLE_INTELLIGENCE_MODEL, type AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
 import { useUIStore } from "@/lib/stores/ui.store";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
 import { splitModelName } from "@/modules/models/lib/localModels";
-import {
-  ModelPickerView,
-  type ModelPickerViewProps,
-} from "@/components/models/ModelPickerView";
+import { ModelPickerView } from "@/components/models/ModelPickerView";
 import type { ChipMenuState } from "@/components/models/ChipMenu";
 import type { PickerDialog } from "@/components/models/PickerDialogs";
 import type { CloudModel } from "@/modules/models/api/models";
@@ -157,7 +155,7 @@ function Deferred({ children }: { children: React.ReactElement }): React.ReactEl
 interface Options {
   behind?: Behind;
   tab?: "local" | "cloud";
-  status?: ModelPickerViewProps["cloud"]["status"];
+  status?: "loading" | "offline" | "error" | "empty" | "ready";
   list?: ReturnType<typeof buildCloudList>;
   filters?: readonly CloudFilter[];
   query?: string;
@@ -210,8 +208,11 @@ export function screen(options: Options = {}): React.ReactElement {
           activeName={activeName}
           confirmingName={null}
           cloud={{
-            status: options.status ?? "ready",
-            list: options.status === "empty" ? buildCloudList({ models: [], details: new Map(), filters: [], query: "" }) : (options.list ?? cloudList(filters, query)),
+            isSignedIn: true,
+            status: options.status === "loading" ? "loading" : options.status === "offline" || options.status === "error" ? "error" : "ready",
+            error: options.status === "offline" ? new NetworkError() : options.status === "error" ? new Error("Preview") : null,
+            // Offline keeps the list it already had; a failed first read and an empty catalogue have none.
+            list: options.status === "empty" || options.status === "error" ? buildCloudList({ models: [], details: new Map(), filters: [], query: "" }) : (options.list ?? cloudList(filters, query)),
             filters,
             onToggleFilter: noop,
             onClearFilters: noop,

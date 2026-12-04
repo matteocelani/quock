@@ -2,29 +2,25 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, View } from "react-native";
-import Reanimated, { FadeOut, useAnimatedStyle } from "react-native-reanimated";
+import Reanimated, { useAnimatedStyle } from "react-native-reanimated";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
-import MessagesSquare from "lucide-react-native/icons/messages-square";
 import Search from "lucide-react-native/icons/search";
-import SquarePen from "lucide-react-native/icons/square-pen";
-import TriangleAlert from "lucide-react-native/icons/triangle-alert";
+import { chatsEmptyState, chatsFailedState } from "@/components/chat/chatStates";
 import { ChatDrawerHeader } from "@/components/chat/ChatDrawerHeader";
 import { ChatDrawerProfile } from "@/components/chat/ChatDrawerProfile";
-import { ChatDrawerState, ChatListSkeleton } from "@/components/chat/ChatDrawerState";
 import { ChatHistoryList, ChatSearchResults } from "@/components/chat/ChatHistoryList";
 import { type ChatRowFrame } from "@/components/chat/ChatRow";
 import { ChatRenameAlert } from "@/components/chat/ChatRenameAlert";
 import { ChatRowMenu, type ChatRowMenuTarget } from "@/components/chat/ChatRowMenu";
-import { Button } from "@/components/ui/Button";
-import { componentLayout, timings } from "@/lib/design/tokens";
+import { AsyncContent } from "@/components/patterns/AsyncContent";
+import { StateView } from "@/components/patterns/StateView";
+import type { AsyncStatus } from "@/lib/hooks/asyncStatus";
 import { groupChats, searchChats, type Bucket, type SearchHit } from "@/modules/chat/lib/chatTimestamp";
 import type { ChatSummary, MessageSearchHit } from "@/lib/db/types";
 import type { ChatId } from "@/lib/types/ids";
 import type { SearchHitTarget } from "@/modules/chat/types";
-
-export type ChatHistoryStatus = "loading" | "error" | "ready";
 
 // Dev only (previews): the state a frame opens in. Removed before the redesign ships.
 export interface ChatHistoryInitial {
@@ -38,7 +34,7 @@ export interface ChatHistoryInitial {
 }
 
 export interface ChatHistoryViewProps {
-  status: ChatHistoryStatus;
+  status: AsyncStatus;
   chats: ChatSummary[];
   // Message-text matches for the current query, fed back by the container as the query changes.
   messageHits: readonly MessageSearchHit[];
@@ -57,6 +53,8 @@ export interface ChatHistoryViewProps {
   onRetry: () => void;
   onOpenSettings: () => void;
 }
+
+const hasNoChats = (chats: readonly ChatSummary[]): boolean => chats.length === 0;
 
 interface MenuTarget {
   chat: ChatSummary;
@@ -198,44 +196,22 @@ export function ChatHistoryView({
         onCancelSearch={handleCancelSearch}
         onNewChat={onNewChat}
       />
-      {status === "loading" ? (
-        // Its exit leaves the placeholder where it was while the list fades in over it.
-        <Reanimated.View className="flex-1 overflow-hidden" exiting={FadeOut.duration(timings.slow)}>
-          <ChatListSkeleton />
-        </Reanimated.View>
-      ) : status === "error" ? (
-        // design: 40-chats.html#Chats · couldn’t load
-        <ChatDrawerState
-          icon={TriangleAlert}
-          title="Couldn’t load chats."
-          isTitleLarge
-          message="They’re still on this iPhone."
-          actionTop={componentLayout.drawerState.actionTop}
-          action={
-            <Button variant="secondary" size="md" onPress={onRetry} testID="chats-retry">
-              Try Again
-            </Button>
-          }
-          testID="chats-error"
-        />
-      ) : isEmpty ? (
-        // design: 40-chats.html#Chats · empty
-        <ChatDrawerState
-          icon={MessagesSquare}
-          message="Chats you start show up here."
-          isMessageBody
-          gap={componentLayout.drawerState.emptyGap}
-          action={
-            <Button variant="primary" size="md" icon={SquarePen} onPress={onNewChat} testID="chats-empty-new">
-              New Chat
-            </Button>
-          }
-          testID="chats-empty"
-        />
-      ) : isSearching && !hasResults ? (
+      {/* design: 40-chats.html#Chats · loading */}
+      <AsyncContent
+        status={status}
+        data={nonEmpty}
+        retry={onRetry}
+        layout="drawer"
+        loading="chatList"
+        failed={chatsFailedState}
+        empty={chatsEmptyState(onNewChat)}
+        isEmpty={hasNoChats}
+      >
+        {() => isSearching && !hasResults ? (
         // design: 40-chats.html#Chats · search no results
         <Reanimated.View className="flex-1" style={keyboardPadStyle}>
-          <ChatDrawerState
+          <StateView
+            layout="drawer"
             icon={Search}
             title={`No Results for “${trimmedQuery}”`}
             message="Try a different word or phrase."
@@ -258,7 +234,8 @@ export function ChatHistoryView({
           onPin={onPin}
           onSwipeOpen={handleSwipeOpen}
         />
-      )}
+        )}
+      </AsyncContent>
       {/* Searching hands the foot of the drawer to the keyboard, as in the frames. */}
       {isSearchMode ? null : (
         <ChatDrawerProfile name={userName} avatarUri={userAvatarUri} plan={userPlan} onPress={onOpenSettings} />

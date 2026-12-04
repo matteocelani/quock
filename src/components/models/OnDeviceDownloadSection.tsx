@@ -9,14 +9,14 @@ import HardDrive from "lucide-react-native/icons/hard-drive";
 import Lock from "lucide-react-native/icons/lock";
 import WifiOff from "lucide-react-native/icons/wifi-off";
 import React, { useMemo } from "react";
-import { Platform, Text, View } from "react-native";
+import { Platform, View } from "react-native";
 import { type LucideIcon } from "lucide-react-native";
 import { CHIP_INDENT, ChipStatus, FamilyCard, SizeChip } from "@/components/models/FamilyCard";
 import { useSheetMetrics } from "@/components/models/ModelRows";
+import { AsyncContent } from "@/components/patterns/AsyncContent";
 import { ListRow } from "@/components/ui/ListRow";
 import { Section } from "@/components/ui/Section";
-import { Spinner } from "@/components/ui/Spinner";
-import { componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
+import { componentLayout, strokeWidth } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { ON_DEVICE_CATALOG } from "@/lib/onDevice/catalog";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
@@ -89,20 +89,18 @@ export const OnDeviceLibrary = React.memo(function OnDeviceLibrary({
   return (
     <View style={{ gap: MP.libraryGap }}>
       <View style={{ gap: MP.familyCard.gap }}>
-        {isLoading ? (
-          <View className="items-center" style={{ paddingVertical: MP.libraryStatePadY }}>
-            <Spinner size={iconSize.xl} color={colors.labelSecondary} />
-          </View>
-        ) : families.length === 0 ? (
-          <Text
-            className="font-sans text-footnote text-label-secondary text-center"
-            style={{ paddingVertical: MP.libraryStatePadY }}
-            testID="model-library-empty"
-          >
-            {query.trim() ? "No downloadable model matches your search." : "No models are available to download right now."}
-          </Text>
-        ) : (
-          families.map((f) => {
+        <AsyncContent
+          status={isLoading ? "loading" : "ready"}
+          data={families}
+          layout="inline"
+          loading="spinner"
+          empty={{
+            message: query.trim() ? "No downloadable model matches your search." : "No models are available to download right now.",
+            testID: "model-library-empty",
+          }}
+          isEmpty={(list) => list.length === 0}
+        >
+          {(list) => list.map((f) => {
             const hidden = hiddenSizes(f.family, f.sizes.map((s) => s.label));
             return (
               <FamilyCard key={f.family} family={f.family} count={f.sizes.length + (isFitsOnly ? 0 : hidden.length)}>
@@ -144,8 +142,8 @@ export const OnDeviceLibrary = React.memo(function OnDeviceLibrary({
                 {isFitsOnly && hidden.length > 0 ? <ChipStatus text={hiddenLine(hidden)} /> : null}
               </FamilyCard>
             );
-          })
-        )}
+          })}
+        </AsyncContent>
       </View>
       <Section isRaised testID="model-how-it-works">
         {HOW_IT_WORKS.filter((row) => IS_COMPACTED || row.icon !== HardDrive).map((row) => (

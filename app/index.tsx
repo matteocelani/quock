@@ -4,9 +4,7 @@
 import { Redirect } from "expo-router";
 import React from "react";
 import { LaunchOutline } from "@/components/global/LaunchOutline";
-import { Spinner } from "@/components/ui/Spinner";
-import { iconSize, timingsNamed } from "@/lib/design/tokens";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
+import { DeferredSpinner } from "@/components/patterns/DeferredSpinner";
 import { hasCurrentAiConsent, useSettingsStore } from "@/lib/stores/settings.store";
 import { useAuthContext } from "@/modules/auth/context/AuthContext";
 import { resolveAuthRoute } from "@/modules/auth/lib/authRoute";
@@ -14,22 +12,14 @@ import { resolveAuthRoute } from "@/modules/auth/lib/authRoute";
 // design: 70-system.html#System · checking sign-in
 export default function Index(): React.ReactElement {
   const { status } = useAuthContext();
-  const colors = useThemeColors();
   const hasConsent = useSettingsStore(hasCurrentAiConsent);
   const isOnDeviceOnly = useSettingsStore((s) => s.isOnDeviceOnly);
-  const [shouldShowSpinner, setShouldShowSpinner] = React.useState(false);
-  React.useEffect(() => {
-    if (status !== "checking") {
-      setShouldShowSpinner(false);
-      return;
-    }
-    const timer = setTimeout(() => {
-      setShouldShowSpinner(true);
-    }, timingsNamed.routeSpinnerDefer);
-    return () => clearTimeout(timer);
-  }, [status]);
   if (status === "checking") {
-    return <LaunchOutline>{shouldShowSpinner ? <Spinner size={iconSize.xl} color={colors.labelSecondary} /> : null}</LaunchOutline>;
+    return (
+      <LaunchOutline>
+        <DeferredSpinner />
+      </LaunchOutline>
+    );
   }
   // Consent again (new wording) is the guard's call once Home mounts, so this only chooses between the two doors.
   const target = resolveAuthRoute({

@@ -3,9 +3,8 @@
 import { useRouter } from "expo-router";
 import React from "react";
 import { View } from "react-native";
-import MessageSquareWarning from "lucide-react-native/icons/message-square-warning";
-import { ChatLoading } from "@/components/chat/ChatLoading";
-import { ChatNotice } from "@/components/chat/ChatNotice";
+import { newChatFailedState } from "@/components/chat/chatStates";
+import { AsyncContent } from "@/components/patterns/AsyncContent";
 import { useCreateChat } from "@/modules/chat/hooks/useCreateChat";
 import { takeOpenedChat } from "@/lib/notifications/answerNotification";
 
@@ -43,24 +42,16 @@ export default function NewChatRoute(): React.ReactElement {
     startedRef.current = true;
     void createChat();
   }, [createChat]);
-  if (hasFailed) {
-    return (
-      <View className="flex-1 bg-background">
-        {/* design: 70-system.html#System · new chat failed */}
-        <ChatNotice
-          icon={MessageSquareWarning}
-          title="Couldn’t start a new chat"
-          message="Something went wrong on this iPhone. Try again in a moment."
-          primary={{ label: "Try Again", onPress: (): void => void createChat() }}
-          testID="new-chat-failed"
-        />
-      </View>
-    );
-  }
-  // ChatLoading holds the spinner back itself, so a fast creation never flashes it.
+  // Waits behind a deferred spinner, so a fast creation never flashes it; a failure draws its notice, with no composer.
   return (
     <View className="flex-1 bg-background">
-      <ChatLoading />
+      <AsyncContent
+        status={hasFailed ? "error" : "loading"}
+        retry={(): void => void createChat()}
+        layout="screen"
+        loading="spinner"
+        failed={(_error, retry) => newChatFailedState(retry)}
+      />
     </View>
   );
 }

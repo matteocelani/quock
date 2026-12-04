@@ -961,7 +961,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 - **Spec**: Cloud tab with no connection: the filters and the list give way to a centred message, “You’re offline”, which says models on this iPhone still work. The primary action is Use a Model on This iPhone; Try Again is secondary.
 - **Code target**: `src/components/models/ModelPickerSheet.tsx`
 - **Builds with**: `Button` (`q-btn-primary` → primary, `q-btn-danger` → destructive: a red label on the neutral fill; `q-btn-sm` → size `md`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card / cardDestructive; a leading glyph through `icon`) · `IconButton`, extended with its round 32 pt solid-fill `variant="circle"` (close and back inside sheets and pages) · `Composer` (`TextField` inside) · `ChatHome` / `EmptyState` (the greeting) · `q-icon-btn` → `IconButton`; `q-icon-actions` → the action row of `UserMessage` / `AssistantMessage`; `q-icon-box` → the leading icon of `ListRow` · `Sheet` + `SheetHeader` (scrim, detents and grabber belong to `Sheet`; the grabber only on a sheet with more than one detent; `layout="floating"` is a small fixed card riding the keyboard, Edit Fact; `layout="bare"` hosts an action sheet's own cards, Clear chats) · `SearchInput` · `SegmentedControl` · `Tile` (`BearTile` for the bear: Welcome, Consent, Home, About; a state's icon square in the drawer and the model sheet)
-- **Built**: `src/components/models/ModelPickerView.tsx`
+- **Built**: `src/components/models/PickerStates.tsx`
 
 ### Model · no matches
 - **Key**: `30-model.html#Model · no matches`
@@ -1059,14 +1059,14 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 - **Spec**: The catalogue request failed: a calm centred message, “Couldn’t load models”, says Ollama couldn’t be reached and that models on this iPhone still work. Try Again is primary here (unlike offline), Use a Model on This iPhone is secondary; Cloud shows no count.
 - **Code target**: `src/components/models/ModelPickerSheet.tsx`
 - **Builds with**: `Button` (`q-btn-primary` → primary, `q-btn-danger` → destructive: a red label on the neutral fill; `q-btn-sm` → size `md`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card / cardDestructive; a leading glyph through `icon`) · `IconButton`, extended with its round 32 pt solid-fill `variant="circle"` (close and back inside sheets and pages) · `Composer` (`TextField` inside) · `ChatHome` / `EmptyState` (the greeting) · `q-icon-btn` → `IconButton`; `q-icon-actions` → the action row of `UserMessage` / `AssistantMessage`; `q-icon-box` → the leading icon of `ListRow` · `Sheet` + `SheetHeader` (scrim, detents and grabber belong to `Sheet`; the grabber only on a sheet with more than one detent; `layout="floating"` is a small fixed card riding the keyboard, Edit Fact; `layout="bare"` hosts an action sheet's own cards, Clear chats) · `SearchInput` · `SegmentedControl` · `Tile` (`BearTile` for the bear: Welcome, Consent, Home, About; a state's icon square in the drawer and the model sheet)
-- **Built**: `src/components/models/ModelPickerView.tsx`
+- **Built**: `src/components/models/PickerStates.tsx`
 
 ### Model · no cloud models
 - **Key**: `30-model.html#Model · no cloud models`
 - **Spec**: Ollama returned no cloud models for this account: Cloud reads 0 and a centred message says so, adding that models on this iPhone still work. One action, Use a Model on This iPhone, and no Try Again.
 - **Code target**: `src/components/models/ModelPickerSheet.tsx`
 - **Builds with**: `Button` (`q-btn-primary` → primary, `q-btn-danger` → destructive: a red label on the neutral fill; `q-btn-sm` → size `md`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card / cardDestructive; a leading glyph through `icon`) · `IconButton`, extended with its round 32 pt solid-fill `variant="circle"` (close and back inside sheets and pages) · `Composer` (`TextField` inside) · `ChatHome` / `EmptyState` (the greeting) · `q-icon-btn` → `IconButton`; `q-icon-actions` → the action row of `UserMessage` / `AssistantMessage`; `q-icon-box` → the leading icon of `ListRow` · `Sheet` + `SheetHeader` (scrim, detents and grabber belong to `Sheet`; the grabber only on a sheet with more than one detent; `layout="floating"` is a small fixed card riding the keyboard, Edit Fact; `layout="bare"` hosts an action sheet's own cards, Clear chats) · `SearchInput` · `SegmentedControl` · `Tile` (`BearTile` for the bear: Welcome, Consent, Home, About; a state's icon square in the drawer and the model sheet)
-- **Built**: `src/components/models/ModelPickerView.tsx`
+- **Built**: `src/components/models/PickerStates.tsx`
 
 ### Model · default model
 - **Key**: `30-model.html#Model · default model`
@@ -1210,21 +1210,21 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 - **Spec**: While the chats are read from the database: fill-secondary placeholder rows in the list’s rhythm, never "No chats yet". The real list fades in over them.
 - **Code target**: `src/components/chat/ChatHistoryPanel.tsx` inside `Drawer` (a tiled sidebar on regular width)
 - **Builds with**: `Avatar` (`isRaised` is the Settings profile disc) · `MessageBubble` with `role="user"` draws the bubble (color, radius, max width); `UserMessage` holds its text, actions and edit · `ListRow` (disclosure chevron included; `iconTint` draws the tinted leading icon; `renderGlyph` puts a brand mark or the bear in the same tile; `isValueBadge` draws the value as a capsule, Plan) · `Composer` (`TextField` inside) · `Drawer` + `ChatHistoryPanel`; `q-drawer-row` → `ChatRow` · `q-icon-btn` → `IconButton`; `q-icon-actions` → the action row of `UserMessage` / `AssistantMessage`; `q-icon-box` → the leading icon of `ListRow` · `GlassOrb` (glass only on floating controls) · `AssistantMessage` · `Sheet` + `SheetHeader` (scrim, detents and grabber belong to `Sheet`; the grabber only on a sheet with more than one detent; `layout="floating"` is a small fixed card riding the keyboard, Edit Fact; `layout="bare"` hosts an action sheet's own cards, Clear chats) · `SearchInput` · `MessageList`
-- **Built**: `src/components/chat/ChatDrawerState.tsx`
+- **Built**: `src/components/chat/ChatHistoryView.tsx`
 
 ### Chats · couldn’t load
 - **Key**: `40-chats.html#Chats · couldn’t load`
 - **Spec**: Reading the chats failed (database error): a calm message in the list’s place, never "No chats yet" (that would read as data loss), and one Try Again that re-runs the query.
 - **Code target**: `src/components/chat/ChatHistoryPanel.tsx` inside `Drawer` (a tiled sidebar on regular width)
 - **Builds with**: `Avatar` (`isRaised` is the Settings profile disc) · `Button` (`q-btn-primary` → primary, `q-btn-danger` → destructive: a red label on the neutral fill; `q-btn-sm` → size `md`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card / cardDestructive; a leading glyph through `icon`) · `MessageBubble` with `role="user"` draws the bubble (color, radius, max width); `UserMessage` holds its text, actions and edit · `ListRow` (disclosure chevron included; `iconTint` draws the tinted leading icon; `renderGlyph` puts a brand mark or the bear in the same tile; `isValueBadge` draws the value as a capsule, Plan) · `Composer` (`TextField` inside) · `Drawer` + `ChatHistoryPanel`; `q-drawer-row` → `ChatRow` · `q-icon-btn` → `IconButton`; `q-icon-actions` → the action row of `UserMessage` / `AssistantMessage`; `q-icon-box` → the leading icon of `ListRow` · `GlassOrb` (glass only on floating controls) · `AssistantMessage` · `Sheet` + `SheetHeader` (scrim, detents and grabber belong to `Sheet`; the grabber only on a sheet with more than one detent; `layout="floating"` is a small fixed card riding the keyboard, Edit Fact; `layout="bare"` hosts an action sheet's own cards, Clear chats) · `SearchInput` · `MessageList` · `Tile` (`BearTile` for the bear: Welcome, Consent, Home, About; a state's icon square in the drawer and the model sheet)
-- **Built**: `src/components/chat/ChatHistoryView.tsx`
+- **Built**: `src/components/chat/chatStates.ts`
 
 ### Chats · empty
 - **Key**: `40-chats.html#Chats · empty`
 - **Spec**: No chats yet: one line and a New Chat button; search is disabled until there is something to search. Behind, an empty new chat (New chat dimmed in the header).
 - **Code target**: `src/components/chat/ChatHistoryPanel.tsx` inside `Drawer` (a tiled sidebar on regular width)
 - **Builds with**: `Avatar` (`isRaised` is the Settings profile disc) · `Button` (`q-btn-primary` → primary, `q-btn-danger` → destructive: a red label on the neutral fill; `q-btn-sm` → size `md`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card / cardDestructive; a leading glyph through `icon`) · `ListRow` (disclosure chevron included; `iconTint` draws the tinted leading icon; `renderGlyph` puts a brand mark or the bear in the same tile; `isValueBadge` draws the value as a capsule, Plan) · `Composer` (`TextField` inside) · `Drawer` + `ChatHistoryPanel`; `q-drawer-row` → `ChatRow` · `ChatHome` / `EmptyState` (the greeting) · `q-icon-btn` → `IconButton`; `q-icon-actions` → the action row of `UserMessage` / `AssistantMessage`; `q-icon-box` → the leading icon of `ListRow` · `GlassOrb` (glass only on floating controls) · `Sheet` + `SheetHeader` (scrim, detents and grabber belong to `Sheet`; the grabber only on a sheet with more than one detent; `layout="floating"` is a small fixed card riding the keyboard, Edit Fact; `layout="bare"` hosts an action sheet's own cards, Clear chats) · `SearchInput` · `Tile` (`BearTile` for the bear: Welcome, Consent, Home, About; a state's icon square in the drawer and the model sheet)
-- **Built**: `src/components/chat/ChatHistoryView.tsx`
+- **Built**: `src/components/chat/chatStates.ts`
 
 ### Chats · search hit opened
 - **Key**: `40-chats.html#Chats · search hit opened`
@@ -1551,14 +1551,14 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 - **Spec**: app/c/index.tsx: creating the chat row failed. The header stays (app/c/_layout.tsx); there is no composer on /c. The shared template: icon, title, one line, one primary action.
 - **Code target**: flow and behaviour boards: `app/_layout.tsx` and the screens they describe
 - **Builds with**: `Button` (`q-btn-primary` → primary, `q-btn-danger` → destructive: a red label on the neutral fill; `q-btn-sm` → size `md`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card / cardDestructive; a leading glyph through `icon`)
-- **Built**: `app/c/index.tsx`
+- **Built**: `src/components/chat/chatStates.ts`
 
 ### System · chat unavailable
 - **Key**: `70-system.html#System · chat unavailable`
 - **Spec**: An empty chat id, or a link to a chat that was deleted or lives on another device. Same template; the way forward opens a new chat.
 - **Code target**: flow and behaviour boards: `app/_layout.tsx` and the screens they describe
 - **Builds with**: `Button` (`q-btn-primary` → primary, `q-btn-danger` → destructive: a red label on the neutral fill; `q-btn-sm` → size `md`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card / cardDestructive; a leading glyph through `icon`)
-- **Built**: `src/components/chat/ChatNotice.tsx`
+- **Built**: `src/components/chat/chatStates.ts`
 
 ### System · link can't be opened
 - **Key**: `70-system.html#System · link can't be opened`
@@ -1572,14 +1572,14 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 - **Spec**: ChatHome.tsx showLoading: an existing chat is still being read (or a deleted one is redirecting). Only the spinner, after 250 ms; the header and composer stay put.
 - **Code target**: flow and behaviour boards: `app/_layout.tsx` and the screens they describe
 - **Builds with**: `Composer` (`TextField` inside) · `q-icon-btn` → `IconButton`; `q-icon-actions` → the action row of `UserMessage` / `AssistantMessage`; `q-icon-box` → the leading icon of `ListRow`
-- **Built**: `src/components/chat/ChatLoading.tsx`
+- **Built**: `src/components/chat/ChatHome.tsx`
 
 ### System · chat failed
 - **Key**: `70-system.html#System · chat failed`
 - **Spec**: ChatHome.tsx showError: the chat couldn’t be read and wasn’t deleted (corrupt row, database error). Same template with a second, plain action; the composer stays in place but disabled, so nothing can be sent into a chat that isn’t there.
 - **Code target**: flow and behaviour boards: `app/_layout.tsx` and the screens they describe
 - **Builds with**: `Button` (`q-btn-primary` → primary, `q-btn-danger` → destructive: a red label on the neutral fill; `q-btn-sm` → size `md`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card / cardDestructive; a leading glyph through `icon`) · `Composer` (`TextField` inside) · `q-icon-btn` → `IconButton`; `q-icon-actions` → the action row of `UserMessage` / `AssistantMessage`; `q-icon-box` → the leading icon of `ListRow`
-- **Built**: `src/components/chat/ChatHome.tsx`
+- **Built**: `src/components/chat/chatStates.ts`
 
 ### System · camera denied
 - **Key**: `70-system.html#System · camera denied`

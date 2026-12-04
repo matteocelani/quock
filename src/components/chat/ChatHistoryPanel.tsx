@@ -11,6 +11,7 @@ import { useDeleteChatWithUndo } from "@/modules/chat/hooks/useDeleteChatWithUnd
 import { useListMessageHits } from "@/modules/chat/hooks/useListMessageHits";
 import { useRenameChat } from "@/modules/chat/hooks/useRenameChat";
 import { useUpdateChatPinned } from "@/modules/chat/hooks/useUpdateChatPinned";
+import { toAsyncStatus } from "@/lib/hooks/asyncStatus";
 import { chatChangeFailedToast, nothingToShareToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
 import type { ChatId } from "@/lib/types/ids";
@@ -120,11 +121,7 @@ export function ChatHistoryPanel({
     },
     [renameChat, toast],
   );
-  const status = chatsQuery.isLoading
-    ? "loading"
-    : chatsQuery.isError && chatsQuery.data === undefined
-      ? "error"
-      : "ready";
+  const status = toAsyncStatus(chatsQuery, chatsQuery.data !== undefined);
   return (
     <ChatHistoryView
       status={status}

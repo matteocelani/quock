@@ -20,8 +20,8 @@ import SquarePen from "lucide-react-native/icons/square-pen";
 import Telescope from "lucide-react-native/icons/telescope";
 import X from "lucide-react-native/icons/x";
 import { ChatDrawerProfile } from "@/components/chat/ChatDrawerProfile";
-import { ChatDrawerState, ChatListSkeleton } from "@/components/chat/ChatDrawerState";
-import { ChatNotice } from "@/components/chat/ChatNotice";
+import { Skeleton } from "@/components/patterns/Skeleton";
+import { StateView } from "@/components/patterns/StateView";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { ReplyNotice } from "@/components/chat/ReplyNotice";
 import { ToastCapsule } from "@/components/global/ToastContext";
@@ -496,7 +496,7 @@ function ToastsAndNotices(): React.ReactElement {
       </Group>
       <Group title="Empty and error template">
         <View className="bg-card" style={{ width: 340, height: 420, borderRadius: 28 }}>
-          <ChatNotice icon={MessagesSquare} title="This chat isn't available" message="It may have been deleted on this iPhone." primary={{ label: "New Chat", onPress: noop }} />
+          <StateView layout="screen" icon={MessagesSquare} title="This chat isn't available" message="It may have been deleted on this iPhone." actions={[{ label: "New Chat", onPress: noop }]} />
         </View>
       </Group>
     </Board>
@@ -532,19 +532,14 @@ function Drawer(): React.ReactElement {
     <Board title="Drawer">
       <Group title="States">
         <View className="bg-surface-raised" style={{ width: 300, height: 300, borderRadius: 34 }}>
-          <ChatListSkeleton />
+          <Skeleton shape="chatList" />
         </View>
         <View className="bg-surface-raised" style={{ width: 300, height: 300, borderRadius: 34 }}>
-          <ChatDrawerState
+          <StateView
+            layout="drawer"
             icon={MessagesSquare}
             message="Chats you start show up here."
-            isMessageBody
-            gap={16}
-            action={
-              <Button variant="primary" icon={SquarePen}>
-                New Chat
-              </Button>
-            }
+            actions={[{ label: "New Chat", onPress: noop, icon: SquarePen }]}
           />
         </View>
       </Group>

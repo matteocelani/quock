@@ -4,11 +4,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ModelPickerView,
-  type CloudStatus,
   type PickerPage,
   type PickerTab,
 } from "@/components/models/ModelPickerView";
-import { NetworkError } from "@/lib/api/errors";
+import { toAsyncStatus } from "@/lib/hooks/asyncStatus";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useUIStore } from "@/lib/stores/ui.store";
 import { timingsNamed } from "@/lib/design/tokens";
@@ -156,17 +155,7 @@ export function ModelPickerSheet({ visible, onClose, chatId }: ModelPickerSheetP
     setDialog(null);
   }, [dialog, remove, cancel, pull]);
 
-  const status: CloudStatus = !isAuthenticated
-    ? "signedOut"
-    : cloudQuery.isLoading
-    ? "loading"
-    : cloudQuery.isError && cloudModels.length === 0
-      ? cloudQuery.error instanceof NetworkError
-        ? "offline"
-        : "error"
-      : cloudModels.length === 0
-        ? "empty"
-        : "ready";
+  const status = toAsyncStatus(cloudQuery, cloudModels.length > 0);
 
   return (
     <ModelPickerView
@@ -184,7 +173,7 @@ export function ModelPickerSheet({ visible, onClose, chatId }: ModelPickerSheetP
       isOnDeviceEnabled={isOnDeviceEnabled}
       activeName={activeModel?.name}
       confirmingName={confirmingName}
-      cloud={{ status, list, filters, onToggleFilter: toggleFilter, onClearFilters: clearFilters, onRetry: retryCloud,
+      cloud={{ isSignedIn: isAuthenticated, status, error: cloudQuery.error, list, filters, onToggleFilter: toggleFilter, onClearFilters: clearFilters, onRetry: retryCloud,
         // On-device only: Sign In runs Consent again, once the sheet has closed.
         onSignIn: (): void => {
           onClose();
