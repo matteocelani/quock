@@ -1,7 +1,7 @@
 // Pure copy for the assistant row: failure notices, live tool status and the thinking pill label.
 
 import type { MessageErrorCode } from "@/lib/db/types";
-import { domainOf } from "@/modules/chat/lib/sources";
+import { siteOf } from "@/modules/chat/lib/sources";
 
 export type ReplyNoticeIcon =
   | "wifi-off"
@@ -112,10 +112,10 @@ export interface ToolStatusLine {
   target: string;
 }
 
-// web_fetch carries the page URL in `query`; the design names only its domain.
+// web_fetch carries the page URL in `query`; the design names only its site.
 export function toolStatusLine(name: string, query: string): ToolStatusLine {
   if (name === "web_fetch") {
-    return { label: "Opening", target: `${domainOf(query)}…` };
+    return { label: "Opening", target: `${siteOf(query)}…` };
   }
   return { label: "Searching the web for", target: `${query}…` };
 }

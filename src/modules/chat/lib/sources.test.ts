@@ -1,6 +1,7 @@
 import {
   domainOf,
   mergeSources,
+  siteOf,
   sourceChips,
   sourcesFromToolResult,
 } from "@/modules/chat/lib/sources";
@@ -9,6 +10,22 @@ describe("domainOf", () => {
   it("keeps the host only", () => {
     expect(domainOf("https://www.kyoto.travel/en/spots?x=1")).toBe("kyoto.travel");
     expect(domainOf("example.com")).toBe("example.com");
+  });
+});
+
+describe("siteOf", () => {
+  it("drops subdomains down to the site", () => {
+    expect(siteOf("https://en.wikipedia.org/wiki/Yellow_jersey")).toBe("wikipedia.org");
+    expect(siteOf("https://news.ycombinator.com/item?id=1")).toBe("ycombinator.com");
+  });
+  it("keeps a country's second level", () => {
+    expect(siteOf("https://www.data.jma.go.jp/sakura")).toBe("jma.go.jp");
+    expect(siteOf("https://news.bbc.co.uk/sport")).toBe("bbc.co.uk");
+    expect(siteOf("https://docs.example.io/x")).toBe("example.io");
+  });
+  it("leaves short hosts and addresses alone", () => {
+    expect(siteOf("https://kyoto.travel/en")).toBe("kyoto.travel");
+    expect(siteOf("http://192.168.1.10:8080/a")).toBe("192.168.1.10");
   });
 });
 
