@@ -17,6 +17,7 @@ export interface VersionPagerProps {
   onNext: () => void;
 }
 
+// design: 20-conversation.html#Conversation · retried
 export function VersionPager({
   index,
   total,
@@ -30,7 +31,7 @@ export function VersionPager({
     <View
       className="flex-row items-center self-start"
       style={{
-        height: size.versionPagerHeight,
+        minHeight: size.versionPagerHeight,
         marginLeft: size.versionPagerOffsetLeft,
         marginVertical: size.versionPagerOffsetVertical,
       }}

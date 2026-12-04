@@ -19,6 +19,7 @@ export interface SourcesRowProps {
   onOpen: () => void;
 }
 
+// design: 20-conversation.html#Conversation · sources
 function SourcesRowImpl({
   sources,
   onOpen,
