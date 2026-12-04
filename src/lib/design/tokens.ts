@@ -96,6 +96,7 @@ export interface DesignColors {
   syntax: SyntaxColors;
 }
 // Both palettes exposed to the ThemeProvider so it can pick at runtime.
+// design: 00-components.html#Components · Foundations
 export const lightColors: DesignColors = brandColors.__light;
 export const darkColors: DesignColors = brandColors.__dark;
 // Apple's standard spring/easing curve, exported as a 4-tuple for Reanimated.

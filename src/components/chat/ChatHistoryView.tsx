@@ -83,6 +83,7 @@ function SectionLabel({ label, isFirst }: { label: string; isFirst: boolean }): 
   );
 }
 
+// design: 00-components.html#Components · Drawer
 export function ChatHistoryView({
   status,
   chats,

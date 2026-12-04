@@ -56,6 +56,7 @@ export interface ToastCapsuleProps {
 
 // The capsule alone, so the catalog preview can lay every toast out at once. At accessibility sizes it stacks: icon and
 // title, then the body, then the action as a full-width button.
+// design: 00-components.html#Components · Toasts and notices
 export function ToastCapsule({
   tone,
   title,

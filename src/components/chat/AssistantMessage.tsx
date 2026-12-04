@@ -119,6 +119,7 @@ function WebSearchFailedNote(): React.ReactElement {
 }
 
 // design: 20-conversation.html#Conversation · markdown
+// design: 00-components.html#Components · Conversation
 function AssistantMessageImpl({
   message,
   isStreaming,

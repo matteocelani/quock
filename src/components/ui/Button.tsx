@@ -68,6 +68,7 @@ function inkOf(variant: ButtonVariant, colors: DesignColors): string {
   return colors.label;
 }
 
+// design: 00-components.html#Components · Buttons and controls
 export function Button({
   children,
   onPress,

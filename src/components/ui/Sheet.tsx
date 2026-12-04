@@ -81,6 +81,7 @@ function resolvePercent(snap: string | number): number {
   return snap.endsWith("%") ? parseFloat(snap) : FALLBACK_DETENT;
 }
 
+// design: 00-components.html#Components · Sheets and alerts
 export function Sheet({
   visible,
   onClose,

@@ -59,6 +59,7 @@ const TONE_CLASS: Record<ListRowTone, string> = {
   danger: "text-destructive",
 };
 
+// design: 00-components.html#Components · Settings rows
 function ListRowImpl({
   icon: Icon,
   iconTint,
