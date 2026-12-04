@@ -97,6 +97,7 @@ const SKELETON_SECTIONS: readonly { label: number; rows: readonly number[] }[] =
 ];
 
 // Fill-secondary pills in the list's own rhythm, while the chats are read from the database.
+// design: 40-chats.html#Chats · loading
 export function ChatListSkeleton(): React.ReactElement {
   const rowHeight = componentLayout.drawerState.skeletonRowHeight;
   return (

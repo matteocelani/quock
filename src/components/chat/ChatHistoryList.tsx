@@ -46,6 +46,8 @@ export interface ChatHistoryListProps {
   onSwipeOpen: (swipeable: SwipeableMethods | null) => void;
 }
 
+// design: 40-chats.html#Chats · branch at top
+// design: 40-chats.html#Chats · scrolled long
 export function ChatHistoryList({
   buckets,
   currentChatId,
@@ -102,6 +104,7 @@ export interface ChatSearchResultsProps {
 }
 
 // Title matches first, then "In Messages"; the ScrollView keeps its last rows clear of the keyboard by itself.
+// design: 40-chats.html#Chats · search results
 export function ChatSearchResults({ results, now, onSelect }: ChatSearchResultsProps): React.ReactElement {
   return (
     <ScrollView

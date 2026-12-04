@@ -16,6 +16,7 @@ export interface ChatRenameAlertProps {
   onCancel: () => void;
 }
 
+// design: 40-chats.html#Chats · rename
 export function ChatRenameAlert({
   isVisible,
   value,

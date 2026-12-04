@@ -15,6 +15,7 @@ export interface SearchHitHighlightProps {
   variant?: "row" | "block";
 }
 
+// design: 40-chats.html#Chats · search hit opened
 export function SearchHitHighlight({ children, variant = "row" }: SearchHitHighlightProps): React.ReactElement {
   const wash = useSharedValue(1);
   useEffect(() => {

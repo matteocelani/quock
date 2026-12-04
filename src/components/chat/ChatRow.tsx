@@ -132,6 +132,7 @@ interface PinRailProps {
   onPress: () => void;
 }
 // The Pin block on the leading edge.
+// design: 40-chats.html#Chats · swipe to pin
 function PinRail({ translation, leadingShift, isPinned, onPress }: PinRailProps): React.ReactElement {
   const colors = useThemeColors();
   useAnimatedReaction(
@@ -161,6 +162,7 @@ interface DeleteRailProps {
   onPress: () => void;
 }
 // The Delete block, which also reports when the drag has gone far enough to delete on release.
+// design: 40-chats.html#Chats · swipe to delete
 function DeleteRail({ translation, armDistance, onArmedChange, onPress }: DeleteRailProps): React.ReactElement {
   const colors = useThemeColors();
   useAnimatedReaction(

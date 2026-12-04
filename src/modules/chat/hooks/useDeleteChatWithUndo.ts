@@ -8,6 +8,7 @@ import type { ChatId } from "@/lib/types/ids";
 import { useDeleteChat } from "@/modules/chat/hooks/useDeleteChat";
 import { pendingDeletes } from "@/modules/chat/stores/pendingDelete.store";
 
+// design: 40-chats.html#Chats · deleted with undo
 export function useDeleteChatWithUndo(): (id: ChatId) => void {
   const { mutateAsync } = useDeleteChat();
   const toast = useToast();

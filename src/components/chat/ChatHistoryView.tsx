@@ -64,6 +64,7 @@ interface MenuTarget {
 }
 
 // design: 00-components.html#Components · Drawer
+// design: 40-chats.html#Chats · open
 export function ChatHistoryView({
   status,
   chats,
@@ -203,6 +204,7 @@ export function ChatHistoryView({
           <ChatListSkeleton />
         </Reanimated.View>
       ) : status === "error" ? (
+        // design: 40-chats.html#Chats · couldn’t load
         <ChatDrawerState
           icon={TriangleAlert}
           title="Couldn’t load chats."
@@ -217,6 +219,7 @@ export function ChatHistoryView({
           testID="chats-error"
         />
       ) : isEmpty ? (
+        // design: 40-chats.html#Chats · empty
         <ChatDrawerState
           icon={MessagesSquare}
           message="Chats you start show up here."
@@ -230,6 +233,7 @@ export function ChatHistoryView({
           testID="chats-empty"
         />
       ) : isSearching && !hasResults ? (
+        // design: 40-chats.html#Chats · search no results
         <Reanimated.View className="flex-1" style={keyboardPadStyle}>
           <ChatDrawerState
             icon={Search}
