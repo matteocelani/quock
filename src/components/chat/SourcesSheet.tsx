@@ -2,11 +2,12 @@
 
 import * as WebBrowser from "expo-web-browser";
 import React, { useCallback } from "react";
-import { ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { ScrollView, Share, StyleSheet, View } from "react-native";
 import Globe from "lucide-react-native/icons/globe";
 import X from "lucide-react-native/icons/x";
 import { IconButton } from "@/components/ui/IconButton";
-import { Pressable } from "@/components/ui/Pressable";
+import { ListRow } from "@/components/ui/ListRow";
+import { Section } from "@/components/ui/Section";
 import { Sheet } from "@/components/ui/Sheet";
 import { SheetHeader } from "@/components/ui/SheetHeader";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -15,8 +16,6 @@ import type { DbMessageSource } from "@/lib/db/types";
 import { SOURCES_SHEET_SNAP } from "@/modules/chat/constants";
 import { domainOf } from "@/modules/chat/lib/sources";
 
-const CARD_RADIUS = 22;
-const ROW_MIN_HEIGHT = 52;
 const LOGO_SIZE = 36;
 const LOGO_RADIUS = 11;
 const LOGO_ICON = 18;
@@ -30,10 +29,9 @@ export interface SourcesSheetProps {
 
 interface SourceRowProps {
   source: DbMessageSource;
-  isFirst: boolean;
 }
 
-function SourceRow({ source, isFirst }: SourceRowProps): React.ReactElement {
+function SourceRow({ source }: SourceRowProps): React.ReactElement {
   const colors = useThemeColors();
   const open = useCallback((): void => {
     WebBrowser.openBrowserAsync(source.url).catch((err: unknown) => {
@@ -48,25 +46,8 @@ function SourceRow({ source, isFirst }: SourceRowProps): React.ReactElement {
     );
   }, [source.url]);
   return (
-    <Pressable
-      onPress={open}
-      onLongPress={share}
-      scale={1}
-      accessibilityLabel={`${source.title}, ${domainOf(source.url)}`}
-      testID="source-row"
-    >
-      <View
-        className="flex-row items-center"
-        style={{
-          minHeight: ROW_MIN_HEIGHT,
-          paddingLeft: 16,
-          paddingRight: 14,
-          paddingVertical: 8,
-          gap: 12,
-          borderTopWidth: isFirst ? 0 : StyleSheet.hairlineWidth,
-          borderTopColor: colors.separator,
-        }}
-      >
+    <ListRow
+      leading={
         <View
           className="items-center justify-center bg-surface-raised-tile"
           style={{
@@ -79,19 +60,16 @@ function SourceRow({ source, isFirst }: SourceRowProps): React.ReactElement {
         >
           <Globe size={LOGO_ICON} color={colors.labelSecondary} strokeWidth={1.9} />
         </View>
-        <View className="flex-1" style={{ gap: 1 }}>
-          <Text className="font-sans text-body text-label" numberOfLines={2}>
-            {source.title}
-          </Text>
-          <Text
-            className="font-sans text-footnote text-label-secondary"
-            numberOfLines={1}
-          >
-            {domainOf(source.url)}
-          </Text>
-        </View>
-      </View>
-    </Pressable>
+      }
+      label={source.title}
+      subtitle={domainOf(source.url)}
+      titleLines={2}
+      subtitleLines={1}
+      bodyGap={1}
+      onPress={open}
+      onLongPress={share}
+      testID="source-row"
+    />
   );
 }
 
@@ -100,7 +78,6 @@ function SourcesSheetImpl({
   sources,
   onClose,
 }: SourcesSheetProps): React.ReactElement {
-  const colors = useThemeColors();
   return (
     // The frame keeps the thread sharp under the scrim, so the chips stay legible behind the list they open.
     // TODO(redesign): a second, large detent (the frame's grabber promises one); Sheet holds a single height today.
@@ -118,18 +95,11 @@ function SourcesSheetImpl({
         }}
         showsVerticalScrollIndicator={false}
       >
-        <View
-          className="overflow-hidden bg-surface-raised-card"
-          style={{
-            borderRadius: CARD_RADIUS,
-            borderWidth: StyleSheet.hairlineWidth,
-            borderColor: colors.separator,
-          }}
-        >
-          {sources.map((source, index) => (
-            <SourceRow key={source.url} source={source} isFirst={index === 0} />
+        <Section isRaised>
+          {sources.map((source) => (
+            <SourceRow key={source.url} source={source} />
           ))}
-        </View>
+        </Section>
       </ScrollView>
     </Sheet>
   );

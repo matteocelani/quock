@@ -20,6 +20,8 @@ export type ListRowAccessory = "chevron" | "updown" | "external" | "none";
 
 const ROW_ICON_SIZE = 17;
 const ROW_ICON_SIZE_LARGE = 23;
+// The settings frames draw row glyphs at 1.9 (the Components board's 2 is the minority); a tinted glyph takes 2, as AI Data draws it.
+const ROW_ICON_STROKE = 1.9;
 const ACCESSORY_SIZE = 18;
 const ACCESSORY_STROKE = 2.2;
 
@@ -100,7 +102,7 @@ function ListRowImpl({
         <Icon
           size={isLargeText ? ROW_ICON_SIZE_LARGE : ROW_ICON_SIZE}
           color={iconTint ?? colors.foreground}
-          strokeWidth={strokeWidth.bold}
+          strokeWidth={iconTint !== undefined ? strokeWidth.bold : ROW_ICON_STROKE}
         />
       </View>
     ) : null);

@@ -13,20 +13,29 @@ export interface SectionProps {
   label?: string;
   /** Plain secondary text on the label's right edge ("5 of 50"). */
   labelAside?: string;
+  /** Draw the aside in the label's own uppercase style ("41.2 GB FREE"), as the model sheet does. */
+  isAsideLabel?: boolean;
   children: ReactNode;
-  /** Explanatory footnote under the card, on the same inset as the label. */
-  footer?: string;
+  /** Explanatory footnote under the card, on the same inset as the label: a string, or a node that holds a link. */
+  footer?: ReactNode;
   /** Wrap children in the card. Defaults to true. */
   card?: boolean;
+  /** On a sheet or the drawer: the card steps up to the raised card, as .q-sheet redefines --q-surface. */
+  isRaised?: boolean;
+  /** False for rows that draw their own (inset) separators. */
+  hasSeparators?: boolean;
   testID?: string;
 }
 
 function SectionImpl({
   label,
   labelAside,
+  isAsideLabel = false,
   children,
   footer,
   card = true,
+  isRaised = false,
+  hasSeparators = true,
   testID,
 }: SectionProps): React.ReactElement {
   const colors = useThemeColors();
@@ -50,13 +59,18 @@ function SectionImpl({
             {label}
           </Text>
           {labelAside ? (
-            <Text className="font-sans text-footnote text-label-secondary">{labelAside}</Text>
+            <Text
+              className={isAsideLabel ? "font-sans font-semibold text-footnote uppercase text-label-secondary" : "font-sans text-footnote text-label-secondary"}
+              style={isAsideLabel ? { letterSpacing: layout.labelTracking } : undefined}
+            >
+              {labelAside}
+            </Text>
           ) : null}
         </View>
       ) : null}
       {card ? (
         <View
-          className="bg-card overflow-hidden"
+          className={isRaised ? "bg-surface-raised-card overflow-hidden" : "bg-card overflow-hidden"}
           style={{
             borderRadius: layout.cardRadius,
             borderWidth: layout.stroke,
@@ -67,8 +81,8 @@ function SectionImpl({
           <View style={{ marginTop: -layout.stroke, paddingBottom: layout.stroke }}>
             {rows.map((row, index) => (
               <View key={row.key ?? index}>
-                <RowSeparatorContext.Provider value={index > 0}>{row}</RowSeparatorContext.Provider>
-                {index > 0 ? (
+                <RowSeparatorContext.Provider value={hasSeparators && index > 0}>{row}</RowSeparatorContext.Provider>
+                {hasSeparators && index > 0 ? (
                   <View
                     pointerEvents="none"
                     className="absolute left-0 right-0 top-0"
@@ -82,13 +96,15 @@ function SectionImpl({
       ) : (
         <View>{children}</View>
       )}
-      {footer ? (
+      {typeof footer === "string" ? (
         <Text
           className="font-sans text-footnote text-label-secondary"
           style={{ paddingHorizontal: layout.insetX }}
         >
           {footer}
         </Text>
+      ) : footer !== undefined && footer !== null ? (
+        <View style={{ paddingHorizontal: layout.insetX }}>{footer}</View>
       ) : null}
     </View>
   );
