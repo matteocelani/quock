@@ -1,18 +1,14 @@
 // The chats list as the drawer's panel: wires the stored chats, the message search and the row actions into ChatHistoryView.
 
 import React, { useCallback, useState } from "react";
-import { Share } from "react-native";
 import { ChatHistoryView } from "@/components/chat/ChatHistoryView";
 import { useRouter } from "expo-router";
-import { useDb } from "@/lib/contexts/DbContext";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { useChats } from "@/modules/chat/hooks/useChats";
 import { useDeleteChatWithUndo } from "@/modules/chat/hooks/useDeleteChatWithUndo";
 import { useListMessageHits } from "@/modules/chat/hooks/useListMessageHits";
-import { useRenameChat } from "@/modules/chat/hooks/useRenameChat";
-import { useUpdateChatPinned } from "@/modules/chat/hooks/useUpdateChatPinned";
-import { chatChangeFailedToast, nothingToShareToast } from "@/lib/hooks/toastCatalog";
-import { useToast } from "@/lib/hooks/useToast";
+import { useChatActions } from "@/modules/chat/hooks/useChatActions";
+import { useSweepEmptyChats } from "@/modules/chat/hooks/useSweepEmptyChats";
 import type { ChatId } from "@/lib/types/ids";
 import type { SearchHitTarget } from "@/modules/chat/types";
 
@@ -35,28 +31,13 @@ export function ChatHistoryPanel({
 }: ChatHistoryPanelProps): React.ReactElement {
   const chatsQuery = useChats();
   const deleteWithUndo = useDeleteChatWithUndo();
-  const renameChat = useRenameChat();
-  const updateChatPinned = useUpdateChatPinned();
-  const toast = useToast();
+  const actions = useChatActions();
   const { user } = useAuth();
   const router = useRouter();
-  const db = useDb();
   const [query, setQuery] = useState<string>("");
   const messageHits = useListMessageHits(query);
-  // The stable refetch, not the query object: that changes on every render and re-ran the sweep while the drawer was open.
   const { refetch: refetchChats } = chatsQuery;
-  // Sweep empty drafts on each open since /c creates a row on every new-chat tap.
-  React.useEffect(() => {
-    if (!isOpen) return;
-    void db.chats
-      .deleteEmpty(currentChatId)
-      .then((removed) => {
-        if (removed > 0) void refetchChats();
-      })
-      .catch((err: unknown) => {
-        console.warn("ChatHistoryPanel: deleteEmpty failed", err);
-      });
-  }, [isOpen, db.chats, refetchChats, currentChatId]);
+  useSweepEmptyChats(isOpen, currentChatId);
   const handleSelect = useCallback(
     (id: ChatId, hit?: SearchHitTarget): void => {
       onSelectChat(id, hit);
@@ -69,57 +50,6 @@ export function ChatHistoryPanel({
     onNewChat();
     onClose();
   }, [onNewChat, onClose]);
-  // No toast on success: the row moving to or from Pinned is the confirmation.
-  const handlePin = useCallback(
-    (id: ChatId, isPinned: boolean): void => {
-      updateChatPinned.mutate(
-        { id, isPinned },
-        {
-          onError: (err: Error) => {
-            console.warn("ChatHistoryPanel: failed to update pin", err);
-            toast(chatChangeFailedToast(isPinned ? "pin" : "unpin", (): void => updateChatPinned.mutate({ id, isPinned })));
-          },
-        },
-      );
-    },
-    [toast, updateChatPinned],
-  );
-  const handleShare = useCallback(
-    (id: ChatId): void => {
-      db.messages
-        .listByChat(id)
-        .then((rows) => {
-          const transcript = rows
-            .filter((m) => (m.role === "user" || m.role === "assistant") && m.content.length > 0)
-            .map((m) => `${m.role === "user" ? "You" : "Quock"}: ${m.content}`)
-            .join("\n\n");
-          if (transcript.length === 0) {
-            toast(nothingToShareToast());
-            return;
-          }
-          return Share.share({ message: transcript });
-        })
-        .catch((err: unknown) => {
-          console.warn("ChatHistoryPanel: share failed", err);
-        });
-    },
-    [db.messages, toast],
-  );
-  // No toast on success either: the new title is already on the row.
-  const handleRename = useCallback(
-    (id: ChatId, title: string): void => {
-      renameChat.mutate(
-        { id, title },
-        {
-          onError: (err: Error) => {
-            console.warn("ChatHistoryPanel: failed to rename", err);
-            toast(chatChangeFailedToast("rename", (): void => renameChat.mutate({ id, title })));
-          },
-        },
-      );
-    },
-    [renameChat, toast],
-  );
   const status = chatsQuery.isLoading
     ? "loading"
     : chatsQuery.isError && chatsQuery.data === undefined
@@ -137,10 +67,10 @@ export function ChatHistoryPanel({
       onQueryChange={setQuery}
       onSelectChat={handleSelect}
       onNewChat={handleNew}
-      onPin={handlePin}
+      onPin={actions.setPinned}
       onDelete={deleteWithUndo}
-      onRename={handleRename}
-      onShare={handleShare}
+      onRename={actions.rename}
+      onShare={actions.share}
       onRetry={(): void => void refetchChats()}
       onOpenSettings={(): void => router.push("/settings")}
     />

@@ -86,11 +86,6 @@ export function installedSizeEstimate(downloadBytes: number, isCompacted: boolea
   return isCompacted ? Math.round(downloadBytes * INSTALL_RATIO) : downloadBytes;
 }
 
-// "7 of 24 models" under the filter chips while any is on.
-export function formatFilterSummary(shown: number, total: number): string {
-  return `${shown} of ${total} models`;
-}
-
 // How the device is called in the copy: iPhone or iPad, as the iPhone and iPad frames say; an Android build says phone.
 export const DEVICE_NOUN = Platform.OS === "ios" ? (Platform.isPad ? "iPad" : "iPhone") : "phone";
 

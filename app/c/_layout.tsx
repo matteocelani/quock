@@ -10,11 +10,11 @@ import { ChatHistoryPanel } from "@/components/chat/ChatHistoryPanel";
 import { FloatingHeader } from "@/components/layout/FloatingHeader";
 import { ModelPickerSheet } from "@/components/models/ModelPickerSheet";
 import { NotificationReplies } from "@/components/chat/NotificationReplies";
-import { Drawer } from "@/components/ui/Drawer";
+import { Drawer } from "@/components/layout/Drawer";
 import { useUIStore } from "@/lib/stores/ui.store";
 import { onKeyCommand } from "@/lib/composerIntake/composerIntake";
 import { timingsNamed } from "@/lib/design/tokens";
-import { useNotifyAsk } from "@/lib/notifications/useNotifyAsk";
+import { useNotifyAsk } from "@/modules/chat/hooks/useNotifyAsk";
 import { asChatId, type ChatId } from "@/lib/types/ids";
 import type { SearchHitTarget } from "@/modules/chat/types";
 import {

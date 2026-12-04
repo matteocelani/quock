@@ -6,7 +6,7 @@
 // design: 30-model.html#Model · cancel download confirm
 
 import React from "react";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { ConfirmDialog } from "@/components/patterns/ConfirmDialog";
 import type { CloudModel } from "@/modules/models/api/models";
 import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
 import { DEVICE_NOUN, formatModelBytes, installedSizeEstimate, splitModelName } from "@/modules/models/lib/localModels";

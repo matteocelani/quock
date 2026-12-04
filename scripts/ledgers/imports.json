@@ -5,14 +5,7 @@
   ],
   "view-db": [
     "app/_layout.tsx -> src/lib/contexts/DbContext.tsx",
-    "app/_layout.tsx -> src/lib/db/types.ts",
-    "src/components/chat/ChatActionsMenu.tsx -> src/lib/contexts/DbContext.tsx",
-    "src/components/chat/ChatHistoryPanel.tsx -> src/lib/contexts/DbContext.tsx"
-  ],
-  "upward": [
-    "src/components/ui/Sheet.tsx -> src/components/global/ToastContext.tsx",
-    "src/components/ui/markdown/NativeMarkdown.tsx -> src/components/global/SelectionActionsContext.tsx",
-    "src/components/ui/markdown/NativeMarkdown.tsx -> src/components/global/previewSelection.ts"
+    "app/_layout.tsx -> src/lib/db/types.ts"
   ],
   "kit-module": [
     "src/components/layout/FloatingHeader.tsx -> src/modules/chat/hooks/useIsNewChat.ts",
@@ -21,18 +14,11 @@
   ],
   "kit-store": [
     "src/components/layout/FloatingHeader.tsx -> src/lib/stores/ui.store.ts",
-    "src/components/ui/Sheet.tsx -> src/lib/stores/ui.store.ts"
-  ],
-  "module-ui": [
-    "src/modules/chat/lib/excerptSelection.ts -> src/components/ui/markdown/excerptText.ts"
+    "src/components/layout/Sheet.tsx -> src/lib/stores/ui.store.ts",
+    "src/components/layout/ToastViewport.tsx -> src/lib/stores/toast.store.ts",
+    "src/components/layout/ToastViewport.tsx -> src/lib/stores/ui.store.ts"
   ],
   "lib-module": [
-    "src/lib/api/client.test.ts -> src/modules/auth/lib/keypair.ts",
-    "src/lib/api/client.ts -> src/modules/auth/lib/keypair.ts",
-    "src/lib/api/client.ts -> src/modules/auth/lib/sign.ts",
-    "src/lib/contexts/ApiContext.tsx -> src/modules/auth/lib/keypair.ts",
-    "src/lib/notifications/useNotifyAsk.ts -> src/modules/chat/hooks/useChat.ts",
-    "src/lib/notifications/useNotifyAsk.ts -> src/modules/chat/stores/streaming.store.ts",
     "src/lib/onDevice/appleIntelligence.test.ts -> src/modules/models/hooks/useAvailableModels.ts"
   ]
 }

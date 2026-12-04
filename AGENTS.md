@@ -50,7 +50,7 @@ Rules:
 1. **Brand neutrality.** App, README, LICENSE, and About screen state that Quock is not affiliated with Ollama, Inc. The Ollama logo and mascot are never used inside Quock.
 2. **MIT dual copyright preserved.** `LICENSE` keeps `Copyright (c) 2026 Matteo Celani` first and `Copyright (c) Ollama` second — never remove the Ollama line.
 3. **Cloud backend, in-process on-device models only.** The backend is `ollama.com`, and the ban is on the HOST, not on a path: no localhost discovery, no paired-desktop mode, nothing that assumes an `ollama` daemon. Every `ollama.com` route is fair game — including `/api/tags`, which on that host is the cloud's own catalogue, not a local install list. The one local runtime that ships is the in-process engine in `modules/on-device-llm/` (MLX on Apple, llama.cpp on Android), which runs small models inside the app and lists and downloads them anonymously from `registry.ollama.ai` and the download host it redirects to. If a feature requires any other runtime running outside the app, it does not ship.
-4. **Ed25519 device keypair auth.** Every `ollama.com` API call is signed via `signRequest()` in `src/modules/auth/lib/sign.ts`. Seed lives in `expo-secure-store` only. No OAuth, password, cookie, JWT.
+4. **Ed25519 device keypair auth.** Every `ollama.com` API call is signed via `signRequest()` in `src/lib/crypto/sign.ts`. Seed lives in `expo-secure-store` only. No OAuth, password, cookie, JWT.
 5. **The design system is owned in-repo.** No external design or UI libraries — every surface, primitive, and motion in Quock is built from `GlassOrb`, `Sheet`, `Button`, `Pressable`, the design tokens in `src/lib/design/`, and the Tailwind theme. Any new npm package requires explicit approval; justify it in the PR description.
 
 ---
@@ -108,7 +108,7 @@ Features today: `chat`, `auth`, `models`, `settings`.
 
 | Topic | Canonical file |
 | --- | --- |
-| API client + Ed25519 signing | `src/lib/api/client.ts` · `src/modules/auth/lib/sign.ts` |
+| API client + Ed25519 signing | `src/lib/api/client.ts` · `src/lib/crypto/sign.ts` |
 | API errors | `src/lib/api/errors.ts` |
 | Streaming wire shape (chat) | `src/modules/chat/api/chat.ts` |
 | Streaming pipeline (buffers, abort) | `src/modules/chat/lib/streamPipeline.ts` |
@@ -122,11 +122,11 @@ Features today: `chat`, `auth`, `models`, `settings`.
 | Query keys factory | `src/lib/hooks/queryKeys.ts` |
 | Zustand store pattern | `src/lib/stores/ui.store.ts` |
 | Persistent store (MMKV) | `src/lib/stores/settings.store.ts` |
-| Sheet primitive (gesture, overlays slot) | `src/components/ui/Sheet.tsx` |
+| Sheet primitive (gesture, overlays slot) | `src/components/layout/Sheet.tsx` |
 | GlassOrb / Button primitives | `src/components/ui/{GlassOrb,Button}.tsx` |
-| Markdown parser (LLM-defensive) | `src/components/ui/markdown/parseMarkdown.ts` |
+| Markdown parser (LLM-defensive) | `src/lib/markdown/parseMarkdown.ts` |
 | Floating header pattern | `src/components/layout/FloatingHeader.tsx` |
-| Native selectable reply text, context menus (iOS, `modules/native-text/`, JS wrappers in `src/lib/native/`; Android and Jest fall back to the React renderer and the old excerpt menu) | `src/components/ui/markdown/NativeMarkdown.tsx` · `src/components/global/UserMessageMenu.tsx` |
+| Native selectable reply text, context menus (iOS, `modules/native-text/`, JS wrappers in `src/lib/native/`; Android and Jest fall back to the React renderer and the old excerpt menu) | `src/components/chat/markdown/NativeMarkdown.tsx` · `src/components/chat/UserMessageMenu.tsx` |
 | Toast wording shared by 2+ call sites | `src/lib/hooks/toastCatalog.ts` (copy follows `design/v2/65-toasts.html`) |
 | Magic number registry (shared) | `src/lib/constants/magic-numbers.ts` |
 | Design decisions, class → code map · one screen · editing the design file | `DESIGN.md` · `design/SCREENS.md` · `design/README.md` |
@@ -276,7 +276,7 @@ Non-server hooks (theme, haptics, keyboard state) keep plain `useX` names.
 
 ### Sheets & modals
 
-- `<Sheet>` from `@/components/ui/Sheet` is the only sheet primitive. Never `@gorhom/bottom-sheet`.
+- `<Sheet>` from `@/components/layout/Sheet` is the only sheet primitive. Never `@gorhom/bottom-sheet`.
 - `<SheetHeader>` for the header row (title + optional left/right slots, 44pt height). All sheets consume it for visual unity.
 - Sheets render unconditionally as siblings of whatever owns their trigger — visibility is a prop, never a conditional render. A sheet mounted where its trigger is not lets the trigger raise a store flag nobody renders, which then fires late on the next screen.
 - `<Drawer>` is the second navigation primitive: a full page revealed by sliding the screen aside. A `<Sheet>` is a Modal in its own window and cannot move the screen, so it can never do this.
@@ -304,14 +304,14 @@ Non-server hooks (theme, haptics, keyboard state) keep plain `useX` names.
 
 ### Markdown rendering (LLM-defensive)
 
-The parser at `src/components/ui/markdown/parseMarkdown.ts` is intentionally permissive about malformed LLM output:
+The parser at `src/lib/markdown/parseMarkdown.ts` is intentionally permissive about malformed LLM output:
 
 - Both `- ` and `* ` are valid bullet markers (CommonMark; LLMs emit either).
 - Whitespace-only inline code spans are skipped (orphan backticks would otherwise render as empty chips).
 - Paragraph source is sanitised before inline parsing: runs of 2+ backticks are stripped (LLM-emitted noise), whitespace is collapsed.
 - CommonMark-style emphasis: the `*` / `**` marker must hug non-whitespace on both sides, otherwise the asterisks stay as literal text.
 - LaTeX math: `$…$` / `\(…\)` inline, `$$…$$` / `\[…\]` display. Model prose is full of prices, so a `$` pair becomes math only when it hugs both delimiters, is not pure digits (`$5-$10`), and reaches across neither a code span nor a bracket it never opened; `\$` is a literal dollar. Display math owns its own block even when written inline with the prose, and an unterminated `$$` is bounded by the next blank line so a half-streamed equation costs one paragraph, not the whole reply.
-- No typesetting engine (that would be a new dependency): `src/components/ui/markdown/mathText.ts` translates the commands models actually emit into Unicode, italicises single-letter variables the way every math renderer does, and leaves an unknown command visible as source rather than guessing a word.
+- No typesetting engine (that would be a new dependency): `src/lib/markdown/mathText.ts` translates the commands models actually emit into Unicode, italicises single-letter variables the way every math renderer does, and leaves an unknown command visible as source rather than guessing a word.
 
 ### Testing
 

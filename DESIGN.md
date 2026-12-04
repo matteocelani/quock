@@ -88,9 +88,9 @@ Where each area of the design lives. A frame's comment can name another target o
 | `Chats`, `Sidebar` | `src/components/chat/ChatHistoryPanel.tsx` inside `Drawer` (a tiled sidebar on regular width) |
 | `Settings`, `Settings window` | `app/settings/*`, one route per pushed page → `SettingsRoot`, `AccountPage`, `TextActionsView`, `TextActionEditPage`, `MemoryView`, `AiDataView`, `AboutView`, `OllamaView` in `src/components/settings/`, each drawn on `SettingsPage` (a form sheet on iPad, a window on Mac) |
 | `Overlays` | the screen that opens the menu, dialog or selection (`ConfirmDialog`, `ExcerptMenu`) |
-| `Toasts` | `src/components/global/ToastContext.tsx` |
+| `Toasts` | `src/components/patterns/Toast.tsx` · `src/components/layout/ToastViewport.tsx` |
 | `System` | flow and behaviour boards: `app/_layout.tsx` and the screens they describe |
-| `Components` | `src/components/ui/` |
+| `Components` | `src/components/ui/` · `src/components/patterns/` · `src/components/layout/` |
 | `Menu bar` | iPad and Mac menu bar commands: no code yet, ask before building |
 
 ## Design classes → code
@@ -114,7 +114,7 @@ A family that is missing here stops `/design-implement` until the maintainer app
 | `q-notice` | an informational `ListRow` with a leading icon and no action (`isNotice`); with actions under it (a failed reply's card: `q-circle` glyph, `q-btn`s) → `ReplyNotice` |
 | `q-sheet`, `q-grabber`, `q-scrim` | `Sheet` + `SheetHeader` (scrim, detents and grabber belong to `Sheet`; the grabber only on a sheet with more than one detent; `layout="floating"` is a small fixed card riding the keyboard, Edit Fact; `layout="bare"` hosts an action sheet's own cards, Clear chats) |
 | `q-dialog` | `ConfirmDialog` |
-| `q-toast` | `ToastContext` |
+| `q-toast` | `ToastCapsule`, placed by `ToastViewport` |
 | `q-menu` | `Menu` (rows with a trailing glyph, the check column of a picker, the title line, the destructive group after the band) placed by `MenuLayer` (backdrop, lifted preview, anchoring, dismissal); the edit-menu bar (`q-menu flex-row`) → `MenuBar`. Menus iOS draws itself (`modules/native-text`) stay native; `Menu` draws their fallbacks |
 | `q-header`, `q-pill` | `FloatingHeader` with the model pill; `q-pill-toggle` → the Search / Thinking toggles of `Composer` |
 | `q-composer`, `q-send`, `q-placeholder` | `Composer` (`TextField` inside) |

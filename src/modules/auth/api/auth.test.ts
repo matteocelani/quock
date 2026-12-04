@@ -1,4 +1,4 @@
-import { __deriveKeypairFromSeedForTest, type Keypair } from "@/modules/auth/lib/keypair";
+import { __deriveKeypairFromSeedForTest, type Keypair } from "@/lib/crypto/keypair";
 import { fetchCurrentUser, signOut } from "@/modules/auth/api/auth";
 import { ApiClient } from "@/lib/api/client";
 

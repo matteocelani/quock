@@ -7,10 +7,9 @@ import {
   TOAST_INFO_DURATION_MS,
   TOAST_UNDO_DURATION_MS,
 } from "@/lib/constants/magic-numbers";
+import type { ToastGlyph, ToastTone } from "@/lib/types/toast";
 
-export type ToastTone = "info" | "success" | "warning" | "error";
-// A glyph that names the toast's subject instead of its tone (the bell on the notifications ask).
-export type ToastGlyph = "bellRing";
+export type { ToastGlyph, ToastTone };
 // The haptic a toast plays as it lands: errors play Error, partial losses and refused limits play Warning.
 export type ToastHaptic = "warning" | "error";
 

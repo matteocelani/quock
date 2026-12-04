@@ -3,7 +3,7 @@ import { buildConnectUrl } from "@/modules/auth/lib/connect";
 import {
   __deriveKeypairFromSeedForTest,
   getSshAuthorizedKeyLine,
-} from "@/modules/auth/lib/keypair";
+} from "@/lib/crypto/keypair";
 
 const ALL_ZERO_SEED = new Uint8Array(32);
 

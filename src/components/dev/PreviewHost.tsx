@@ -4,9 +4,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
 import { LogBox, Text, View } from "react-native";
-import { devPreviewOnDeviceSupport } from "@/components/chat/AssistantMessage";
-import { devPreviewOfferJump } from "@/components/chat/MessageList";
 import { PREVIEW } from "@/components/dev/current";
+import { resetPreviewFlags } from "@/lib/dev/previewFlags";
 import { useToastStore } from "@/lib/stores/toast.store";
 import { useUIStore } from "@/lib/stores/ui.store";
 
@@ -19,8 +18,7 @@ function resetVolatileStores(): void {
   lastReset = PREVIEW;
   useToastStore.setState({ items: [] });
   // A previous preview's stand-ins would otherwise reach this one: its unmount cleanup runs after this render.
-  devPreviewOfferJump.current = false;
-  devPreviewOnDeviceSupport.current = null;
+  resetPreviewFlags();
   useUIStore.setState(useUIStore.getInitialState());
 }
 
