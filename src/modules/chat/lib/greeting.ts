@@ -21,6 +21,7 @@ export interface HeroCopy {
 }
 
 // Before the account has a name (right after sign-in, or with no account at all) Home welcomes instead of greeting.
+// design: 10-home.html#Home · first run
 export function heroCopyFor(hour: number, firstName?: string): HeroCopy {
   if (!firstName?.trim()) {
     return { title: "Welcome to Quock", subtitle: "Ask anything to get started." };
