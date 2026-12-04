@@ -7,16 +7,19 @@
 // design: 30-model.html#Model · Apple Intelligence getting ready
 
 import React from "react";
-import { Linking, StyleSheet, Text, View } from "react-native";
+import { Linking, StyleSheet, View } from "react-native";
 import ArrowUpRight from "lucide-react-native/icons/arrow-up-right";
 import Check from "lucide-react-native/icons/check";
 import Sparkles from "lucide-react-native/icons/sparkles";
+import { HStack } from "@/components/ui/HStack";
+import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
 import { Spinner } from "@/components/ui/Spinner";
-import { cardPadding, useSheetMetrics } from "@/components/models/ModelRows";
+import { Text } from "@/components/ui/Text";
+import { cardPadding, useSheetMetrics } from "@/components/models/sheetMetrics";
 import { ProviderLogo } from "@/components/models/ProviderLogo";
-import { componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
+import { componentLayout } from "@/lib/design/tokens";
+import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { APPLE_INTELLIGENCE_LABEL, type AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
 import { DEVICE_NOUN } from "@/modules/models/lib/localModels";
@@ -48,7 +51,7 @@ export function AppleIntelligenceCard({
   const colors = useThemeColors();
   const isReady = state === "available";
   const isLive = isReady || state === "preparing";
-  const isLarge = useIsLargeText();
+  const { isLarge } = useTextScale();
   const m = useSheetMetrics();
   const body = (
     <View
@@ -61,18 +64,12 @@ export function AppleIntelligenceCard({
       }}
       testID="model-apple-intelligence"
     >
-      <View className={isLarge ? "flex-row items-start" : "flex-row items-center"} style={{ gap: CARD.headGap }}>
+      <HStack align={isLarge ? "start" : "center"} gap={CARD.headGap}>
         <ProviderLogo provider={null} size="md">
-          <Sparkles size={iconSize.xl} color={isLive ? colors.indigo : colors.labelTertiary} strokeWidth={strokeWidth.bold} />
+          <Icon icon={Sparkles} size="xl" color={isLive ? colors.indigo : colors.labelTertiary} />
         </ProviderLogo>
         <View className="flex-1" style={{ gap: CARD.lineGap }}>
-          <Text
-            className={
-              isLive
-                ? "font-sans font-semibold text-headline text-foreground"
-                : "font-sans font-semibold text-headline text-label-secondary"
-            }
-          >
+          <Text variant="headline" tone={isLive ? "default" : "muted"}>
             {APPLE_INTELLIGENCE_LABEL}
           </Text>
           {state === "off" ? (
@@ -82,22 +79,28 @@ export function AppleIntelligenceCard({
               accessibilityLabel={SUBTITLE.off}
               testID="model-apple-intelligence-turn-on"
             >
-              <View className="flex-row items-center" style={{ gap: MP.linkGlyphGap }}>
-                <Text className="font-sans font-semibold text-footnote text-primary">{SUBTITLE.off}</Text>
-                <ArrowUpRight size={m.chipGlyph} color={colors.primary} strokeWidth={strokeWidth.max} />
-              </View>
+              <HStack style={{ gap: MP.linkGlyphGap }}>
+                <Text variant="footnote" weight="semibold" tone="accent">
+                  {SUBTITLE.off}
+                </Text>
+                <Icon icon={ArrowUpRight} size={m.chipGlyph} tone="accent" stroke="max" />
+              </HStack>
             </Pressable>
           ) : state === "preparing" ? (
-            <View className="flex-row items-center" style={{ gap: MP.spinnerGap }}>
+            <HStack style={{ gap: MP.spinnerGap }}>
               <Spinner size={m.chipGlyph} color={colors.labelSecondary} />
-              <Text className="font-sans text-footnote text-label-secondary">{SUBTITLE.preparing}</Text>
-            </View>
+              <Text variant="footnote" tone="muted">
+                {SUBTITLE.preparing}
+              </Text>
+            </HStack>
           ) : (
-            <Text className="font-sans text-footnote text-label-secondary">{SUBTITLE[state]}</Text>
+            <Text variant="footnote" tone="muted">
+              {SUBTITLE[state]}
+            </Text>
           )}
         </View>
-        {isSelected && isReady ? <Check size={iconSize.xl} color={colors.primary} strokeWidth={strokeWidth.strong} /> : null}
-      </View>
+        {isSelected && isReady ? <Icon icon={Check} size="xl" tone="accent" stroke="strong" /> : null}
+      </HStack>
     </View>
   );
   if (!isReady) {

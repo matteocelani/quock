@@ -133,6 +133,8 @@ export const textScaleCap = {
   navTitle: 1.3,
   // The profile name grows to 40pt at most (28 × 1.43), so it stays on one line in the Settings AX3 frame.
   profileName: 1.43,
+  // The model sheet's title stops at 28pt in the Model AX3 frame.
+  modelSheetTitle: 28 / 17,
 } as const;
 export type TextScaleCap = keyof typeof textScaleCap;
 
