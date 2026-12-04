@@ -440,6 +440,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
             showsVerticalScrollIndicator={false}
             testID="home-canvas"
           >
+            {/* design: 10-home.html#Home · keyboard */}
             <EmptyState isCompact={isKeyboardVisible || isAttachOpen} room={heroRoom} />
           </ScrollView>
         ) : (
@@ -503,6 +504,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
         content={selectTextContent}
         onClose={closeSelectText}
       />
+      {/* design: 20-conversation.html#Conversation · send edit of older message */}
       <LaterTurnsSheet
         visible={rewrite.kind !== null}
         copy={laterTurnsCopy(rewrite.kind ?? "retry")}

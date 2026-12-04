@@ -68,6 +68,7 @@ function PersistedAttachmentChip({
   return <AttachmentChip {...props} />;
 }
 
+// design: 20-conversation.html#Conversation · long message
 function UserMessageImpl({
   message,
   attachments,
@@ -144,6 +145,7 @@ function UserMessageImpl({
   );
   return (
     <Animated.View style={[{ paddingBottom: componentLayout.thread.turnGap }, animatedStyle]}>
+      {/* design: 20-conversation.html#Conversation · attachments sent */}
       {hasAttachments ? (
         /* One scrolling band instead of a wrap, which turned six attachments into a ragged staircase. Its gutter is the
            bubble's own `px-4`, and it is keyed by message so a recycled row cannot inherit another's scroll offset. */

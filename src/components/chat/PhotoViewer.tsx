@@ -40,6 +40,7 @@ export interface PhotoViewerProps {
   onClose: () => void;
 }
 
+// design: 10-home.html#Home · photo viewer
 export function PhotoViewer({ visible, uri, filename, stamp, onClose }: PhotoViewerProps): React.ReactElement {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();

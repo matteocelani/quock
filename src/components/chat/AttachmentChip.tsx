@@ -105,6 +105,8 @@ function TrimTag({ trim }: { trim: PdfTrim }): React.ReactElement {
   );
 }
 
+// design: 10-home.html#Home · attachment invalid
+// design: 10-home.html#Home · unsupported file
 export function AttachmentChip({
   filename,
   uri,

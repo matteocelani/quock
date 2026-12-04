@@ -242,6 +242,8 @@ export interface AttachPanelViewProps {
 }
 
 // The panel itself: glass, the composer's width, the sources over the Thinking card. Web search is not here, its pill in the composer is the toggle.
+// design: 10-home.html#Home · attach panel
+// design: 10-home.html#Home · attach limits
 export function AttachPanelView({
   isFull,
   hasThinking,

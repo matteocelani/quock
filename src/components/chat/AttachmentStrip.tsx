@@ -18,6 +18,8 @@ export interface AttachmentStripProps {
   onRemove: (id: string) => void;
 }
 
+// design: 10-home.html#Home · attachments
+// design: 10-home.html#Home · attachments too large
 export function AttachmentStrip({ attachments, isTotalTooLarge, onRemove }: AttachmentStripProps): React.ReactElement {
   const colors = useThemeColors();
   return (

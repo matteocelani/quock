@@ -192,6 +192,7 @@ export function ComposerView({
         />
       ) : null}
       <View style={{ position: "relative", paddingBottom: restingBottomPad }} onLayout={handleComposerLayout}>
+        {/* design: 10-home.html#Home · no model */}
         {isModelMissing ? (
           <View className="items-center" style={{ marginBottom: CARD.hintGap, paddingHorizontal: CARD.sidePad }}>
             <GlassOrb variant="regular" interactive onPress={onPickModel} borderRadius={999} accessibilityLabel="Choose a model to start">
@@ -236,6 +237,7 @@ export function ComposerView({
             gap: CARD.gap + (isLarge ? CARD.ax.gapGrow : 0),
           }}
         >
+          {/* design: 20-conversation.html#Conversation · editing */}
           {isEditing ? (
             <View className="flex-row items-center" style={{ gap: CARD.editStrip.gap, marginTop: -CARD.editStrip.pullTop, marginRight: -CARD.editStrip.pullRight }}>
               <Pencil size={iconSize.sm} color={colors.labelSecondary} strokeWidth={strokeWidth.heavy} />
@@ -251,6 +253,7 @@ export function ComposerView({
               />
             </View>
           ) : null}
+          {/* design: 10-home.html#Home · drop image */}
           {isDropTarget ? (
             <View className="flex-row items-center" style={{ gap: CARD.barGap, minHeight: fieldLineHeight }}>
               <ImagePlus size={iconSize.orb} color={colors.primary} strokeWidth={strokeWidth.bold} />
@@ -258,6 +261,8 @@ export function ComposerView({
             </View>
           ) : (
             <View onLayout={handleFieldLayout}>
+              {/* design: 10-home.html#Home · typing */}
+              {/* design: 10-home.html#Home · typing long */}
               <TextField
                 value={text}
                 focusSignal={focusSignal ?? 0}
@@ -297,6 +302,8 @@ export function ComposerView({
               testID="composer-attach"
             />
             {/* Search shows only for a model that supports tools, and Thinking appears next to it once it is switched on; each is remembered per chat. */}
+            {/* design: 10-home.html#Home · search off */}
+            {/* design: 10-home.html#Home · local model */}
             {hasWebSearch ? (
               // VoiceOver reads the toggle by what it does, "Web search", while the pill keeps its short word.
               <PillToggle
