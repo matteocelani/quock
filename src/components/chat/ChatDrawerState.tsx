@@ -1,7 +1,7 @@
 // The chats drawer's non-list states: a quiet icon tile with text and one action (empty, couldn't load, no results), and the loading skeleton.
 
 import React from "react";
-import { Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { Tile } from "@/components/ui/Tile";
 import { componentLayout, strokeWidth } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -42,9 +42,19 @@ export function ChatDrawerState({
   const colors = useThemeColors();
   const state = componentLayout.drawerState;
   return (
-    <View
-      className="flex-1 items-center justify-center"
-      style={{ paddingHorizontal: state.padX, paddingBottom: bottomInset, gap: gap ?? state.gap }}
+    // Centred in the list's place; at accessibility sizes the group can outgrow it, and then it scrolls.
+    <ScrollView
+      className="flex-1"
+      contentContainerStyle={{
+        flexGrow: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        paddingHorizontal: state.padX,
+        paddingBottom: bottomInset,
+        gap: gap ?? state.gap,
+      }}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
       testID={testID}
     >
       {Icon !== undefined ? (
@@ -75,7 +85,7 @@ export function ChatDrawerState({
         </Text>
       </View>
       {action !== undefined ? <View style={{ marginTop: actionTop }}>{action}</View> : null}
-    </View>
+    </ScrollView>
   );
 }
 

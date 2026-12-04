@@ -1,10 +1,12 @@
 // The shared notice for a chat that cannot be shown: a 64pt tile, a title, one line and a primary action, with an optional plain second one.
 
 import React from "react";
-import { Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MessageSquareOff from "lucide-react-native/icons/message-square-off";
 import { type LucideIcon } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
+import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, strokeWidth } from "@/lib/design/tokens";
 
@@ -26,11 +28,23 @@ export interface ChatNoticeProps {
 
 export function ChatNotice({ icon: Icon, title, message, primary, secondary, bottomInset = 0, testID }: ChatNoticeProps): React.ReactElement {
   const colors = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const isLargeText = useIsLargeText();
   const layout = componentLayout.chatNotice;
   return (
-    <View
-      className="absolute items-center justify-center"
-      style={{ left: layout.insetX, right: layout.insetX, top: 0, bottom: bottomInset, paddingHorizontal: layout.padX, gap: layout.gap }}
+    // Centred on the screen; at accessibility sizes it scrolls instead, starting clear of the header orbs.
+    <ScrollView
+      className="absolute"
+      style={{ left: layout.insetX, right: layout.insetX, top: 0, bottom: bottomInset }}
+      contentContainerStyle={{
+        flexGrow: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        paddingHorizontal: layout.padX,
+        paddingTop: isLargeText ? insets.top + componentLayout.floatingHeader.height : 0,
+        gap: layout.gap,
+      }}
+      showsVerticalScrollIndicator={false}
       testID={testID}
     >
       <View
@@ -55,7 +69,7 @@ export function ChatNotice({ icon: Icon, title, message, primary, secondary, bot
           </Button>
         ) : null}
       </View>
-    </View>
+    </ScrollView>
   );
 }
 

@@ -72,7 +72,10 @@ export function ChatDrawerHeader({
         </View>
         {isSearchMode ? (
           <Pressable onPress={onCancelSearch} haptic={false} accessibilityLabel="Cancel search" testID="chats-search-cancel">
-            <Text className="font-sans text-body text-primary">Cancel</Text>
+            {/* A bar button: it stops growing with the search field's text, as iOS caps its bars. */}
+            <Text className="font-sans text-body text-primary" maxFontSizeMultiplier={componentLayout.searchField.ax.maxTextScale}>
+              Cancel
+            </Text>
           </Pressable>
         ) : null}
       </View>

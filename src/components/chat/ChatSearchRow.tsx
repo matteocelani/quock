@@ -3,6 +3,7 @@
 import React from "react";
 import { Text, View } from "react-native";
 import { ChatRowBody } from "@/components/chat/ChatRow";
+import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { componentLayout } from "@/lib/design/tokens";
 import { formatSearchDate, type SearchHit } from "@/modules/chat/lib/chatTimestamp";
 
@@ -18,6 +19,8 @@ export function ChatSearchRow({ hit, now, onTap }: ChatSearchRowProps): React.Re
   const { chat, title, snippet } = hit;
   const label = chat.title.length > 0 ? chat.title : chat.excerpt;
   const date = formatSearchDate(chat.updatedAt, now);
+  // At accessibility sizes the date moves under the title, as Mail stacks it, so the title keeps the width.
+  const isLargeText = useIsLargeText();
   const snippetText = snippet !== null ? `${snippet.before}${snippet.match}${snippet.after}` : null;
   return (
     <View style={{ marginHorizontal: LAYOUT.rowInset }}>
@@ -28,8 +31,11 @@ export function ChatSearchRow({ hit, now, onTap }: ChatSearchRowProps): React.Re
         testID={`chat-search-${chat.id}`}
       >
         <View style={{ gap: LAYOUT.searchLineGap }}>
-          <View className="flex-row items-center" style={{ gap: snippet !== null ? LAYOUT.searchDateGap : LAYOUT.rowGap }}>
-            <Text className="flex-1 font-sans text-body text-foreground" numberOfLines={1}>
+          <View
+            className={isLargeText ? undefined : "flex-row items-center"}
+            style={{ gap: isLargeText ? LAYOUT.searchLineGap : snippet !== null ? LAYOUT.searchDateGap : LAYOUT.rowGap }}
+          >
+            <Text className={isLargeText ? "font-sans text-body text-foreground" : "flex-1 font-sans text-body text-foreground"} numberOfLines={1}>
               {title !== null ? (
                 <>
                   {title.before}
