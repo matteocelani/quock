@@ -1,49 +1,45 @@
-// Unified bottom-sheet header row — centered headline title with fixed-width left/right slots.
+// The design's sheet head (.q-sheet-head): × on the leading edge, the title centred, a confirm on the trailing edge.
+// It carries the sheet's drag, so a sheet without a grabber still pulls down by its head.
 
 import React from "react";
 import { Text, View } from "react-native";
-import { size } from "@/lib/design/tokens";
+import { SheetDragZone } from "@/components/ui/Sheet";
+import { sheetPrimitive, size } from "@/lib/design/tokens";
 
 export interface SheetHeaderProps {
   title: string;
-  /** Optional left slot (back chevron, close ×, etc). Renders as a 44pt-wide spacer when absent so the title stays centered. */
+  /** Leading slot: the × circle (or a back chevron on a page inside the sheet). */
   left?: React.ReactNode;
-  /** Optional right slot (close ×, primary action, etc). Same 44pt-wide spacer fallback. */
+  /** Trailing slot: the confirm (an accent ✓ circle or a Save pill). */
   right?: React.ReactNode;
+  /** False when the sheet's content already pads 16 from the card's sides. */
+  isInset?: boolean;
   testID?: string;
 }
 
-export function SheetHeader({
-  title,
-  left,
-  right,
-  testID,
-}: SheetHeaderProps): React.ReactElement {
+export function SheetHeader({ title, left, right, isInset = true, testID }: SheetHeaderProps): React.ReactElement {
   return (
-    <View
-      className="flex-row items-center px-4"
-      // Exact 44pt row + slots — Tailwind h-11/w-11 render 38.5px under the 14px rem, so the HIG value flows from the size token.
-      style={{ height: size.hitTargetMin }}
-      testID={testID}
-    >
+    <SheetDragZone>
       <View
-        className="items-start justify-center"
-        style={{ width: size.hitTargetMin, height: size.hitTargetMin }}
+        className="flex-row items-center"
+        style={{ minHeight: sheetPrimitive.headMinHeight, paddingHorizontal: isInset ? sheetPrimitive.headInsetX : 0, gap: 8 }}
+        testID={testID}
       >
-        {left}
+        {/* Both slots share the free width, so the title stays on the card's centre whatever each holds. */}
+        <View className="flex-1 flex-row items-center justify-start" style={{ minWidth: size.hitTargetMin }}>
+          {left}
+        </View>
+        <Text
+          className="shrink text-center font-sans font-semibold text-foreground text-headline"
+          numberOfLines={1}
+          accessibilityRole="header"
+        >
+          {title}
+        </Text>
+        <View className="flex-1 flex-row items-center justify-end" style={{ minWidth: size.hitTargetMin }}>
+          {right}
+        </View>
       </View>
-      <Text
-        className="flex-1 text-center font-sans font-semibold text-label text-headline"
-        numberOfLines={1}
-      >
-        {title}
-      </Text>
-      <View
-        className="items-end justify-center"
-        style={{ width: size.hitTargetMin, height: size.hitTargetMin }}
-      >
-        {right}
-      </View>
-    </View>
+    </SheetDragZone>
   );
 }

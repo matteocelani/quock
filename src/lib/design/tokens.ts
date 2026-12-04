@@ -452,7 +452,6 @@ export interface DesignComponentLayout {
     chipPadX: number; // 14
     sizeChipHeight: number; // 28 — a size chip on a Local card
     sizeChipPadX: number; // 11
-    sheetPadTop: number; // 14 — the sheet has no grabber: its head sits this far under the top edge
     listPadBottom: number; // 40 — air under the list's last line, above the home indicator
     capabilityTracking: number; // -0.3 — the In use chips' label, so all its facts fit on one line
     menuBlur: number; // 24 — blur of the page behind a size chip's long-press menu
@@ -920,7 +919,6 @@ export const componentLayout: DesignComponentLayout = {
     chipPadX: 14,
     sizeChipHeight: 28,
     sizeChipPadX: 11,
-    sheetPadTop: 14,
     listPadBottom: 40,
     capabilityTracking: -0.3,
     menuBlur: 24,
@@ -1293,9 +1291,16 @@ export const sheetPrimitive = {
   insetMargin: 6,
   cornerRadiusTop: 34,
   cornerRadiusBottom: 58,
-  grabberWidth: 58,
-  grabberHeight: 4,
-  grabberTopOffset: 5,
+  // .q-grabber: 40×5, 8 under the card's top edge and 14 above the head; drawn only on a sheet that can be resized.
+  grabberWidth: 40,
+  grabberHeight: 5,
+  grabberTopOffset: 8,
+  grabberGap: 14,
+  // .q-sheet-head: at least 36 tall (the 32pt circle and its title), 16 in from the card's sides.
+  headMinHeight: 36,
+  headInsetX: 16,
+  headTop: 14, // where the head starts on a sheet with no grabber
+
 } as const;
 
 // The model sheet's own measurements (design/v2/30-model.html), in two tiers: the regular one and the one Dynamic Type

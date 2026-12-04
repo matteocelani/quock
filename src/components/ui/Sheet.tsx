@@ -45,7 +45,7 @@ export interface SheetProps {
   overlays?: React.ReactNode;
   className?: string;
   testID?: string;
-  /** False for a sheet whose head sits at the top edge (the model sheet): it wraps that head in `<SheetDragZone>`. */
+  /** The grabber says the sheet can be resized, so a one-detent sheet has none; its `<SheetHeader>` carries the drag. */
   hasGrabber?: boolean;
   /** False lets the content run under the home indicator; the sheet then pads its own scroll for it. */
   padsBottomInset?: boolean;
@@ -90,7 +90,7 @@ export function Sheet({
   overlays,
   className,
   testID,
-  hasGrabber = true,
+  hasGrabber = false,
   padsBottomInset = true,
   isScrimBlurred = true,
 }: SheetProps): React.ReactElement {
@@ -238,9 +238,8 @@ export function Sheet({
               <GestureDetector gesture={panGesture}>
                 <View>
                   <View
-                    className="pb-2 items-center"
-                    // Grabber offset + pill size are exact pt values from tokens — the Tailwind scale has no 5/58/4 steps.
-                    style={{ paddingTop: sheetPrimitive.grabberTopOffset }}
+                    className="items-center"
+                    style={{ paddingTop: sheetPrimitive.grabberTopOffset, paddingBottom: sheetPrimitive.grabberGap }}
                   >
                     {/* Kit grabber is fills/vibrant #CCCCCC; separator-opaque (#C6C6C8 light, #38383A dark — §20) is visually equivalent on both themes, so no extra color token. */}
                     <View
@@ -256,8 +255,7 @@ export function Sheet({
             ) : null}
             <View
               className="flex-1"
-              // contentPaddingHorizontal is a runtime number prop — kept inline.
-              style={{ paddingHorizontal: contentPaddingHorizontal }}
+              style={{ paddingHorizontal: contentPaddingHorizontal, paddingTop: hasGrabber ? 0 : sheetPrimitive.headTop }}
             >
               <SheetPanContext.Provider value={hasGrabber ? null : panGesture}>{children}</SheetPanContext.Provider>
             </View>

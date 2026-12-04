@@ -5,11 +5,12 @@ import React, { useCallback } from "react";
 import { ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import Globe from "lucide-react-native/icons/globe";
 import X from "lucide-react-native/icons/x";
-import { IconButton, useIconCircleSize } from "@/components/ui/IconButton";
+import { IconButton } from "@/components/ui/IconButton";
 import { Pressable } from "@/components/ui/Pressable";
 import { Sheet } from "@/components/ui/Sheet";
+import { SheetHeader } from "@/components/ui/SheetHeader";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout } from "@/lib/design/tokens";
+import { componentLayout, sheetPrimitive } from "@/lib/design/tokens";
 import type { DbMessageSource } from "@/lib/db/types";
 import { SOURCES_SHEET_SNAP } from "@/modules/chat/constants";
 import { domainOf } from "@/modules/chat/lib/sources";
@@ -20,8 +21,6 @@ const LOGO_SIZE = 36;
 const LOGO_RADIUS = 11;
 const LOGO_ICON = 18;
 const LIST_PAD_BOTTOM = 34;
-// Design .q-sheet-head: 11 under the grabber zone, a 36pt row around the × circle, 14 above the card.
-const HEAD = { top: 11, minHeight: 36, gap: 14 } as const;
 
 export interface SourcesSheetProps {
   visible: boolean;
@@ -102,21 +101,14 @@ function SourcesSheetImpl({
   onClose,
 }: SourcesSheetProps): React.ReactElement {
   const colors = useThemeColors();
-  const circle = useIconCircleSize();
   return (
     // The frame keeps the thread sharp under the scrim, so the chips stay legible behind the list they open.
-    <Sheet visible={visible} onClose={onClose} snapPoints={[SOURCES_SHEET_SNAP]} isScrimBlurred={false}>
-      {/* The frame's sheet head: a filled × disc, the title, and a matching blank so the title stays centred. */}
-      <View
-        className="flex-row items-center justify-between"
-        style={{ minHeight: HEAD.minHeight, marginTop: HEAD.top, marginBottom: HEAD.gap, paddingHorizontal: componentLayout.listSection.insetX }}
-      >
-        <IconButton variant="circle" icon={X} onPress={onClose} accessibilityLabel="Close" testID="sources-close" />
-        <Text className="font-sans font-semibold text-headline text-foreground" numberOfLines={1}>
-          Sources
-        </Text>
-        <View style={{ width: circle, height: circle }} />
-      </View>
+    <Sheet visible={visible} onClose={onClose} snapPoints={[SOURCES_SHEET_SNAP]} isScrimBlurred={false} hasGrabber>
+      <SheetHeader
+        title="Sources"
+        left={<IconButton variant="circle" icon={X} onPress={onClose} accessibilityLabel="Close" testID="sources-close" />}
+      />
+      <View style={{ height: sheetPrimitive.grabberGap }} />
       <ScrollView
         className="flex-1"
         contentContainerStyle={{
