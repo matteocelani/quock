@@ -44,10 +44,12 @@ src/modules/<feature>/  →  src/lib/      logic, stores, repositories (never im
 - **Values per size class.** A token that changes with the device is `{ compact, regular }` (Mac and Duo only where the
   frames differ), resolved by `useLayoutMetrics()`. A component never branches on the device itself.
 - `src/lib/device/` is the only place that reads the window, the safe area, `Platform`, or native capability:
-  - `resolveLayout(input)` is pure and table-tested against every row of DESIGN.md › Devices. Input: window, insets, size
-    class, idiom (phone, pad, mac), pose (flat, book, tabletop, fold rect), pointer, hardware keyboard. Output: sidebar
-    mode (overlay, tiled), the content pane and reading column, bar placement, regions for reading, composer, alerts
-    and toasts, modal and form-sheet sizes.
+  - `resolveLayout(input)` is pure and table-tested against every row of DESIGN.md › Devices. Input: window, insets, rail (the Duo's
+    trailing rail, kept apart from the safe area), size class, idiom (phone, pad, mac), pose (kind and fold rect), pointer,
+    hardware keyboard, and whether the person hid the sidebar. Output: sidebar
+    mode (overlay, tiled), the content pane and reading column, bar placement, regions for the display (menus), reading,
+    composer, alerts, toasts and sheets, modal and form-sheet sizes. Per-size-class values live in
+    `src/lib/design/tokens/layout.ts`; the size class splits at 600pt, so the Duo's inner portrait (669) is regular.
   - `DeviceProvider` (one per window) computes it; `useDevice()` and `useLayoutMetrics()` read it.
   - `deviceNoun()` names the device in copy ("iPhone", "iPad", "Mac"); no string hard-codes one.
 
