@@ -956,7 +956,7 @@ export interface DesignComponentLayout {
     gap: number; // 6
     iconLarge: number; // 18
     iconMedium: number; // 15
-    ax: { minHeight: number; padY: number }; // 56 / 12
+    ax: { minHeight: number; padY: number; wrapRadius: number }; // 56 / 12 / 28: a label that wraps keeps this corner, not a pill
   };
   // AttachSheet round tile (Apple share-sheet style: circular orb + label below).
   attachTile: {
@@ -1438,7 +1438,7 @@ export const componentLayout: DesignComponentLayout = {
     gap: 6,
     iconLarge: 18,
     iconMedium: 15,
-    ax: { minHeight: 56, padY: 12 },
+    ax: { minHeight: 56, padY: 12, wrapRadius: 28 },
   },
   attachTile: { orbDiameter: 64 },
   excerptMenu: {
