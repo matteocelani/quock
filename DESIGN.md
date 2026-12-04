@@ -98,7 +98,7 @@ A family that is missing here stops `/design-implement` until the maintainer app
 | `q-orb` | `GlassOrb` (glass only on floating controls) |
 | `q-btn` | `Button` (`q-btn-primary` → primary, `q-btn-danger` → destructive: a red label on the neutral fill; `q-btn-sm` → size `md`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card / cardDestructive; a leading glyph through `icon`) |
 | `q-icon` | `q-icon-btn` → `IconButton`; `q-icon-actions` → the action row of `UserMessage` / `AssistantMessage`; `q-icon-box` → the leading icon of `ListRow` |
-| `q-circle` | `IconButton`, extended with a round 32 pt solid-fill variant (close and back inside sheets and pages; it has none yet) |
+| `q-circle` | `IconButton`, extended with its round 32 pt solid-fill `variant="circle"` (close and back inside sheets and pages) |
 | `q-toggle`, `q-knob` | `Switch` |
 | `q-seg` | `SegmentedControl` |
 | `q-search` | `SearchInput` |
