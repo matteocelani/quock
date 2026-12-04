@@ -2,7 +2,7 @@
 
 import * as WebBrowser from "expo-web-browser";
 import React, { useCallback } from "react";
-import { Linking, Text, View } from "react-native";
+import { Linking } from "react-native";
 import Info from "lucide-react-native/icons/info";
 import Mail from "lucide-react-native/icons/mail";
 import DiscordSvg from "@/assets/icons/Discord.svg";
@@ -12,85 +12,62 @@ import { SettingsPage } from "@/components/settings/SettingsPage";
 import { ListRow } from "@/components/ui/ListRow";
 import { Section } from "@/components/ui/Section";
 import { OLLAMA_LINKS } from "@/lib/api/config";
-import { componentLayout, size } from "@/lib/design/tokens";
+import { size } from "@/lib/design/tokens";
+import { linkFailedToast, noMailAccountToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
 
-const NOTICE_RADIUS = 18;
-const X_GLYPH = 15;
+const DISCLAIMER =
+  "Quock is a third-party app: your messages go to Ollama’s servers and the replies come back to this iPhone. It isn’t affiliated with or endorsed by Ollama, Inc.";
 
+// design: 50-settings.html#Settings · Ollama
 export function OllamaView(): React.ReactElement {
-  const colors = useThemeColors();
   const toast = useToast();
-  const tile = componentLayout.listSection;
   const openUrl = useCallback(
     (url: string): void => {
       WebBrowser.openBrowserAsync(url).catch((err: unknown) => {
         console.warn("OllamaView: failed to open Ollama link", err);
-        toast({ title: "Could not open link", tone: "error" });
+        toast(linkFailedToast(url));
       });
     },
     [toast],
   );
-  // No mail client registered → Linking rejects; a toast carries the address so the user can copy it.
+  // No mail client registered → Linking rejects; the toast carries the address and copies it.
   const openEmail = useCallback((): void => {
     Linking.openURL(`mailto:${OLLAMA_LINKS.contactEmail}`).catch((err: unknown) => {
       console.warn("OllamaView: failed to open mail composer", err);
-      toast({ title: `Email: ${OLLAMA_LINKS.contactEmail}`, tone: "info" });
+      toast(noMailAccountToast(OLLAMA_LINKS.contactEmail));
     });
   }, [toast]);
-  const tileOf = (glyph: React.ReactNode): React.ReactElement => (
-    <View
-      className="items-center justify-center bg-fill-tertiary"
-      style={{ width: tile.iconTile, height: tile.iconTile, borderRadius: tile.iconTileRadius }}
-    >
-      {glyph}
-    </View>
-  );
   return (
     <SettingsPage title="Ollama" testID="settings-ollama">
-      <View
-        className="flex-row items-start bg-card"
-        style={{
-          gap: 10,
-          paddingVertical: 12,
-          paddingRight: 12,
-          paddingLeft: 14,
-          borderRadius: NOTICE_RADIUS,
-          borderWidth: tile.stroke,
-          borderColor: colors.separator,
-        }}
-        testID="ollama-disclaimer"
-      >
-        <View style={{ paddingTop: 1 }}>
-          <Info size={19} color={colors.labelSecondary} strokeWidth={1.9} />
-        </View>
-        <Text className="flex-1 font-sans text-subhead text-label-secondary">
-          Quock is a third-party app: your messages go to Ollama’s servers and the replies come back to this iPhone. It
-          isn’t affiliated with or endorsed by Ollama, Inc.
-        </Text>
-      </View>
+      <ListRow isNotice icon={Info} label={DISCLAIMER} testID="ollama-disclaimer" />
       <Section label="Official channels">
         <ListRow
-          leading={tileOf(<GithubSvg width={size.iconRowBrand} height={size.iconRowBrand} color={colors.foreground} />)}
+          renderGlyph={(color, scale): React.ReactNode => (
+            <GithubSvg width={size.iconRowBrand * scale} height={size.iconRowBrand * scale} color={color} />
+          )}
           label="GitHub"
           accessory="external"
           onPress={(): void => openUrl(OLLAMA_LINKS.github)}
         />
         <ListRow
-          leading={tileOf(<DiscordSvg width={size.iconRowBrand} height={size.iconRowBrand} color={colors.foreground} />)}
+          renderGlyph={(color, scale): React.ReactNode => (
+            <DiscordSvg width={size.iconRowBrand * scale} height={size.iconRowBrand * scale} color={color} />
+          )}
           label="Discord"
           accessory="external"
           onPress={(): void => openUrl(OLLAMA_LINKS.discord)}
         />
         <ListRow
-          leading={tileOf(<XSvg width={X_GLYPH} height={X_GLYPH} color={colors.foreground} />)}
+          renderGlyph={(color, scale): React.ReactNode => (
+            <XSvg width={size.iconRowBrandX * scale} height={size.iconRowBrandX * scale} color={color} />
+          )}
           label="X"
           accessory="external"
           onPress={(): void => openUrl(OLLAMA_LINKS.twitter)}
         />
         <ListRow
-          leading={tileOf(<Mail size={17} color={colors.foreground} strokeWidth={1.9} />)}
+          icon={Mail}
           label="Contact"
           subtitle={OLLAMA_LINKS.contactEmail}
           accessory="external"

@@ -270,6 +270,8 @@ export const motion: DesignMotion = {
 export interface DesignSize {
   iconHeroBack: number; // 22 — back chevron — between iconSize.xl + 2xl
   iconRowBrand: number; // 17 — brand SVG glyph in settings rows (GitHub, Discord), the size of a row's Lucide glyph
+  iconRowBrandX: number; // 15 — the X mark, drawn smaller so its solid weight matches the outlined marks beside it
+  iconRowBear: number; // 20 — the bear in the About Quock row tile
   avatarHeader: number; // 28 — avatar size in the chat top bar
   hitTargetMin: number; // 44 — Apple HIG minimum + avatar in profile row + sheet header slot
   segmentedSlot: number; // 208 — segmented control width inside settings row trailing slot ("System" at footnote semibold needs ~53pt of label room per cell)
@@ -293,6 +295,8 @@ export interface DesignSize {
 export const size: DesignSize = {
   iconHeroBack: 22,
   iconRowBrand: 17,
+  iconRowBrandX: 15,
+  iconRowBear: 20,
   avatarHeader: 28,
   hitTargetMin: 44,
   segmentedSlot: 208,
@@ -353,6 +357,7 @@ export interface DesignBoxShadow {
   composerCard: string; // the solid composer card's soft lift
   attachStrip: string; // the strip floating above the composer
   attachRemove: string; // the 28pt remove x on a photo or file
+  actionSheet: string; // the two cards of an action sheet (Clear chats)
   fileTile: string; // the type tile inside a file row
   // Chats drawer: the open row's hairline lift, the row lifted by a long-press, and the tile of an empty or failed list
   // (also the Consent bear tile: both are the kit's q-tile).
@@ -400,6 +405,7 @@ export const boxShadow: DesignBoxShadow = {
   composerCard: "0 6px 24px rgba(0,0,0,0.08)",
   attachStrip: "0 8px 24px rgba(0,0,0,0.1)",
   attachRemove: "0 0 0 0.5px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.14)",
+  actionSheet: "0 8px 32px rgba(0,0,0,0.18)",
   fileTile: "0 1px 2px rgba(0,0,0,0.06)",
   drawerRowOn: "0 1px 3px rgba(0,0,0,0.06)",
   liftedRow: "0 12px 32px rgba(0,0,0,0.18)",
@@ -554,6 +560,10 @@ export interface DesignComponentLayout {
     bottomEdge: number; // 150 — the page colour washes over content scrolling off the bottom, across this height
     hardEdgeOverhang: number; // 6 — the hard scroll edge ends this far under the nav row
     edgeShowDistance: number; // 12 — scroll travel over which an edge fades in once content moves under it
+    noticeGlyph: number; // 19 — the bare info glyph of a notice row (.q-notice), set 1pt down to sit on the first line
+    noticeGlyphTop: number; // 1
+    badgeHeight: number; // 24 — a value drawn as a capsule badge (Plan), a floor that grows with the text
+    badgePadX: number; // 10
   };
   // Attachment chip image thumbnail (60-pt square).
   attachmentChipThumb: number; // 60
@@ -813,6 +823,11 @@ export interface DesignComponentLayout {
   };
   // The iOS action sheet of Clear chats: a floating card of choices and a Cancel card apart, no grabber.
   actionSheet: { rowHeight: number; sideInset: number; bottomInset: number; gap: number; radius: number };
+  // The action sheet's title and message block: 14 above, 12 below, 20 at the sides, the two lines 2 apart.
+  actionSheetMessage: { padTop: number; padBottom: number; padX: number; gap: number };
+  // Edit Fact's floating card: 14 around the head and field, 16 under the field; the field 52 tall, 16 corners,
+  // text 16 in from the leading edge, the clear glyph 12 from the trailing one and 8 after the text.
+  factSheet: { padX: number; padBottom: number; gap: number; fieldMinHeight: number; fieldRadius: number; fieldPadLeft: number; fieldPadRight: number; fieldGap: number; clearHitSlop: number };
   themeMenu: { width: number; edgeInset: number; dropOffset: number }; // 220 — Settings theme menu; edgeInset 12 pulls it inside the row's trailing edge, dropOffset 12 grows it from the value
   iconButton: {
     defaultIconSize: number; // 22 — between iconSize.xl (20) and 2xl (24); tuned for 44pt tap targets
@@ -1013,6 +1028,10 @@ export const componentLayout: DesignComponentLayout = {
     bottomEdge: 150,
     hardEdgeOverhang: 6,
     edgeShowDistance: 12,
+    noticeGlyph: 19,
+    noticeGlyphTop: 1,
+    badgeHeight: 24,
+    badgePadX: 10,
   },
   attachmentChipThumb: 60,
   attachmentChipMaxWidth: 200,
@@ -1212,6 +1231,8 @@ export const componentLayout: DesignComponentLayout = {
   markdownQuote: { barWidth: 3, gap: 12 },
   themeMenu: { width: 220, edgeInset: 12, dropOffset: 12 },
   actionSheet: { rowHeight: 56, sideInset: 8, bottomInset: 34, gap: 8, radius: 26 },
+  actionSheetMessage: { padTop: 14, padBottom: 12, padX: 20, gap: 2 },
+  factSheet: { padX: 14, padBottom: 16, gap: 14, fieldMinHeight: 52, fieldRadius: 16, fieldPadLeft: 16, fieldPadRight: 12, fieldGap: 8, clearHitSlop: 10 },
   menu: {
     width: 250,
     itemHeight: 44,
