@@ -16,6 +16,8 @@ export interface MessageBubbleProps {
   menu?: Omit<UserMessageMenuProps, "children">;
 }
 
+const BUBBLE = componentLayout.userBubble;
+
 // No entrance animation — FlashList recycles cells, so a mount-driven pop would shimmer on every scroll-back.
 function MessageBubbleImpl({
   role,
@@ -28,9 +30,17 @@ function MessageBubbleImpl({
     const bubble = (
       <View
         className="bg-fill-secondary"
-        // Design: 300pt cap, 22pt corners, 11/16 padding. The edit ring takes 2pt of the padding so the bubble does not grow.
-        // Wrapped in the menu, the cap moves to the wrapper so the lifted preview hugs the bubble.
-        style={[{ maxWidth: 300, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 11 }, isEditing ? { borderWidth: 2, borderColor: colors.primary, paddingHorizontal: 14, paddingVertical: 9 } : null]}
+        style={[
+          { maxWidth: BUBBLE.maxWidth, borderRadius: BUBBLE.radius, paddingHorizontal: BUBBLE.padX, paddingVertical: BUBBLE.padY },
+          isEditing
+            ? {
+                borderWidth: BUBBLE.editRing,
+                borderColor: colors.primary,
+                paddingHorizontal: BUBBLE.padX - BUBBLE.editRing,
+                paddingVertical: BUBBLE.padY - BUBBLE.editRing,
+              }
+            : null,
+        ]}
       >
         {children}
       </View>

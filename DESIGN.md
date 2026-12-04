@@ -28,7 +28,7 @@ beats a custom one. Restraint over decoration.
 **Structure**
 - Header: Chats orb · model pill · [More | New chat]. Settings opens only from the profile row in the drawer or sidebar
   (Mac: also Quock › Settings… ⌘,).
-- Messages: reading column 672 max, user bubble 480 max (Mac 370). Margins 16 compact, 20 regular.
+- Messages: reading column 672 max, user bubble 300 max on iPhone (every frame draws it), 480 on regular width (Mac 370). Margins 16 compact, 20 regular.
 - Actions under messages are **icons only**. Reply: Copy · Retry · Branch · Share, with a versions pager. User: Copy ·
   Edit. An icon means tap; information is plain text; a disabled icon is at 28% opacity.
 - Native text selection (no custom select mode): `modules/native-text/` draws replies in a UITextView so iOS owns
@@ -96,18 +96,18 @@ A family that is missing here stops `/design-implement` until the maintainer app
 | Design | Code |
 | --- | --- |
 | `q-orb` | `GlassOrb` (glass only on floating controls) |
-| `q-btn` | `Button` (`q-btn-primary` → primary, `q-btn-danger` → destructive) |
+| `q-btn` | `Button` (`q-btn-primary` → primary, `q-btn-danger` → destructive: a red label on the neutral fill; `q-btn-sm` → size `md`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card / cardDestructive; a leading glyph through `icon`) |
 | `q-icon` | `q-icon-btn` → `IconButton`; `q-icon-actions` → the action row of `UserMessage` / `AssistantMessage`; `q-icon-box` → the leading icon of `ListRow` |
-| `q-circle` | `IconButton`, extended with a round 32 pt solid-fill variant (close and back inside sheets and pages; it has none yet) |
+| `q-circle` | `IconButton`, extended with its round 32 pt solid-fill `variant="circle"` (close and back inside sheets and pages) |
 | `q-toggle`, `q-knob` | `Switch` |
 | `q-seg` | `SegmentedControl` |
 | `q-search` | `SearchInput` |
-| `q-avatar` | `Avatar` |
-| `q-row`, `q-chevron`, `q-hue` | `ListRow` (disclosure chevron and tinted leading icon included) |
-| `q-card`, `q-section` | `Section` (its label and grouped card; a footer needs a new slot) |
+| `q-avatar` | `Avatar` (`isRaised` is the Settings profile disc) |
+| `q-row`, `q-chevron`, `q-hue` | `ListRow` (disclosure chevron included; `iconTint` draws the tinted leading icon) |
+| `q-card`, `q-section` | `Section` (its label, grouped card and footer, a string or a node; `isRaised` on a sheet or the drawer) |
 | `q-link` | inline link text in `primary`; a whole row that links is `ListRow` |
-| `q-notice` | an informational `ListRow` with a leading icon and no action |
-| `q-sheet`, `q-grabber`, `q-scrim` | `Sheet` + `SheetHeader` (scrim and grabber belong to `Sheet`) |
+| `q-notice` | an informational `ListRow` with a leading icon and no action; with actions under it (a failed reply's card: `q-circle` glyph, `q-btn`s) → `ReplyNotice` |
+| `q-sheet`, `q-grabber`, `q-scrim` | `Sheet` + `SheetHeader` (scrim, detents and grabber belong to `Sheet`; the grabber only on a sheet with more than one detent) |
 | `q-dialog` | `ConfirmDialog` |
 | `q-toast` | `ToastContext` |
 | `q-menu` | `Menu` (rows with a trailing glyph, the check column of a picker, the title line, the destructive group after the band) placed by `MenuLayer` (backdrop, lifted preview, anchoring, dismissal); the edit-menu bar (`q-menu flex-row`) → `MenuBar`. Menus iOS draws itself (`modules/native-text`) stay native; `Menu` draws their fallbacks |
@@ -123,7 +123,8 @@ A family that is missing here stops `/design-implement` until the maintainer app
 | `q-drawer` | `Drawer` + `ChatHistoryPanel`; `q-drawer-row` → `ChatRow` |
 | `q-model`, `q-logo`, `q-meter`, `q-tag`, `q-filter` | `ModelPickerSheet` (model rows, provider logo, usage meter, tags, filter chips) |
 | `q-progress` | `OnDeviceDownloadSection` |
-| `q-hero`, `q-greeting`, `q-tile` | `ChatHome` / `EmptyState` (bear tile and greeting) |
+| `q-hero`, `q-greeting` | `ChatHome` / `EmptyState` (the greeting) |
+| `q-tile` | `Tile` (`BearTile` for the bear: Welcome, Consent, Home, About; a state's icon square in the drawer and the model sheet) |
 | `q-edge` | `ScrollEdgeBlur` (the scroll edge under header and composer) |
 | `q-nav`, `q-page` | a pushed Settings page in `SettingsView` (back orb and large title) |
 | `q-status`, `q-key`, `q-keyboard`, `q-keyrow` | no code: the system status bar and keyboard, drawn for reference |

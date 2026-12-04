@@ -1,7 +1,7 @@
 // The chats drawer's content: title and search, the bucketed list (or its loading, empty, failed and search states) and the profile row. Pure UI: the container feeds it data and actions.
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Keyboard, Text, View } from "react-native";
+import { Keyboard, View } from "react-native";
 import Reanimated, { FadeOut, useAnimatedStyle } from "react-native-reanimated";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -18,8 +18,7 @@ import { type ChatRowFrame } from "@/components/chat/ChatRow";
 import { ChatRenameAlert } from "@/components/chat/ChatRenameAlert";
 import { ChatRowMenu, type ChatRowMenuTarget } from "@/components/chat/ChatRowMenu";
 import { Button } from "@/components/ui/Button";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, iconSize, strokeWidth, timings } from "@/lib/design/tokens";
+import { componentLayout, timings } from "@/lib/design/tokens";
 import { groupChats, searchChats, type Bucket, type SearchHit } from "@/modules/chat/lib/chatTimestamp";
 import type { ChatSummary, MessageSearchHit } from "@/lib/db/types";
 import type { ChatId } from "@/lib/types/ids";
@@ -64,6 +63,7 @@ interface MenuTarget {
   frame: ChatRowFrame;
 }
 
+// design: 00-components.html#Components · Drawer
 export function ChatHistoryView({
   status,
   chats,
@@ -83,7 +83,6 @@ export function ChatHistoryView({
   onRetry,
   onOpenSettings,
 }: ChatHistoryViewProps): React.ReactElement {
-  const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState<string>(initial?.query ?? "");
   const [isSearchFocused, setIsSearchFocused] = useState<boolean>(initial?.isSearchFocused ?? false);
@@ -224,11 +223,8 @@ export function ChatHistoryView({
           isMessageBody
           gap={componentLayout.drawerState.emptyGap}
           action={
-            <Button variant="primary" size="md" onPress={onNewChat} testID="chats-empty-new">
-              <View className="flex-row items-center" style={{ gap: 6 }}>
-                <SquarePen size={iconSize.md + 1} color={colors.primaryForeground} strokeWidth={strokeWidth.bold} />
-                <Text className="font-sans font-semibold text-subhead text-primary-foreground">New Chat</Text>
-              </View>
+            <Button variant="primary" size="md" icon={SquarePen} onPress={onNewChat} testID="chats-empty-new">
+              New Chat
             </Button>
           }
           testID="chats-empty"

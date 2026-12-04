@@ -1,8 +1,9 @@
 // The chats drawer's non-list states: a quiet icon tile with text and one action (empty, couldn't load, no results), and the loading skeleton.
 
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { boxShadow, componentLayout, strokeWidth } from "@/lib/design/tokens";
+import { Text, View } from "react-native";
+import { Tile } from "@/components/ui/Tile";
+import { componentLayout, strokeWidth } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import type { LucideIcon } from "lucide-react-native";
 
@@ -47,19 +48,9 @@ export function ChatDrawerState({
       testID={testID}
     >
       {Icon !== undefined ? (
-        <View
-          className="items-center justify-center bg-surface-raised-card"
-          style={{
-            width: state.tileSize,
-            height: state.tileSize,
-            borderRadius: state.tileRadius,
-            borderWidth: StyleSheet.hairlineWidth,
-            borderColor: colors.separator,
-            boxShadow: boxShadow.stateTile,
-          }}
-        >
+        <Tile size="sm" isRaised>
           <Icon size={state.iconSize} color={colors.labelSecondary} strokeWidth={strokeWidth.medium} />
-        </View>
+        </Tile>
       ) : null}
       <View className="items-center" style={{ gap: state.textGap }}>
         {title !== undefined ? (

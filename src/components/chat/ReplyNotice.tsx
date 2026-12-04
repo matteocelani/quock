@@ -45,8 +45,6 @@ const ACTION_LABELS: Record<ReplyNoticeAction, string> = {
   editMessage: "Edit Message",
   useOnDevice: "Use a Model on This iPhone",
 };
-const GLYPH_SIZE = 17;
-const ACTION_ICON_SIZE = 15;
 
 export interface ReplyNoticeProps extends ReplyNoticeContext {
   code: MessageErrorCode | null;
@@ -63,6 +61,7 @@ function ReplyNoticeImpl({
   const copy = getReplyNotice(code, context);
   const IconComponent = ICONS[copy.icon];
   const layout = componentLayout.replyNotice;
+  const body = componentLayout.replyNoticeBody;
   const actions = copy.actions.filter((action) => handlers[action] !== undefined);
   return (
     <View
@@ -73,25 +72,24 @@ function ReplyNoticeImpl({
         borderRadius: layout.radius,
         borderWidth: StyleSheet.hairlineWidth,
         borderColor: colors.separator,
-        paddingTop: 12,
-        paddingBottom: 12,
-        paddingLeft: 14,
-        paddingRight: 12,
-        gap: 12,
+        paddingVertical: body.padY,
+        paddingLeft: body.padLeft,
+        paddingRight: body.padRight,
+        gap: body.gap,
       }}
     >
-      <View className="flex-row items-start" style={{ gap: 10 }}>
+      <View className="flex-row items-start" style={{ gap: body.glyphGap }}>
         <View
           className="items-center justify-center rounded-full bg-fill-tertiary"
           style={{ width: layout.iconCircle, height: layout.iconCircle }}
         >
           <IconComponent
-            size={GLYPH_SIZE}
+            size={body.glyph}
             color={colors.destructive}
             strokeWidth={strokeWidth.bold}
           />
         </View>
-        <View className="flex-1" style={{ gap: 2, paddingTop: 6 }}>
+        <View className="flex-1" style={{ gap: body.textGap, paddingTop: body.textTop }}>
           <Text className="font-sans text-subhead font-semibold text-foreground">
             {copy.title}
           </Text>
@@ -103,7 +101,7 @@ function ReplyNoticeImpl({
       {actions.length > 0 ? (
         <View
           className="flex-row flex-wrap items-center"
-          style={{ paddingLeft: layout.actionInset, gap: 8 }}
+          style={{ paddingLeft: layout.actionInset, gap: body.actionGap }}
         >
           {actions.map((action) => {
             const ActionIcon = ACTION_ICONS[action];
@@ -113,25 +111,10 @@ function ReplyNoticeImpl({
                 key={action}
                 variant={isPrimary ? "primary" : "secondary"}
                 size="md"
+                icon={ActionIcon}
                 onPress={handlers[action] as () => void}
               >
-                {ActionIcon !== undefined ? (
-                  <ActionIcon
-                    size={ACTION_ICON_SIZE}
-                    color={colors.label}
-                    strokeWidth={strokeWidth.heavy}
-                  />
-                ) : null}
-                <Text
-                  className={
-                    isPrimary
-                      ? "font-sans font-semibold text-subhead text-primary-foreground"
-                      : "font-sans font-semibold text-subhead text-label"
-                  }
-                  style={ActionIcon !== undefined ? { marginLeft: layout.actionIconGap } : undefined}
-                >
-                  {ACTION_LABELS[action]}
-                </Text>
+                {ACTION_LABELS[action]}
               </Button>
             );
           })}

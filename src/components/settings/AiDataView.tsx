@@ -16,13 +16,13 @@ import Smartphone from "lucide-react-native/icons/smartphone";
 import { type LucideIcon } from "lucide-react-native";
 import type { SettingsSample } from "@/components/settings/settingsSample";
 import { SettingsPage } from "@/components/settings/SettingsPage";
-import { CardButton } from "@/components/ui/CardButton";
+import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ListRow } from "@/components/ui/ListRow";
 import { Section } from "@/components/ui/Section";
 import { OLLAMA_LINKS } from "@/lib/api/config";
 import { withAlpha } from "@/lib/design/color";
-import { componentLayout } from "@/lib/design/tokens";
+import { componentLayout, opacity } from "@/lib/design/tokens";
 import { useToast } from "@/lib/hooks/useToast";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -31,10 +31,8 @@ import { useStopSharing } from "@/modules/settings/hooks/useStopSharing";
 import { useRevokeAiConsent } from "@/modules/settings/hooks/useRevokeAiConsent";
 import { formatAgreedOn } from "@/modules/settings/lib/aiData";
 
-const WASH = 0.15;
 const STATUS_BOX = 44;
 const STATUS_BOX_RADIUS = 13;
-const ROW_BOX_RADIUS = 9;
 
 interface WashedIconProps {
   icon: LucideIcon;
@@ -43,12 +41,12 @@ interface WashedIconProps {
   radius: number;
   glyph: number;
 }
-// The design's tinted tile: the hue at 15% behind a glyph of the same hue.
+// The status tile: the row tile's hue wash (ListRow iconTint) at the 44pt header size.
 function WashedIcon({ icon: Icon, color, box, radius, glyph }: WashedIconProps): React.ReactElement {
   return (
     <View
       className="items-center justify-center"
-      style={{ width: box, height: box, borderRadius: radius, backgroundColor: withAlpha(color, WASH) }}
+      style={{ width: box, height: box, borderRadius: radius, backgroundColor: withAlpha(color, opacity.hueWash) }}
     >
       <Icon size={glyph} color={color} strokeWidth={2} />
     </View>
@@ -72,12 +70,6 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
       toast({ title: "Could not open link", tone: "error" });
     });
   }, [toast]);
-  const sent = (icon: LucideIcon): React.ReactElement => (
-    <WashedIcon icon={icon} color={colors.blue} box={componentLayout.listSection.iconTile} radius={ROW_BOX_RADIUS} glyph={17} />
-  );
-  const stored = (icon: LucideIcon): React.ReactElement => (
-    <WashedIcon icon={icon} color={colors.green} box={componentLayout.listSection.iconTile} radius={ROW_BOX_RADIUS} glyph={17} />
-  );
   return (
     <SettingsPage
       title="AI Data Sharing"
@@ -124,15 +116,15 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
         </View>
       </Section>
       <Section label="Sent to Ollama Cloud for each reply">
-        <ListRow leading={sent(MessageSquareText)} label="Your messages" />
-        <ListRow leading={sent(Paperclip)} label="Attachments" />
-        <ListRow leading={sent(BookUser)} label="Remembered facts" subtitle="When Memory is on" />
-        <ListRow leading={sent(Globe)} label="Web searches" subtitle="When Search is on" />
+        <ListRow icon={MessageSquareText} iconTint={colors.blue} label="Your messages" />
+        <ListRow icon={Paperclip} iconTint={colors.blue} label="Attachments" />
+        <ListRow icon={BookUser} iconTint={colors.blue} label="Remembered facts" subtitle="When Memory is on" />
+        <ListRow icon={Globe} iconTint={colors.blue} label="Web searches" subtitle="When Search is on" />
       </Section>
       <Section label="Stored" footer="Chat history is also in your iCloud Backup, if it’s on.">
-        <ListRow leading={stored(Smartphone)} label="Chat history" value="This iPhone" />
-        <ListRow leading={stored(ServerOff)} label="Quock servers" value="None" />
-        <ListRow leading={stored(EyeOff)} label="Analytics" value="None" />
+        <ListRow icon={Smartphone} iconTint={colors.green} label="Chat history" value="This iPhone" />
+        <ListRow icon={ServerOff} iconTint={colors.green} label="Quock servers" value="None" />
+        <ListRow icon={EyeOff} iconTint={colors.green} label="Analytics" value="None" />
       </Section>
       <Section
         label="Retention and training"
@@ -141,27 +133,23 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
         <ListRow label="Ollama’s privacy policy" tone="accent" accessory="external" onPress={openPrivacy} />
       </Section>
       {isSharing ? (
-        <CardButton
-          label="Stop Sharing (Use On-Device Only)"
-          caption="Cloud models stop; your chats stay. On-device models keep working."
-          onPress={stopSharing}
-          testID="ai-data-stop"
-        />
+        <Section card={false} footer="Cloud models stop; your chats stay. On-device models keep working.">
+          <Button variant="card" size="lg" fullWidth onPress={stopSharing} testID="ai-data-stop">
+            Stop Sharing (Use On-Device Only)
+          </Button>
+        </Section>
       ) : (
-        <CardButton
-          label="Review and Turn Sharing On"
-          caption="Opens the consent again. Cloud models work once you agree and sign in."
-          onPress={startSignIn}
-          testID="ai-data-resume"
-        />
+        <Section card={false} footer="Opens the consent again. Cloud models work once you agree and sign in.">
+          <Button variant="card" size="lg" fullWidth onPress={startSignIn} testID="ai-data-resume">
+            Review and Turn Sharing On
+          </Button>
+        </Section>
       )}
-      <CardButton
-        label="Delete All Data"
-        isDestructive
-        caption="Erases every chat and remembered fact on this iPhone and signs you out."
-        onPress={openConfirm}
-        testID="ai-data-revoke"
-      />
+      <Section card={false} footer="Erases every chat and remembered fact on this iPhone and signs you out.">
+        <Button variant="cardDestructive" size="lg" fullWidth onPress={openConfirm} testID="ai-data-revoke">
+          Delete All Data
+        </Button>
+      </Section>
     </SettingsPage>
   );
 }

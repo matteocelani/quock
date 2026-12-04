@@ -4,7 +4,6 @@ import React from "react";
 import { Text, View } from "react-native";
 import { type LucideIcon } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
-import { Pressable } from "@/components/ui/Pressable";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, strokeWidth } from "@/lib/design/tokens";
 
@@ -51,11 +50,9 @@ export function ChatNotice({ icon: Icon, title, message, primary, secondary, bot
           </View>
         </Button>
         {secondary !== undefined ? (
-          <Pressable onPress={secondary.onPress} testID="chat-notice-secondary">
-            <View className="items-center justify-center" style={{ height: layout.plainActionHeight }}>
-              <Text className="font-sans font-semibold text-body text-primary">{secondary.label}</Text>
-            </View>
-          </Pressable>
+          <Button variant="plain" size="nav" onPress={secondary.onPress} testID="chat-notice-secondary">
+            {secondary.label}
+          </Button>
         ) : null}
       </View>
     </View>

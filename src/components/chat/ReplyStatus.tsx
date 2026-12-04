@@ -15,6 +15,7 @@ export interface SearchingIndicatorProps {
 }
 
 // Mid-stream tool status stacked beneath any reasoning/answer while a web tool runs (it never replaces them).
+// design: 20-conversation.html#Conversation · opening a page
 export function SearchingIndicator({
   activity,
 }: SearchingIndicatorProps): React.ReactElement {
@@ -42,6 +43,7 @@ export interface PreparingIndicatorProps {
 }
 
 // An on-device model loading its weights before the first token: an indeterminate ring, no invented progress.
+// design: 20-conversation.html#Conversation · loading model
 export function PreparingIndicator({
   model,
 }: PreparingIndicatorProps): React.ReactElement {

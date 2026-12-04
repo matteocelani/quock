@@ -91,6 +91,7 @@ export interface FloatingHeaderViewProps {
   onNewChat: () => void;
 }
 
+// design: 00-components.html#Components · Header
 export function FloatingHeaderView({
   modelName,
   isOnDevice,
@@ -150,6 +151,7 @@ export function FloatingHeaderView({
           </GlassOrb>
         </View>
         <View>
+          {/* design: 20-conversation.html#Conversation · no model */}
           {isSelect ? <PulseRing /> : null}
           <GlassOrb
             variant="regular"
@@ -171,8 +173,10 @@ export function FloatingHeaderView({
                 <Cloud size={iconSize.lg} color={colors.labelSecondary} strokeWidth={strokeWidth.bold} />
               )}
               <Text
-                className={isSelect ? "shrink font-sans text-callout text-label-secondary font-medium" : "shrink font-sans text-callout text-foreground font-medium"}
+                className="shrink font-sans text-callout text-foreground font-medium"
                 numberOfLines={hasWordBreak ? 2 : 1}
+                // A bar keeps its size at every text size (HIG); the label is the bar's, not the page's.
+                allowFontScaling={false}
               >
                 {modelName ?? "Select model"}
               </Text>

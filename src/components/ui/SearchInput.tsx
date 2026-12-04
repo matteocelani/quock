@@ -1,4 +1,4 @@
-// Pill-shaped search field with leading magnifier + clear-X.
+// The design's search field (.q-search): a fill-tertiary pill, magnifier, placeholder in tertiary, a clear × once typed.
 
 import React from "react";
 import { TextInput, View, type TextInputProps } from "react-native";
@@ -6,8 +6,9 @@ import clsx from "clsx";
 import Search from "lucide-react-native/icons/search";
 import CircleX from "lucide-react-native/icons/circle-x";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, iconSize, motion, opacity, strokeWidth } from "@/lib/design/tokens";
+import { componentLayout, motion, strokeWidth } from "@/lib/design/tokens";
 import { Pressable } from "@/components/ui/Pressable";
+import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 
 export interface SearchInputProps {
   value: string;
@@ -48,6 +49,8 @@ export function SearchInput({
   // The iOS ramp's tertiary tint, which is what a placeholder is: any hand-rolled alpha reads as pre-filled text.
   const placeholderColor = colors.labelTertiary;
   const field = componentLayout.searchField;
+  const isLargeText = useIsLargeText();
+  const icon = isLargeText ? field.ax.icon : field.icon;
   const handleClear = (): void => {
     onChangeText("");
   };
@@ -56,14 +59,14 @@ export function SearchInput({
       // UISearchBar sits on tertiarySystemFill — the translucent wash reads on card and background alike.
       className={clsx("bg-fill-tertiary rounded-full flex-row items-center", className)}
       style={{
-        height: field.height,
-        paddingLeft: field.padLeft,
-        paddingRight: hasValue ? field.padRight + 4 : field.padRight,
-        gap: field.gap,
-        ...(isDisabled ? { opacity: opacity.pressDisabled } : null),
+        height: isLargeText ? field.ax.height : field.height,
+        paddingLeft: isLargeText ? field.ax.padX : field.padLeft,
+        paddingRight: isLargeText ? field.ax.padX : hasValue ? field.padRightClear : field.padRight,
+        gap: isLargeText ? field.ax.gap : field.gap,
+        ...(isDisabled ? { opacity: field.disabledOpacity } : null),
       }}
     >
-      <Search size={iconSize.lg} color={placeholderColor} strokeWidth={strokeWidth.bold} />
+      <Search size={icon} color={placeholderColor} strokeWidth={strokeWidth.bold} />
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -80,7 +83,10 @@ export function SearchInput({
         // The caret takes the accent, as in the frames.
         cursorColor={colors.primary}
         selectionColor={colors.primary}
+        // The field keeps its 56pt height past AX3, so the text stops growing at AX3's 31pt.
+        maxFontSizeMultiplier={field.ax.maxTextScale}
         className="flex-1 font-sans text-body text-foreground"
+        style={{ paddingVertical: 0 }}
         testID={testID}
       />
       {hasValue ? (
@@ -91,7 +97,7 @@ export function SearchInput({
           accessibilityLabel={clearAccessibilityLabel}
           testID={testID ? `${testID}-clear` : undefined}
         >
-          <CircleX size={iconSize.lg} color={placeholderColor} strokeWidth={strokeWidth.bold} />
+          <CircleX size={icon} color={placeholderColor} strokeWidth={strokeWidth.bold} />
         </Pressable>
       ) : null}
     </View>

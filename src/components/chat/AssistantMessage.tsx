@@ -11,7 +11,7 @@ import RotateCw from "lucide-react-native/icons/rotate-cw";
 import { Button } from "@/components/ui/Button";
 import { Markdown } from "@/components/ui/Markdown";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, strokeWidth } from "@/lib/design/tokens";
+import { iconSize, strokeWidth } from "@/lib/design/tokens";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { SearchHitHighlight } from "@/components/chat/SearchHitHighlight";
 import { VersionPager } from "@/components/chat/VersionPager";
@@ -35,6 +35,7 @@ import { useIsReasoning } from "@/modules/chat/hooks/useIsReasoning";
 import { useIsStreamSilent } from "@/modules/chat/hooks/useIsStreamSilent";
 import { useRevealedContent } from "@/modules/chat/hooks/useRevealedContent";
 import { useUndoMemoryChange } from "@/modules/chat/hooks/useUndoMemoryChange";
+import { useSwitchToOnDevice } from "@/modules/models/hooks/useSwitchToOnDevice";
 import { COPIED_CONFIRM_MS } from "@/modules/chat/constants";
 import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import type { DbMemoryChange, DbMessage } from "@/lib/db/types";
@@ -71,6 +72,10 @@ export interface AssistantMessageProps {
   searchHitTerm?: string;
 }
 
+// The globe 6 before its note; the Continue or Retry chip 10 before "Interrupted".
+const NOTE_GAP = 6;
+const CHIP_ROW_GAP = 10;
+
 // Dev previews only: stands in for an iPhone that runs on-device models, which the simulator cannot. Null in the app.
 export const devPreviewOnDeviceSupport: { current: boolean | null } = { current: null };
 
@@ -78,12 +83,34 @@ const renderSearchHit = (children: React.ReactNode): React.ReactElement => (
   <SearchHitHighlight variant="block">{children}</SearchHitHighlight>
 );
 
+interface FailedReplyNoticeProps {
+  message: DbMessage;
+  resetAt: number | null;
+  handlers: Partial<Record<ReplyNoticeAction, () => void>>;
+}
+
+// Its own component so only a failed row reads the model lists the usage-limit card's switch needs.
+function FailedReplyNotice({ message, resetAt, handlers }: FailedReplyNoticeProps): React.ReactElement {
+  const switchToOnDevice = useSwitchToOnDevice(message.chatId);
+  const withSwitch = useMemo(() => ({ ...handlers, useOnDevice: switchToOnDevice }), [handlers, switchToOnDevice]);
+  return (
+    <ReplyNotice
+      code={message.errorCode}
+      handlers={withSwitch}
+      model={message.model}
+      resetAt={resetAt}
+      isOnDevice={isOnDeviceModelName(message.model ?? "")}
+      canUseOnDevice={devPreviewOnDeviceSupport.current ?? isOnDeviceSupported()}
+    />
+  );
+}
+
 // Non-fatal note on a landed bubble: the web search failed (auth/network) but the model still answered, so the user knows the reply wasn't grounded in a search.
 function WebSearchFailedNote(): React.ReactElement {
   const colors = useThemeColors();
   return (
-    <View className="flex-row items-center" style={{ gap: 6 }}>
-      <Globe size={14} color={colors.destructive} strokeWidth={strokeWidth.bold} />
+    <View className="flex-row items-center" style={{ gap: NOTE_GAP }}>
+      <Globe size={iconSize.sm} color={colors.destructive} strokeWidth={strokeWidth.bold} />
       <Text className="font-sans text-footnote text-label-secondary">
         Web search was unavailable for this reply.
       </Text>
@@ -91,6 +118,8 @@ function WebSearchFailedNote(): React.ReactElement {
   );
 }
 
+// design: 20-conversation.html#Conversation · markdown
+// design: 00-components.html#Components · Conversation
 function AssistantMessageImpl({
   message,
   isStreaming,
@@ -107,7 +136,6 @@ function AssistantMessageImpl({
   initialThinking,
   searchHitTerm,
 }: AssistantMessageProps): React.ReactElement {
-  const colors = useThemeColors();
   // Mid-stream web-tool status for this chat (cleared between rounds); shown only on the streaming row.
   const toolActivity = useStreamingStore((s) =>
     s.toolActivity.get(message.chatId),
@@ -123,7 +151,6 @@ function AssistantMessageImpl({
   const openMemory = useCallback((): void => {
     router.push("/settings/memory");
   }, [router]);
-  const openLocalModelPicker = useUIStore((s) => s.openLocalModelPicker);
   const startEdit = useEditMessageStore((s) => s.startEdit);
   const undoMemory = useUndoMemoryChange(message.chatId);
   // Scoped so only THIS message re-renders when its own unit is highlighted (others get a stable undefined).
@@ -253,7 +280,6 @@ function AssistantMessageImpl({
     () => (extras?.memoryChanges ?? []).filter((change) => !change.isUndone),
     [extras?.memoryChanges],
   );
-  const isOnDevice = isOnDeviceModelName(message.model ?? "");
   const noticeHandlers = useMemo<
     Partial<Record<ReplyNoticeAction, () => void>>
   >(
@@ -264,7 +290,6 @@ function AssistantMessageImpl({
         : {}),
       ...(onNewChat !== undefined ? { newChat: onNewChat } : {}),
       ...(precedingUser !== null ? { editMessage: handleEditMessage } : {}),
-      useOnDevice: openLocalModelPicker,
     }),
     [
       onRetry,
@@ -275,7 +300,6 @@ function AssistantMessageImpl({
       onNewChat,
       precedingUser,
       handleEditMessage,
-      openLocalModelPicker,
     ],
   );
   return (
@@ -334,30 +358,19 @@ function AssistantMessageImpl({
       ) : null}
       {showWebSearchFailed ? <WebSearchFailedNote /> : null}
       {isError ? (
-        <ReplyNotice
-          code={message.errorCode}
-          handlers={noticeHandlers}
-          model={message.model}
-          resetAt={extras?.errorResetAt ?? null}
-          isOnDevice={isOnDevice}
-          canUseOnDevice={devPreviewOnDeviceSupport.current ?? isOnDeviceSupported()}
-        />
+        <FailedReplyNotice message={message} resetAt={extras?.errorResetAt ?? null} handlers={noticeHandlers} />
       ) : null}
+      {/* design: 20-conversation.html#Conversation · interrupted */}
+      {/* design: 20-conversation.html#Conversation · interrupted (retry) */}
       {isInterrupted ? (
-        <View className="flex-row flex-wrap items-center" style={{ gap: 10 }}>
+        <View className="flex-row flex-wrap items-center" style={{ gap: CHIP_ROW_GAP }}>
           {canContinue ? (
-            <Button variant="secondary" size="md" onPress={handleContinue}>
-              <ArrowRight size={15} color={colors.label} strokeWidth={strokeWidth.heavy} />
-              <Text className="font-sans font-semibold text-subhead text-label" style={{ marginLeft: componentLayout.replyNotice.actionIconGap }}>
-                Continue
-              </Text>
+            <Button variant="secondary" size="md" icon={ArrowRight} onPress={handleContinue}>
+              Continue
             </Button>
           ) : onRetry !== undefined ? (
-            <Button variant="secondary" size="md" onPress={handleRetry}>
-              <RotateCw size={15} color={colors.label} strokeWidth={strokeWidth.heavy} />
-              <Text className="font-sans font-semibold text-subhead text-label" style={{ marginLeft: componentLayout.replyNotice.actionIconGap }}>
-                Retry
-              </Text>
+            <Button variant="secondary" size="md" icon={RotateCw} onPress={handleRetry}>
+              Retry
             </Button>
           ) : null}
           <Text className="font-sans text-footnote text-label-secondary">
