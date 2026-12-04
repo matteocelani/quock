@@ -37,7 +37,7 @@ import {
 import { useUIStore } from "@/lib/stores/ui.store";
 import { excerptMenuTop } from "@/modules/chat/lib/excerptMenuPlacement";
 
-const TOOLBAR = componentLayout.glassToolbar;
+const TOOLBAR = componentLayout.glassBar;
 const SPOTLIGHT = componentLayout.excerptMenu;
 // The platter shares the gutter the floating header orbs keep off the display edge.
 const SIDE_GUTTER = componentLayout.floatingHeader.sidePad;

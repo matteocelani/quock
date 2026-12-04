@@ -1,0 +1,199 @@
+import { radius } from "@/lib/design/tokens/foundation";
+
+export const toast = {
+  insetX: 16,
+  minHeight: 56,
+  gap: 12,
+  padLeft: 16,
+  // The action pill hugs the trailing edge.
+  padRight: 8,
+  padRightBare: 16,
+  padY: 10,
+  iconSize: 20,
+  textGap: 1,
+  stacked: {
+    radius: 30,
+    padTop: 18,
+    padRight: 16,
+    padBottom: 16,
+    padLeft: 18,
+    gap: 14,
+    headGap: 12,
+    iconSize: 26,
+    iconTop: 4,
+  },
+  // Keeps the pill below the FloatingHeader orb row.
+  topOffset: 8,
+  slideDistance: 12,
+  swipeDismissDistance: 24,
+} as const;
+
+export const menu = {
+  width: 250,
+  itemHeight: 44,
+  itemPadX: 16,
+  // Keeps the 44pt row at one body line while leaving air as text grows.
+  itemPadY: 11,
+  iconSize: 19,
+  iconStroke: 1.9,
+  radius: 22,
+  groupGap: 8,
+  titleMinHeight: 34,
+  titlePadY: 6,
+  checkWidth: 18,
+  checkGap: 10,
+  previewGap: 10,
+  nearGap: 8,
+  scaleFrom: 0.9,
+  backdropBlur: 24,
+  // Past this scale the menu widens toward the display instead.
+  maxTextScale: 2,
+  sideInset: 8,
+} as const;
+
+// The menu grows from the row's value and pulls inside its trailing edge.
+export const themeMenu = { width: 220, edgeInset: 12, dropOffset: 12 } as const;
+
+// The dim spares the pressed block through a spread shadow around a rounded hole.
+export const excerptMenu = {
+  // Slightly looser than the unit's corner so the cutout reads as a halo.
+  spotlightRadius: 14,
+  spotlightPadding: 2,
+  // Above this faint blur the surround reads as frosted.
+  dimBlurIntensity: 2,
+  glowReach: 26,
+  rimWidth: 1.5,
+  coneFadeStop: 0.52,
+} as const;
+
+// iOS 27 inset-grouped list geometry.
+export const listSection = {
+  brandGlyph: 17,
+  // The solid X mark is smaller so its weight matches the outlined brand marks beside it.
+  brandGlyphX: 15,
+  bearGlyph: 20,
+  cardRadius: radius.card,
+  // Outlines and separators sit inside the row pitch, as the frames draw them.
+  stroke: 1,
+  insetX: 16,
+  rowHeightRegular: 52,
+  iconTile: 30,
+  iconTileRadius: 9,
+  iconTileLarge: 40,
+  iconTileLargeRadius: 11,
+  rowPadY: 8,
+  // Leaves the chevron optically inside the card edge.
+  rowPadRight: 14,
+  rowGap: 12,
+  rowGapLarge: 14,
+  bodyGapLarge: 2,
+  labelGap: 7,
+  labelGapLarge: 8,
+  labelTracking: 0.2,
+  pageGap: 22,
+  pageGapLarge: 26,
+  pageBottomPad: 40,
+  navGap: 10,
+  bottomEdge: 150,
+  hardEdgeOverhang: 6,
+  edgeShowDistance: 12,
+  // The bare info glyph sits 1pt down to align with the first line.
+  noticeGlyph: 19,
+  noticeGlyphTop: 1,
+  // A value badge has a floor but grows with its text.
+  badgeHeight: 24,
+  badgePadX: 10,
+} as const;
+
+export const tile = {
+  lg: { size: 84, radius: 26, bear: 48 },
+  sm: { size: 60, radius: 19, bear: 34 },
+} as const;
+
+export const photoViewer = {
+  buttonSize: 44,
+  maxZoom: 5,
+  doubleTapZoom: 2.5,
+  dismissDistance: 120,
+  dismissVelocity: 900,
+  sideInset: 16,
+} as const;
+
+export const factSheet = {
+  padX: 14,
+  padBottom: 16,
+  gap: 14,
+  fieldMinHeight: 52,
+  fieldRadius: 16,
+  fieldPadLeft: 16,
+  fieldPadRight: 12,
+  fieldGap: 8,
+  clearHitSlop: 10,
+} as const;
+
+// iOS 27 alert geometry: capsule-continuous card with full-width stacked buttons.
+export const alertDialog = {
+  widthRatio: 0.7,
+  widthMin: 290,
+  // A prompt needs a comfortable rewriting measure; the kit's fixed 300pt alert reads cramped here.
+  widthMax: 420,
+  cornerRadius: radius.sheet,
+  padding: 16,
+  blockPaddingTop: 6,
+  blockPaddingX: 4,
+  blockPaddingBottom: 18,
+  // Stock mt-* tiers miss this gap at the 14px rem.
+  blockGap: 6,
+  buttonHeight: 48,
+  // gap-2 renders 7px at the 14px rem, so the exact point gap lives here.
+  buttonGap: 8,
+  field: {
+    height: 44,
+    radius: radius.field,
+    padLeft: 14,
+    padRight: 10,
+    gap: 8,
+    gapAbove: 16,
+    gapBelow: 22,
+  },
+} as const;
+
+// Clear chats uses a floating card of choices and a separate Cancel card, without a grabber.
+export const actionSheet = {
+  rowHeight: 56,
+  sideInset: 8,
+  bottomInset: 34,
+  gap: 8,
+  radius: 26,
+} as const;
+
+export const actionSheetMessage = {
+  padTop: 14,
+  padBottom: 12,
+  padX: 20,
+  gap: 2,
+} as const;
+
+// The lifted preview of a sent message is clipped to the bubble's corner.
+export const nativeMenu = { bubbleRadius: 22 } as const;
+
+// iOS 27 floating card geometry. Dismiss when drag distance or release velocity passes its threshold.
+export const sheetPrimitive = {
+  offscreenTranslateY: 800,
+  scrimBlurIntensity: 14,
+  dismissDistanceThreshold: 120,
+  dismissVelocityThreshold: 1000,
+  upwardRubberBandFactor: 0.3,
+  // Seconds of release velocity added to the drop point when picking the nearest detent.
+  detentProjection: 0.1,
+  insetMargin: 6,
+  cornerRadiusTop: radius.sheet,
+  cornerRadiusBottom: 58,
+  grabberWidth: 40,
+  grabberHeight: 5,
+  grabberTopOffset: 8,
+  grabberGap: 14,
+  headMinHeight: 36,
+  headInsetX: 16,
+  headTop: 14,
+} as const;

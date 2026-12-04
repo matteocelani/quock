@@ -5,7 +5,7 @@ import { Text, View } from "react-native";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import GitBranch from "lucide-react-native/icons/git-branch";
 import { Pressable } from "@/components/ui/Pressable";
-import { componentLayout, size, strokeWidth } from "@/lib/design/tokens";
+import { componentLayout, strokeWidth } from "@/lib/design/tokens";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import type { ChatId } from "@/lib/types/ids";
@@ -37,10 +37,10 @@ export function BranchBanner({
       >
         <View
           className="flex-row items-center justify-center"
-          style={{ minHeight: size.branchBannerHeight, gap: size.branchBannerGap }}
+          style={{ minHeight: componentLayout.branchBanner.height, gap: componentLayout.branchBanner.gap }}
         >
           <GitBranch
-            size={size.branchBannerIcon}
+            size={componentLayout.branchBanner.icon}
             color={colors.labelSecondary}
             strokeWidth={strokeWidth.bold}
           />
@@ -50,7 +50,7 @@ export function BranchBanner({
             <Text className="font-semibold text-foreground">{parentTitle}</Text>
           </Text>
           <ChevronRight
-            size={size.branchBannerIcon}
+            size={componentLayout.branchBanner.icon}
             color={colors.labelSecondary}
             strokeWidth={strokeWidth.heavy}
           />

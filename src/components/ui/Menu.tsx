@@ -17,7 +17,7 @@ import { componentLayout, strokeWidth, timingsNamed } from "@/lib/design/tokens"
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
 const M = componentLayout.menu;
-const BAR = componentLayout.glassToolbar;
+const BAR = componentLayout.glassBar;
 // One home for the bar height: consumers anchor against this instead of re-deriving it from the internals.
 export const MENU_BAR_HEIGHT = BAR.height;
 const BAR_ACTION_HEIGHT = BAR.height - BAR.padY * 2;

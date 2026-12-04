@@ -24,7 +24,7 @@ import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { usePhotoViewerStore } from "@/modules/chat/stores/photoViewer.store";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import { surfaceSpring } from "@/lib/design/motion";
-import { componentLayout, size, timingsNamed } from "@/lib/design/tokens";
+import { componentLayout, timingsNamed } from "@/lib/design/tokens";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { MessageAction } from "@/components/chat/ReplyActions";
 import type { MessageId } from "@/lib/types/ids";
@@ -195,7 +195,7 @@ function UserMessageImpl({
             onPress={() => setIsExpanded((v) => !v)}
             accessibilityLabel={isExpanded ? "Show less" : "Show more"}
             haptic={false}
-            hitSlop={size.actionIconHitSlop}
+            hitSlop={componentLayout.messageActions.hitSlop}
           >
             <Text className="font-sans font-semibold text-subhead text-primary" style={{ marginTop: componentLayout.thread.showMoreGap }}>
               {isExpanded ? "Show less" : "Show more"}

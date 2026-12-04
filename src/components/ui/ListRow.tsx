@@ -119,11 +119,11 @@ function ListRowImpl({
       <View
         className="flex-row items-start bg-card"
         style={{
-          gap: componentLayout.replyNoticeBody.glyphGap,
-          paddingVertical: componentLayout.replyNoticeBody.padY,
-          paddingLeft: componentLayout.replyNoticeBody.padLeft,
-          paddingRight: componentLayout.replyNoticeBody.padRight,
-          borderRadius: componentLayout.replyNotice.radius,
+          gap: componentLayout.notice.body.glyphGap,
+          paddingVertical: componentLayout.notice.body.padY,
+          paddingLeft: componentLayout.notice.body.padLeft,
+          paddingRight: componentLayout.notice.body.padRight,
+          borderRadius: componentLayout.notice.radius,
           borderWidth: layout.stroke,
           borderColor: colors.separator,
         }}

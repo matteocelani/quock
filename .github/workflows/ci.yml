@@ -43,6 +43,14 @@ jobs:
       - name: Screen catalogue
         run: node design/scripts/catalogue.cjs --check
 
+      # A design token nothing reads fails here, so src/lib/design/tokens/ never keeps dead values.
+      - name: Unused design tokens
+        run: node design/scripts/check-tokens.cjs
+
+      # The committed W3C files must match the values the app resolves, without rewriting them in CI.
+      - name: Generated tokens
+        run: node design/scripts/export-tokens.cjs --check
+
   test:
     name: jest
     runs-on: ubuntu-latest

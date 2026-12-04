@@ -1,0 +1,145 @@
+export interface NativeTextStyle {
+  fontSize: number;
+  lineHeight: number;
+  weight: "regular" | "medium" | "semibold" | "bold";
+  kern: number;
+  spacingAfter: number;
+  spacingBefore?: number;
+  color: "label" | "secondary";
+  markerWidth?: number;
+}
+
+// Numeric mirrors of Tailwind's iOS ramp for native text and input styles.
+export const typeRamp = {
+  largeTitle: { fontSize: 34, lineHeight: 41 },
+  title2: { fontSize: 22, lineHeight: 28 },
+  title3: { fontSize: 20, lineHeight: 25 },
+  headline: { fontSize: 17, lineHeight: 22 },
+  body: { fontSize: 17, lineHeight: 22 },
+  callout: { fontSize: 16, lineHeight: 21 },
+  subhead: { fontSize: 15, lineHeight: 20 },
+} as const;
+
+const NATIVE_BLOCK_GAP = 12;
+const NATIVE_HEADING_TOP = 4;
+
+// Mirrors the Markdown tiers so UITextView sets the same sizes, leading and gaps as the React tree.
+export const nativeText = {
+  codeFontSize: 15,
+  blockGap: NATIVE_BLOCK_GAP,
+  headingTop: NATIVE_HEADING_TOP,
+  listGap: 4,
+  styles: {
+    body: {
+      fontSize: 17,
+      lineHeight: 24,
+      weight: "regular",
+      kern: -0.43,
+      spacingAfter: NATIVE_BLOCK_GAP,
+      color: "label",
+    },
+    // Display math gets a taller line so superscripts clear the line above.
+    math: {
+      fontSize: 17,
+      lineHeight: 26,
+      weight: "regular",
+      kern: -0.43,
+      spacingAfter: NATIVE_BLOCK_GAP,
+      color: "label",
+    },
+    quote: {
+      fontSize: 17,
+      lineHeight: 24,
+      weight: "regular",
+      kern: -0.43,
+      spacingAfter: NATIVE_BLOCK_GAP,
+      color: "secondary",
+    },
+    bullet: {
+      fontSize: 17,
+      lineHeight: 24,
+      weight: "regular",
+      kern: -0.43,
+      spacingAfter: NATIVE_BLOCK_GAP,
+      color: "label",
+      markerWidth: 22,
+    },
+    ordered: {
+      fontSize: 17,
+      lineHeight: 24,
+      weight: "regular",
+      kern: -0.43,
+      spacingAfter: NATIVE_BLOCK_GAP,
+      color: "label",
+      markerWidth: 25,
+    },
+    heading1: {
+      fontSize: typeRamp.title2.fontSize,
+      lineHeight: typeRamp.title2.lineHeight,
+      weight: "bold",
+      kern: -0.26,
+      spacingAfter: NATIVE_BLOCK_GAP,
+      spacingBefore: NATIVE_HEADING_TOP,
+      color: "label",
+    },
+    heading2: {
+      fontSize: typeRamp.title3.fontSize,
+      lineHeight: typeRamp.title3.lineHeight,
+      weight: "semibold",
+      kern: -0.45,
+      spacingAfter: NATIVE_BLOCK_GAP,
+      spacingBefore: NATIVE_HEADING_TOP,
+      color: "label",
+    },
+    heading3: {
+      fontSize: typeRamp.headline.fontSize,
+      lineHeight: typeRamp.headline.lineHeight,
+      weight: "semibold",
+      kern: -0.43,
+      spacingAfter: NATIVE_BLOCK_GAP,
+      spacingBefore: NATIVE_HEADING_TOP,
+      color: "label",
+    },
+    heading4: {
+      fontSize: typeRamp.callout.fontSize,
+      lineHeight: typeRamp.callout.lineHeight,
+      weight: "semibold",
+      kern: -0.31,
+      spacingAfter: NATIVE_BLOCK_GAP,
+      spacingBefore: NATIVE_HEADING_TOP,
+      color: "label",
+    },
+    heading5: {
+      fontSize: typeRamp.subhead.fontSize,
+      lineHeight: typeRamp.subhead.lineHeight,
+      weight: "semibold",
+      kern: -0.23,
+      spacingAfter: NATIVE_BLOCK_GAP,
+      spacingBefore: NATIVE_HEADING_TOP,
+      color: "label",
+    },
+    heading6: {
+      fontSize: typeRamp.subhead.fontSize,
+      lineHeight: typeRamp.subhead.lineHeight,
+      weight: "semibold",
+      kern: -0.23,
+      spacingAfter: NATIVE_BLOCK_GAP,
+      spacingBefore: NATIVE_HEADING_TOP,
+      color: "secondary",
+    },
+  },
+} as const satisfies {
+  codeFontSize: number;
+  blockGap: number;
+  headingTop: number;
+  listGap: number;
+  styles: Record<string, NativeTextStyle>;
+};
+export type NativeTextStyleKey = keyof typeof nativeText.styles;
+
+// The italic serif accent word in the onboarding headlines.
+export const typeAccent = {
+  iosFamily: "Georgia",
+  fallbackFamily: "serif",
+  letterSpacing: -0.4,
+} as const;

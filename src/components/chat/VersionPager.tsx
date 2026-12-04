@@ -5,7 +5,7 @@ import { Text, View } from "react-native";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { Pressable } from "@/components/ui/Pressable";
-import { size } from "@/lib/design/tokens";
+import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { versionPagerState } from "@/modules/chat/lib/messageVersions";
 
@@ -31,9 +31,9 @@ export function VersionPager({
     <View
       className="flex-row items-center self-start"
       style={{
-        minHeight: size.versionPagerHeight,
-        marginLeft: size.versionPagerOffsetLeft,
-        marginVertical: size.versionPagerOffsetVertical,
+        minHeight: componentLayout.versionPager.height,
+        marginLeft: componentLayout.versionPager.offsetLeft,
+        marginVertical: componentLayout.versionPager.offsetVertical,
       }}
       testID="version-pager"
     >
@@ -44,15 +44,15 @@ export function VersionPager({
         testID="version-pager-previous"
         className="items-center justify-center"
         style={{
-          width: size.versionPagerButtonWidth,
-          height: size.versionPagerHeight,
-          ...(state.canGoPrevious ? null : { opacity: size.versionPagerOffOpacity }),
+          width: componentLayout.versionPager.buttonWidth,
+          height: componentLayout.versionPager.height,
+          ...(state.canGoPrevious ? null : { opacity: componentLayout.versionPager.offOpacity }),
         }}
       >
         <ChevronLeft
-          size={size.versionPagerIcon}
+          size={componentLayout.versionPager.icon}
           color={colors.labelSecondary}
-          strokeWidth={size.versionPagerStroke}
+          strokeWidth={componentLayout.versionPager.stroke}
         />
       </Pressable>
       <Text
@@ -69,15 +69,15 @@ export function VersionPager({
         testID="version-pager-next"
         className="items-center justify-center"
         style={{
-          width: size.versionPagerButtonWidth,
-          height: size.versionPagerHeight,
-          ...(state.canGoNext ? null : { opacity: size.versionPagerOffOpacity }),
+          width: componentLayout.versionPager.buttonWidth,
+          height: componentLayout.versionPager.height,
+          ...(state.canGoNext ? null : { opacity: componentLayout.versionPager.offOpacity }),
         }}
       >
         <ChevronRight
-          size={size.versionPagerIcon}
+          size={componentLayout.versionPager.icon}
           color={colors.labelSecondary}
-          strokeWidth={size.versionPagerStroke}
+          strokeWidth={componentLayout.versionPager.stroke}
         />
       </Pressable>
     </View>

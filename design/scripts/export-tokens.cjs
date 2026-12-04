@@ -1,5 +1,5 @@
 // Writes the app's design values as W3C design token files, so design/quock.fig uses the exact values the code renders.
-// Run `node design/scripts/export-tokens.cjs`; add `--import` to also load them into design/quock.fig through the OpenPencil CLI.
+// Run `node design/scripts/export-tokens.cjs`; `--check` fails on stale files and `--import` also loads them into design/quock.fig.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -11,6 +11,9 @@ const { loadTokensModule } = require("./load-tokens.cjs");
 const ROOT = path.resolve(module.path, "../..");
 const OUT_DIR = path.join(ROOT, "design/tokens");
 const FIG_FILE = path.join(ROOT, "design/quock.fig");
+const isCheck = process.argv.includes("--check");
+if (isCheck && process.argv.includes("--import"))
+  throw new Error("--check cannot be combined with --import");
 // NativeWind inlines rem at 14px (metro default), so a stock class renders at 14px per rem, not the web's 16.
 const REM_PX = 14;
 const SYSTEM_FONT = "SF Pro";
@@ -166,21 +169,49 @@ function layout() {
 
 function writeCollection(collection, mode, group) {
   const file = path.join(OUT_DIR, collection, `${mode}.tokens.json`);
+  const text = JSON.stringify(group, null, 2) + "\n";
+  if (isCheck) {
+    if (!fs.existsSync(file) || fs.readFileSync(file, "utf8") !== text)
+      stale.push(path.relative(ROOT, file));
+    return file;
+  }
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(group, null, 2) + "\n");
+  fs.writeFileSync(file, text);
   return file;
 }
 
 const written = [];
+const stale = [];
+const unexpected = [];
 for (const [mode, group] of Object.entries(colorModes()))
   written.push(writeCollection("Color", mode, group));
 written.push(writeCollection("Typography", "Value", typography()));
 written.push(writeCollection("Spacing", "Value", scale(theme.spacing)));
 written.push(writeCollection("Radius", "Value", scale(theme.borderRadius)));
 written.push(writeCollection("Layout", "Value", layout()));
-console.info(
-  `Wrote ${written.length} token files to ${path.relative(ROOT, OUT_DIR)}/`,
-);
+if (isCheck) {
+  const collectUnexpected = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) collectUnexpected(file);
+      else if (!written.includes(file))
+        unexpected.push(path.relative(ROOT, file));
+    }
+  };
+  if (fs.existsSync(OUT_DIR)) collectUnexpected(OUT_DIR);
+  for (const file of stale)
+    console.error(
+      `✖ ${file} is out of date: run \`node design/scripts/export-tokens.cjs\` and commit it`,
+    );
+  for (const file of unexpected)
+    console.error(`✖ ${file} is no longer generated: remove the obsolete file`);
+  const failureCount = stale.length + unexpected.length;
+  console.info(`Checked ${written.length} token files, ${failureCount} stale`);
+  if (failureCount) process.exitCode = 1;
+} else
+  console.info(
+    `Wrote ${written.length} token files to ${path.relative(ROOT, OUT_DIR)}/`,
+  );
 
 if (process.argv.includes("--import")) {
   if (!fs.existsSync(FIG_FILE))

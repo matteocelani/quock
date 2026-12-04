@@ -25,7 +25,7 @@ import { Pressable } from "@/components/ui/Pressable";
 import { Section } from "@/components/ui/Section";
 import { Switch } from "@/components/ui/Switch";
 import { anchorRelativeTo } from "@/components/ui/markdown/anchorRect";
-import { size } from "@/lib/design/tokens";
+import { componentLayout, size } from "@/lib/design/tokens";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { signOutFailedToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
@@ -242,7 +242,7 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
       <Section>
         <ListRow
           renderGlyph={(color, scale): React.ReactNode => (
-            <QuockSvg width={size.iconRowBear * scale} height={size.iconRowBear * scale} color={color} />
+            <QuockSvg width={componentLayout.listSection.bearGlyph * scale} height={componentLayout.listSection.bearGlyph * scale} color={color} />
           )}
           label="About Quock"
           accessory="chevron"

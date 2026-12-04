@@ -72,7 +72,7 @@ placeholders: confirm them in the Xcode 27.1 simulator.
 A screen is built when it matches its frame at 1:1 in Light and Dark, Dynamic Type holds, every icon has a VoiceOver
 label, and its code carries the marker `// design: <file>#<id>`. It is verified only when the maintainer has checked it
 in the simulator on a `needs-device` PR. Values the tokens lack go into their design file first (`colors.cjs`,
-`tokens.ts`, `motion.ts` or `tailwind.config.js`); a token used for the first time (`surface-raised*`, `signature*`)
+`tokens/`, `motion.ts` or `tailwind.config.js`); a token used for the first time (`surface-raised*`, `signature*`)
 also gets its class in `tailwind.config.js` and its variable in `src/lib/theme/ThemeContext.tsx`.
 
 ## Code targets

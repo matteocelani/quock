@@ -912,7 +912,7 @@
     }
   },
   "component": {
-    "glass-toolbar": {
+    "glass-bar": {
       "tint": {
         "$type": "color",
         "$value": {
