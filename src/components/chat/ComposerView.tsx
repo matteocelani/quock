@@ -181,13 +181,14 @@ export function ComposerView({
       style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: zLayer.composer }}
       keyboardVerticalOffset={-(restingBottomPad - COMPOSER.minBottomPad)}
     >
-      {/* Total blur at the screen edge, gone exactly at the orb seam. Hidden with the keyboard up: it would sit on the keyboard surface, which has its own material. */}
+      {/* Total blur at the screen edge, gone exactly at the orb seam; the wash is solid under the card so the thread never
+          shows below it. Hidden with the keyboard up: it would sit on the keyboard surface, which has its own material. */}
       {!isKeyboardVisible ? (
         <ScrollEdgeBlur
           edge="bottom"
           height={composerBlurHeight}
           intensity={componentLayout.scrollEdgeBlur.intensity}
-          fade={{ color: colors.background, height: componentLayout.scrollEdgeBlur.bottomFade }}
+          fade={{ color: colors.background, height: componentLayout.scrollEdgeBlur.bottomFade, solid: restingBottomPad }}
         />
       ) : null}
       <View style={{ position: "relative", paddingBottom: restingBottomPad }} onLayout={handleComposerLayout}>
