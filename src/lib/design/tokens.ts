@@ -1311,6 +1311,7 @@ export const sheetPrimitive = {
   dismissDistanceThreshold: 120,
   dismissVelocityThreshold: 1000,
   upwardRubberBandFactor: 0.3,
+  detentProjection: 0.1, // seconds of release velocity added to the drop point when picking the nearest detent
   insetMargin: 6,
   cornerRadiusTop: 34,
   cornerRadiusBottom: 58,

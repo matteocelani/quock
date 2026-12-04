@@ -15,7 +15,7 @@ import { SheetHeader } from "@/components/ui/SheetHeader";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, iconSize, sheetPrimitive } from "@/lib/design/tokens";
 import type { DbMessageSource } from "@/lib/db/types";
-import { SOURCES_SHEET_SNAP } from "@/modules/chat/constants";
+import { SOURCES_SHEET_SNAP, SOURCES_SHEET_SNAP_LARGE } from "@/modules/chat/constants";
 import { domainOf } from "@/modules/chat/lib/sources";
 
 const LOGO_SIZE = 36;
@@ -107,8 +107,7 @@ function SourcesSheetImpl({
 }: SourcesSheetProps): React.ReactElement {
   return (
     // The frame keeps the thread sharp under the scrim, so the chips stay legible behind the list they open.
-    // TODO(redesign): a second, large detent (the frame's grabber promises one); Sheet holds a single height today.
-    <Sheet visible={visible} onClose={onClose} snapPoints={[SOURCES_SHEET_SNAP]} isScrimBlurred={false} hasGrabber>
+    <Sheet visible={visible} onClose={onClose} snapPoints={[SOURCES_SHEET_SNAP, SOURCES_SHEET_SNAP_LARGE]} isScrimBlurred={false} hasGrabber>
       <SheetHeader
         title="Sources"
         left={<IconButton variant="circle" icon={X} onPress={onClose} accessibilityLabel="Close" testID="sources-close" />}
