@@ -575,8 +575,10 @@ export interface DesignComponentLayout {
     orbHeight: number; // 44 — header orb diameter (HIG tap-target minimum; applied numerically — w-11/h-11 render 38.5 under the 14px rem)
   };
   emptyState: {
-    auraSize: number; // 300 — the Aqua glow behind the bear
-    auraOpacity: number; // centre strength of the glow
+    auraSize: number; // 360 — the Aqua glow behind the bear, light to its edge as the kit's rings and their 40pt glow reach
+    // The glow's falloff from the centre (offset 0) to its edge (1), measured off the Welcome and Home frames.
+    auraStops: readonly { offset: number; opacity: number }[];
+    auraStrength: { light: number; dark: number }; // 1 / 0.8 — the same light reads stronger on black, so Dark draws less
     gap: number; // 20 — between the tile and the greeting
     greetingStyle: { fontSize: number; lineHeight: number; letterSpacing: number };
     maxTopGap: number; // 194 — the hero centres between the header and the composer stack, but never sits lower than this below the header
@@ -1058,8 +1060,18 @@ export const componentLayout: DesignComponentLayout = {
     pulseRest: 0.28,
   },
   emptyState: {
-    auraSize: 300,
-    auraOpacity: 0.35,
+    auraSize: 360,
+    auraStops: [
+      { offset: 0, opacity: 0.36 },
+      { offset: 0.28, opacity: 0.31 },
+      { offset: 0.56, opacity: 0.19 },
+      { offset: 0.61, opacity: 0.17 },
+      { offset: 0.67, opacity: 0.125 },
+      { offset: 0.78, opacity: 0.052 },
+      { offset: 0.89, opacity: 0.018 },
+      { offset: 1, opacity: 0 },
+    ],
+    auraStrength: { light: 1, dark: 0.8 },
     gap: 20,
     greetingStyle: { fontSize: 30, lineHeight: 36, letterSpacing: -0.8 },
     maxTopGap: 194,
