@@ -16,6 +16,7 @@ import { PREVIEW } from "@/components/dev/current";
 import { PreviewHost } from "@/components/dev/PreviewHost";
 import { AuthProvider, useAuthContext } from "@/modules/auth/context/AuthContext";
 import { DbProvider } from "@/lib/contexts/DbContext";
+import { DeviceProvider } from "@/lib/device/DeviceProvider";
 import { LOCAL_ACCOUNT_ID } from "@/lib/db/types";
 import { hasCurrentAiConsent, useSettingsStore } from "@/lib/stores/settings.store";
 import { useUIStore } from "@/lib/stores/ui.store";
@@ -137,22 +138,24 @@ export default function RootLayout(): React.ReactElement {
   return (
     <GestureHandlerRootView className="flex-1">
       <SafeAreaProvider>
-        <KeyboardProvider>
-          <QueryClientProvider client={queryClient}>
-            <ApiProvider>
-              <AuthProvider>
-                <ScopedDbProvider>
-                  <ThemeProvider>
-                    <AuthRouteGuard />
-                    {PREVIEW !== "" ? <PreviewHost /> : <Stack screenOptions={{ headerShown: false }} />}
-                    <ToastViewport />
-                    <SystemChrome />
-                  </ThemeProvider>
-                </ScopedDbProvider>
-              </AuthProvider>
-            </ApiProvider>
-          </QueryClientProvider>
-        </KeyboardProvider>
+        <DeviceProvider>
+          <KeyboardProvider>
+            <QueryClientProvider client={queryClient}>
+              <ApiProvider>
+                <AuthProvider>
+                  <ScopedDbProvider>
+                    <ThemeProvider>
+                      <AuthRouteGuard />
+                      {PREVIEW !== "" ? <PreviewHost /> : <Stack screenOptions={{ headerShown: false }} />}
+                      <ToastViewport />
+                      <SystemChrome />
+                    </ThemeProvider>
+                  </ScopedDbProvider>
+                </AuthProvider>
+              </ApiProvider>
+            </QueryClientProvider>
+          </KeyboardProvider>
+        </DeviceProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
