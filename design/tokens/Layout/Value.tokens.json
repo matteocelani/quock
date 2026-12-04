@@ -2219,10 +2219,6 @@
         "$type": "number",
         "$value": 2.4
       },
-      "offOpacity": {
-        "$type": "number",
-        "$value": 0.35
-      },
       "offsetLeft": {
         "$type": "number",
         "$value": -8

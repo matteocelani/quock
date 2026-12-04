@@ -58,13 +58,14 @@ export function MessageAction({
     <Pressable
       onPress={onPress}
       isDisabled={isOff}
+      isIconAction
       accessibilityLabel={label}
       testID={testID}
       className="items-center justify-center"
       style={{
         width: isLarge ? ax.actionBoxWidth : componentLayout.messageActions.boxWidth,
         height: isLarge ? ax.actionBoxHeight : componentLayout.messageActions.boxHeight,
-        opacity: isOn ? 1 : isOff ? opacity.actionOff : opacity.actionIdle,
+        opacity: isOn || isOff ? 1 : opacity.actionIdle,
       }}
       hitSlop={componentLayout.messageActions.hitSlop}
     >

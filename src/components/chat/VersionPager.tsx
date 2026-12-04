@@ -40,13 +40,13 @@ export function VersionPager({
       <Pressable
         onPress={onPrevious}
         isDisabled={!state.canGoPrevious}
+        isIconAction
         accessibilityLabel="Previous version"
         testID="version-pager-previous"
         className="items-center justify-center"
         style={{
           width: componentLayout.versionPager.buttonWidth,
           height: componentLayout.versionPager.height,
-          ...(state.canGoPrevious ? null : { opacity: componentLayout.versionPager.offOpacity }),
         }}
       >
         <ChevronLeft
@@ -65,13 +65,13 @@ export function VersionPager({
       <Pressable
         onPress={onNext}
         isDisabled={!state.canGoNext}
+        isIconAction
         accessibilityLabel="Next version"
         testID="version-pager-next"
         className="items-center justify-center"
         style={{
           width: componentLayout.versionPager.buttonWidth,
           height: componentLayout.versionPager.height,
-          ...(state.canGoNext ? null : { opacity: componentLayout.versionPager.offOpacity }),
         }}
       >
         <ChevronRight

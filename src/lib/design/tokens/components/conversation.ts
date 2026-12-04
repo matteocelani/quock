@@ -39,7 +39,6 @@ export const versionPager = {
   height: 34,
   icon: 15,
   stroke: 2.4,
-  offOpacity: 0.35,
   offsetLeft: -8,
   // Pulls the pager in so it costs the thread no extra height.
   offsetVertical: -6,

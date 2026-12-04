@@ -208,7 +208,7 @@ export function FloatingHeaderView({
               isDisabled={isMoreOff}
               accessibilityLabel="More"
               testID="header-more"
-              className={isMoreOff ? "items-center justify-center opacity-40" : "items-center justify-center"}
+              className="items-center justify-center"
               style={{ width: orbHeight, height: orbHeight }}
             >
               <Ellipsis size={iconSize.orb} color={colors.foreground} strokeWidth={strokeWidth.bold} />
@@ -219,7 +219,7 @@ export function FloatingHeaderView({
               isDisabled={isNewChatOff}
               accessibilityLabel="New chat"
               testID="header-new-chat"
-              className={isNewChatOff ? "items-center justify-center opacity-40" : "items-center justify-center"}
+              className="items-center justify-center"
               style={{ width: orbHeight, height: orbHeight }}
             >
               <SquarePen size={iconSize.xl} color={colors.foreground} strokeWidth={strokeWidth.bold} />
