@@ -2,9 +2,10 @@
 // Open while it streams, collapsed once the answer lands or the turn is past.
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withDelay,
   withTiming,
@@ -13,6 +14,7 @@ import Brain from "lucide-react-native/icons/brain";
 import Check from "lucide-react-native/icons/check";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
+import { Pressable } from "@/components/ui/Pressable";
 import { ShimmerText } from "@/components/ui/ShimmerText";
 import { Spinner } from "@/components/ui/Spinner";
 import { thoughtLabel } from "@/components/chat/replyCopy";
@@ -46,6 +48,11 @@ export interface ThinkingBlockProps {
 // Reasoning arrives as blank-line separated paragraphs; each becomes its own quiet line under the rule.
 const PARAGRAPH_BREAK = /\n{2,}/;
 const REASONING_PARAGRAPH_GAP = 9;
+const REASONING_RULE_PAD_Y = 2;
+// The pill's parts and a step title's parts sit 6 apart; the open body starts 12 under the pill and ends 4 above the answer.
+const ROW_GAP = 6;
+const BODY_TOP = 12;
+const BODY_BOTTOM = 4;
 const HEADER_ICON_SIZE = 15;
 const HEADER_ICON_STROKE = 1.8;
 const STEP_CHECK_SIZE = 12;
@@ -55,6 +62,33 @@ const STEP_CHEVRON_STROKE = 2.2;
 const LIVE_LINES_SHOWN = 2;
 const EMPTY_STARTS: readonly number[] = [];
 
+// The line joining a step to the next. Live, it draws down from the step as the next one lands.
+function StepRail({ shouldDraw }: { shouldDraw: boolean }): React.ReactElement {
+  const colors = useThemeColors();
+  const isReduced = useReducedMotion();
+  const layout = componentLayout.thinkingSteps;
+  const drawn = useSharedValue(shouldDraw && !isReduced ? 0 : 1);
+  useEffect(() => {
+    drawn.value = withTiming(1, { duration: timings.base, easing: springEasing });
+  }, [drawn]);
+  const drawStyle = useAnimatedStyle(() => ({ transform: [{ scaleY: drawn.value }] }));
+  return (
+    <Animated.View
+      className="flex-1"
+      style={[
+        {
+          width: layout.rail,
+          marginTop: layout.railTop,
+          borderRadius: layout.rail,
+          backgroundColor: colors.separatorOpaque,
+          transformOrigin: "top",
+        },
+        drawStyle,
+      ]}
+    />
+  );
+}
+
 interface StepRowProps {
   step: ThinkingStep;
   isLast: boolean;
@@ -63,6 +97,8 @@ interface StepRowProps {
   seconds: number | null;
   // Delay before this step arrives: 40ms apart when the list opens, none for a step that lands live.
   delayMs: number;
+  // Reasoning is streaming, so a rail that appears is drawn rather than shown.
+  isLive: boolean;
   onToggle: () => void;
 }
 
@@ -73,11 +109,13 @@ function StepRow({
   isOpen,
   seconds,
   delayMs,
+  isLive,
   onToggle,
 }: StepRowProps): React.ReactElement {
   const colors = useThemeColors();
+  const isReduced = useReducedMotion();
   const layout = componentLayout.thinkingSteps;
-  const arrive = useSharedValue(0);
+  const arrive = useSharedValue(isReduced ? 1 : 0);
   useEffect(() => {
     arrive.value = withDelay(
       delayMs,
@@ -111,17 +149,7 @@ function StepRow({
             />
           </View>
         )}
-        {isLast ? null : (
-          <View
-            className="flex-1"
-            style={{
-              width: layout.rail,
-              marginTop: 4,
-              borderRadius: 1,
-              backgroundColor: colors.separatorOpaque,
-            }}
-          />
-        )}
+        {isLast ? null : <StepRail shouldDraw={isLive} />}
       </View>
       <View
         className="flex-1"
@@ -129,12 +157,14 @@ function StepRow({
       >
         <Pressable
           onPress={onToggle}
-          accessibilityRole="button"
-          accessibilityLabel={`${step.title}, ${isOpen ? "collapse" : "expand"}`}
+          scale={1}
+          haptic={false}
+          accessibilityLabel={step.title}
+          accessibilityState={{ expanded: isOpen }}
         >
           <View
             className="flex-row items-center"
-            style={{ minHeight: layout.titleHeight, gap: 6 }}
+            style={{ minHeight: layout.titleHeight, gap: ROW_GAP }}
           >
             <Text className="flex-1 font-sans text-subhead font-medium text-foreground">
               {step.title}
@@ -246,18 +276,18 @@ function ThinkingBlockImpl({
     <View className="items-start" style={{ alignSelf: "stretch" }}>
       <Pressable
         onPress={(): void => setOpenOverride(!open)}
-        accessibilityRole="button"
+        haptic={false}
         accessibilityLabel={open ? "Hide thinking" : "Show thinking"}
+        accessibilityState={{ expanded: open }}
         testID="thinking-block-toggle"
-        className="rounded-full bg-fill-tertiary"
       >
         <View
-          className="flex-row items-center"
+          className="flex-row items-center rounded-full bg-fill-tertiary"
           style={{
             minHeight: componentLayout.thinkingPill.height,
             paddingLeft: componentLayout.thinkingPill.padLeft,
             paddingRight: componentLayout.thinkingPill.padRight,
-            gap: 6,
+            gap: ROW_GAP,
           }}
         >
           {/* Live work is marked in the signature ink; once landed the glyph settles to tertiary. */}
@@ -270,12 +300,12 @@ function ThinkingBlockImpl({
             <ShimmerText
               text={label}
               isActive={isWorking}
-              className="font-sans font-medium text-subhead"
+              className="font-sans font-medium text-base"
               baseColor={colors.mutedForeground}
             />
           </View>
           {suffix !== null ? (
-            <Text className="font-sans text-subhead text-label-secondary">
+            <Text className="font-sans text-base text-label-secondary">
               {suffix}
             </Text>
           ) : null}
@@ -291,8 +321,8 @@ function ThinkingBlockImpl({
           className="self-stretch"
           style={{
             paddingLeft: componentLayout.thinkingSteps.indent,
-            marginTop: 12,
-            marginBottom: liveThinking ? 0 : 4,
+            marginTop: BODY_TOP,
+            marginBottom: liveThinking ? 0 : BODY_BOTTOM,
           }}
           testID="thinking-steps"
         >
@@ -307,6 +337,7 @@ function ThinkingBlockImpl({
               delayMs={
                 liveThinking ? 0 : index * componentLayout.thinkingSteps.stagger
               }
+              isLive={liveThinking}
               onToggle={(): void =>
                 setOpenStep(openStep === index ? null : index)
               }
@@ -319,11 +350,11 @@ function ThinkingBlockImpl({
           style={[
             bodyAnimStyle,
             {
-              marginTop: 12,
-              marginBottom: liveThinking ? 0 : 4,
+              marginTop: BODY_TOP,
+              marginBottom: liveThinking ? 0 : BODY_BOTTOM,
               marginLeft: componentLayout.reasoningRule.marginLeft,
               paddingLeft: componentLayout.reasoningRule.paddingLeft,
-              paddingVertical: 2,
+              paddingVertical: REASONING_RULE_PAD_Y,
               borderLeftWidth: StyleSheet.hairlineWidth,
               borderLeftColor: colors.separatorOpaque,
               gap: REASONING_PARAGRAPH_GAP,
