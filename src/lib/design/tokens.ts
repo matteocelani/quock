@@ -581,20 +581,17 @@ export interface DesignComponentLayout {
   emptyState: {
     auraSize: number; // 300 — the Aqua glow behind the bear
     auraOpacity: number; // centre strength of the glow
-    tileSize: number; // 84
-    tileRadius: number; // 26
-    bearSize: number; // 48
     gap: number; // 20 — between the tile and the greeting
     greetingStyle: { fontSize: number; lineHeight: number; letterSpacing: number };
     maxTopGap: number; // 194 — the hero centres between the header and the composer stack, but never sits lower than this below the header
     fadeGap: number; // 12 — the air it keeps above a growing composer before it fades out
     crowdedTopShare: number; // 0.25 — with the attach panel over a strip, the hero takes a quarter of the free room above it
-    compact: { tileSize: number; tileRadius: number; bearSize: number; gap: number; textGap: number; maxTopGap: number };
+    compact: { gap: number; textGap: number; maxTopGap: number };
   };
+  // The design's tile (.q-tile): the bear's square, and a state's icon square. lg 84/26 with the 48pt bear, sm 60/19 with 34.
+  tile: { lg: { size: number; radius: number; bear: number }; sm: { size: number; radius: number; bear: number } };
   // Chats drawer states (empty, couldn't load, no results) and its swipe actions.
   drawerState: {
-    tileSize: number; // 60
-    tileRadius: number; // 19
     iconSize: number; // 26
     gap: number; // 14 — between the tile, the text and the button
     padX: number; // 28
@@ -712,9 +709,6 @@ export interface DesignComponentLayout {
     cardGap: number; // 14
     iconBox: number; // 48
     iconRadius: number; // 15
-    tile: number; // 60
-    tileRadius: number; // 19
-    bear: number; // 34
     panelMargin: number; // 14 — the open Details panel inside its card
     panelRadius: number; // 16
     panelPad: number; // 14
@@ -1025,20 +1019,16 @@ export const componentLayout: DesignComponentLayout = {
   emptyState: {
     auraSize: 300,
     auraOpacity: 0.35,
-    tileSize: 84,
-    tileRadius: 26,
-    bearSize: 48,
     gap: 20,
     greetingStyle: { fontSize: 30, lineHeight: 36, letterSpacing: -0.8 },
     maxTopGap: 194,
     fadeGap: 12,
     crowdedTopShare: 0.25,
     // With the keyboard up or the attach panel open the hero shrinks.
-    compact: { tileSize: 60, tileRadius: 19, bearSize: 34, gap: 14, textGap: 2, maxTopGap: 126 },
+    compact: { gap: 14, textGap: 2, maxTopGap: 126 },
   },
+  tile: { lg: { size: 84, radius: 26, bear: 48 }, sm: { size: 60, radius: 19, bear: 34 } },
   drawerState: {
-    tileSize: 60,
-    tileRadius: 19,
     iconSize: 26,
     gap: 14,
     padX: 28,
@@ -1134,9 +1124,6 @@ export const componentLayout: DesignComponentLayout = {
     cardGap: 14,
     iconBox: 48,
     iconRadius: 15,
-    tile: 60,
-    tileRadius: 19,
-    bear: 34,
     panelMargin: 14,
     panelRadius: 16,
     panelPad: 14,

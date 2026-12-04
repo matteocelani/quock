@@ -11,18 +11,15 @@ import MessagesSquare from "lucide-react-native/icons/messages-square";
 import Share from "lucide-react-native/icons/share";
 import Star from "lucide-react-native/icons/star";
 import GithubSvg from "@/assets/icons/Github.svg";
-import QuockSvg from "@/assets/icons/Quock.svg";
 import { SettingsPage } from "@/components/settings/SettingsPage";
 import { ListRow } from "@/components/ui/ListRow";
 import { Section } from "@/components/ui/Section";
-import { boxShadow, componentLayout, size } from "@/lib/design/tokens";
+import { BearTile } from "@/components/ui/Tile";
+import { componentLayout, size } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import type { SettingsSample } from "@/components/settings/settingsSample";
 import { useAbout } from "@/modules/settings/hooks/useAbout";
 
-const TILE = 84;
-const TILE_RADIUS = 26;
-const BEAR = 48;
 
 export function AboutView({ sample }: { sample?: SettingsSample }): React.ReactElement {
   const router = useRouter();
@@ -31,19 +28,7 @@ export function AboutView({ sample }: { sample?: SettingsSample }): React.ReactE
   return (
     <SettingsPage title="About" testID="settings-about-page">
       <View className="items-center" style={{ gap: 14, paddingTop: 6 }}>
-        <View
-          className="items-center justify-center bg-card"
-          style={{
-            width: TILE,
-            height: TILE,
-            borderRadius: TILE_RADIUS,
-            borderWidth: componentLayout.listSection.stroke,
-            borderColor: colors.separator,
-            boxShadow: boxShadow.stateTile,
-          }}
-        >
-          <QuockSvg width={BEAR} height={BEAR} color={colors.foreground} accessibilityLabel="Quock" />
-        </View>
+        <BearTile accessibilityLabel="Quock" />
         <View className="items-center" style={{ gap: 4 }}>
           <Text className="font-sans font-bold text-title-1 text-foreground">Quock</Text>
           <Text

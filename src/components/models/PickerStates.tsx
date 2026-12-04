@@ -11,6 +11,7 @@ import { HAIRLINE_ROOM, ModelCard, useIsLargeText } from "@/components/models/Mo
 import { Button } from "@/components/ui/Button";
 import { Pressable } from "@/components/ui/Pressable";
 import { Spinner } from "@/components/ui/Spinner";
+import { Tile } from "@/components/ui/Tile";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
 export interface PickerStateAction {
@@ -35,18 +36,10 @@ export function PickerState({ icon: Icon, title, lines, actions, testID }: Picke
   return (
     <View className="flex-1 justify-center" testID={testID}>
       <View className="items-center" style={{ paddingHorizontal: 20, gap: 6 }}>
-        <View
-          className="items-center justify-center bg-surface-raised-card"
-          style={{
-            width: 60,
-            height: 60,
-            borderRadius: 19,
-            marginBottom: 10,
-            borderWidth: StyleSheet.hairlineWidth,
-            borderColor: colors.separator,
-          }}
-        >
-          <Icon size={26} color={colors.labelSecondary} strokeWidth={1.8} />
+        <View style={{ marginBottom: 10 }}>
+          <Tile size="sm" isRaised hasShadow={false}>
+            <Icon size={26} color={colors.labelSecondary} strokeWidth={1.8} />
+          </Tile>
         </View>
         <Text className="font-sans font-semibold text-headline text-foreground text-center">{title}</Text>
         <Text className="font-sans text-subhead text-label-secondary text-center">{lines.join("\n")}</Text>

@@ -9,7 +9,6 @@ import BookUser from "lucide-react-native/icons/book-user";
 import Cloud from "lucide-react-native/icons/cloud";
 import Smartphone from "lucide-react-native/icons/smartphone";
 import { type LucideIcon } from "lucide-react-native";
-import QuockSvg from "@/assets/icons/Quock.svg";
 import { ConsentFooter, LegalLinks } from "@/components/onboarding/ConsentFooter";
 import { PromiseCard } from "@/components/onboarding/PromiseCard";
 import {
@@ -24,8 +23,9 @@ import {
 } from "@/components/onboarding/consentCopy";
 import { consentScaleFor, useConsentScale } from "@/components/onboarding/useConsentScale";
 import { Switch } from "@/components/ui/Switch";
+import { BearTile } from "@/components/ui/Tile";
 import { withAlpha } from "@/lib/design/color";
-import { boxShadow, componentLayout } from "@/lib/design/tokens";
+import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { SERIF_ITALIC } from "@/components/onboarding/serif";
 
@@ -110,18 +110,8 @@ export function ConsentScreen({
       >
         <View style={{ gap: isStacked ? scale.px(AX.contentGap) : 0 }}>
           <View className={isStacked ? "items-stretch" : "items-center"} style={{ gap: isStacked ? scale.px(AX.contentGap) : 12 }}>
-            <View
-              className={`items-center justify-center bg-surface-raised-card ${isStacked ? "self-center" : ""}`}
-              style={{
-                width: L.tile,
-                height: L.tile,
-                borderRadius: L.tileRadius,
-                borderWidth: 0.5,
-                borderColor: colors.separator,
-                boxShadow: boxShadow.stateTile,
-              }}
-            >
-              <QuockSvg width={L.bear} height={L.bear} color={colors.foreground} accessibilityLabel="Quock" />
+            <View className={isStacked ? "self-center" : undefined}>
+              <BearTile size="sm" accessibilityLabel="Quock" />
             </View>
             {isStacked ? (
               <View style={{ gap: 10 }}>
