@@ -1,0 +1,266 @@
+// What a conversation can do to its own turns: retry, edit, branch, continue and the excerpt sends, each refused while
+// something it would race is running, so a double tap or an action racing a running reply never rewrites the rows twice.
+
+import { useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { DbMessage } from "@/lib/db/types";
+import {
+  branchFailedToast,
+  branchReadyElsewhereToast,
+  branchReadyToast,
+  continueFailedToast,
+  editFailedToast,
+  excerptSendFailedToast,
+  retryFailedToast,
+} from "@/lib/hooks/toastCatalog";
+import { useToast } from "@/lib/hooks/useToast";
+import { useSettingsStore } from "@/lib/stores/settings.store";
+import type { ChatId, MessageId } from "@/lib/types/ids";
+import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
+import { useCreateFork } from "@/modules/chat/hooks/useCreateFork";
+import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
+import {
+  useRewriteChoice,
+  type UseRewriteChoiceResult,
+} from "@/modules/chat/hooks/useRewriteChoice";
+import {
+  useSendMessage,
+  type RewriteOptions,
+} from "@/modules/chat/hooks/useSendMessage";
+import { resolveExcerpt } from "@/modules/chat/lib/excerptSelection";
+import {
+  DEFAULT_DEEP_DIVE_INSTRUCTION,
+  DEFAULT_WEB_SEARCH_INSTRUCTION,
+  excerptPrompt,
+} from "@/modules/chat/lib/selectionPrompts";
+import { useBranchResumeStore } from "@/modules/chat/stores/branchResume.store";
+import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
+import { useChatModel } from "@/modules/models/hooks/useChatModel";
+import { useHasToolsCapability } from "@/modules/models/hooks/useModelCapabilities";
+
+// A Try Again that fails again has nothing new to say, so it only leaves a trace in the log.
+function warnRetry(err: unknown): void {
+  console.warn("useConversationActions: retry from a toast failed", err);
+}
+
+export interface UseConversationActionsArgs {
+  chatId: ChatId;
+  messages: readonly DbMessage[];
+}
+
+export interface ConversationActions {
+  isStreaming: boolean;
+  // A branch is being copied: the native edit menu's items draw dimmed meanwhile.
+  isForking: boolean;
+  canWebSearch: boolean;
+  // Retry and edit ask first on an older turn; confirmBranch also ends an edit, which the new chat now carries.
+  rewrite: UseRewriteChoiceResult;
+  fork: (assistantMessageId: MessageId) => void;
+  continueTurn: (assistantMessageId: MessageId) => void;
+  // The excerpt sends return false when refused, so the caller keeps its menu up.
+  deepDive: (excerpt: string) => boolean;
+  webSearch: (excerpt: string) => boolean;
+  deepDiveUnit: (unitKey: string) => boolean;
+  webSearchUnit: (unitKey: string) => boolean;
+}
+
+export function useConversationActions({ chatId, messages }: UseConversationActionsArgs): ConversationActions {
+  const router = useRouter();
+  const toast = useToast();
+  const isStreaming = useIsStreaming(chatId);
+  const { retry, continueTurn, editAndResend, abort, send } = useSendMessage(chatId);
+  const { model } = useChatModel(chatId);
+  const canWebSearch = useHasToolsCapability(model?.name);
+  const { webSearchEnabled } = useChatComposerModes(chatId);
+  // Null means the user never reworded it, so the shipped default applies.
+  const deepDiveInstruction = useSettingsStore((s) => s.deepDiveInstruction);
+  const webSearchInstruction = useSettingsStore((s) => s.webSearchInstruction);
+  const stopEdit = useEditMessageStore((st) => st.stopEdit);
+  const { mutateAsync: createFork } = useCreateFork();
+  const setBranchResume = useBranchResumeStore((st) => st.set);
+  const takeBranchResume = useBranchResumeStore((st) => st.take);
+  // Refs, not isPending or isStreaming: those flip renders later, so a double-fired tap would still run twice. A fork
+  // copies rows a rewrite may not have reached; a starting Continue resumes the very row a rewrite would replace.
+  const isForkingRef = useRef<boolean>(false);
+  const isContinuingRef = useRef<boolean>(false);
+  const [isForking, setIsForking] = useState<boolean>(false);
+  // The chat this screen still shows, null once it unmounts: a fork that lands after the user moved on must not yank them.
+  const activeChatIdRef = useRef<ChatId | null>(chatId);
+  useEffect(() => {
+    activeChatIdRef.current = chatId;
+    return () => {
+      activeChatIdRef.current = null;
+    };
+  }, [chatId]);
+  const runRetry = useCallback(
+    (assistantMessageId: MessageId, options?: RewriteOptions): void => {
+      if (isForkingRef.current) return;
+      if (isStreaming || isContinuingRef.current) return;
+      void retry(assistantMessageId, options).catch((err: unknown) => {
+        console.error("useConversationActions: retry failed", err);
+        toast(retryFailedToast((): void => void retry(assistantMessageId, options).catch(warnRetry)));
+      });
+    },
+    [isStreaming, retry, toast],
+  );
+  // `resumeContent` is what the new chat sends on arrival ("Retry in a Branch", "Send in a Branch"). Try Again re-runs
+  // the same branch; the ref is set once the callback exists.
+  const runBranchRef = useRef<(id: MessageId, resume: string | null) => void>(() => undefined);
+  const runBranch = useCallback(
+    (upToMessageId: MessageId, resumeContent: string | null = null): void => {
+      if (isForkingRef.current) return;
+      if (isStreaming) return;
+      isForkingRef.current = true;
+      setIsForking(true);
+      createFork({ sourceId: chatId, upToMessageId })
+        .then((branch) => {
+          if (activeChatIdRef.current === chatId) {
+            if (resumeContent !== null) {
+              setBranchResume({ chatId: branch.id, content: resumeContent });
+            }
+            // design: 20-conversation.html#Conversation · branch
+            router.replace(`/c/${branch.id}`);
+            toast(branchReadyToast(branch.title, (): void => router.replace(`/c/${chatId}`)));
+          } else {
+            toast(branchReadyElsewhereToast((): void => router.replace(`/c/${branch.id}`)));
+          }
+        })
+        .catch((err: unknown) => {
+          console.warn("useConversationActions: branch failed", err);
+          toast(branchFailedToast((): void => runBranchRef.current(upToMessageId, resumeContent)));
+        })
+        .finally(() => {
+          isForkingRef.current = false;
+          setIsForking(false);
+        });
+    },
+    [chatId, createFork, isStreaming, router, setBranchResume, toast],
+  );
+  runBranchRef.current = runBranch;
+  const fork = useCallback(
+    (assistantMessageId: MessageId): void => {
+      runBranch(assistantMessageId);
+    },
+    [runBranch],
+  );
+  const runContinue = useCallback(
+    (assistantMessageId: MessageId): void => {
+      if (isContinuingRef.current) return;
+      if (isForkingRef.current) return;
+      if (isStreaming || isContinuingRef.current) return;
+      isContinuingRef.current = true;
+      continueTurn(assistantMessageId)
+        .catch((err: unknown) => {
+          console.warn("useConversationActions: continue failed", err);
+          toast(continueFailedToast((): void => void continueTurn(assistantMessageId).catch(warnRetry)));
+        })
+        .finally(() => {
+          isContinuingRef.current = false;
+        });
+    },
+    [continueTurn, isStreaming, toast],
+  );
+  const runEdit = useCallback(
+    (userMessageId: MessageId, newContent: string): void => {
+      if (isForkingRef.current) return;
+      // A starting Continue is not abortable yet (no stream registered), and the edit would delete the row it resumes.
+      if (isContinuingRef.current) return;
+      // The edit leaves the composer only now: an older turn asked first, and a refused send keeps it in the field.
+      stopEdit();
+      // Editing mid-stream means "abandon this answer and re-ask". The pipeline's teardown is ownership-gated, so the
+      // aborted stream can't tear down the fresh one that replaces it.
+      if (isStreaming) abort();
+      void editAndResend(userMessageId, newContent).catch((err: unknown) => {
+        console.warn("useConversationActions: editAndResend failed", err);
+        toast(editFailedToast((): void => void editAndResend(userMessageId, newContent).catch(warnRetry)));
+      });
+    },
+    [abort, editAndResend, isStreaming, stopEdit, toast],
+  );
+  // Try Again on a failed excerpt turn sends the same one; set once the callbacks exist.
+  const excerptAgainRef = useRef<{ deepDive: (excerpt: string) => void; webSearch: (excerpt: string) => void }>({
+    deepDive: () => undefined,
+    webSearch: () => undefined,
+  });
+  // Sending mid-stream would overwrite the chat's single AbortController and orphan the running stream.
+  const deepDive = useCallback(
+    (excerpt: string): boolean => {
+      if (isStreaming || isContinuingRef.current || isForkingRef.current) return false;
+      void send({
+        text: excerptPrompt(deepDiveInstruction ?? DEFAULT_DEEP_DIVE_INSTRUCTION, excerpt),
+        // `send` grants tools off this flag only, so omitting it made deep dive the one path that ignored the globe.
+        webSearch: webSearchEnabled,
+      }).catch((err: unknown) => {
+        console.warn("useConversationActions: deep dive failed", err);
+        toast(excerptSendFailedToast((): void => excerptAgainRef.current.deepDive(excerpt)));
+      });
+      return true;
+    },
+    [deepDiveInstruction, isStreaming, send, toast, webSearchEnabled],
+  );
+  const webSearch = useCallback(
+    (excerpt: string): boolean => {
+      if (isStreaming || isContinuingRef.current || isForkingRef.current) return false;
+      void send({
+        text: excerptPrompt(webSearchInstruction ?? DEFAULT_WEB_SEARCH_INSTRUCTION, excerpt),
+        webSearch: true,
+      }).catch((err: unknown) => {
+        console.warn("useConversationActions: web search failed", err);
+        toast(excerptSendFailedToast((): void => excerptAgainRef.current.webSearch(excerpt)));
+      });
+      return true;
+    },
+    [isStreaming, send, toast, webSearchInstruction],
+  );
+  excerptAgainRef.current = { deepDive, webSearch };
+  // An unresolvable key means the renderer and the cache disagree, worth a log: it was emitted from this array a frame ago.
+  const resolveUnit = useCallback(
+    (unitKey: string): string | null => {
+      const excerpt = resolveExcerpt(messages, unitKey);
+      if (excerpt.length > 0) return excerpt;
+      console.warn("useConversationActions: no excerpt text for", unitKey);
+      return null;
+    },
+    [messages],
+  );
+  const deepDiveUnit = useCallback(
+    (unitKey: string): boolean => {
+      const excerpt = resolveUnit(unitKey);
+      return excerpt !== null && deepDive(excerpt);
+    },
+    [deepDive, resolveUnit],
+  );
+  const webSearchUnit = useCallback(
+    (unitKey: string): boolean => {
+      const excerpt = resolveUnit(unitKey);
+      return excerpt !== null && webSearch(excerpt);
+    },
+    [resolveUnit, webSearch],
+  );
+  const choice = useRewriteChoice({ messages, runRetry, runEdit, runBranch });
+  const { kind: rewriteKind, confirmBranch: confirmChoiceBranch } = choice;
+  const confirmBranch = useCallback((): void => {
+    if (rewriteKind === "edit") stopEdit();
+    confirmChoiceBranch();
+  }, [confirmChoiceBranch, rewriteKind, stopEdit]);
+  // A branch made by "Retry/Send in a Branch" arrives holding the prompt to send; do it once the turns are loaded.
+  const lastMessage = messages.at(-1);
+  useEffect(() => {
+    if (lastMessage === undefined || lastMessage.role !== "user") return;
+    const resume = takeBranchResume(chatId);
+    if (resume === null) return;
+    runEdit(lastMessage.id, resume.content);
+  }, [chatId, lastMessage, runEdit, takeBranchResume]);
+  return {
+    isStreaming,
+    isForking,
+    canWebSearch,
+    rewrite: { ...choice, confirmBranch },
+    fork,
+    continueTurn: runContinue,
+    deepDive,
+    webSearch,
+    deepDiveUnit,
+    webSearchUnit,
+  };
+}
