@@ -1,4 +1,4 @@
-import { radius } from "@/lib/design/tokens/foundation";
+import { radius, size } from "@/lib/design/tokens/foundation";
 
 // iOS 27 floating card geometry. Dismiss when drag distance or release velocity passes its threshold.
 export const sheetPrimitive = {
@@ -44,7 +44,7 @@ const regularModelSheetMetrics = {
   capabilityGap: 4,
   capabilityRowGap: 6,
   filterInnerGap: 6,
-  rowMinHeight: 44,
+  rowMinHeight: size.hitTargetMin,
   chipHeight: 28,
   chipPadX: 11,
   chipGlyph: 13,

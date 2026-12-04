@@ -1,4 +1,4 @@
-import { radius } from "@/lib/design/tokens/foundation";
+import { radius, size } from "@/lib/design/tokens/foundation";
 import { typeRamp } from "@/lib/design/tokens/type";
 
 export const composer = {
@@ -83,7 +83,7 @@ export const attachStrip = {
   ringStroke: 3,
   fileRowWidth: 200,
   fileIconBox: 40,
-  removeHit: 44,
+  removeHit: size.hitTargetMin,
   // A bad photo's column is wide enough for its two-line reason.
   invalidPhotoWidth: 84,
   invalidBorder: 2,

@@ -1,4 +1,4 @@
-import { radius } from "@/lib/design/tokens/foundation";
+import { radius, size } from "@/lib/design/tokens/foundation";
 
 // Gesture thresholds lose to a vertical scroll and to a row's own swipe.
 export const drawer = {
@@ -8,7 +8,7 @@ export const drawer = {
   titleGap: 10,
   rowInset: 8,
   rowRadius: 14,
-  rowMinHeight: 44,
+  rowMinHeight: size.hitTargetMin,
   rowPadX: 14,
   rowGap: 10,
   widthRatio: 0.75,
