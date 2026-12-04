@@ -40,6 +40,7 @@ interface EditorTarget {
 const SAMPLE_FACT_ANCHOR: AnchorRect = { top: 392, bottom: 440, left: 16, width: 370 };
 const SAMPLE_EDITED_FACT = "Prefers short answers, with bullets";
 
+// design: 50-settings.html#Settings · memory
 export function MemoryView({ sample }: { sample?: SettingsSample }): React.ReactElement {
   const colors = useThemeColors();
   const isMemoryEnabled = useSettingsStore((s) => s.isMemoryEnabled);
@@ -113,6 +114,7 @@ export function MemoryView({ sample }: { sample?: SettingsSample }): React.React
             onSave={saveEditor}
             onClose={closeEditor}
           />
+          {/* design: 50-settings.html#Settings · forget all */}
           <ConfirmDialog
             visible={memory.isForgetAllOpen || sample?.overlay === "forget-all"}
             title={`Forget all ${facts.length} ${facts.length === 1 ? "fact" : "facts"}?`}

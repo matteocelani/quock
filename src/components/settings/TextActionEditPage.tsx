@@ -19,6 +19,7 @@ import type { TextAction } from "@/modules/settings/lib/textActions";
 
 const TEXT_VIEW_PAD_Y = 12;
 
+// design: 50-settings.html#Settings · edit deep dive
 export function TextActionEditPage({
   action,
   initialDraft,

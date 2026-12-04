@@ -1,5 +1,5 @@
 // Orchestrates the Settings "Clear all chats" flow: chooser open state, the per-account vs device-wide wipe, and
-// the result toast. Extracted from SettingsView so the view stays under the size budget; composes the chat hooks.
+// the failure toast. Composes the chat hooks for SettingsRoot.
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useChats } from "@/modules/chat/hooks/useChats";
@@ -41,7 +41,7 @@ export function useClearChats(): UseClearChatsResult {
     setIsChooserOpen(false);
   }, []);
   // clearAll/clearDeviceData (react-query mutations) + toast get a fresh identity each render. Behind refs so the
-  // chooser node published to AccountSheet keeps a stable identity — otherwise the publish effect loops forever.
+  // chooser callbacks keep a stable identity across renders.
   const clearAllRef = useRef(clearAll);
   const clearDeviceDataRef = useRef(clearDeviceData);
   const toastRef = useRef(toast);

@@ -20,6 +20,7 @@ import type { SettingsSample } from "@/components/settings/settingsSample";
 import { useAbout } from "@/modules/settings/hooks/useAbout";
 
 
+// design: 50-settings.html#Settings · about
 export function AboutView({ sample }: { sample?: SettingsSample }): React.ReactElement {
   const router = useRouter();
   const { openPrivacy, openTerms, openSupport, openRepo, rate, share, versionLabel } = useAbout();

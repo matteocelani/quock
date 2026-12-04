@@ -81,7 +81,7 @@ Where each area of the design lives. A frame's comment can name another target o
 | `Conversation` | `app/c/[chatId].tsx` → `MessageList`, `UserMessage`, `AssistantMessage`, `Composer` |
 | `Model` | `src/components/models/ModelPickerSheet.tsx` |
 | `Chats`, `Sidebar` | `src/components/chat/ChatHistoryPanel.tsx` inside `Drawer` (a tiled sidebar on regular width) |
-| `Settings`, `Settings window` | `src/components/settings/SettingsView.tsx` and its views (a form sheet on iPad, a window on Mac) |
+| `Settings`, `Settings window` | `app/settings/*`, one route per pushed page → `SettingsRoot`, `AccountPage`, `TextActionsView`, `TextActionEditPage`, `MemoryView`, `AiDataView`, `AboutView`, `OllamaView` in `src/components/settings/`, each drawn on `SettingsPage` (a form sheet on iPad, a window on Mac) |
 | `Overlays` | the screen that opens the menu, dialog or selection (`ConfirmDialog`, `ExcerptMenu`) |
 | `Toasts` | `src/components/global/ToastContext.tsx` |
 | `System` | flow and behaviour boards: `app/_layout.tsx` and the screens they describe |
@@ -103,11 +103,11 @@ A family that is missing here stops `/design-implement` until the maintainer app
 | `q-seg` | `SegmentedControl` |
 | `q-search` | `SearchInput` |
 | `q-avatar` | `Avatar` (`isRaised` is the Settings profile disc) |
-| `q-row`, `q-chevron`, `q-hue` | `ListRow` (disclosure chevron included; `iconTint` draws the tinted leading icon) |
+| `q-row`, `q-chevron`, `q-hue` | `ListRow` (disclosure chevron included; `iconTint` draws the tinted leading icon; `renderGlyph` puts a brand mark or the bear in the same tile; `isValueBadge` draws the value as a capsule, Plan) |
 | `q-card`, `q-section` | `Section` (its label, grouped card and footer, a string or a node; `isRaised` on a sheet or the drawer) |
 | `q-link` | inline link text in `primary`; a whole row that links is `ListRow` |
-| `q-notice` | an informational `ListRow` with a leading icon and no action; with actions under it (a failed reply's card: `q-circle` glyph, `q-btn`s) → `ReplyNotice` |
-| `q-sheet`, `q-grabber`, `q-scrim` | `Sheet` + `SheetHeader` (scrim, detents and grabber belong to `Sheet`; the grabber only on a sheet with more than one detent) |
+| `q-notice` | an informational `ListRow` with a leading icon and no action (`isNotice`); with actions under it (a failed reply's card: `q-circle` glyph, `q-btn`s) → `ReplyNotice` |
+| `q-sheet`, `q-grabber`, `q-scrim` | `Sheet` + `SheetHeader` (scrim, detents and grabber belong to `Sheet`; the grabber only on a sheet with more than one detent; `layout="floating"` is a small fixed card riding the keyboard, Edit Fact; `layout="bare"` hosts an action sheet's own cards, Clear chats) |
 | `q-dialog` | `ConfirmDialog` |
 | `q-toast` | `ToastContext` |
 | `q-menu` | `Menu` (rows with a trailing glyph, the check column of a picker, the title line, the destructive group after the band) placed by `MenuLayer` (backdrop, lifted preview, anchoring, dismissal); the edit-menu bar (`q-menu flex-row`) → `MenuBar`. Menus iOS draws itself (`modules/native-text`) stay native; `Menu` draws their fallbacks |
@@ -125,6 +125,6 @@ A family that is missing here stops `/design-implement` until the maintainer app
 | `q-progress` | `OnDeviceDownloadSection` |
 | `q-hero`, `q-greeting` | `ChatHome` / `EmptyState` (the greeting) |
 | `q-tile` | `Tile` (`BearTile` for the bear: Welcome, Consent, Home, About; a state's icon square in the drawer and the model sheet) |
-| `q-edge` | `ScrollEdgeBlur` (the scroll edge under header and composer) |
-| `q-nav`, `q-page` | a pushed Settings page in `SettingsView` (back orb and large title) |
+| `q-edge` | `ScrollEdgeBlur` (the scroll edge under header and composer; `variant="hard"` is a pushed page's frosted nav band, `variant="fade"` the page-colour wash alone) |
+| `q-nav`, `q-page` | `SettingsPage`, a pushed Settings page (back orb and a static centred title, capped at accessibility sizes) |
 | `q-status`, `q-key`, `q-keyboard`, `q-keyrow` | no code: the system status bar and keyboard, drawn for reference |

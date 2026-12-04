@@ -63,6 +63,7 @@ export interface SettingsRootProps {
   sample?: SettingsSample;
 }
 
+// design: 50-settings.html#Settings · AX3
 export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement {
   const router = useRouter();
   const isLargeText = useIsLargeText();
@@ -249,6 +250,7 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
           testID="settings-about"
         />
       </Section>
+      {/* design: 50-settings.html#Settings · bottom */}
       <Button variant={isSignedIn ? "cardDestructive" : "card"} size="lg" fullWidth onPress={handleSignOut} testID="settings-signout">
         {isSignedIn ? "Sign Out" : "Sign In"}
       </Button>
