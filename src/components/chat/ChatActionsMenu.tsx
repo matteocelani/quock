@@ -1,19 +1,18 @@
-// The header's More menu: Pin and Delete for the open chat, in the design's glass menu under the trailing capsule.
+// The header's More menu for the open chat: Share…, Rename…, Pin, then Delete Chat apart, under the trailing capsule.
+
+// design: 60-overlays.html#Overlays · more menu
 
 import React, { useCallback } from "react";
-import { Pressable as RNPressable, Share, StyleSheet, Text, View } from "react-native";
+import { Share } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Pin from "lucide-react-native/icons/pin";
 import PinOff from "lucide-react-native/icons/pin-off";
 import Pencil from "lucide-react-native/icons/pencil";
 import ShareIcon from "lucide-react-native/icons/share";
 import Trash2 from "lucide-react-native/icons/trash-2";
-import { type LucideIcon } from "lucide-react-native";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { GlassOrb } from "@/components/ui/GlassOrb";
-import { Pressable } from "@/components/ui/Pressable";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, zLayer } from "@/lib/design/tokens";
+import { MenuLayer } from "@/components/ui/MenuLayer";
+import { componentLayout } from "@/lib/design/tokens";
 import { useToast } from "@/lib/hooks/useToast";
 import { useDb } from "@/lib/contexts/DbContext";
 import { useChats } from "@/modules/chat/hooks/useChats";
@@ -30,35 +29,7 @@ export interface ChatActionsMenuProps {
   onDeleted: () => void;
 }
 
-const M = componentLayout.chatMenu;
-
-interface MenuItemProps {
-  label: string;
-  icon: LucideIcon;
-  onPress: () => void;
-  isDanger?: boolean;
-}
-
-function MenuItem({ label, icon: Icon, onPress, isDanger = false }: MenuItemProps): React.ReactElement {
-  const colors = useThemeColors();
-  const tone = isDanger ? colors.destructive : colors.label;
-  return (
-    <Pressable onPress={onPress} accessibilityLabel={label}>
-      <View
-        className="flex-row items-center justify-between"
-        style={{ minHeight: M.itemHeight, paddingHorizontal: M.itemPadX }}
-      >
-        <Text className={isDanger ? "font-sans text-body text-destructive" : "font-sans text-body text-label"}>
-          {label}
-        </Text>
-        <Icon size={M.iconSize} color={tone} strokeWidth={M.iconStroke} />
-      </View>
-    </Pressable>
-  );
-}
-
 export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatActionsMenuProps): React.ReactElement | null {
-  const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const { data: chats } = useChats();
@@ -144,32 +115,26 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
     deleteChat(chatId);
     onDeleted();
   }, [chatId, deleteChat, onClose, onDeleted]);
+  const header = componentLayout.floatingHeader;
+  const capsuleTop = insets.top + header.topGap;
   return (
     <>
-      {visible ? (
-        <View className="absolute inset-0" style={{ zIndex: zLayer.menu }} pointerEvents="box-none">
-          <RNPressable className="absolute inset-0" onPress={onClose} accessibilityLabel="Close menu" />
-          <GlassOrb
-            variant="regular"
-            borderRadius={M.radius}
-            style={{
-              position: "absolute",
-              top: insets.top + componentLayout.floatingHeader.topGap + componentLayout.floatingHeader.orbHeight + M.gap,
-              right: componentLayout.floatingHeader.sidePad,
-              width: M.width,
-            }}
-          >
-            <MenuItem label="Share…" icon={ShareIcon} onPress={handleShare} />
-            <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.separator }} />
-            <MenuItem label="Rename…" icon={Pencil} onPress={handleRename} />
-            <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.separator }} />
-            <MenuItem label={isPinned ? "Unpin" : "Pin"} icon={isPinned ? PinOff : Pin} onPress={handlePin} />
-            {/* Delete sits apart in its own group, as the design draws it. */}
-            <View className="bg-fill-tertiary" style={{ height: M.groupGap }} />
-            <MenuItem label="Delete Chat" icon={Trash2} onPress={handleDelete} isDanger />
-          </GlassOrb>
-        </View>
-      ) : null}
+      <MenuLayer
+        isOpen={visible}
+        anchor={{ top: capsuleTop, bottom: capsuleTop + header.orbHeight, left: 0, width: 0 }}
+        gap={componentLayout.menu.nearGap}
+        edge={{ right: header.sidePad }}
+        sections={[
+          [
+            { label: "Share…", icon: ShareIcon, onPress: handleShare },
+            { label: "Rename…", icon: Pencil, onPress: handleRename },
+            { label: isPinned ? "Unpin" : "Pin", icon: isPinned ? PinOff : Pin, onPress: handlePin },
+          ],
+          [{ label: "Delete Chat", icon: Trash2, onPress: handleDelete, isDestructive: true }],
+        ]}
+        onClose={onClose}
+        testID="chat-actions-menu"
+      />
       <ConfirmDialog
         visible={isRenaming}
         title="Rename chat"
