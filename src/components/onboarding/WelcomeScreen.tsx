@@ -2,7 +2,7 @@
 // text here (Consent and About carry them), and "private" is never claimed for the cloud.
 
 import React from "react";
-import { ScrollView, Text } from "react-native";
+import { ScrollView } from "react-native";
 import Animated, {
   FadeIn,
   ReduceMotion,
@@ -18,6 +18,7 @@ import QuockSvg from "@/assets/icons/Quock.svg";
 import { SERIF_ITALIC } from "@/components/onboarding/serif";
 import { Button } from "@/components/ui/Button";
 import { SignatureAura } from "@/components/ui/SignatureAura";
+import { Text } from "@/components/ui/Text";
 import { Tile } from "@/components/ui/Tile";
 import { springEasing, surfaceSpring } from "@/lib/design/motion";
 import { componentLayout } from "@/lib/design/tokens";
@@ -34,6 +35,7 @@ import { DEVICE_NOUN } from "@/modules/models/lib/localModels";
 
 const W = componentLayout.welcome;
 const BEAR = componentLayout.tile.lg.bear;
+const HEADLINE_TRACKING = { letterSpacing: W.headlineTracking };
 
 export interface WelcomeScreenProps {
   onGetStarted: () => void;
@@ -101,13 +103,13 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps): React.React
           </Tile>
         </Animated.View>
         <Animated.View style={headlineStyle} className="items-center" accessible accessibilityRole="header">
-          <Text className="font-sans font-bold text-foreground text-center" style={W.headline} maxFontSizeMultiplier={W.headlineMaxScale}>
+          <Text variant="largeTitle" weight="bold" cap="largeTitle" className="text-center" style={HEADLINE_TRACKING}>
             Your AI,
           </Text>
-          <Text className="font-sans text-label-secondary text-center" style={W.headline} maxFontSizeMultiplier={W.headlineMaxScale}>
+          <Text variant="largeTitle" tone="muted" cap="largeTitle" className="text-center" style={HEADLINE_TRACKING}>
             on Ollama Cloud
           </Text>
-          <Text className="font-sans text-label-secondary text-center" style={W.headline} maxFontSizeMultiplier={W.headlineMaxScale}>
+          <Text variant="largeTitle" tone="muted" cap="largeTitle" className="text-center" style={HEADLINE_TRACKING}>
             {"or on "}
             <Text style={SERIF_ITALIC}>{`this ${DEVICE_NOUN}.`}</Text>
           </Text>

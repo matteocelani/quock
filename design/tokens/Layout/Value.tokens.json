@@ -1769,14 +1769,6 @@
         "$type": "number",
         "$value": 12
       },
-      "headlineGap": {
-        "$type": "number",
-        "$value": 6
-      },
-      "promiseGap": {
-        "$type": "number",
-        "$value": 10
-      },
       "cardRadius": {
         "$type": "number",
         "$value": 22
@@ -1794,10 +1786,6 @@
         "$value": 16
       },
       "cardPadBottom": {
-        "$type": "number",
-        "$value": 14
-      },
-      "cardGap": {
         "$type": "number",
         "$value": 14
       },
@@ -1825,21 +1813,9 @@
         "$type": "number",
         "$value": 12
       },
-      "linkGap": {
-        "$type": "number",
-        "$value": 4
-      },
       "linkIcon": {
         "$type": "number",
         "$value": 15
-      },
-      "textGap": {
-        "$type": "number",
-        "$value": 2
-      },
-      "titleGap": {
-        "$type": "number",
-        "$value": 10
       },
       "titleSwitchPad": {
         "$type": "number",
@@ -1857,10 +1833,6 @@
         "$type": "number",
         "$value": 20
       },
-      "footerGap": {
-        "$type": "number",
-        "$value": 6
-      },
       "edgeHeight": {
         "$type": "number",
         "$value": 40
@@ -1868,10 +1840,6 @@
       "topEdgeExtra": {
         "$type": "number",
         "$value": 56
-      },
-      "errorGap": {
-        "$type": "number",
-        "$value": 8
       },
       "errorPadX": {
         "$type": "number",
@@ -1884,14 +1852,6 @@
       "errorIconTop": {
         "$type": "number",
         "$value": 1
-      },
-      "linksGap": {
-        "$type": "number",
-        "$value": 10
-      },
-      "linksRowGap": {
-        "$type": "number",
-        "$value": 2
       },
       "linksPadTop": {
         "$type": "number",
@@ -1925,10 +1885,6 @@
           "$value": 22
         },
         "topGap": {
-          "$type": "number",
-          "$value": 10
-        },
-        "headlineGap": {
           "$type": "number",
           "$value": 10
         },
@@ -2017,10 +1973,6 @@
             "$type": "number",
             "$value": 31
           }
-        },
-        "footerGap": {
-          "$type": "number",
-          "$value": 4
         }
       }
     },
@@ -2055,23 +2007,9 @@
         "$type": "number",
         "$value": 16
       },
-      "headline": {
-        "fontSize": {
-          "$type": "number",
-          "$value": 34
-        },
-        "lineHeight": {
-          "$type": "number",
-          "$value": 41
-        },
-        "letterSpacing": {
-          "$type": "number",
-          "$value": -0.9
-        }
-      },
-      "headlineMaxScale": {
+      "headlineTracking": {
         "$type": "number",
-        "$value": 1.76
+        "$value": -0.9
       }
     },
     "codeBlock": {

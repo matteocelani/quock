@@ -2,10 +2,14 @@
 // links. At AX sizes the foot keeps only the two buttons; the links scroll with the page instead.
 
 import React from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import CircleAlert from "lucide-react-native/icons/circle-alert";
 import { Button } from "@/components/ui/Button";
+import { HStack } from "@/components/ui/HStack";
+import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
+import { Stack } from "@/components/ui/Stack";
+import { Text } from "@/components/ui/Text";
 import {
   CONSENT_AGREE,
   CONSENT_AGREE_SIGNED_IN,
@@ -13,8 +17,7 @@ import {
   CONSENT_OPENING,
 } from "@/components/onboarding/consentCopy";
 import type { ConsentScale } from "@/components/onboarding/useConsentScale";
-import { componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
+import { componentLayout } from "@/lib/design/tokens";
 
 const L = componentLayout.consent;
 const AX = L.ax;
@@ -26,27 +29,23 @@ export interface LegalLinksProps {
 }
 
 export function LegalLinks({ onOpenPrivacy, onOpenTerms, scale }: LegalLinksProps): React.ReactElement {
-  const textClass = "font-sans text-footnote";
-  const isFixed = scale.isStacked;
+  const cap = scale.isStacked ? "fixed" : undefined;
   return (
-    <View
-      className="flex-row flex-wrap items-center justify-center"
-      style={{ columnGap: L.linksGap, rowGap: L.linksRowGap, paddingTop: L.linksPadTop }}
-    >
-      <Pressable onPress={onOpenPrivacy} accessibilityRole="link" hasHaptic={false} hitSlop={L.linkHitSlop}>
-        <Text allowFontScaling={!isFixed} className={`${textClass} text-label-secondary`} style={scale.fit(AX.details)}>
+    <HStack isWrapping justify="center" gap={10} rowGap={2} style={{ paddingTop: L.linksPadTop }}>
+      <Pressable onPress={onOpenPrivacy} accessibilityRole="link" hitSlop={L.linkHitSlop}>
+        <Text variant="footnote" tone="muted" cap={cap} style={scale.fit(AX.details)}>
           Privacy Policy
         </Text>
       </Pressable>
-      <Text allowFontScaling={!isFixed} className={`${textClass} text-label-tertiary`} style={scale.fit(AX.details)}>
+      <Text variant="footnote" tone="tertiary" cap={cap} style={scale.fit(AX.details)}>
         ·
       </Text>
-      <Pressable onPress={onOpenTerms} accessibilityRole="link" hasHaptic={false} hitSlop={L.linkHitSlop}>
-        <Text allowFontScaling={!isFixed} className={`${textClass} text-label-secondary`} style={scale.fit(AX.details)}>
+      <Pressable onPress={onOpenTerms} accessibilityRole="link" hitSlop={L.linkHitSlop}>
+        <Text variant="footnote" tone="muted" cap={cap} style={scale.fit(AX.details)}>
           Terms of Service
         </Text>
       </Pressable>
-    </View>
+    </HStack>
   );
 }
 
@@ -57,27 +56,23 @@ export interface SignInErrorProps {
 
 // One line above the button: label text with a red icon. At AX sizes it scrolls with the page, at the end of it.
 export function SignInError({ message, scale }: SignInErrorProps): React.ReactElement {
-  const colors = useThemeColors();
   const isStacked = scale.isStacked;
   return (
-    <View
-      className="flex-row items-start"
-      style={{ gap: L.errorGap, paddingHorizontal: L.errorPadX, paddingBottom: L.errorPadBottom }}
+    <HStack
+      align="start"
+      gap={8}
+      style={{ paddingHorizontal: L.errorPadX, paddingBottom: L.errorPadBottom }}
       accessibilityRole="alert"
       testID="consent-error"
     >
       <View style={{ paddingTop: L.errorIconTop }}>
-        <CircleAlert
-          size={isStacked ? scale.px(AX.errorIcon) : iconSize.lg}
-          color={colors.destructive}
-          strokeWidth={strokeWidth.heavy}
-        />
+        <Icon icon={CircleAlert} size={isStacked ? scale.px(AX.errorIcon) : "lg"} stroke="heavy" tone="destructive" />
       </View>
       {/* Never cut: a sentence from ollama.com can run past the glossary's one line, and AX sizes wrap it further. */}
-      <Text className="flex-1 font-sans text-subhead text-foreground" allowFontScaling={!isStacked} style={scale.fit(AX.summary)}>
+      <Text variant="subhead" cap={isStacked ? "fixed" : undefined} className="flex-1" style={scale.fit(AX.summary)}>
         {message}
       </Text>
-    </View>
+    </HStack>
   );
 }
 
@@ -113,7 +108,8 @@ export function ConsentFooter({
 }: ConsentFooterProps): React.ReactElement {
   const isStacked = scale.isStacked;
   return (
-    <View
+    <Stack
+      gap={isStacked ? 4 : 6}
       className="bg-background"
       style={{
         position: "absolute",
@@ -123,7 +119,6 @@ export function ConsentFooter({
         paddingHorizontal: L.sidePad,
         paddingTop: L.footerTopPad,
         paddingBottom: bottomInset,
-        gap: isStacked ? AX.footerGap : L.footerGap,
       }}
       onLayout={(e): void => onLayoutHeight?.(e.nativeEvent.layout.height)}
     >
@@ -145,6 +140,6 @@ export function ConsentFooter({
         </Button>
       )}
       {isStacked ? null : <LegalLinks onOpenPrivacy={onOpenPrivacy} onOpenTerms={onOpenTerms} scale={scale} />}
-    </View>
+    </Stack>
   );
 }
