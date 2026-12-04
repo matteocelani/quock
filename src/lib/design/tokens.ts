@@ -527,7 +527,7 @@ export interface DesignComponentLayout {
     inset: number; // 3 — pad between the track edge and the selected option
     countGap: number; // 6 — between a label and its count
     optionPaddingX: number; // 6 — so a long label never touches the pill's edge
-    ax: { height: number; inset: number }; // 52 / 4 at accessibility text sizes
+    ax: { height: number; inset: number; maxTextScale: number }; // 52 / 4 at accessibility sizes, labels capped at AX3's 24pt (1.6)
   };
   // iOS 27 inset-grouped list geometry (§15).
   listSection: {
@@ -609,7 +609,7 @@ export interface DesignComponentLayout {
     gap: number; // 8
     icon: number; // 18 — magnifier and clear glyph
     disabledOpacity: number; // 0.55 — nothing to search yet (the model sheet frames; the drawer's 0.45 is the minority)
-    ax: { height: number; padX: number; gap: number; icon: number }; // 56 / 16 / 10 / 26 at accessibility text sizes
+    ax: { height: number; padX: number; gap: number; icon: number; maxTextScale: number }; // 56 / 16 / 10 / 26 at accessibility sizes, text capped at AX3's 31pt
   };
   // Shared notice for a chat that cannot open (loading failed, unavailable, a new chat that failed): tile, title, line, actions.
   chatNotice: {
@@ -988,7 +988,7 @@ export const componentLayout: DesignComponentLayout = {
     inset: 2,
     knobStretch: 6,
   },
-  segmentedControl: { height: 36, inset: 3, countGap: 6, optionPaddingX: 6, ax: { height: 52, inset: 4 } },
+  segmentedControl: { height: 36, inset: 3, countGap: 6, optionPaddingX: 6, ax: { height: 52, inset: 4, maxTextScale: 1.6 } },
   listSection: {
     cardRadius: 22,
     stroke: 1,
@@ -1061,7 +1061,7 @@ export const componentLayout: DesignComponentLayout = {
     gap: 8,
     icon: 18,
     disabledOpacity: 0.55,
-    ax: { height: 56, padX: 16, gap: 10, icon: 26 },
+    ax: { height: 56, padX: 16, gap: 10, icon: 26, maxTextScale: 1.8235 },
   },
   chatNotice: {
     insetX: 16,

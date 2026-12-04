@@ -83,6 +83,8 @@ export function SearchInput({
         // The caret takes the accent, as in the frames.
         cursorColor={colors.primary}
         selectionColor={colors.primary}
+        // The field keeps its 56pt height past AX3, so the text stops growing at AX3's 31pt.
+        maxFontSizeMultiplier={field.ax.maxTextScale}
         className="flex-1 font-sans text-body text-foreground"
         style={{ paddingVertical: 0 }}
         testID={testID}
