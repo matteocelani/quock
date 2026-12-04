@@ -1,0 +1,77 @@
+import type { LayoutMetrics } from "@/lib/design/tokens/layout";
+
+export type Idiom = "phone" | "pad" | "mac";
+export type SizeClass = "compact" | "regular";
+export type PoseKind = "flat" | "book" | "tabletop";
+export type SidebarMode = "drawer" | "overlay" | "tiled" | "split";
+export type BarPlacement = "floating" | "toolbar" | "rail";
+// What the bar's leading slot holds: the Chats orb, the sidebar toggle, or nothing while the sidebar shows.
+export type BarLeading = "chats" | "toggle" | "none";
+
+export interface Size {
+  width: number;
+  height: number;
+}
+
+export interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface Insets {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+export interface Pose {
+  kind: PoseKind;
+  // The hinge band in window coordinates; null when flat.
+  fold: Rect | null;
+}
+
+export interface LayoutInput {
+  window: Size;
+  insets: Insets;
+  idiom: Idiom;
+  // The system trait when native code reports it; null falls back to the window width.
+  sizeClass: SizeClass | null;
+  pose: Pose;
+  // Width of the Duo's trailing system rail (camera, status bar, controls); 0 elsewhere.
+  rail: number;
+  hasPointer: boolean;
+  hasHardwareKeyboard: boolean;
+  // User state, not a device fact: a tiled sidebar the user toggled off.
+  isSidebarHidden: boolean;
+}
+
+export interface LayoutSpec {
+  window: Size;
+  insets: Insets;
+  idiom: Idiom;
+  sizeClass: SizeClass;
+  pose: PoseKind;
+  hasPointer: boolean;
+  hasHardwareKeyboard: boolean;
+  sidebar: { mode: SidebarMode; width: number; isHidden: boolean };
+  // Where the conversation lives: the window less the rail, a tiled sidebar or the leading half of a fold.
+  pane: Rect;
+  // The reading column in window coordinates: thread, composer, banner and empty state share its edges.
+  column: { x: number; width: number };
+  margin: number;
+  bar: { placement: BarPlacement; leading: BarLeading };
+  regions: {
+    reading: Rect;
+    composer: Rect;
+    alert: Rect;
+    toast: Rect;
+    sheet: Rect;
+  };
+  // Centred model modal and Settings form sheet on regular width; null on compact, where a sheet or a page is used.
+  modal: Rect | null;
+  formSheet: Rect | null;
+  metrics: LayoutMetrics;
+}
