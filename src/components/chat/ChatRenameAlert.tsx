@@ -40,6 +40,7 @@ export function ChatRenameAlert({
           inputValue={value}
           onChangeInput={onChangeValue}
           inputPlaceholder="Chat title"
+          isSubmitOnDone
           onConfirm={onConfirm}
           onCancel={onCancel}
         />

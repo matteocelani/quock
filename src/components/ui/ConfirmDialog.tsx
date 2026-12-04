@@ -44,6 +44,8 @@ export interface ConfirmDialogProps {
   onChangeInput?: (value: string) => void;
   inputPlaceholder?: string;
   inputMaxLength?: number;
+  // The keyboard's Done confirms, as an iOS rename alert does; it is off while the confirm action is.
+  isSubmitOnDone?: boolean;
   confirmDisabled?: boolean;
   // "stacked" puts the confirm action above the cancel one, for labels too long to share a row.
   actionLayout?: "inline" | "stacked";
@@ -103,6 +105,7 @@ export function ConfirmDialog({
   onChangeInput,
   inputPlaceholder,
   inputMaxLength,
+  isSubmitOnDone = false,
   confirmDisabled = false,
   actionLayout = "inline",
   titleLines = 1,
@@ -229,6 +232,15 @@ export function ConfirmDialog({
                   placeholder={inputPlaceholder}
                   placeholderTextColor={colors.labelTertiary}
                   {...(inputMaxLength !== undefined ? { maxLength: inputMaxLength } : {})}
+                  {...(isSubmitOnDone
+                    ? {
+                        returnKeyType: "done" as const,
+                        enablesReturnKeyAutomatically: true,
+                        onSubmitEditing: (): void => {
+                          if (!confirmDisabled) onConfirm();
+                        },
+                      }
+                    : {})}
                   autoCapitalize="sentences"
                   autoFocus
                   selectTextOnFocus={false}
