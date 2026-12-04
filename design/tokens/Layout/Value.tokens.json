@@ -2483,27 +2483,61 @@
         "$type": "number",
         "$value": 8
       },
-      "radius": {
-        "$type": "number",
-        "$value": 26
-      }
-    },
-    "actionSheetMessage": {
-      "padTop": {
-        "$type": "number",
-        "$value": 14
+      "lg": {
+        "radius": {
+          "$type": "number",
+          "$value": 26
+        },
+        "rowPadX": {
+          "$type": "number",
+          "$value": 14
+        },
+        "message": {
+          "padTop": {
+            "$type": "number",
+            "$value": 14
+          },
+          "padBottom": {
+            "$type": "number",
+            "$value": 12
+          },
+          "padX": {
+            "$type": "number",
+            "$value": 20
+          },
+          "gap": {
+            "$type": "number",
+            "$value": 2
+          }
+        }
       },
-      "padBottom": {
-        "$type": "number",
-        "$value": 12
-      },
-      "padX": {
-        "$type": "number",
-        "$value": 20
-      },
-      "gap": {
-        "$type": "number",
-        "$value": 2
+      "md": {
+        "radius": {
+          "$type": "number",
+          "$value": 28
+        },
+        "rowPadX": {
+          "$type": "number",
+          "$value": 21
+        },
+        "message": {
+          "padTop": {
+            "$type": "number",
+            "$value": 16
+          },
+          "padBottom": {
+            "$type": "number",
+            "$value": 14
+          },
+          "padX": {
+            "$type": "number",
+            "$value": 21
+          },
+          "gap": {
+            "$type": "number",
+            "$value": 2
+          }
+        }
       }
     },
     "factSheet": {

@@ -47,7 +47,6 @@ import {
 import { skeleton, stateView } from "@/lib/design/tokens/components/states";
 import {
   actionSheet,
-  actionSheetMessage,
   alertDialog,
   excerptMenu,
   factSheet,
@@ -142,7 +141,6 @@ export const componentLayout = {
   markdownQuote,
   themeMenu,
   actionSheet,
-  actionSheetMessage,
   factSheet,
   menu,
   iconButton,

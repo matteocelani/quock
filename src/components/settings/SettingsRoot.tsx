@@ -147,7 +147,7 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
             onClose={(): void => setThemeAnchor(null)}
           />
           <ClearChatsChooser
-            visible={isChooserOpen || sample?.overlay === "clear"}
+            isOpen={isChooserOpen || sample?.overlay === "clear"}
             mineBytes={shownChatBytes}
             deviceBytes={sample?.deviceBytes ?? deviceBytes}
             onChooseMine={clearMine}

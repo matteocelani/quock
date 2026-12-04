@@ -161,20 +161,15 @@ export const alertDialog = {
   },
 } as const;
 
-// Clear chats uses a floating card of choices and a separate Cancel card, without a grabber.
+// A card of choices and a separate Cancel card, without a grabber. lg is Settings' (20pt choices under a title), md a
+// conversation's (body-size choices, rounded a step further).
 export const actionSheet = {
   rowHeight: 56,
   sideInset: 8,
   bottomInset: 34,
   gap: 8,
-  radius: 26,
-} as const;
-
-export const actionSheetMessage = {
-  padTop: 14,
-  padBottom: 12,
-  padX: 20,
-  gap: 2,
+  lg: { radius: 26, rowPadX: 14, message: { padTop: 14, padBottom: 12, padX: 20, gap: 2 } },
+  md: { radius: 28, rowPadX: 21, message: { padTop: 16, padBottom: 14, padX: 21, gap: 2 } },
 } as const;
 
 // The lifted preview of a sent message is clipped to the bubble's corner.
