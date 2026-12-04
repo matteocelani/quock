@@ -781,6 +781,9 @@ export interface DesignComponentLayout {
   // The icon row under a message (.q-icon-actions): boxes 2 apart, pulled 9 out so the glyph meets the text edge, and
   // the "Web search · Thinking" label 8 before the first box.
   messageActions: { gap: number; pull: number; stroke: number; labelGap: number };
+  // A user bubble (.q-bubble): 300 wide at most on iPhone (every frame draws 300), 22 corners, padded 11/16; the edit
+  // ring takes 2 of that padding so the bubble does not grow.
+  userBubble: { maxWidth: number; radius: number; padX: number; padY: number; editRing: number };
   // The conversation column (design .q-thread): first turn 12 under the header orbs, turns 18 apart, a user bubble's
   // icons 4 under it, a reply's parts 12 apart, sent attachments 10 above their bubble.
   thread: { topGap: number; turnGap: number; userActionsGap: number; partGap: number; attachmentsGap: number };
@@ -1194,6 +1197,7 @@ export const componentLayout: DesignComponentLayout = {
   },
   replyAx: { actionBoxWidth: 52, actionBoxHeight: 48, actionIcon: 26, actionGap: 10, replyGap: 18 },
   messageActions: { gap: 2, pull: -9, stroke: 1.75, labelGap: 8 },
+  userBubble: { maxWidth: 300, radius: 22, padX: 16, padY: 11, editRing: 2 },
   thread: { topGap: 12, turnGap: 18, userActionsGap: 4, partGap: 12, attachmentsGap: 10 },
   markdownTable: { radius: 14, padX: 12, padY: 8, fadeWidth: 44 },
   themeMenu: { width: 220, edgeInset: 12, dropOffset: 12 },
