@@ -635,7 +635,6 @@ export interface DesignComponentLayout {
     actionsGap: number; // 2
     actionsTop: number; // 4
     actionPadX: number; // 28 — the primary button's side padding
-    plainActionHeight: number; // 44 — the borderless second action
     composerRoom: number; // 140 — kept clear at the bottom when the composer stays on screen
   };
   pillToggle: {
@@ -1096,7 +1095,6 @@ export const componentLayout: DesignComponentLayout = {
     actionsGap: 2,
     actionsTop: 4,
     actionPadX: 28,
-    plainActionHeight: 44,
     composerRoom: 140,
   },
   pillToggle: { height: 32, padLeftOn: 7, padLeftOff: 9, padRight: 12, gap: 6, glyphDisc: 20 },

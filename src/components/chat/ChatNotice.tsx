@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Text, View } from "react-native";
+import MessageSquareOff from "lucide-react-native/icons/message-square-off";
 import { type LucideIcon } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -39,15 +40,14 @@ export function ChatNotice({ icon: Icon, title, message, primary, secondary, bot
         <Icon size={layout.iconSize} color={colors.labelSecondary} strokeWidth={strokeWidth.medium} />
       </View>
       <View className="items-center" style={{ gap: layout.textGap }}>
-        <Text className="font-sans font-semibold text-title-3 text-foreground text-center">{title}</Text>
+        <Text className="font-sans font-semibold text-title-3 text-foreground text-center" accessibilityRole="header">
+          {title}
+        </Text>
         <Text className="font-sans text-body text-label-secondary text-center">{message}</Text>
       </View>
       <View className="items-center" style={{ gap: layout.actionsGap, marginTop: layout.actionsTop }}>
-        <Button variant="primary" size="lg" onPress={primary.onPress} testID="chat-notice-primary">
-          {/* The frame pads this button 28pt a side; the large size already carries its own. */}
-          <View style={{ paddingHorizontal: layout.actionPadX - componentLayout.button.largePaddingX }}>
-            <Text className="font-sans font-semibold text-body text-primary-foreground">{primary.label}</Text>
-          </View>
+        <Button variant="primary" size="lg" paddingX={layout.actionPadX} onPress={primary.onPress} testID="chat-notice-primary">
+          {primary.label}
         </Button>
         {secondary !== undefined ? (
           <Button variant="plain" size="nav" onPress={secondary.onPress} testID="chat-notice-secondary">
@@ -56,5 +56,23 @@ export function ChatNotice({ icon: Icon, title, message, primary, secondary, bot
         ) : null}
       </View>
     </View>
+  );
+}
+
+export interface ChatUnavailableNoticeProps {
+  onNewChat: () => void;
+}
+
+// An empty chat id, or a link to a chat that was deleted or lives on another device: the way forward is a new chat.
+// design: 70-system.html#System · chat unavailable
+export function ChatUnavailableNotice({ onNewChat }: ChatUnavailableNoticeProps): React.ReactElement {
+  return (
+    <ChatNotice
+      icon={MessageSquareOff}
+      title="This chat isn’t available"
+      message="It may have been deleted, or the link is incomplete."
+      primary={{ label: "New Chat", onPress: onNewChat }}
+      testID="chat-unavailable"
+    />
   );
 }

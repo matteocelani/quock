@@ -29,6 +29,8 @@ export interface ButtonProps {
   size?: ButtonSize;
   // A leading glyph, 6pt before the label, in the label's colour.
   icon?: LucideIcon;
+  // A wider side padding than the size's own, where a frame draws one (the chat notice's 28pt Try Again).
+  paddingX?: number;
   disabled?: boolean;
   loading?: boolean;
   fullWidth?: boolean;
@@ -75,6 +77,7 @@ export function Button({
   variant = "primary",
   size = "md",
   icon: Icon,
+  paddingX,
   disabled = false,
   loading = false,
   fullWidth = false,
@@ -114,7 +117,7 @@ export function Button({
   const contentStyle: ViewStyle = {
     minHeight: (isLargeText ? Math.max(SIZE_HEIGHTS[size], B.ax.minHeight) : SIZE_HEIGHTS[size]) - borderInset,
     paddingVertical: isLargeText ? B.ax.padY : 0,
-    paddingHorizontal: SIZE_PAD_X[size],
+    paddingHorizontal: paddingX ?? SIZE_PAD_X[size],
     gap: B.gap,
   };
   const label =
