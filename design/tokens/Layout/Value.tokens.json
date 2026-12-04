@@ -1017,6 +1017,16 @@
           "$value": 48
         }
       },
+      "md": {
+        "size": {
+          "$type": "number",
+          "$value": 64
+        },
+        "radius": {
+          "$type": "number",
+          "$value": 20
+        }
+      },
       "sm": {
         "size": {
           "$type": "number",
@@ -1045,14 +1055,6 @@
         "gap": {
           "$type": "number",
           "$value": 16
-        },
-        "tileSize": {
-          "$type": "number",
-          "$value": 64
-        },
-        "tileRadius": {
-          "$type": "number",
-          "$value": 20
         },
         "icon": {
           "$type": "number",

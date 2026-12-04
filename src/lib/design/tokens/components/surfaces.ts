@@ -110,6 +110,8 @@ export const row = {
 
 export const tile = {
   lg: { size: 84, radius: 26, bear: 48 },
+  // A screen state's quiet tile, flat on the tertiary fill.
+  md: { size: 64, radius: 20 },
   sm: { size: 60, radius: 19, bear: 34 },
 } as const;
 
