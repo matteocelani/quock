@@ -24,10 +24,6 @@
     "src/modules/chat/lib/excerptSelection.ts -> src/components/ui/markdown/excerptText.ts"
   ],
   "lib-module": [
-    "src/lib/api/client.test.ts -> src/modules/auth/lib/keypair.ts",
-    "src/lib/api/client.ts -> src/modules/auth/lib/keypair.ts",
-    "src/lib/api/client.ts -> src/modules/auth/lib/sign.ts",
-    "src/lib/contexts/ApiContext.tsx -> src/modules/auth/lib/keypair.ts",
     "src/lib/notifications/useNotifyAsk.ts -> src/modules/chat/hooks/useChat.ts",
     "src/lib/notifications/useNotifyAsk.ts -> src/modules/chat/stores/streaming.store.ts",
     "src/lib/onDevice/appleIntelligence.test.ts -> src/modules/models/hooks/useAvailableModels.ts"

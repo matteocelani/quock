@@ -3,7 +3,7 @@
 import nacl from "tweetnacl";
 
 import { bytesToBase64 } from "@/lib/encoding/base64";
-import { encodeSshEd25519PublicKey, type Keypair } from "@/modules/auth/lib/keypair";
+import { encodeSshEd25519PublicKey, type Keypair } from "@/lib/crypto/keypair";
 
 export interface SignedRequest {
   method: string;

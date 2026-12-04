@@ -6,7 +6,7 @@ import {
   encodeSshEd25519PublicKey,
   getSshAuthorizedKeyLine,
   loadOrCreateKeypair,
-} from "@/modules/auth/lib/keypair";
+} from "@/lib/crypto/keypair";
 
 const ALL_ZERO_SEED = new Uint8Array(32);
 

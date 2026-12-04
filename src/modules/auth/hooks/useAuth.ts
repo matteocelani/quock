@@ -10,7 +10,7 @@ import { CLOUD_BASE_URL } from "@/lib/api/config";
 import { fetchCurrentUser } from "@/modules/auth/api/auth";
 import { buildConnectUrl } from "@/modules/auth/lib/connect";
 import { BIND_POLL_INTERVAL_MS } from "@/modules/auth/constants";
-import { loadOrCreateKeypair } from "@/modules/auth/lib/keypair";
+import { loadOrCreateKeypair } from "@/lib/crypto/keypair";
 import { useApi } from "@/lib/contexts/ApiContext";
 import { useAuthContext } from "@/modules/auth/context/AuthContext";
 

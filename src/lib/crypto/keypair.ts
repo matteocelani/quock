@@ -6,7 +6,7 @@ import * as SecureStore from "expo-secure-store";
 import nacl from "tweetnacl";
 
 import { base64ToBytes, bytesToBase64 } from "@/lib/encoding/base64";
-import { ED25519_PUBLIC_KEY_BYTES, ED25519_SECRET_KEY_BYTES, ED25519_SEED_BYTES, KEYPAIR_SEED_STORE_KEY, SSH_ED25519_TYPE, SSH_LENGTH_PREFIX_BYTES } from "@/modules/auth/constants";
+import { ED25519_PUBLIC_KEY_BYTES, ED25519_SECRET_KEY_BYTES, ED25519_SEED_BYTES, KEYPAIR_SEED_STORE_KEY, SSH_ED25519_TYPE, SSH_LENGTH_PREFIX_BYTES } from "@/lib/crypto/constants";
 
 export interface Keypair {
   // 32 bytes; matches the raw form returned by tweetnacl.

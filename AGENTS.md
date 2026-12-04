@@ -50,7 +50,7 @@ Rules:
 1. **Brand neutrality.** App, README, LICENSE, and About screen state that Quock is not affiliated with Ollama, Inc. The Ollama logo and mascot are never used inside Quock.
 2. **MIT dual copyright preserved.** `LICENSE` keeps `Copyright (c) 2026 Matteo Celani` first and `Copyright (c) Ollama` second — never remove the Ollama line.
 3. **Cloud backend, in-process on-device models only.** The backend is `ollama.com`, and the ban is on the HOST, not on a path: no localhost discovery, no paired-desktop mode, nothing that assumes an `ollama` daemon. Every `ollama.com` route is fair game — including `/api/tags`, which on that host is the cloud's own catalogue, not a local install list. The one local runtime that ships is the in-process engine in `modules/on-device-llm/` (MLX on Apple, llama.cpp on Android), which runs small models inside the app and lists and downloads them anonymously from `registry.ollama.ai` and the download host it redirects to. If a feature requires any other runtime running outside the app, it does not ship.
-4. **Ed25519 device keypair auth.** Every `ollama.com` API call is signed via `signRequest()` in `src/modules/auth/lib/sign.ts`. Seed lives in `expo-secure-store` only. No OAuth, password, cookie, JWT.
+4. **Ed25519 device keypair auth.** Every `ollama.com` API call is signed via `signRequest()` in `src/lib/crypto/sign.ts`. Seed lives in `expo-secure-store` only. No OAuth, password, cookie, JWT.
 5. **The design system is owned in-repo.** No external design or UI libraries — every surface, primitive, and motion in Quock is built from `GlassOrb`, `Sheet`, `Button`, `Pressable`, the design tokens in `src/lib/design/`, and the Tailwind theme. Any new npm package requires explicit approval; justify it in the PR description.
 
 ---
@@ -108,7 +108,7 @@ Features today: `chat`, `auth`, `models`, `settings`.
 
 | Topic | Canonical file |
 | --- | --- |
-| API client + Ed25519 signing | `src/lib/api/client.ts` · `src/modules/auth/lib/sign.ts` |
+| API client + Ed25519 signing | `src/lib/api/client.ts` · `src/lib/crypto/sign.ts` |
 | API errors | `src/lib/api/errors.ts` |
 | Streaming wire shape (chat) | `src/modules/chat/api/chat.ts` |
 | Streaming pipeline (buffers, abort) | `src/modules/chat/lib/streamPipeline.ts` |

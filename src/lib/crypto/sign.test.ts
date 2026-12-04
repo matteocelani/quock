@@ -1,8 +1,8 @@
 import nacl from "tweetnacl";
 
 import { base64ToBytes } from "@/lib/encoding/base64";
-import { __deriveKeypairFromSeedForTest } from "@/modules/auth/lib/keypair";
-import { signRequest } from "@/modules/auth/lib/sign";
+import { __deriveKeypairFromSeedForTest } from "@/lib/crypto/keypair";
+import { signRequest } from "@/lib/crypto/sign";
 
 // Fixed-seed (all-zero) Ed25519 keypair makes `signRequest` deterministic across runs; matches RFC 8032 §7.1 "Test 1" so the test is reproducible.
 const ALL_ZERO_SEED = new Uint8Array(32);
