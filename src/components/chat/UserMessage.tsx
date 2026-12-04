@@ -62,9 +62,9 @@ function PersistedAttachmentChip({
     props.uri = resolvedUri;
     props.onOpen = (): void => onOpen(resolvedUri);
   }
-  // A scan read only up to the page cap keeps its tag for good.
+  // A scan read only up to the page cap keeps its tag for good, and so does a document the text budget cut.
   props.trim = pdfTrimOf(attachment.textContent);
-  // TODO(redesign): persist the wire's text trim per attachment (additive column) and pass it as isTextTrimmed here.
+  props.isTextTrimmed = attachment.isTextTrimmed;
   return <AttachmentChip {...props} />;
 }
 

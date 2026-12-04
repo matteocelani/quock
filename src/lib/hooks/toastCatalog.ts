@@ -134,6 +134,8 @@ export function editFailedToast(onTryAgain: () => void): ToastOptions {
   };
 }
 
+// Lands as the send starts; the sent tile keeps a lasting "Trimmed" tag, so the toast can leave.
+// design: 65-toasts.html#Toasts · PDF trimmed
 export function documentTrimmedToast(): ToastOptions {
   return {
     title: "Document trimmed",

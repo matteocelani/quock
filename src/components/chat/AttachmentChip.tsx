@@ -205,6 +205,7 @@ export function AttachmentChip({
       </Animated.View>
     );
   }
+  // The composer names a file without its extension (the meta line carries it); the sent tile keeps the full name.
   const label = fileLabel(filename, sizeBytes ?? 0);
   const FileIcon = isInvalid && isUnreadable ? FileX : FileText;
   return (
@@ -213,8 +214,9 @@ export function AttachmentChip({
         className="flex-row items-center bg-fill-tertiary"
         style={[
           // The row's height is a floor: at accessibility sizes its two lines push it taller instead of being clipped.
+          // A sent row never outgrows the bubble it sits over: a long name, or a large text size, middle-truncates instead.
           isSent
-            ? { minHeight: tile, paddingVertical: FILE.padY, paddingLeft: FILE.sentPadLeft, paddingRight: FILE.sentPadRight, gap: FILE.gap, borderRadius: tileRadius }
+            ? { minHeight: tile, maxWidth: componentLayout.userBubble.maxWidth, paddingVertical: FILE.padY, paddingLeft: FILE.sentPadLeft, paddingRight: FILE.sentPadRight, gap: FILE.gap, borderRadius: tileRadius }
             : { width: STRIP.fileRowWidth, minHeight: tile, paddingVertical: FILE.padY, paddingLeft: FILE.padLeft, paddingRight: FILE.padRight, gap: FILE.gap, borderRadius: tileRadius },
           borderStyle,
         ]}
@@ -232,7 +234,7 @@ export function AttachmentChip({
         </View>
         <View className={isSent ? "flex-shrink" : "flex-1"} style={{ gap: isSent ? FILE.sentTextGap : FILE.textGap }}>
           <Text className="font-sans font-semibold text-footnote text-foreground" numberOfLines={1} ellipsizeMode="middle">
-            {label.title}
+            {isSent ? filename : label.title}
           </Text>
           {trim !== undefined && trim !== null ? (
             <TrimTag trim={trim} />
