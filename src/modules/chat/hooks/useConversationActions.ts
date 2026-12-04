@@ -1,5 +1,5 @@
-// What a conversation can do to its own turns: retry, edit, branch, continue and the excerpt sends, each refused while
-// something it would race is running, so a double tap or an action racing a running reply never rewrites the rows twice.
+// What a conversation can do to its own turns: retry, edit, branch, continue and the excerpt sends, behind one "busy"
+// rule so a double tap or an action racing a running reply never rewrites the rows twice.
 
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -41,6 +41,12 @@ import { useHasToolsCapability } from "@/modules/models/hooks/useModelCapabiliti
 // A Try Again that fails again has nothing new to say, so it only leaves a trace in the log.
 function warnRetry(err: unknown): void {
   console.warn("useConversationActions: retry from a toast failed", err);
+}
+
+// What an action may run beside: an edit replaces a running reply, a branch copies rows a Continue does not touch.
+interface BusyExceptions {
+  isStreamAllowed?: boolean;
+  isContinueAllowed?: boolean;
 }
 
 export interface UseConversationActionsArgs {
@@ -92,24 +98,27 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
       activeChatIdRef.current = null;
     };
   }, [chatId]);
+  const isBusy = useCallback(
+    ({ isStreamAllowed = false, isContinueAllowed = false }: BusyExceptions = {}): boolean =>
+      isForkingRef.current || (!isStreamAllowed && isStreaming) || (!isContinueAllowed && isContinuingRef.current),
+    [isStreaming],
+  );
   const runRetry = useCallback(
     (assistantMessageId: MessageId, options?: RewriteOptions): void => {
-      if (isForkingRef.current) return;
-      if (isStreaming || isContinuingRef.current) return;
+      if (isBusy()) return;
       void retry(assistantMessageId, options).catch((err: unknown) => {
         console.error("useConversationActions: retry failed", err);
         toast(retryFailedToast((): void => void retry(assistantMessageId, options).catch(warnRetry)));
       });
     },
-    [isStreaming, retry, toast],
+    [isBusy, retry, toast],
   );
   // `resumeContent` is what the new chat sends on arrival ("Retry in a Branch", "Send in a Branch"). Try Again re-runs
   // the same branch; the ref is set once the callback exists.
   const runBranchRef = useRef<(id: MessageId, resume: string | null) => void>(() => undefined);
   const runBranch = useCallback(
     (upToMessageId: MessageId, resumeContent: string | null = null): void => {
-      if (isForkingRef.current) return;
-      if (isStreaming) return;
+      if (isBusy({ isContinueAllowed: true })) return;
       isForkingRef.current = true;
       setIsForking(true);
       createFork({ sourceId: chatId, upToMessageId })
@@ -134,7 +143,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
           setIsForking(false);
         });
     },
-    [chatId, createFork, isStreaming, router, setBranchResume, toast],
+    [chatId, createFork, isBusy, router, setBranchResume, toast],
   );
   runBranchRef.current = runBranch;
   const fork = useCallback(
@@ -145,9 +154,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
   );
   const runContinue = useCallback(
     (assistantMessageId: MessageId): void => {
-      if (isContinuingRef.current) return;
-      if (isForkingRef.current) return;
-      if (isStreaming || isContinuingRef.current) return;
+      if (isBusy()) return;
       isContinuingRef.current = true;
       continueTurn(assistantMessageId)
         .catch((err: unknown) => {
@@ -158,13 +165,12 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
           isContinuingRef.current = false;
         });
     },
-    [continueTurn, isStreaming, toast],
+    [continueTurn, isBusy, toast],
   );
   const runEdit = useCallback(
     (userMessageId: MessageId, newContent: string): void => {
-      if (isForkingRef.current) return;
       // A starting Continue is not abortable yet (no stream registered), and the edit would delete the row it resumes.
-      if (isContinuingRef.current) return;
+      if (isBusy({ isStreamAllowed: true })) return;
       // The edit leaves the composer only now: an older turn asked first, and a refused send keeps it in the field.
       stopEdit();
       // Editing mid-stream means "abandon this answer and re-ask". The pipeline's teardown is ownership-gated, so the
@@ -175,7 +181,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
         toast(editFailedToast((): void => void editAndResend(userMessageId, newContent).catch(warnRetry)));
       });
     },
-    [abort, editAndResend, isStreaming, stopEdit, toast],
+    [abort, editAndResend, isBusy, isStreaming, stopEdit, toast],
   );
   // Try Again on a failed excerpt turn sends the same one; set once the callbacks exist.
   const excerptAgainRef = useRef<{ deepDive: (excerpt: string) => void; webSearch: (excerpt: string) => void }>({
@@ -185,7 +191,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
   // Sending mid-stream would overwrite the chat's single AbortController and orphan the running stream.
   const deepDive = useCallback(
     (excerpt: string): boolean => {
-      if (isStreaming || isContinuingRef.current || isForkingRef.current) return false;
+      if (isBusy()) return false;
       void send({
         text: excerptPrompt(deepDiveInstruction ?? DEFAULT_DEEP_DIVE_INSTRUCTION, excerpt),
         // `send` grants tools off this flag only, so omitting it made deep dive the one path that ignored the globe.
@@ -196,11 +202,11 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
       });
       return true;
     },
-    [deepDiveInstruction, isStreaming, send, toast, webSearchEnabled],
+    [deepDiveInstruction, isBusy, send, toast, webSearchEnabled],
   );
   const webSearch = useCallback(
     (excerpt: string): boolean => {
-      if (isStreaming || isContinuingRef.current || isForkingRef.current) return false;
+      if (isBusy()) return false;
       void send({
         text: excerptPrompt(webSearchInstruction ?? DEFAULT_WEB_SEARCH_INSTRUCTION, excerpt),
         webSearch: true,
@@ -210,7 +216,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
       });
       return true;
     },
-    [isStreaming, send, toast, webSearchInstruction],
+    [isBusy, send, toast, webSearchInstruction],
   );
   excerptAgainRef.current = { deepDive, webSearch };
   // An unresolvable key means the renderer and the cache disagree, worth a log: it was emitted from this array a frame ago.
