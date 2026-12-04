@@ -18,6 +18,7 @@ import { useBranchParent } from "@/modules/chat/hooks/useBranchParent";
 import { useRewriteChoice } from "@/modules/chat/hooks/useRewriteChoice";
 import { useSelectVersion } from "@/modules/chat/hooks/useSelectVersion";
 import { useBranchResumeStore } from "@/modules/chat/stores/branchResume.store";
+import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { laterTurnsCopy } from "@/modules/chat/lib/laterTurnsCopy";
 import { BranchBanner } from "@/components/chat/BranchBanner";
 import { LaterTurnsSheet } from "@/components/chat/LaterTurnsSheet";
@@ -133,6 +134,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
   const deepDiveInstruction = useSettingsStore((s) => s.deepDiveInstruction);
   const webSearchInstruction = useSettingsStore((s) => s.webSearchInstruction);
   const toast = useToast();
+  const stopEdit = useEditMessageStore((st) => st.stopEdit);
   // A ref, not the mutation's isPending: that flips a render later, so a double-fired tap would still copy twice. Also
   // read by regenerate, retry and edit, which rewrite rows the copy may not have reached yet.
   const isForkingRef = useRef<boolean>(false);
@@ -251,6 +253,8 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
       if (isForkingRef.current) return;
       // A starting Continue is not abortable yet (no stream registered), and the edit would delete the row it resumes.
       if (isContinuingRef.current) return;
+      // The edit leaves the composer only now: an older turn asked first, and a refused send keeps it in the field.
+      stopEdit();
       // Editing mid-stream means "abandon this answer and re-ask": abort the in-flight stream, then resend. The
       // pipeline's teardown is ownership-gated, so the aborted stream can't tear down the fresh one that replaces it.
       if (isStreaming) {
@@ -266,7 +270,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
         });
       });
     },
-    [abort, editAndResend, isStreaming, toast],
+    [abort, editAndResend, isStreaming, stopEdit, toast],
   );
   // Both actions resolve the same way, and an unresolvable key means the renderer and the cache disagree — worth a log,
   // not just a toast, since the key was emitted from this very array a frame earlier.
@@ -348,6 +352,12 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
     runEdit: handleEdit,
     runBranch: handleBranch,
   });
+  // Sending an edit in a branch hands it to the new chat (a failed branch's Try Again still carries it), so it leaves here.
+  const { kind: rewriteKind, confirmBranch } = rewrite;
+  const handleConfirmBranch = useCallback((): void => {
+    if (rewriteKind === "edit") stopEdit();
+    confirmBranch();
+  }, [confirmBranch, rewriteKind, stopEdit]);
   const selectVersion = useSelectVersion(chatId);
   const branchParent = useBranchParent(chatId, data?.chat.parentChatId ?? null);
   const handleOpenParent = useCallback(
@@ -478,7 +488,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
         visible={rewrite.kind !== null}
         copy={laterTurnsCopy(rewrite.kind ?? "retry")}
         onDeleteLater={rewrite.confirmDeleteLater}
-        onBranch={rewrite.confirmBranch}
+        onBranch={handleConfirmBranch}
         onCancel={rewrite.cancel}
       />
       <ExcerptMenu

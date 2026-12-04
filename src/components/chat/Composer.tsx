@@ -35,7 +35,7 @@ export interface ComposerProps {
   // wrong-item removal during re-renders. UiAttachment.id already exists as the React list key below.
   onRemoveAttachment: (id: string) => void;
   onAttach: (file: UiAttachment) => void;
-  // Sends an edited user message: the thread is rewritten from that turn.
+  // Sends an edited user message: the thread is rewritten from that turn. The owner stops the edit once it is sent.
   onEditSend: (messageId: MessageId, content: string) => void;
   // The one-line disclaimer sits under the composer on Home only.
   shouldShowDisclaimer?: boolean;
@@ -140,8 +140,8 @@ export function Composer({
     if (editingId !== null) {
       if (!model || !hasText) return;
       haptics.light();
+      // Editing ends once the edit is really sent: an older turn asks first, and Cancel keeps the edit in the field.
       onEditSend(editingId, text.trim());
-      stopEdit();
       return;
     }
     if (sendingRef.current || !isSendEnabled) return;
@@ -187,7 +187,6 @@ export function Composer({
     model,
     onClearAttachments,
     onEditSend,
-    stopEdit,
     send,
     text,
     validatedAttachments,
