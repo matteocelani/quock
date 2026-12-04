@@ -25,6 +25,8 @@ export interface EmptyStateProps {
   heroOverride?: HeroCopy;
 }
 
+// design: 10-home.html#Home · empty
+// design: 10-home.html#Home · evening
 export function EmptyState({ isCompact = false, isHidden = false, room, heroOverride }: EmptyStateProps): React.ReactElement {
   const layout = componentLayout.emptyState;
   const tile = componentLayout.tile[isCompact ? "sm" : "lg"].size;

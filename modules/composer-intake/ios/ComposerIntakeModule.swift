@@ -4,7 +4,7 @@ import UIKit
 import UniformTypeIdentifiers
 
 // Images that reach the composer from outside its field: Paste in the field's edit menu, and a drag from another app
-// dropped on the card. Both are written to the cache as a JPEG or PNG file and handed to JS as a plain description, so
+// dropped on the card. It also gives the field Shift-Return for a line break on a hardware keyboard. Both are written to the cache as a JPEG or PNG file and handed to JS as a plain description, so
 // the attachment draft treats them exactly like a photo picked from the library.
 public class ComposerIntakeModule: Module {
   public func definition() -> ModuleDefinition {
@@ -100,6 +100,11 @@ final class PasteInterceptor {
       #selector(UITextView.canPerformAction(_:withSender:)),
       #selector(UITextView.quock_canPerformAction(_:withSender:))
     )
+    swizzle(
+      UITextView.self,
+      #selector(getter: UIResponder.keyCommands),
+      #selector(getter: UITextView.quock_keyCommands)
+    )
   }
 
   // Pasted text still goes to the field. Only an image with no text on the pasteboard is taken here.
@@ -134,6 +139,24 @@ extension UITextView {
   @objc func quock_paste(_ sender: Any?) {
     if isFirstResponder, PasteInterceptor.shared.takesPaste() { return }
     quock_paste(sender)
+  }
+
+  // Return sends from the composer, so Shift-Return on a hardware keyboard is how a line break gets in. It is offered
+  // only while the composer's field is the one being typed in.
+  @objc var quock_keyCommands: [UIKeyCommand]? {
+    let inherited = self.quock_keyCommands
+    guard isFirstResponder, PasteInterceptor.shared.isActive else { return inherited }
+    let lineBreak = UIKeyCommand(input: "\r", modifierFlags: .shift, action: #selector(UITextView.quock_insertLineBreak(_:)))
+    lineBreak.wantsPriorityOverSystemBehavior = true
+    return (inherited ?? []) + [lineBreak]
+  }
+
+  // React Native turns a typed "\n" into a submit; the flag it keeps for pasted text lets this one through as text.
+  @objc func quock_insertLineBreak(_ sender: Any?) {
+    if responds(to: NSSelectorFromString("textWasPasted")) {
+      setValue(true, forKey: "textWasPasted")
+    }
+    insertText("\n")
   }
 
   @objc func quock_canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {

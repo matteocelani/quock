@@ -15,7 +15,8 @@ import { baseAnimationDurationMs, springEasing } from "@/lib/design/motion";
 import { withAlpha } from "@/lib/design/color";
 import { componentLayout, opacity, strokeWidth, timingsNamed } from "@/lib/design/tokens";
 
-export type ListRowTone = "default" | "accent" | "danger";
+// `muted` is an unavailable row that stays to give its reason: the title steps down to secondary.
+export type ListRowTone = "default" | "accent" | "danger" | "muted";
 export type ListRowAccessory = "chevron" | "updown" | "external" | "none";
 
 const ROW_ICON_SIZE = 17;
@@ -69,6 +70,7 @@ const TONE_CLASS: Record<ListRowTone, string> = {
   default: "text-label",
   accent: "text-primary",
   danger: "text-destructive",
+  muted: "text-label-secondary",
 };
 
 // design: 00-components.html#Components · Settings rows

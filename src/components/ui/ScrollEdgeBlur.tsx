@@ -15,7 +15,9 @@ export interface ScrollEdgeBlurProps {
   height: number;
   intensity: number;
   // The page colour washed over the blur, solid at the edge and gone by `height`, so content leaves under it as the frames fade it.
-  fade?: { color: string; height: number };
+  // `solid` keeps the wash fully opaque for that distance from the edge before it starts to fade (the status bar, the
+  // strip under the composer), so nothing reads through where the frames show only the page.
+  fade?: { color: string; height: number; solid?: number };
   // The wash alone, no blur: an opaque surface (a sheet's list) fades its content into itself as the frames draw it.
   isFadeOnly?: boolean;
 }
@@ -34,11 +36,18 @@ export function ScrollEdgeBlur({
     Platform.OS === "ios"
       ? {}
       : { experimentalBlurMethod: "dimezisBlurView" as const };
+  // Where the opaque band ends, as a share of the wash, measured from the edge.
+  const solidShare = fade === undefined || fade.height <= 0 ? 0 : Math.min(1, Math.max(0, (fade.solid ?? 0) / fade.height));
   const wash =
     fade === undefined ? null : (
       <LinearGradient
         pointerEvents="none"
-        colors={isTop ? [fade.color, withAlpha(fade.color, 0)] : [withAlpha(fade.color, 0), fade.color]}
+        colors={
+          isTop
+            ? [fade.color, fade.color, withAlpha(fade.color, 0)]
+            : [withAlpha(fade.color, 0), fade.color, fade.color]
+        }
+        locations={isTop ? [0, solidShare, 1] : [0, 1 - solidShare, 1]}
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}
         style={{ position: "absolute", left: 0, right: 0, height: fade.height, ...(isTop ? { top: 0 } : { bottom: 0 }) }}
