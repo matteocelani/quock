@@ -8,7 +8,14 @@ import {
   pauseOnDevicePull,
   pullOnDeviceModel,
 } from "@/lib/onDevice/onDeviceLLM";
+import { useDb } from "@/lib/contexts/DbContext";
 import { queryKeys } from "@/lib/hooks/queryKeys";
+import { modelReadyToast } from "@/lib/hooks/toastCatalog";
+import { useToast } from "@/lib/hooks/useToast";
+import { useUIStore } from "@/lib/stores/ui.store";
+import { useActiveChatStore } from "@/modules/chat/stores/activeChat.store";
+import { formatModelName } from "@/modules/models/lib/formatModelName";
+import { formatModelBytes } from "@/modules/models/lib/localModels";
 import { useOnDeviceDownloadsStore } from "@/modules/models/stores/onDeviceDownloads.store";
 
 export interface UseCreateOnDeviceModelResult {
@@ -19,6 +26,8 @@ export interface UseCreateOnDeviceModelResult {
 
 export function useCreateOnDeviceModel(): UseCreateOnDeviceModelResult {
   const queryClient = useQueryClient();
+  const { chats } = useDb();
+  const toast = useToast();
   const begin = useOnDeviceDownloadsStore((s) => s.begin);
   const setProgress = useOnDeviceDownloadsStore((s) => s.setProgress);
   const setFailed = useOnDeviceDownloadsStore((s) => s.setFailed);
@@ -34,7 +43,22 @@ export function useCreateOnDeviceModel(): UseCreateOnDeviceModelResult {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.onDeviceInstalled(),
       });
+      const total = useOnDeviceDownloadsStore.getState().downloads.get(model)?.total ?? 0;
       clear(model);
+      // The picker's row already says it while the picker is open; finished elsewhere, a toast says it and offers Use.
+      if (useUIStore.getState().modelPickerOpen) return;
+      toast(
+        modelReadyToast(formatModelName(model), formatModelBytes(total), (): void => {
+          const chatId = useActiveChatStore.getState().chatId;
+          if (chatId === null) return;
+          const previous = queryClient.getQueryData<string | null>(queryKeys.chatModel(chatId));
+          queryClient.setQueryData(queryKeys.chatModel(chatId), model);
+          chats.setModel(chatId, model).catch((err: unknown) => {
+            console.warn("useCreateOnDeviceModel: could not use the model", err);
+            queryClient.setQueryData(queryKeys.chatModel(chatId), previous ?? null);
+          });
+        }),
+      );
     },
     onError: (err, model) => {
       const download = useOnDeviceDownloadsStore.getState().downloads.get(model);
