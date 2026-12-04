@@ -68,3 +68,15 @@ export function notifyAskToast(
     action: { label: "Notify Me", onPress: onNotify },
   };
 }
+
+export type ChatChange = "delete" | "rename" | "pin" | "unpin";
+
+// A change to one chat that never reached the database: the reason is the device, the way out is to try again.
+export function chatChangeFailedToast(change: ChatChange, onRetry: () => void): ToastOptions {
+  return {
+    title: `Couldn't ${change} the chat.`,
+    description: "Quock couldn't save the change on this iPhone.",
+    tone: "error",
+    action: { label: "Try Again", onPress: onRetry },
+  };
+}
