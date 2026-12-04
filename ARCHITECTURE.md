@@ -30,6 +30,8 @@ src/modules/<feature>/  →  src/lib/      logic, stores, repositories (never im
 - **`modules/`** never imports `components/`. Modules return intents (what happened); the screen decides what opens.
 - **`lib/`** never imports `modules/`.
 - **Views never touch `lib/db`** except for row types; reads and writes go through a module hook or repository.
+- **Feature modules** import each other in one order only: `auth` → `models` → `chat` → `settings` (a later one may import an
+  earlier one, never the reverse); no two folders import each other.
 
 ### 0 · Tokens and the device model
 
@@ -99,7 +101,7 @@ count updates the ledger in the same commit.
 | react-native primitives outside `ui/`; window, inset or `Platform` reads outside `lib/device` and `layout/`; a new `<Modal>` | ESLint `no-restricted-imports` / `no-restricted-syntax` |
 | Hand-written patterns (styled `<Text>`, `flex-row` + `gap`, numeric `style`, hand-made buttons) | `node scripts/check-ledger.cjs` |
 | Files over 300 lines, platform checks, copy that names a device | `node scripts/check-ledger.cjs` |
-| Every DESIGN.md device has a `resolveLayout` test case | `node scripts/check-ledger.cjs` |
+| Every DESIGN.md device has a `resolveLayout` test case, named exactly as its DESIGN.md › Devices row | `node scripts/check-ledger.cjs` |
 | Unused design tokens; stale generated tokens; the screen catalogue | `design/scripts/check-tokens.cjs` · `export-tokens.cjs --check` · `catalogue.cjs --check` |
 
 ## Phases
