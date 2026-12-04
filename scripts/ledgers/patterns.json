@@ -140,7 +140,6 @@
     "src/components/chat/ComposerView.tsx": 2,
     "src/components/chat/EmptyState.tsx": 2,
     "src/components/chat/ReplyActions.tsx": 1,
-    "src/components/chat/SelectTextSheet.tsx": 1,
     "src/components/chat/SourcesRow.tsx": 1,
     "src/components/layout/FloatingHeader.tsx": 4,
     "src/components/settings/AboutView.tsx": 3,
@@ -205,18 +204,18 @@
     "src/components/ui/Sheet.tsx": 1
   },
   "file-lines": {
-    "src/components/chat/AssistantMessage.tsx": 432,
+    "src/components/chat/AssistantMessage.tsx": 430,
     "src/components/chat/ChatHistoryView.tsx": 307,
-    "src/components/chat/ChatHome.tsx": 515,
+    "src/components/chat/ChatHome.tsx": 503,
     "src/components/chat/ChatRow.tsx": 355,
     "src/components/chat/ComposerView.tsx": 387,
-    "src/components/chat/MessageList.tsx": 338,
+    "src/components/chat/MessageList.tsx": 336,
     "src/components/chat/ThinkingBlock.tsx": 389,
     "src/components/models/LocalModels.tsx": 320,
     "src/components/models/ModelPickerView.tsx": 546,
     "src/components/models/ModelRows.tsx": 411,
     "src/components/ui/ListRow.tsx": 306,
-    "src/components/ui/Markdown.tsx": 594,
+    "src/components/ui/Markdown.tsx": 590,
     "src/components/ui/markdown/highlight.ts": 352,
     "src/components/ui/markdown/mathText.ts": 524,
     "src/components/ui/markdown/parseMarkdown.ts": 456,
@@ -224,9 +223,9 @@
     "src/lib/db/chatRepository.ts": 434,
     "src/lib/db/messageRepository.ts": 370,
     "src/lib/db/schema.ts": 378,
-    "src/modules/chat/hooks/useSendMessage.ts": 981,
+    "src/modules/chat/hooks/useSendMessage.ts": 978,
     "src/modules/chat/lib/sendHelpers.ts": 323,
-    "src/modules/chat/lib/streamPipeline.ts": 752
+    "src/modules/chat/lib/streamPipeline.ts": 738
   },
   "device-name": {
     "app/c/index.tsx": 1,

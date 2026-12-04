@@ -5,14 +5,11 @@
   ],
   "view-db": [
     "app/_layout.tsx -> src/lib/contexts/DbContext.tsx",
-    "app/_layout.tsx -> src/lib/db/types.ts",
-    "src/components/chat/ChatActionsMenu.tsx -> src/lib/contexts/DbContext.tsx",
-    "src/components/chat/ChatHistoryPanel.tsx -> src/lib/contexts/DbContext.tsx"
+    "app/_layout.tsx -> src/lib/db/types.ts"
   ],
   "upward": [
     "src/components/ui/Sheet.tsx -> src/components/global/ToastContext.tsx",
-    "src/components/ui/markdown/NativeMarkdown.tsx -> src/components/global/SelectionActionsContext.tsx",
-    "src/components/ui/markdown/NativeMarkdown.tsx -> src/components/global/previewSelection.ts"
+    "src/components/ui/markdown/NativeMarkdown.tsx -> src/components/global/SelectionActionsContext.tsx"
   ],
   "kit-module": [
     "src/components/layout/FloatingHeader.tsx -> src/modules/chat/hooks/useIsNewChat.ts",
