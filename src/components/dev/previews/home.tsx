@@ -264,6 +264,7 @@ const dbFile = (id: number, messageId: number, filename: string, mimeType: strin
   sizeBytes,
   textContent,
   derivedFrom: null,
+  isTextTrimmed: false,
 });
 
 // The user-side Conversation frames: the real ChatHome under the real header, fed from a seeded cache (no network, no DB).

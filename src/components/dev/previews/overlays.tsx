@@ -165,6 +165,8 @@ function pdfOf(messageId: number): DbAttachment {
     sizeBytes: 2_516_582,
     textContent: null,
     derivedFrom: null,
+    // The frame's state: the lease went past the text budget.
+    isTextTrimmed: true,
   };
 }
 

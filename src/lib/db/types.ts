@@ -79,6 +79,8 @@ export interface DbAttachment {
   // Set when the app derived this row from another attachment (a rendered PDF page): shown to the model, hidden from
   // the bubble, since the user attached the document and not its pages.
   derivedFrom: AttachmentId | null;
+  // The character budget cut this document's text on the wire; the sent tile keeps a lasting "Trimmed" tag.
+  isTextTrimmed: boolean;
 }
 
 // One durable note the model saved about the user. Account-scoped in storage; the account id never leaves the repository.

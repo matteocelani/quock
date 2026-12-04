@@ -17,6 +17,7 @@ function row(over: Partial<DbAttachment>): DbAttachment {
     sizeBytes: 0,
     textContent: null,
     derivedFrom: null,
+    isTextTrimmed: false,
     ...over,
   };
 }
