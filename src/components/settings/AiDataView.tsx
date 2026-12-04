@@ -23,6 +23,7 @@ import { Section } from "@/components/ui/Section";
 import { OLLAMA_LINKS } from "@/lib/api/config";
 import { withAlpha } from "@/lib/design/color";
 import { componentLayout, opacity } from "@/lib/design/tokens";
+import { linkFailedToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -53,6 +54,7 @@ function WashedIcon({ icon: Icon, color, box, radius, glyph }: WashedIconProps):
   );
 }
 
+// design: 50-settings.html#Settings · AI data
 export function AiDataView({ sample }: { sample?: SettingsSample }): React.ReactElement {
   const colors = useThemeColors();
   const toast = useToast();
@@ -67,7 +69,7 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
   const openPrivacy = useCallback((): void => {
     WebBrowser.openBrowserAsync(OLLAMA_LINKS.privacy).catch((err: unknown) => {
       console.warn("AiDataView: failed to open Ollama's privacy policy", err);
-      toast({ title: "Could not open link", tone: "error" });
+      toast(linkFailedToast(OLLAMA_LINKS.privacy));
     });
   }, [toast]);
   return (
@@ -75,6 +77,7 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
       title="AI Data Sharing"
       testID="settings-ai-data-page"
       isAtEnd={sample?.isAtEnd}
+      // design: 50-settings.html#Settings · delete all data
       overlays={
         <ConfirmDialog
           visible={isConfirmOpen || sample?.overlay === "delete-all"}
@@ -132,6 +135,7 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
       >
         <ListRow label="Ollama’s privacy policy" tone="accent" accessory="external" onPress={openPrivacy} />
       </Section>
+      {/* design: 50-settings.html#Settings · AI data bottom */}
       {isSharing ? (
         <Section card={false} footer="Cloud models stop; your chats stay. On-device models keep working.">
           <Button variant="card" size="lg" fullWidth onPress={stopSharing} testID="ai-data-stop">

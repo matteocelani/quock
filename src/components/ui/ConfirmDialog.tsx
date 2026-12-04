@@ -3,6 +3,7 @@
 import clsx from "clsx";
 import React, { useEffect } from "react";
 import {
+  BackHandler,
   Pressable as RNPressable,
   Text,
   TextInput,
@@ -124,6 +125,17 @@ export function ConfirmDialog({
       duration: baseAnimationDurationMs,
     });
   }, [visible, scale, cardOpacity]);
+  // Drawn inline over a page, the dialog takes Android's back itself, or back would pop the page under it.
+  useEffect(() => {
+    if (!visible) return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", (): boolean => {
+      onCancel();
+      return true;
+    });
+    return () => {
+      subscription.remove();
+    };
+  }, [visible, onCancel]);
   const cardAnimatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
     opacity: cardOpacity.value,

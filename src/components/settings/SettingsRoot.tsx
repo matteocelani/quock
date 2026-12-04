@@ -24,14 +24,16 @@ import { ListRow } from "@/components/ui/ListRow";
 import { Pressable } from "@/components/ui/Pressable";
 import { Section } from "@/components/ui/Section";
 import { Switch } from "@/components/ui/Switch";
-import { componentLayout, iconSize, size } from "@/lib/design/tokens";
+import { anchorRelativeTo } from "@/components/ui/markdown/anchorRect";
+import { size } from "@/lib/design/tokens";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
+import { signOutFailedToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
 import { isAnswerNotificationSupported } from "@/lib/notifications/answerNotification";
 import { isOnDeviceSupported } from "@/lib/onDevice/onDeviceLLM";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { useUIStore } from "@/lib/stores/ui.store";
-import { useTheme, useThemeColors, type ThemeMode } from "@/lib/theme/ThemeContext";
+import { useTheme, type ThemeMode } from "@/lib/theme/ThemeContext";
 import type { AnchorRect } from "@/lib/types/geometry";
 import { useAuth, useSignOut } from "@/modules/auth/hooks/useAuth";
 import { useStartSignIn } from "@/modules/auth/hooks/useStartSignIn";
@@ -61,9 +63,9 @@ export interface SettingsRootProps {
   sample?: SettingsSample;
 }
 
+// design: 50-settings.html#Settings · AX3
 export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement {
   const router = useRouter();
-  const colors = useThemeColors();
   const isLargeText = useIsLargeText();
   const toast = useToast();
   const { user, isAuthenticated } = useAuth();
@@ -86,9 +88,15 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
   const [themeAnchor, setThemeAnchor] = useState<AnchorRect | null>(
     sample?.overlay === "theme" ? SAMPLE_THEME_ANCHOR : null,
   );
+  const pageRef = useRef<View>(null);
+  // Measured against the page the menu is laid out in, so Android's viewport offset cancels out.
   const openThemeMenu = useCallback((): void => {
+    const page = pageRef.current;
     themeRowRef.current?.measureInWindow((x, y, width, height) => {
-      setThemeAnchor({ top: y, bottom: y + height, left: x, width });
+      if (!page) return;
+      page.measureInWindow((originX, originY) => {
+        setThemeAnchor(anchorRelativeTo({ x, y, width, height }, { x: originX, y: originY }));
+      });
     });
   }, []);
   const pickTheme = useCallback(
@@ -99,6 +107,7 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
     [setThemeMode],
   );
   const isSignedIn = sample?.isSignedIn ?? isAuthenticated;
+  const retrySignOutRef = useRef<() => void>(() => undefined);
   const handleSignOut = useCallback((): void => {
     // With no account (on-device only) the same row signs in.
     if (!isAuthenticated) {
@@ -107,9 +116,10 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
     }
     signOut().catch((err: unknown) => {
       console.warn("SettingsRoot: signOut failed", err);
-      toast({ title: "Sign-out failed", tone: "error" });
+      toast(signOutFailedToast((): void => retrySignOutRef.current()));
     });
   }, [isAuthenticated, signOut, startSignIn, toast]);
+  retrySignOutRef.current = handleSignOut;
   const userName = sample?.name ?? user?.name ?? "Guest";
   const userEmail = sample?.email ?? user?.email ?? "";
   const modelLabel = sample?.modelLabel ?? (selected.model ? formatModelName(selected.model.name) : "Not set");
@@ -126,6 +136,7 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
       testID="settings-root"
       isAtEnd={sample?.isAtEnd}
       initialScrollY={sample?.scrollY}
+      overlayOriginRef={pageRef}
       overlays={
         <>
           <ThemeMenu
@@ -146,9 +157,11 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
         </>
       }
     >
+      {/* design: 50-settings.html#Settings · top */}
       <Pressable
-        onPress={(): void => router.push("/settings/account")}
-        accessibilityLabel={`Account, ${userName}`}
+        // Without an account there is nothing for Account to show: the header signs in, as the Sign In pill does.
+        onPress={(): void => (isSignedIn ? router.push("/settings/account") : startSignIn())}
+        accessibilityLabel={isSignedIn ? `Account, ${userName}` : `${userName}, Sign In`}
         testID="settings-profile"
         scale={1}
       >
@@ -228,26 +241,16 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
       </Section>
       <Section>
         <ListRow
-          leading={
-            <View
-              className="items-center justify-center bg-fill-tertiary"
-              style={{
-                width: isLargeText ? componentLayout.listSection.iconTileLarge : componentLayout.listSection.iconTile,
-                height: isLargeText ? componentLayout.listSection.iconTileLarge : componentLayout.listSection.iconTile,
-                borderRadius: isLargeText
-                  ? componentLayout.listSection.iconTileLargeRadius
-                  : componentLayout.listSection.iconTileRadius,
-              }}
-            >
-              <QuockSvg width={iconSize.xl} height={iconSize.xl} color={colors.foreground} />
-            </View>
-          }
+          renderGlyph={(color, scale): React.ReactNode => (
+            <QuockSvg width={size.iconRowBear * scale} height={size.iconRowBear * scale} color={color} />
+          )}
           label="About Quock"
           accessory="chevron"
           onPress={(): void => router.push("/settings/about")}
           testID="settings-about"
         />
       </Section>
+      {/* design: 50-settings.html#Settings · bottom */}
       <Button variant={isSignedIn ? "cardDestructive" : "card"} size="lg" fullWidth onPress={handleSignOut} testID="settings-signout">
         {isSignedIn ? "Sign Out" : "Sign In"}
       </Button>

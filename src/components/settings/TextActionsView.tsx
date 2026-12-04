@@ -16,6 +16,7 @@ const ROW_PAD_Y = 12;
 const ROW_BODY_GAP = 2;
 const SUBTITLE_LINES = 4;
 
+// design: 50-settings.html#Settings · text actions
 export function TextActionsView(): React.ReactElement {
   const router = useRouter();
   const deepDive = useSettingsStore((s) => s.deepDiveInstruction);

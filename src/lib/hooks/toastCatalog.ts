@@ -56,6 +56,25 @@ export function linkFailedToast(url: string): ToastOptions {
   };
 }
 
+// Mail has no account to send from: the address goes in the body and on the clipboard.
+export function noMailAccountToast(address: string): ToastOptions {
+  return {
+    title: "No Mail account on this iPhone",
+    description: `Write to ${address}.`,
+    tone: "info",
+    action: copyAction("Copy Address", address),
+  };
+}
+
+export function signOutFailedToast(onRetry: () => void): ToastOptions {
+  return {
+    title: "Couldn't sign out.",
+    description: "Check your connection, then try again.",
+    tone: "error",
+    action: { label: "Try Again", onPress: onRetry },
+  };
+}
+
 export function notifyAskToast(
   chatTitle: string,
   onNotify: () => void,
