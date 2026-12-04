@@ -1,8 +1,8 @@
 // Resolves a unit key back to its plain text, so the excerpt is derived from the reply on demand rather than mirrored
 // into the UI store — the same contract the select-text sheet follows.
 
-import { groupIntoUnits } from "@/components/ui/markdown/groupIntoUnits";
-import { parseMarkdown } from "@/components/ui/markdown/parseMarkdown";
+import { groupIntoUnits } from "@/lib/markdown/groupIntoUnits";
+import { parseMarkdown } from "@/lib/markdown/parseMarkdown";
 
 export function excerptTextForKey(source: string, unitKey: string): string {
   for (const unit of groupIntoUnits(parseMarkdown(source))) {

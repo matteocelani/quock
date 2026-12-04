@@ -1,9 +1,9 @@
-import { parseMarkdown } from "@/components/ui/markdown/parseMarkdown";
+import { parseMarkdown } from "@/lib/markdown/parseMarkdown";
 import {
   buildPayload,
   inlineToRuns,
   segmentBlocks,
-} from "@/components/ui/markdown/selectableDoc";
+} from "@/lib/markdown/selectableDoc";
 import { nativeText } from "@/lib/design/tokens";
 
 describe("segmentBlocks", () => {

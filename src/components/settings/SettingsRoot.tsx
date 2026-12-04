@@ -24,7 +24,7 @@ import { ListRow } from "@/components/ui/ListRow";
 import { Pressable } from "@/components/ui/Pressable";
 import { Section } from "@/components/ui/Section";
 import { Switch } from "@/components/ui/Switch";
-import { anchorRelativeTo } from "@/components/ui/markdown/anchorRect";
+import { anchorRelativeTo } from "@/lib/geometry/anchorRect";
 import { componentLayout, size } from "@/lib/design/tokens";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { signOutFailedToast } from "@/lib/hooks/toastCatalog";

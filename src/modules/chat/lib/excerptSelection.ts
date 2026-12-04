@@ -1,7 +1,7 @@
 // The menu hands back `${messageId}:${unitKey}`; the text is resolved from the loaded reply here, so it is never
 // mirrored into the UI store and always matches what the message says now.
 
-import { excerptTextForKey } from "@/components/ui/markdown/excerptText";
+import { excerptTextForKey } from "@/lib/markdown/excerptText";
 import type { DbMessage } from "@/lib/db/types";
 import { asMessageId } from "@/lib/types/ids";
 

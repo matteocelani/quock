@@ -1,4 +1,4 @@
-import { markdownToPlainText } from "@/components/ui/markdown/toPlainText";
+import { markdownToPlainText } from "@/lib/markdown/toPlainText";
 
 describe("markdownToPlainText", () => {
   it("strips inline styling but keeps the words", () => {

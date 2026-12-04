@@ -1,4 +1,4 @@
-import { anchorRelativeTo } from "@/components/ui/markdown/anchorRect";
+import { anchorRelativeTo } from "@/lib/geometry/anchorRect";
 
 // Logged off the device the bug was found on: 1200x2670 at 408dpi, so 470.6dp wide with a 43.1dp status bar.
 const unit = { x: 7, y: 241, width: 456, height: 422 };

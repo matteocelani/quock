@@ -1,6 +1,6 @@
-import { excerptTextForKey } from "@/components/ui/markdown/excerptText";
-import { groupIntoUnits } from "@/components/ui/markdown/groupIntoUnits";
-import { parseMarkdown } from "@/components/ui/markdown/parseMarkdown";
+import { excerptTextForKey } from "@/lib/markdown/excerptText";
+import { groupIntoUnits } from "@/lib/markdown/groupIntoUnits";
+import { parseMarkdown } from "@/lib/markdown/parseMarkdown";
 
 const SOURCE = "## Caveats\n\nMind the gap.\n\n- first item\n- second item\n";
 

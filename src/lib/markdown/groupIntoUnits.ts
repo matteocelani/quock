@@ -1,11 +1,11 @@
 // Groups parsed blocks into long-press "excerpt units": a heading glues its body into one section, outside a heading
 // each block is atomic, and a top-level list atomizes to items. Keys are stable so the UI can highlight one unit.
 
-import { type BlockNode } from "@/components/ui/markdown/parseMarkdown";
+import { type BlockNode } from "@/lib/markdown/parseMarkdown";
 import {
   blockToPlainText,
   inlineToPlainText,
-} from "@/components/ui/markdown/toPlainText";
+} from "@/lib/markdown/toPlainText";
 
 // One entry per source block: a single unit (text + key), or per-item entries for a top-level list that atomizes.
 export type ExcerptUnit =

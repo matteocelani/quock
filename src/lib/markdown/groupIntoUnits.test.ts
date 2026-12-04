@@ -1,5 +1,5 @@
-import { parseMarkdown } from "@/components/ui/markdown/parseMarkdown";
-import { groupIntoUnits } from "@/components/ui/markdown/groupIntoUnits";
+import { parseMarkdown } from "@/lib/markdown/parseMarkdown";
+import { groupIntoUnits } from "@/lib/markdown/groupIntoUnits";
 
 function units(md: string): ReturnType<typeof groupIntoUnits> {
   return groupIntoUnits(parseMarkdown(md));

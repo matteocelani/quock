@@ -14,7 +14,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ListRow } from "@/components/ui/ListRow";
 import { Section } from "@/components/ui/Section";
 import { Switch } from "@/components/ui/Switch";
-import { anchorRelativeTo } from "@/components/ui/markdown/anchorRect";
+import { anchorRelativeTo } from "@/lib/geometry/anchorRect";
 import { componentLayout } from "@/lib/design/tokens";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { useThemeColors } from "@/lib/theme/ThemeContext";

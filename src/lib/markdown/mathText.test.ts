@@ -1,7 +1,7 @@
 import {
   mathToPlainText,
   mathToSegments,
-} from "@/components/ui/markdown/mathText";
+} from "@/lib/markdown/mathText";
 
 describe("mathToPlainText", () => {
   it("maps the operators models actually emit", () => {

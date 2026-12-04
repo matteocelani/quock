@@ -10,12 +10,12 @@ import {
   useOptionalSelectionActions,
   WEB_SEARCH_ACTION_ID,
 } from "@/components/global/SelectionActionsContext";
-import type { BlockNode } from "@/components/ui/markdown/parseMarkdown";
+import type { BlockNode } from "@/lib/markdown/parseMarkdown";
 import {
   buildPayload,
   type SelectableBlock,
   segmentBlocks,
-} from "@/components/ui/markdown/selectableDoc";
+} from "@/lib/markdown/selectableDoc";
 import { nativeText } from "@/lib/design/tokens";
 import { NativeSelectableText } from "@/lib/native/NativeSelectableText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";

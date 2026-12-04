@@ -1,7 +1,7 @@
 import {
   highlightCode,
   type HighlightedSegment,
-} from "@/components/ui/markdown/highlight";
+} from "@/lib/markdown/highlight";
 
 function totalLength(segments: HighlightedSegment[]): number {
   return segments.reduce((sum, s) => sum + s.text.length, 0);

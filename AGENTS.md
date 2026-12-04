@@ -124,7 +124,7 @@ Features today: `chat`, `auth`, `models`, `settings`.
 | Persistent store (MMKV) | `src/lib/stores/settings.store.ts` |
 | Sheet primitive (gesture, overlays slot) | `src/components/ui/Sheet.tsx` |
 | GlassOrb / Button primitives | `src/components/ui/{GlassOrb,Button}.tsx` |
-| Markdown parser (LLM-defensive) | `src/components/ui/markdown/parseMarkdown.ts` |
+| Markdown parser (LLM-defensive) | `src/lib/markdown/parseMarkdown.ts` |
 | Floating header pattern | `src/components/layout/FloatingHeader.tsx` |
 | Native selectable reply text, context menus (iOS, `modules/native-text/`, JS wrappers in `src/lib/native/`; Android and Jest fall back to the React renderer and the old excerpt menu) | `src/components/ui/markdown/NativeMarkdown.tsx` · `src/components/global/UserMessageMenu.tsx` |
 | Toast wording shared by 2+ call sites | `src/lib/hooks/toastCatalog.ts` (copy follows `design/v2/65-toasts.html`) |
@@ -304,14 +304,14 @@ Non-server hooks (theme, haptics, keyboard state) keep plain `useX` names.
 
 ### Markdown rendering (LLM-defensive)
 
-The parser at `src/components/ui/markdown/parseMarkdown.ts` is intentionally permissive about malformed LLM output:
+The parser at `src/lib/markdown/parseMarkdown.ts` is intentionally permissive about malformed LLM output:
 
 - Both `- ` and `* ` are valid bullet markers (CommonMark; LLMs emit either).
 - Whitespace-only inline code spans are skipped (orphan backticks would otherwise render as empty chips).
 - Paragraph source is sanitised before inline parsing: runs of 2+ backticks are stripped (LLM-emitted noise), whitespace is collapsed.
 - CommonMark-style emphasis: the `*` / `**` marker must hug non-whitespace on both sides, otherwise the asterisks stay as literal text.
 - LaTeX math: `$…$` / `\(…\)` inline, `$$…$$` / `\[…\]` display. Model prose is full of prices, so a `$` pair becomes math only when it hugs both delimiters, is not pure digits (`$5-$10`), and reaches across neither a code span nor a bracket it never opened; `\$` is a literal dollar. Display math owns its own block even when written inline with the prose, and an unterminated `$$` is bounded by the next blank line so a half-streamed equation costs one paragraph, not the whole reply.
-- No typesetting engine (that would be a new dependency): `src/components/ui/markdown/mathText.ts` translates the commands models actually emit into Unicode, italicises single-letter variables the way every math renderer does, and leaves an unknown command visible as source rather than guessing a word.
+- No typesetting engine (that would be a new dependency): `src/lib/markdown/mathText.ts` translates the commands models actually emit into Unicode, italicises single-letter variables the way every math renderer does, and leaves an unknown command visible as source rather than guessing a word.
 
 ### Testing
 

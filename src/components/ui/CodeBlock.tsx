@@ -17,7 +17,7 @@ import { withAlpha } from "@/lib/design/color";
 import { componentLayout, timingsNamed } from "@/lib/design/tokens";
 import Check from "lucide-react-native/icons/check";
 import Copy from "lucide-react-native/icons/copy";
-import { highlightCode } from "@/components/ui/markdown/highlight";
+import { highlightCode } from "@/lib/markdown/highlight";
 import { Pressable } from "@/components/ui/Pressable";
 
 const CODE = componentLayout.codeBlock;

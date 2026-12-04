@@ -1,8 +1,8 @@
 import {
   parseInline,
   parseMarkdown,
-} from "@/components/ui/markdown/parseMarkdown";
-import { markdownToPlainText } from "@/components/ui/markdown/toPlainText";
+} from "@/lib/markdown/parseMarkdown";
+import { markdownToPlainText } from "@/lib/markdown/toPlainText";
 
 describe("parseMarkdown", () => {
   it("emits a single paragraph for a single line of text", () => {

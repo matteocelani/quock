@@ -17,17 +17,17 @@ import { CodeBlock } from "@/components/ui/CodeBlock";
 import { withAlpha } from "@/lib/design/color";
 import { componentLayout, nativeText } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { anchorRelativeTo } from "@/components/ui/markdown/anchorRect";
-import { mathToSegments } from "@/components/ui/markdown/mathText";
+import { anchorRelativeTo } from "@/lib/geometry/anchorRect";
+import { mathToSegments } from "@/lib/markdown/mathText";
 import type { AnchorRect } from "@/lib/types/geometry";
 import {
   type BlockNode,
   type InlineNode,
   parseMarkdown,
-} from "@/components/ui/markdown/parseMarkdown";
-import { groupIntoUnits } from "@/components/ui/markdown/groupIntoUnits";
+} from "@/lib/markdown/parseMarkdown";
+import { groupIntoUnits } from "@/lib/markdown/groupIntoUnits";
 import { NativeMarkdown } from "@/components/ui/markdown/NativeMarkdown";
-import { blockToPlainText } from "@/components/ui/markdown/toPlainText";
+import { blockToPlainText } from "@/lib/markdown/toPlainText";
 import { isNativeSelectionSupported } from "@/lib/native/NativeSelectableText";
 
 // Hands the unit's message-scoped key and its on-screen bounds; the text is resolved from the reply when acted on.

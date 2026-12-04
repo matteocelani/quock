@@ -1,8 +1,8 @@
 // Turns parsed markdown into the document the native selectable text view draws: consecutive text blocks become one
 // segment (so a selection can span paragraphs), everything else stays a React block between segments.
 
-import { mathToSegments } from "@/components/ui/markdown/mathText";
-import type { BlockNode, InlineNode } from "@/components/ui/markdown/parseMarkdown";
+import { mathToSegments } from "@/lib/markdown/mathText";
+import type { BlockNode, InlineNode } from "@/lib/markdown/parseMarkdown";
 import { nativeText, type NativeTextStyleKey } from "@/lib/design/tokens";
 
 export interface SelectableRun {
