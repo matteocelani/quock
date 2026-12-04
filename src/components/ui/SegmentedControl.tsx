@@ -9,6 +9,7 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { Pressable } from "@/components/ui/Pressable";
+import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { toggleSpring } from "@/lib/design/motion";
 import { boxShadow, componentLayout } from "@/lib/design/tokens";
@@ -43,6 +44,7 @@ export function SegmentedControl<T extends string = string>({
   accessibilityLabel,
 }: SegmentedControlProps<T>): React.ReactElement {
   const isLargeText = useIsLargeText();
+  const haptics = useHaptics();
   const height = isLargeText ? SC.ax.height : SC.height;
   const inset = isLargeText ? SC.ax.inset : SC.inset;
   // Indicator positions in absolute px; hidden until the first layout measurement arrives.
@@ -94,7 +96,11 @@ export function SegmentedControl<T extends string = string>({
           // Pressable's animated wrapper has no definite height for flex-1 to resolve against.
           <Pressable
             key={opt.value}
-            onPress={(): void => onChange(opt.value)}
+            onPress={(): void => {
+              // A new segment plays Selection; the one already chosen stays silent.
+              if (!isSelected) haptics.selection();
+              onChange(opt.value);
+            }}
             disabled={disabled}
             scale={1}
             accessibilityRole="tab"

@@ -234,13 +234,11 @@ export function Composer({
       isSearchOn={webSearchEnabled}
       onToggleSearch={(): void => {
         setWebSearchEnabled(!webSearchEnabled);
-        haptics.light();
       }}
       hasThinking={hasThinking}
       isThinkingOn={thinkEnabled}
       onToggleThinking={(): void => {
         setThinkEnabled(!thinkEnabled);
-        haptics.light();
       }}
       isStopMode={isStopMode}
       isSendEnabled={isSendEnabled}

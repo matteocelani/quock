@@ -206,14 +206,12 @@ export function ChatRow({
   // Holds the deferred-action timer so we can cancel it if the row unmounts before it fires.
   const pendingActionRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Defer the action until the swipeable close animation finishes — otherwise its gesture handler stays armed and the row refuses to reopen on the next swipe.
-  // A light tap on pin: unlike delete there is no toast after it, so the hand needs the confirmation.
   const handlePinPress = useCallback((): void => {
-    haptics.light();
     swipeableRef.current?.close();
     pendingActionRef.current = setTimeout(() => {
       onPin(chat.id, !chat.isPinned);
     }, timingsNamed.swipeCloseTail);
-  }, [chat.id, chat.isPinned, haptics, onPin]);
+  }, [chat.id, chat.isPinned, onPin]);
   const handleDeletePress = useCallback((): void => {
     swipeableRef.current?.close();
     pendingActionRef.current = setTimeout(() => {
@@ -249,12 +247,12 @@ export function ChatRow({
     },
     [],
   );
+  // The row's Pressable plays the menu's Medium.
   const handleLongPress = useCallback((): void => {
-    haptics.medium();
     rowRef.current?.measureInWindow((x, y, width, height) => {
       onLongPress(chat, { x, y, width, height });
     });
-  }, [chat, haptics, onLongPress]);
+  }, [chat, onLongPress]);
   // A leading swipe narrows the row rather than pushing it off the drawer: its trailing edge stays where it was.
   const leadingShift = useSharedValue<number>(0);
   const rowStyle = useAnimatedStyle(() => ({

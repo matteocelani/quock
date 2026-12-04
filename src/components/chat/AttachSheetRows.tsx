@@ -24,7 +24,6 @@ function AttachTileImpl({ icon: IconComponent, label, isDisabled = false, onPres
     // Not Pressable's `disabled`: that dims the whole tile, where the frames keep its fill and quiet only the glyph and label.
     <Pressable
       {...(isDisabled ? {} : { onPress })}
-      haptic={!isDisabled}
       scale={isDisabled ? 1 : motion.scalePressDefault}
       accessibilityState={{ disabled: isDisabled }}
       accessibilityLabel={label}

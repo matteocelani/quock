@@ -5,7 +5,6 @@ import { CloudAPIError } from "@/lib/api/errors";
 import type { MessageRepository } from "@/lib/db/messageRepository";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useSettingsStore } from "@/lib/stores/settings.store";
-import type { UseHapticsResult } from "@/lib/hooks/useHaptics";
 import type { DbMemoryFact } from "@/lib/db/types";
 import { asChatId, asFactId, asMessageId, type FactId } from "@/lib/types/ids";
 import {
@@ -117,8 +116,6 @@ function makeCtx() {
   const setToolActivity = jest.fn();
   const setReasoning = jest.fn();
   const endStream = jest.fn();
-  const light = jest.fn();
-
   const ctx: RunStreamContext = {
     client: {} as ApiClient,
     chatId: CHAT_ID,
@@ -129,7 +126,6 @@ function makeCtx() {
     updateProgress: jest.fn(),
     setToolActivity,
     setReasoning,
-    haptics: { light } as unknown as UseHapticsResult,
     controllerRef: { current: null as AbortController | null },
   };
 
@@ -140,7 +136,6 @@ function makeCtx() {
     setToolActivity,
     setReasoning,
     endStream,
-    light,
   };
 }
 
@@ -240,7 +235,7 @@ describe("runStream tool-round loop", () => {
 
   it("streams a single turn and completes when the model asks for no tools", async () => {
     scriptTurns([[chatEvent("Hello")]]);
-    const { ctx, queryClient, light } = makeCtx();
+    const { ctx, queryClient } = makeCtx();
 
     await run(ctx);
 
@@ -248,7 +243,6 @@ describe("runStream tool-round loop", () => {
     expect(mockExecuteTool).not.toHaveBeenCalled();
     expect(tailMessage(queryClient).content).toBe("Hello");
     expect(tailMessage(queryClient).status).toBe("complete");
-    expect(light).toHaveBeenCalled();
   });
 
   it("runs the requested tool, feeds its result back, and re-streams the answer", async () => {
