@@ -4,7 +4,7 @@ import React from "react";
 import { Modal } from "react-native";
 import Reanimated, { useAnimatedStyle } from "react-native-reanimated";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { ConfirmDialog } from "@/components/patterns/ConfirmDialog";
 
 export interface ChatRenameAlertProps {
   isVisible: boolean;

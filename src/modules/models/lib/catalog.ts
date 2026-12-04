@@ -51,10 +51,6 @@ export function catalogModel(name: string): CatalogModel | undefined {
   return catalog.models[familyOf(name).family];
 }
 
-export function catalogModelCount(): number {
-  return Object.keys(catalog.models).length;
-}
-
 export function catalogFamilies(): readonly string[] {
   return Object.keys(catalog.models);
 }
@@ -73,10 +69,6 @@ export function modelDescription(name: string): string | undefined {
 
 export function modelPopularRank(name: string): number | null {
   return catalogModel(name)?.popularRank ?? null;
-}
-
-export function modelUsage(name: string): UsageTier | null {
-  return catalogModel(name)?.usage ?? null;
 }
 
 export function providerById(id: string): Provider | undefined {

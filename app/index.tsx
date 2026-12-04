@@ -3,7 +3,7 @@
 
 import { Redirect } from "expo-router";
 import React from "react";
-import { LaunchOutline } from "@/components/global/LaunchOutline";
+import { LaunchOutline } from "@/components/onboarding/LaunchOutline";
 import { Spinner } from "@/components/ui/Spinner";
 import { iconSize, timingsNamed } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";

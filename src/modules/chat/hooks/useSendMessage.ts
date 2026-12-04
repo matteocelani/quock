@@ -123,7 +123,6 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
   // Action references from the store are stable across renders (created once by `create`), so we read them via selectors without churning effect deps.
   const startStream = useStreamingStore((s) => s.startStream);
   const endStream = useStreamingStore((s) => s.endStream);
-  const updateProgress = useStreamingStore((s) => s.updateProgress);
   const setToolActivity = useStreamingStore((s) => s.setToolActivity);
   const setReasoning = useStreamingStore((s) => s.setReasoning);
   const ctxAbort = useStreamingStore((s) => s.abort);
@@ -190,7 +189,6 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
           extras,
           startStream,
           endStream,
-          updateProgress,
           setToolActivity,
           setReasoning,
           onReplyFinished: (): void => {
@@ -221,7 +219,6 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       setReasoning,
       setToolActivity,
       startStream,
-      updateProgress,
     ],
   );
   // A throw between the placeholder row and the stream leaves that row `pending` forever: the chat sits on the typing

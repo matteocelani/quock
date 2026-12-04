@@ -123,7 +123,6 @@ function makeCtx() {
     queryClient,
     startStream: jest.fn(),
     endStream,
-    updateProgress: jest.fn(),
     setToolActivity,
     setReasoning,
     controllerRef: { current: null as AbortController | null },

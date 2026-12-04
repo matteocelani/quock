@@ -1,11 +1,11 @@
-// Auth state slice: the device's Ed25519 keypair is the durable identity (kept in SecureStore by `@/modules/auth/lib/keypair`), so this provider only tracks the resolved `User` and a checking/authenticated/unauthenticated status machine. The connect-URL handshake lives in `useSignIn` to keep this provider passive.
+// Auth state slice: the device's Ed25519 keypair is the durable identity (kept in SecureStore by `@/lib/crypto/keypair`), so this provider only tracks the resolved `User` and a checking/authenticated/unauthenticated status machine. The connect-URL handshake lives in `useSignIn` to keep this provider passive.
 
 import { useQueryClient } from "@tanstack/react-query";
 import * as SecureStore from "expo-secure-store";
 import React from "react";
 import { User } from "@/gotypes";
 import { fetchCurrentUser, signOut as apiSignOut } from "@/modules/auth/api/auth";
-import { KEYPAIR_SEED_STORE_KEY } from "@/modules/auth/constants";
+import { KEYPAIR_SEED_STORE_KEY } from "@/lib/crypto/constants";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useToast } from "@/lib/hooks/useToast";
 import { sessionExpiredToast } from "@/lib/hooks/toastCatalog";

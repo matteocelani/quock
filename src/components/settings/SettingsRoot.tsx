@@ -20,11 +20,11 @@ import type { SettingsSample } from "@/components/settings/settingsSample";
 import { ThemeMenu } from "@/components/settings/ThemeMenu";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
-import { ListRow } from "@/components/ui/ListRow";
+import { ListRow } from "@/components/patterns/ListRow";
 import { Pressable } from "@/components/ui/Pressable";
-import { Section } from "@/components/ui/Section";
+import { Section } from "@/components/patterns/Section";
 import { Switch } from "@/components/ui/Switch";
-import { anchorRelativeTo } from "@/components/ui/markdown/anchorRect";
+import { anchorRelativeTo } from "@/lib/geometry/anchorRect";
 import { componentLayout } from "@/lib/design/tokens";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { signOutFailedToast } from "@/lib/hooks/toastCatalog";
@@ -79,7 +79,7 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
     countCustomInstructions(s.deepDiveInstruction, s.webSearchInstruction),
   );
   const openModelPicker = useUIStore((s) => s.openModelPickerAsDefault);
-  const openLocalModels = useUIStore((s) => s.openModelPickerLocalAsDefault);
+  const openLocalModels = useUIStore((s) => s.openLocalModels);
   const selected = useSelectedModel();
   const { data: installedModels } = useListInstalledOnDeviceModels();
   const { isChooserOpen, openChooser, closeChooser, clearMine, clearDevice, totalChatBytes, deviceBytes } =

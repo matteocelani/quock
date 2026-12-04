@@ -7,8 +7,8 @@ import Mail from "lucide-react-native/icons/mail";
 import User from "lucide-react-native/icons/user";
 import type { SettingsSample } from "@/components/settings/settingsSample";
 import { SettingsPage } from "@/components/settings/SettingsPage";
-import { ListRow } from "@/components/ui/ListRow";
-import { Section } from "@/components/ui/Section";
+import { ListRow } from "@/components/patterns/ListRow";
+import { Section } from "@/components/patterns/Section";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { formatPlanLabel } from "@/modules/settings/lib/accountFacts";
 

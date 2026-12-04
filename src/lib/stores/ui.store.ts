@@ -1,8 +1,7 @@
-// Cross-component UI navigation state: sheet visibility, select-text sheet, model-picker mode. Avoids prop-drilling through ChatHome.
+// Cross-component UI navigation state: sheet visibility, excerpt menu, model-picker mode. Avoids prop-drilling through ChatHome.
 
 import { create } from "zustand";
 import type { AnchorRect } from "@/lib/types/geometry";
-import type { MessageId } from "@/lib/types/ids";
 
 // "default" → the picker writes to settings.store.selectedModelName (persisted user preference).
 // "current" → the picker pins the choice to the open chat (chats.model, via useChatModel).
@@ -24,13 +23,10 @@ interface UIState {
   openSheetCount: number;
   pushSheet: () => void;
   popSheet: () => void;
-  // Select-text sheet — the in-list Markdown can't be selected (FlashList + Fabric swallow the long-press), so this lifts one reply into a sheet where native selection works. Holds the message id; content is resolved from the query cache, never mirrored here.
-  selectTextOpen: boolean;
-  selectTextMessageId: MessageId | null;
   // Excerpt menu — long-pressing a reply unit pops a floating toolbar (Deep dive / Web search) anchored to it.
   excerptMenuOpen: boolean;
   // Key of the highlighted unit (`messageId:unitKey`): the reply tints exactly the acted-on section, and the text is
-  // resolved from the chat cache when an action fires — never mirrored here, as the select-text sheet above.
+  // resolved from the chat cache when an action fires — never mirrored here.
   excerptMenuKey: string;
   excerptMenuAnchor: AnchorRect;
   // Sheet toggles
@@ -40,7 +36,7 @@ interface UIState {
   openModelPickerAsDefault: () => void;
   // A usage limit under a reply: pick a model on this phone for the open chat.
   openLocalModelPicker: () => void;
-  // The default-model picker on its Local tab: where a first on-device run goes to download its model.
+  // The default-model picker on its Local tab: a first on-device run downloads its model here, and Settings opens it.
   openLocalModels: () => void;
   closeModelPicker: () => void;
   chatMenuOpen: boolean;
@@ -52,14 +48,10 @@ interface UIState {
   closeChatMenu: () => void;
   openAttach: () => void;
   closeAttach: () => void;
-  openSelectText: (messageId: MessageId) => void;
-  closeSelectText: () => void;
   openExcerptMenu: (key: string, anchor: AnchorRect) => void;
   closeExcerptMenu: () => void;
   /** Drops the highlight once the menu's exit animation has finished, not when it starts. */
   clearExcerptHighlight: () => void;
-  // Settings pages open the picker over themselves: the default model, or the Local tab of the same.
-  openModelPickerLocalAsDefault: () => void;
 }
 
 export const useUIStore = create<UIState>((set) => ({
@@ -75,8 +67,6 @@ export const useUIStore = create<UIState>((set) => ({
   isOnboardingStarted: false,
   attachOpen: false,
   openSheetCount: 0,
-  selectTextOpen: false,
-  selectTextMessageId: null,
   excerptMenuOpen: false,
   excerptMenuKey: "",
   excerptMenuAnchor: { top: 0, bottom: 0, left: 0, width: 0 },
@@ -122,12 +112,6 @@ export const useUIStore = create<UIState>((set) => ({
   closeAttach: (): void => {
     set({ attachOpen: false });
   },
-  openSelectText: (messageId): void => {
-    set({ selectTextOpen: true, selectTextMessageId: messageId });
-  },
-  closeSelectText: (): void => {
-    set({ selectTextOpen: false });
-  },
   openExcerptMenu: (key, anchor): void => {
     set({ excerptMenuOpen: true, excerptMenuKey: key, excerptMenuAnchor: anchor });
   },
@@ -142,8 +126,5 @@ export const useUIStore = create<UIState>((set) => ({
   },
   popSheet: (): void => {
     set((s) => ({ openSheetCount: Math.max(0, s.openSheetCount - 1) }));
-  },
-  openModelPickerLocalAsDefault: (): void => {
-    set({ modelPickerOpen: true, modelPickerMode: "default", modelPickerTab: "local" });
   },
 }));

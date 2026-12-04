@@ -3,7 +3,7 @@
 
 import Bell from "lucide-react-native/icons/bell";
 import React from "react";
-import { ListRow } from "@/components/ui/ListRow";
+import { ListRow } from "@/components/patterns/ListRow";
 import { Switch } from "@/components/ui/Switch";
 import { isAnswerNotificationSupported } from "@/lib/notifications/answerNotification";
 import { useAnswerNotificationSetting } from "@/modules/settings/hooks/useAnswerNotificationSetting";

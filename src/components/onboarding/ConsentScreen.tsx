@@ -22,7 +22,7 @@ import {
 } from "@/components/onboarding/consentCopy";
 import { useConsentScale } from "@/components/onboarding/useConsentScale";
 import { Heading } from "@/components/ui/Heading";
-import { ScrollEdgeBlur } from "@/components/ui/ScrollEdgeBlur";
+import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
 import { Stack } from "@/components/ui/Stack";
 import { Switch } from "@/components/ui/Switch";
 import { Text } from "@/components/ui/Text";

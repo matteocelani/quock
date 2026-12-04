@@ -12,23 +12,32 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QUERY_STALE_TIME_MS } from "@/lib/constants/magic-numbers";
 import { ApiProvider } from "@/lib/contexts/ApiContext";
-import { PREVIEW } from "@/components/dev/current";
-import { PreviewHost } from "@/components/dev/PreviewHost";
 import { AuthProvider, useAuthContext } from "@/modules/auth/context/AuthContext";
 import { DbProvider } from "@/lib/contexts/DbContext";
+import { DeviceProvider } from "@/lib/device/DeviceProvider";
 import { LOCAL_ACCOUNT_ID } from "@/lib/db/types";
 import { hasCurrentAiConsent, useSettingsStore } from "@/lib/stores/settings.store";
 import { useUIStore } from "@/lib/stores/ui.store";
 import { useAdoptLocalChats } from "@/modules/auth/hooks/useAdoptLocalChats";
 import { resolveAuthRoute } from "@/modules/auth/lib/authRoute";
-import { ToastViewport } from "@/components/global/ToastContext";
-import { StorageErrorScreen } from "@/components/global/StorageErrorScreen";
-import { LaunchOutline } from "@/components/global/LaunchOutline";
+import { ToastViewport } from "@/components/layout/ToastViewport";
+import { StorageErrorScreen } from "@/components/system/StorageErrorScreen";
+import { LaunchOutline } from "@/components/onboarding/LaunchOutline";
 import {
   ThemeProvider,
   useTheme,
   useThemeColors,
 } from "@/lib/theme/ThemeContext";
+
+// Dev builds only: a release build folds `__DEV__` to false before Metro collects requires, so the previews never ship.
+/* eslint-disable @typescript-eslint/no-require-imports */
+const PREVIEW: string = __DEV__
+  ? (require("@/components/dev/current") as typeof import("@/components/dev/current")).PREVIEW
+  : "";
+const PreviewHost: React.ComponentType | null = __DEV__
+  ? (require("@/components/dev/PreviewHost") as typeof import("@/components/dev/PreviewHost")).PreviewHost
+  : null;
+/* eslint-enable @typescript-eslint/no-require-imports */
 
 // Hold the OS splash until <SplashOutline> mounts and dismisses it, so there's no flash between the native canvas and our JS splash.
 SplashScreen.preventAutoHideAsync().catch((err: unknown) => {
@@ -137,22 +146,28 @@ export default function RootLayout(): React.ReactElement {
   return (
     <GestureHandlerRootView className="flex-1">
       <SafeAreaProvider>
-        <KeyboardProvider>
-          <QueryClientProvider client={queryClient}>
-            <ApiProvider>
-              <AuthProvider>
-                <ScopedDbProvider>
-                  <ThemeProvider>
-                    <AuthRouteGuard />
-                    {PREVIEW !== "" ? <PreviewHost /> : <Stack screenOptions={{ headerShown: false }} />}
-                    <ToastViewport />
-                    <SystemChrome />
-                  </ThemeProvider>
-                </ScopedDbProvider>
-              </AuthProvider>
-            </ApiProvider>
-          </QueryClientProvider>
-        </KeyboardProvider>
+        <DeviceProvider>
+          <KeyboardProvider>
+            <QueryClientProvider client={queryClient}>
+              <ApiProvider>
+                <AuthProvider>
+                  <ScopedDbProvider>
+                    <ThemeProvider>
+                      <AuthRouteGuard />
+                      {PreviewHost !== null && PREVIEW !== "" ? (
+                        <PreviewHost />
+                      ) : (
+                        <Stack screenOptions={{ headerShown: false }} />
+                      )}
+                      <ToastViewport />
+                      <SystemChrome />
+                    </ThemeProvider>
+                  </ScopedDbProvider>
+                </AuthProvider>
+              </ApiProvider>
+            </QueryClientProvider>
+          </KeyboardProvider>
+        </DeviceProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

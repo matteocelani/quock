@@ -8,7 +8,7 @@ import Eye from "lucide-react-native/icons/eye";
 import Ruler from "lucide-react-native/icons/ruler";
 import { type LucideIcon } from "lucide-react-native";
 import { Pressable } from "@/components/ui/Pressable";
-import { Section } from "@/components/ui/Section";
+import { Section } from "@/components/patterns/Section";
 import { Tag } from "@/components/ui/Tag";
 import { ProviderLogo } from "@/components/models/ProviderLogo";
 import { UsageMeter } from "@/components/models/UsageMeter";

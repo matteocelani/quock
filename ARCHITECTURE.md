@@ -11,7 +11,7 @@ Each level imports only from the levels below it. `scripts/check-imports.cjs` re
 ```
 app/                         routes, thin: read params, pick a screen
   ↓
-src/components/<feature>/    screens and feature UI: chat, models, settings, onboarding
+src/components/<feature>/    screens and feature UI: chat, models, settings, onboarding, system (app-wide states)
   ↓
 src/components/layout/       3 · Layouts: where things go, never what they are
   ↓
@@ -21,7 +21,8 @@ src/components/ui/           1 · Atoms: each draws one thing
   ↓
 src/lib/design/ · src/lib/device/ · src/lib/theme/      0 · Tokens and the device model
   ↓
-src/modules/<feature>/  →  src/lib/      logic, stores, repositories (never import components)
+src/modules/<feature>/  →  src/lib/      logic, stores, repositories, plain helpers (markdown, crypto, geometry);
+                                         never import components
 ```
 
 - **Feature UI** may import `modules/` (hooks, stores, types) and every level from layout down.
@@ -44,10 +45,12 @@ src/modules/<feature>/  →  src/lib/      logic, stores, repositories (never im
 - **Values per size class.** A token that changes with the device is `{ compact, regular }` (Mac and Duo only where the
   frames differ), resolved by `useLayoutMetrics()`. A component never branches on the device itself.
 - `src/lib/device/` is the only place that reads the window, the safe area, `Platform`, or native capability:
-  - `resolveLayout(input)` is pure and table-tested against every row of DESIGN.md › Devices. Input: window, insets, size
-    class, idiom (phone, pad, mac), pose (flat, book, tabletop, fold rect), pointer, hardware keyboard. Output: sidebar
-    mode (overlay, tiled), the content pane and reading column, bar placement, regions for reading, composer, alerts
-    and toasts, modal and form-sheet sizes.
+  - `resolveLayout(input)` is pure and table-tested against every row of DESIGN.md › Devices. Input: window, insets, rail (the Duo's
+    trailing rail, kept apart from the safe area), size class, idiom (phone, pad, mac), pose (kind and fold rect), pointer,
+    hardware keyboard, and whether the person hid the sidebar. Output: sidebar
+    mode (overlay, tiled), the content pane and reading column, bar placement, regions for the display (menus), reading,
+    composer, alerts, toasts and sheets, modal and form-sheet sizes. Per-size-class values live in
+    `src/lib/design/tokens/layout.ts`; the size class splits at 600pt, so the Duo's inner portrait (669) is regular.
   - `DeviceProvider` (one per window) computes it; `useDevice()` and `useLayoutMetrics()` read it.
   - `deviceNoun()` names the device in copy ("iPhone", "iPad", "Mac"); no string hard-codes one.
 
@@ -67,8 +70,8 @@ Each draws one thing and owns its accessibility (role, label, large text, hover 
 
 Atoms put together for one job. Loading, error and empty are built in, not branched by hand.
 
-`Row` presets (list, card, inset, notice) · `Section` · `StateView` · `AsyncContent` · `Skeleton` · `Notice` · `Menu` +
-`MenuBar` · `ConfirmDialog` · `ActionSheet` · `Toast` · `NavBar` · `Chip` · `InlineNote`
+`Row` presets (list, card, inset, notice) · `Section` · `Toast` (the capsule; `layout/ToastViewport` places it) · `StateView` · `AsyncContent` · `Skeleton` · `Notice` · `Menu` +
+`MenuBar` · `ConfirmDialog` · `ActionSheet` · `NavBar` · `Chip` · `InlineNote`
 
 - `AsyncContent` takes `{ status, data, error, retry }` and an `empty` description; it draws `Skeleton`, `StateView` or the
   children. A screen never writes `isLoading ? … : error ? … : …`.
