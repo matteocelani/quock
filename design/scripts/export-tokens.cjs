@@ -182,6 +182,7 @@ function writeCollection(collection, mode, group) {
 
 const written = [];
 const stale = [];
+const unexpected = [];
 for (const [mode, group] of Object.entries(colorModes()))
   written.push(writeCollection("Color", mode, group));
 written.push(writeCollection("Typography", "Value", typography()));
@@ -189,12 +190,24 @@ written.push(writeCollection("Spacing", "Value", scale(theme.spacing)));
 written.push(writeCollection("Radius", "Value", scale(theme.borderRadius)));
 written.push(writeCollection("Layout", "Value", layout()));
 if (isCheck) {
+  const collectUnexpected = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) collectUnexpected(file);
+      else if (!written.includes(file))
+        unexpected.push(path.relative(ROOT, file));
+    }
+  };
+  if (fs.existsSync(OUT_DIR)) collectUnexpected(OUT_DIR);
   for (const file of stale)
     console.error(
       `✖ ${file} is out of date: run \`node design/scripts/export-tokens.cjs\` and commit it`,
     );
-  console.info(`Checked ${written.length} token files, ${stale.length} stale`);
-  if (stale.length) process.exitCode = 1;
+  for (const file of unexpected)
+    console.error(`✖ ${file} is no longer generated: remove the obsolete file`);
+  const failureCount = stale.length + unexpected.length;
+  console.info(`Checked ${written.length} token files, ${failureCount} stale`);
+  if (failureCount) process.exitCode = 1;
 } else
   console.info(
     `Wrote ${written.length} token files to ${path.relative(ROOT, OUT_DIR)}/`,
