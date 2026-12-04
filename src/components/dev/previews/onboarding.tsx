@@ -199,6 +199,7 @@ function FirstRunHome({
         isOnDevice={false}
         isNewChat
         isChatPending={false}
+        isPickerOpen={overlay !== undefined}
         onOpenChats={noop}
         onOpenModelPicker={noop}
         onMore={noop}
