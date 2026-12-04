@@ -154,7 +154,7 @@ export function useSignIn(): UseSignInResult {
     } catch (err) {
       const wrapped =
         err instanceof Error ? err : new Error(String(err), { cause: err });
-      console.error("useSignIn failed:", wrapped);
+      console.warn("useSignIn failed:", wrapped);
       setError(wrapped);
       throw wrapped;
     } finally {
