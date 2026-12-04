@@ -22,10 +22,8 @@ export function AttachmentStrip({ attachments, isTotalTooLarge, onRemove }: Atta
   const colors = useThemeColors();
   return (
     <View
-      className="bg-card self-center"
+      className="bg-card"
       style={{
-        width: "100%",
-        maxWidth: STRIP.maxWidth,
         paddingHorizontal: STRIP.pad,
         paddingTop: STRIP.pad,
         paddingBottom: isTotalTooLarge ? 10 : STRIP.pad,

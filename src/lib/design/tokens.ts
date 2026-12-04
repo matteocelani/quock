@@ -200,6 +200,7 @@ export interface DesignOpacity {
   half: number; // 0.5  — generic threshold
   tint: number; // 0.8  — accent tint alpha for highlighted orbs/chips
   pillToggleWash: number; // 0.12 — accent wash behind an on Search / Thinking pill
+  dropHalo: number; // 0.14 — the accent halo around the composer while an image is dragged over it
   actionIdle: number; // 0.72 — an icon under a message
   actionOff: number; // 0.28 — the same icon while it is unavailable
   promiseWash: number; // 0.14 — tint behind a Consent promise icon
@@ -213,6 +214,7 @@ export const opacity: DesignOpacity = {
   half: 0.5,
   tint: 0.8,
   pillToggleWash: 0.12,
+  dropHalo: 0.14,
   actionIdle: 0.72,
   actionOff: 0.28,
   promiseWash: 0.14,
@@ -644,17 +646,27 @@ export interface DesignComponentLayout {
     barGap: number; // 8
     jumpGap: number; // 10 — air between the card and the scroll-to-latest orb
     floatGap: number; // 9 — air between the card and the strip or panel floating over it
-    hintGap: number; // 13 — and the no-model hint
+    hintGap: number; // 12 — and the no-model hint
+    // The no-model hint: a 34pt glass capsule (it grows with the text), circle-dashed glyph 15.
+    hint: { height: number; padY: number; padLeft: number; padRight: number; gap: number; glyph: number };
     sendStroke: number; // 2.4 — the send arrow
+    stopGlyph: number; // 14 — the stop square while a reply runs
+    stopGlyphRadius: number; // 4
     dropRing: number; // 4 — the accent halo around the card while an image is dragged over it
+    dropBorder: number; // 2 — the accent outline of the drop target
+    frameBorder: number; // 1 — the frames' resting border, already inside the paddings above
     disclaimerGapTop: number; // 6 — below the card
     disclaimerGapBottom: number; // 4
+    maxWidth: number; // 672 — the reading column: the card, its strip and the panel stop growing here on wide screens
+    // "Editing message" strip over the field: 6 gap, pulled 6 up and 4 right so the × sits in the card's corner.
+    editStrip: { gap: number; pullTop: number; pullRight: number };
+    // Accessibility sizes (frame 054, AX3): 52pt + and send with 28 / 26 glyphs, 2pt more on top, 1pt more between rows.
+    ax: { buttonSize: number; plusGlyph: number; sendGlyph: number; padTopGrow: number; gapGrow: number };
   };
   attachStrip: {
     radius: number; // 24 — the floating card above the composer
     pad: number; // 8
     gap: number; // 8
-    maxWidth: number; // 420 — same cap as the composer on wide screens
     tile: number; // 72 — photo tile, and the height of a file row
     tileRadius: number; // 16
     removeSize: number; // 28 — remove x
@@ -1080,17 +1092,24 @@ export const componentLayout: DesignComponentLayout = {
     barGap: 8,
     jumpGap: 10,
     floatGap: 9,
-    hintGap: 13,
+    hintGap: 12,
+    hint: { height: 34, padY: 6, padLeft: 12, padRight: 14, gap: 6, glyph: 15 },
     sendStroke: 2.4,
+    stopGlyph: 14,
+    stopGlyphRadius: 4,
     dropRing: 4,
+    dropBorder: 2,
+    frameBorder: 1,
     disclaimerGapTop: 6,
     disclaimerGapBottom: 4,
+    maxWidth: 672,
+    editStrip: { gap: 6, pullTop: 6, pullRight: 4 },
+    ax: { buttonSize: 52, plusGlyph: 28, sendGlyph: 26, padTopGrow: 2, gapGrow: 1 },
   },
   attachStrip: {
     radius: 24,
     pad: 8,
     gap: 8,
-    maxWidth: 420,
     tile: 72,
     tileRadius: 16,
     removeSize: 28,

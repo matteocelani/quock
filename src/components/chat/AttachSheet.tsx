@@ -253,12 +253,14 @@ export function AttachPanelView({
 }: AttachPanelViewProps): React.ReactElement {
   const colors = useThemeColors();
   const panel = componentLayout.attachPanel;
+  // The composer's column: the panel is always as wide as the card under it.
+  const card = componentLayout.composerCard;
   return (
     <Animated.View
       entering={FadeIn.duration(baseAnimationDurationMs)}
       exiting={FadeOut.duration(baseAnimationDurationMs)}
       className="self-center"
-      style={{ width: "100%", maxWidth: componentLayout.attachStrip.maxWidth, paddingHorizontal: componentLayout.composerCard.sidePad, marginBottom: panel.gap }}
+      style={{ width: "100%", maxWidth: card.maxWidth + card.sidePad * 2, paddingHorizontal: card.sidePad, marginBottom: panel.gap }}
     >
       <GlassOrb variant="regular" borderRadius={panel.radius}>
         <View style={{ padding: panel.pad, gap: panel.gap }}>
