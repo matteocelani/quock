@@ -20,9 +20,9 @@ import {
 import { componentLayout, motion, shadow, size } from "@/lib/design/tokens";
 
 export interface SwitchProps {
-  value: boolean;
+  isOn: boolean;
   onValueChange: (v: boolean) => void;
-  disabled?: boolean;
+  isDisabled?: boolean;
   testID?: string;
   accessibilityLabel?: string;
 }
@@ -31,28 +31,28 @@ const S = componentLayout.toggleSwitch;
 const HIT_SLOP_Y = (size.hitTargetMin - S.trackHeight) / 2;
 
 export function Switch({
-  value,
+  isOn,
   onValueChange,
-  disabled = false,
+  isDisabled = false,
   testID,
   accessibilityLabel,
 }: SwitchProps): React.ReactElement {
   const colors = useThemeColors();
   // Track crossfades on timing (smooth color), thumb travels on spring (settled overshoot).
-  const trackProgress = useSharedValue(value ? 1 : 0);
-  const thumbProgress = useSharedValue(value ? 1 : 0);
+  const trackProgress = useSharedValue(isOn ? 1 : 0);
+  const thumbProgress = useSharedValue(isOn ? 1 : 0);
   // 0..1 press-state: the knob stretches while the finger is down (iOS pressed variant).
   const pressProgress = useSharedValue(0);
   // OFF = solid system fill inside the surface, ON = the semantic toggle green.
   const offColor = colors.fillSecondary;
   const onColor = colors.toggleOn;
   useEffect(() => {
-    trackProgress.value = withTiming(value ? 1 : 0, {
+    trackProgress.value = withTiming(isOn ? 1 : 0, {
       duration: baseAnimationDurationMs,
       easing: springEasing,
     });
-    thumbProgress.value = withSpring(value ? 1 : 0, toggleSpring);
-  }, [value, trackProgress, thumbProgress]);
+    thumbProgress.value = withSpring(isOn ? 1 : 0, toggleSpring);
+  }, [isOn, trackProgress, thumbProgress]);
   // Clamp the spring overshoot so the thumb never visually exits the track. Travel derives from the
   // live knob width, so the press-stretch stays anchored to the active edge (translateX shrinks as width grows).
   const knobWidth = useDerivedValue(
@@ -78,8 +78,8 @@ export function Switch({
     transform: [{ translateX: thumbX.value }],
   }));
   const handlePress = (): void => {
-    if (disabled) return;
-    onValueChange(!value);
+    if (isDisabled) return;
+    onValueChange(!isOn);
   };
   const handlePressIn = (): void => {
     pressProgress.value = withSpring(1, pressSpring);
@@ -93,13 +93,13 @@ export function Switch({
       onPress={handlePress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
-      disabled={disabled}
+      isDisabled={isDisabled}
       scale={1}
       hitSlop={{ top: HIT_SLOP_Y, bottom: HIT_SLOP_Y }}
       testID={testID}
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="switch"
-      accessibilityState={{ checked: value, disabled }}
+      accessibilityState={{ checked: isOn, disabled: isDisabled }}
     >
       <Animated.View
         style={[

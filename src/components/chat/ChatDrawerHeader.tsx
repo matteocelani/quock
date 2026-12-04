@@ -54,7 +54,7 @@ export function ChatDrawerHeader({
         >
           Chats
         </Text>
-        <GlassOrb variant="regular" interactive onPress={onNewChat} borderRadius={999} accessibilityLabel="New chat" testID="chats-new">
+        <GlassOrb variant="regular" isInteractive onPress={onNewChat} borderRadius={999} accessibilityLabel="New chat" testID="chats-new">
           <View className="items-center justify-center" style={{ width: size.hitTargetMin, height: size.hitTargetMin }}>
             <SquarePen size={iconSize.xl} color={colors.foreground} strokeWidth={strokeWidth.bold} />
           </View>
@@ -75,7 +75,7 @@ export function ChatDrawerHeader({
           />
         </View>
         {isSearchMode ? (
-          <Pressable onPress={onCancelSearch} haptic={false} accessibilityLabel="Cancel search" testID="chats-search-cancel">
+          <Pressable onPress={onCancelSearch} hasHaptic={false} accessibilityLabel="Cancel search" testID="chats-search-cancel">
             {/* A bar button: it stops growing with the search field's text, as iOS caps its bars. */}
             <Text className="font-sans text-body text-primary" maxFontSizeMultiplier={componentLayout.searchField.ax.maxTextScale}>
               Cancel

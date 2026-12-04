@@ -15,7 +15,7 @@ function AnswerNotificationRowImpl(): React.ReactElement | null {
     <ListRow
       icon={Bell}
       label="Answer notifications"
-      trailing={<Switch value={isEnabled} onValueChange={onChange} accessibilityLabel="Answer notifications" />}
+      trailing={<Switch isOn={isEnabled} onValueChange={onChange} accessibilityLabel="Answer notifications" />}
     />
   );
 }

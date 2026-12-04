@@ -2,7 +2,7 @@
 // pinned foot; at AX sizes everything stacks and only the two buttons stay pinned. Behaviour lives in ConsentFlow.
 
 import React from "react";
-import { ScrollView, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BookUser from "lucide-react-native/icons/book-user";
 import Cloud from "lucide-react-native/icons/cloud";
@@ -21,8 +21,11 @@ import {
   type PromiseKey,
 } from "@/components/onboarding/consentCopy";
 import { useConsentScale } from "@/components/onboarding/useConsentScale";
+import { Heading } from "@/components/ui/Heading";
 import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
+import { Stack } from "@/components/ui/Stack";
 import { Switch } from "@/components/ui/Switch";
+import { Text } from "@/components/ui/Text";
 import { BearTile } from "@/components/ui/Tile";
 import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -125,47 +128,44 @@ export function ConsentScreen({
             <View className={isStacked ? "self-center" : undefined}>
               <BearTile size="sm" accessibilityLabel="Quock" />
             </View>
+            {/* The greeting's size sits off the ramp (30/36, the AX3 frame's 40/48 scaled): the style sets it over title1. */}
             {isStacked ? (
-              <View style={{ gap: AX.headlineGap }}>
-                <Text
-                  allowFontScaling={false}
-                  className="font-sans font-bold text-foreground"
+              <Stack gap={10}>
+                <Heading
+                  variant="title1"
+                  weight="bold"
+                  cap="fixed"
                   style={{ ...scale.fit(AX.headline), letterSpacing: AX.headlineTracking }}
-                  accessibilityRole="header"
                 >
                   {CONSENT_TITLE_LEAD}
-                  <Text className="font-normal" style={SERIF_ITALIC}>
+                  <Text weight="regular" style={SERIF_ITALIC}>
                     {CONSENT_TITLE_EMPHASIS}
                   </Text>
-                </Text>
-                <Text allowFontScaling={false} className="font-sans text-label-secondary" style={scale.fit(AX.subtitle)}>
+                </Heading>
+                <Text tone="muted" cap="fixed" style={scale.fit(AX.subtitle)}>
                   {CONSENT_SUBTITLE_FULL}
                 </Text>
-              </View>
+              </Stack>
             ) : (
-              <View className="items-center" style={{ gap: L.headlineGap }}>
-                <Text
-                  className="font-sans font-bold text-foreground text-center"
-                  style={componentLayout.emptyState.greetingStyle}
-                  accessibilityRole="header"
-                >
+              <Stack align="center" gap={6}>
+                <Heading variant="title1" weight="bold" className="text-center" style={componentLayout.emptyState.greetingStyle}>
                   {CONSENT_TITLE_LEAD}
-                  <Text className="font-normal" style={SERIF_ITALIC}>
+                  <Text weight="regular" style={SERIF_ITALIC}>
                     {CONSENT_TITLE_EMPHASIS}
                   </Text>
-                </Text>
-                <Text className="font-sans text-body text-label-secondary text-center">
+                </Heading>
+                <Text tone="muted" className="text-center">
                   {CONSENT_SUBTITLE_LEAD}
                   {"\n"}
-                  <Text accessibilityRole="link" className="text-primary" onPress={onOpenCloudDocs}>
+                  <Text tone="accent" accessibilityRole="link" onPress={onOpenCloudDocs}>
                     {CONSENT_SUBTITLE_LINK}
                   </Text>
                   {CONSENT_SUBTITLE_TAIL}
                 </Text>
-              </View>
+              </Stack>
             )}
           </View>
-          <View style={{ gap: L.promiseGap, marginTop: isStacked ? 0 : L.heroToCards }}>
+          <Stack gap={10} style={{ marginTop: isStacked ? 0 : L.heroToCards }}>
             {CONSENT_PROMISES.map((promise) => (
               <PromiseCard
                 key={promise.key}
@@ -181,12 +181,12 @@ export function ConsentScreen({
                 testID={`consent-${promise.key}`}
                 trailing={
                   promise.key === "memory" ? (
-                    <Switch value={isMemoryOn} onValueChange={onMemoryChange} accessibilityLabel="Memory" testID="consent-memory" />
+                    <Switch isOn={isMemoryOn} onValueChange={onMemoryChange} accessibilityLabel="Memory" testID="consent-memory" />
                   ) : undefined
                 }
               />
             ))}
-          </View>
+          </Stack>
           {isStacked ? <LegalLinks onOpenPrivacy={onOpenPrivacy} onOpenTerms={onOpenTerms} scale={scale} /> : null}
           {isStacked && errorMessage !== null ? <SignInError message={errorMessage} scale={scale} /> : null}
         </View>

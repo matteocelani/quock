@@ -188,10 +188,10 @@ function Composer(): React.ReactElement {
           <PillToggle icon={Brain} label="Thinking" isOn onPress={noop} />
         </Item>
         <Item note="q-icon-btn · add">
-          <IconButton variant="circle" circleSize={40} icon={Plus} tone="default" accessibilityLabel="Add" />
+          <IconButton variant="circle" size="md" icon={Plus} tone="default" accessibilityLabel="Add" />
         </Item>
         <Item note="q-send-off">
-          <IconButton variant="circle" circleSize={40} icon={ArrowUp} accessibilityLabel="Send" disabled />
+          <IconButton variant="circle" size="md" icon={ArrowUp} accessibilityLabel="Send" isDisabled />
         </Item>
       </Group>
     </Board>
@@ -217,10 +217,10 @@ function ButtonsAndControls(): React.ReactElement {
           <Button variant="primary" size="lg">Get Started</Button>
         </Item>
         <Item note="q-btn-danger">
-          <Button variant="destructive" size="lg">Delete All Data</Button>
+          <Button variant="secondary" tone="destructive" size="lg">Delete All Data</Button>
         </Item>
         <Item note="q-btn-primary · full width" width={290}>
-          <Button variant="primary" size="lg" fullWidth>Agree & Sign In</Button>
+          <Button variant="primary" size="lg" isFullWidth>Agree & Sign In</Button>
         </Item>
       </Group>
       <Group title="Small · 34pt, and link">
@@ -237,7 +237,7 @@ function ButtonsAndControls(): React.ReactElement {
           <Button variant="primary">Use a Model on This iPhone</Button>
         </Item>
         <Item note="q-btn-sm q-btn-danger">
-          <Button variant="destructive">Remove</Button>
+          <Button variant="secondary" tone="destructive">Remove</Button>
         </Item>
         <Item note="q-link · text-subhead">
           <Button variant="plain">Show All Models</Button>
@@ -245,10 +245,10 @@ function ButtonsAndControls(): React.ReactElement {
       </Group>
       <Group title="Toggle">
         <Item note="q-toggle · on">
-          <Switch value={isOn} onValueChange={setIsOn} accessibilityLabel="On" />
+          <Switch isOn={isOn} onValueChange={setIsOn} accessibilityLabel="On" />
         </Item>
         <Item note="q-toggle-off">
-          <Switch value={isOff} onValueChange={setIsOff} accessibilityLabel="Off" />
+          <Switch isOn={isOff} onValueChange={setIsOff} accessibilityLabel="Off" />
         </Item>
       </Group>
       <Group title="Segmented · text only">
@@ -322,7 +322,7 @@ function SettingsRows(): React.ReactElement {
     <Board title="Settings rows">
       <View className="items-center" style={{ gap: 4, paddingVertical: 8 }}>
         <View style={{ marginBottom: 8 }}>
-          <Avatar isRaised size={88} name="Alex Morgan" />
+          <Avatar isRaised size="lg" name="Alex Morgan" />
         </View>
         <Text className="font-sans font-bold text-title-2 text-foreground">Alex Morgan</Text>
         <Text className="font-sans text-subhead text-label-secondary">alex@example.com</Text>
@@ -337,7 +337,7 @@ function SettingsRows(): React.ReactElement {
         <ListRow
           icon={Bell}
           label="Answer notifications"
-          trailing={<Switch value={isNotifying} onValueChange={setIsNotifying} accessibilityLabel="Answer notifications" />}
+          trailing={<Switch isOn={isNotifying} onValueChange={setIsNotifying} accessibilityLabel="Answer notifications" />}
         />
       </Section>
       <Section>
@@ -356,7 +356,7 @@ function SettingsRows(): React.ReactElement {
       <Section>
         <ListRow icon={Info} label="About Quock" accessory="chevron" onPress={noop} />
       </Section>
-      <Button variant="cardDestructive" size="lg" fullWidth>Sign Out</Button>
+      <Button variant="card" tone="destructive" size="lg" isFullWidth>Sign Out</Button>
       <Section label="Downloaded" labelAside="41.2 GB free">
         <ListRow label="qwen3.5:2b" value="1.6 GB" />
       </Section>

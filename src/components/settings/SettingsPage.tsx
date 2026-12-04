@@ -142,7 +142,7 @@ export function SettingsPage({
       >
         <GlassOrb
           variant="regular"
-          interactive
+          isInteractive
           onPress={handleBack}
           borderRadius={999}
           accessibilityLabel="Back"

@@ -57,7 +57,7 @@ export function MessageAction({
   return (
     <Pressable
       onPress={onPress}
-      disabled={isOff}
+      isDisabled={isOff}
       accessibilityLabel={label}
       testID={testID}
       className="items-center justify-center"

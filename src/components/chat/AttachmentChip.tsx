@@ -169,7 +169,7 @@ export function AttachmentChip({
           <View className="absolute inset-0 items-center justify-center" style={{ backgroundColor: colors.scrim }}>
             <Pressable
               onPress={onCancel}
-              disabled={onCancel === undefined}
+              isDisabled={onCancel === undefined}
               accessibilityLabel="Cancel preparing photo"
               scale={motion.scalePressXTight}
               hitSlop={2}
@@ -195,7 +195,7 @@ export function AttachmentChip({
         style={[{ width: isInvalid && !isSent ? STRIP.invalidPhotoWidth : tile, alignItems: "center", gap: STRIP.reasonGap }, animatedStyle]}
       >
         {onOpen !== undefined ? (
-          <Pressable onPress={onOpen} haptic={false} accessibilityLabel={`Open ${filename}`}>
+          <Pressable onPress={onOpen} hasHaptic={false} accessibilityLabel={`Open ${filename}`}>
             {body}
           </Pressable>
         ) : (

@@ -59,7 +59,7 @@ export function PickerState({ icon: Icon, title, lines, actions, testID }: Picke
               onPress={a.onPress}
               variant={a.isPrimary === true ? "primary" : "secondary"}
               size="lg"
-              fullWidth
+              isFullWidth
               testID={a.testID}
             >
               {a.label}

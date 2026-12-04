@@ -64,7 +64,7 @@ export function ChatNotice({ icon: Icon, title, message, primary, secondary, bot
           {primary.label}
         </Button>
         {secondary !== undefined ? (
-          <Button variant="plain" size="nav" onPress={secondary.onPress} testID="chat-notice-secondary">
+          <Button variant="plain" size="md" onPress={secondary.onPress} testID="chat-notice-secondary">
             {secondary.label}
           </Button>
         ) : null}

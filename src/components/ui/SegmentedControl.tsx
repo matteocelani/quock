@@ -12,7 +12,7 @@ import { Pressable } from "@/components/ui/Pressable";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { toggleSpring } from "@/lib/design/motion";
-import { boxShadow, componentLayout } from "@/lib/design/tokens";
+import { boxShadow, componentLayout, opacity } from "@/lib/design/tokens";
 
 export interface SegmentedOption<T extends string = string> {
   label: string;
@@ -26,7 +26,7 @@ export interface SegmentedControlProps<T extends string = string> {
   options: readonly SegmentedOption<T>[];
   value: T;
   onChange: (v: T) => void;
-  disabled?: boolean;
+  isDisabled?: boolean;
   className?: string;
   testID?: string;
   accessibilityLabel?: string;
@@ -38,7 +38,7 @@ export function SegmentedControl<T extends string = string>({
   options,
   value,
   onChange,
-  disabled = false,
+  isDisabled = false,
   className,
   testID,
   accessibilityLabel,
@@ -76,10 +76,9 @@ export function SegmentedControl<T extends string = string>({
       accessibilityRole="tablist"
       className={clsx(
         "bg-fill-tertiary rounded-full flex-row",
-        disabled && "opacity-50",
         className,
       )}
-      style={{ height, padding: inset }}
+      style={{ height, padding: inset, ...(isDisabled ? { opacity: opacity.disabled } : null) }}
     >
       {width > 0 ? (
         <Animated.View
@@ -101,10 +100,10 @@ export function SegmentedControl<T extends string = string>({
               if (!isSelected) haptics.selection();
               onChange(opt.value);
             }}
-            disabled={disabled}
+            isDisabled={isDisabled}
             scale={1}
             accessibilityRole="tab"
-            accessibilityState={{ selected: isSelected, disabled }}
+            accessibilityState={{ selected: isSelected, disabled: isDisabled }}
             accessibilityLabel={hasCount ? `${opt.label}, ${opt.count}` : opt.label}
             testID={opt.testID}
             style={{ width: width > 0 ? segmentWidth : segmentPercent }}

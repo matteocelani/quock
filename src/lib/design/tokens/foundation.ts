@@ -56,7 +56,8 @@ export type DesignStrokeWidth = typeof strokeWidth;
 export const opacity = {
   pressBrightnessBoost: 0.08,
   pressTintMax: 0.1,
-  disabled: 0.4,
+  // DESIGN.md: a disabled control is at 28%. Pressable and SearchInput still dim by their own tier until checked.
+  disabled: 0.28,
   // Slightly less dim than GlassOrb so Pressable chevrons stay legible.
   pressDisabled: 0.45,
   half: 0.5,
@@ -105,6 +106,30 @@ export const size = {
   spinnerDefault: 18,
 } as const;
 export type DesignSize = typeof size;
+
+// The closed gap scale of Stack and HStack, on the iOS 2pt grid: a gap off it is a design question, not a new step.
+export const space = {
+  0: 0,
+  2: 2,
+  4: 4,
+  6: 6,
+  8: 8,
+  10: 10,
+  12: 12,
+  14: 14,
+  16: 16,
+  20: 20,
+  24: 24,
+  28: 28,
+} as const;
+export type SpaceStep = keyof typeof space;
+
+// Named Dynamic Type caps (maxFontSizeMultiplier), so a call site never writes the multiplier itself.
+export const textScaleCap = {
+  // Large Title stops at 60pt, as iOS's does at AX5.
+  largeTitle: 1.76,
+} as const;
+export type TextScaleCap = keyof typeof textScaleCap;
 
 // Shared surface radii stay semantic; equal measurements elsewhere remain component-owned.
 export const radius = {

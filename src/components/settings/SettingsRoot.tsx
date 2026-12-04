@@ -25,7 +25,7 @@ import { Pressable } from "@/components/ui/Pressable";
 import { Section } from "@/components/patterns/Section";
 import { Switch } from "@/components/ui/Switch";
 import { anchorRelativeTo } from "@/lib/geometry/anchorRect";
-import { componentLayout, size } from "@/lib/design/tokens";
+import { componentLayout } from "@/lib/design/tokens";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { signOutFailedToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
@@ -166,7 +166,7 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
         scale={1}
       >
         <View className="items-center" style={{ gap: 12, paddingTop: 6 }}>
-          <Avatar isRaised size={size.settingsAvatar} uri={sample ? undefined : user?.avatarurl} name={userName} />
+          <Avatar isRaised size="lg" uri={sample ? undefined : user?.avatarurl} name={userName} />
           <View className="items-center" style={{ gap: 2 }}>
             <Text
               className="font-sans font-bold text-title-1 text-foreground text-center"
@@ -226,7 +226,7 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
         <ListRow
           icon={Vibrate}
           label="Haptics"
-          trailing={<Switch value={isHapticsEnabled} onValueChange={setHapticsEnabled} accessibilityLabel="Haptics" />}
+          trailing={<Switch isOn={isHapticsEnabled} onValueChange={setHapticsEnabled} accessibilityLabel="Haptics" />}
         />
       </Section>
       <Section label="Privacy & data">
@@ -251,7 +251,7 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
         />
       </Section>
       {/* design: 50-settings.html#Settings · bottom */}
-      <Button variant={isSignedIn ? "cardDestructive" : "card"} size="lg" fullWidth onPress={handleSignOut} testID="settings-signout">
+      <Button variant="card" tone={isSignedIn ? "destructive" : "default"} size="lg" isFullWidth onPress={handleSignOut} testID="settings-signout">
         {isSignedIn ? "Sign Out" : "Sign In"}
       </Button>
     </SettingsPage>
