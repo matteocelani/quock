@@ -2,7 +2,7 @@
 
 import HardDrive from "lucide-react-native/icons/hard-drive";
 import React from "react";
-import { NoticeScreen } from "@/components/system/NoticeScreen";
+import { NoticeScreen } from "@/components/layout/NoticeScreen";
 
 export interface StorageErrorScreenProps {
   onRetry: () => void;
@@ -16,9 +16,8 @@ export function StorageErrorScreen({
     <NoticeScreen
       icon={HardDrive}
       title="Couldn’t open your chats"
-      body="Your iPhone may be low on space. Free some up, then try again."
-      actionLabel="Try Again"
-      onAction={onRetry}
+      message="Your iPhone may be low on space. Free some up, then try again."
+      actions={[{ label: "Try Again", onPress: onRetry }]}
     />
   );
 }
