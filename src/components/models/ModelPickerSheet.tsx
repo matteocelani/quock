@@ -6,7 +6,6 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ModelPickerView,
   type CloudStatus,
-  type PickerDialog,
   type PickerPage,
   type PickerTab,
 } from "@/components/models/ModelPickerView";
@@ -31,6 +30,7 @@ import { SHEET_CLOSE_DELAY_MS } from "@/modules/models/constants";
 import { buildCloudList, type CloudFilter } from "@/modules/models/lib/cloudList";
 import { IS_COMPACTED } from "@/components/models/OnDeviceDownloadSection";
 import { useOnDeviceDownloadsStore } from "@/modules/models/stores/onDeviceDownloads.store";
+import type { PickerDialog } from "@/components/models/PickerDialogs";
 import { useOnDevicePreparingStore } from "@/modules/models/stores/onDevicePreparing.store";
 import { useRetryWhenSpaceFrees } from "@/modules/models/hooks/useRetryWhenSpaceFrees";
 import { isDamaged } from "@/modules/models/lib/downloadStatus";

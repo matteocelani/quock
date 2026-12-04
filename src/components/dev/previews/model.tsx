@@ -21,9 +21,9 @@ import { splitModelName } from "@/modules/models/lib/localModels";
 import {
   ModelPickerView,
   type ModelPickerViewProps,
-  type PickerDialog,
 } from "@/components/models/ModelPickerView";
 import type { ChipMenuState } from "@/components/models/ChipMenu";
+import type { PickerDialog } from "@/components/models/PickerDialogs";
 import type { CloudModel } from "@/modules/models/api/models";
 import { mergeCloudModels } from "@/modules/models/api/models";
 import { buildCloudList, type CloudFilter } from "@/modules/models/lib/cloudList";

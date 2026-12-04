@@ -1,6 +1,18 @@
 // The model sheet, drawn from what it is handed: no network, no stores. `ModelPickerSheet` wires it to the real data and
 // the previews feed it mock data, so the same screen can be compared with every frame of the design.
 
+// design: 30-model.html#Model · cloud
+// design: 30-model.html#Model · cloud · scrolled
+// design: 30-model.html#Model · cloud · searching
+// design: 30-model.html#Model · cloud · filtered
+// design: 30-model.html#Model · offline
+// design: 30-model.html#Model · no matches
+// design: 30-model.html#Model · loading
+// design: 30-model.html#Model · could not load
+// design: 30-model.html#Model · no cloud models
+// design: 30-model.html#Model · default model
+// design: 30-model.html#Model · cloud · AX3
+
 import React, { useRef, useState } from "react";
 import { Platform, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -32,10 +44,10 @@ import {
   type PickerStateAction,
 } from "@/components/models/PickerStates";
 import { AppleIntelligenceCard } from "@/components/models/AppleIntelligenceCard";
+import { PickerDialogs, type PickerDialog } from "@/components/models/PickerDialogs";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Button } from "@/components/ui/Button";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Pressable } from "@/components/ui/Pressable";
 import { IconButton } from "@/components/ui/IconButton";
 import { Sheet } from "@/components/ui/Sheet";
@@ -64,7 +76,6 @@ import {
   DEVICE_NOUN,
   describeNoMatches,
   formatModelBytes,
-  installedSizeEstimate,
   splitModelName,
 } from "@/modules/models/lib/localModels";
 import { MODEL_PICKER_SHEET_SNAP } from "@/modules/models/constants";
@@ -73,12 +84,6 @@ import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads
 export type PickerTab = "local" | "cloud";
 export type CloudStatus = "signedOut" | "loading" | "offline" | "error" | "empty" | "ready";
 export type PickerPage = "list" | "library";
-
-export type PickerDialog =
-  // One model from its chip's menu, or every size a card holds from its swipe.
-  | { kind: "remove"; models: readonly CloudModel[] }
-  | { kind: "cancel"; model: string; completedBytes: number }
-  | { kind: "download"; entry: OnDeviceModelInfo; isCompacted: boolean };
 
 export interface ModelPickerViewProps {
   visible: boolean;
@@ -467,62 +472,6 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
     </>
   );
 
-  const dialogOverlay = ((): React.ReactElement => {
-    const shortName = (model: string): string => {
-      const { family, tag } = splitModelName(model);
-      return tag ? `${family}:${tag}` : family;
-    };
-    if (dialog?.kind === "remove") {
-      return (
-        <ConfirmDialog
-          visible
-          title={`Remove ${dialog.models.map((m) => shortName(m.name)).join(" and ")}?`}
-          message={`Frees ${formatModelBytes(dialog.models.reduce((sum, m) => sum + (m.bytes ?? 0), 0))} on this ${DEVICE_NOUN}. You can download ${
-            dialog.models.length > 1 ? "them" : "it"
-          } again at any time.`}
-          confirmLabel="Remove"
-          destructive
-          onConfirm={props.onDialogConfirm}
-          onCancel={props.onDialogDismiss}
-          testID="model-remove-confirm"
-        />
-      );
-    }
-    if (dialog?.kind === "cancel") {
-      return (
-        <ConfirmDialog
-          visible
-          title={`Delete the ${formatModelBytes(dialog.completedBytes)} downloaded so far?`}
-          message={`${shortName(dialog.model)} stops downloading. You can download it again at any time.`}
-          confirmLabel="Delete"
-          cancelLabel="Keep Downloading"
-          destructive
-          actionLayout="stacked"
-          titleLines={3}
-          onConfirm={props.onDialogConfirm}
-          onCancel={props.onDialogDismiss}
-          testID="model-cancel-download-confirm"
-        />
-      );
-    }
-    if (dialog?.kind === "download") {
-      const installed = dialog.isCompacted
-        ? `, about ${formatModelBytes(installedSizeEstimate(dialog.entry.bytes, true))} once installed`
-        : "";
-      return (
-        <ConfirmDialog
-          visible
-          title={`Download ${shortName(dialog.entry.model)}?`}
-          message={`${formatModelBytes(dialog.entry.bytes)} download${installed}. Wi‑Fi is recommended.`}
-          confirmLabel="Download"
-          onConfirm={props.onDialogConfirm}
-          onCancel={props.onDialogDismiss}
-          testID="model-download-confirm"
-        />
-      );
-    }
-    return <></>;
-  })();
 
   return (
     <Sheet
@@ -534,7 +483,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
       overlays={
         <>
           <ChipMenu menu={props.menuOverride ?? chipMenu.menu} onDismiss={chipMenu.close} />
-          {dialogOverlay}
+          <PickerDialogs dialog={dialog} onConfirm={props.onDialogConfirm} onDismiss={props.onDialogDismiss} />
         </>
       }
     >

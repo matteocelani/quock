@@ -2,6 +2,14 @@
 // A chip shows what its model is doing (ready, in use, preparing, downloading, paused, stopped); a card swipes to remove
 // what it holds, and every chip has a long-press menu, which VoiceOver reads as the chip's actions.
 
+// design: 30-model.html#Model · local
+// design: 30-model.html#Model · remove · swipe
+// design: 30-model.html#Model · in use removed
+// design: 30-model.html#Model · preparing
+// design: 30-model.html#Model · download stopped
+// design: 30-model.html#Model · not enough storage
+// design: 30-model.html#Model · files damaged
+
 import React, { useEffect, useMemo, useRef } from "react";
 import { Linking, Platform, Text, View } from "react-native";
 import ReanimatedSwipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
