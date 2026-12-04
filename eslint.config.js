@@ -2,6 +2,54 @@
 
 const expoConfig = require("eslint-config-expo/flat");
 
+// The icon barrel has no tree-shaking under Metro, so one value import from it drags all ~1780 icons into the
+// bundle. Types are erased at compile time, so `type LucideIcon` from the root stays allowed.
+const LUCIDE_PATHS = [
+  {
+    name: "lucide-react-native",
+    allowTypeImports: true,
+    message: "Import each icon from its own module: lucide-react-native/icons/<kebab-name>.",
+  },
+  {
+    // Matched exactly, so the per-icon subpaths below it stay allowed.
+    name: "lucide-react-native/icons",
+    allowTypeImports: true,
+    message: "That is the barrel of every icon. Import one: lucide-react-native/icons/<kebab-name>.",
+  },
+];
+const RN_PATHS = [
+  {
+    name: "react-native",
+    importNames: ["TouchableOpacity", "TouchableHighlight", "TouchableWithoutFeedback"],
+    message: "Use Pressable from src/components/ui/Pressable.",
+  },
+  {
+    name: "react-native",
+    importNames: ["Dimensions"],
+    message: "The window belongs to src/lib/device/: read it through the device model, never Dimensions.",
+  },
+];
+const DEV_PATTERN = {
+  group: ["@/components/dev/**"],
+  message: "Shipped code never imports src/components/dev/: previews mount from a development-only entry.",
+};
+// Group patterns are gitignore-style, which has no `{a,b}` braces, so each folder is spelled out.
+const components = (...folders) => folders.map((folder) => `@/components/${folder}/**`);
+const FEATURE_FOLDERS = components("chat", "models", "settings", "onboarding", "global");
+
+// Import-direction rules that hold at zero today (ARCHITECTURE.md › The levels); the rest is ledgered by
+// scripts/check-imports.cjs. Flat config replaces a rule's options per block, so every block restates the shared ones.
+function restrictedImports(patterns = [], { isDevAllowed = false } = {}) {
+  return {
+    paths: [...LUCIDE_PATHS, ...RN_PATHS],
+    patterns: [...(isDevAllowed ? [] : [DEV_PATTERN]), ...patterns],
+  };
+}
+
+function scoped(files, patterns, options) {
+  return { files, rules: { "@typescript-eslint/no-restricted-imports": ["error", restrictedImports(patterns, options)] } };
+}
+
 module.exports = [
   ...expoConfig,
   {
@@ -31,28 +79,33 @@ module.exports = [
       ],
       "no-console": ["error", { allow: ["error", "warn", "info"] }],
       "import/no-named-as-default": "off",
-      // The icon barrel has no tree-shaking under Metro, so one value import from it drags all ~1780 icons into the
-      // bundle. Types are erased at compile time, so `type LucideIcon` from the root stays allowed.
-      "@typescript-eslint/no-restricted-imports": [
-        "error",
-        {
-          paths: [
-            {
-              name: "lucide-react-native",
-              allowTypeImports: true,
-              message:
-                "Import each icon from its own module: lucide-react-native/icons/<kebab-name>.",
-            },
-            {
-              // Matched exactly, so the per-icon subpaths below it stay allowed.
-              name: "lucide-react-native/icons",
-              allowTypeImports: true,
-              message:
-                "That is the barrel of every icon. Import one: lucide-react-native/icons/<kebab-name>.",
-            },
-          ],
-        },
-      ],
+      "@typescript-eslint/no-restricted-imports": ["error", restrictedImports()],
     },
   },
+  scoped(["src/lib/**/*.{ts,tsx}"], [
+    { group: ["@/components/**"], message: "lib/ never imports components/: move the shared logic into src/lib/." },
+  ]),
+  scoped(["src/modules/**/*.{ts,tsx}"], [
+    {
+      group: [...FEATURE_FOLDERS, ...components("layout", "patterns")],
+      message: "modules/ never imports components/: return an intent and let the screen decide what opens.",
+    },
+  ]),
+  scoped(["src/components/ui/**/*.{ts,tsx}"], [
+    {
+      group: components("chat", "models", "settings", "onboarding", "layout", "patterns"),
+      message: "Atoms import only tokens and other atoms: take the piece as a prop or a slot.",
+    },
+    { group: ["@/modules/**"], message: "Atoms take data and callbacks as props: the feature screen calls the module hook." },
+  ]),
+  scoped(["src/components/patterns/**/*.{ts,tsx}"], [
+    {
+      group: [...FEATURE_FOLDERS, ...components("layout"), "@/modules/**", "@/lib/stores/**"],
+      message: "Patterns import only atoms and tokens, and take app state as props from their caller.",
+    },
+  ]),
+  scoped(["src/components/layout/**/*.{ts,tsx}"], [
+    { group: FEATURE_FOLDERS, message: "Layouts place slots: the feature screen passes its pieces in." },
+  ]),
+  scoped(["src/components/dev/**/*.{ts,tsx}", "app/_layout.tsx"], [], { isDevAllowed: true }),
 ];
