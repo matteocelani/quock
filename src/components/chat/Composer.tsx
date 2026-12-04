@@ -6,6 +6,7 @@ import type { View } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { ComposerView } from "@/components/chat/ComposerView";
 import { AttachPanel } from "@/components/chat/AttachSheet";
+import { useFieldReturnAfterOverlay } from "@/components/chat/useFieldReturnAfterOverlay";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
 import {
@@ -201,6 +202,14 @@ export function Composer({
     handleSend();
   }, [handleSend, hasPreparingAttachment, isSendQueued]);
   const { isDropTarget, measureCard, setFieldFocused } = useComposerImageIntake({ onAttach, currentCount: attachments.length });
+  const noteFieldFocus = useFieldReturnAfterOverlay(useCallback((): void => setFocusSignal((n) => n + 1), []));
+  const handleFieldFocusChange = useCallback(
+    (isFocused: boolean): void => {
+      noteFieldFocus(isFocused);
+      setFieldFocused(isFocused);
+    },
+    [noteFieldFocus, setFieldFocused],
+  );
   const cardRef = useRef<View>(null);
   const isKeyboardVisible = useKeyboardState((st) => st.isVisible);
   // The card moves with the keyboard without a layout event of its own, so the drop region is measured once it has settled.
@@ -245,7 +254,7 @@ export function Composer({
       onSend={handleSend}
       onSubmit={handleSubmit}
       cardRef={cardRef}
-      onFieldFocusChange={setFieldFocused}
+      onFieldFocusChange={handleFieldFocusChange}
       isModelMissing={!model}
       onPickModel={openModelPicker}
       shouldShowDisclaimer={shouldShowDisclaimer}
