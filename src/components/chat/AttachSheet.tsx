@@ -94,12 +94,7 @@ export function AttachPanel({
     }
     onClose();
     try {
-      const permission =
-        await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        console.warn("AttachSheet: photo library permission denied");
-        return;
-      }
+      // The system photo picker runs outside Quock and needs no library permission, so none is asked for.
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ["images"],
         // Pick several photos in one trip instead of reopening the sheet per image; the OS picker handles the multi-select + confirm UI.
