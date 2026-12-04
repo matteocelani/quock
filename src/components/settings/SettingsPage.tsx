@@ -3,7 +3,7 @@
 
 import { useRouter } from "expo-router";
 import React, { type ReactNode, type RefObject } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, {
   Extrapolation,
   interpolate,
@@ -16,10 +16,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import { GlassOrb } from "@/components/ui/GlassOrb";
 import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
+import { Heading } from "@/components/ui/Heading";
+import { Icon } from "@/components/ui/Icon";
+import { useTextScale } from "@/lib/device/textScale";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, iconSize, zLayer } from "@/lib/design/tokens";
-import { SETTINGS_TITLE_MAX_FONT_SCALE } from "@/modules/settings/constants";
+import { componentLayout, zLayer } from "@/lib/design/tokens";
 
 export interface SettingsPageProps {
   title: string;
@@ -56,7 +57,7 @@ export function SettingsPage({
   const colors = useThemeColors();
   const { resolved } = useTheme();
   const insets = useSafeAreaInsets();
-  const isLargeText = useIsLargeText();
+  const { isLarge: isLargeText } = useTextScale();
   const header = componentLayout.floatingHeader;
   const list = componentLayout.listSection;
   // The nav row sits right on the safe area, as in the frames (no floating-header gap).
@@ -152,17 +153,12 @@ export function SettingsPage({
             className="items-center justify-center"
             style={{ width: header.orbHeight, height: header.orbHeight }}
           >
-            <ChevronLeft size={iconSize["2xl"]} color={colors.foreground} strokeWidth={2} />
+            <Icon icon={ChevronLeft} size="2xl" />
           </View>
         </GlassOrb>
-        <Text
-          className="font-sans font-semibold text-headline text-foreground"
-          maxFontSizeMultiplier={SETTINGS_TITLE_MAX_FONT_SCALE}
-          numberOfLines={1}
-          accessibilityRole="header"
-        >
+        <Heading cap="navTitle" numberOfLines={1}>
           {title}
-        </Text>
+        </Heading>
         <View className="items-end justify-center" style={{ minWidth: header.orbHeight, height: header.orbHeight }}>
           {trailing}
         </View>
