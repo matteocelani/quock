@@ -2,7 +2,7 @@
 
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Keyboard, Pressable as RNPressable, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import MessageSquareOff from "lucide-react-native/icons/message-square-off";
 import MessageSquareWarning from "lucide-react-native/icons/message-square-warning";
 import { useKeyboardState } from "react-native-keyboard-controller";
@@ -419,10 +419,19 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
             testID="chat-failed"
           />
         ) : showEmpty ? (
-          // A tap on the empty canvas, or a drag down, puts the keyboard away.
-          <RNPressable accessible={false} onPress={Keyboard.dismiss} className="flex-1">
+          // The empty canvas scrolls only to hand the keyboard back: a drag down takes it away with the finger, as iOS
+          // does, and a tap outside the field puts it away too.
+          <ScrollView
+            className="flex-1"
+            contentContainerClassName="flex-grow"
+            keyboardDismissMode="interactive"
+            contentInsetAdjustmentBehavior="never"
+            alwaysBounceVertical
+            showsVerticalScrollIndicator={false}
+            testID="home-canvas"
+          >
             <EmptyState isCompact={isKeyboardVisible || isAttachOpen} room={heroRoom} />
-          </RNPressable>
+          </ScrollView>
         ) : (
           <MessageList
             ref={messageListRef}
