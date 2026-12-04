@@ -54,6 +54,7 @@ import {
   listSection,
   menu,
   photoViewer,
+  row,
   themeMenu,
   tile,
   toast,
@@ -150,5 +151,6 @@ export const componentLayout = {
   excerptMenu,
   glassBar,
   glassOrb,
+  row,
 } as const;
 export type DesignComponentLayout = typeof componentLayout;

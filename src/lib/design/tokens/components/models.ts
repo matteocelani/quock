@@ -12,8 +12,6 @@ export const modelPicker = {
   // Tucked between the filter chips and the list.
   filterSummary: { gap: 4, pullUp: 4, pullDown: 2 },
   headGap: 2,
-  // The AX frame stops the sheet's title at 28pt.
-  titleMaxScale: 28 / 17,
   defaultLinePull: 4,
   edgeFade: { top: 24, bottom: 56 },
   libraryGap: 14,

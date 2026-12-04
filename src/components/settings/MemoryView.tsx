@@ -116,10 +116,10 @@ export function MemoryView({ sample }: { sample?: SettingsSample }): React.React
           />
           {/* design: 50-settings.html#Settings · forget all */}
           <ConfirmDialog
-            visible={memory.isForgetAllOpen || sample?.overlay === "forget-all"}
+            isOpen={memory.isForgetAllOpen || sample?.overlay === "forget-all"}
             title={`Forget all ${facts.length} ${facts.length === 1 ? "fact" : "facts"}?`}
             message="Quock won’t use them in replies anymore. This can’t be undone."
-            destructive
+            tone="destructive"
             confirmLabel="Forget All"
             onConfirm={memory.confirmForgetAll}
             onCancel={memory.cancelForgetAll}

@@ -1,8 +1,11 @@
 // Grouped list block of a pushed page: an uppercase label, the rounded card of rows with hairlines between them, and a footnote.
 
 import React, { Children, createContext, isValidElement, type ReactNode } from "react";
-import { Text, View } from "react-native";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
+import { View } from "react-native";
+import { HStack } from "@/components/ui/HStack";
+import { Label } from "@/components/ui/Label";
+import { Text } from "@/components/ui/Text";
+import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout } from "@/lib/design/tokens";
 
@@ -19,7 +22,7 @@ export interface SectionProps {
   /** Explanatory footnote under the card, on the same inset as the label: a string, or a node that holds a link. */
   footer?: ReactNode;
   /** Wrap children in the card. Defaults to true. */
-  card?: boolean;
+  hasCard?: boolean;
   /** On a sheet or the drawer: the card steps up to the raised card, as .q-sheet redefines --q-surface. */
   isRaised?: boolean;
   /** False for rows that draw their own (inset) separators. */
@@ -29,39 +32,20 @@ export interface SectionProps {
   testID?: string;
 }
 
-export interface SectionLabelProps {
-  label: string;
-  // A VoiceOver heading, so a swipe by headings walks the groups (the chats drawer's days).
-  isHeader?: boolean;
-}
-
-// The uppercase label on its own, for a list that lays its rows out itself.
-export function SectionLabel({ label, isHeader = false }: SectionLabelProps): React.ReactElement {
-  return (
-    <Text
-      className="font-sans font-semibold text-footnote uppercase text-label-secondary"
-      {...(isHeader ? { accessibilityRole: "header" as const } : {})}
-      style={{ letterSpacing: componentLayout.listSection.labelTracking }}
-    >
-      {label}
-    </Text>
-  );
-}
-
 function SectionImpl({
   label,
   labelAside,
   isAsideLabel = false,
   children,
   footer,
-  card = true,
+  hasCard = true,
   isRaised = false,
   hasSeparators = true,
   labelGap,
   testID,
 }: SectionProps): React.ReactElement {
   const colors = useThemeColors();
-  const isLargeText = useIsLargeText();
+  const { isLarge: isLargeText } = useTextScale();
   const layout = componentLayout.listSection;
   const rows = Children.toArray(children).filter(isValidElement);
   return (
@@ -70,23 +54,21 @@ function SectionImpl({
       testID={testID}
     >
       {label ? (
-        <View
-          // Wraps only when the two no longer fit side by side (accessibility text sizes).
-          className="flex-row flex-wrap items-center justify-between"
-          style={{ paddingHorizontal: layout.insetX }}
-        >
-          <SectionLabel label={label} />
+        // Wraps only when the two no longer fit side by side (accessibility text sizes).
+        <HStack justify="between" isWrapping style={{ paddingHorizontal: layout.insetX }}>
+          <Label>{label}</Label>
           {labelAside ? (
-            <Text
-              className={isAsideLabel ? "font-sans font-semibold text-footnote uppercase text-label-secondary" : "font-sans text-footnote text-label-secondary"}
-              style={isAsideLabel ? { letterSpacing: layout.labelTracking } : undefined}
-            >
-              {labelAside}
-            </Text>
+            isAsideLabel ? (
+              <Label>{labelAside}</Label>
+            ) : (
+              <Text variant="footnote" tone="muted">
+                {labelAside}
+              </Text>
+            )
           ) : null}
-        </View>
+        </HStack>
       ) : null}
-      {card ? (
+      {hasCard ? (
         <View
           className={isRaised ? "bg-surface-raised-card overflow-hidden" : "bg-card overflow-hidden"}
           style={{
@@ -115,10 +97,7 @@ function SectionImpl({
         <View>{children}</View>
       )}
       {typeof footer === "string" ? (
-        <Text
-          className="font-sans text-footnote text-label-secondary"
-          style={{ paddingHorizontal: layout.insetX }}
-        >
+        <Text variant="footnote" tone="muted" style={{ paddingHorizontal: layout.insetX }}>
           {footer}
         </Text>
       ) : footer !== undefined && footer !== null ? (

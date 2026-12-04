@@ -45,6 +45,8 @@ export type DesignIconSize = typeof iconSize;
 
 export const strokeWidth = {
   medium: 1.8,
+  // The settings frames draw row and menu glyphs at 1.9.
+  row: 1.9,
   bold: 2,
   heavy: 2.2,
   max: 2.4,
@@ -129,6 +131,12 @@ export type SpaceStep = keyof typeof space;
 export const textScaleCap = {
   // Large Title stops at 60pt, as iOS's does at AX5.
   largeTitle: 1.76,
+  // Menus and the edit bar stop at twice their size; past it the menu widens toward the display instead.
+  menu: 2,
+  // A bar's title stops where it still fits beside its buttons: a settings page's or sheet's at 1.3x, the model
+  // sheet's at 28pt.
+  barTitle: 1.3,
+  sheetTitle: 28 / 17,
 } as const;
 export type TextScaleCap = keyof typeof textScaleCap;
 

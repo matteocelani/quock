@@ -81,7 +81,7 @@ export function ClearChatsChooser({
   const bottom = Math.max(insets.bottom, A.bottomInset);
   const cardStyle = { borderRadius: A.radius, boxShadow: boxShadow.actionSheet } as const;
   return (
-    <Sheet visible={visible} onClose={onCancel} snapPoints={[]} layout="bare" isScrimBlurred={false} testID="clear-chats-chooser">
+    <Sheet isOpen={visible} onClose={onCancel} snapPoints={[]} layout="bare" isScrimBlurred={false} testID="clear-chats-chooser">
       <View
         // At accessibility sizes the choices can outgrow the display: they scroll under the status bar, Cancel stays put.
         style={{

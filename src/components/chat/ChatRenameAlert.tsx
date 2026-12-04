@@ -33,10 +33,10 @@ export function ChatRenameAlert({
     <Modal visible={isVisible} transparent animationType="fade" statusBarTranslucent>
       <Reanimated.View className="flex-1" style={liftStyle}>
         <ConfirmDialog
-          visible={isVisible}
+          isOpen={isVisible}
           title="Rename Chat"
           confirmLabel="Rename"
-          confirmDisabled={isConfirmDisabled}
+          isConfirmDisabled={isConfirmDisabled}
           inputValue={value}
           onChangeInput={onChangeValue}
           inputPlaceholder="Chat title"

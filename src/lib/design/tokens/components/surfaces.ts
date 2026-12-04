@@ -35,7 +35,6 @@ export const menu = {
   // Keeps the 44pt row at one body line while leaving air as text grows.
   itemPadY: 11,
   iconSize: 19,
-  iconStroke: 1.9,
   radius: 22,
   groupGap: 8,
   titleMinHeight: 34,
@@ -46,8 +45,6 @@ export const menu = {
   nearGap: 8,
   scaleFrom: 0.9,
   backdropBlur: 24,
-  // Past this scale the menu widens toward the display instead.
-  maxTextScale: 2,
   sideInset: 8,
 } as const;
 
@@ -103,6 +100,12 @@ export const listSection = {
   // A value badge has a floor but grows with its text.
   badgeHeight: 24,
   badgePadX: 10,
+} as const;
+
+// Row presets over ListRow: a card row stands alone on a raised card; a sheet's rows start at its 14pt inset.
+export const row = {
+  sheetInsetX: 14,
+  card: { lineGap: 1, sm: { minHeight: 52, padY: 8 }, md: { minHeight: 60, padY: 12 } },
 } as const;
 
 export const tile = {

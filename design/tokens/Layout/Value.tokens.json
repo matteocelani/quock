@@ -38,6 +38,10 @@
       "$type": "number",
       "$value": 1.8
     },
+    "row": {
+      "$type": "number",
+      "$value": 1.9
+    },
     "bold": {
       "$type": "number",
       "$value": 2
@@ -258,10 +262,6 @@
       "headGap": {
         "$type": "number",
         "$value": 2
-      },
-      "titleMaxScale": {
-        "$type": "number",
-        "$value": 1.6470588235294117
       },
       "defaultLinePull": {
         "$type": "number",
@@ -2565,10 +2565,6 @@
         "$type": "number",
         "$value": 19
       },
-      "iconStroke": {
-        "$type": "number",
-        "$value": 1.9
-      },
       "radius": {
         "$type": "number",
         "$value": 22
@@ -2608,10 +2604,6 @@
       "backdropBlur": {
         "$type": "number",
         "$value": 24
-      },
-      "maxTextScale": {
-        "$type": "number",
-        "$value": 2
       },
       "sideInset": {
         "$type": "number",
@@ -2891,6 +2883,38 @@
         "thick": {
           "$type": "number",
           "$value": 95
+        }
+      }
+    },
+    "row": {
+      "sheetInsetX": {
+        "$type": "number",
+        "$value": 14
+      },
+      "card": {
+        "lineGap": {
+          "$type": "number",
+          "$value": 1
+        },
+        "sm": {
+          "minHeight": {
+            "$type": "number",
+            "$value": 52
+          },
+          "padY": {
+            "$type": "number",
+            "$value": 8
+          }
+        },
+        "md": {
+          "minHeight": {
+            "$type": "number",
+            "$value": 60
+          },
+          "padY": {
+            "$type": "number",
+            "$value": 12
+          }
         }
       }
     }

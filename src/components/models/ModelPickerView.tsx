@@ -303,7 +303,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
     return (
       <>
         {localMatches.length > 0 || appleMatches ? (
-          <Section labelGap={m.sectionGap} label={`On this ${DEVICE_NOUN}`} card={false} testID="model-search-local">
+          <Section labelGap={m.sectionGap} label={`On this ${DEVICE_NOUN}`} hasCard={false} testID="model-search-local">
             <View style={{ gap: componentLayout.modelPicker.familyCard.gap }}>
               {appleMatches ? (
                 <AppleIntelligenceCard
@@ -427,10 +427,10 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
 
   return (
     <Sheet
-      visible={props.visible}
+      isOpen={props.visible}
       onClose={props.onClose}
       snapPoints={[MODEL_PICKER_SHEET_SNAP]}
-      padsBottomInset={false}
+      hasBottomInset={false}
       isScrimBlurred={false}
       overlays={
         <>
@@ -444,7 +444,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
           <SheetHeader
             title={title}
             isInset={false}
-            titleMaxFontScale={MP.titleMaxScale}
+            titleCap="sheetTitle"
             left={
               <IconButton
                 variant="circle"
