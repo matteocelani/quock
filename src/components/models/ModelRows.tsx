@@ -1,16 +1,19 @@
 // The model picker's building blocks: the card of rows, a model row, the "in use" card and the filter chips.
 
 import React from "react";
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import Brain from "lucide-react-native/icons/brain";
 import Check from "lucide-react-native/icons/check";
 import Eye from "lucide-react-native/icons/eye";
 import Ruler from "lucide-react-native/icons/ruler";
 import { type LucideIcon } from "lucide-react-native";
 import { Pressable } from "@/components/ui/Pressable";
+import { Section } from "@/components/ui/Section";
+import { Tag } from "@/components/ui/Tag";
 import { ProviderLogo } from "@/components/models/ProviderLogo";
 import { UsageMeter } from "@/components/models/UsageMeter";
-import { componentLayout, modelSheetMetrics, strokeWidth } from "@/lib/design/tokens";
+import { componentLayout, iconSize, modelSheetMetrics, strokeWidth } from "@/lib/design/tokens";
+import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { modelDescription, usageLabel } from "@/modules/models/lib/catalog";
 import {
@@ -22,58 +25,36 @@ import {
 } from "@/modules/models/lib/cloudList";
 import { LOWER_USAGE_MAX_TIER } from "@/modules/models/lib/cloudList";
 
-// Room a hairline takes in the design's layout beyond its own width: added to the padding beside each border.
-export const HAIRLINE_ROOM = componentLayout.modelPicker.hairlineBox - StyleSheet.hairlineWidth;
+const MP = componentLayout.modelPicker;
 
-// Accessibility text sizes (AX1 and up) stack the rows and spell the facts out.
-const LARGE_TEXT_SCALE = 1.6;
-export function useIsLargeText(): boolean {
-  return useWindowDimensions().fontScale >= LARGE_TEXT_SCALE;
+// Room a hairline takes in the design's layout beyond its own width: added to the padding beside each border.
+export const HAIRLINE_ROOM = MP.hairlineBox - StyleSheet.hairlineWidth;
+
+// A padded card's insets as the frames measure them: the content starts its top padding from the card's outer edge,
+// and the bottom keeps a full point for the outline on top of its padding.
+export function cardPadding(top: number, x: number, bottom: number): ViewStyle {
+  return {
+    paddingTop: top - StyleSheet.hairlineWidth,
+    paddingBottom: bottom + HAIRLINE_ROOM + MP.hairlineBox,
+    paddingHorizontal: x + HAIRLINE_ROOM,
+  };
 }
+
+// The two tiers the sheet draws: the regular one, and the one accessibility text sizes (AX1 and up) stack and spell out.
 export function useSheetMetrics(): (typeof modelSheetMetrics)["regular"] {
   return modelSheetMetrics[useIsLargeText() ? "accessibility" : "regular"];
-}
-
-// A pinned version beside the name ("31b", "1017"): quiet, never the name's rival.
-export function ModelTag({ label, isLarge = false }: { label: string; isLarge?: boolean }): React.ReactElement {
-  return (
-    <View
-      className="rounded-md bg-fill-tertiary items-center justify-center"
-      style={{ height: isLarge ? 34 : 20, paddingHorizontal: isLarge ? 9 : 6, borderRadius: isLarge ? 9 : 6 }}
-    >
-      <Text className="font-sans font-semibold text-caption-1 text-label-secondary">{label}</Text>
-    </View>
-  );
-}
-
-// Plan-gated models: an outlined tag, so it reads as a fact about the model and not as a state.
-export function ProTag({ isLarge = false }: { isLarge?: boolean }): React.ReactElement {
-  const colors = useThemeColors();
-  return (
-    <View
-      className="items-center justify-center"
-      style={{
-        height: isLarge ? 34 : 20,
-        paddingHorizontal: isLarge ? 9 : 6,
-        borderRadius: isLarge ? 9 : 6,
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: colors.separatorOpaque,
-      }}
-    >
-      <Text className="font-sans font-semibold text-caption-1 text-label-secondary">Pro</Text>
-    </View>
-  );
 }
 
 interface NameProps {
   family: string;
   tag: string;
   query: string;
-  isLarge: boolean;
 }
-function ModelName({ family, tag, query, isLarge }: NameProps): React.ReactElement {
+function ModelName({ family, tag, query }: NameProps): React.ReactElement {
+  const m = useSheetMetrics();
+  const isLarge = useIsLargeText();
   return (
-    <View className="flex-row flex-wrap items-center shrink" style={{ gap: isLarge ? 8 : 6 }}>
+    <View className="flex-row flex-wrap items-center shrink" style={{ gap: m.nameGap }}>
       <Text className="font-sans text-body text-foreground" numberOfLines={isLarge ? undefined : 1}>
         {highlightName(family, query).map((segment, index) => (
           <Text key={index} className={segment.isMatch ? "font-semibold" : undefined}>
@@ -81,7 +62,7 @@ function ModelName({ family, tag, query, isLarge }: NameProps): React.ReactEleme
           </Text>
         ))}
       </Text>
-      {tag ? <ModelTag label={tag} isLarge={isLarge} /> : null}
+      {tag ? <Tag label={tag} /> : null}
     </View>
   );
 }
@@ -89,23 +70,23 @@ function ModelName({ family, tag, query, isLarge }: NameProps): React.ReactEleme
 interface RowFramesProps {
   logo: React.ReactNode;
   isFirst: boolean;
-  isLarge: boolean;
   children: React.ReactNode;
 }
 // The shared frame of a row: the logo tile, then a text column whose top hairline starts at the text, as in iOS lists.
-function RowFrame({ logo, isFirst, isLarge, children }: RowFramesProps): React.ReactElement {
+function RowFrame({ logo, isFirst, children }: RowFramesProps): React.ReactElement {
   const colors = useThemeColors();
   const m = useSheetMetrics();
+  const isLarge = useIsLargeText();
   return (
-    <View className="flex-row" style={{ gap: m.rowGap, paddingLeft: 14, alignItems: isLarge ? "flex-start" : "center" }}>
-      <View style={isLarge ? { marginTop: 16 } : undefined}>{logo}</View>
+    <View className="flex-row" style={{ gap: m.rowGap, paddingLeft: MP.rowPadX, alignItems: isLarge ? "flex-start" : "center" }}>
+      <View style={{ marginTop: m.rowLogoTop }}>{logo}</View>
       <View
         className="flex-1"
         style={{
           minHeight: m.rowMinHeight,
-          paddingTop: (isLarge ? 14 : 8) + (isFirst ? 0 : HAIRLINE_ROOM),
-          paddingBottom: isLarge ? 16 : 8,
-          paddingRight: 14,
+          paddingTop: m.rowPadTop + (isFirst ? 0 : HAIRLINE_ROOM),
+          paddingBottom: m.rowPadBottom,
+          paddingRight: MP.rowPadX,
           justifyContent: "center",
           borderTopWidth: isFirst ? 0 : StyleSheet.hairlineWidth,
           borderTopColor: colors.separator,
@@ -113,6 +94,30 @@ function RowFrame({ logo, isFirst, isLarge, children }: RowFramesProps): React.R
       >
         {children}
       </View>
+    </View>
+  );
+}
+
+// What VoiceOver reads for a cloud row: the name, then every fact the row draws, then its line.
+function spokenRow(entry: CloudEntry): string {
+  const name = entry.tag ? `${entry.family} ${entry.tag}` : entry.family;
+  return [
+    name,
+    entry.isPro ? "Pro" : undefined,
+    entry.hasVision ? "sees images" : undefined,
+    entry.context !== null ? `${formatContext(entry.context)} context` : undefined,
+    entry.usage !== null ? usageLabel(entry.usage) : undefined,
+    entry.summary,
+  ]
+    .filter((part) => part !== undefined && part !== "")
+    .join(", ");
+}
+
+function SelectedCheck(): React.ReactElement {
+  const colors = useThemeColors();
+  return (
+    <View style={{ width: iconSize.lg, alignItems: "flex-end" }}>
+      <Check size={iconSize.lg} color={colors.primary} strokeWidth={strokeWidth.strong} />
     </View>
   );
 }
@@ -129,70 +134,53 @@ interface CloudRowProps {
 // design: 00-components.html#Components · Models
 export function CloudRow({ entry, isSelected, isFirst, query = "", onPress }: CloudRowProps): React.ReactElement {
   const colors = useThemeColors();
+  const m = useSheetMetrics();
   const isLarge = useIsLargeText();
   const { family, tag } = entry;
-  const label = tag ? `${family} ${tag}` : family;
   const facts = (
-    <View className={isLarge ? "flex-row flex-wrap items-center" : "flex-row items-center"} style={{ gap: isLarge ? 16 : 7 }}>
+    <View className={isLarge ? "flex-row flex-wrap items-center" : "flex-row items-center"} style={{ gap: m.factsGap }}>
       {entry.hasVision ? (
         isLarge ? (
-          <View className="flex-row items-center" style={{ gap: 6 }}>
-            <Eye size={24} color={colors.labelSecondary} strokeWidth={strokeWidth.regular} />
+          <View className="flex-row items-center" style={{ gap: m.factLabelGap }}>
+            <Eye size={m.factIcon} color={colors.labelSecondary} strokeWidth={strokeWidth.bold} />
             <Text className="font-sans text-subhead text-label-secondary">Sees images</Text>
           </View>
         ) : (
-          <Eye size={15} color={colors.labelSecondary} strokeWidth={2} />
+          <Eye size={m.factIcon} color={colors.labelSecondary} strokeWidth={strokeWidth.bold} />
         )
       ) : isLarge ? null : (
-        <View style={{ width: 15 }} />
+        <View style={{ width: m.factIcon }} />
       )}
       {entry.context !== null ? (
         <Text
           className={isLarge ? "font-sans text-subhead text-label-secondary" : "font-sans text-caption-1 text-label-secondary"}
-          style={isLarge ? undefined : { minWidth: 26, textAlign: "right" }}
+          style={isLarge ? undefined : { minWidth: MP.contextMinWidth, textAlign: "right" }}
         >
           {formatContext(entry.context)}
         </Text>
       ) : null}
       {entry.usage !== null ? <UsageMeter tier={entry.usage} size={isLarge ? "accessibility" : "regular"} /> : null}
-      {isSelected && !isLarge ? (
-        <View style={{ width: 18, alignItems: "flex-end" }}>
-          <Check size={18} color={colors.primary} strokeWidth={2.6} />
-        </View>
-      ) : null}
+      {isSelected && !isLarge ? <SelectedCheck /> : null}
     </View>
   );
   return (
     <Pressable
       onPress={onPress}
-      accessibilityLabel={label}
+      accessibilityLabel={spokenRow(entry)}
       accessibilityState={{ selected: isSelected }}
       testID={`model-row-${entry.model.name.replace(/:/g, "-")}`}
     >
-      <RowFrame
-        isFirst={isFirst}
-        isLarge={isLarge}
-        logo={
-          <ProviderLogo
-            provider={entry.provider}
-            size="sm"
-            {...(isLarge ? { tile: 46, radius: 13, mark: 28 } : {})}
-          />
-        }
-      >
-        <View style={{ gap: isLarge ? 4 : 2 }}>
-          <View className={isLarge ? "" : "flex-row items-center"} style={{ gap: 6 }}>
-            <View className={isLarge ? "flex-row flex-wrap items-center" : "flex-row items-center flex-1"} style={{ gap: isLarge ? 8 : 6 }}>
-              <ModelName family={family} tag={tag} query={query} isLarge={isLarge} />
-              {entry.isPro ? <ProTag isLarge={isLarge} /> : null}
+      <RowFrame isFirst={isFirst} logo={<ProviderLogo provider={entry.provider} size="sm" />}>
+        <View style={{ gap: m.rowBodyGap }}>
+          <View className={isLarge ? "" : "flex-row items-center"} style={{ gap: isLarge ? m.rowBodyGap : m.nameGap }}>
+            <View className={isLarge ? "flex-row flex-wrap items-center" : "flex-row items-center flex-1"} style={{ gap: m.nameGap }}>
+              <ModelName family={family} tag={tag} query={query} />
+              {entry.isPro ? <Tag label="Pro" variant="outline" /> : null}
             </View>
-            {isLarge ? <View style={{ marginTop: 4 }}>{facts}</View> : facts}
+            {facts}
           </View>
           {entry.summary ? (
-            <Text
-              className="font-sans text-footnote text-label-secondary"
-              numberOfLines={isLarge ? componentLayout.modelPicker.descriptionMaxLines : undefined}
-            >
+            <Text className="font-sans text-footnote text-label-secondary" numberOfLines={isLarge ? MP.descriptionMaxLines : undefined}>
               {entry.summary}
             </Text>
           ) : null}
@@ -227,78 +215,30 @@ export function LocalSearchRow({
   onPress,
   testID,
 }: SimpleRowProps): React.ReactElement {
-  const colors = useThemeColors();
-  const isLarge = useIsLargeText();
+  const m = useSheetMetrics();
+  const name = tag ? `${family} ${tag}` : family;
   return (
     <Pressable
       onPress={onPress}
-      accessibilityLabel={tag ? `${family} ${tag}` : family}
+      accessibilityLabel={[name, detail, summary].filter((part) => part !== undefined && part !== "").join(", ")}
       accessibilityState={{ selected: isSelected }}
       testID={testID}
     >
-      <RowFrame isFirst={isFirst} isLarge={isLarge} logo={<ProviderLogo provider={provider} size="sm" />}>
-        <View style={{ gap: 2 }}>
-          <View className="flex-row items-center" style={{ gap: 6 }}>
-            <View className="flex-row items-center flex-1" style={{ gap: 6 }}>
-              <ModelName family={family} tag={tag} query={query} isLarge={isLarge} />
+      <RowFrame isFirst={isFirst} logo={<ProviderLogo provider={provider} size="sm" />}>
+        <View style={{ gap: m.rowBodyGap }}>
+          <View className="flex-row flex-wrap items-center" style={{ gap: m.nameGap }}>
+            <View className="flex-row items-center flex-1" style={{ gap: m.nameGap }}>
+              <ModelName family={family} tag={tag} query={query} />
             </View>
-            <View className="flex-row items-center" style={{ gap: 7 }}>
+            <View className="flex-row items-center" style={{ gap: m.factsGap }}>
               {detail ? <Text className="font-sans text-caption-1 text-label-secondary">{detail}</Text> : null}
-              {isSelected ? <Check size={18} color={colors.primary} strokeWidth={2.6} /> : null}
+              {isSelected ? <SelectedCheck /> : null}
             </View>
           </View>
           {summary ? <Text className="font-sans text-footnote text-label-secondary">{summary}</Text> : null}
         </View>
       </RowFrame>
     </Pressable>
-  );
-}
-
-interface ModelCardProps {
-  children: React.ReactNode;
-  testID?: string;
-}
-export function ModelCard({ children, testID }: ModelCardProps): React.ReactElement {
-  const colors = useThemeColors();
-  return (
-    <View
-      className="bg-surface-raised-card overflow-hidden"
-      style={{
-        borderRadius: componentLayout.modelPicker.cardRadius,
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: colors.separator,
-        padding: HAIRLINE_ROOM,
-      }}
-      testID={testID}
-    >
-      {children}
-    </View>
-  );
-}
-
-interface ModelSectionProps {
-  title: string;
-  // Right-aligned beside the title ("41.2 GB free").
-  trailing?: string;
-  children: React.ReactNode;
-  testID?: string;
-}
-export function ModelSection({ title, trailing, children, testID }: ModelSectionProps): React.ReactElement {
-  const m = useSheetMetrics();
-  return (
-    <View style={{ gap: m.sectionGap }} testID={testID}>
-      <View className="flex-row items-center justify-between" style={{ paddingHorizontal: 16 }}>
-        <Text className="font-sans font-semibold text-footnote uppercase text-label-secondary" style={{ letterSpacing: 0.2 }}>
-          {title}
-        </Text>
-        {trailing ? (
-          <Text className="font-sans font-semibold text-footnote uppercase text-label-secondary" style={{ letterSpacing: 0.2 }}>
-            {trailing}
-          </Text>
-        ) : null}
-      </View>
-      {children}
-    </View>
   );
 }
 
@@ -314,13 +254,13 @@ function FactChip({ icon: Icon, tier, label }: FactChipProps): React.ReactElemen
   return (
     <View
       className="flex-row items-center rounded-full bg-fill-tertiary"
-      style={{ height: m.capabilityHeight, paddingHorizontal: m.capabilityPadX, gap: isLarge ? 8 : 4 }}
+      style={{ minHeight: m.capabilityHeight, paddingHorizontal: m.capabilityPadX, gap: m.capabilityGap }}
     >
-      {Icon ? <Icon size={m.capabilityIcon} color={colors.foreground} strokeWidth={2.2} /> : null}
+      {Icon ? <Icon size={m.capabilityIcon} color={colors.foreground} strokeWidth={strokeWidth.heavy} /> : null}
       {tier ? <UsageMeter tier={tier} size={isLarge ? "large" : "regular"} /> : null}
       <Text
         className="font-sans font-semibold text-footnote text-foreground"
-        style={isLarge ? undefined : { letterSpacing: componentLayout.modelPicker.capabilityTracking }}
+        style={isLarge ? undefined : { letterSpacing: MP.capabilityTracking }}
       >
         {label}
       </Text>
@@ -335,36 +275,40 @@ interface InUseCardProps {
 }
 export function InUseCard({ entry, label }: InUseCardProps): React.ReactElement {
   const m = useSheetMetrics();
-  const isLarge = useIsLargeText();
   const description = modelDescription(entry.model.name) ?? entry.model.description;
   const provider = entry.provider?.label;
+  const name = entry.tag ? `${entry.family}:${entry.tag}` : entry.family;
   return (
-    <ModelCard testID="model-in-use">
-      <View style={{ padding: m.inUsePad, gap: m.inUseGap }}>
-        <View className="flex-row items-center" style={{ gap: 14 }}>
-          <ProviderLogo
-            provider={entry.provider}
-            size="xl"
-            mark={m.inUseMark}
-          />
-          <View className="flex-1" style={{ gap: 2 }}>
-            <Text className="font-sans font-semibold text-caption-1 text-label-secondary" style={{ letterSpacing: 0.3 }}>
+    <Section isRaised hasSeparators={false} testID="model-in-use">
+      {/* The frame sets the card's content a stroke lower than Section's rows start. */}
+      <View
+        style={{
+          paddingHorizontal: m.inUsePad,
+          paddingTop: m.inUsePad + componentLayout.listSection.stroke,
+          paddingBottom: m.inUsePad - componentLayout.listSection.stroke,
+          gap: m.inUseGap,
+        }}
+      >
+        <View className="flex-row items-center" style={{ gap: MP.inUse.logoGap }} accessible accessibilityRole="header">
+          <ProviderLogo provider={entry.provider} size="xl" />
+          <View className="flex-1" style={{ gap: MP.inUse.textGap }}>
+            <Text className="font-sans font-semibold text-caption-1 text-label-secondary" style={{ letterSpacing: MP.inUse.labelTracking }}>
               {provider ? `${label} · ${provider}`.toUpperCase() : label.toUpperCase()}
             </Text>
-            <Text className="font-sans font-bold text-title-2 text-foreground" style={{ letterSpacing: -0.4 }}>
-              {entry.tag ? `${entry.family}:${entry.tag}` : entry.family}
+            <Text className="font-sans font-bold text-title-2 text-foreground" style={{ letterSpacing: MP.inUse.titleTracking }}>
+              {name}
             </Text>
           </View>
         </View>
         {description ? <Text className="font-sans text-subhead text-label-secondary">{description}</Text> : null}
-        <View className="flex-row flex-wrap" style={{ gap: isLarge ? 8 : 6, marginTop: 2 }}>
+        <View className="flex-row flex-wrap" style={{ gap: m.capabilityRowGap, marginTop: MP.inUse.chipsTop }}>
           {entry.hasVision ? <FactChip icon={Eye} label="Sees images" /> : null}
           {entry.isThinking ? <FactChip icon={Brain} label="Thinking" /> : null}
           {entry.context !== null ? <FactChip icon={Ruler} label={`${formatContext(entry.context)} context`} /> : null}
           {entry.usage !== null ? <FactChip tier={entry.usage} label={usageLabel(entry.usage)} /> : null}
         </View>
       </View>
-    </ModelCard>
+    </Section>
   );
 }
 
@@ -378,46 +322,48 @@ export function filterLabel(filter: CloudFilter): string {
 }
 
 interface FilterChipProps {
-  filter: CloudFilter;
-  count: number;
+  label: string;
+  // The glyph while off; a chip that is on always shows a check.
+  icon?: LucideIcon;
+  leading?: React.ReactNode;
+  count?: number;
   isOn: boolean;
   onPress: () => void;
+  testID?: string;
 }
-function FilterChip({ filter, count, isOn, onPress }: FilterChipProps): React.ReactElement {
+// A toggle chip (.q-filter-chip): the cloud list's filters, and "Fits this iPhone" in Get More Models.
+export function FilterChip({ label, icon: Icon, leading, count, isOn, onPress, testID }: FilterChipProps): React.ReactElement {
   const colors = useThemeColors();
   const m = useSheetMetrics();
   const ink = isOn ? colors.primaryForeground : colors.foreground;
-  const Icon = filter === "vision" ? Eye : Ruler;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="switch"
       accessibilityState={{ checked: isOn }}
-      accessibilityLabel={FILTER_LABELS[filter]}
-      testID={`model-filter-${filter}`}
+      accessibilityLabel={count === undefined ? label : `${label}, ${count}`}
+      testID={testID}
     >
       <View
-        className="flex-row items-center rounded-full"
-        style={{
-          height: m.filterHeight,
-          paddingHorizontal: m.filterPadX,
-          gap: m.filterGap >= 10 ? 8 : 6,
-          backgroundColor: isOn ? colors.primary : colors.fillTertiary,
-        }}
+        className={isOn ? "flex-row items-center rounded-full bg-primary" : "flex-row items-center rounded-full bg-fill-tertiary"}
+        style={{ minHeight: m.filterHeight, paddingHorizontal: m.filterPadX, gap: m.filterInnerGap }}
       >
         {isOn ? (
-          <Check size={m.filterIcon} color={ink} strokeWidth={2.6} />
-        ) : filter === "usage" ? (
-          <UsageMeter tier={LOWER_USAGE_MAX_TIER} />
+          <Check size={m.filterIcon} color={ink} strokeWidth={strokeWidth.strong} />
         ) : (
-          <Icon size={m.filterIcon} color={ink} strokeWidth={2.2} />
+          leading ?? (Icon ? <Icon size={m.filterIcon} color={ink} strokeWidth={strokeWidth.heavy} /> : null)
         )}
         <Text className="font-sans font-medium text-subhead" style={{ color: ink }}>
-          {FILTER_LABELS[filter]}
+          {label}
         </Text>
-        <Text className="font-sans text-subhead" style={{ color: isOn ? ink : colors.labelSecondary, opacity: isOn ? 0.75 : 1 }}>
-          {count}
-        </Text>
+        {count !== undefined ? (
+          <Text
+            className={isOn ? "font-sans text-subhead text-primary-foreground" : "font-sans text-subhead text-label-secondary"}
+            style={isOn ? { opacity: MP.filterCountOnOpacity } : undefined}
+          >
+            {count}
+          </Text>
+        ) : null}
       </View>
     </Pressable>
   );
@@ -431,16 +377,26 @@ interface FilterRowProps {
 // Chips that are on move to the leading edge, the rest follow; the row scrolls sideways and bleeds to the sheet edge.
 export function FilterRow({ active, counts, onToggle }: FilterRowProps): React.ReactElement {
   const m = useSheetMetrics();
+  const inset = componentLayout.listSection.insetX;
   const ordered = [...CLOUD_FILTERS.filter((f) => active.includes(f)), ...CLOUD_FILTERS.filter((f) => !active.includes(f))];
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      style={{ marginHorizontal: -16, flexGrow: 0 }}
-      contentContainerStyle={{ paddingHorizontal: 16, gap: m.filterGap }}
+      style={{ marginHorizontal: -inset, flexGrow: 0 }}
+      contentContainerStyle={{ paddingHorizontal: inset, gap: m.filterGap }}
     >
       {ordered.map((f) => (
-        <FilterChip key={f} filter={f} count={counts[f]} isOn={active.includes(f)} onPress={(): void => onToggle(f)} />
+        <FilterChip
+          key={f}
+          label={FILTER_LABELS[f]}
+          icon={f === "vision" ? Eye : Ruler}
+          {...(f === "usage" ? { leading: <UsageMeter tier={LOWER_USAGE_MAX_TIER} /> } : {})}
+          count={counts[f]}
+          isOn={active.includes(f)}
+          onPress={(): void => onToggle(f)}
+          testID={`model-filter-${f}`}
+        />
       ))}
     </ScrollView>
   );

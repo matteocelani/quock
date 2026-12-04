@@ -4,15 +4,19 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import ArrowDownToLine from "lucide-react-native/icons/arrow-down-to-line";
-import ChevronRight from "lucide-react-native/icons/chevron-right";
 import Info from "lucide-react-native/icons/info";
 import { type LucideIcon } from "lucide-react-native";
-import { HAIRLINE_ROOM, ModelCard, useIsLargeText } from "@/components/models/ModelRows";
+import { HAIRLINE_ROOM, useSheetMetrics } from "@/components/models/ModelRows";
+import { ProviderLogo } from "@/components/models/ProviderLogo";
+import { Section } from "@/components/ui/Section";
 import { Button } from "@/components/ui/Button";
-import { Pressable } from "@/components/ui/Pressable";
+import { ListRow } from "@/components/ui/ListRow";
 import { Spinner } from "@/components/ui/Spinner";
 import { Tile } from "@/components/ui/Tile";
+import { componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
+
+const MP = componentLayout.modelPicker;
 
 export interface PickerStateAction {
   label: string;
@@ -35,15 +39,19 @@ export function PickerState({ icon: Icon, title, lines, actions, testID }: Picke
   const colors = useThemeColors();
   return (
     <View className="flex-1 justify-center" testID={testID}>
-      <View className="items-center" style={{ paddingHorizontal: 20, gap: 6 }}>
-        <View style={{ marginBottom: 10 }}>
+      <View className="items-center" style={{ paddingHorizontal: MP.state.padX, gap: MP.state.gap }}>
+        <View style={{ marginBottom: MP.state.tileGap }}>
           <Tile size="sm" isRaised hasShadow={false}>
-            <Icon size={26} color={colors.labelSecondary} strokeWidth={1.8} />
+            <Icon size={MP.state.icon} color={colors.labelSecondary} strokeWidth={strokeWidth.medium} />
           </Tile>
         </View>
         <Text className="font-sans font-semibold text-headline text-foreground text-center">{title}</Text>
-        <Text className="font-sans text-subhead text-label-secondary text-center">{lines.join("\n")}</Text>
-        <View style={{ gap: 10, paddingTop: 18, alignSelf: "stretch" }}>
+        {lines.map((line) => (
+          <Text key={line} className="font-sans text-subhead text-label-secondary text-center">
+            {line}
+          </Text>
+        ))}
+        <View style={{ gap: MP.state.actionsGap, paddingTop: MP.state.actionsTop, alignSelf: "stretch" }}>
           {actions.map((a) => (
             <Button
               key={a.label}
@@ -77,36 +85,41 @@ const SKELETON_ROWS: readonly (readonly [number, number])[] = [
 // Grey bars where the rows will be: the list's shape arrives before its content does.
 export function ModelSkeleton(): React.ReactElement {
   const colors = useThemeColors();
+  const m = useSheetMetrics();
+  const bones = MP.skeleton;
   return (
-    <View style={{ gap: 14 }} testID="model-loading">
-      <View className="flex-row items-center justify-center" style={{ gap: 8, paddingVertical: 2 }}>
-        <Spinner size={16} color={colors.labelSecondary} />
+    <View style={{ gap: m.listGap }} testID="model-loading">
+      <View className="flex-row items-center justify-center" style={{ gap: MP.notice.gap, paddingVertical: bones.labelPadY }}>
+        <Spinner size={iconSize.md} color={colors.labelSecondary} />
         <Text className="font-sans text-footnote text-label-secondary">Loading models…</Text>
       </View>
-      <ModelCard>
+      <Section isRaised hasSeparators={false}>
         {SKELETON_ROWS.map(([name, line], index) => (
-          <View key={index} className="flex-row items-center" style={{ gap: 12, paddingLeft: 14 }}>
-            <View className="bg-fill-tertiary items-center justify-center" style={{ width: 30, height: 30, borderRadius: 9 }} />
+          <View key={index} className="flex-row items-center" style={{ gap: m.rowGap, paddingLeft: MP.rowPadX }}>
+            <View className="bg-fill-tertiary" style={{ width: MP.logo.sm.tile, height: MP.logo.sm.tile, borderRadius: MP.logo.sm.radius }} />
             <View
               className="flex-1 flex-row items-center"
               style={{
-                minHeight: 44,
-                paddingTop: 8 + (index === 0 ? 0 : HAIRLINE_ROOM),
-                paddingBottom: 8,
-                paddingRight: 14,
+                minHeight: m.rowMinHeight,
+                paddingTop: m.rowPadTop + (index === 0 ? 0 : HAIRLINE_ROOM),
+                paddingBottom: m.rowPadBottom,
+                paddingRight: MP.rowPadX,
                 borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
                 borderTopColor: colors.separator,
               }}
             >
-              <View className="flex-1" style={{ gap: 7 }}>
-                <View className="bg-fill-secondary" style={{ width: name, height: 12, borderRadius: 6 }} />
-                <View className="bg-fill-tertiary" style={{ width: line, height: 9, borderRadius: 5 }} />
+              <View className="flex-1" style={{ gap: bones.barGap }}>
+                <View className="bg-fill-secondary" style={{ width: name, height: bones.name.height, borderRadius: bones.name.radius }} />
+                <View className="bg-fill-tertiary" style={{ width: line, height: bones.line.height, borderRadius: bones.line.radius }} />
               </View>
-              <View className="bg-fill-tertiary" style={{ width: 26, height: 10, borderRadius: 5 }} />
+              <View
+                className="bg-fill-tertiary"
+                style={{ width: MP.contextMinWidth, height: bones.context.height, borderRadius: bones.context.radius }}
+              />
             </View>
           </View>
         ))}
-      </ModelCard>
+      </Section>
     </View>
   );
 }
@@ -115,8 +128,8 @@ export function ModelSkeleton(): React.ReactElement {
 export function PickerNotice({ text }: { text: string }): React.ReactElement {
   const colors = useThemeColors();
   return (
-    <View className="flex-row items-center" style={{ gap: 8, paddingHorizontal: 4 }}>
-      <Info size={16} color={colors.labelSecondary} strokeWidth={2.2} />
+    <View className="flex-row items-center" style={{ gap: MP.notice.gap, paddingHorizontal: MP.notice.padX }}>
+      <Info size={iconSize.md} color={colors.labelSecondary} strokeWidth={strokeWidth.heavy} />
       <Text className="flex-1 font-sans text-footnote text-label-secondary">{text}</Text>
     </View>
   );
@@ -132,47 +145,28 @@ interface LibraryLinkCardProps {
 }
 export function LibraryLinkCard({ title, subtitle, onPress, size = "md", testID }: LibraryLinkCardProps): React.ReactElement {
   const colors = useThemeColors();
-  const isLarge = useIsLargeText();
-  const isMd = size === "md";
-  const tile = isMd ? 36 : 30;
+  const link = MP.libraryLink[size];
   return (
-    <ModelCard>
-      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title} testID={testID}>
-        <View
-          className="flex-row items-center"
-          style={{
-            minHeight: isMd ? 60 : 52,
-            paddingHorizontal: 14,
-            paddingVertical: isMd ? 12 : 8,
-            gap: 12,
-          }}
-        >
-          <View
-            className="items-center justify-center bg-surface-raised-tile"
-            style={{
-              width: tile,
-              height: tile,
-              borderRadius: isMd ? 11 : 9,
-              borderWidth: StyleSheet.hairlineWidth,
-              borderColor: colors.separator,
-            }}
-          >
-            <ArrowDownToLine size={isMd ? 19 : 17} color={colors.primary} strokeWidth={2} />
-          </View>
-          <View className="flex-1" style={{ gap: 1 }}>
-            <Text
-              className={isMd ? "font-sans font-semibold text-headline text-primary" : "font-sans text-body text-primary"}
-              numberOfLines={isLarge ? undefined : 1}
-            >
-              {title}
-            </Text>
-            <Text className="font-sans text-footnote text-label-secondary" numberOfLines={isLarge ? undefined : 1}>
-              {subtitle}
-            </Text>
-          </View>
-          <ChevronRight size={18} color={colors.labelTertiary} strokeWidth={2.2} />
-        </View>
-      </Pressable>
-    </ModelCard>
+    <Section isRaised hasSeparators={false}>
+      <ListRow
+        leading={
+          <ProviderLogo provider={null} size={size}>
+            <ArrowDownToLine size={link.glyph} color={colors.primary} strokeWidth={strokeWidth.bold} />
+          </ProviderLogo>
+        }
+        label={title}
+        subtitle={subtitle}
+        tone="accent"
+        titleVariant={size === "md" ? "headline" : "body"}
+        subtitleLines={1}
+        bodyGap={MP.familyCard.lineGap}
+        accessory="chevron"
+        minHeight={link.minHeight}
+        padY={link.padY}
+        padLeft={MP.rowPadX}
+        onPress={onPress}
+        testID={testID}
+      />
+    </Section>
   );
 }

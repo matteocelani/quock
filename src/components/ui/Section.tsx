@@ -24,6 +24,8 @@ export interface SectionProps {
   isRaised?: boolean;
   /** False for rows that draw their own (inset) separators. */
   hasSeparators?: boolean;
+  /** Label to card, where a surface spaces it apart from a pushed page's 7 (the model sheet's groups take 8). */
+  labelGap?: number;
   testID?: string;
 }
 
@@ -36,6 +38,7 @@ function SectionImpl({
   card = true,
   isRaised = false,
   hasSeparators = true,
+  labelGap,
   testID,
 }: SectionProps): React.ReactElement {
   const colors = useThemeColors();
@@ -44,12 +47,13 @@ function SectionImpl({
   const rows = Children.toArray(children).filter(isValidElement);
   return (
     <View
-      style={{ gap: isLargeText ? layout.labelGapLarge : layout.labelGap }}
+      style={{ gap: labelGap ?? (isLargeText ? layout.labelGapLarge : layout.labelGap) }}
       testID={testID}
     >
       {label ? (
         <View
-          className="flex-row items-center justify-between"
+          // Wraps only when the two no longer fit side by side (accessibility text sizes).
+          className="flex-row flex-wrap items-center justify-between"
           style={{ paddingHorizontal: layout.insetX }}
         >
           <Text

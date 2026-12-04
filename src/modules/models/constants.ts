@@ -25,3 +25,7 @@ export const DEFAULT_MODEL_PRIORITY: readonly string[] = [
 ];
 // Ollama's MLX catalogue changes with new releases, not within a session.
 export const ON_DEVICE_CATALOG_STALE_TIME_MS = 60 * 60 * 1000;
+// A download stopped for want of storage is tried again once the free space grows by this much (less is the system's
+// own churn), checked this often while the picker is open.
+export const STORAGE_RETRY_MIN_GROWTH_BYTES = 100 * 1024 * 1024;
+export const STORAGE_RETRY_POLL_MS = 5000;
