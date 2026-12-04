@@ -127,6 +127,8 @@ export function useSignIn(): UseSignInResult {
             } as WebBrowser.WebBrowserAuthSessionResult;
           })()
         : null;
+      // design: 70-system.html#System · sign-in alert
+      // design: 70-system.html#System · sign-in sheet
       const raceLegs: Promise<WebBrowser.WebBrowserAuthSessionResult>[] = [
         // `preferEphemeralSession: true` ignores residual ollama.com cookies so a fresh sign-in always starts on the unauthenticated page — enables account switching after sign-out.
         WebBrowser.openAuthSessionAsync(connectUrl, redirectUri, {
