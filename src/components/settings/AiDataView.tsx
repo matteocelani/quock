@@ -23,6 +23,7 @@ import { Section } from "@/components/ui/Section";
 import { OLLAMA_LINKS } from "@/lib/api/config";
 import { withAlpha } from "@/lib/design/color";
 import { componentLayout, opacity } from "@/lib/design/tokens";
+import { linkFailedToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -67,7 +68,7 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
   const openPrivacy = useCallback((): void => {
     WebBrowser.openBrowserAsync(OLLAMA_LINKS.privacy).catch((err: unknown) => {
       console.warn("AiDataView: failed to open Ollama's privacy policy", err);
-      toast({ title: "Could not open link", tone: "error" });
+      toast(linkFailedToast(OLLAMA_LINKS.privacy));
     });
   }, [toast]);
   return (
