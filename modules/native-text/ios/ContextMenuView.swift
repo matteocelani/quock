@@ -14,6 +14,8 @@ class ContextMenuView: ExpoView, UIContextMenuInteractionDelegate {
   var cornerRadius: CGFloat = 0
   private var items: [ContextMenuItem] = []
   private var interaction: UIContextMenuInteraction?
+  // While the menu is the tap's primary action, the long-press interaction stays out of the way.
+  private var isPrimary = false
   private let tapButton = UIButton(type: .custom)
 
   required init(appContext: AppContext? = nil) {
@@ -44,7 +46,7 @@ class ContextMenuView: ExpoView, UIContextMenuInteractionDelegate {
 
   func setPrimary(_ value: Bool) {
     tapButton.isHidden = !value
-    interaction?.isEnabled = !value
+    isPrimary = value
   }
 
   // Destructive items sit apart in their own inline group, as the design draws Delete Chat.
@@ -70,7 +72,8 @@ class ContextMenuView: ExpoView, UIContextMenuInteractionDelegate {
   func contextMenuInteraction(
     _ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint
   ) -> UIContextMenuConfiguration? {
-    UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
+    if isPrimary { return nil }
+    return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
       self?.buildMenu()
     }
   }
