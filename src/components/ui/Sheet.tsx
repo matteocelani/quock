@@ -17,8 +17,10 @@ import {
   type PanGesture,
 } from "react-native-gesture-handler";
 import Animated, {
+  ReduceMotion,
   runOnJS,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withSpring,
   withTiming,
@@ -101,6 +103,9 @@ export function Sheet({
   // `translateY` is the rest offset (0=open, offscreen=closed); `dragY` is the live finger offset added during a pan.
   const translateY = useSharedValue<number>(sheetPrimitive.offscreenTranslateY);
   const scrimOpacity = useSharedValue<number>(0);
+  // Reduce Motion: the card fades in place instead of sliding (70-system behaviour spec).
+  const isReduced = useReducedMotion();
+  const cardOpacity = useSharedValue<number>(1);
   const dragY = useSharedValue<number>(0);
   // Keep the Modal mounted through the slide-down so children don't flicker out before the animation ends.
   const [mounted, setMounted] = React.useState(visible);
@@ -122,6 +127,14 @@ export function Sheet({
       // Reset live drag so the open animation always starts from the true offscreen position, at the first detent.
       dragY.value = 0;
       cardHeight.value = detents[0];
+      if (isReduced) {
+        translateY.value = 0;
+        cardOpacity.value = 0;
+        cardOpacity.value = withTiming(1, { duration: timingsNamed.sheetSlide, reduceMotion: ReduceMotion.Never });
+        scrimOpacity.value = withTiming(1, { duration: timingsNamed.sheetSlide, reduceMotion: ReduceMotion.Never });
+        return;
+      }
+      cardOpacity.value = 1;
       translateY.value = withTiming(0, {
         duration: timingsNamed.sheetSlide,
         easing: Easing.out(Easing.cubic),
@@ -129,6 +142,16 @@ export function Sheet({
       scrimOpacity.value = withTiming(1, {
         duration: timingsNamed.sheetSlide,
       });
+    } else if (isReduced) {
+      scrimOpacity.value = withTiming(0, { duration: timingsNamed.sheetSlide, reduceMotion: ReduceMotion.Never });
+      cardOpacity.value = withTiming(
+        0,
+        { duration: timingsNamed.sheetSlide, reduceMotion: ReduceMotion.Never },
+        (finished) => {
+          "worklet";
+          if (finished) runOnJS(setMountedFromWorklet)(false);
+        },
+      );
     } else {
       translateY.value = withTiming(
         sheetPrimitive.offscreenTranslateY,
@@ -198,6 +221,7 @@ export function Sheet({
     });
   const slideStyle = useAnimatedStyle(() => ({
     height: cardHeight.value,
+    opacity: cardOpacity.value,
     transform: [{ translateY: translateY.value + dragY.value }],
   }));
   const scrimStyle = useAnimatedStyle(() => ({
