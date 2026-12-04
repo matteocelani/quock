@@ -93,7 +93,7 @@ export function CodeBlock({
           }}
           accessibilityLabel={didCopy ? "Copied" : "Copy code"}
           // Copy actions feel best without a heavy haptic — the action is ambient.
-          haptic={false}
+          hasHaptic={false}
         >
           {/* A floor, not a fixed height: at accessibility sizes the label grows past 24pt and must not be clipped. */}
           <View className="flex-row items-center" style={{ minHeight: CODE.copyHeight, gap: CODE.copyGap }}>

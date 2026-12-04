@@ -30,7 +30,7 @@ export interface TextFieldProps {
   autoCapitalize?: "none" | "sentences" | "words" | "characters";
   autoComplete?: TextInputProps["autoComplete"];
   keyboardType?: TextInputProps["keyboardType"];
-  multiline?: boolean;
+  isMultiline?: boolean;
   maxLength?: number;
   /** Max number of lines the multi-line field grows to. Default 8. */
   maxLines?: number;
@@ -38,10 +38,7 @@ export interface TextFieldProps {
   lineHeight?: number;
   /** Multi-line vertical padding inside the field; the composer card owns its own padding and passes 0. */
   paddingY?: number;
-  /** Mirrors RN TextInput.editable. Defaults to true. */
-  editable?: boolean;
-  /** Alias for `!editable` to match interactive primitives across the UI. */
-  disabled?: boolean;
+  isDisabled?: boolean;
   onFocus?: () => void;
   onBlur?: () => void;
   className?: string;
@@ -66,14 +63,13 @@ export function TextField({
   autoCapitalize,
   autoComplete,
   keyboardType,
-  multiline = false,
+  isMultiline = false,
   maxLength,
   maxLines = 8,
   // 22 = IBM Plex Sans 16pt rendered line-height; callers (e.g. Composer) override.
   lineHeight = componentLayout.composer.inputLineHeight,
   paddingY = componentLayout.composer.inputPaddingY,
-  editable = true,
-  disabled,
+  isDisabled = false,
   onFocus,
   onBlur,
   className,
@@ -86,7 +82,7 @@ export function TextField({
   onSubmit,
 }: TextFieldProps): React.ReactElement {
   const colors = useThemeColors();
-  const isEditable = disabled !== undefined ? !disabled : editable;
+  const isEditable = !isDisabled;
   const multilineRef = useRef<TextInput>(null);
   useEffect(() => {
     if (focusSignal > 0) multilineRef.current?.focus();
@@ -118,7 +114,7 @@ export function TextField({
   // Border lives on the wrapper so Reanimated can animate its color without doubling the inner input's own line.
   const baseClass =
     "bg-card rounded-lg text-foreground font-sans text-body px-3";
-  if (!multiline) {
+  if (!isMultiline) {
     return (
       // iOS 27 grouped text field: capsule on the translucent system fill; the hairline rest-border is near-invisible on the wash and the focus crossfade paints the primary ring.
       <Animated.View

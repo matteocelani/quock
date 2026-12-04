@@ -116,7 +116,7 @@ export function PromiseCard({
         onPress={onToggle}
         accessibilityLabel={`Details, ${title}`}
         accessibilityState={{ expanded: isOpen }}
-        haptic={false}
+        hasHaptic={false}
         className="self-start"
         testID={testID !== undefined ? `${testID}-details` : undefined}
       >
@@ -168,7 +168,7 @@ export function PromiseCard({
           <Pressable
             onPress={onOpenLink}
             accessibilityRole="link"
-            haptic={false}
+            hasHaptic={false}
             className="self-start"
           >
             <View className="flex-row items-center" style={{ gap: L.linkGap }}>

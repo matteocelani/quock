@@ -1397,10 +1397,6 @@
         "$type": "number",
         "$value": 12
       },
-      "buttonSize": {
-        "$type": "number",
-        "$value": 40
-      },
       "barGap": {
         "$type": "number",
         "$value": 8
@@ -1494,14 +1490,6 @@
         }
       },
       "ax": {
-        "buttonSize": {
-          "$type": "number",
-          "$value": 52
-        },
-        "plusGlyph": {
-          "$type": "number",
-          "$value": 28
-        },
         "sendGlyph": {
           "$type": "number",
           "$value": 26
@@ -2668,25 +2656,57 @@
         "$value": 22
       },
       "circle": {
-        "size": {
-          "$type": "number",
-          "$value": 32
+        "sm": {
+          "size": {
+            "$type": "number",
+            "$value": 32
+          },
+          "ax": {
+            "size": {
+              "$type": "number",
+              "$value": 44
+            },
+            "glyphGrow": {
+              "$type": "number",
+              "$value": 4
+            }
+          }
         },
-        "sizeLarge": {
-          "$type": "number",
-          "$value": 44
+        "md": {
+          "size": {
+            "$type": "number",
+            "$value": 40
+          },
+          "ax": {
+            "size": {
+              "$type": "number",
+              "$value": 52
+            },
+            "glyphGrow": {
+              "$type": "number",
+              "$value": 6
+            }
+          }
+        },
+        "lg": {
+          "size": {
+            "$type": "number",
+            "$value": 44
+          },
+          "ax": {
+            "size": {
+              "$type": "number",
+              "$value": 44
+            },
+            "glyphGrow": {
+              "$type": "number",
+              "$value": 0
+            }
+          }
         },
         "glyph": {
           "$type": "number",
           "$value": 18
-        },
-        "glyphGrowLarge": {
-          "$type": "number",
-          "$value": 4
-        },
-        "stroke": {
-          "$type": "number",
-          "$value": 2.2
         }
       }
     },

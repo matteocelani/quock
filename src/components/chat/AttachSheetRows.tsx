@@ -80,7 +80,7 @@ function ThinkingRowImpl({ icon: IconComponent, isOn, isDisabled, subtitle, onTo
       subtitle={subtitle}
       bodyGap={panel.rowBodyGap}
       tone={isDisabled ? "muted" : "default"}
-      trailing={<Switch value={isOn} onValueChange={onToggle} disabled={isDisabled} accessibilityLabel="Thinking" testID="attach-think-switch" />}
+      trailing={<Switch isOn={isOn} onValueChange={onToggle} isDisabled={isDisabled} accessibilityLabel="Thinking" testID="attach-think-switch" />}
     />
   );
 }

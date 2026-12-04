@@ -361,11 +361,11 @@ function AssistantMessageImpl({
       {isInterrupted ? (
         <View className="flex-row flex-wrap items-center" style={{ gap: CHIP_ROW_GAP }}>
           {canContinue ? (
-            <Button variant="secondary" size="md" icon={ArrowRight} onPress={handleContinue}>
+            <Button variant="secondary" size="sm" icon={ArrowRight} onPress={handleContinue}>
               Continue
             </Button>
           ) : onRetry !== undefined ? (
-            <Button variant="secondary" size="md" icon={RotateCw} onPress={handleRetry}>
+            <Button variant="secondary" size="sm" icon={RotateCw} onPress={handleRetry}>
               Retry
             </Button>
           ) : null}

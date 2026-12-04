@@ -33,7 +33,7 @@ export function LegalLinks({ onOpenPrivacy, onOpenTerms, scale }: LegalLinksProp
       className="flex-row flex-wrap items-center justify-center"
       style={{ columnGap: L.linksGap, rowGap: L.linksRowGap, paddingTop: L.linksPadTop }}
     >
-      <Pressable onPress={onOpenPrivacy} accessibilityRole="link" haptic={false} hitSlop={L.linkHitSlop}>
+      <Pressable onPress={onOpenPrivacy} accessibilityRole="link" hasHaptic={false} hitSlop={L.linkHitSlop}>
         <Text allowFontScaling={!isFixed} className={`${textClass} text-label-secondary`} style={scale.fit(AX.details)}>
           Privacy Policy
         </Text>
@@ -41,7 +41,7 @@ export function LegalLinks({ onOpenPrivacy, onOpenTerms, scale }: LegalLinksProp
       <Text allowFontScaling={!isFixed} className={`${textClass} text-label-tertiary`} style={scale.fit(AX.details)}>
         ·
       </Text>
-      <Pressable onPress={onOpenTerms} accessibilityRole="link" haptic={false} hitSlop={L.linkHitSlop}>
+      <Pressable onPress={onOpenTerms} accessibilityRole="link" hasHaptic={false} hitSlop={L.linkHitSlop}>
         <Text allowFontScaling={!isFixed} className={`${textClass} text-label-secondary`} style={scale.fit(AX.details)}>
           Terms of Service
         </Text>
@@ -131,8 +131,8 @@ export function ConsentFooter({
       <Button
         variant="primary"
         size="lg"
-        fullWidth
-        loading={isOpening}
+        isFullWidth
+        isLoading={isOpening}
         loadingLabel={CONSENT_OPENING}
         onPress={onAgree}
         testID="consent-agree"
@@ -140,7 +140,7 @@ export function ConsentFooter({
         {isSignedIn ? CONSENT_AGREE_SIGNED_IN : CONSENT_AGREE}
       </Button>
       {isSignedIn || !canUseOnDevice ? null : (
-        <Button variant="plain" size="nav" fullWidth disabled={isOpening} onPress={onUseOnDevice} testID="consent-on-device">
+        <Button variant="plain" size="md" isFullWidth isDisabled={isOpening} onPress={onUseOnDevice} testID="consent-on-device">
           {CONSENT_ON_DEVICE}
         </Button>
       )}

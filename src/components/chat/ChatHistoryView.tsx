@@ -212,7 +212,7 @@ export function ChatHistoryView({
           message="They’re still on this iPhone."
           actionTop={componentLayout.drawerState.actionTop}
           action={
-            <Button variant="secondary" size="md" onPress={onRetry} testID="chats-retry">
+            <Button variant="secondary" size="sm" onPress={onRetry} testID="chats-retry">
               Try Again
             </Button>
           }
@@ -226,7 +226,7 @@ export function ChatHistoryView({
           isMessageBody
           gap={componentLayout.drawerState.emptyGap}
           action={
-            <Button variant="primary" size="md" icon={SquarePen} onPress={onNewChat} testID="chats-empty-new">
+            <Button variant="primary" size="sm" icon={SquarePen} onPress={onNewChat} testID="chats-empty-new">
               New Chat
             </Button>
           }

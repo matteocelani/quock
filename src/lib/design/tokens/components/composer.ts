@@ -22,7 +22,6 @@ export const composerCard = {
   padLeft: 18,
   gap: 13,
   sidePad: 12,
-  buttonSize: 40,
   barGap: 8,
   jumpGap: 10,
   floatGap: 9,
@@ -41,8 +40,6 @@ export const composerCard = {
   // Pulled up and right so the editing strip's close glyph sits in the card's corner.
   editStrip: { gap: 6, pullTop: 6, pullRight: 4 },
   ax: {
-    buttonSize: 52,
-    plusGlyph: 28,
     sendGlyph: 26,
     padTopGrow: 2,
     gapGrow: 1,

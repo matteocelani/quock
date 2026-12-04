@@ -181,7 +181,7 @@ export function ConsentScreen({
                 testID={`consent-${promise.key}`}
                 trailing={
                   promise.key === "memory" ? (
-                    <Switch value={isMemoryOn} onValueChange={onMemoryChange} accessibilityLabel="Memory" testID="consent-memory" />
+                    <Switch isOn={isMemoryOn} onValueChange={onMemoryChange} accessibilityLabel="Memory" testID="consent-memory" />
                   ) : undefined
                 }
               />

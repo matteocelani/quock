@@ -121,7 +121,7 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps): React.React
         ]}
         onLayout={(e): void => setFootHeight(e.nativeEvent.layout.height)}
       >
-        <Button variant="primary" size="lg" fullWidth onPress={onGetStarted} testID="welcome-get-started">
+        <Button variant="primary" size="lg" isFullWidth onPress={onGetStarted} testID="welcome-get-started">
           Get Started
         </Button>
       </Animated.View>

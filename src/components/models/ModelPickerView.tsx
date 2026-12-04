@@ -54,7 +54,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { ScrollEdgeBlur } from "@/components/ui/ScrollEdgeBlur";
 import { Section } from "@/components/ui/Section";
 import { SheetHeader } from "@/components/ui/SheetHeader";
-import { componentLayout, iconSize } from "@/lib/design/tokens";
+import { componentLayout } from "@/lib/design/tokens";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import {
@@ -226,7 +226,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
       <Text className="font-sans font-semibold text-headline text-foreground text-center">No models match</Text>
       <Text className="font-sans text-subhead text-label-secondary text-center">{describeNoMatches(query, filterLabels, isEverywhere)}</Text>
       <View style={{ marginTop: MP.noMatches.buttonTop }}>
-        <Button variant="plain" size="md" onPress={resetAll} testID="model-reset">
+        <Button variant="plain" size="sm" onPress={resetAll} testID="model-reset">
           Show All Models
         </Button>
       </View>
@@ -498,7 +498,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
                 variant="circle"
                 icon={isLibrary ? ChevronLeft : X}
                 // The chevron draws a step larger than the × (20 against 18), as the frames do.
-                {...(isLibrary ? { size: iconSize.xl } : {})}
+                {...(isLibrary ? { iconSize: "xl" as const } : {})}
                 onPress={isLibrary ? (): void => props.onPageChange("list") : props.onClose}
                 accessibilityLabel={isLibrary ? "Back" : "Close"}
                 testID={isLibrary ? "model-library-back" : "model-close"}

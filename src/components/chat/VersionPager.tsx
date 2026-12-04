@@ -39,7 +39,7 @@ export function VersionPager({
     >
       <Pressable
         onPress={onPrevious}
-        disabled={!state.canGoPrevious}
+        isDisabled={!state.canGoPrevious}
         accessibilityLabel="Previous version"
         testID="version-pager-previous"
         className="items-center justify-center"
@@ -64,7 +64,7 @@ export function VersionPager({
       </Text>
       <Pressable
         onPress={onNext}
-        disabled={!state.canGoNext}
+        isDisabled={!state.canGoNext}
         accessibilityLabel="Next version"
         testID="version-pager-next"
         className="items-center justify-center"

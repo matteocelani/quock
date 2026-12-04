@@ -29,8 +29,8 @@ export interface PressableProps {
   /** Press-state scale target. Defaults to motion.scalePressDefault (0.97). */
   scale?: number;
   /** Plays a Light impact on press, unless Settings › Haptics is off. Defaults to false: a routine tap plays none. */
-  haptic?: boolean;
-  disabled?: boolean;
+  hasHaptic?: boolean;
+  isDisabled?: boolean;
   className?: string;
   style?: ViewStyle;
   testID?: string;
@@ -56,8 +56,8 @@ export const Pressable = React.forwardRef<View, PressableProps>(
       onPress,
       onLongPress,
       scale = motion.scalePressDefault,
-      haptic = false,
-      disabled = false,
+      hasHaptic = false,
+      isDisabled = false,
       className,
       style,
       testID,
@@ -93,14 +93,14 @@ export const Pressable = React.forwardRef<View, PressableProps>(
     };
 
     const handlePress = (): void => {
-      if (disabled) return;
+      if (isDisabled) return;
       // Through useHaptics, so Settings › Haptics silences it like every other haptic.
-      if (haptic) haptics.light();
+      if (hasHaptic) haptics.light();
       onPress?.();
     };
     // A long-press opens a menu here, and a menu opening plays Medium.
     const handleLongPress = (): void => {
-      if (disabled) return;
+      if (isDisabled) return;
       haptics.medium();
       onLongPress?.();
     };
@@ -108,7 +108,7 @@ export const Pressable = React.forwardRef<View, PressableProps>(
     return (
       <RNPressable
         ref={ref}
-        disabled={disabled}
+        disabled={isDisabled}
         onPress={handlePress}
         onLongPress={onLongPress !== undefined ? handleLongPress : undefined}
         onPressIn={handlePressIn}
@@ -126,7 +126,7 @@ export const Pressable = React.forwardRef<View, PressableProps>(
       >
         <Animated.View
           className={split.inner}
-          style={[styleSplit.inner, animatedStyle, disabled ? { opacity: opacity.pressDisabled } : null]}
+          style={[styleSplit.inner, animatedStyle, isDisabled ? { opacity: opacity.pressDisabled } : null]}
         >
           {children}
         </Animated.View>

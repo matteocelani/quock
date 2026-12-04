@@ -58,8 +58,8 @@ export function FactEditorSheet({
             <IconButton
               variant="circle"
               icon={X}
-              circleSize={componentLayout.floatingHeader.orbHeight}
-              size={iconSize.xl}
+              size="lg"
+              iconSize="xl"
               tone="default"
               onPress={onClose}
               accessibilityLabel="Close"
@@ -68,8 +68,8 @@ export function FactEditorSheet({
           }
           right={
             <Button
-              size="nav"
-              disabled={!canSave}
+              size="md"
+              isDisabled={!canSave}
               onPress={onSave}
               maxFontSizeMultiplier={SETTINGS_TITLE_MAX_FONT_SCALE}
               testID="fact-save"

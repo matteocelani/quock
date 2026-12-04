@@ -209,7 +209,7 @@
     "src/components/chat/ChatHistoryView.tsx": 307,
     "src/components/chat/ChatHome.tsx": 515,
     "src/components/chat/ChatRow.tsx": 355,
-    "src/components/chat/ComposerView.tsx": 387,
+    "src/components/chat/ComposerView.tsx": 386,
     "src/components/chat/MessageList.tsx": 338,
     "src/components/chat/ThinkingBlock.tsx": 389,
     "src/components/models/LocalModels.tsx": 320,

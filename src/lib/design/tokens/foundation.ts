@@ -56,7 +56,8 @@ export type DesignStrokeWidth = typeof strokeWidth;
 export const opacity = {
   pressBrightnessBoost: 0.08,
   pressTintMax: 0.1,
-  disabled: 0.4,
+  // DESIGN.md: a disabled control is at 28%. Pressable and SearchInput still dim by their own tier until checked.
+  disabled: 0.28,
   // Slightly less dim than GlassOrb so Pressable chevrons stay legible.
   pressDisabled: 0.45,
   half: 0.5,

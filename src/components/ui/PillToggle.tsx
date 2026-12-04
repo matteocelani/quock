@@ -4,6 +4,7 @@ import { type LucideIcon } from "lucide-react-native";
 import React from "react";
 import { Text, View } from "react-native";
 import { Pressable } from "@/components/ui/Pressable";
+import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { withAlpha } from "@/lib/design/color";
 import { componentLayout, iconSize, opacity, strokeWidth } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -16,12 +17,12 @@ export interface PillToggleProps {
   testID?: string;
   // What VoiceOver reads when it differs from the short word on the pill ("Web search" for Search).
   accessibilityLabel?: string;
-  // The accessibility-size pill (frame 054): taller, with a bigger disc; it grows with the text, up to 24pt.
-  isLarge?: boolean;
 }
 
-export function PillToggle({ icon: Icon, label, isOn, onPress, testID, accessibilityLabel, isLarge = false }: PillToggleProps): React.ReactElement {
+export function PillToggle({ icon: Icon, label, isOn, onPress, testID, accessibilityLabel }: PillToggleProps): React.ReactElement {
   const colors = useThemeColors();
+  // At accessibility sizes the pill is frame 054's: taller, with a bigger disc; it grows with the text, up to 24pt.
+  const isLarge = useIsLargeText();
   const regular = componentLayout.pillToggle;
   const layout = isLarge ? regular.large : regular;
   const glyph = isLarge ? regular.large.glyph : iconSize.sm;

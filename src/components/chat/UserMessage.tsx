@@ -194,7 +194,7 @@ function UserMessageImpl({
           <Pressable
             onPress={() => setIsExpanded((v) => !v)}
             accessibilityLabel={isExpanded ? "Show less" : "Show more"}
-            haptic={false}
+            hasHaptic={false}
             hitSlop={componentLayout.messageActions.hitSlop}
           >
             <Text className="font-sans font-semibold text-subhead text-primary" style={{ marginTop: componentLayout.thread.showMoreGap }}>
