@@ -2,7 +2,7 @@
 
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
-import React, { useCallback } from "react";
+import React, { useCallback, useRef } from "react";
 import { ScrollView, Text, View, useWindowDimensions } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import Brain from "lucide-react-native/icons/brain";
@@ -15,7 +15,7 @@ import { buildAttachment, deriveFilename } from "@/modules/chat/lib/attachmentDr
 import { readUriAsBytes } from "@/modules/chat/lib/imageUpload";
 import { baseAnimationDurationMs } from "@/lib/design/motion";
 import { useToast } from "@/lib/hooks/useToast";
-import { attachLimitToast, cameraDeniedToast, partialAttachToast } from "@/lib/hooks/toastCatalog";
+import { attachLimitToast, cameraDeniedToast, cameraFailedToast, partialAttachToast } from "@/lib/hooks/toastCatalog";
 import { componentLayout, strokeWidth } from "@/lib/design/tokens";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -83,9 +83,13 @@ export function AttachPanel({
         ),
       );
     } catch (err) {
-      console.error("AttachSheet: camera failed", err);
+      console.warn("AttachSheet: camera failed", err);
+      toast(cameraFailedToast((): void => void handleCameraRef.current()));
     }
   }, [currentCount, onAttach, onClose, toast]);
+  // Try Again on the toast reruns the latest handler, which the toast outlives.
+  const handleCameraRef = useRef(handleCamera);
+  handleCameraRef.current = handleCamera;
   const handlePhoto = useCallback(async (): Promise<void> => {
     // Cap the picker to slots left on the running total — selectionLimit only bounds one pick session, so reopening the sheet would otherwise stack past the cap.
     const remaining = ATTACHMENT_SELECTION_LIMIT - currentCount;
