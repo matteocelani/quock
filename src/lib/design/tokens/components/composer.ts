@@ -1,7 +1,10 @@
+import { radius } from "@/lib/design/tokens/foundation";
+import { typeRamp } from "@/lib/design/tokens/type";
+
 export const composer = {
-  inputFontSize: 17,
+  inputFontSize: typeRamp.body.fontSize,
   // Shared with the maxLines calculation.
-  inputLineHeight: 22,
+  inputLineHeight: typeRamp.body.lineHeight,
   inputPaddingY: 8,
   // Used without a home-indicator safe area and while the keyboard is open.
   minBottomPad: 8,
@@ -55,7 +58,7 @@ export const attachPanel = {
   gap: 8,
   tileHeight: 88,
   tileRadius: 22,
-  cardRadius: 22,
+  cardRadius: radius.card,
   // A source tile grows past its base height with the text.
   tilePadY: 10,
   tilePadX: 6,

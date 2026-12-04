@@ -9,6 +9,17 @@ export interface NativeTextStyle {
   markerWidth?: number;
 }
 
+// Numeric mirrors of Tailwind's iOS ramp for native text and input styles.
+export const typeRamp = {
+  largeTitle: { fontSize: 34, lineHeight: 41 },
+  title2: { fontSize: 22, lineHeight: 28 },
+  title3: { fontSize: 20, lineHeight: 25 },
+  headline: { fontSize: 17, lineHeight: 22 },
+  body: { fontSize: 17, lineHeight: 22 },
+  callout: { fontSize: 16, lineHeight: 21 },
+  subhead: { fontSize: 15, lineHeight: 20 },
+} as const;
+
 const NATIVE_BLOCK_GAP = 12;
 const NATIVE_HEADING_TOP = 4;
 
@@ -63,8 +74,8 @@ export const nativeText = {
       markerWidth: 25,
     },
     heading1: {
-      fontSize: 22,
-      lineHeight: 28,
+      fontSize: typeRamp.title2.fontSize,
+      lineHeight: typeRamp.title2.lineHeight,
       weight: "bold",
       kern: -0.26,
       spacingAfter: NATIVE_BLOCK_GAP,
@@ -72,8 +83,8 @@ export const nativeText = {
       color: "label",
     },
     heading2: {
-      fontSize: 20,
-      lineHeight: 25,
+      fontSize: typeRamp.title3.fontSize,
+      lineHeight: typeRamp.title3.lineHeight,
       weight: "semibold",
       kern: -0.45,
       spacingAfter: NATIVE_BLOCK_GAP,
@@ -81,8 +92,8 @@ export const nativeText = {
       color: "label",
     },
     heading3: {
-      fontSize: 17,
-      lineHeight: 22,
+      fontSize: typeRamp.headline.fontSize,
+      lineHeight: typeRamp.headline.lineHeight,
       weight: "semibold",
       kern: -0.43,
       spacingAfter: NATIVE_BLOCK_GAP,
@@ -90,8 +101,8 @@ export const nativeText = {
       color: "label",
     },
     heading4: {
-      fontSize: 16,
-      lineHeight: 21,
+      fontSize: typeRamp.callout.fontSize,
+      lineHeight: typeRamp.callout.lineHeight,
       weight: "semibold",
       kern: -0.31,
       spacingAfter: NATIVE_BLOCK_GAP,
@@ -99,8 +110,8 @@ export const nativeText = {
       color: "label",
     },
     heading5: {
-      fontSize: 15,
-      lineHeight: 20,
+      fontSize: typeRamp.subhead.fontSize,
+      lineHeight: typeRamp.subhead.lineHeight,
       weight: "semibold",
       kern: -0.23,
       spacingAfter: NATIVE_BLOCK_GAP,
@@ -108,8 +119,8 @@ export const nativeText = {
       color: "label",
     },
     heading6: {
-      fontSize: 15,
-      lineHeight: 20,
+      fontSize: typeRamp.subhead.fontSize,
+      lineHeight: typeRamp.subhead.lineHeight,
       weight: "semibold",
       kern: -0.23,
       spacingAfter: NATIVE_BLOCK_GAP,

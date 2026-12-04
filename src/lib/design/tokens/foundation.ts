@@ -124,6 +124,13 @@ export const size = {
 } as const;
 export type DesignSize = typeof size;
 
+// Shared surface radii stay semantic; equal measurements elsewhere remain component-owned.
+export const radius = {
+  field: 14,
+  card: 22,
+  sheet: 34,
+} as const;
+
 // NativeWind has no React Native shadow utility map, so recipes flow through numeric styles.
 export const shadow = {
   thumb: { opacity: 0.15, radius: 2, offsetY: 2, elevation: 2 },

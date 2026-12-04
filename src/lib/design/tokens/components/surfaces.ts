@@ -1,3 +1,5 @@
+import { radius } from "@/lib/design/tokens/foundation";
+
 export const toast = {
   insetX: 16,
   minHeight: 56,
@@ -67,7 +69,7 @@ export const excerptMenu = {
 
 // iOS 27 inset-grouped list geometry.
 export const listSection = {
-  cardRadius: 22,
+  cardRadius: radius.card,
   // Outlines and separators sit inside the row pitch, as the frames draw them.
   stroke: 1,
   insetX: 16,
@@ -132,7 +134,7 @@ export const alertDialog = {
   widthMin: 290,
   // A prompt needs a comfortable rewriting measure; the kit's fixed 300pt alert reads cramped here.
   widthMax: 420,
-  cornerRadius: 34,
+  cornerRadius: radius.sheet,
   padding: 16,
   blockPaddingTop: 6,
   blockPaddingX: 4,
@@ -144,7 +146,7 @@ export const alertDialog = {
   buttonGap: 8,
   field: {
     height: 44,
-    radius: 14,
+    radius: radius.field,
     padLeft: 14,
     padRight: 10,
     gap: 8,

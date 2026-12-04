@@ -1,6 +1,8 @@
+import { radius } from "@/lib/design/tokens/foundation";
+
 export const modelPicker = {
   descriptionMaxLines: 2,
-  cardRadius: 22,
+  cardRadius: radius.card,
   rowPadX: 14,
   state: {
     padX: 20,

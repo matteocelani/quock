@@ -1,3 +1,5 @@
+import { radius } from "@/lib/design/tokens/foundation";
+
 // iOS 27 floating card geometry. Dismiss when drag distance or release velocity passes its threshold.
 export const sheetPrimitive = {
   offscreenTranslateY: 800,
@@ -8,7 +10,7 @@ export const sheetPrimitive = {
   // Seconds of release velocity added to the drop point when picking the nearest detent.
   detentProjection: 0.1,
   insetMargin: 6,
-  cornerRadiusTop: 34,
+  cornerRadiusTop: radius.sheet,
   cornerRadiusBottom: 58,
   grabberWidth: 40,
   grabberHeight: 5,

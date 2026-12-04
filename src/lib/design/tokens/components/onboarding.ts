@@ -1,3 +1,6 @@
+import { radius } from "@/lib/design/tokens/foundation";
+import { typeRamp } from "@/lib/design/tokens/type";
+
 export const consent = {
   sidePad: 16,
   heroTopGap: 6,
@@ -5,7 +8,7 @@ export const consent = {
   heroGap: 12,
   headlineGap: 6,
   promiseGap: 10,
-  cardRadius: 22,
+  cardRadius: radius.card,
   cardPadY: 16,
   cardPadLeft: 14,
   cardPadRight: 16,
@@ -67,7 +70,7 @@ export const welcome = {
   heroLift: 104,
   heroGap: 28,
   buttonLift: 16,
-  headline: { fontSize: 34, lineHeight: 41, letterSpacing: -0.9 },
+  headline: { ...typeRamp.largeTitle, letterSpacing: -0.9 },
   // Stops at 60pt, as iOS's Large Title does at AX5.
   headlineMaxScale: 1.76,
 } as const;

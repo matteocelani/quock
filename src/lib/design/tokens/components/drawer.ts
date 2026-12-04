@@ -1,3 +1,5 @@
+import { radius } from "@/lib/design/tokens/foundation";
+
 // Gesture thresholds lose to a vertical scroll and to a row's own swipe.
 export const drawer = {
   profileGap: 12,
@@ -10,7 +12,7 @@ export const drawer = {
   rowPadX: 14,
   rowGap: 10,
   widthRatio: 0.75,
-  panelRadius: 34,
+  panelRadius: radius.sheet,
   edgeWidth: 28,
   activateX: 12,
   failY: 12,
