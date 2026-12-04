@@ -103,6 +103,7 @@ function SourcesSheetImpl({
   const colors = useThemeColors();
   return (
     // The frame keeps the thread sharp under the scrim, so the chips stay legible behind the list they open.
+    // TODO(redesign): a second, large detent (the frame's grabber promises one); Sheet holds a single height today.
     <Sheet visible={visible} onClose={onClose} snapPoints={[SOURCES_SHEET_SNAP]} isScrimBlurred={false} hasGrabber>
       <SheetHeader
         title="Sources"
