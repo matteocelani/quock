@@ -1,3 +1,4 @@
+/// <reference types="expo/types" />
 // Dev only: mounts one named frame with mock data inside the real providers, so a screen can be compared with its design frame.
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
