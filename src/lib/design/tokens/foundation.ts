@@ -1,6 +1,6 @@
 // Apple's standard spring/easing curve, exported as a 4-tuple for Reanimated.
-export const spring = [0.32, 0.72, 0, 1] as const;
-export type CubicBezier = typeof spring;
+export type CubicBezier = readonly [number, number, number, number];
+export const spring: CubicBezier = [0.32, 0.72, 0, 1] as const;
 
 // Millisecond durations matching the design system.
 export const timings = {
