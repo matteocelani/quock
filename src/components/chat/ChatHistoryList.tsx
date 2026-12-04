@@ -1,0 +1,128 @@
+// The chats drawer's two lists: the history bucketed by day (Pinned, Today, …) and the search results (Titles, In
+// Messages). Both share the drawer's uppercase section label.
+
+import React from "react";
+import { ScrollView, Text, View } from "react-native";
+import Reanimated, { FadeIn } from "react-native-reanimated";
+import { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
+import { ChatRow, type ChatRowFrame } from "@/components/chat/ChatRow";
+import { ChatSearchRow } from "@/components/chat/ChatSearchRow";
+import { surfaceLayoutTransition } from "@/lib/design/motion";
+import { componentLayout, timings } from "@/lib/design/tokens";
+import type { Bucket, SearchHit, SearchResults } from "@/modules/chat/lib/chatTimestamp";
+import type { ChatSummary } from "@/lib/db/types";
+import type { ChatId } from "@/lib/types/ids";
+
+const LAYOUT = componentLayout.drawer;
+
+// TODO(redesign): draw this with Section's label once Section exposes it at the drawer's 22pt inset.
+function ChatSectionLabel({ label, isFirst }: { label: string; isFirst: boolean }): React.ReactElement {
+  return (
+    <Text
+      className="font-sans font-semibold text-footnote uppercase text-label-secondary"
+      accessibilityRole="header"
+      style={{
+        paddingHorizontal: LAYOUT.sectionInsetX,
+        paddingTop: isFirst ? LAYOUT.sectionTopFirst : LAYOUT.sectionTop,
+        paddingBottom: LAYOUT.sectionBottom,
+        letterSpacing: LAYOUT.sectionTracking,
+      }}
+    >
+      {label}
+    </Text>
+  );
+}
+
+export interface ChatHistoryListProps {
+  buckets: Bucket[];
+  currentChatId?: ChatId;
+  // True when the list replaces the loading placeholder: it fades in over it rather than cutting.
+  shouldFadeIn: boolean;
+  // Dev previews: start scrolled, or with one row's swipe already open.
+  initialScrollY?: number;
+  initialSwipe?: { chatId: ChatId; action: "pin" | "delete" };
+  onTap: (id: ChatId) => void;
+  onDelete: (id: ChatId) => void;
+  onLongPress: (chat: ChatSummary, frame: ChatRowFrame) => void;
+  onPin: (id: ChatId, isPinned: boolean) => void;
+  onSwipeOpen: (swipeable: SwipeableMethods | null) => void;
+}
+
+export function ChatHistoryList({
+  buckets,
+  currentChatId,
+  shouldFadeIn,
+  initialScrollY,
+  initialSwipe,
+  onTap,
+  onDelete,
+  onLongPress,
+  onPin,
+  onSwipeOpen,
+}: ChatHistoryListProps): React.ReactElement {
+  return (
+    <Reanimated.View className="flex-1" {...(shouldFadeIn ? { entering: FadeIn.duration(timings.slow) } : {})}>
+      <ScrollView
+        className="flex-1"
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        {...(initialScrollY !== undefined ? { contentOffset: { x: 0, y: initialScrollY } } : {})}
+        // Runs to the very bottom edge and pads past it, so the last row can scroll clear of the profile row's hairline.
+        contentContainerStyle={{ paddingBottom: LAYOUT.listBottomPad }}
+      >
+        <View>
+          {/* Flat siblings, not one View per bucket, so a row keeps its key when pinning moves it and can glide there. */}
+          {buckets.flatMap((bucket, bucketIndex) => [
+            <Reanimated.View key={`bucket-${bucket.label}`} layout={surfaceLayoutTransition}>
+              <ChatSectionLabel label={bucket.label} isFirst={bucketIndex === 0} />
+            </Reanimated.View>,
+            ...bucket.rows.map((chat) => (
+              <Reanimated.View key={chat.id} layout={surfaceLayoutTransition}>
+                <ChatRow
+                  chat={chat}
+                  isCurrent={chat.id === currentChatId}
+                  onTap={onTap}
+                  onDelete={onDelete}
+                  onLongPress={onLongPress}
+                  onPin={onPin}
+                  onSwipeOpen={onSwipeOpen}
+                  {...(initialSwipe?.chatId === chat.id ? { initialSwipe: initialSwipe.action } : {})}
+                />
+              </Reanimated.View>
+            )),
+          ])}
+        </View>
+      </ScrollView>
+    </Reanimated.View>
+  );
+}
+
+export interface ChatSearchResultsProps {
+  results: SearchResults;
+  now: Date;
+  onSelect: (hit: SearchHit) => void;
+}
+
+// Title matches first, then "In Messages"; the ScrollView keeps its last rows clear of the keyboard by itself.
+export function ChatSearchResults({ results, now, onSelect }: ChatSearchResultsProps): React.ReactElement {
+  return (
+    <ScrollView
+      className="flex-1"
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
+      contentContainerStyle={{ paddingBottom: LAYOUT.listBottomPad }}
+    >
+      {results.titles.length > 0 ? <ChatSectionLabel label="Titles" isFirst /> : null}
+      {results.titles.map((hit) => (
+        <ChatSearchRow key={hit.chat.id} hit={hit} now={now} onTap={onSelect} />
+      ))}
+      {results.messages.length > 0 ? (
+        <ChatSectionLabel label="In Messages" isFirst={results.titles.length === 0} />
+      ) : null}
+      {results.messages.map((hit) => (
+        <ChatSearchRow key={hit.chat.id} hit={hit} now={now} onTap={onSelect} />
+      ))}
+    </ScrollView>
+  );
+}
