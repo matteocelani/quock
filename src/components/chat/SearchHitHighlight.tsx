@@ -4,10 +4,8 @@ import React, { useEffect } from "react";
 import { View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { componentLayout, timingsNamed } from "@/lib/design/tokens";
+import { previewFlag } from "@/lib/dev/previewFlags";
 import { SEARCH_HIT_HIGHLIGHT_HOLD_MS } from "@/modules/chat/constants";
-
-// Dev previews only: keeps the wash up, so the frame that draws it can be compared. False in the shipped app.
-export const devPreviewHoldSearchHit: { current: boolean } = { current: false };
 
 export interface SearchHitHighlightProps {
   children: React.ReactNode;
@@ -19,7 +17,7 @@ export interface SearchHitHighlightProps {
 export function SearchHitHighlight({ children, variant = "row" }: SearchHitHighlightProps): React.ReactElement {
   const wash = useSharedValue(1);
   useEffect(() => {
-    if (devPreviewHoldSearchHit.current) return;
+    if (previewFlag("holdSearchHit")) return;
     wash.value = withDelay(
       SEARCH_HIT_HIGHLIGHT_HOLD_MS,
       withTiming(0, { duration: timingsNamed.searchHitFade, easing: Easing.out(Easing.quad) }),

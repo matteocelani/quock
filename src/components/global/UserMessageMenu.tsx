@@ -13,6 +13,7 @@ import ShareIcon from "lucide-react-native/icons/share";
 import { type LucideIcon } from "lucide-react-native";
 import { MenuLayer } from "@/components/ui/MenuLayer";
 import { boxShadow, componentLayout, nativeMenu } from "@/lib/design/tokens";
+import { previewFlag } from "@/lib/dev/previewFlags";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import {
   ContextMenu,
@@ -28,8 +29,6 @@ const SHARE_ID = "share";
 const FALLBACK_ICONS: Record<string, LucideIcon> = { [COPY_ID]: Copy, [EDIT_ID]: Pencil, [SHARE_ID]: ShareIcon };
 const NO_ANCHOR: AnchorRect = { top: 0, bottom: 0, left: 0, width: 0 };
 
-// Dev previews only: while true, a fallback bubble opens its menu as it lays out, so the frame needs no long-press.
-export const devPreviewMessageMenu: { current: boolean } = { current: false };
 const PREVIEW_OPEN_DELAY_MS = 600;
 
 export function userMessageMenuItems(canEdit: boolean): ContextMenuItem[] {
@@ -79,7 +78,7 @@ function FallbackMenu({ items, onItemPress, children }: FallbackMenuProps): Reac
         onLongPress={open}
         onLayout={(): void => {
           // Waits for the list to settle its first layout, so the lifted copy lands on the bubble.
-          if (devPreviewMessageMenu.current && anchor === null) setTimeout(open, PREVIEW_OPEN_DELAY_MS);
+          if (previewFlag("openMessageMenu") && anchor === null) setTimeout(open, PREVIEW_OPEN_DELAY_MS);
         }}
         accessibilityHint="Long-press for Copy, Edit and Share"
       >

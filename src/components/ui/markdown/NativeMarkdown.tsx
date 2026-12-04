@@ -10,7 +10,6 @@ import {
   useOptionalSelectionActions,
   WEB_SEARCH_ACTION_ID,
 } from "@/components/global/SelectionActionsContext";
-import { devPreviewSelection } from "@/components/global/previewSelection";
 import type { BlockNode } from "@/components/ui/markdown/parseMarkdown";
 import {
   buildPayload,
@@ -38,13 +37,9 @@ function shareHref(href: string): void {
 
 interface SelectableSegmentProps {
   blocks: SelectableBlock[];
-  previewSelection?: [number, number];
 }
 
-function SelectableSegment({
-  blocks,
-  previewSelection,
-}: SelectableSegmentProps): React.ReactElement | null {
+function SelectableSegment({ blocks }: SelectableSegmentProps): React.ReactElement | null {
   const colors = useThemeColors();
   const selection = useOptionalSelectionActions();
   const [height, setHeight] = useState<number>(0);
@@ -79,7 +74,6 @@ function SelectableSegment({
   return (
     <NativeSelectableText
       payload={payload}
-      {...(previewSelection !== undefined ? { previewSelection } : {})}
       // Hidden until measured: a view with no height would paint its text over the next block.
       style={{
         height: Math.max(height, 1),
@@ -99,7 +93,6 @@ export interface NativeMarkdownProps {
   // The old renderer's block drawing, for what the text view cannot do: code, tables, rules.
   renderBlock: (node: BlockNode, key: number) => React.ReactElement;
   renderQuote: (children: React.ReactNode, key: number) => React.ReactElement;
-  previewSelection?: [number, number];
   // A top-level block drawn on its own and passed through `wrapHit` (the paragraph a search hit opened on).
   hitIndex?: number;
   wrapHit?: (element: React.ReactElement, key: number) => React.ReactElement;
@@ -111,20 +104,13 @@ function renderSegments(
   props: NativeMarkdownProps,
   isQuoted: boolean,
 ): React.ReactElement[] {
-  const preview = props.previewSelection ?? devPreviewSelection.current;
   const hitIndex = isQuoted ? undefined : props.hitIndex;
   const wrap = (element: React.ReactElement, index: number): React.ReactElement =>
     index === hitIndex && props.wrapHit !== undefined ? props.wrapHit(element, index) : element;
   return segmentBlocks(blocks, isQuoted, hitIndex).map((segment) => {
     if (segment.kind === "text") {
       return wrap(
-        <SelectableSegment
-          key={`t${segment.start}`}
-          blocks={segment.blocks}
-          {...(preview !== null && !isQuoted && segment.start === 0
-            ? { previewSelection: preview }
-            : {})}
-        />,
+        <SelectableSegment key={`t${segment.start}`} blocks={segment.blocks} />,
         segment.start,
       );
     }

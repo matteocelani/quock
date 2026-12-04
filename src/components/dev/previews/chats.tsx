@@ -8,7 +8,7 @@ import MessageSquareWarning from "lucide-react-native/icons/message-square-warni
 import { ChatHistoryView, type ChatHistoryInitial, type ChatHistoryStatus } from "@/components/chat/ChatHistoryView";
 import { ChatHome } from "@/components/chat/ChatHome";
 import { ChatNotice } from "@/components/chat/ChatNotice";
-import { devPreviewHoldSearchHit } from "@/components/chat/SearchHitHighlight";
+import { usePreviewFlag } from "@/components/dev/usePreviewFlag";
 import { FloatingHeader } from "@/components/layout/FloatingHeader";
 import { Drawer } from "@/components/ui/Drawer";
 import type { ChatSummary, DbChat, DbMessage, MessageSearchHit } from "@/lib/db/types";
@@ -290,16 +290,7 @@ const HIT_TURNS: readonly string[] = [
 
 // The frame catches the wash before it fades, so the preview holds it up.
 function HitOpened(): React.ReactElement {
-  useState(() => {
-    devPreviewHoldSearchHit.current = true;
-    return null;
-  });
-  useEffect(
-    () => (): void => {
-      devPreviewHoldSearchHit.current = false;
-    },
-    [],
-  );
+  usePreviewFlag("holdSearchHit", true);
   return (
     <View className="flex-1 bg-background">
       <Page chatId={HIT} state={{ turns: HIT_TURNS }} highlight={{ messageId: asMessageId(4), query: "regex" }} />

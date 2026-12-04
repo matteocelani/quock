@@ -4,10 +4,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AssistantMessage, devPreviewOnDeviceSupport } from "@/components/chat/AssistantMessage";
+import { AssistantMessage } from "@/components/chat/AssistantMessage";
 import { ChatHome } from "@/components/chat/ChatHome";
 import { Composer } from "@/components/chat/Composer";
-import { devPreviewOfferJump } from "@/components/chat/MessageList";
+import { usePreviewFlag } from "@/components/dev/usePreviewFlag";
 import { SourcesSheet } from "@/components/chat/SourcesSheet";
 import { UserMessage } from "@/components/chat/UserMessage";
 import { seedChat } from "@/components/dev/previews/chatSeed";
@@ -106,20 +106,13 @@ interface LiveSpec {
 }
 
 // Sets a dev-only module flag before the screen's first render; PreviewHost clears it when the next preview mounts.
-function useDevFlag<T>(flag: { current: T }, value: T): void {
-  useState(() => {
-    flag.current = value;
-    return null;
-  });
-}
-
 function OnDevicePhone({ children }: { children: React.ReactNode }): React.ReactElement {
-  useDevFlag<boolean | null>(devPreviewOnDeviceSupport, true);
+  usePreviewFlag("onDeviceSupport", true);
   return <>{children}</>;
 }
 
 function ScrolledUp({ children }: { children: React.ReactNode }): React.ReactElement {
-  useDevFlag(devPreviewOfferJump, true);
+  usePreviewFlag("offerJump", true);
   return <>{children}</>;
 }
 

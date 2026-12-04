@@ -22,7 +22,7 @@ import { previews as homePreviews } from "@/components/dev/previews/home";
 import { previews as onboardingPreviews } from "@/components/dev/previews/onboarding";
 import { previews as settingsPreviews } from "@/components/dev/previews/settings";
 import { LinkFailedScreen } from "@/components/global/LinkFailedScreen";
-import { devPreviewMessageMenu } from "@/components/global/UserMessageMenu";
+import { usePreviewFlag } from "@/components/dev/usePreviewFlag";
 import { StorageErrorScreen } from "@/components/global/StorageErrorScreen";
 import { ToastCapsule } from "@/components/global/ToastContext";
 import { FloatingHeader } from "@/components/layout/FloatingHeader";
@@ -639,16 +639,7 @@ function LockScreenStandIn({ isExpanded }: { isExpanded: boolean }): React.React
 
 // Without the native module (the simulator), the real fallback menu opens on the sent bubble.
 function MessageMenuFrame(): React.ReactElement {
-  useState(() => {
-    devPreviewMessageMenu.current = true;
-    return null;
-  });
-  useEffect(
-    () => (): void => {
-      devPreviewMessageMenu.current = false;
-    },
-    [],
-  );
+  usePreviewFlag("openMessageMenu", true);
   return <ChatFrame name="message-menu" turns={SCRAPER} />;
 }
 

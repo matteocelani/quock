@@ -49,8 +49,6 @@ export interface MarkdownProps {
   trailing?: React.ReactNode;
   // A landed reply: where the native text view exists it draws the text, so the system selection and edit menu work.
   isSelectable?: boolean;
-  // Dev previews only: a [start, length] range the native view selects on mount.
-  previewSelection?: [number, number];
   // A search term: the first block that holds it is drawn through `renderHit` (the hit's wash), the rest as usual.
   hitTerm?: string;
   renderHit?: (children: React.ReactNode) => React.ReactElement;
@@ -432,7 +430,6 @@ export function Markdown({
   activeHighlightKey,
   trailing,
   isSelectable = false,
-  previewSelection,
   hitTerm,
   renderHit,
 }: MarkdownProps): React.ReactElement {
@@ -501,7 +498,6 @@ export function Markdown({
           renderQuote={(children, key): React.ReactElement => (
             <QuoteBlock key={key}>{children}</QuoteBlock>
           )}
-          {...(previewSelection !== undefined ? { previewSelection } : {})}
           {...(hitIndex !== undefined ? { hitIndex, wrapHit } : {})}
         />
       </View>
