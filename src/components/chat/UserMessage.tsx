@@ -5,7 +5,7 @@ import Copy from "lucide-react-native/icons/copy";
 import Pencil from "lucide-react-native/icons/pencil";
 import * as Clipboard from "expo-clipboard";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View, type NativeSyntheticEvent, type TextLayoutEventData } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -27,8 +27,7 @@ import { componentLayout, size, timingsNamed } from "@/lib/design/tokens";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { MessageAction } from "@/components/chat/ReplyActions";
 import type { MessageId } from "@/lib/types/ids";
-import { shouldCollapseUserMessage } from "@/modules/chat/lib/collapseMessage";
-import { USER_MESSAGE_COLLAPSED_LINES, USER_MESSAGE_ENTER_FADE_MS, USER_MESSAGE_ENTER_TRANSLATE_Y, USER_MESSAGE_FRESH_WINDOW_MS } from "@/modules/chat/constants";
+import { USER_MESSAGE_COLLAPSED_LINES, USER_MESSAGE_FOLD_MIN_CHARS, USER_MESSAGE_ENTER_FADE_MS, USER_MESSAGE_ENTER_TRANSLATE_Y, USER_MESSAGE_FRESH_WINDOW_MS } from "@/modules/chat/constants";
 
 // Fallback for pre-migration rows: re-encode the blob as a base64 data URI so expo-image can render the thumbnail.
 function bytesToDataUri(bytes: Uint8Array, mime: string | null): string {
@@ -89,8 +88,14 @@ function UserMessageImpl({
   const startEdit = useEditMessageStore((st) => st.startEdit);
   // Edit rewrites the turns a running reply is still writing, so its icon rests at the unavailable tier until it lands.
   const isChatBusy = useStreamingStore((s) => s.streamingChatIds.has(message.chatId));
-  // A long message folds to a few lines; the fold state is per row and never persisted.
-  const isLong = useMemo(() => shouldCollapseUserMessage(message.content), [message.content]);
+  // A long message folds to its first lines, judged by the lines it really takes; the fold is per row, never persisted.
+  const mayFold =
+    message.content.length > USER_MESSAGE_FOLD_MIN_CHARS || message.content.split("\n").length > USER_MESSAGE_COLLAPSED_LINES;
+  const [lineCount, setLineCount] = useState<number>(0);
+  const handleMeasure = useCallback((e: NativeSyntheticEvent<TextLayoutEventData>): void => {
+    setLineCount(e.nativeEvent.lines.length);
+  }, []);
+  const isLong = mayFold && lineCount > USER_MESSAGE_COLLAPSED_LINES;
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
   const isFolded = isLong && !isExpanded;
   // Gate the entrance to the just-sent turn so recycled cells don't re-fire when scrolling.
@@ -169,12 +174,26 @@ function UserMessageImpl({
         />
       ) : null}
       <MessageBubble role="user" isEditing={isEditing} menu={bubbleMenu}>
-        <Text
-          className="font-sans text-body text-label"
-          numberOfLines={isFolded ? USER_MESSAGE_COLLAPSED_LINES : undefined}
-        >
-          {message.content}
-        </Text>
+        <View>
+          {mayFold ? (
+            // An unseen copy at the bubble's width counts the lines, so the cut lands only where text is really hidden.
+            <Text
+              className="absolute left-0 right-0 top-0 font-sans text-body text-label opacity-0"
+              onTextLayout={handleMeasure}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              pointerEvents="none"
+            >
+              {message.content}
+            </Text>
+          ) : null}
+          <Text
+            className="font-sans text-body text-label"
+            numberOfLines={isFolded ? USER_MESSAGE_COLLAPSED_LINES : undefined}
+          >
+            {message.content}
+          </Text>
+        </View>
         {isLong ? (
           <Pressable
             onPress={() => setIsExpanded((v) => !v)}
@@ -182,7 +201,7 @@ function UserMessageImpl({
             haptic={false}
             hitSlop={size.actionIconHitSlop}
           >
-            <Text className="font-sans font-semibold text-subhead text-primary" style={{ marginTop: 6 }}>
+            <Text className="font-sans font-semibold text-subhead text-primary" style={{ marginTop: componentLayout.thread.showMoreGap }}>
               {isExpanded ? "Show less" : "Show more"}
             </Text>
           </Pressable>
