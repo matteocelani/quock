@@ -437,7 +437,6 @@ export interface DesignComponentLayout {
     inputFontSize: number; // 17 — iOS body (iMessage compose size)
     inputLineHeight: number; // 22 — iOS body leading (shared with maxLines calc)
     inputPaddingY: number; // 8  — symmetric vertical padding (shared with maxLines calc)
-    inputAccentLetterSpacing: number; // -0.43 — iOS body tracking
     minBottomPad: number; // 8  — used when the safe-area bottom is 0 (no notch); also when the keyboard is open
     chipScrollPadX: number; // 12 — attachment chip ScrollView horizontal padding
     chipScrollPadTop: number; // 10 — attachment chip ScrollView top padding
@@ -927,7 +926,6 @@ export const componentLayout: DesignComponentLayout = {
     inputFontSize: 17,
     inputLineHeight: 22,
     inputPaddingY: 8,
-    inputAccentLetterSpacing: -0.43,
     minBottomPad: 8,
     chipScrollPadX: 12,
     chipScrollPadTop: 10,

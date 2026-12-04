@@ -276,7 +276,6 @@ export function ComposerView({
                 inputStyle={{
                   fontSize: COMPOSER.inputFontSize,
                   lineHeight: COMPOSER.inputLineHeight,
-                  letterSpacing: COMPOSER.inputAccentLetterSpacing,
                   color: colors.foreground,
                 }}
               />
