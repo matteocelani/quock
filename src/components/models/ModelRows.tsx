@@ -9,6 +9,7 @@ import Ruler from "lucide-react-native/icons/ruler";
 import { type LucideIcon } from "lucide-react-native";
 import { Pressable } from "@/components/ui/Pressable";
 import { Section } from "@/components/ui/Section";
+import { Tag } from "@/components/ui/Tag";
 import { ProviderLogo } from "@/components/models/ProviderLogo";
 import { UsageMeter } from "@/components/models/UsageMeter";
 import { componentLayout, iconSize, modelSheetMetrics, strokeWidth } from "@/lib/design/tokens";
@@ -44,26 +45,6 @@ export function useSheetMetrics(): (typeof modelSheetMetrics)["regular"] {
   return modelSheetMetrics[useIsLargeText() ? "accessibility" : "regular"];
 }
 
-// A pinned version beside the name ("31b", "1017"), or the outlined Pro of a plan-gated model: quiet, never the name's
-// rival. Its height is a minimum, so a large text size grows it rather than clipping the label.
-export function ModelTag({ label, isOutlined = false }: { label: string; isOutlined?: boolean }): React.ReactElement {
-  const colors = useThemeColors();
-  const m = useSheetMetrics();
-  return (
-    <View
-      className={isOutlined ? "items-center justify-center" : "items-center justify-center bg-fill-tertiary"}
-      style={{
-        minHeight: m.tagHeight,
-        paddingHorizontal: m.tagPadX,
-        borderRadius: m.tagRadius,
-        ...(isOutlined ? { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.separatorOpaque } : {}),
-      }}
-    >
-      <Text className="font-sans font-semibold text-caption-1 text-label-secondary">{label}</Text>
-    </View>
-  );
-}
-
 interface NameProps {
   family: string;
   tag: string;
@@ -81,7 +62,7 @@ function ModelName({ family, tag, query }: NameProps): React.ReactElement {
           </Text>
         ))}
       </Text>
-      {tag ? <ModelTag label={tag} /> : null}
+      {tag ? <Tag label={tag} /> : null}
     </View>
   );
 }
@@ -194,7 +175,7 @@ export function CloudRow({ entry, isSelected, isFirst, query = "", onPress }: Cl
           <View className={isLarge ? "" : "flex-row items-center"} style={{ gap: isLarge ? m.rowBodyGap : m.nameGap }}>
             <View className={isLarge ? "flex-row flex-wrap items-center" : "flex-row items-center flex-1"} style={{ gap: m.nameGap }}>
               <ModelName family={family} tag={tag} query={query} />
-              {entry.isPro ? <ModelTag label="Pro" isOutlined /> : null}
+              {entry.isPro ? <Tag label="Pro" variant="outline" /> : null}
             </View>
             {facts}
           </View>

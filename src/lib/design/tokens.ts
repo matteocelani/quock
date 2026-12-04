@@ -1501,9 +1501,6 @@ interface ModelSheetMetrics {
   rowPadBottom: number;
   rowBodyGap: number; // the name line, the facts and the description
   nameGap: number; // the name to its tags
-  tagHeight: number; // a version or Pro tag, its minimum
-  tagPadX: number;
-  tagRadius: number;
   factsGap: number; // between the facts on a row's trailing edge
   factIcon: number; // the eye of "sees images"
   factLabelGap: number; // the eye to its words, where they are spelled out
@@ -1537,9 +1534,6 @@ export const modelSheetMetrics: Record<"regular" | "accessibility", ModelSheetMe
     rowPadBottom: 8,
     rowBodyGap: 2,
     nameGap: 6,
-    tagHeight: 20,
-    tagPadX: 6,
-    tagRadius: 6,
     factsGap: 7,
     factIcon: 15,
     factLabelGap: 6,
@@ -1572,9 +1566,6 @@ export const modelSheetMetrics: Record<"regular" | "accessibility", ModelSheetMe
     rowPadBottom: 16,
     rowBodyGap: 4,
     nameGap: 8,
-    tagHeight: 34,
-    tagPadX: 9,
-    tagRadius: 9,
     factsGap: 16,
     factIcon: 24,
     factLabelGap: 6,
