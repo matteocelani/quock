@@ -21,6 +21,13 @@ import { queryKeys } from "@/lib/hooks/queryKeys";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useToast } from "@/lib/hooks/useToast";
+import type { ToastOptions } from "@/lib/stores/toast.store";
+import {
+  documentTrimmedToast,
+  editFailedToast,
+  retryFailedToast,
+  sendFailedToast,
+} from "@/lib/hooks/toastCatalog";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { markReplyUnread } from "@/modules/chat/lib/markReplyUnread";
@@ -91,6 +98,15 @@ export interface UseSendMessageResult {
   isStreaming: boolean;
 }
 
+interface RewriteAgain {
+  retry: (assistantMessageId: MessageId, options?: RewriteOptions) => Promise<void>;
+  edit: (userMessageId: MessageId, newContent: string) => Promise<void>;
+}
+
+function warnTryAgain(err: unknown): void {
+  console.warn("useSendMessage: Try Again failed", err);
+}
+
 export function useSendMessage(chatId: ChatId): UseSendMessageResult {
   const { client } = useApi();
   const { chats, messages, attachments, memory, extras } = useDb();
@@ -132,6 +148,11 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
   const abort = React.useCallback((): void => {
     ctxAbort(chatId);
   }, [ctxAbort, chatId]);
+  // A failure toast's Try Again reruns the same rewrite; the callbacks are defined below, so it reaches them late.
+  const rewriteAgainRef = React.useRef<RewriteAgain>({
+    retry: () => Promise.resolve(),
+    edit: () => Promise.resolve(),
+  });
   // Thin wrapper: adds the memory block and the tool set, builds the RunStreamContext once per call, delegates to the pipeline.
   const runStreamWithContext = React.useCallback(
     async (
@@ -214,7 +235,8 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
     async (
       assistantId: MessageId,
       err: unknown,
-      restore?: { userId: MessageId; text: string },
+      restore?: { userId: MessageId; text: string; attachments: readonly UiAttachment[] },
+      failure?: ToastOptions,
     ): Promise<void> => {
       console.warn("useSendMessage: failed before the stream started:", err);
       if (restore !== undefined) {
@@ -233,12 +255,8 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
                 messages: prev.messages.filter((m) => m.id !== assistantId && m.id !== restore.userId),
               },
         );
-        useComposerRestoreStore.getState().set({ chatId, text: restore.text });
-        toast({
-          title: "Couldn't send.",
-          description: "Check your connection. Your text is back in the composer.",
-          tone: "error",
-        });
+        useComposerRestoreStore.getState().set({ chatId, text: restore.text, attachments: restore.attachments });
+        toast(sendFailedToast((): void => useComposerRestoreStore.getState().sendAgain(chatId)));
         return;
       }
       try {
@@ -261,11 +279,8 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
               ),
             },
       );
-      toast({
-        title: "Couldn't send.",
-        description: "Check your connection, then try again.",
-        tone: "error",
-      });
+      // The failed reply keeps its own Retry; the toast's Try Again runs the same rewrite once more.
+      if (failure !== undefined) toast(failure);
     },
     [chatId, messages, queryClient, toast],
   );
@@ -561,15 +576,14 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         const wire = toWireHistory(history, attachmentRows, hasVision);
         wireMessages = wire.messages;
         if (wire.isTruncated) {
-          notices.push({
-            title: "Document trimmed",
-            description:
-              "Too much text to send in full; the newest parts were kept.",
-            tone: "warning",
-          });
+          notices.push(documentTrimmedToast());
         }
       } catch (err) {
-        await failPending(placeholderAssistant.id, err, { userId: userMessage.id, text });
+        await failPending(placeholderAssistant.id, err, {
+          userId: userMessage.id,
+          text,
+          attachments: input.attachments ?? [],
+        });
         return;
       }
       // Nothing quiet may overwrite a failure the user has already been shown.
@@ -669,15 +683,17 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         const wire = toWireHistory(headSlice, attachmentRows, hasVision);
         wireMessages = wire.messages;
         if (wire.isTruncated) {
-          toast({
-            title: "Document trimmed",
-            description:
-              "Too much text to send in full; the newest parts were kept.",
-            tone: "warning",
-          });
+          toast(documentTrimmedToast());
         }
       } catch (err) {
-        await failPending(assistantMessageId, err);
+        await failPending(
+          assistantMessageId,
+          err,
+          undefined,
+          retryFailedToast((): void => {
+            void rewriteAgainRef.current.retry(assistantMessageId, { shouldDeleteLater }).catch(warnTryAgain);
+          }),
+        );
         return;
       }
       await runStreamWithContext(
@@ -789,12 +805,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         const wire = toWireHistory(headSlice, attachmentRows, hasVision);
         wireMessages = withContinueInstruction(wire.messages);
         if (wire.isTruncated) {
-          toast({
-            title: "Document trimmed",
-            description:
-              "Too much text to send in full; the newest parts were kept.",
-            tone: "warning",
-          });
+          toast(documentTrimmedToast());
         }
       } catch (err) {
         return revertToInterrupted(err);
@@ -915,15 +926,17 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         );
         wireMessages = editedWire.messages;
         if (editedWire.isTruncated) {
-          toast({
-            title: "Document trimmed",
-            description:
-              "Too much text to send in full; the newest parts were kept.",
-            tone: "warning",
-          });
+          toast(documentTrimmedToast());
         }
       } catch (err) {
-        await failPending(placeholderAssistant.id, err);
+        await failPending(
+          placeholderAssistant.id,
+          err,
+          undefined,
+          editFailedToast((): void => {
+            void rewriteAgainRef.current.edit(userMessageId, newContent).catch(warnTryAgain);
+          }),
+        );
         return;
       }
       await runStreamWithContext(
@@ -952,6 +965,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       webSearchEnabled,
     ],
   );
+  rewriteAgainRef.current = { retry, edit: editAndResend };
   return React.useMemo<UseSendMessageResult>(
     () => ({
       send,

@@ -27,6 +27,7 @@ import {
   type RewriteOptions,
 } from "@/modules/chat/hooks/useSendMessage";
 import { useToast } from "@/lib/hooks/useToast";
+import { editFailedToast, excerptSendFailedToast, retryFailedToast } from "@/lib/hooks/toastCatalog";
 import { useUIStore } from "@/lib/stores/ui.store";
 import type { ChatId, MessageId } from "@/lib/types/ids";
 import { Composer } from "@/components/chat/Composer";
@@ -136,6 +137,8 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
   // A ref, not the mutation's isPending: that flips a render later, so a double-fired tap would still copy twice. Also
   // read by regenerate, retry and edit, which rewrite rows the copy may not have reached yet.
   const isForkingRef = useRef<boolean>(false);
+  // The same flag as state, for what draws dimmed while a branch is being copied (the native edit menu's items).
+  const [isForking, setIsForking] = useState<boolean>(false);
   // The chat this screen still shows, null once it unmounts: a fork that lands after the user moved on must not yank them.
   const activeChatIdRef = useRef<ChatId | null>(chatId);
   useEffect(() => {
@@ -153,12 +156,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
       if (isStreaming || isContinuingRef.current) return;
       void retry(assistantMessageId, options).catch((err: unknown) => {
         console.error("ChatHome: retry failed", err);
-        toast({
-          title: "Couldn't retry this reply.",
-          description: "Check your connection, then try again.",
-          tone: "error",
-          action: { label: "Try Again", onPress: (): void => void retry(assistantMessageId, options).catch(warnRetry) },
-        });
+        toast(retryFailedToast((): void => void retry(assistantMessageId, options).catch(warnRetry)));
       });
     },
     [isStreaming, retry, toast],
@@ -174,6 +172,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
       if (isForkingRef.current) return;
       if (isStreaming) return;
       isForkingRef.current = true;
+      setIsForking(true);
       createFork({ sourceId: chatId, upToMessageId })
         .then((branch) => {
           if (activeChatIdRef.current === chatId) {
@@ -213,6 +212,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
         })
         .finally(() => {
           isForkingRef.current = false;
+          setIsForking(false);
         });
     },
     [chatId, createFork, isStreaming, router, setBranchResume, toast],
@@ -258,12 +258,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
       }
       void editAndResend(userMessageId, newContent).catch((err: unknown) => {
         console.warn("ChatHome: editAndResend failed", err);
-        toast({
-          title: "Couldn't send your edit.",
-          description: "Check your connection. Your edit is back in the composer.",
-          tone: "error",
-          action: { label: "Try Again", onPress: (): void => void editAndResend(userMessageId, newContent).catch(warnRetry) },
-        });
+        toast(editFailedToast((): void => void editAndResend(userMessageId, newContent).catch(warnRetry)));
       });
     },
     [abort, editAndResend, isStreaming, toast],
@@ -280,11 +275,16 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
     [data?.messages],
   );
   // Both entry points end here: the old unit menu resolves a key to text first, the native edit menu hands text over.
+  // Try Again on a failed excerpt turn sends the same one; set once the callbacks exist.
+  const excerptAgainRef = useRef<{ deepDive: (excerpt: string) => void; webSearch: (excerpt: string) => void }>({
+    deepDive: () => undefined,
+    webSearch: () => undefined,
+  });
   const deepDiveText = useCallback(
     (excerpt: string): void => {
       // Sending mid-stream would overwrite the chat's single AbortController and orphan the running stream, the
-      // same guard regenerate and retry use. The native menu cannot dim its items, so the tap is dropped here.
-      if (isStreaming || isContinuingRef.current) return;
+      // same guard regenerate and retry use. The items draw dimmed then; a tap that still arrives is dropped here.
+      if (isStreaming || isContinuingRef.current || isForkingRef.current) return;
       closeExcerptMenu();
       void send({
         text: excerptPrompt(
@@ -295,14 +295,14 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
         webSearch: webSearchEnabled,
       }).catch((err: unknown) => {
         console.warn("ChatHome: deep dive failed", err);
-        toast({ title: "Couldn't send.", description: "Check your connection.", tone: "error" });
+        toast(excerptSendFailedToast((): void => excerptAgainRef.current.deepDive(excerpt)));
       });
     },
     [closeExcerptMenu, deepDiveInstruction, isStreaming, send, toast, webSearchEnabled],
   );
   const webSearchText = useCallback(
     (excerpt: string): void => {
-      if (isStreaming || isContinuingRef.current) return;
+      if (isStreaming || isContinuingRef.current || isForkingRef.current) return;
       closeExcerptMenu();
       void send({
         text: excerptPrompt(
@@ -312,11 +312,12 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
         webSearch: true,
       }).catch((err: unknown) => {
         console.warn("ChatHome: web search failed", err);
-        toast({ title: "Couldn't send.", description: "Check your connection.", tone: "error" });
+        toast(excerptSendFailedToast((): void => excerptAgainRef.current.webSearch(excerpt)));
       });
     },
     [closeExcerptMenu, isStreaming, send, toast, webSearchInstruction],
   );
+  excerptAgainRef.current = { deepDive: deepDiveText, webSearch: webSearchText };
   const handleDeepDive = useCallback(
     (unitKey: string): void => {
       const excerpt = resolveOrToast(unitKey);
@@ -335,11 +336,11 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
   const selectionActions = useMemo<SelectionActions>(
     () => ({
       canWebSearch,
-      isDisabled: isStreaming,
+      isDisabled: isStreaming || isForking,
       onDeepDive: deepDiveText,
       onWebSearch: webSearchText,
     }),
-    [canWebSearch, deepDiveText, isStreaming, webSearchText],
+    [canWebSearch, deepDiveText, isForking, isStreaming, webSearchText],
   );
   const messages = data?.messages ?? [];
   const rewrite = useRewriteChoice({
