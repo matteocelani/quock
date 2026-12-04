@@ -710,8 +710,17 @@ export interface DesignComponentLayout {
     panelPad: number; // 14
     footerTopPad: number; // 20 — above the first button
     footerGap: number; // 6
-    ghostHeight: number; // 44 — Use On-Device Only
     edgeHeight: number; // 40 — the fade above the pinned foot
+    topEdgeExtra: number; // 56 — the top edge reaches this far under the status bar once the page scrolls
+    errorGap: number; // 8 — the error's icon to its line
+    errorPadX: number; // 6
+    errorPadBottom: number; // 6 — above the button
+    errorIconTop: number; // 1 — centres the icon on the first line
+    linksGap: number; // 10 — between Privacy Policy, the dot and Terms of Service
+    linksRowGap: number; // 2 — when the links wrap
+    linksPadTop: number; // 4
+    // The links' touch area, grown to 44pt without reaching into the button above.
+    linkHitSlop: { top: number; bottom: number; left: number; right: number };
     // At AX3 (body 31pt) everything stacks; these are the frame's values at that size and scale with it beyond.
     ax: {
       referenceScale: number; // 1.8235 — AX3 body 31 / 17
@@ -726,7 +735,6 @@ export interface DesignComponentLayout {
       title: { fontSize: number; lineHeight: number };
       summary: { fontSize: number; lineHeight: number };
       details: { fontSize: number; lineHeight: number };
-      button: { height: number; fontSize: number; lineHeight: number };
       footerGap: number; // 4
     };
   };
@@ -1145,8 +1153,16 @@ export const componentLayout: DesignComponentLayout = {
     panelPad: 14,
     footerTopPad: 20,
     footerGap: 6,
-    ghostHeight: 44,
     edgeHeight: 40,
+    topEdgeExtra: 56,
+    errorGap: 8,
+    errorPadX: 6,
+    errorPadBottom: 6,
+    errorIconTop: 1,
+    linksGap: 10,
+    linksRowGap: 2,
+    linksPadTop: 4,
+    linkHitSlop: { top: 10, bottom: 16, left: 5, right: 5 },
     ax: {
       referenceScale: 1.8235,
       contentGap: 22,
@@ -1160,7 +1176,6 @@ export const componentLayout: DesignComponentLayout = {
       title: { fontSize: 31, lineHeight: 38 },
       summary: { fontSize: 28, lineHeight: 34 },
       details: { fontSize: 25, lineHeight: 31 },
-      button: { height: 72, fontSize: 31, lineHeight: 38 },
       footerGap: 4,
     },
   },
