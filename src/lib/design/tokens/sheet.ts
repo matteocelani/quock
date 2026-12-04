@@ -65,6 +65,7 @@ export const modelSheetMetrics: Record<
 > = {
   regular: regularModelSheetMetrics,
   accessibility: {
+    ...regularModelSheetMetrics,
     filterHeight: 48,
     filterPadX: 18,
     filterGap: 10,
@@ -82,11 +83,9 @@ export const modelSheetMetrics: Record<
     nameGap: 8,
     factsGap: 16,
     factIcon: 24,
-    factLabelGap: 6,
     capabilityGap: 8,
     capabilityRowGap: 8,
     filterInnerGap: 8,
-    rowMinHeight: 44,
     chipHeight: 44,
     chipPadX: 16,
     chipGlyph: 20,
