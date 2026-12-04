@@ -779,6 +779,27 @@ export interface DesignComponentLayout {
   thread: { topGap: number; turnGap: number; userActionsGap: number; partGap: number; attachmentsGap: number };
   // A reply's table: 14 corners, cells padded 8/12, a 44pt fade into the page where its rows run on sideways.
   markdownTable: { radius: number; padX: number; padY: number; fadeWidth: number };
+  // The design's .q-menu: every context and pull-down menu (Menu in components/ui), and the long-press layer under it.
+  menu: {
+    width: number; // 250
+    itemHeight: number; // 44
+    itemPadX: number; // 16
+    itemPadY: number; // 11 — keeps the 44pt row at one line of body text, and air around it as the text grows
+    iconSize: number; // 19 — the trailing glyph of a row
+    iconStroke: number; // 1.9 — its stroke
+    radius: number; // 22 — the glass panel's corner
+    groupGap: number; // 8 — the fill band that sets the destructive group apart
+    titleMinHeight: number; // 34 — the footnote line that names what the menu acts on
+    titlePadY: number; // 6
+    checkWidth: number; // 18 — the leading column of a picker's check
+    checkGap: number; // 10 — between that column and the label
+    previewGap: number; // 10 — between a lifted preview and its menu
+    nearGap: number; // 8 — between the header capsule, or a sent bubble, and its menu
+    scaleFrom: number; // 0.9 — a menu opens out of its source from this scale
+    backdropBlur: number; // 24 — blur of the page behind a long-press preview
+    maxTextScale: number; // 2 — labels stop growing here; past it the menu widens instead, toward the display
+    sideInset: number; // 8 — the nearest a menu comes to the display's sides
+  };
   chatMenu: {
     width: number; // 250 — the header More menu
     itemHeight: number; // 44
@@ -853,6 +874,8 @@ export interface DesignComponentLayout {
     actionRadius: number; // 999 — a pressed action reads as a pill chip inside the bar
     dividerInsetY: number; // 12 — hairline stops short of the rim, the way iOS insets its menu separators
     anchorGap: number; // 8  — gap between the bar and the content it points at (not a kit value; iOS leaves the source visible)
+    pageWidth: number; // 38 — the ‹ › box that turns the edit menu's page
+    pageIcon: number; // 17 — its chevron
     // Kit fills the menu at 0.70 where the orb sits at 0.90, so the backdrop reads through; same bases as glassOrb.
     tint: Record<"light" | "dark", string>;
   };
@@ -1188,7 +1211,26 @@ export const componentLayout: DesignComponentLayout = {
   markdownTable: { radius: 14, padX: 12, padY: 8, fadeWidth: 44 },
   themeMenu: { width: 220, edgeInset: 12, dropOffset: 12 },
   actionSheet: { rowHeight: 56, sideInset: 8, bottomInset: 34, gap: 8, radius: 26 },
-  chatMenu: { width: 250, itemHeight: 44, gap: 8, groupGap: 8, itemPadX: 16, iconSize: 19, iconStroke: 1.9, radius: 22, scaleFrom: 0.9, pressedOpacity: 0.5 },
+  menu: {
+    width: 250,
+    itemHeight: 44,
+    itemPadX: 16,
+    itemPadY: 11,
+    iconSize: 19,
+    iconStroke: 1.9,
+    radius: 22,
+    groupGap: 8,
+    titleMinHeight: 34,
+    titlePadY: 6,
+    checkWidth: 18,
+    checkGap: 10,
+    previewGap: 10,
+    nearGap: 8,
+    scaleFrom: 0.9,
+    backdropBlur: 24,
+    maxTextScale: 2,
+    sideInset: 8,
+  },  chatMenu: { width: 250, itemHeight: 44, gap: 8, groupGap: 8, itemPadX: 16, iconSize: 19, iconStroke: 1.9, radius: 22, scaleFrom: 0.9, pressedOpacity: 0.5 },
   iconButton: {
     defaultIconSize: 22,
     circle: {
@@ -1238,6 +1280,8 @@ export const componentLayout: DesignComponentLayout = {
     actionRadius: 999,
     dividerInsetY: 12,
     anchorGap: 8,
+    pageWidth: 38,
+    pageIcon: 17,
     tint: {
       light: "rgba(255,255,255,0.70)",
       dark: "rgba(58,58,60,0.70)",
