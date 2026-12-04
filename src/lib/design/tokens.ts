@@ -369,7 +369,8 @@ export const boxShadow: DesignBoxShadow = {
         "inset 0 1px 1px rgba(255,255,255,0.55), inset 0 -1px 1px rgba(255,255,255,0.2)",
     },
     dark: {
-      ring: "0 0 0 0.5px #e6e6e6, 0 8px 24px rgba(0,0,0,0.4)",
+      // No hairline in Dark: the frames draw none, and a light rim reads as a bright outline on the black page.
+      ring: "0 8px 24px rgba(0,0,0,0.4)",
       highlight:
         "inset 0 1px 1px rgba(255,255,255,0.18), inset 0 -1px 1px rgba(255,255,255,0.06)",
     },
@@ -385,7 +386,7 @@ export const boxShadow: DesignBoxShadow = {
         "inset 0 1px 1px rgba(255,255,255,0.55), inset 0 -1px 1px rgba(255,255,255,0.2)",
     },
     dark: {
-      ring: "0 0 0 0.5px #e6e6e6, 0 1px 4px rgba(0,0,0,0.25)",
+      ring: "0 1px 4px rgba(0,0,0,0.25)",
       highlight:
         "inset 0 1px 1px rgba(255,255,255,0.18), inset 0 -1px 1px rgba(255,255,255,0.06)",
     },
