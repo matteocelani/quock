@@ -3,8 +3,11 @@
 import React from "react";
 import {
   Pressable as RNPressable,
+  type AccessibilityActionEvent,
+  type AccessibilityActionInfo,
   type AccessibilityRole,
   type AccessibilityState,
+  type AccessibilityValue,
   type Insets,
   type View,
   type ViewStyle,
@@ -35,6 +38,10 @@ export interface PressableProps {
   /** Defaults to "button"; pass "switch" for toggles, etc. */
   accessibilityRole?: AccessibilityRole;
   accessibilityState?: AccessibilityState;
+  /** Forwarded as-is: a slider's value, or the custom actions VoiceOver offers in its rotor (with their handler). */
+  accessibilityValue?: AccessibilityValue;
+  accessibilityActions?: readonly AccessibilityActionInfo[];
+  onAccessibilityAction?: (event: AccessibilityActionEvent) => void;
   /** Extends the touchable area past the visual bounds — for small targets like a remove badge. */
   hitSlop?: number | Insets;
   /** Optional press-state observers — let parents layer their own animations (e.g. background tint). */
@@ -57,6 +64,9 @@ export const Pressable = React.forwardRef<View, PressableProps>(
       accessibilityLabel,
       accessibilityRole = "button",
       accessibilityState,
+      accessibilityValue,
+      accessibilityActions,
+      onAccessibilityAction,
       hitSlop,
       onPressIn,
       onPressOut,
@@ -102,6 +112,9 @@ export const Pressable = React.forwardRef<View, PressableProps>(
         accessibilityLabel={accessibilityLabel}
         accessibilityRole={accessibilityRole}
         accessibilityState={accessibilityState}
+        accessibilityValue={accessibilityValue}
+        accessibilityActions={accessibilityActions}
+        onAccessibilityAction={onAccessibilityAction}
         className={split.outer}
         style={styleSplit.outer}
       >
