@@ -178,6 +178,12 @@ const ADD_CHAT_UNREAD = `
   ALTER TABLE chats ADD COLUMN unread INTEGER NOT NULL DEFAULT 0;
 `;
 
+// Set once the character budget cut a document's text on the wire, so its sent tile keeps a lasting "Trimmed" tag.
+// Nullable on purpose: rows sent before it never recorded a trim, and NULL reads as "not trimmed".
+const ADD_ATTACHMENT_TEXT_TRIMMED = `
+  ALTER TABLE attachments ADD COLUMN text_trimmed INTEGER;
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   { id: 1, up: INITIAL_SCHEMA },
   { id: 2, up: ADD_MESSAGE_STATUS },
@@ -196,6 +202,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { id: 31, up: ADD_CHAT_PARENT },
   { id: 32, up: ADD_CHAT_UNREAD },
   { id: 40, up: ADD_MESSAGE_EXTRAS },
+  { id: 41, up: ADD_ATTACHMENT_TEXT_TRIMMED },
 ];
 export const CURRENT_VERSION: number =
   MIGRATIONS.length > 0

@@ -314,7 +314,7 @@ export class ChatRepository {
       );
       for (const attachment of sourceAttachments) {
         const copiedAttachment = await this.db.runAsync(
-          "INSERT INTO attachments (message_id, filename, mime_type, data, uri, size_bytes, text_content, derived_from) SELECT ?, filename, mime_type, data, uri, size_bytes, text_content, derived_from FROM attachments WHERE id = ?",
+          "INSERT INTO attachments (message_id, filename, mime_type, data, uri, size_bytes, text_content, derived_from, text_trimmed) SELECT ?, filename, mime_type, data, uri, size_bytes, text_content, derived_from, text_trimmed FROM attachments WHERE id = ?",
           [copiedMessageId, attachment.id],
         );
         if (copiedAttachment.changes !== 1) {

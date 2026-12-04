@@ -23,6 +23,9 @@ export interface UseChatModelResult {
   model: CloudModel | null;
   // The on-device model this chat is pinned to once it was removed from the phone; null otherwise.
   removedName: string | null;
+  // False until the chat's pin is read and, when there is one, the models it names are listed: a send before that
+  // would go to the default instead of the chat's own model.
+  isResolved: boolean;
   setForCurrentChat: (model: CloudModel) => void;
 }
 
@@ -83,12 +86,14 @@ export function useChatModel(chatId: ChatId | null): UseChatModelResult {
     isPinHeldBack && pinnedModel === null && pinnedName && isOnDeviceModelName(pinnedName)
       ? pinnedName
       : null;
+  const isResolved = chatId !== null && pinnedName !== undefined && (pinnedName === null || cloudModels !== undefined);
   return React.useMemo<UseChatModelResult>(
     () => ({
       model: pinnedModel ?? (isPinHeldBack ? null : defaultModel),
       removedName,
+      isResolved,
       setForCurrentChat,
     }),
-    [pinnedModel, isPinHeldBack, removedName, defaultModel, setForCurrentChat],
+    [pinnedModel, isPinHeldBack, removedName, isResolved, defaultModel, setForCurrentChat],
   );
 }

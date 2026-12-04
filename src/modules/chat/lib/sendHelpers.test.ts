@@ -64,6 +64,7 @@ function dbAtt(id: number, mimeType: string | null): DbAttachment {
     sizeBytes: 1,
     textContent: null,
     derivedFrom: null,
+    isTextTrimmed: false,
   };
 }
 

@@ -39,6 +39,16 @@ export function cameraDeniedToast(): ToastOptions {
   };
 }
 
+// The camera would not open or its photo could not be read; access itself is on (that case is cameraDeniedToast).
+export function cameraFailedToast(onTryAgain: () => void): ToastOptions {
+  return {
+    title: "Couldn't open the camera.",
+    description: "The camera isn't available right now.",
+    tone: "error",
+    action: tryAgainAction(onTryAgain),
+  };
+}
+
 // design: 70-system.html#System · notifications denied
 export function notificationsDeniedToast(): ToastOptions {
   return {
@@ -134,6 +144,8 @@ export function editFailedToast(onTryAgain: () => void): ToastOptions {
   };
 }
 
+// Lands as the send starts; the sent tile keeps a lasting "Trimmed" tag, so the toast can leave.
+// design: 65-toasts.html#Toasts · PDF trimmed
 export function documentTrimmedToast(): ToastOptions {
   return {
     title: "Document trimmed",

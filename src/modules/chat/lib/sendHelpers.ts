@@ -2,11 +2,12 @@
 // React-free and module-level so the four paths share one implementation each and can be unit-tested without the hook.
 
 import type { QueryClient } from "@tanstack/react-query";
+import type { AttachmentRepository } from "@/lib/db/attachmentRepository";
 import type { ChatRepository } from "@/lib/db/chatRepository";
 import type { DbAttachment, DbMessage } from "@/lib/db/types";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import type { ToastTone } from "@/lib/stores/toast.store";
-import type { ChatId, MessageId } from "@/lib/types/ids";
+import type { AttachmentId, ChatId, MessageId } from "@/lib/types/ids";
 import type { WireChatMessage } from "@/modules/chat/api/chat";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import { attachmentTextBlocks } from "@/modules/chat/lib/attachmentText";
@@ -36,6 +37,8 @@ export interface WireHistory {
   messages: WireChatMessage[];
   // Set when the budget forced a document to be cut, so the caller can say so instead of shipping a silent gap.
   isTruncated: boolean;
+  // The attachments that cut, for their lasting "Trimmed" tag.
+  trimmedAttachmentIds: AttachmentId[];
 }
 
 // Three unrelated reasons a scan can lose pages, kept apart because one toast claiming the wrong one is worse than no
@@ -204,6 +207,7 @@ export function toWireHistory(
       return images.length > 0 ? { ...wire, images } : wire;
     }),
     isTruncated: allocated.isTruncated,
+    trimmedAttachmentIds: allocated.trimmedAttachmentIds,
   };
 }
 
@@ -274,6 +278,36 @@ export async function patchChatCache(
     chat,
     messages: updatedMessages,
     attachmentsByMessage,
+  });
+}
+
+// Records the allocator's cut on each row and on the cached tiles, so the "Trimmed" tag lands with the toast and
+// outlives it. The tag is cosmetic: a failed write is logged, never a failed send.
+export async function recordTextTrim(
+  attachments: Pick<AttachmentRepository, "markTextTrimmed">,
+  queryClient: QueryClient,
+  chatId: ChatId,
+  ids: readonly AttachmentId[],
+): Promise<void> {
+  if (ids.length === 0) return;
+  try {
+    await attachments.markTextTrimmed(ids);
+  } catch (err) {
+    console.warn("recordTextTrim: could not store the trim", err);
+    return;
+  }
+  const trimmed = new Set(ids);
+  queryClient.setQueryData<UseChatData>(queryKeys.chat(chatId), (prev) => {
+    if (prev === undefined) return prev;
+    const byMessage = new Map(
+      [...prev.attachmentsByMessage].map(([messageId, rows]) => [
+        messageId,
+        rows.some((a) => trimmed.has(a.id))
+          ? rows.map((a) => (trimmed.has(a.id) ? { ...a, isTextTrimmed: true } : a))
+          : rows,
+      ]),
+    );
+    return { ...prev, attachmentsByMessage: byMessage };
   });
 }
 

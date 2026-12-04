@@ -9,10 +9,11 @@ import { asChatId, asMessageId } from "@/lib/types/ids";
 import { useTrackOpenChat } from "@/modules/chat/hooks/useTrackOpenChat";
 import type { SearchHitTarget } from "@/modules/chat/types";
 
+// A message without a term is a tapped answer notification: the chat opens at that reply and marks nothing.
 function parseHit(messageId: string | undefined, q: string | undefined): SearchHitTarget | undefined {
   const id = Number(messageId);
-  if (!Number.isInteger(id) || id <= 0 || q === undefined || q.length === 0) return undefined;
-  return { messageId: asMessageId(id), query: q };
+  if (!Number.isInteger(id) || id <= 0) return undefined;
+  return { messageId: asMessageId(id), query: q ?? "" };
 }
 
 // Split from the route so the tracking hook only runs once there is a real id.
