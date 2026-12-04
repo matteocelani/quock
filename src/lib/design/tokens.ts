@@ -203,6 +203,7 @@ export interface DesignOpacity {
   actionIdle: number; // 0.72 — an icon under a message
   actionOff: number; // 0.28 — the same icon while it is unavailable
   promiseWash: number; // 0.14 — tint behind a Consent promise icon
+  hueWash: number; // 0.15 — a ListRow's tinted tile: the hue behind a glyph of the same hue (.q-hue)
 }
 export const opacity: DesignOpacity = {
   pressBrightnessBoost: 0.08,
@@ -216,6 +217,7 @@ export const opacity: DesignOpacity = {
   actionIdle: 0.72,
   actionOff: 0.28,
   promiseWash: 0.14,
+  hueWash: 0.15,
 };
 // Mask paint, not palette: MaskedView and SVG masks read alpha, so these mean "show" and "hide".
 export const maskPaint = { opaque: "#000000", clear: "rgba(0,0,0,0)" } as const;
