@@ -1,27 +1,24 @@
 // The chats drawer's content: title and search, the bucketed list (or its loading, empty, failed and search states) and the profile row. Pure UI: the container feeds it data and actions.
 
-import React, { useCallback, useMemo, useRef, useState } from "react";
-import { Keyboard, Modal, ScrollView, Text, View } from "react-native";
-import Reanimated from "react-native-reanimated";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Keyboard, View } from "react-native";
+import Reanimated, { FadeOut, useAnimatedStyle } from "react-native-reanimated";
+import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import MessagesSquare from "lucide-react-native/icons/messages-square";
 import Search from "lucide-react-native/icons/search";
 import SquarePen from "lucide-react-native/icons/square-pen";
 import TriangleAlert from "lucide-react-native/icons/triangle-alert";
+import { ChatDrawerHeader } from "@/components/chat/ChatDrawerHeader";
 import { ChatDrawerProfile } from "@/components/chat/ChatDrawerProfile";
 import { ChatDrawerState, ChatListSkeleton } from "@/components/chat/ChatDrawerState";
-import { ChatRow, type ChatRowFrame } from "@/components/chat/ChatRow";
+import { ChatHistoryList, ChatSearchResults } from "@/components/chat/ChatHistoryList";
+import { type ChatRowFrame } from "@/components/chat/ChatRow";
+import { ChatRenameAlert } from "@/components/chat/ChatRenameAlert";
 import { ChatRowMenu, type ChatRowMenuTarget } from "@/components/chat/ChatRowMenu";
-import { ChatSearchRow } from "@/components/chat/ChatSearchRow";
 import { Button } from "@/components/ui/Button";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { GlassOrb } from "@/components/ui/GlassOrb";
-import { Pressable } from "@/components/ui/Pressable";
-import { SearchInput } from "@/components/ui/SearchInput";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { surfaceLayoutTransition } from "@/lib/design/motion";
-import { componentLayout, iconSize, size, strokeWidth } from "@/lib/design/tokens";
+import { componentLayout, timings } from "@/lib/design/tokens";
 import { groupChats, searchChats, type Bucket, type SearchHit } from "@/modules/chat/lib/chatTimestamp";
 import type { ChatSummary, MessageSearchHit } from "@/lib/db/types";
 import type { ChatId } from "@/lib/types/ids";
@@ -29,7 +26,7 @@ import type { SearchHitTarget } from "@/modules/chat/types";
 
 export type ChatHistoryStatus = "loading" | "error" | "ready";
 
-// An opening state, for previews and for restoring a drawer that was left mid-task.
+// Dev only (previews): the state a frame opens in. Removed before the redesign ships.
 export interface ChatHistoryInitial {
   query?: string;
   isSearchFocused?: boolean;
@@ -66,24 +63,8 @@ interface MenuTarget {
   frame: ChatRowFrame;
 }
 
-function SectionLabel({ label, isFirst }: { label: string; isFirst: boolean }): React.ReactElement {
-  const layout = componentLayout.drawer;
-  return (
-    <Text
-      className="font-sans font-semibold text-footnote uppercase text-label-secondary"
-      style={{
-        paddingHorizontal: layout.sectionInsetX,
-        paddingTop: isFirst ? layout.sectionTopFirst : layout.sectionTop,
-        paddingBottom: layout.sectionBottom,
-        letterSpacing: layout.sectionTracking,
-      }}
-    >
-      {label}
-    </Text>
-  );
-}
-
 // design: 00-components.html#Components · Drawer
+// design: 40-chats.html#Chats · open
 export function ChatHistoryView({
   status,
   chats,
@@ -103,9 +84,7 @@ export function ChatHistoryView({
   onRetry,
   onOpenSettings,
 }: ChatHistoryViewProps): React.ReactElement {
-  const colors = useThemeColors();
   const insets = useSafeAreaInsets();
-  const layout = componentLayout.drawer;
   const [query, setQuery] = useState<string>(initial?.query ?? "");
   const [isSearchFocused, setIsSearchFocused] = useState<boolean>(initial?.isSearchFocused ?? false);
   const [menuTarget, setMenuTarget] = useState<MenuTarget | null>(() => {
@@ -116,16 +95,16 @@ export function ChatHistoryView({
   const [renameValue, setRenameValue] = useState<string>(
     initial?.renamingChatId !== undefined ? (chats.find((c) => c.id === initial.renamingChatId)?.title ?? "") : "",
   );
-  const [keyboardHeight, setKeyboardHeight] = useState<number>(0);
-  // Centres the no-results state in the space the keyboard leaves.
-  React.useEffect(() => {
-    const show = Keyboard.addListener("keyboardWillShow", (e) => setKeyboardHeight(e.endCoordinates.height));
-    const hide = Keyboard.addListener("keyboardWillHide", () => setKeyboardHeight(0));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
+  // The space the keyboard takes, followed frame by frame: no-results centres in what it leaves.
+  const { height: keyboardOffset } = useReanimatedKeyboardAnimation();
+  const keyboardPadStyle = useAnimatedStyle(() => ({ paddingBottom: -keyboardOffset.value }));
+  // The list fades in over the placeholder once, when the first read lands; later remounts (leaving search) just appear.
+  const wasLoadingRef = useRef<boolean>(status === "loading");
+  const shouldFadeIn = wasLoadingRef.current && status === "ready";
+  useEffect(() => {
+    if (status === "loading") wasLoadingRef.current = true;
+    else if (status === "ready") wasLoadingRef.current = false;
+  }, [status]);
   // Defense-in-depth: skip rows with empty title AND excerpt even before deleteEmpty runs.
   const nonEmpty = useMemo<ChatSummary[]>(
     () => chats.filter((c) => c.title.trim().length > 0 || c.excerpt.trim().length > 0),
@@ -209,54 +188,29 @@ export function ChatHistoryView({
       // The panel slides over the orbs, so its title row starts right at the safe area, where the frames draw it.
       style={{ paddingTop: insets.top }}
     >
-      <View
-        style={{
-          paddingHorizontal: componentLayout.listSection.insetX,
-          paddingBottom: layout.headerPadBottom,
-          gap: layout.headerGap,
-        }}
-      >
-        <View className="flex-row items-center" style={{ height: size.hitTargetMin, gap: layout.titleGap }}>
-          <Text className="flex-1 font-sans font-bold text-title-2 text-foreground" style={{ letterSpacing: layout.titleTracking }}>
-            Chats
-          </Text>
-          <GlassOrb variant="regular" interactive onPress={onNewChat} borderRadius={999} accessibilityLabel="New chat" testID="chats-new">
-            <View className="items-center justify-center" style={{ width: size.hitTargetMin, height: size.hitTargetMin }}>
-              <SquarePen size={iconSize.xl} color={colors.foreground} strokeWidth={strokeWidth.bold} />
-            </View>
-          </GlassOrb>
-        </View>
-        <View className="flex-row items-center" style={{ gap: layout.headerGap }}>
-          <View className="flex-1">
-            <SearchInput
-              value={query}
-              onChangeText={handleQueryChange}
-              placeholder="Search chats and messages"
-              onFocus={(): void => setIsSearchFocused(true)}
-              onBlur={(): void => setIsSearchFocused(false)}
-              isDisabled={isEmpty}
-              autoFocus={initial?.isSearchFocused === true}
-              testID="chats-search"
-            />
-          </View>
-          {isSearchMode ? (
-            <Pressable onPress={handleCancelSearch} haptic={false} accessibilityLabel="Cancel search" testID="chats-search-cancel">
-              <Text className="font-sans text-body text-primary">Cancel</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      </View>
+      <ChatDrawerHeader
+        query={query}
+        onQueryChange={handleQueryChange}
+        isSearchMode={isSearchMode}
+        isSearchDisabled={isEmpty}
+        isSearchAutoFocused={initial?.isSearchFocused === true}
+        onSearchFocusChange={setIsSearchFocused}
+        onCancelSearch={handleCancelSearch}
+        onNewChat={onNewChat}
+      />
       {status === "loading" ? (
-        <View className="flex-1 overflow-hidden">
+        // Its exit leaves the placeholder where it was while the list fades in over it.
+        <Reanimated.View className="flex-1 overflow-hidden" exiting={FadeOut.duration(timings.slow)}>
           <ChatListSkeleton />
-        </View>
+        </Reanimated.View>
       ) : status === "error" ? (
+        // design: 40-chats.html#Chats · couldn’t load
         <ChatDrawerState
           icon={TriangleAlert}
           title="Couldn’t load chats."
           isTitleLarge
           message="They’re still on this iPhone."
-          actionTop={4}
+          actionTop={componentLayout.drawerState.actionTop}
           action={
             <Button variant="secondary" size="md" onPress={onRetry} testID="chats-retry">
               Try Again
@@ -265,11 +219,12 @@ export function ChatHistoryView({
           testID="chats-error"
         />
       ) : isEmpty ? (
+        // design: 40-chats.html#Chats · empty
         <ChatDrawerState
           icon={MessagesSquare}
           message="Chats you start show up here."
           isMessageBody
-          gap={16}
+          gap={componentLayout.drawerState.emptyGap}
           action={
             <Button variant="primary" size="md" icon={SquarePen} onPress={onNewChat} testID="chats-empty-new">
               New Chat
@@ -278,64 +233,31 @@ export function ChatHistoryView({
           testID="chats-empty"
         />
       ) : isSearching && !hasResults ? (
-        <ChatDrawerState
-          icon={Search}
-          title={`No Results for “${trimmedQuery}”`}
-          message="Try a different word or phrase."
-          bottomInset={keyboardHeight}
-          testID="chats-no-results"
-        />
+        // design: 40-chats.html#Chats · search no results
+        <Reanimated.View className="flex-1" style={keyboardPadStyle}>
+          <ChatDrawerState
+            icon={Search}
+            title={`No Results for “${trimmedQuery}”`}
+            message="Try a different word or phrase."
+            bottomInset={0}
+            testID="chats-no-results"
+          />
+        </Reanimated.View>
       ) : isSearching ? (
-        <ScrollView
-          className="flex-1"
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingBottom: layout.listBottomPad + keyboardHeight }}
-        >
-          {results.titles.length > 0 ? <SectionLabel label="Titles" isFirst /> : null}
-          {results.titles.map((hit) => (
-            <ChatSearchRow key={hit.chat.id} hit={hit} now={now} onTap={handleSelectHit} />
-          ))}
-          {results.messages.length > 0 ? (
-            <SectionLabel label="In Messages" isFirst={results.titles.length === 0} />
-          ) : null}
-          {results.messages.map((hit) => (
-            <ChatSearchRow key={hit.chat.id} hit={hit} now={now} onTap={handleSelectHit} />
-          ))}
-        </ScrollView>
+        <ChatSearchResults results={results} now={now} onSelect={handleSelectHit} />
       ) : (
-        <ScrollView
-          className="flex-1"
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          {...(initial?.scrollY !== undefined ? { contentOffset: { x: 0, y: initial.scrollY } } : {})}
-          // Runs to the very bottom edge and pads past it, so the last row can scroll clear of the blur instead of
-          // ending underneath it.
-          contentContainerStyle={{ paddingBottom: layout.listBottomPad }}
-        >
-          <View>
-            {/* Flat siblings, not one View per bucket, so a row keeps its key when pinning moves it and can glide there. */}
-            {buckets.flatMap((bucket, bucketIndex) => [
-              <Reanimated.View key={`bucket-${bucket.label}`} layout={surfaceLayoutTransition}>
-                <SectionLabel label={bucket.label} isFirst={bucketIndex === 0} />
-              </Reanimated.View>,
-              ...bucket.rows.map((chat) => (
-                <Reanimated.View key={chat.id} layout={surfaceLayoutTransition}>
-                  <ChatRow
-                    chat={chat}
-                    isCurrent={chat.id === currentChatId}
-                    onTap={onSelectChat}
-                    onDelete={handleDelete}
-                    onLongPress={handleLongPress}
-                    onPin={onPin}
-                    onSwipeOpen={handleSwipeOpen}
-                    {...(initial?.swipe?.chatId === chat.id ? { initialSwipe: initial.swipe.action } : {})}
-                  />
-                </Reanimated.View>
-              )),
-            ])}
-          </View>
-        </ScrollView>
+        <ChatHistoryList
+          buckets={buckets}
+          {...(currentChatId !== undefined ? { currentChatId } : {})}
+          shouldFadeIn={shouldFadeIn}
+          {...(initial?.scrollY !== undefined ? { initialScrollY: initial.scrollY } : {})}
+          {...(initial?.swipe !== undefined ? { initialSwipe: initial.swipe } : {})}
+          onTap={onSelectChat}
+          onDelete={handleDelete}
+          onLongPress={handleLongPress}
+          onPin={onPin}
+          onSwipeOpen={handleSwipeOpen}
+        />
       )}
       {/* Searching hands the foot of the drawer to the keyboard, as in the frames. */}
       {isSearchMode ? null : (
@@ -366,17 +288,11 @@ export function ChatHistoryView({
           handleDelete(menuTarget.chat.id);
         }}
       />
-      {/* Its own window: an alert is centred on the display and rides above the keyboard, not inside the drawer. */}
-      <Modal visible={renamingId !== null} transparent animationType="fade" statusBarTranslucent>
-      <View className="flex-1" style={{ marginBottom: keyboardHeight }}>
-      <ConfirmDialog
-        visible={renamingId !== null}
-        title="Rename Chat"
-        confirmLabel="Rename"
-        confirmDisabled={trimmedRename.length === 0}
-        inputValue={renameValue}
-        onChangeInput={setRenameValue}
-        inputPlaceholder="Chat title"
+      <ChatRenameAlert
+        isVisible={renamingId !== null}
+        value={renameValue}
+        onChangeValue={setRenameValue}
+        isConfirmDisabled={trimmedRename.length === 0}
         onConfirm={(): void => {
           clearOpenSwipeable();
           confirmRename();
@@ -386,8 +302,6 @@ export function ChatHistoryView({
           setRenamingId(null);
         }}
       />
-      </View>
-      </Modal>
     </View>
   );
 }

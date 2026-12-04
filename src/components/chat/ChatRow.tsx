@@ -15,7 +15,7 @@ import Pin from "lucide-react-native/icons/pin";
 import PinOff from "lucide-react-native/icons/pin-off";
 import Trash2 from "lucide-react-native/icons/trash-2";
 import { type LucideIcon } from "lucide-react-native";
-import { Text, View, useWindowDimensions } from "react-native";
+import { Text, View, type AccessibilityState, type LayoutChangeEvent } from "react-native";
 import { AnsweringDots } from "@/components/chat/AnsweringDots";
 import { Pressable } from "@/components/ui/Pressable";
 import { useHaptics } from "@/lib/hooks/useHaptics";
@@ -53,6 +53,45 @@ export interface ChatRowProps {
   initialSwipe?: "pin" | "delete";
 }
 
+export interface ChatRowBodyProps {
+  onPress: () => void;
+  onLongPress?: () => void;
+  accessibilityLabel: string;
+  accessibilityState?: AccessibilityState;
+  // Air above and below, for a search hit that runs to two lines.
+  padY?: number;
+  testID: string;
+  children: React.ReactNode;
+}
+// The tappable body of a drawer row (.q-drawer-row): 44pt at least, 14pt sides. Padding lives on the inner View, as
+// Pressable wraps its children and would not reach them; the caller lays the content out inside.
+export const ChatRowBody = React.forwardRef<View, ChatRowBodyProps>(function ChatRowBody(
+  { onPress, onLongPress, accessibilityLabel, accessibilityState, padY = 0, testID, children },
+  ref,
+) {
+  return (
+    <Pressable
+      ref={ref}
+      onPress={onPress}
+      {...(onLongPress !== undefined ? { onLongPress } : {})}
+      accessibilityLabel={accessibilityLabel}
+      {...(accessibilityState !== undefined ? { accessibilityState } : {})}
+      testID={testID}
+    >
+      <View
+        className="justify-center"
+        style={{
+          minHeight: componentLayout.drawer.rowMinHeight,
+          paddingHorizontal: componentLayout.drawer.rowPadX,
+          paddingVertical: padY,
+        }}
+      >
+        {children}
+      </View>
+    </Pressable>
+  );
+});
+
 interface SwipeActionProps {
   icon: LucideIcon;
   fill: string;
@@ -60,16 +99,17 @@ interface SwipeActionProps {
   accessibilityLabel: string;
   testID: string;
 }
-// Opaque rounded block the row's height, like Mail's: icon only, the label lives in the accessibility name.
+// Opaque rounded block the row's height, like Mail's: icon only, the label lives in the accessibility name. It stretches
+// with the row, so a title grown by Dynamic Type still reads as one card beside its action.
 function SwipeAction({ icon: Icon, fill, onPress, accessibilityLabel, testID }: SwipeActionProps): React.ReactElement {
   const colors = useThemeColors();
   return (
-    <Pressable onPress={onPress} accessibilityLabel={accessibilityLabel} testID={testID}>
+    <Pressable className="flex-1" onPress={onPress} accessibilityLabel={accessibilityLabel} testID={testID}>
       <View
-        className="items-center justify-center"
+        className="flex-1 items-center justify-center"
         style={{
           width: componentLayout.drawerState.actionWidth,
-          height: componentLayout.drawer.rowMinHeight,
+          minHeight: componentLayout.drawer.rowMinHeight,
           borderRadius: componentLayout.drawer.rowRadius,
           backgroundColor: fill,
         }}
@@ -92,6 +132,7 @@ interface PinRailProps {
   onPress: () => void;
 }
 // The Pin block on the leading edge.
+// design: 40-chats.html#Chats · swipe to pin
 function PinRail({ translation, leadingShift, isPinned, onPress }: PinRailProps): React.ReactElement {
   const colors = useThemeColors();
   useAnimatedReaction(
@@ -121,6 +162,7 @@ interface DeleteRailProps {
   onPress: () => void;
 }
 // The Delete block, which also reports when the drag has gone far enough to delete on release.
+// design: 40-chats.html#Chats · swipe to delete
 function DeleteRail({ translation, armDistance, onArmedChange, onPress }: DeleteRailProps): React.ReactElement {
   const colors = useThemeColors();
   useAnimatedReaction(
@@ -155,7 +197,6 @@ export function ChatRow({
 }: ChatRowProps): React.ReactElement {
   const haptics = useHaptics();
   const colors = useThemeColors();
-  const { width: windowWidth } = useWindowDimensions();
   const isAnswering = useIsStreaming(chat.id);
   const swipeableRef = useRef<SwipeableMethods>(null);
   const rowRef = useRef<View>(null);
@@ -186,9 +227,12 @@ export function ChatRow({
     },
     [haptics],
   );
+  // The panel's real width (three quarters of a phone, or the iPad sidebar) sets how far a full swipe has to go.
+  const [panelWidth, setPanelWidth] = useState<number>(0);
   // The rails are measured on open, so a preset swipe waits for the first layout instead of opening at width 0.
   const hasPresetSwipeRef = useRef<boolean>(false);
-  const handleLayout = useCallback((): void => {
+  const handleLayout = useCallback((e: LayoutChangeEvent): void => {
+    setPanelWidth(e.nativeEvent.layout.width);
     if (initialSwipe === undefined || hasPresetSwipeRef.current) return;
     hasPresetSwipeRef.current = true;
     requestAnimationFrame(() => {
@@ -222,7 +266,7 @@ export function ChatRow({
     ),
     [chat.isPinned, handlePinPress, leadingShift],
   );
-  const armDistance = (windowWidth * componentLayout.drawer.widthRatio) * componentLayout.drawer.fullSwipeRatio;
+  const armDistance = panelWidth > 0 ? panelWidth * componentLayout.drawer.fullSwipeRatio : Number.POSITIVE_INFINITY;
   const renderRightActions = useCallback(
     (_progress: SharedValue<number>, translation: SharedValue<number>): React.ReactElement => (
       <DeleteRail
@@ -276,22 +320,15 @@ export function ChatRow({
             rowStyle,
           ]}
         >
-          <Pressable
+          <ChatRowBody
             ref={rowRef}
             onPress={(): void => onTap(chat.id)}
             onLongPress={handleLongPress}
-            accessibilityLabel={`${rowLabel}${chat.isUnread ? ", unread" : ""}`}
+            accessibilityLabel={`${rowLabel}${isAnswering ? ", answering" : chat.isUnread ? ", unread" : ""}`}
+            accessibilityState={{ selected: isCurrent }}
             testID={`chat-row-${chat.id}`}
           >
-            {/* Padding and gap live on this inner row: Pressable wraps its children, so they would not reach them. */}
-            <View
-              className="flex-row items-center"
-              style={{
-                minHeight: componentLayout.drawer.rowMinHeight,
-                paddingHorizontal: componentLayout.drawer.rowPadX,
-                gap: 10,
-              }}
-            >
+            <View className="flex-row items-center" style={{ gap: componentLayout.drawer.rowGap }}>
               <Text
                 className={isEmphasized ? "flex-1 font-sans font-semibold text-body text-foreground" : "flex-1 font-sans text-body text-foreground"}
                 numberOfLines={1}
@@ -312,7 +349,7 @@ export function ChatRow({
                 />
               ) : null}
             </View>
-          </Pressable>
+          </ChatRowBody>
         </Animated.View>
       </ReanimatedSwipeable>
     </View>

@@ -2,7 +2,7 @@
 // attachment strip and the attach panel floating above, the no-model hint, and the Home disclaimer below. Everything
 // here comes in as props; Composer.tsx wires it to the chat.
 
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent, type ViewStyle } from "react-native";
 import Animated, {
   useAnimatedStyle,
@@ -136,6 +136,11 @@ export function ComposerView({
   const composerBlurHeight = insets.bottom + COMPOSER.orbRowPaddingY + COMPOSER.orbSize;
   // Selector, not the whole store: the full keyboard state re-rendered the composer on every animation frame.
   const isKeyboardVisible = useKeyboardState((s) => s.isVisible);
+  // Lifts only for its own field: the drawer's search and its rename alert raise the keyboard over a page that stays put.
+  const [ownsKeyboard, setOwnsKeyboard] = useState<boolean>(false);
+  useEffect(() => {
+    if (!isKeyboardVisible) setOwnsKeyboard(false);
+  }, [isKeyboardVisible]);
   const isSendArmed = isStopMode || isSendEnabled;
   // At accessibility sizes the field, its line and the round controls grow with the text, as the AX3 frame draws them.
   const isLarge = useIsLargeText();
@@ -178,6 +183,7 @@ export function ComposerView({
   return (
     <KeyboardAvoidingView
       behavior="padding"
+      enabled={ownsKeyboard}
       style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: zLayer.composer }}
       keyboardVerticalOffset={-(restingBottomPad - COMPOSER.minBottomPad)}
     >
@@ -268,7 +274,10 @@ export function ComposerView({
                 focusSignal={focusSignal ?? 0}
                 onChangeText={onChangeText}
                 onSubmit={onSubmit}
-                onFocus={(): void => onFieldFocusChange?.(true)}
+                onFocus={(): void => {
+                  setOwnsKeyboard(true);
+                  onFieldFocusChange?.(true);
+                }}
                 onBlur={(): void => onFieldFocusChange?.(false)}
                 placeholder="Ask anything"
                 multiline

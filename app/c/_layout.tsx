@@ -3,7 +3,7 @@
 
 import { Slot, useGlobalSearchParams, useRouter, useSegments } from "expo-router";
 import React, { useCallback, useEffect } from "react";
-import { View } from "react-native";
+import { Keyboard, View } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 import { ChatActionsMenu } from "@/components/chat/ChatActionsMenu";
 import { ChatHistoryPanel } from "@/components/chat/ChatHistoryPanel";
@@ -38,6 +38,10 @@ export default function ChatSectionLayout(): React.ReactElement {
   const closeChatMenu = useUIStore((s) => s.closeChatMenu);
   const openChatHistory = useUIStore((s) => s.openChatHistory);
   const closeChatHistory = useUIStore((s) => s.closeChatHistory);
+  // Opening the drawer ends editing, as a sidebar does: the composer's keyboard would cover the panel's foot.
+  useEffect(() => {
+    if (isDrawerOpen) Keyboard.dismiss();
+  }, [isDrawerOpen]);
   const handleOpenChange = useCallback(
     (shouldOpen: boolean): void => {
       if (shouldOpen) openChatHistory();

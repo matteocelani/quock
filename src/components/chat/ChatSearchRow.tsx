@@ -2,7 +2,8 @@
 
 import React from "react";
 import { Text, View } from "react-native";
-import { Pressable } from "@/components/ui/Pressable";
+import { ChatRowBody } from "@/components/chat/ChatRow";
+import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { componentLayout } from "@/lib/design/tokens";
 import { formatSearchDate, type SearchHit } from "@/modules/chat/lib/chatTimestamp";
 
@@ -12,28 +13,29 @@ export interface ChatSearchRowProps {
   onTap: (hit: SearchHit) => void;
 }
 
-// Air above and below a two-line message result, so it keeps the 44pt rhythm of the list.
-const MESSAGE_ROW_PAD_Y = 9;
+const LAYOUT = componentLayout.drawer;
 
 export function ChatSearchRow({ hit, now, onTap }: ChatSearchRowProps): React.ReactElement {
   const { chat, title, snippet } = hit;
   const label = chat.title.length > 0 ? chat.title : chat.excerpt;
   const date = formatSearchDate(chat.updatedAt, now);
+  // At accessibility sizes the date moves under the title, as Mail stacks it, so the title keeps the width.
+  const isLargeText = useIsLargeText();
+  const snippetText = snippet !== null ? `${snippet.before}${snippet.match}${snippet.after}` : null;
   return (
-    <View style={{ marginHorizontal: componentLayout.drawer.rowInset, borderRadius: componentLayout.drawer.rowRadius }}>
-      <Pressable onPress={(): void => onTap(hit)} accessibilityLabel={label} testID={`chat-search-${chat.id}`}>
-        {/* Padding lives on this inner row: Pressable wraps its children, so it would not reach them. */}
-        <View
-          className="justify-center"
-          style={{
-            minHeight: componentLayout.drawer.rowMinHeight,
-            paddingHorizontal: componentLayout.drawer.rowPadX,
-            paddingVertical: snippet !== null ? MESSAGE_ROW_PAD_Y : 0,
-            gap: 2,
-          }}
-        >
-          <View className="flex-row items-center" style={{ gap: snippet !== null ? 8 : 10 }}>
-            <Text className="flex-1 font-sans text-body text-foreground" numberOfLines={1}>
+    <View style={{ marginHorizontal: LAYOUT.rowInset }}>
+      <ChatRowBody
+        onPress={(): void => onTap(hit)}
+        accessibilityLabel={snippetText !== null ? `${label}, ${date}, ${snippetText}` : `${label}, ${date}`}
+        padY={snippet !== null ? LAYOUT.searchRowPadY : 0}
+        testID={`chat-search-${chat.id}`}
+      >
+        <View style={{ gap: LAYOUT.searchLineGap }}>
+          <View
+            className={isLargeText ? undefined : "flex-row items-center"}
+            style={{ gap: isLargeText ? LAYOUT.searchLineGap : snippet !== null ? LAYOUT.searchDateGap : LAYOUT.rowGap }}
+          >
+            <Text className={isLargeText ? "font-sans text-body text-foreground" : "flex-1 font-sans text-body text-foreground"} numberOfLines={1}>
               {title !== null ? (
                 <>
                   {title.before}
@@ -54,7 +56,7 @@ export function ChatSearchRow({ hit, now, onTap }: ChatSearchRowProps): React.Re
             </Text>
           ) : null}
         </View>
-      </Pressable>
+      </ChatRowBody>
     </View>
   );
 }
