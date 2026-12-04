@@ -41,8 +41,6 @@ interface ComposerIntakeModule {
 
 const native = requireOptionalNativeModule<ComposerIntakeModule>("ComposerIntake");
 
-export const isComposerIntakeSupported = native !== null;
-
 export function setPasteActive(isActive: boolean): void {
   native?.setPasteActive(isActive);
 }
