@@ -60,8 +60,8 @@ function ReplyNoticeImpl({
   const colors = useThemeColors();
   const copy = getReplyNotice(code, context);
   const IconComponent = ICONS[copy.icon];
-  const layout = componentLayout.replyNotice;
-  const body = componentLayout.replyNoticeBody;
+  const layout = componentLayout.notice;
+  const body = componentLayout.notice.body;
   const actions = copy.actions.filter((action) => handlers[action] !== undefined);
   return (
     <View

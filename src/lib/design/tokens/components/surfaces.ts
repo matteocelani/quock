@@ -68,6 +68,10 @@ export const excerptMenu = {
 
 // iOS 27 inset-grouped list geometry.
 export const listSection = {
+  brandGlyph: 17,
+  // The solid X mark is smaller so its weight matches the outlined brand marks beside it.
+  brandGlyphX: 15,
+  bearGlyph: 20,
   cardRadius: radius.card,
   // Outlines and separators sit inside the row pitch, as the frames draw them.
   stroke: 1,
@@ -168,4 +172,28 @@ export const actionSheetMessage = {
   padBottom: 12,
   padX: 20,
   gap: 2,
+} as const;
+
+// The lifted preview of a sent message is clipped to the bubble's corner.
+export const nativeMenu = { bubbleRadius: 22 } as const;
+
+// iOS 27 floating card geometry. Dismiss when drag distance or release velocity passes its threshold.
+export const sheetPrimitive = {
+  offscreenTranslateY: 800,
+  scrimBlurIntensity: 14,
+  dismissDistanceThreshold: 120,
+  dismissVelocityThreshold: 1000,
+  upwardRubberBandFactor: 0.3,
+  // Seconds of release velocity added to the drop point when picking the nearest detent.
+  detentProjection: 0.1,
+  insetMargin: 6,
+  cornerRadiusTop: radius.sheet,
+  cornerRadiusBottom: 58,
+  grabberWidth: 40,
+  grabberHeight: 5,
+  grabberTopOffset: 8,
+  grabberGap: 14,
+  headMinHeight: 36,
+  headInsetX: 16,
+  headTop: 14,
 } as const;

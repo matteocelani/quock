@@ -16,7 +16,6 @@ import {
   componentLayout,
   iconSize,
   opacity,
-  size,
 } from "@/lib/design/tokens";
 
 export interface ReplyActionsProps {
@@ -63,11 +62,11 @@ export function MessageAction({
       testID={testID}
       className="items-center justify-center"
       style={{
-        width: isLarge ? ax.actionBoxWidth : size.actionIconBoxWidth,
-        height: isLarge ? ax.actionBoxHeight : size.actionIconBoxHeight,
+        width: isLarge ? ax.actionBoxWidth : componentLayout.messageActions.boxWidth,
+        height: isLarge ? ax.actionBoxHeight : componentLayout.messageActions.boxHeight,
         opacity: isOn ? 1 : isOff ? opacity.actionOff : opacity.actionIdle,
       }}
-      hitSlop={size.actionIconHitSlop}
+      hitSlop={componentLayout.messageActions.hitSlop}
     >
       <Icon
         size={isLarge ? ax.actionIcon : iconSize.lg}

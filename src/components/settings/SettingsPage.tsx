@@ -126,7 +126,7 @@ export function SettingsPage({
           variant="hard"
           height={navBottom + list.hardEdgeOverhang}
           intensity={componentLayout.scrollEdgeBlur.intensity}
-          tint={componentLayout.glassToolbar.tint[resolved]}
+          tint={componentLayout.glassBar.tint[resolved]}
         />
       </Animated.View>
       <View

@@ -8,7 +8,7 @@ import {
 import {
   button,
   glassOrb,
-  glassToolbar,
+  glassBar,
   iconButton,
   pillToggle,
   scrollEdgeBlur,
@@ -26,8 +26,9 @@ import {
   messageActions,
   reasoningRule,
   replyAx,
-  replyNotice,
-  replyNoticeBody,
+  notice,
+  branchBanner,
+  versionPager,
   searchHit,
   sourceChip,
   thinkingPill,
@@ -89,8 +90,9 @@ export type {
   DesignTimingsNamed,
   DesignZLayer,
 } from "@/lib/design/tokens/foundation";
-export { modelSheetMetrics, sheetPrimitive } from "@/lib/design/tokens/sheet";
-export { nativeMenu, nativeText, typeAccent } from "@/lib/design/tokens/type";
+export { modelSheetMetrics } from "@/lib/design/tokens/components/models";
+export { nativeMenu, sheetPrimitive } from "@/lib/design/tokens/components/surfaces";
+export { nativeText, typeAccent } from "@/lib/design/tokens/type";
 export type {
   NativeTextStyle,
   NativeTextStyleKey,
@@ -125,8 +127,9 @@ export const componentLayout = {
   welcome,
   codeBlock,
   thinkingPill,
-  replyNotice,
-  replyNoticeBody,
+  notice,
+  branchBanner,
+  versionPager,
   reasoningRule,
   sourceChip,
   thinkingSteps,
@@ -145,7 +148,7 @@ export const componentLayout = {
   alertDialog,
   button,
   excerptMenu,
-  glassToolbar,
+  glassBar,
   glassOrb,
 } as const;
 export type DesignComponentLayout = typeof componentLayout;

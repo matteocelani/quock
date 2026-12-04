@@ -99,28 +99,10 @@ export type DesignMotion = typeof motion;
 
 // Numeric hit targets and surface dimensions consumed by primitive props.
 export const size = {
-  iconRowBrand: 17,
-  // The solid X mark is smaller so its weight matches the outlined brand marks beside it.
-  iconRowBrandX: 15,
-  iconRowBear: 20,
   hitTargetMin: 44,
   avatarDefault: 36,
   settingsAvatar: 88,
   spinnerDefault: 18,
-  actionIconBoxWidth: 36,
-  actionIconBoxHeight: 32,
-  actionIconHitSlop: { top: 6, bottom: 6, left: 4, right: 4 },
-  versionPagerButtonWidth: 30,
-  versionPagerHeight: 34,
-  versionPagerIcon: 15,
-  versionPagerStroke: 2.4,
-  versionPagerOffOpacity: 0.35,
-  versionPagerOffsetLeft: -8,
-  // Pulls the pager in so it costs the thread no extra height.
-  versionPagerOffsetVertical: -6,
-  branchBannerHeight: 30,
-  branchBannerGap: 5,
-  branchBannerIcon: 14,
 } as const;
 export type DesignSize = typeof size;
 

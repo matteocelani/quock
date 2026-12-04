@@ -18,6 +18,9 @@ export const userBubble = {
 
 // Pulled out so each glyph meets the text edge.
 export const messageActions = {
+  boxWidth: 36,
+  boxHeight: 32,
+  hitSlop: { top: 6, bottom: 6, left: 4, right: 4 },
   gap: 2,
   pull: -9,
   stroke: 1.75,
@@ -31,23 +34,36 @@ export const replyAx = {
   actionGap: 10,
 } as const;
 
-export const replyNotice = {
+export const versionPager = {
+  buttonWidth: 30,
+  height: 34,
+  icon: 15,
+  stroke: 2.4,
+  offOpacity: 0.35,
+  offsetLeft: -8,
+  // Pulls the pager in so it costs the thread no extra height.
+  offsetVertical: -6,
+} as const;
+
+export const branchBanner = { height: 30, gap: 5, icon: 14 } as const;
+
+// A failed reply's card (q-notice with actions); ListRow's notice row shares its body.
+export const notice = {
   radius: 18,
   iconCircle: 32,
   actionInset: 42,
-} as const;
-
-export const replyNoticeBody = {
-  padY: 12,
-  padLeft: 14,
-  padRight: 12,
-  gap: 12,
-  glyphGap: 10,
-  // Centres the text's first line on the glyph disc.
-  textTop: 6,
-  textGap: 2,
-  actionGap: 8,
-  glyph: 17,
+  body: {
+    padY: 12,
+    padLeft: 14,
+    padRight: 12,
+    gap: 12,
+    glyphGap: 10,
+    // Centres the text's first line on the glyph disc.
+    textTop: 6,
+    textGap: 2,
+    actionGap: 8,
+    glyph: 17,
+  },
 } as const;
 
 export const thinkingPill = { height: 30, padLeft: 10, padRight: 12 } as const;

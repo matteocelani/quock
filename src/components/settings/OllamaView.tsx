@@ -12,7 +12,7 @@ import { SettingsPage } from "@/components/settings/SettingsPage";
 import { ListRow } from "@/components/ui/ListRow";
 import { Section } from "@/components/ui/Section";
 import { OLLAMA_LINKS } from "@/lib/api/config";
-import { size } from "@/lib/design/tokens";
+import { componentLayout } from "@/lib/design/tokens";
 import { linkFailedToast, noMailAccountToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
 
@@ -44,7 +44,7 @@ export function OllamaView(): React.ReactElement {
       <Section label="Official channels">
         <ListRow
           renderGlyph={(color, scale): React.ReactNode => (
-            <GithubSvg width={size.iconRowBrand * scale} height={size.iconRowBrand * scale} color={color} />
+            <GithubSvg width={componentLayout.listSection.brandGlyph * scale} height={componentLayout.listSection.brandGlyph * scale} color={color} />
           )}
           label="GitHub"
           accessory="external"
@@ -52,7 +52,7 @@ export function OllamaView(): React.ReactElement {
         />
         <ListRow
           renderGlyph={(color, scale): React.ReactNode => (
-            <DiscordSvg width={size.iconRowBrand * scale} height={size.iconRowBrand * scale} color={color} />
+            <DiscordSvg width={componentLayout.listSection.brandGlyph * scale} height={componentLayout.listSection.brandGlyph * scale} color={color} />
           )}
           label="Discord"
           accessory="external"
@@ -60,7 +60,7 @@ export function OllamaView(): React.ReactElement {
         />
         <ListRow
           renderGlyph={(color, scale): React.ReactNode => (
-            <XSvg width={size.iconRowBrandX * scale} height={size.iconRowBrandX * scale} color={color} />
+            <XSvg width={componentLayout.listSection.brandGlyphX * scale} height={componentLayout.listSection.brandGlyphX * scale} color={color} />
           )}
           label="X"
           accessory="external"

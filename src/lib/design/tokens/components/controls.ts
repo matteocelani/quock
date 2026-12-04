@@ -101,7 +101,7 @@ export const glassOrb = {
   blurIntensity: { clear: 40, regular: 70, thick: 95 },
 } as const;
 
-export const glassToolbar = {
+export const glassBar = {
   radius: 999,
   height: 46,
   // A pressed action's chip never touches the rim.

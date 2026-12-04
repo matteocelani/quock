@@ -15,7 +15,7 @@ import { SettingsPage } from "@/components/settings/SettingsPage";
 import { ListRow } from "@/components/ui/ListRow";
 import { Section } from "@/components/ui/Section";
 import { BearTile } from "@/components/ui/Tile";
-import { componentLayout, size } from "@/lib/design/tokens";
+import { componentLayout } from "@/lib/design/tokens";
 import type { SettingsSample } from "@/components/settings/settingsSample";
 import { useAbout } from "@/modules/settings/hooks/useAbout";
 
@@ -43,7 +43,7 @@ export function AboutView({ sample }: { sample?: SettingsSample }): React.ReactE
         <ListRow icon={Star} label="Rate Quock" accessory="external" onPress={rate} />
         <ListRow
           renderGlyph={(color, scale): React.ReactNode => (
-            <GithubSvg width={size.iconRowBrand * scale} height={size.iconRowBrand * scale} color={color} />
+            <GithubSvg width={componentLayout.listSection.brandGlyph * scale} height={componentLayout.listSection.brandGlyph * scale} color={color} />
           )}
           label="Quock on GitHub"
           accessory="external"

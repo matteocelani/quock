@@ -137,9 +137,6 @@ export const nativeText = {
 };
 export type NativeTextStyleKey = keyof typeof nativeText.styles;
 
-// The lifted preview of a sent message is clipped to the bubble's corner.
-export const nativeMenu = { bubbleRadius: 22 } as const;
-
 // The italic serif accent word in the onboarding headlines.
 export const typeAccent = {
   iosFamily: "Georgia",

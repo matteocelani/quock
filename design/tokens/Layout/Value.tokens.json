@@ -56,18 +56,6 @@
     }
   },
   "size": {
-    "iconRowBrand": {
-      "$type": "number",
-      "$value": 17
-    },
-    "iconRowBrandX": {
-      "$type": "number",
-      "$value": 15
-    },
-    "iconRowBear": {
-      "$type": "number",
-      "$value": 20
-    },
     "hitTargetMin": {
       "$type": "number",
       "$value": 44
@@ -83,72 +71,6 @@
     "spinnerDefault": {
       "$type": "number",
       "$value": 18
-    },
-    "actionIconBoxWidth": {
-      "$type": "number",
-      "$value": 36
-    },
-    "actionIconBoxHeight": {
-      "$type": "number",
-      "$value": 32
-    },
-    "actionIconHitSlop": {
-      "top": {
-        "$type": "number",
-        "$value": 6
-      },
-      "bottom": {
-        "$type": "number",
-        "$value": 6
-      },
-      "left": {
-        "$type": "number",
-        "$value": 4
-      },
-      "right": {
-        "$type": "number",
-        "$value": 4
-      }
-    },
-    "versionPagerButtonWidth": {
-      "$type": "number",
-      "$value": 30
-    },
-    "versionPagerHeight": {
-      "$type": "number",
-      "$value": 34
-    },
-    "versionPagerIcon": {
-      "$type": "number",
-      "$value": 15
-    },
-    "versionPagerStroke": {
-      "$type": "number",
-      "$value": 2.4
-    },
-    "versionPagerOffOpacity": {
-      "$type": "number",
-      "$value": 0.35
-    },
-    "versionPagerOffsetLeft": {
-      "$type": "number",
-      "$value": -8
-    },
-    "versionPagerOffsetVertical": {
-      "$type": "number",
-      "$value": -6
-    },
-    "branchBannerHeight": {
-      "$type": "number",
-      "$value": 30
-    },
-    "branchBannerGap": {
-      "$type": "number",
-      "$value": 5
-    },
-    "branchBannerIcon": {
-      "$type": "number",
-      "$value": 14
     }
   },
   "componentLayout": {
@@ -933,6 +855,18 @@
       }
     },
     "listSection": {
+      "brandGlyph": {
+        "$type": "number",
+        "$value": 17
+      },
+      "brandGlyphX": {
+        "$type": "number",
+        "$value": 15
+      },
+      "bearGlyph": {
+        "$type": "number",
+        "$value": 20
+      },
       "cardRadius": {
         "$type": "number",
         "$value": 22
@@ -2242,7 +2176,7 @@
         "$value": 12
       }
     },
-    "replyNotice": {
+    "notice": {
       "radius": {
         "$type": "number",
         "$value": 18
@@ -2254,44 +2188,88 @@
       "actionInset": {
         "$type": "number",
         "$value": 42
+      },
+      "body": {
+        "padY": {
+          "$type": "number",
+          "$value": 12
+        },
+        "padLeft": {
+          "$type": "number",
+          "$value": 14
+        },
+        "padRight": {
+          "$type": "number",
+          "$value": 12
+        },
+        "gap": {
+          "$type": "number",
+          "$value": 12
+        },
+        "glyphGap": {
+          "$type": "number",
+          "$value": 10
+        },
+        "textTop": {
+          "$type": "number",
+          "$value": 6
+        },
+        "textGap": {
+          "$type": "number",
+          "$value": 2
+        },
+        "actionGap": {
+          "$type": "number",
+          "$value": 8
+        },
+        "glyph": {
+          "$type": "number",
+          "$value": 17
+        }
       }
     },
-    "replyNoticeBody": {
-      "padY": {
+    "branchBanner": {
+      "height": {
         "$type": "number",
-        "$value": 12
-      },
-      "padLeft": {
-        "$type": "number",
-        "$value": 14
-      },
-      "padRight": {
-        "$type": "number",
-        "$value": 12
+        "$value": 30
       },
       "gap": {
         "$type": "number",
-        "$value": 12
+        "$value": 5
       },
-      "glyphGap": {
+      "icon": {
         "$type": "number",
-        "$value": 10
+        "$value": 14
+      }
+    },
+    "versionPager": {
+      "buttonWidth": {
+        "$type": "number",
+        "$value": 30
       },
-      "textTop": {
+      "height": {
         "$type": "number",
-        "$value": 6
+        "$value": 34
       },
-      "textGap": {
+      "icon": {
         "$type": "number",
-        "$value": 2
+        "$value": 15
       },
-      "actionGap": {
+      "stroke": {
         "$type": "number",
-        "$value": 8
+        "$value": 2.4
       },
-      "glyph": {
+      "offOpacity": {
         "$type": "number",
-        "$value": 17
+        "$value": 0.35
+      },
+      "offsetLeft": {
+        "$type": "number",
+        "$value": -8
+      },
+      "offsetVertical": {
+        "$type": "number",
+        "$value": -6
       }
     },
     "reasoningRule": {
@@ -2395,6 +2373,32 @@
       }
     },
     "messageActions": {
+      "boxWidth": {
+        "$type": "number",
+        "$value": 36
+      },
+      "boxHeight": {
+        "$type": "number",
+        "$value": 32
+      },
+      "hitSlop": {
+        "top": {
+          "$type": "number",
+          "$value": 6
+        },
+        "bottom": {
+          "$type": "number",
+          "$value": 6
+        },
+        "left": {
+          "$type": "number",
+          "$value": 4
+        },
+        "right": {
+          "$type": "number",
+          "$value": 4
+        }
+      },
       "gap": {
         "$type": "number",
         "$value": 2
@@ -2844,7 +2848,7 @@
         "$value": 0.52
       }
     },
-    "glassToolbar": {
+    "glassBar": {
       "radius": {
         "$type": "number",
         "$value": 999
