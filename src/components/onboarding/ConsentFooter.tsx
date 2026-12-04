@@ -50,6 +50,37 @@ export function LegalLinks({ onOpenPrivacy, onOpenTerms, scale }: LegalLinksProp
   );
 }
 
+export interface SignInErrorProps {
+  message: string;
+  scale: ConsentScale;
+}
+
+// One line above the button: label text with a red icon. At AX sizes it scrolls with the page, at the end of it.
+export function SignInError({ message, scale }: SignInErrorProps): React.ReactElement {
+  const colors = useThemeColors();
+  const isStacked = scale.isStacked;
+  return (
+    <View
+      className="flex-row items-start"
+      style={{ gap: L.errorGap, paddingHorizontal: L.errorPadX, paddingBottom: L.errorPadBottom }}
+      accessibilityRole="alert"
+      testID="consent-error"
+    >
+      <View style={{ paddingTop: L.errorIconTop }}>
+        <CircleAlert
+          size={isStacked ? scale.px(AX.errorIcon) : iconSize.lg}
+          color={colors.destructive}
+          strokeWidth={strokeWidth.heavy}
+        />
+      </View>
+      {/* Never cut: a sentence from ollama.com can run past the glossary's one line, and AX sizes wrap it further. */}
+      <Text className="flex-1 font-sans text-subhead text-foreground" allowFontScaling={!isStacked} style={scale.fit(AX.summary)}>
+        {message}
+      </Text>
+    </View>
+  );
+}
+
 export interface ConsentFooterProps {
   isOpening: boolean;
   errorMessage: string | null;
@@ -80,7 +111,6 @@ export function ConsentFooter({
   onOpenTerms,
   onLayoutHeight,
 }: ConsentFooterProps): React.ReactElement {
-  const colors = useThemeColors();
   const isStacked = scale.isStacked;
   return (
     <View
@@ -97,22 +127,7 @@ export function ConsentFooter({
       }}
       onLayout={(e): void => onLayoutHeight?.(e.nativeEvent.layout.height)}
     >
-      {errorMessage !== null ? (
-        <View
-          className="flex-row items-start"
-          style={{ gap: L.errorGap, paddingHorizontal: L.errorPadX, paddingBottom: L.errorPadBottom }}
-          accessibilityRole="alert"
-          testID="consent-error"
-        >
-          <View style={{ paddingTop: L.errorIconTop }}>
-            <CircleAlert size={iconSize.lg} color={colors.destructive} strokeWidth={strokeWidth.heavy} />
-          </View>
-          {/* Never cut: a sentence from ollama.com can run past the glossary's one line, and AX sizes wrap it further. */}
-          <Text className="flex-1 font-sans text-subhead text-foreground" allowFontScaling={!isStacked} style={scale.fit(AX.summary)}>
-            {errorMessage}
-          </Text>
-        </View>
-      ) : null}
+      {errorMessage !== null && !isStacked ? <SignInError message={errorMessage} scale={scale} /> : null}
       <Button
         variant="primary"
         size="lg"

@@ -745,6 +745,7 @@ export interface DesignComponentLayout {
       iconGlyph: number; // 28
       detailsGap: number; // 2
       chevron: number; // 24 — the Details chevron and the link's arrow
+      errorIcon: number; // 32 — the sign-in error's icon, grown with its line
       headline: { fontSize: number; lineHeight: number };
       subtitle: { fontSize: number; lineHeight: number };
       title: { fontSize: number; lineHeight: number };
@@ -1201,6 +1202,7 @@ export const componentLayout: DesignComponentLayout = {
       iconGlyph: 28,
       detailsGap: 2,
       chevron: 24,
+      errorIcon: 32,
       headline: { fontSize: 40, lineHeight: 48 },
       subtitle: { fontSize: 31, lineHeight: 38 },
       title: { fontSize: 31, lineHeight: 38 },

@@ -8,7 +8,7 @@ import BookUser from "lucide-react-native/icons/book-user";
 import Cloud from "lucide-react-native/icons/cloud";
 import Smartphone from "lucide-react-native/icons/smartphone";
 import { type LucideIcon } from "lucide-react-native";
-import { ConsentFooter, LegalLinks } from "@/components/onboarding/ConsentFooter";
+import { ConsentFooter, LegalLinks, SignInError } from "@/components/onboarding/ConsentFooter";
 import { PromiseCard } from "@/components/onboarding/PromiseCard";
 import {
   CONSENT_PROMISES,
@@ -59,6 +59,7 @@ export interface ConsentScreenProps {
 }
 
 // design: 05-onboarding.html#Onboarding · AI consent
+// design: 05-onboarding.html#Onboarding · AI consent (AX3)
 export function ConsentScreen({
   isOpening,
   errorMessage,
@@ -92,6 +93,13 @@ export function ConsentScreen({
     if (!isStacked || footerHeight === 0) return;
     scrollRef.current?.flashScrollIndicators();
   }, [isStacked, footerHeight]);
+  // A stacked page carries the error at its end, just above the pinned button, so it scrolls there once laid out.
+  const shownErrorRef = React.useRef<string | null>(null);
+  const handleContentSize = React.useCallback((): void => {
+    if (!isStacked || errorMessage === null || footerHeight === 0 || shownErrorRef.current === errorMessage) return;
+    shownErrorRef.current = errorMessage;
+    scrollRef.current?.scrollToEnd({ animated: true });
+  }, [isStacked, errorMessage, footerHeight]);
   const tones: Record<PromiseKey, string> = { device: colors.green, cloud: colors.indigo, memory: colors.orange };
   const handleScroll = React.useCallback((e: NativeSyntheticEvent<NativeScrollEvent>): void => {
     setScrolled(e.nativeEvent.contentOffset.y > TOP_EDGE_SCROLL_THRESHOLD);
@@ -103,6 +111,7 @@ export function ConsentScreen({
         ref={scrollRef}
         className="flex-1"
         onScroll={handleScroll}
+        onContentSizeChange={handleContentSize}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={isStacked}
         contentContainerStyle={{
@@ -179,6 +188,7 @@ export function ConsentScreen({
             ))}
           </View>
           {isStacked ? <LegalLinks onOpenPrivacy={onOpenPrivacy} onOpenTerms={onOpenTerms} scale={scale} /> : null}
+          {isStacked && errorMessage !== null ? <SignInError message={errorMessage} scale={scale} /> : null}
         </View>
       </ScrollView>
       {isScrolled ? (
