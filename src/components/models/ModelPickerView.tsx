@@ -5,7 +5,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import React, { useRef, useState } from "react";
 import { Platform, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Check from "lucide-react-native/icons/check";
 import CloudAlert from "lucide-react-native/icons/cloud-alert";
 import CloudIcon from "lucide-react-native/icons/cloud";
 import CloudOff from "lucide-react-native/icons/cloud-off";
@@ -17,6 +16,7 @@ import { ChipMenu, useChipMenu, type ChipMenuState } from "@/components/models/C
 import { LocalModels, type LocalActions } from "@/components/models/LocalModels";
 import {
   CloudRow,
+  FilterChip,
   FilterRow,
   InUseCard,
   LocalSearchRow,
@@ -119,6 +119,9 @@ export interface ModelPickerViewProps {
     isLoading: boolean;
     onRequestDownload: (entry: OnDeviceModelInfo) => void;
     onResume: (model: string) => void;
+    // "Fits this iPhone": on (the default), the sizes this device can't run are left out with a line saying which.
+    isFitsOnly?: boolean;
+    onToggleFits?: () => void;
   };
   // Previews only: a menu already open, and a list already scrolled (to the end, or by this many points).
   menuOverride?: ChipMenuState | null;
@@ -395,15 +398,18 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
     />
   );
 
+  const isFitsOnly = props.library.isFitsOnly ?? true;
   const libraryBody = (
     <>
-      <View className="flex-row items-center justify-between" testID="model-library-filters">
-        <View className="flex-row items-center rounded-full bg-primary" style={{ height: m.filterHeight, paddingHorizontal: m.filterPadX, gap: 6 }}>
-          <Check size={m.filterIcon} color={colors.primaryForeground} strokeWidth={2.6} />
-          <Text className="font-sans font-medium text-subhead text-primary-foreground">Fits this {DEVICE_NOUN}</Text>
-        </View>
+      <View className="flex-row flex-wrap items-center justify-between" style={{ rowGap: m.filterGap }} testID="model-library-filters">
+        <FilterChip
+          label={`Fits this ${DEVICE_NOUN}`}
+          isOn={isFitsOnly}
+          onPress={(): void => props.library.onToggleFits?.()}
+          testID="model-library-fits"
+        />
         {local.freeBytes !== null ? (
-          <Text className="font-sans text-footnote text-label-secondary" style={{ paddingRight: 6 }}>
+          <Text className="font-sans text-footnote text-label-secondary" style={{ paddingRight: componentLayout.modelPicker.freeSpaceInset }}>
             {formatModelBytes(local.freeBytes)} free
           </Text>
         ) : null}
@@ -414,6 +420,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
         installedNames={new Set(local.installed.map((i) => i.name))}
         downloads={local.downloads}
         query={props.libraryQuery}
+        isFitsOnly={isFitsOnly}
         onRequestDownload={props.library.onRequestDownload}
         onResume={props.library.onResume}
       />

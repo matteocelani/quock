@@ -236,7 +236,7 @@ export function screen(options: Options = {}): React.ReactElement {
               canPause: true,
             },
           }}
-          library={{ catalog: LIBRARY_CATALOG, isLoading: false, onRequestDownload: noop, onResume: noop }}
+          library={{ catalog: LIBRARY_CATALOG, isLoading: false, onRequestDownload: noop, onResume: noop, isFitsOnly: true, onToggleFits: noop }}
           {...(options.menu !== undefined ? { menuOverride: options.menu } : {})}
           {...(options.startsScrolled !== undefined ? { startsScrolled: options.startsScrolled } : {})}
           {...(options.openSwipeFor !== undefined ? { openSwipeFor: options.openSwipeFor } : {})}

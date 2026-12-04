@@ -68,6 +68,7 @@ export function ModelPickerSheet({ visible, onClose, chatId }: ModelPickerSheetP
   const [tab, setTab] = useState<PickerTab>("cloud");
   const [query, setQuery] = useState("");
   const [libraryQuery, setLibraryQuery] = useState("");
+  const [isFitsOnly, setIsFitsOnly] = useState(true);
   // Independent toggles rather than one selection: asking for a model that sees and is cheap is a real request.
   const [filters, setFilters] = useState<readonly CloudFilter[]>([]);
   // Tracks which model is being confirmed (showing the check) before close.
@@ -81,6 +82,7 @@ export function ModelPickerSheet({ visible, onClose, chatId }: ModelPickerSheetP
       setFilters([]);
       setQuery("");
       setLibraryQuery("");
+      setIsFitsOnly(true);
       setPage("list");
       setDialog(null);
     }
@@ -214,6 +216,8 @@ export function ModelPickerSheet({ visible, onClose, chatId }: ModelPickerSheetP
         isLoading: catalogQuery.isLoading,
         onRequestDownload: requestDownload,
         onResume: resume,
+        isFitsOnly,
+        onToggleFits: (): void => setIsFitsOnly((prev) => !prev),
       }}
       dialog={dialog}
       onDialogConfirm={confirmDialog}
