@@ -97,42 +97,42 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 ### Onboarding · welcome
 - **Key**: `05-onboarding.html#Onboarding · welcome`
 - **Spec**: Welcome: the bear settles into its tile (0.85 → 1) with the signature light behind it, one headline, one action. No legal or version text here; both live on Consent and in About. “Private” is never claimed for the cloud. Motion: headline and button rise 8pt, 80ms apart (a plain fade with Reduce Motion).
-- **Code target**: `app/login.tsx` (Welcome, sign-in) and `src/components/global/AiConsentGate.tsx` (Consent). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`).
+- **Code target**: `app/login.tsx` → `src/components/onboarding/`: `WelcomeScreen` (Welcome), `ConsentFlow` → `ConsentScreen`, `ConsentFooter`, `PromiseCard` (Consent and sign-in). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`, the page colour only) and `LaunchOutline`, which fills in over it.
 - **Builds with**: `Button` (`q-btn-primary` → primary, `q-btn-danger` → destructive: a red label on the neutral fill; `q-btn-sm` → size `md`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card / cardDestructive; a leading glyph through `icon`) · `ChatHome` / `EmptyState` (the greeting) · `Tile` (`BearTile` for the bear: Welcome, Consent, Home, About; a state's icon square in the drawer and the model sheet)
 - **Built**: `src/components/onboarding/WelcomeScreen.tsx`
 
 ### Onboarding · AI consent
 - **Key**: `05-onboarding.html#Onboarding · AI consent`
 - **Spec**: Consent, three promises, honest about where text goes. 1 what stays on this iPhone (chat history), 2 what goes to Ollama Cloud for a cloud reply, 3 Memory with its own switch, off by default (remembered facts are sent with messages only when it’s on). Agree &amp; Sign In records consent and opens ollama.com in the system sheet; Use On-Device Only records no cloud consent and goes to Home with a model on this iPhone. One prominent button.
-- **Code target**: `app/login.tsx` (Welcome, sign-in) and `src/components/global/AiConsentGate.tsx` (Consent). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`).
+- **Code target**: `app/login.tsx` → `src/components/onboarding/`: `WelcomeScreen` (Welcome), `ConsentFlow` → `ConsentScreen`, `ConsentFooter`, `PromiseCard` (Consent and sign-in). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`, the page colour only) and `LaunchOutline`, which fills in over it.
 - **Builds with**: `Button` (`q-btn-primary` → primary, `q-btn-danger` → destructive: a red label on the neutral fill; `q-btn-sm` → size `md`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card / cardDestructive; a leading glyph through `icon`) · `Section` (its label, grouped card and footer, a string or a node; `isRaised` on a sheet or the drawer) · `ScrollEdgeBlur` (the scroll edge under header and composer) · `ChatHome` / `EmptyState` (the greeting) · `Switch` · `Tile` (`BearTile` for the bear: Welcome, Consent, Home, About; a state's icon square in the drawer and the model sheet)
 - **Built**: `src/components/onboarding/ConsentScreen.tsx`
 
 ### Onboarding · AI consent, details open
 - **Key**: `05-onboarding.html#Onboarding · AI consent, details open`
 - **Spec**: Details on the Ollama Cloud promise opens inline with the full sentence and the Ollama Cloud docs link; the page scrolls under the pinned foot. Motion: the card grows from its bottom edge, the chevron turns, the cards below slide down (a crossfade with Reduce Motion).
-- **Code target**: `app/login.tsx` (Welcome, sign-in) and `src/components/global/AiConsentGate.tsx` (Consent). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`).
+- **Code target**: `app/login.tsx` → `src/components/onboarding/`: `WelcomeScreen` (Welcome), `ConsentFlow` → `ConsentScreen`, `ConsentFooter`, `PromiseCard` (Consent and sign-in). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`, the page colour only) and `LaunchOutline`, which fills in over it.
 - **Builds with**: `Button` (`q-btn-primary` → primary, `q-btn-danger` → destructive: a red label on the neutral fill; `q-btn-sm` → size `md`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card / cardDestructive; a leading glyph through `icon`) · `Section` (its label, grouped card and footer, a string or a node; `isRaised` on a sheet or the drawer) · `ScrollEdgeBlur` (the scroll edge under header and composer) · `ChatHome` / `EmptyState` (the greeting) · `Switch` · inline link text in `primary`; a whole row that links is `ListRow` · `Tile` (`BearTile` for the bear: Welcome, Consent, Home, About; a state's icon square in the drawer and the model sheet)
 - **Built**: `src/components/onboarding/PromiseCard.tsx`
 
 ### Onboarding · signing in
 - **Key**: `05-onboarding.html#Onboarding · signing in`
 - **Spec**: Agree &amp; Sign In tapped: nothing else moves. The button keeps its size and place; a spinner and “Opening sign-in…” replace its label while ollama.com opens (held at least 1.5s so it never flickers), and Use On-Device Only dims. Cancel in the system sheet comes straight back here in the ready state, with no error.
-- **Code target**: `app/login.tsx` (Welcome, sign-in) and `src/components/global/AiConsentGate.tsx` (Consent). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`).
+- **Code target**: `app/login.tsx` → `src/components/onboarding/`: `WelcomeScreen` (Welcome), `ConsentFlow` → `ConsentScreen`, `ConsentFooter`, `PromiseCard` (Consent and sign-in). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`, the page colour only) and `LaunchOutline`, which fills in over it.
 - **Builds with**: `Button` (`q-btn-primary` → primary, `q-btn-danger` → destructive: a red label on the neutral fill; `q-btn-sm` → size `md`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card / cardDestructive; a leading glyph through `icon`) · `Section` (its label, grouped card and footer, a string or a node; `isRaised` on a sheet or the drawer) · `ScrollEdgeBlur` (the scroll edge under header and composer) · `ChatHome` / `EmptyState` (the greeting) · `Switch` · `Tile` (`BearTile` for the bear: Welcome, Consent, Home, About; a state's icon square in the drawer and the model sheet)
 - **Built**: `src/components/onboarding/ConsentFooter.tsx`
 
 ### Onboarding · sign-in error
 - **Key**: `05-onboarding.html#Onboarding · sign-in error`
 - **Spec**: Sign-in failed: one line above the button, label text with a red icon, no toast and no red text. The reason follows the glossary (“Couldn’t sign in.” + what to do); when ollama.com returns its own message (for example a rate limit) that sentence replaces the second half, up to three lines. The button is ready to try again.
-- **Code target**: `app/login.tsx` (Welcome, sign-in) and `src/components/global/AiConsentGate.tsx` (Consent). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`).
+- **Code target**: `app/login.tsx` → `src/components/onboarding/`: `WelcomeScreen` (Welcome), `ConsentFlow` → `ConsentScreen`, `ConsentFooter`, `PromiseCard` (Consent and sign-in). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`, the page colour only) and `LaunchOutline`, which fills in over it.
 - **Builds with**: `Button` (`q-btn-primary` → primary, `q-btn-danger` → destructive: a red label on the neutral fill; `q-btn-sm` → size `md`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card / cardDestructive; a leading glyph through `icon`) · `Section` (its label, grouped card and footer, a string or a node; `isRaised` on a sheet or the drawer) · `ScrollEdgeBlur` (the scroll edge under header and composer) · `ChatHome` / `EmptyState` (the greeting) · `Switch` · `Tile` (`BearTile` for the bear: Welcome, Consent, Home, About; a state's icon square in the drawer and the model sheet)
 - **Built**: `src/components/onboarding/ConsentFooter.tsx`
 
 ### Onboarding · AI consent (AX3)
 - **Key**: `05-onboarding.html#Onboarding · AI consent (AX3)`
 - **Spec**: Consent at accessibility size AX3 (body 31pt): everything stacks. The icon sits above each promise, text runs full width, the headline wraps, and the page scrolls (indicator shown) under a pinned foot that keeps only the two buttons; the legal links and the Memory switch scroll with the content. Nothing truncates.
-- **Code target**: `app/login.tsx` (Welcome, sign-in) and `src/components/global/AiConsentGate.tsx` (Consent). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`).
+- **Code target**: `app/login.tsx` → `src/components/onboarding/`: `WelcomeScreen` (Welcome), `ConsentFlow` → `ConsentScreen`, `ConsentFooter`, `PromiseCard` (Consent and sign-in). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`, the page colour only) and `LaunchOutline`, which fills in over it.
 - **Builds with**: `Button` (`q-btn-primary` → primary, `q-btn-danger` → destructive: a red label on the neutral fill; `q-btn-sm` → size `md`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card / cardDestructive; a leading glyph through `icon`) · `Section` (its label, grouped card and footer, a string or a node; `isRaised` on a sheet or the drawer) · `ScrollEdgeBlur` (the scroll edge under header and composer) · `Tile` (`BearTile` for the bear: Welcome, Consent, Home, About; a state's icon square in the drawer and the model sheet)
 - **Built**: `src/components/onboarding/ConsentScreen.tsx`
 
@@ -325,7 +325,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 ### Onboarding · AI consent
 - **Key**: `10-ipad-13-landscape.ipad.html#Onboarding · AI consent`
 - **Spec**: First-run consent on iPad landscape: no sidebar and no toolbar, the iPhone content in a 540 column centred on the screen, vertically centred too. The copy says “this iPad” where the iPhone says “this iPhone”; everything else matches the iPhone frame.
-- **Code target**: `app/login.tsx` (Welcome, sign-in) and `src/components/global/AiConsentGate.tsx` (Consent). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`).
+- **Code target**: `app/login.tsx` → `src/components/onboarding/`: `WelcomeScreen` (Welcome), `ConsentFlow` → `ConsentScreen`, `ConsentFooter`, `PromiseCard` (Consent and sign-in). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`, the page colour only) and `LaunchOutline`, which fills in over it.
 - **Builds with**: `Button` (`q-btn-primary` → primary, `q-btn-danger` → destructive: a red label on the neutral fill; `q-btn-sm` → size `md`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card / cardDestructive; a leading glyph through `icon`) · `Section` (its label, grouped card and footer, a string or a node; `isRaised` on a sheet or the drawer) · `ChatHome` / `EmptyState` (the greeting) · `Switch` · `Tile` (`BearTile` for the bear: Welcome, Consent, Home, About; a state's icon square in the drawer and the model sheet)
 - **Built**: not yet
 
@@ -390,7 +390,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 ### Outer · Onboarding · AI consent
 - **Key**: `10-outer.duo.html#Outer · Onboarding · AI consent`
 - **Spec**: First run: the iPhone page in the content area. No app controls, so the rail holds only the camera and status bar. The promises scroll under the pinned foot.
-- **Code target**: `app/login.tsx` (Welcome, sign-in) and `src/components/global/AiConsentGate.tsx` (Consent). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`).
+- **Code target**: `app/login.tsx` → `src/components/onboarding/`: `WelcomeScreen` (Welcome), `ConsentFlow` → `ConsentScreen`, `ConsentFooter`, `PromiseCard` (Consent and sign-in). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`, the page colour only) and `LaunchOutline`, which fills in over it.
 - **Builds with**: `Button` (`q-btn-primary` → primary, `q-btn-danger` → destructive: a red label on the neutral fill; `q-btn-sm` → size `md`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card / cardDestructive; a leading glyph through `icon`) · `Section` (its label, grouped card and footer, a string or a node; `isRaised` on a sheet or the drawer) · `ScrollEdgeBlur` (the scroll edge under header and composer) · `ChatHome` / `EmptyState` (the greeting) · `Switch` · `Tile` (`BearTile` for the bear: Welcome, Consent, Home, About; a state's icon square in the drawer and the model sheet)
 - **Built**: not yet
 
@@ -448,7 +448,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 ### Mac · Onboarding · AI consent
 - **Key**: `10-window.mac.html#Mac · Onboarding · AI consent`
 - **Spec**: First-run consent in the main window, no sidebar or toolbar items yet. The iPhone content in a centred 416 column (540 x 0.77), buttons at column width. Copy: "this iPhone" becomes "this Mac".
-- **Code target**: `app/login.tsx` (Welcome, sign-in) and `src/components/global/AiConsentGate.tsx` (Consent). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`).
+- **Code target**: `app/login.tsx` → `src/components/onboarding/`: `WelcomeScreen` (Welcome), `ConsentFlow` → `ConsentScreen`, `ConsentFooter`, `PromiseCard` (Consent and sign-in). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`, the page colour only) and `LaunchOutline`, which fills in over it.
 - **Builds with**: `Button` (`q-btn-primary` → primary, `q-btn-danger` → destructive: a red label on the neutral fill; `q-btn-sm` → size `md`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card / cardDestructive; a leading glyph through `icon`) · `Section` (its label, grouped card and footer, a string or a node; `isRaised` on a sheet or the drawer) · `ChatHome` / `EmptyState` (the greeting) · `Switch` · `Tile` (`BearTile` for the bear: Welcome, Consent, Home, About; a state's icon square in the drawer and the model sheet)
 - **Built**: not yet
 
@@ -513,7 +513,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 ### Onboarding · AI consent
 - **Key**: `11-ipad-13-portrait.ipad.html#Onboarding · AI consent`
 - **Spec**: First-run consent in portrait: the same 540 column as landscape, centred on the screen, with no sidebar and no toolbar. The copy says “this iPad” where the iPhone says “this iPhone”.
-- **Code target**: `app/login.tsx` (Welcome, sign-in) and `src/components/global/AiConsentGate.tsx` (Consent). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`).
+- **Code target**: `app/login.tsx` → `src/components/onboarding/`: `WelcomeScreen` (Welcome), `ConsentFlow` → `ConsentScreen`, `ConsentFooter`, `PromiseCard` (Consent and sign-in). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`, the page colour only) and `LaunchOutline`, which fills in over it.
 - **Builds with**: `Button` (`q-btn-primary` → primary, `q-btn-danger` → destructive: a red label on the neutral fill; `q-btn-sm` → size `md`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card / cardDestructive; a leading glyph through `icon`) · `Section` (its label, grouped card and footer, a string or a node; `isRaised` on a sheet or the drawer) · `ChatHome` / `EmptyState` (the greeting) · `Switch` · `Tile` (`BearTile` for the bear: Welcome, Consent, Home, About; a state's icon square in the drawer and the model sheet)
 - **Built**: not yet
 
@@ -864,7 +864,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 ### Inner · Onboarding · AI consent
 - **Key**: `20-inner-landscape.duo.html#Inner · Onboarding · AI consent`
 - **Spec**: First run in regular width: the iPhone content in a centred 540 column (DESIGN CHOICE), buttons at column width, centred on the area left of the rail.
-- **Code target**: `app/login.tsx` (Welcome, sign-in) and `src/components/global/AiConsentGate.tsx` (Consent). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`).
+- **Code target**: `app/login.tsx` → `src/components/onboarding/`: `WelcomeScreen` (Welcome), `ConsentFlow` → `ConsentScreen`, `ConsentFooter`, `PromiseCard` (Consent and sign-in). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`, the page colour only) and `LaunchOutline`, which fills in over it.
 - **Builds with**: `Button` (`q-btn-primary` → primary, `q-btn-danger` → destructive: a red label on the neutral fill; `q-btn-sm` → size `md`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card / cardDestructive; a leading glyph through `icon`) · `Section` (its label, grouped card and footer, a string or a node; `isRaised` on a sheet or the drawer) · `ScrollEdgeBlur` (the scroll edge under header and composer) · `ChatHome` / `EmptyState` (the greeting) · `Switch` · `Tile` (`BearTile` for the bear: Welcome, Consent, Home, About; a state's icon square in the drawer and the model sheet)
 - **Built**: not yet
 

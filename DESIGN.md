@@ -76,7 +76,7 @@ Where each area of the design lives. A frame's comment can name another target o
 
 | Area | Code |
 | --- | --- |
-| `Onboarding` | `app/login.tsx` (Welcome, sign-in) and `src/components/global/AiConsentGate.tsx` (Consent). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`). |
+| `Onboarding` | `app/login.tsx` → `src/components/onboarding/`: `WelcomeScreen` (Welcome), `ConsentFlow` → `ConsentScreen`, `ConsentFooter`, `PromiseCard` (Consent and sign-in). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`, the page colour only) and `LaunchOutline`, which fills in over it. |
 | `Home` | `app/c/index.tsx` → `ChatHome`, `EmptyState`, `Composer` |
 | `Conversation` | `app/c/[chatId].tsx` → `MessageList`, `UserMessage`, `AssistantMessage`, `Composer` |
 | `Model` | `src/components/models/ModelPickerSheet.tsx` |
