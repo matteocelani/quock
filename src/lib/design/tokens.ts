@@ -765,6 +765,7 @@ export interface DesignComponentLayout {
     mark: number; // 20 — the check disc and the live ring
     markGap: number; // 12 — between the mark and the step text
     rail: number; // 1.5 — the line joining a step to the next
+    railTop: number; // 4 — air between a mark and the rail under it
     titleHeight: number; // 20
     stepGap: number; // 14 — under a step that has a successor
     bodyTop: number; // 4
@@ -774,6 +775,9 @@ export interface DesignComponentLayout {
     stagger: number; // 40 — ms between steps arriving
   };
   replyAx: { actionBoxWidth: number; actionBoxHeight: number; actionIcon: number; actionGap: number; replyGap: number }; // AX3 sizes: icons 26 in 52x48 boxes, 10 apart, a reply's parts 18 apart
+  // The icon row under a message (.q-icon-actions): boxes 2 apart, pulled 9 out so the glyph meets the text edge, and
+  // the "Web search · Thinking" label 8 before the first box.
+  messageActions: { gap: number; pull: number; stroke: number; labelGap: number };
   // The conversation column (design .q-thread): first turn 12 under the header orbs, turns 18 apart, a user bubble's
   // icons 4 under it, a reply's parts 12 apart, sent attachments 10 above their bubble.
   thread: { topGap: number; turnGap: number; userActionsGap: number; partGap: number; attachmentsGap: number };
@@ -1175,6 +1179,7 @@ export const componentLayout: DesignComponentLayout = {
     mark: 20,
     markGap: 12,
     rail: 1.5,
+    railTop: 4,
     titleHeight: 20,
     stepGap: 14,
     bodyTop: 4,
@@ -1184,6 +1189,7 @@ export const componentLayout: DesignComponentLayout = {
     stagger: 40,
   },
   replyAx: { actionBoxWidth: 52, actionBoxHeight: 48, actionIcon: 26, actionGap: 10, replyGap: 18 },
+  messageActions: { gap: 2, pull: -9, stroke: 1.75, labelGap: 8 },
   thread: { topGap: 12, turnGap: 18, userActionsGap: 4, partGap: 12, attachmentsGap: 10 },
   markdownTable: { radius: 14, padX: 12, padY: 8, fadeWidth: 44 },
   themeMenu: { width: 220, edgeInset: 12, dropOffset: 12 },

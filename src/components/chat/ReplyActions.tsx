@@ -1,4 +1,5 @@
 // The icon row under a reply (design .q-icon-actions): Copy, Retry, Branch, Share. Icons only; an off icon is dimmed.
+// MessageAction is the one icon box both message rows use, so a user turn's Copy and Edit match a reply's.
 
 import React from "react";
 import { View } from "react-native";
@@ -18,11 +19,6 @@ import {
   size,
 } from "@/lib/design/tokens";
 
-// The row sits this far left of the text edge so the first glyph lines up with it.
-const ROW_PULL = -9;
-const ACTION_STROKE = 1.75;
-const ACTION_GAP = 2;
-
 export interface ReplyActionsProps {
   // Which icons the reply offers; a cut-off reply drops Retry while Continue is on offer, and one with no text drops all of them.
   hasCopy: boolean;
@@ -39,7 +35,7 @@ export interface ReplyActionsProps {
   onShare: () => void;
 }
 
-interface ActionProps {
+export interface MessageActionProps {
   icon: LucideIcon;
   label: string;
   isOff?: boolean;
@@ -48,14 +44,14 @@ interface ActionProps {
   testID: string;
 }
 
-function Action({
+export function MessageAction({
   icon: Icon,
   label,
   isOff = false,
   isOn = false,
   onPress,
   testID,
-}: ActionProps): React.ReactElement {
+}: MessageActionProps): React.ReactElement {
   const colors = useThemeColors();
   const isLarge = useIsLargeText();
   const ax = componentLayout.replyAx;
@@ -76,7 +72,7 @@ function Action({
       <Icon
         size={isLarge ? ax.actionIcon : iconSize.lg}
         color={isOn ? colors.primary : colors.label}
-        strokeWidth={ACTION_STROKE}
+        strokeWidth={componentLayout.messageActions.stroke}
       />
     </Pressable>
   );
@@ -99,12 +95,12 @@ function ReplyActionsImpl({
     <View
       className="flex-row flex-wrap items-center"
       style={{
-        gap: isLarge ? componentLayout.replyAx.actionGap : ACTION_GAP,
-        marginLeft: ROW_PULL,
+        gap: isLarge ? componentLayout.replyAx.actionGap : componentLayout.messageActions.gap,
+        marginLeft: componentLayout.messageActions.pull,
       }}
     >
       {hasCopy ? (
-        <Action
+        <MessageAction
           icon={isCopied ? Check : Copy}
           label={isCopied ? "Copied" : "Copy"}
           isOn={isCopied}
@@ -113,7 +109,7 @@ function ReplyActionsImpl({
         />
       ) : null}
       {hasRetry ? (
-        <Action
+        <MessageAction
           icon={RotateCw}
           label="Retry"
           isOff={isBusy}
@@ -122,7 +118,7 @@ function ReplyActionsImpl({
         />
       ) : null}
       {hasBranch ? (
-        <Action
+        <MessageAction
           icon={GitBranch}
           label="Branch"
           isOff={isBusy}
@@ -131,7 +127,7 @@ function ReplyActionsImpl({
         />
       ) : null}
       {hasShare ? (
-        <Action
+        <MessageAction
           icon={Share}
           label="Share"
           isOff={isBusy}
