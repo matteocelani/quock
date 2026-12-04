@@ -171,7 +171,7 @@ export function FloatingHeaderView({
                 <Cloud size={iconSize.lg} color={colors.labelSecondary} strokeWidth={strokeWidth.bold} />
               )}
               <Text
-                className={isSelect ? "shrink font-sans text-callout text-label-secondary font-medium" : "shrink font-sans text-callout text-foreground font-medium"}
+                className="shrink font-sans text-callout text-foreground font-medium"
                 numberOfLines={hasWordBreak ? 2 : 1}
               >
                 {modelName ?? "Select model"}
