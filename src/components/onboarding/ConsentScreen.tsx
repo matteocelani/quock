@@ -196,6 +196,7 @@ export function ConsentScreen({
           edge="top"
           height={insets.top + L.topEdgeExtra}
           intensity={EDGE_INTENSITY}
+          variant="fade"
           fade={{ color: colors.background, height: insets.top + L.topEdgeExtra }}
         />
       ) : null}
@@ -204,6 +205,7 @@ export function ConsentScreen({
           edge="bottom"
           height={L.edgeHeight}
           intensity={EDGE_INTENSITY}
+          variant="fade"
           fade={{ color: colors.background, height: L.edgeHeight }}
         />
       </View>
