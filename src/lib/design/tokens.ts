@@ -805,6 +805,15 @@ export interface DesignComponentLayout {
   themeMenu: { width: number; edgeInset: number; dropOffset: number }; // 220 — Settings theme menu; edgeInset 12 pulls it inside the row's trailing edge, dropOffset 12 grows it from the value
   iconButton: {
     defaultIconSize: number; // 22 — between iconSize.xl (20) and 2xl (24); tuned for 44pt tap targets
+    // The round solid-fill variant (design .q-circle): close and back inside sheets and pages. At accessibility text
+    // sizes the circle grows to `sizeLarge` and its glyph by `glyphGrowLarge` (Model · cloud · AX3).
+    circle: {
+      size: number;
+      sizeLarge: number;
+      glyph: number;
+      glyphGrowLarge: number;
+      stroke: number;
+    };
   };
   // iOS 27 alert geometry — capsule-continuous 34pt card with full-width stacked buttons.
   alertDialog: {
@@ -1199,7 +1208,16 @@ export const componentLayout: DesignComponentLayout = {
   themeMenu: { width: 220, edgeInset: 12, dropOffset: 12 },
   actionSheet: { rowHeight: 56, sideInset: 8, bottomInset: 34, gap: 8, radius: 26 },
   chatMenu: { width: 250, itemHeight: 44, gap: 8, groupGap: 8, itemPadX: 16, iconSize: 19, iconStroke: 1.9, radius: 22, scaleFrom: 0.9, pressedOpacity: 0.5 },
-  iconButton: { defaultIconSize: 22 },
+  iconButton: {
+    defaultIconSize: 22,
+    circle: {
+      size: 32,
+      sizeLarge: 44,
+      glyph: 18,
+      glyphGrowLarge: 4,
+      stroke: 2.2,
+    },
+  },
   alertDialog: {
     widthRatio: 0.7,
     widthMin: 290,
@@ -1283,7 +1301,6 @@ export const sheetPrimitive = {
 // The model sheet's own measurements (design/v2/30-model.html), in two tiers: the regular one and the one Dynamic Type
 // at AX3 draws. Both live here so the sheet never carries a bare number; `isLargeText` picks the tier.
 interface ModelSheetMetrics {
-  closeSize: number; // the × circle, and the empty slot that balances it
   filterHeight: number; // a filter chip
   filterPadX: number;
   filterGap: number;
@@ -1307,7 +1324,6 @@ interface ModelSheetMetrics {
 }
 export const modelSheetMetrics: Record<"regular" | "accessibility", ModelSheetMetrics> = {
   regular: {
-    closeSize: 32,
     filterHeight: 32,
     filterPadX: 12,
     filterGap: 8,
@@ -1330,7 +1346,6 @@ export const modelSheetMetrics: Record<"regular" | "accessibility", ModelSheetMe
     sectionGap: 8,
   },
   accessibility: {
-    closeSize: 44,
     filterHeight: 48,
     filterPadX: 18,
     filterGap: 10,

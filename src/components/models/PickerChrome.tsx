@@ -4,9 +4,8 @@ import React from "react";
 import { Text, View } from "react-native";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import X from "lucide-react-native/icons/x";
-import { Pressable } from "@/components/ui/Pressable";
-import { useSheetMetrics } from "@/components/models/ModelRows";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
+import { IconButton, useIconCircleSize } from "@/components/ui/IconButton";
+import { iconSize } from "@/lib/design/tokens";
 
 interface PickerHeadProps {
   title: string;
@@ -15,27 +14,23 @@ interface PickerHeadProps {
   onLeading: () => void;
 }
 export function PickerHead({ title, leading, onLeading }: PickerHeadProps): React.ReactElement {
-  const colors = useThemeColors();
-  const m = useSheetMetrics();
-  const Icon = leading === "back" ? ChevronLeft : X;
+  const isBack = leading === "back";
+  const circle = useIconCircleSize();
   return (
-    <View className="flex-row items-center justify-between" style={{ minHeight: m.closeSize + 4, gap: 8 }}>
-      <Pressable
+    <View className="flex-row items-center justify-between" style={{ minHeight: circle + 4, gap: 8 }}>
+      <IconButton
+        variant="circle"
+        icon={isBack ? ChevronLeft : X}
+        // The chevron draws a step larger than the × (20 against 18), as the frames do.
+        {...(isBack ? { size: iconSize.xl } : {})}
         onPress={onLeading}
-        accessibilityLabel={leading === "back" ? "Back" : "Close"}
-        testID={leading === "back" ? "model-library-back" : "model-close"}
-      >
-        <View
-          className="items-center justify-center rounded-full bg-fill-tertiary"
-          style={{ width: m.closeSize, height: m.closeSize }}
-        >
-          <Icon size={leading === "back" ? 20 : 18} color={colors.labelSecondary} strokeWidth={2.2} />
-        </View>
-      </Pressable>
+        accessibilityLabel={isBack ? "Back" : "Close"}
+        testID={isBack ? "model-library-back" : "model-close"}
+      />
       <Text className="font-sans font-semibold text-headline text-foreground" numberOfLines={1}>
         {title}
       </Text>
-      <View style={{ width: m.closeSize, height: m.closeSize }} />
+      <View style={{ width: circle, height: circle }} />
     </View>
   );
 }

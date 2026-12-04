@@ -35,10 +35,10 @@ export function SelectTextSheet({
         title="Select text"
         left={
           <IconButton
+            variant="circle"
             icon={X}
             onPress={onClose}
             accessibilityLabel="Close"
-            tone="muted"
           />
         }
       />
