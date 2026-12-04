@@ -34,15 +34,31 @@ import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useToast } from "@/lib/hooks/useToast";
 import {
+  attachLimitToast,
+  branchFailedToast,
+  branchReadyElsewhereToast,
+  branchReadyToast,
   cameraDeniedToast,
   chatDeletedToast,
+  continueFailedToast,
+  copyFailedToast,
+  deleteChatFailedToast,
   documentTrimmedToast,
+  editFailedToast,
+  linkFailedToast,
   modelReadyToast,
+  noMailAccountToast,
   notificationsDeniedToast,
   notifyAskToast,
+  notifyFailedToast,
   partialAttachToast,
+  pinFailedToast,
+  removeModelFailedToast,
+  renameFailedToast,
+  retryFailedToast,
   sendFailedToast,
   sessionExpiredToast,
+  signOutFailedToast,
 } from "@/lib/hooks/toastCatalog";
 import type { ToastOptions } from "@/lib/stores/toast.store";
 import { useUIStore } from "@/lib/stores/ui.store";
@@ -345,35 +361,24 @@ const TOAST_CAMERA = cameraDeniedToast();
 const TOAST_NOTIFY_OFF = notificationsDeniedToast();
 const TOAST_ASK = notifyAskToast("Cherry blossoms in Kyoto", noop);
 
-interface CatalogEntry {
-  tone: ToastOptions["tone"];
-  title: string;
-  description?: string;
-  action?: string;
-}
-const E = "error" as const;
+// The catalogue frame, built from the same builders the app calls; only the per-file warnings are worded in place.
 const W = "warning" as const;
-const I = "info" as const;
-const S = "success" as const;
-const CATALOG: Record<string, readonly CatalogEntry[]> = {
-  Auth: [
-    { tone: W, title: "Session expired", description: "Sign in again to use cloud models." },
-    { tone: E, title: "Couldn't sign out.", description: "Check your connection, then try again.", action: "Try Again" },
-  ],
+const CATALOG: Record<string, readonly ToastOptions[]> = {
+  Auth: [sessionExpiredToast(), signOutFailedToast(noop)],
   Chat: [
-    { tone: E, title: "Couldn't send.", description: "Check your connection. Your text is back in the composer.", action: "Try Again" },
-    { tone: E, title: "Couldn't retry this reply.", description: "Check your connection, then try again.", action: "Try Again" },
-    { tone: E, title: "Couldn't continue this reply.", description: "Check your connection, then try again.", action: "Try Again" },
-    { tone: E, title: "Couldn't send your edit.", description: "Check your connection. Your edit is back in the composer.", action: "Try Again" },
-    { tone: E, title: "Couldn't create the branch.", description: "This iPhone may be low on storage.", action: "Try Again" },
-    { tone: E, title: "Couldn't copy the reply.", description: "The clipboard isn't available right now.", action: "Try Again" },
-    { tone: S, title: "Branch ready", description: "Branch – Cherry blossoms in Kyoto", action: "Open Original" },
-    { tone: I, title: "Branch ready", description: "It's at the top of your chats.", action: "Open" },
+    sendFailedToast(noop),
+    retryFailedToast(noop),
+    continueFailedToast(noop),
+    editFailedToast(noop),
+    branchFailedToast(noop),
+    copyFailedToast(noop),
+    branchReadyToast("Branch – Cherry blossoms in Kyoto", noop),
+    branchReadyElsewhereToast(noop),
   ],
   "Attachments and PDFs": [
-    { tone: I, title: "You can attach up to 8 images", description: "Remove one to add another." },
-    { tone: I, title: "You can attach up to 8 files", description: "Remove one to add another." },
-    { tone: W, title: "Only 2 of 5 files attached", description: "A message carries up to 8 attachments." },
+    attachLimitToast("images", 8),
+    attachLimitToast("files", 8),
+    partialAttachToast(2, 5, true, 8),
     { tone: W, title: "Couldn't read lease-2026.pdf.", description: "It's password protected. Your message was sent without it." },
     { tone: W, title: "Couldn't read invoice.pdf.", description: "It's damaged, or not really a PDF. Your message was sent without it." },
     { tone: W, title: "Couldn't save notes.txt.", description: "Your message was sent without it." },
@@ -383,30 +388,22 @@ const CATALOG: Record<string, readonly CatalogEntry[]> = {
     { tone: W, title: "Some pages were left out", description: "Only the first 30 pages of a scan are read." },
     { tone: W, title: "Some pages were left out", description: "Some pages were too large to send." },
     { tone: W, title: "Some pages were left out", description: "Some pages couldn't be prepared." },
-    { tone: W, title: "Document trimmed", description: "Too much text to send in full; the newest parts were kept." },
-    { tone: I, title: "Camera access is off", description: "Allow it in Settings to take photos.", action: "Open Settings" },
+    documentTrimmedToast(),
+    cameraDeniedToast(),
   ],
   "Chats drawer": [
-    { tone: S, title: "Chat deleted", action: "Undo" },
-    { tone: E, title: "Couldn't delete the chat.", description: "Quock couldn't save the change on this iPhone.", action: "Try Again" },
-    { tone: E, title: "Couldn't rename the chat.", description: "Quock couldn't save the change on this iPhone.", action: "Try Again" },
-    { tone: E, title: "Couldn't pin the chat.", description: "Quock couldn't save the change on this iPhone.", action: "Try Again" },
-    { tone: E, title: "Couldn't unpin the chat.", description: "Quock couldn't save the change on this iPhone.", action: "Try Again" },
+    chatDeletedToast(noop),
+    deleteChatFailedToast(noop),
+    renameFailedToast(noop),
+    pinFailedToast(true, noop),
+    pinFailedToast(false, noop),
   ],
-  Settings: [
-    { tone: E, title: "Couldn't delete your chats.", description: "Quock couldn't save the change on this iPhone.", action: "Try Again" },
-    { tone: E, title: "Couldn't delete all data.", description: "Check your connection, then try again.", action: "Try Again" },
-    { tone: E, title: "Couldn't open the link.", description: "Copy it and open it in Safari.", action: "Copy Link" },
-    { tone: I, title: "No Mail account on this iPhone", description: "Write to hello@ollama.com.", action: "Copy Address" },
-  ],
+  Settings: [linkFailedToast("https://ollama.com"), noMailAccountToast("hello@ollama.com")],
   Models: [
-    { tone: S, title: "qwen3.5:2b is ready", description: "1.6 GB · works offline", action: "Use" },
-    { tone: E, title: "Couldn't remove qwen3.5:2b.", description: "It's still loading. Try again in a moment.", action: "Try Again" },
+    modelReadyToast("qwen3.5:2b", "1.6 GB", noop),
+    removeModelFailedToast("qwen3.5:2b", "It's still loading. Try again in a moment.", noop),
   ],
-  Notifications: [
-    { tone: I, title: "Notifications are off for Quock", description: "Allow them in Settings to hear when a reply finishes.", action: "Open Settings" },
-    { tone: E, title: "Couldn't turn on notifications.", description: "Try again in a moment.", action: "Try Again" },
-  ],
+  Notifications: [notificationsDeniedToast(), notifyFailedToast(noop)],
 };
 
 function Catalog(): React.ReactElement {
@@ -421,7 +418,7 @@ function Catalog(): React.ReactElement {
               tone={entry.tone ?? "info"}
               title={entry.title}
               {...(entry.description !== undefined ? { description: entry.description } : {})}
-              {...(entry.action !== undefined ? { actionLabel: entry.action } : {})}
+              {...(entry.action !== undefined ? { actionLabel: entry.action.label } : {})}
             />
           ))}
         </View>

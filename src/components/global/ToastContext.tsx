@@ -139,6 +139,13 @@ export interface ToastViewportProps {
   // the chat-tree viewport keeps its FloatingHeader anchor.
   isInSheet?: boolean;
 }
+// design: 60-overlays.html#Overlays · toast info
+// design: 60-overlays.html#Overlays · toast warning
+// design: 60-overlays.html#Overlays · toast error
+// design: 65-toasts.html#Toasts · session expired
+// design: 65-toasts.html#Toasts · couldn't send
+// design: 65-toasts.html#Toasts · chat deleted with undo
+// design: 65-toasts.html#Toasts · couldn't send · AX3
 // Renders only the top-most active toast, top-anchored (under the FloatingHeader in chat, below the safe area over a sheet).
 export function ToastViewport({
   isInSheet = false,

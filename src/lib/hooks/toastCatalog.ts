@@ -1,3 +1,4 @@
+// design: 65-toasts.html#Toasts · catalog
 // The toasts that more than one place shows, worded as design/v2/65-toasts.html words them: failures read
 // "Couldn't {verb} {object}." with the reason in the body, and the action is a specific verb in Title Case.
 
@@ -28,6 +29,7 @@ export function copyAction(label: string, text: string): ToastAction {
   };
 }
 
+// design: 70-system.html#System · camera denied
 export function cameraDeniedToast(): ToastOptions {
   return {
     title: "Camera access is off",
@@ -37,6 +39,7 @@ export function cameraDeniedToast(): ToastOptions {
   };
 }
 
+// design: 70-system.html#System · notifications denied
 export function notificationsDeniedToast(): ToastOptions {
   return {
     title: "Notifications are off for Quock",
@@ -75,6 +78,7 @@ export function signOutFailedToast(onRetry: () => void): ToastOptions {
   };
 }
 
+// design: 70-system.html#System · notify ask
 export function notifyAskToast(
   chatTitle: string,
   onNotify: () => void,
