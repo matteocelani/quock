@@ -58,13 +58,14 @@ src/modules/<feature>/  →  src/lib/      logic, stores, repositories, plain he
 
 Each draws one thing and owns its accessibility (role, label, large text, hover and focus on pointer devices).
 
-`Text` · `Heading` · `Label` · `Stack` · `Row` · `Icon` · `Pressable` · `Button` · `IconButton` · `Switch` ·
+`Text` · `Heading` · `Label` · `Stack` · `HStack` · `Icon` · `Pressable` · `Button` · `IconButton` · `Switch` ·
 `SegmentedControl` · `SearchInput` · `TextField` · `Tag` · `Link` · `Avatar` · `Spinner` · `GlassOrb` · `Tile`
 
 - **One vocabulary.** `size` (`sm`, `md`, `lg`; `ax` grows automatically), `tone` (`default`, `muted`, `accent`,
-  `destructive`), `variant` for shape, booleans `is…`/`has…`, `isOpen` for anything that opens, `onPress` for a press.
+  `destructive`), `variant` for shape, booleans `is…`/`has…`, `isOpen` for anything that opens, `onPress` for a press. A prop forwarded unchanged to an RN input keeps RN's
+  name (`autoFocus`).
 - No react-native `Text`, `Pressable` or `TouchableOpacity` outside `ui/`; no `<Text className="font-sans …">` or
-  `flex-row` + `gap` written by hand in feature code: that is `Text`/`Heading` and `Row`/`Stack`.
+  `flex-row` + `gap` written by hand in feature code: that is `Text`/`Heading` and `HStack`/`Stack` (gaps from the closed `space` scale).
 
 ### 2 · Components (`src/components/patterns/`)
 
@@ -116,7 +117,7 @@ tool). Status is updated here as phases land.
 | --- | --- | --- |
 | P0 · Safety net | the guards above at today's counts; dead code out; dev previews out of the shipped bundle; shared share/rename logic; the two upward `ui/` imports and the six folder cycles fixed | in progress |
 | P1 · Device model | `src/lib/device/` with its table test; `DeviceProvider`; the window-sized components on `useDevice`; `useTextScale`; `ReadingColumn`; `deviceNoun()` | in progress |
-| P2 · Atoms | `Text`, `Heading`, `Label`, `Stack`, `Row`, `Icon`; one vocabulary; `ui/` re-tiered (markdown to chat); codemods over feature code | in progress |
+| P2 · Atoms | `Text`, `Heading`, `Label`, `Stack`, `HStack`, `Icon`; one vocabulary; `ui/` re-tiered (markdown to chat); codemods over feature code | in progress |
 | P3 · Components | `patterns/`: `StateView`, `AsyncContent`, `Skeleton`, `ActionSheet`, `Row` presets, `Chip`, `InlineNote`, `Link` | in progress |
 | P4 · Layouts and logic | `ScrollPage` family; `OverlayHost` + `Presenter`; `ChatScreen` + `useConversationActions` (hook tests first); `ui.store` split into `shell` and `overlay` stores; `AppShell` | next |
 | P5 · Devices | iPad (`supportsTablet`, form-sheet Settings), then iPhone Duo (pose, fold, rail), then Mac (menu bar, hover, commands) | after P4 |
