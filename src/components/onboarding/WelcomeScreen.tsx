@@ -2,7 +2,7 @@
 // text here (Consent and About carry them), and "private" is never claimed for the cloud.
 
 import React from "react";
-import { Text, View } from "react-native";
+import { ScrollView, Text } from "react-native";
 import Animated, {
   FadeIn,
   useAnimatedStyle,
@@ -13,12 +13,15 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import QuockSvg from "@/assets/icons/Quock.svg";
 import { SERIF_ITALIC } from "@/components/onboarding/serif";
 import { Button } from "@/components/ui/Button";
 import { SignatureAura } from "@/components/ui/SignatureAura";
-import { BearTile } from "@/components/ui/Tile";
+import { Tile } from "@/components/ui/Tile";
 import { springEasing, surfaceSpring } from "@/lib/design/motion";
 import { componentLayout } from "@/lib/design/tokens";
+import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
+import { useThemeColors } from "@/lib/theme/ThemeContext";
 import {
   LOGIN_ELEMENT_FADE_MS,
   LOGIN_ELEMENT_TRANSLATE_Y,
@@ -29,31 +32,39 @@ import {
 import { DEVICE_NOUN } from "@/modules/models/lib/localModels";
 
 const W = componentLayout.welcome;
+const BEAR = componentLayout.tile.lg.bear;
 
 export interface WelcomeScreenProps {
   onGetStarted: () => void;
 }
 
+// design: 05-onboarding.html#Onboarding · welcome
 export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps): React.ReactElement {
+  const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const isReduced = useReducedMotion();
+  const isLargeText = useIsLargeText();
+  const [footHeight, setFootHeight] = React.useState<number>(0);
+  const scrollRef = React.useRef<ScrollView>(null);
   const tileOpacity = useSharedValue(0);
-  const tileScale = useSharedValue(isReduced ? 1 : LOGIN_LOGO_SCALE_FROM);
+  const bearScale = useSharedValue(isReduced ? 1 : LOGIN_LOGO_SCALE_FROM);
   const headlineProgress = useSharedValue(0);
   const buttonProgress = useSharedValue(0);
   React.useEffect(() => {
     const fade = { duration: LOGIN_ELEMENT_FADE_MS, easing: springEasing };
     tileOpacity.value = withTiming(1, fade);
-    tileScale.value = withSpring(1, surfaceSpring);
+    bearScale.value = withSpring(1, surfaceSpring);
     // Headline, then the button 80ms later; Reduce Motion keeps the fades and drops the rise.
     headlineProgress.value = withDelay(LOGIN_STAGGER_TITLE_DELAY_MS, withTiming(1, fade));
     buttonProgress.value = withDelay(LOGIN_STAGGER_BUTTON_DELAY_MS, withTiming(1, fade));
-  }, [tileOpacity, tileScale, headlineProgress, buttonProgress]);
+  }, [tileOpacity, bearScale, headlineProgress, buttonProgress]);
+  // At accessibility sizes the headline runs past the screen: show the indicator once, as iOS does.
+  React.useEffect(() => {
+    if (isLargeText && footHeight > 0) scrollRef.current?.flashScrollIndicators();
+  }, [isLargeText, footHeight]);
   const rise = isReduced ? 0 : LOGIN_ELEMENT_TRANSLATE_Y;
-  const tileStyle = useAnimatedStyle(() => ({
-    opacity: tileOpacity.value,
-    transform: [{ scale: tileScale.value }],
-  }));
+  const tileStyle = useAnimatedStyle(() => ({ opacity: tileOpacity.value }));
+  const bearStyle = useAnimatedStyle(() => ({ transform: [{ scale: bearScale.value }] }));
   const headlineStyle = useAnimatedStyle(() => ({
     opacity: headlineProgress.value,
     transform: [{ translateY: (1 - headlineProgress.value) * rise }],
@@ -64,26 +75,49 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps): React.React
   }));
   return (
     <Animated.View entering={FadeIn.duration(LOGIN_ELEMENT_FADE_MS)} className="flex-1 bg-background">
-      <View className="flex-1 items-center justify-center" style={{ paddingBottom: W.heroLift, gap: W.heroGap }}>
+      {/* The hero stays centred where it fits and scrolls above the pinned button where large text does not. */}
+      <ScrollView
+        ref={scrollRef}
+        className="flex-1"
+        showsVerticalScrollIndicator={isLargeText}
+        contentContainerStyle={{
+          flexGrow: 1,
+          alignItems: "center",
+          justifyContent: "center",
+          gap: W.heroGap,
+          paddingHorizontal: W.sidePad,
+          paddingTop: isLargeText ? insets.top : 0,
+          paddingBottom: isLargeText ? footHeight + W.heroGap : W.heroLift,
+        }}
+      >
         <Animated.View style={tileStyle} className="items-center justify-center">
           <SignatureAura />
-          <BearTile accessibilityLabel="Quock" />
+          <Tile>
+            <Animated.View style={bearStyle}>
+              <QuockSvg width={BEAR} height={BEAR} color={colors.foreground} accessibilityLabel="Quock" />
+            </Animated.View>
+          </Tile>
         </Animated.View>
         <Animated.View style={headlineStyle} className="items-center" accessible accessibilityRole="header">
-          <Text className="font-sans font-bold text-foreground text-center" style={W.headline}>
+          <Text className="font-sans font-bold text-foreground text-center" style={W.headline} maxFontSizeMultiplier={W.headlineMaxScale}>
             Your AI,
           </Text>
-          <Text className="font-sans text-label-secondary text-center" style={W.headline}>
+          <Text className="font-sans text-label-secondary text-center" style={W.headline} maxFontSizeMultiplier={W.headlineMaxScale}>
             on Ollama Cloud
           </Text>
-          <Text className="font-sans text-label-secondary text-center" style={W.headline}>
+          <Text className="font-sans text-label-secondary text-center" style={W.headline} maxFontSizeMultiplier={W.headlineMaxScale}>
             {"or on "}
             <Text style={SERIF_ITALIC}>{`this ${DEVICE_NOUN}.`}</Text>
           </Text>
         </Animated.View>
-      </View>
+      </ScrollView>
       <Animated.View
-        style={[buttonStyle, { position: "absolute", left: W.sidePad, right: W.sidePad, bottom: insets.bottom + W.buttonLift }]}
+        className="bg-background"
+        style={[
+          buttonStyle,
+          { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: W.sidePad, paddingBottom: insets.bottom + W.buttonLift },
+        ]}
+        onLayout={(e): void => setFootHeight(e.nativeEvent.layout.height)}
       >
         <Button variant="primary" size="lg" fullWidth onPress={onGetStarted} testID="welcome-get-started">
           Get Started

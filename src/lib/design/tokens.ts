@@ -760,6 +760,7 @@ export interface DesignComponentLayout {
     heroGap: number; // 28 — between the tile and the headline
     buttonLift: number; // 16 — above the safe area
     headline: { fontSize: number; lineHeight: number; letterSpacing: number };
+    headlineMaxScale: number; // 1.76 — the headline stops at 60pt, as iOS's Large Title does at AX5
   };
   // Fenced code in a reply: 18 corners, a 40pt head (lang + Copy), Menlo 13 on 19 in a 12/14 body under a 64pt fade.
   codeBlock: {
@@ -1217,6 +1218,7 @@ export const componentLayout: DesignComponentLayout = {
     heroGap: 28,
     buttonLift: 16,
     headline: { fontSize: 34, lineHeight: 41, letterSpacing: -0.9 },
+    headlineMaxScale: 1.76,
   },
   codeBlock: {
     radius: 18,
