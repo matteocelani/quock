@@ -21,7 +21,6 @@ export const toast = {
     headGap: 12,
     iconSize: 26,
     iconTop: 4,
-    actionPadY: 12,
   },
   // Keeps the pill below the FloatingHeader orb row.
   topOffset: 8,

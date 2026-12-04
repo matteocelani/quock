@@ -225,10 +225,6 @@
         "iconTop": {
           "$type": "number",
           "$value": 4
-        },
-        "actionPadY": {
-          "$type": "number",
-          "$value": 12
         }
       },
       "topOffset": {
@@ -258,18 +254,6 @@
         "$value": 8
       },
       "minBottomPad": {
-        "$type": "number",
-        "$value": 8
-      },
-      "chipScrollPadX": {
-        "$type": "number",
-        "$value": 12
-      },
-      "chipScrollPadTop": {
-        "$type": "number",
-        "$value": 10
-      },
-      "chipScrollGap": {
         "$type": "number",
         "$value": 8
       },
@@ -2408,10 +2392,6 @@
       "actionGap": {
         "$type": "number",
         "$value": 10
-      },
-      "replyGap": {
-        "$type": "number",
-        "$value": 18
       }
     },
     "messageActions": {

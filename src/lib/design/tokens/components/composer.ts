@@ -8,9 +8,6 @@ export const composer = {
   inputPaddingY: 8,
   // Used without a home-indicator safe area and while the keyboard is open.
   minBottomPad: 8,
-  chipScrollPadX: 12,
-  chipScrollPadTop: 10,
-  chipScrollGap: 8,
   orbSize: 38,
   // Applied numerically because py-2.5 renders 8.75 under the 14px rem.
   orbRowPaddingY: 10,

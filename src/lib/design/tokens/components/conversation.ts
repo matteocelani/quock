@@ -29,7 +29,6 @@ export const replyAx = {
   actionBoxHeight: 48,
   actionIcon: 26,
   actionGap: 10,
-  replyGap: 18,
 } as const;
 
 export const replyNotice = {
