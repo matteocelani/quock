@@ -29,7 +29,7 @@ const RULES = {
   },
   "row-gap": {
     what: "`flex-row` View with a gap",
-    fix: "use `<Row gap>` / `<Stack gap>` from src/components/ui/ instead of a hand-written flex-row + gap.",
+    fix: "use `<HStack gap>` / `<Stack gap>` from src/components/ui/ instead of a hand-written flex-row + gap.",
     applies: isFeatureUi,
   },
   "style-number": {
