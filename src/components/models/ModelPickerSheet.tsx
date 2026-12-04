@@ -1,7 +1,6 @@
 // The model sheet's container: wires the picker to the cloud list, the models on this phone, the downloads and the
 // chat's model, then hands plain data to `ModelPickerView`. Auto-dismisses on a pick.
 
-import * as Haptics from "expo-haptics";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ModelPickerView,
@@ -10,6 +9,7 @@ import {
   type PickerTab,
 } from "@/components/models/ModelPickerView";
 import { NetworkError } from "@/lib/api/errors";
+import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useUIStore } from "@/lib/stores/ui.store";
 import { timingsNamed } from "@/lib/design/tokens";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
@@ -121,16 +121,16 @@ export function ModelPickerSheet({ visible, onClose, chatId }: ModelPickerSheetP
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
+  const haptics = useHaptics();
+  // A model picked plays Selection, and only through useHaptics, so Settings › Haptics silences it.
   const confirmPick = useCallback(
     (m: CloudModel, write: (model: CloudModel) => void): void => {
       write(m);
       setConfirmingName(m.name);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch((err: unknown) => {
-        console.warn("ModelPickerSheet: haptic failed", err);
-      });
+      haptics.selection();
       setTimeout(() => onClose(), SHEET_CLOSE_DELAY_MS);
     },
-    [onClose],
+    [haptics, onClose],
   );
   const handlePick = useCallback((m: CloudModel): void => confirmPick(m, writeModel), [confirmPick, writeModel]);
   const handleSetDefault = useCallback(

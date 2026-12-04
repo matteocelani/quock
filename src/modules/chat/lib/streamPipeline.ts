@@ -15,7 +15,6 @@ import type { MessageRepository } from "@/lib/db/messageRepository";
 import type { ChatSummary, MessageErrorCode, MessageStatus } from "@/lib/db/types";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useSettingsStore } from "@/lib/stores/settings.store";
-import type { UseHapticsResult } from "@/lib/hooks/useHaptics";
 import type { ChatId, MessageId } from "@/lib/types/ids";
 import {
   type ChatEventUnion,
@@ -104,7 +103,6 @@ export interface RunStreamContext {
   updateProgress: (chatId: ChatId, progress: DownloadProgress) => void;
   setToolActivity: (chatId: ChatId, activity: ToolActivity | null) => void;
   setReasoning: (chatId: ChatId, isReasoning: boolean) => void;
-  haptics: UseHapticsResult;
   // Fired once a reply lands complete, so the chat list can flag it unread when the person is elsewhere.
   onReplyFinished?: () => void;
   // Ref is shared with the hook so `abort()` on the hook still cancels the active controller; we set + clear it from inside the pipeline.
@@ -215,7 +213,6 @@ export async function runStream(
     updateProgress,
     setToolActivity,
     setReasoning,
-    haptics,
     onReplyFinished,
     controllerRef,
   } = ctx;
@@ -703,7 +700,6 @@ export async function runStream(
     await writeStatus("complete", null);
     releaseIfCurrent();
     onReplyFinished?.();
-    haptics.light();
     // Awaited before the finally releases the background window, or iOS may suspend before it has the banner.
     if (
       AppState.currentState === "background" &&

@@ -19,7 +19,6 @@ import {
 } from "@/modules/models/hooks/useModelCapabilities";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
-import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useToast } from "@/lib/hooks/useToast";
 import type { ToastOptions } from "@/lib/stores/toast.store";
 import {
@@ -132,7 +131,6 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
     s.streamingChatIds.has(chatId),
   );
   const queryClient = useQueryClient();
-  const haptics = useHaptics();
   const toast = useToast();
   // Tracking the active controller keeps `abort` working even if the streaming map updates after capture.
   const controllerRef = React.useRef<AbortController | null>(null);
@@ -195,7 +193,6 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
           updateProgress,
           setToolActivity,
           setReasoning,
-          haptics,
           onReplyFinished: (): void => {
             void markReplyUnread(chats, queryClient, chatId);
           },
@@ -215,7 +212,6 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       chats,
       client,
       endStream,
-      haptics,
       hasConfirmedTools,
       memory,
       extras,

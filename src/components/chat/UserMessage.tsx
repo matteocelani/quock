@@ -7,7 +7,9 @@ import * as Clipboard from "expo-clipboard";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, Text, View, type NativeSyntheticEvent, type TextLayoutEventData } from "react-native";
 import Animated, {
+  ReduceMotion,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withSpring,
   withTiming,
@@ -101,15 +103,17 @@ function UserMessageImpl({
   // Gate the entrance to the just-sent turn so recycled cells don't re-fire when scrolling.
   const isFresh = Date.now() - message.createdAt < USER_MESSAGE_FRESH_WINDOW_MS;
   const didAnimateRef = useRef<boolean>(!isFresh);
+  // Reduce Motion: the sent turn fades in where it lands, without rising.
+  const isReduced = useReducedMotion();
   const translateY = useSharedValue<number>(
-    didAnimateRef.current ? 0 : USER_MESSAGE_ENTER_TRANSLATE_Y,
+    didAnimateRef.current || isReduced ? 0 : USER_MESSAGE_ENTER_TRANSLATE_Y,
   );
   const opacity = useSharedValue<number>(didAnimateRef.current ? 1 : 0);
   useEffect(() => {
     if (didAnimateRef.current) return;
     didAnimateRef.current = true;
     translateY.value = withSpring(0, surfaceSpring);
-    opacity.value = withTiming(1, { duration: USER_MESSAGE_ENTER_FADE_MS });
+    opacity.value = withTiming(1, { duration: USER_MESSAGE_ENTER_FADE_MS, reduceMotion: ReduceMotion.Never });
   }, [opacity, translateY]);
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,

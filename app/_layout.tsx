@@ -129,6 +129,9 @@ function ScopedDbProvider({
   );
 }
 
+// design: 70-system.html#System · behaviour spec
+// The behaviour board lives across the app: Pressable's haptics, useReplyAnnouncements, the Reduce Motion fades, the
+// composer's keyboard return and the composer-intake key commands.
 export default function RootLayout(): React.ReactElement {
   // Order matters: Auth above Db (signed-in state ready before SQLite), Theme inside Db so its CSS vars wrap the app; the SplashOutline fallback resolves theme on its own while Db opens.
   return (

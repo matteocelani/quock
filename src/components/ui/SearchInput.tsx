@@ -1,6 +1,6 @@
 // The design's search field (.q-search): a fill-tertiary pill, magnifier, placeholder in tertiary, a clear × once typed.
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { TextInput, View, type TextInputProps } from "react-native";
 import clsx from "clsx";
 import Search from "lucide-react-native/icons/search";
@@ -23,6 +23,8 @@ export interface SearchInputProps {
   // Dimmed and inert, for a list with nothing to search yet.
   isDisabled?: boolean;
   autoFocus?: boolean;
+  // Bumped to focus the field from outside, as ⌘F does for the chats search.
+  focusSignal?: number;
   className?: string;
   testID?: string;
   clearAccessibilityLabel?: string;
@@ -40,11 +42,16 @@ export function SearchInput({
   onBlur,
   isDisabled = false,
   autoFocus = false,
+  focusSignal = 0,
   className,
   testID,
   clearAccessibilityLabel = "Clear search",
 }: SearchInputProps): React.ReactElement {
   const colors = useThemeColors();
+  const inputRef = useRef<TextInput>(null);
+  useEffect(() => {
+    if (focusSignal > 0) inputRef.current?.focus();
+  }, [focusSignal]);
   const hasValue = value.length > 0;
   // The iOS ramp's tertiary tint, which is what a placeholder is: any hand-rolled alpha reads as pre-filled text.
   const placeholderColor = colors.labelTertiary;
@@ -68,6 +75,7 @@ export function SearchInput({
     >
       <Search size={icon} color={placeholderColor} strokeWidth={strokeWidth.bold} />
       <TextInput
+        ref={inputRef}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}

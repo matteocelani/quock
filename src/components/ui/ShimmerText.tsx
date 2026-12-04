@@ -11,6 +11,7 @@ import Animated, {
   cancelAnimation,
   interpolate,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withRepeat,
   withTiming,
@@ -39,9 +40,12 @@ export function ShimmerText({
   // Measured, so the band always crosses the whole word whatever the copy or the locale makes of it.
   const [width, setWidth] = useState<number>(0);
   const progress = useSharedValue<number>(0);
+  // Reduce Motion: the label holds still, and the words beside it ("· step 3") carry the progress alone.
+  const isReduced = useReducedMotion();
+  const isSweeping = isActive && !isReduced;
 
   useEffect(() => {
-    if (!isActive) {
+    if (!isSweeping) {
       cancelAnimation(progress);
       progress.value = 0;
       return;
@@ -57,7 +61,7 @@ export function ShimmerText({
     return () => {
       cancelAnimation(progress);
     };
-  }, [isActive, progress]);
+  }, [isSweeping, progress]);
 
   const sweepStyle = useAnimatedStyle(() => ({
     transform: [
@@ -69,7 +73,7 @@ export function ShimmerText({
     setWidth(e.nativeEvent.layout.width);
   };
 
-  if (!isActive) {
+  if (!isSweeping) {
     return (
       <Text className={className} style={{ color: baseColor }}>
         {text}

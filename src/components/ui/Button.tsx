@@ -154,7 +154,6 @@ export function Button({
     <Pressable
       onPress={isLabelledLoading ? undefined : onPress}
       disabled={isDimmed}
-      haptic={!isLabelledLoading}
       scale={hasPressTint || isLabelledLoading ? 1 : motion.scalePressDefault}
       className={clsx(
         "items-center justify-center flex-row overflow-hidden",

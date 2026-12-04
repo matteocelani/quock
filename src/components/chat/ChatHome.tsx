@@ -56,6 +56,7 @@ import {
   type SelectionActions,
 } from "@/components/global/SelectionActionsContext";
 import { ExcerptMenu } from "@/components/chat/ExcerptMenu";
+import { useReplyAnnouncements } from "@/components/chat/useReplyAnnouncements";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { useHasToolsCapability } from "@/modules/models/hooks/useModelCapabilities";
@@ -362,6 +363,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
   // A branch made by "Retry/Send in a Branch" arrives holding the prompt to send; do it once the turns are loaded.
   const takeBranchResume = useBranchResumeStore((st) => st.take);
   const lastMessage = messages.at(-1);
+  useReplyAnnouncements(chatId, lastMessage, lastMessage === undefined ? null : (extrasByMessage?.get(lastMessage.id)?.errorResetAt ?? null));
   useEffect(() => {
     if (lastMessage === undefined || lastMessage.role !== "user") return;
     const resume = takeBranchResume(chatId);

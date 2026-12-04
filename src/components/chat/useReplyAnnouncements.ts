@@ -1,0 +1,66 @@
+// VoiceOver hears what sighted people see change in a live reply, spoken without moving focus (70-system behaviour
+// spec): thinking, a web tool running, the reply finishing or failing. A failure also plays its haptic.
+
+import { useEffect, useRef } from "react";
+import { AccessibilityInfo } from "react-native";
+import { getReplyNotice, toolStatusLine } from "@/components/chat/replyCopy";
+import { useHaptics } from "@/lib/hooks/useHaptics";
+import { isOnDeviceModelName, isOnDeviceSupported } from "@/lib/onDevice/onDeviceLLM";
+import { useIsReasoning } from "@/modules/chat/hooks/useIsReasoning";
+import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
+import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
+import type { DbMessage } from "@/lib/db/types";
+import type { ChatId } from "@/lib/types/ids";
+
+const TRAILING_ELLIPSIS = /…$/;
+
+export function useReplyAnnouncements(chatId: ChatId, tail: DbMessage | undefined, resetAt: number | null): void {
+  const haptics = useHaptics();
+  const isStreaming = useIsStreaming(chatId);
+  const isReasoning = useIsReasoning(chatId);
+  const activity = useStreamingStore((s) => s.toolActivity.get(chatId));
+  // Read when the stream ends, not subscribed to: the tail changes on every token.
+  const tailRef = useRef<DbMessage | undefined>(tail);
+  tailRef.current = tail;
+  const resetAtRef = useRef<number | null>(resetAt);
+  resetAtRef.current = resetAt;
+  // "Thinking" once per reply: a model that reasons between tool rounds would otherwise repeat it.
+  const hasAnnouncedThinkingRef = useRef<boolean>(false);
+  useEffect(() => {
+    if (!isReasoning || hasAnnouncedThinkingRef.current) return;
+    hasAnnouncedThinkingRef.current = true;
+    AccessibilityInfo.announceForAccessibility("Thinking");
+  }, [isReasoning]);
+  useEffect(() => {
+    if (activity === undefined) return;
+    const line = toolStatusLine(activity.name, activity.query);
+    AccessibilityInfo.announceForAccessibility(`${line.label} ${line.target.replace(TRAILING_ELLIPSIS, "")}`);
+  }, [activity]);
+  // Only a stream seen ending here speaks: opening a chat on an old error or answer stays quiet.
+  const wasStreamingRef = useRef<boolean>(isStreaming);
+  useEffect(() => {
+    const wasStreaming = wasStreamingRef.current;
+    wasStreamingRef.current = isStreaming;
+    if (isStreaming) {
+      if (!wasStreaming) hasAnnouncedThinkingRef.current = false;
+      return;
+    }
+    const last = tailRef.current;
+    if (!wasStreaming || last === undefined || last.role !== "assistant") return;
+    if (last.status === "complete") {
+      AccessibilityInfo.announceForAccessibility("Reply finished");
+      return;
+    }
+    if (last.status !== "error") return;
+    // A usage limit is a limit, not a fault: it plays Warning, every other failure plays Error.
+    if (last.errorCode === "subscription") haptics.warning();
+    else haptics.error();
+    const notice = getReplyNotice(last.errorCode, {
+      model: last.model,
+      resetAt: resetAtRef.current,
+      isOnDevice: isOnDeviceModelName(last.model ?? ""),
+      canUseOnDevice: isOnDeviceSupported(),
+    });
+    AccessibilityInfo.announceForAccessibility(`${notice.title} ${notice.detail}`);
+  }, [isStreaming, haptics]);
+}

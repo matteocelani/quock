@@ -1,0 +1,30 @@
+// Opening the drawer or a sheet puts the composer's keyboard away; closing it hands the keyboard back with the field
+// focused, as if it had never left (70-system behaviour spec).
+
+import { useCallback, useEffect, useRef } from "react";
+import { Keyboard } from "react-native";
+import { useUIStore } from "@/lib/stores/ui.store";
+
+// Returns the handler that tells the hook whether the field is focused.
+export function useFieldReturnAfterOverlay(refocus: () => void): (isFocused: boolean) => void {
+  const isOverlayUp = useUIStore((s) => s.chatHistoryOpen || s.openSheetCount > 0);
+  const isFocusedRef = useRef<boolean>(false);
+  const shouldReturnRef = useRef<boolean>(false);
+  const refocusRef = useRef<() => void>(refocus);
+  refocusRef.current = refocus;
+  useEffect(() => {
+    if (isOverlayUp) {
+      // Read before the blur lands: the overlay's own dismissal fires it a moment later.
+      if (!isFocusedRef.current) return;
+      shouldReturnRef.current = true;
+      Keyboard.dismiss();
+      return;
+    }
+    if (!shouldReturnRef.current) return;
+    shouldReturnRef.current = false;
+    refocusRef.current();
+  }, [isOverlayUp]);
+  return useCallback((isFocused: boolean): void => {
+    isFocusedRef.current = isFocused;
+  }, []);
+}

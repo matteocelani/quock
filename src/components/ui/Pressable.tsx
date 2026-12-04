@@ -1,4 +1,4 @@
-// Press-scale + haptic wrapper; animation runs on the UI thread via Reanimated.
+// Press-scale wrapper; animation runs on the UI thread via Reanimated. Routine taps stay silent (70-system behaviour spec).
 
 import React from "react";
 import {
@@ -28,7 +28,7 @@ export interface PressableProps {
   onLongPress?: () => void;
   /** Press-state scale target. Defaults to motion.scalePressDefault (0.97). */
   scale?: number;
-  /** Trigger `ImpactFeedbackStyle.Light` on press, unless Settings › Haptics is off. Defaults to true. */
+  /** Plays a Light impact on press, unless Settings › Haptics is off. Defaults to false: a routine tap plays none. */
   haptic?: boolean;
   disabled?: boolean;
   className?: string;
@@ -56,7 +56,7 @@ export const Pressable = React.forwardRef<View, PressableProps>(
       onPress,
       onLongPress,
       scale = motion.scalePressDefault,
-      haptic = true,
+      haptic = false,
       disabled = false,
       className,
       style,
@@ -98,13 +98,19 @@ export const Pressable = React.forwardRef<View, PressableProps>(
       if (haptic) haptics.light();
       onPress?.();
     };
+    // A long-press opens a menu here, and a menu opening plays Medium.
+    const handleLongPress = (): void => {
+      if (disabled) return;
+      haptics.medium();
+      onLongPress?.();
+    };
     // Wrapping an `Animated.createAnimatedComponent(RNPressable)` breaks hit-testing on RN 0.83, so the transform animates on an inner Animated.View while the outer Pressable stays plain.
     return (
       <RNPressable
         ref={ref}
         disabled={disabled}
         onPress={handlePress}
-        onLongPress={onLongPress}
+        onLongPress={onLongPress !== undefined ? handleLongPress : undefined}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
         hitSlop={hitSlop}
