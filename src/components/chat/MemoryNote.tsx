@@ -22,6 +22,7 @@ export function memoryNoteLabel(change: DbMemoryChange): string {
     : `Forgot · ${change.content}`;
 }
 
+// design: 20-conversation.html#Conversation · memory
 function MemoryNoteImpl({
   change,
   onUndo,

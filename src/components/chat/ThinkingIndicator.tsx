@@ -8,6 +8,7 @@ import { ShimmerText } from "@/components/ui/ShimmerText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { iconSize, strokeWidth } from "@/lib/design/tokens";
 
+// design: 20-conversation.html#Conversation · pending
 export function ThinkingIndicator(): React.ReactElement {
   const colors = useThemeColors();
   return (

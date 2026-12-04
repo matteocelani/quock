@@ -68,6 +68,7 @@ export interface MessageListProps {
   shouldOpenAtStart?: boolean;
 }
 
+// design: 20-conversation.html#Conversation · complete
 function MessageListInner(
   {
     messages,

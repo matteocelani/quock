@@ -23,6 +23,7 @@ const SHEET = componentLayout.actionSheet;
 const MESSAGE_PAD_TOP = 16;
 const MESSAGE_PAD_BOTTOM = 14;
 
+// design: 20-conversation.html#Conversation · retry older reply
 export function LaterTurnsSheet({
   visible,
   copy,

@@ -17,6 +17,7 @@ export interface VersionPagerProps {
   onNext: () => void;
 }
 
+// design: 20-conversation.html#Conversation · retried
 export function VersionPager({
   index,
   total,

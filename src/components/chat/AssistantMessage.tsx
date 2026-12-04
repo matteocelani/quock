@@ -118,6 +118,7 @@ function WebSearchFailedNote(): React.ReactElement {
   );
 }
 
+// design: 20-conversation.html#Conversation · markdown
 function AssistantMessageImpl({
   message,
   isStreaming,
@@ -359,6 +360,8 @@ function AssistantMessageImpl({
       {isError ? (
         <FailedReplyNotice message={message} resetAt={extras?.errorResetAt ?? null} handlers={noticeHandlers} />
       ) : null}
+      {/* design: 20-conversation.html#Conversation · interrupted */}
+      {/* design: 20-conversation.html#Conversation · interrupted (retry) */}
       {isInterrupted ? (
         <View className="flex-row flex-wrap items-center" style={{ gap: CHIP_ROW_GAP }}>
           {canContinue ? (

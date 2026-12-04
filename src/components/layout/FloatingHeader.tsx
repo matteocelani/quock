@@ -150,6 +150,7 @@ export function FloatingHeaderView({
           </GlassOrb>
         </View>
         <View>
+          {/* design: 20-conversation.html#Conversation · no model */}
           {isSelect ? <PulseRing /> : null}
           <GlassOrb
             variant="regular"

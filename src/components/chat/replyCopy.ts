@@ -37,6 +37,7 @@ export interface ReplyNoticeContext {
   canUseOnDevice?: boolean;
 }
 
+// design: 20-conversation.html#Conversation · unexpected error
 const UNEXPECTED: ReplyNoticeCopy = {
   icon: "circle-alert",
   title: "Couldn’t finish this reply.",
@@ -61,6 +62,7 @@ export function getReplyNotice(
   if (isOnDevice) return UNEXPECTED;
   const name = model !== null && model.length > 0 ? model : "this model";
   switch (code) {
+    // design: 20-conversation.html#Conversation · error
     case "network":
       return {
         icon: "wifi-off",
@@ -68,6 +70,7 @@ export function getReplyNotice(
         detail: "Check your connection and try again.",
         actions: ["tryAgain"],
       };
+    // design: 20-conversation.html#Conversation · usage limit
     case "subscription":
       return {
         icon: "gauge",
@@ -81,6 +84,7 @@ export function getReplyNotice(
             ? ["tryAgain"]
             : ["useOnDevice", "tryAgain"],
       };
+    // design: 20-conversation.html#Conversation · error rate limit
     case "rateLimited":
       return {
         icon: "hourglass",
@@ -88,6 +92,7 @@ export function getReplyNotice(
         detail: "Try again in a moment.",
         actions: ["tryAgain"],
       };
+    // design: 20-conversation.html#Conversation · error too long
     case "tooLong":
       return {
         icon: "message-square-warning",
@@ -95,6 +100,7 @@ export function getReplyNotice(
         detail: "Branch from an earlier reply, or start a new chat.",
         actions: ["branch", "newChat"],
       };
+    // design: 20-conversation.html#Conversation · error declined
     case "declined":
       return {
         icon: "ban",

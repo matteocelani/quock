@@ -78,6 +78,7 @@ export function MessageAction({
   );
 }
 
+// design: 20-conversation.html#Conversation · complete · AX3
 function ReplyActionsImpl({
   hasCopy,
   hasRetry,

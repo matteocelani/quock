@@ -62,6 +62,7 @@ const STEP_CHEVRON_STROKE = 2.2;
 const LIVE_LINES_SHOWN = 2;
 const EMPTY_STARTS: readonly number[] = [];
 
+// design: 20-conversation.html#Conversation · thinking live
 // The line joining a step to the next. Live, it draws down from the step as the next one lands.
 function StepRail({ shouldDraw }: { shouldDraw: boolean }): React.ReactElement {
   const colors = useThemeColors();
@@ -102,6 +103,7 @@ interface StepRowProps {
   onToggle: () => void;
 }
 
+// design: 20-conversation.html#Conversation · thinking expanded
 function StepRow({
   step,
   isLast,
@@ -200,6 +202,7 @@ function StepRow({
   );
 }
 
+// design: 20-conversation.html#Conversation · thinking (unnamed steps)
 function ThinkingBlockImpl({
   thinking,
   isStreaming,

@@ -99,6 +99,7 @@ function SourceRow({ source }: SourceRowProps): React.ReactElement {
   );
 }
 
+// design: 20-conversation.html#Conversation · sources sheet
 function SourcesSheetImpl({
   visible,
   sources,

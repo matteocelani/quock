@@ -16,6 +16,7 @@ export interface BranchBannerProps {
   onOpenParent: (parentId: ChatId) => void;
 }
 
+// design: 20-conversation.html#Conversation · branched chat
 export function BranchBanner({
   parentId,
   parentTitle,
