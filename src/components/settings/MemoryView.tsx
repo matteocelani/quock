@@ -24,6 +24,7 @@ import type { DbMemoryFact } from "@/lib/db/types";
 import { MEMORY_MAX_FACTS } from "@/modules/chat/constants";
 import { useMemoryFacts } from "@/modules/settings/hooks/useMemoryFacts";
 import { formatFactCount } from "@/modules/settings/lib/settingsSummary";
+import { deviceNoun } from "@/lib/device/idiom";
 
 const MEMORY_FOOTNOTE =
   "Quock remembers a few lasting facts you share and sends them to Ollama Cloud with each message, so replies fit you. Turning Memory off stops that and keeps the facts below.";
@@ -137,7 +138,7 @@ export function MemoryView({ sample }: { sample?: SettingsSample }): React.React
       <Section
         label="Remembered facts"
         labelAside={formatFactCount(facts.length, MEMORY_MAX_FACTS)}
-        footer="Stored only on this iPhone. Tap a fact to edit it."
+        footer={`Stored only on this ${deviceNoun()}. Tap a fact to edit it.`}
       >
         {facts.map((fact) => (
           <View

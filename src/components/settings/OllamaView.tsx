@@ -15,9 +15,10 @@ import { OLLAMA_LINKS } from "@/lib/api/config";
 import { componentLayout } from "@/lib/design/tokens";
 import { linkFailedToast, noMailAccountToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
+import { deviceNoun } from "@/lib/device/idiom";
 
 const DISCLAIMER =
-  "Quock is a third-party app: your messages go to Ollama’s servers and the replies come back to this iPhone. It isn’t affiliated with or endorsed by Ollama, Inc.";
+  `Quock is a third-party app: your messages go to Ollama’s servers and the replies come back to this ${deviceNoun()}. It isn’t affiliated with or endorsed by Ollama, Inc.`;
 
 // design: 50-settings.html#Settings · Ollama
 export function OllamaView(): React.ReactElement {

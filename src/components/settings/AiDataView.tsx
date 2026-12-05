@@ -34,6 +34,7 @@ import { useStartSignIn } from "@/modules/auth/hooks/useStartSignIn";
 import { useStopSharing } from "@/modules/settings/hooks/useStopSharing";
 import { useRevokeAiConsent } from "@/modules/settings/hooks/useRevokeAiConsent";
 import { formatAgreedOn } from "@/modules/settings/lib/aiData";
+import { deviceNoun } from "@/lib/device/idiom";
 
 const STATUS = componentLayout.aiDataStatus;
 
@@ -84,7 +85,7 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
         <ConfirmDialog
           isOpen={isConfirmOpen || sample?.overlay === "delete-all"}
           title="Delete all data?"
-          message="This erases every chat and remembered fact on this iPhone and signs you out. It can’t be undone."
+          message={`This erases every chat and remembered fact on this ${deviceNoun()} and signs you out. It can’t be undone.`}
           tone="destructive"
           actionLayout="stacked"
           confirmLabel="Delete All Data"
@@ -122,7 +123,7 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
         <Row icon={Globe} iconTint={colors.blue} label="Web searches" subtitle="When Search is on" />
       </Section>
       <Section label="Stored" footer="Chat history is also in your iCloud Backup, if it’s on.">
-        <Row icon={Smartphone} iconTint={colors.green} label="Chat history" value="This iPhone" />
+        <Row icon={Smartphone} iconTint={colors.green} label="Chat history" value={`This ${deviceNoun()}`} />
         <Row icon={ServerOff} iconTint={colors.green} label="Quock servers" value="None" />
         <Row icon={EyeOff} iconTint={colors.green} label="Analytics" value="None" />
       </Section>
@@ -146,7 +147,7 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
           </Button>
         </Section>
       )}
-      <Section hasCard={false} footer="Erases every chat and remembered fact on this iPhone and signs you out.">
+      <Section hasCard={false} footer={`Erases every chat and remembered fact on this ${deviceNoun()} and signs you out.`}>
         <Button variant="card" tone="destructive" size="lg" isFullWidth onPress={openConfirm} testID="ai-data-revoke">
           Delete All Data
         </Button>
