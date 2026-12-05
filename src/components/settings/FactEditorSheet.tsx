@@ -20,7 +20,7 @@ import { MEMORY_FACT_MAX_CHARS } from "@/modules/chat/constants";
 const F = componentLayout.factSheet;
 
 export interface FactEditorSheetProps {
-  visible: boolean;
+  isOpen: boolean;
   title: string;
   value: string;
   onChangeText: (value: string) => void;
@@ -31,7 +31,7 @@ export interface FactEditorSheetProps {
 
 // design: 50-settings.html#Settings · edit fact
 export function FactEditorSheet({
-  visible,
+  isOpen,
   title,
   value,
   onChangeText,
@@ -42,7 +42,7 @@ export function FactEditorSheet({
   const colors = useThemeColors();
   return (
     <Sheet
-      isOpen={visible}
+      isOpen={isOpen}
       onClose={onClose}
       snapPoints={[]}
       layout="floating"

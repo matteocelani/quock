@@ -14,10 +14,9 @@ import Animated, {
 } from "react-native-reanimated";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import { useDevice } from "@/lib/device/DeviceProvider";
-import { GlassOrb } from "@/components/ui/GlassOrb";
+import { OrbButton } from "@/components/patterns/OrbButton";
 import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
 import { Heading } from "@/components/ui/Heading";
-import { Icon } from "@/components/ui/Icon";
 import { useTextScale } from "@/lib/device/textScale";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, zLayer } from "@/lib/design/tokens";
@@ -141,21 +140,7 @@ export function SettingsPage({
           zIndex: zLayer.header,
         }}
       >
-        <GlassOrb
-          variant="regular"
-          isInteractive
-          onPress={handleBack}
-          borderRadius={999}
-          accessibilityLabel="Back"
-          testID="settings-back"
-        >
-          <View
-            className="items-center justify-center"
-            style={{ width: header.orbHeight, height: header.orbHeight }}
-          >
-            <Icon icon={ChevronLeft} size="2xl" />
-          </View>
-        </GlassOrb>
+        <OrbButton icon={ChevronLeft} iconSize="2xl" onPress={handleBack} accessibilityLabel="Back" testID="settings-back" />
         <Heading cap="navTitle" numberOfLines={1}>
           {title}
         </Heading>

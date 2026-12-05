@@ -16,7 +16,7 @@ export default function SettingsLayout(): React.ReactElement {
   return (
     <View className="flex-1 bg-background">
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} />
-      <ModelPickerSheet visible={isModelPickerOpen} onClose={closeModelPicker} chatId={null} />
+      <ModelPickerSheet isOpen={isModelPickerOpen} onClose={closeModelPicker} chatId={null} />
     </View>
   );
 }

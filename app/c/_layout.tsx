@@ -96,7 +96,7 @@ export default function ChatSectionLayout(): React.ReactElement {
       {/* This belongs to the header, not to the screen: on `/c` the screen does not exist yet, and a sheet mounted
           there would leave the orbs raising a flag nobody renders — then fire it late on the next chat. */}
       <ModelPickerSheet
-        visible={isModelPickerOpen && !isOverSettings}
+        isOpen={isModelPickerOpen && !isOverSettings}
         onClose={closeModelPicker}
         chatId={chatId}
       />

@@ -1,6 +1,7 @@
 // Row presets over ListRow, so a screen names the kind of row instead of its geometry. list = a grouped list's row
-// (inside a Section) · card = one row on its own raised card · inset = a sheet's row at its 14pt inset · notice = .q-notice.
-// sheet = a two-line row on a sheet's or panel's card · drawer = a drawer list's row · profile = the account row under a list.
+// (inside a Section) · card = one row on its own raised card · inset = a sheet's row at its 14pt inset · fact = a row
+// stating one fact over its line (How it works) · notice = .q-notice · sheet = a two-line row on a sheet's or panel's
+// card · drawer = a drawer list's row · profile = the account row under a list.
 
 import { type LucideIcon } from "lucide-react-native";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
@@ -15,14 +16,15 @@ import { Text } from "@/components/ui/Text";
 import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
-export type RowPreset = "list" | "card" | "inset" | "notice" | "sheet" | "drawer" | "profile";
+export type RowPreset = "list" | "card" | "inset" | "fact" | "notice" | "sheet" | "drawer" | "profile";
 
 type RowContent = Omit<ListRowProps, "minHeight" | "padY" | "padLeft" | "bodyGap" | "titleVariant">;
 
 export interface ContentRowProps extends RowContent {
   preset?: Exclude<RowPreset, "drawer">;
-  // A card row's tier: md leads a list (Get more models), sm follows results (Search the library).
-  size?: "sm" | "md";
+  // A list row's tier: sm a one-line fact row (Memory), md the 52pt settings row, lg a row whose subtitle runs several
+  // lines (Text Actions). A card row takes sm or md: md leads a list (Get more models), sm follows results.
+  size?: "sm" | "md" | "lg";
 }
 
 // A drawer row holds its own content (a title and its marks, a search hit, a placeholder bar) in the drawer's frame.
@@ -51,14 +53,14 @@ export const Row = React.forwardRef<View, RowProps>(function Row(props, ref) {
   if (preset === "notice") return <NoticeBody icon={content.icon} label={content.label} testID={content.testID} accessibilityLabel={content.accessibilityLabel} />;
   if (preset === "profile") return <ProfileBody {...content} />;
   if (preset === "card") {
-    const card = R.card[size];
+    const card = R.card[size === "sm" ? "sm" : "md"];
     return (
       <Section isRaised hasSeparators={false}>
         <ListRow
           subtitleLines={1}
           {...content}
-          titleVariant={size === "md" ? "headline" : "body"}
-          bodyGap={R.card.lineGap}
+          titleVariant={size === "sm" ? "body" : "headline"}
+          bodyGap={R.lineGap}
           minHeight={card.minHeight}
           padY={card.padY}
           padLeft={R.sheetInsetX}
@@ -67,7 +69,10 @@ export const Row = React.forwardRef<View, RowProps>(function Row(props, ref) {
     );
   }
   if (preset === "inset") return <ListRow {...content} padLeft={R.sheetInsetX} />;
-  if (preset === "sheet") return <ListRow {...content} bodyGap={R.card.lineGap} />;
+  if (preset === "sheet") return <ListRow {...content} bodyGap={R.lineGap} />;
+  if (preset === "fact") return <ListRow {...content} titleVariant="subhead" bodyGap={R.lineGap} minHeight={R.fact.minHeight} />;
+  if (size === "sm") return <ListRow {...content} minHeight={R.list.sm.minHeight} />;
+  if (size === "lg") return <ListRow {...content} padY={R.list.lg.padY} bodyGap={R.list.lg.bodyGap} />;
   return <ListRow {...content} />;
 });
 

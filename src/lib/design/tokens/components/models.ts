@@ -15,7 +15,6 @@ export const modelPicker = {
   defaultLinePull: 4,
   edgeFade: { top: 24, bottom: 56 },
   libraryGap: 14,
-  howItWorks: { minHeight: 56 },
   freeSpaceInset: 6,
   // Aligns the usage meters down the list.
   contextMinWidth: 26,
@@ -38,6 +37,7 @@ export const modelPicker = {
     padBottom: 14,
     gap: 10,
     headGap: 12,
+    // Title to its line: drawn at 1, off the space scale.
     lineGap: 1,
     titleGap: 8,
     // Chips start under the title text: the 36pt logo plus its 12pt gap.
@@ -54,6 +54,7 @@ export const modelPicker = {
     lg: { tile: 48, radius: 14, mark: 26, ax: {} },
     xl: { tile: 52, radius: 15, mark: 28, ax: { mark: 30 } },
   },
+  // The preparing spinner to its line: drawn at 5, off the space scale.
   spinnerGap: 5,
   swipeAction: { width: 84, gap: 8, labelGap: 4 },
 } as const;
@@ -69,6 +70,7 @@ export const modelSheetMetrics = {
   rowPadBottom: 8,
   rowBodyGap: 2,
   nameGap: 6,
+  // Between a row's facts (.q-model-meta): drawn at 7, off the space scale.
   factsGap: 7,
   factIcon: 15,
   factLabelGap: 6,
