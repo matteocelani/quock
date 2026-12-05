@@ -10,11 +10,12 @@ import React, {
   useState,
 } from "react";
 import { LinearGradient } from "expo-linear-gradient";
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { withAlpha } from "@/lib/design/color";
 import { componentLayout, timingsNamed } from "@/lib/design/tokens";
+import { useTextScale } from "@/lib/device/textScale";
 import Check from "lucide-react-native/icons/check";
 import Copy from "lucide-react-native/icons/copy";
 import { highlightCode } from "@/lib/markdown/highlight";
@@ -37,7 +38,7 @@ export function CodeBlock({
 }: CodeBlockProps): React.ReactElement {
   const colors = useThemeColors();
   // The glyph grows with the label beside it, as the AX3 frame draws it.
-  const copyIcon = CODE.copyIcon * useWindowDimensions().fontScale;
+  const copyIcon = CODE.copyIcon * useTextScale().fontScale;
   const isLargeText = useIsLargeText();
   const [didCopy, setDidCopy] = useState<boolean>(false);
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

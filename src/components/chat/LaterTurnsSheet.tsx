@@ -3,7 +3,7 @@
 import clsx from "clsx";
 import React, { useEffect } from "react";
 import { Keyboard, Modal, Pressable as RNPressable, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { Pressable } from "@/components/ui/Pressable";
 import { boxShadow, componentLayout } from "@/lib/design/tokens";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
@@ -33,7 +33,7 @@ export function LaterTurnsSheet({
 }: LaterTurnsSheetProps): React.ReactElement {
   const { resolved } = useTheme();
   const colors = useThemeColors();
-  const insets = useSafeAreaInsets();
+  const { insets } = useDevice();
   // The edit that asked is still in a focused field: the sheet stands over the resting composer, as the frame draws it.
   useEffect(() => {
     if (visible) Keyboard.dismiss();

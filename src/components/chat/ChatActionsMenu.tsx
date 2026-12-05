@@ -4,12 +4,12 @@
 // design: 60-overlays.html#Overlays · more menu
 
 import React, { useCallback } from "react";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Pin from "lucide-react-native/icons/pin";
 import PinOff from "lucide-react-native/icons/pin-off";
 import Pencil from "lucide-react-native/icons/pencil";
 import ShareIcon from "lucide-react-native/icons/share";
 import Trash2 from "lucide-react-native/icons/trash-2";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { ConfirmDialog } from "@/components/patterns/ConfirmDialog";
 import { MenuLayer } from "@/components/layout/MenuLayer";
 import { componentLayout } from "@/lib/design/tokens";
@@ -28,7 +28,7 @@ export interface ChatActionsMenuProps {
 }
 
 export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatActionsMenuProps): React.ReactElement | null {
-  const insets = useSafeAreaInsets();
+  const { insets } = useDevice();
   const { data: chats } = useChats();
   const actions = useChatActions();
   const [isRenaming, setIsRenaming] = React.useState<boolean>(false);

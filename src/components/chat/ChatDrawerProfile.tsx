@@ -2,8 +2,8 @@
 
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { Avatar } from "@/components/ui/Avatar";
 import { Pressable } from "@/components/ui/Pressable";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -19,7 +19,7 @@ export interface ChatDrawerProfileProps {
 
 export function ChatDrawerProfile({ name, avatarUri, plan, onPress }: ChatDrawerProfileProps): React.ReactElement {
   const colors = useThemeColors();
-  const insets = useSafeAreaInsets();
+  const { insets } = useDevice();
   const layout = componentLayout.drawer;
   const displayName = name ?? "Account";
   const subtitle = profileSubtitle(plan);

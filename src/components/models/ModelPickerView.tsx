@@ -12,9 +12,9 @@
 
 import React, { useRef, useState } from "react";
 import { Platform, ScrollView, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import X from "lucide-react-native/icons/x";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import type { CloudModel } from "@/modules/models/api/models";
 import { ChipMenu, useChipMenu, type ChipMenuState } from "@/components/models/ChipMenu";
 import { LocalModels, type LocalActions } from "@/components/models/LocalModels";
@@ -153,7 +153,7 @@ const MP = componentLayout.modelPicker;
 export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement {
   const { page, tab, query, isDefaultMode, isOnDeviceEnabled, activeName, confirmingName, cloud, local, dialog } = props;
   const colors = useThemeColors();
-  const insets = useSafeAreaInsets();
+  const { insets } = useDevice();
   const m = useSheetMetrics();
   const isLarge = useIsLargeText();
   const chipMenu = useChipMenu();

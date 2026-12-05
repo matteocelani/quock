@@ -3,8 +3,8 @@
 
 import clsx from "clsx";
 import React from "react";
-import { ScrollView, Text, View, useWindowDimensions } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ScrollView, Text, View } from "react-native";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { Pressable } from "@/components/ui/Pressable";
 import { Sheet } from "@/components/layout/Sheet";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -76,8 +76,7 @@ export function ClearChatsChooser({
   onChooseDevice,
   onCancel,
 }: ClearChatsChooserProps): React.ReactElement {
-  const insets = useSafeAreaInsets();
-  const { height: windowHeight } = useWindowDimensions();
+  const { insets, regions } = useDevice();
   const bottom = Math.max(insets.bottom, A.bottomInset);
   const cardStyle = { borderRadius: A.radius, boxShadow: boxShadow.actionSheet } as const;
   return (
@@ -87,7 +86,7 @@ export function ClearChatsChooser({
         style={{
           marginHorizontal: A.sideInset,
           marginBottom: bottom,
-          maxHeight: windowHeight - insets.top - bottom,
+          maxHeight: regions.sheet.height - insets.top - bottom,
           gap: A.gap,
         }}
         accessibilityViewIsModal

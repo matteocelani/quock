@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { chatFailedState, chatUnavailableState } from "@/components/chat/chatStates";
 import { AsyncContent } from "@/components/patterns/AsyncContent";
 import { componentLayout, opacity } from "@/lib/design/tokens";
@@ -84,11 +84,11 @@ export interface ChatHomeProps {
 
 export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initialText }: ChatHomeProps): React.ReactElement {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const { insets, regions } = useDevice();
   // MessageList topInset = safe-area + floating header height; content scrolls UNDER the orbs.
-  const listTopInset = insets.top + componentLayout.floatingHeader.height;
+  const listTopInset = regions.reading.y + componentLayout.floatingHeader.height;
   // The first turn sits a fixed gap under the orbs, measured from the orb row the frames draw at the safe-area top.
-  const threadTopInset = insets.top + componentLayout.floatingHeader.orbHeight + componentLayout.thread.topGap;
+  const threadTopInset = regions.reading.y + componentLayout.floatingHeader.orbHeight + componentLayout.thread.topGap;
   // Reserve list bottom space for the composer plus, when open, the keyboard — as real content padding so FlashList's scrollToEnd lands the tail above both (its v2 scrollToEnd ignores the native keyboard inset).
   const isKeyboardVisible = useKeyboardState((s) => s.isVisible);
   const keyboardHeight = useKeyboardState((s) => s.height);
@@ -374,7 +374,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
   const showEmpty = status === "ready" && messages.length === 0;
   // On Home the hero centres between the header and the composer stack; it shrinks with the keyboard or the attach panel up.
   const heroRoom = homeHeroRoom({
-    top: insets.top + componentLayout.floatingHeader.orbHeight,
+    top: regions.reading.y + componentLayout.floatingHeader.orbHeight,
     composerHeight,
     fieldGrowth,
     keyboardHeight: isKeyboardVisible ? keyboardHeight : 0,

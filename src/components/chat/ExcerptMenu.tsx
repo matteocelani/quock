@@ -6,10 +6,8 @@ import MaskedView from "@react-native-masked-view/masked-view";
 import React, { useCallback, useMemo } from "react";
 import {
   BackHandler,
-  Platform,
   Pressable as RNPressable,
   StyleSheet,
-  useWindowDimensions,
   View,
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -21,6 +19,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { isIOS } from "@/lib/device/platform";
 import { MENU_BAR_HEIGHT, MenuBar, type MenuBarAction } from "@/components/patterns/Menu";
 import { SpotlightGlow } from "@/components/chat/SpotlightGlow";
 import type { SpotlightRect } from "@/lib/types/geometry";
@@ -34,6 +33,7 @@ import {
   timings,
   zLayer,
 } from "@/lib/design/tokens";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { useUIStore } from "@/lib/stores/ui.store";
 import { excerptMenuTop } from "@/modules/chat/lib/excerptMenuPlacement";
 
@@ -86,7 +86,9 @@ export const ExcerptMenu = React.memo(function ExcerptMenu({
   const haptics = useHaptics();
   const hapticsRef = React.useRef(haptics);
   hapticsRef.current = haptics;
-  const { height: screenHeight, width: screenWidth } = useWindowDimensions();
+  const { display } = useDevice().regions;
+  const screenHeight = display.height;
+  const screenWidth = display.width;
   const isOpen = useUIStore((s) => s.excerptMenuOpen);
   const unitKey = useUIStore((s) => s.excerptMenuKey);
   const anchor = useUIStore((s) => s.excerptMenuAnchor);
@@ -218,7 +220,7 @@ export const ExcerptMenu = React.memo(function ExcerptMenu({
         accessibilityLabel="Dismiss"
         onPress={close}
       />
-      {Platform.OS === "ios" ? (
+      {isIOS() ? (
         <MaskedView
           pointerEvents="none"
           style={StyleSheet.absoluteFill}

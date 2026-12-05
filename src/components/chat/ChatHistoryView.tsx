@@ -4,9 +4,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Keyboard, View } from "react-native";
 import Reanimated, { useAnimatedStyle } from "react-native-reanimated";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import Search from "lucide-react-native/icons/search";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { chatsEmptyState, chatsFailedState } from "@/components/chat/chatStates";
 import { ChatDrawerHeader } from "@/components/chat/ChatDrawerHeader";
 import { ChatDrawerProfile } from "@/components/chat/ChatDrawerProfile";
@@ -82,7 +82,7 @@ export function ChatHistoryView({
   onRetry,
   onOpenSettings,
 }: ChatHistoryViewProps): React.ReactElement {
-  const insets = useSafeAreaInsets();
+  const { insets } = useDevice();
   const [query, setQuery] = useState<string>(initial?.query ?? "");
   const [isSearchFocused, setIsSearchFocused] = useState<boolean>(initial?.isSearchFocused ?? false);
   const [menuTarget, setMenuTarget] = useState<MenuTarget | null>(() => {
