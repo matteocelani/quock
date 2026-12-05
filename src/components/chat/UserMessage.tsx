@@ -20,7 +20,7 @@ import { AttachmentChip } from "@/components/chat/AttachmentChip";
 import { pdfTrimOf } from "@/modules/chat/lib/pdfTrim";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { HStack } from "@/components/ui/HStack";
-import { Pressable } from "@/components/ui/Pressable";
+import { Link } from "@/components/ui/Link";
 import { Text } from "@/components/ui/Text";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
@@ -192,16 +192,11 @@ function UserMessageImpl({
           </Text>
         </View>
         {isLong ? (
-          <Pressable
-            onPress={() => setIsExpanded((v) => !v)}
-            accessibilityLabel={isExpanded ? "Show less" : "Show more"}
-            hasHaptic={false}
-            hitSlop={componentLayout.messageActions.hitSlop}
-          >
-            <Text variant="subhead" weight="semibold" tone="accent" style={{ marginTop: componentLayout.thread.showMoreGap }}>
+          <View style={{ marginTop: componentLayout.thread.showMoreGap }}>
+            <Link variant="subhead" onPress={() => setIsExpanded((v) => !v)}>
               {isExpanded ? "Show less" : "Show more"}
-            </Text>
-          </Pressable>
+            </Link>
+          </View>
         ) : null}
       </MessageBubble>
       <View

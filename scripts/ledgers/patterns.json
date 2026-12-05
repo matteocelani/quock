@@ -1,7 +1,6 @@
 {
   "text-font-sans": {},
   "rn-primitive": {
-    "src/components/chat/ThinkingBlock.tsx": 1,
     "src/components/layout/Drawer.tsx": 1,
     "src/components/layout/MenuLayer.tsx": 1,
     "src/components/layout/Sheet.tsx": 1,
@@ -41,12 +40,12 @@
     "src/components/chat/PhotoViewer.tsx": 1
   },
   "file-lines": {
-    "src/components/chat/AssistantMessage.tsx": 429,
-    "src/components/chat/ChatRow.tsx": 353,
-    "src/components/chat/ComposerView.tsx": 381,
+    "src/components/chat/AssistantMessage.tsx": 423,
+    "src/components/chat/ChatRow.tsx": 317,
+    "src/components/chat/ComposerView.tsx": 366,
     "src/components/chat/markdown/Markdown.tsx": 583,
     "src/components/chat/MessageList.tsx": 333,
-    "src/components/chat/ThinkingBlock.tsx": 383,
+    "src/components/chat/ThinkingBlock.tsx": 354,
     "src/components/layout/Sheet.tsx": 339,
     "src/lib/db/chatRepository.ts": 434,
     "src/lib/db/messageRepository.ts": 370,

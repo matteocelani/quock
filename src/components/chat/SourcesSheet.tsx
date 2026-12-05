@@ -9,7 +9,7 @@ import Globe from "lucide-react-native/icons/globe";
 import X from "lucide-react-native/icons/x";
 import { isIOS } from "@/lib/device/platform";
 import { IconButton } from "@/components/ui/IconButton";
-import { ListRow } from "@/components/patterns/ListRow";
+import { Row } from "@/components/patterns/Row";
 import { Section } from "@/components/patterns/Section";
 import { Sheet } from "@/components/layout/Sheet";
 import { SheetHeader } from "@/components/layout/SheetHeader";
@@ -22,7 +22,6 @@ import { domainOf } from "@/modules/chat/lib/sources";
 const LOGO_SIZE = 36;
 const LOGO_RADIUS = 11;
 const LOGO_STROKE = 1.9;
-const ROW_BODY_GAP = 1;
 const LINK_MENU = ["Open", "Copy Link", "Share…", "Cancel"] as const;
 const LIST_PAD_BOTTOM = 34;
 
@@ -71,7 +70,8 @@ function SourceRow({ source }: SourceRowProps): React.ReactElement {
   }, [source.url]);
   const domain = domainOf(source.url);
   return (
-    <ListRow
+    <Row
+      preset="sheet"
       leading={
         // The site tile (.q-logo-md): a raised tile with a hairline, larger than a settings icon tile.
         <View
@@ -91,7 +91,6 @@ function SourceRow({ source }: SourceRowProps): React.ReactElement {
       subtitle={domain}
       titleLines={2}
       subtitleLines={1}
-      bodyGap={ROW_BODY_GAP}
       onPress={open}
       onLongPress={(): void => openLinkMenu(source.url, open)}
       accessibilityLabel={`${source.title}, ${domain}`}

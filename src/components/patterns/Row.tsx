@@ -1,31 +1,55 @@
 // Row presets over ListRow, so a screen names the kind of row instead of its geometry. list = a grouped list's row
 // (inside a Section) · card = one row on its own raised card · inset = a sheet's row at its 14pt inset · notice = .q-notice.
+// sheet = a two-line row on a sheet's or panel's card · drawer = a drawer list's row · profile = the account row under a list.
 
 import { type LucideIcon } from "lucide-react-native";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
 import React from "react";
-import { View } from "react-native";
+import { View, type AccessibilityState } from "react-native";
 import { ListRow, type ListRowProps } from "@/components/patterns/ListRow";
 import { Section } from "@/components/patterns/Section";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
+import { Pressable } from "@/components/ui/Pressable";
 import { Text } from "@/components/ui/Text";
 import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
-export type RowPreset = "list" | "card" | "inset" | "notice";
+export type RowPreset = "list" | "card" | "inset" | "notice" | "sheet" | "drawer" | "profile";
 
 type RowContent = Omit<ListRowProps, "minHeight" | "padY" | "padLeft" | "bodyGap" | "titleVariant">;
 
-export interface RowProps extends RowContent {
-  preset?: RowPreset;
+export interface ContentRowProps extends RowContent {
+  preset?: Exclude<RowPreset, "drawer">;
   // A card row's tier: md leads a list (Get more models), sm follows results (Search the library).
   size?: "sm" | "md";
 }
 
-const R = componentLayout.row;
+// A drawer row holds its own content (a title and its marks, a search hit, a placeholder bar) in the drawer's frame.
+export interface DrawerRowProps {
+  preset: "drawer";
+  children: React.ReactNode;
+  onPress?: () => void;
+  onLongPress?: () => void;
+  accessibilityLabel?: string;
+  accessibilityState?: AccessibilityState;
+  // Two lines (a message hit) keep the list's 44pt rhythm around them.
+  lines?: 1 | 2;
+  // False where a swipeable card around the row holds the drawer inset itself.
+  isInset?: boolean;
+  testID?: string;
+}
 
-export function Row({ preset = "list", size = "md", ...content }: RowProps): React.ReactElement {
+export type RowProps = ContentRowProps | DrawerRowProps;
+
+const R = componentLayout.row;
+const D = componentLayout.drawer;
+
+export const Row = React.forwardRef<View, RowProps>(function Row(props, ref) {
+  if (props.preset === "drawer") return <DrawerRow {...props} ref={ref} />;
+  const { preset = "list", size = "md", ...content } = props;
   if (preset === "notice") return <NoticeBody icon={content.icon} label={content.label} testID={content.testID} accessibilityLabel={content.accessibilityLabel} />;
+  if (preset === "profile") return <ProfileBody {...content} />;
   if (preset === "card") {
     const card = R.card[size];
     return (
@@ -43,7 +67,69 @@ export function Row({ preset = "list", size = "md", ...content }: RowProps): Rea
     );
   }
   if (preset === "inset") return <ListRow {...content} padLeft={R.sheetInsetX} />;
+  if (preset === "sheet") return <ListRow {...content} bodyGap={R.card.lineGap} />;
   return <ListRow {...content} />;
+});
+
+// The drawer's row (.q-drawer-row): 44pt at least, 14pt sides, 8pt off the drawer's edges. Padding lives on the inner
+// View, as Pressable wraps its children and would not reach them.
+const DrawerRow = React.forwardRef<View, DrawerRowProps>(function DrawerRow(
+  { children, onPress, onLongPress, accessibilityLabel, accessibilityState, lines = 1, isInset = true, testID },
+  ref,
+) {
+  const isPressable = onPress !== undefined;
+  const padY = lines === 2 ? D.searchRowPadY : undefined;
+  const body = (
+    <View
+      ref={isPressable ? undefined : ref}
+      className="justify-center"
+      style={{ minHeight: D.rowMinHeight, paddingHorizontal: D.rowPadX, paddingVertical: padY }}
+    >
+      {children}
+    </View>
+  );
+  const row = isPressable ? (
+    <Pressable
+      ref={ref}
+      onPress={onPress}
+      onLongPress={onLongPress}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={accessibilityState}
+      testID={testID}
+    >
+      {body}
+    </Pressable>
+  ) : (
+    body
+  );
+  return isInset ? <View style={{ marginHorizontal: D.rowInset }}>{row}</View> : row;
+});
+
+// The account row at the foot of the drawer: a leading avatar, the name over one quiet line, and a chevron, since the
+// whole row opens the account's page.
+function ProfileBody({ leading, label, subtitle, onPress, accessibilityLabel, testID }: RowContent): React.ReactElement {
+  const colors = useThemeColors();
+  return (
+    <Pressable onPress={onPress} accessibilityLabel={accessibilityLabel ?? (subtitle ? `${label}, ${subtitle}` : label)} testID={testID}>
+      <HStack
+        gap={D.profileGap}
+        style={{ minHeight: D.profileRowHeight, paddingLeft: D.profilePadLeft, paddingRight: D.profilePadRight, borderRadius: D.profileRadius }}
+      >
+        {leading}
+        <View className="flex-1" style={{ gap: D.profileTextGap }}>
+          <Text weight="semibold" numberOfLines={1}>
+            {label}
+          </Text>
+          {subtitle ? (
+            <Text variant="footnote" tone="muted" numberOfLines={1}>
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+        <Icon icon={ChevronRight} size="lg" stroke="heavy" color={colors.labelTertiary} />
+      </HStack>
+    </Pressable>
+  );
 }
 
 interface NoticeBodyProps {

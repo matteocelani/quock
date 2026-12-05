@@ -19,6 +19,8 @@ export interface InlineNoteProps {
   gap?: SpaceStep;
   // Takes the row's free width, so trailing links sit on the edge; otherwise the line hugs its text.
   isFilling?: boolean;
+  // Lines the text may take before it truncates; unlimited by default.
+  numberOfLines?: number;
   trailing?: React.ReactNode;
   testID?: string;
 }
@@ -32,13 +34,14 @@ export function InlineNote({
   variant = "footnote",
   gap = 6,
   isFilling = false,
+  numberOfLines,
   trailing,
   testID,
 }: InlineNoteProps): React.ReactElement {
   return (
     <HStack gap={gap} testID={testID}>
       {icon ? <Icon icon={icon} size={iconSize} stroke={stroke} tone="muted" color={tint} /> : null}
-      <Text variant={variant} tone="muted" className={isFilling ? "flex-1" : undefined}>
+      <Text variant={variant} tone="muted" className={isFilling ? "flex-1" : undefined} numberOfLines={numberOfLines}>
         {text}
       </Text>
       {trailing}

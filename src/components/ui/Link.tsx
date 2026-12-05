@@ -6,7 +6,7 @@ import React from "react";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
-import { Text, type TextVariant, type TextWeight } from "@/components/ui/Text";
+import { Text, type TextCap, type TextVariant, type TextWeight } from "@/components/ui/Text";
 import { useTextScale } from "@/lib/device/textScale";
 import { componentLayout } from "@/lib/design/tokens";
 
@@ -17,6 +17,8 @@ export interface LinkProps {
   onPress: () => void;
   variant?: TextVariant;
   weight?: TextWeight;
+  // A bar's link (Cancel beside a search field) stops growing where its bar does.
+  cap?: TextCap;
   // A glyph after the text (↗ for a page outside the app), sized with the text.
   icon?: LucideIcon;
   accessibilityRole?: "link" | "button";
@@ -29,6 +31,7 @@ export function Link({
   onPress,
   variant = "footnote",
   weight = "semibold",
+  cap,
   icon,
   accessibilityRole = "button",
   accessibilityLabel,
@@ -45,7 +48,7 @@ export function Link({
       testID={testID}
     >
       <HStack style={{ gap: L.glyphGap }}>
-        <Text variant={variant} weight={weight} tone="accent">
+        <Text variant={variant} weight={weight} tone="accent" cap={cap}>
           {children}
         </Text>
         {icon ? <Icon icon={icon} size={isLarge ? L.ax.glyph : L.glyph} stroke="max" tone="accent" /> : null}
