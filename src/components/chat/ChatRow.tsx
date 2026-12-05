@@ -15,17 +15,18 @@ import Pin from "lucide-react-native/icons/pin";
 import PinOff from "lucide-react-native/icons/pin-off";
 import Trash2 from "lucide-react-native/icons/trash-2";
 import { type LucideIcon } from "lucide-react-native";
-import { Text, View, type AccessibilityState, type LayoutChangeEvent } from "react-native";
+import { View, type AccessibilityState, type LayoutChangeEvent } from "react-native";
 import { AnsweringDots } from "@/components/chat/AnsweringDots";
+import { HStack } from "@/components/ui/HStack";
+import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
+import { Text } from "@/components/ui/Text";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import {
   boxShadow,
   componentLayout,
-  iconSize,
   motion,
-  strokeWidth,
   timingsNamed,
 } from "@/lib/design/tokens";
 import type { ChatSummary } from "@/lib/db/types";
@@ -101,7 +102,7 @@ interface SwipeActionProps {
 }
 // Opaque rounded block the row's height, like Mail's: icon only, the label lives in the accessibility name. It stretches
 // with the row, so a title grown by Dynamic Type still reads as one card beside its action.
-function SwipeAction({ icon: Icon, fill, onPress, accessibilityLabel, testID }: SwipeActionProps): React.ReactElement {
+function SwipeAction({ icon, fill, onPress, accessibilityLabel, testID }: SwipeActionProps): React.ReactElement {
   const colors = useThemeColors();
   return (
     <Pressable className="flex-1" onPress={onPress} accessibilityLabel={accessibilityLabel} testID={testID}>
@@ -114,7 +115,7 @@ function SwipeAction({ icon: Icon, fill, onPress, accessibilityLabel, testID }: 
           backgroundColor: fill,
         }}
       >
-        <Icon size={iconSize.xl} color={colors.actionForeground} strokeWidth={strokeWidth.bold} />
+        <Icon icon={icon} size="xl" color={colors.actionForeground} />
       </View>
     </Pressable>
   );
@@ -326,11 +327,8 @@ export function ChatRow({
             accessibilityState={{ selected: isCurrent }}
             testID={`chat-row-${chat.id}`}
           >
-            <View className="flex-row items-center" style={{ gap: componentLayout.drawer.rowGap }}>
-              <Text
-                className={isEmphasized ? "flex-1 font-sans font-semibold text-body text-foreground" : "flex-1 font-sans text-body text-foreground"}
-                numberOfLines={1}
-              >
+            <HStack gap={componentLayout.drawer.rowGap}>
+              <Text weight={isEmphasized ? "semibold" : undefined} className="flex-1" numberOfLines={1}>
                 {rowLabel}
               </Text>
               {isAnswering ? (
@@ -346,7 +344,7 @@ export function ChatRow({
                   }}
                 />
               ) : null}
-            </View>
+            </HStack>
           </ChatRowBody>
         </Animated.View>
       </ReanimatedSwipeable>

@@ -129,6 +129,8 @@ export const textScaleCap = {
   // Large Title stops at 60pt, as iOS's does at AX5.
   largeTitle: 1.76,
   // chat
+  // The search field's cap (31pt, as iOS caps its bars); its Cancel stops with it.
+  searchField: 1.8235,
   // A glyph-sized badge keeps its size inside its fixed disc.
   badge: 1,
 } as const;

@@ -1,10 +1,12 @@
 // Action sheet shown before a retry or an edit rewrites an older turn: delete what follows, or branch and keep this chat.
 
-import clsx from "clsx";
 import React, { useEffect } from "react";
-import { Keyboard, Modal, Pressable as RNPressable, StyleSheet, Text, View } from "react-native";
+import { Keyboard, Modal, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Heading } from "@/components/ui/Heading";
 import { Pressable } from "@/components/ui/Pressable";
+import { Text } from "@/components/ui/Text";
+import type { Tone } from "@/components/ui/vocabulary";
 import { boxShadow, componentLayout } from "@/lib/design/tokens";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import type { LaterTurnsCopy } from "@/modules/chat/lib/laterTurnsCopy";
@@ -52,14 +54,16 @@ export function LaterTurnsSheet({
       statusBarTranslucent
     >
       <View className="flex-1 justify-end">
-        <RNPressable
-          className="absolute inset-0"
+        <Pressable
+          className="absolute inset-0 flex-1"
           // An action sheet dims like a sheet, lighter than an alert's scrim (the frame's scrim-sheet).
           style={{ backgroundColor: colors.scrimSheet }}
+          scale={1}
           onPress={onCancel}
           accessibilityLabel="Cancel"
-          accessibilityRole="button"
-        />
+        >
+          {null}
+        </Pressable>
         <View
           style={{
             marginBottom: Math.max(insets.bottom, SHEET.bottomInset),
@@ -71,20 +75,20 @@ export function LaterTurnsSheet({
         >
           <View style={[cardStyle, { overflow: "hidden" }]}>
             <View className="items-center px-6" style={{ paddingTop: MESSAGE_PAD_TOP, paddingBottom: MESSAGE_PAD_BOTTOM }}>
-              <Text className="font-sans text-footnote text-label-secondary text-center" accessibilityRole="header">
+              <Heading variant="footnote" tone="muted" className="text-center">
                 {copy.message}
-              </Text>
+              </Heading>
             </View>
             <SheetRow
               label={copy.deleteLabel}
-              labelClass="text-destructive"
+              tone="destructive"
               onPress={onDeleteLater}
               hairline={colors.separator}
               testID="later-turns-delete"
             />
             <SheetRow
               label={copy.branchLabel}
-              labelClass="text-foreground"
+              tone="default"
               onPress={onBranch}
               hairline={colors.separator}
               testID="later-turns-branch"
@@ -93,7 +97,7 @@ export function LaterTurnsSheet({
           <View style={cardStyle}>
             <Pressable onPress={onCancel} testID="later-turns-cancel">
               <View className="items-center justify-center px-6 py-2" style={{ minHeight: SHEET.rowHeight }}>
-                <Text className="font-sans text-body font-semibold text-foreground text-center">
+                <Text weight="semibold" className="text-center">
                   Cancel
                 </Text>
               </View>
@@ -107,7 +111,7 @@ export function LaterTurnsSheet({
 
 interface SheetRowProps {
   label: string;
-  labelClass: string;
+  tone: Tone;
   onPress: () => void;
   hairline: string;
   testID: string;
@@ -115,7 +119,7 @@ interface SheetRowProps {
 
 function SheetRow({
   label,
-  labelClass,
+  tone,
   onPress,
   hairline,
   testID,
@@ -126,7 +130,7 @@ function SheetRow({
     >
       <Pressable onPress={onPress} testID={testID}>
         <View className="items-center justify-center px-6 py-2" style={{ minHeight: SHEET.rowHeight }}>
-          <Text className={clsx("font-sans text-body text-center", labelClass)}>{label}</Text>
+          <Text tone={tone} className="text-center">{label}</Text>
         </View>
       </Pressable>
     </View>

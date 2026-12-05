@@ -3,13 +3,14 @@
 // design: 40-chats.html#Chats · long-press
 
 import React from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import Pencil from "lucide-react-native/icons/pencil";
 import Pin from "lucide-react-native/icons/pin";
 import PinOff from "lucide-react-native/icons/pin-off";
 import ShareIcon from "lucide-react-native/icons/share";
 import Trash2 from "lucide-react-native/icons/trash-2";
 import { MenuLayer } from "@/components/layout/MenuLayer";
+import { Text } from "@/components/ui/Text";
 import { boxShadow, componentLayout } from "@/lib/design/tokens";
 import type { ChatRowFrame } from "@/components/chat/ChatRow";
 
@@ -57,7 +58,7 @@ export function ChatRowMenu({ target, onClose, onPin, onRename, onShare, onDelet
               boxShadow: boxShadow.liftedRow,
             }}
           >
-            <Text className="flex-1 font-sans text-body text-foreground" numberOfLines={1}>
+            <Text className="flex-1" numberOfLines={1}>
               {target.title}
             </Text>
           </View>
