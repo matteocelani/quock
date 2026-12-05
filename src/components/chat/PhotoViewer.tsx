@@ -3,7 +3,7 @@
 
 import { Image } from "expo-image";
 import React, { useCallback, useEffect, useState } from "react";
-import { Modal, Share, StatusBar, StyleSheet, Text, View } from "react-native";
+import { Modal, Share, StatusBar, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, {
   interpolate,
@@ -16,9 +16,11 @@ import Animated, {
 import Share2 from "lucide-react-native/icons/share";
 import X from "lucide-react-native/icons/x";
 import { useDevice } from "@/lib/device/DeviceProvider";
+import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
+import { Text } from "@/components/ui/Text";
 import { surfaceSpring } from "@/lib/design/motion";
-import { componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
+import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
 const VIEWER = componentLayout.photoViewer;
@@ -154,13 +156,13 @@ export function PhotoViewer({ visible, uri, filename, stamp, onClose }: PhotoVie
             className="items-center justify-center rounded-full"
             style={{ width: VIEWER.buttonSize, height: VIEWER.buttonSize, backgroundColor: colors.fillSecondary }}
           >
-            <X size={iconSize.orb} color={colors.primaryForeground} strokeWidth={strokeWidth.heavy} />
+            <Icon icon={X} size="orb" stroke="heavy" color={colors.primaryForeground} />
           </Pressable>
           <View className="items-center">
-            <Text className="font-sans font-semibold text-subhead" style={{ color: colors.primaryForeground }} numberOfLines={1}>
+            <Text variant="subhead" weight="semibold" style={{ color: colors.primaryForeground }} numberOfLines={1}>
               {filename}
             </Text>
-            <Text className="font-sans text-caption-1" style={{ color: colors.primaryForeground, opacity: SUBTITLE_OPACITY }}>
+            <Text variant="caption1" style={{ color: colors.primaryForeground, opacity: SUBTITLE_OPACITY }}>
               {stamp}
             </Text>
           </View>
@@ -170,7 +172,7 @@ export function PhotoViewer({ visible, uri, filename, stamp, onClose }: PhotoVie
             className="items-center justify-center rounded-full"
             style={{ width: VIEWER.buttonSize, height: VIEWER.buttonSize, backgroundColor: colors.fillSecondary }}
           >
-            <Share2 size={iconSize.xl} color={colors.primaryForeground} strokeWidth={strokeWidth.heavy} />
+            <Icon icon={Share2} size="xl" stroke="heavy" color={colors.primaryForeground} />
           </Pressable>
         </Animated.View>
       </GestureHandlerRootView>

@@ -1,12 +1,14 @@
 // Live status lines under a streaming reply (design .q-status): a signature-ink glyph and one quiet sentence.
 
 import React from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import Globe from "lucide-react-native/icons/globe";
+import { Icon } from "@/components/ui/Icon";
 import { Spinner } from "@/components/ui/Spinner";
+import { Text } from "@/components/ui/Text";
 import { toolStatusLine } from "@/components/chat/replyCopy";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { iconSize, strokeWidth } from "@/lib/design/tokens";
+import { iconSize } from "@/lib/design/tokens";
 import type { ToolActivity } from "@/modules/chat/stores/streaming.store";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
 
@@ -24,15 +26,11 @@ export function SearchingIndicator({
   return (
     <View className="flex-row items-start gap-1.5">
       <View className="pt-0.5">
-        <Globe
-          size={iconSize.md}
-          color={colors.signatureInk}
-          strokeWidth={strokeWidth.medium}
-        />
+        <Icon icon={Globe} size="md" stroke="medium" color={colors.signatureInk} />
       </View>
-      <Text className="flex-1 font-sans text-subhead text-label-secondary">
+      <Text variant="subhead" tone="muted" className="flex-1">
         {line.label}{" "}
-        <Text className="text-foreground">{line.target}</Text>
+        <Text tone="default">{line.target}</Text>
       </Text>
     </View>
   );
@@ -55,7 +53,7 @@ export function PreparingIndicator({
       testID="reply-preparing"
     >
       <Spinner size={iconSize.lg} color={colors.signatureInk} />
-      <Text className="flex-1 font-sans text-subhead text-label-secondary">
+      <Text variant="subhead" tone="muted" className="flex-1">
         {`Preparing ${formatModelName(model)} for first use…`}
       </Text>
     </View>

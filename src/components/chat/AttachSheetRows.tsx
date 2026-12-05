@@ -1,14 +1,16 @@
 // Presentational parts of the attach panel: the source tiles (Camera, Photos, Files) and the Thinking switch row.
 
 import React from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import type { LucideIcon } from "lucide-react-native";
 import { ListRow } from "@/components/patterns/ListRow";
+import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
 import { Switch } from "@/components/ui/Switch";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
+import { Text } from "@/components/ui/Text";
+import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, iconSize, motion, strokeWidth } from "@/lib/design/tokens";
+import { componentLayout, motion } from "@/lib/design/tokens";
 
 interface AttachTileProps {
   icon: LucideIcon;
@@ -36,9 +38,11 @@ function AttachTileImpl({ icon: IconComponent, label, isDisabled = false, onPres
         style={{ minHeight: panel.tileHeight, paddingVertical: panel.tilePadY, paddingHorizontal: panel.tilePadX, gap: panel.tileGap, borderRadius: panel.tileRadius }}
       >
         {/* Unavailable keeps its place: the glyph drops to tertiary and the label to secondary, nothing is dimmed whole. */}
-        <IconComponent size={iconSize["3xl"]} color={isDisabled ? colors.labelTertiary : colors.foreground} strokeWidth={strokeWidth.medium} />
+        <Icon icon={IconComponent} size="3xl" stroke="medium" color={isDisabled ? colors.labelTertiary : colors.foreground} />
         <Text
-          className={isDisabled ? "font-sans font-medium text-subhead text-label-secondary" : "font-sans font-medium text-subhead text-foreground"}
+          variant="subhead"
+          weight="medium"
+          tone={isDisabled ? "muted" : "default"}
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={panel.labelMinScale}
@@ -61,7 +65,7 @@ interface ThinkingRowProps {
 // The tools card's row (.q-row): icon box, title with one quiet line, and the switch. An unavailable row stays with its reason.
 function ThinkingRowImpl({ icon: IconComponent, isOn, isDisabled, subtitle, onToggle }: ThinkingRowProps): React.ReactElement {
   const colors = useThemeColors();
-  const isLarge = useIsLargeText();
+  const { isLarge } = useTextScale();
   const panel = componentLayout.attachPanel;
   const row = componentLayout.listSection;
   const box = isLarge ? row.iconTileLarge : row.iconTile;
@@ -73,7 +77,7 @@ function ThinkingRowImpl({ icon: IconComponent, isOn, isDisabled, subtitle, onTo
           className="items-center justify-center bg-card"
           style={{ width: box, height: box, borderRadius: isLarge ? row.iconTileLargeRadius : row.iconTileRadius }}
         >
-          <IconComponent size={panel.rowGlyph} color={isDisabled ? colors.labelTertiary : colors.foreground} strokeWidth={strokeWidth.bold} />
+          <Icon icon={IconComponent} size={panel.rowGlyph} color={isDisabled ? colors.labelTertiary : colors.foreground} />
         </View>
       }
       label="Thinking"

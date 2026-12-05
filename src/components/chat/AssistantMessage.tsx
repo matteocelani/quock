@@ -5,14 +5,15 @@ import { useRouter } from "expo-router";
 import { useToast } from "@/lib/hooks/useToast";
 import { copyFailedToast } from "@/lib/hooks/toastCatalog";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Share, Text, View } from "react-native";
+import { Share, View } from "react-native";
 import ArrowRight from "lucide-react-native/icons/arrow-right";
 import Globe from "lucide-react-native/icons/globe";
 import RotateCw from "lucide-react-native/icons/rotate-cw";
 import { Button } from "@/components/ui/Button";
+import { HStack } from "@/components/ui/HStack";
+import { Icon } from "@/components/ui/Icon";
+import { Text } from "@/components/ui/Text";
 import { Markdown } from "@/components/chat/markdown/Markdown";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { iconSize, strokeWidth } from "@/lib/design/tokens";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { SearchHitHighlight } from "@/components/chat/SearchHitHighlight";
 import { VersionPager } from "@/components/chat/VersionPager";
@@ -45,7 +46,7 @@ import { previewFlag } from "@/lib/dev/previewFlags";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { useOnDevicePreparingStore } from "@/modules/models/stores/onDevicePreparing.store";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useOverlayStore } from "@/lib/stores/overlay.store";
 import type { ReplyNoticeAction } from "@/components/chat/replyCopy";
 import type { AnchorRect } from "@/lib/types/geometry";
 import type { MessageId } from "@/lib/types/ids";
@@ -91,7 +92,8 @@ interface FailedReplyNoticeProps {
 // Its own component so only a failed row reads the model lists the usage-limit card's switch needs.
 function FailedReplyNotice({ message, resetAt, handlers }: FailedReplyNoticeProps): React.ReactElement {
   const switchToOnDevice = useSwitchToOnDevice(message.chatId);
-  const withSwitch = useMemo(() => ({ ...handlers, useOnDevice: switchToOnDevice }), [handlers, switchToOnDevice]);
+  const openPicker = useOverlayStore((s) => s.openModelPicker);
+  const withSwitch = useMemo(() => ({ ...handlers, useOnDevice: (): void => { if (switchToOnDevice() === "choose") openPicker("current", "local"); } }), [handlers, openPicker, switchToOnDevice]);
   return (
     <ReplyNotice
       code={message.errorCode}
@@ -106,14 +108,13 @@ function FailedReplyNotice({ message, resetAt, handlers }: FailedReplyNoticeProp
 
 // Non-fatal note on a landed bubble: the web search failed (auth/network) but the model still answered, so the user knows the reply wasn't grounded in a search.
 function WebSearchFailedNote(): React.ReactElement {
-  const colors = useThemeColors();
   return (
-    <View className="flex-row items-center" style={{ gap: NOTE_GAP }}>
-      <Globe size={iconSize.sm} color={colors.destructive} strokeWidth={strokeWidth.bold} />
-      <Text className="font-sans text-footnote text-label-secondary">
+    <HStack gap={NOTE_GAP}>
+      <Icon icon={Globe} size="sm" tone="destructive" />
+      <Text variant="footnote" tone="muted">
         Web search was unavailable for this reply.
       </Text>
-    </View>
+    </HStack>
   );
 }
 
@@ -144,7 +145,7 @@ function AssistantMessageImpl({
     s.streamingChatIds.has(message.chatId),
   );
   const preparingModel = useOnDevicePreparingStore((s) => s.model);
-  const openExcerptMenu = useUIStore((s) => s.openExcerptMenu);
+  const openExcerptMenu = useOverlayStore((s) => s.openExcerptMenu);
   const toast = useToast();
   const router = useRouter();
   const openMemory = useCallback((): void => {
@@ -153,11 +154,7 @@ function AssistantMessageImpl({
   const startEdit = useEditMessageStore((s) => s.startEdit);
   const undoMemory = useUndoMemoryChange(message.chatId);
   // Scoped so only THIS message re-renders when its own unit is highlighted (others get a stable undefined).
-  const activeHighlightKey = useUIStore((s) =>
-    s.excerptMenuKey.startsWith(`${message.id}:`)
-      ? s.excerptMenuKey
-      : undefined,
-  );
+  const activeHighlightKey = useOverlayStore((s) => (s.excerpt.key.startsWith(`${message.id}:`) ? s.excerpt.key : undefined));
   const [isCopied, setIsCopied] = useState<boolean>(false);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -166,7 +163,9 @@ function AssistantMessageImpl({
     },
     [],
   );
-  const [isSourcesOpen, setIsSourcesOpen] = useState<boolean>(false);
+  const isSourcesOpen = useOverlayStore((s) => s.open?.kind === "sources" && s.open.messageId === message.id);
+  const openSources = useOverlayStore((s) => s.openSources);
+  const closeOverlay = useOverlayStore((s) => s.close);
   const handleCopy = useCallback((): void => {
     Clipboard.setStringAsync(message.content)
       .then(() => {
@@ -331,7 +330,7 @@ function AssistantMessageImpl({
         />
       ) : null}
       {sources.length > 0 && !isStreaming ? (
-        <SourcesRow sources={sources} onOpen={(): void => setIsSourcesOpen(true)} />
+        <SourcesRow sources={sources} onOpen={(): void => openSources(message.id)} />
       ) : null}
       {memoryChanges.length > 0 && !isStreaming
         ? memoryChanges.map((change) => (
@@ -357,7 +356,7 @@ function AssistantMessageImpl({
       {/* design: 20-conversation.html#Conversation · interrupted */}
       {/* design: 20-conversation.html#Conversation · interrupted (retry) */}
       {isInterrupted ? (
-        <View className="flex-row flex-wrap items-center" style={{ gap: CHIP_ROW_GAP }}>
+        <HStack gap={CHIP_ROW_GAP} isWrapping>
           {canContinue ? (
             <Button variant="secondary" size="sm" icon={ArrowRight} onPress={handleContinue}>
               Continue
@@ -367,10 +366,10 @@ function AssistantMessageImpl({
               Retry
             </Button>
           ) : null}
-          <Text className="font-sans text-footnote text-label-secondary">
+          <Text variant="footnote" tone="muted">
             Interrupted
           </Text>
-        </View>
+        </HStack>
       ) : null}
       {onSelectVersion !== undefined && isPagerShown(message) ? (
         <VersionPager
@@ -398,7 +397,7 @@ function AssistantMessageImpl({
         <SourcesSheet
           visible={isSourcesOpen}
           sources={sources}
-          onClose={(): void => setIsSourcesOpen(false)}
+          onClose={(): void => closeOverlay("sources")}
         />
       ) : null}
     </MessageBubble>

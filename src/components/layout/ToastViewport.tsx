@@ -18,7 +18,6 @@ import { baseAnimationDurationMs } from "@/lib/design/motion";
 import { componentLayout, zLayer } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { useToastStore, type ToastItem } from "@/lib/stores/toast.store";
-import { useUIStore } from "@/lib/stores/ui.store";
 
 const T = componentLayout.toast;
 
@@ -26,6 +25,9 @@ export interface ToastViewportProps {
   // Hosted inside a Sheet's Modal: anchor just below the Dynamic Island (no FloatingHeader exists over a sheet);
   // the chat-tree viewport keeps its FloatingHeader anchor.
   isInSheet?: boolean;
+  // A sheet Modal is up: only the sheet-hosted viewport paints, else this one bleeds through the scrim blur.
+  isSheetOpen?: boolean;
+  isDrawerOpen?: boolean;
 }
 // design: 60-overlays.html#Overlays · toast info
 // design: 60-overlays.html#Overlays · toast warning
@@ -37,6 +39,8 @@ export interface ToastViewportProps {
 // Renders only the top-most active toast, top-anchored (under the FloatingHeader in chat, below the safe area over a sheet).
 export function ToastViewport({
   isInSheet = false,
+  isSheetOpen = false,
+  isDrawerOpen = false,
 }: ToastViewportProps): React.ReactElement | null {
   // Latest-wins: a new toast supersedes the visible one. `shown` lags `target` by one fade so a replacement reads as
   // a clean disappear → reappear, not a text morph in place.
@@ -47,8 +51,6 @@ export function ToastViewport({
   const isReducedMotion = useReducedMotion();
   const slideDistance = isReducedMotion ? 0 : T.slideDistance;
   const target = useToastStore((s) => s.items[s.items.length - 1]);
-  const isSheetOpen = useUIStore((s) => s.openSheetCount > 0);
-  const isDrawerOpen = useUIStore((s) => s.chatHistoryOpen);
   const { window, regions, sidebar } = useDevice();
   const { toast } = regions;
   const [shown, setShown] = useState<ToastItem | undefined>(target);

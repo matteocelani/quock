@@ -8,12 +8,13 @@ import {
   Linking,
   ScrollView,
   StyleSheet,
-  Text,
   View,
   type LayoutChangeEvent,
   type ViewStyle,
 } from "react-native";
 import { CodeBlock } from "@/components/chat/markdown/CodeBlock";
+import { HStack } from "@/components/ui/HStack";
+import { Text, type TextProps } from "@/components/ui/Text";
 import { withAlpha } from "@/lib/design/color";
 import { componentLayout, nativeText } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -75,7 +76,7 @@ function renderInline(node: InlineNode, key: number): React.ReactElement {
       return <Text key={key}>{node.value}</Text>;
     case "bold":
       return (
-        <Text key={key} className="font-semibold">
+        <Text key={key} weight="semibold">
           {node.value}
         </Text>
       );
@@ -89,7 +90,7 @@ function renderInline(node: InlineNode, key: number): React.ReactElement {
       return (
         // The frame sets inline code as plain 15pt mono, one step under the 17pt prose, with no chip behind it. Its ink is
         // the paragraph's, so a quote keeps its secondary tint.
-        <Text key={key} className="font-mono text-subhead">
+        <Text key={key} variant="subhead" className="font-mono">
           {node.value}
         </Text>
       );
@@ -97,11 +98,7 @@ function renderInline(node: InlineNode, key: number): React.ReactElement {
       return <Text key={key}>{renderMath(node.value)}</Text>;
     case "link":
       return (
-        <Text
-          key={key}
-          className="text-primary underline"
-          onPress={(): void => openLink(node.href)}
-        >
+        <Text key={key} tone="accent" className="underline" onPress={(): void => openLink(node.href)}>
           {node.value}
         </Text>
       );
@@ -112,14 +109,14 @@ function renderInline(node: InlineNode, key: number): React.ReactElement {
 
 // Headings walk the iOS type ramp (title-2 bold per Apple's Emphasized pairing, then semibold tiers); h6 leans on colour so deep headings read as headings without dwarfing the text.
 // The frame sets every heading 4pt below the block gap and 12pt above what follows.
-const HEADING_CLASS = {
-  1: "font-sans text-title-2 font-bold text-foreground",
-  2: "font-sans text-title-3 font-semibold text-foreground",
-  3: "font-sans text-headline font-semibold text-foreground",
-  4: "font-sans text-callout font-semibold text-foreground",
-  5: "font-sans text-subhead font-semibold text-foreground",
-  6: "font-sans text-subhead font-semibold text-muted-foreground",
-} as const;
+const HEADING_TEXT: Record<1 | 2 | 3 | 4 | 5 | 6, Pick<TextProps, "variant" | "weight" | "tone">> = {
+  1: { variant: "title2", weight: "bold" },
+  2: { variant: "title3", weight: "semibold" },
+  3: { variant: "headline" },
+  4: { variant: "callout", weight: "semibold" },
+  5: { variant: "subhead", weight: "semibold" },
+  6: { variant: "subhead", weight: "semibold", tone: "muted" },
+};
 
 // A wide table gives each column a readable min width and scrolls sideways; one that already fits fills the width instead.
 const TABLE_MIN_COLUMN_WIDTH = 112;
@@ -169,10 +166,7 @@ function ListItem({
 }: ListItemProps): React.ReactElement {
   const colors = useThemeColors();
   return (
-    <View
-      className="flex-row"
-      style={{ gap: marker === null ? LIST_DOT_GAP : LIST_NUMBER_GAP }}
-    >
+    <HStack gap={marker === null ? LIST_DOT_GAP : LIST_NUMBER_GAP} align="stretch">
       {marker === null ? (
         <View
           style={{
@@ -186,7 +180,8 @@ function ListItem({
         />
       ) : (
         <Text
-          className="font-sans text-reply text-label-secondary"
+          variant="reply"
+          tone="muted"
           style={{ width: LIST_NUMBER_WIDTH }}
         >
           {marker}
@@ -195,11 +190,12 @@ function ListItem({
       <Text
         suppressHighlighting
         onLongPress={onLongPress}
-        className="font-sans text-reply text-foreground flex-1"
+        variant="reply"
+        className="flex-1"
       >
         {children}
       </Text>
-    </View>
+    </HStack>
   );
 }
 
@@ -210,7 +206,7 @@ function QuoteBlock({
   children: React.ReactNode;
 }): React.ReactElement {
   return (
-    <View className="flex-row" style={{ marginBottom: BLOCK_GAP, gap: componentLayout.markdownQuote.gap }}>
+    <HStack gap={componentLayout.markdownQuote.gap} align="stretch" style={{ marginBottom: BLOCK_GAP }}>
       <View
         className="rounded-full bg-fill-secondary"
         style={{ width: componentLayout.markdownQuote.barWidth }}
@@ -219,7 +215,7 @@ function QuoteBlock({
       <View className="flex-1" style={{ marginBottom: -BLOCK_GAP }}>
         {children}
       </View>
-    </View>
+    </HStack>
   );
 }
 
@@ -238,10 +234,8 @@ function renderBlock(
           key={key}
           suppressHighlighting
           onLongPress={onLongPress}
-          className={clsx(
-            "font-sans text-reply",
-            isQuoted ? "text-label-secondary" : "text-foreground",
-          )}
+          variant="reply"
+          tone={isQuoted ? "muted" : "default"}
           style={{ marginBottom: BLOCK_GAP }}
         >
           {node.children.map(renderInline)}
@@ -254,7 +248,7 @@ function renderBlock(
           key={key}
           suppressHighlighting
           onLongPress={onLongPress}
-          className={HEADING_CLASS[node.level]}
+          {...HEADING_TEXT[node.level]}
           style={{ marginBottom: BLOCK_GAP, marginTop: node.level > 1 ? HEADING_TOP : 0 }}
         >
           {node.children.map(renderInline)}
@@ -293,7 +287,8 @@ function renderBlock(
           <Text
             suppressHighlighting
             onLongPress={onLongPress}
-            className="font-sans text-reply text-foreground text-center"
+            variant="reply"
+            className="text-center"
             style={{ lineHeight: nativeText.styles.math.lineHeight }}
           >
             {renderMath(node.value)}
@@ -375,7 +370,8 @@ function TableBlock({
                 <Text
                   suppressHighlighting
                   onLongPress={onLongPress}
-                  className="font-sans text-subhead font-semibold text-foreground"
+                  variant="subhead"
+                  weight="semibold"
                 >
                   {head.map(renderInline)}
                 </Text>
@@ -396,7 +392,7 @@ function TableBlock({
                   <Text
                     suppressHighlighting
                     onLongPress={onLongPress}
-                    className="font-sans text-subhead text-foreground"
+                    variant="subhead"
                   >
                     {body.map(renderInline)}
                   </Text>

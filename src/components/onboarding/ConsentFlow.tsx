@@ -9,7 +9,7 @@ import { LEGAL_URLS, OLLAMA_LINKS } from "@/lib/api/config";
 import { timingsNamed } from "@/lib/design/tokens";
 import { isOnDeviceSupported, listInstalledOnDeviceModels } from "@/lib/onDevice/onDeviceLLM";
 import { useSettingsStore } from "@/lib/stores/settings.store";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { useAuthContext } from "@/modules/auth/context/AuthContext";
 import { useConsentSignIn } from "@/modules/auth/hooks/useConsentSignIn";
 
@@ -32,8 +32,7 @@ export function ConsentFlow(): React.ReactElement {
   const acceptAiConsent = useSettingsStore((s) => s.acceptAiConsent);
   const setMemoryEnabled = useSettingsStore((s) => s.setMemoryEnabled);
   const setOnDeviceOnly = useSettingsStore((s) => s.setOnDeviceOnly);
-  const endOnboarding = useUIStore((s) => s.endOnboarding);
-  const openLocalModels = useUIStore((s) => s.openLocalModels);
+  const openPicker = useOverlayStore((s) => s.openModelPicker);
   // Memory is a choice made here, so it starts off for someone who has not chosen yet.
   const [isMemoryOn, setMemoryOn] = React.useState<boolean>(hasEverConsented ? storedMemory : false);
   const isOpening = phase === "opening";
@@ -49,13 +48,12 @@ export function ConsentFlow(): React.ReactElement {
     if (isOpening) return;
     setMemoryEnabled(isMemoryOn);
     setOnDeviceOnly(true);
-    endOnboarding();
     router.replace("/c");
     // A first run has no model on this phone yet: the picker opens on Local so one can be downloaded.
     if (listInstalledOnDeviceModels().length === 0) {
-      setTimeout(openLocalModels, PICKER_AFTER_NAVIGATION_MS);
+      setTimeout((): void => openPicker("default", "local"), PICKER_AFTER_NAVIGATION_MS);
     }
-  }, [endOnboarding, isMemoryOn, isOpening, openLocalModels, router, setMemoryEnabled, setOnDeviceOnly]);
+  }, [isMemoryOn, isOpening, openPicker, router, setMemoryEnabled, setOnDeviceOnly]);
   return (
     <ConsentScreen
       isOpening={isOpening}

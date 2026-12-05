@@ -2,18 +2,22 @@
 // chip is shared by the Local tab and Get More Models; what it shows depends on what the size is doing.
 
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { type LucideIcon } from "lucide-react-native";
 import Check from "lucide-react-native/icons/check";
+import { HStack } from "@/components/ui/HStack";
+import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
+import { Stack } from "@/components/ui/Stack";
+import { Text } from "@/components/ui/Text";
 import { ProviderLogo } from "@/components/models/ProviderLogo";
 import { useAnchorRef, type ChipMenuItem } from "@/components/models/ChipMenu";
 import { Button } from "@/components/ui/Button";
-import { cardPadding, useSheetMetrics } from "@/components/models/ModelRows";
+import { cardPadding, useSheetMetrics } from "@/components/models/sheetMetrics";
 import { Spinner } from "@/components/ui/Spinner";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { boxShadow, componentLayout, strokeWidth } from "@/lib/design/tokens";
+import { boxShadow, componentLayout } from "@/lib/design/tokens";
+import { useTextScale } from "@/lib/device/textScale";
 import { catalogModel, providerOf } from "@/modules/models/lib/catalog";
 
 export interface FamilyCardProps {
@@ -34,7 +38,7 @@ export function FamilyCard({ family, count, children }: FamilyCardProps): React.
   const line = catalogModel(family)?.localSummary;
   const name = provider?.label ?? family;
   // Stacked text at accessibility sizes: the tile stays with the first line, as a model row's does.
-  const isLarge = useIsLargeText();
+  const { isLarge } = useTextScale();
   return (
     <View
       className="bg-surface-raised-card"
@@ -47,22 +51,26 @@ export function FamilyCard({ family, count, children }: FamilyCardProps): React.
       }}
       testID={`model-family-${family}`}
     >
-      <View
-        className={isLarge ? "flex-row items-start" : "flex-row items-center"}
-        style={{ gap: CARD.headGap }}
+      <HStack
+        align={isLarge ? "start" : "center"}
+        gap={CARD.headGap}
         accessible
         accessibilityRole="header"
         accessibilityLabel={`${name}, ${count === 1 ? "1 model" : `${count} models`}${line ? `, ${line}` : ""}`}
       >
         <ProviderLogo provider={provider} size="md" />
         <View className="flex-1" style={{ gap: CARD.lineGap }}>
-          <View className="flex-row flex-wrap items-center" style={{ columnGap: CARD.titleGap }}>
-            <Text className="font-sans font-semibold text-headline text-foreground">{name}</Text>
-            <Text className="font-sans font-semibold text-caption-1 text-label-secondary">{count}</Text>
-          </View>
-          <Text className="font-sans text-footnote text-label-secondary">{line ? `${family} · ${line}` : family}</Text>
+          <HStack isWrapping gap={CARD.titleGap} rowGap={0}>
+            <Text variant="headline">{name}</Text>
+            <Text variant="caption1" weight="semibold" tone="muted">
+              {count}
+            </Text>
+          </HStack>
+          <Text variant="footnote" tone="muted">
+            {line ? `${family} · ${line}` : family}
+          </Text>
         </View>
-      </View>
+      </HStack>
       {children}
     </View>
   );
@@ -126,6 +134,7 @@ export function SizeChip({
   const metaInk = isOn ? colors.primaryForeground : colors.labelSecondary;
   const isProgress = tone === "downloading" || tone === "stopped";
   const chip = (
+    // A View, not an HStack: the menu measures the chip through its ref.
     <View
       ref={anchor}
       className="flex-row items-center rounded-full"
@@ -138,9 +147,9 @@ export function SizeChip({
         ...(isLifted || tone === "unfit" ? { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.separator } : {}),
       }}
     >
-      {tone === "selected" ? <Check size={m.chipGlyph} color={ink} strokeWidth={strokeWidth.heavy} /> : null}
+      {tone === "selected" ? <Icon icon={Check} size={m.chipGlyph} color={ink} stroke="heavy" /> : null}
       {tone === "preparing" ? <Spinner size={m.chipGlyph} color={ink} /> : null}
-      <Text className="font-sans font-semibold text-footnote" style={{ color: ink }}>
+      <Text variant="footnote" weight="semibold" style={{ color: ink }}>
         {label}
       </Text>
       {isProgress ? (
@@ -154,15 +163,17 @@ export function SizeChip({
               style={{ width: `${percent}%`, height: m.chipProgressHeight }}
             />
           </View>
-          <Text className={tone === "stopped" ? "font-sans font-medium text-footnote text-label-secondary" : "font-sans font-medium text-footnote text-primary"}>
+          <Text variant="footnote" weight="medium" tone={tone === "stopped" ? "muted" : "accent"}>
             {percent}%
           </Text>
         </>
       ) : null}
       {tone === "offer" ? (
-        <Text className="font-sans font-medium text-footnote text-primary">{bytesLabel}</Text>
+        <Text variant="footnote" weight="medium" tone="accent">
+          {bytesLabel}
+        </Text>
       ) : bytesLabel && !isProgress ? (
-        <Text className="font-sans font-medium text-footnote" style={{ color: metaInk }}>
+        <Text variant="footnote" weight="medium" style={{ color: metaInk }}>
           {bytesLabel}
         </Text>
       ) : null}
@@ -218,7 +229,7 @@ interface ChipStatusProps {
 export function ChipStatus({ text, testID }: ChipStatusProps): React.ReactElement | null {
   if (!text) return null;
   return (
-    <Text className="font-sans text-caption-1 text-label-secondary" style={{ paddingLeft: STATUS_INDENT }} testID={testID}>
+    <Text variant="caption1" tone="muted" style={{ paddingLeft: STATUS_INDENT }} testID={testID}>
       {text}
     </Text>
   );
@@ -238,17 +249,19 @@ interface StoppedNoteProps {
 }
 const NOTE = componentLayout.modelPicker.stoppedNote;
 // Why a download stopped, and the one thing to do about it.
-export function StoppedNote({ icon: Icon, tint, text, actionLabel, actionIcon, onAction, retry, testID }: StoppedNoteProps): React.ReactElement {
+export function StoppedNote({ icon, tint, text, actionLabel, actionIcon, onAction, retry, testID }: StoppedNoteProps): React.ReactElement {
   const m = useSheetMetrics();
   return (
-    <View style={{ paddingLeft: STATUS_INDENT, gap: NOTE.gap }} testID={testID}>
-      <View className="flex-row" style={{ gap: NOTE.iconGap }}>
+    <Stack gap={NOTE.gap} style={{ paddingLeft: STATUS_INDENT }} testID={testID}>
+      <HStack align="stretch" gap={NOTE.iconGap}>
         <View style={{ paddingTop: NOTE.iconTop }}>
-          <Icon size={m.noteGlyph} color={tint} strokeWidth={strokeWidth.heavy} />
+          <Icon icon={icon} size={m.noteGlyph} color={tint} stroke="heavy" />
         </View>
-        <Text className="flex-1 font-sans text-footnote text-label-secondary">{text}</Text>
-      </View>
-      <View className="flex-row flex-wrap" style={{ gap: NOTE.gap }}>
+        <Text variant="footnote" tone="muted" className="flex-1">
+          {text}
+        </Text>
+      </HStack>
+      <HStack isWrapping align="stretch" gap={NOTE.gap}>
         <Button variant="primary" size="sm" icon={actionIcon} onPress={onAction}>
           {actionLabel}
         </Button>
@@ -257,7 +270,7 @@ export function StoppedNote({ icon: Icon, tint, text, actionLabel, actionIcon, o
             {retry.label}
           </Button>
         ) : null}
-      </View>
-    </View>
+      </HStack>
+    </Stack>
   );
 }

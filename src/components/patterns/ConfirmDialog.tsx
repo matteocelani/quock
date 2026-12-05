@@ -2,13 +2,7 @@
 
 import clsx from "clsx";
 import React, { useEffect } from "react";
-import {
-  BackHandler,
-  Pressable as RNPressable,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { BackHandler, Pressable as RNPressable, TextInput, View } from "react-native";
 import CircleX from "lucide-react-native/icons/circle-x";
 import Animated, {
   FadeIn,
@@ -18,26 +12,24 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import { useDevice } from "@/lib/device/DeviceProvider";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import { baseAnimationDurationMs, surfaceSpring } from "@/lib/design/motion";
+import { HStack } from "@/components/ui/HStack";
+import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
-import {
-  boxShadow,
-  componentLayout,
-  iconSize,
-  motion,
-  strokeWidth,
-  zLayer,
-} from "@/lib/design/tokens";
+import { Text } from "@/components/ui/Text";
+import type { Tone } from "@/components/ui/vocabulary";
+import { useDevice } from "@/lib/device/DeviceProvider";
+import { boxShadow, componentLayout, motion, zLayer } from "@/lib/design/tokens";
 
 export interface ConfirmDialogProps {
-  visible: boolean;
+  isOpen: boolean;
   title: string;
   message?: string;
   confirmLabel?: string;
   cancelLabel?: string;
-  destructive?: boolean;
+  // destructive = a red label on the neutral fill; iOS alerts never paint a solid red action.
+  tone?: Extract<Tone, "default" | "destructive">;
   onConfirm: () => void;
   onCancel: () => void;
   // When provided, renders a single-line input above the actions (e.g. rename flow). Value is controlled by the caller.
@@ -47,7 +39,7 @@ export interface ConfirmDialogProps {
   inputMaxLength?: number;
   // The keyboard's Done confirms, as an iOS rename alert does; it is off while the confirm action is.
   isSubmitOnDone?: boolean;
-  confirmDisabled?: boolean;
+  isConfirmDisabled?: boolean;
   // "stacked" puts the confirm action above the cancel one, for labels too long to share a row.
   actionLayout?: "inline" | "stacked";
   // Lines the title may take before it is cut; one unless the title is a sentence.
@@ -55,37 +47,37 @@ export interface ConfirmDialogProps {
   testID?: string;
 }
 
+// The label's ink: the accent action's white, or a tone on the neutral fill.
+type AlertInk = "onAccent" | "default" | "destructive";
+
 interface AlertActionProps {
   label: string;
   onPress: () => void;
-  surfaceClass: string;
-  labelClass: string;
-  disabled?: boolean;
+  ink: AlertInk;
+  isDisabled?: boolean;
   isStacked?: boolean;
 }
 // iOS 27 alert action pill — the 48pt alert tier sits between Button md/lg, so the alert owns its
 // action recipe as the one sanctioned exception to the <Button>-for-CTAs rule (AGENTS.md §How to add things).
-function AlertAction({
-  label,
-  onPress,
-  surfaceClass,
-  labelClass,
-  disabled = false,
-  isStacked = false,
-}: AlertActionProps): React.ReactElement {
+function AlertAction({ label, onPress, ink, isDisabled = false, isStacked = false }: AlertActionProps): React.ReactElement {
+  const colors = useThemeColors();
   return (
     // Surface lives on the wrapper: Pressable paints className on two nested views, which would double a translucent fill.
     <View
-      className={clsx(!isStacked && "flex-1", "rounded-full overflow-hidden", surfaceClass)}
+      className={clsx(!isStacked && "flex-1", "rounded-full overflow-hidden", ink === "onAccent" ? "bg-primary" : "bg-fill-secondary")}
       // Every alert action takes the 48pt alert tier, stacked or side by side (the kit's q-dialog actions).
       style={{ height: componentLayout.alertDialog.buttonHeight }}
     >
       <Pressable
         onPress={onPress}
-        isDisabled={disabled}
+        isDisabled={isDisabled}
         className="flex-1 items-center justify-center"
       >
-        <Text className={clsx("font-sans font-semibold text-body", labelClass)}>
+        <Text
+          weight="semibold"
+          tone={ink === "destructive" ? "destructive" : "default"}
+          style={ink === "onAccent" ? { color: colors.primaryForeground } : undefined}
+        >
           {label}
         </Text>
       </Pressable>
@@ -94,12 +86,12 @@ function AlertAction({
 }
 
 export function ConfirmDialog({
-  visible,
+  isOpen,
   title,
   message,
   confirmLabel = "Confirm",
   cancelLabel = "Cancel",
-  destructive = false,
+  tone = "default",
   onConfirm,
   onCancel,
   inputValue,
@@ -107,7 +99,7 @@ export function ConfirmDialog({
   inputPlaceholder,
   inputMaxLength,
   isSubmitOnDone = false,
-  confirmDisabled = false,
+  isConfirmDisabled = false,
   actionLayout = "inline",
   titleLines = 1,
   testID,
@@ -116,23 +108,22 @@ export function ConfirmDialog({
   const colors = useThemeColors();
   const field = componentLayout.alertDialog.field;
   // Sized from the alert region; centring stays with the parent, which shrinks above the keyboard (OverlayHost will own it).
-  const { alert } = useDevice().regions;
-  const D = componentLayout.alertDialog;
+  const alertWidth = useDevice().regions.alert.width;
   // Card scales from motion.scaleDialogFrom to 1 on a spring, giving the modal a confident pop on entrance.
-  const scale = useSharedValue(visible ? 1 : motion.scaleDialogFrom);
-  const cardOpacity = useSharedValue(visible ? 1 : 0);
+  const scale = useSharedValue(isOpen ? 1 : motion.scaleDialogFrom);
+  const cardOpacity = useSharedValue(isOpen ? 1 : 0);
   useEffect(() => {
     scale.value = withSpring(
-      visible ? 1 : motion.scaleDialogFrom,
+      isOpen ? 1 : motion.scaleDialogFrom,
       surfaceSpring,
     );
-    cardOpacity.value = withTiming(visible ? 1 : 0, {
+    cardOpacity.value = withTiming(isOpen ? 1 : 0, {
       duration: baseAnimationDurationMs,
     });
-  }, [visible, scale, cardOpacity]);
+  }, [isOpen, scale, cardOpacity]);
   // Drawn inline over a page, the dialog takes Android's back itself, or back would pop the page under it.
   useEffect(() => {
-    if (!visible) return;
+    if (!isOpen) return;
     const subscription = BackHandler.addEventListener("hardwareBackPress", (): boolean => {
       onCancel();
       return true;
@@ -140,18 +131,17 @@ export function ConfirmDialog({
     return () => {
       subscription.remove();
     };
-  }, [visible, onCancel]);
+  }, [isOpen, onCancel]);
   const cardAnimatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
     opacity: cardOpacity.value,
   }));
-  if (!visible) return null;
+  if (!isOpen) return null;
   const cancelAction = (
     <AlertAction
       label={cancelLabel}
       onPress={onCancel}
-      surfaceClass="bg-fill-secondary"
-      labelClass="text-label"
+      ink="default"
       isStacked={actionLayout === "stacked"}
     />
   );
@@ -178,7 +168,13 @@ export function ConfirmDialog({
         style={[
           {
             width: "100%",
-            maxWidth: Math.min(Math.max(alert.width * D.widthRatio, D.widthMin), D.widthMax),
+            maxWidth: Math.min(
+              Math.max(
+                alertWidth * componentLayout.alertDialog.widthRatio,
+                componentLayout.alertDialog.widthMin,
+              ),
+              componentLayout.alertDialog.widthMax,
+            ),
             borderRadius: componentLayout.alertDialog.cornerRadius,
             boxShadow: boxShadow.sheet[resolved],
           },
@@ -207,14 +203,11 @@ export function ConfirmDialog({
                 gap: componentLayout.alertDialog.blockGap,
               }}
             >
-              <Text
-                className="font-sans font-semibold text-headline text-label text-center"
-                numberOfLines={titleLines}
-              >
+              <Text variant="headline" className="text-center" numberOfLines={titleLines}>
                 {title}
               </Text>
               {message !== undefined ? (
-                <Text className="font-sans text-subhead text-label-secondary text-center">
+                <Text variant="subhead" tone="muted" className="text-center">
                   {message}
                 </Text>
               ) : null}
@@ -222,8 +215,8 @@ export function ConfirmDialog({
             {/* Outside the text block on purpose: Apple lines the field up with the action row. One line on the
                 tertiary fill, focused as the alert opens, with a clear button while it holds text, as drawn. */}
             {onChangeInput !== undefined ? (
-              <View
-                className="flex-row items-center bg-fill-tertiary"
+              <HStack
+                className="bg-fill-tertiary"
                 style={{
                   height: field.height,
                   borderRadius: field.radius,
@@ -245,7 +238,7 @@ export function ConfirmDialog({
                         returnKeyType: "done" as const,
                         enablesReturnKeyAutomatically: true,
                         onSubmitEditing: (): void => {
-                          if (!confirmDisabled) onConfirm();
+                          if (!isConfirmDisabled) onConfirm();
                         },
                       }
                     : {})}
@@ -264,26 +257,22 @@ export function ConfirmDialog({
                     accessibilityLabel="Clear text"
                     testID="confirm-dialog-input-clear"
                   >
-                    <CircleX size={iconSize.lg} color={colors.labelTertiary} strokeWidth={strokeWidth.bold} />
+                    <Icon icon={CircleX} size="lg" color={colors.labelTertiary} />
                   </Pressable>
                 ) : null}
-              </View>
+              </HStack>
             ) : null}
             <View
               className={actionLayout === "stacked" ? undefined : "flex-row"}
               style={{ gap: componentLayout.alertDialog.buttonGap }}
             >
               {actionLayout === "stacked" ? null : cancelAction}
-              {/* Destructive role = red label on the neutral fill — iOS alerts never paint a solid red action. */}
               <AlertAction
                 label={confirmLabel}
                 onPress={onConfirm}
-                disabled={confirmDisabled}
+                isDisabled={isConfirmDisabled}
                 isStacked={actionLayout === "stacked"}
-                surfaceClass={destructive ? "bg-fill-secondary" : "bg-primary"}
-                labelClass={
-                  destructive ? "text-destructive" : "text-primary-foreground"
-                }
+                ink={tone === "destructive" ? "destructive" : "onAccent"}
               />
               {actionLayout === "stacked" ? cancelAction : null}
             </View>

@@ -2,16 +2,13 @@
 // chat's model, then hands plain data to `ModelPickerView`. Auto-dismisses on a pick.
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  ModelPickerView,
-  type PickerPage,
-  type PickerTab,
-} from "@/components/models/ModelPickerView";
+import type { PickerTab } from "@/components/models/ModelPickerChrome";
+import { ModelPickerView, type PickerPage } from "@/components/models/ModelPickerView";
 import { toAsyncStatus } from "@/lib/hooks/asyncStatus";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { modelReadyToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useOverlayStore, useOverlayStoreApi } from "@/lib/stores/overlay.store";
 import { timingsNamed } from "@/lib/design/tokens";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { useStartSignIn } from "@/modules/auth/hooks/useStartSignIn";
@@ -57,19 +54,20 @@ export function ModelPickerSheet({ visible, onClose, chatId }: ModelPickerSheetP
   const appleState = useAppleIntelligence();
   const toast = useToast();
   const pinToActiveChat = usePinModelToActiveChat();
+  const overlay = useOverlayStoreApi();
   const announceReady = useCallback(
     ({ model, totalBytes }: OnDeviceModelReady): void => {
       // The picker's row already says it while the picker is open; finished elsewhere, a toast says it and offers Use.
-      if (useUIStore.getState().modelPickerOpen) return;
+      if (overlay.getState().open?.kind === "modelPicker") return;
       toast(modelReadyToast(formatModelName(model), formatModelBytes(totalBytes), (): void => pinToActiveChat(model)));
     },
-    [pinToActiveChat, toast],
+    [overlay, pinToActiveChat, toast],
   );
   const { pull, pause, cancel, redownload } = useCreateOnDeviceModel(announceReady);
   const { remove } = useDeleteOnDeviceModel();
   const downloads = useOnDeviceDownloadsStore((s) => s.downloads);
   const preparingName = useOnDevicePreparingStore((s) => s.model);
-  const mode = useUIStore((s) => s.modelPickerMode);
+  const mode = useOverlayStore((s) => s.modelPicker.mode);
   // "default" → writes the persisted user preference; "current" → pins the model to this chat (chats.model).
   const defaultModel = useSelectedModel();
   const chat = useChatModel(chatId);
@@ -128,7 +126,7 @@ export function ModelPickerSheet({ visible, onClose, chatId }: ModelPickerSheetP
   // Opens on the tab the current model lives on, so "in use" is always in view.
   useEffect(() => {
     if (!visible) return;
-    const requested = useUIStore.getState().modelPickerTab;
+    const requested = overlay.getState().modelPicker.tab;
     const isLocalChoice = activeModel?.isOnDevice === true || removedName !== null;
     setTab((requested === "local" && !isOnDeviceEnabled ? null : requested) ?? (isLocalChoice && isOnDeviceEnabled ? "local" : "cloud"));
     // Only on open: a pick must not flip the tab under the user.

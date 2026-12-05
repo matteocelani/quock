@@ -1,8 +1,10 @@
 // The quiet line under a reply that saved or forgot a fact: what changed, Undo and Manage (Settings › Memory).
 
 import React from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { HStack } from "@/components/ui/HStack";
 import { Pressable } from "@/components/ui/Pressable";
+import { Text } from "@/components/ui/Text";
 import type { DbMemoryChange } from "@/lib/db/types";
 
 const NOTE_MIN_HEIGHT = 24;
@@ -29,15 +31,8 @@ function MemoryNoteImpl({
   onManage,
 }: MemoryNoteProps): React.ReactElement {
   return (
-    <View
-      className="flex-row items-center"
-      style={{ gap: LINK_GAP, minHeight: NOTE_MIN_HEIGHT }}
-      testID="memory-note"
-    >
-      <Text
-        className="flex-1 font-sans text-caption-1 text-label-secondary"
-        numberOfLines={2}
-      >
+    <HStack gap={LINK_GAP} style={{ minHeight: NOTE_MIN_HEIGHT }} testID="memory-note">
+      <Text variant="caption1" tone="muted" className="flex-1" numberOfLines={2}>
         {memoryNoteLabel(change)}
       </Text>
       <Pressable
@@ -48,7 +43,7 @@ function MemoryNoteImpl({
         testID="memory-undo"
       >
         <View style={{ paddingHorizontal: LINK_GAP }}>
-          <Text className="font-sans text-caption-1 font-semibold text-primary">
+          <Text variant="caption1" weight="semibold" tone="accent">
             Undo
           </Text>
         </View>
@@ -61,12 +56,12 @@ function MemoryNoteImpl({
         testID="memory-manage"
       >
         <View style={{ paddingLeft: LINK_GAP }}>
-          <Text className="font-sans text-caption-1 font-semibold text-primary">
+          <Text variant="caption1" weight="semibold" tone="accent">
             Manage
           </Text>
         </View>
       </Pressable>
-    </View>
+    </HStack>
   );
 }
 

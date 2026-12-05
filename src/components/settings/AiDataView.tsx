@@ -3,7 +3,7 @@
 
 import * as WebBrowser from "expo-web-browser";
 import React, { useCallback } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import BookUser from "lucide-react-native/icons/book-user";
 import EyeOff from "lucide-react-native/icons/eye-off";
 import Globe from "lucide-react-native/icons/globe";
@@ -17,6 +17,9 @@ import { type LucideIcon } from "lucide-react-native";
 import type { SettingsSample } from "@/components/settings/settingsSample";
 import { SettingsPage } from "@/components/settings/SettingsPage";
 import { Button } from "@/components/ui/Button";
+import { HStack } from "@/components/ui/HStack";
+import { Icon } from "@/components/ui/Icon";
+import { Text } from "@/components/ui/Text";
 import { ConfirmDialog } from "@/components/patterns/ConfirmDialog";
 import { ListRow } from "@/components/patterns/ListRow";
 import { Section } from "@/components/patterns/Section";
@@ -43,13 +46,13 @@ interface WashedIconProps {
   glyph: number;
 }
 // The status tile: the row tile's hue wash (ListRow iconTint) at the 44pt header size.
-function WashedIcon({ icon: Icon, color, box, radius, glyph }: WashedIconProps): React.ReactElement {
+function WashedIcon({ icon, color, box, radius, glyph }: WashedIconProps): React.ReactElement {
   return (
     <View
       className="items-center justify-center"
       style={{ width: box, height: box, borderRadius: radius, backgroundColor: withAlpha(color, opacity.hueWash) }}
     >
-      <Icon size={glyph} color={color} strokeWidth={2} />
+      <Icon icon={icon} size={glyph} color={color} />
     </View>
   );
 }
@@ -80,10 +83,10 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
       // design: 50-settings.html#Settings · delete all data
       overlays={
         <ConfirmDialog
-          visible={isConfirmOpen || sample?.overlay === "delete-all"}
+          isOpen={isConfirmOpen || sample?.overlay === "delete-all"}
           title="Delete all data?"
           message="This erases every chat and remembered fact on this iPhone and signs you out. It can’t be undone."
-          destructive
+          tone="destructive"
           actionLayout="stacked"
           confirmLabel="Delete All Data"
           onConfirm={confirmRevoke}
@@ -93,10 +96,7 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
       }
     >
       <Section>
-        <View
-          className="flex-row items-center"
-          style={{ paddingVertical: 14, paddingHorizontal: componentLayout.listSection.insetX, gap: 14 }}
-        >
+        <HStack gap={14} style={{ paddingVertical: 14, paddingHorizontal: componentLayout.listSection.insetX }}>
           <WashedIcon
             icon={isSharing ? ShieldCheck : ShieldOff}
             color={isSharing ? colors.green : colors.labelSecondary}
@@ -105,10 +105,8 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
             glyph={22}
           />
           <View className="flex-1" style={{ gap: 1 }}>
-            <Text className="font-sans font-semibold text-headline text-foreground">
-              {isSharing ? "Sharing is on" : "Sharing is off"}
-            </Text>
-            <Text className="font-sans text-subhead text-label-secondary">
+            <Text variant="headline">{isSharing ? "Sharing is on" : "Sharing is off"}</Text>
+            <Text variant="subhead" tone="muted">
               {isSharing
                 ? agreedOn !== null
                   ? `You agreed on ${agreedOn}.`
@@ -116,7 +114,7 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
                 : "Cloud models are off. On-device models still work."}
             </Text>
           </View>
-        </View>
+        </HStack>
       </Section>
       <Section label="Sent to Ollama Cloud for each reply">
         <ListRow icon={MessageSquareText} iconTint={colors.blue} label="Your messages" />
@@ -137,19 +135,19 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
       </Section>
       {/* design: 50-settings.html#Settings · AI data bottom */}
       {isSharing ? (
-        <Section card={false} footer="Cloud models stop; your chats stay. On-device models keep working.">
+        <Section hasCard={false} footer="Cloud models stop; your chats stay. On-device models keep working.">
           <Button variant="card" size="lg" isFullWidth onPress={stopSharing} testID="ai-data-stop">
             Stop Sharing (Use On-Device Only)
           </Button>
         </Section>
       ) : (
-        <Section card={false} footer="Opens the consent again. Cloud models work once you agree and sign in.">
+        <Section hasCard={false} footer="Opens the consent again. Cloud models work once you agree and sign in.">
           <Button variant="card" size="lg" isFullWidth onPress={startSignIn} testID="ai-data-resume">
             Review and Turn Sharing On
           </Button>
         </Section>
       )}
-      <Section card={false} footer="Erases every chat and remembered fact on this iPhone and signs you out.">
+      <Section hasCard={false} footer="Erases every chat and remembered fact on this iPhone and signs you out.">
         <Button variant="card" tone="destructive" size="lg" isFullWidth onPress={openConfirm} testID="ai-data-revoke">
           Delete All Data
         </Button>

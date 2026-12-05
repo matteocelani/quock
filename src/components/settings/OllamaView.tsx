@@ -10,6 +10,7 @@ import GithubSvg from "@/assets/icons/Github.svg";
 import XSvg from "@/assets/icons/X.svg";
 import { SettingsPage } from "@/components/settings/SettingsPage";
 import { ListRow } from "@/components/patterns/ListRow";
+import { Row } from "@/components/patterns/Row";
 import { Section } from "@/components/patterns/Section";
 import { OLLAMA_LINKS } from "@/lib/api/config";
 import { componentLayout } from "@/lib/design/tokens";
@@ -40,7 +41,7 @@ export function OllamaView(): React.ReactElement {
   }, [toast]);
   return (
     <SettingsPage title="Ollama" testID="settings-ollama">
-      <ListRow isNotice icon={Info} label={DISCLAIMER} testID="ollama-disclaimer" />
+      <Row preset="notice" icon={Info} label={DISCLAIMER} testID="ollama-disclaimer" />
       <Section label="Official channels">
         <ListRow
           renderGlyph={(color, scale): React.ReactNode => (

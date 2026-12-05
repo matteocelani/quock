@@ -10,16 +10,17 @@ import React, {
   useState,
 } from "react";
 import { LinearGradient } from "expo-linear-gradient";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
+import { ScrollView, StyleSheet, Text as RNText, View } from "react-native";
+import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { withAlpha } from "@/lib/design/color";
 import { componentLayout, timingsNamed } from "@/lib/design/tokens";
-import { useTextScale } from "@/lib/device/textScale";
 import Check from "lucide-react-native/icons/check";
 import Copy from "lucide-react-native/icons/copy";
 import { highlightCode } from "@/lib/markdown/highlight";
+import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
+import { Text } from "@/components/ui/Text";
 
 const CODE = componentLayout.codeBlock;
 
@@ -38,8 +39,8 @@ export function CodeBlock({
 }: CodeBlockProps): React.ReactElement {
   const colors = useThemeColors();
   // The glyph grows with the label beside it, as the AX3 frame draws it.
-  const copyIcon = CODE.copyIcon * useTextScale().fontScale;
-  const isLargeText = useIsLargeText();
+  const { fontScale, isLarge: isLargeText } = useTextScale();
+  const copyIcon = CODE.copyIcon * fontScale;
   const [didCopy, setDidCopy] = useState<boolean>(false);
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
@@ -85,7 +86,7 @@ export function CodeBlock({
           borderBottomColor: colors.separator,
         }}
       >
-        <Text className="font-sans text-footnote text-label-secondary">
+        <Text variant="footnote" tone="muted">
           {lang ?? "text"}
         </Text>
         <Pressable
@@ -99,11 +100,11 @@ export function CodeBlock({
           {/* A floor, not a fixed height: at accessibility sizes the label grows past 24pt and must not be clipped. */}
           <View className="flex-row items-center" style={{ minHeight: CODE.copyHeight, gap: CODE.copyGap }}>
             {didCopy ? (
-              <Check size={copyIcon} color={colors.labelSecondary} strokeWidth={CODE.copyStroke} />
+              <Icon icon={Check} size={copyIcon} stroke="medium" tone="muted" />
             ) : (
-              <Copy size={copyIcon} color={colors.labelSecondary} strokeWidth={CODE.copyStroke} />
+              <Icon icon={Copy} size={copyIcon} stroke="medium" tone="muted" />
             )}
-            <Text className="font-sans text-footnote font-medium text-label-secondary">{didCopy ? "Copied" : "Copy"}</Text>
+            <Text variant="footnote" weight="medium" tone="muted">{didCopy ? "Copied" : "Copy"}</Text>
           </View>
         </Pressable>
       </View>
@@ -113,18 +114,19 @@ export function CodeBlock({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: isLargeText ? CODE.ax.bodyPadX : CODE.bodyPadX, paddingVertical: CODE.bodyPadY }}
       >
-        {/* Code does not follow Dynamic Type past AX3's 22pt: wider lines would only scroll further sideways. */}
-        <Text
+        {/* Code does not follow Dynamic Type past AX3's 22pt: wider lines would only scroll further sideways. Not the
+            Text atom: its font-sans outranks font-mono in NativeWind's class order. */}
+        <RNText
           className="font-mono text-footnote text-foreground"
           allowFontScaling={!isLargeText}
           style={isLargeText ? { fontSize: CODE.ax.fontSize, lineHeight: CODE.ax.lineHeight } : { lineHeight: CODE.lineHeight }}
         >
           {segments.map((segment, index) => (
-            <Text key={index} style={{ color: colors.syntax[segment.kind] }}>
+            <RNText key={index} style={{ color: colors.syntax[segment.kind] }}>
               {segment.text}
-            </Text>
+            </RNText>
           ))}
-        </Text>
+        </RNText>
       </ScrollView>
       {/* Lines run on sideways under a fade into the card, so a cut line reads as "scroll", not as the end. */}
       <LinearGradient

@@ -6,7 +6,6 @@ import MaskedView from "@react-native-masked-view/masked-view";
 import React, { useCallback, useMemo } from "react";
 import {
   BackHandler,
-  Pressable as RNPressable,
   StyleSheet,
   View,
 } from "react-native";
@@ -19,9 +18,9 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import { isIOS } from "@/lib/device/platform";
 import { MENU_BAR_HEIGHT, MenuBar, type MenuBarAction } from "@/components/patterns/Menu";
 import { SpotlightGlow } from "@/components/chat/SpotlightGlow";
+import { Pressable } from "@/components/ui/Pressable";
 import type { SpotlightRect } from "@/lib/types/geometry";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
@@ -34,7 +33,8 @@ import {
   zLayer,
 } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { isIOS } from "@/lib/device/platform";
+import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { excerptMenuTop } from "@/modules/chat/lib/excerptMenuPlacement";
 
 const TOOLBAR = componentLayout.glassBar;
@@ -89,14 +89,15 @@ export const ExcerptMenu = React.memo(function ExcerptMenu({
   const { display } = useDevice().regions;
   const screenHeight = display.height;
   const screenWidth = display.width;
-  const isOpen = useUIStore((s) => s.excerptMenuOpen);
-  const unitKey = useUIStore((s) => s.excerptMenuKey);
-  const anchor = useUIStore((s) => s.excerptMenuAnchor);
-  const close = useUIStore((s) => s.closeExcerptMenu);
+  const isOpen = useOverlayStore((s) => s.open?.kind === "excerpt");
+  const unitKey = useOverlayStore((s) => s.excerpt.key);
+  const anchor = useOverlayStore((s) => s.excerpt.anchor);
+  const closeOverlay = useOverlayStore((s) => s.close);
+  const close = useCallback((): void => closeOverlay("excerpt"), [closeOverlay]);
   // Kept mounted through the exit animation, as <Sheet> does — unmounting on the flag alone would cut it off mid-fade.
   const [mounted, setMounted] = React.useState(isOpen);
   const progress = useSharedValue(0);
-  const clearHighlight = useUIStore((s) => s.clearExcerptHighlight);
+  const clearHighlight = useOverlayStore((s) => s.clearExcerptHighlight);
   // Held until the exit finishes: clearing on the flag left the rim and the undimmed hole over untinted text.
   const releaseMount = useCallback((): void => {
     setMounted(false);
@@ -214,12 +215,9 @@ export const ExcerptMenu = React.memo(function ExcerptMenu({
     >
       {/* Kit ships a "Context Menu - Dimming Overlay", and iOS lifts the pressed content above it — so the dim and its
           blur stop at the excerpt, which stays sharp and unshaded. The whole surface is the dismiss target. */}
-      <RNPressable
-        style={StyleSheet.absoluteFill}
-        accessibilityRole="button"
-        accessibilityLabel="Dismiss"
-        onPress={close}
-      />
+      <Pressable className="absolute inset-0" scale={1} accessibilityLabel="Dismiss" onPress={close}>
+        {null}
+      </Pressable>
       {isIOS() ? (
         <MaskedView
           pointerEvents="none"

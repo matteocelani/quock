@@ -108,7 +108,7 @@ function SourcesSheetImpl({
 }: SourcesSheetProps): React.ReactElement {
   return (
     // The frame keeps the thread sharp under the scrim, so the chips stay legible behind the list they open.
-    <Sheet visible={visible} onClose={onClose} snapPoints={[SOURCES_SHEET_SNAP, SOURCES_SHEET_SNAP_LARGE]} isScrimBlurred={false} hasGrabber>
+    <Sheet isOpen={visible} onClose={onClose} snapPoints={[SOURCES_SHEET_SNAP, SOURCES_SHEET_SNAP_LARGE]} isScrimBlurred={false} hasGrabber>
       <SheetHeader
         title="Sources"
         left={<IconButton variant="circle" icon={X} onPress={onClose} accessibilityLabel="Close" testID="sources-close" />}

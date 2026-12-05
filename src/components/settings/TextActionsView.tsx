@@ -2,12 +2,12 @@
 
 import { useRouter } from "expo-router";
 import React from "react";
-import { Text } from "react-native";
 import Globe from "lucide-react-native/icons/globe";
 import Sparkles from "lucide-react-native/icons/sparkles";
 import { SettingsPage } from "@/components/settings/SettingsPage";
 import { ListRow } from "@/components/patterns/ListRow";
 import { Section } from "@/components/patterns/Section";
+import { Text } from "@/components/ui/Text";
 import { componentLayout } from "@/lib/design/tokens";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { TEXT_ACTIONS, currentInstruction } from "@/modules/settings/lib/textActions";
@@ -23,10 +23,7 @@ export function TextActionsView(): React.ReactElement {
   const webSearch = useSettingsStore((s) => s.webSearchInstruction);
   return (
     <SettingsPage title="Text Actions" testID="settings-text-actions">
-      <Text
-        className="font-sans text-subhead text-label-secondary"
-        style={{ paddingHorizontal: componentLayout.listSection.insetX }}
-      >
+      <Text variant="subhead" tone="muted" style={{ paddingHorizontal: componentLayout.listSection.insetX }}>
         Select text in a reply, then choose Deep Dive or Search the Web. Quock sends your instruction with the text you
         selected.
       </Text>

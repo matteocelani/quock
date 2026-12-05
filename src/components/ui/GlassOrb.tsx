@@ -100,7 +100,7 @@ export function GlassOrb({
     borderRadius,
     overflow: "hidden",
   };
-  const dimStyle: ViewStyle = isDisabled ? { opacity: opacity.disabled } : {};
+  const dimStyle: ViewStyle = isDisabled ? { opacity: opacity.disabledIcon } : {};
   // Blur + tint + optional press-brightness; pointer-events none so taps reach the wrapper Pressable.
   const stack = (
     <>

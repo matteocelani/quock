@@ -9,15 +9,17 @@ import HardDrive from "lucide-react-native/icons/hard-drive";
 import Lock from "lucide-react-native/icons/lock";
 import WifiOff from "lucide-react-native/icons/wifi-off";
 import React, { useMemo } from "react";
-import { View } from "react-native";
 import { type LucideIcon } from "lucide-react-native";
 import { isAndroid } from "@/lib/device/platform";
 import { CHIP_INDENT, ChipStatus, FamilyCard, SizeChip } from "@/components/models/FamilyCard";
-import { useSheetMetrics } from "@/components/models/ModelRows";
+import { useSheetMetrics } from "@/components/models/sheetMetrics";
 import { AsyncContent } from "@/components/patterns/AsyncContent";
 import { ListRow } from "@/components/patterns/ListRow";
 import { Section } from "@/components/patterns/Section";
-import { componentLayout, strokeWidth } from "@/lib/design/tokens";
+import { HStack } from "@/components/ui/HStack";
+import { Icon } from "@/components/ui/Icon";
+import { Stack } from "@/components/ui/Stack";
+import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { ON_DEVICE_CATALOG } from "@/lib/onDevice/catalog";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
@@ -88,8 +90,8 @@ export const OnDeviceLibrary = React.memo(function OnDeviceLibrary({
   const byName = useMemo(() => new Map(entries.map((e) => [e.model, e])), [entries]);
   const families = useMemo(() => groupLocalModels(entries.map((e) => ({ name: e.model, bytes: e.bytes }))), [entries]);
   return (
-    <View style={{ gap: MP.libraryGap }}>
-      <View style={{ gap: MP.familyCard.gap }}>
+    <Stack gap={MP.libraryGap}>
+      <Stack gap={MP.familyCard.gap}>
         <AsyncContent
           status={isLoading ? "loading" : "ready"}
           data={families}
@@ -105,7 +107,7 @@ export const OnDeviceLibrary = React.memo(function OnDeviceLibrary({
             const hidden = hiddenSizes(f.family, f.sizes.map((s) => s.label));
             return (
               <FamilyCard key={f.family} family={f.family} count={f.sizes.length + (isFitsOnly ? 0 : hidden.length)}>
-                <View className="flex-row flex-wrap" style={{ gap: MP.chipGap, paddingLeft: CHIP_INDENT }}>
+                <HStack isWrapping align="stretch" gap={MP.chipGap} style={{ paddingLeft: CHIP_INDENT }}>
                   {f.sizes.map((s) => {
                     const entry = byName.get(s.model);
                     const download = downloads.get(s.model);
@@ -120,9 +122,9 @@ export const OnDeviceLibrary = React.memo(function OnDeviceLibrary({
                         {...(!isInstalled && !download ? { bytesLabel: formatModelBytes(s.bytes) } : {})}
                         trailing={
                           isInstalled ? (
-                            <Check size={m.noteGlyph} color={colors.toggleOn} strokeWidth={strokeWidth.strong} />
+                            <Icon icon={Check} size={m.noteGlyph} color={colors.toggleOn} stroke="strong" />
                           ) : !download ? (
-                            <ArrowDown size={m.chipGlyph} color={colors.primary} strokeWidth={strokeWidth.max} />
+                            <Icon icon={ArrowDown} size={m.chipGlyph} tone="accent" stroke="max" />
                           ) : undefined
                         }
                         onPress={
@@ -139,13 +141,13 @@ export const OnDeviceLibrary = React.memo(function OnDeviceLibrary({
                   })}
                   {/* TODO(redesign): the native catalogue drops these sizes, so they come without their size and can't be offered. */}
                   {isFitsOnly ? null : hidden.map((tag) => <SizeChip key={tag} label={tag} tone="unfit" testID={`model-unfit-${tag}`} />)}
-                </View>
+                </HStack>
                 {isFitsOnly && hidden.length > 0 ? <ChipStatus text={hiddenLine(hidden)} /> : null}
               </FamilyCard>
             );
           })}
         </AsyncContent>
-      </View>
+      </Stack>
       <Section isRaised testID="model-how-it-works">
         {HOW_IT_WORKS.filter((row) => IS_COMPACTED || row.icon !== HardDrive).map((row) => (
           <ListRow
@@ -159,6 +161,6 @@ export const OnDeviceLibrary = React.memo(function OnDeviceLibrary({
           />
         ))}
       </Section>
-    </View>
+    </Stack>
   );
 });

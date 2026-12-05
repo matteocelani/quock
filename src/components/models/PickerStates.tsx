@@ -2,7 +2,6 @@
 // link card that leads into the Ollama library.
 
 import React from "react";
-import { Text, View } from "react-native";
 import ArrowDownToLine from "lucide-react-native/icons/arrow-down-to-line";
 import CloudAlert from "lucide-react-native/icons/cloud-alert";
 import CloudIcon from "lucide-react-native/icons/cloud";
@@ -11,13 +10,14 @@ import Info from "lucide-react-native/icons/info";
 import LogIn from "lucide-react-native/icons/log-in";
 import RotateCw from "lucide-react-native/icons/rotate-cw";
 import Smartphone from "lucide-react-native/icons/smartphone";
+import { View } from "react-native";
 import { ProviderLogo } from "@/components/models/ProviderLogo";
+import { InlineNote } from "@/components/patterns/InlineNote";
+import { Row } from "@/components/patterns/Row";
 import type { StateAction, StateContent } from "@/components/patterns/StateView";
-import { Section } from "@/components/patterns/Section";
-import { ListRow } from "@/components/patterns/ListRow";
-import { componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
+import { Icon } from "@/components/ui/Icon";
+import { componentLayout } from "@/lib/design/tokens";
 import { NetworkError } from "@/lib/api/errors";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { DEVICE_NOUN } from "@/modules/models/lib/localModels";
 
 const MP = componentLayout.modelPicker;
@@ -87,11 +87,9 @@ export function noCloudModelsState(onUseLocal: UseLocal): StateContent {
 
 // One quiet line above the list, no card: used when the model in use was removed.
 export function PickerNotice({ text }: { text: string }): React.ReactElement {
-  const colors = useThemeColors();
   return (
-    <View className="flex-row items-center" style={{ gap: MP.notice.gap, paddingHorizontal: MP.notice.padX }}>
-      <Info size={iconSize.md} color={colors.labelSecondary} strokeWidth={strokeWidth.heavy} />
-      <Text className="flex-1 font-sans text-footnote text-label-secondary">{text}</Text>
+    <View style={{ paddingHorizontal: MP.notice.padX }}>
+      <InlineNote icon={Info} text={text} gap={MP.notice.gap} isFilling />
     </View>
   );
 }
@@ -105,29 +103,22 @@ interface LibraryLinkCardProps {
   testID?: string;
 }
 export function LibraryLinkCard({ title, subtitle, onPress, size = "md", testID }: LibraryLinkCardProps): React.ReactElement {
-  const colors = useThemeColors();
   const link = MP.libraryLink[size];
   return (
-    <Section isRaised hasSeparators={false}>
-      <ListRow
-        leading={
-          <ProviderLogo provider={null} size={size}>
-            <ArrowDownToLine size={link.glyph} color={colors.primary} strokeWidth={strokeWidth.bold} />
-          </ProviderLogo>
-        }
-        label={title}
-        subtitle={subtitle}
-        tone="accent"
-        titleVariant={size === "md" ? "headline" : "body"}
-        subtitleLines={1}
-        bodyGap={MP.familyCard.lineGap}
-        accessory="chevron"
-        minHeight={link.minHeight}
-        padY={link.padY}
-        padLeft={MP.rowPadX}
-        onPress={onPress}
-        testID={testID}
-      />
-    </Section>
+    <Row
+      preset="card"
+      size={size}
+      leading={
+        <ProviderLogo provider={null} size={size}>
+          <Icon icon={ArrowDownToLine} size={link.glyph} tone="accent" />
+        </ProviderLogo>
+      }
+      label={title}
+      subtitle={subtitle}
+      tone="accent"
+      accessory="chevron"
+      onPress={onPress}
+      testID={testID}
+    />
   );
 }

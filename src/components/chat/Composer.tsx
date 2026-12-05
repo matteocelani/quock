@@ -20,7 +20,7 @@ import { usePrepareOnDeviceModel } from "@/modules/models/hooks/usePrepareOnDevi
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { useSendMessage } from "@/modules/chat/hooks/useSendMessage";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
 import { useComposerImageIntake } from "@/modules/chat/hooks/useComposerImageIntake";
 import { applyVisionGate, isTotalTooLarge } from "@/modules/chat/lib/attachmentDraft";
@@ -116,10 +116,12 @@ export function Composer({
   // Search and Thinking are pill toggles, each persisted per chat (DB-backed via useChatComposerModes) so a chat keeps its own setting across switches and restarts. Capability gates what shows; the persisted preference is kept, just inert under a model without the capability.
   const { webSearchEnabled, setWebSearchEnabled, thinkEnabled, setThinkEnabled } = useChatComposerModes(chatId);
   const effectiveWebSearch = webSearchEnabled && hasWebSearch;
-  const isAttachOpen = useUIStore((s) => s.attachOpen);
-  const openAttach = useUIStore((s) => s.openAttach);
-  const closeAttach = useUIStore((s) => s.closeAttach);
-  const openModelPicker = useUIStore((s) => s.openModelPicker);
+  const isAttachOpen = useOverlayStore((s) => s.open?.kind === "attach");
+  const openAttach = useOverlayStore((s) => s.openAttach);
+  const closeOverlay = useOverlayStore((s) => s.close);
+  const closeAttach = useCallback((): void => closeOverlay("attach"), [closeOverlay]);
+  const openPicker = useOverlayStore((s) => s.openModelPicker);
+  const openModelPicker = useCallback((): void => openPicker("current"), [openPicker]);
   const hasText = text.trim().length > 0;
   // Re-validate against the live model so switching to a non-vision model flips already-attached images to invalid.
   const validatedAttachments = useMemo<UiAttachment[]>(() => applyVisionGate(attachments, hasVision), [attachments, hasVision]);

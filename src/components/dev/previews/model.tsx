@@ -16,7 +16,7 @@ import { SettingsRoot } from "@/components/settings/SettingsRoot";
 import { NetworkError } from "@/lib/api/errors";
 import { componentLayout } from "@/lib/design/tokens";
 import { APPLE_INTELLIGENCE_LABEL, APPLE_INTELLIGENCE_MODEL, type AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useOverlayStoreApi } from "@/lib/stores/overlay.store";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
 import { splitModelName } from "@/modules/models/lib/localModels";
 import { ModelPickerView } from "@/components/models/ModelPickerView";
@@ -105,10 +105,11 @@ export type Behind = { model: string | null } | "settings";
 // Home as the frames draw it behind the sheet: the header and the hero (the sheet hides the composer).
 export function Backdrop({ behind }: { behind: Behind }): React.ReactElement {
   const insets = useSafeAreaInsets();
+  const overlay = useOverlayStoreApi();
   // The header behind the sheet draws as it does with the picker open.
   useEffect(() => {
-    useUIStore.setState({ modelPickerOpen: true });
-  }, []);
+    overlay.getState().openModelPicker(overlay.getState().modelPicker.mode);
+  }, [overlay]);
   if (behind === "settings") return <SettingsRoot sample={{ name: "Alex Morgan", email: "alex@example.com", plan: "free", modelLabel: "glm-5.2" }} />;
   const name = behind.model;
   const isOnDevice = name !== null && (name.includes("-mlx") || name === APPLE_INTELLIGENCE_MODEL);
@@ -263,7 +264,7 @@ const sizeMenu: ChipMenuState = {
   items: [
     { label: "Use", icon: CircleCheck, onPress: noop },
     { label: "Set as Default", icon: Star, onPress: noop },
-    { label: "Remove “0.8b”…", icon: Trash2, isDestructive: true, onPress: noop },
+    { label: "Remove “0.8b”…", icon: Trash2, tone: "destructive", onPress: noop },
   ],
 };
 const downloadMenu: ChipMenuState = {
@@ -272,7 +273,7 @@ const downloadMenu: ChipMenuState = {
   chip: <SizeChip isLifted label="e2b" tone="downloading" percent={42} />,
   items: [
     { label: "Pause Download", icon: Pause, onPress: noop },
-    { label: "Cancel Download…", icon: CircleX, isDestructive: true, onPress: noop },
+    { label: "Cancel Download…", icon: CircleX, tone: "destructive", onPress: noop },
   ],
 };
 

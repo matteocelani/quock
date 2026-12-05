@@ -1,13 +1,16 @@
 // The foot of the chats drawer: the whole profile row opens Settings, so there is no separate gear.
 
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { Avatar } from "@/components/ui/Avatar";
+import { HStack } from "@/components/ui/HStack";
+import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
+import { Text } from "@/components/ui/Text";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
+import { componentLayout } from "@/lib/design/tokens";
 import { profileSubtitle } from "@/modules/chat/lib/profileSubtitle";
 
 export interface ChatDrawerProfileProps {
@@ -35,27 +38,26 @@ export function ChatDrawerProfile({ name, avatarUri, plan, onPress }: ChatDrawer
     >
       <Pressable onPress={onPress} accessibilityLabel={`${displayName}, ${subtitle}`} testID="chats-profile">
         {/* The row lives inside: Pressable wraps its children, so a gap or padding on it would not reach them. */}
-        <View
-          className="flex-row items-center"
+        <HStack
+          gap={layout.profileGap}
           style={{
             minHeight: layout.profileRowHeight,
             paddingLeft: layout.profilePadLeft,
             paddingRight: layout.profilePadRight,
-            gap: layout.profileGap,
             borderRadius: layout.profileRadius,
           }}
         >
           <Avatar size="md" uri={avatarUri} name={name} />
           <View className="flex-1" style={{ gap: layout.profileTextGap }}>
-            <Text className="font-sans font-semibold text-body text-foreground" numberOfLines={1}>
+            <Text weight="semibold" numberOfLines={1}>
               {displayName}
             </Text>
-            <Text className="font-sans text-footnote text-label-secondary" numberOfLines={1}>
+            <Text variant="footnote" tone="muted" numberOfLines={1}>
               {subtitle}
             </Text>
           </View>
-          <ChevronRight size={iconSize.lg} color={colors.labelTertiary} strokeWidth={strokeWidth.heavy} />
-        </View>
+          <Icon icon={ChevronRight} size="lg" stroke="heavy" color={colors.labelTertiary} />
+        </HStack>
       </Pressable>
     </View>
   );
