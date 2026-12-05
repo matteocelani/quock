@@ -33,7 +33,7 @@ import { sheetSpring } from "@/lib/design/motion";
 import { boxShadow, sheetPrimitive, timingsNamed } from "@/lib/design/tokens";
 
 import { ToastViewport } from "@/components/layout/ToastViewport";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useOverlayStore } from "@/lib/stores/overlay.store";
 
 export interface SheetProps {
   isOpen: boolean;
@@ -178,8 +178,8 @@ export function Sheet({
     // Detents are read when the sheet opens; a rotation while open keeps the one the sheet sits at.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, translateY, scrimOpacity, dragY, setMountedFromWorklet]);
-  const pushSheet = useUIStore((s) => s.pushSheet);
-  const popSheet = useUIStore((s) => s.popSheet);
+  const pushSheet = useOverlayStore((s) => s.pushSheet);
+  const popSheet = useOverlayStore((s) => s.popSheet);
   // While this sheet's Modal is mounted, suppress the main-tree toast viewport so only the sheet-hosted one paints —
   // otherwise the main-tree toast bleeds through the scrim blur as a faded duplicate beneath this sheet.
   useEffect(() => {

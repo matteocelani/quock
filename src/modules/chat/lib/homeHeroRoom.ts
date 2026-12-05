@@ -1,4 +1,5 @@
 import { componentLayout } from "@/lib/design/tokens";
+import { composerKeyboardLift } from "@/lib/device/keyboardLift";
 
 export interface HeroRoom {
   // Offsets from the screen's top and bottom edges: header bottom down to the composer stack as it rests with a one-line field.
@@ -22,13 +23,6 @@ export interface HomeHeroRoomInput {
   safeBottom: number;
   // The attach panel is open over an attachment strip: the hero leans toward the header, clear of the stacked layers.
   isCrowded?: boolean;
-}
-
-// How far the keyboard lifts the composer: its resting bottom pad gives way to the minimum one (ComposerView's keyboard
-// offset), so the composer rises less than the keyboard's height.
-export function composerKeyboardLift(keyboardHeight: number, safeBottom: number): number {
-  const minPad = componentLayout.composer.minBottomPad;
-  return keyboardHeight > 0 ? keyboardHeight - (Math.max(safeBottom, minPad) - minPad) : 0;
 }
 
 // The room the Home hero centres in, measured to where the composer stack starts.

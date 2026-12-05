@@ -13,7 +13,6 @@ import Signal from "lucide-react-native/icons/signal";
 import Wifi from "lucide-react-native/icons/wifi";
 import React, { useEffect, useRef, useState } from "react";
 import { ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
-import { useSharedValue } from "react-native-reanimated";
 import QuockSvg from "@/assets/icons/Quock.svg";
 import { ChatActionsMenu } from "@/components/chat/ChatActionsMenu";
 import { ChatHistoryView } from "@/components/chat/ChatHistoryView";
@@ -25,7 +24,7 @@ import { LinkFailedScreen } from "@/components/system/LinkFailedScreen";
 import { usePreviewFlag } from "@/components/dev/usePreviewFlag";
 import { StorageErrorScreen } from "@/components/system/StorageErrorScreen";
 import { ToastCapsule } from "@/components/patterns/Toast";
-import { FloatingHeader } from "@/components/layout/FloatingHeader";
+import { ChatHeader } from "@/components/chat/ChatHeader";
 import { Drawer } from "@/components/layout/Drawer";
 import { GlassOrb } from "@/components/ui/GlassOrb";
 import { Menu, MenuBar, type MenuSection } from "@/components/patterns/Menu";
@@ -59,7 +58,7 @@ import {
   signOutFailedToast,
 } from "@/lib/hooks/toastCatalog";
 import type { ToastOptions } from "@/lib/stores/toast.store";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useShellStoreApi } from "@/lib/stores/shell.store";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { asAttachmentId, asChatId, asMessageId, type ChatId, type MessageId } from "@/lib/types/ids";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
@@ -233,7 +232,7 @@ function ChatFrame({
       <View className="flex-1" style={{ marginTop: threadOffset }}>
         <ChatHome chatId={chatId} shouldOpenAtStart={isAtStart} {...(draft !== undefined ? { initialText: draft } : {})} />
       </View>
-      <FloatingHeader chatId={chatId} onNewChat={noop} />
+      <ChatHeader chatId={chatId} onNewChat={noop} />
       {children}
     </View>
   );
@@ -302,24 +301,23 @@ function drawerChats(): ChatSummary[] {
 // Delete Chat from the drawer: the open drawer over Home, and the Undo toast spanning the drawer (the UI store says it
 // is open, which is what the viewport reads).
 function DrawerToastFrame(): React.ReactElement {
-  const progress = useSharedValue<number>(1);
   const controller = useRef<AbortController>(new AbortController());
+  const shell = useShellStoreApi();
   useState(() => {
-    useUIStore.setState({ chatHistoryOpen: true });
+    shell.getState().openSidebar();
     return null;
   });
   useEffect(() => {
     useStreamingStore.getState().startStream(ANSWERING_CHAT, controller.current);
     return (): void => {
       useStreamingStore.getState().endStream(ANSWERING_CHAT);
-      useUIStore.setState({ chatHistoryOpen: false });
+      shell.getState().closeSidebar();
     };
-  }, []);
+  }, [shell]);
   const home = homePreviews["Home · empty"];
   return (
     <>
       <Drawer
-        progress={progress}
         isOpen
         onOpenChange={noop}
         panel={

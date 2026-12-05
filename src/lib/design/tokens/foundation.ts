@@ -62,8 +62,6 @@ export const opacity = {
   // (a reply action, the version pager, a glass orb) at DESIGN.md's 28%.
   disabled: 0.45,
   disabledIcon: 0.28,
-  // TODO(arch): ChatHome's last read of the old name; it becomes `disabled` once the screen's split lands.
-  pressDisabled: 0.45,
   half: 0.5,
   pillToggleWash: 0.12,
   dropHalo: 0.14,

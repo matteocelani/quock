@@ -7,7 +7,7 @@ import SquarePen from "lucide-react-native/icons/square-pen";
 import { GlassOrb } from "@/components/ui/GlassOrb";
 import { Pressable } from "@/components/ui/Pressable";
 import { SearchInput } from "@/components/ui/SearchInput";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useShellStore } from "@/lib/stores/shell.store";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, iconSize, size, strokeWidth } from "@/lib/design/tokens";
 
@@ -37,7 +37,7 @@ export function ChatDrawerHeader({
 }: ChatDrawerHeaderProps): React.ReactElement {
   const colors = useThemeColors();
   // ⌘F on a hardware keyboard lands here, in the field.
-  const searchFocusSignal = useUIStore((s) => s.chatSearchFocusSignal);
+  const searchFocusSignal = useShellStore((s) => s.chatSearchFocusSignal);
   return (
     <View
       style={{

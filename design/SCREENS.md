@@ -724,7 +724,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 - **Spec**: Right after Branch: Quock opens the new chat "Branch – {title}", holding the turns up to the reply that was branched, and confirms with a success toast whose second line names it and whose action goes back (Open Original). The composer is empty and ready to take the conversation another way.
 - **Code target**: `app/c/[chatId].tsx` → `MessageList`, `UserMessage`, `AssistantMessage`, `Composer`
 - **Builds with**: `Button` (`q-btn-primary` → primary, `q-btn-danger` → secondary with `tone="destructive"`: a red label on the neutral fill; `q-btn-sm` → size `sm`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card (with `tone="destructive"` for the red label); a leading glyph through `icon`) · `MessageBubble` with `role="user"` draws the bubble (color, radius, max width); `UserMessage` holds its text, actions and edit · `Composer` (`TextField` inside) · `ScrollEdgeBlur` (the scroll edge under header and composer; `variant="hard"` is a pushed page's frosted nav band, `variant="fade"` the page-colour wash alone) · `q-icon-btn` → `IconButton`; `q-icon-actions` → the action row of `UserMessage` / `AssistantMessage`; `q-icon-box` → the leading icon of `ListRow` · `AssistantMessage` · `MessageList` · `ToastCapsule`, placed by `ToastViewport`
-- **Built**: `src/components/chat/ChatHome.tsx`
+- **Built**: `src/modules/chat/hooks/useConversationActions.ts`
 
 ### Conversation · branched chat
 - **Key**: `20-conversation.html#Conversation · branched chat`

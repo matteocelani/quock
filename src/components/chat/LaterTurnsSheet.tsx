@@ -6,7 +6,7 @@ import { ActionSheet } from "@/components/patterns/ActionSheet";
 import type { LaterTurnsCopy } from "@/modules/chat/lib/laterTurnsCopy";
 
 export interface LaterTurnsSheetProps {
-  visible: boolean;
+  isOpen: boolean;
   copy: LaterTurnsCopy;
   onDeleteLater: () => void;
   onBranch: () => void;
@@ -15,14 +15,14 @@ export interface LaterTurnsSheetProps {
 
 // design: 20-conversation.html#Conversation · retry older reply
 export function LaterTurnsSheet({
-  visible,
+  isOpen,
   copy,
   onDeleteLater,
   onBranch,
   onCancel,
 }: LaterTurnsSheetProps): React.ReactElement {
   return (
-    <Sheet isOpen={visible} onClose={onCancel} snapPoints={[]} layout="bare" isScrimBlurred={false}>
+    <Sheet isOpen={isOpen} onClose={onCancel} snapPoints={[]} layout="bare" isScrimBlurred={false}>
       <ActionSheet
         message={copy.message}
         actions={[
