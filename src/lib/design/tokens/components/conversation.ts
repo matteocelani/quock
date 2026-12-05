@@ -1,3 +1,5 @@
+import { iconSize } from "@/lib/design/tokens/foundation";
+
 export const thread = {
   topGap: 12,
   turnGap: 18,
@@ -20,25 +22,19 @@ export const userBubble = {
 export const messageActions = {
   boxWidth: 36,
   boxHeight: 32,
+  icon: iconSize.lg,
   hitSlop: { top: 6, bottom: 6, left: 4, right: 4 },
   gap: 2,
   pull: -9,
   stroke: 1.75,
   labelGap: 8,
-} as const;
-
-export const replyAx = {
-  actionBoxWidth: 52,
-  actionBoxHeight: 48,
-  actionIcon: 26,
-  actionGap: 10,
+  ax: { boxWidth: 52, boxHeight: 48, icon: 26, gap: 10 },
 } as const;
 
 export const versionPager = {
   buttonWidth: 30,
   height: 34,
   icon: 15,
-  stroke: 2.4,
   offsetLeft: -8,
   // Pulls the pager in so it costs the thread no extra height.
   offsetVertical: -6,
@@ -93,7 +89,6 @@ export const codeBlock = {
   copyHeight: 24,
   copyGap: 5,
   copyIcon: 14,
-  copyStroke: 1.8,
   bodyPadX: 14,
   bodyPadY: 12,
   lineHeight: 19,

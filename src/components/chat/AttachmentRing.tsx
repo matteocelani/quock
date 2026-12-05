@@ -2,7 +2,7 @@
 // how far along it is, and a steady spin when it cannot.
 
 import React, { useEffect } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import Animated, {
   Easing,
   cancelAnimation,
@@ -12,6 +12,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Circle } from "react-native-svg";
+import { Text } from "@/components/ui/Text";
 import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
@@ -66,7 +67,7 @@ export function AttachmentRing({ progress }: AttachmentRingProps): React.ReactEl
       </Animated.View>
       {isDeterminate ? (
         <View className="absolute inset-0 items-center justify-center">
-          <Text className="font-sans font-semibold text-primary-foreground" style={{ fontSize: 11, lineHeight: 13 }}>
+          <Text variant="caption2" weight="semibold" style={{ color: colors.primaryForeground }}>
             {`${Math.round(share * 100)}%`}
           </Text>
         </View>

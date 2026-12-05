@@ -138,6 +138,11 @@ export const textScaleCap = {
   modelSheetTitle: 28 / 17,
   // Menus and the edit bar stop at twice their size; past it the menu widens toward the display instead.
   menu: 2,
+  // chat
+  // The search field's cap (31pt, as iOS caps its bars); its Cancel stops with it.
+  searchField: 1.8235,
+  // A glyph-sized badge keeps its size inside its fixed disc.
+  badge: 1,
 } as const;
 export type TextScaleCap = keyof typeof textScaleCap;
 

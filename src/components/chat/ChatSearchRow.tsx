@@ -1,9 +1,12 @@
 // A search result in the chats drawer: a title hit (match in semibold) or a message hit (title over the matching line), date trailing.
 
 import React from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { ChatRowBody } from "@/components/chat/ChatRow";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
+import { HStack } from "@/components/ui/HStack";
+import { Stack } from "@/components/ui/Stack";
+import { Text } from "@/components/ui/Text";
+import { useTextScale } from "@/lib/device/textScale";
 import { componentLayout } from "@/lib/design/tokens";
 import { formatSearchDate, type SearchHit } from "@/modules/chat/lib/chatTimestamp";
 
@@ -20,7 +23,8 @@ export function ChatSearchRow({ hit, now, onTap }: ChatSearchRowProps): React.Re
   const label = chat.title.length > 0 ? chat.title : chat.excerpt;
   const date = formatSearchDate(chat.updatedAt, now);
   // At accessibility sizes the date moves under the title, as Mail stacks it, so the title keeps the width.
-  const isLargeText = useIsLargeText();
+  const { isLarge: isLargeText } = useTextScale();
+  const Line = isLargeText ? Stack : HStack;
   const snippetText = snippet !== null ? `${snippet.before}${snippet.match}${snippet.after}` : null;
   return (
     <View style={{ marginHorizontal: LAYOUT.rowInset }}>
@@ -31,27 +35,24 @@ export function ChatSearchRow({ hit, now, onTap }: ChatSearchRowProps): React.Re
         testID={`chat-search-${chat.id}`}
       >
         <View style={{ gap: LAYOUT.searchLineGap }}>
-          <View
-            className={isLargeText ? undefined : "flex-row items-center"}
-            style={{ gap: isLargeText ? LAYOUT.searchLineGap : snippet !== null ? LAYOUT.searchDateGap : LAYOUT.rowGap }}
-          >
-            <Text className={isLargeText ? "font-sans text-body text-foreground" : "flex-1 font-sans text-body text-foreground"} numberOfLines={1}>
+          <Line gap={isLargeText ? LAYOUT.searchLineGap : snippet !== null ? LAYOUT.searchDateGap : LAYOUT.rowGap}>
+            <Text className={isLargeText ? undefined : "flex-1"} numberOfLines={1}>
               {title !== null ? (
                 <>
                   {title.before}
-                  <Text className="font-semibold">{title.match}</Text>
+                  <Text weight="semibold">{title.match}</Text>
                   {title.after}
                 </>
               ) : (
                 label
               )}
             </Text>
-            <Text className="font-sans text-footnote text-label-secondary">{date}</Text>
-          </View>
+            <Text variant="footnote" tone="muted">{date}</Text>
+          </Line>
           {snippet !== null ? (
-            <Text className="font-sans text-subhead text-label-secondary" numberOfLines={1}>
+            <Text variant="subhead" tone="muted" numberOfLines={1}>
               {snippet.before}
-              <Text className="font-semibold text-foreground">{snippet.match}</Text>
+              <Text weight="semibold" tone="default">{snippet.match}</Text>
               {snippet.after}
             </Text>
           ) : null}

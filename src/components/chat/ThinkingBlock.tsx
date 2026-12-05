@@ -2,7 +2,7 @@
 // Open while it streams, collapsed once the answer lands or the turn is past.
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text as RNText, View } from "react-native";
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
@@ -15,12 +15,15 @@ import Brain from "lucide-react-native/icons/brain";
 import Check from "lucide-react-native/icons/check";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
+import { HStack } from "@/components/ui/HStack";
+import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
 import { ShimmerText } from "@/components/ui/ShimmerText";
 import { Spinner } from "@/components/ui/Spinner";
+import { Text } from "@/components/ui/Text";
 import { thoughtLabel } from "@/components/chat/replyCopy";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, iconSize, timings } from "@/lib/design/tokens";
+import { componentLayout, timings } from "@/lib/design/tokens";
 import { springEasing } from "@/lib/design/motion";
 import {
   extendStepStarts,
@@ -55,11 +58,9 @@ const ROW_GAP = 6;
 const BODY_TOP = 12;
 const BODY_BOTTOM = 4;
 const HEADER_ICON_SIZE = 15;
-const HEADER_ICON_STROKE = 1.8;
 const STEP_CHECK_SIZE = 12;
 const STEP_CHECK_STROKE = 2.8;
 const STEP_CHEVRON_SIZE = 13;
-const STEP_CHEVRON_STROKE = 2.2;
 const LIVE_LINES_SHOWN = 2;
 const EMPTY_STARTS: readonly number[] = [];
 
@@ -168,31 +169,25 @@ function StepRow({
           accessibilityLabel={step.title}
           accessibilityState={{ expanded: isOpen }}
         >
-          <View
-            className="flex-row items-center"
-            style={{ minHeight: layout.titleHeight, gap: ROW_GAP }}
-          >
-            <Text className="flex-1 font-sans text-subhead font-medium text-foreground">
+          <HStack gap={ROW_GAP} style={{ minHeight: layout.titleHeight }}>
+            <Text variant="subhead" weight="medium" className="flex-1">
               {step.title}
             </Text>
             {seconds !== null && !isActive ? (
-              <Text className="font-sans text-caption-1 text-label-secondary">
+              <Text variant="caption1" tone="muted">
                 {`${seconds}s`}
               </Text>
             ) : null}
-            <Chevron
-              size={STEP_CHEVRON_SIZE}
-              color={colors.labelTertiary}
-              strokeWidth={STEP_CHEVRON_STROKE}
-            />
-          </View>
+            <Icon icon={Chevron} size={STEP_CHEVRON_SIZE} stroke="heavy" color={colors.labelTertiary} />
+          </HStack>
         </Pressable>
         {isOpen && lines.length > 0 ? (
           <View style={{ paddingTop: layout.bodyTop, gap: layout.bodyGap }}>
             {lines.map((line, index) => (
               <Text
                 key={index}
-                className="font-sans text-footnote text-label-secondary"
+                variant="footnote"
+                tone="muted"
                 style={{ lineHeight: layout.bodyLineHeight }}
                 selectable
               >
@@ -288,20 +283,21 @@ function ThinkingBlockImpl({
         accessibilityState={{ expanded: open }}
         testID="thinking-block-toggle"
       >
-        <View
-          className="flex-row items-center rounded-full bg-fill-tertiary"
+        <HStack
+          gap={ROW_GAP}
+          className="rounded-full bg-fill-tertiary"
           style={{
             minHeight: componentLayout.thinkingPill.height,
             paddingLeft: componentLayout.thinkingPill.padLeft,
             paddingRight: componentLayout.thinkingPill.padRight,
-            gap: ROW_GAP,
           }}
         >
           {/* Live work is marked in the signature ink; once landed the glyph settles to tertiary. */}
-          <Brain
+          <Icon
+            icon={Brain}
             size={HEADER_ICON_SIZE}
+            stroke="medium"
             color={liveThinking ? colors.signatureInk : colors.labelTertiary}
-            strokeWidth={HEADER_ICON_STROKE}
           />
           <View>
             <ShimmerText
@@ -312,16 +308,13 @@ function ThinkingBlockImpl({
             />
           </View>
           {suffix !== null ? (
-            <Text className="font-sans text-base text-label-secondary">
+            // 14pt, off the iOS ramp: it matches the shimmering label beside it.
+            <RNText className="font-sans text-base text-label-secondary">
               {suffix}
-            </Text>
+            </RNText>
           ) : null}
-          <Chevron
-            size={iconSize.sm}
-            color={colors.labelTertiary}
-            strokeWidth={STEP_CHEVRON_STROKE}
-          />
-        </View>
+          <Icon icon={Chevron} size="sm" stroke="heavy" color={colors.labelTertiary} />
+        </HStack>
       </Pressable>
       {open && steps !== null ? (
         <View
@@ -371,7 +364,8 @@ function ThinkingBlockImpl({
           {paragraphs.map((paragraph, index) => (
             <Text
               key={index}
-              className="font-sans text-footnote text-label-secondary"
+              variant="footnote"
+              tone="muted"
               style={{ lineHeight: componentLayout.thinkingSteps.bodyLineHeight }}
               selectable
               testID={index === 0 ? "thinking-block-body" : undefined}

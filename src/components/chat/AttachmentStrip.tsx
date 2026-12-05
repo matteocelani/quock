@@ -2,9 +2,12 @@
 // items outgrow it, and carries the one line that speaks for the whole pile (too large together).
 
 import React from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import CircleAlert from "lucide-react-native/icons/circle-alert";
 import { AttachmentChip } from "@/components/chat/AttachmentChip";
+import { HStack } from "@/components/ui/HStack";
+import { Icon } from "@/components/ui/Icon";
+import { Text } from "@/components/ui/Text";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { boxShadow, componentLayout } from "@/lib/design/tokens";
 import { invalidReasonLines, TOTAL_TOO_LARGE_TEXT } from "@/modules/chat/lib/attachmentLabel";
@@ -58,10 +61,10 @@ export function AttachmentStrip({ attachments, isTotalTooLarge, onRemove }: Atta
         })}
       </ScrollView>
       {isTotalTooLarge ? (
-        <View className="flex-row items-center" style={{ gap: STRIP.reason.gap, paddingLeft: STRIP.reason.padLeft }}>
-          <CircleAlert size={STRIP.reason.glyph} color={colors.destructive} strokeWidth={STRIP.reason.stroke} />
-          <Text className="flex-1 font-sans font-medium text-caption-1 text-foreground">{TOTAL_TOO_LARGE_TEXT}</Text>
-        </View>
+        <HStack gap={STRIP.reason.gap} style={{ paddingLeft: STRIP.reason.padLeft }}>
+          <Icon icon={CircleAlert} size={STRIP.reason.glyph} stroke="heavy" tone="destructive" />
+          <Text variant="caption1" weight="medium" className="flex-1">{TOTAL_TOO_LARGE_TEXT}</Text>
+        </HStack>
       ) : null}
     </View>
   );

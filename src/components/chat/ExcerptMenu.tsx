@@ -7,7 +7,6 @@ import React, { useCallback, useMemo } from "react";
 import {
   BackHandler,
   Platform,
-  Pressable as RNPressable,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -23,6 +22,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { MENU_BAR_HEIGHT, MenuBar, type MenuBarAction } from "@/components/patterns/Menu";
 import { SpotlightGlow } from "@/components/chat/SpotlightGlow";
+import { Pressable } from "@/components/ui/Pressable";
 import type { SpotlightRect } from "@/lib/types/geometry";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
@@ -213,12 +213,9 @@ export const ExcerptMenu = React.memo(function ExcerptMenu({
     >
       {/* Kit ships a "Context Menu - Dimming Overlay", and iOS lifts the pressed content above it — so the dim and its
           blur stop at the excerpt, which stays sharp and unshaded. The whole surface is the dismiss target. */}
-      <RNPressable
-        style={StyleSheet.absoluteFill}
-        accessibilityRole="button"
-        accessibilityLabel="Dismiss"
-        onPress={close}
-      />
+      <Pressable className="absolute inset-0" scale={1} accessibilityLabel="Dismiss" onPress={close}>
+        {null}
+      </Pressable>
       {Platform.OS === "ios" ? (
         <MaskedView
           pointerEvents="none"

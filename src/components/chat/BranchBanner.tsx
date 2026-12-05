@@ -1,13 +1,14 @@
 // "Branched from {title} ›" at the top of a branch's thread; opens the chat it was branched from.
 
 import React from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import GitBranch from "lucide-react-native/icons/git-branch";
+import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
-import { componentLayout, strokeWidth } from "@/lib/design/tokens";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
+import { Text } from "@/components/ui/Text";
+import { useTextScale } from "@/lib/device/textScale";
+import { componentLayout } from "@/lib/design/tokens";
 import type { ChatId } from "@/lib/types/ids";
 
 export interface BranchBannerProps {
@@ -22,8 +23,7 @@ export function BranchBanner({
   parentTitle,
   onOpenParent,
 }: BranchBannerProps): React.ReactElement {
-  const colors = useThemeColors();
-  const isLarge = useIsLargeText();
+  const { isLarge } = useTextScale();
   const handlePress = React.useCallback((): void => {
     onOpenParent(parentId);
   }, [onOpenParent, parentId]);
@@ -39,21 +39,13 @@ export function BranchBanner({
           className="flex-row items-center justify-center"
           style={{ minHeight: componentLayout.branchBanner.height, gap: componentLayout.branchBanner.gap }}
         >
-          <GitBranch
-            size={componentLayout.branchBanner.icon}
-            color={colors.labelSecondary}
-            strokeWidth={strokeWidth.bold}
-          />
+          <Icon icon={GitBranch} size={componentLayout.branchBanner.icon} stroke="bold" tone="muted" />
           {/* One run of text, so a large text size wraps it under itself instead of pushing it off the screen. */}
-          <Text className="shrink font-sans text-footnote text-label-secondary text-center" numberOfLines={isLarge ? 3 : 1}>
+          <Text variant="footnote" tone="muted" className="shrink text-center" numberOfLines={isLarge ? 3 : 1}>
             {"Branched from "}
-            <Text className="font-semibold text-foreground">{parentTitle}</Text>
+            <Text weight="semibold" tone="default">{parentTitle}</Text>
           </Text>
-          <ChevronRight
-            size={componentLayout.branchBanner.icon}
-            color={colors.labelSecondary}
-            strokeWidth={strokeWidth.heavy}
-          />
+          <Icon icon={ChevronRight} size={componentLayout.branchBanner.icon} stroke="heavy" tone="muted" />
         </View>
       </Pressable>
     </View>

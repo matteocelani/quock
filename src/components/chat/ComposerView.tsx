@@ -3,7 +3,7 @@
 // here comes in as props; Composer.tsx wires it to the chat.
 
 import React, { useCallback, useEffect, useState } from "react";
-import { StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent, type ViewStyle } from "react-native";
+import { StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -23,16 +23,19 @@ import Plus from "lucide-react-native/icons/plus";
 import X from "lucide-react-native/icons/x";
 import { AttachmentStrip } from "@/components/chat/AttachmentStrip";
 import { GlassOrb } from "@/components/ui/GlassOrb";
+import { HStack } from "@/components/ui/HStack";
+import { Icon } from "@/components/ui/Icon";
 import { IconButton, useIconCircleSize } from "@/components/ui/IconButton";
 import { PillToggle } from "@/components/ui/PillToggle";
 import { Pressable } from "@/components/ui/Pressable";
 import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
+import { Text } from "@/components/ui/Text";
 import { TextField } from "@/components/ui/TextField";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
+import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { withAlpha } from "@/lib/design/color";
 import { pressSpring, springEasing } from "@/lib/design/motion";
-import { boxShadow, componentLayout, iconSize, opacity, strokeWidth, zLayer } from "@/lib/design/tokens";
+import { boxShadow, componentLayout, opacity, zLayer } from "@/lib/design/tokens";
 import { COMPOSER_MAX_LINES, COMPOSER_SEND_MORPH_DURATION_MS } from "@/modules/chat/constants";
 import type { UiAttachment } from "@/modules/chat/types";
 
@@ -143,8 +146,7 @@ export function ComposerView({
   }, [isKeyboardVisible]);
   const isSendArmed = isStopMode || isSendEnabled;
   // At accessibility sizes the field, its line and the round controls grow with the text, as the AX3 frame draws them.
-  const isLarge = useIsLargeText();
-  const { fontScale } = useWindowDimensions();
+  const { isLarge, fontScale } = useTextScale();
   const fieldLineHeight = Math.round(COMPOSER.inputLineHeight * fontScale);
   const buttonSize = useIconCircleSize("md");
   // Cross-fade + spring scale on the send/stop morph; the spring lets the new icon "settle" into shape.
@@ -177,7 +179,7 @@ export function ComposerView({
   // rest, to the drop frame's 102pt.
   const borderWidth = isDropTarget ? CARD.dropBorder : StyleSheet.hairlineWidth;
   const inset = isDropTarget ? CARD.dropBorder - CARD.frameBorder : 0;
-  const padTop = CARD.padTop + (isLarge ? CARD.ax.padTopGrow : 0);
+  const padTop = isLarge ? CARD.ax.padTop : CARD.padTop;
   const sendBg = isSendArmed ? colors.foreground : colors.fillTertiary;
   const sendGlyph = isSendArmed ? colors.background : colors.labelTertiary;
   return (
@@ -202,19 +204,13 @@ export function ComposerView({
         {isModelMissing ? (
           <View className="items-center" style={{ marginBottom: CARD.hintGap, paddingHorizontal: CARD.sidePad }}>
             <GlassOrb variant="regular" isInteractive onPress={onPickModel} borderRadius={999} accessibilityLabel="Choose a model to start">
-              <View
-                className="flex-row items-center"
-                style={{
-                  minHeight: CARD.hint.height,
-                  paddingVertical: CARD.hint.padY,
-                  paddingLeft: CARD.hint.padLeft,
-                  paddingRight: CARD.hint.padRight,
-                  gap: CARD.hint.gap,
-                }}
+              <HStack
+                gap={CARD.hint.gap}
+                style={{ minHeight: CARD.hint.height, paddingVertical: CARD.hint.padY, paddingLeft: CARD.hint.padLeft, paddingRight: CARD.hint.padRight }}
               >
-                <CircleDashed size={CARD.hint.glyph} color={colors.labelSecondary} strokeWidth={strokeWidth.heavy} />
-                <Text className="font-sans text-footnote font-medium text-label-secondary">Choose a model to start</Text>
-              </View>
+                <Icon icon={CircleDashed} size={CARD.hint.glyph} stroke="heavy" tone="muted" />
+                <Text variant="footnote" weight="medium" tone="muted">Choose a model to start</Text>
+              </HStack>
             </GlassOrb>
           </View>
         ) : null}
@@ -240,14 +236,14 @@ export function ComposerView({
             paddingRight: CARD.padRight - inset,
             paddingBottom: CARD.padBottom - inset,
             paddingLeft: CARD.padLeft - inset,
-            gap: CARD.gap + (isLarge ? CARD.ax.gapGrow : 0),
+            gap: isLarge ? CARD.ax.gap : CARD.gap,
           }}
         >
           {/* design: 20-conversation.html#Conversation · editing */}
           {isEditing ? (
-            <View className="flex-row items-center" style={{ gap: CARD.editStrip.gap, marginTop: -CARD.editStrip.pullTop, marginRight: -CARD.editStrip.pullRight }}>
-              <Pencil size={iconSize.sm} color={colors.labelSecondary} strokeWidth={strokeWidth.heavy} />
-              <Text className="flex-1 font-sans font-semibold text-footnote text-label-secondary">Editing message</Text>
+            <HStack gap={CARD.editStrip.gap} style={{ marginTop: -CARD.editStrip.pullTop, marginRight: -CARD.editStrip.pullRight }}>
+              <Icon icon={Pencil} size="sm" stroke="heavy" tone="muted" />
+              <Text variant="footnote" weight="semibold" tone="muted" className="flex-1">Editing message</Text>
               <IconButton
                 variant="circle"
                 icon={X}
@@ -257,14 +253,14 @@ export function ComposerView({
                 accessibilityLabel="Stop editing"
                 testID="composer-stop-edit"
               />
-            </View>
+            </HStack>
           ) : null}
           {/* design: 10-home.html#Home · drop image */}
           {isDropTarget ? (
-            <View className="flex-row items-center" style={{ gap: CARD.barGap, minHeight: fieldLineHeight }}>
-              <ImagePlus size={iconSize.orb} color={colors.primary} strokeWidth={strokeWidth.bold} />
-              <Text className="font-sans text-body font-semibold text-primary">Drop to attach</Text>
-            </View>
+            <HStack gap={CARD.barGap} style={{ minHeight: fieldLineHeight }}>
+              <Icon icon={ImagePlus} size="orb" tone="accent" />
+              <Text weight="semibold" tone="accent">Drop to attach</Text>
+            </HStack>
           ) : (
             <View onLayout={handleFieldLayout}>
               {/* design: 10-home.html#Home · typing */}
@@ -297,7 +293,7 @@ export function ComposerView({
             </View>
           )}
           {/* At accessibility sizes the toggles may not fit beside + and send: the row wraps instead of running off the card. */}
-          <View className={isLarge ? "flex-row flex-wrap items-center" : "flex-row items-center"} style={{ gap: CARD.barGap }}>
+          <HStack gap={CARD.barGap} isWrapping={isLarge}>
             {/* + turns into × in place while the panel is open. */}
             <IconButton
               variant="circle"
@@ -338,18 +334,20 @@ export function ComposerView({
               style={{ width: buttonSize, height: buttonSize, backgroundColor: sendBg }}
             >
               <Animated.View className="absolute items-center justify-center" style={sendStyle}>
-                <ArrowUp size={isLarge ? CARD.ax.sendGlyph : iconSize.xl} color={sendGlyph} strokeWidth={CARD.sendStroke} />
+                <Icon icon={ArrowUp} size={isLarge ? CARD.ax.sendGlyph : CARD.sendGlyph} stroke="max" color={sendGlyph} />
               </Animated.View>
               <Animated.View className="absolute items-center justify-center" style={stopStyle}>
                 <View style={{ width: CARD.stopGlyph, height: CARD.stopGlyph, borderRadius: CARD.stopGlyphRadius, backgroundColor: colors.background }} />
               </Animated.View>
             </Pressable>
-          </View>
+          </HStack>
         </View>
         </View>
         {shouldShowDisclaimer && !isKeyboardVisible ? (
           <Text
-            className="text-center font-sans text-footnote text-label-secondary"
+            variant="footnote"
+            tone="muted"
+            className="text-center"
             style={{ marginTop: CARD.disclaimerGapTop, marginBottom: CARD.disclaimerGapBottom }}
           >
             Quock can make mistakes. Check important info.
@@ -375,7 +373,7 @@ export function ComposerView({
                 className="items-center justify-center"
                 style={{ width: componentLayout.floatingHeader.orbHeight, height: componentLayout.floatingHeader.orbHeight }}
               >
-                <ArrowDown size={iconSize.xl} color={colors.foreground} strokeWidth={strokeWidth.bold} />
+                <Icon icon={ArrowDown} size="xl" />
               </View>
             </GlassOrb>
           </View>
