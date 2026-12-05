@@ -13,7 +13,7 @@ import { type LucideIcon } from "lucide-react-native";
 import { CHIP_INDENT, ChipStatus, FamilyCard, SizeChip } from "@/components/models/FamilyCard";
 import { useSheetMetrics } from "@/components/models/sheetMetrics";
 import { AsyncContent } from "@/components/patterns/AsyncContent";
-import { ListRow } from "@/components/patterns/ListRow";
+import { Row } from "@/components/patterns/Row";
 import { Section } from "@/components/patterns/Section";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
@@ -147,15 +147,7 @@ export const OnDeviceLibrary = React.memo(function OnDeviceLibrary({
       </Stack>
       <Section isRaised testID="model-how-it-works">
         {HOW_IT_WORKS.filter((row) => IS_COMPACTED || row.icon !== HardDrive).map((row) => (
-          <ListRow
-            key={row.title}
-            icon={row.icon}
-            label={row.title}
-            subtitle={row.text}
-            titleVariant="subhead"
-            bodyGap={MP.familyCard.lineGap}
-            minHeight={MP.howItWorks.minHeight}
-          />
+          <Row key={row.title} preset="fact" icon={row.icon} label={row.title} subtitle={row.text} />
         ))}
       </Section>
     </Stack>

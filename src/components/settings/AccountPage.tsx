@@ -7,7 +7,7 @@ import Mail from "lucide-react-native/icons/mail";
 import User from "lucide-react-native/icons/user";
 import type { SettingsSample } from "@/components/settings/settingsSample";
 import { SettingsPage } from "@/components/settings/SettingsPage";
-import { ListRow } from "@/components/patterns/ListRow";
+import { Row } from "@/components/patterns/Row";
 import { Section } from "@/components/patterns/Section";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { formatPlanLabel } from "@/modules/settings/lib/accountFacts";
@@ -24,9 +24,9 @@ export function AccountPage({ sample }: { sample?: SettingsSample }): React.Reac
     <SettingsPage title="Account" testID="settings-account">
       {hasFacts ? (
         <Section label="Ollama account">
-          {name.length > 0 ? <ListRow icon={User} label="Name" value={name} /> : null}
-          {email.length > 0 ? <ListRow icon={Mail} label="Email" value={email} /> : null}
-          {plan !== null ? <ListRow icon={Crown} label="Plan" value={plan} isValueBadge /> : null}
+          {name.length > 0 ? <Row icon={User} label="Name" value={name} /> : null}
+          {email.length > 0 ? <Row icon={Mail} label="Email" value={email} /> : null}
+          {plan !== null ? <Row icon={Crown} label="Plan" value={plan} isValueBadge /> : null}
         </Section>
       ) : null}
     </SettingsPage>

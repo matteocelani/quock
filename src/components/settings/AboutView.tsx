@@ -11,7 +11,7 @@ import Share from "lucide-react-native/icons/share";
 import Star from "lucide-react-native/icons/star";
 import GithubSvg from "@/assets/icons/Github.svg";
 import { SettingsPage } from "@/components/settings/SettingsPage";
-import { ListRow } from "@/components/patterns/ListRow";
+import { Row } from "@/components/patterns/Row";
 import { Section } from "@/components/patterns/Section";
 import { Stack } from "@/components/ui/Stack";
 import { Text } from "@/components/ui/Text";
@@ -39,9 +39,9 @@ export function AboutView({ sample }: { sample?: SettingsSample }): React.ReactE
         </Stack>
       </Stack>
       <Section label="Community">
-        <ListRow icon={Share} label="Share Quock" onPress={share} />
-        <ListRow icon={Star} label="Rate Quock" accessory="external" onPress={rate} />
-        <ListRow
+        <Row icon={Share} label="Share Quock" onPress={share} />
+        <Row icon={Star} label="Rate Quock" accessory="external" onPress={rate} />
+        <Row
           renderGlyph={(color, scale): React.ReactNode => (
             <GithubSvg width={componentLayout.listSection.brandGlyph * scale} height={componentLayout.listSection.brandGlyph * scale} color={color} />
           )}
@@ -51,13 +51,13 @@ export function AboutView({ sample }: { sample?: SettingsSample }): React.ReactE
         />
       </Section>
       <Section label="Help and legal">
-        <ListRow icon={LifeBuoy} label="Support" accessory="external" onPress={openSupport} />
-        <ListRow icon={Lock} label="Privacy Policy" accessory="external" onPress={openPrivacy} />
-        <ListRow icon={FileText} label="Terms of Service" accessory="external" onPress={openTerms} />
-        <ListRow icon={Info} label="Version" value={sample?.versionLabel ?? versionLabel} />
+        <Row icon={LifeBuoy} label="Support" accessory="external" onPress={openSupport} />
+        <Row icon={Lock} label="Privacy Policy" accessory="external" onPress={openPrivacy} />
+        <Row icon={FileText} label="Terms of Service" accessory="external" onPress={openTerms} />
+        <Row icon={Info} label="Version" value={sample?.versionLabel ?? versionLabel} />
       </Section>
       <Section label="Ollama" footer="Quock isn’t affiliated with or endorsed by Ollama, Inc.">
-        <ListRow
+        <Row
           icon={MessagesSquare}
           label="Official channels"
           accessory="chevron"

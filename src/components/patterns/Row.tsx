@@ -1,5 +1,6 @@
 // Row presets over ListRow, so a screen names the kind of row instead of its geometry. list = a grouped list's row
-// (inside a Section) · card = one row on its own raised card · inset = a sheet's row at its 14pt inset · notice = .q-notice.
+// (inside a Section) · card = one row on its own raised card · inset = a sheet's row at its 14pt inset · fact = a row
+// stating one fact over its line (How it works) · notice = .q-notice.
 
 import { type LucideIcon } from "lucide-react-native";
 import React from "react";
@@ -12,14 +13,15 @@ import { Text } from "@/components/ui/Text";
 import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
-export type RowPreset = "list" | "card" | "inset" | "notice";
+export type RowPreset = "list" | "card" | "inset" | "fact" | "notice";
 
 type RowContent = Omit<ListRowProps, "minHeight" | "padY" | "padLeft" | "bodyGap" | "titleVariant">;
 
 export interface RowProps extends RowContent {
   preset?: RowPreset;
-  // A card row's tier: md leads a list (Get more models), sm follows results (Search the library).
-  size?: "sm" | "md";
+  // A list row's tier: sm a one-line fact row (Memory), md the 52pt settings row, lg a row whose subtitle runs several
+  // lines (Text Actions). A card row takes sm or md: md leads a list (Get more models), sm follows results.
+  size?: "sm" | "md" | "lg";
 }
 
 const R = componentLayout.row;
@@ -27,14 +29,14 @@ const R = componentLayout.row;
 export function Row({ preset = "list", size = "md", ...content }: RowProps): React.ReactElement {
   if (preset === "notice") return <NoticeBody icon={content.icon} label={content.label} testID={content.testID} accessibilityLabel={content.accessibilityLabel} />;
   if (preset === "card") {
-    const card = R.card[size];
+    const card = R.card[size === "sm" ? "sm" : "md"];
     return (
       <Section isRaised hasSeparators={false}>
         <ListRow
           subtitleLines={1}
           {...content}
-          titleVariant={size === "md" ? "headline" : "body"}
-          bodyGap={R.card.lineGap}
+          titleVariant={size === "sm" ? "body" : "headline"}
+          bodyGap={R.lineGap}
           minHeight={card.minHeight}
           padY={card.padY}
           padLeft={R.sheetInsetX}
@@ -43,6 +45,9 @@ export function Row({ preset = "list", size = "md", ...content }: RowProps): Rea
     );
   }
   if (preset === "inset") return <ListRow {...content} padLeft={R.sheetInsetX} />;
+  if (preset === "fact") return <ListRow {...content} titleVariant="subhead" bodyGap={R.lineGap} minHeight={R.fact.minHeight} />;
+  if (size === "sm") return <ListRow {...content} minHeight={R.list.sm.minHeight} />;
+  if (size === "lg") return <ListRow {...content} padY={R.list.lg.padY} bodyGap={R.list.lg.bodyGap} />;
   return <ListRow {...content} />;
 }
 

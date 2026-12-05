@@ -20,7 +20,7 @@ import type { SettingsSample } from "@/components/settings/settingsSample";
 import { ThemeMenu } from "@/components/settings/ThemeMenu";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
-import { ListRow } from "@/components/patterns/ListRow";
+import { Row } from "@/components/patterns/Row";
 import { Pressable } from "@/components/ui/Pressable";
 import { Section } from "@/components/patterns/Section";
 import { Stack } from "@/components/ui/Stack";
@@ -188,9 +188,9 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
         </Stack>
       </Pressable>
       <Section label="Models">
-        <ListRow icon={Sparkles} label="Default model" value={modelLabel} accessory="chevron" onPress={openModelPicker} />
+        <Row icon={Sparkles} label="Default model" value={modelLabel} accessory="chevron" onPress={openModelPicker} />
         {sample !== undefined || isOnDeviceSupported() ? (
-          <ListRow
+          <Row
             icon={Smartphone}
             label="On-device models"
             subtitle={onDeviceSummary}
@@ -200,14 +200,14 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
         ) : null}
       </Section>
       <Section label="Chat" footer={isAnswerNotificationSupported ? ANSWER_NOTIFICATION_FOOTNOTE : undefined}>
-        <ListRow
+        <Row
           icon={TextCursorInput}
           label="Text actions"
           value={formatCustomCount(customCount)}
           accessory="chevron"
           onPress={(): void => router.push("/settings/text-actions")}
         />
-        <ListRow
+        <Row
           icon={BookUser}
           label="Memory"
           value={formatMemoryValue(isMemoryEnabled)}
@@ -218,7 +218,7 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
       </Section>
       <Section label="Appearance">
         <View ref={themeRowRef} collapsable={false}>
-          <ListRow
+          <Row
             icon={SunMoon}
             label="Theme"
             value={THEME_LABELS[themeMode]}
@@ -227,24 +227,24 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
             testID="settings-theme"
           />
         </View>
-        <ListRow
+        <Row
           icon={Vibrate}
           label="Haptics"
           trailing={<Switch isOn={isHapticsEnabled} onValueChange={setHapticsEnabled} accessibilityLabel="Haptics" />}
         />
       </Section>
       <Section label="Privacy & data">
-        <ListRow
+        <Row
           icon={ShieldCheck}
           label="AI data sharing"
           accessory="chevron"
           onPress={(): void => router.push("/settings/ai-data")}
           testID="settings-ai-data"
         />
-        <ListRow icon={Trash2} label="Clear chats" value={formatChatSize(shownChatBytes)} onPress={openChooser} />
+        <Row icon={Trash2} label="Clear chats" value={formatChatSize(shownChatBytes)} onPress={openChooser} />
       </Section>
       <Section>
-        <ListRow
+        <Row
           renderGlyph={(color, scale): React.ReactNode => (
             <QuockSvg width={componentLayout.listSection.bearGlyph * scale} height={componentLayout.listSection.bearGlyph * scale} color={color} />
           )}

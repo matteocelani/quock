@@ -21,7 +21,7 @@ import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { Text } from "@/components/ui/Text";
 import { ConfirmDialog } from "@/components/patterns/ConfirmDialog";
-import { ListRow } from "@/components/patterns/ListRow";
+import { Row } from "@/components/patterns/Row";
 import { Section } from "@/components/patterns/Section";
 import { OLLAMA_LINKS } from "@/lib/api/config";
 import { withAlpha } from "@/lib/design/color";
@@ -35,8 +35,7 @@ import { useStopSharing } from "@/modules/settings/hooks/useStopSharing";
 import { useRevokeAiConsent } from "@/modules/settings/hooks/useRevokeAiConsent";
 import { formatAgreedOn } from "@/modules/settings/lib/aiData";
 
-const STATUS_BOX = 44;
-const STATUS_BOX_RADIUS = 13;
+const STATUS = componentLayout.aiDataStatus;
 
 interface WashedIconProps {
   icon: LucideIcon;
@@ -45,7 +44,7 @@ interface WashedIconProps {
   radius: number;
   glyph: number;
 }
-// The status tile: the row tile's hue wash (ListRow iconTint) at the 44pt header size.
+// The status tile: the row tile's hue wash (Row iconTint) at the 44pt header size.
 function WashedIcon({ icon, color, box, radius, glyph }: WashedIconProps): React.ReactElement {
   return (
     <View
@@ -96,15 +95,15 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
       }
     >
       <Section>
-        <HStack gap={14} style={{ paddingVertical: 14, paddingHorizontal: componentLayout.listSection.insetX }}>
+        <HStack gap={14} style={{ paddingVertical: STATUS.padY, paddingHorizontal: componentLayout.listSection.insetX }}>
           <WashedIcon
             icon={isSharing ? ShieldCheck : ShieldOff}
             color={isSharing ? colors.green : colors.labelSecondary}
-            box={STATUS_BOX}
-            radius={STATUS_BOX_RADIUS}
-            glyph={22}
+            box={STATUS.tile}
+            radius={STATUS.tileRadius}
+            glyph={STATUS.glyph}
           />
-          <View className="flex-1" style={{ gap: 1 }}>
+          <View className="flex-1" style={{ gap: STATUS.lineGap }}>
             <Text variant="headline">{isSharing ? "Sharing is on" : "Sharing is off"}</Text>
             <Text variant="subhead" tone="muted">
               {isSharing
@@ -117,21 +116,21 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
         </HStack>
       </Section>
       <Section label="Sent to Ollama Cloud for each reply">
-        <ListRow icon={MessageSquareText} iconTint={colors.blue} label="Your messages" />
-        <ListRow icon={Paperclip} iconTint={colors.blue} label="Attachments" />
-        <ListRow icon={BookUser} iconTint={colors.blue} label="Remembered facts" subtitle="When Memory is on" />
-        <ListRow icon={Globe} iconTint={colors.blue} label="Web searches" subtitle="When Search is on" />
+        <Row icon={MessageSquareText} iconTint={colors.blue} label="Your messages" />
+        <Row icon={Paperclip} iconTint={colors.blue} label="Attachments" />
+        <Row icon={BookUser} iconTint={colors.blue} label="Remembered facts" subtitle="When Memory is on" />
+        <Row icon={Globe} iconTint={colors.blue} label="Web searches" subtitle="When Search is on" />
       </Section>
       <Section label="Stored" footer="Chat history is also in your iCloud Backup, if it’s on.">
-        <ListRow icon={Smartphone} iconTint={colors.green} label="Chat history" value="This iPhone" />
-        <ListRow icon={ServerOff} iconTint={colors.green} label="Quock servers" value="None" />
-        <ListRow icon={EyeOff} iconTint={colors.green} label="Analytics" value="None" />
+        <Row icon={Smartphone} iconTint={colors.green} label="Chat history" value="This iPhone" />
+        <Row icon={ServerOff} iconTint={colors.green} label="Quock servers" value="None" />
+        <Row icon={EyeOff} iconTint={colors.green} label="Analytics" value="None" />
       </Section>
       <Section
         label="Retention and training"
         footer="How long Ollama Cloud keeps what you send, and whether it’s used for training, is up to Ollama."
       >
-        <ListRow label="Ollama’s privacy policy" tone="accent" accessory="external" onPress={openPrivacy} />
+        <Row label="Ollama’s privacy policy" tone="accent" accessory="external" onPress={openPrivacy} />
       </Section>
       {/* design: 50-settings.html#Settings · AI data bottom */}
       {isSharing ? (

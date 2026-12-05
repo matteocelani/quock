@@ -265,12 +265,6 @@
         "$type": "number",
         "$value": 14
       },
-      "howItWorks": {
-        "minHeight": {
-          "$type": "number",
-          "$value": 56
-        }
-      },
       "freeSpaceInset": {
         "$type": "number",
         "$value": 6
@@ -1807,10 +1801,6 @@
         "$type": "number",
         "$value": 12
       },
-      "linkIcon": {
-        "$type": "number",
-        "$value": 15
-      },
       "titleSwitchPad": {
         "$type": "number",
         "$value": 4
@@ -2885,11 +2875,29 @@
         "$type": "number",
         "$value": 14
       },
-      "card": {
-        "lineGap": {
-          "$type": "number",
-          "$value": 1
+      "lineGap": {
+        "$type": "number",
+        "$value": 1
+      },
+      "list": {
+        "sm": {
+          "minHeight": {
+            "$type": "number",
+            "$value": 48
+          }
         },
+        "lg": {
+          "padY": {
+            "$type": "number",
+            "$value": 12
+          },
+          "bodyGap": {
+            "$type": "number",
+            "$value": 2
+          }
+        }
+      },
+      "card": {
         "sm": {
           "minHeight": {
             "$type": "number",
@@ -2909,6 +2917,12 @@
             "$type": "number",
             "$value": 12
           }
+        }
+      },
+      "fact": {
+        "minHeight": {
+          "$type": "number",
+          "$value": 56
         }
       }
     },
@@ -2995,13 +3009,25 @@
       }
     },
     "link": {
-      "glyph": {
-        "$type": "number",
-        "$value": 13
+      "footnote": {
+        "glyph": {
+          "$type": "number",
+          "$value": 13
+        },
+        "glyphGap": {
+          "$type": "number",
+          "$value": 3
+        }
       },
-      "glyphGap": {
-        "$type": "number",
-        "$value": 3
+      "subhead": {
+        "glyph": {
+          "$type": "number",
+          "$value": 15
+        },
+        "glyphGap": {
+          "$type": "number",
+          "$value": 4
+        }
       },
       "hitSlop": {
         "top": {
@@ -3026,6 +3052,28 @@
           "$type": "number",
           "$value": 20
         }
+      }
+    },
+    "aiDataStatus": {
+      "tile": {
+        "$type": "number",
+        "$value": 44
+      },
+      "tileRadius": {
+        "$type": "number",
+        "$value": 13
+      },
+      "glyph": {
+        "$type": "number",
+        "$value": 22
+      },
+      "padY": {
+        "$type": "number",
+        "$value": 14
+      },
+      "lineGap": {
+        "$type": "number",
+        "$value": 1
       }
     }
   },
