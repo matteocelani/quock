@@ -4,7 +4,7 @@
 import * as Clipboard from "expo-clipboard";
 import * as WebBrowser from "expo-web-browser";
 import React, { useCallback } from "react";
-import { ActionSheetIOS, ScrollView, Share, StyleSheet, View } from "react-native";
+import { ActionSheetIOS, Share, StyleSheet, View } from "react-native";
 import Globe from "lucide-react-native/icons/globe";
 import X from "lucide-react-native/icons/x";
 import { isIOS } from "@/lib/device/platform";
@@ -13,8 +13,9 @@ import { ListRow } from "@/components/patterns/ListRow";
 import { Section } from "@/components/patterns/Section";
 import { Sheet } from "@/components/layout/Sheet";
 import { SheetHeader } from "@/components/layout/SheetHeader";
+import { SheetPage } from "@/components/layout/SheetPage";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, iconSize, sheetPrimitive } from "@/lib/design/tokens";
+import { iconSize, sheetPrimitive } from "@/lib/design/tokens";
 import type { DbMessageSource } from "@/lib/db/types";
 import { SOURCES_SHEET_SNAP, SOURCES_SHEET_SNAP_LARGE } from "@/modules/chat/constants";
 import { domainOf } from "@/modules/chat/lib/sources";
@@ -109,25 +110,23 @@ function SourcesSheetImpl({
   return (
     // The frame keeps the thread sharp under the scrim, so the chips stay legible behind the list they open.
     <Sheet isOpen={visible} onClose={onClose} snapPoints={[SOURCES_SHEET_SNAP, SOURCES_SHEET_SNAP_LARGE]} isScrimBlurred={false} hasGrabber>
-      <SheetHeader
-        title="Sources"
-        left={<IconButton variant="circle" icon={X} onPress={onClose} accessibilityLabel="Close" testID="sources-close" />}
-      />
-      <View style={{ height: sheetPrimitive.grabberGap }} />
-      <ScrollView
-        className="flex-1"
-        contentContainerStyle={{
-          paddingHorizontal: componentLayout.listSection.insetX,
-          paddingBottom: LIST_PAD_BOTTOM,
-        }}
-        showsVerticalScrollIndicator={false}
+      <SheetPage
+        gap={sheetPrimitive.grabberGap}
+        header={
+          <SheetHeader
+            title="Sources"
+            isInset={false}
+            left={<IconButton variant="circle" icon={X} onPress={onClose} accessibilityLabel="Close" testID="sources-close" />}
+          />
+        }
+        contentStyle={{ paddingBottom: LIST_PAD_BOTTOM }}
       >
         <Section isRaised>
           {sources.map((source) => (
             <SourceRow key={source.url} source={source} />
           ))}
         </Section>
-      </ScrollView>
+      </SheetPage>
     </Sheet>
   );
 }

@@ -7,7 +7,6 @@ import X from "lucide-react-native/icons/x";
 import { FilterRow } from "@/components/models/FilterChips";
 import { Chip } from "@/components/patterns/Chip";
 import { useSheetMetrics } from "@/components/models/sheetMetrics";
-import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
 import { SheetHeader } from "@/components/layout/SheetHeader";
 import { HStack } from "@/components/ui/HStack";
 import { IconButton } from "@/components/ui/IconButton";
@@ -22,11 +21,6 @@ import { DEVICE_NOUN, formatModelBytes } from "@/modules/models/lib/localModels"
 
 const MP = componentLayout.modelPicker;
 
-
-export function EdgeFade({ edge, color }: { edge: "top" | "bottom"; color: string }): React.ReactElement | null {
-  const height = MP.edgeFade[edge];
-  return <ScrollEdgeBlur edge={edge} height={height} intensity={0} variant="fade" fade={{ color, height }} />;
-}
 
 interface PickerHeaderProps {
   title: string;

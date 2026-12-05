@@ -10,8 +10,7 @@
 // design: 30-model.html#Model · default model
 // design: 30-model.html#Model · cloud · AX3
 
-import React, { useRef, useState } from "react";
-import { ScrollView, View } from "react-native";
+import React from "react";
 import { isIOS } from "@/lib/device/platform";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import type { CloudModel } from "@/modules/models/api/models";
@@ -20,7 +19,7 @@ import { ChipMenu, useChipMenu, type ChipMenuState } from "@/components/models/C
 import { filterLabel } from "@/components/models/FilterChips";
 import type { LocalActions } from "@/components/models/LocalFamilyCard";
 import { LocalModels } from "@/components/models/LocalModels";
-import { EdgeFade, LibraryFilters, PickerControls, PickerHeader } from "@/components/models/ModelPickerChrome";
+import { LibraryFilters, PickerControls, PickerHeader } from "@/components/models/ModelPickerChrome";
 import { CloudResults, SearchResults, type PickTarget } from "@/components/models/ModelPickerResults";
 import { OnDeviceLibrary } from "@/components/models/OnDeviceDownloadSection";
 import { cloudFailedState, noCloudModelsState, signedOutState } from "@/components/models/PickerStates";
@@ -29,8 +28,8 @@ import { useSheetMetrics } from "@/components/models/sheetMetrics";
 import { AsyncContent } from "@/components/patterns/AsyncContent";
 import { StateView } from "@/components/patterns/StateView";
 import { Sheet } from "@/components/layout/Sheet";
+import { SheetPage } from "@/components/layout/SheetPage";
 import { SearchInput } from "@/components/ui/SearchInput";
-import { Stack } from "@/components/ui/Stack";
 import { componentLayout } from "@/lib/design/tokens";
 import { useTextScale } from "@/lib/device/textScale";
 import type { AsyncStatus } from "@/lib/hooks/asyncStatus";
@@ -119,8 +118,6 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
   const m = useSheetMetrics();
   const { isLarge } = useTextScale();
   const chipMenu = useChipMenu();
-  const scrollRef = useRef<ScrollView>(null);
-  const [isScrolled, setIsScrolled] = useState(props.startsScrolled !== undefined);
   const isLibrary = page === "library";
   const needle = query.trim();
   // A query steps the tabs aside: it searches this phone and the cloud together.
@@ -259,38 +256,29 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
         </>
       }
     >
-      <Stack gap={m.listGap} className="flex-1" style={{ paddingHorizontal: componentLayout.listSection.insetX }}>
-        <PickerHeader
-          title={title}
-          isLibrary={isLibrary}
-          isDefaultMode={isDefaultMode}
-          onBack={(): void => props.onPageChange("list")}
-          onClose={props.onClose}
-        />
-        {isLarge ? null : controls}
-        <View className="flex-1" style={{ marginHorizontal: -componentLayout.listSection.insetX }}>
-          <ScrollView
-            ref={scrollRef}
-            className="flex-1"
-            {...(typeof props.startsScrolled === "number" ? { contentOffset: { x: 0, y: props.startsScrolled } } : {})}
-            onContentSizeChange={(): void => {
-              if (props.startsScrolled === "end") scrollRef.current?.scrollToEnd({ animated: false });
-            }}
-            contentContainerStyle={{ paddingHorizontal: componentLayout.listSection.insetX, paddingBottom: isCentredState ? insets.bottom : MP.listPadBottom, gap: m.listGap, flexGrow: 1 }}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            onScroll={(e): void => setIsScrolled(e.nativeEvent.contentOffset.y > 4)}
-            scrollEventThrottle={64}
-            testID="model-scroll"
-          >
-            {isLarge ? controls : null}
-            {body}
-          </ScrollView>
-          {/* The list fades into the sheet at its edges, in place of a hard cut. */}
-          {isScrolled ? <EdgeFade edge="top" color={colors.surfaceRaised} /> : null}
-          <EdgeFade edge="bottom" color={colors.surfaceRaised} />
-        </View>
-      </Stack>
+      {/* The list fades into the sheet at its edges, in place of a hard cut. */}
+      <SheetPage
+        gap={m.listGap}
+        header={
+          <>
+            <PickerHeader
+              title={title}
+              isLibrary={isLibrary}
+              isDefaultMode={isDefaultMode}
+              onBack={(): void => props.onPageChange("list")}
+              onClose={props.onClose}
+            />
+            {isLarge ? null : controls}
+          </>
+        }
+        contentStyle={{ paddingBottom: isCentredState ? insets.bottom : MP.listPadBottom, gap: m.listGap, flexGrow: 1 }}
+        fadeColor={colors.surfaceRaised}
+        {...(props.startsScrolled !== undefined ? { startsScrolled: props.startsScrolled } : {})}
+        testID="model-scroll"
+      >
+        {isLarge ? controls : null}
+        {body}
+      </SheetPage>
     </Sheet>
   );
 }

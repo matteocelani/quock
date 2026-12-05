@@ -13,7 +13,6 @@ export const modelPicker = {
   filterSummary: { gap: 4, pullUp: 4, pullDown: 2 },
   headGap: 2,
   defaultLinePull: 4,
-  edgeFade: { top: 24, bottom: 56 },
   libraryGap: 14,
   freeSpaceInset: 6,
   // Aligns the usage meters down the list.

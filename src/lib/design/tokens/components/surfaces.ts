@@ -226,4 +226,6 @@ export const sheetPrimitive = {
   headMinHeight: 36,
   headInsetX: 16,
   headTop: 14,
+  // A sheet page's list fading into the card under its header and at its foot.
+  edgeFade: { top: 24, bottom: 56 },
 } as const;
