@@ -17,6 +17,7 @@ import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { type LucideIcon } from "lucide-react-native";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
+import { Link } from "@/components/ui/Link";
 import { Pressable } from "@/components/ui/Pressable";
 import { Stack } from "@/components/ui/Stack";
 import { Text } from "@/components/ui/Text";
@@ -114,17 +115,14 @@ export function PromiseCard({
         className="self-start"
         testID={testID !== undefined ? `${testID}-details` : undefined}
       >
-        <View
-          className="flex-row items-center"
-          style={{ gap: isStacked ? AX.detailsGap : L.detailsGap, marginTop: isStacked ? 0 : L.detailsTop }}
-        >
+        <HStack style={{ gap: isStacked ? AX.detailsGap : L.detailsGap, marginTop: isStacked ? 0 : L.detailsTop }}>
           <Text variant="footnote" weight="semibold" cap={isStacked ? "fixed" : undefined} style={scale.fit(AX.details)}>
             Details
           </Text>
           <Animated.View style={chevronStyle}>
             <Icon icon={ChevronRight} size={isStacked ? scale.px(AX.chevron) : "sm"} stroke="max" tone="muted" />
           </Animated.View>
-        </View>
+        </HStack>
       </Pressable>
     ) : null;
   const panel =
@@ -146,25 +144,18 @@ export function PromiseCard({
         <Text variant="subhead" cap={isStacked ? "fixed" : undefined} style={scale.fit(AX.summary)}>
           {details.body}
         </Text>
-        {details.link !== undefined ? (
-          <Pressable
-            onPress={onOpenLink}
+        {details.link !== undefined && onOpenLink !== undefined ? (
+          <Link
+            variant="subhead"
+            icon={ArrowUpRight}
+            iconSize={isStacked ? scale.px(AX.chevron) : undefined}
+            cap={isStacked ? "fixed" : undefined}
+            textStyle={scale.fit(AX.summary)}
             accessibilityRole="link"
-            className="self-start"
+            onPress={onOpenLink}
           >
-            <HStack gap={4}>
-              <Text
-                variant="subhead"
-                weight="semibold"
-                tone="accent"
-                cap={isStacked ? "fixed" : undefined}
-                style={scale.fit(AX.summary)}
-              >
-                {details.link.label}
-              </Text>
-              <Icon icon={ArrowUpRight} size={isStacked ? scale.px(AX.chevron) : L.linkIcon} stroke="max" tone="accent" />
-            </HStack>
-          </Pressable>
+            {details.link.label}
+          </Link>
         ) : null}
       </Animated.View>
     ) : null;

@@ -26,6 +26,7 @@ import {
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout } from "@/lib/design/tokens";
 import type { MessageErrorCode } from "@/lib/db/types";
+import { deviceNoun } from "@/lib/device/idiom";
 
 const ICONS: Record<ReplyNoticeIcon, LucideIcon> = {
   "wifi-off": WifiOff,
@@ -46,7 +47,7 @@ const ACTION_LABELS: Record<ReplyNoticeAction, string> = {
   branch: "Branch",
   newChat: "New Chat",
   editMessage: "Edit Message",
-  useOnDevice: "Use a Model on This iPhone",
+  useOnDevice: `Use a Model on This ${deviceNoun()}`,
 };
 
 export interface ReplyNoticeProps extends ReplyNoticeContext {

@@ -11,7 +11,7 @@ import { useSheetMetrics } from "@/components/models/sheetMetrics";
 import { Section } from "@/components/patterns/Section";
 import { StateView } from "@/components/patterns/StateView";
 import { HStack } from "@/components/ui/HStack";
-import { Pressable } from "@/components/ui/Pressable";
+import { Link } from "@/components/ui/Link";
 import { Stack } from "@/components/ui/Stack";
 import { Text } from "@/components/ui/Text";
 import { componentLayout } from "@/lib/design/tokens";
@@ -106,11 +106,9 @@ export function CloudResults({
           <Text variant="footnote" tone="muted" testID="model-filter-summary">
             {list.matches.length} of {list.all.length} models ·
           </Text>
-          <Pressable onPress={onClearFilters} accessibilityLabel="Clear filters" testID="model-filter-clear">
-            <Text variant="footnote" weight="semibold" tone="accent">
-              Clear
-            </Text>
-          </Pressable>
+          <Link onPress={onClearFilters} accessibilityLabel="Clear filters" testID="model-filter-clear">
+            Clear
+          </Link>
         </HStack>
       ) : null}
       {activeEntry ? <InUseCard entry={activeEntry} label={isDefaultMode ? "Default" : "In use"} /> : null}

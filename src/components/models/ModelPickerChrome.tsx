@@ -17,11 +17,11 @@ import { Stack } from "@/components/ui/Stack";
 import { Text } from "@/components/ui/Text";
 import { componentLayout } from "@/lib/design/tokens";
 import type { CloudFilter } from "@/modules/models/lib/cloudList";
+import type { PickerTab } from "@/modules/models/lib/modelPicker";
 import { DEVICE_NOUN, formatModelBytes } from "@/modules/models/lib/localModels";
 
 const MP = componentLayout.modelPicker;
 
-export type PickerTab = "local" | "cloud";
 
 export function EdgeFade({ edge, color }: { edge: "top" | "bottom"; color: string }): React.ReactElement | null {
   const height = MP.edgeFade[edge];

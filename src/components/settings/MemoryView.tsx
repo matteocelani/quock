@@ -11,7 +11,7 @@ import type { SettingsSample } from "@/components/settings/settingsSample";
 import { SettingsPage } from "@/components/settings/SettingsPage";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/patterns/ConfirmDialog";
-import { ListRow } from "@/components/patterns/ListRow";
+import { Row } from "@/components/patterns/Row";
 import { Section } from "@/components/patterns/Section";
 import { Icon } from "@/components/ui/Icon";
 import { Switch } from "@/components/ui/Switch";
@@ -24,8 +24,8 @@ import type { DbMemoryFact } from "@/lib/db/types";
 import { MEMORY_MAX_FACTS } from "@/modules/chat/constants";
 import { useMemoryFacts } from "@/modules/settings/hooks/useMemoryFacts";
 import { formatFactCount } from "@/modules/settings/lib/settingsSummary";
+import { deviceNoun } from "@/lib/device/idiom";
 
-const FACT_ROW_MIN_HEIGHT = 48;
 const MEMORY_FOOTNOTE =
   "Quock remembers a few lasting facts you share and sends them to Ollama Cloud with each message, so replies fit you. Turning Memory off stops that and keeps the facts below.";
 
@@ -91,7 +91,7 @@ export function MemoryView({ sample }: { sample?: SettingsSample }): React.React
       overlays={
         <>
           <FactMenu
-            visible={menu !== null}
+            isOpen={menu !== null}
             content={menu?.fact.content ?? ""}
             anchor={menu?.anchor ?? { top: 0, bottom: 0, left: 0, width: 0 }}
             onClose={(): void => setMenu(null)}
@@ -106,7 +106,7 @@ export function MemoryView({ sample }: { sample?: SettingsSample }): React.React
             }}
           />
           <FactEditorSheet
-            visible={editor !== null}
+            isOpen={editor !== null}
             title={factTitle}
             value={draft}
             onChangeText={setDraft}
@@ -129,7 +129,7 @@ export function MemoryView({ sample }: { sample?: SettingsSample }): React.React
       }
     >
       <Section footer={MEMORY_FOOTNOTE}>
-        <ListRow
+        <Row
           icon={BookUser}
           label="Memory"
           trailing={<Switch isOn={isMemoryEnabled} onValueChange={setMemoryEnabled} accessibilityLabel="Memory" />}
@@ -138,7 +138,7 @@ export function MemoryView({ sample }: { sample?: SettingsSample }): React.React
       <Section
         label="Remembered facts"
         labelAside={formatFactCount(facts.length, MEMORY_MAX_FACTS)}
-        footer="Stored only on this iPhone. Tap a fact to edit it."
+        footer={`Stored only on this ${deviceNoun()}. Tap a fact to edit it.`}
       >
         {facts.map((fact) => (
           <View
@@ -149,22 +149,22 @@ export function MemoryView({ sample }: { sample?: SettingsSample }): React.React
             }}
             collapsable={false}
           >
-            <ListRow
+            <Row
               label={fact.content}
               titleLines={2}
               accessory="chevron"
-              minHeight={FACT_ROW_MIN_HEIGHT}
+              size="sm"
               onPress={(): void => openEditor(fact)}
               onLongPress={(): void => openMenu(fact)}
             />
           </View>
         ))}
         {isFull ? null : (
-          <ListRow
+          <Row
             leading={<Icon icon={Plus} size="xl" tone="accent" stroke="heavy" />}
             label="Add a Fact"
             tone="accent"
-            minHeight={FACT_ROW_MIN_HEIGHT}
+            size="sm"
             onPress={(): void => openEditor(null)}
             testID="memory-add"
           />

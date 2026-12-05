@@ -39,6 +39,8 @@ export interface ListRowProps {
   leading?: ReactNode;
   label: string;
   subtitle?: string;
+  // A node in the subtitle's place (a link, a spinner beside its line); the caller then gives the spoken label.
+  subtitleNode?: ReactNode;
   // Plain secondary text before the accessory. At accessibility text sizes it moves under the title.
   value?: string;
   // Draws the value as a capsule badge on the secondary fill (Plan), instead of plain text.
@@ -48,6 +50,8 @@ export interface ListRowProps {
   tone?: ListRowTone;
   onPress?: () => void;
   onLongPress?: () => void;
+  // A pickable row that is the current choice, as VoiceOver reads it.
+  isSelected?: boolean;
   // Lines the title may take before truncating; accessibility text sizes lift the limit.
   titleLines?: number;
   // Secondary text on the title line's right edge ("Custom"), for a row whose subtitle runs long.
@@ -81,6 +85,7 @@ function ListRowImpl({
   leading,
   label,
   subtitle,
+  subtitleNode,
   value,
   isValueBadge = false,
   trailing,
@@ -88,6 +93,7 @@ function ListRowImpl({
   tone = "default",
   onPress,
   onLongPress,
+  isSelected,
   titleLines = 1,
   meta,
   subtitleLines = 2,
@@ -181,11 +187,12 @@ function ListRowImpl({
             </Text>
           ) : null}
         </HStack>
-        {subtitle ? (
-          <Text variant="footnote" tone="muted" numberOfLines={isLargeText ? undefined : subtitleLines}>
-            {subtitle}
-          </Text>
-        ) : null}
+        {subtitleNode ??
+          (subtitle ? (
+            <Text variant="footnote" tone="muted" numberOfLines={isLargeText ? undefined : subtitleLines}>
+              {subtitle}
+            </Text>
+          ) : null)}
         {belowTitle !== undefined ? (
           badge !== null ? (
             <View className="items-start">{badge}</View>
@@ -210,8 +217,8 @@ function ListRowImpl({
   const spokenLabel = accessibilityLabel ?? (subtitle ? `${label}, ${subtitle}` : label);
   const spokenValue = value !== undefined ? { text: value } : undefined;
   if (!onPress && !onLongPress) {
-    // A row with its own control (a switch) stays open so the control keeps its own focus.
-    if (trailing !== undefined) return <View testID={testID}>{content}</View>;
+    // A row with its own control (a switch, a link under the title) stays open so the control keeps its own focus.
+    if (trailing !== undefined || subtitleNode !== undefined) return <View testID={testID}>{content}</View>;
     return (
       <View testID={testID} accessible accessibilityLabel={spokenLabel} accessibilityValue={spokenValue}>
         {content}
@@ -226,6 +233,7 @@ function ListRowImpl({
       accessibilityLabel={spokenLabel}
       accessibilityValue={spokenValue}
       accessibilityRole={accessory === "external" ? "link" : "button"}
+      accessibilityState={isSelected === undefined ? undefined : { selected: isSelected }}
       highlightColor={colors.fillTertiary}
     >
       {content}
@@ -240,6 +248,7 @@ interface HighlightPressableProps {
   accessibilityLabel: string;
   accessibilityValue?: { text: string };
   accessibilityRole: "button" | "link";
+  accessibilityState?: { selected: boolean };
   highlightColor: string;
   children: ReactNode;
 }

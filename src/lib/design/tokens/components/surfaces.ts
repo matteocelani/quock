@@ -111,9 +111,10 @@ export const chip = {
 } as const;
 
 // A text link: the line lifted toward the 44pt minimum target, so it stays quiet yet easy to hit.
+// The glyph follows the text's size; its gaps (3 beside a footnote, 4 beside a subhead) are drawn so, 3 off the scale.
 export const link = {
-  glyph: 13,
-  glyphGap: 3,
+  footnote: { glyph: 13, glyphGap: 3 },
+  subhead: { glyph: 15, glyphGap: 4 },
   hitSlop: { top: 10, bottom: 10, left: 4, right: 4 },
   ax: { glyph: 20 },
 } as const;
@@ -121,7 +122,21 @@ export const link = {
 // Row presets over ListRow: a card row stands alone on a raised card; a sheet's rows start at its 14pt inset.
 export const row = {
   sheetInsetX: 14,
-  card: { lineGap: 1, sm: { minHeight: 52, padY: 8 }, md: { minHeight: 60, padY: 12 } },
+  // Title to its line in a card or fact row: drawn at 1, off the space scale.
+  lineGap: 1,
+  list: { sm: { minHeight: 48 }, lg: { padY: 12, bodyGap: 2 } },
+  card: { sm: { minHeight: 52, padY: 8 }, md: { minHeight: 60, padY: 12 } },
+  fact: { minHeight: 56 },
+} as const;
+
+// AI Data's status card: the washed 44pt tile, then the headline over its line.
+export const aiDataStatus = {
+  tile: 44,
+  tileRadius: 13,
+  glyph: 22,
+  padY: 14,
+  // Headline to its line: drawn at 1, off the space scale.
+  lineGap: 1,
 } as const;
 
 export const tile = {

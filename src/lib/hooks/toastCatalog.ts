@@ -5,6 +5,7 @@
 import * as Clipboard from "expo-clipboard";
 import { Linking } from "react-native";
 import type { ToastAction, ToastOptions } from "@/lib/stores/toast.store";
+import { deviceNoun } from "@/lib/device/idiom";
 
 // iOS asks for a permission once; after a no, Settings is the one way back.
 export function openSettingsAction(): ToastAction {
@@ -72,7 +73,7 @@ export function linkFailedToast(url: string): ToastOptions {
 // Mail has no account to send from: the address goes in the body and on the clipboard.
 export function noMailAccountToast(address: string): ToastOptions {
   return {
-    title: "No Mail account on this iPhone",
+    title: `No Mail account on this ${deviceNoun()}`,
     description: `Write to ${address}.`,
     tone: "info",
     action: copyAction("Copy Address", address),
@@ -154,7 +155,7 @@ export function documentTrimmedToast(): ToastOptions {
   };
 }
 
-const SAVE_FAILED = "Quock couldn't save the change on this iPhone.";
+const SAVE_FAILED = `Quock couldn't save the change on this ${deviceNoun()}.`;
 
 // A refused tap is info: the slots are full, and the body says how to make room.
 export function attachLimitToast(kind: "images" | "files", limit: number): ToastOptions {
@@ -271,7 +272,7 @@ export function branchReadyElsewhereToast(onOpen: () => void): ToastOptions {
 export function branchFailedToast(onTryAgain: () => void): ToastOptions {
   return {
     title: "Couldn't create the branch.",
-    description: "This iPhone may be low on storage.",
+    description: `This ${deviceNoun()} may be low on storage.`,
     tone: "error",
     action: tryAgainAction(onTryAgain),
   };
@@ -288,7 +289,7 @@ export type ChatChange = "delete" | "rename" | "pin" | "unpin";
 export function chatChangeFailedToast(change: ChatChange, onRetry: () => void): ToastOptions {
   return {
     title: `Couldn't ${change} the chat.`,
-    description: "Quock couldn't save the change on this iPhone.",
+    description: SAVE_FAILED,
     tone: "error",
     action: { label: "Try Again", onPress: onRetry },
   };

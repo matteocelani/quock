@@ -9,16 +9,16 @@ import DiscordSvg from "@/assets/icons/Discord.svg";
 import GithubSvg from "@/assets/icons/Github.svg";
 import XSvg from "@/assets/icons/X.svg";
 import { SettingsPage } from "@/components/settings/SettingsPage";
-import { ListRow } from "@/components/patterns/ListRow";
 import { Row } from "@/components/patterns/Row";
 import { Section } from "@/components/patterns/Section";
 import { OLLAMA_LINKS } from "@/lib/api/config";
 import { componentLayout } from "@/lib/design/tokens";
 import { linkFailedToast, noMailAccountToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
+import { deviceNoun } from "@/lib/device/idiom";
 
 const DISCLAIMER =
-  "Quock is a third-party app: your messages go to Ollama’s servers and the replies come back to this iPhone. It isn’t affiliated with or endorsed by Ollama, Inc.";
+  `Quock is a third-party app: your messages go to Ollama’s servers and the replies come back to this ${deviceNoun()}. It isn’t affiliated with or endorsed by Ollama, Inc.`;
 
 // design: 50-settings.html#Settings · Ollama
 export function OllamaView(): React.ReactElement {
@@ -43,7 +43,7 @@ export function OllamaView(): React.ReactElement {
     <SettingsPage title="Ollama" testID="settings-ollama">
       <Row preset="notice" icon={Info} label={DISCLAIMER} testID="ollama-disclaimer" />
       <Section label="Official channels">
-        <ListRow
+        <Row
           renderGlyph={(color, scale): React.ReactNode => (
             <GithubSvg width={componentLayout.listSection.brandGlyph * scale} height={componentLayout.listSection.brandGlyph * scale} color={color} />
           )}
@@ -51,7 +51,7 @@ export function OllamaView(): React.ReactElement {
           accessory="external"
           onPress={(): void => openUrl(OLLAMA_LINKS.github)}
         />
-        <ListRow
+        <Row
           renderGlyph={(color, scale): React.ReactNode => (
             <DiscordSvg width={componentLayout.listSection.brandGlyph * scale} height={componentLayout.listSection.brandGlyph * scale} color={color} />
           )}
@@ -59,7 +59,7 @@ export function OllamaView(): React.ReactElement {
           accessory="external"
           onPress={(): void => openUrl(OLLAMA_LINKS.discord)}
         />
-        <ListRow
+        <Row
           renderGlyph={(color, scale): React.ReactNode => (
             <XSvg width={componentLayout.listSection.brandGlyphX * scale} height={componentLayout.listSection.brandGlyphX * scale} color={color} />
           )}
@@ -67,7 +67,7 @@ export function OllamaView(): React.ReactElement {
           accessory="external"
           onPress={(): void => openUrl(OLLAMA_LINKS.twitter)}
         />
-        <ListRow
+        <Row
           icon={Mail}
           label="Contact"
           subtitle={OLLAMA_LINKS.contactEmail}

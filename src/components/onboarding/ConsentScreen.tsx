@@ -23,6 +23,7 @@ import {
 } from "@/components/onboarding/consentCopy";
 import { useConsentScale } from "@/components/onboarding/useConsentScale";
 import { Heading } from "@/components/ui/Heading";
+import { Link } from "@/components/ui/Link";
 import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
 import { Stack } from "@/components/ui/Stack";
 import { Switch } from "@/components/ui/Switch";
@@ -160,9 +161,9 @@ export function ConsentScreen({
                 <Text tone="muted" className="text-center">
                   {CONSENT_SUBTITLE_LEAD}
                   {"\n"}
-                  <Text tone="accent" accessibilityRole="link" onPress={onOpenCloudDocs}>
+                  <Link isInline accessibilityRole="link" onPress={onOpenCloudDocs}>
                     {CONSENT_SUBTITLE_LINK}
-                  </Text>
+                  </Link>
                   {CONSENT_SUBTITLE_TAIL}
                 </Text>
               </Stack>

@@ -16,7 +16,6 @@ export const consent = {
   panelRadius: 16,
   panelPad: 14,
   panelGap: 12,
-  linkIcon: 15,
   // Drops the title to the switch's centre line.
   titleSwitchPad: 4,
   detailsGap: 1,

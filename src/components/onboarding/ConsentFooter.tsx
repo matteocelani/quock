@@ -7,7 +7,7 @@ import CircleAlert from "lucide-react-native/icons/circle-alert";
 import { Button } from "@/components/ui/Button";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
-import { Pressable } from "@/components/ui/Pressable";
+import { Link } from "@/components/ui/Link";
 import { Stack } from "@/components/ui/Stack";
 import { Text } from "@/components/ui/Text";
 import {
@@ -30,21 +30,25 @@ export interface LegalLinksProps {
 
 export function LegalLinks({ onOpenPrivacy, onOpenTerms, scale }: LegalLinksProps): React.ReactElement {
   const cap = scale.isStacked ? "fixed" : undefined;
+  const legal = {
+    tone: "muted",
+    weight: "regular",
+    cap,
+    textStyle: scale.fit(AX.details),
+    hitSlop: L.linkHitSlop,
+    accessibilityRole: "link",
+  } as const;
   return (
     <HStack isWrapping justify="center" gap={10} rowGap={2} style={{ paddingTop: L.linksPadTop }}>
-      <Pressable onPress={onOpenPrivacy} accessibilityRole="link" hitSlop={L.linkHitSlop}>
-        <Text variant="footnote" tone="muted" cap={cap} style={scale.fit(AX.details)}>
-          Privacy Policy
-        </Text>
-      </Pressable>
+      <Link onPress={onOpenPrivacy} {...legal}>
+        Privacy Policy
+      </Link>
       <Text variant="footnote" tone="tertiary" cap={cap} style={scale.fit(AX.details)}>
         ·
       </Text>
-      <Pressable onPress={onOpenTerms} accessibilityRole="link" hitSlop={L.linkHitSlop}>
-        <Text variant="footnote" tone="muted" cap={cap} style={scale.fit(AX.details)}>
-          Terms of Service
-        </Text>
-      </Pressable>
+      <Link onPress={onOpenTerms} {...legal}>
+        Terms of Service
+      </Link>
     </HStack>
   );
 }
