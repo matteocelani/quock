@@ -12,7 +12,8 @@ import { ComposerView } from "@/components/chat/ComposerView";
 import { EmptyState } from "@/components/chat/EmptyState";
 import { LaterTurnsSheet } from "@/components/chat/LaterTurnsSheet";
 import { PhotoViewer } from "@/components/chat/PhotoViewer";
-import { FloatingHeader, FloatingHeaderView } from "@/components/layout/FloatingHeader";
+import { ChatHeader } from "@/components/chat/ChatHeader";
+import { FloatingHeaderView } from "@/components/layout/FloatingHeader";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout } from "@/lib/design/tokens";
 import { homeHeroRoom } from "@/modules/chat/lib/homeHeroRoom";
@@ -357,7 +358,7 @@ function SeededChat({ name, turns, isThinkingOn = false, attachments, edit, over
   return (
     <View className="flex-1 bg-background">
       <ChatHome chatId={chatId} shouldOpenAtStart={edit === undefined} />
-      <FloatingHeader chatId={chatId} onNewChat={noop} />
+      <ChatHeader chatId={chatId} onNewChat={noop} />
       {isOverlayUp ? overlay : null}
     </View>
   );

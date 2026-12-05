@@ -3,11 +3,14 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import { Keyboard } from "react-native";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useOverlayStore } from "@/lib/stores/overlay.store";
+import { useShellStore } from "@/lib/stores/shell.store";
 
 // Returns the handler that tells the hook whether the field is focused.
 export function useFieldReturnAfterOverlay(refocus: () => void): (isFocused: boolean) => void {
-  const isOverlayUp = useUIStore((s) => s.chatHistoryOpen || s.openSheetCount > 0);
+  const isSidebarOpen = useShellStore((s) => s.isSidebarOpen);
+  const isSheetUp = useOverlayStore((s) => s.openSheetCount > 0);
+  const isOverlayUp = isSidebarOpen || isSheetUp;
   const isFocusedRef = useRef<boolean>(false);
   const shouldReturnRef = useRef<boolean>(false);
   const refocusRef = useRef<() => void>(refocus);

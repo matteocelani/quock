@@ -30,7 +30,6 @@ import { formatModelName } from "@/modules/models/lib/formatModelName";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { useIsNewChat } from "@/modules/chat/hooks/useIsNewChat";
 import { Pressable } from "@/components/ui/Pressable";
-import { useUIStore } from "@/lib/stores/ui.store";
 import type { ChatId } from "@/lib/types/ids";
 
 const HEADER = componentLayout.floatingHeader;
@@ -235,17 +234,22 @@ export interface FloatingHeaderProps {
   // The open chat, or null while one is being created: the orbs outlive the screen under them, so the badge falls back
   // to the global default — which is the model that chat is about to be born with anyway.
   chatId: ChatId | null;
+  isPickerOpen: boolean;
+  onOpenChats: () => void;
+  // The shell picks the mode: the default model while the chats are open, the open chat's otherwise.
+  onOpenModelPicker: () => void;
+  onMore: () => void;
   onNewChat: () => void;
 }
 
-export function FloatingHeader({ chatId, onNewChat }: FloatingHeaderProps): React.ReactElement {
-  const openChatHistory = useUIStore((s) => s.openChatHistory);
-  const openModelPicker = useUIStore((s) => s.openModelPicker);
-  // With the chats open no conversation is in focus, so the pill picks the default model instead (80 spec).
-  const openModelPickerAsDefault = useUIStore((s) => s.openModelPickerAsDefault);
-  const isDrawerOpen = useUIStore((s) => s.chatHistoryOpen);
-  const isPickerOpen = useUIStore((s) => s.modelPickerOpen);
-  const openChatMenu = useUIStore((s) => s.openChatMenu);
+export function FloatingHeader({
+  chatId,
+  isPickerOpen,
+  onOpenChats,
+  onOpenModelPicker,
+  onMore,
+  onNewChat,
+}: FloatingHeaderProps): React.ReactElement {
   const { model } = useChatModel(chatId);
   const isNewChat = useIsNewChat(chatId);
   const isApple = model !== null && isAppleIntelligenceModel(model.name);
@@ -257,9 +261,9 @@ export function FloatingHeader({ chatId, onNewChat }: FloatingHeaderProps): Reac
       isNewChat={isNewChat}
       isChatPending={chatId === null}
       isPickerOpen={isPickerOpen}
-      onOpenChats={openChatHistory}
-      onOpenModelPicker={isDrawerOpen ? openModelPickerAsDefault : openModelPicker}
-      onMore={openChatMenu}
+      onOpenChats={onOpenChats}
+      onOpenModelPicker={onOpenModelPicker}
+      onMore={onMore}
       onNewChat={onNewChat}
     />
   );

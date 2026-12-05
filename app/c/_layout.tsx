@@ -4,14 +4,14 @@
 import { Slot, useGlobalSearchParams, useRouter, useSegments } from "expo-router";
 import React, { useCallback, useEffect } from "react";
 import { Keyboard, View } from "react-native";
-import { useSharedValue } from "react-native-reanimated";
 import { ChatActionsMenu } from "@/components/chat/ChatActionsMenu";
 import { ChatHistoryPanel } from "@/components/chat/ChatHistoryPanel";
-import { FloatingHeader } from "@/components/layout/FloatingHeader";
+import { ChatHeader } from "@/components/chat/ChatHeader";
 import { ModelPickerSheet } from "@/components/models/ModelPickerSheet";
 import { NotificationReplies } from "@/components/chat/NotificationReplies";
 import { Drawer } from "@/components/layout/Drawer";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useOverlayStore } from "@/lib/stores/overlay.store";
+import { useShellStore, useShellStoreApi } from "@/lib/stores/shell.store";
 import { onKeyCommand } from "@/lib/composerIntake/composerIntake";
 import { timingsNamed } from "@/lib/design/tokens";
 import { useNotifyAsk } from "@/modules/chat/hooks/useNotifyAsk";
@@ -29,18 +29,17 @@ export default function ChatSectionLayout(): React.ReactElement {
   const { chatId: rawChatId } = useGlobalSearchParams<{ chatId?: string }>();
   const chatId: ChatId | null =
     rawChatId === undefined || rawChatId === "" ? null : asChatId(rawChatId);
-  // One value for the whole choreography: the page travels on it and the header's icon reads it, so a drag can never
-  // move one without the other. 0 closed, 1 open.
-  const drawerProgress = useSharedValue<number>(0);
-  const isDrawerOpen = useUIStore((s) => s.chatHistoryOpen);
-  const modelPickerOpen = useUIStore((s) => s.modelPickerOpen);
+  const shell = useShellStoreApi();
+  const isDrawerOpen = useShellStore((s) => s.isSidebarOpen);
+  const openChatHistory = useShellStore((s) => s.openSidebar);
+  const closeChatHistory = useShellStore((s) => s.closeSidebar);
+  const isModelPickerOpen = useOverlayStore((s) => s.open?.kind === "modelPicker");
+  const isChatMenuOpen = useOverlayStore((s) => s.open?.kind === "chatMenu");
+  const closeOverlay = useOverlayStore((s) => s.close);
+  const closeModelPicker = useCallback((): void => closeOverlay("modelPicker"), [closeOverlay]);
+  const closeChatMenu = useCallback((): void => closeOverlay("chatMenu"), [closeOverlay]);
   // Settings opens its own picker over itself, so this one steps aside while that page is on top.
   const isOverSettings = useSegments()[0] === "settings";
-  const closeModelPicker = useUIStore((s) => s.closeModelPicker);
-  const chatMenuOpen = useUIStore((s) => s.chatMenuOpen);
-  const closeChatMenu = useUIStore((s) => s.closeChatMenu);
-  const openChatHistory = useUIStore((s) => s.openChatHistory);
-  const closeChatHistory = useUIStore((s) => s.closeChatHistory);
   // Opening the drawer ends editing, as a sidebar does: the composer's keyboard would cover the panel's foot.
   useEffect(() => {
     if (isDrawerOpen) Keyboard.dismiss();
@@ -92,26 +91,25 @@ export default function ChatSectionLayout(): React.ReactElement {
   }, [router, closeChatHistory, askToNotify, chatId]);
   // ⌘N and ⌘F from a hardware keyboard; Settings on top keeps its own page. Search waits for the drawer to finish
   // opening, whose arrival puts every keyboard away.
-  const focusChatSearch = useUIStore((s) => s.focusChatSearch);
+  const focusChatSearch = useShellStore((s) => s.focusChatSearch);
   useEffect(
     () =>
       onKeyCommand((command) => {
         if (isOverSettings) return;
         if (command === "newChat") handleNewChat();
         if (command !== "searchChats") return;
-        if (useUIStore.getState().chatHistoryOpen) {
+        if (shell.getState().isSidebarOpen) {
           focusChatSearch();
           return;
         }
         openChatHistory();
         setTimeout(focusChatSearch, timingsNamed.drawerOpen);
       }),
-    [focusChatSearch, handleNewChat, isOverSettings, openChatHistory],
+    [focusChatSearch, handleNewChat, isOverSettings, openChatHistory, shell],
   );
   return (
     <View className="flex-1 bg-background">
       <Drawer
-        progress={drawerProgress}
         isOpen={isDrawerOpen}
         onOpenChange={handleOpenChange}
         panel={
@@ -125,15 +123,15 @@ export default function ChatSectionLayout(): React.ReactElement {
         }
       >
         <Slot />
-        <FloatingHeader chatId={chatId} onNewChat={handleNewChat} />
+        <ChatHeader chatId={chatId} onNewChat={handleNewChat} />
       </Drawer>
       {chatId !== null ? (
-        <ChatActionsMenu visible={chatMenuOpen} chatId={chatId} onClose={closeChatMenu} onDeleted={handleNewChat} />
+        <ChatActionsMenu visible={isChatMenuOpen} chatId={chatId} onClose={closeChatMenu} onDeleted={handleNewChat} />
       ) : null}
       {/* This belongs to the header, not to the screen: on `/c` the screen does not exist yet, and a sheet mounted
           there would leave the orbs raising a flag nobody renders — then fire it late on the next chat. */}
       <ModelPickerSheet
-        visible={modelPickerOpen && !isOverSettings}
+        visible={isModelPickerOpen && !isOverSettings}
         onClose={closeModelPicker}
         chatId={chatId}
       />

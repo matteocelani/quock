@@ -7,7 +7,6 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   clamp,
   ReduceMotion,
-  type SharedValue,
   runOnJS,
   useAnimatedStyle,
   useReducedMotion,
@@ -20,9 +19,6 @@ import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import { decelerateEasing, sheetSpring } from "@/lib/design/motion";
 
 export interface DrawerProps {
-  // Owned by the caller so other surfaces can read the SAME value — the header's icon rides it and therefore follows a
-  // drag, instead of running its own animation that only starts once the gesture is already over.
-  progress: SharedValue<number>;
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   panel: React.ReactNode;
@@ -30,7 +26,6 @@ export interface DrawerProps {
 }
 
 export function Drawer({
-  progress,
   isOpen,
   onOpenChange,
   panel,
@@ -43,6 +38,8 @@ export function Drawer({
   const panelWidth = Math.round(width * drawer.widthRatio);
   // Reduce Motion: the panel crossfades in place instead of sliding (70-system behaviour spec).
   const isReduced = useReducedMotion();
+  // 0 closed, 1 open: the panel and the scrim ride it, so a drag moves both. isOpen stays the one truth at rest.
+  const progress = useSharedValue<number>(isOpen ? 1 : 0);
   const startProgress = useSharedValue<number>(0);
   // A closed drawer only answers a pull that STARTED at the left edge, otherwise every horizontal swipe in the chat
   // would drag the screen sideways.

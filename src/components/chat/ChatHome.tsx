@@ -17,7 +17,7 @@ import { ChatScreen, type ChatComposerState, type ChatScreenGeometry } from "@/c
 import { AsyncContent } from "@/components/patterns/AsyncContent";
 import { componentLayout } from "@/lib/design/tokens";
 import { toAsyncStatus } from "@/lib/hooks/asyncStatus";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useOverlayStore } from "@/lib/stores/overlay.store";
 import type { ChatId } from "@/lib/types/ids";
 import { DEFAULT_BOTTOM_INSET } from "@/modules/chat/constants";
 import { useAttachmentDraft } from "@/modules/chat/hooks/useAttachmentDraft";
@@ -42,8 +42,8 @@ export interface ChatHomeProps {
 
 export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initialText }: ChatHomeProps): React.ReactElement {
   const router = useRouter();
-  const isAttachOpen = useUIStore((s) => s.attachOpen);
-  const closeExcerptMenu = useUIStore((s) => s.closeExcerptMenu);
+  const isAttachOpen = useOverlayStore((s) => s.open?.kind === "attach");
+  const closeOverlay = useOverlayStore((s) => s.close);
   // Attachment draft lives here because it is composer-scoped, not navigation state.
   const { attachments, add: handleAttachResult, remove: handleRemoveAttachment, clear: handleClearAttachments } = useAttachmentDraft();
   // Scroll-to-latest button lives in the composer (rides its keyboard lift); the list reports visibility here and is driven via ref.
@@ -78,9 +78,9 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
   // A refused send leaves the excerpt menu up; one that went closes it.
   const closeExcerptIf = useCallback(
     (isSent: boolean): void => {
-      if (isSent) closeExcerptMenu();
+      if (isSent) closeOverlay("excerpt");
     },
-    [closeExcerptMenu],
+    [closeOverlay],
   );
   // The native edit menu on a selected passage.
   const selectionActions = useMemo<SelectionActions>(

@@ -21,7 +21,7 @@ import { pdfTrimOf } from "@/modules/chat/lib/pdfTrim";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { Pressable } from "@/components/ui/Pressable";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
-import { usePhotoViewerStore } from "@/modules/chat/stores/photoViewer.store";
+import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import { surfaceSpring } from "@/lib/design/motion";
 import { componentLayout, timingsNamed } from "@/lib/design/tokens";
@@ -85,7 +85,7 @@ function UserMessageImpl({
   );
   const hasAttachments = picked.length > 0;
   // A tapped photo opens in the viewer the chat screen holds.
-  const openPhoto = usePhotoViewerStore((st) => st.open);
+  const openPhoto = useOverlayStore((st) => st.openPhoto);
   const isEditing = useEditMessageStore((st) => st.editing?.messageId === message.id);
   const startEdit = useEditMessageStore((st) => st.startEdit);
   // Edit rewrites the turns a running reply is still writing, so its icon rests at the unavailable tier until it lands.

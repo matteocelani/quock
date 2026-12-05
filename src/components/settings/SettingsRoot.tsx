@@ -32,7 +32,7 @@ import { useToast } from "@/lib/hooks/useToast";
 import { isAnswerNotificationSupported } from "@/lib/notifications/answerNotification";
 import { isOnDeviceSupported } from "@/lib/onDevice/onDeviceLLM";
 import { useSettingsStore } from "@/lib/stores/settings.store";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { useTheme, type ThemeMode } from "@/lib/theme/ThemeContext";
 import type { AnchorRect } from "@/lib/types/geometry";
 import { useAuth, useSignOut } from "@/modules/auth/hooks/useAuth";
@@ -78,8 +78,9 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
   const customCount = useSettingsStore((s) =>
     countCustomInstructions(s.deepDiveInstruction, s.webSearchInstruction),
   );
-  const openModelPicker = useUIStore((s) => s.openModelPickerAsDefault);
-  const openLocalModels = useUIStore((s) => s.openLocalModels);
+  const openPicker = useOverlayStore((s) => s.openModelPicker);
+  const openModelPicker = useCallback((): void => openPicker("default"), [openPicker]);
+  const openLocalModels = useCallback((): void => openPicker("default", "local"), [openPicker]);
   const selected = useSelectedModel();
   const { data: installedModels } = useListInstalledOnDeviceModels();
   const { isChooserOpen, openChooser, closeChooser, clearMine, clearDevice, totalChatBytes, deviceBytes } =

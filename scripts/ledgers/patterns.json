@@ -191,7 +191,7 @@
     "src/components/chat/PhotoViewer.tsx": 1
   },
   "file-lines": {
-    "src/components/chat/AssistantMessage.tsx": 430,
+    "src/components/chat/AssistantMessage.tsx": 429,
     "src/components/chat/ChatRow.tsx": 355,
     "src/components/chat/ComposerView.tsx": 386,
     "src/components/chat/markdown/Markdown.tsx": 590,

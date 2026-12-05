@@ -13,6 +13,9 @@ export interface AuthRouteInput {
   isOnboardingStarted: boolean;
 }
 
+// The /login step that shows Consent: Welcome's Get Started, or a later Sign In, opens it.
+export const CONSENT_STEP = "consent";
+
 export type AuthRouteTarget = "stay" | "/login" | "/c";
 
 export function resolveAuthRoute(input: AuthRouteInput): AuthRouteTarget {
