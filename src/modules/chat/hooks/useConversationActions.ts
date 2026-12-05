@@ -43,10 +43,10 @@ function warnRetry(err: unknown): void {
   console.warn("useConversationActions: retry from a toast failed", err);
 }
 
-// What an action may run beside: an edit replaces a running reply, a branch copies rows a Continue does not touch.
+// What an action may run beside: an edit replaces a running reply. A branch waits for a starting Continue, whose
+// row it would copy half-resumed.
 interface BusyExceptions {
   isStreamAllowed?: boolean;
-  isContinueAllowed?: boolean;
 }
 
 export interface UseConversationActionsArgs {
@@ -99,8 +99,8 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
     };
   }, [chatId]);
   const isBusy = useCallback(
-    ({ isStreamAllowed = false, isContinueAllowed = false }: BusyExceptions = {}): boolean =>
-      isForkingRef.current || (!isStreamAllowed && isStreaming) || (!isContinueAllowed && isContinuingRef.current),
+    ({ isStreamAllowed = false }: BusyExceptions = {}): boolean =>
+      isForkingRef.current || (!isStreamAllowed && isStreaming) || isContinuingRef.current,
     [isStreaming],
   );
   const runRetry = useCallback(
@@ -118,7 +118,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
   const runBranchRef = useRef<(id: MessageId, resume: string | null) => void>(() => undefined);
   const runBranch = useCallback(
     (upToMessageId: MessageId, resumeContent: string | null = null): void => {
-      if (isBusy({ isContinueAllowed: true })) return;
+      if (isBusy()) return;
       isForkingRef.current = true;
       setIsForking(true);
       createFork({ sourceId: chatId, upToMessageId })
