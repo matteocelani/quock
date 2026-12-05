@@ -1683,10 +1683,6 @@
         "$type": "number",
         "$value": 0.6
       },
-      "rowBodyGap": {
-        "$type": "number",
-        "$value": 1
-      },
       "rowGlyph": {
         "$type": "number",
         "$value": 17
@@ -2080,6 +2076,14 @@
       "padRight": {
         "$type": "number",
         "$value": 12
+      },
+      "gap": {
+        "$type": "number",
+        "$value": 6
+      },
+      "icon": {
+        "$type": "number",
+        "$value": 15
       }
     },
     "notice": {
@@ -2200,6 +2204,10 @@
       "gap": {
         "$type": "number",
         "$value": 4
+      },
+      "icon": {
+        "$type": "number",
+        "$value": 13
       }
     },
     "thinkingSteps": {

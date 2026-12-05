@@ -10,7 +10,7 @@ import React, {
   useState,
 } from "react";
 import { LinearGradient } from "expo-linear-gradient";
-import { ScrollView, StyleSheet, Text as RNText, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { withAlpha } from "@/lib/design/color";
@@ -114,19 +114,18 @@ export function CodeBlock({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: isLargeText ? CODE.ax.bodyPadX : CODE.bodyPadX, paddingVertical: CODE.bodyPadY }}
       >
-        {/* Code does not follow Dynamic Type past AX3's 22pt: wider lines would only scroll further sideways. Not the
-            Text atom: its font-sans outranks font-mono in NativeWind's class order. */}
-        <RNText
-          className="font-mono text-footnote text-foreground"
-          allowFontScaling={!isLargeText}
+        {/* Code does not follow Dynamic Type past AX3's 22pt: wider lines would only scroll further sideways. */}
+        <Text
+          variant="code"
+          cap={isLargeText ? "fixed" : undefined}
           style={isLargeText ? { fontSize: CODE.ax.fontSize, lineHeight: CODE.ax.lineHeight } : { lineHeight: CODE.lineHeight }}
         >
           {segments.map((segment, index) => (
-            <RNText key={index} style={{ color: colors.syntax[segment.kind] }}>
+            <Text key={index} style={{ color: colors.syntax[segment.kind] }}>
               {segment.text}
-            </RNText>
+            </Text>
           ))}
-        </RNText>
+        </Text>
       </ScrollView>
       {/* Lines run on sideways under a fade into the card, so a cut line reads as "scroll", not as the end. */}
       <LinearGradient

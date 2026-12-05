@@ -35,20 +35,14 @@ const JUSTIFY_CLASSES: Record<HStackJustify, string> = {
   between: "justify-between",
 };
 
-export function HStack({
-  gap = 0,
-  rowGap,
-  align = "center",
-  justify,
-  isWrapping = false,
-  className,
-  style,
-  children,
-  ...rest
-}: HStackProps): React.ReactElement {
+export const HStack = React.forwardRef<View, HStackProps>(function HStack(
+  { gap = 0, rowGap, align = "center", justify, isWrapping = false, className, style, children, ...rest },
+  ref,
+) {
   return (
     <View
       {...rest}
+      ref={ref}
       className={clsx(
         "flex-row",
         ALIGN_CLASSES[align],
@@ -65,4 +59,4 @@ export function HStack({
       {children}
     </View>
   );
-}
+});

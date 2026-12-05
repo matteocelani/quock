@@ -14,7 +14,7 @@ export function ChatPhotoViewer({ chatId }: { chatId: ChatId }): React.ReactElem
   useEffect(() => () => close("photo"), [chatId, close]);
   return (
     <PhotoViewer
-      visible={isOpen}
+      isOpen={isOpen}
       uri={photo?.uri ?? ""}
       filename={photo?.filename ?? ""}
       stamp={photo === null ? "" : photoStamp(photo.sentAt, new Date())}
