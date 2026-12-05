@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Keyboard, View } from "react-native";
 import Reanimated, { useAnimatedStyle } from "react-native-reanimated";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
-import { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import Search from "lucide-react-native/icons/search";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { chatsEmptyState, chatsFailedState } from "@/components/chat/chatStates";
@@ -21,6 +20,7 @@ import { groupChats, searchChats, type Bucket, type SearchHit } from "@/modules/
 import type { ChatSummary, MessageSearchHit } from "@/lib/db/types";
 import type { ChatId } from "@/lib/types/ids";
 import type { SearchHitTarget } from "@/modules/chat/types";
+import { useChatRowActions } from "@/modules/chat/hooks/useChatRowActions";
 
 // Dev only (previews): the state a frame opens in. Removed before the redesign ships.
 export interface ChatHistoryInitial {
@@ -56,11 +56,6 @@ export interface ChatHistoryViewProps {
 
 const hasNoChats = (chats: readonly ChatSummary[]): boolean => chats.length === 0;
 
-interface MenuTarget {
-  chat: ChatSummary;
-  frame: ChatRowFrame;
-}
-
 // design: 00-components.html#Components · Drawer
 // design: 40-chats.html#Chats · open
 export function ChatHistoryView({
@@ -85,14 +80,16 @@ export function ChatHistoryView({
   const { insets } = useDevice();
   const [query, setQuery] = useState<string>(initial?.query ?? "");
   const [isSearchFocused, setIsSearchFocused] = useState<boolean>(initial?.isSearchFocused ?? false);
-  const [menuTarget, setMenuTarget] = useState<MenuTarget | null>(() => {
-    const chat = initial?.menu !== undefined ? chats.find((c) => c.id === initial.menu?.chatId) : undefined;
-    return chat !== undefined && initial?.menu !== undefined ? { chat, frame: initial.menu.frame } : null;
-  });
-  const [renamingId, setRenamingId] = useState<ChatId | null>(initial?.renamingChatId ?? null);
-  const [renameValue, setRenameValue] = useState<string>(
-    initial?.renamingChatId !== undefined ? (chats.find((c) => c.id === initial.renamingChatId)?.title ?? "") : "",
+  const initialMenuChat = initial?.menu !== undefined ? chats.find((c) => c.id === initial.menu?.chatId) : undefined;
+  const initialRenaming = initial?.renamingChatId !== undefined ? chats.find((c) => c.id === initial.renamingChatId) : undefined;
+  const rowActions = useChatRowActions<ChatRowFrame>(
+    { onPin, onDelete, onRename, onShare },
+    {
+      ...(initialMenuChat !== undefined && initial?.menu !== undefined ? { menu: { chat: initialMenuChat, anchor: initial.menu.frame } } : {}),
+      ...(initial?.renamingChatId !== undefined ? { renaming: { id: initial.renamingChatId, title: initialRenaming?.title ?? "" } } : {}),
+    },
   );
+  const { menu, rename } = rowActions;
   // The space the keyboard takes, followed frame by frame: no-results centres in what it leaves.
   const { height: keyboardOffset } = useReanimatedKeyboardAnimation();
   const keyboardPadStyle = useAnimatedStyle(() => ({ paddingBottom: -keyboardOffset.value }));
@@ -133,51 +130,20 @@ export function ChatHistoryView({
     },
     [onSelectChat, trimmedQuery],
   );
-  // iOS Mail / Messages pattern — only one row's action rail open at a time.
-  const openSwipeableRef = useRef<SwipeableMethods | null>(null);
-  const handleSwipeOpen = useCallback((swipeable: SwipeableMethods | null): void => {
-    const prev = openSwipeableRef.current;
-    if (prev && prev !== swipeable) prev.close();
-    openSwipeableRef.current = swipeable;
-  }, []);
-  // Reset on dialog dismiss; otherwise handleSwipeOpen's equality check short-circuits the next swipe of the same row.
-  const clearOpenSwipeable = useCallback((): void => {
-    openSwipeableRef.current = null;
-  }, []);
-  const handleDelete = useCallback(
-    (id: ChatId): void => {
-      clearOpenSwipeable();
-      onDelete(id);
-    },
-    [clearOpenSwipeable, onDelete],
-  );
-  const handleLongPress = useCallback((chat: ChatSummary, frame: ChatRowFrame): void => {
-    setMenuTarget({ chat, frame });
-  }, []);
-  const closeMenu = useCallback((): void => {
-    setMenuTarget(null);
-  }, []);
   const handleCancelSearch = useCallback((): void => {
     setQuery("");
     onQueryChange("");
     setIsSearchFocused(false);
     Keyboard.dismiss();
   }, [onQueryChange]);
-  const trimmedRename = renameValue.trim();
-  const confirmRename = useCallback((): void => {
-    if (renamingId === null || trimmedRename.length === 0) return;
-    const id = renamingId;
-    setRenamingId(null);
-    onRename(id, trimmedRename);
-  }, [onRename, renamingId, trimmedRename]);
   const isEmpty = status === "ready" && nonEmpty.length === 0;
   const isSearchMode = isSearchFocused || isSearching;
   const menuProps: ChatRowMenuTarget | null =
-    menuTarget !== null
+    menu.target !== null
       ? {
-          title: menuTarget.chat.title.length > 0 ? menuTarget.chat.title : menuTarget.chat.excerpt,
-          isPinned: menuTarget.chat.isPinned,
-          frame: menuTarget.frame,
+          title: menu.target.chat.title.length > 0 ? menu.target.chat.title : menu.target.chat.excerpt,
+          isPinned: menu.target.chat.isPinned,
+          frame: menu.target.anchor,
         }
       : null;
   return (
@@ -229,10 +195,10 @@ export function ChatHistoryView({
           {...(initial?.scrollY !== undefined ? { initialScrollY: initial.scrollY } : {})}
           {...(initial?.swipe !== undefined ? { initialSwipe: initial.swipe } : {})}
           onTap={onSelectChat}
-          onDelete={handleDelete}
-          onLongPress={handleLongPress}
+          onDelete={rowActions.delete}
+          onLongPress={menu.open}
           onPin={onPin}
-          onSwipeOpen={handleSwipeOpen}
+          onSwipeOpen={rowActions.onSwipeOpen}
         />
         )}
       </AsyncContent>
@@ -242,42 +208,19 @@ export function ChatHistoryView({
       )}
       <ChatRowMenu
         target={menuProps}
-        onClose={closeMenu}
-        onPin={(): void => {
-          if (menuTarget === null) return;
-          closeMenu();
-          onPin(menuTarget.chat.id, !menuTarget.chat.isPinned);
-        }}
-        onRename={(): void => {
-          if (menuTarget === null) return;
-          closeMenu();
-          setRenamingId(menuTarget.chat.id);
-          setRenameValue(menuTarget.chat.title);
-        }}
-        onShare={(): void => {
-          if (menuTarget === null) return;
-          closeMenu();
-          onShare(menuTarget.chat.id);
-        }}
-        onDelete={(): void => {
-          if (menuTarget === null) return;
-          closeMenu();
-          handleDelete(menuTarget.chat.id);
-        }}
+        onClose={menu.close}
+        onPin={menu.pin}
+        onRename={menu.rename}
+        onShare={menu.share}
+        onDelete={menu.delete}
       />
       <ChatRenameAlert
-        isVisible={renamingId !== null}
-        value={renameValue}
-        onChangeValue={setRenameValue}
-        isConfirmDisabled={trimmedRename.length === 0}
-        onConfirm={(): void => {
-          clearOpenSwipeable();
-          confirmRename();
-        }}
-        onCancel={(): void => {
-          clearOpenSwipeable();
-          setRenamingId(null);
-        }}
+        isVisible={rename.isOpen}
+        value={rename.value}
+        onChangeValue={rename.setValue}
+        isConfirmDisabled={rename.isConfirmDisabled}
+        onConfirm={rename.confirm}
+        onCancel={rename.cancel}
       />
     </View>
   );

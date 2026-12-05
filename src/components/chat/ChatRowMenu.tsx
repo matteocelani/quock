@@ -13,6 +13,7 @@ import { MenuLayer } from "@/components/layout/MenuLayer";
 import { Text } from "@/components/ui/Text";
 import { boxShadow, componentLayout } from "@/lib/design/tokens";
 import type { ChatRowFrame } from "@/components/chat/ChatRow";
+import { CHAT_COMMANDS } from "@/modules/chat/hooks/useChatCommands";
 
 export interface ChatRowMenuTarget {
   title: string;
@@ -66,11 +67,11 @@ export function ChatRowMenu({ target, onClose, onPin, onRename, onShare, onDelet
       }
       sections={[
         [
-          { label: target?.isPinned === true ? "Unpin" : "Pin", icon: target?.isPinned === true ? PinOff : Pin, onPress: onPin },
-          { label: "Rename…", icon: Pencil, onPress: onRename },
-          { label: "Share…", icon: ShareIcon, onPress: onShare },
+          { label: CHAT_COMMANDS[target?.isPinned === true ? "unpin" : "pin"].label, icon: target?.isPinned === true ? PinOff : Pin, onPress: onPin },
+          { label: CHAT_COMMANDS.rename.label, icon: Pencil, onPress: onRename },
+          { label: CHAT_COMMANDS.share.label, icon: ShareIcon, onPress: onShare },
         ],
-        [{ label: "Delete Chat", icon: Trash2, onPress: onDelete, tone: "destructive" }],
+        [{ label: CHAT_COMMANDS.delete.label, icon: Trash2, onPress: onDelete, tone: "destructive" }],
       ]}
       onClose={onClose}
       testID="chat-row-menu"
