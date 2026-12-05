@@ -125,7 +125,7 @@ export default function ChatSectionLayout(): React.ReactElement {
         <ChatHeader chatId={chatId} onNewChat={handleNewChat} />
       </Drawer>
       {chatId !== null ? (
-        <ChatActionsMenu visible={isChatMenuOpen} chatId={chatId} onClose={closeChatMenu} onDeleted={handleNewChat} />
+        <ChatActionsMenu isOpen={isChatMenuOpen} chatId={chatId} onClose={closeChatMenu} onDeleted={handleNewChat} />
       ) : null}
       {/* This belongs to the header, not to the screen: on `/c` the screen does not exist yet, and a sheet mounted
           there would leave the orbs raising a flag nobody renders — then fire it late on the next chat. */}

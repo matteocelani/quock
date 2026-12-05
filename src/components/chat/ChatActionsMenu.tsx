@@ -20,14 +20,14 @@ import { useDeleteChatWithUndo } from "@/modules/chat/hooks/useDeleteChatWithUnd
 import type { ChatId } from "@/lib/types/ids";
 
 export interface ChatActionsMenuProps {
-  visible: boolean;
+  isOpen: boolean;
   chatId: ChatId;
   onClose: () => void;
   // Called after a delete lands, so the route can leave the chat that no longer exists.
   onDeleted: () => void;
 }
 
-export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatActionsMenuProps): React.ReactElement | null {
+export function ChatActionsMenu({ isOpen, chatId, onClose, onDeleted }: ChatActionsMenuProps): React.ReactElement | null {
   const { insets } = useDevice();
   const { data: chats } = useChats();
   const actions = useChatActions();
@@ -68,7 +68,7 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
   return (
     <>
       <MenuLayer
-        isOpen={visible}
+        isOpen={isOpen}
         anchor={{ top: capsuleTop, bottom: capsuleTop + header.orbHeight, left: 0, width: 0 }}
         gap={componentLayout.menu.nearGap}
         edge={{ right: header.sidePad }}

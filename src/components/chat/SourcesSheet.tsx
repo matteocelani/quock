@@ -27,7 +27,7 @@ const LINK_MENU = ["Open", "Copy Link", "Share…", "Cancel"] as const;
 const LIST_PAD_BOTTOM = 34;
 
 export interface SourcesSheetProps {
-  visible: boolean;
+  isOpen: boolean;
   sources: readonly DbMessageSource[];
   onClose: () => void;
 }
@@ -102,13 +102,13 @@ function SourceRow({ source }: SourceRowProps): React.ReactElement {
 
 // design: 20-conversation.html#Conversation · sources sheet
 function SourcesSheetImpl({
-  visible,
+  isOpen,
   sources,
   onClose,
 }: SourcesSheetProps): React.ReactElement {
   return (
     // The frame keeps the thread sharp under the scrim, so the chips stay legible behind the list they open.
-    <Sheet isOpen={visible} onClose={onClose} snapPoints={[SOURCES_SHEET_SNAP, SOURCES_SHEET_SNAP_LARGE]} isScrimBlurred={false} hasGrabber>
+    <Sheet isOpen={isOpen} onClose={onClose} snapPoints={[SOURCES_SHEET_SNAP, SOURCES_SHEET_SNAP_LARGE]} isScrimBlurred={false} hasGrabber>
       <SheetHeader
         title="Sources"
         left={<IconButton variant="circle" icon={X} onPress={onClose} accessibilityLabel="Close" testID="sources-close" />}

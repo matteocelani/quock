@@ -249,7 +249,7 @@ export function Composer({
       onRemoveAttachment={onRemoveAttachment}
       isAttachOpen={isAttachOpen}
       onToggleAttach={isAttachOpen ? closeAttach : openAttach}
-      panel={<AttachPanel visible={isAttachOpen} onClose={closeAttach} onAttach={onAttach} currentCount={attachments.length} chatId={chatId} />}
+      panel={<AttachPanel isOpen={isAttachOpen} onClose={closeAttach} onAttach={onAttach} currentCount={attachments.length} chatId={chatId} />}
       hasWebSearch={hasWebSearch}
       isSearchOn={webSearchEnabled}
       onToggleSearch={(): void => {

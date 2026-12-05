@@ -395,7 +395,7 @@ function AssistantMessageImpl({
       ) : null}
       {sources.length > 0 ? (
         <SourcesSheet
-          visible={isSourcesOpen}
+          isOpen={isSourcesOpen}
           sources={sources}
           onClose={(): void => closeOverlay("sources")}
         />
