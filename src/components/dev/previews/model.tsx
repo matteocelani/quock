@@ -264,7 +264,7 @@ const sizeMenu: ChipMenuState = {
   items: [
     { label: "Use", icon: CircleCheck, onPress: noop },
     { label: "Set as Default", icon: Star, onPress: noop },
-    { label: "Remove “0.8b”…", icon: Trash2, isDestructive: true, onPress: noop },
+    { label: "Remove “0.8b”…", icon: Trash2, tone: "destructive", onPress: noop },
   ],
 };
 const downloadMenu: ChipMenuState = {
@@ -273,7 +273,7 @@ const downloadMenu: ChipMenuState = {
   chip: <SizeChip isLifted label="e2b" tone="downloading" percent={42} />,
   items: [
     { label: "Pause Download", icon: Pause, onPress: noop },
-    { label: "Cancel Download…", icon: CircleX, isDestructive: true, onPress: noop },
+    { label: "Cancel Download…", icon: CircleX, tone: "destructive", onPress: noop },
   ],
 };
 

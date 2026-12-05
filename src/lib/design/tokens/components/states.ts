@@ -5,8 +5,6 @@ export const stateView = {
     insetX: 16,
     padX: 24,
     gap: 16,
-    tileSize: 64,
-    tileRadius: 20,
     icon: 28,
     textGap: 6,
     actionsTop: 4,

@@ -51,13 +51,13 @@ function SelectableSegment({ blocks }: SelectableSegmentProps): React.ReactEleme
       buildPayload({
         blocks,
         colors: {
-          label: colors.label,
+          label: colors.foreground,
           secondary: colors.labelSecondary,
           link: colors.primary,
         },
         actions: hasActions ? selectionMenuItems(canWebSearch, isDisabled) : [],
       }),
-    [blocks, canWebSearch, colors.label, colors.labelSecondary, colors.primary, hasActions, isDisabled],
+    [blocks, canWebSearch, colors.foreground, colors.labelSecondary, colors.primary, hasActions, isDisabled],
   );
   const onDeepDive = selection?.onDeepDive;
   const onWebSearch = selection?.onWebSearch;

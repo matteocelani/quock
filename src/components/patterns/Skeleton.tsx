@@ -90,7 +90,7 @@ const MODEL_ROWS: readonly (readonly [number, number])[] = [
 
 function ModelListSkeleton(): React.ReactElement {
   const colors = useThemeColors();
-  const m = modelSheetMetrics[useIsLargeText() ? "accessibility" : "regular"];
+  const m = useIsLargeText() ? { ...modelSheetMetrics, ...modelSheetMetrics.ax } : modelSheetMetrics;
   return (
     <View style={{ gap: m.listGap }} testID="model-loading">
       <HStack gap={MP.notice.gap} justify="center" style={{ paddingVertical: MODELS.labelPadY }}>

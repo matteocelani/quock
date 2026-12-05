@@ -35,7 +35,6 @@ export const menu = {
   // Keeps the 44pt row at one body line while leaving air as text grows.
   itemPadY: 11,
   iconSize: 19,
-  iconStroke: 1.9,
   radius: 22,
   groupGap: 8,
   titleMinHeight: 34,
@@ -46,8 +45,6 @@ export const menu = {
   nearGap: 8,
   scaleFrom: 0.9,
   backdropBlur: 24,
-  // Past this scale the menu widens toward the display instead.
-  maxTextScale: 2,
   sideInset: 8,
 } as const;
 
@@ -105,8 +102,32 @@ export const listSection = {
   badgePadX: 10,
 } as const;
 
+// The capsule chip: md toggles a filter, sm states a fact; ax is the accessibility frame's.
+export const chip = {
+  md: { height: 32, padX: 12, gap: 6, icon: 15, ax: { height: 48, padX: 18, gap: 8, icon: 24 } },
+  // Tracking keeps every fact of the In use chips on one line.
+  sm: { height: 28, padX: 11, gap: 4, icon: 14, tracking: -0.3, ax: { height: 44, padX: 16, gap: 8, icon: 22 } },
+  countOnOpacity: 0.75,
+} as const;
+
+// A text link: the line lifted toward the 44pt minimum target, so it stays quiet yet easy to hit.
+export const link = {
+  glyph: 13,
+  glyphGap: 3,
+  hitSlop: { top: 10, bottom: 10, left: 4, right: 4 },
+  ax: { glyph: 20 },
+} as const;
+
+// Row presets over ListRow: a card row stands alone on a raised card; a sheet's rows start at its 14pt inset.
+export const row = {
+  sheetInsetX: 14,
+  card: { lineGap: 1, sm: { minHeight: 52, padY: 8 }, md: { minHeight: 60, padY: 12 } },
+} as const;
+
 export const tile = {
   lg: { size: 84, radius: 26, bear: 48 },
+  // A screen state's quiet tile, flat on the tertiary fill.
+  md: { size: 64, radius: 20 },
   sm: { size: 60, radius: 19, bear: 34 },
 } as const;
 
@@ -158,20 +179,15 @@ export const alertDialog = {
   },
 } as const;
 
-// Clear chats uses a floating card of choices and a separate Cancel card, without a grabber.
+// A card of choices and a separate Cancel card, without a grabber. lg is Settings' (20pt choices under a title), md a
+// conversation's (body-size choices, rounded a step further).
 export const actionSheet = {
   rowHeight: 56,
   sideInset: 8,
   bottomInset: 34,
   gap: 8,
-  radius: 26,
-} as const;
-
-export const actionSheetMessage = {
-  padTop: 14,
-  padBottom: 12,
-  padX: 20,
-  gap: 2,
+  lg: { radius: 26, rowPadX: 14, message: { padTop: 14, padBottom: 12, padX: 20, gap: 2 } },
+  md: { radius: 28, rowPadX: 21, message: { padTop: 16, padBottom: 14, padX: 21, gap: 2 } },
 } as const;
 
 // The lifted preview of a sent message is clipped to the bubble's corner.

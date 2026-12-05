@@ -2,7 +2,7 @@
 
 import { useRouter } from "expo-router";
 import React, { useCallback, useRef, useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import Smartphone from "lucide-react-native/icons/smartphone";
 import Sparkles from "lucide-react-native/icons/sparkles";
 import BookUser from "lucide-react-native/icons/book-user";
@@ -23,10 +23,12 @@ import { Button } from "@/components/ui/Button";
 import { ListRow } from "@/components/patterns/ListRow";
 import { Pressable } from "@/components/ui/Pressable";
 import { Section } from "@/components/patterns/Section";
+import { Stack } from "@/components/ui/Stack";
 import { Switch } from "@/components/ui/Switch";
+import { Text } from "@/components/ui/Text";
 import { anchorRelativeTo } from "@/lib/geometry/anchorRect";
 import { componentLayout } from "@/lib/design/tokens";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
+import { useTextScale } from "@/lib/device/textScale";
 import { signOutFailedToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
 import { isAnswerNotificationSupported } from "@/lib/notifications/answerNotification";
@@ -40,7 +42,6 @@ import { useStartSignIn } from "@/modules/auth/hooks/useStartSignIn";
 import { useListInstalledOnDeviceModels } from "@/modules/models/hooks/useOnDeviceModels";
 import { useSelectedModel } from "@/modules/models/hooks/useSelectedModel";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
-import { PROFILE_NAME_MAX_FONT_SCALE } from "@/modules/settings/constants";
 import { useClearChats } from "@/modules/settings/hooks/useClearChats";
 import {
   countCustomInstructions,
@@ -66,7 +67,7 @@ export interface SettingsRootProps {
 // design: 50-settings.html#Settings · AX3
 export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement {
   const router = useRouter();
-  const isLargeText = useIsLargeText();
+  const { isLarge: isLargeText } = useTextScale();
   const toast = useToast();
   const { user, isAuthenticated } = useAuth();
   const startSignIn = useStartSignIn();
@@ -148,7 +149,7 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
             onClose={(): void => setThemeAnchor(null)}
           />
           <ClearChatsChooser
-            visible={isChooserOpen || sample?.overlay === "clear"}
+            isOpen={isChooserOpen || sample?.overlay === "clear"}
             mineBytes={shownChatBytes}
             deviceBytes={sample?.deviceBytes ?? deviceBytes}
             onChooseMine={clearMine}
@@ -166,23 +167,25 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
         testID="settings-profile"
         scale={1}
       >
-        <View className="items-center" style={{ gap: 12, paddingTop: 6 }}>
+        <Stack align="center" gap={12} style={{ paddingTop: 6 }}>
           <Avatar isRaised size="lg" uri={sample ? undefined : user?.avatarurl} name={userName} />
-          <View className="items-center" style={{ gap: 2 }}>
+          <Stack align="center" gap={2}>
             <Text
-              className="font-sans font-bold text-title-1 text-foreground text-center"
+              variant="title1"
+              weight="bold"
+              cap="profileName"
+              className="text-center"
               numberOfLines={isLargeText ? undefined : 1}
-              maxFontSizeMultiplier={PROFILE_NAME_MAX_FONT_SCALE}
             >
               {userName}
             </Text>
             {userEmail.length > 0 ? (
-              <Text className="font-sans text-body text-label-secondary text-center" numberOfLines={isLargeText ? undefined : 1}>
+              <Text tone="muted" className="text-center" numberOfLines={isLargeText ? undefined : 1}>
                 {userEmail}
               </Text>
             ) : null}
-          </View>
-        </View>
+          </Stack>
+        </Stack>
       </Pressable>
       <Section label="Models">
         <ListRow icon={Sparkles} label="Default model" value={modelLabel} accessory="chevron" onPress={openModelPicker} />

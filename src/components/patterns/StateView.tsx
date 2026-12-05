@@ -109,12 +109,9 @@ function StateTile({ layout, icon, metrics }: { layout: StateLayout; icon: Lucid
   const glyph = <Icon icon={icon} size={metrics.icon} stroke="medium" tone="muted" />;
   if (layout === "screen") {
     return (
-      <View
-        className="items-center justify-center bg-fill-tertiary"
-        style={{ width: S.screen.tileSize, height: S.screen.tileSize, borderRadius: S.screen.tileRadius }}
-      >
+      <Tile size="md" variant="fill">
         {glyph}
-      </View>
+      </Tile>
     );
   }
   return (

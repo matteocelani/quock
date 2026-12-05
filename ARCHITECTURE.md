@@ -41,7 +41,9 @@ src/modules/<feature>/  →  src/lib/      logic, stores, repositories, plain he
 - **One Dynamic Type strategy.** `useTextScale()` from `src/lib/device/` is the only reader of the font scale. A token with
   accessibility sizes carries an `ax` override (`{ ...regular, ax: { … } }`) picked by `isLarge`; text caps are named
   steps in `foundation.ts` (`textScaleCap.title`, `.control`, `.code`), never a literal `maxFontSizeMultiplier`.
-- **One "disabled" opacity** (`opacity.disabled`, 28% per DESIGN.md), one hit-target rule (`Pressable minTarget`).
+- **Two disabled tiers:** `opacity.disabled` (0.45, controls, as the frames draw them) and `opacity.disabledIcon` (0.28,
+  icon actions, `Pressable isIconAction`); the search field keeps the 0.55 its frames draw. One hit-target rule
+  (`Pressable minTarget`).
 - **Values per size class.** A token that changes with the device is `{ compact, regular }` (Mac and Duo only where the
   frames differ), resolved by `useLayoutMetrics()`. A component never branches on the device itself.
 - `src/lib/device/` is the only place that reads the window, the safe area, `Platform`, or native capability:
@@ -59,7 +61,7 @@ src/modules/<feature>/  →  src/lib/      logic, stores, repositories, plain he
 Each draws one thing and owns its accessibility (role, label, large text, hover and focus on pointer devices).
 
 `Text` · `Heading` · `Label` · `Stack` · `HStack` · `Icon` · `Pressable` · `Button` · `IconButton` · `Switch` ·
-`SegmentedControl` · `SearchInput` · `TextField` · `Tag` · `Link` · `Avatar` · `Spinner` · `GlassOrb` · `Tile`
+`SegmentedControl` · `SearchInput` · `TextField` · `Tag` · `Link` · `Avatar` · `Spinner` · `GlassOrb` · `Tile` (`variant` card or fill)
 
 - **One vocabulary.** `size` (`sm`, `md`, `lg`; `ax` grows automatically), `tone` (`default`, `muted`, `accent`,
   `destructive`), `variant` for shape, booleans `is…`/`has…`, `isOpen` for anything that opens, `onPress` for a press. A prop forwarded unchanged to an RN input keeps RN's
@@ -71,8 +73,9 @@ Each draws one thing and owns its accessibility (role, label, large text, hover 
 
 Atoms put together for one job. Loading, error and empty are built in, not branched by hand.
 
-`Row` presets (list, card, inset, notice) · `Section` · `Toast` (the capsule; `layout/ToastViewport` places it) · `StateView` · `AsyncContent` · `Skeleton` · `Notice` · `Menu` +
-`MenuBar` · `ConfirmDialog` · `ActionSheet` · `NavBar` · `Chip` · `InlineNote`
+`Row` presets (list, card, inset, notice; `preset="notice"` replaces ListRow's `isNotice`) · `Section` · `Toast` (the capsule; `layout/ToastViewport` places it) · `StateView` · `AsyncContent` · `Skeleton` · `Notice` · `Menu` +
+`MenuBar` · `ConfirmDialog` · `ActionSheet` (the cards; presented by `Sheet layout="bare"` until `OverlayHost`) ·
+`NavBar` · `Chip` · `InlineNote` · `OrbButton`
 
 - `AsyncContent` takes `{ status, data, error, retry }` from `toAsyncStatus()` (`src/lib/hooks/asyncStatus.ts`), a `loading`
   shape, `failed(error, retry)` and `empty` + `isEmpty`; it draws `Skeleton`, `StateView` or the children. A screen never

@@ -102,7 +102,7 @@ export function ChatScreen({
         // Inert, so VoiceOver skips it too rather than landing in a field that cannot send.
         accessibilityElementsHidden={isInert}
         importantForAccessibility={isInert ? "no-hide-descendants" : "auto"}
-        style={isInert ? { opacity: opacity.pressDisabled } : composerState === "hidden" ? { display: "none" } : undefined}
+        style={isInert ? { opacity: opacity.disabled } : composerState === "hidden" ? { display: "none" } : undefined}
       >
         {composer({ onHeightChange: setComposerHeight, onFieldGrowthChange: setFieldGrowth })}
       </View>

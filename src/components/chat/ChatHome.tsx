@@ -207,7 +207,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
           <>
             {/* design: 20-conversation.html#Conversation · send edit of older message */}
             <LaterTurnsSheet
-              visible={rewrite.kind !== null}
+              isOpen={rewrite.kind !== null}
               copy={laterTurnsCopy(rewrite.kind ?? "retry")}
               onDeleteLater={rewrite.confirmDeleteLater}
               onBranch={rewrite.confirmBranch}

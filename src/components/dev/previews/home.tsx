@@ -519,7 +519,7 @@ export const previews: Record<string, () => React.ReactElement> = {
       name="send-edit"
       turns={PEAK_TURNS}
       edit={{ messageId: 1, text: "Which countries does the Caucasus cross, and which has the most of it?" }}
-      overlay={<LaterTurnsSheet visible copy={laterTurnsCopy("edit")} onDeleteLater={noop} onBranch={noop} onCancel={noop} />}
+      overlay={<LaterTurnsSheet isOpen copy={laterTurnsCopy("edit")} onDeleteLater={noop} onBranch={noop} onCancel={noop} />}
     />
   ),
 };

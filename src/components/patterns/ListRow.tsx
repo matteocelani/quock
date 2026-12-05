@@ -1,7 +1,8 @@
 // A row of a grouped card: icon tile, title with an optional line under it, a plain value and a trailing accessory.
+// Screens reach it through the Row presets (patterns/Row.tsx); the geometry props below are theirs.
 
 import React, { useContext, type ReactNode } from "react";
-import { Pressable as RNPressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import clsx from "clsx";
 import { type LucideIcon } from "lucide-react-native";
 import ArrowUpRight from "lucide-react-native/icons/arrow-up-right";
@@ -9,22 +10,24 @@ import ChevronRight from "lucide-react-native/icons/chevron-right";
 import ChevronsUpDown from "lucide-react-native/icons/chevrons-up-down";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { RowSeparatorContext } from "@/components/patterns/Section";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
+import { HStack } from "@/components/ui/HStack";
+import { Icon } from "@/components/ui/Icon";
+import { Pressable } from "@/components/ui/Pressable";
+import { Text, type TextVariant, type TextWeight } from "@/components/ui/Text";
+import type { Tone } from "@/components/ui/vocabulary";
+import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { baseAnimationDurationMs, springEasing } from "@/lib/design/motion";
 import { withAlpha } from "@/lib/design/color";
-import { componentLayout, opacity, strokeWidth, timingsNamed } from "@/lib/design/tokens";
+import { componentLayout, opacity, timingsNamed } from "@/lib/design/tokens";
 
 // `muted` is an unavailable row that stays to give its reason: the title steps down to secondary.
-export type ListRowTone = "default" | "accent" | "danger" | "muted";
+export type ListRowTone = Tone;
 export type ListRowAccessory = "chevron" | "updown" | "external" | "none";
 
 const ROW_ICON_SIZE = 17;
 const ROW_ICON_SIZE_LARGE = 23;
-// The settings frames draw row glyphs at 1.9 (the Components board's 2 is the minority); a tinted glyph takes 2, as AI Data draws it.
-const ROW_ICON_STROKE = 1.9;
 const ACCESSORY_SIZE = 18;
-const ACCESSORY_STROKE = 2.2;
 
 export interface ListRowProps {
   // Lucide icon in the soft tile. Use `leading` for a brand glyph or a custom tile.
@@ -40,9 +43,6 @@ export interface ListRowProps {
   value?: string;
   // Draws the value as a capsule badge on the secondary fill (Plan), instead of plain text.
   isValueBadge?: boolean;
-  // An informational notice (.q-notice): its own rounded surface, the icon bare in secondary label and the label as a
-  // wrapping subhead. Not pressable and not inside a Section.
-  isNotice?: boolean;
   trailing?: ReactNode;
   accessory?: ListRowAccessory;
   tone?: ListRowTone;
@@ -57,7 +57,7 @@ export interface ListRowProps {
   bodyGap?: number;
   minHeight?: number;
   padY?: number;
-  // The leading inset, for a row whose frame draws it at 14 (the model sheet's link rows); defaults to 16.
+  // The leading inset, for a row whose frame draws it at 14 (a sheet's rows); defaults to 16.
   padLeft?: number;
   // The title's style: body (default), headline (semibold body, a link row that leads a page) or subhead (semibold,
   // the denser facts of How it works).
@@ -67,22 +67,15 @@ export interface ListRowProps {
 }
 
 export type ListRowTitleVariant = "body" | "headline" | "subhead";
-const TITLE_CLASS: Record<ListRowTitleVariant, string> = {
-  body: "text-body",
-  headline: "text-headline font-semibold",
-  subhead: "text-subhead font-semibold",
-};
-
-const TONE_CLASS: Record<ListRowTone, string> = {
-  default: "text-label",
-  accent: "text-primary",
-  danger: "text-destructive",
-  muted: "text-label-secondary",
+const TITLE_TYPE: Record<ListRowTitleVariant, { variant: TextVariant; weight?: TextWeight }> = {
+  body: { variant: "body" },
+  headline: { variant: "headline" },
+  subhead: { variant: "subhead", weight: "semibold" },
 };
 
 // design: 00-components.html#Components · Settings rows
 function ListRowImpl({
-  icon: Icon,
+  icon,
   iconTint,
   renderGlyph,
   leading,
@@ -90,7 +83,6 @@ function ListRowImpl({
   subtitle,
   value,
   isValueBadge = false,
-  isNotice = false,
   trailing,
   accessory = "none",
   tone = "default",
@@ -108,38 +100,12 @@ function ListRowImpl({
   accessibilityLabel,
 }: ListRowProps): React.ReactElement {
   const colors = useThemeColors();
-  const isLargeText = useIsLargeText();
+  const { isLarge: isLargeText } = useTextScale();
   const layout = componentLayout.listSection;
   // Half the separator on each side keeps a 52pt row centred and makes a taller one grow by the stroke.
   const strokePad = useContext(RowSeparatorContext) ? layout.stroke / 2 : 0;
   const tile = isLargeText ? layout.iconTileLarge : layout.iconTile;
   const tileRadius = isLargeText ? layout.iconTileLargeRadius : layout.iconTileRadius;
-  if (isNotice) {
-    return (
-      <View
-        className="flex-row items-start bg-card"
-        style={{
-          gap: componentLayout.notice.body.glyphGap,
-          paddingVertical: componentLayout.notice.body.padY,
-          paddingLeft: componentLayout.notice.body.padLeft,
-          paddingRight: componentLayout.notice.body.padRight,
-          borderRadius: componentLayout.notice.radius,
-          borderWidth: layout.stroke,
-          borderColor: colors.separator,
-        }}
-        accessible
-        accessibilityLabel={accessibilityLabel ?? label}
-        testID={testID}
-      >
-        {Icon ? (
-          <View style={{ paddingTop: layout.noticeGlyphTop }}>
-            <Icon size={layout.noticeGlyph} color={colors.labelSecondary} strokeWidth={ROW_ICON_STROKE} />
-          </View>
-        ) : null}
-        <Text className="flex-1 font-sans text-subhead text-label-secondary">{label}</Text>
-      </View>
-    );
-  }
   const glyphScale = isLargeText ? ROW_ICON_SIZE_LARGE / ROW_ICON_SIZE : 1;
   const leadingNode =
     leading ??
@@ -150,7 +116,7 @@ function ListRowImpl({
       >
         {renderGlyph(colors.foreground, glyphScale)}
       </View>
-    ) : Icon ? (
+    ) : icon ? (
       <View
         className={clsx("items-center justify-center", iconTint === undefined && "bg-fill-tertiary")}
         style={{
@@ -160,17 +126,19 @@ function ListRowImpl({
           ...(iconTint !== undefined ? { backgroundColor: withAlpha(iconTint, opacity.hueWash) } : null),
         }}
       >
+        {/* The settings frames draw row glyphs at 1.9; a tinted glyph takes 2, as AI Data draws it. */}
         <Icon
+          icon={icon}
           size={isLargeText ? ROW_ICON_SIZE_LARGE : ROW_ICON_SIZE}
-          color={iconTint ?? colors.foreground}
-          strokeWidth={iconTint !== undefined ? strokeWidth.bold : ROW_ICON_STROKE}
+          color={iconTint}
+          stroke={iconTint !== undefined ? "bold" : "row"}
         />
       </View>
     ) : null);
   const AccessoryIcon =
     accessory === "chevron" ? ChevronRight : accessory === "updown" ? ChevronsUpDown : accessory === "external" ? ArrowUpRight : null;
   const accessoryNode = AccessoryIcon ? (
-    <AccessoryIcon size={ACCESSORY_SIZE} color={colors.labelTertiary} strokeWidth={ACCESSORY_STROKE} />
+    <Icon icon={AccessoryIcon} size={ACCESSORY_SIZE} color={colors.labelTertiary} stroke="heavy" />
   ) : null;
   const badge =
     value !== undefined && isValueBadge ? (
@@ -178,13 +146,15 @@ function ListRowImpl({
         className="items-center justify-center rounded-full bg-fill-secondary"
         style={{ minHeight: layout.badgeHeight, paddingHorizontal: layout.badgePadX }}
       >
-        <Text className="font-sans font-semibold text-footnote text-label-secondary">{value}</Text>
+        <Text variant="footnote" weight="semibold" tone="muted">
+          {value}
+        </Text>
       </View>
     ) : null;
   const belowTitle = isLargeText ? value : undefined;
+  const title = TITLE_TYPE[titleVariant];
   const content = (
-    <View
-      className="flex-row items-center"
+    <HStack
       style={{
         minHeight: minHeight ?? layout.rowHeightRegular,
         paddingVertical: (isLargeText ? layout.rowGapLarge : (padY ?? layout.rowPadY)) + strokePad,
@@ -195,17 +165,24 @@ function ListRowImpl({
     >
       {leadingNode}
       <View className="flex-1" style={{ minWidth: 0, gap: isLargeText ? Math.max(bodyGap, layout.bodyGapLarge) : bodyGap }}>
-        <View className="flex-row items-center justify-between" style={{ gap: layout.rowGap }}>
+        <HStack justify="between" style={{ gap: layout.rowGap }}>
           <Text
-            className={clsx("shrink font-sans", TITLE_CLASS[titleVariant], TONE_CLASS[tone])}
+            variant={title.variant}
+            weight={title.weight}
+            tone={tone}
+            className="shrink"
             numberOfLines={isLargeText ? undefined : titleLines}
           >
             {label}
           </Text>
-          {meta ? <Text className="font-sans text-subhead text-label-secondary">{meta}</Text> : null}
-        </View>
+          {meta ? (
+            <Text variant="subhead" tone="muted">
+              {meta}
+            </Text>
+          ) : null}
+        </HStack>
         {subtitle ? (
-          <Text className="font-sans text-footnote text-label-secondary" numberOfLines={isLargeText ? undefined : subtitleLines}>
+          <Text variant="footnote" tone="muted" numberOfLines={isLargeText ? undefined : subtitleLines}>
             {subtitle}
           </Text>
         ) : null}
@@ -213,19 +190,21 @@ function ListRowImpl({
           badge !== null ? (
             <View className="items-start">{badge}</View>
           ) : (
-            <Text className="font-sans text-subhead text-label-secondary">{belowTitle}</Text>
+            <Text variant="subhead" tone="muted">
+              {belowTitle}
+            </Text>
           )
         ) : null}
       </View>
       {!isLargeText && badge !== null ? badge : null}
       {!isLargeText && value !== undefined && badge === null ? (
-        <Text className="shrink font-sans text-body text-label-secondary" numberOfLines={1}>
+        <Text tone="muted" className="shrink" numberOfLines={1}>
           {value}
         </Text>
       ) : null}
       {trailing}
       {accessoryNode}
-    </View>
+    </HStack>
   );
   // VoiceOver reads the row as one element: its title and subtitle, then the value ("Theme, System").
   const spokenLabel = accessibilityLabel ?? (subtitle ? `${label}, ${subtitle}` : label);
@@ -240,7 +219,7 @@ function ListRowImpl({
     );
   }
   return (
-    <ListRowPressable
+    <HighlightPressable
       onPress={onPress}
       onLongPress={onLongPress}
       testID={testID}
@@ -250,11 +229,11 @@ function ListRowImpl({
       highlightColor={colors.fillTertiary}
     >
       {content}
-    </ListRowPressable>
+    </HighlightPressable>
   );
 }
 
-interface ListRowPressableProps {
+interface HighlightPressableProps {
   onPress?: () => void;
   onLongPress?: () => void;
   testID?: string;
@@ -264,33 +243,20 @@ interface ListRowPressableProps {
   highlightColor: string;
   children: ReactNode;
 }
-// Press cue of a settings table: the highlight fades in on touch and out on release.
-function ListRowPressable({
-  onPress,
-  onLongPress,
-  testID,
-  accessibilityLabel,
-  accessibilityValue,
-  accessibilityRole,
-  highlightColor,
-  children,
-}: ListRowPressableProps): React.ReactElement {
+// Press cue of a settings table: the highlight fades in on touch and out on release, and the row never scales.
+function HighlightPressable({ highlightColor, children, ...press }: HighlightPressableProps): React.ReactElement {
   const pressed = useSharedValue(0);
   const animatedStyle = useAnimatedStyle(() => ({ opacity: pressed.value }));
   return (
-    <RNPressable
-      onPress={onPress}
-      onLongPress={onLongPress}
+    <Pressable
+      {...press}
+      scale={1}
       onPressIn={(): void => {
         pressed.value = withTiming(1, { duration: timingsNamed.press, easing: springEasing });
       }}
       onPressOut={(): void => {
         pressed.value = withTiming(0, { duration: baseAnimationDurationMs, easing: springEasing });
       }}
-      testID={testID}
-      accessibilityRole={accessibilityRole}
-      accessibilityLabel={accessibilityLabel}
-      accessibilityValue={accessibilityValue}
     >
       <View>
         <Animated.View
@@ -299,7 +265,7 @@ function ListRowPressable({
         />
         {children}
       </View>
-    </RNPressable>
+    </Pressable>
   );
 }
 

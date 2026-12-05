@@ -81,17 +81,17 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
                   { label: "Rename…", icon: Pencil, onPress: handleRename },
                   { label: isPinned ? "Unpin" : "Pin", icon: isPinned ? PinOff : Pin, onPress: handlePin },
                 ],
-                [{ label: "Delete Chat", icon: Trash2, onPress: handleDelete, isDestructive: true }],
+                [{ label: "Delete Chat", icon: Trash2, onPress: handleDelete, tone: "destructive" }],
               ]
         }
         onClose={onClose}
         testID="chat-actions-menu"
       />
       <ConfirmDialog
-        visible={isRenaming}
+        isOpen={isRenaming}
         title="Rename chat"
         confirmLabel="Rename"
-        confirmDisabled={trimmedRename.length === 0}
+        isConfirmDisabled={trimmedRename.length === 0}
         inputValue={renameValue}
         onChangeInput={setRenameValue}
         inputPlaceholder="Chat title"

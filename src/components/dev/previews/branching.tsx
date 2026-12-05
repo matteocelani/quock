@@ -184,7 +184,7 @@ export const previews: Record<string, () => React.ReactElement> = {
       ]}
     >
       <LaterTurnsSheet
-        visible
+        isOpen
         copy={laterTurnsCopy("retry")}
         onDeleteLater={noop}
         onBranch={noop}
@@ -216,7 +216,7 @@ export const previews: Record<string, () => React.ReactElement> = {
     >
       <EditingOlderMessage />
       <LaterTurnsSheet
-        visible
+        isOpen
         copy={laterTurnsCopy("edit")}
         onDeleteLater={noop}
         onBranch={noop}

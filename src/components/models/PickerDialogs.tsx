@@ -31,13 +31,13 @@ export function PickerDialogs({ dialog, onConfirm, onDismiss }: PickerDialogsPro
   if (dialog?.kind === "remove") {
     return (
       <ConfirmDialog
-        visible
+        isOpen
         title={`Remove ${dialog.models.map((m) => shortName(m.name)).join(" and ")}?`}
         message={`Frees ${formatModelBytes(dialog.models.reduce((sum, m) => sum + (m.bytes ?? 0), 0))} on this ${DEVICE_NOUN}. You can download ${
           dialog.models.length > 1 ? "them" : "it"
         } again at any time.`}
         confirmLabel="Remove"
-        destructive
+        tone="destructive"
         onConfirm={onConfirm}
         onCancel={onDismiss}
         testID="model-remove-confirm"
@@ -47,12 +47,12 @@ export function PickerDialogs({ dialog, onConfirm, onDismiss }: PickerDialogsPro
   if (dialog?.kind === "cancel") {
     return (
       <ConfirmDialog
-        visible
+        isOpen
         title={`Delete the ${formatModelBytes(dialog.completedBytes)} downloaded so far?`}
         message={`${shortName(dialog.model)} stops downloading. You can download it again at any time.`}
         confirmLabel="Delete"
         cancelLabel="Keep Downloading"
-        destructive
+        tone="destructive"
         actionLayout="stacked"
         titleLines={3}
         onConfirm={onConfirm}
@@ -67,7 +67,7 @@ export function PickerDialogs({ dialog, onConfirm, onDismiss }: PickerDialogsPro
       : "";
     return (
       <ConfirmDialog
-        visible
+        isOpen
         title={`Download ${shortName(dialog.entry.model)}?`}
         message={`${formatModelBytes(dialog.entry.bytes)} download${installed}. Wi‑Fi is recommended.`}
         confirmLabel="Download"

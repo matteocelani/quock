@@ -31,6 +31,8 @@ export interface PressableProps {
   /** Plays a Light impact on press, unless Settings › Haptics is off. Defaults to false: a routine tap plays none. */
   hasHaptic?: boolean;
   isDisabled?: boolean;
+  /** An icon-only action dims to the icon tier when disabled; a control dims to the control tier. */
+  isIconAction?: boolean;
   className?: string;
   style?: ViewStyle;
   testID?: string;
@@ -58,6 +60,7 @@ export const Pressable = React.forwardRef<View, PressableProps>(
       scale = motion.scalePressDefault,
       hasHaptic = false,
       isDisabled = false,
+      isIconAction = false,
       className,
       style,
       testID,
@@ -126,7 +129,7 @@ export const Pressable = React.forwardRef<View, PressableProps>(
       >
         <Animated.View
           className={split.inner}
-          style={[styleSplit.inner, animatedStyle, isDisabled ? { opacity: opacity.pressDisabled } : null]}
+          style={[styleSplit.inner, animatedStyle, isDisabled ? { opacity: isIconAction ? opacity.disabledIcon : opacity.disabled } : null]}
         >
           {children}
         </Animated.View>
