@@ -40,14 +40,6 @@ describe("overlay store", () => {
     expect(store.getState().photo).toEqual(photo);
   });
 
-  it("counts mounted sheets and never below zero", () => {
-    const store = createOverlayStore();
-    store.getState().pushSheet();
-    store.getState().popSheet();
-    store.getState().popSheet();
-    expect(store.getState().openSheetCount).toBe(0);
-  });
-
   it("makes separate stores per window", () => {
     const first = createShellStore();
     const second = createShellStore();

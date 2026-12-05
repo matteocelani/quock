@@ -3,8 +3,8 @@
 
 import { Image } from "expo-image";
 import React, { useCallback, useEffect, useState } from "react";
-import { Modal, Share, StatusBar, StyleSheet, View } from "react-native";
-import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
+import { Share, StatusBar, StyleSheet, View } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   interpolate,
   runOnJS,
@@ -15,6 +15,7 @@ import Animated, {
 } from "react-native-reanimated";
 import Share2 from "lucide-react-native/icons/share";
 import X from "lucide-react-native/icons/x";
+import { Presenter } from "@/components/layout/Presenter";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
@@ -136,46 +137,44 @@ export function PhotoViewer({ isOpen, uri, filename, stamp, onClose }: PhotoView
     opacity: barOpacity.value * interpolate(Math.abs(y.value), [0, VIEWER.dismissDistance], [1, 0], "clamp"),
   }));
   return (
-    <Modal visible={isOpen} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Presenter isOpen={isOpen} onRequestClose={onClose} animation="fade">
       <StatusBar hidden />
-      <GestureHandlerRootView style={StyleSheet.absoluteFill}>
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.shadow }, blackStyle]} />
-        <GestureDetector gesture={gesture}>
-          <Animated.View style={[StyleSheet.absoluteFill, photoStyle]}>
-            <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="contain" accessibilityLabel={filename} />
-          </Animated.View>
-        </GestureDetector>
-        <Animated.View
-          pointerEvents={isBarShown ? "box-none" : "none"}
-          className="absolute flex-row items-center justify-between"
-          style={[{ top: insets.top + componentLayout.floatingHeader.topGap, left: VIEWER.sideInset, right: VIEWER.sideInset }, barStyle]}
-        >
-          <Pressable
-            onPress={onClose}
-            accessibilityLabel="Close"
-            className="items-center justify-center rounded-full"
-            style={{ width: VIEWER.buttonSize, height: VIEWER.buttonSize, backgroundColor: colors.fillSecondary }}
-          >
-            <Icon icon={X} size="orb" stroke="heavy" color={colors.primaryForeground} />
-          </Pressable>
-          <View className="items-center">
-            <Text variant="subhead" weight="semibold" style={{ color: colors.primaryForeground }} numberOfLines={1}>
-              {filename}
-            </Text>
-            <Text variant="caption1" style={{ color: colors.primaryForeground, opacity: SUBTITLE_OPACITY }}>
-              {stamp}
-            </Text>
-          </View>
-          <Pressable
-            onPress={handleShare}
-            accessibilityLabel="Share"
-            className="items-center justify-center rounded-full"
-            style={{ width: VIEWER.buttonSize, height: VIEWER.buttonSize, backgroundColor: colors.fillSecondary }}
-          >
-            <Icon icon={Share2} size="xl" stroke="heavy" color={colors.primaryForeground} />
-          </Pressable>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.shadow }, blackStyle]} />
+      <GestureDetector gesture={gesture}>
+        <Animated.View style={[StyleSheet.absoluteFill, photoStyle]}>
+          <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="contain" accessibilityLabel={filename} />
         </Animated.View>
-      </GestureHandlerRootView>
-    </Modal>
+      </GestureDetector>
+      <Animated.View
+        pointerEvents={isBarShown ? "box-none" : "none"}
+        className="absolute flex-row items-center justify-between"
+        style={[{ top: insets.top + componentLayout.floatingHeader.topGap, left: VIEWER.sideInset, right: VIEWER.sideInset }, barStyle]}
+      >
+        <Pressable
+          onPress={onClose}
+          accessibilityLabel="Close"
+          className="items-center justify-center rounded-full"
+          style={{ width: VIEWER.buttonSize, height: VIEWER.buttonSize, backgroundColor: colors.fillSecondary }}
+        >
+          <Icon icon={X} size="orb" stroke="heavy" color={colors.primaryForeground} />
+        </Pressable>
+        <View className="items-center">
+          <Text variant="subhead" weight="semibold" style={{ color: colors.primaryForeground }} numberOfLines={1}>
+            {filename}
+          </Text>
+          <Text variant="caption1" style={{ color: colors.primaryForeground, opacity: SUBTITLE_OPACITY }}>
+            {stamp}
+          </Text>
+        </View>
+        <Pressable
+          onPress={handleShare}
+          accessibilityLabel="Share"
+          className="items-center justify-center rounded-full"
+          style={{ width: VIEWER.buttonSize, height: VIEWER.buttonSize, backgroundColor: colors.fillSecondary }}
+        >
+          <Icon icon={Share2} size="xl" stroke="heavy" color={colors.primaryForeground} />
+        </Pressable>
+      </Animated.View>
+    </Presenter>
   );
 }

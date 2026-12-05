@@ -42,10 +42,12 @@ export const presentationSize = {
       { minShortSide: 1032, width: 620, height: 780, heightInset: 128 },
     ],
     formSheet: { width: 540, height: 620, heightInset: 48 },
+    modalRadius: 34,
   },
   mac: {
     modalTiers: [{ minShortSide: 0, width: 480, height: 560, heightInset: 96 }],
     formSheet: { width: 416, height: 477, heightInset: 48 },
+    modalRadius: 12,
   },
   // Folded, the modal fills its half less this margin (book) or rests on the base inside these insets (tabletop).
   foldMargin: 24,

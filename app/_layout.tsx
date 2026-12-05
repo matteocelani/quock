@@ -17,12 +17,11 @@ import { DbProvider } from "@/lib/contexts/DbContext";
 import { DeviceProvider } from "@/lib/device/DeviceProvider";
 import { LOCAL_ACCOUNT_ID } from "@/lib/db/types";
 import { hasCurrentAiConsent, useSettingsStore } from "@/lib/stores/settings.store";
-import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { useShellStore } from "@/lib/stores/shell.store";
 import { WindowStoresProvider } from "@/lib/stores/windowStores";
 import { useAdoptLocalChats } from "@/modules/auth/hooks/useAdoptLocalChats";
 import { CONSENT_STEP, resolveAuthRoute } from "@/modules/auth/lib/authRoute";
-import { ToastViewport } from "@/components/layout/ToastViewport";
+import { OverlayHost } from "@/components/layout/OverlayHost";
 import { StorageErrorScreen } from "@/components/system/StorageErrorScreen";
 import { LaunchOutline } from "@/components/onboarding/LaunchOutline";
 import {
@@ -121,11 +120,10 @@ function WindowProviders({ children }: { children: React.ReactNode }): React.Rea
   );
 }
 
-// The window's toasts step aside for a sheet's own viewport and span the open drawer.
-function WindowToastViewport(): React.ReactElement | null {
-  const isSheetOpen = useOverlayStore((s) => s.openSheetCount > 0);
+// The window's overlay host: what is presented over it, and its toasts, which span the open drawer.
+function WindowOverlayHost({ children }: { children: React.ReactNode }): React.ReactElement {
   const isDrawerOpen = useShellStore((s) => s.isSidebarOpen);
-  return <ToastViewport isSheetOpen={isSheetOpen} isDrawerOpen={isDrawerOpen} />;
+  return <OverlayHost isDrawerOpen={isDrawerOpen}>{children}</OverlayHost>;
 }
 
 // Drives the OS chrome from the resolved theme: light status-bar glyphs + black Android window in dark mode (dark glyphs were invisible on the black canvas, and a static light window flashed). Rendered inside <ThemeProvider> so it sees the resolved theme and re-applies on theme change.
@@ -177,14 +175,15 @@ export default function RootLayout(): React.ReactElement {
                 <AuthProvider>
                   <ScopedDbProvider>
                     <ThemeProvider>
-                      <AuthRouteGuard />
-                      {PreviewHost !== null && PREVIEW !== "" ? (
-                        <PreviewHost />
-                      ) : (
-                        <Stack screenOptions={{ headerShown: false }} />
-                      )}
-                      <WindowToastViewport />
-                      <SystemChrome />
+                      <WindowOverlayHost>
+                        <AuthRouteGuard />
+                        {PreviewHost !== null && PREVIEW !== "" ? (
+                          <PreviewHost />
+                        ) : (
+                          <Stack screenOptions={{ headerShown: false }} />
+                        )}
+                        <SystemChrome />
+                      </WindowOverlayHost>
                     </ThemeProvider>
                   </ScopedDbProvider>
                 </AuthProvider>
