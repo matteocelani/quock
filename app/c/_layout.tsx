@@ -116,7 +116,6 @@ export default function ChatSectionLayout(): React.ReactElement {
         onOpenChange={handleOpenChange}
         panel={
           <ChatHistoryPanel
-            isOpen={isDrawerOpen}
             onClose={closeChatHistory}
             onSelectChat={handleSelectChat}
             onNewChat={handleNewChat}
