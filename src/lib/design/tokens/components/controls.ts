@@ -80,8 +80,7 @@ export const searchField = {
   gap: 8,
   icon: 18,
   disabledOpacity: 0.55,
-  // Accessibility text caps at AX3's 31pt.
-  ax: { height: 56, padX: 16, gap: 10, icon: 26, maxTextScale: 1.8235 },
+  ax: { height: 56, padX: 16, gap: 10, icon: 26 },
 } as const;
 
 // Component-specific recipes, not semantic surfaces.

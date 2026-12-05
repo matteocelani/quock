@@ -14,7 +14,7 @@ import { useDevice } from "@/lib/device/DeviceProvider";
 import type { AnchorRect } from "@/lib/types/geometry";
 
 export interface ThemeMenuProps {
-  visible: boolean;
+  isOpen: boolean;
   // The Theme row's window rect, so the menu opens from its trailing edge.
   anchor: AnchorRect;
   mode: ThemeMode;
@@ -28,13 +28,13 @@ const OPTIONS: readonly { mode: ThemeMode; label: string; icon: LucideIcon }[] =
   { mode: "dark", label: "Dark", icon: Moon },
 ];
 
-export function ThemeMenu({ visible, anchor, mode, onSelect, onClose }: ThemeMenuProps): React.ReactElement | null {
+export function ThemeMenu({ isOpen, anchor, mode, onSelect, onClose }: ThemeMenuProps): React.ReactElement | null {
   // Edges are in window points, as the row is measured; MenuLayer keeps the menu on the display.
   const windowWidth = useDevice().window.width;
   const menu = componentLayout.themeMenu;
   return (
     <MenuLayer
-      isOpen={visible}
+      isOpen={isOpen}
       // Grown from the value: inset from the row's top, or ending inset from its bottom when flipped above.
       anchor={{ ...anchor, top: anchor.top + menu.dropOffset, bottom: anchor.bottom - menu.dropOffset }}
       placement="cover"

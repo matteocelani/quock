@@ -3,6 +3,7 @@
 
 import { type LucideIcon } from "lucide-react-native";
 import React from "react";
+import { View } from "react-native";
 import { HStack } from "@/components/ui/HStack";
 import { Icon, type IconSizeStep, type IconStroke } from "@/components/ui/Icon";
 import { Text, type TextVariant } from "@/components/ui/Text";
@@ -12,7 +13,9 @@ export interface InlineNoteProps {
   icon?: LucideIcon;
   // A hue that says why (orange for storage, red for a failure); secondary label otherwise.
   tint?: string;
-  iconSize?: IconSizeStep;
+  iconSize?: IconSizeStep | number;
+  // A note that may wrap: the line hangs from the top and the glyph sits this far down, level with the first line.
+  glyphTop?: number;
   stroke?: IconStroke;
   text: string;
   variant?: Extract<TextVariant, "footnote" | "caption1">;
@@ -27,6 +30,7 @@ export function InlineNote({
   icon,
   tint,
   iconSize = "md",
+  glyphTop,
   stroke = "heavy",
   text,
   variant = "footnote",
@@ -35,9 +39,10 @@ export function InlineNote({
   trailing,
   testID,
 }: InlineNoteProps): React.ReactElement {
+  const glyph = icon ? <Icon icon={icon} size={iconSize} stroke={stroke} tone="muted" color={tint} /> : null;
   return (
-    <HStack gap={gap} testID={testID}>
-      {icon ? <Icon icon={icon} size={iconSize} stroke={stroke} tone="muted" color={tint} /> : null}
+    <HStack gap={gap} align={glyphTop === undefined ? "center" : "stretch"} testID={testID}>
+      {glyph !== null && glyphTop !== undefined ? <View style={{ paddingTop: glyphTop }}>{glyph}</View> : glyph}
       <Text variant={variant} tone="muted" className={isFilling ? "flex-1" : undefined}>
         {text}
       </Text>

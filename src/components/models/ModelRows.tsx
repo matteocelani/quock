@@ -111,7 +111,6 @@ export function CloudRow({ entry, isSelected, isFirst, query = "", onPress }: Cl
   const m = useSheetMetrics();
   const { isLarge } = useTextScale();
   const { family, tag } = entry;
-  // The facts' 7pt gap is off the space scale: the frames draw it so (a design question, not a new step).
   const facts = (
     <HStack isWrapping={isLarge} style={{ gap: m.factsGap }}>
       {entry.hasVision ? (
