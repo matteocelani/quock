@@ -2,7 +2,6 @@
 // link card that leads into the Ollama library.
 
 import React from "react";
-import { Text, View } from "react-native";
 import ArrowDownToLine from "lucide-react-native/icons/arrow-down-to-line";
 import CloudAlert from "lucide-react-native/icons/cloud-alert";
 import CloudIcon from "lucide-react-native/icons/cloud";
@@ -15,9 +14,11 @@ import { ProviderLogo } from "@/components/models/ProviderLogo";
 import type { StateAction, StateContent } from "@/components/patterns/StateView";
 import { Section } from "@/components/patterns/Section";
 import { ListRow } from "@/components/patterns/ListRow";
-import { componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
+import { HStack } from "@/components/ui/HStack";
+import { Icon } from "@/components/ui/Icon";
+import { Text } from "@/components/ui/Text";
+import { componentLayout } from "@/lib/design/tokens";
 import { NetworkError } from "@/lib/api/errors";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { DEVICE_NOUN } from "@/modules/models/lib/localModels";
 
 const MP = componentLayout.modelPicker;
@@ -87,12 +88,13 @@ export function noCloudModelsState(onUseLocal: UseLocal): StateContent {
 
 // One quiet line above the list, no card: used when the model in use was removed.
 export function PickerNotice({ text }: { text: string }): React.ReactElement {
-  const colors = useThemeColors();
   return (
-    <View className="flex-row items-center" style={{ gap: MP.notice.gap, paddingHorizontal: MP.notice.padX }}>
-      <Info size={iconSize.md} color={colors.labelSecondary} strokeWidth={strokeWidth.heavy} />
-      <Text className="flex-1 font-sans text-footnote text-label-secondary">{text}</Text>
-    </View>
+    <HStack gap={MP.notice.gap} style={{ paddingHorizontal: MP.notice.padX }}>
+      <Icon icon={Info} size="md" tone="muted" stroke="heavy" />
+      <Text variant="footnote" tone="muted" className="flex-1">
+        {text}
+      </Text>
+    </HStack>
   );
 }
 
@@ -105,14 +107,13 @@ interface LibraryLinkCardProps {
   testID?: string;
 }
 export function LibraryLinkCard({ title, subtitle, onPress, size = "md", testID }: LibraryLinkCardProps): React.ReactElement {
-  const colors = useThemeColors();
   const link = MP.libraryLink[size];
   return (
     <Section isRaised hasSeparators={false}>
       <ListRow
         leading={
           <ProviderLogo provider={null} size={size}>
-            <ArrowDownToLine size={link.glyph} color={colors.primary} strokeWidth={strokeWidth.bold} />
+            <Icon icon={ArrowDownToLine} size={link.glyph} tone="accent" />
           </ProviderLogo>
         }
         label={title}

@@ -1,12 +1,14 @@
 // Clear chats as an action sheet (no grabber, no ×): the two destructive choices first, Cancel apart at the bottom.
 // The sheet is the confirmation, so a choice deletes straight away.
 
-import clsx from "clsx";
 import React from "react";
-import { ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { ScrollView, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/ui/Pressable";
 import { Sheet } from "@/components/layout/Sheet";
+import { Heading } from "@/components/ui/Heading";
+import { Stack } from "@/components/ui/Stack";
+import { Text } from "@/components/ui/Text";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { boxShadow, componentLayout } from "@/lib/design/tokens";
 import { formatClearChatsMessage } from "@/modules/settings/lib/settingsSummary";
@@ -36,11 +38,10 @@ function SheetAction({
       <Pressable onPress={onPress} accessibilityLabel={label} testID={testID}>
         <View className="items-center justify-center px-4" style={{ minHeight: A.rowHeight }}>
           <Text
-            className={clsx(
-              "font-sans text-title-3 text-center",
-              isDestructive ? "text-destructive" : "text-label",
-              isBold && "font-semibold",
-            )}
+            variant="title3"
+            tone={isDestructive ? "destructive" : "default"}
+            weight={isBold ? "semibold" : undefined}
+            className="text-center"
           >
             {label}
           </Text>
@@ -95,22 +96,18 @@ export function ClearChatsChooser({
         {/* The lift sits on an unclipped wrapper: Fabric drops an outset box shadow under overflow hidden. */}
         <View className="shrink bg-surface-raised-card" style={cardStyle}>
           <ScrollView className="shrink" style={{ borderRadius: A.radius }} bounces={false} showsVerticalScrollIndicator={false}>
-            <View
-              className="items-center"
-              style={{
-                paddingTop: MESSAGE.padTop,
-                paddingBottom: MESSAGE.padBottom,
-                paddingHorizontal: MESSAGE.padX,
-                gap: MESSAGE.gap,
-              }}
+            <Stack
+              align="center"
+              gap={MESSAGE.gap}
+              style={{ paddingTop: MESSAGE.padTop, paddingBottom: MESSAGE.padBottom, paddingHorizontal: MESSAGE.padX }}
             >
-              <Text className="font-sans font-semibold text-footnote text-label-secondary text-center" accessibilityRole="header">
+              <Heading variant="footnote" weight="semibold" tone="muted" className="text-center">
                 Clear chats
-              </Text>
-              <Text className="font-sans text-footnote text-label-secondary text-center">
+              </Heading>
+              <Text variant="footnote" tone="muted" className="text-center">
                 {formatClearChatsMessage(mineBytes, deviceBytes)}
               </Text>
-            </View>
+            </Stack>
             <SheetAction label="Delete My Chats" onPress={onChooseMine} isDestructive hasSeparator testID="clear-mine" />
             <SheetAction
               label="Delete All Chats on This iPhone"

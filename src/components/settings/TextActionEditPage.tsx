@@ -8,10 +8,10 @@ import { Button } from "@/components/ui/Button";
 import { ListRow } from "@/components/patterns/ListRow";
 import { Section } from "@/components/patterns/Section";
 import { componentLayout } from "@/lib/design/tokens";
+import { textScaleCap } from "@/lib/design/tokens/foundation";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import {
   EXCERPT_INSTRUCTION_MAX_CHARS,
-  SETTINGS_TITLE_MAX_FONT_SCALE,
   TEXT_VIEW_MIN_HEIGHT,
 } from "@/modules/settings/constants";
 import { useExcerptEditor } from "@/modules/settings/hooks/useExcerptEditor";
@@ -40,7 +40,7 @@ export function TextActionEditPage({
         <Button
           size="md"
           isDisabled={!canSave}
-          maxFontSizeMultiplier={SETTINGS_TITLE_MAX_FONT_SCALE}
+          maxFontSizeMultiplier={textScaleCap.navTitle}
           onPress={(): void => {
             save();
             router.back();
