@@ -7,7 +7,7 @@ import Reanimated, { FadeIn } from "react-native-reanimated";
 import { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import { ChatRow, type ChatRowFrame } from "@/components/chat/ChatRow";
 import { ChatSearchRow } from "@/components/chat/ChatSearchRow";
-import { SectionLabel } from "@/components/patterns/Section";
+import { Label } from "@/components/ui/Label";
 import { surfaceLayoutTransition } from "@/lib/design/motion";
 import { componentLayout, timings } from "@/lib/design/tokens";
 import type { Bucket, SearchHit, SearchResults } from "@/modules/chat/lib/chatTimestamp";
@@ -26,7 +26,7 @@ function ChatSectionLabel({ label, isFirst }: { label: string; isFirst: boolean 
         paddingBottom: LAYOUT.sectionBottom,
       }}
     >
-      <SectionLabel label={label} isHeader />
+      <Label isHeader>{label}</Label>
     </View>
   );
 }

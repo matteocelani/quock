@@ -247,10 +247,10 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
 
   return (
     <Sheet
-      visible={props.visible}
+      isOpen={props.visible}
       onClose={props.onClose}
       snapPoints={[MODEL_PICKER_SHEET_SNAP]}
-      padsBottomInset={false}
+      hasBottomInset={false}
       isScrimBlurred={false}
       overlays={
         <>

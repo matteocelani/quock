@@ -65,7 +65,7 @@ export function FactMenu({
           { label: "Copy", icon: Copy, onPress: onCopy },
           { label: "Edit…", icon: Pencil, onPress: onEdit },
         ],
-        [{ label: "Forget", icon: Trash2, onPress: onForget, isDestructive: true }],
+        [{ label: "Forget", icon: Trash2, onPress: onForget, tone: "destructive" }],
       ]}
       onClose={onClose}
       testID="fact-menu"

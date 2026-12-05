@@ -42,7 +42,7 @@ export function FactEditorSheet({
   const colors = useThemeColors();
   return (
     <Sheet
-      visible={visible}
+      isOpen={visible}
       onClose={onClose}
       snapPoints={[]}
       layout="floating"
@@ -54,7 +54,7 @@ export function FactEditorSheet({
         <SheetHeader
           title={title}
           isInset={false}
-          titleMaxFontScale={textScaleCap.navTitle}
+          titleCap="navTitle"
           left={
             // The frame's × here is a full 44pt disc on the fill, matching the Save capsule beside it.
             <IconButton

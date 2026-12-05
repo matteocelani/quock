@@ -13,6 +13,7 @@ import Check from "lucide-react-native/icons/check";
 import Sparkles from "lucide-react-native/icons/sparkles";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
+import { Link } from "@/components/ui/Link";
 import { Pressable } from "@/components/ui/Pressable";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Text";
@@ -73,19 +74,9 @@ export function AppleIntelligenceCard({
             {APPLE_INTELLIGENCE_LABEL}
           </Text>
           {state === "off" ? (
-            <Pressable
-              onPress={onOpenSettings}
-              accessibilityRole="link"
-              accessibilityLabel={SUBTITLE.off}
-              testID="model-apple-intelligence-turn-on"
-            >
-              <HStack style={{ gap: MP.linkGlyphGap }}>
-                <Text variant="footnote" weight="semibold" tone="accent">
-                  {SUBTITLE.off}
-                </Text>
-                <Icon icon={ArrowUpRight} size={m.chipGlyph} tone="accent" stroke="max" />
-              </HStack>
-            </Pressable>
+            <Link icon={ArrowUpRight} accessibilityRole="link" onPress={onOpenSettings} testID="model-apple-intelligence-turn-on">
+              {SUBTITLE.off}
+            </Link>
           ) : state === "preparing" ? (
             <HStack style={{ gap: MP.spinnerGap }}>
               <Spinner size={m.chipGlyph} color={colors.labelSecondary} />

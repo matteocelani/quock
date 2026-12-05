@@ -83,10 +83,10 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
       // design: 50-settings.html#Settings · delete all data
       overlays={
         <ConfirmDialog
-          visible={isConfirmOpen || sample?.overlay === "delete-all"}
+          isOpen={isConfirmOpen || sample?.overlay === "delete-all"}
           title="Delete all data?"
           message="This erases every chat and remembered fact on this iPhone and signs you out. It can’t be undone."
-          destructive
+          tone="destructive"
           actionLayout="stacked"
           confirmLabel="Delete All Data"
           onConfirm={confirmRevoke}
@@ -135,19 +135,19 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
       </Section>
       {/* design: 50-settings.html#Settings · AI data bottom */}
       {isSharing ? (
-        <Section card={false} footer="Cloud models stop; your chats stay. On-device models keep working.">
+        <Section hasCard={false} footer="Cloud models stop; your chats stay. On-device models keep working.">
           <Button variant="card" size="lg" isFullWidth onPress={stopSharing} testID="ai-data-stop">
             Stop Sharing (Use On-Device Only)
           </Button>
         </Section>
       ) : (
-        <Section card={false} footer="Opens the consent again. Cloud models work once you agree and sign in.">
+        <Section hasCard={false} footer="Opens the consent again. Cloud models work once you agree and sign in.">
           <Button variant="card" size="lg" isFullWidth onPress={startSignIn} testID="ai-data-resume">
             Review and Turn Sharing On
           </Button>
         </Section>
       )}
-      <Section card={false} footer="Erases every chat and remembered fact on this iPhone and signs you out.">
+      <Section hasCard={false} footer="Erases every chat and remembered fact on this iPhone and signs you out.">
         <Button variant="card" tone="destructive" size="lg" isFullWidth onPress={openConfirm} testID="ai-data-revoke">
           Delete All Data
         </Button>

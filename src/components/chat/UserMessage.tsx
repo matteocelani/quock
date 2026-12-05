@@ -174,7 +174,7 @@ function UserMessageImpl({
           {mayFold ? (
             // An unseen copy at the bubble's width counts the lines, so the cut lands only where text is really hidden.
             <Text
-              className="absolute left-0 right-0 top-0 font-sans text-body text-label opacity-0"
+              className="absolute left-0 right-0 top-0 font-sans text-body text-foreground opacity-0"
               onTextLayout={handleMeasure}
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
@@ -184,7 +184,7 @@ function UserMessageImpl({
             </Text>
           ) : null}
           <Text
-            className="font-sans text-body text-label"
+            className="font-sans text-body text-foreground"
             numberOfLines={isFolded ? USER_MESSAGE_COLLAPSED_LINES : undefined}
           >
             {message.content}

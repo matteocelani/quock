@@ -347,7 +347,7 @@ function SettingsRows(): React.ReactElement {
       </Section>
       <Section footer="Chats on this iPhone are removed with Clear Chats, not with your account.">
         <ListRow label="Manage Account on ollama.com" accessory="external" onPress={noop} />
-        <ListRow label="Delete Ollama Account" tone="danger" accessory="external" onPress={noop} />
+        <ListRow label="Delete Ollama Account" tone="destructive" accessory="external" onPress={noop} />
       </Section>
       <Section label="Privacy">
         <ListRow icon={Cloud} label="AI data sharing" accessory="chevron" onPress={noop} />
@@ -450,24 +450,24 @@ function Dialog({ isStacked }: { isStacked: boolean }): React.ReactElement {
     <View className="flex-1 bg-background">
       {isStacked ? (
         <ConfirmDialog
-          visible
+          isOpen
           title="Delete the 4.3 GB downloaded so far?"
           titleLines={2}
           message="The download of gemma4:e2b stops."
           confirmLabel="Cancel Download"
           cancelLabel="Keep Downloading"
-          destructive
+          tone="destructive"
           actionLayout="stacked"
           onConfirm={noop}
           onCancel={noop}
         />
       ) : (
         <ConfirmDialog
-          visible
+          isOpen
           title="Remove qwen3.5:2b?"
           message="This frees 1.6 GB. You can download it again anytime."
           confirmLabel="Remove"
-          destructive
+          tone="destructive"
           onConfirm={noop}
           onCancel={noop}
         />

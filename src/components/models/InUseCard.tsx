@@ -4,10 +4,9 @@ import React from "react";
 import Brain from "lucide-react-native/icons/brain";
 import Eye from "lucide-react-native/icons/eye";
 import Ruler from "lucide-react-native/icons/ruler";
-import { type LucideIcon } from "lucide-react-native";
+import { Chip } from "@/components/patterns/Chip";
 import { Section } from "@/components/patterns/Section";
 import { HStack } from "@/components/ui/HStack";
-import { Icon } from "@/components/ui/Icon";
 import { Stack } from "@/components/ui/Stack";
 import { Text } from "@/components/ui/Text";
 import { ProviderLogo } from "@/components/models/ProviderLogo";
@@ -20,29 +19,6 @@ import { formatContext, type CloudEntry } from "@/modules/models/lib/cloudList";
 
 const MP = componentLayout.modelPicker;
 
-interface FactChipProps {
-  icon?: LucideIcon;
-  tier?: CloudEntry["usage"];
-  label: string;
-}
-function FactChip({ icon, tier, label }: FactChipProps): React.ReactElement {
-  const m = useSheetMetrics();
-  const { isLarge } = useTextScale();
-  return (
-    <HStack
-      gap={m.capabilityGap}
-      className="rounded-full bg-fill-tertiary"
-      style={{ minHeight: m.capabilityHeight, paddingHorizontal: m.capabilityPadX }}
-    >
-      {icon ? <Icon icon={icon} size={m.capabilityIcon} stroke="heavy" /> : null}
-      {tier ? <UsageMeter tier={tier} size={isLarge ? "large" : "regular"} /> : null}
-      <Text variant="footnote" weight="semibold" style={isLarge ? undefined : { letterSpacing: MP.capabilityTracking }}>
-        {label}
-      </Text>
-    </HStack>
-  );
-}
-
 interface InUseCardProps {
   entry: CloudEntry;
   // "In use" in a chat's picker; "Default" when the picker edits the default model.
@@ -50,6 +26,7 @@ interface InUseCardProps {
 }
 export function InUseCard({ entry, label }: InUseCardProps): React.ReactElement {
   const m = useSheetMetrics();
+  const { isLarge } = useTextScale();
   const description = modelDescription(entry.model.name) ?? entry.model.description;
   const provider = entry.provider?.label;
   const name = entry.tag ? `${entry.family}:${entry.tag}` : entry.family;
@@ -81,10 +58,12 @@ export function InUseCard({ entry, label }: InUseCardProps): React.ReactElement 
           </Text>
         ) : null}
         <HStack isWrapping align="stretch" gap={m.capabilityRowGap} style={{ marginTop: MP.inUse.chipsTop }}>
-          {entry.hasVision ? <FactChip icon={Eye} label="Sees images" /> : null}
-          {entry.isThinking ? <FactChip icon={Brain} label="Thinking" /> : null}
-          {entry.context !== null ? <FactChip icon={Ruler} label={`${formatContext(entry.context)} context`} /> : null}
-          {entry.usage !== null ? <FactChip tier={entry.usage} label={usageLabel(entry.usage)} /> : null}
+          {entry.hasVision ? <Chip size="sm" icon={Eye} label="Sees images" /> : null}
+          {entry.isThinking ? <Chip size="sm" icon={Brain} label="Thinking" /> : null}
+          {entry.context !== null ? <Chip size="sm" icon={Ruler} label={`${formatContext(entry.context)} context`} /> : null}
+          {entry.usage !== null ? (
+            <Chip size="sm" leading={<UsageMeter tier={entry.usage} size={isLarge ? "large" : "regular"} />} label={usageLabel(entry.usage)} />
+          ) : null}
         </HStack>
       </Stack>
     </Section>

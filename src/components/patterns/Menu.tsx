@@ -4,16 +4,23 @@
 // design: 00-components.html#Components · Menus
 
 import React from "react";
-import { StyleSheet, Text, View, useWindowDimensions, type ViewStyle } from "react-native";
+import { StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import Check from "lucide-react-native/icons/check";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { type LucideIcon } from "lucide-react-native";
 import { GlassOrb } from "@/components/ui/GlassOrb";
+import { HStack } from "@/components/ui/HStack";
+import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
+import { Text } from "@/components/ui/Text";
+import type { Tone } from "@/components/ui/vocabulary";
+import { useDevice } from "@/lib/device/DeviceProvider";
+import { useTextScale } from "@/lib/device/textScale";
 import { baseAnimationDurationMs, springEasing } from "@/lib/design/motion";
-import { componentLayout, strokeWidth, timingsNamed } from "@/lib/design/tokens";
+import { componentLayout, timingsNamed } from "@/lib/design/tokens";
+import { textScaleCap } from "@/lib/design/tokens/foundation";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
 const M = componentLayout.menu;
@@ -27,7 +34,7 @@ export interface MenuAction {
   // The glyph on the trailing edge of the row.
   icon?: LucideIcon;
   onPress: () => void;
-  isDestructive?: boolean;
+  tone?: Extract<Tone, "default" | "destructive">;
   // Defined on a picker's rows: draws the leading check column, ticked on the current choice.
   isChecked?: boolean;
   isDisabled?: boolean;
@@ -48,14 +55,14 @@ export interface MenuProps {
 
 // Large text widens the menu, up to the display less its insets, so labels wrap by word, not by letter.
 export function useMenuWidth(width: number = M.width): number {
-  const { width: windowWidth, fontScale } = useWindowDimensions();
-  const grown = width * Math.min(Math.max(fontScale, 1), M.maxTextScale);
-  return Math.min(windowWidth - M.sideInset * 2, grown);
+  const { window } = useDevice();
+  const grown = width * useGlyphScale();
+  return Math.min(window.width - M.sideInset * 2, grown);
 }
 
 // The trailing glyph and the check grow with the text, as SF Symbols do.
 function useGlyphScale(): number {
-  return Math.min(Math.max(useWindowDimensions().fontScale, 1), M.maxTextScale);
+  return Math.min(Math.max(useTextScale().fontScale, 1), textScaleCap.menu);
 }
 
 // iOS fills the row under the finger; ours fades the same fill tier in for the press.
@@ -101,8 +108,8 @@ interface MenuRowProps {
 function MenuRow({ action, hasCheckColumn, hasHairline }: MenuRowProps): React.ReactElement {
   const colors = useThemeColors();
   const { tintStyle, onPressIn, onPressOut } = usePressTint();
-  const { label, icon: Icon, isDestructive = false, isChecked = false, isDisabled = false } = action;
-  const ink = isDestructive ? colors.destructive : colors.label;
+  const { label, icon, tone = "default", isChecked = false, isDisabled = false } = action;
+  const ink = tone === "destructive" ? colors.destructive : colors.foreground;
   const glyph = useGlyphScale();
   return (
     // scale locked to 1: a press tint under a scaling child diverges at the edges on Fabric (AGENTS.md §Platform notes).
@@ -116,25 +123,19 @@ function MenuRow({ action, hasCheckColumn, hasHairline }: MenuRowProps): React.R
       accessibilityLabel={action.accessibilityLabel ?? label}
       accessibilityState={hasCheckColumn ? { selected: isChecked, disabled: isDisabled } : { disabled: isDisabled }}
     >
-      <View
-        className="flex-row items-center"
-        style={{ minHeight: M.itemHeight, paddingHorizontal: M.itemPadX, paddingVertical: M.itemPadY, gap: M.checkGap }}
-      >
+      <HStack style={{ minHeight: M.itemHeight, paddingHorizontal: M.itemPadX, paddingVertical: M.itemPadY, gap: M.checkGap }}>
         <Animated.View pointerEvents="none" className="bg-fill-tertiary" style={[StyleSheet.absoluteFill, tintStyle]} />
         {hasHairline ? <Hairline /> : null}
         {hasCheckColumn ? (
           <View style={{ width: M.checkWidth * glyph }}>
-            {isChecked ? <Check size={M.checkWidth * glyph} color={ink} strokeWidth={strokeWidth.max} /> : null}
+            {isChecked ? <Icon icon={Check} size={M.checkWidth * glyph} color={ink} stroke="max" /> : null}
           </View>
         ) : null}
-        <Text
-          className={isDestructive ? "flex-1 font-sans text-body text-destructive" : "flex-1 font-sans text-body text-label"}
-          maxFontSizeMultiplier={M.maxTextScale}
-        >
+        <Text tone={tone} cap="menu" className="flex-1">
           {label}
         </Text>
-        {Icon ? <Icon size={M.iconSize * glyph} color={ink} strokeWidth={M.iconStroke} /> : null}
-      </View>
+        {icon ? <Icon icon={icon} size={M.iconSize * glyph} color={ink} stroke="row" /> : null}
+      </HStack>
     </Pressable>
   );
 }
@@ -163,11 +164,7 @@ function MenuImpl({ sections, title, width = M.width, style, testID }: MenuProps
             borderBottomColor: colors.separator,
           }}
         >
-          <Text
-            className="font-sans text-footnote text-label-secondary text-center"
-            numberOfLines={2}
-            maxFontSizeMultiplier={M.maxTextScale}
-          >
+          <Text variant="footnote" tone="muted" cap="menu" className="text-center" numberOfLines={2}>
             {title}
           </Text>
         </View>
@@ -229,8 +226,8 @@ function MenuBarButton({
       accessibilityRole="menuitem"
       accessibilityLabel={accessibilityLabel}
     >
-      <View
-        className="flex-row items-center justify-center"
+      <HStack
+        justify="center"
         style={isPage ? { width: BAR.pageWidth, height: BAR_ACTION_HEIGHT } : { height: BAR_ACTION_HEIGHT, paddingHorizontal: BAR.actionPadX }}
       >
         <Animated.View
@@ -239,21 +236,20 @@ function MenuBarButton({
           style={[StyleSheet.absoluteFill, { borderRadius: BAR.actionRadius }, tintStyle]}
         />
         {children}
-      </View>
+      </HStack>
     </Pressable>
   );
 }
 
 // One glass capsule in the same regular glass as the menu, the actions inline with a hairline between them.
 function MenuBarImpl({ actions, onPreviousPage, onNextPage }: MenuBarProps): React.ReactElement {
-  const colors = useThemeColors();
   return (
     <GlassOrb variant="regular" borderRadius={BAR.radius} accessibilityRole="menubar">
-      <View className="flex-row items-center" style={{ height: BAR.height, paddingHorizontal: BAR.padX, paddingVertical: BAR.padY }}>
+      <HStack style={{ height: BAR.height, paddingHorizontal: BAR.padX, paddingVertical: BAR.padY }}>
         {onPreviousPage ? (
           <>
             <MenuBarButton isPage onPress={onPreviousPage} accessibilityLabel="Previous actions">
-              <ChevronLeft size={BAR.pageIcon} color={colors.label} strokeWidth={strokeWidth.heavy} />
+              <Icon icon={ChevronLeft} size={BAR.pageIcon} stroke="heavy" />
             </MenuBarButton>
             <Hairline isVertical />
           </>
@@ -262,7 +258,7 @@ function MenuBarImpl({ actions, onPreviousPage, onNextPage }: MenuBarProps): Rea
           <React.Fragment key={action.label}>
             {index > 0 ? <Hairline isVertical /> : null}
             <MenuBarButton onPress={action.onPress} accessibilityLabel={action.accessibilityLabel ?? action.label}>
-              <Text numberOfLines={1} className="font-sans text-subhead font-medium text-foreground" maxFontSizeMultiplier={M.maxTextScale}>
+              <Text variant="subhead" weight="medium" cap="menu" numberOfLines={1}>
                 {action.label}
               </Text>
             </MenuBarButton>
@@ -272,11 +268,11 @@ function MenuBarImpl({ actions, onPreviousPage, onNextPage }: MenuBarProps): Rea
           <>
             <Hairline isVertical />
             <MenuBarButton isPage onPress={onNextPage} accessibilityLabel="More actions">
-              <ChevronRight size={BAR.pageIcon} color={colors.label} strokeWidth={strokeWidth.heavy} />
+              <Icon icon={ChevronRight} size={BAR.pageIcon} stroke="heavy" />
             </MenuBarButton>
           </>
         ) : null}
-      </View>
+      </HStack>
     </GlassOrb>
   );
 }

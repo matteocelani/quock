@@ -8,12 +8,15 @@ import Info from "lucide-react-native/icons/info";
 import XCircle from "lucide-react-native/icons/circle-x";
 import { type LucideIcon } from "lucide-react-native";
 import React from "react";
-import { Text, View } from "react-native";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
+import { View } from "react-native";
+import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, strokeWidth } from "@/lib/design/tokens";
+import { componentLayout } from "@/lib/design/tokens";
 import { Button } from "@/components/ui/Button";
 import { GlassOrb } from "@/components/ui/GlassOrb";
+import { HStack } from "@/components/ui/HStack";
+import { Icon } from "@/components/ui/Icon";
+import { Text } from "@/components/ui/Text";
 import type { ToastGlyph, ToastTone } from "@/lib/types/toast";
 
 const T = componentLayout.toast;
@@ -50,7 +53,7 @@ export function ToastCapsule({
   icon,
 }: ToastCapsuleProps): React.ReactElement {
   const colors = useThemeColors();
-  const isStacked = useIsLargeText();
+  const { isLarge: isStacked } = useTextScale();
   const toneColor =
     tone === "success"
       ? colors.green
@@ -66,14 +69,18 @@ export function ToastCapsule({
     return (
       <GlassOrb variant="regular" borderRadius={S.radius}>
         <View style={{ gap: S.gap, paddingTop: S.padTop, paddingRight: S.padRight, paddingBottom: S.padBottom, paddingLeft: S.padLeft }}>
-          <View className="flex-row items-start" style={{ gap: S.headGap }}>
+          <HStack align="start" style={{ gap: S.headGap }}>
             <View style={{ paddingTop: S.iconTop }}>
-              <ToneIcon size={S.iconSize} color={toneColor} strokeWidth={strokeWidth.heavy} />
+              <Icon icon={ToneIcon} size={S.iconSize} color={toneColor} stroke="heavy" />
             </View>
-            <Text className="flex-1 font-sans font-semibold text-subhead text-foreground">{title}</Text>
-          </View>
+            <Text variant="subhead" weight="semibold" className="flex-1">
+              {title}
+            </Text>
+          </HStack>
           {description !== undefined ? (
-            <Text className="font-sans text-footnote text-label-secondary">{description}</Text>
+            <Text variant="footnote" tone="muted">
+              {description}
+            </Text>
           ) : null}
           {hasAction ? (
             <Button variant="secondary" size="lg" isFullWidth onPress={onAction}>
@@ -87,8 +94,7 @@ export function ToastCapsule({
   const padY = description !== undefined ? T.padY : T.padRight;
   return (
     <GlassOrb variant="regular" borderRadius={999} style={{ minHeight: T.minHeight }}>
-      <View
-        className="flex-row items-center"
+      <HStack
         style={{
           minHeight: T.minHeight,
           gap: T.gap,
@@ -97,11 +103,13 @@ export function ToastCapsule({
           paddingVertical: padY,
         }}
       >
-        <ToneIcon size={T.iconSize} color={toneColor} strokeWidth={strokeWidth.heavy} />
+        <Icon icon={ToneIcon} size={T.iconSize} color={toneColor} stroke="heavy" />
         <View className="flex-1" style={{ gap: T.textGap }}>
-          <Text className="font-sans font-semibold text-subhead text-foreground">{title}</Text>
+          <Text variant="subhead" weight="semibold">
+            {title}
+          </Text>
           {description !== undefined ? (
-            <Text className="font-sans text-footnote text-label-secondary" numberOfLines={2}>
+            <Text variant="footnote" tone="muted" numberOfLines={2}>
               {description}
             </Text>
           ) : null}
@@ -111,7 +119,7 @@ export function ToastCapsule({
             {actionLabel}
           </Button>
         ) : null}
-      </View>
+      </HStack>
     </GlassOrb>
   );
 }

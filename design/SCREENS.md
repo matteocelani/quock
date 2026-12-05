@@ -717,7 +717,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 - **Spec**: Retry on an older reply rewrites the chat from that point, so it asks first with an action sheet: delete the later turns, or retry in a new branch and keep this chat as it is. Retry on the last reply never asks (it adds a version).
 - **Code target**: `app/c/[chatId].tsx` → `MessageList`, `UserMessage`, `AssistantMessage`, `Composer`
 - **Builds with**: `MessageBubble` with `role="user"` draws the bubble (color, radius, max width); `UserMessage` holds its text, actions and edit · `Composer` (`TextField` inside) · `ScrollEdgeBlur` (the scroll edge under header and composer; `variant="hard"` is a pushed page's frosted nav band, `variant="fade"` the page-colour wash alone) · `q-icon-btn` → `IconButton`; `q-icon-actions` → the action row of `UserMessage` / `AssistantMessage`; `q-icon-box` → the leading icon of `ListRow` · `AssistantMessage` · `Sheet` + `SheetHeader` (scrim, detents and grabber belong to `Sheet`; the grabber only on a sheet with more than one detent; `layout="floating"` is a small fixed card riding the keyboard, Edit Fact; `layout="bare"` hosts an action sheet's own cards, Clear chats) · `MessageList`
-- **Built**: `src/components/chat/LaterTurnsSheet.tsx`
+- **Built**: `src/components/chat/LaterTurnsSheet.tsx`, `src/components/patterns/ActionSheet.tsx`
 
 ### Conversation · branch
 - **Key**: `20-conversation.html#Conversation · branch`
@@ -1391,7 +1391,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 - **Spec**: Clear chats opens an action sheet (no sheet, grabber or ×): Delete My Chats, Delete All Chats on This iPhone, Cancel. No toast after: the size on the row drops to zero.
 - **Code target**: `app/settings/*`, one route per pushed page → `SettingsRoot`, `AccountPage`, `TextActionsView`, `TextActionEditPage`, `MemoryView`, `AiDataView`, `AboutView`, `OllamaView` in `src/components/settings/`, each drawn on `SettingsPage` (a form sheet on iPad, a window on Mac)
 - **Builds with**: `Button` (`q-btn-primary` → primary, `q-btn-danger` → secondary with `tone="destructive"`: a red label on the neutral fill; `q-btn-sm` → size `sm`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card (with `tone="destructive"` for the red label); a leading glyph through `icon`) · `Section` (its label, grouped card and footer, a string or a node; `isRaised` on a sheet or the drawer) · `ListRow` (disclosure chevron included; `iconTint` draws the tinted leading icon; `renderGlyph` puts a brand mark or the bear in the same tile; `isValueBadge` draws the value as a capsule, Plan) · `q-icon-btn` → `IconButton`; `q-icon-actions` → the action row of `UserMessage` / `AssistantMessage`; `q-icon-box` → the leading icon of `ListRow` · `Switch` · `SettingsPage`, a pushed Settings page (back orb and a static centred title, capped at accessibility sizes) · `GlassOrb` (glass only on floating controls) · `Sheet` + `SheetHeader` (scrim, detents and grabber belong to `Sheet`; the grabber only on a sheet with more than one detent; `layout="floating"` is a small fixed card riding the keyboard, Edit Fact; `layout="bare"` hosts an action sheet's own cards, Clear chats)
-- **Built**: `src/components/settings/ClearChatsChooser.tsx`
+- **Built**: `src/components/patterns/ActionSheet.tsx`, `src/components/settings/ClearChatsChooser.tsx`
 
 ### Settings · AX3
 - **Key**: `50-settings.html#Settings · AX3`

@@ -142,7 +142,7 @@ export function LocalFamilyCard(props: LocalFamilyCardProps): React.ReactElement
           {
             label: `Remove “${size.label}”…`,
             icon: Trash2,
-            isDestructive: true,
+            tone: "destructive",
             onPress: (): void => props.onRemove([resolve(size.model)]),
           },
         ]
@@ -152,7 +152,7 @@ export function LocalFamilyCard(props: LocalFamilyCardProps): React.ReactElement
             : props.canPause
               ? [{ label: "Pause Download", icon: Pause, onPress: (): void => props.onPause(size.model) }]
               : []),
-          { label: "Cancel Download…", icon: CircleX, isDestructive: true, onPress: (): void => props.onCancelDownload(size.model) },
+          { label: "Cancel Download…", icon: CircleX, tone: "destructive", onPress: (): void => props.onCancelDownload(size.model) },
         ];
     const menu = (anchor: ViewRef): void => {
       props.openMenu(anchor, {

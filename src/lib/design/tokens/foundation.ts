@@ -45,6 +45,8 @@ export type DesignIconSize = typeof iconSize;
 
 export const strokeWidth = {
   medium: 1.8,
+  // The settings frames draw row and menu glyphs at 1.9.
+  row: 1.9,
   bold: 2,
   heavy: 2.2,
   max: 2.4,
@@ -56,15 +58,16 @@ export type DesignStrokeWidth = typeof strokeWidth;
 export const opacity = {
   pressBrightnessBoost: 0.08,
   pressTintMax: 0.1,
-  // DESIGN.md: a disabled control is at 28%. Pressable and SearchInput still dim by their own tier until checked.
-  disabled: 0.28,
-  // Slightly less dim than GlassOrb so Pressable chevrons stay legible.
+  // Two disabled tiers: a control (a button, a switch, a header action) as the frames draw it, ~44%; an icon action
+  // (a reply action, the version pager, a glass orb) at DESIGN.md's 28%.
+  disabled: 0.45,
+  disabledIcon: 0.28,
+  // TODO(arch): ChatHome's last read of the old name; it becomes `disabled` once the screen's split lands.
   pressDisabled: 0.45,
   half: 0.5,
   pillToggleWash: 0.12,
   dropHalo: 0.14,
   actionIdle: 0.72,
-  actionOff: 0.28,
   promiseWash: 0.14,
   hueWash: 0.15,
 } as const;
@@ -135,6 +138,8 @@ export const textScaleCap = {
   profileName: 1.43,
   // The model sheet's title stops at 28pt in the Model AX3 frame.
   modelSheetTitle: 28 / 17,
+  // Menus and the edit bar stop at twice their size; past it the menu widens toward the display instead.
+  menu: 2,
 } as const;
 export type TextScaleCap = keyof typeof textScaleCap;
 

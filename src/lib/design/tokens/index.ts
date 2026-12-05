@@ -47,13 +47,15 @@ import {
 import { skeleton, stateView } from "@/lib/design/tokens/components/states";
 import {
   actionSheet,
-  actionSheetMessage,
   alertDialog,
+  chip,
   excerptMenu,
   factSheet,
+  link,
   listSection,
   menu,
   photoViewer,
+  row,
   themeMenu,
   tile,
   toast,
@@ -141,7 +143,6 @@ export const componentLayout = {
   markdownQuote,
   themeMenu,
   actionSheet,
-  actionSheetMessage,
   factSheet,
   menu,
   iconButton,
@@ -150,5 +151,8 @@ export const componentLayout = {
   excerptMenu,
   glassBar,
   glassOrb,
+  row,
+  chip,
+  link,
 } as const;
 export type DesignComponentLayout = typeof componentLayout;

@@ -2,22 +2,15 @@
 
 import React from "react";
 import { ScrollView } from "react-native";
-import Check from "lucide-react-native/icons/check";
 import Eye from "lucide-react-native/icons/eye";
 import Ruler from "lucide-react-native/icons/ruler";
-import { type LucideIcon } from "lucide-react-native";
+import { Chip } from "@/components/patterns/Chip";
 import { HStack } from "@/components/ui/HStack";
-import { Icon } from "@/components/ui/Icon";
-import { Pressable } from "@/components/ui/Pressable";
-import { Text } from "@/components/ui/Text";
 import { UsageMeter } from "@/components/models/UsageMeter";
 import { useSheetMetrics } from "@/components/models/sheetMetrics";
 import { componentLayout } from "@/lib/design/tokens";
 import { useTextScale } from "@/lib/device/textScale";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { CLOUD_FILTERS, LOWER_USAGE_MAX_TIER, type CloudFilter } from "@/modules/models/lib/cloudList";
-
-const MP = componentLayout.modelPicker;
 
 const FILTER_LABELS: Record<CloudFilter, string> = {
   vision: "Sees images",
@@ -26,57 +19,6 @@ const FILTER_LABELS: Record<CloudFilter, string> = {
 };
 export function filterLabel(filter: CloudFilter): string {
   return FILTER_LABELS[filter];
-}
-
-interface FilterChipProps {
-  label: string;
-  // The glyph while off; a chip that is on always shows a check.
-  icon?: LucideIcon;
-  leading?: React.ReactNode;
-  count?: number;
-  isOn: boolean;
-  onPress: () => void;
-  testID?: string;
-}
-export function FilterChip({ label, icon, leading, count, isOn, onPress, testID }: FilterChipProps): React.ReactElement {
-  const colors = useThemeColors();
-  const m = useSheetMetrics();
-  const ink = isOn ? colors.primaryForeground : colors.foreground;
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="switch"
-      accessibilityState={{ checked: isOn }}
-      accessibilityLabel={count === undefined ? label : `${label}, ${count}`}
-      testID={testID}
-      className="max-w-full"
-    >
-      <HStack
-        gap={m.filterInnerGap}
-        className={isOn ? "rounded-full bg-primary" : "rounded-full bg-fill-tertiary"}
-        style={{ minHeight: m.filterHeight, paddingHorizontal: m.filterPadX }}
-      >
-        {isOn ? (
-          <Icon icon={Check} size={m.filterIcon} color={ink} stroke="strong" />
-        ) : (
-          leading ?? (icon ? <Icon icon={icon} size={m.filterIcon} color={ink} stroke="heavy" /> : null)
-        )}
-        {/* A wrapped row gives each chip at most the sheet's width: past it the label wraps inside the capsule. */}
-        <Text variant="subhead" weight="medium" className="shrink" style={{ color: ink }}>
-          {label}
-        </Text>
-        {count !== undefined ? (
-          <Text
-            variant="subhead"
-            tone={isOn ? undefined : "muted"}
-            style={isOn ? { color: colors.primaryForeground, opacity: MP.filterCountOnOpacity } : undefined}
-          >
-            {count}
-          </Text>
-        ) : null}
-      </HStack>
-    </Pressable>
-  );
 }
 
 interface FilterRowProps {
@@ -92,7 +34,7 @@ export function FilterRow({ active, counts, onToggle }: FilterRowProps): React.R
   const inset = componentLayout.listSection.insetX;
   const ordered = [...CLOUD_FILTERS.filter((f) => active.includes(f)), ...CLOUD_FILTERS.filter((f) => !active.includes(f))];
   const chips = ordered.map((f) => (
-    <FilterChip
+    <Chip
       key={f}
       label={FILTER_LABELS[f]}
       icon={f === "vision" ? Eye : Ruler}

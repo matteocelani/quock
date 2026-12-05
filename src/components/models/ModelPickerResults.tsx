@@ -177,7 +177,7 @@ export function SearchResults({
   return (
     <>
       {localMatches.length > 0 || hasAppleMatch ? (
-        <Section labelGap={m.sectionGap} label={`On this ${DEVICE_NOUN}`} card={false} testID="model-search-local">
+        <Section labelGap={m.sectionGap} label={`On this ${DEVICE_NOUN}`} hasCard={false} testID="model-search-local">
           <Stack gap={MP.familyCard.gap}>
             {hasAppleMatch ? (
               <AppleIntelligenceCard

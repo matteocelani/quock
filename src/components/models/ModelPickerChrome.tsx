@@ -4,7 +4,8 @@
 import React from "react";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import X from "lucide-react-native/icons/x";
-import { FilterChip, FilterRow } from "@/components/models/FilterChips";
+import { FilterRow } from "@/components/models/FilterChips";
+import { Chip } from "@/components/patterns/Chip";
 import { useSheetMetrics } from "@/components/models/sheetMetrics";
 import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
 import { SheetHeader } from "@/components/layout/SheetHeader";
@@ -15,7 +16,6 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Stack } from "@/components/ui/Stack";
 import { Text } from "@/components/ui/Text";
 import { componentLayout } from "@/lib/design/tokens";
-import { textScaleCap } from "@/lib/design/tokens/foundation";
 import type { CloudFilter } from "@/modules/models/lib/cloudList";
 import { DEVICE_NOUN, formatModelBytes } from "@/modules/models/lib/localModels";
 
@@ -41,7 +41,7 @@ export function PickerHeader({ title, isLibrary, isDefaultMode, onBack, onClose 
       <SheetHeader
         title={title}
         isInset={false}
-        titleMaxFontScale={textScaleCap.modelSheetTitle}
+        titleCap="modelSheetTitle"
         left={
           <IconButton
             variant="circle"
@@ -121,7 +121,7 @@ export function LibraryFilters({ isFitsOnly, onToggleFits, freeBytes }: LibraryF
   const m = useSheetMetrics();
   return (
     <HStack isWrapping justify="between" rowGap={m.filterGap} testID="model-library-filters">
-      <FilterChip label={`Fits this ${DEVICE_NOUN}`} isOn={isFitsOnly} onPress={onToggleFits} testID="model-library-fits" />
+      <Chip label={`Fits this ${DEVICE_NOUN}`} isOn={isFitsOnly} onPress={onToggleFits} testID="model-library-fits" />
       {freeBytes !== null ? (
         <Text variant="footnote" tone="muted" style={{ paddingRight: MP.freeSpaceInset }}>
           {formatModelBytes(freeBytes)} free

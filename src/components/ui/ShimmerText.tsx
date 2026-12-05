@@ -98,7 +98,7 @@ export function ShimmerText({
           pointerEvents="none"
         >
           <LinearGradient
-            colors={["transparent", colors.label, "transparent"]}
+            colors={["transparent", colors.foreground, "transparent"]}
             locations={[0.5 - band / 2, 0.5, 0.5 + band / 2]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}

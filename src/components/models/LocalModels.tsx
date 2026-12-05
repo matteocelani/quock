@@ -71,7 +71,7 @@ export function LocalModels(props: LocalModelsProps): React.ReactElement {
           label="Downloaded"
           {...(freeBytes !== null ? { labelAside: `${formatModelBytes(freeBytes)} free` } : {})}
           isAsideLabel
-          card={false}
+          hasCard={false}
           testID="model-downloaded"
         >
           <Stack gap={componentLayout.modelPicker.familyCard.gap}>
