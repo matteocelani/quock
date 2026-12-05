@@ -660,7 +660,7 @@ export const previews: Record<string, () => React.ReactElement> = {
   ),
   "Overlays · more menu": () => (
     <ChatFrame name="more-menu" turns={SCRAPER}>
-      <ChatActionsMenu visible chatId={asChatId("overlays-more-menu")} onClose={noop} onDeleted={noop} />
+      <ChatActionsMenu isOpen chatId={asChatId("overlays-more-menu")} onClose={noop} onDeleted={noop} />
     </ChatFrame>
   ),
   "Overlays · toast info": () => (

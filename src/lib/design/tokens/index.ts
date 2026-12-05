@@ -46,6 +46,7 @@ import {
 import { skeleton, stateView } from "@/lib/design/tokens/components/states";
 import {
   actionSheet,
+  aiDataStatus,
   alertDialog,
   chip,
   excerptMenu,
@@ -152,5 +153,6 @@ export const componentLayout = {
   row,
   chip,
   link,
+  aiDataStatus,
 } as const;
 export type DesignComponentLayout = typeof componentLayout;

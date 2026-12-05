@@ -35,7 +35,7 @@ const MIN_PINCH_SCALE = 0.6;
 const DISMISS_DRAG_SIDEWAYS = 0.4;
 
 export interface PhotoViewerProps {
-  visible: boolean;
+  isOpen: boolean;
   uri: string;
   filename: string;
   // "Today, 9:41 AM"
@@ -44,7 +44,7 @@ export interface PhotoViewerProps {
 }
 
 // design: 10-home.html#Home · photo viewer
-export function PhotoViewer({ visible, uri, filename, stamp, onClose }: PhotoViewerProps): React.ReactElement {
+export function PhotoViewer({ isOpen, uri, filename, stamp, onClose }: PhotoViewerProps): React.ReactElement {
   const colors = useThemeColors();
   const { insets } = useDevice();
   const [isBarShown, setIsBarShown] = useState<boolean>(true);
@@ -56,13 +56,13 @@ export function PhotoViewer({ visible, uri, filename, stamp, onClose }: PhotoVie
   const savedY = useSharedValue<number>(0);
   const barOpacity = useSharedValue<number>(1);
   useEffect(() => {
-    if (!visible) return;
+    if (!isOpen) return;
     scale.value = 1;
     savedScale.value = 1;
     x.value = 0;
     y.value = 0;
     setIsBarShown(true);
-  }, [visible, scale, savedScale, x, y]);
+  }, [isOpen, scale, savedScale, x, y]);
   const toggleBar = useCallback((): void => setIsBarShown((prev) => !prev), []);
   useEffect(() => {
     barOpacity.value = withTiming(isBarShown ? 1 : 0, { duration: BAR_FADE_MS });
@@ -137,7 +137,7 @@ export function PhotoViewer({ visible, uri, filename, stamp, onClose }: PhotoVie
     opacity: barOpacity.value * interpolate(Math.abs(y.value), [0, VIEWER.dismissDistance], [1, 0], "clamp"),
   }));
   return (
-    <Presenter isOpen={visible} onRequestClose={onClose} animation="fade">
+    <Presenter isOpen={isOpen} onRequestClose={onClose} animation="fade">
       <StatusBar hidden />
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.shadow }, blackStyle]} />
       <GestureDetector gesture={gesture}>

@@ -5,15 +5,13 @@ import React from "react";
 import Globe from "lucide-react-native/icons/globe";
 import Sparkles from "lucide-react-native/icons/sparkles";
 import { SettingsPage } from "@/components/settings/SettingsPage";
-import { ListRow } from "@/components/patterns/ListRow";
+import { Row } from "@/components/patterns/Row";
 import { Section } from "@/components/patterns/Section";
 import { Text } from "@/components/ui/Text";
 import { componentLayout } from "@/lib/design/tokens";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { TEXT_ACTIONS, currentInstruction } from "@/modules/settings/lib/textActions";
 
-const ROW_PAD_Y = 12;
-const ROW_BODY_GAP = 2;
 const SUBTITLE_LINES = 4;
 
 // design: 50-settings.html#Settings · text actions
@@ -28,25 +26,23 @@ export function TextActionsView(): React.ReactElement {
         selected.
       </Text>
       <Section label="Actions">
-        <ListRow
+        <Row
           icon={Sparkles}
           label={TEXT_ACTIONS.deepDive.title}
           subtitle={currentInstruction(deepDive, TEXT_ACTIONS.deepDive.defaultText)}
           meta={deepDive === null ? "Default" : "Custom"}
           accessory="chevron"
-          padY={ROW_PAD_Y}
-          bodyGap={ROW_BODY_GAP}
+          size="lg"
           subtitleLines={SUBTITLE_LINES}
           onPress={(): void => router.push("/settings/text-actions/deepDive")}
         />
-        <ListRow
+        <Row
           icon={Globe}
           label={TEXT_ACTIONS.webSearch.title}
           subtitle={currentInstruction(webSearch, TEXT_ACTIONS.webSearch.defaultText)}
           meta={webSearch === null ? "Default" : "Custom"}
           accessory="chevron"
-          padY={ROW_PAD_Y}
-          bodyGap={ROW_BODY_GAP}
+          size="lg"
           subtitleLines={SUBTITLE_LINES}
           onPress={(): void => router.push("/settings/text-actions/webSearch")}
         />

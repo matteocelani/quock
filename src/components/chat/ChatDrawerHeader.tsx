@@ -4,13 +4,11 @@
 import React from "react";
 import { View } from "react-native";
 import SquarePen from "lucide-react-native/icons/square-pen";
-import { GlassOrb } from "@/components/ui/GlassOrb";
+import { OrbButton } from "@/components/patterns/OrbButton";
 import { Heading } from "@/components/ui/Heading";
 import { HStack } from "@/components/ui/HStack";
-import { Icon } from "@/components/ui/Icon";
-import { Pressable } from "@/components/ui/Pressable";
+import { Link } from "@/components/ui/Link";
 import { SearchInput } from "@/components/ui/SearchInput";
-import { Text } from "@/components/ui/Text";
 import { useShellStore } from "@/lib/stores/shell.store";
 import { componentLayout, size } from "@/lib/design/tokens";
 
@@ -52,11 +50,7 @@ export function ChatDrawerHeader({
         <Heading variant="title2" weight="bold" className="flex-1" style={{ letterSpacing: LAYOUT.titleTracking }}>
           Chats
         </Heading>
-        <GlassOrb variant="regular" isInteractive onPress={onNewChat} borderRadius={999} accessibilityLabel="New chat" testID="chats-new">
-          <View className="items-center justify-center" style={{ width: size.hitTargetMin, height: size.hitTargetMin }}>
-            <Icon icon={SquarePen} size="xl" />
-          </View>
-        </GlassOrb>
+        <OrbButton icon={SquarePen} iconSize="xl" onPress={onNewChat} accessibilityLabel="New chat" testID="chats-new" />
       </HStack>
       <HStack gap={LAYOUT.headerGap}>
         <View className="flex-1">
@@ -73,12 +67,10 @@ export function ChatDrawerHeader({
           />
         </View>
         {isSearchMode ? (
-          <Pressable onPress={onCancelSearch} hasHaptic={false} accessibilityLabel="Cancel search" testID="chats-search-cancel">
-            {/* A bar button: it stops growing with the search field's text, as iOS caps its bars. */}
-            <Text tone="accent" cap="searchField">
-              Cancel
-            </Text>
-          </Pressable>
+          // A bar button: it stops growing with the search field's text, as iOS caps its bars.
+          <Link variant="body" weight="regular" cap="searchField" onPress={onCancelSearch} accessibilityLabel="Cancel search" testID="chats-search-cancel">
+            Cancel
+          </Link>
         ) : null}
       </HStack>
     </View>

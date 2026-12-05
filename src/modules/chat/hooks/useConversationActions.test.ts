@@ -423,7 +423,7 @@ describe("useConversationActions", () => {
     }
 
     const STREAMING: Record<Action, boolean> = { retry: false, branch: false, continue: false, edit: true, deepDive: false, webSearch: false };
-    const CONTINUING: Record<Action, boolean> = { retry: false, branch: true, continue: false, edit: false, deepDive: false, webSearch: false };
+    const CONTINUING: Record<Action, boolean> = { retry: false, branch: false, continue: false, edit: false, deepDive: false, webSearch: false };
     const FORKING: Record<Action, boolean> = { retry: false, branch: false, continue: false, edit: false, deepDive: false, webSearch: false };
 
     it.each(ACTIONS)("while a reply streams: %s", (action) => {

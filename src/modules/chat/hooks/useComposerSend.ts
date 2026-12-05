@@ -1,0 +1,145 @@
+// The composer's send button and Return key: send the draft, send an edit, or stop the running reply. Owns the
+// double-send gate, the send queued behind a photo still being prepared, and the hardware keyboard's stop.
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { onKeyCommand } from "@/lib/composerIntake/composerIntake";
+import { useHaptics } from "@/lib/hooks/useHaptics";
+import type { ChatId, MessageId } from "@/lib/types/ids";
+import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
+import { useSendMessage } from "@/modules/chat/hooks/useSendMessage";
+import { isTotalTooLarge } from "@/modules/chat/lib/attachmentDraft";
+import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
+import type { UiAttachment } from "@/modules/chat/types";
+
+export interface UseComposerSendArgs {
+  chatId: ChatId;
+  text: string;
+  // Called with "" once the turn is persisted, so a send that fails earlier keeps the draft.
+  setText: (text: string) => void;
+  // The message being edited in the field, or null.
+  editingId: MessageId | null;
+  hasModel: boolean;
+  // Already checked against the model (applyVisionGate): an invalid tile holds the send back.
+  attachments: readonly UiAttachment[];
+  isWebSearchOn: boolean;
+  onEditSend: (messageId: MessageId, content: string) => void;
+  onClearAttachments: () => void;
+}
+
+export interface ComposerSend {
+  // A running reply with nothing being edited: the button stops it.
+  isStopMode: boolean;
+  isSendEnabled: boolean;
+  // The files together overflow the request, though each one fits.
+  isOverTotal: boolean;
+  // The send button: stops a running reply, otherwise sends.
+  send: () => void;
+  // Return: sends, but never stops a reply.
+  submit: () => void;
+}
+
+export function useComposerSend({
+  chatId,
+  text,
+  setText,
+  editingId,
+  hasModel,
+  attachments,
+  isWebSearchOn,
+  onEditSend,
+  onClearAttachments,
+}: UseComposerSendArgs): ComposerSend {
+  const haptics = useHaptics();
+  const isStreaming = useIsStreaming(chatId);
+  const { send: sendMessage, abort } = useSendMessage(chatId);
+  const isEditing = editingId !== null;
+  const hasText = text.trim().length > 0;
+  const hasInvalidAttachment = useMemo<boolean>(() => attachments.some((a) => a.status === "invalid"), [attachments]);
+  const hasPreparingAttachment = useMemo<boolean>(() => attachments.some((a) => a.status === "preparing"), [attachments]);
+  const isOverTotal = useMemo<boolean>(() => isTotalTooLarge(attachments), [attachments]);
+  const isStopMode = isStreaming && !isEditing;
+  // A photo still being prepared doesn't hold send back: the send waits for it (see the queued send below).
+  const isSendEnabled = hasText && hasModel && (isEditing || (!hasInvalidAttachment && !isOverTotal));
+  const [isSendQueued, setIsSendQueued] = useState<boolean>(false);
+  // `isStreaming` flips only deep inside the async send, after the DB writes; a second tap in that window would append
+  // a duplicate turn.
+  const sendingRef = useRef<boolean>(false);
+  const send = useCallback((): void => {
+    if (isStopMode) {
+      abort();
+      return;
+    }
+    if (editingId !== null) {
+      if (!hasModel || !hasText) return;
+      haptics.light();
+      // Editing ends once the edit is really sent: an older turn asks first, and Cancel keeps the edit in the field.
+      onEditSend(editingId, text.trim());
+      return;
+    }
+    if (sendingRef.current || !isSendEnabled) return;
+    if (hasPreparingAttachment) {
+      haptics.light();
+      setIsSendQueued(true);
+      return;
+    }
+    haptics.light();
+    sendingRef.current = true;
+    // Thinking is decided in useSendMessage from the chat's own preference; web search is sticky across messages.
+    void sendMessage({
+      text: text.trim(),
+      attachments: attachments.filter((a) => a.status === "ready"),
+      webSearch: isWebSearchOn,
+      onPersisted: () => {
+        setText("");
+        onClearAttachments();
+      },
+    })
+      .catch((err: unknown) => {
+        // Every failure lands on the turn as status 'error' with neutral copy (App Store 3.1.1); warn keeps LogBox quiet.
+        console.warn("useComposerSend: send failed", err);
+      })
+      .finally(() => {
+        sendingRef.current = false;
+      });
+  }, [
+    abort,
+    attachments,
+    editingId,
+    hasModel,
+    hasPreparingAttachment,
+    hasText,
+    haptics,
+    isSendEnabled,
+    isStopMode,
+    isWebSearchOn,
+    onClearAttachments,
+    onEditSend,
+    sendMessage,
+    setText,
+    text,
+  ]);
+  // A queued send belongs to the chat it was made in.
+  useEffect(() => setIsSendQueued(false), [chatId]);
+  useEffect(() => {
+    if (!isSendQueued || hasPreparingAttachment) return;
+    setIsSendQueued(false);
+    send();
+  }, [send, hasPreparingAttachment, isSendQueued]);
+  // Esc or ⌘. on a hardware keyboard stops the running reply, as the stop button does.
+  useEffect(
+    () =>
+      onKeyCommand((command) => {
+        if (command === "stopReply" && isStopMode) abort();
+      }),
+    [abort, isStopMode],
+  );
+  const submit = useCallback((): void => {
+    if (!isStopMode) send();
+  }, [send, isStopMode]);
+  // The failed-send toast's Try Again sends what the field holds now, through the same path as Return.
+  const submitRef = useRef<() => void>(submit);
+  submitRef.current = submit;
+  const registerSender = useComposerRestoreStore((st) => st.registerSender);
+  useEffect(() => registerSender({ chatId, send: () => submitRef.current() }), [chatId, registerSender]);
+  return { isStopMode, isSendEnabled, isOverTotal, send, submit };
+}

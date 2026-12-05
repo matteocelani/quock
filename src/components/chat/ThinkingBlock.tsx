@@ -2,7 +2,7 @@
 // Open while it streams, collapsed once the answer lands or the turn is past.
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { StyleSheet, Text as RNText, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
@@ -15,10 +15,10 @@ import Brain from "lucide-react-native/icons/brain";
 import Check from "lucide-react-native/icons/check";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
+import { Chip } from "@/components/patterns/Chip";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
-import { ShimmerText } from "@/components/ui/ShimmerText";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Text";
 import { thoughtLabel } from "@/components/chat/replyCopy";
@@ -53,11 +53,10 @@ export interface ThinkingBlockProps {
 const PARAGRAPH_BREAK = /\n{2,}/;
 const REASONING_PARAGRAPH_GAP = 9;
 const REASONING_RULE_PAD_Y = 2;
-// The pill's parts and a step title's parts sit 6 apart; the open body starts 12 under the pill and ends 4 above the answer.
+// A step title's parts sit 6 apart; the open body starts 12 under the pill and ends 4 above the answer.
 const ROW_GAP = 6;
 const BODY_TOP = 12;
 const BODY_BOTTOM = 4;
-const HEADER_ICON_SIZE = 15;
 const STEP_CHECK_SIZE = 12;
 const STEP_CHECK_STROKE = 2.8;
 const STEP_CHEVRON_SIZE = 13;
@@ -273,49 +272,21 @@ function ThinkingBlockImpl({
         : open
           ? `· ${stepCount} ${stepCount === 1 ? "step" : "steps"}`
           : null;
-  const Chevron = open ? ChevronDown : ChevronRight;
   return (
     <View className="items-start" style={{ alignSelf: "stretch" }}>
-      <Pressable
+      {/* Live work is marked in the signature ink; once landed the glyph settles to tertiary. */}
+      <Chip
+        variant="disclosure"
+        icon={Brain}
+        tint={liveThinking ? colors.signatureInk : undefined}
+        label={label}
+        detail={suffix}
+        isShimmering={isWorking}
+        isOpen={open}
         onPress={(): void => setOpenOverride(!open)}
-        hasHaptic={false}
         accessibilityLabel={open ? "Hide thinking" : "Show thinking"}
-        accessibilityState={{ expanded: open }}
         testID="thinking-block-toggle"
-      >
-        <HStack
-          gap={ROW_GAP}
-          className="rounded-full bg-fill-tertiary"
-          style={{
-            minHeight: componentLayout.thinkingPill.height,
-            paddingLeft: componentLayout.thinkingPill.padLeft,
-            paddingRight: componentLayout.thinkingPill.padRight,
-          }}
-        >
-          {/* Live work is marked in the signature ink; once landed the glyph settles to tertiary. */}
-          <Icon
-            icon={Brain}
-            size={HEADER_ICON_SIZE}
-            stroke="medium"
-            color={liveThinking ? colors.signatureInk : colors.labelTertiary}
-          />
-          <View>
-            <ShimmerText
-              text={label}
-              isActive={isWorking}
-              className="font-sans font-medium text-base"
-              baseColor={colors.mutedForeground}
-            />
-          </View>
-          {suffix !== null ? (
-            // 14pt, off the iOS ramp: it matches the shimmering label beside it.
-            <RNText className="font-sans text-base text-label-secondary">
-              {suffix}
-            </RNText>
-          ) : null}
-          <Icon icon={Chevron} size="sm" stroke="heavy" color={colors.labelTertiary} />
-        </HStack>
-      </Pressable>
+      />
       {open && steps !== null ? (
         <View
           className="self-stretch"

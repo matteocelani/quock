@@ -15,7 +15,7 @@ import type { AnchorRect } from "@/lib/types/geometry";
 const LIFT_RADIUS = componentLayout.drawer.profileRadius;
 
 export interface FactMenuProps {
-  visible: boolean;
+  isOpen: boolean;
   content: string;
   // The pressed row's window rect.
   anchor: AnchorRect;
@@ -26,7 +26,7 @@ export interface FactMenuProps {
 }
 
 export function FactMenu({
-  visible,
+  isOpen,
   content,
   anchor,
   onClose,
@@ -37,7 +37,7 @@ export function FactMenu({
   const inset = componentLayout.listSection.insetX;
   return (
     <MenuLayer
-      isOpen={visible}
+      isOpen={isOpen}
       anchor={anchor}
       edge={{ left: inset }}
       backdrop="dim"

@@ -63,7 +63,7 @@ export const notice = {
   },
 } as const;
 
-export const thinkingPill = { height: 30, padLeft: 10, padRight: 12 } as const;
+export const thinkingPill = { height: 30, padLeft: 10, padRight: 12, gap: 6, icon: 15 } as const;
 
 export const thinkingSteps = {
   indent: 8,
@@ -122,6 +122,7 @@ export const sourceChip = {
   padRight: 10,
   moreInset: 9,
   gap: 4,
+  icon: 13,
 } as const;
 
 export const searchHit = {

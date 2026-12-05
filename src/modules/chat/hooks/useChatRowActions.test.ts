@@ -1,0 +1,66 @@
+import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { act, renderHook } from "@testing-library/react-native";
+import type { ChatSummary } from "@/lib/db/types";
+import { asChatId, type ChatId } from "@/lib/types/ids";
+import { useChatRowActions, type ChatRowHandlers } from "@/modules/chat/hooks/useChatRowActions";
+
+const onPin = jest.fn<(id: ChatId, isPinned: boolean) => void>();
+const onDelete = jest.fn<(id: ChatId) => void>();
+const onRename = jest.fn<(id: ChatId, title: string) => void>();
+const onShare = jest.fn<(id: ChatId) => void>();
+const HANDLERS: ChatRowHandlers = { onPin, onDelete, onRename, onShare };
+
+const CHAT = { id: asChatId("chat-1"), title: "Kyoto trip", isPinned: false } as ChatSummary;
+
+function render(): ReturnType<typeof renderHook<ReturnType<typeof useChatRowActions<string>>, unknown>> {
+  return renderHook(() => useChatRowActions<string>(HANDLERS));
+}
+
+describe("useChatRowActions", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it("closes the menu before acting on its chat", () => {
+    const { result } = render();
+    act(() => result.current.menu.open(CHAT, "frame"));
+    expect(result.current.menu.target).toEqual({ chat: CHAT, anchor: "frame" });
+    act(() => result.current.menu.pin());
+    expect(result.current.menu.target).toBeNull();
+    expect(onPin).toHaveBeenCalledWith(CHAT.id, true);
+  });
+
+  it("does nothing from a menu that is already closed", () => {
+    const { result } = render();
+    act(() => result.current.menu.share());
+    expect(onShare).not.toHaveBeenCalled();
+  });
+
+  it("renames with the trimmed title, and refuses an empty one", () => {
+    const { result } = render();
+    act(() => result.current.menu.open(CHAT, "frame"));
+    act(() => result.current.menu.rename());
+    expect(result.current.rename).toMatchObject({ isOpen: true, value: "Kyoto trip" });
+    act(() => result.current.rename.setValue("   "));
+    expect(result.current.rename.isConfirmDisabled).toBe(true);
+    act(() => result.current.rename.confirm());
+    expect(onRename).not.toHaveBeenCalled();
+    act(() => result.current.rename.setValue("  Osaka  "));
+    act(() => result.current.rename.confirm());
+    expect(onRename).toHaveBeenCalledWith(CHAT.id, "Osaka");
+    expect(result.current.rename.isOpen).toBe(false);
+  });
+
+  it("keeps one swipe rail open, and lets a deleted row's rail open again", () => {
+    const { result } = render();
+    const first = { close: jest.fn<() => void>() };
+    const second = { close: jest.fn<() => void>() };
+    act(() => result.current.onSwipeOpen(first));
+    act(() => result.current.onSwipeOpen(second));
+    expect(first.close).toHaveBeenCalledTimes(1);
+    act(() => result.current.delete(CHAT.id));
+    expect(onDelete).toHaveBeenCalledWith(CHAT.id);
+    act(() => result.current.onSwipeOpen(second));
+    expect(second.close).not.toHaveBeenCalled();
+  });
+});

@@ -4,6 +4,7 @@
 import clsx from "clsx";
 import React from "react";
 import { StyleSheet, View } from "react-native";
+import { Row } from "@/components/patterns/Row";
 import { Section } from "@/components/patterns/Section";
 import { HStack } from "@/components/ui/HStack";
 import { Spinner } from "@/components/ui/Spinner";
@@ -58,13 +59,9 @@ function ChatListSkeleton(): React.ReactElement {
             <SkeletonBar width={section.label} height={CHATS.labelHeight} />
           </View>
           {section.rows.map((width, rowIndex) => (
-            <View
-              key={`${section.label}-${rowIndex}`}
-              className="justify-center"
-              style={{ marginHorizontal: DRAWER.rowInset, minHeight: DRAWER.rowMinHeight, paddingHorizontal: DRAWER.rowPadX }}
-            >
+            <Row key={`${section.label}-${rowIndex}`} preset="drawer">
               <SkeletonBar width={width} height={CHATS.rowHeight} />
-            </View>
+            </Row>
           ))}
         </View>
       ))}

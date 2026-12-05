@@ -15,8 +15,9 @@ import Pin from "lucide-react-native/icons/pin";
 import PinOff from "lucide-react-native/icons/pin-off";
 import Trash2 from "lucide-react-native/icons/trash-2";
 import { type LucideIcon } from "lucide-react-native";
-import { View, type AccessibilityState, type LayoutChangeEvent } from "react-native";
+import { View, type LayoutChangeEvent } from "react-native";
 import { AnsweringDots } from "@/components/chat/AnsweringDots";
+import { Row } from "@/components/patterns/Row";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
@@ -53,45 +54,6 @@ export interface ChatRowProps {
   // Starts with this action rail already open, to show a swipe state at rest (previews).
   initialSwipe?: "pin" | "delete";
 }
-
-export interface ChatRowBodyProps {
-  onPress: () => void;
-  onLongPress?: () => void;
-  accessibilityLabel: string;
-  accessibilityState?: AccessibilityState;
-  // Air above and below, for a search hit that runs to two lines.
-  padY?: number;
-  testID: string;
-  children: React.ReactNode;
-}
-// The tappable body of a drawer row (.q-drawer-row): 44pt at least, 14pt sides. Padding lives on the inner View, as
-// Pressable wraps its children and would not reach them; the caller lays the content out inside.
-export const ChatRowBody = React.forwardRef<View, ChatRowBodyProps>(function ChatRowBody(
-  { onPress, onLongPress, accessibilityLabel, accessibilityState, padY = 0, testID, children },
-  ref,
-) {
-  return (
-    <Pressable
-      ref={ref}
-      onPress={onPress}
-      {...(onLongPress !== undefined ? { onLongPress } : {})}
-      accessibilityLabel={accessibilityLabel}
-      {...(accessibilityState !== undefined ? { accessibilityState } : {})}
-      testID={testID}
-    >
-      <View
-        className="justify-center"
-        style={{
-          minHeight: componentLayout.drawer.rowMinHeight,
-          paddingHorizontal: componentLayout.drawer.rowPadX,
-          paddingVertical: padY,
-        }}
-      >
-        {children}
-      </View>
-    </Pressable>
-  );
-});
 
 interface SwipeActionProps {
   icon: LucideIcon;
@@ -319,7 +281,9 @@ export function ChatRow({
             rowStyle,
           ]}
         >
-          <ChatRowBody
+          <Row
+            preset="drawer"
+            isInset={false}
             ref={rowRef}
             onPress={(): void => onTap(chat.id)}
             onLongPress={handleLongPress}
@@ -345,7 +309,7 @@ export function ChatRow({
                 />
               ) : null}
             </HStack>
-          </ChatRowBody>
+          </Row>
         </Animated.View>
       </ReanimatedSwipeable>
     </View>

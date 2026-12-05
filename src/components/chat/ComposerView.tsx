@@ -21,7 +21,7 @@ import Pencil from "lucide-react-native/icons/pencil";
 import Plus from "lucide-react-native/icons/plus";
 import X from "lucide-react-native/icons/x";
 import { AttachmentStrip } from "@/components/chat/AttachmentStrip";
-import { GlassOrb } from "@/components/ui/GlassOrb";
+import { OrbButton } from "@/components/patterns/OrbButton";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { IconButton, useIconCircleSize } from "@/components/ui/IconButton";
@@ -197,15 +197,7 @@ export function ComposerView({
         {/* design: 10-home.html#Home · no model */}
         {isModelMissing ? (
           <View className="items-center" style={{ marginBottom: CARD.hintGap, paddingHorizontal: CARD.sidePad }}>
-            <GlassOrb variant="regular" isInteractive onPress={onPickModel} borderRadius={999} accessibilityLabel="Choose a model to start">
-              <HStack
-                gap={CARD.hint.gap}
-                style={{ minHeight: CARD.hint.height, paddingVertical: CARD.hint.padY, paddingLeft: CARD.hint.padLeft, paddingRight: CARD.hint.padRight }}
-              >
-                <Icon icon={CircleDashed} size={CARD.hint.glyph} stroke="heavy" tone="muted" />
-                <Text variant="footnote" weight="medium" tone="muted">Choose a model to start</Text>
-              </HStack>
-            </GlassOrb>
+            <OrbButton icon={CircleDashed} label="Choose a model to start" onPress={onPickModel} accessibilityLabel="Choose a model to start" />
           </View>
         ) : null}
         {panel}
@@ -365,14 +357,7 @@ export function ComposerView({
               elevation: zLayer.composer + 1,
             }}
           >
-            <GlassOrb variant="regular" isInteractive onPress={onJumpToLatest} borderRadius={999} accessibilityLabel="Scroll to latest">
-              <View
-                className="items-center justify-center"
-                style={{ width: componentLayout.floatingHeader.orbHeight, height: componentLayout.floatingHeader.orbHeight }}
-              >
-                <Icon icon={ArrowDown} size="xl" />
-              </View>
-            </GlassOrb>
+            <OrbButton icon={ArrowDown} iconSize="xl" onPress={onJumpToLatest} accessibilityLabel="Scroll to latest" />
           </View>
         ) : null}
       </View>

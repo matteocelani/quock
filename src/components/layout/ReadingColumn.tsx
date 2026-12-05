@@ -11,8 +11,8 @@ type Surface = "thread" | "composer";
 
 interface ReadingColumnProps {
   children: React.ReactNode;
-  // What sits on the column, when it reaches past it: the thread's rows pad themselves, and on iPhone the thread and
-  // the composer card sit wider than the 16 margin, as drawn (layoutMetrics).
+  // What sits on the column, when it reaches past it: the thread's rows pad themselves, and on iPhone the composer card
+  // sits wider than the 16 margin, as drawn (layoutMetrics).
   surface?: Surface;
   // The side padding a page draws itself: the box grows by it on each side, so the page's content lands on the column.
   inset?: number;
@@ -21,7 +21,7 @@ interface ReadingColumnProps {
 }
 
 function surfaceInset(surface: Surface | undefined, metrics: LayoutMetrics): number {
-  if (surface === "thread") return componentLayout.thread.rowPad + metrics.threadBleed;
+  if (surface === "thread") return componentLayout.thread.rowPad;
   if (surface === "composer") return metrics.composerBleed;
   return 0;
 }

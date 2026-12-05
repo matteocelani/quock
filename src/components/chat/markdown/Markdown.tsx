@@ -13,6 +13,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { CodeBlock } from "@/components/chat/markdown/CodeBlock";
+import { Heading } from "@/components/ui/Heading";
 import { HStack } from "@/components/ui/HStack";
 import { Text, type TextProps } from "@/components/ui/Text";
 import { withAlpha } from "@/lib/design/color";
@@ -21,11 +22,7 @@ import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { anchorRelativeTo } from "@/lib/geometry/anchorRect";
 import { mathToSegments } from "@/lib/markdown/mathText";
 import type { AnchorRect } from "@/lib/types/geometry";
-import {
-  type BlockNode,
-  type InlineNode,
-  parseMarkdown,
-} from "@/lib/markdown/parseMarkdown";
+import { type BlockNode, type InlineNode, parseMarkdown } from "@/lib/markdown/parseMarkdown";
 import { groupIntoUnits } from "@/lib/markdown/groupIntoUnits";
 import { NativeMarkdown } from "@/components/chat/markdown/NativeMarkdown";
 import { blockToPlainText } from "@/lib/markdown/toPlainText";
@@ -244,7 +241,7 @@ function renderBlock(
       );
     case "heading":
       return (
-        <Text
+        <Heading
           key={key}
           suppressHighlighting
           onLongPress={onLongPress}
@@ -252,7 +249,7 @@ function renderBlock(
           style={{ marginBottom: BLOCK_GAP, marginTop: node.level > 1 ? HEADING_TOP : 0 }}
         >
           {node.children.map(renderInline)}
-        </Text>
+        </Heading>
       );
     // Both list flavours share one branch: only the marker differs, and both need the same long-press wiring.
     case "list":

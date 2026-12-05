@@ -5,7 +5,7 @@ import React from "react";
 import { TextInput, View } from "react-native";
 import { SettingsPage } from "@/components/settings/SettingsPage";
 import { Button } from "@/components/ui/Button";
-import { ListRow } from "@/components/patterns/ListRow";
+import { Row } from "@/components/patterns/Row";
 import { Section } from "@/components/patterns/Section";
 import { componentLayout } from "@/lib/design/tokens";
 import { textScaleCap } from "@/lib/design/tokens/foundation";
@@ -77,7 +77,7 @@ export function TextActionEditPage({
         </View>
       </Section>
       <Section>
-        <ListRow
+        <Row
           label="Reset to Default"
           tone="accent"
           onPress={(): void => {

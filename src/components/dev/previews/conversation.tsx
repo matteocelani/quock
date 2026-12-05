@@ -285,7 +285,7 @@ function sourcesFrame(isSheetOpen: boolean): React.ReactElement {
   if (isSheetOpen) {
     return (
       <Seeded name="sources-sheet" turns={turns.slice(0, 2)} extras={extras}>
-        <SourcesSheet visible sources={KYOTO_SOURCES} onClose={noop} />
+        <SourcesSheet isOpen sources={KYOTO_SOURCES} onClose={noop} />
       </Seeded>
     );
   }

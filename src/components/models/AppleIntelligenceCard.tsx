@@ -7,26 +7,24 @@
 // design: 30-model.html#Model · Apple Intelligence getting ready
 
 import React from "react";
-import { Linking, StyleSheet, View } from "react-native";
+import { Linking, View } from "react-native";
 import ArrowUpRight from "lucide-react-native/icons/arrow-up-right";
 import Check from "lucide-react-native/icons/check";
 import Sparkles from "lucide-react-native/icons/sparkles";
+import { Row } from "@/components/patterns/Row";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { Link } from "@/components/ui/Link";
-import { Pressable } from "@/components/ui/Pressable";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Text";
-import { cardPadding, useSheetMetrics } from "@/components/models/sheetMetrics";
+import { useSheetMetrics } from "@/components/models/sheetMetrics";
 import { ProviderLogo } from "@/components/models/ProviderLogo";
 import { componentLayout } from "@/lib/design/tokens";
-import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { APPLE_INTELLIGENCE_LABEL, type AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
 import { DEVICE_NOUN } from "@/modules/models/lib/localModels";
 
 const MP = componentLayout.modelPicker;
-const CARD = MP.familyCard;
 
 export interface AppleIntelligenceCardProps {
   state: AppleIntelligenceState;
@@ -52,28 +50,22 @@ export function AppleIntelligenceCard({
   const colors = useThemeColors();
   const isReady = state === "available";
   const isLive = isReady || state === "preparing";
-  const { isLarge } = useTextScale();
   const m = useSheetMetrics();
-  const body = (
-    <View
-      className="bg-surface-raised-card"
-      style={{
-        borderRadius: MP.cardRadius,
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: colors.separator,
-        ...cardPadding(CARD.padTop, CARD.padX, CARD.padTop),
-      }}
-      testID="model-apple-intelligence"
-    >
-      <HStack align={isLarge ? "start" : "center"} gap={CARD.headGap}>
-        <ProviderLogo provider={null} size="md">
-          <Icon icon={Sparkles} size="xl" color={isLive ? colors.indigo : colors.labelTertiary} />
-        </ProviderLogo>
-        <View className="flex-1" style={{ gap: CARD.lineGap }}>
-          <Text variant="headline" tone={isLive ? "default" : "muted"}>
-            {APPLE_INTELLIGENCE_LABEL}
-          </Text>
-          {state === "off" ? (
+  const spoken = `${APPLE_INTELLIGENCE_LABEL}, ${SUBTITLE[state]}`;
+  const card = (
+    <View testID="model-apple-intelligence">
+      <Row
+        preset="card"
+        leading={
+          <ProviderLogo provider={null} size="md">
+            <Icon icon={Sparkles} size="xl" color={isLive ? colors.indigo : colors.labelTertiary} />
+          </ProviderLogo>
+        }
+        label={APPLE_INTELLIGENCE_LABEL}
+        tone={isLive ? "default" : "muted"}
+        subtitle={SUBTITLE[state]}
+        subtitleNode={
+          state === "off" ? (
             <Link icon={ArrowUpRight} accessibilityRole="link" onPress={onOpenSettings} testID="model-apple-intelligence-turn-on">
               {SUBTITLE.off}
             </Link>
@@ -84,35 +76,21 @@ export function AppleIntelligenceCard({
                 {SUBTITLE.preparing}
               </Text>
             </HStack>
-          ) : (
-            <Text variant="footnote" tone="muted">
-              {SUBTITLE[state]}
-            </Text>
-          )}
-        </View>
-        {isSelected && isReady ? <Icon icon={Check} size="xl" tone="accent" stroke="strong" /> : null}
-      </HStack>
+          ) : undefined
+        }
+        trailing={isSelected && isReady ? <Icon icon={Check} size="xl" tone="accent" stroke="strong" /> : undefined}
+        onPress={isReady ? onUse : undefined}
+        isSelected={isReady ? isSelected : undefined}
+        accessibilityLabel={spoken}
+        testID={isReady ? "model-apple-intelligence-use" : undefined}
+      />
     </View>
   );
-  if (!isReady) {
-    // Not pickable, but still read as one thing: its name and why ("Turn On in Settings" stays its own link).
-    return state === "off" ? (
-      body
-    ) : (
-      <View accessible accessibilityLabel={`${APPLE_INTELLIGENCE_LABEL}, ${SUBTITLE[state]}`} accessibilityState={{ disabled: true }}>
-        {body}
-      </View>
-    );
-  }
+  // Not pickable, but still read as one thing: its name and why ("Turn On in Settings" stays its own link).
+  if (isReady || state === "off") return card;
   return (
-    <Pressable
-      onPress={onUse}
-      accessibilityRole="button"
-      accessibilityLabel={`${APPLE_INTELLIGENCE_LABEL}, ${SUBTITLE.available}`}
-      accessibilityState={{ selected: isSelected }}
-      testID="model-apple-intelligence-use"
-    >
-      {body}
-    </Pressable>
+    <View accessible accessibilityLabel={spoken} accessibilityState={{ disabled: true }}>
+      {card}
+    </View>
   );
 }

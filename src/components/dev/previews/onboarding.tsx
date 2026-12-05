@@ -114,7 +114,7 @@ const CLOUD_LIST = buildCloudList({
 function FirstRunPicker(): React.ReactElement {
   return (
     <ModelPickerView
-      visible
+      isOpen
       onClose={noop}
       page="list"
       onPageChange={noop}
