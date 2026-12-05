@@ -69,6 +69,11 @@ function resolveMetrics(
   return input.idiom === "mac" ? layoutMetrics.mac : layoutMetrics.regular;
 }
 
+// Tiled or split around a fold, the sidebar sits beside the content instead of sliding over it.
+export function isSidebarBeside(mode: SidebarMode): boolean {
+  return mode === "tiled" || mode === "split";
+}
+
 // The frames win over "size class, not orientation": iPad portrait lays the sidebar over, landscape tiles it.
 function resolveSidebarMode(
   input: LayoutInput,
@@ -157,8 +162,7 @@ export function resolveLayout(input: LayoutInput): LayoutSpec {
   const contentRight = areas.display.width;
   const fold = pose.kind === "flat" ? null : pose.fold;
 
-  const isHidden =
-    input.isSidebarHidden && (mode === "tiled" || mode === "split");
+  const isHidden = input.isSidebarHidden && isSidebarBeside(mode);
   const sidebarWidth =
     mode === "drawer"
       ? Math.round(contentRight * metrics.drawerRatio)
@@ -187,9 +191,12 @@ export function resolveLayout(input: LayoutInput): LayoutSpec {
 
   const placement: BarPlacement =
     input.rail > 0 ? "rail" : sizeClass === "regular" ? "toolbar" : "floating";
-  const isSidebarBeside = (mode === "tiled" || mode === "split") && !isHidden;
   const leading: BarLeading =
-    sizeClass === "compact" ? "chats" : isSidebarBeside ? "none" : "toggle";
+    sizeClass === "compact"
+      ? "chats"
+      : isSidebarBeside(mode) && !isHidden
+        ? "none"
+        : "toggle";
 
   const safeBottom = window.height - insets.bottom;
   const tableFold = pose.kind === "tabletop" ? fold : null;

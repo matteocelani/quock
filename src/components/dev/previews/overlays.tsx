@@ -25,7 +25,7 @@ import { usePreviewFlag } from "@/components/dev/usePreviewFlag";
 import { StorageErrorScreen } from "@/components/system/StorageErrorScreen";
 import { ToastCapsule } from "@/components/patterns/Toast";
 import { ChatHeader } from "@/components/chat/ChatHeader";
-import { Drawer } from "@/components/layout/Drawer";
+import { AppShell } from "@/components/layout/AppShell";
 import { GlassOrb } from "@/components/ui/GlassOrb";
 import { Menu, MenuBar, type MenuSection } from "@/components/patterns/Menu";
 import type { ChatSummary, DbAttachment, DbChat, DbMessage, DbMessageSource, MessageRole, MessageStatus } from "@/lib/db/types";
@@ -317,10 +317,10 @@ function DrawerToastFrame(): React.ReactElement {
   const home = homePreviews["Home · empty"];
   return (
     <>
-      <Drawer
-        isOpen
-        onOpenChange={noop}
-        panel={
+      <AppShell
+        isSidebarOpen
+        onSidebarOpenChange={noop}
+        sidebar={
           <ChatHistoryView
             status="ready"
             chats={drawerChats()}
@@ -342,7 +342,7 @@ function DrawerToastFrame(): React.ReactElement {
         }
       >
         {home !== undefined ? home() : <View className="flex-1 bg-background" />}
-      </Drawer>
+      </AppShell>
       <HeldToast options={TOAST_UNDO} />
     </>
   );

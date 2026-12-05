@@ -8,7 +8,7 @@ import { ChatHome } from "@/components/chat/ChatHome";
 import { newChatFailedState } from "@/components/chat/chatStates";
 import { usePreviewFlag } from "@/components/dev/usePreviewFlag";
 import { ChatHeader } from "@/components/chat/ChatHeader";
-import { Drawer } from "@/components/layout/Drawer";
+import { AppShell } from "@/components/layout/AppShell";
 import { StateView } from "@/components/patterns/StateView";
 import type { ChatSummary, DbChat, DbMessage, MessageSearchHit } from "@/lib/db/types";
 import type { AsyncStatus } from "@/lib/hooks/asyncStatus";
@@ -214,10 +214,10 @@ function DrawerFrame({
     return (): void => useStreamingStore.getState().endStream(RICE);
   }, [toast]);
   return (
-    <Drawer
-      isOpen
-      onOpenChange={noop}
-      panel={
+    <AppShell
+      isSidebarOpen
+      onSidebarOpenChange={noop}
+      sidebar={
         <ChatHistoryView
           status={status}
           chats={chats}
@@ -240,7 +240,7 @@ function DrawerFrame({
       }
     >
       <Page chatId={currentChatId} state={{ turns: page }} />
-    </Drawer>
+    </AppShell>
   );
 }
 

@@ -2,7 +2,7 @@
 
 import React, { useCallback, useState } from "react";
 import { ChatHistoryView } from "@/components/chat/ChatHistoryView";
-import { useIsDrawerPanelShown } from "@/components/layout/Drawer";
+import { useIsSidebarShown } from "@/components/layout/AppShell";
 import { useRouter } from "expo-router";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { useChats } from "@/modules/chat/hooks/useChats";
@@ -37,7 +37,7 @@ export function ChatHistoryPanel({
   const messageHits = useListMessageHits(query);
   const { refetch: refetchChats } = chatsQuery;
   // Keyed on the panel being on screen, not on the drawer flag: a tiled sidebar never opens, yet it must still sweep.
-  const isPanelShown = useIsDrawerPanelShown();
+  const isPanelShown = useIsSidebarShown();
   useSweepEmptyChats(isPanelShown, currentChatId);
   const handleSelect = useCallback(
     (id: ChatId, hit?: SearchHitTarget): void => {

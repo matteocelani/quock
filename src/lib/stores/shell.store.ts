@@ -3,6 +3,8 @@
 
 import { createStore, useStore, type StoreApi } from "zustand";
 import { useWindowStores } from "@/lib/contexts/WindowStoresContext";
+import { useDevice } from "@/lib/device/DeviceProvider";
+import { isSidebarBeside } from "@/lib/device/resolveLayout";
 
 export interface ShellState {
   // A drawer or overlay sidebar slid out over the page. A tiled sidebar ignores it.
@@ -46,4 +48,12 @@ export function useShellStore<T>(selector: (state: ShellState) => T): T {
 // For reads inside callbacks that must see the latest value without subscribing.
 export function useShellStoreApi(): ShellStore {
   return useWindowStores().shell;
+}
+
+// A drawer or overlay sidebar slid out over the content. Beside the content the sidebar never covers it, so the
+// keyboard, the field return and the picker's target behave as if it were closed.
+export function useIsSidebarOver(): boolean {
+  const isOpen = useShellStore((s) => s.isSidebarOpen);
+  const { mode } = useDevice().sidebar;
+  return isOpen && !isSidebarBeside(mode);
 }

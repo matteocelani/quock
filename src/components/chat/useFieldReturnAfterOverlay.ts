@@ -4,11 +4,12 @@
 import { useCallback, useEffect, useRef } from "react";
 import { Keyboard } from "react-native";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
-import { useShellStore } from "@/lib/stores/shell.store";
+import { useIsSidebarOver } from "@/lib/stores/shell.store";
 
 // Returns the handler that tells the hook whether the field is focused.
 export function useFieldReturnAfterOverlay(refocus: () => void): (isFocused: boolean) => void {
-  const isSidebarOpen = useShellStore((s) => s.isSidebarOpen);
+  // A sidebar beside the page leaves the field where it is; only one slid over the page takes the keyboard.
+  const isSidebarOpen = useIsSidebarOver();
   const isSheetUp = useOverlayStore((s) => s.openSheetCount > 0);
   const isOverlayUp = isSidebarOpen || isSheetUp;
   const isFocusedRef = useRef<boolean>(false);
