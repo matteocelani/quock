@@ -8,6 +8,8 @@ export const sizeClassBreakpoint = { regularMinWidth: 600 } as const;
 const compact = {
   margin: 16,
   columnMax: composerCard.maxWidth,
+  // Welcome and Consent: the column's own cap on compact, their narrower centred column on regular width.
+  onboardingColumnMax: composerCard.maxWidth,
   bubbleMax: userBubble.maxWidth,
   // Null keeps the toast at the column width, as on iPhone.
   toastMax: null as number | null,
@@ -19,12 +21,21 @@ const compact = {
   threadBleed: 2,
   composerBleed: 4,
 };
-const regular = { ...compact, margin: 20, bubbleMax: 480, toastMax: 420, threadBleed: 0, composerBleed: 0 };
+const regular = {
+  ...compact,
+  margin: 20,
+  onboardingColumnMax: 540,
+  bubbleMax: 480,
+  toastMax: 420,
+  threadBleed: 0,
+  composerBleed: 0,
+};
 // The Mac frames draw their own values (the iPad's × 0.77 with exceptions), not the iPad's.
 const mac = {
   ...regular,
   margin: 16,
   columnMax: 520,
+  onboardingColumnMax: 416,
   bubbleMax: 370,
   toastMax: 323,
   sidebarWidth: 246,
