@@ -65,6 +65,9 @@ Each draws one thing and owns its accessibility (role, label, large text, hover 
 `Text` · `Heading` · `Label` · `Stack` · `HStack` · `Icon` · `Pressable` · `Button` · `IconButton` · `Switch` ·
 `SegmentedControl` · `SearchInput` · `TextField` · `Tag` · `Link` · `Avatar` · `Spinner` · `GlassOrb` · `Tile` (`variant` card or fill)
 
+`Link` takes `tone` (accent, muted) and `isInline` for a link inside a sentence; its glyph follows its text. `Text
+variant="code"` is the monospaced body.
+
 - **One vocabulary.** `size` (`sm`, `md`, `lg`; `ax` grows automatically), `tone` (`default`, `muted`, `accent`,
   `destructive`), `variant` for shape, booleans `is…`/`has…`, `isOpen` for anything that opens, `onPress` for a press. A prop forwarded unchanged to an RN input keeps RN's
   name (`autoFocus`).
@@ -75,9 +78,10 @@ Each draws one thing and owns its accessibility (role, label, large text, hover 
 
 Atoms put together for one job. Loading, error and empty are built in, not branched by hand.
 
-`Row` presets (list, card, inset, notice; `preset="notice"` replaces ListRow's `isNotice`) · `Section` · `Toast` (the capsule; `layout/ToastViewport` places it) · `StateView` · `AsyncContent` · `Skeleton` · `Notice` · `Menu` +
+`Row` presets (list `sm`/`md`/`lg`, card, inset, fact, notice, sheet, drawer, profile; `preset="notice"` replaces
+ListRow's `isNotice`) · `Section` · `Toast` (the capsule; `layout/ToastViewport` places it) · `StateView` · `AsyncContent` · `Skeleton` · `Notice` · `Menu` +
 `MenuBar` · `ConfirmDialog` · `ActionSheet` (the cards; presented by `Sheet layout="bare"` until `OverlayHost`) ·
-`NavBar` · `Chip` · `InlineNote` · `OrbButton`
+`NavBar` · `Chip` (filter, source, disclosure) · `InlineNote` · `OrbButton` (round, or a labelled capsule)
 
 - `AsyncContent` takes `{ status, data, error, retry }` from `toAsyncStatus()` (`src/lib/hooks/asyncStatus.ts`), a `loading`
   shape, `failed(error, retry)` and `empty` + `isEmpty`; it draws `Skeleton`, `StateView` or the children. A screen never
@@ -104,7 +108,9 @@ A screen picks a layout and fills its slots; it does not compute insets, header 
 **UI state.** The UI stores (`shell` for the sidebar, `overlay` for what is open) are made per window by
 `createWindowStores` under `WindowStoresProvider`. The overlay store is one union, so opening an overlay closes the one
 before it, and it never stores a module's pending intent (later turns stay a module intent the screen shows).
-Conversation flows live in `useConversationActions` (tested); a screen calls actions, it does not re-implement guards.
+Conversation flows live in `useConversationActions`, `useComposerSend`, `useChatRowActions` and `useModelPicker` (all
+tested); commands shared by row menus, key commands and the Mac menu bar live in one table, `useChatCommands`. A screen
+calls actions, it does not re-implement guards.
 
 ## Guards (ledgers only go down)
 
