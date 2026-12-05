@@ -2,8 +2,7 @@
 // confirmation, so a choice deletes straight away.
 
 import React from "react";
-import { Sheet } from "@/components/layout/Sheet";
-import { ActionSheet } from "@/components/patterns/ActionSheet";
+import { ActionSheetPresenter } from "@/components/layout/ActionSheetPresenter";
 import { deviceNoun } from "@/lib/device/idiom";
 import { formatClearChatsMessage } from "@/modules/settings/lib/settingsSummary";
 
@@ -26,19 +25,18 @@ export function ClearChatsChooser({
   onCancel,
 }: ClearChatsChooserProps): React.ReactElement {
   return (
-    <Sheet isOpen={isOpen} onClose={onCancel} snapPoints={[]} layout="bare" isScrimBlurred={false}>
-      <ActionSheet
-        size="lg"
-        title="Clear chats"
-        message={formatClearChatsMessage(mineBytes, deviceBytes)}
-        actions={[
-          { label: "Delete My Chats", tone: "destructive", onPress: onChooseMine, testID: "clear-mine" },
-          { label: `Delete All Chats on This ${deviceNoun()}`, tone: "destructive", onPress: onChooseDevice, testID: "clear-device" },
-        ]}
-        onCancel={onCancel}
-        testID="clear-chats-chooser"
-        cancelTestID="clear-cancel"
-      />
-    </Sheet>
+    <ActionSheetPresenter
+      isOpen={isOpen}
+      size="lg"
+      title="Clear chats"
+      message={formatClearChatsMessage(mineBytes, deviceBytes)}
+      actions={[
+        { label: "Delete My Chats", tone: "destructive", onPress: onChooseMine, testID: "clear-mine" },
+        { label: `Delete All Chats on This ${deviceNoun()}`, tone: "destructive", onPress: onChooseDevice, testID: "clear-device" },
+      ]}
+      onCancel={onCancel}
+      testID="clear-chats-chooser"
+      cancelTestID="clear-cancel"
+    />
   );
 }

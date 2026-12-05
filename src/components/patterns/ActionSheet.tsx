@@ -1,5 +1,5 @@
 // The action sheet's cards (no grabber, no ×): the message and the choices, Cancel apart below. Choosing is the
-// confirmation, so a choice acts at once. A caller presents it in `<Sheet layout="bare">`, as patterns never present.
+// confirmation, so a choice acts at once. `ActionSheetPresenter` in layout/ presents it, as patterns never present.
 
 import React, { useEffect } from "react";
 import { Keyboard, ScrollView, View } from "react-native";
