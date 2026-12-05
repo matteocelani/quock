@@ -9,6 +9,7 @@ import {
   type AccessibilityState,
   type AccessibilityValue,
   type Insets,
+  type LayoutChangeEvent,
   type View,
   type ViewStyle,
 } from "react-native";
@@ -37,6 +38,8 @@ export interface PressableProps {
   style?: ViewStyle;
   testID?: string;
   accessibilityLabel?: string;
+  // What a press does, where the label alone does not say (a long-press menu).
+  accessibilityHint?: string;
   /** Defaults to "button"; pass "switch" for toggles, etc. */
   accessibilityRole?: AccessibilityRole;
   accessibilityState?: AccessibilityState;
@@ -49,6 +52,7 @@ export interface PressableProps {
   /** Optional press-state observers — let parents layer their own animations (e.g. background tint). */
   onPressIn?: () => void;
   onPressOut?: () => void;
+  onLayout?: (event: LayoutChangeEvent) => void;
 }
 
 export const Pressable = React.forwardRef<View, PressableProps>(
@@ -65,6 +69,7 @@ export const Pressable = React.forwardRef<View, PressableProps>(
       style,
       testID,
       accessibilityLabel,
+      accessibilityHint,
       accessibilityRole = "button",
       accessibilityState,
       accessibilityValue,
@@ -73,6 +78,7 @@ export const Pressable = React.forwardRef<View, PressableProps>(
       hitSlop,
       onPressIn,
       onPressOut,
+      onLayout,
     },
     ref,
   ) {
@@ -119,6 +125,7 @@ export const Pressable = React.forwardRef<View, PressableProps>(
         hitSlop={hitSlop}
         testID={testID}
         accessibilityLabel={accessibilityLabel}
+        accessibilityHint={accessibilityHint}
         accessibilityRole={accessibilityRole}
         accessibilityState={accessibilityState}
         accessibilityValue={accessibilityValue}
@@ -126,6 +133,7 @@ export const Pressable = React.forwardRef<View, PressableProps>(
         onAccessibilityAction={onAccessibilityAction}
         className={split.outer}
         style={styleSplit.outer}
+        onLayout={onLayout}
       >
         <Animated.View
           className={split.inner}

@@ -19,7 +19,9 @@ export type TextVariant =
   | "subhead"
   | "footnote"
   | "caption1"
-  | "caption2";
+  | "caption2"
+  // Monospaced, at footnote size: a code block's body.
+  | "code";
 export type TextTone = Tone | "tertiary";
 export type TextWeight = "regular" | "medium" | "semibold" | "bold";
 // `fixed` turns Dynamic Type off, for text whose caller sets the size from the text scale itself.
@@ -48,6 +50,7 @@ const VARIANT_CLASSES: Record<TextVariant, string> = {
   footnote: "text-footnote",
   caption1: "text-caption-1",
   caption2: "text-caption-2",
+  code: "text-footnote",
 };
 
 // One primary ink: `foreground` is what the design's --q-label resolves to; `label` (#000) is not the design's.
@@ -87,7 +90,8 @@ export function Text({ variant, tone, weight, cap, className, children, ...rest 
       {...rest}
       {...capProps(cap)}
       className={clsx(
-        !isNested && "font-sans",
+        // Not both: font-sans outranks font-mono in NativeWind's class order.
+        !isNested && (resolvedVariant === "code" ? "font-mono" : "font-sans"),
         resolvedVariant !== undefined && VARIANT_CLASSES[resolvedVariant],
         resolvedWeight !== undefined && WEIGHT_CLASSES[resolvedWeight],
         resolvedTone !== undefined && TONE_CLASSES[resolvedTone],

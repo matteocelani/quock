@@ -5,17 +5,17 @@
 
 import * as Clipboard from "expo-clipboard";
 import React, { useCallback, useMemo, useState } from "react";
-import { Pressable as RNPressable, Share, View } from "react-native";
+import { Share, View } from "react-native";
 import Animated, { measure, runOnJS, runOnUI, useAnimatedRef } from "react-native-reanimated";
 import Copy from "lucide-react-native/icons/copy";
 import Pencil from "lucide-react-native/icons/pencil";
 import ShareIcon from "lucide-react-native/icons/share";
 import { type LucideIcon } from "lucide-react-native";
 import { MenuLayer } from "@/components/layout/MenuLayer";
+import { Pressable } from "@/components/ui/Pressable";
 import { boxShadow, componentLayout, nativeMenu } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { previewFlag } from "@/lib/dev/previewFlags";
-import { useHaptics } from "@/lib/hooks/useHaptics";
 import {
   ContextMenu,
   isNativeContextMenuSupported,
@@ -54,7 +54,6 @@ interface FallbackMenuProps {
 }
 
 function FallbackMenu({ items, onItemPress, children }: FallbackMenuProps): React.ReactElement {
-  const haptics = useHaptics();
   // Menu edges are in window points, as the bubble is measured; MenuLayer keeps the menu on the display.
   const windowWidth = useDevice().window.width;
   // Measured on the UI thread: the turn's entrance spring moves the bubble there, and a JS-side measure reads the
@@ -65,27 +64,29 @@ function FallbackMenu({ items, onItemPress, children }: FallbackMenuProps): Reac
     setAnchor({ top: y, bottom: y + height, left: x, width });
   }, []);
   const open = useCallback((): void => {
-    haptics.medium();
     runOnUI((): void => {
       "worklet";
       const frame = measure(bubbleRef);
       if (frame !== null) runOnJS(place)(frame.pageX, frame.pageY, frame.width, frame.height);
     })();
-  }, [bubbleRef, haptics, place]);
+  }, [bubbleRef, place]);
   const close = useCallback((): void => setAnchor(null), []);
   const shown = anchor ?? NO_ANCHOR;
   return (
     <>
-      <RNPressable
+      {/* Pressable plays the menu's Medium on the long press. */}
+      <Pressable
         onLongPress={open}
+        scale={1}
         onLayout={(): void => {
           // Waits for the list to settle its first layout, so the lifted copy lands on the bubble.
           if (previewFlag("openMessageMenu") && anchor === null) setTimeout(open, PREVIEW_OPEN_DELAY_MS);
         }}
+        accessibilityRole="none"
         accessibilityHint="Long-press for Copy, Edit and Share"
       >
         <Animated.View ref={bubbleRef}>{children}</Animated.View>
-      </RNPressable>
+      </Pressable>
       <MenuLayer
         isOpen={anchor !== null}
         isModal
