@@ -8,7 +8,6 @@ import {
   Pressable,
   StyleSheet,
   View,
-  useWindowDimensions,
 } from "react-native";
 import {
   Gesture,
@@ -27,7 +26,8 @@ import Animated, {
   Easing,
 } from "react-native-reanimated";
 import { useKeyboardState } from "react-native-keyboard-controller";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { sheetGeometry } from "@/components/layout/sheetGeometry";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import { sheetSpring } from "@/lib/design/motion";
 import { boxShadow, sheetPrimitive, timingsNamed } from "@/lib/design/tokens";
@@ -83,13 +83,6 @@ const cardRadii = {
 // A floating card clears the display's corners, so it rounds evenly at the top radius.
 const floatingRadii = { borderRadius: sheetPrimitive.cornerRadiusTop } as const;
 
-const FALLBACK_DETENT = 60;
-function resolvePercent(snap: string | number): number {
-  if (typeof snap === "number") return snap;
-  // A plain pixel string falls back to 60% so the percent-based layout still composes with safe-areas.
-  return snap.endsWith("%") ? parseFloat(snap) : FALLBACK_DETENT;
-}
-
 // design: 00-components.html#Components · Sheets and alerts
 export function Sheet({
   visible,
@@ -107,9 +100,11 @@ export function Sheet({
 }: SheetProps): React.ReactElement {
   const { resolved } = useTheme();
   const colors = useThemeColors();
-  const insets = useSafeAreaInsets();
+  const { insets, regions } = useDevice();
+  // Each detent is a card height; a drag resizes the card between them, and past the lowest one it slides away.
+  const { detents, offscreen } = sheetGeometry(regions.sheet, snapPoints);
   // `translateY` is the rest offset (0=open, offscreen=closed); `dragY` is the live finger offset added during a pan.
-  const translateY = useSharedValue<number>(sheetPrimitive.offscreenTranslateY);
+  const translateY = useSharedValue<number>(offscreen);
   const scrimOpacity = useSharedValue<number>(0);
   // Reduce Motion: the card fades in place instead of sliding (70-system behaviour spec).
   const isReduced = useReducedMotion();
@@ -117,9 +112,6 @@ export function Sheet({
   const dragY = useSharedValue<number>(0);
   // Keep the Modal mounted through the slide-down so children don't flicker out before the animation ends.
   const [mounted, setMounted] = React.useState(visible);
-  const { height: windowHeight } = useWindowDimensions();
-  // Each detent is a card height; a drag resizes the card between them, and past the lowest one it slides away.
-  const detents = (snapPoints.length > 0 ? snapPoints.map(resolvePercent) : [FALLBACK_DETENT]).map((p) => (p / 100) * windowHeight);
   const tallest = Math.max(...detents);
   const lowest = Math.min(...detents);
   const cardHeight = useSharedValue<number>(detents[0]);
@@ -162,7 +154,7 @@ export function Sheet({
       );
     } else {
       translateY.value = withTiming(
-        sheetPrimitive.offscreenTranslateY,
+        offscreen,
         {
           duration: timingsNamed.sheetSlide,
           easing: Easing.in(Easing.cubic),

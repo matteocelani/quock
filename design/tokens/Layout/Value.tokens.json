@@ -2422,6 +2422,10 @@
       "showMoreGap": {
         "$type": "number",
         "$value": 6
+      },
+      "rowPad": {
+        "$type": "number",
+        "$value": 14
       }
     },
     "markdownTable": {
@@ -2900,10 +2904,6 @@
     }
   },
   "sheetPrimitive": {
-    "offscreenTranslateY": {
-      "$type": "number",
-      "$value": 800
-    },
     "scrimBlurIntensity": {
       "$type": "number",
       "$value": 14
