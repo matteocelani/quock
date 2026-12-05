@@ -396,6 +396,20 @@
           "mark": {
             "$type": "number",
             "$value": 18
+          },
+          "ax": {
+            "tile": {
+              "$type": "number",
+              "$value": 46
+            },
+            "radius": {
+              "$type": "number",
+              "$value": 13
+            },
+            "mark": {
+              "$type": "number",
+              "$value": 28
+            }
           }
         },
         "md": {
@@ -410,6 +424,20 @@
           "mark": {
             "$type": "number",
             "$value": 20
+          },
+          "ax": {
+            "tile": {
+              "$type": "number",
+              "$value": 48
+            },
+            "radius": {
+              "$type": "number",
+              "$value": 14
+            },
+            "mark": {
+              "$type": "number",
+              "$value": 26
+            }
           }
         },
         "lg": {
@@ -438,64 +466,12 @@
           "mark": {
             "$type": "number",
             "$value": 28
-          }
-        }
-      },
-      "logoLarge": {
-        "sm": {
-          "tile": {
-            "$type": "number",
-            "$value": 46
           },
-          "radius": {
-            "$type": "number",
-            "$value": 13
-          },
-          "mark": {
-            "$type": "number",
-            "$value": 28
-          }
-        },
-        "md": {
-          "tile": {
-            "$type": "number",
-            "$value": 48
-          },
-          "radius": {
-            "$type": "number",
-            "$value": 14
-          },
-          "mark": {
-            "$type": "number",
-            "$value": 26
-          }
-        },
-        "lg": {
-          "tile": {
-            "$type": "number",
-            "$value": 48
-          },
-          "radius": {
-            "$type": "number",
-            "$value": 14
-          },
-          "mark": {
-            "$type": "number",
-            "$value": 26
-          }
-        },
-        "xl": {
-          "tile": {
-            "$type": "number",
-            "$value": 52
-          },
-          "radius": {
-            "$type": "number",
-            "$value": 15
-          },
-          "mark": {
-            "$type": "number",
-            "$value": 30
+          "ax": {
+            "mark": {
+              "$type": "number",
+              "$value": 30
+            }
           }
         }
       },

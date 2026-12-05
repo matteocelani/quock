@@ -2,11 +2,8 @@
 // chat's model, then hands plain data to `ModelPickerView`. Auto-dismisses on a pick.
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  ModelPickerView,
-  type PickerPage,
-  type PickerTab,
-} from "@/components/models/ModelPickerView";
+import type { PickerTab } from "@/components/models/ModelPickerChrome";
+import { ModelPickerView, type PickerPage } from "@/components/models/ModelPickerView";
 import { toAsyncStatus } from "@/lib/hooks/asyncStatus";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { modelReadyToast } from "@/lib/hooks/toastCatalog";

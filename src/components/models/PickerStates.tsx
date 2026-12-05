@@ -2,7 +2,6 @@
 // link card that leads into the Ollama library.
 
 import React from "react";
-import { View } from "react-native";
 import ArrowDownToLine from "lucide-react-native/icons/arrow-down-to-line";
 import CloudAlert from "lucide-react-native/icons/cloud-alert";
 import CloudIcon from "lucide-react-native/icons/cloud";
@@ -11,13 +10,14 @@ import Info from "lucide-react-native/icons/info";
 import LogIn from "lucide-react-native/icons/log-in";
 import RotateCw from "lucide-react-native/icons/rotate-cw";
 import Smartphone from "lucide-react-native/icons/smartphone";
+import { View } from "react-native";
 import { ProviderLogo } from "@/components/models/ProviderLogo";
-import type { StateAction, StateContent } from "@/components/patterns/StateView";
 import { InlineNote } from "@/components/patterns/InlineNote";
 import { Row } from "@/components/patterns/Row";
-import { componentLayout, strokeWidth } from "@/lib/design/tokens";
+import type { StateAction, StateContent } from "@/components/patterns/StateView";
+import { Icon } from "@/components/ui/Icon";
+import { componentLayout } from "@/lib/design/tokens";
 import { NetworkError } from "@/lib/api/errors";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { DEVICE_NOUN } from "@/modules/models/lib/localModels";
 
 const MP = componentLayout.modelPicker;
@@ -103,7 +103,6 @@ interface LibraryLinkCardProps {
   testID?: string;
 }
 export function LibraryLinkCard({ title, subtitle, onPress, size = "md", testID }: LibraryLinkCardProps): React.ReactElement {
-  const colors = useThemeColors();
   const link = MP.libraryLink[size];
   return (
     <Row
@@ -111,7 +110,7 @@ export function LibraryLinkCard({ title, subtitle, onPress, size = "md", testID 
       size={size}
       leading={
         <ProviderLogo provider={null} size={size}>
-          <ArrowDownToLine size={link.glyph} color={colors.primary} strokeWidth={strokeWidth.bold} />
+          <Icon icon={ArrowDownToLine} size={link.glyph} tone="accent" />
         </ProviderLogo>
       }
       label={title}

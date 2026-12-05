@@ -2,7 +2,7 @@
 // Add a Fact, and Forget All. Turning Memory off keeps the facts.
 
 import React, { useCallback, useRef, useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import BookUser from "lucide-react-native/icons/book-user";
 import Plus from "lucide-react-native/icons/plus";
 import { FactEditorSheet } from "@/components/settings/FactEditorSheet";
@@ -13,11 +13,12 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/patterns/ConfirmDialog";
 import { ListRow } from "@/components/patterns/ListRow";
 import { Section } from "@/components/patterns/Section";
+import { Icon } from "@/components/ui/Icon";
 import { Switch } from "@/components/ui/Switch";
+import { Text } from "@/components/ui/Text";
 import { anchorRelativeTo } from "@/lib/geometry/anchorRect";
 import { componentLayout } from "@/lib/design/tokens";
 import { useSettingsStore } from "@/lib/stores/settings.store";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
 import type { AnchorRect } from "@/lib/types/geometry";
 import type { DbMemoryFact } from "@/lib/db/types";
 import { MEMORY_MAX_FACTS } from "@/modules/chat/constants";
@@ -42,7 +43,6 @@ const SAMPLE_EDITED_FACT = "Prefers short answers, with bullets";
 
 // design: 50-settings.html#Settings · memory
 export function MemoryView({ sample }: { sample?: SettingsSample }): React.ReactElement {
-  const colors = useThemeColors();
   const isMemoryEnabled = useSettingsStore((s) => s.isMemoryEnabled);
   const setMemoryEnabled = useSettingsStore((s) => s.setMemoryEnabled);
   const memory = useMemoryFacts(sample?.facts);
@@ -161,7 +161,7 @@ export function MemoryView({ sample }: { sample?: SettingsSample }): React.React
         ))}
         {isFull ? null : (
           <ListRow
-            leading={<Plus size={20} color={colors.primary} strokeWidth={2.2} />}
+            leading={<Icon icon={Plus} size="xl" tone="accent" stroke="heavy" />}
             label="Add a Fact"
             tone="accent"
             minHeight={FACT_ROW_MIN_HEIGHT}
@@ -176,10 +176,7 @@ export function MemoryView({ sample }: { sample?: SettingsSample }): React.React
         </Button>
       ) : null}
       {isFull ? (
-        <Text
-          className="font-sans text-footnote text-label-secondary"
-          style={{ paddingHorizontal: componentLayout.listSection.insetX }}
-        >
+        <Text variant="footnote" tone="muted" style={{ paddingHorizontal: componentLayout.listSection.insetX }}>
           Memory is full: forget a fact to add another.
         </Text>
       ) : null}

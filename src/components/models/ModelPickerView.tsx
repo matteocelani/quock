@@ -11,70 +11,42 @@
 // design: 30-model.html#Model · cloud · AX3
 
 import React, { useRef, useState } from "react";
-import { Platform, ScrollView, Text, View } from "react-native";
+import { Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import ChevronLeft from "lucide-react-native/icons/chevron-left";
-import X from "lucide-react-native/icons/x";
 import type { CloudModel } from "@/modules/models/api/models";
 import { ChipMenu, useChipMenu, type ChipMenuState } from "@/components/models/ChipMenu";
-import { LocalModels, type LocalActions } from "@/components/models/LocalModels";
-import { Chip } from "@/components/patterns/Chip";
-import {
-  CloudRow,
-  FilterRow,
-  InUseCard,
-  LocalSearchRow,
-  filterLabel,
-  useSheetMetrics,
-} from "@/components/models/ModelRows";
+import { filterLabel } from "@/components/models/FilterChips";
+import type { LocalActions } from "@/components/models/LocalFamilyCard";
+import { LocalModels } from "@/components/models/LocalModels";
+import { EdgeFade, LibraryFilters, PickerControls, PickerHeader, type PickerTab } from "@/components/models/ModelPickerChrome";
+import { CloudResults, SearchResults, type PickTarget } from "@/components/models/ModelPickerResults";
 import { OnDeviceLibrary } from "@/components/models/OnDeviceDownloadSection";
-import {
-  LibraryLinkCard,
-  cloudFailedState,
-  noCloudModelsState,
-  signedOutState,
-} from "@/components/models/PickerStates";
+import { cloudFailedState, noCloudModelsState, signedOutState } from "@/components/models/PickerStates";
+import { PickerDialogs, type PickerDialog } from "@/components/models/PickerDialogs";
+import { useSheetMetrics } from "@/components/models/sheetMetrics";
 import { AsyncContent } from "@/components/patterns/AsyncContent";
 import { StateView } from "@/components/patterns/StateView";
-import { AppleIntelligenceCard } from "@/components/models/AppleIntelligenceCard";
-import { PickerDialogs, type PickerDialog } from "@/components/models/PickerDialogs";
-import { SearchInput } from "@/components/ui/SearchInput";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { Pressable } from "@/components/ui/Pressable";
-import { IconButton } from "@/components/ui/IconButton";
 import { Sheet } from "@/components/layout/Sheet";
-import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
-import { Section } from "@/components/patterns/Section";
-import { SheetHeader } from "@/components/layout/SheetHeader";
+import { SearchInput } from "@/components/ui/SearchInput";
+import { Stack } from "@/components/ui/Stack";
 import { componentLayout } from "@/lib/design/tokens";
+import { useTextScale } from "@/lib/device/textScale";
 import type { AsyncStatus } from "@/lib/hooks/asyncStatus";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import {
   APPLE_INTELLIGENCE_MODEL,
   type AppleIntelligenceState,
 } from "@/lib/onDevice/appleIntelligence";
 import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
-import { appleIntelligenceModel } from "@/modules/models/lib/appleIntelligenceModel";
-import { catalogModel, providerOf } from "@/modules/models/lib/catalog";
 import {
   filterCounts,
   matchesQuery,
-  type CloudEntry,
   type CloudFilter,
   type CloudList,
 } from "@/modules/models/lib/cloudList";
-import { normalizeModelName } from "@/modules/models/api/models";
-import {
-  DEVICE_NOUN,
-  describeNoMatches,
-  formatModelBytes,
-  splitModelName,
-} from "@/modules/models/lib/localModels";
 import { MODEL_PICKER_SHEET_SNAP } from "@/modules/models/constants";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 
-export type PickerTab = "local" | "cloud";
 export type PickerPage = "list" | "library";
 
 export interface ModelPickerViewProps {
@@ -138,16 +110,6 @@ export interface ModelPickerViewProps {
   onDialogDismiss: () => void;
 }
 
-function isActive(name: string, activeName: string | undefined, confirming: string | null): boolean {
-  const target = normalizeModelName(name);
-  return (activeName !== undefined && normalizeModelName(activeName) === target) || confirming === name;
-}
-
-function EdgeFade({ edge, color }: { edge: "top" | "bottom"; color: string }): React.ReactElement | null {
-  const height = componentLayout.modelPicker.edgeFade[edge];
-  return <ScrollEdgeBlur edge={edge} height={height} intensity={0} variant="fade" fade={{ color, height }} />;
-}
-
 const MP = componentLayout.modelPicker;
 
 export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement {
@@ -155,7 +117,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const m = useSheetMetrics();
-  const isLarge = useIsLargeText();
+  const { isLarge } = useTextScale();
   const chipMenu = useChipMenu();
   const scrollRef = useRef<ScrollView>(null);
   const [isScrolled, setIsScrolled] = useState(props.startsScrolled !== undefined);
@@ -164,8 +126,6 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
   // A query steps the tabs aside: it searches this phone and the cloud together.
   const isSearching = needle !== "" && isOnDeviceEnabled && !isLibrary;
   const showsCloud = tab === "cloud" || isSearching || !isOnDeviceEnabled;
-  const counts = filterCounts(cloud.list.all);
-  const hasFilters = cloud.filters.length > 0;
   const isCloudBlocked = !cloud.isSignedIn || cloud.status !== "ready" || cloud.list.all.length === 0;
   const title = isLibrary ? "Get More Models" : isDefaultMode ? "Default Model" : "Model";
   // The models this phone holds or is fetching. Apple Intelligence belongs to iOS: it counts only on a phone that
@@ -177,175 +137,60 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
   const localCount = heldCount === 0 && local.appleState === "available" ? 1 : heldCount;
   // The count shows whenever there is a list to count, even behind a failed refresh.
   const hasNoCount = !cloud.isSignedIn || cloud.status === "loading" || (cloud.status === "error" && cloud.list.all.length === 0);
-  const cloudCount = hasNoCount ? null : cloud.list.all.length;
   const filterLabels = cloud.filters.map(filterLabel);
+  const target: PickTarget = { activeName, confirmingName, onPick: props.onPickCloud };
   const resetAll = (): void => {
     props.onQueryChange("");
     cloud.onClearFilters();
   };
+  const openLibrary = (libraryQuery: string): void => {
+    props.onLibraryQueryChange(libraryQuery);
+    props.onPageChange("library");
+  };
 
   const onUseLocal = isOnDeviceEnabled ? (): void => props.onTabChange("local") : null;
 
-  const activeEntry: CloudEntry | undefined =
-    !hasFilters && needle === "" ? cloud.list.all.find((e) => isActive(e.model.name, activeName, null)) : undefined;
-  const renderCloudRows = (entries: readonly CloudEntry[], highlight: string): React.ReactElement[] =>
-    entries.map((entry, index) => (
-        <CloudRow
-          key={entry.model.name}
-          entry={entry}
-          isFirst={index === 0}
-          query={highlight}
-          isSelected={isActive(entry.model.name, activeName, confirmingName)}
-          onPress={(): void => props.onPickCloud(entry.model)}
+  const cloudBody = !cloud.isSignedIn ? (
+    <StateView layout="sheet" {...signedOutState(cloud.onSignIn)} />
+  ) : (
+    <AsyncContent
+      status={cloud.status}
+      data={cloud.list}
+      error={cloud.error}
+      retry={cloud.onRetry}
+      layout="sheet"
+      loading="modelList"
+      failed={(error, retry) => cloudFailedState(error, retry, onUseLocal)}
+      empty={noCloudModelsState(onUseLocal)}
+      isEmpty={(list) => list.all.length === 0}
+    >
+      {(list) => (
+        <CloudResults
+          list={list}
+          target={target}
+          needle={needle}
+          filterLabels={filterLabels}
+          isDefaultMode={isDefaultMode}
+          onClearFilters={cloud.onClearFilters}
+          onReset={resetAll}
         />
-    ));
-
-  const noMatches = (isEverywhere: boolean): React.ReactElement => (
-    <StateView
-      layout="inline"
-      title="No models match"
-      message={describeNoMatches(query, filterLabels, isEverywhere)}
-      actions={[{ label: "Show All Models", onPress: resetAll, variant: "plain", testID: "model-reset" }]}
-      testID="model-no-matches"
-    />
+      )}
+    </AsyncContent>
   );
 
-  const cloudRows = (list: CloudList): React.ReactElement => {
-    if (list.matches.length === 0) return noMatches(false);
-    const hasNoQuery = needle === "" && !hasFilters;
-    return (
-      <>
-        {hasFilters ? (
-          <View
-            className="flex-row flex-wrap items-center"
-            style={{
-              paddingHorizontal: componentLayout.listSection.insetX,
-              marginTop: -MP.filterSummary.pullUp,
-              marginBottom: -MP.filterSummary.pullDown,
-              gap: MP.filterSummary.gap,
-            }}
-          >
-            <Text className="font-sans text-footnote text-label-secondary" testID="model-filter-summary">
-              {list.matches.length} of {list.all.length} models ·
-            </Text>
-            <Pressable onPress={cloud.onClearFilters} accessibilityLabel="Clear filters" testID="model-filter-clear">
-              <Text className="font-sans font-semibold text-footnote text-primary">Clear</Text>
-            </Pressable>
-          </View>
-        ) : null}
-        {activeEntry ? <InUseCard entry={activeEntry} label={isDefaultMode ? "Default" : "In use"} /> : null}
-        {list.suggested.length > 0 ? (
-          <Section labelGap={m.sectionGap} label="Suggested by Ollama" isRaised hasSeparators={false} testID="model-suggested">
-            {renderCloudRows(list.suggested, "")}
-          </Section>
-        ) : null}
-        {list.popular.length > 0 ? (
-          <Section labelGap={m.sectionGap} label="Popular on Ollama" isRaised hasSeparators={false} testID="model-popular">
-            {renderCloudRows(list.popular, "")}
-          </Section>
-        ) : null}
-        {hasNoQuery ? (
-          <Text className="font-sans text-footnote text-label-secondary text-center" testID="model-count-footer">
-            {list.all.length} models on Ollama Cloud
-          </Text>
-        ) : null}
-      </>
-    );
-  };
-
-  const cloudBody = ((): React.ReactElement => {
-    if (!cloud.isSignedIn) {
-      return <StateView layout="sheet" {...signedOutState(cloud.onSignIn)} />;
-    }
-    return (
-      <AsyncContent
-        status={cloud.status}
-        data={cloud.list}
-        error={cloud.error}
-        retry={cloud.onRetry}
-        layout="sheet"
-        loading="modelList"
-        failed={(error, retry) => cloudFailedState(error, retry, onUseLocal)}
-        empty={noCloudModelsState(onUseLocal)}
-        isEmpty={(list) => list.all.length === 0}
-      >
-        {(list) => cloudRows(list)}
-      </AsyncContent>
-    );
-  })();
-
-  const searchBody = ((): React.ReactElement => {
-    const localMatches = local.installed.filter(
-      (i) => i.name !== APPLE_INTELLIGENCE_MODEL && matchesQuery(i.name, needle),
-    );
-    const appleMatches = Platform.OS === "ios" && matchesQuery("Apple Intelligence", needle);
-    const cloudMatches = cloud.list.matches;
-    const libraryLink = (
-      <LibraryLinkCard
-        size="sm"
-        title="Search the Ollama library"
-        subtitle={`Find “${needle}” models to download`}
-        onPress={(): void => {
-          props.onLibraryQueryChange(needle);
-          props.onPageChange("library");
-        }}
-        testID="model-search-library"
-      />
-    );
-    if (localMatches.length === 0 && cloudMatches.length === 0 && !appleMatches) {
-      return (
-        <>
-          {noMatches(true)}
-          {libraryLink}
-        </>
-      );
-    }
-    return (
-      <>
-        {localMatches.length > 0 || appleMatches ? (
-          <Section labelGap={m.sectionGap} label={`On this ${DEVICE_NOUN}`} hasCard={false} testID="model-search-local">
-            <View style={{ gap: componentLayout.modelPicker.familyCard.gap }}>
-              {appleMatches ? (
-                <AppleIntelligenceCard
-                  state={local.appleState}
-                  isSelected={activeName === APPLE_INTELLIGENCE_MODEL}
-                  onUse={(): void => props.onPickCloud(appleIntelligenceModel)}
-                />
-              ) : null}
-              {localMatches.length > 0 ? (
-                <Section isRaised hasSeparators={false}>
-                  {localMatches.map((model, index) => {
-                    const { family, tag } = splitModelName(model.name);
-                    return (
-                      <LocalSearchRow
-                        key={model.name}
-                        family={family}
-                        tag={tag}
-                        provider={providerOf(family)}
-                        detail={model.bytes ? formatModelBytes(model.bytes) : undefined}
-                        summary={localLine(family)}
-                        isSelected={isActive(model.name, activeName, confirmingName)}
-                        isFirst={index === 0}
-                        query={needle}
-                        onPress={(): void => props.onPickCloud(model)}
-                        testID={`model-row-${model.name.replace(/:/g, "-")}`}
-                      />
-                    );
-                  })}
-                </Section>
-              ) : null}
-            </View>
-          </Section>
-        ) : null}
-        {cloudMatches.length > 0 ? (
-          <Section labelGap={m.sectionGap} label="Ollama Cloud" isRaised hasSeparators={false} testID="model-search-cloud">
-            {renderCloudRows(cloudMatches, needle)}
-          </Section>
-        ) : null}
-        {libraryLink}
-      </>
-    );
-  })();
+  const searchBody = (
+    <SearchResults
+      needle={needle}
+      target={target}
+      localMatches={local.installed.filter((i) => i.name !== APPLE_INTELLIGENCE_MODEL && matchesQuery(i.name, needle))}
+      cloudMatches={cloud.list.matches}
+      hasAppleMatch={Platform.OS === "ios" && matchesQuery("Apple Intelligence", needle)}
+      appleState={local.appleState}
+      filterLabels={filterLabels}
+      onReset={resetAll}
+      onSearchLibrary={(): void => openLibrary(needle)}
+    />
+  );
 
   const localBody = (
     <LocalModels
@@ -355,29 +200,14 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
       {...(props.openSwipeFor ? { openSwipeFor: props.openSwipeFor } : {})}
       activeName={activeName ?? confirmingName ?? undefined}
       isDefaultMode={isDefaultMode}
-      onOpenLibrary={(): void => {
-        props.onLibraryQueryChange("");
-        props.onPageChange("library");
-      }}
+      onOpenLibrary={(): void => openLibrary("")}
     />
   );
 
   const isFitsOnly = props.library.isFitsOnly ?? true;
   const libraryBody = (
     <>
-      <View className="flex-row flex-wrap items-center justify-between" style={{ rowGap: m.filterGap }} testID="model-library-filters">
-        <Chip
-          label={`Fits this ${DEVICE_NOUN}`}
-          isOn={isFitsOnly}
-          onPress={(): void => props.library.onToggleFits?.()}
-          testID="model-library-fits"
-        />
-        {local.freeBytes !== null ? (
-          <Text className="font-sans text-footnote text-label-secondary" style={{ paddingRight: componentLayout.modelPicker.freeSpaceInset }}>
-            {formatModelBytes(local.freeBytes)} free
-          </Text>
-        ) : null}
-      </View>
+      <LibraryFilters isFitsOnly={isFitsOnly} onToggleFits={(): void => props.library.onToggleFits?.()} freeBytes={local.freeBytes} />
       <OnDeviceLibrary
         catalog={props.library.catalog}
         isLoading={props.library.isLoading}
@@ -398,32 +228,22 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
   const controls = isLibrary ? (
     <SearchInput value={props.libraryQuery} onChangeText={props.onLibraryQueryChange} placeholder="Search the Ollama library" testID="model-library-search" />
   ) : (
-    <>
-      {isOnDeviceEnabled && !isSearching ? (
-        <SegmentedControl<PickerTab>
-          options={[
-            { value: "local", label: "Local", count: localCount, testID: "model-tab-local" },
-            { value: "cloud", label: "Cloud", count: cloudCount, testID: "model-tab-cloud" },
-          ]}
-          value={tab}
-          onChange={props.onTabChange}
-          testID="model-tabs"
-        />
-      ) : null}
-      <SearchInput
-        value={query}
-        onChangeText={props.onQueryChange}
-        placeholder="Search models"
-        isDisabled={showsCloud && isCloudBlocked && !isSearching}
-        {...(props.focusesSearch === true ? { autoFocus: true } : {})}
-        testID="model-search"
-      />
-      {(tab === "cloud" || isSearching || !isOnDeviceEnabled) && !isCloudBlocked ? (
-        <FilterRow active={cloud.filters} counts={counts} onToggle={cloud.onToggleFilter} />
-      ) : null}
-    </>
+    <PickerControls
+      hasTabs={isOnDeviceEnabled && !isSearching}
+      tab={tab}
+      onTabChange={props.onTabChange}
+      localCount={localCount}
+      cloudCount={hasNoCount ? null : cloud.list.all.length}
+      query={query}
+      onQueryChange={props.onQueryChange}
+      isSearchDisabled={showsCloud && isCloudBlocked && !isSearching}
+      focusesSearch={props.focusesSearch === true}
+      hasFilters={(tab === "cloud" || isSearching || !isOnDeviceEnabled) && !isCloudBlocked}
+      filters={cloud.filters}
+      counts={filterCounts(cloud.list.all)}
+      onToggleFilter={cloud.onToggleFilter}
+    />
   );
-
 
   return (
     <Sheet
@@ -439,30 +259,14 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
         </>
       }
     >
-      <View className="flex-1" style={{ paddingHorizontal: componentLayout.listSection.insetX, gap: m.listGap }}>
-        <View style={{ gap: MP.headGap }}>
-          <SheetHeader
-            title={title}
-            isInset={false}
-            titleCap="sheetTitle"
-            left={
-              <IconButton
-                variant="circle"
-                icon={isLibrary ? ChevronLeft : X}
-                // The chevron draws a step larger than the × (20 against 18), as the frames do.
-                {...(isLibrary ? { iconSize: "xl" as const } : {})}
-                onPress={isLibrary ? (): void => props.onPageChange("list") : props.onClose}
-                accessibilityLabel={isLibrary ? "Back" : "Close"}
-                testID={isLibrary ? "model-library-back" : "model-close"}
-              />
-            }
-          />
-          {isDefaultMode && !isLibrary ? (
-            <Text className="font-sans text-footnote text-label-secondary text-center" style={{ marginTop: -MP.defaultLinePull }} testID="model-default-explanation">
-              Used for new chats. Open chats keep their model.
-            </Text>
-          ) : null}
-        </View>
+      <Stack gap={m.listGap} className="flex-1" style={{ paddingHorizontal: componentLayout.listSection.insetX }}>
+        <PickerHeader
+          title={title}
+          isLibrary={isLibrary}
+          isDefaultMode={isDefaultMode}
+          onBack={(): void => props.onPageChange("list")}
+          onClose={props.onClose}
+        />
         {isLarge ? null : controls}
         <View className="flex-1" style={{ marginHorizontal: -componentLayout.listSection.insetX }}>
           <ScrollView
@@ -486,13 +290,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
           {isScrolled ? <EdgeFade edge="top" color={colors.surfaceRaised} /> : null}
           <EdgeFade edge="bottom" color={colors.surfaceRaised} />
         </View>
-      </View>
+      </Stack>
     </Sheet>
   );
-}
-
-// The line under a model on this phone: what the family is for, said with a capital like any other row.
-function localLine(family: string): string | undefined {
-  const line = catalogModel(family)?.localSummary;
-  return line ? line.charAt(0).toUpperCase() + line.slice(1) : undefined;
 }

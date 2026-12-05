@@ -47,24 +47,19 @@ export const modelPicker = {
   // The long-press menu lifts the chip one step taller and wider.
   liftedChip: { grow: 4, padGrow: 2 },
   chipProgressMargin: 2,
+  // Accessibility text sizes step each tile up; lg already is the AX size.
   logo: {
-    sm: { tile: 30, radius: 9, mark: 18 },
-    md: { tile: 36, radius: 11, mark: 20 },
-    lg: { tile: 48, radius: 14, mark: 26 },
-    xl: { tile: 52, radius: 15, mark: 28 },
-  },
-  logoLarge: {
-    sm: { tile: 46, radius: 13, mark: 28 },
-    md: { tile: 48, radius: 14, mark: 26 },
-    lg: { tile: 48, radius: 14, mark: 26 },
-    xl: { tile: 52, radius: 15, mark: 30 },
+    sm: { tile: 30, radius: 9, mark: 18, ax: { tile: 46, radius: 13, mark: 28 } },
+    md: { tile: 36, radius: 11, mark: 20, ax: { tile: 48, radius: 14, mark: 26 } },
+    lg: { tile: 48, radius: 14, mark: 26, ax: {} },
+    xl: { tile: 52, radius: 15, mark: 28, ax: { mark: 30 } },
   },
   spinnerGap: 5,
   swipeAction: { width: 84, gap: 8, labelGap: 4 },
 } as const;
 
-// Dynamic Type selects the AX3 tier so the sheet never carries its own bare measurements.
-const regularModelSheetMetrics = {
+// Dynamic Type picks the `ax` override (AX1 and up), so the sheet never carries its own bare measurements.
+export const modelSheetMetrics = {
   filterGap: 8,
   inUsePad: 16,
   inUseGap: 12,
@@ -87,19 +82,7 @@ const regularModelSheetMetrics = {
   chipProgressHeight: 4,
   listGap: 14,
   sectionGap: 8,
-} as const;
-
-type ModelSheetMetrics = {
-  -readonly [K in keyof typeof regularModelSheetMetrics]: number;
-};
-
-export const modelSheetMetrics: Record<
-  "regular" | "accessibility",
-  ModelSheetMetrics
-> = {
-  regular: regularModelSheetMetrics,
-  accessibility: {
-    ...regularModelSheetMetrics,
+  ax: {
     filterGap: 10,
     inUsePad: 18,
     inUseGap: 14,

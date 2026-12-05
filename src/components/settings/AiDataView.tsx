@@ -3,7 +3,7 @@
 
 import * as WebBrowser from "expo-web-browser";
 import React, { useCallback } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import BookUser from "lucide-react-native/icons/book-user";
 import EyeOff from "lucide-react-native/icons/eye-off";
 import Globe from "lucide-react-native/icons/globe";
@@ -17,6 +17,9 @@ import { type LucideIcon } from "lucide-react-native";
 import type { SettingsSample } from "@/components/settings/settingsSample";
 import { SettingsPage } from "@/components/settings/SettingsPage";
 import { Button } from "@/components/ui/Button";
+import { HStack } from "@/components/ui/HStack";
+import { Icon } from "@/components/ui/Icon";
+import { Text } from "@/components/ui/Text";
 import { ConfirmDialog } from "@/components/patterns/ConfirmDialog";
 import { ListRow } from "@/components/patterns/ListRow";
 import { Section } from "@/components/patterns/Section";
@@ -43,13 +46,13 @@ interface WashedIconProps {
   glyph: number;
 }
 // The status tile: the row tile's hue wash (ListRow iconTint) at the 44pt header size.
-function WashedIcon({ icon: Icon, color, box, radius, glyph }: WashedIconProps): React.ReactElement {
+function WashedIcon({ icon, color, box, radius, glyph }: WashedIconProps): React.ReactElement {
   return (
     <View
       className="items-center justify-center"
       style={{ width: box, height: box, borderRadius: radius, backgroundColor: withAlpha(color, opacity.hueWash) }}
     >
-      <Icon size={glyph} color={color} strokeWidth={2} />
+      <Icon icon={icon} size={glyph} color={color} />
     </View>
   );
 }
@@ -93,10 +96,7 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
       }
     >
       <Section>
-        <View
-          className="flex-row items-center"
-          style={{ paddingVertical: 14, paddingHorizontal: componentLayout.listSection.insetX, gap: 14 }}
-        >
+        <HStack gap={14} style={{ paddingVertical: 14, paddingHorizontal: componentLayout.listSection.insetX }}>
           <WashedIcon
             icon={isSharing ? ShieldCheck : ShieldOff}
             color={isSharing ? colors.green : colors.labelSecondary}
@@ -105,10 +105,8 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
             glyph={22}
           />
           <View className="flex-1" style={{ gap: 1 }}>
-            <Text className="font-sans font-semibold text-headline text-foreground">
-              {isSharing ? "Sharing is on" : "Sharing is off"}
-            </Text>
-            <Text className="font-sans text-subhead text-label-secondary">
+            <Text variant="headline">{isSharing ? "Sharing is on" : "Sharing is off"}</Text>
+            <Text variant="subhead" tone="muted">
               {isSharing
                 ? agreedOn !== null
                   ? `You agreed on ${agreedOn}.`
@@ -116,7 +114,7 @@ export function AiDataView({ sample }: { sample?: SettingsSample }): React.React
                 : "Cloud models are off. On-device models still work."}
             </Text>
           </View>
-        </View>
+        </HStack>
       </Section>
       <Section label="Sent to Ollama Cloud for each reply">
         <ListRow icon={MessageSquareText} iconTint={colors.blue} label="Your messages" />
