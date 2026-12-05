@@ -3,11 +3,7 @@
   "rn-primitive": {
     "src/components/chat/markdown/CodeBlock.tsx": 1,
     "src/components/chat/ThinkingBlock.tsx": 1,
-    "src/components/chat/UserMessageMenu.tsx": 1,
-    "src/components/layout/Drawer.tsx": 1,
-    "src/components/layout/MenuLayer.tsx": 1,
-    "src/components/layout/Sheet.tsx": 1,
-    "src/components/patterns/ConfirmDialog.tsx": 1
+    "src/components/chat/UserMessageMenu.tsx": 1
   },
   "row-gap": {
     "src/components/chat/AnsweringDots.tsx": 1,
@@ -38,10 +34,7 @@
     "src/components/ui/SegmentedControl.tsx": 1
   },
   "device-read": {},
-  "modal": {
-    "src/components/chat/ChatRenameAlert.tsx": 1,
-    "src/components/chat/PhotoViewer.tsx": 1
-  },
+  "modal": {},
   "file-lines": {
     "src/components/chat/AssistantMessage.tsx": 429,
     "src/components/chat/ChatRow.tsx": 353,
@@ -49,7 +42,6 @@
     "src/components/chat/markdown/Markdown.tsx": 586,
     "src/components/chat/MessageList.tsx": 333,
     "src/components/chat/ThinkingBlock.tsx": 383,
-    "src/components/layout/Sheet.tsx": 339,
     "src/lib/db/chatRepository.ts": 434,
     "src/lib/db/messageRepository.ts": 370,
     "src/lib/db/schema.ts": 378,

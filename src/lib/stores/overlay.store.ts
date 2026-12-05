@@ -48,8 +48,6 @@ export interface OverlayState {
   modelPicker: ModelPickerRequest;
   excerpt: ExcerptTarget;
   photo: ViewedPhoto | null;
-  // Mounted sheet Modals; the main-tree toast viewport hides while > 0 so only the sheet-hosted one paints.
-  openSheetCount: number;
   openModelPicker: (mode: ModelPickerMode, tab?: ModelPickerTab) => void;
   openChatMenu: () => void;
   openAttach: () => void;
@@ -60,8 +58,6 @@ export interface OverlayState {
   close: (kind: OverlayKind) => void;
   // Drops the tint once the excerpt menu's exit animation has finished, not when it starts.
   clearExcerptHighlight: () => void;
-  pushSheet: () => void;
-  popSheet: () => void;
 }
 
 export type OverlayStore = StoreApi<OverlayState>;
@@ -72,7 +68,6 @@ export function createOverlayStore(): OverlayStore {
     modelPicker: { mode: "current", tab: null },
     excerpt: { key: "", anchor: { top: 0, bottom: 0, left: 0, width: 0 } },
     photo: null,
-    openSheetCount: 0,
     openModelPicker: (mode, tab = null): void => {
       set({ open: { kind: "modelPicker", mode, tab }, modelPicker: { mode, tab } });
     },
@@ -96,12 +91,6 @@ export function createOverlayStore(): OverlayStore {
     },
     clearExcerptHighlight: (): void => {
       set((s) => ({ excerpt: { ...s.excerpt, key: "" } }));
-    },
-    pushSheet: (): void => {
-      set((s) => ({ openSheetCount: s.openSheetCount + 1 }));
-    },
-    popSheet: (): void => {
-      set((s) => ({ openSheetCount: Math.max(0, s.openSheetCount - 1) }));
     },
   }));
 }
