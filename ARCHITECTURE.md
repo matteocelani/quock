@@ -39,7 +39,8 @@ src/modules/<feature>/  →  src/lib/      logic, stores, repositories, plain he
 - `src/lib/design/tokens/` (see AGENTS.md › Design system): `foundation.ts` holds the closed steps (radius, size, icon,
   stroke, opacity, motion, shadow); component files reference a step before adding a number.
 - **One Dynamic Type strategy.** `useTextScale()` from `src/lib/device/` is the only reader of the font scale. A token with
-  accessibility sizes carries an `ax` override (`{ ...regular, ax: { … } }`) picked by `isLarge`; text caps are named
+  accessibility sizes carries an `ax` override (`{ ...regular, ax: { … } }`) picked by `isLarge`, holding only the keys that
+  change under the regular names (no `*Grow` deltas, no separate `fooAx` group); text caps are named
   steps in `foundation.ts` (`textScaleCap.title`, `.control`, `.code`), never a literal `maxFontSizeMultiplier`.
 - **Two disabled tiers:** `opacity.disabled` (0.45, controls, as the frames draw them) and `opacity.disabledIcon` (0.28,
   icon actions, `Pressable isIconAction`); the search field keeps the 0.55 its frames draw. One hit-target rule
