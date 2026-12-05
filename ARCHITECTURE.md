@@ -80,7 +80,7 @@ Atoms put together for one job. Loading, error and empty are built in, not branc
 
 `Row` presets (list `sm`/`md`/`lg`, card, inset, fact, notice, sheet, drawer, profile; `preset="notice"` replaces
 ListRow's `isNotice`) · `Section` · `Toast` (the capsule; `layout/ToastViewport` places it) · `StateView` · `AsyncContent` · `Skeleton` · `Notice` · `Menu` +
-`MenuBar` · `ConfirmDialog` · `ActionSheet` (the cards; presented by `Sheet layout="bare"` until `OverlayHost`) ·
+`MenuBar` · `ConfirmDialog` · `ActionSheet` (the cards; `layout/ActionSheetPresenter` presents them) ·
 `NavBar` · `Chip` (filter, source, disclosure) · `InlineNote` · `OrbButton` (round, or a labelled capsule)
 
 - `AsyncContent` takes `{ status, data, error, retry }` from `toAsyncStatus()` (`src/lib/hooks/asyncStatus.ts`), a `loading`
@@ -97,7 +97,7 @@ Where things go. Every region is specified per size class from `useDevice()`.
 | --- | --- | --- |
 | `AppShell` | sidebar, content; overlay or tiled from `resolveLayout` | the chat routes |
 | `ReadingColumn` | children; `surface` (thread, composer) or `inset` grows the box by what the children pad or bleed | thread, composer, onboarding |
-| `OverlayHost` + `Presenter` | the one open sheet, modal, alert or menu; sheet on compact, centred modal on regular; alerts in the alert region | every overlay |
+| `OverlayHost` + `Presenter` | `OverlayHost` (one per window: presence and the window's toasts) + `Presenter` (the one `<Modal>`); `choosePresentation` gives a sheet on compact, a centred modal on regular, alerts in `regions.alert` | every overlay |
 | `ChatScreen` | header, banner, thread, composer, overlays; geometry from `regions.reading` and `regions.composer` | conversation and Home |
 | `ScrollPage` | nav, title, body, footer; edges and insets built in | `SettingsPage`, `OnboardingPage`, `SheetPage` |
 | `DrawerList` | header, search, sections, footer | Chats |
@@ -120,7 +120,7 @@ count updates the ledger in the same commit.
 | Guard | Script |
 | --- | --- |
 | Import direction, views reading `lib/db`, modules importing UI | `node scripts/check-imports.cjs` |
-| react-native primitives outside `ui/`; window, inset or `Platform` reads outside `lib/device` and `layout/`; a new `<Modal>` | ESLint `no-restricted-imports` / `no-restricted-syntax` |
+| react-native primitives outside `ui/`; window, inset or `Platform` reads outside `lib/device` and `layout/`; `Modal` outside `layout/Presenter` | ESLint `no-restricted-imports` |
 | Hand-written patterns (styled `<Text>`, `flex-row` + `gap`, numeric `style`, hand-made buttons) | `node scripts/check-ledger.cjs` |
 | Files over 300 lines, platform checks, copy that names a device | `node scripts/check-ledger.cjs` |
 | Every DESIGN.md device has a `resolveLayout` test case, named exactly as its DESIGN.md › Devices row | `node scripts/check-ledger.cjs` |
