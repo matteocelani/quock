@@ -1,0 +1,112 @@
+// The conversation's layout: thread under the floating header, composer over the thread's foot, overlays above both.
+// It owns the geometry (header room, keyboard lift, the measured composer) so the screen only fills the slots.
+
+import React, { useState } from "react";
+import { View } from "react-native";
+import { useKeyboardState } from "react-native-keyboard-controller";
+import { componentLayout, opacity } from "@/lib/design/tokens";
+import { useDevice } from "@/lib/device/DeviceProvider";
+import { composerKeyboardLift } from "@/lib/device/keyboardLift";
+
+export interface ChatScreenGeometry {
+  // The safe-area top, where the header's orb row starts.
+  top: number;
+  // The bottom of the orb row: Home's hero centres below it.
+  orbBottom: number;
+  // The bottom of the whole floating header: overlays clear it.
+  headerBottom: number;
+  // The first turn sits a fixed gap under the orbs.
+  threadTop: number;
+  // The composer plus, while it is up, the keyboard's lift: a list pads by it so its tail lands clear of both.
+  bottomInset: number;
+  composerHeight: number;
+  // How far the field has grown past one line.
+  fieldGrowth: number;
+  isKeyboardVisible: boolean;
+  // 0 while the keyboard is down.
+  keyboardHeight: number;
+  safeBottom: number;
+}
+
+// What the composer reports back so the geometry tracks it as it grows (attachment and chip rows, a longer draft).
+export interface ChatComposerReport {
+  onHeightChange: (height: number) => void;
+  onFieldGrowthChange: (growth: number) => void;
+}
+
+// Live, dimmed and inert (a chat that failed to load keeps it in view), or gone (nothing to write into).
+export type ChatComposerState = "live" | "inert" | "hidden";
+
+export interface ChatScreenProps {
+  // The root the overlays draw in, so rows measure their anchors against it.
+  rootRef?: React.RefObject<View | null>;
+  // Empty while the shell draws the floating header above the router, where it outlives each chat.
+  header?: React.ReactNode;
+  // Rides at the top of the thread, so the thread slot is handed it to place inside what scrolls.
+  banner?: React.ReactElement;
+  thread: (geometry: ChatScreenGeometry, banner: React.ReactElement | undefined) => React.ReactNode;
+  composer: (report: ChatComposerReport) => React.ReactNode;
+  composerState?: ChatComposerState;
+  // The composer's resting height before its first layout reports the real one.
+  initialComposerHeight: number;
+  overlays?: (geometry: ChatScreenGeometry) => React.ReactNode;
+}
+
+export function ChatScreen({
+  rootRef,
+  header,
+  banner,
+  thread,
+  composer,
+  composerState = "live",
+  initialComposerHeight,
+  overlays,
+}: ChatScreenProps): React.ReactElement {
+  const { window, regions } = useDevice();
+  const isKeyboardVisible = useKeyboardState((s) => s.isVisible);
+  const keyboardHeight = useKeyboardState((s) => s.height);
+  const [composerHeight, setComposerHeight] = useState<number>(initialComposerHeight);
+  const [fieldGrowth, setFieldGrowth] = useState<number>(0);
+  const top = regions.reading.y;
+  const safeBottom = window.height - (regions.composer.y + regions.composer.height);
+  const orbBottom = top + componentLayout.floatingHeader.orbHeight;
+  // Real content padding, not the native keyboard inset: FlashList v2's scrollToEnd ignores the latter.
+  const bottomInset = isKeyboardVisible
+    ? composerHeight + composerKeyboardLift(keyboardHeight, safeBottom)
+    : composerHeight;
+  const geometry: ChatScreenGeometry = {
+    top,
+    orbBottom,
+    headerBottom: top + componentLayout.floatingHeader.height,
+    threadTop: orbBottom + componentLayout.thread.topGap,
+    bottomInset,
+    composerHeight,
+    fieldGrowth,
+    isKeyboardVisible,
+    keyboardHeight: isKeyboardVisible ? keyboardHeight : 0,
+    safeBottom,
+  };
+  const isInert = composerState === "inert";
+  return (
+    <View ref={rootRef} className="flex-1 bg-background">
+      {/* The thread fills the screen edge to edge and scrolls under the header and the composer. */}
+      <View className="flex-1 bg-background">{thread(geometry, banner)}</View>
+      {header !== undefined ? (
+        <View className="absolute inset-x-0 top-0" pointerEvents="box-none">
+          {header}
+        </View>
+      ) : null}
+      <View
+        className="absolute inset-0"
+        pointerEvents={isInert ? "none" : "box-none"}
+        // Inert, so VoiceOver skips it too rather than landing in a field that cannot send.
+        accessibilityElementsHidden={isInert}
+        importantForAccessibility={isInert ? "no-hide-descendants" : "auto"}
+        style={isInert ? { opacity: opacity.pressDisabled } : composerState === "hidden" ? { display: "none" } : undefined}
+      >
+        {composer({ onHeightChange: setComposerHeight, onFieldGrowthChange: setFieldGrowth })}
+      </View>
+      {overlays?.(geometry)}
+    </View>
+  );
+}
