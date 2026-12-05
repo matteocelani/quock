@@ -92,12 +92,17 @@ Where things go. Every region is specified per size class from `useDevice()`.
 | `AppShell` | sidebar, content; overlay or tiled from `resolveLayout` | the chat routes |
 | `ReadingColumn` | children, capped at 672 with the device margins | thread, composer, onboarding |
 | `OverlayHost` + `Presenter` | the one open sheet, modal, alert or menu; sheet on compact, centred modal on regular; alerts in the alert region | every overlay |
-| `ChatScreen` | header, thread, composer, banner | conversation and Home |
+| `ChatScreen` | header, banner, thread, composer, overlays; geometry from `regions.reading` and `regions.composer` | conversation and Home |
 | `ScrollPage` | nav, title, body, footer; edges and insets built in | `SettingsPage`, `OnboardingPage`, `SheetPage` |
 | `DrawerList` | header, search, sections, footer | Chats |
 | `NoticeScreen` | `header` + `StateView` content | system states |
 
 A screen picks a layout and fills its slots; it does not compute insets, header offsets or edges.
+
+**UI state.** The UI stores (`shell` for the sidebar, `overlay` for what is open) are made per window by
+`createWindowStores` under `WindowStoresProvider`. The overlay store is one union, so opening an overlay closes the one
+before it, and it never stores a module's pending intent (later turns stay a module intent the screen shows).
+Conversation flows live in `useConversationActions` (tested); a screen calls actions, it does not re-implement guards.
 
 ## Guards (ledgers only go down)
 
@@ -124,7 +129,7 @@ tool). Status is updated here as phases land.
 | P1 · Device model | `src/lib/device/` with its table test; `DeviceProvider`; `useTextScale`; `ReadingColumn`; `deviceNoun()` (done) · the window-sized components on `useDevice` (in progress) | in progress |
 | P2 · Atoms | `Text`, `Heading`, `Label`, `Stack`, `HStack`, `Icon`; one vocabulary; `ui/` re-tiered (done) · codemods over feature code (in progress) | in progress |
 | P3 · Components | `patterns/`: `StateView`, `AsyncContent`, `Skeleton` (done) · `ActionSheet`, `Row` presets, `Chip`, `InlineNote`, `Link` (in progress) | in progress |
-| P4 · Layouts and logic | `ScrollPage` family; `OverlayHost` + `Presenter`; `ChatScreen` + `useConversationActions` (hook tests first); `ui.store` split into `shell` and `overlay` stores; `AppShell` | next |
+| P4 · Layouts and logic | `ChatScreen` + `useConversationActions` (42 tests); `ui.store` split into per-window `shell` and `overlay` stores (done) · `ScrollPage` family; `OverlayHost` + `Presenter`; `AppShell` (next) | in progress |
 | P5 · Devices | iPad (`supportsTablet`, form-sheet Settings), then iPhone Duo (pose, fold, rail), then Mac (menu bar, hover, commands) | after P4 |
 
 ## Decisions
