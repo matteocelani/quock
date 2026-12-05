@@ -5,14 +5,15 @@ import { useRouter } from "expo-router";
 import { useToast } from "@/lib/hooks/useToast";
 import { copyFailedToast } from "@/lib/hooks/toastCatalog";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Share, Text, View } from "react-native";
+import { Share, View } from "react-native";
 import ArrowRight from "lucide-react-native/icons/arrow-right";
 import Globe from "lucide-react-native/icons/globe";
 import RotateCw from "lucide-react-native/icons/rotate-cw";
 import { Button } from "@/components/ui/Button";
+import { HStack } from "@/components/ui/HStack";
+import { Icon } from "@/components/ui/Icon";
+import { Text } from "@/components/ui/Text";
 import { Markdown } from "@/components/chat/markdown/Markdown";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { iconSize, strokeWidth } from "@/lib/design/tokens";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { SearchHitHighlight } from "@/components/chat/SearchHitHighlight";
 import { VersionPager } from "@/components/chat/VersionPager";
@@ -106,14 +107,13 @@ function FailedReplyNotice({ message, resetAt, handlers }: FailedReplyNoticeProp
 
 // Non-fatal note on a landed bubble: the web search failed (auth/network) but the model still answered, so the user knows the reply wasn't grounded in a search.
 function WebSearchFailedNote(): React.ReactElement {
-  const colors = useThemeColors();
   return (
-    <View className="flex-row items-center" style={{ gap: NOTE_GAP }}>
-      <Globe size={iconSize.sm} color={colors.destructive} strokeWidth={strokeWidth.bold} />
-      <Text className="font-sans text-footnote text-label-secondary">
+    <HStack gap={NOTE_GAP}>
+      <Icon icon={Globe} size="sm" tone="destructive" />
+      <Text variant="footnote" tone="muted">
         Web search was unavailable for this reply.
       </Text>
-    </View>
+    </HStack>
   );
 }
 
@@ -357,7 +357,7 @@ function AssistantMessageImpl({
       {/* design: 20-conversation.html#Conversation · interrupted */}
       {/* design: 20-conversation.html#Conversation · interrupted (retry) */}
       {isInterrupted ? (
-        <View className="flex-row flex-wrap items-center" style={{ gap: CHIP_ROW_GAP }}>
+        <HStack gap={CHIP_ROW_GAP} isWrapping>
           {canContinue ? (
             <Button variant="secondary" size="sm" icon={ArrowRight} onPress={handleContinue}>
               Continue
@@ -367,10 +367,10 @@ function AssistantMessageImpl({
               Retry
             </Button>
           ) : null}
-          <Text className="font-sans text-footnote text-label-secondary">
+          <Text variant="footnote" tone="muted">
             Interrupted
           </Text>
-        </View>
+        </HStack>
       ) : null}
       {onSelectVersion !== undefined && isPagerShown(message) ? (
         <VersionPager

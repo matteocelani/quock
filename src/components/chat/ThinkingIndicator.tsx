@@ -4,9 +4,9 @@
 import React from "react";
 import { View } from "react-native";
 import Brain from "lucide-react-native/icons/brain";
+import { Icon } from "@/components/ui/Icon";
 import { ShimmerText } from "@/components/ui/ShimmerText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { iconSize, strokeWidth } from "@/lib/design/tokens";
 
 // design: 20-conversation.html#Conversation · pending
 export function ThinkingIndicator(): React.ReactElement {
@@ -14,11 +14,7 @@ export function ThinkingIndicator(): React.ReactElement {
   return (
     <View className="flex-row items-center gap-1.5">
       {/* Still: with the light already travelling, a second moving thing reads as clutter rather than as life. */}
-      <Brain
-        size={iconSize.lg}
-        color={colors.signatureInk}
-        strokeWidth={strokeWidth.medium}
-      />
+      <Icon icon={Brain} size="lg" stroke="medium" color={colors.signatureInk} />
       <ShimmerText
         text="Thinking"
         isActive

@@ -2075,10 +2075,6 @@
         "$type": "number",
         "$value": 14
       },
-      "copyStroke": {
-        "$type": "number",
-        "$value": 1.8
-      },
       "bodyPadX": {
         "$type": "number",
         "$value": 14
@@ -2215,10 +2211,6 @@
         "$type": "number",
         "$value": 15
       },
-      "stroke": {
-        "$type": "number",
-        "$value": 2.4
-      },
       "offOpacity": {
         "$type": "number",
         "$value": 0.35
@@ -2314,24 +2306,6 @@
         "$value": 40
       }
     },
-    "replyAx": {
-      "actionBoxWidth": {
-        "$type": "number",
-        "$value": 52
-      },
-      "actionBoxHeight": {
-        "$type": "number",
-        "$value": 48
-      },
-      "actionIcon": {
-        "$type": "number",
-        "$value": 26
-      },
-      "actionGap": {
-        "$type": "number",
-        "$value": 10
-      }
-    },
     "messageActions": {
       "boxWidth": {
         "$type": "number",
@@ -2340,6 +2314,10 @@
       "boxHeight": {
         "$type": "number",
         "$value": 32
+      },
+      "icon": {
+        "$type": "number",
+        "$value": 18
       },
       "hitSlop": {
         "top": {
@@ -2374,6 +2352,24 @@
       "labelGap": {
         "$type": "number",
         "$value": 8
+      },
+      "ax": {
+        "boxWidth": {
+          "$type": "number",
+          "$value": 52
+        },
+        "boxHeight": {
+          "$type": "number",
+          "$value": 48
+        },
+        "icon": {
+          "$type": "number",
+          "$value": 26
+        },
+        "gap": {
+          "$type": "number",
+          "$value": 10
+        }
       }
     },
     "userBubble": {

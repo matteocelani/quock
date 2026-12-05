@@ -1,12 +1,13 @@
 // The quiet "‹ 2 of 3 ›" under a reply that was retried: pages between the versions the row keeps.
 
 import React from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
+import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
+import { Text } from "@/components/ui/Text";
 import { componentLayout } from "@/lib/design/tokens";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { versionPagerState } from "@/modules/chat/lib/messageVersions";
 
 export interface VersionPagerProps {
@@ -24,7 +25,6 @@ export function VersionPager({
   onPrevious,
   onNext,
 }: VersionPagerProps): React.ReactElement | null {
-  const colors = useThemeColors();
   const state = versionPagerState(index, total);
   if (!state.isVisible) return null;
   return (
@@ -49,14 +49,12 @@ export function VersionPager({
           ...(state.canGoPrevious ? null : { opacity: componentLayout.versionPager.offOpacity }),
         }}
       >
-        <ChevronLeft
-          size={componentLayout.versionPager.icon}
-          color={colors.labelSecondary}
-          strokeWidth={componentLayout.versionPager.stroke}
-        />
+        <Icon icon={ChevronLeft} size={componentLayout.versionPager.icon} stroke="max" tone="muted" />
       </Pressable>
       <Text
-        className="font-sans text-caption-1 font-medium text-label-secondary"
+        variant="caption1"
+        weight="medium"
+        tone="muted"
         style={{ fontVariant: ["tabular-nums"] }}
         accessibilityLabel={`Version ${state.label}`}
       >
@@ -74,11 +72,7 @@ export function VersionPager({
           ...(state.canGoNext ? null : { opacity: componentLayout.versionPager.offOpacity }),
         }}
       >
-        <ChevronRight
-          size={componentLayout.versionPager.icon}
-          color={colors.labelSecondary}
-          strokeWidth={componentLayout.versionPager.stroke}
-        />
+        <Icon icon={ChevronRight} size={componentLayout.versionPager.icon} stroke="max" tone="muted" />
       </Pressable>
     </View>
   );

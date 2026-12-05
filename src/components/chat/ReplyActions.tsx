@@ -2,19 +2,18 @@
 // MessageAction is the one icon box both message rows use, so a user turn's Copy and Edit match a reply's.
 
 import React from "react";
-import { View } from "react-native";
 import Check from "lucide-react-native/icons/check";
 import Copy from "lucide-react-native/icons/copy";
 import GitBranch from "lucide-react-native/icons/git-branch";
 import RotateCw from "lucide-react-native/icons/rotate-cw";
 import Share from "lucide-react-native/icons/share";
 import { type LucideIcon } from "lucide-react-native";
+import { HStack } from "@/components/ui/HStack";
 import { Pressable } from "@/components/ui/Pressable";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
+import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import {
   componentLayout,
-  iconSize,
   opacity,
 } from "@/lib/design/tokens";
 
@@ -52,8 +51,8 @@ export function MessageAction({
   testID,
 }: MessageActionProps): React.ReactElement {
   const colors = useThemeColors();
-  const isLarge = useIsLargeText();
-  const ax = componentLayout.replyAx;
+  const { isLarge } = useTextScale();
+  const actions = componentLayout.messageActions;
   return (
     <Pressable
       onPress={onPress}
@@ -62,16 +61,16 @@ export function MessageAction({
       testID={testID}
       className="items-center justify-center"
       style={{
-        width: isLarge ? ax.actionBoxWidth : componentLayout.messageActions.boxWidth,
-        height: isLarge ? ax.actionBoxHeight : componentLayout.messageActions.boxHeight,
+        width: isLarge ? actions.ax.boxWidth : actions.boxWidth,
+        height: isLarge ? actions.ax.boxHeight : actions.boxHeight,
         opacity: isOn ? 1 : isOff ? opacity.actionOff : opacity.actionIdle,
       }}
-      hitSlop={componentLayout.messageActions.hitSlop}
+      hitSlop={actions.hitSlop}
     >
       <Icon
-        size={isLarge ? ax.actionIcon : iconSize.lg}
+        size={isLarge ? actions.ax.icon : actions.icon}
         color={isOn ? colors.primary : colors.label}
-        strokeWidth={componentLayout.messageActions.stroke}
+        strokeWidth={actions.stroke}
       />
     </Pressable>
   );
@@ -90,14 +89,12 @@ function ReplyActionsImpl({
   onBranch,
   onShare,
 }: ReplyActionsProps): React.ReactElement {
-  const isLarge = useIsLargeText();
+  const { isLarge } = useTextScale();
   return (
-    <View
-      className="flex-row flex-wrap items-center"
-      style={{
-        gap: isLarge ? componentLayout.replyAx.actionGap : componentLayout.messageActions.gap,
-        marginLeft: componentLayout.messageActions.pull,
-      }}
+    <HStack
+      gap={isLarge ? componentLayout.messageActions.ax.gap : componentLayout.messageActions.gap}
+      isWrapping
+      style={{ marginLeft: componentLayout.messageActions.pull }}
     >
       {hasCopy ? (
         <MessageAction
@@ -135,7 +132,7 @@ function ReplyActionsImpl({
           testID="assistant-action-share"
         />
       ) : null}
-    </View>
+    </HStack>
   );
 }
 
