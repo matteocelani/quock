@@ -2,7 +2,7 @@
 // The module is optional, so Android, the simulator and Jest read "notEligible" and every call no-ops.
 
 import { requireOptionalNativeModule } from "expo";
-import { Platform } from "react-native";
+import { isIOS } from "@/lib/device/platform";
 import type {
   GenerateEvent,
   OnDeviceStats,
@@ -40,7 +40,7 @@ interface AppleIntelligenceNativeModule {
 }
 
 const native =
-  Platform.OS === "ios"
+  isIOS()
     ? requireOptionalNativeModule<AppleIntelligenceNativeModule>(
         "AppleIntelligence",
       )

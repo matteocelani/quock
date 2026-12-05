@@ -1,6 +1,6 @@
 // Pure helpers behind the picker's Local tab: families of sizes, download wording and error kinds.
 
-import { Platform } from "react-native";
+import { deviceNoun } from "@/lib/device/idiom";
 import { normalizeModelName } from "@/modules/models/api/models";
 
 export interface ModelNameParts {
@@ -87,7 +87,7 @@ export function installedSizeEstimate(downloadBytes: number, isCompacted: boolea
 }
 
 // How the device is called in the copy: iPhone or iPad, as the iPhone and iPad frames say; an Android build says phone.
-export const DEVICE_NOUN = Platform.OS === "ios" ? (Platform.isPad ? "iPad" : "iPhone") : "phone";
+export const DEVICE_NOUN = deviceNoun();
 
 // What the picker says when a search or the filters leave nothing: names the cause, so the user knows what to undo.
 export function describeNoMatches(query: string, filterLabels: readonly string[], isEverywhere: boolean): string {

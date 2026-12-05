@@ -3,7 +3,6 @@
 import { BlurView } from "expo-blur";
 import React, { useCallback } from "react";
 import {
-  Platform,
   Pressable as RNPressable,
   StyleSheet,
   View,
@@ -15,6 +14,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
+import { isIOS as isOnIOS } from "@/lib/device/platform";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import { pressSpring } from "@/lib/design/motion";
 import { boxShadow, componentLayout, motion, opacity, shadow } from "@/lib/design/tokens";
@@ -65,7 +65,7 @@ export function GlassOrb({
   const { resolved } = useTheme();
   const themeColors = useThemeColors();
   const resolvedTint = tintColor ?? componentLayout.glassOrb.tint[resolved][variant];
-  const isIOS = Platform.OS === "ios";
+  const isIOS = isOnIOS();
   // iOS draws the glass ring + ambient lift via Fabric boxShadow on this unclipped wrapper (outset shadows escape the inner overflow-hidden). Android falls back to the solid recipe — dimezis blur + boxShadow insets misrender there, and elevation needs an opaque base + radius (a transparent view casts nothing).
   const glassRecipe =
     lift === "contained" ? boxShadow.glassContained : boxShadow.glass;
