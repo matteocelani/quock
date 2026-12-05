@@ -115,7 +115,7 @@ export function ConfirmDialog({
   const { resolved } = useTheme();
   const colors = useThemeColors();
   const field = componentLayout.alertDialog.field;
-  // Centred in the alert region, which keeps it out of a fold: the trailing half of a book, the top half of a table.
+  // Sized from the alert region; centring stays with the parent, which shrinks above the keyboard (OverlayHost will own it).
   const { alert } = useDevice().regions;
   const D = componentLayout.alertDialog;
   // Card scales from motion.scaleDialogFrom to 1 on a spring, giving the modal a confident pop on entrance.
@@ -159,7 +159,7 @@ export function ConfirmDialog({
     <Animated.View
       entering={FadeIn.duration(baseAnimationDurationMs)}
       exiting={FadeOut.duration(baseAnimationDurationMs)}
-      className="absolute inset-0"
+      className="absolute inset-0 items-center justify-center px-6"
       style={{ zIndex: zLayer.dialog }}
       pointerEvents="auto"
       // On the card this only hid the scrim; the sheet behind stayed in the VoiceOver tree.
@@ -173,7 +173,6 @@ export function ConfirmDialog({
         onPress={onCancel}
         className="absolute inset-0 bg-scrim"
       />
-      <View className="absolute items-center justify-center px-6" style={{ left: alert.x, top: alert.y, width: alert.width, height: alert.height }} pointerEvents="box-none">
       <Animated.View
         // §11 alert carries the Sheet's shadow ring; it sits on this unclipped wrapper (radius matched so the hairline hugs the card curve) because the inner `overflow: hidden` card would clip it.
         style={[
@@ -291,7 +290,6 @@ export function ConfirmDialog({
           </View>
         </View>
       </Animated.View>
-      </View>
     </Animated.View>
   );
 }
