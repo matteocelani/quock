@@ -44,8 +44,8 @@ const RULES = {
   },
   modal: {
     what: "`<Modal>`",
-    fix: "present it through `OverlayHost` + `Presenter` in src/components/layout/.",
-    applies: (rel) => !rel.startsWith("src/components/layout/"),
+    fix: "present it through `Presenter` (src/components/layout/Presenter.tsx), the one native window, as Sheet and MenuLayer do.",
+    applies: (rel) => rel !== "src/components/layout/Presenter.tsx",
   },
   "file-lines": {
     what: `lines (over ${MAX_LINES})`,
