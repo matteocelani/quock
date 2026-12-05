@@ -29,7 +29,7 @@ import {
 } from "@/lib/hooks/toastCatalog";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
-import { markReplyUnread } from "@/modules/chat/lib/markReplyUnread";
+import { useMarkReplyUnread } from "@/modules/chat/hooks/useMarkReplyUnread";
 import { runStream, type StreamSeed } from "@/modules/chat/lib/streamPipeline";
 import {
   bumpSidebar,
@@ -130,6 +130,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
     s.streamingChatIds.has(chatId),
   );
   const queryClient = useQueryClient();
+  const markReplyUnread = useMarkReplyUnread();
   const toast = useToast();
   // Tracking the active controller keeps `abort` working even if the streaming map updates after capture.
   const controllerRef = React.useRef<AbortController | null>(null);
@@ -191,9 +192,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
           endStream,
           setToolActivity,
           setReasoning,
-          onReplyFinished: (): void => {
-            void markReplyUnread(chats, queryClient, chatId);
-          },
+          onReplyFinished: (): void => void markReplyUnread(chatId),
           controllerRef,
         },
         modelName,
@@ -207,7 +206,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
     },
     [
       chatId,
-      chats,
+      markReplyUnread,
       client,
       endStream,
       hasConfirmedTools,
