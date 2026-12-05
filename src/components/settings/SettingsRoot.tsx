@@ -142,7 +142,7 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
       overlays={
         <>
           <ThemeMenu
-            visible={themeAnchor !== null}
+            isOpen={themeAnchor !== null}
             anchor={themeAnchor ?? NO_ANCHOR}
             mode={themeMode}
             onSelect={pickTheme}

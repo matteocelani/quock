@@ -15,15 +15,16 @@ import { ScrollView, View } from "react-native";
 import { isIOS } from "@/lib/device/platform";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import type { CloudModel } from "@/modules/models/api/models";
+import type { PickerDialog, PickerPage, PickerTab } from "@/modules/models/lib/modelPicker";
 import { ChipMenu, useChipMenu, type ChipMenuState } from "@/components/models/ChipMenu";
 import { filterLabel } from "@/components/models/FilterChips";
 import type { LocalActions } from "@/components/models/LocalFamilyCard";
 import { LocalModels } from "@/components/models/LocalModels";
-import { EdgeFade, LibraryFilters, PickerControls, PickerHeader, type PickerTab } from "@/components/models/ModelPickerChrome";
+import { EdgeFade, LibraryFilters, PickerControls, PickerHeader } from "@/components/models/ModelPickerChrome";
 import { CloudResults, SearchResults, type PickTarget } from "@/components/models/ModelPickerResults";
 import { OnDeviceLibrary } from "@/components/models/OnDeviceDownloadSection";
 import { cloudFailedState, noCloudModelsState, signedOutState } from "@/components/models/PickerStates";
-import { PickerDialogs, type PickerDialog } from "@/components/models/PickerDialogs";
+import { PickerDialogs } from "@/components/models/PickerDialogs";
 import { useSheetMetrics } from "@/components/models/sheetMetrics";
 import { AsyncContent } from "@/components/patterns/AsyncContent";
 import { StateView } from "@/components/patterns/StateView";
@@ -48,10 +49,8 @@ import {
 import { MODEL_PICKER_SHEET_SNAP } from "@/modules/models/constants";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 
-export type PickerPage = "list" | "library";
-
 export interface ModelPickerViewProps {
-  visible: boolean;
+  isOpen: boolean;
   onClose: () => void;
   page: PickerPage;
   onPageChange: (page: PickerPage) => void;
@@ -248,7 +247,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
 
   return (
     <Sheet
-      isOpen={props.visible}
+      isOpen={props.isOpen}
       onClose={props.onClose}
       snapPoints={[MODEL_PICKER_SHEET_SNAP]}
       hasBottomInset={false}

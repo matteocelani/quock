@@ -7,15 +7,8 @@
 
 import React from "react";
 import { ConfirmDialog } from "@/components/patterns/ConfirmDialog";
-import type { CloudModel } from "@/modules/models/api/models";
-import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
+import type { PickerDialog } from "@/modules/models/lib/modelPicker";
 import { DEVICE_NOUN, formatModelBytes, installedSizeEstimate, splitModelName } from "@/modules/models/lib/localModels";
-
-export type PickerDialog =
-  // One model from its chip's menu, or every size a card holds from its swipe.
-  | { kind: "remove"; models: readonly CloudModel[] }
-  | { kind: "cancel"; model: string; completedBytes: number }
-  | { kind: "download"; entry: OnDeviceModelInfo; isCompacted: boolean };
 
 interface PickerDialogsProps {
   dialog: PickerDialog | null;

@@ -21,7 +21,7 @@ import { formatModelName } from "@/modules/models/lib/formatModelName";
 import { splitModelName } from "@/modules/models/lib/localModels";
 import { ModelPickerView } from "@/components/models/ModelPickerView";
 import type { ChipMenuState } from "@/components/models/ChipMenu";
-import type { PickerDialog } from "@/components/models/PickerDialogs";
+import type { PickerDialog } from "@/modules/models/lib/modelPicker";
 import type { CloudModel } from "@/modules/models/api/models";
 import { mergeCloudModels } from "@/modules/models/api/models";
 import { buildCloudList, type CloudFilter } from "@/modules/models/lib/cloudList";
@@ -194,7 +194,7 @@ export function screen(options: Options = {}): React.ReactElement {
       <Backdrop behind={options.behind ?? { model: activeName }} />
       <Deferred>
         <ModelPickerView
-          visible
+          isOpen
           onClose={noop}
           page={options.page ?? "list"}
           onPageChange={noop}

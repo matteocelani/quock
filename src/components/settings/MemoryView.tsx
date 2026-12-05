@@ -91,7 +91,7 @@ export function MemoryView({ sample }: { sample?: SettingsSample }): React.React
       overlays={
         <>
           <FactMenu
-            visible={menu !== null}
+            isOpen={menu !== null}
             content={menu?.fact.content ?? ""}
             anchor={menu?.anchor ?? { top: 0, bottom: 0, left: 0, width: 0 }}
             onClose={(): void => setMenu(null)}
@@ -106,7 +106,7 @@ export function MemoryView({ sample }: { sample?: SettingsSample }): React.React
             }}
           />
           <FactEditorSheet
-            visible={editor !== null}
+            isOpen={editor !== null}
             title={factTitle}
             value={draft}
             onChangeText={setDraft}
