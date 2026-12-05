@@ -56,6 +56,7 @@ src/modules/<feature>/  →  src/lib/      logic, stores, repositories, plain he
     `src/lib/design/tokens/layout.ts`; the size class splits at 600pt, so the Duo's inner portrait (669) is regular.
   - `DeviceProvider` (one per window) computes it; `useDevice()` and `useLayoutMetrics()` read it.
   - `deviceNoun()` names the device in copy ("iPhone", "iPad", "Mac"); no string hard-codes one.
+  - `lib/device/platform.ts` (`isIOS`, `isAndroid`) is the only `Platform` reader outside `lib/device` and `layout/`.
 
 ### 1 · Atoms (`src/components/ui/`)
 
@@ -91,7 +92,7 @@ Where things go. Every region is specified per size class from `useDevice()`.
 | Layout | Slots | Used by |
 | --- | --- | --- |
 | `AppShell` | sidebar, content; overlay or tiled from `resolveLayout` | the chat routes |
-| `ReadingColumn` | children, capped at 672 with the device margins | thread, composer, onboarding |
+| `ReadingColumn` | children; `surface` (thread, composer) or `inset` grows the box by what the children pad or bleed | thread, composer, onboarding |
 | `OverlayHost` + `Presenter` | the one open sheet, modal, alert or menu; sheet on compact, centred modal on regular; alerts in the alert region | every overlay |
 | `ChatScreen` | header, banner, thread, composer, overlays; geometry from `regions.reading` and `regions.composer` | conversation and Home |
 | `ScrollPage` | nav, title, body, footer; edges and insets built in | `SettingsPage`, `OnboardingPage`, `SheetPage` |
@@ -127,9 +128,9 @@ tool). Status is updated here as phases land.
 | Phase | Content | Status |
 | --- | --- | --- |
 | P0 · Safety net | the guards above at today's counts; dead code out; dev previews out of the shipped bundle; shared share/rename logic; the two upward `ui/` imports and the six folder cycles fixed | done |
-| P1 · Device model | `src/lib/device/` with its table test; `DeviceProvider`; `useTextScale`; `ReadingColumn`; `deviceNoun()` (done) · the window-sized components on `useDevice` (in progress) | in progress |
-| P2 · Atoms | `Text`, `Heading`, `Label`, `Stack`, `HStack`, `Icon`; one vocabulary; `ui/` re-tiered (done) · codemods over feature code (in progress) | in progress |
-| P3 · Components | `patterns/`: `StateView`, `AsyncContent`, `Skeleton` (done) · `ActionSheet`, `Row` presets, `Chip`, `InlineNote`, `Link` (in progress) | in progress |
+| P1 · Device model | `src/lib/device/` with its table test; `DeviceProvider`; `useTextScale`; `ReadingColumn`; `deviceNoun()`; every window, inset, font-scale and Platform read on `lib/device` | done |
+| P2 · Atoms | `Text`, `Heading`, `Label`, `Stack`, `HStack`, `Icon`; one vocabulary; `ui/` re-tiered; codemods over feature code (styled Text 124 → 0) | done |
+| P3 · Components | `patterns/`: `StateView`, `AsyncContent`, `Skeleton`, `ActionSheet`, `Row` presets, `Chip`, `InlineNote`, `Link`, `OrbButton` (done) · adoption at every site (in progress) | in progress |
 | P4 · Layouts and logic | `ChatScreen` + `useConversationActions` (42 tests); `ui.store` split into per-window `shell` and `overlay` stores (done) · `ScrollPage` family; `OverlayHost` + `Presenter`; `AppShell` (next) | in progress |
 | P5 · Devices | iPad (`supportsTablet`, form-sheet Settings), then iPhone Duo (pose, fold, rail), then Mac (menu bar, hover, commands) | after P4 |
 
