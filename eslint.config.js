@@ -29,19 +29,32 @@ const RN_PATHS = [
     message: "The window belongs to src/lib/device/: read it through the device model, never Dimensions.",
   },
 ];
+// Window, insets and platform belong to the device model (ARCHITECTURE.md › 0); lib/device and layout/ read them.
+const DEVICE_PATHS = [
+  {
+    name: "react-native",
+    importNames: ["useWindowDimensions", "Platform"],
+    message: "Read the window and platform through src/lib/device/ (useDevice, useTextScale, isIOS).",
+  },
+  {
+    name: "react-native-safe-area-context",
+    importNames: ["useSafeAreaInsets", "useSafeAreaFrame"],
+    message: "Read the insets through useDevice() from src/lib/device/.",
+  },
+];
 const DEV_PATTERN = {
   group: ["@/components/dev/**"],
   message: "Shipped code never imports src/components/dev/: previews mount from a development-only entry.",
 };
 // Group patterns are gitignore-style, which has no `{a,b}` braces, so each folder is spelled out.
 const components = (...folders) => folders.map((folder) => `@/components/${folder}/**`);
-const FEATURE_FOLDERS = components("chat", "models", "settings", "onboarding", "global");
+const FEATURE_FOLDERS = components("chat", "models", "settings", "onboarding", "system");
 
 // Import-direction rules that hold at zero today (ARCHITECTURE.md › The levels); the rest is ledgered by
 // scripts/check-imports.cjs. Flat config replaces a rule's options per block, so every block restates the shared ones.
-function restrictedImports(patterns = [], { isDevAllowed = false } = {}) {
+function restrictedImports(patterns = [], { isDevAllowed = false, isDeviceAllowed = false } = {}) {
   return {
-    paths: [...LUCIDE_PATHS, ...RN_PATHS],
+    paths: [...LUCIDE_PATHS, ...RN_PATHS, ...(isDeviceAllowed ? [] : DEVICE_PATHS)],
     patterns: [...(isDevAllowed ? [] : [DEV_PATTERN]), ...patterns],
   };
 }
@@ -85,6 +98,11 @@ module.exports = [
   scoped(["src/lib/**/*.{ts,tsx}"], [
     { group: ["@/components/**"], message: "lib/ never imports components/: move the shared logic into src/lib/." },
   ]),
+  scoped(
+    ["src/lib/device/**/*.{ts,tsx}"],
+    [{ group: ["@/components/**"], message: "lib/ never imports components/: move the shared logic into src/lib/." }],
+    { isDeviceAllowed: true },
+  ),
   scoped(["src/modules/**/*.{ts,tsx}"], [
     {
       group: [...FEATURE_FOLDERS, ...components("layout", "patterns")],
@@ -104,8 +122,11 @@ module.exports = [
       message: "Patterns import only atoms and tokens, and take app state as props from their caller.",
     },
   ]),
-  scoped(["src/components/layout/**/*.{ts,tsx}"], [
-    { group: FEATURE_FOLDERS, message: "Layouts place slots: the feature screen passes its pieces in." },
-  ]),
-  scoped(["src/components/dev/**/*.{ts,tsx}", "app/_layout.tsx"], [], { isDevAllowed: true }),
+  scoped(
+    ["src/components/layout/**/*.{ts,tsx}"],
+    [{ group: FEATURE_FOLDERS, message: "Layouts place slots: the feature screen passes its pieces in." }],
+    { isDeviceAllowed: true },
+  ),
+  scoped(["src/components/dev/**/*.{ts,tsx}"], [], { isDevAllowed: true, isDeviceAllowed: true }),
+  scoped(["app/_layout.tsx"], [], { isDevAllowed: true }),
 ];
