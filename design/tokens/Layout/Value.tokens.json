@@ -1273,10 +1273,6 @@
         "icon": {
           "$type": "number",
           "$value": 26
-        },
-        "maxTextScale": {
-          "$type": "number",
-          "$value": 1.8235
         }
       }
     },
