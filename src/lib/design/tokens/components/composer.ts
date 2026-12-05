@@ -1,4 +1,4 @@
-import { radius, size } from "@/lib/design/tokens/foundation";
+import { iconSize, radius, size } from "@/lib/design/tokens/foundation";
 import { typeRamp } from "@/lib/design/tokens/type";
 
 export const composer = {
@@ -27,7 +27,7 @@ export const composerCard = {
   floatGap: 9,
   hintGap: 12,
   hint: { height: 34, padY: 6, padLeft: 12, padRight: 14, gap: 6, glyph: 15 },
-  sendStroke: 2.4,
+  sendGlyph: iconSize.xl,
   stopGlyph: 14,
   stopGlyphRadius: 4,
   dropRing: 4,
@@ -39,11 +39,7 @@ export const composerCard = {
   maxWidth: 672,
   // Pulled up and right so the editing strip's close glyph sits in the card's corner.
   editStrip: { gap: 6, pullTop: 6, pullRight: 4 },
-  ax: {
-    sendGlyph: 26,
-    padTopGrow: 2,
-    gapGrow: 1,
-  },
+  ax: { padTop: 15, gap: 14, sendGlyph: 26 },
 } as const;
 
 export const attachPanel = {
@@ -87,7 +83,7 @@ export const attachStrip = {
   badgeInset: 5,
   reasonGap: 5,
   metaGap: 6,
-  reason: { padBottom: 10, gap: 6, padLeft: 4, glyph: 15, stroke: 2.2 },
+  reason: { padBottom: 10, gap: 6, padLeft: 4, glyph: 15 },
   fileRow: {
     padLeft: 12,
     padRight: 8,

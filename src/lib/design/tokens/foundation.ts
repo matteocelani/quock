@@ -128,6 +128,9 @@ export type SpaceStep = keyof typeof space;
 export const textScaleCap = {
   // Large Title stops at 60pt, as iOS's does at AX5.
   largeTitle: 1.76,
+  // chat
+  // A glyph-sized badge keeps its size inside its fixed disc.
+  badge: 1,
 } as const;
 export type TextScaleCap = keyof typeof textScaleCap;
 

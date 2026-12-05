@@ -1473,9 +1473,9 @@
           "$value": 15
         }
       },
-      "sendStroke": {
+      "sendGlyph": {
         "$type": "number",
-        "$value": 2.4
+        "$value": 20
       },
       "stopGlyph": {
         "$type": "number",
@@ -1524,17 +1524,17 @@
         }
       },
       "ax": {
+        "padTop": {
+          "$type": "number",
+          "$value": 15
+        },
+        "gap": {
+          "$type": "number",
+          "$value": 14
+        },
         "sendGlyph": {
           "$type": "number",
           "$value": 26
-        },
-        "padTopGrow": {
-          "$type": "number",
-          "$value": 2
-        },
-        "gapGrow": {
-          "$type": "number",
-          "$value": 1
         }
       }
     },
@@ -1635,10 +1635,6 @@
         "glyph": {
           "$type": "number",
           "$value": 15
-        },
-        "stroke": {
-          "$type": "number",
-          "$value": 2.2
         }
       },
       "fileRow": {
