@@ -2,7 +2,7 @@
 // sheet, across the drawer while it is open. Mounted once in `_layout.tsx`, and once inside each sheet's Modal.
 
 import React, { useCallback, useEffect, useState } from "react";
-import { AccessibilityInfo, useWindowDimensions, type AccessibilityActionEvent } from "react-native";
+import { AccessibilityInfo, type AccessibilityActionEvent } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   runOnJS,
@@ -11,12 +11,12 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ToastCapsule } from "@/components/patterns/Toast";
 import { useFadeProgress } from "@/lib/hooks/useFadeProgress";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { baseAnimationDurationMs } from "@/lib/design/motion";
 import { componentLayout, zLayer } from "@/lib/design/tokens";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { useToastStore, type ToastItem } from "@/lib/stores/toast.store";
 import { useUIStore } from "@/lib/stores/ui.store";
 
@@ -49,8 +49,8 @@ export function ToastViewport({
   const target = useToastStore((s) => s.items[s.items.length - 1]);
   const isSheetOpen = useUIStore((s) => s.openSheetCount > 0);
   const isDrawerOpen = useUIStore((s) => s.chatHistoryOpen);
-  const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { window, regions, sidebar } = useDevice();
+  const { toast } = regions;
   const [shown, setShown] = useState<ToastItem | undefined>(target);
   const [isVisible, setIsVisible] = useState<boolean>(target !== undefined);
   const progress = useFadeProgress(isVisible);
@@ -128,16 +128,15 @@ export function ToastViewport({
   // Chat: land below the FloatingHeader (safe-area + topGap + orb row + gap). Over a sheet there is no header,
   // so anchor just below the Dynamic Island instead.
   const toastTop = isInSheet
-    ? insets.top + T.topOffset
-    : insets.top +
+    ? toast.y + T.topOffset
+    : toast.y +
       componentLayout.floatingHeader.topGap +
       componentLayout.floatingHeader.orbHeight +
       T.topOffset;
-  // Inside the open drawer the capsule spans the drawer, not the page it slid aside.
-  const rightInset =
-    isDrawerOpen && !isInSheet
-      ? width - Math.round(width * componentLayout.drawer.widthRatio) + T.insetX
-      : T.insetX;
+  // Inside an open drawer the capsule spans the drawer, not the page under it; a tiled sidebar leaves it on the column.
+  const isOverDrawer = isDrawerOpen && !isInSheet && (sidebar.mode === "drawer" || sidebar.mode === "overlay");
+  const left = isOverDrawer ? T.insetX : toast.x;
+  const right = isOverDrawer ? window.width - sidebar.width + T.insetX : window.width - toast.x - toast.width;
   const action = shown.action;
   const handleAction = (): void => {
     action?.onPress();
@@ -162,8 +161,8 @@ export function ToastViewport({
         style={[
           {
             position: "absolute",
-            left: T.insetX,
-            right: rightInset,
+            left,
+            right,
             top: toastTop,
             zIndex: zLayer.toast,
           },

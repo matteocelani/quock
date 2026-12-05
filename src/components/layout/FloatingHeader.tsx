@@ -12,7 +12,6 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import CircleDashed from "lucide-react-native/icons/circle-dashed";
 import Cloud from "lucide-react-native/icons/cloud";
@@ -25,6 +24,7 @@ import { GlassOrb } from "@/components/ui/GlassOrb";
 import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, iconSize, strokeWidth, zLayer } from "@/lib/design/tokens";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { APPLE_INTELLIGENCE_LABEL, isAppleIntelligenceModel } from "@/lib/onDevice/appleIntelligence";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
@@ -115,7 +115,7 @@ export function FloatingHeaderView({
   onNewChat,
 }: FloatingHeaderViewProps): React.ReactElement {
   const colors = useThemeColors();
-  const insets = useSafeAreaInsets();
+  const { insets, bar } = useDevice();
   // Cover top edge → bottom of orbs so the gradient's 0% mark lands exactly on the orb seam. insets.top adapts per device; the orb sums come from the design system.
   const headerBlurHeight = insets.top + HEADER.topGap + HEADER.orbHeight;
   const orbHeight = HEADER.orbHeight;
@@ -150,6 +150,8 @@ export function FloatingHeaderView({
       />
       <View className="flex-row items-center justify-between">
         <View className="items-start" style={{ width: HEADER.actionsWidth }}>
+          {/* The leading slot stays empty while a tiled sidebar shows the chats beside the page. */}
+          {bar.leading === "none" ? null : (
           <GlassOrb
             variant="regular"
             isInteractive
@@ -163,6 +165,7 @@ export function FloatingHeaderView({
               <PanelLeft size={iconSize.orb} color={colors.foreground} strokeWidth={strokeWidth.bold} />
             </View>
           </GlassOrb>
+          )}
         </View>
         <View>
           {/* design: 20-conversation.html#Conversation · no model */}

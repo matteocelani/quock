@@ -4,7 +4,7 @@
 // design: 00-components.html#Components · Menus
 
 import React from "react";
-import { StyleSheet, Text, View, useWindowDimensions, type ViewStyle } from "react-native";
+import { StyleSheet, Text, View, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import Check from "lucide-react-native/icons/check";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
@@ -14,6 +14,8 @@ import { GlassOrb } from "@/components/ui/GlassOrb";
 import { Pressable } from "@/components/ui/Pressable";
 import { baseAnimationDurationMs, springEasing } from "@/lib/design/motion";
 import { componentLayout, strokeWidth, timingsNamed } from "@/lib/design/tokens";
+import { useDevice } from "@/lib/device/DeviceProvider";
+import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
 const M = componentLayout.menu;
@@ -48,14 +50,14 @@ export interface MenuProps {
 
 // Large text widens the menu, up to the display less its insets, so labels wrap by word, not by letter.
 export function useMenuWidth(width: number = M.width): number {
-  const { width: windowWidth, fontScale } = useWindowDimensions();
-  const grown = width * Math.min(Math.max(fontScale, 1), M.maxTextScale);
-  return Math.min(windowWidth - M.sideInset * 2, grown);
+  const { display } = useDevice().regions;
+  const grown = width * useGlyphScale();
+  return Math.min(display.width - M.sideInset * 2, grown);
 }
 
 // The trailing glyph and the check grow with the text, as SF Symbols do.
 function useGlyphScale(): number {
-  return Math.min(Math.max(useWindowDimensions().fontScale, 1), M.maxTextScale);
+  return Math.min(Math.max(useTextScale().fontScale, 1), M.maxTextScale);
 }
 
 // iOS fills the row under the finger; ours fades the same fill tier in for the press.

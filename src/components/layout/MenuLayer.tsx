@@ -3,7 +3,7 @@
 
 import { BlurView } from "expo-blur";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { BackHandler, Modal, Pressable as RNPressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { BackHandler, Modal, Pressable as RNPressable, StyleSheet, View } from "react-native";
 import Animated, {
   cancelAnimation,
   runOnJS,
@@ -12,10 +12,10 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { estimateMenuHeight, Menu, useMenuWidth, type MenuAction, type MenuSection } from "@/components/patterns/Menu";
 import { springEasing, surfaceSpring } from "@/lib/design/motion";
 import { componentLayout, timings, zLayer } from "@/lib/design/tokens";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import type { AnchorRect } from "@/lib/types/geometry";
 
@@ -78,8 +78,9 @@ type Shown = Omit<MenuLayerProps, "isOpen" | "isModal" | "onClose" | "testID">;
 export function MenuLayer({ isOpen, isModal = false, onClose, testID, ...content }: MenuLayerProps): React.ReactElement | null {
   const { resolved } = useTheme();
   const colors = useThemeColors();
-  const insets = useSafeAreaInsets();
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  // Menus stay on the display: the window less the Duo's rail.
+  const { insets, window, regions } = useDevice();
+  const { display } = regions;
   // The last open content stays drawn through the fade-out, when the caller has already cleared it.
   const shownRef = useRef<Shown>(content);
   if (isOpen) shownRef.current = content;
@@ -129,13 +130,14 @@ export function MenuLayer({ isOpen, isModal = false, onClose, testID, ...content
   if (!isMounted) return null;
   const height = measuredHeight ?? estimateMenuHeight(shown.sections, shown.title !== undefined);
   const { top, isFlipped, previewShift } = placeMenu(shown.anchor, height, shown.gap ?? M.previewGap, shown.placement ?? "below", {
-    top: insets.top,
-    bottom: windowHeight - insets.bottom,
+    top: display.y + insets.top,
+    bottom: display.y + display.height - insets.bottom,
   });
   const isLeading = "left" in shown.edge;
-  // A menu widened for large text stays on the display.
-  const maxOffset = windowWidth - menuWidth - M.sideInset;
-  const edge = "left" in shown.edge ? { left: Math.min(shown.edge.left, maxOffset) } : { right: Math.min(shown.edge.right, maxOffset) };
+  // A menu widened for large text stays on the display; edges are in window points, as anchors are measured.
+  const maxLeft = display.x + display.width - menuWidth - M.sideInset;
+  const maxRight = window.width - display.x - menuWidth - M.sideInset;
+  const edge = "left" in shown.edge ? { left: Math.min(shown.edge.left, maxLeft) } : { right: Math.min(shown.edge.right, maxRight) };
   // Each row closes the menu after its own action, so callers only say what the row does.
   const sections = shown.sections.map((section) =>
     section.map(

@@ -7,7 +7,6 @@ import {
   Pressable as RNPressable,
   Text,
   TextInput,
-  useWindowDimensions,
   View,
 } from "react-native";
 import CircleX from "lucide-react-native/icons/circle-x";
@@ -19,6 +18,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import { baseAnimationDurationMs, surfaceSpring } from "@/lib/design/motion";
 import { Pressable } from "@/components/ui/Pressable";
@@ -115,7 +115,9 @@ export function ConfirmDialog({
   const { resolved } = useTheme();
   const colors = useThemeColors();
   const field = componentLayout.alertDialog.field;
-  const { width: windowWidth } = useWindowDimensions();
+  // Centred in the alert region, which keeps it out of a fold: the trailing half of a book, the top half of a table.
+  const { alert } = useDevice().regions;
+  const D = componentLayout.alertDialog;
   // Card scales from motion.scaleDialogFrom to 1 on a spring, giving the modal a confident pop on entrance.
   const scale = useSharedValue(visible ? 1 : motion.scaleDialogFrom);
   const cardOpacity = useSharedValue(visible ? 1 : 0);
@@ -157,7 +159,7 @@ export function ConfirmDialog({
     <Animated.View
       entering={FadeIn.duration(baseAnimationDurationMs)}
       exiting={FadeOut.duration(baseAnimationDurationMs)}
-      className="absolute inset-0 items-center justify-center px-6"
+      className="absolute inset-0"
       style={{ zIndex: zLayer.dialog }}
       pointerEvents="auto"
       // On the card this only hid the scrim; the sheet behind stayed in the VoiceOver tree.
@@ -171,18 +173,13 @@ export function ConfirmDialog({
         onPress={onCancel}
         className="absolute inset-0 bg-scrim"
       />
+      <View className="absolute items-center justify-center px-6" style={{ left: alert.x, top: alert.y, width: alert.width, height: alert.height }} pointerEvents="box-none">
       <Animated.View
         // §11 alert carries the Sheet's shadow ring; it sits on this unclipped wrapper (radius matched so the hairline hugs the card curve) because the inner `overflow: hidden` card would clip it.
         style={[
           {
             width: "100%",
-            maxWidth: Math.min(
-              Math.max(
-                windowWidth * componentLayout.alertDialog.widthRatio,
-                componentLayout.alertDialog.widthMin,
-              ),
-              componentLayout.alertDialog.widthMax,
-            ),
+            maxWidth: Math.min(Math.max(alert.width * D.widthRatio, D.widthMin), D.widthMax),
             borderRadius: componentLayout.alertDialog.cornerRadius,
             boxShadow: boxShadow.sheet[resolved],
           },
@@ -294,6 +291,7 @@ export function ConfirmDialog({
           </View>
         </View>
       </Animated.View>
+      </View>
     </Animated.View>
   );
 }
