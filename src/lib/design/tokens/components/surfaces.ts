@@ -195,7 +195,6 @@ export const nativeMenu = { bubbleRadius: 22 } as const;
 
 // iOS 27 floating card geometry. Dismiss when drag distance or release velocity passes its threshold.
 export const sheetPrimitive = {
-  offscreenTranslateY: 800,
   scrimBlurIntensity: 14,
   dismissDistanceThreshold: 120,
   dismissVelocityThreshold: 1000,

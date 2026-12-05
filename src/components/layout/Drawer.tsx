@@ -2,7 +2,7 @@
 // is a Modal in its own window, and the panel must share the page's gesture and stay under its toasts.
 
 import React, { useCallback, useEffect, useRef } from "react";
-import { Pressable as RNPressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable as RNPressable, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   clamp,
@@ -15,6 +15,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { boxShadow, componentLayout, timingsNamed, zLayer } from "@/lib/design/tokens";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import { decelerateEasing, sheetSpring } from "@/lib/design/motion";
 
@@ -25,17 +26,27 @@ export interface DrawerProps {
   children: React.ReactNode;
 }
 
+// Whether the panel is on screen: a tiled sidebar always is (unless hidden), a drawer only while open.
+const PanelShownContext = React.createContext<boolean>(false);
+
+export function useIsDrawerPanelShown(): boolean {
+  return React.useContext(PanelShownContext);
+}
+
 export function Drawer({
   isOpen,
   onOpenChange,
   panel,
   children,
 }: DrawerProps): React.ReactElement {
-  const { width } = useWindowDimensions();
+  const { sidebar } = useDevice();
   const { resolved } = useTheme();
   const colors = useThemeColors();
   const { drawer } = componentLayout;
-  const panelWidth = Math.round(width * drawer.widthRatio);
+  const panelWidth = sidebar.width;
+  // Tiled beside the content (iPad landscape, the Duo's book), the panel neither slides nor answers the edge pull.
+  const isTiled = sidebar.mode === "tiled" || sidebar.mode === "split";
+  const isPanelShown = isTiled ? !sidebar.isHidden : isOpen;
   // Reduce Motion: the panel crossfades in place instead of sliding (70-system behaviour spec).
   const isReduced = useReducedMotion();
   // 0 closed, 1 open: the panel and the scrim ride it, so a drag moves both. isOpen stays the one truth at rest.
@@ -72,6 +83,7 @@ export function Drawer({
   );
 
   const pan = Gesture.Pan()
+    .enabled(!isTiled)
     .activeOffsetX([-drawer.activateX, drawer.activateX])
     .failOffsetY([-drawer.failY, drawer.failY])
     .onBegin((e) => {
@@ -105,33 +117,39 @@ export function Drawer({
   // The panel slides over the page, which stays where it is; the scrim and the panel ride the same progress, so a drag
   // can never move one without the other.
   const panelStyle = useAnimatedStyle(() =>
-    isReduced
+    isTiled
+      ? { opacity: 1, transform: [{ translateX: 0 }] }
+      : isReduced
       ? { opacity: progress.value, transform: [{ translateX: 0 }] }
       : { opacity: 1, transform: [{ translateX: (progress.value - 1) * panelWidth }] },
   );
   const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
 
   return (
+    <PanelShownContext.Provider value={isPanelShown}>
     <GestureDetector gesture={pan}>
       <View className="flex-1 bg-background">
-        {children}
-        <Animated.View
-          pointerEvents={isOpen ? "auto" : "none"}
-          style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrimSheet, zIndex: zLayer.drawer }, scrimStyle]}
-        >
-          <RNPressable
-            style={StyleSheet.absoluteFill}
-            onPress={() => onOpenChange(false)}
-            accessibilityLabel="Close chats"
-          />
-        </Animated.View>
+        {/* Until AppShell gives the content one tree position in every mode, a tiled sidebar pushes it aside here. */}
+        {isTiled ? <View className="flex-1" style={{ marginLeft: isPanelShown ? panelWidth : 0 }}>{children}</View> : children}
+        {isTiled ? null : (
+          <Animated.View
+            pointerEvents={isOpen ? "auto" : "none"}
+            style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrimSheet, zIndex: zLayer.drawer }, scrimStyle]}
+          >
+            <RNPressable
+              style={StyleSheet.absoluteFill}
+              onPress={() => onOpenChange(false)}
+              accessibilityLabel="Close chats"
+            />
+          </Animated.View>
+        )}
         <Animated.View
           className="bg-surface-raised"
           // Off-screen while closed, so a screen reader must not reach its rows.
-          accessibilityElementsHidden={!isOpen}
-          importantForAccessibility={isOpen ? "auto" : "no-hide-descendants"}
+          accessibilityElementsHidden={!isPanelShown}
+          importantForAccessibility={isPanelShown ? "auto" : "no-hide-descendants"}
           // A faded-out panel still sits over the page, so it must not take the page's touches.
-          pointerEvents={isReduced && !isOpen ? "none" : "auto"}
+          pointerEvents={isReduced && !isPanelShown ? "none" : "auto"}
           style={[
             {
               position: "absolute",
@@ -139,11 +157,12 @@ export function Drawer({
               top: 0,
               bottom: 0,
               width: panelWidth,
-              borderTopRightRadius: drawer.panelRadius,
-              borderBottomRightRadius: drawer.panelRadius,
+              borderTopRightRadius: isTiled ? 0 : drawer.panelRadius,
+              borderBottomRightRadius: isTiled ? 0 : drawer.panelRadius,
               overflow: "hidden",
               zIndex: zLayer.drawer + 1,
-              boxShadow: boxShadow.pageEdge[resolved],
+              boxShadow: isTiled ? undefined : boxShadow.pageEdge[resolved],
+              display: isTiled && !isPanelShown ? "none" : "flex",
             },
             panelStyle,
           ]}
@@ -152,5 +171,6 @@ export function Drawer({
         </Animated.View>
       </View>
     </GestureDetector>
+    </PanelShownContext.Provider>
   );
 }

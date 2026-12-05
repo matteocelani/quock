@@ -7,6 +7,8 @@ export const thread = {
   partGap: 12,
   attachmentsGap: 10,
   showMoreGap: 6,
+  // The rows' own `px-4` under the 14px rem; the reading column grows by it so their content lands on the column.
+  rowPad: 14,
 } as const;
 
 export const userBubble = {

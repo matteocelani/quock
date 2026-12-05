@@ -13,9 +13,9 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Share2 from "lucide-react-native/icons/share";
 import X from "lucide-react-native/icons/x";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
 import { Text } from "@/components/ui/Text";
@@ -45,7 +45,7 @@ export interface PhotoViewerProps {
 // design: 10-home.html#Home · photo viewer
 export function PhotoViewer({ visible, uri, filename, stamp, onClose }: PhotoViewerProps): React.ReactElement {
   const colors = useThemeColors();
-  const insets = useSafeAreaInsets();
+  const { insets } = useDevice();
   const [isBarShown, setIsBarShown] = useState<boolean>(true);
   const scale = useSharedValue<number>(1);
   const savedScale = useSharedValue<number>(1);

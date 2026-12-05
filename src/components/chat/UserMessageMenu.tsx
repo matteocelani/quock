@@ -5,7 +5,7 @@
 
 import * as Clipboard from "expo-clipboard";
 import React, { useCallback, useMemo, useState } from "react";
-import { Pressable as RNPressable, Share, View, useWindowDimensions } from "react-native";
+import { Pressable as RNPressable, Share, View } from "react-native";
 import Animated, { measure, runOnJS, runOnUI, useAnimatedRef } from "react-native-reanimated";
 import Copy from "lucide-react-native/icons/copy";
 import Pencil from "lucide-react-native/icons/pencil";
@@ -13,6 +13,7 @@ import ShareIcon from "lucide-react-native/icons/share";
 import { type LucideIcon } from "lucide-react-native";
 import { MenuLayer } from "@/components/layout/MenuLayer";
 import { boxShadow, componentLayout, nativeMenu } from "@/lib/design/tokens";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { previewFlag } from "@/lib/dev/previewFlags";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import {
@@ -54,7 +55,8 @@ interface FallbackMenuProps {
 
 function FallbackMenu({ items, onItemPress, children }: FallbackMenuProps): React.ReactElement {
   const haptics = useHaptics();
-  const { width: windowWidth } = useWindowDimensions();
+  // Menu edges are in window points, as the bubble is measured; MenuLayer keeps the menu on the display.
+  const windowWidth = useDevice().window.width;
   // Measured on the UI thread: the turn's entrance spring moves the bubble there, and a JS-side measure reads the
   // transform it started from.
   const bubbleRef = useAnimatedRef<View>();

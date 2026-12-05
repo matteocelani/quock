@@ -13,7 +13,8 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useDevice } from "@/lib/device/DeviceProvider";
+import { ReadingColumn } from "@/components/layout/ReadingColumn";
 import QuockSvg from "@/assets/icons/Quock.svg";
 import { SERIF_ITALIC } from "@/components/onboarding/serif";
 import { Button } from "@/components/ui/Button";
@@ -44,7 +45,7 @@ export interface WelcomeScreenProps {
 // design: 05-onboarding.html#Onboarding · welcome
 export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps): React.ReactElement {
   const colors = useThemeColors();
-  const insets = useSafeAreaInsets();
+  const { insets } = useDevice();
   const isReduced = useReducedMotion();
   const isLargeText = useIsLargeText();
   const [footHeight, setFootHeight] = React.useState<number>(0);
@@ -79,6 +80,8 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps): React.React
   }));
   return (
     <Animated.View entering={FadeIn.duration(LOGIN_ELEMENT_FADE_MS)} className="flex-1 bg-background">
+      {/* On regular width the page reads on the column the thread uses; on iPhone the box is the full width. */}
+      <ReadingColumn inset={W.sidePad} isFullHeight>
       {/* The hero stays centred where it fits and scrolls above the pinned button where large text does not. */}
       <ScrollView
         ref={scrollRef}
@@ -127,6 +130,7 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps): React.React
           Get Started
         </Button>
       </Animated.View>
+      </ReadingColumn>
     </Animated.View>
   );
 }

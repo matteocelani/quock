@@ -55,9 +55,9 @@ export interface MenuProps {
 
 // Large text widens the menu, up to the display less its insets, so labels wrap by word, not by letter.
 export function useMenuWidth(width: number = M.width): number {
-  const { window } = useDevice();
+  const { display } = useDevice().regions;
   const grown = width * useGlyphScale();
-  return Math.min(window.width - M.sideInset * 2, grown);
+  return Math.min(display.width - M.sideInset * 2, grown);
 }
 
 // The trailing glyph and the check grow with the text, as SF Symbols do.

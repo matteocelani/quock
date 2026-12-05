@@ -2,7 +2,7 @@
 
 import * as Haptics from "expo-haptics";
 import React from "react";
-import { Platform } from "react-native";
+import { isAndroid, isIOS } from "@/lib/device/platform";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 
 export interface UseHapticsResult {
@@ -25,7 +25,7 @@ const NOOP_RESULT: UseHapticsResult = {
   selection: () => {},
 };
 // Web / RN-web does not implement Haptics; we gate at module level so call sites stay one-line.
-const IS_HAPTICS_SUPPORTED = Platform.OS === "ios" || Platform.OS === "android";
+const IS_HAPTICS_SUPPORTED = isIOS() || isAndroid();
 function safeCall(fn: () => Promise<void>): void {
   fn().catch((err: unknown) => {
     // Haptics is ergonomic-only; failures are warned but never bubble.

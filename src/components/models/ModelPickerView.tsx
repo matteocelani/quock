@@ -11,8 +11,9 @@
 // design: 30-model.html#Model · cloud · AX3
 
 import React, { useRef, useState } from "react";
-import { Platform, ScrollView, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ScrollView, View } from "react-native";
+import { isIOS } from "@/lib/device/platform";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import type { CloudModel } from "@/modules/models/api/models";
 import { ChipMenu, useChipMenu, type ChipMenuState } from "@/components/models/ChipMenu";
 import { filterLabel } from "@/components/models/FilterChips";
@@ -115,7 +116,7 @@ const MP = componentLayout.modelPicker;
 export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement {
   const { page, tab, query, isDefaultMode, isOnDeviceEnabled, activeName, confirmingName, cloud, local, dialog } = props;
   const colors = useThemeColors();
-  const insets = useSafeAreaInsets();
+  const { insets } = useDevice();
   const m = useSheetMetrics();
   const { isLarge } = useTextScale();
   const chipMenu = useChipMenu();
@@ -184,7 +185,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
       target={target}
       localMatches={local.installed.filter((i) => i.name !== APPLE_INTELLIGENCE_MODEL && matchesQuery(i.name, needle))}
       cloudMatches={cloud.list.matches}
-      hasAppleMatch={Platform.OS === "ios" && matchesQuery("Apple Intelligence", needle)}
+      hasAppleMatch={isIOS() && matchesQuery("Apple Intelligence", needle)}
       appleState={local.appleState}
       filterLabels={filterLabels}
       onReset={resetAll}

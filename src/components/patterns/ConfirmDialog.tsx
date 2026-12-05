@@ -107,7 +107,8 @@ export function ConfirmDialog({
   const { resolved } = useTheme();
   const colors = useThemeColors();
   const field = componentLayout.alertDialog.field;
-  const windowWidth = useDevice().window.width;
+  // Sized from the alert region; centring stays with the parent, which shrinks above the keyboard (OverlayHost will own it).
+  const alertWidth = useDevice().regions.alert.width;
   // Card scales from motion.scaleDialogFrom to 1 on a spring, giving the modal a confident pop on entrance.
   const scale = useSharedValue(isOpen ? 1 : motion.scaleDialogFrom);
   const cardOpacity = useSharedValue(isOpen ? 1 : 0);
@@ -169,7 +170,7 @@ export function ConfirmDialog({
             width: "100%",
             maxWidth: Math.min(
               Math.max(
-                windowWidth * componentLayout.alertDialog.widthRatio,
+                alertWidth * componentLayout.alertDialog.widthRatio,
                 componentLayout.alertDialog.widthMin,
               ),
               componentLayout.alertDialog.widthMax,

@@ -3,7 +3,6 @@
 // design: 50-settings.html#Settings · theme menu
 
 import React from "react";
-import { useWindowDimensions } from "react-native";
 import Moon from "lucide-react-native/icons/moon";
 import Sun from "lucide-react-native/icons/sun";
 import SunMoon from "lucide-react-native/icons/sun-moon";
@@ -11,6 +10,7 @@ import { type LucideIcon } from "lucide-react-native";
 import { MenuLayer } from "@/components/layout/MenuLayer";
 import type { ThemeMode } from "@/lib/theme/ThemeContext";
 import { componentLayout } from "@/lib/design/tokens";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import type { AnchorRect } from "@/lib/types/geometry";
 
 export interface ThemeMenuProps {
@@ -29,7 +29,8 @@ const OPTIONS: readonly { mode: ThemeMode; label: string; icon: LucideIcon }[] =
 ];
 
 export function ThemeMenu({ visible, anchor, mode, onSelect, onClose }: ThemeMenuProps): React.ReactElement | null {
-  const { width: windowWidth } = useWindowDimensions();
+  // Edges are in window points, as the row is measured; MenuLayer keeps the menu on the display.
+  const windowWidth = useDevice().window.width;
   const menu = componentLayout.themeMenu;
   return (
     <MenuLayer

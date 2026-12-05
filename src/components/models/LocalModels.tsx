@@ -5,7 +5,7 @@
 // design: 30-model.html#Model · in use removed
 
 import React, { useMemo } from "react";
-import { Platform } from "react-native";
+import { isIOS } from "@/lib/device/platform";
 import type { CloudModel } from "@/modules/models/api/models";
 import { AppleIntelligenceCard } from "@/components/models/AppleIntelligenceCard";
 import { LocalFamilyCard, type LocalActions } from "@/components/models/LocalFamilyCard";
@@ -58,7 +58,7 @@ export function LocalModels(props: LocalModelsProps): React.ReactElement {
       {removed ? (
         <PickerNotice text={`${removed.tag ? `${removed.family}:${removed.tag}` : removed.family} was removed. Choose a model to keep chatting.`} />
       ) : null}
-      {Platform.OS === "ios" ? (
+      {isIOS() ? (
         <AppleIntelligenceCard
           state={appleState}
           isSelected={activeName === APPLE_INTELLIGENCE_MODEL}

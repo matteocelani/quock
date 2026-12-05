@@ -4,9 +4,10 @@
 import * as Clipboard from "expo-clipboard";
 import * as WebBrowser from "expo-web-browser";
 import React, { useCallback } from "react";
-import { ActionSheetIOS, Platform, ScrollView, Share, StyleSheet, View } from "react-native";
+import { ActionSheetIOS, ScrollView, Share, StyleSheet, View } from "react-native";
 import Globe from "lucide-react-native/icons/globe";
 import X from "lucide-react-native/icons/x";
+import { isIOS } from "@/lib/device/platform";
 import { IconButton } from "@/components/ui/IconButton";
 import { ListRow } from "@/components/patterns/ListRow";
 import { Section } from "@/components/patterns/Section";
@@ -42,7 +43,7 @@ function openLinkMenu(url: string, open: () => void): void {
       console.warn("SourcesSheet: share failed", err);
     });
   };
-  if (Platform.OS !== "ios") {
+  if (!isIOS()) {
     share();
     return;
   }

@@ -6,9 +6,7 @@ import MaskedView from "@react-native-masked-view/masked-view";
 import React, { useCallback, useMemo } from "react";
 import {
   BackHandler,
-  Platform,
   StyleSheet,
-  useWindowDimensions,
   View,
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -34,6 +32,8 @@ import {
   timings,
   zLayer,
 } from "@/lib/design/tokens";
+import { useDevice } from "@/lib/device/DeviceProvider";
+import { isIOS } from "@/lib/device/platform";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { excerptMenuTop } from "@/modules/chat/lib/excerptMenuPlacement";
 
@@ -86,7 +86,9 @@ export const ExcerptMenu = React.memo(function ExcerptMenu({
   const haptics = useHaptics();
   const hapticsRef = React.useRef(haptics);
   hapticsRef.current = haptics;
-  const { height: screenHeight, width: screenWidth } = useWindowDimensions();
+  const { display } = useDevice().regions;
+  const screenHeight = display.height;
+  const screenWidth = display.width;
   const isOpen = useOverlayStore((s) => s.open?.kind === "excerpt");
   const unitKey = useOverlayStore((s) => s.excerpt.key);
   const anchor = useOverlayStore((s) => s.excerpt.anchor);
@@ -216,7 +218,7 @@ export const ExcerptMenu = React.memo(function ExcerptMenu({
       <Pressable className="absolute inset-0" scale={1} accessibilityLabel="Dismiss" onPress={close}>
         {null}
       </Pressable>
-      {Platform.OS === "ios" ? (
+      {isIOS() ? (
         <MaskedView
           pointerEvents="none"
           style={StyleSheet.absoluteFill}

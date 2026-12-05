@@ -2,6 +2,7 @@
 
 import React, { useCallback, useState } from "react";
 import { ChatHistoryView } from "@/components/chat/ChatHistoryView";
+import { useIsDrawerPanelShown } from "@/components/layout/Drawer";
 import { useRouter } from "expo-router";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { useChats } from "@/modules/chat/hooks/useChats";
@@ -14,8 +15,6 @@ import type { ChatId } from "@/lib/types/ids";
 import type { SearchHitTarget } from "@/modules/chat/types";
 
 export interface ChatHistoryPanelProps {
-  // Drives the empty-draft sweep only; the panel itself is always mounted behind the screen.
-  isOpen: boolean;
   onClose: () => void;
   onSelectChat: (chatId: ChatId, hit?: SearchHitTarget) => void;
   onNewChat: () => void;
@@ -24,7 +23,6 @@ export interface ChatHistoryPanelProps {
 }
 
 export function ChatHistoryPanel({
-  isOpen,
   onClose,
   onSelectChat,
   onNewChat,
@@ -38,7 +36,9 @@ export function ChatHistoryPanel({
   const [query, setQuery] = useState<string>("");
   const messageHits = useListMessageHits(query);
   const { refetch: refetchChats } = chatsQuery;
-  useSweepEmptyChats(isOpen, currentChatId);
+  // Keyed on the panel being on screen, not on the drawer flag: a tiled sidebar never opens, yet it must still sweep.
+  const isPanelShown = useIsDrawerPanelShown();
+  useSweepEmptyChats(isPanelShown, currentChatId);
   const handleSelect = useCallback(
     (id: ChatId, hit?: SearchHitTarget): void => {
       onSelectChat(id, hit);

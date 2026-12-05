@@ -3,7 +3,7 @@
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import React, { useCallback, useRef } from "react";
-import { ScrollView, View, useWindowDimensions } from "react-native";
+import { ScrollView, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import Brain from "lucide-react-native/icons/brain";
 import Camera from "lucide-react-native/icons/camera";
@@ -17,8 +17,10 @@ import { baseAnimationDurationMs } from "@/lib/design/motion";
 import { useToast } from "@/lib/hooks/useToast";
 import { attachLimitToast, cameraDeniedToast, cameraFailedToast, partialAttachToast } from "@/lib/hooks/toastCatalog";
 import { componentLayout } from "@/lib/design/tokens";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { useTextScale } from "@/lib/device/textScale";
 import { GlassOrb } from "@/components/ui/GlassOrb";
+import { ReadingColumn } from "@/components/layout/ReadingColumn";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { Text } from "@/components/ui/Text";
@@ -238,19 +240,19 @@ export function AttachPanelView({
 }: AttachPanelViewProps): React.ReactElement {
   const panel = componentLayout.attachPanel;
   const { isLarge } = useTextScale();
-  const { height: windowHeight } = useWindowDimensions();
+  // Sized against the sheet region: on a tabletop the composer and this panel rest on the base.
+  const roomHeight = useDevice().regions.sheet.height;
   // The composer's column: the panel is always as wide as the card under it.
-  const card = componentLayout.composerCard;
   return (
     <Animated.View
       entering={FadeIn.duration(baseAnimationDurationMs)}
       exiting={FadeOut.duration(baseAnimationDurationMs)}
-      className="self-center"
-      style={{ width: "100%", maxWidth: card.maxWidth + card.sidePad * 2, paddingHorizontal: card.sidePad, marginBottom: panel.gap }}
+      style={{ marginBottom: panel.gap }}
     >
+      <ReadingColumn surface="composer">
       <GlassOrb variant="regular" borderRadius={panel.radius}>
         {/* At accessibility sizes the panel may outgrow the room above the composer: it scrolls instead of running under the header. */}
-        <ScrollView scrollEnabled={isLarge} bounces={false} style={{ maxHeight: isLarge ? windowHeight * panel.maxHeightRatioLarge : undefined }} contentContainerStyle={{ padding: panel.pad, gap: panel.gap }}>
+        <ScrollView scrollEnabled={isLarge} bounces={false} style={{ maxHeight: isLarge ? roomHeight * panel.maxHeightRatioLarge : undefined }} contentContainerStyle={{ padding: panel.pad, gap: panel.gap }}>
           {isFull ? (
             <HStack gap={panel.notice.gap} style={{ paddingHorizontal: panel.notice.padX, paddingTop: panel.notice.padTop }}>
               <Icon icon={Info} size={panel.notice.glyph} tone="muted" />
@@ -275,6 +277,7 @@ export function AttachPanelView({
           </View>
         </ScrollView>
       </GlassOrb>
+      </ReadingColumn>
     </Animated.View>
   );
 }

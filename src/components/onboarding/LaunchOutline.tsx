@@ -3,7 +3,7 @@
 
 import React from "react";
 import { StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { boxShadow, componentLayout } from "@/lib/design/tokens";
 import {
   useResolvedTheme,
@@ -25,7 +25,7 @@ export function LaunchOutline({
 }: LaunchOutlineProps): React.ReactElement {
   const colors = useResolvedThemeColors();
   const mode = useResolvedTheme();
-  const insets = useSafeAreaInsets();
+  const { insets } = useDevice();
   // The header outline is the resting glass orb with no blur (nothing scrolls under it yet); this paints before
   // ThemeProvider, so GlassOrb itself cannot.
   const glass = boxShadow.glass[mode];

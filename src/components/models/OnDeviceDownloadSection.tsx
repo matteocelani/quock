@@ -9,8 +9,8 @@ import HardDrive from "lucide-react-native/icons/hard-drive";
 import Lock from "lucide-react-native/icons/lock";
 import WifiOff from "lucide-react-native/icons/wifi-off";
 import React, { useMemo } from "react";
-import { Platform } from "react-native";
 import { type LucideIcon } from "lucide-react-native";
+import { isAndroid } from "@/lib/device/platform";
 import { CHIP_INDENT, ChipStatus, FamilyCard, SizeChip } from "@/components/models/FamilyCard";
 import { useSheetMetrics } from "@/components/models/sheetMetrics";
 import { AsyncContent } from "@/components/patterns/AsyncContent";
@@ -41,7 +41,7 @@ const HOW_IT_WORKS: readonly { icon: LucideIcon; title: string; text: string }[]
 ];
 
 // Apple builds are compacted at install (see `installedSizeEstimate`); Android runs its GGUF as published.
-export const IS_COMPACTED = Platform.OS !== "android";
+export const IS_COMPACTED = !isAndroid();
 
 // The curated sizes the phone left out of the list, per family: they need more memory than it has.
 function hiddenSizes(family: string, shown: readonly string[]): string[] {

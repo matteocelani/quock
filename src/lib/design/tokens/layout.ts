@@ -14,8 +14,12 @@ const compact = {
   // Read only on regular width; compact draws the drawer at drawerRatio of the content area.
   sidebarWidth: 320,
   drawerRatio: drawer.widthRatio,
+  // How far the iPhone thread and composer reach past the 16 margin: the rows' text sits 14 from the edge (the frames say
+  // 16; kept until the maintainer moves it) and the composer card 12, as drawn. Regular width lines both up on the column.
+  threadBleed: 2,
+  composerBleed: 4,
 };
-const regular = { ...compact, margin: 20, bubbleMax: 480, toastMax: 420 };
+const regular = { ...compact, margin: 20, bubbleMax: 480, toastMax: 420, threadBleed: 0, composerBleed: 0 };
 // The Mac frames draw their own values (the iPad's × 0.77 with exceptions), not the iPad's.
 const mac = {
   ...regular,

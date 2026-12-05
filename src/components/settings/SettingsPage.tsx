@@ -12,8 +12,8 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { GlassOrb } from "@/components/ui/GlassOrb";
 import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
 import { Heading } from "@/components/ui/Heading";
@@ -56,7 +56,7 @@ export function SettingsPage({
   const router = useRouter();
   const colors = useThemeColors();
   const { resolved } = useTheme();
-  const insets = useSafeAreaInsets();
+  const { insets } = useDevice();
   const { isLarge: isLargeText } = useTextScale();
   const header = componentLayout.floatingHeader;
   const list = componentLayout.listSection;

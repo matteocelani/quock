@@ -3,7 +3,7 @@
 // here comes in as props; Composer.tsx wires it to the chat.
 
 import React, { useCallback, useEffect, useState } from "react";
-import { StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from "react-native";
+import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -11,7 +11,6 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { KeyboardAvoidingView, useKeyboardState } from "react-native-keyboard-controller";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
 import Brain from "lucide-react-native/icons/brain";
 import ArrowDown from "lucide-react-native/icons/arrow-down";
@@ -28,9 +27,11 @@ import { Icon } from "@/components/ui/Icon";
 import { IconButton, useIconCircleSize } from "@/components/ui/IconButton";
 import { PillToggle } from "@/components/ui/PillToggle";
 import { Pressable } from "@/components/ui/Pressable";
+import { ReadingColumn } from "@/components/layout/ReadingColumn";
 import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
 import { Text } from "@/components/ui/Text";
 import { TextField } from "@/components/ui/TextField";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { withAlpha } from "@/lib/design/color";
@@ -41,13 +42,6 @@ import type { UiAttachment } from "@/modules/chat/types";
 
 const CARD = componentLayout.composerCard;
 const COMPOSER = componentLayout.composer;
-// The strip and the card share one column: 12pt from the screen edges, no wider than the reading column.
-const COLUMN: ViewStyle = {
-  width: "100%",
-  maxWidth: CARD.maxWidth + CARD.sidePad * 2,
-  paddingHorizontal: CARD.sidePad,
-  alignSelf: "center",
-};
 
 export interface ComposerViewProps {
   text: string;
@@ -134,7 +128,7 @@ export function ComposerView({
   onFieldFocusChange,
 }: ComposerViewProps): React.ReactElement {
   const colors = useThemeColors();
-  const insets = useSafeAreaInsets();
+  const { insets } = useDevice();
   // Cover bottom edge → top of orbs so the gradient's 0% mark lands exactly on the orb seam.
   const composerBlurHeight = insets.bottom + COMPOSER.orbRowPaddingY + COMPOSER.orbSize;
   // Selector, not the whole store: the full keyboard state re-rendered the composer on every animation frame.
@@ -216,11 +210,14 @@ export function ComposerView({
         ) : null}
         {panel}
         {attachments.length > 0 ? (
-          <View style={[COLUMN, { marginBottom: CARD.floatGap }]}>
-            <AttachmentStrip attachments={attachments} isTotalTooLarge={isTotalTooLarge} onRemove={onRemoveAttachment} />
+          <View style={{ marginBottom: CARD.floatGap }}>
+            <ReadingColumn surface="composer">
+              <AttachmentStrip attachments={attachments} isTotalTooLarge={isTotalTooLarge} onRemove={onRemoveAttachment} />
+            </ReadingColumn>
           </View>
         ) : null}
-        <View style={COLUMN}>
+        {/* The strip and the card share the reading column (on iPhone the card reaches 12 from the edge). */}
+        <ReadingColumn surface="composer">
         <View
           ref={cardRef}
           className="bg-card"
@@ -342,7 +339,7 @@ export function ComposerView({
             </Pressable>
           </HStack>
         </View>
-        </View>
+        </ReadingColumn>
         {shouldShowDisclaimer && !isKeyboardVisible ? (
           <Text
             variant="footnote"

@@ -3,11 +3,12 @@
 
 import React from "react";
 import { ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BookUser from "lucide-react-native/icons/book-user";
 import Cloud from "lucide-react-native/icons/cloud";
 import Smartphone from "lucide-react-native/icons/smartphone";
 import { type LucideIcon } from "lucide-react-native";
+import { useDevice } from "@/lib/device/DeviceProvider";
+import { ReadingColumn } from "@/components/layout/ReadingColumn";
 import { ConsentFooter, LegalLinks, SignInError } from "@/components/onboarding/ConsentFooter";
 import { PromiseCard } from "@/components/onboarding/PromiseCard";
 import {
@@ -79,7 +80,7 @@ export function ConsentScreen({
   initialScrollY,
 }: ConsentScreenProps): React.ReactElement {
   const colors = useThemeColors();
-  const insets = useSafeAreaInsets();
+  const { insets } = useDevice();
   const scale = useConsentScale();
   const isStacked = scale.isStacked;
   const [openKey, setOpenKey] = React.useState<PromiseKey | null>(initialOpenKey ?? null);
@@ -110,6 +111,8 @@ export function ConsentScreen({
   const toggle = (key: PromiseKey): void => setOpenKey((current) => (current === key ? null : key));
   return (
     <View className="flex-1 bg-background">
+      {/* On regular width the page reads on the column the thread uses; on iPhone the box is the full width. */}
+      <ReadingColumn inset={L.sidePad} isFullHeight>
       <ScrollView
         ref={scrollRef}
         className="flex-1"
@@ -222,6 +225,7 @@ export function ConsentScreen({
         onOpenTerms={onOpenTerms}
         onLayoutHeight={setFooterHeight}
       />
+      </ReadingColumn>
     </View>
   );
 }

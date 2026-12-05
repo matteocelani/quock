@@ -23,7 +23,6 @@
   "style-number": {
     "src/components/chat/AttachmentChip.tsx": 2,
     "src/components/chat/AttachmentRing.tsx": 1,
-    "src/components/chat/AttachSheet.tsx": 1,
     "src/components/chat/ChatRow.tsx": 1,
     "src/components/chat/ComposerView.tsx": 2,
     "src/components/chat/EmptyState.tsx": 1,
@@ -38,36 +37,7 @@
     "src/components/ui/PillToggle.tsx": 3,
     "src/components/ui/SegmentedControl.tsx": 1
   },
-  "device-read": {
-    "src/components/chat/AttachSheet.tsx": 1,
-    "src/components/chat/ChatActionsMenu.tsx": 1,
-    "src/components/chat/ChatDrawerProfile.tsx": 1,
-    "src/components/chat/ChatHistoryView.tsx": 1,
-    "src/components/chat/ComposerView.tsx": 1,
-    "src/components/chat/EmptyState.tsx": 1,
-    "src/components/chat/ExcerptMenu.tsx": 2,
-    "src/components/chat/PhotoViewer.tsx": 1,
-    "src/components/chat/SourcesSheet.tsx": 1,
-    "src/components/chat/SpotlightGlow.tsx": 1,
-    "src/components/chat/UserMessageMenu.tsx": 1,
-    "src/components/models/LocalModels.tsx": 1,
-    "src/components/models/ModelPickerView.tsx": 2,
-    "src/components/models/OnDeviceDownloadSection.tsx": 1,
-    "src/components/onboarding/ConsentScreen.tsx": 1,
-    "src/components/onboarding/LaunchOutline.tsx": 1,
-    "src/components/onboarding/serif.ts": 1,
-    "src/components/onboarding/useConsentScale.ts": 1,
-    "src/components/onboarding/WelcomeScreen.tsx": 1,
-    "src/components/settings/SettingsPage.tsx": 1,
-    "src/components/settings/ThemeMenu.tsx": 1,
-    "src/components/ui/GlassOrb.tsx": 1,
-    "src/lib/hooks/useHaptics.ts": 2,
-    "src/lib/onDevice/appleIntelligence.ts": 1,
-    "src/lib/onDevice/catalog.ts": 1,
-    "src/modules/auth/hooks/useAuth.ts": 2,
-    "src/modules/chat/lib/pdfOcr.ts": 1,
-    "src/modules/models/lib/localModels.ts": 2
-  },
+  "device-read": {},
   "modal": {
     "src/components/chat/ChatRenameAlert.tsx": 1,
     "src/components/chat/PhotoViewer.tsx": 1
@@ -75,11 +45,11 @@
   "file-lines": {
     "src/components/chat/AssistantMessage.tsx": 429,
     "src/components/chat/ChatRow.tsx": 353,
-    "src/components/chat/ComposerView.tsx": 384,
+    "src/components/chat/ComposerView.tsx": 381,
     "src/components/chat/markdown/Markdown.tsx": 586,
-    "src/components/chat/MessageList.tsx": 336,
+    "src/components/chat/MessageList.tsx": 333,
     "src/components/chat/ThinkingBlock.tsx": 383,
-    "src/components/layout/Sheet.tsx": 347,
+    "src/components/layout/Sheet.tsx": 339,
     "src/lib/db/chatRepository.ts": 434,
     "src/lib/db/messageRepository.ts": 370,
     "src/lib/db/schema.ts": 378,
@@ -99,7 +69,6 @@
     "src/components/settings/OllamaView.tsx": 1,
     "src/components/system/StorageErrorScreen.tsx": 1,
     "src/lib/hooks/toastCatalog.ts": 4,
-    "src/modules/models/lib/localModels.ts": 1,
     "src/modules/settings/hooks/useClearChats.ts": 2,
     "src/modules/settings/lib/settingsSummary.ts": 1
   }
