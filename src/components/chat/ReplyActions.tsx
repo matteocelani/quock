@@ -57,19 +57,20 @@ export function MessageAction({
     <Pressable
       onPress={onPress}
       isDisabled={isOff}
+      isIconAction
       accessibilityLabel={label}
       testID={testID}
       className="items-center justify-center"
       style={{
         width: isLarge ? actions.ax.boxWidth : actions.boxWidth,
         height: isLarge ? actions.ax.boxHeight : actions.boxHeight,
-        opacity: isOn ? 1 : isOff ? opacity.actionOff : opacity.actionIdle,
+        opacity: isOn || isOff ? 1 : opacity.actionIdle,
       }}
       hitSlop={actions.hitSlop}
     >
       <Icon
         size={isLarge ? actions.ax.icon : actions.icon}
-        color={isOn ? colors.primary : colors.label}
+        color={isOn ? colors.primary : colors.foreground}
         strokeWidth={actions.stroke}
       />
     </Pressable>

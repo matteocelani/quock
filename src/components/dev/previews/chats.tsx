@@ -3,12 +3,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
-import { useSharedValue } from "react-native-reanimated";
 import { ChatHistoryView, type ChatHistoryInitial } from "@/components/chat/ChatHistoryView";
 import { ChatHome } from "@/components/chat/ChatHome";
 import { newChatFailedState } from "@/components/chat/chatStates";
 import { usePreviewFlag } from "@/components/dev/usePreviewFlag";
-import { FloatingHeader } from "@/components/layout/FloatingHeader";
+import { ChatHeader } from "@/components/chat/ChatHeader";
 import { Drawer } from "@/components/layout/Drawer";
 import { StateView } from "@/components/patterns/StateView";
 import type { ChatSummary, DbChat, DbMessage, MessageSearchHit } from "@/lib/db/types";
@@ -16,7 +15,7 @@ import type { AsyncStatus } from "@/lib/hooks/asyncStatus";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { asChatId, asMessageId, type ChatId } from "@/lib/types/ids";
 import { useToastStore } from "@/lib/stores/toast.store";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useShellStoreApi } from "@/lib/stores/shell.store";
 import { componentLayout } from "@/lib/design/tokens";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
@@ -175,7 +174,7 @@ function Page({ chatId, state, highlight }: PageProps): React.ReactElement {
   return (
     <>
       <ChatHome chatId={chatId} {...(highlight !== undefined ? { highlight } : {})} />
-      <FloatingHeader chatId={chatId} onNewChat={noop} />
+      <ChatHeader chatId={chatId} onNewChat={noop} />
     </>
   );
 }
@@ -199,11 +198,11 @@ function DrawerFrame({
   page = BAT,
   toast = false,
 }: DrawerFrameProps): React.ReactElement {
-  const progress = useSharedValue<number>(1);
   const controller = useRef<AbortController>(new AbortController());
+  const shell = useShellStoreApi();
   // The drawer is open in the app's own state too, which is what lays a toast across it.
   useState(() => {
-    useUIStore.getState().openChatHistory();
+    shell.getState().openSidebar();
     return null;
   });
   useEffect(() => {
@@ -216,7 +215,6 @@ function DrawerFrame({
   }, [toast]);
   return (
     <Drawer
-      progress={progress}
       isOpen
       onOpenChange={noop}
       panel={
@@ -305,7 +303,7 @@ function NewChatFailed(): React.ReactElement {
   return (
     <View className="flex-1 bg-background">
       <StateView layout="screen" {...newChatFailedState(noop)} />
-      <FloatingHeader chatId={null} onNewChat={noop} />
+      <ChatHeader chatId={null} onNewChat={noop} />
     </View>
   );
 }

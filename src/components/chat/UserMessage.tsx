@@ -23,12 +23,11 @@ import { HStack } from "@/components/ui/HStack";
 import { Pressable } from "@/components/ui/Pressable";
 import { Text } from "@/components/ui/Text";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
-import { usePhotoViewerStore } from "@/modules/chat/stores/photoViewer.store";
+import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import { surfaceSpring } from "@/lib/design/motion";
 import { useTextScale } from "@/lib/device/textScale";
 import { componentLayout, timingsNamed } from "@/lib/design/tokens";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { MessageAction } from "@/components/chat/ReplyActions";
 import type { MessageId } from "@/lib/types/ids";
 import { USER_MESSAGE_COLLAPSED_LINES, USER_MESSAGE_FOLD_MIN_CHARS, USER_MESSAGE_ENTER_FADE_MS, USER_MESSAGE_ENTER_TRANSLATE_Y, USER_MESSAGE_FRESH_WINDOW_MS } from "@/modules/chat/constants";
@@ -80,7 +79,6 @@ function UserMessageImpl({
   onEdit,
 }: UserMessageProps): React.ReactElement {
   const { isLarge } = useTextScale();
-  const colors = useThemeColors();
   // Pages the app rendered from a PDF are hidden here: you attached one document, you see one document. They still
   // travel to the model, which is where they earn their keep.
   const picked = useMemo(
@@ -89,7 +87,7 @@ function UserMessageImpl({
   );
   const hasAttachments = picked.length > 0;
   // A tapped photo opens in the viewer the chat screen holds.
-  const openPhoto = usePhotoViewerStore((st) => st.open);
+  const openPhoto = useOverlayStore((st) => st.openPhoto);
   const isEditing = useEditMessageStore((st) => st.editing?.messageId === message.id);
   const startEdit = useEditMessageStore((st) => st.startEdit);
   // Edit rewrites the turns a running reply is still writing, so its icon rests at the unavailable tier until it lands.
@@ -179,7 +177,6 @@ function UserMessageImpl({
             // An unseen copy at the bubble's width counts the lines, so the cut lands only where text is really hidden.
             <Text
               className="absolute left-0 right-0 top-0 opacity-0"
-              style={{ color: colors.label }}
               onTextLayout={handleMeasure}
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
@@ -189,7 +186,6 @@ function UserMessageImpl({
             </Text>
           ) : null}
           <Text
-            style={{ color: colors.label }}
             numberOfLines={isFolded ? USER_MESSAGE_COLLAPSED_LINES : undefined}
           >
             {message.content}

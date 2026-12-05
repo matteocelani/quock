@@ -56,9 +56,9 @@ const SURFACE_CLASSES: Record<ButtonVariant, string> = {
 
 const TEXT_CLASSES: Record<ButtonVariant, string> = {
   primary: "text-primary-foreground",
-  secondary: "text-label",
+  secondary: "text-foreground",
   plain: "text-primary",
-  card: "text-label",
+  card: "text-foreground",
 };
 
 const SIZE_HEIGHTS: Record<Size, number> = { sm: B.heightMedium, md: B.heightNav, lg: B.heightLarge };
@@ -69,7 +69,7 @@ function inkOf(variant: ButtonVariant, isDestructive: boolean, colors: DesignCol
   if (variant === "primary") return colors.primaryForeground;
   if (isDestructive) return colors.destructive;
   if (variant === "plain") return colors.primary;
-  return colors.label;
+  return colors.foreground;
 }
 
 // design: 00-components.html#Components · Buttons and controls

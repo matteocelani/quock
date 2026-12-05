@@ -2,7 +2,7 @@
 
 import "../global.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Stack, useRouter, useSegments } from "expo-router";
+import { Stack, useGlobalSearchParams, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
@@ -17,9 +17,11 @@ import { DbProvider } from "@/lib/contexts/DbContext";
 import { DeviceProvider } from "@/lib/device/DeviceProvider";
 import { LOCAL_ACCOUNT_ID } from "@/lib/db/types";
 import { hasCurrentAiConsent, useSettingsStore } from "@/lib/stores/settings.store";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useOverlayStore } from "@/lib/stores/overlay.store";
+import { useShellStore } from "@/lib/stores/shell.store";
+import { WindowStoresProvider } from "@/lib/stores/windowStores";
 import { useAdoptLocalChats } from "@/modules/auth/hooks/useAdoptLocalChats";
-import { resolveAuthRoute } from "@/modules/auth/lib/authRoute";
+import { CONSENT_STEP, resolveAuthRoute } from "@/modules/auth/lib/authRoute";
 import { ToastViewport } from "@/components/layout/ToastViewport";
 import { StorageErrorScreen } from "@/components/system/StorageErrorScreen";
 import { LaunchOutline } from "@/components/onboarding/LaunchOutline";
@@ -70,10 +72,12 @@ function AuthRouteGuard(): null {
   const hasConsent = useSettingsStore(hasCurrentAiConsent);
   const isOnDeviceOnly = useSettingsStore((s) => s.isOnDeviceOnly);
   const setOnDeviceOnly = useSettingsStore((s) => s.setOnDeviceOnly);
-  const isOnboardingStarted = useUIStore((s) => s.isOnboardingStarted);
-  const endOnboarding = useUIStore((s) => s.endOnboarding);
   const router = useRouter();
   const segments = useSegments();
+  const { step } = useGlobalSearchParams<{ step?: string }>();
+  const isOnLogin = segments[0] === "login";
+  // Consent opened on purpose is a step of /login, so leaving the route ends it.
+  const isOnboardingStarted = isOnLogin && step === CONSENT_STEP;
   useAdoptLocalChats();
   React.useEffect(() => {
     // An account replaces the on-device choice; signing out later returns to Welcome, not to a local session.
@@ -84,24 +88,44 @@ function AuthRouteGuard(): null {
     if (PREVIEW !== "") return;
     const target = resolveAuthRoute({
       status,
-      isOnLogin: segments[0] === "login",
+      isOnLogin,
       hasConsent,
       isOnDeviceOnly,
       isOnboardingStarted,
     });
     if (target === "stay") return;
-    if (target === "/c") endOnboarding();
     router.replace(target);
   }, [
     status,
-    segments,
+    isOnLogin,
     hasConsent,
     isOnDeviceOnly,
     isOnboardingStarted,
     router,
-    endOnboarding,
   ]);
   return null;
+}
+
+// The window's device model: a tiled sidebar the person hid is the shell's to say.
+function WindowDeviceProvider({ children }: { children: React.ReactNode }): React.ReactElement {
+  const isSidebarHidden = useShellStore((s) => s.isSidebarHidden);
+  return <DeviceProvider isSidebarHidden={isSidebarHidden}>{children}</DeviceProvider>;
+}
+
+// One per window: its own shell and overlay stores, and the device model that reads them.
+function WindowProviders({ children }: { children: React.ReactNode }): React.ReactElement {
+  return (
+    <WindowStoresProvider>
+      <WindowDeviceProvider>{children}</WindowDeviceProvider>
+    </WindowStoresProvider>
+  );
+}
+
+// The window's toasts step aside for a sheet's own viewport and span the open drawer.
+function WindowToastViewport(): React.ReactElement | null {
+  const isSheetOpen = useOverlayStore((s) => s.openSheetCount > 0);
+  const isDrawerOpen = useShellStore((s) => s.isSidebarOpen);
+  return <ToastViewport isSheetOpen={isSheetOpen} isDrawerOpen={isDrawerOpen} />;
 }
 
 // Drives the OS chrome from the resolved theme: light status-bar glyphs + black Android window in dark mode (dark glyphs were invisible on the black canvas, and a static light window flashed). Rendered inside <ThemeProvider> so it sees the resolved theme and re-applies on theme change.
@@ -146,7 +170,7 @@ export default function RootLayout(): React.ReactElement {
   return (
     <GestureHandlerRootView className="flex-1">
       <SafeAreaProvider>
-        <DeviceProvider>
+        <WindowProviders>
           <KeyboardProvider>
             <QueryClientProvider client={queryClient}>
               <ApiProvider>
@@ -159,7 +183,7 @@ export default function RootLayout(): React.ReactElement {
                       ) : (
                         <Stack screenOptions={{ headerShown: false }} />
                       )}
-                      <ToastViewport />
+                      <WindowToastViewport />
                       <SystemChrome />
                     </ThemeProvider>
                   </ScopedDbProvider>
@@ -167,7 +191,7 @@ export default function RootLayout(): React.ReactElement {
               </ApiProvider>
             </QueryClientProvider>
           </KeyboardProvider>
-        </DeviceProvider>
+        </WindowProviders>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

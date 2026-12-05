@@ -33,15 +33,14 @@ import { sheetSpring } from "@/lib/design/motion";
 import { boxShadow, sheetPrimitive, timingsNamed } from "@/lib/design/tokens";
 
 import { ToastViewport } from "@/components/layout/ToastViewport";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useOverlayStore } from "@/lib/stores/overlay.store";
 
 export interface SheetProps {
-  visible: boolean;
+  isOpen: boolean;
   onClose: () => void;
   // Detents as a share of the display ("50%", 90): the sheet opens at the first and the grabber drags between them.
   snapPoints: (string | number)[];
   children: React.ReactNode;
-  enableDynamicSizing?: boolean;
   /** Horizontal padding inside the scrollable content area. Default 0 so list rows go edge-to-edge. */
   contentPaddingHorizontal?: number;
   /** Nodes rendered inside the sheet's Modal but OUTSIDE the card — useful for dialogs that need to center against the full display, not against a 75%-height card. */
@@ -51,7 +50,7 @@ export interface SheetProps {
   /** The grabber says the sheet can be resized, so a one-detent sheet has none; its `<SheetHeader>` carries the drag. */
   hasGrabber?: boolean;
   /** False lets the content run under the home indicator; the sheet then pads its own scroll for it. */
-  padsBottomInset?: boolean;
+  hasBottomInset?: boolean;
   /** False keeps the page behind sharp under the scrim, as the model sheet's frames draw it. */
   isScrimBlurred?: boolean;
   /** "detents" sizes the card by `snapPoints`. "floating" is a small fixed card sized by its content, every corner at the
@@ -92,7 +91,7 @@ function resolvePercent(snap: string | number): number {
 
 // design: 00-components.html#Components · Sheets and alerts
 export function Sheet({
-  visible,
+  isOpen,
   onClose,
   snapPoints,
   children,
@@ -101,7 +100,7 @@ export function Sheet({
   className,
   testID,
   hasGrabber = false,
-  padsBottomInset = true,
+  hasBottomInset = true,
   isScrimBlurred = true,
   layout = "detents",
 }: SheetProps): React.ReactElement {
@@ -116,7 +115,7 @@ export function Sheet({
   const cardOpacity = useSharedValue<number>(1);
   const dragY = useSharedValue<number>(0);
   // Keep the Modal mounted through the slide-down so children don't flicker out before the animation ends.
-  const [mounted, setMounted] = React.useState(visible);
+  const [mounted, setMounted] = React.useState(isOpen);
   const { height: windowHeight } = useWindowDimensions();
   // Each detent is a card height; a drag resizes the card between them, and past the lowest one it slides away.
   const detents = (snapPoints.length > 0 ? snapPoints.map(resolvePercent) : [FALLBACK_DETENT]).map((p) => (p / 100) * windowHeight);
@@ -130,7 +129,7 @@ export function Sheet({
     setMounted(next);
   }, []);
   useEffect(() => {
-    if (visible) {
+    if (isOpen) {
       setMounted(true);
       // Reset live drag so the open animation always starts from the true offscreen position, at the first detent.
       dragY.value = 0;
@@ -178,9 +177,9 @@ export function Sheet({
     }
     // Detents are read when the sheet opens; a rotation while open keeps the one the sheet sits at.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible, translateY, scrimOpacity, dragY, setMountedFromWorklet]);
-  const pushSheet = useUIStore((s) => s.pushSheet);
-  const popSheet = useUIStore((s) => s.popSheet);
+  }, [isOpen, translateY, scrimOpacity, dragY, setMountedFromWorklet]);
+  const pushSheet = useOverlayStore((s) => s.pushSheet);
+  const popSheet = useOverlayStore((s) => s.popSheet);
   // While this sheet's Modal is mounted, suppress the main-tree toast viewport so only the sheet-hosted one paints —
   // otherwise the main-tree toast bleeds through the scrim blur as a faded duplicate beneath this sheet.
   useEffect(() => {
@@ -306,7 +305,7 @@ export function Sheet({
               style={{
                 ...(isFloating ? floatingRadii : cardRadii),
                 overflow: "hidden",
-                paddingBottom: padsBottomInset && !isFloating ? insets.bottom : 0,
+                paddingBottom: hasBottomInset && !isFloating ? insets.bottom : 0,
               }}
             >
               {/* Grabber zone — owns the pan gesture. The title row is <SheetHeader>, rendered by each sheet as content. */}

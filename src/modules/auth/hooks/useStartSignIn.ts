@@ -2,13 +2,11 @@
 
 import { useRouter } from "expo-router";
 import React from "react";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { CONSENT_STEP } from "@/modules/auth/lib/authRoute";
 
 export function useStartSignIn(): () => void {
   const router = useRouter();
-  const startOnboarding = useUIStore((s) => s.startOnboarding);
   return React.useCallback((): void => {
-    startOnboarding();
-    router.replace("/login");
-  }, [router, startOnboarding]);
+    router.replace({ pathname: "/login", params: { step: CONSENT_STEP } });
+  }, [router]);
 }

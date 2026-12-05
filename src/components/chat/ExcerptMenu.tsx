@@ -34,7 +34,7 @@ import {
   timings,
   zLayer,
 } from "@/lib/design/tokens";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { excerptMenuTop } from "@/modules/chat/lib/excerptMenuPlacement";
 
 const TOOLBAR = componentLayout.glassBar;
@@ -87,14 +87,15 @@ export const ExcerptMenu = React.memo(function ExcerptMenu({
   const hapticsRef = React.useRef(haptics);
   hapticsRef.current = haptics;
   const { height: screenHeight, width: screenWidth } = useWindowDimensions();
-  const isOpen = useUIStore((s) => s.excerptMenuOpen);
-  const unitKey = useUIStore((s) => s.excerptMenuKey);
-  const anchor = useUIStore((s) => s.excerptMenuAnchor);
-  const close = useUIStore((s) => s.closeExcerptMenu);
+  const isOpen = useOverlayStore((s) => s.open?.kind === "excerpt");
+  const unitKey = useOverlayStore((s) => s.excerpt.key);
+  const anchor = useOverlayStore((s) => s.excerpt.anchor);
+  const closeOverlay = useOverlayStore((s) => s.close);
+  const close = useCallback((): void => closeOverlay("excerpt"), [closeOverlay]);
   // Kept mounted through the exit animation, as <Sheet> does — unmounting on the flag alone would cut it off mid-fade.
   const [mounted, setMounted] = React.useState(isOpen);
   const progress = useSharedValue(0);
-  const clearHighlight = useUIStore((s) => s.clearExcerptHighlight);
+  const clearHighlight = useOverlayStore((s) => s.clearExcerptHighlight);
   // Held until the exit finishes: clearing on the flag left the rim and the undimmed hole over untinted text.
   const releaseMount = useCallback((): void => {
     setMounted(false);

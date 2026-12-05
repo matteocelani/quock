@@ -11,7 +11,7 @@ import { usePreviewFlag } from "@/components/dev/usePreviewFlag";
 import { SourcesSheet } from "@/components/chat/SourcesSheet";
 import { UserMessage } from "@/components/chat/UserMessage";
 import { seedChat } from "@/components/dev/previews/chatSeed";
-import { FloatingHeader } from "@/components/layout/FloatingHeader";
+import { ChatHeader } from "@/components/chat/ChatHeader";
 import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import type {
   DbChat,
@@ -188,7 +188,7 @@ function Seeded(props: SeededProps): React.ReactElement {
         shouldOpenAtStart={props.isAtEnd !== true}
         {...(props.draft !== undefined ? { initialText: props.draft } : {})}
       />
-      <FloatingHeader chatId={chatId} onNewChat={noop} />
+      <ChatHeader chatId={chatId} onNewChat={noop} />
       {props.children}
     </>
   );
@@ -229,7 +229,7 @@ function OpenThinkingFrame(props: OpenThinkingFrameProps): React.ReactElement {
           ),
         )}
       </ScrollView>
-      <FloatingHeader chatId={chatId} onNewChat={noop} />
+      <ChatHeader chatId={chatId} onNewChat={noop} />
       <Composer
         chatId={chatId}
         attachments={[]}

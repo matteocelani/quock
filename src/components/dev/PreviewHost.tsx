@@ -7,11 +7,12 @@ import { LogBox, Text, View } from "react-native";
 import { PREVIEW } from "@/components/dev/current";
 import { resetPreviewFlags } from "@/lib/dev/previewFlags";
 import { useToastStore } from "@/lib/stores/toast.store";
-import { useUIStore } from "@/lib/stores/ui.store";
+import type { WindowStores } from "@/lib/contexts/WindowStoresContext";
+import { useWindowStores } from "@/lib/contexts/WindowStoresContext";
 
 let lastReset = "";
 // Runs in render, before any preview effect, so a toast or sheet left by the previous preview never leaks into this one.
-function resetVolatileStores(): void {
+function resetVolatileStores({ shell, overlay }: WindowStores): void {
   // The dev warning banner would sit over the composer in every screenshot.
   LogBox.ignoreAllLogs(true);
   if (lastReset === PREVIEW) return;
@@ -19,7 +20,8 @@ function resetVolatileStores(): void {
   useToastStore.setState({ items: [] });
   // A previous preview's stand-ins would otherwise reach this one: its unmount cleanup runs after this render.
   resetPreviewFlags();
-  useUIStore.setState(useUIStore.getInitialState());
+  shell.setState(shell.getInitialState(), true);
+  overlay.setState(overlay.getInitialState(), true);
 }
 
 type PreviewMap = Record<string, () => React.ReactElement>;
@@ -30,7 +32,7 @@ interface PreviewModule {
 const context = require.context("./previews", false, /\.tsx$/);
 
 export function PreviewHost(): React.ReactElement {
-  resetVolatileStores();
+  resetVolatileStores(useWindowStores());
   const [area, ...rest] = PREVIEW.split("/");
   const name = rest.join("/");
   const key = context.keys().find((k) => k.endsWith(`/${area}.tsx`));

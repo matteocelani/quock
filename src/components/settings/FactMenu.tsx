@@ -3,11 +3,12 @@
 // design: 50-settings.html#Settings · memory fact menu
 
 import React from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import Copy from "lucide-react-native/icons/copy";
 import Pencil from "lucide-react-native/icons/pencil";
 import Trash2 from "lucide-react-native/icons/trash-2";
 import { MenuLayer } from "@/components/layout/MenuLayer";
+import { Text } from "@/components/ui/Text";
 import { boxShadow, componentLayout } from "@/lib/design/tokens";
 import type { AnchorRect } from "@/lib/types/geometry";
 
@@ -54,7 +55,7 @@ export function FactMenu({
             boxShadow: boxShadow.liftedRow,
           }}
         >
-          <Text className="font-sans text-body text-label" numberOfLines={2}>
+          <Text numberOfLines={2}>
             {content}
           </Text>
         </View>
@@ -64,7 +65,7 @@ export function FactMenu({
           { label: "Copy", icon: Copy, onPress: onCopy },
           { label: "Edit…", icon: Pencil, onPress: onEdit },
         ],
-        [{ label: "Forget", icon: Trash2, onPress: onForget, isDestructive: true }],
+        [{ label: "Forget", icon: Trash2, onPress: onForget, tone: "destructive" }],
       ]}
       onClose={onClose}
       testID="fact-menu"

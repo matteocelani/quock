@@ -70,7 +70,7 @@ export function ChatRowMenu({ target, onClose, onPin, onRename, onShare, onDelet
           { label: "Rename…", icon: Pencil, onPress: onRename },
           { label: "Share…", icon: ShareIcon, onPress: onShare },
         ],
-        [{ label: "Delete Chat", icon: Trash2, onPress: onDelete, isDestructive: true }],
+        [{ label: "Delete Chat", icon: Trash2, onPress: onDelete, tone: "destructive" }],
       ]}
       onClose={onClose}
       testID="chat-row-menu"

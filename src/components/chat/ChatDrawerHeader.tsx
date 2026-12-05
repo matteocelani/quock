@@ -11,7 +11,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { Text } from "@/components/ui/Text";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useShellStore } from "@/lib/stores/shell.store";
 import { componentLayout, size } from "@/lib/design/tokens";
 
 export interface ChatDrawerHeaderProps {
@@ -39,7 +39,7 @@ export function ChatDrawerHeader({
   onNewChat,
 }: ChatDrawerHeaderProps): React.ReactElement {
   // ⌘F on a hardware keyboard lands here, in the field.
-  const searchFocusSignal = useUIStore((s) => s.chatSearchFocusSignal);
+  const searchFocusSignal = useShellStore((s) => s.chatSearchFocusSignal);
   return (
     <View
       style={{

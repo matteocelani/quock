@@ -9,6 +9,9 @@ export const floatingHeader = {
   // The leading slot matches the More | New chat capsule so the model pill stays centred.
   actionsWidth: 88,
   dividerHeight: 20,
+  dividerWidth: 0.5,
+  // The model pill: glyph, name and chevron.
+  pill: { gap: 7, padLeft: 16, padRight: 14 },
   pillMaxWidth: 190,
   pulseInset: 5,
   pulseWidth: 2,

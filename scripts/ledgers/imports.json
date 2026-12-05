@@ -9,10 +9,8 @@
     "src/components/layout/FloatingHeader.tsx -> src/modules/models/lib/formatModelName.ts"
   ],
   "kit-store": [
-    "src/components/layout/FloatingHeader.tsx -> src/lib/stores/ui.store.ts",
-    "src/components/layout/Sheet.tsx -> src/lib/stores/ui.store.ts",
-    "src/components/layout/ToastViewport.tsx -> src/lib/stores/toast.store.ts",
-    "src/components/layout/ToastViewport.tsx -> src/lib/stores/ui.store.ts"
+    "src/components/layout/Sheet.tsx -> src/lib/stores/overlay.store.ts",
+    "src/components/layout/ToastViewport.tsx -> src/lib/stores/toast.store.ts"
   ],
   "lib-module": [
     "src/lib/onDevice/appleIntelligence.test.ts -> src/modules/models/hooks/useAvailableModels.ts"
