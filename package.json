@@ -56,7 +56,7 @@
     "expo-linking": "~55.0.15",
     "expo-pdf-text-extract": "~1.1.0",
     "expo-router": "~55.0.14",
-    "expo-secure-store": "~55.0.14",
+    "expo-secure-store": "~58.0.3",
     "expo-splash-screen": "~55.0.21",
     "expo-sqlite": "~55.0.16",
     "expo-status-bar": "~55.0.6",
