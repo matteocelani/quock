@@ -11,7 +11,7 @@ import { Stack } from "@/components/ui/Stack";
 import { Text } from "@/components/ui/Text";
 import { ProviderLogo } from "@/components/models/ProviderLogo";
 import { UsageMeter } from "@/components/models/UsageMeter";
-import { useSheetMetrics } from "@/components/models/sheetMetrics";
+import { useSheetMetrics } from "@/lib/design/sheetMetrics";
 import { componentLayout } from "@/lib/design/tokens";
 import { useTextScale } from "@/lib/device/textScale";
 import { modelDescription, usageLabel } from "@/modules/models/lib/catalog";

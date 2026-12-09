@@ -4,7 +4,6 @@ import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, type View } from "react-native";
 import { BranchBanner } from "@/components/chat/BranchBanner";
-import { ChatPhotoViewer } from "@/components/chat/ChatPhotoViewer";
 import { chatFailedState, chatUnavailableState } from "@/components/chat/chatStates";
 import { Composer } from "@/components/chat/Composer";
 import { EmptyState } from "@/components/chat/EmptyState";
@@ -17,7 +16,7 @@ import { ChatScreen, type ChatComposerState, type ChatScreenGeometry } from "@/c
 import { AsyncContent } from "@/components/patterns/AsyncContent";
 import { componentLayout } from "@/lib/design/tokens";
 import { toAsyncStatus } from "@/lib/hooks/asyncStatus";
-import { useOverlayStore } from "@/lib/stores/overlay.store";
+import { useCloseChatOverlaysOnLeave, useOverlayStore } from "@/lib/stores/overlay.store";
 import type { ChatId } from "@/lib/types/ids";
 import { DEFAULT_BOTTOM_INSET } from "@/modules/chat/constants";
 import { useAttachmentDraft } from "@/modules/chat/hooks/useAttachmentDraft";
@@ -44,6 +43,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
   const router = useRouter();
   const isAttachOpen = useOverlayStore((s) => s.open?.kind === "attach");
   const closeOverlay = useOverlayStore((s) => s.close);
+  useCloseChatOverlaysOnLeave(chatId);
   // Attachment draft lives here because it is composer-scoped, not navigation state.
   const { attachments, add: handleAttachResult, remove: handleRemoveAttachment, clear: handleClearAttachments } = useAttachmentDraft();
   // Scroll-to-latest button lives in the composer (rides its keyboard lift); the list reports visibility here and is driven via ref.
@@ -213,7 +213,6 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
               onBranch={rewrite.confirmBranch}
               onCancel={rewrite.cancel}
             />
-            <ChatPhotoViewer chatId={chatId} />
             <ExcerptMenu
               canWebSearch={canWebSearch}
               topInset={geometry.headerBottom}

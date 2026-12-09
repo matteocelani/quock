@@ -6,7 +6,7 @@ import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import X from "lucide-react-native/icons/x";
 import { FilterRow } from "@/components/models/FilterChips";
 import { Chip } from "@/components/patterns/Chip";
-import { useSheetMetrics } from "@/components/models/sheetMetrics";
+import { useSheetMetrics } from "@/lib/design/sheetMetrics";
 import { SheetHeader } from "@/components/layout/SheetHeader";
 import { HStack } from "@/components/ui/HStack";
 import { IconButton } from "@/components/ui/IconButton";

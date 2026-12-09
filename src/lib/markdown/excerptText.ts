@@ -1,5 +1,5 @@
 // Resolves a unit key back to its plain text, so the excerpt is derived from the reply on demand rather than mirrored
-// into the UI store — the same contract the select-text sheet follows.
+// into the overlay store.
 
 import { groupIntoUnits } from "@/lib/markdown/groupIntoUnits";
 import { parseMarkdown } from "@/lib/markdown/parseMarkdown";

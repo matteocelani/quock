@@ -9,8 +9,8 @@ import { Section } from "@/components/patterns/Section";
 import { HStack } from "@/components/ui/HStack";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Text";
-import { componentLayout, iconSize, modelSheetMetrics } from "@/lib/design/tokens";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
+import { HAIRLINE_ROOM, useSheetMetrics } from "@/lib/design/sheetMetrics";
+import { componentLayout, iconSize } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
 // chatList = the chats drawer's buckets · modelList = the model sheet's cloud rows.
@@ -71,8 +71,6 @@ function ChatListSkeleton(): React.ReactElement {
 
 const MP = componentLayout.modelPicker;
 const MODELS = componentLayout.skeleton.modelList;
-// The room a model row keeps for its hairline, as the rows themselves do.
-const HAIRLINE_ROOM = MP.hairlineBox - StyleSheet.hairlineWidth;
 // Bar widths per row: a name, a line and the context label, varied so it does not read as a pattern.
 const MODEL_ROWS: readonly (readonly [number, number])[] = [
   [112, 212],
@@ -87,7 +85,7 @@ const MODEL_ROWS: readonly (readonly [number, number])[] = [
 
 function ModelListSkeleton(): React.ReactElement {
   const colors = useThemeColors();
-  const m = useIsLargeText() ? { ...modelSheetMetrics, ...modelSheetMetrics.ax } : modelSheetMetrics;
+  const m = useSheetMetrics();
   return (
     <View style={{ gap: m.listGap }} testID="model-loading">
       <HStack gap={MP.notice.gap} justify="center" style={{ paddingVertical: MODELS.labelPadY }}>

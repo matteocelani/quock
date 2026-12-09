@@ -1,8 +1,9 @@
 // Hand-written patterns counted per file (ARCHITECTURE.md › Guards). After a fix, a move or a merge: `node scripts/check-ledger.cjs --write`.
-// A count may only fall: a rise fails, a fall must be written down, and --write refuses a rule whose total rises.
+// A count may only fall: a rise fails, a fall must be written down, and --write refuses any file whose count rises,
+// even when the rule's total falls (a moved file is named with `--move old=new`).
 const path = require("node:path");
 const fs = require("node:fs");
-const { ROOT, ts, listSourceFiles, readSource, parse, lineOf, isTestFile, readLedger, writeLedger } = require("./guard-files.cjs");
+const { ROOT, ts, listSourceFiles, readSource, parse, lineOf, isTestFile, readLedger, readMoves, writeLedger } = require("./guard-files.cjs");
 
 const LEDGER = path.join(ROOT, "scripts/ledgers/patterns.json");
 const WRITE_COMMAND = "node scripts/check-ledger.cjs --write";
@@ -22,8 +23,13 @@ const RULES = {
     fix: "use `<Text>` / `<Heading>` / `<Label>` from src/components/ui/, which own the type ramp.",
     applies: isFeatureUi,
   },
+  "text-type-class": {
+    what: "type class (ink, family, weight, size, leading, tracking) in a `<Text>` / `<Heading>` className",
+    fix: "pass `tone`, `variant`, `weight` or `isMonospaced` instead: the atom's own classes outrank a caller's in NativeWind's order.",
+    applies: () => true,
+  },
   "rn-primitive": {
-    what: "react-native `Text` / `Pressable` / `TouchableOpacity` import",
+    what: "react-native `Text` / `Pressable` / `Touchable*` import, or a default or namespace react-native binding",
     fix: "import `Text` and `Pressable` from src/components/ui/; only atoms touch the react-native primitives.",
     applies: (rel) => !isUi(rel),
   },
@@ -33,7 +39,7 @@ const RULES = {
     applies: isFeatureUi,
   },
   "style-number": {
-    what: "numeric literal in `style={{…}}`",
+    what: "numeric literal in a `style` / `*Style` prop",
     fix: "move the value to a token or a class; inline style carries only animated or measured values (AGENTS.md › Styling).",
     applies: isComponent,
   },
@@ -64,8 +70,10 @@ const RULES = {
   },
 };
 
-const RN_PRIMITIVES = new Set(["Text", "Pressable", "TouchableOpacity"]);
-const TEXT_TAGS = new Set(["Text", "Animated.Text"]);
+const PRIMITIVES = {
+  "react-native": new Set(["Text", "Pressable", "TouchableOpacity", "TouchableHighlight", "TouchableWithoutFeedback"]),
+  "react-native-gesture-handler": new Set(["Pressable", "TouchableOpacity", "TouchableHighlight", "TouchableWithoutFeedback", "TouchableNativeFeedback"]),
+};
 const VIEW_TAGS = new Set(["View", "Animated.View"]);
 const DEVICE_HOOKS = new Set(["useWindowDimensions", "useSafeAreaInsets"]);
 
@@ -75,10 +83,18 @@ function attributeText(attributes, name) {
   return ts.isStringLiteral(attribute.initializer) ? attribute.initializer.text : attribute.initializer.getText();
 }
 
-function styleObject(attributes) {
-  const attribute = attributes.properties.find((p) => ts.isJsxAttribute(p) && p.name.getText() === "style");
-  const expression = attribute?.initializer && ts.isJsxExpression(attribute.initializer) ? attribute.initializer.expression : null;
-  return expression && ts.isObjectLiteralExpression(expression) ? expression : null;
+// The object literals a style prop builds, through arrays, conditionals and calls (`[{…}]`, `fn({…})`), but not
+// inside a callback, which runs elsewhere.
+function styleObjects(attributes) {
+  const found = [];
+  const visit = (node) => {
+    if (ts.isObjectLiteralExpression(node)) found.push(node);
+    else if (!ts.isFunctionLike(node)) ts.forEachChild(node, visit);
+  };
+  for (const p of attributes.properties)
+    if (ts.isJsxAttribute(p) && /^(style|\w+Style)$/.test(p.name.getText()) && p.initializer && ts.isJsxExpression(p.initializer))
+      if (p.initializer.expression) visit(p.initializer.expression);
+  return found;
 }
 
 function countNumbers(node) {
@@ -91,33 +107,97 @@ function countNumbers(node) {
   return count;
 }
 
+// The atoms take layout classes only; text-align is layout, every other `text-`, `font-`, `leading-` or `tracking-` is type.
+const TYPE_CLASS =
+  /^(text-(?!(left|center|right|justify|start|end)$)|font-|leading-|tracking-)/;
+const ATOM_TEXT_MODULES = new Set([
+  "@/components/ui/Text",
+  "@/components/ui/Heading",
+]);
+
+function classTokens(initializer) {
+  const tokens = [];
+  const visit = (n) => {
+    if (
+      ts.isStringLiteral(n) ||
+      ts.isNoSubstitutionTemplateLiteral(n) ||
+      ts.isTemplateHead(n) ||
+      ts.isTemplateMiddle(n) ||
+      ts.isTemplateTail(n)
+    )
+      tokens.push(...n.text.split(/\s+/).filter(Boolean));
+    ts.forEachChild(n, visit);
+  };
+  visit(initializer);
+  return tokens.map((t) => t.replace(/^([\w-]+:)*!?/, ""));
+}
+
 const hasClass = (text, pattern) => new RegExp(`(^|[\\s"'\`])${pattern}($|[\\s"'\`])`).test(text);
 
 function scan(rel) {
   const text = readSource(rel);
   const sourceFile = parse(rel, text);
   const hits = {};
+  // `import { Text as T }` draws the same Text, so the tag is resolved through the file's import bindings.
+  const textTags = new Set(["Text", "Animated.Text"]);
+  for (const statement of sourceFile.statements) {
+    const named = ts.isImportDeclaration(statement) ? statement.importClause?.namedBindings : null;
+    if (named && ts.isNamedImports(named))
+      for (const element of named.elements) if ((element.propertyName ?? element.name).text === "Text") textTags.add(element.name.text);
+  }
+  const atomTextTags = new Set();
+  for (const statement of sourceFile.statements) {
+    if (
+      !ts.isImportDeclaration(statement) ||
+      !ts.isStringLiteral(statement.moduleSpecifier) ||
+      !ATOM_TEXT_MODULES.has(statement.moduleSpecifier.text)
+    )
+      continue;
+    const named = statement.importClause?.namedBindings;
+    if (named && ts.isNamedImports(named))
+      for (const element of named.elements)
+        if (
+          ["Text", "Heading"].includes(
+            (element.propertyName ?? element.name).text,
+          )
+        )
+          atomTextTags.add(element.name.text);
+  }
   const hit = (rule, node) => {
     if (!RULES[rule].applies(rel)) return;
     (hits[rule] ??= []).push(lineOf(sourceFile, node));
   };
   const visit = (node) => {
-    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier) && node.moduleSpecifier.text === "react-native") {
-      const named = node.importClause?.namedBindings;
+    const primitives = ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier) ? PRIMITIVES[node.moduleSpecifier.text] : null;
+    if (primitives) {
+      const clause = node.importClause;
+      const named = clause?.namedBindings;
       if (named && ts.isNamedImports(named))
-        for (const element of named.elements) if (RN_PRIMITIVES.has((element.propertyName ?? element.name).text)) hit("rn-primitive", element);
+        for (const element of named.elements) if (primitives.has((element.propertyName ?? element.name).text)) hit("rn-primitive", element);
+      // `RN.Text` through a default or namespace binding is the same primitive under another name.
+      const isWholeBinding = !clause?.isTypeOnly && (clause?.name || (named && ts.isNamespaceImport(named)));
+      if (node.moduleSpecifier.text === "react-native" && isWholeBinding) hit("rn-primitive", node);
     }
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       const tag = node.tagName.getText();
       const className = attributeText(node.attributes, "className") ?? "";
-      if (TEXT_TAGS.has(tag) && className.includes("font-sans")) hit("text-font-sans", node);
-      if (VIEW_TAGS.has(tag) && hasClass(className, "flex-row")) {
-        const style = attributeText(node.attributes, "style") ?? "";
-        if (/\b(gap|rowGap|columnGap)\b/.test(style) || hasClass(className, "gap(-[xy])?-[\\w.]+")) hit("row-gap", node);
+      if (textTags.has(tag) && className.includes("font-sans")) hit("text-font-sans", node);
+      if (atomTextTags.has(tag)) {
+        const attribute = node.attributes.properties.find(
+          (p) => ts.isJsxAttribute(p) && p.name.getText() === "className",
+        );
+        if (
+          attribute?.initializer &&
+          classTokens(attribute.initializer).some((t) => TYPE_CLASS.test(t))
+        )
+          hit("text-type-class", node);
+      }
+      const style = attributeText(node.attributes, "style") ?? "";
+      if (VIEW_TAGS.has(tag) && (hasClass(className, "flex-row(-reverse)?") || /\bflexDirection:\s*["'`]row/.test(style))) {
+        if (/\b(gap|rowGap|columnGap)\b/.test(style) || hasClass(className, "gap(-[xy])?-(\\[[^\\]\\s]+\\]|[\\w.]+)")) hit("row-gap", node);
       }
       if (tag === "Modal") hit("modal", node);
-      const style = styleObject(node.attributes);
-      if (style) for (let i = countNumbers(style); i > 0; i--) hit("style-number", style);
+      for (const object of styleObjects(node.attributes)) for (let i = countNumbers(object); i > 0; i--) hit("style-number", object);
     }
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && DEVICE_HOOKS.has(node.expression.text)) hit("device-read", node);
     if (ts.isPropertyAccessExpression(node) && node.name.text === "label" && /(^|\.)colors$/.test(node.expression.getText())) hit("label-ink", node);
@@ -201,6 +281,13 @@ function checkDeviceCases(errors) {
   }
 }
 
+// The preview harness is driven by one dev file; a committed preview would boot every dev build into a frame.
+function checkPreviewIsOff(errors) {
+  const rel = "src/components/dev/current.ts";
+  const text = fs.readFileSync(path.join(ROOT, rel), "utf8");
+  if (!/PREVIEW: string = "";/.test(text)) errors.push(`${rel} names a preview: commit it as \`export const PREVIEW: string = "";\`.`);
+}
+
 function main() {
   const isWrite = process.argv.includes("--write");
   const { counts, lines } = currentCounts();
@@ -211,13 +298,17 @@ function main() {
 
   if (isWrite) {
     if (recorded) {
-      // A file move renames an entry, so --write compares totals per rule; the check still names every file that rose.
-      const grown = Object.keys(RULES).filter((rule) => sum(next[rule]) > sum(recorded[rule]));
-      if (grown.length) {
-        for (const rule of grown)
-          for (const [rel, n] of Object.entries(next[rule]))
-            if (n > (recorded[rule]?.[rel] ?? 0)) console.error(`✖ ${rel}: ${n} ${RULES[rule].what}, ledger ${recorded[rule]?.[rel] ?? 0}; ${RULES[rule].fix}`);
-        console.error(`✖ refused: the ledger only goes down (${grown.join(", ")} would rise). Fix the files above.`);
+      // Compared per file, so a fix in one file never pays for a new hit in another; a move carries its count via --move.
+      const moves = readMoves();
+      const risen = [];
+      for (const rule of Object.keys(RULES)) {
+        const was = {};
+        for (const [rel, n] of Object.entries(recorded[rule] ?? {})) was[moves.get(rel) ?? rel] = (was[moves.get(rel) ?? rel] ?? 0) + n;
+        for (const [rel, n] of Object.entries(next[rule])) if (n > (was[rel] ?? 0)) risen.push([rule, rel, n, was[rel] ?? 0]);
+      }
+      if (risen.length) {
+        for (const [rule, rel, n, was] of risen) console.error(`✖ ${rel}: ${n} ${RULES[rule].what}, ledger ${was}; ${RULES[rule].fix}`);
+        console.error("✖ refused: --write never raises a file's count. Fix the files above, or name a moved file with --move old=new.");
         process.exitCode = 1;
         return;
       }
@@ -242,6 +333,7 @@ function main() {
     }
   }
   checkDeviceCases(errors);
+  checkPreviewIsOff(errors);
   for (const e of errors) console.error(`✖ ${e}`);
   console.info(`${summarize(next)}; ${errors.length} errors`);
   if (errors.length) process.exitCode = 1;

@@ -87,7 +87,7 @@ function renderInline(node: InlineNode, key: number): React.ReactElement {
       return (
         // The frame sets inline code as plain 15pt mono, one step under the 17pt prose, with no chip behind it. Its ink is
         // the paragraph's, so a quote keeps its secondary tint.
-        <Text key={key} variant="subhead" className="font-mono">
+        <Text key={key} variant="subhead" isMonospaced>
           {node.value}
         </Text>
       );

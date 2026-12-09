@@ -24,7 +24,7 @@ import { CloudResults, SearchResults, type PickTarget } from "@/components/model
 import { OnDeviceLibrary } from "@/components/models/OnDeviceDownloadSection";
 import { cloudFailedState, noCloudModelsState, signedOutState } from "@/components/models/PickerStates";
 import { PickerDialogs } from "@/components/models/PickerDialogs";
-import { useSheetMetrics } from "@/components/models/sheetMetrics";
+import { useSheetMetrics } from "@/lib/design/sheetMetrics";
 import { AsyncContent } from "@/components/patterns/AsyncContent";
 import { StateView } from "@/components/patterns/StateView";
 import { Sheet } from "@/components/layout/Sheet";

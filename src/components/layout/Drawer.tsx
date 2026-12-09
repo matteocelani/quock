@@ -2,7 +2,7 @@
 // is a Modal in its own window, and the panel must share the page's gesture and stay under its toasts.
 
 import React, { useCallback, useEffect, useRef } from "react";
-import { View } from "react-native";
+import { BackHandler, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   clamp,
@@ -64,6 +64,21 @@ export function Drawer({
       reduceMotion: ReduceMotion.Never,
     });
   }, [isOpen, progress]);
+
+  // Not a Modal, so nothing else takes Android's back: an open drawer closes on it, as MenuLayer's inline layer does.
+  useEffect(() => {
+    if (!isOpen || isPinned) return;
+    const subscription = BackHandler.addEventListener(
+      "hardwareBackPress",
+      (): boolean => {
+        onOpenChange(false);
+        return true;
+      },
+    );
+    return () => {
+      subscription.remove();
+    };
+  }, [isOpen, isPinned, onOpenChange]);
 
   const settle = useCallback(
     (shouldOpen: boolean): void => {
