@@ -6,6 +6,8 @@ import { APPLE_INTELLIGENCE_LABEL, isAppleIntelligenceModel } from "@/lib/onDevi
 import { useIsNewChat } from "@/modules/chat/hooks/useIsNewChat";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
+import { useDevice } from "@/lib/device/DeviceProvider";
+import { isSidebarBeside } from "@/lib/device/resolveLayout";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { useIsSidebarOver, useShellStore } from "@/lib/stores/shell.store";
 import type { ChatId } from "@/lib/types/ids";
@@ -18,6 +20,14 @@ export interface ChatHeaderProps {
 export function ChatHeader({ chatId, onNewChat }: ChatHeaderProps): React.ReactElement {
   const isDrawerOpen = useIsSidebarOver();
   const openSidebar = useShellStore((s) => s.openSidebar);
+  const setSidebarHidden = useShellStore((s) => s.setSidebarHidden);
+  // On regular width the leading orb is the sidebar toggle: one the person put away comes back beside the page, one
+  // that lays over the page slides out, as the iPhone drawer does.
+  const isBeside = isSidebarBeside(useDevice().sidebar.mode);
+  const handleLeading = useCallback((): void => {
+    if (isBeside) setSidebarHidden(false);
+    else openSidebar();
+  }, [isBeside, openSidebar, setSidebarHidden]);
   const isPickerOpen = useOverlayStore((s) => s.open?.kind === "modelPicker");
   const openPicker = useOverlayStore((s) => s.openModelPicker);
   const openChatMenu = useOverlayStore((s) => s.openChatMenu);
@@ -38,7 +48,7 @@ export function ChatHeader({ chatId, onNewChat }: ChatHeaderProps): React.ReactE
       isNewChat={isNewChat}
       isChatPending={chatId === null}
       isPickerOpen={isPickerOpen}
-      onOpenChats={openSidebar}
+      onOpenChats={handleLeading}
       onOpenModelPicker={handleOpenModelPicker}
       onMore={openChatMenu}
       onNewChat={onNewChat}
