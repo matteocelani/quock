@@ -3,7 +3,7 @@
 
 import { type LucideIcon } from "lucide-react-native";
 import React from "react";
-import type { Insets, StyleProp, TextStyle } from "react-native";
+import type { Insets, StyleProp, TextStyle, ViewStyle } from "react-native";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
@@ -28,6 +28,8 @@ export interface LinkProps {
   // For text its caller sizes from the text scale itself (Consent's AX layout).
   cap?: TextCap;
   textStyle?: StyleProp<TextStyle>;
+  // The touchable's own box: padding set here stays inside the touch area, unlike a wrapper's.
+  style?: ViewStyle;
   hitSlop?: Insets;
   accessibilityRole?: "link" | "button";
   accessibilityLabel?: string;
@@ -45,6 +47,7 @@ export function Link({
   isInline = false,
   cap,
   textStyle,
+  style,
   hitSlop = L.hitSlop,
   accessibilityRole = "button",
   accessibilityLabel,
@@ -77,6 +80,7 @@ export function Link({
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel ?? children}
       hitSlop={hitSlop}
+      style={style}
       testID={testID}
     >
       <HStack style={{ gap: glyph.glyphGap }}>

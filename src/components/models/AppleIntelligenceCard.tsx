@@ -17,7 +17,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Link } from "@/components/ui/Link";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Text";
-import { useSheetMetrics } from "@/components/models/sheetMetrics";
+import { useSheetMetrics } from "@/lib/design/sheetMetrics";
 import { ProviderLogo } from "@/components/models/ProviderLogo";
 import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";

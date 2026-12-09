@@ -15,7 +15,7 @@ import { InlineNote } from "@/components/patterns/InlineNote";
 import { Section } from "@/components/patterns/Section";
 import { useAnchorRef, type ChipMenuItem } from "@/components/models/ChipMenu";
 import { Button } from "@/components/ui/Button";
-import { useSheetMetrics } from "@/components/models/sheetMetrics";
+import { useSheetMetrics } from "@/lib/design/sheetMetrics";
 import { Spinner } from "@/components/ui/Spinner";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { boxShadow, componentLayout } from "@/lib/design/tokens";
@@ -128,14 +128,13 @@ export function SizeChip({
   const metaInk = isOn ? colors.primaryForeground : colors.labelSecondary;
   const isProgress = tone === "downloading" || tone === "stopped";
   const chip = (
-    // A View, not an HStack: the menu measures the chip through its ref.
-    <View
+    <HStack
       ref={anchor}
-      className="flex-row items-center rounded-full"
+      gap={MP.sizeChipGap}
+      className="rounded-full"
       style={{
         minHeight: m.chipHeight + (isLifted ? MP.liftedChip.grow : 0),
         paddingHorizontal: m.chipPadX + (isLifted ? MP.liftedChip.padGrow : 0),
-        gap: MP.sizeChipGap,
         backgroundColor: isLifted ? colors.surfaceRaisedTile : isOn ? colors.primary : tone === "unfit" ? "transparent" : colors.fillTertiary,
         ...(isLifted ? { boxShadow: boxShadow.liftedChip } : {}),
         ...(isLifted || tone === "unfit" ? { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.separator } : {}),
@@ -172,7 +171,7 @@ export function SizeChip({
         </Text>
       ) : null}
       {trailing}
-    </View>
+    </HStack>
   );
   if (isLifted) return chip;
   const spoken = spokenChip(label, tone, bytesLabel, percent);

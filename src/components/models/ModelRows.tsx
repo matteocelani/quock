@@ -12,7 +12,7 @@ import { Tag } from "@/components/ui/Tag";
 import { Text } from "@/components/ui/Text";
 import { ProviderLogo } from "@/components/models/ProviderLogo";
 import { UsageMeter } from "@/components/models/UsageMeter";
-import { HAIRLINE_ROOM, useSheetMetrics } from "@/components/models/sheetMetrics";
+import { HAIRLINE_ROOM, useSheetMetrics } from "@/lib/design/sheetMetrics";
 import { componentLayout, iconSize } from "@/lib/design/tokens";
 import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";

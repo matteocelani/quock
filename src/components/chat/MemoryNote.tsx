@@ -37,17 +37,19 @@ function MemoryNoteImpl({
         numberOfLines={2}
         trailing={
           <>
-            {/* The links' own padding keeps the frame's spacing: 12 from the text, 18 between them. */}
-            <View style={{ paddingHorizontal: LINK_GAP }}>
-              <Link variant="caption1" onPress={(): void => onUndo(change)} testID="memory-undo">
-                Undo
-              </Link>
-            </View>
-            <View style={{ paddingLeft: LINK_GAP }}>
-              <Link variant="caption1" onPress={onManage} accessibilityLabel="Manage memory" testID="memory-manage">
-                Manage
-              </Link>
-            </View>
+            {/* The links' own padding keeps the frame's spacing (12 from the text, 18 between them) and is touchable. */}
+            <Link variant="caption1" onPress={(): void => onUndo(change)} style={{ paddingHorizontal: LINK_GAP }} testID="memory-undo">
+              Undo
+            </Link>
+            <Link
+              variant="caption1"
+              onPress={onManage}
+              style={{ paddingLeft: LINK_GAP }}
+              accessibilityLabel="Manage memory"
+              testID="memory-manage"
+            >
+              Manage
+            </Link>
           </>
         }
       />

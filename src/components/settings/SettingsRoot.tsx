@@ -217,16 +217,15 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
         {isAnswerNotificationSupported ? <AnswerNotificationRow /> : null}
       </Section>
       <Section label="Appearance">
-        <View ref={themeRowRef} collapsable={false}>
-          <Row
-            icon={SunMoon}
-            label="Theme"
-            value={THEME_LABELS[themeMode]}
-            accessory="updown"
-            onPress={openThemeMenu}
-            testID="settings-theme"
-          />
-        </View>
+        <Row
+          ref={themeRowRef}
+          icon={SunMoon}
+          label="Theme"
+          value={THEME_LABELS[themeMode]}
+          accessory="updown"
+          onPress={openThemeMenu}
+          testID="settings-theme"
+        />
         <Row
           icon={Vibrate}
           label="Haptics"
