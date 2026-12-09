@@ -495,7 +495,7 @@ Conventional Commit `type`s and `scope`s are listed in `.agent/commands/commit.m
 pnpm typecheck                                 → 0 errors
 pnpm lint                                      → 0 errors, 0 new warnings
 pnpm test                                      → all passing
-node scripts/check-imports.cjs                 → no import against ARCHITECTURE.md's levels beyond its ledger
+node scripts/check-imports.cjs                 → no import against ARCHITECTURE.md's levels (no ledger: any violation fails)
 node scripts/check-ledger.cjs                  → no hand-written pattern count above its ledger
 node design/scripts/check-tokens.cjs           → no unused design token
 node design/scripts/export-tokens.cjs --check  → the generated W3C tokens match the app
