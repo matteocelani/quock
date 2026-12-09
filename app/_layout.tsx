@@ -18,10 +18,12 @@ import { DeviceProvider } from "@/lib/device/DeviceProvider";
 import { LOCAL_ACCOUNT_ID } from "@/lib/db/types";
 import { hasCurrentAiConsent, useSettingsStore } from "@/lib/stores/settings.store";
 import { useIsSidebarOver, useShellStore } from "@/lib/stores/shell.store";
+import { useToastStore } from "@/lib/stores/toast.store";
 import { WindowStoresProvider } from "@/lib/stores/windowStores";
 import { useAdoptLocalChats } from "@/modules/auth/hooks/useAdoptLocalChats";
 import { CONSENT_STEP, resolveAuthRoute } from "@/modules/auth/lib/authRoute";
 import { OverlayHost } from "@/components/layout/OverlayHost";
+import type { WindowToasts } from "@/components/layout/ToastViewport";
 import { StorageErrorScreen } from "@/components/system/StorageErrorScreen";
 import { LaunchOutline } from "@/components/onboarding/LaunchOutline";
 import {
@@ -120,10 +122,14 @@ function WindowProviders({ children }: { children: React.ReactNode }): React.Rea
   );
 }
 
-// The window's overlay host: what is presented over it, and its toasts, which span the open drawer.
+// The window's overlay host: what is presented over it, and its toasts from the queue, which span the open drawer.
 function WindowOverlayHost({ children }: { children: React.ReactNode }): React.ReactElement {
   const isDrawerOpen = useIsSidebarOver();
-  return <OverlayHost isDrawerOpen={isDrawerOpen}>{children}</OverlayHost>;
+  const current = useToastStore((s) => s.items[s.items.length - 1]);
+  const onDismiss = useToastStore((s) => s.dismiss);
+  const onHold = useToastStore((s) => s.hold);
+  const toasts = React.useMemo<WindowToasts>(() => ({ current, onDismiss, onHold }), [current, onDismiss, onHold]);
+  return <OverlayHost toasts={toasts} isDrawerOpen={isDrawerOpen}>{children}</OverlayHost>;
 }
 
 // Drives the OS chrome from the resolved theme: light status-bar glyphs + black Android window in dark mode (dark glyphs were invisible on the black canvas, and a static light window flashed). Rendered inside <ThemeProvider> so it sees the resolved theme and re-applies on theme change.
