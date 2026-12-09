@@ -33,7 +33,7 @@ src/modules/<feature>/  →  src/lib/      logic, stores, repositories, plain he
 - **Views never touch `lib/db`** except for row types; reads and writes go through a module hook or repository. The
   root layout (`app/_layout.tsx`) is the one place that wires infrastructure providers such as the database.
 - **Feature modules** import each other in one order only: `auth` → `models` → `chat` → `settings` (a later one may import an
-  earlier one, never the reverse); no two folders import each other.
+  earlier one, never the reverse); no two folders import each other. Today's imports follow it; no guard checks it yet.
 
 ### 0 · Tokens and the device model
 
@@ -43,7 +43,9 @@ src/modules/<feature>/  →  src/lib/      logic, stores, repositories, plain he
   accessibility sizes carries an `ax` override (`{ ...regular, ax: { … } }`) picked by `isLarge`, holding only the keys that
   change under the regular names (no `*Grow` deltas, no separate `fooAx` group); text caps are named
   steps of `textScaleCap` in `foundation.ts` (`largeTitle`, `navTitle`, `menu`, `badge`, …), passed as `Text`'s `cap`,
-  never a literal `maxFontSizeMultiplier`.
+  never a literal `maxFontSizeMultiplier`. Older tokens still break it and are folded in as they are touched: the
+  `*Large` keys of `listSection` and `attachPanel`, `pillToggle.large`, `tag.large`, `iconButton`'s `glyphGrow`, the
+  1.6 `maxTextScale` of `segmentedControl` and `pillToggle`, and `Avatar`'s literal cap.
 - **Two disabled tiers:** `opacity.disabled` (0.45, controls, as the frames draw them) and `opacity.disabledIcon` (0.28,
   icon actions, `Pressable isIconAction`); the search field keeps the 0.55 its frames draw. One hit-target size,
   `size.hitTargetMin` (44): an atom drawn smaller pads up to it with `hitSlop` (`IconButton`, `Switch`).
