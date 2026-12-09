@@ -68,7 +68,7 @@ function ThinkingRowImpl({ icon: IconComponent, isOn, isDisabled, subtitle, onTo
   const { isLarge } = useTextScale();
   const panel = componentLayout.attachPanel;
   const row = componentLayout.listSection;
-  const box = isLarge ? row.iconTileLarge : row.iconTile;
+  const box = isLarge ? row.ax.iconTile : row.iconTile;
   return (
     <Row
       preset="sheet"
@@ -76,7 +76,7 @@ function ThinkingRowImpl({ icon: IconComponent, isOn, isDisabled, subtitle, onTo
       leading={
         <View
           className="items-center justify-center bg-card"
-          style={{ width: box, height: box, borderRadius: isLarge ? row.iconTileLargeRadius : row.iconTileRadius }}
+          style={{ width: box, height: box, borderRadius: isLarge ? row.ax.iconTileRadius : row.iconTileRadius }}
         >
           <Icon icon={IconComponent} size={panel.rowGlyph} color={isDisabled ? colors.labelTertiary : colors.foreground} />
         </View>

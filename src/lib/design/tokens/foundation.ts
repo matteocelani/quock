@@ -138,10 +138,12 @@ export const textScaleCap = {
   modelSheetTitle: 28 / 17,
   // Menus and the edit bar stop at twice their size; past it the menu widens toward the display instead.
   menu: 2,
+  // A segmented control's and a composer toggle's labels stop at AX3's 24pt (subhead × 1.6).
+  control: 1.6,
   // chat
   // The search field's cap (31pt, as iOS caps its bars); its Cancel stops with it.
   searchField: 1.8235,
-  // A glyph-sized badge keeps its size inside its fixed disc.
+  // A glyph-sized badge, or the profile disc's initials, keeps its size inside its fixed disc.
   badge: 1,
 } as const;
 export type TextScaleCap = keyof typeof textScaleCap;

@@ -58,7 +58,7 @@ export function SettingsPage({
       navTrailing={trailing}
       topGap={list.navGap}
       bottomGap={list.pageBottomPad}
-      contentStyle={{ paddingHorizontal: list.insetX, gap: isLargeText ? list.pageGapLarge : list.pageGap }}
+      contentStyle={{ paddingHorizontal: list.insetX, gap: isLargeText ? list.ax.pageGap : list.pageGap }}
       topEdge="bar"
       bottomFade={list.bottomEdge}
       hasKeyboardInsets={hasKeyboardInsets}

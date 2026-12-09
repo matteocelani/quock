@@ -77,19 +77,13 @@ export const listSection = {
   rowHeightRegular: 52,
   iconTile: 30,
   iconTileRadius: 9,
-  iconTileLarge: 40,
-  iconTileLargeRadius: 11,
   rowPadY: 8,
   // Leaves the chevron optically inside the card edge.
   rowPadRight: 14,
   rowGap: 12,
-  rowGapLarge: 14,
-  bodyGapLarge: 2,
   labelGap: 7,
-  labelGapLarge: 8,
   labelTracking: 0.2,
   pageGap: 22,
-  pageGapLarge: 26,
   pageBottomPad: 40,
   navGap: 10,
   bottomEdge: 150,
@@ -101,6 +95,8 @@ export const listSection = {
   // A value badge has a floor but grows with its text.
   badgeHeight: 24,
   badgePadX: 10,
+  // bodyGap is a floor under the row's own title-to-line gap.
+  ax: { iconTile: 40, iconTileRadius: 11, rowPadY: 14, rowGap: 14, bodyGap: 2, labelGap: 8, pageGap: 26 },
 } as const;
 
 // The capsule chip: md toggles a filter, sm states a fact; ax is the accessibility frame's.

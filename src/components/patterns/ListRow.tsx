@@ -108,10 +108,11 @@ function ListRowImpl({
   const colors = useThemeColors();
   const { isLarge: isLargeText } = useTextScale();
   const layout = componentLayout.listSection;
+  const ax = layout.ax;
   // Half the separator on each side keeps a 52pt row centred and makes a taller one grow by the stroke.
   const strokePad = useContext(RowSeparatorContext) ? layout.stroke / 2 : 0;
-  const tile = isLargeText ? layout.iconTileLarge : layout.iconTile;
-  const tileRadius = isLargeText ? layout.iconTileLargeRadius : layout.iconTileRadius;
+  const tile = isLargeText ? ax.iconTile : layout.iconTile;
+  const tileRadius = isLargeText ? ax.iconTileRadius : layout.iconTileRadius;
   const glyphScale = isLargeText ? ROW_ICON_SIZE_LARGE / ROW_ICON_SIZE : 1;
   const leadingNode =
     leading ??
@@ -163,14 +164,14 @@ function ListRowImpl({
     <HStack
       style={{
         minHeight: minHeight ?? layout.rowHeightRegular,
-        paddingVertical: (isLargeText ? layout.rowGapLarge : (padY ?? layout.rowPadY)) + strokePad,
+        paddingVertical: (isLargeText ? ax.rowPadY : (padY ?? layout.rowPadY)) + strokePad,
         paddingLeft: padLeft ?? layout.insetX,
         paddingRight: layout.rowPadRight,
-        gap: isLargeText ? layout.rowGapLarge : layout.rowGap,
+        gap: isLargeText ? ax.rowGap : layout.rowGap,
       }}
     >
       {leadingNode}
-      <View className="flex-1" style={{ minWidth: 0, gap: isLargeText ? Math.max(bodyGap, layout.bodyGapLarge) : bodyGap }}>
+      <View className="flex-1" style={{ minWidth: 0, gap: isLargeText ? Math.max(bodyGap, ax.bodyGap) : bodyGap }}>
         <HStack justify="between" style={{ gap: layout.rowGap }}>
           <Text
             variant={title.variant}

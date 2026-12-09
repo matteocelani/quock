@@ -7,6 +7,7 @@ import { Pressable } from "@/components/ui/Pressable";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { withAlpha } from "@/lib/design/color";
 import { componentLayout, iconSize, opacity, strokeWidth } from "@/lib/design/tokens";
+import { textScaleCap } from "@/lib/design/tokens/foundation";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
 export interface PillToggleProps {
@@ -24,8 +25,7 @@ export function PillToggle({ icon: Icon, label, isOn, onPress, testID, accessibi
   // At accessibility sizes the pill is frame 054's: taller, with a bigger disc; it grows with the text, up to 24pt.
   const isLarge = useIsLargeText();
   const regular = componentLayout.pillToggle;
-  const layout = isLarge ? regular.large : regular;
-  const glyph = isLarge ? regular.large.glyph : iconSize.sm;
+  const layout = isLarge ? { ...regular, ...regular.ax } : regular;
   return (
     <Pressable
       onPress={onPress}
@@ -55,14 +55,14 @@ export function PillToggle({ icon: Icon, label, isOn, onPress, testID, accessibi
           className="items-center justify-center rounded-full"
           style={{ width: layout.glyphDisc, height: layout.glyphDisc, backgroundColor: colors.primary }}
         >
-          <Icon size={glyph} color={colors.primaryForeground} strokeWidth={strokeWidth.bold} />
+          <Icon size={layout.glyph} color={colors.primaryForeground} strokeWidth={strokeWidth.bold} />
         </View>
       ) : (
         <Icon size={isLarge ? iconSize["2xl"] : iconSize.md} color={colors.labelSecondary} strokeWidth={strokeWidth.bold} />
       )}
       <Text
         className={isOn ? "font-sans font-semibold text-subhead text-primary" : "font-sans font-semibold text-subhead text-label-secondary"}
-        {...(isLarge ? { maxFontSizeMultiplier: regular.large.maxTextScale } : {})}
+        {...(isLarge ? { maxFontSizeMultiplier: textScaleCap.control } : {})}
       >
         {label}
       </Text>

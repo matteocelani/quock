@@ -13,6 +13,7 @@ import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { toggleSpring } from "@/lib/design/motion";
 import { boxShadow, componentLayout, opacity } from "@/lib/design/tokens";
+import { textScaleCap } from "@/lib/design/tokens/foundation";
 
 export interface SegmentedOption<T extends string = string> {
   label: string;
@@ -115,13 +116,13 @@ export function SegmentedControl<T extends string = string>({
               {/* Selection is the pill and the label's ink: the weight stays medium in both states. */}
               <Text
                 numberOfLines={1}
-                maxFontSizeMultiplier={SC.ax.maxTextScale}
+                maxFontSizeMultiplier={textScaleCap.control}
                 className={clsx("shrink font-sans font-medium text-subhead", isSelected ? "text-foreground" : "text-label-secondary")}
               >
                 {opt.label}
               </Text>
               {hasCount ? (
-                <Text numberOfLines={1} maxFontSizeMultiplier={SC.ax.maxTextScale} className="font-sans font-medium text-subhead text-label-secondary">
+                <Text numberOfLines={1} maxFontSizeMultiplier={textScaleCap.control} className="font-sans font-medium text-subhead text-label-secondary">
                   {opt.count}
                 </Text>
               ) : null}

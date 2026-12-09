@@ -36,7 +36,8 @@ export interface IconButtonProps {
 // The circle's drawn diameter, for a sibling drawn to the same size (the composer's send button).
 export function useIconCircleSize(size: Size = "sm"): number {
   const tier = CIRCLE[size];
-  return useIsLargeText() ? tier.ax.size : tier.size;
+  const ax: { size?: number } = tier.ax;
+  return useIsLargeText() ? (ax.size ?? tier.size) : tier.size;
 }
 
 export function IconButton({
@@ -54,8 +55,10 @@ export function IconButton({
 }: IconButtonProps): React.ReactElement {
   const diameter = useIconCircleSize(size);
   if (variant === "circle") {
-    const tier = CIRCLE[size];
-    const glyph = (iconSize !== undefined ? iconSizes[iconSize] : CIRCLE.glyph) + (diameter > tier.size ? tier.ax.glyphGrow : 0);
+    const ax: { glyph?: number } = CIRCLE[size].ax;
+    const base = iconSize !== undefined ? iconSizes[iconSize] : CIRCLE.glyph;
+    // A frame's own glyph step grows by as much as the tier's default glyph does.
+    const glyph = diameter > CIRCLE[size].size && ax.glyph !== undefined ? base + ax.glyph - CIRCLE.glyph : base;
     return (
       <Pressable
         onPress={onPress}

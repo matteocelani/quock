@@ -8,6 +8,7 @@ import User from "lucide-react-native/icons/user";
 import type { Size } from "@/components/ui/vocabulary";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { boxShadow, size as sizeTokens, strokeWidth } from "@/lib/design/tokens";
+import { textScaleCap } from "@/lib/design/tokens/foundation";
 
 // The frames set the initials at 0.39 of the diameter (14 on 36, 11 on 28), semibold.
 const AVATAR_INITIALS_FONT_RATIO = 0.39;
@@ -81,7 +82,7 @@ export function Avatar({
       ) : initials === "" ? (
         <User size={Math.round(size * AVATAR_GLYPH_RATIO)} color={colors.labelSecondary} strokeWidth={strokeWidth.bold} />
       ) : isRaised ? (
-        <Text className="font-sans font-semibold text-title-1 text-foreground" maxFontSizeMultiplier={1}>
+        <Text className="font-sans font-semibold text-title-1 text-foreground" maxFontSizeMultiplier={textScaleCap.badge}>
           {initials}
         </Text>
       ) : (

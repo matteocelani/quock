@@ -32,8 +32,8 @@ export const segmentedControl = {
   countGap: 6,
   // A long label never touches the selected pill's edge.
   optionPaddingX: 6,
-  // Accessibility labels cap at AX3's 24pt.
-  ax: { height: 52, inset: 4, maxTextScale: 1.6 },
+  // Labels cap at textScaleCap.control.
+  ax: { height: 52, inset: 4 },
 } as const;
 
 export const pillToggle = {
@@ -43,8 +43,9 @@ export const pillToggle = {
   padRight: 12,
   gap: 6,
   glyphDisc: 20,
-  // Accessibility labels cap at AX3's 24pt.
-  large: {
+  glyph: iconSize.sm,
+  // Labels cap at textScaleCap.control.
+  ax: {
     height: 44,
     padLeftOn: 8,
     padLeftOff: 12,
@@ -52,23 +53,24 @@ export const pillToggle = {
     gap: 8,
     glyphDisc: 28,
     glyph: 19,
-    maxTextScale: 1.6,
   },
 } as const;
 
 export const tag = {
-  regular: { height: 20, padX: 6, radius: 6 },
-  large: { height: 34, padX: 9, radius: 9 },
+  height: 20,
+  padX: 6,
+  radius: 6,
+  ax: { height: 34, padX: 9, radius: 9 },
 } as const;
 
 export const iconButton = {
   // Between iconSize.xl and 2xl for a 44pt target.
   defaultIconSize: iconSize.orb,
-  // Diameter per size tier, and the diameter and glyph growth at accessibility text sizes.
+  // Diameter per size tier; at accessibility text sizes the diameter and the default glyph the tier grows to.
   circle: {
-    sm: { size: 32, ax: { size: 44, glyphGrow: 4 } },
-    md: { size: 40, ax: { size: 52, glyphGrow: 6 } },
-    lg: { size: 44, ax: { size: 44, glyphGrow: 0 } },
+    sm: { size: 32, ax: { size: 44, glyph: iconSize.orb } },
+    md: { size: 40, ax: { size: 52, glyph: iconSize["2xl"] } },
+    lg: { size: 44, ax: {} },
     glyph: iconSize.lg,
   },
 } as const;

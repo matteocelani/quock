@@ -56,7 +56,7 @@ export const attachPanel = {
   labelMinScale: 0.6,
   rowGlyph: 17,
   // Past this share of the screen, the accessibility panel scrolls.
-  maxHeightRatioLarge: 0.32,
+  ax: { maxHeightRatio: 0.32 },
   notice: { gap: 6, padX: 8, padTop: 4, glyph: 15 },
 } as const;
 

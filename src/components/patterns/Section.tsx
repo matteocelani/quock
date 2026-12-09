@@ -50,7 +50,7 @@ function SectionImpl({
   const rows = Children.toArray(children).filter(isValidElement);
   return (
     <View
-      style={{ gap: labelGap ?? (isLargeText ? layout.labelGapLarge : layout.labelGap) }}
+      style={{ gap: labelGap ?? (isLargeText ? layout.ax.labelGap : layout.labelGap) }}
       testID={testID}
     >
       {label ? (

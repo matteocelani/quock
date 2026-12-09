@@ -703,10 +703,6 @@
         "inset": {
           "$type": "number",
           "$value": 4
-        },
-        "maxTextScale": {
-          "$type": "number",
-          "$value": 1.6
         }
       }
     },
@@ -747,14 +743,6 @@
         "$type": "number",
         "$value": 9
       },
-      "iconTileLarge": {
-        "$type": "number",
-        "$value": 40
-      },
-      "iconTileLargeRadius": {
-        "$type": "number",
-        "$value": 11
-      },
       "rowPadY": {
         "$type": "number",
         "$value": 8
@@ -767,21 +755,9 @@
         "$type": "number",
         "$value": 12
       },
-      "rowGapLarge": {
-        "$type": "number",
-        "$value": 14
-      },
-      "bodyGapLarge": {
-        "$type": "number",
-        "$value": 2
-      },
       "labelGap": {
         "$type": "number",
         "$value": 7
-      },
-      "labelGapLarge": {
-        "$type": "number",
-        "$value": 8
       },
       "labelTracking": {
         "$type": "number",
@@ -790,10 +766,6 @@
       "pageGap": {
         "$type": "number",
         "$value": 22
-      },
-      "pageGapLarge": {
-        "$type": "number",
-        "$value": 26
       },
       "pageBottomPad": {
         "$type": "number",
@@ -830,6 +802,36 @@
       "badgePadX": {
         "$type": "number",
         "$value": 10
+      },
+      "ax": {
+        "iconTile": {
+          "$type": "number",
+          "$value": 40
+        },
+        "iconTileRadius": {
+          "$type": "number",
+          "$value": 11
+        },
+        "rowPadY": {
+          "$type": "number",
+          "$value": 14
+        },
+        "rowGap": {
+          "$type": "number",
+          "$value": 14
+        },
+        "bodyGap": {
+          "$type": "number",
+          "$value": 2
+        },
+        "labelGap": {
+          "$type": "number",
+          "$value": 8
+        },
+        "pageGap": {
+          "$type": "number",
+          "$value": 26
+        }
       }
     },
     "floatingHeader": {
@@ -1261,21 +1263,19 @@
       }
     },
     "tag": {
-      "regular": {
-        "height": {
-          "$type": "number",
-          "$value": 20
-        },
-        "padX": {
-          "$type": "number",
-          "$value": 6
-        },
-        "radius": {
-          "$type": "number",
-          "$value": 6
-        }
+      "height": {
+        "$type": "number",
+        "$value": 20
       },
-      "large": {
+      "padX": {
+        "$type": "number",
+        "$value": 6
+      },
+      "radius": {
+        "$type": "number",
+        "$value": 6
+      },
+      "ax": {
         "height": {
           "$type": "number",
           "$value": 34
@@ -1315,7 +1315,11 @@
         "$type": "number",
         "$value": 20
       },
-      "large": {
+      "glyph": {
+        "$type": "number",
+        "$value": 14
+      },
+      "ax": {
         "height": {
           "$type": "number",
           "$value": 44
@@ -1343,10 +1347,6 @@
         "glyph": {
           "$type": "number",
           "$value": 19
-        },
-        "maxTextScale": {
-          "$type": "number",
-          "$value": 1.6
         }
       }
     },
@@ -1677,9 +1677,11 @@
         "$type": "number",
         "$value": 17
       },
-      "maxHeightRatioLarge": {
-        "$type": "number",
-        "$value": 0.32
+      "ax": {
+        "maxHeightRatio": {
+          "$type": "number",
+          "$value": 0.32
+        }
       },
       "notice": {
         "gap": {
@@ -2608,9 +2610,9 @@
               "$type": "number",
               "$value": 44
             },
-            "glyphGrow": {
+            "glyph": {
               "$type": "number",
-              "$value": 4
+              "$value": 22
             }
           }
         },
@@ -2624,9 +2626,9 @@
               "$type": "number",
               "$value": 52
             },
-            "glyphGrow": {
+            "glyph": {
               "$type": "number",
-              "$value": 6
+              "$value": 24
             }
           }
         },
@@ -2634,16 +2636,6 @@
           "size": {
             "$type": "number",
             "$value": 44
-          },
-          "ax": {
-            "size": {
-              "$type": "number",
-              "$value": 44
-            },
-            "glyphGrow": {
-              "$type": "number",
-              "$value": 0
-            }
           }
         },
         "glyph": {

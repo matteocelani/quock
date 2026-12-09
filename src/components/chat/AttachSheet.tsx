@@ -252,7 +252,7 @@ export function AttachPanelView({
       <ReadingColumn surface="composer">
       <GlassOrb variant="regular" borderRadius={panel.radius}>
         {/* At accessibility sizes the panel may outgrow the room above the composer: it scrolls instead of running under the header. */}
-        <ScrollView scrollEnabled={isLarge} bounces={false} style={{ maxHeight: isLarge ? roomHeight * panel.maxHeightRatioLarge : undefined }} contentContainerStyle={{ padding: panel.pad, gap: panel.gap }}>
+        <ScrollView scrollEnabled={isLarge} bounces={false} style={{ maxHeight: isLarge ? roomHeight * panel.ax.maxHeightRatio : undefined }} contentContainerStyle={{ padding: panel.pad, gap: panel.gap }}>
           {isFull ? (
             <HStack gap={panel.notice.gap} style={{ paddingHorizontal: panel.notice.padX, paddingTop: panel.notice.padTop }}>
               <Icon icon={Info} size={panel.notice.glyph} tone="muted" />
