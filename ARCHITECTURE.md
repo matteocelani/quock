@@ -42,10 +42,9 @@ src/modules/<feature>/  →  src/lib/      logic, stores, repositories, plain he
 - **One Dynamic Type strategy.** `useTextScale()` from `src/lib/device/` is the only reader of the font scale. A token with
   accessibility sizes carries an `ax` override (`{ ...regular, ax: { … } }`) picked by `isLarge`, holding only the keys that
   change under the regular names (no `*Grow` deltas, no separate `fooAx` group); text caps are named
-  steps of `textScaleCap` in `foundation.ts` (`largeTitle`, `navTitle`, `menu`, `badge`, …), passed as `Text`'s `cap`,
-  never a literal `maxFontSizeMultiplier`. Older tokens still break it and are folded in as they are touched: the
-  `*Large` keys of `listSection` and `attachPanel`, `pillToggle.large`, `tag.large`, `iconButton`'s `glyphGrow`, the
-  1.6 `maxTextScale` of `segmentedControl` and `pillToggle`, and `Avatar`'s literal cap.
+  steps of `textScaleCap` in `foundation.ts` (`largeTitle`, `navTitle`, `control`, `menu`, `badge`, …), passed as
+  `Text`'s `cap`, never a literal `maxFontSizeMultiplier`. An `ax`-only key is allowed when the regular state has no
+  value: a floor (`listSection.ax.bodyGap`) or a cap (`attachPanel.ax.maxHeightRatio`).
 - **Two disabled tiers:** `opacity.disabled` (0.45, controls, as the frames draw them) and `opacity.disabledIcon` (0.28,
   icon actions, `Pressable isIconAction`); the search field keeps the 0.55 its frames draw. One hit-target size,
   `size.hitTargetMin` (44): an atom drawn smaller pads up to it with `hitSlop` (`IconButton`, `Switch`).
