@@ -4,10 +4,8 @@
 import { Slot, useGlobalSearchParams, useSegments } from "expo-router";
 import React, { useCallback, useEffect } from "react";
 import { Keyboard, View } from "react-native";
-import { ChatActionsMenu } from "@/components/chat/ChatActionsMenu";
 import { ChatHistoryPanel } from "@/components/chat/ChatHistoryPanel";
 import { ChatHeader } from "@/components/chat/ChatHeader";
-import { ModelPickerSheet } from "@/components/models/ModelPickerSheet";
 import { NotificationReplies } from "@/components/chat/NotificationReplies";
 import { AppShell } from "@/components/layout/AppShell";
 import { useDevice } from "@/lib/device/DeviceProvider";
@@ -35,12 +33,10 @@ export default function ChatSectionLayout(): React.ReactElement {
   const isSidebarOver = useIsSidebarOver();
   const { sidebar } = useDevice();
   const isBeside = isSidebarBeside(sidebar.mode);
-  const isModelPickerOpen = useOverlayStore((s) => s.open?.kind === "modelPicker");
-  const isChatMenuOpen = useOverlayStore((s) => s.open?.kind === "chatMenu");
   const closeOverlay = useOverlayStore((s) => s.close);
   const closeModelPicker = useCallback((): void => closeOverlay("modelPicker"), [closeOverlay]);
   const closeChatMenu = useCallback((): void => closeOverlay("chatMenu"), [closeOverlay]);
-  // Settings opens its own picker over itself, so this one steps aside while that page is on top.
+  // Settings on top keeps its own page: the key commands below leave it alone.
   const isOverSettings = useSegments()[0] === "settings";
   // Sliding the drawer out ends editing, as the keyboard would cover the panel's foot; one beside the page does not.
   useEffect(() => {
@@ -102,16 +98,6 @@ export default function ChatSectionLayout(): React.ReactElement {
         <Slot />
         <ChatHeader chatId={chatId} onNewChat={handleNewChat} />
       </AppShell>
-      {chatId !== null ? (
-        <ChatActionsMenu isOpen={isChatMenuOpen} chatId={chatId} onClose={closeChatMenu} onDeleted={handleNewChat} />
-      ) : null}
-      {/* This belongs to the header, not to the screen: on `/c` the screen does not exist yet, and a sheet mounted
-          there would leave the orbs raising a flag nobody renders — then fire it late on the next chat. */}
-      <ModelPickerSheet
-        isOpen={isModelPickerOpen && !isOverSettings}
-        onClose={closeModelPicker}
-        chatId={chatId}
-      />
       {/* Above the router, so a Reply typed on a banner is sent whichever chat is open, or none. */}
       <NotificationReplies />
     </View>

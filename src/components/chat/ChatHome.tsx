@@ -4,7 +4,6 @@ import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, type View } from "react-native";
 import { BranchBanner } from "@/components/chat/BranchBanner";
-import { ChatPhotoViewer } from "@/components/chat/ChatPhotoViewer";
 import { chatFailedState, chatUnavailableState } from "@/components/chat/chatStates";
 import { Composer } from "@/components/chat/Composer";
 import { EmptyState } from "@/components/chat/EmptyState";
@@ -214,7 +213,6 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
               onBranch={rewrite.confirmBranch}
               onCancel={rewrite.cancel}
             />
-            <ChatPhotoViewer chatId={chatId} />
             <ExcerptMenu
               canWebSearch={canWebSearch}
               topInset={geometry.headerBottom}
