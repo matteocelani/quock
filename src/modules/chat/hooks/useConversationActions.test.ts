@@ -213,6 +213,22 @@ describe("useConversationActions", () => {
       expect(mockEditAndResend).not.toHaveBeenCalled();
     });
 
+    it.each(["streaming", "continuing"] as const)(
+      "Send in a Branch refused while %s keeps the edit in the composer",
+      (busy) => {
+        useEditMessageStore.setState({ editing: { chatId: CHAT, messageId: asMessageId(1), content: "first prompt" } });
+        if (busy === "continuing") mockContinue.mockReturnValueOnce(deferred<void>().promise);
+        mockIsStreaming = busy === "streaming";
+        const { result } = render();
+        if (busy === "continuing") act(() => result.current.continueTurn(asMessageId(4)));
+        act(() => result.current.rewrite.requestEdit(asMessageId(1), "reworded"));
+        expect(result.current.rewrite.kind).toBe("edit");
+        act(() => result.current.rewrite.confirmBranch());
+        expect(mockCreateFork).not.toHaveBeenCalled();
+        expect(useEditMessageStore.getState().editing).not.toBeNull();
+      },
+    );
+
     it("Branch from a reply copies up to it and sends nothing on arrival", async () => {
       const { result } = render();
       act(() => result.current.fork(asMessageId(2)));

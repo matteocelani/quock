@@ -114,11 +114,11 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
     [isBusy, retry, toast],
   );
   // `resumeContent` is what the new chat sends on arrival ("Retry in a Branch", "Send in a Branch"). Try Again re-runs
-  // the same branch; the ref is set once the callback exists.
-  const runBranchRef = useRef<(id: MessageId, resume: string | null) => void>(() => undefined);
+  // the same branch; the ref is set once the callback exists. Returns whether the branch started.
+  const runBranchRef = useRef<(id: MessageId, resume: string | null) => boolean>(() => false);
   const runBranch = useCallback(
-    (upToMessageId: MessageId, resumeContent: string | null = null): void => {
-      if (isBusy()) return;
+    (upToMessageId: MessageId, resumeContent: string | null = null): boolean => {
+      if (isBusy()) return false;
       isForkingRef.current = true;
       setIsForking(true);
       createFork({ sourceId: chatId, upToMessageId })
@@ -136,12 +136,13 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
         })
         .catch((err: unknown) => {
           console.warn("useConversationActions: branch failed", err);
-          toast(branchFailedToast((): void => runBranchRef.current(upToMessageId, resumeContent)));
+          toast(branchFailedToast((): void => void runBranchRef.current(upToMessageId, resumeContent)));
         })
         .finally(() => {
           isForkingRef.current = false;
           setIsForking(false);
         });
+      return true;
     },
     [chatId, createFork, isBusy, router, setBranchResume, toast],
   );
@@ -245,9 +246,11 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
   );
   const choice = useRewriteChoice({ messages, runRetry, runEdit, runBranch });
   const { kind: rewriteKind, confirmBranch: confirmChoiceBranch } = choice;
-  const confirmBranch = useCallback((): void => {
-    if (rewriteKind === "edit") stopEdit();
-    confirmChoiceBranch();
+  // The edit leaves the composer only once its branch is under way: a refused one keeps the typed text.
+  const confirmBranch = useCallback((): boolean => {
+    const isStarted = confirmChoiceBranch();
+    if (isStarted && rewriteKind === "edit") stopEdit();
+    return isStarted;
   }, [confirmChoiceBranch, rewriteKind, stopEdit]);
   // A branch made by "Retry/Send in a Branch" arrives holding the prompt to send; do it once the turns are loaded.
   const lastMessage = messages.at(-1);
