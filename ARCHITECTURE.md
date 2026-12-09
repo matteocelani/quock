@@ -142,7 +142,7 @@ count updates the ledger in the same commit.
 ## Phases
 
 Each phase is small PRs into `feat/redesign`; iPhone pixels do not change (checked frame by frame with the compare
-tool). Status is updated here as phases land.
+tool) except for the visible changes listed under Decisions. Status is updated here as phases land.
 
 | Phase | Content | Status |
 | --- | --- | --- |
