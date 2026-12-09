@@ -1,1 +1,1 @@
-export const PREVIEW: string = "settings/Settings · edit fact";
+export const PREVIEW: string = "";
