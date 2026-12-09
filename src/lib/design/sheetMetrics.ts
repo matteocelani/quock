@@ -7,14 +7,10 @@ import { useTextScale } from "@/lib/device/textScale";
 
 const MP = componentLayout.modelPicker;
 
-type Sheet = typeof modelSheetMetrics;
-type SheetAx = Sheet["ax"];
-// Each value is the regular step or its AX override, so a gap stays typed as a step of the space scale.
-export type SheetMetrics = {
-  readonly [K in Exclude<keyof Sheet, "ax">]: Sheet[K] | (K extends keyof SheetAx ? SheetAx[K] : never);
-};
-
-const AX_METRICS: SheetMetrics = { ...modelSheetMetrics, ...modelSheetMetrics.ax };
+const AX_METRICS = { ...modelSheetMetrics, ...modelSheetMetrics.ax };
+// Each value is the regular step or its AX override, so a gap stays typed as a step of the space scale; a union, not a
+// mapped type, so a read of `m.rowGap` still finds its token.
+export type SheetMetrics = typeof modelSheetMetrics | typeof AX_METRICS;
 
 // Room a hairline takes in the design's layout beyond its own width: added to the padding beside each border.
 export const HAIRLINE_ROOM = MP.hairlineBox - StyleSheet.hairlineWidth;
