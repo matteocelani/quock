@@ -22,6 +22,7 @@ import { useToastStore } from "@/lib/stores/toast.store";
 import { WindowStoresProvider } from "@/lib/stores/windowStores";
 import { useAdoptLocalChats } from "@/modules/auth/hooks/useAdoptLocalChats";
 import { CONSENT_STEP, resolveAuthRoute } from "@/modules/auth/lib/authRoute";
+import { ChatOverlays } from "@/components/chat/ChatOverlays";
 import { OverlayHost } from "@/components/layout/OverlayHost";
 import type { WindowToasts } from "@/components/layout/ToastViewport";
 import { StorageErrorScreen } from "@/components/system/StorageErrorScreen";
@@ -132,6 +133,12 @@ function WindowOverlayHost({ children }: { children: React.ReactNode }): React.R
   return <OverlayHost toasts={toasts} isDrawerOpen={isDrawerOpen}>{children}</OverlayHost>;
 }
 
+// The chat overlays belong to the chat routes and Settings over them; elsewhere nothing opens one.
+function WindowChatOverlays(): React.ReactElement | null {
+  const section = useSegments()[0];
+  return section === "c" || section === "settings" ? <ChatOverlays /> : null;
+}
+
 // Drives the OS chrome from the resolved theme: light status-bar glyphs + black Android window in dark mode (dark glyphs were invisible on the black canvas, and a static light window flashed). Rendered inside <ThemeProvider> so it sees the resolved theme and re-applies on theme change.
 function SystemChrome(): React.ReactElement {
   const { resolved } = useTheme();
@@ -186,7 +193,10 @@ export default function RootLayout(): React.ReactElement {
                         {PreviewHost !== null && PREVIEW !== "" ? (
                           <PreviewHost />
                         ) : (
-                          <Stack screenOptions={{ headerShown: false }} />
+                          <>
+                            <Stack screenOptions={{ headerShown: false }} />
+                            <WindowChatOverlays />
+                          </>
                         )}
                         <SystemChrome />
                       </WindowOverlayHost>

@@ -44,10 +44,12 @@ export type OverlayKind = Overlay["kind"];
 
 export interface OverlayState {
   open: Overlay | null;
-  // The last picker request, excerpt target and photo outlive the close: each overlay animates out still drawing them.
+  // The last picker request, excerpt target, photo and sourced reply outlive the close: each overlay animates out still
+  // drawing them.
   modelPicker: ModelPickerRequest;
   excerpt: ExcerptTarget;
   photo: ViewedPhoto | null;
+  sourcesMessageId: MessageId | null;
   openModelPicker: (mode: ModelPickerMode, tab?: ModelPickerTab) => void;
   openChatMenu: () => void;
   openAttach: () => void;
@@ -68,6 +70,7 @@ export function createOverlayStore(): OverlayStore {
     modelPicker: { mode: "current", tab: null },
     excerpt: { key: "", anchor: { top: 0, bottom: 0, left: 0, width: 0 } },
     photo: null,
+    sourcesMessageId: null,
     openModelPicker: (mode, tab = null): void => {
       set({ open: { kind: "modelPicker", mode, tab }, modelPicker: { mode, tab } });
     },
@@ -78,7 +81,7 @@ export function createOverlayStore(): OverlayStore {
       set({ open: { kind: "attach" } });
     },
     openSources: (messageId): void => {
-      set({ open: { kind: "sources", messageId } });
+      set({ open: { kind: "sources", messageId }, sourcesMessageId: messageId });
     },
     openExcerptMenu: (key, anchor): void => {
       set({ open: { kind: "excerpt", key, anchor }, excerpt: { key, anchor } });

@@ -24,7 +24,7 @@ describe("overlay store", () => {
     expect(store.getState().open).toBeNull();
   });
 
-  it("keeps the picker request, excerpt target and photo after close, for the exit animation", () => {
+  it("keeps the picker request, excerpt target, photo and sourced reply after close, for the exit animation", () => {
     const store = createOverlayStore();
     store.getState().openModelPicker("default");
     store.getState().close("modelPicker");
@@ -38,6 +38,9 @@ describe("overlay store", () => {
     store.getState().openPhoto(photo);
     store.getState().close("photo");
     expect(store.getState().photo).toEqual(photo);
+    store.getState().openSources(asMessageId(7));
+    store.getState().close("sources");
+    expect(store.getState().sourcesMessageId).toBe(asMessageId(7));
   });
 
   it("makes separate stores per window", () => {
