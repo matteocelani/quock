@@ -3,15 +3,7 @@
     "app/_layout.tsx -> src/lib/contexts/DbContext.tsx",
     "app/_layout.tsx -> src/lib/db/types.ts"
   ],
-  "kit-module": [
-    "src/components/layout/FloatingHeader.tsx -> src/modules/chat/hooks/useIsNewChat.ts",
-    "src/components/layout/FloatingHeader.tsx -> src/modules/models/hooks/useChatModel.ts",
-    "src/components/layout/FloatingHeader.tsx -> src/modules/models/lib/formatModelName.ts"
-  ],
   "kit-store": [
     "src/components/layout/ToastViewport.tsx -> src/lib/stores/toast.store.ts"
-  ],
-  "lib-module": [
-    "src/lib/onDevice/appleIntelligence.test.ts -> src/modules/models/hooks/useAvailableModels.ts"
   ]
 }

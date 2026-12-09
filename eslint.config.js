@@ -48,6 +48,14 @@ const MODAL_PATH = {
   importNames: ["Modal"],
   message: "Present it through Presenter from src/components/layout/Presenter: it is the one native window.",
 };
+// The atoms own text and press (ARCHITECTURE.md › 1): everything above ui/ draws them through the atoms.
+const PRIMITIVE_PATHS = [
+  {
+    name: "react-native",
+    importNames: ["Text", "Pressable"],
+    message: "Draw text and presses with the atoms in src/components/ui/ (Text, Heading, Pressable, Button).",
+  },
+];
 const DEV_PATTERN = {
   group: ["@/components/dev/**"],
   message: "Shipped code never imports src/components/dev/: previews mount from a development-only entry.",
@@ -121,7 +129,7 @@ module.exports = [
       message: "Atoms import only tokens and other atoms: take the piece as a prop or a slot.",
     },
     { group: ["@/modules/**"], message: "Atoms take data and callbacks as props: the feature screen calls the module hook." },
-  ]),
+  ], { isPrimitiveAllowed: true }),
   scoped(["src/components/patterns/**/*.{ts,tsx}"], [
     {
       group: [...FEATURE_FOLDERS, ...components("layout"), "@/modules/**", "@/lib/stores/**"],
@@ -138,6 +146,6 @@ module.exports = [
     [{ group: FEATURE_FOLDERS, message: "Layouts place slots: the feature screen passes its pieces in." }],
     { isDeviceAllowed: true, isModalAllowed: true },
   ),
-  scoped(["src/components/dev/**/*.{ts,tsx}"], [], { isDevAllowed: true, isDeviceAllowed: true }),
+  scoped(["src/components/dev/**/*.{ts,tsx}"], [], { isDevAllowed: true, isDeviceAllowed: true, isPrimitiveAllowed: true }),
   scoped(["app/_layout.tsx"], [], { isDevAllowed: true }),
 ];

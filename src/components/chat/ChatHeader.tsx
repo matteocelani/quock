@@ -1,7 +1,11 @@
-// The floating header wired to the window's stores: the chats, the model picker and More.
+// The floating header wired to the open chat's model and the window's stores: the chats, the model picker and More.
 
 import React, { useCallback } from "react";
-import { FloatingHeader } from "@/components/layout/FloatingHeader";
+import { FloatingHeaderView } from "@/components/layout/FloatingHeader";
+import { APPLE_INTELLIGENCE_LABEL, isAppleIntelligenceModel } from "@/lib/onDevice/appleIntelligence";
+import { useIsNewChat } from "@/modules/chat/hooks/useIsNewChat";
+import { formatModelName } from "@/modules/models/lib/formatModelName";
+import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { useShellStore } from "@/lib/stores/shell.store";
 import type { ChatId } from "@/lib/types/ids";
@@ -22,9 +26,17 @@ export function ChatHeader({ chatId, onNewChat }: ChatHeaderProps): React.ReactE
     (): void => openPicker(isDrawerOpen ? "default" : "current"),
     [isDrawerOpen, openPicker],
   );
+  // The orbs outlive the screen under them: with no chat yet the badge shows the default it will be born with.
+  const { model } = useChatModel(chatId);
+  const isNewChat = useIsNewChat(chatId);
+  const isApple = model !== null && isAppleIntelligenceModel(model.name);
   return (
-    <FloatingHeader
-      chatId={chatId}
+    <FloatingHeaderView
+      modelName={model ? (isApple ? APPLE_INTELLIGENCE_LABEL : formatModelName(model.name)) : null}
+      isOnDevice={model?.isOnDevice === true}
+      isAppleIntelligence={isApple}
+      isNewChat={isNewChat}
+      isChatPending={chatId === null}
       isPickerOpen={isPickerOpen}
       onOpenChats={openSidebar}
       onOpenModelPicker={handleOpenModelPicker}

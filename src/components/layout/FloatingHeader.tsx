@@ -29,12 +29,7 @@ import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, zLayer } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
-import { APPLE_INTELLIGENCE_LABEL, isAppleIntelligenceModel } from "@/lib/onDevice/appleIntelligence";
-import { formatModelName } from "@/modules/models/lib/formatModelName";
-import { useChatModel } from "@/modules/models/hooks/useChatModel";
-import { useIsNewChat } from "@/modules/chat/hooks/useIsNewChat";
 import { Pressable } from "@/components/ui/Pressable";
-import type { ChatId } from "@/lib/types/ids";
 
 const HEADER = componentLayout.floatingHeader;
 const PULSE_MS = 1100;
@@ -215,44 +210,5 @@ export function FloatingHeaderView({
         </GlassOrb>
       </HStack>
     </View>
-  );
-}
-
-export interface FloatingHeaderProps {
-  // The open chat, or null while one is being created: the orbs outlive the screen under them, so the badge falls back
-  // to the global default — which is the model that chat is about to be born with anyway.
-  chatId: ChatId | null;
-  isPickerOpen: boolean;
-  onOpenChats: () => void;
-  // The shell picks the mode: the default model while the chats are open, the open chat's otherwise.
-  onOpenModelPicker: () => void;
-  onMore: () => void;
-  onNewChat: () => void;
-}
-
-export function FloatingHeader({
-  chatId,
-  isPickerOpen,
-  onOpenChats,
-  onOpenModelPicker,
-  onMore,
-  onNewChat,
-}: FloatingHeaderProps): React.ReactElement {
-  const { model } = useChatModel(chatId);
-  const isNewChat = useIsNewChat(chatId);
-  const isApple = model !== null && isAppleIntelligenceModel(model.name);
-  return (
-    <FloatingHeaderView
-      modelName={model ? (isApple ? APPLE_INTELLIGENCE_LABEL : formatModelName(model.name)) : null}
-      isOnDevice={model?.isOnDevice === true}
-      isAppleIntelligence={isApple}
-      isNewChat={isNewChat}
-      isChatPending={chatId === null}
-      isPickerOpen={isPickerOpen}
-      onOpenChats={onOpenChats}
-      onOpenModelPicker={onOpenModelPicker}
-      onMore={onMore}
-      onNewChat={onNewChat}
-    />
   );
 }
