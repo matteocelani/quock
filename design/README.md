@@ -18,6 +18,8 @@ Everything here is public and free to open. The design file is a standard `.fig`
 | `scripts/build.cjs`         | Rebuilds `quock.fig` from `v2/` and the tokens.                                                                                                                                                                                                                                                                               |
 | `scripts/catalogue.cjs`     | Regenerates `SCREENS.md` from the frames' comments; `--check` is the CI gate.                                                                                                                                                                                                                                                  |
 | `scripts/export-tokens.cjs` | Regenerates `tokens/` from the code; `--check` is the CI gate and `--import` loads them into `quock.fig`.                                                                                                                                                                                                                                        |
+| `scripts/check-tokens.cjs`  | Fails on a token in `src/lib/design/tokens/` that nothing reads; a CI gate. |
+| `scripts/load-tokens.cjs`   | Loads the app's TypeScript token modules for the other scripts, so the design reads the values the app renders. |
 
 ## Pages in `quock.fig`
 
