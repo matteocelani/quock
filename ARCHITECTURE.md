@@ -30,7 +30,8 @@ src/modules/<feature>/  →  src/lib/      logic, stores, repositories, plain he
   props; a pattern that needs app state gets it from its caller.
 - **`modules/`** never imports `components/`. Modules return intents (what happened); the screen decides what opens.
 - **`lib/`** never imports `modules/`.
-- **Views never touch `lib/db`** except for row types; reads and writes go through a module hook or repository.
+- **Views never touch `lib/db`** except for row types; reads and writes go through a module hook or repository. The
+  root layout (`app/_layout.tsx`) is the one place that wires infrastructure providers such as the database.
 - **Feature modules** import each other in one order only: `auth` → `models` → `chat` → `settings` (a later one may import an
   earlier one, never the reverse); no two folders import each other.
 

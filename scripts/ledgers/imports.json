@@ -1,8 +1,4 @@
 {
-  "view-db": [
-    "app/_layout.tsx -> src/lib/contexts/DbContext.tsx",
-    "app/_layout.tsx -> src/lib/db/types.ts"
-  ],
   "kit-store": [
     "src/components/layout/ToastViewport.tsx -> src/lib/stores/toast.store.ts"
   ]

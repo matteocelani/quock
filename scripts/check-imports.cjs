@@ -47,7 +47,8 @@ function classify(edge) {
   const to = levelOf(edge.to);
   if (from === "dev") return null;
   if (to === "dev") return edge.isDevOnly ? null : "dev";
-  if (VIEW_LEVELS.has(from) && isDb(edge.to) && !edge.isTypeOnly) return "view-db";
+  // The root layout wires infrastructure providers (the database, its account scope); views never read it.
+  if (VIEW_LEVELS.has(from) && isDb(edge.to) && !edge.isTypeOnly && edge.from !== "app/_layout.tsx") return "view-db";
   if (from in VIEW_RANK && to in VIEW_RANK && VIEW_RANK[to] > VIEW_RANK[from]) return "upward";
   if (KIT_LEVELS.has(from) && to === "modules") return "kit-module";
   if (KIT_LEVELS.has(from) && isStore(edge.to)) return "kit-store";
