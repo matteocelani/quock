@@ -96,19 +96,22 @@ Where things go. Every region is specified per size class from `useDevice()`.
 
 | Layout | Slots | Used by |
 | --- | --- | --- |
-| `AppShell` | sidebar, content; overlay or tiled from `resolveLayout` | the chat routes |
+| `AppShell` | sidebar, content; the content keeps one tree position in drawer, overlay, tiled and split modes; `Drawer` is only the overlay presentation | the chat routes |
 | `ReadingColumn` | children; `surface` (thread, composer) or `inset` grows the box by what the children pad or bleed | thread, composer, onboarding |
 | `OverlayHost` + `Presenter` | `OverlayHost` (one per window: presence and the window's toasts) + `Presenter` (the one `<Modal>`); `choosePresentation` gives a sheet on compact, a centred modal on regular, alerts in `regions.alert` | every overlay |
 | `ChatScreen` | header, banner, thread, composer, overlays; geometry from `regions.reading` and `regions.composer` | conversation and Home |
-| `ScrollPage` | nav, title, body, footer; edges and insets built in | `SettingsPage`, `OnboardingPage`, `SheetPage` |
+| `ScrollPage` | nav (leading, title, trailing), body, a pinned footer; insets, edges and fades built in | `SettingsPage`, `OnboardingPage` (column 540 regular, 416 Mac) |
+| `SheetPage` | pinned header, full-width scrolling body, edge fades: the inside of a sheet | model picker, sources |
 | `DrawerList` | header, search, sections, footer | Chats |
 | `NoticeScreen` | `header` + `StateView` content | system states |
 
 A screen picks a layout and fills its slots; it does not compute insets, header offsets or edges.
 
-**UI state.** The UI stores (`shell` for the sidebar, `overlay` for what is open) are made per window by
+**UI state.** The UI stores (`shell` for the sidebar flags and the window's `activeChatId`, written by the chat route;
+`overlay` for what is open) are made per window by
 `createWindowStores` under `WindowStoresProvider`. The overlay store is one union, so opening an overlay closes the one
 before it, and it never stores a module's pending intent (later turns stay a module intent the screen shows).
+`isSidebarOpen` only means something for a drawer or an overlay; readers that act on the page use `useIsSidebarOver()`.
 Conversation flows live in `useConversationActions`, `useComposerSend`, `useChatRowActions` and `useModelPicker` (all
 tested); commands shared by row menus, key commands and the Mac menu bar live in one table, `useChatCommands`. A screen
 calls actions, it does not re-implement guards.
