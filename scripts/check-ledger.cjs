@@ -22,6 +22,11 @@ const RULES = {
     fix: "use `<Text>` / `<Heading>` / `<Label>` from src/components/ui/, which own the type ramp.",
     applies: isFeatureUi,
   },
+  "text-type-class": {
+    what: "type class (ink, family, weight, size, leading, tracking) in a `<Text>` / `<Heading>` className",
+    fix: "pass `tone`, `variant`, `weight` or `isMonospaced` instead: the atom's own classes outrank a caller's in NativeWind's order.",
+    applies: () => true,
+  },
   "rn-primitive": {
     what: "react-native `Text` / `Pressable` / `TouchableOpacity` import",
     fix: "import `Text` and `Pressable` from src/components/ui/; only atoms touch the react-native primitives.",
@@ -91,12 +96,38 @@ function countNumbers(node) {
   return count;
 }
 
+// The atoms take layout classes only; text-align is layout, every other `text-`, `font-`, `leading-` or `tracking-` is type.
+const TYPE_CLASS =
+  /^(text-(?!(left|center|right|justify|start|end)$)|font-|leading-|tracking-)/;
+const ATOM_TEXT_MODULES = new Set([
+  "@/components/ui/Text",
+  "@/components/ui/Heading",
+]);
+
+function classTokens(initializer) {
+  const tokens = [];
+  const visit = (n) => {
+    if (
+      ts.isStringLiteral(n) ||
+      ts.isNoSubstitutionTemplateLiteral(n) ||
+      ts.isTemplateHead(n) ||
+      ts.isTemplateMiddle(n) ||
+      ts.isTemplateTail(n)
+    )
+      tokens.push(...n.text.split(/\s+/).filter(Boolean));
+    ts.forEachChild(n, visit);
+  };
+  visit(initializer);
+  return tokens.map((t) => t.replace(/^([\w-]+:)*!?/, ""));
+}
+
 const hasClass = (text, pattern) => new RegExp(`(^|[\\s"'\`])${pattern}($|[\\s"'\`])`).test(text);
 
 function scan(rel) {
   const text = readSource(rel);
   const sourceFile = parse(rel, text);
   const hits = {};
+  const atomTextTags = new Set();
   const hit = (rule, node) => {
     if (!RULES[rule].applies(rel)) return;
     (hits[rule] ??= []).push(lineOf(sourceFile, node));
@@ -107,10 +138,35 @@ function scan(rel) {
       if (named && ts.isNamedImports(named))
         for (const element of named.elements) if (RN_PRIMITIVES.has((element.propertyName ?? element.name).text)) hit("rn-primitive", element);
     }
+    if (
+      ts.isImportDeclaration(node) &&
+      ts.isStringLiteral(node.moduleSpecifier) &&
+      ATOM_TEXT_MODULES.has(node.moduleSpecifier.text)
+    ) {
+      const named = node.importClause?.namedBindings;
+      if (named && ts.isNamedImports(named))
+        for (const element of named.elements)
+          if (
+            ["Text", "Heading"].includes(
+              (element.propertyName ?? element.name).text,
+            )
+          )
+            atomTextTags.add(element.name.text);
+    }
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       const tag = node.tagName.getText();
       const className = attributeText(node.attributes, "className") ?? "";
       if (TEXT_TAGS.has(tag) && className.includes("font-sans")) hit("text-font-sans", node);
+      if (atomTextTags.has(tag)) {
+        const attribute = node.attributes.properties.find(
+          (p) => ts.isJsxAttribute(p) && p.name.getText() === "className",
+        );
+        if (
+          attribute?.initializer &&
+          classTokens(attribute.initializer).some((t) => TYPE_CLASS.test(t))
+        )
+          hit("text-type-class", node);
+      }
       if (VIEW_TAGS.has(tag) && hasClass(className, "flex-row")) {
         const style = attributeText(node.attributes, "style") ?? "";
         if (/\b(gap|rowGap|columnGap)\b/.test(style) || hasClass(className, "gap(-[xy])?-[\\w.]+")) hit("row-gap", node);

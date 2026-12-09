@@ -33,6 +33,10 @@ export interface TextProps extends Omit<RNTextProps, "allowFontScaling" | "maxFo
   // Defaults to the variant's own weight: semibold for headline, regular for the rest.
   weight?: TextWeight;
   cap?: TextCap;
+  // Monospaced at the variant's own size (inline code); `variant="code"` is always monospaced.
+  isMonospaced?: boolean;
+  // Layout only (flex, self, margin, padding, text-align, italic): ink, family, weight and size are the props above,
+  // since the atom's own classes outrank a caller's in NativeWind's order (check-ledger: text-type-class).
   className?: string;
   children?: React.ReactNode;
 }
@@ -79,7 +83,16 @@ function capProps(cap: TextCap | undefined): Pick<RNTextProps, "allowFontScaling
   return { maxFontSizeMultiplier: textScaleCap[cap] };
 }
 
-export function Text({ variant, tone, weight, cap, className, children, ...rest }: TextProps): React.ReactElement {
+export function Text({
+  variant,
+  tone,
+  weight,
+  cap,
+  isMonospaced = false,
+  className,
+  children,
+  ...rest
+}: TextProps): React.ReactElement {
   const isNested = useContext(NestedTextContext);
   const resolvedVariant = variant ?? (isNested ? undefined : "body");
   const resolvedTone = tone ?? (isNested ? undefined : "default");
@@ -90,8 +103,10 @@ export function Text({ variant, tone, weight, cap, className, children, ...rest 
       {...rest}
       {...capProps(cap)}
       className={clsx(
-        // Not both: font-sans outranks font-mono in NativeWind's class order.
-        !isNested && (resolvedVariant === "code" ? "font-mono" : "font-sans"),
+        // Not both: font-sans outranks font-mono in NativeWind's class order. A nested span inherits the family unless mono.
+        isMonospaced || resolvedVariant === "code"
+          ? "font-mono"
+          : !isNested && "font-sans",
         resolvedVariant !== undefined && VARIANT_CLASSES[resolvedVariant],
         resolvedWeight !== undefined && WEIGHT_CLASSES[resolvedWeight],
         resolvedTone !== undefined && TONE_CLASSES[resolvedTone],
