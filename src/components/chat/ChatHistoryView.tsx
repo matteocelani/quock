@@ -215,7 +215,7 @@ export function ChatHistoryView({
         onDelete={menu.delete}
       />
       <ChatRenameAlert
-        isVisible={rename.isOpen}
+        isOpen={rename.isOpen}
         value={rename.value}
         onChangeValue={rename.setValue}
         isConfirmDisabled={rename.isConfirmDisabled}
