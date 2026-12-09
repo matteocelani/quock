@@ -223,6 +223,13 @@ function checkDeviceCases(errors) {
   }
 }
 
+// The preview harness is driven by one dev file; a committed preview would boot every dev build into a frame.
+function checkPreviewIsOff(errors) {
+  const rel = "src/components/dev/current.ts";
+  const text = fs.readFileSync(path.join(ROOT, rel), "utf8");
+  if (!/PREVIEW: string = "";/.test(text)) errors.push(`${rel} names a preview: commit it as \`export const PREVIEW: string = "";\`.`);
+}
+
 function main() {
   const isWrite = process.argv.includes("--write");
   const { counts, lines } = currentCounts();
@@ -268,6 +275,7 @@ function main() {
     }
   }
   checkDeviceCases(errors);
+  checkPreviewIsOff(errors);
   for (const e of errors) console.error(`✖ ${e}`);
   console.info(`${summarize(next)}; ${errors.length} errors`);
   if (errors.length) process.exitCode = 1;
