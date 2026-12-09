@@ -103,7 +103,3 @@ export function useOverlayStore<T>(selector: (state: OverlayState) => T): T {
 export function useOverlayStoreApi(): OverlayStore {
   return useWindowStores().overlay;
 }
-
-export function isOverlayOpen(state: OverlayState, kind: OverlayKind): boolean {
-  return state.open?.kind === kind;
-}
