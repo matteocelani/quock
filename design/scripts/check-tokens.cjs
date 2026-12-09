@@ -59,19 +59,29 @@ const composedPosition = new Map();
   visit(index);
 }
 
-// Every exported token and nested key, with its parent, from the sector files.
+// Every exported token and nested key, with its parent, from the sector files. A shorthand key (`{ compact, regular }`)
+// is followed to its local const, so a group composed that way is checked key by key.
+const checker = program.getTypeChecker();
 const nodes = [];
+const definitionAt = new Set();
 for (const sourceFile of program.getSourceFiles()) {
   if (!isTokenDefinitionFile(sourceFile.fileName) || sourceFile.fileName === INDEX) continue;
   const collect = (initializer, trail, parent) => {
     const object = unwrap(initializer);
     if (!ts.isObjectLiteralExpression(object)) return;
     for (const property of object.properties) {
-      if (!ts.isPropertyAssignment(property)) continue;
+      let value;
+      if (ts.isPropertyAssignment(property)) value = property.initializer;
+      else if (ts.isShorthandPropertyAssignment(property)) {
+        const declaration = checker.getShorthandAssignmentValueSymbol(property)?.valueDeclaration;
+        if (!declaration || !ts.isVariableDeclaration(declaration) || declaration.getSourceFile() !== sourceFile) continue;
+        definitionAt.add(`${sourceFile.fileName}:${declaration.name.getStart(sourceFile)}`);
+        value = declaration.initializer;
+      } else continue;
       const name = property.name.getText(sourceFile).replace(/["']/g, "");
       const node = { path: [...trail, name].join("."), at: [[sourceFile.fileName, property.name.getStart(sourceFile)]], parent };
       nodes.push(node);
-      collect(property.initializer, [...trail, name], node);
+      if (value) collect(value, [...trail, name], node);
     }
   };
   for (const statement of sourceFile.statements) {
@@ -88,50 +98,78 @@ for (const sourceFile of program.getSourceFiles()) {
   }
 }
 
-// A definition seen through a second symbol (the index's shorthand property) is still not a read.
-const definitionAt = new Set(nodes.flatMap((node) => node.at.map(([file, position]) => `${file}:${position}`)));
+// A definition seen through a second symbol (the index's shorthand property, a shorthand's local const) is still not a read.
+for (const node of nodes) for (const [file, position] of node.at) definitionAt.add(`${file}:${position}`);
+const nodeByPosition = new Map(nodes.flatMap((node) => node.at.map(([file, position]) => [`${file}:${position}`, node])));
+// Tests and dev previews read tokens too, but a value only they read is still dead in the shipped app.
+const isIgnoredReader = (file) => /\.test\.tsx?$/.test(file) || file.includes(`${path.sep}__tests__${path.sep}`) ||
+  file.startsWith(path.join(ROOT, "src/components/dev") + path.sep);
 
-// direct = read anywhere outside its own definition; whole = read as a value (passed, spread, indexed, aliased).
-function usage(node, seen = new Set()) {
-  if (node.usage !== undefined) return node.usage;
-  let direct = 0;
-  let whole = 0;
-  for (const [file, position] of node.at) {
-    for (const group of service.findReferences(file, position) ?? []) {
-      for (const reference of group.references) {
-        const key = `${reference.fileName}:${reference.textSpan.start}`;
-        if (reference.isDefinition || seen.has(key) || definitionAt.has(key) || reference.fileName === INDEX) continue;
-        seen.add(key);
-        direct += 1;
-        const sourceFile = program.getSourceFile(reference.fileName);
-        if (sourceFile.text[reference.textSpan.start + reference.textSpan.length] === ".") continue;
-        // An alias (`const CARD = componentLayout.composerCard`) is followed: its own reads decide.
-        let expression = nodeAt(sourceFile, reference.textSpan.start);
-        while (ts.isPropertyAccessExpression(expression.parent) && expression.parent.name === expression) expression = expression.parent;
-        const declaration = expression.parent;
-        if (ts.isVariableDeclaration(declaration) && declaration.initializer === expression && ts.isIdentifier(declaration.name)) {
-          node.aliases ??= [];
-          node.aliases.push([reference.fileName, declaration.name.getStart(sourceFile)]);
-        } else whole += 1;
-      }
-    }
+// The type a value flows into keeps the token's own keys (a `return` typed `LayoutMetrics`), so its key reads are found.
+function keepsTokenKeys(expression) {
+  let outer = expression;
+  while (ts.isParenthesizedExpression(outer.parent) || (ts.isConditionalExpression(outer.parent) && outer.parent.condition !== outer))
+    outer = outer.parent;
+  const type = checker.getContextualType(outer);
+  if (!type) return ts.isReturnStatement(outer.parent) || (ts.isArrowFunction(outer.parent) && outer.parent.body === outer);
+  if (checker.getIndexInfosOfType(type).length > 0 || type.getCallSignatures().length > 0) return false;
+  const properties = checker.getPropertiesOfType(type);
+  return properties.length > 0 &&
+    properties.every((p) => (p.getDeclarations() ?? []).every((d) => isTokenDefinitionFile(d.getSourceFile().fileName)));
+}
+
+// How one reference reads the token: a key read (`.x` follows), an alias or a token-file spread whose own reads decide,
+// or a whole value (passed, spread, indexed) that keeps every key under it.
+function readKind(reference) {
+  const sourceFile = program.getSourceFile(reference.fileName);
+  if (sourceFile.text[reference.textSpan.start + reference.textSpan.length] === ".") return { kind: "key" };
+  let expression = nodeAt(sourceFile, reference.textSpan.start);
+  // An import binding and a `typeof` are not reads; the binding's own uses are in the same reference list.
+  if (ts.isImportSpecifier(expression.parent) || ts.isExportSpecifier(expression.parent) || ts.findAncestor(expression, ts.isTypeQueryNode))
+    return { kind: "binding" };
+  while (ts.isPropertyAccessExpression(expression.parent) && expression.parent.name === expression) expression = expression.parent;
+  const declaration = expression.parent;
+  if (ts.isVariableDeclaration(declaration) && declaration.initializer === expression && ts.isIdentifier(declaration.name))
+    return { kind: "alias", at: [[reference.fileName, declaration.name.getStart(sourceFile)]] };
+  if (ts.isSpreadAssignment(declaration) && isTokenDefinitionFile(reference.fileName)) {
+    const owner = ts.findAncestor(declaration.parent, (n) => ts.isVariableDeclaration(n) || ts.isPropertyAssignment(n));
+    const node = owner && nodeByPosition.get(`${reference.fileName}:${owner.name.getStart(sourceFile)}`);
+    const variable = owner && ts.isVariableDeclaration(owner) ? [[reference.fileName, owner.name.getStart(sourceFile)]] : [];
+    return { kind: "alias", at: [...(node ? node.at : []), ...variable] };
   }
-  node.usage = { direct, whole };
+  return keepsTokenKeys(expression) ? { kind: "key" } : { kind: "whole" };
+}
+
+function references(file, position) {
+  return (service.findReferences(file, position) ?? []).flatMap((group) =>
+    group.references.filter((reference) => {
+      const key = `${reference.fileName}:${reference.textSpan.start}`;
+      return !reference.isDefinition && !definitionAt.has(key) && reference.fileName !== INDEX && !isIgnoredReader(reference.fileName);
+    }),
+  );
+}
+
+// direct = how many places read it outside its own definition; reads = how each of them reads it.
+function usage(node) {
+  if (node.usage === undefined) {
+    const unique = new Map();
+    for (const [file, position] of node.at)
+      for (const reference of references(file, position)) unique.set(`${reference.fileName}:${reference.textSpan.start}`, reference);
+    const reads = [...unique.values()].map(readKind).filter((read) => read.kind !== "binding");
+    node.usage = { direct: reads.length, reads };
+  }
   return node.usage;
 }
 
-// A key is live when it is read, or when an ancestor (or an alias of one) is read as a whole value.
-function isReadWhole(node) {
-  if (usage(node).whole > 0) return true;
-  return (node.aliases ?? []).some(([file, position]) =>
-    (service.findReferences(file, position) ?? []).some((group) =>
-      group.references.some((reference) => {
-        if (reference.isDefinition) return false;
-        const text = program.getSourceFile(reference.fileName).text;
-        return text[reference.textSpan.start + reference.textSpan.length] !== ".";
-      }),
-    ),
-  );
+// A group is read whole when a reference, or an alias's reference (followed through aliases of aliases), is.
+function isReadWhole(reads, seen = new Set()) {
+  return reads.some((read) => {
+    if (read.kind === "whole") return true;
+    if (read.kind !== "alias") return false;
+    const fresh = read.at.filter(([file, position]) => !seen.has(`${file}:${position}`));
+    for (const [file, position] of fresh) seen.add(`${file}:${position}`);
+    return isReadWhole(fresh.flatMap(([file, position]) => references(file, position)).map(readKind), seen);
+  });
 }
 
 function isLive(node) {
@@ -139,7 +177,7 @@ function isLive(node) {
   let live = usage(node).direct > 0;
   if (!live) {
     for (let ancestor = node.parent; ancestor !== null; ancestor = ancestor.parent) {
-      if (isReadWhole(ancestor)) {
+      if (isReadWhole(usage(ancestor).reads)) {
         live = true;
         break;
       }
