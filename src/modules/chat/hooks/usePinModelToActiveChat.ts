@@ -4,14 +4,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useDb } from "@/lib/contexts/DbContext";
 import { queryKeys } from "@/lib/hooks/queryKeys";
-import { useActiveChatStore } from "@/modules/chat/stores/activeChat.store";
+import { useShellStoreApi } from "@/lib/stores/shell.store";
 
 export function usePinModelToActiveChat(): (model: string) => void {
   const { chats } = useDb();
   const queryClient = useQueryClient();
+  const shell = useShellStoreApi();
   return useCallback(
     (model: string): void => {
-      const chatId = useActiveChatStore.getState().chatId;
+      const chatId = shell.getState().activeChatId;
       if (chatId === null) return;
       const previous = queryClient.getQueryData<string | null>(queryKeys.chatModel(chatId));
       queryClient.setQueryData(queryKeys.chatModel(chatId), model);
@@ -20,6 +21,6 @@ export function usePinModelToActiveChat(): (model: string) => void {
         queryClient.setQueryData(queryKeys.chatModel(chatId), previous ?? null);
       });
     },
-    [chats, queryClient],
+    [chats, queryClient, shell],
   );
 }

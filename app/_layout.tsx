@@ -17,7 +17,7 @@ import { DbProvider } from "@/lib/contexts/DbContext";
 import { DeviceProvider } from "@/lib/device/DeviceProvider";
 import { LOCAL_ACCOUNT_ID } from "@/lib/db/types";
 import { hasCurrentAiConsent, useSettingsStore } from "@/lib/stores/settings.store";
-import { useShellStore } from "@/lib/stores/shell.store";
+import { useIsSidebarOver, useShellStore } from "@/lib/stores/shell.store";
 import { WindowStoresProvider } from "@/lib/stores/windowStores";
 import { useAdoptLocalChats } from "@/modules/auth/hooks/useAdoptLocalChats";
 import { CONSENT_STEP, resolveAuthRoute } from "@/modules/auth/lib/authRoute";
@@ -122,7 +122,7 @@ function WindowProviders({ children }: { children: React.ReactNode }): React.Rea
 
 // The window's overlay host: what is presented over it, and its toasts, which span the open drawer.
 function WindowOverlayHost({ children }: { children: React.ReactNode }): React.ReactElement {
-  const isDrawerOpen = useShellStore((s) => s.isSidebarOpen);
+  const isDrawerOpen = useIsSidebarOver();
   return <OverlayHost isDrawerOpen={isDrawerOpen}>{children}</OverlayHost>;
 }
 

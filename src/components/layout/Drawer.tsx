@@ -16,37 +16,29 @@ import Animated, {
 } from "react-native-reanimated";
 import { Backdrop } from "@/components/ui/Backdrop";
 import { boxShadow, componentLayout, timingsNamed, zLayer } from "@/lib/design/tokens";
-import { useDevice } from "@/lib/device/DeviceProvider";
 import { useTheme } from "@/lib/theme/ThemeContext";
 import { decelerateEasing, sheetSpring } from "@/lib/design/motion";
 
 export interface DrawerProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
+  width: number;
+  // Beside the content: no slide, scrim, corners or edge pull, and isOpen only shows or hides the panel.
+  isPinned?: boolean;
   panel: React.ReactNode;
   children: React.ReactNode;
-}
-
-// Whether the panel is on screen: a tiled sidebar always is (unless hidden), a drawer only while open.
-const PanelShownContext = React.createContext<boolean>(false);
-
-export function useIsDrawerPanelShown(): boolean {
-  return React.useContext(PanelShownContext);
 }
 
 export function Drawer({
   isOpen,
   onOpenChange,
+  width: panelWidth,
+  isPinned = false,
   panel,
   children,
 }: DrawerProps): React.ReactElement {
-  const { sidebar } = useDevice();
   const { resolved } = useTheme();
   const { drawer } = componentLayout;
-  const panelWidth = sidebar.width;
-  // Tiled beside the content (iPad landscape, the Duo's book), the panel neither slides nor answers the edge pull.
-  const isTiled = sidebar.mode === "tiled" || sidebar.mode === "split";
-  const isPanelShown = isTiled ? !sidebar.isHidden : isOpen;
   // Reduce Motion: the panel crossfades in place instead of sliding (70-system behaviour spec).
   const isReduced = useReducedMotion();
   // 0 closed, 1 open: the panel and the scrim ride it, so a drag moves both. isOpen stays the one truth at rest.
@@ -83,7 +75,7 @@ export function Drawer({
   );
 
   const pan = Gesture.Pan()
-    .enabled(!isTiled)
+    .enabled(!isPinned)
     .activeOffsetX([-drawer.activateX, drawer.activateX])
     .failOffsetY([-drawer.failY, drawer.failY])
     .onBegin((e) => {
@@ -117,7 +109,7 @@ export function Drawer({
   // The panel slides over the page, which stays where it is; the scrim and the panel ride the same progress, so a drag
   // can never move one without the other.
   const panelStyle = useAnimatedStyle(() =>
-    isTiled
+    isPinned
       ? { opacity: 1, transform: [{ translateX: 0 }] }
       : isReduced
       ? { opacity: progress.value, transform: [{ translateX: 0 }] }
@@ -125,12 +117,10 @@ export function Drawer({
   );
 
   return (
-    <PanelShownContext.Provider value={isPanelShown}>
     <GestureDetector gesture={pan}>
       <View className="flex-1 bg-background">
-        {/* Until AppShell gives the content one tree position in every mode, a tiled sidebar pushes it aside here. */}
-        {isTiled ? <View className="flex-1" style={{ marginLeft: isPanelShown ? panelWidth : 0 }}>{children}</View> : children}
-        {isTiled ? null : (
+        {children}
+        {isPinned ? null : (
           <Backdrop
             progress={progress}
             isInteractive={isOpen}
@@ -142,10 +132,10 @@ export function Drawer({
         <Animated.View
           className="bg-surface-raised"
           // Off-screen while closed, so a screen reader must not reach its rows.
-          accessibilityElementsHidden={!isPanelShown}
-          importantForAccessibility={isPanelShown ? "auto" : "no-hide-descendants"}
+          accessibilityElementsHidden={!isOpen}
+          importantForAccessibility={isOpen ? "auto" : "no-hide-descendants"}
           // A faded-out panel still sits over the page, so it must not take the page's touches.
-          pointerEvents={isReduced && !isPanelShown ? "none" : "auto"}
+          pointerEvents={isReduced && !isOpen ? "none" : "auto"}
           style={[
             {
               position: "absolute",
@@ -153,12 +143,12 @@ export function Drawer({
               top: 0,
               bottom: 0,
               width: panelWidth,
-              borderTopRightRadius: isTiled ? 0 : drawer.panelRadius,
-              borderBottomRightRadius: isTiled ? 0 : drawer.panelRadius,
+              borderTopRightRadius: isPinned ? 0 : drawer.panelRadius,
+              borderBottomRightRadius: isPinned ? 0 : drawer.panelRadius,
               overflow: "hidden",
               zIndex: zLayer.drawer + 1,
-              boxShadow: isTiled ? undefined : boxShadow.pageEdge[resolved],
-              display: isTiled && !isPanelShown ? "none" : "flex",
+              boxShadow: isPinned ? undefined : boxShadow.pageEdge[resolved],
+              display: isPinned && !isOpen ? "none" : "flex",
             },
             panelStyle,
           ]}
@@ -167,6 +157,5 @@ export function Drawer({
         </Animated.View>
       </View>
     </GestureDetector>
-    </PanelShownContext.Provider>
   );
 }

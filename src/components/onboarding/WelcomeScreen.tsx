@@ -2,7 +2,6 @@
 // text here (Consent and About carry them), and "private" is never claimed for the cloud.
 
 import React from "react";
-import { ScrollView } from "react-native";
 import Animated, {
   FadeIn,
   ReduceMotion,
@@ -14,7 +13,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useDevice } from "@/lib/device/DeviceProvider";
-import { ReadingColumn } from "@/components/layout/ReadingColumn";
+import { OnboardingPage } from "@/components/layout/OnboardingPage";
 import QuockSvg from "@/assets/icons/Quock.svg";
 import { SERIF_ITALIC } from "@/components/onboarding/serif";
 import { Button } from "@/components/ui/Button";
@@ -48,8 +47,6 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps): React.React
   const { insets } = useDevice();
   const isReduced = useReducedMotion();
   const isLargeText = useIsLargeText();
-  const [footHeight, setFootHeight] = React.useState<number>(0);
-  const scrollRef = React.useRef<ScrollView>(null);
   const tileOpacity = useSharedValue(0);
   const bearScale = useSharedValue(isReduced ? 1 : LOGIN_LOGO_SCALE_FROM);
   const headlineProgress = useSharedValue(0);
@@ -63,10 +60,6 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps): React.React
     headlineProgress.value = withDelay(LOGIN_STAGGER_TITLE_DELAY_MS, withTiming(1, fade), ReduceMotion.Never);
     buttonProgress.value = withDelay(LOGIN_STAGGER_BUTTON_DELAY_MS, withTiming(1, fade), ReduceMotion.Never);
   }, [tileOpacity, bearScale, headlineProgress, buttonProgress]);
-  // At accessibility sizes the headline runs past the screen: show the indicator once, as iOS does.
-  React.useEffect(() => {
-    if (isLargeText && footHeight > 0) scrollRef.current?.flashScrollIndicators();
-  }, [isLargeText, footHeight]);
   const rise = isReduced ? 0 : LOGIN_ELEMENT_TRANSLATE_Y;
   const tileStyle = useAnimatedStyle(() => ({ opacity: tileOpacity.value }));
   const bearStyle = useAnimatedStyle(() => ({ transform: [{ scale: bearScale.value }] }));
@@ -80,22 +73,29 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps): React.React
   }));
   return (
     <Animated.View entering={FadeIn.duration(LOGIN_ELEMENT_FADE_MS)} className="flex-1 bg-background">
-      {/* On regular width the page reads on the column the thread uses; on iPhone the box is the full width. */}
-      <ReadingColumn inset={W.sidePad} isFullHeight>
       {/* The hero stays centred where it fits and scrolls above the pinned button where large text does not. */}
-      <ScrollView
-        ref={scrollRef}
-        className="flex-1"
-        showsVerticalScrollIndicator={isLargeText}
-        contentContainerStyle={{
+      <OnboardingPage
+        inset={W.sidePad}
+        hasScrollIndicator={isLargeText}
+        bottomGap={W.heroGap}
+        contentStyle={{
           flexGrow: 1,
           alignItems: "center",
           justifyContent: "center",
           gap: W.heroGap,
           paddingHorizontal: W.sidePad,
-          paddingTop: isLargeText ? insets.top : 0,
-          paddingBottom: isLargeText ? footHeight + W.heroGap : W.heroLift,
+          ...(isLargeText ? {} : { paddingTop: 0, paddingBottom: W.heroLift }),
         }}
+        footer={
+          <Animated.View
+            className="bg-background"
+            style={[buttonStyle, { paddingHorizontal: W.sidePad, paddingBottom: insets.bottom + W.buttonLift }]}
+          >
+            <Button variant="primary" size="lg" isFullWidth onPress={onGetStarted} testID="welcome-get-started">
+              Get Started
+            </Button>
+          </Animated.View>
+        }
       >
         <Animated.View style={tileStyle} className="items-center justify-center">
           <SignatureAura />
@@ -117,20 +117,7 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps): React.React
             <Text style={SERIF_ITALIC}>{`this ${DEVICE_NOUN}.`}</Text>
           </Text>
         </Animated.View>
-      </ScrollView>
-      <Animated.View
-        className="bg-background"
-        style={[
-          buttonStyle,
-          { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: W.sidePad, paddingBottom: insets.bottom + W.buttonLift },
-        ]}
-        onLayout={(e): void => setFootHeight(e.nativeEvent.layout.height)}
-      >
-        <Button variant="primary" size="lg" isFullWidth onPress={onGetStarted} testID="welcome-get-started">
-          Get Started
-        </Button>
-      </Animated.View>
-      </ReadingColumn>
+      </OnboardingPage>
     </Animated.View>
   );
 }

@@ -9,9 +9,11 @@ import { ChatHistoryPanel } from "@/components/chat/ChatHistoryPanel";
 import { ChatHeader } from "@/components/chat/ChatHeader";
 import { ModelPickerSheet } from "@/components/models/ModelPickerSheet";
 import { NotificationReplies } from "@/components/chat/NotificationReplies";
-import { Drawer } from "@/components/layout/Drawer";
+import { AppShell } from "@/components/layout/AppShell";
+import { useDevice } from "@/lib/device/DeviceProvider";
+import { isSidebarBeside } from "@/lib/device/resolveLayout";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
-import { useShellStore } from "@/lib/stores/shell.store";
+import { useIsSidebarOver, useShellStore } from "@/lib/stores/shell.store";
 import { onKeyCommand } from "@/lib/composerIntake/composerIntake";
 import { useChatCommands } from "@/modules/chat/hooks/useChatCommands";
 import { asChatId, type ChatId } from "@/lib/types/ids";
@@ -29,6 +31,10 @@ export default function ChatSectionLayout(): React.ReactElement {
   const isDrawerOpen = useShellStore((s) => s.isSidebarOpen);
   const openChatHistory = useShellStore((s) => s.openSidebar);
   const closeChatHistory = useShellStore((s) => s.closeSidebar);
+  const setSidebarHidden = useShellStore((s) => s.setSidebarHidden);
+  const isSidebarOver = useIsSidebarOver();
+  const { sidebar } = useDevice();
+  const isBeside = isSidebarBeside(sidebar.mode);
   const isModelPickerOpen = useOverlayStore((s) => s.open?.kind === "modelPicker");
   const isChatMenuOpen = useOverlayStore((s) => s.open?.kind === "chatMenu");
   const closeOverlay = useOverlayStore((s) => s.close);
@@ -36,10 +42,16 @@ export default function ChatSectionLayout(): React.ReactElement {
   const closeChatMenu = useCallback((): void => closeOverlay("chatMenu"), [closeOverlay]);
   // Settings opens its own picker over itself, so this one steps aside while that page is on top.
   const isOverSettings = useSegments()[0] === "settings";
-  // Opening the drawer ends editing, as a sidebar does: the composer's keyboard would cover the panel's foot.
+  // Sliding the drawer out ends editing, as the keyboard would cover the panel's foot; one beside the page does not.
   useEffect(() => {
-    if (isDrawerOpen) Keyboard.dismiss();
-  }, [isDrawerOpen]);
+    if (isSidebarOver) Keyboard.dismiss();
+  }, [isSidebarOver]);
+  // Beside the page there is nothing to slide out: a request to open (or one left from the overlay) shows the sidebar.
+  useEffect(() => {
+    if (!isBeside || !isDrawerOpen) return;
+    setSidebarHidden(false);
+    closeChatHistory();
+  }, [isBeside, isDrawerOpen, setSidebarHidden, closeChatHistory]);
   const handleOpenChange = useCallback(
     (shouldOpen: boolean): void => {
       if (shouldOpen) openChatHistory();
@@ -75,10 +87,10 @@ export default function ChatSectionLayout(): React.ReactElement {
   );
   return (
     <View className="flex-1 bg-background">
-      <Drawer
-        isOpen={isDrawerOpen}
-        onOpenChange={handleOpenChange}
-        panel={
+      <AppShell
+        isSidebarOpen={isDrawerOpen}
+        onSidebarOpenChange={handleOpenChange}
+        sidebar={
           <ChatHistoryPanel
             onClose={closeChatHistory}
             onSelectChat={handleSelectChat}
@@ -89,7 +101,7 @@ export default function ChatSectionLayout(): React.ReactElement {
       >
         <Slot />
         <ChatHeader chatId={chatId} onNewChat={handleNewChat} />
-      </Drawer>
+      </AppShell>
       {chatId !== null ? (
         <ChatActionsMenu isOpen={isChatMenuOpen} chatId={chatId} onClose={closeChatMenu} onDeleted={handleNewChat} />
       ) : null}

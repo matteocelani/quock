@@ -7,7 +7,7 @@ import { useIsNewChat } from "@/modules/chat/hooks/useIsNewChat";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
-import { useShellStore } from "@/lib/stores/shell.store";
+import { useIsSidebarOver, useShellStore } from "@/lib/stores/shell.store";
 import type { ChatId } from "@/lib/types/ids";
 
 export interface ChatHeaderProps {
@@ -16,7 +16,7 @@ export interface ChatHeaderProps {
 }
 
 export function ChatHeader({ chatId, onNewChat }: ChatHeaderProps): React.ReactElement {
-  const isDrawerOpen = useShellStore((s) => s.isSidebarOpen);
+  const isDrawerOpen = useIsSidebarOver();
   const openSidebar = useShellStore((s) => s.openSidebar);
   const isPickerOpen = useOverlayStore((s) => s.open?.kind === "modelPicker");
   const openPicker = useOverlayStore((s) => s.openModelPicker);

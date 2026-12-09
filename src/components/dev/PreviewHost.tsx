@@ -5,6 +5,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
 import { LogBox, Text, View } from "react-native";
 import { PREVIEW } from "@/components/dev/current";
+import { DEVICES, type DeviceFrame } from "@/lib/device/devices";
+import { SimulatedDeviceProvider, useDevice } from "@/lib/device/DeviceProvider";
+import { useShellStore } from "@/lib/stores/shell.store";
 import { resetPreviewFlags } from "@/lib/dev/previewFlags";
 import { useToastStore } from "@/lib/stores/toast.store";
 import type { WindowStores } from "@/lib/contexts/WindowStoresContext";
@@ -31,22 +34,55 @@ interface PreviewModule {
 // Each area file in ./previews exports `previews`, keyed by the frame's exact name.
 const context = require.context("./previews", false, /\.tsx$/);
 
+// `@<device row>/<area>/<frame>` draws the frame as that DEVICES row, e.g. `@iPad Pro 13" landscape/home/Home · empty`.
+function splitDevice(preview: string): { deviceName: string | null; frame: string } {
+  if (!preview.startsWith("@")) return { deviceName: null, frame: preview };
+  const slash = preview.indexOf("/");
+  return { deviceName: preview.slice(1, slash), frame: preview.slice(slash + 1) };
+}
+
 export function PreviewHost(): React.ReactElement {
   resetVolatileStores(useWindowStores());
-  const [area, ...rest] = PREVIEW.split("/");
+  const { deviceName, frame } = splitDevice(PREVIEW);
+  const device = deviceName === null ? null : DEVICES.find((d) => d.name === deviceName);
+  if (device === undefined) {
+    return <PreviewMessage text={`No device "${deviceName ?? ""}". Known: ${DEVICES.map((d) => d.name).join(", ")}`} />;
+  }
+  const [area, ...rest] = frame.split("/");
   const name = rest.join("/");
   const key = context.keys().find((k) => k.endsWith(`/${area}.tsx`));
   const mod = key ? (context(key) as PreviewModule) : undefined;
   const render = mod?.previews?.[name];
   if (!render) {
     const known = mod?.previews ? Object.keys(mod.previews).join(", ") : "no such area";
-    return (
-      <View className="flex-1 items-center justify-center bg-background px-6">
-        <Text className="text-foreground">{`No preview "${PREVIEW}". Known: ${known}`}</Text>
-      </View>
-    );
+    return <PreviewMessage text={`No preview "${frame}". Known: ${known}`} />;
   }
-  return <PreviewQueries key={PREVIEW}>{render()}</PreviewQueries>;
+  const content = <PreviewQueries key={PREVIEW}>{render()}</PreviewQueries>;
+  return device === null ? content : <DeviceStage device={device}>{content}</DeviceStage>;
+}
+
+function PreviewMessage({ text }: { text: string }): React.ReactElement {
+  return (
+    <View className="flex-1 items-center justify-center bg-background px-6">
+      <Text className="text-foreground">{text}</Text>
+    </View>
+  );
+}
+
+// The device's window drawn at its own size, scaled down to fit the simulator's screen and centred on it.
+function DeviceStage({ device, children }: { device: DeviceFrame; children: React.ReactNode }): React.ReactElement {
+  const screen = useDevice().window;
+  const isSidebarHidden = useShellStore((s) => s.isSidebarHidden);
+  const input = React.useMemo(() => ({ ...device.input, isSidebarHidden }), [device, isSidebarHidden]);
+  const { width, height } = device.input.window;
+  const scale = Math.min(screen.width / width, screen.height / height);
+  return (
+    <View className="flex-1 items-center justify-center overflow-hidden bg-fill-secondary">
+      <View className="overflow-hidden" style={{ width, height, transform: [{ scale }] }}>
+        <SimulatedDeviceProvider input={input}>{children}</SimulatedDeviceProvider>
+      </View>
+    </View>
+  );
 }
 
 // A fresh cache per preview that never refetches: seeded data must stay what the frame draws, never the real database.

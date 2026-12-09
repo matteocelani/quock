@@ -4,6 +4,8 @@
 import { useRouter } from "expo-router";
 import { useCallback, useMemo } from "react";
 import { timingsNamed } from "@/lib/design/tokens";
+import { useDevice } from "@/lib/device/DeviceProvider";
+import { isSidebarBeside } from "@/lib/device/resolveLayout";
 import { useShellStore, useShellStoreApi } from "@/lib/stores/shell.store";
 import type { ChatId } from "@/lib/types/ids";
 import { useNotifyAsk } from "@/modules/chat/hooks/useNotifyAsk";
@@ -45,6 +47,8 @@ export function useChatCommands(currentChatId: ChatId | null): ChatCommands {
   const openSidebar = useShellStore((s) => s.openSidebar);
   const closeSidebar = useShellStore((s) => s.closeSidebar);
   const focusChatSearch = useShellStore((s) => s.focusChatSearch);
+  const setSidebarHidden = useShellStore((s) => s.setSidebarHidden);
+  const isBeside = isSidebarBeside(useDevice().sidebar.mode);
   const askToNotify = useNotifyAsk();
   // Navigate first, then close: the new chat mounts behind a panel that still covers the screen, so the slide reveals
   // it already loaded instead of swapping it under the user's eyes.
@@ -68,15 +72,17 @@ export function useChatCommands(currentChatId: ChatId | null): ChatCommands {
     router.replace("/c");
     closeSidebar();
   }, [askToNotify, closeSidebar, currentChatId, router]);
-  // Search waits for the drawer to finish opening, whose arrival puts every keyboard away.
+  // Search waits for a drawer to finish opening, whose arrival puts every keyboard away; a sidebar beside the page
+  // is already there, so it only comes back if hidden.
   const searchChats = useCallback((): void => {
-    if (shell.getState().isSidebarOpen) {
+    if (isBeside) setSidebarHidden(false);
+    if (isBeside || shell.getState().isSidebarOpen) {
       focusChatSearch();
       return;
     }
     openSidebar();
     setTimeout(focusChatSearch, timingsNamed.drawerOpen);
-  }, [focusChatSearch, openSidebar, shell]);
+  }, [focusChatSearch, isBeside, openSidebar, setSidebarHidden, shell]);
   const openSettings = useCallback((): void => {
     router.push("/settings");
   }, [router]);

@@ -251,16 +251,6 @@
         "$type": "number",
         "$value": 4
       },
-      "edgeFade": {
-        "top": {
-          "$type": "number",
-          "$value": 24
-        },
-        "bottom": {
-          "$type": "number",
-          "$value": 56
-        }
-      },
       "libraryGap": {
         "$type": "number",
         "$value": 14
@@ -3145,6 +3135,16 @@
     "headTop": {
       "$type": "number",
       "$value": 14
+    },
+    "edgeFade": {
+      "top": {
+        "$type": "number",
+        "$value": 24
+      },
+      "bottom": {
+        "$type": "number",
+        "$value": 56
+      }
     }
   }
 }

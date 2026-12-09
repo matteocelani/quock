@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { LayoutMetrics } from "@/lib/design/tokens/layout";
 import { currentIdiom } from "@/lib/device/idiom";
 import { resolveLayout } from "@/lib/device/resolveLayout";
-import type { LayoutSpec, Pose } from "@/lib/device/types";
+import type { LayoutInput, LayoutSpec, Pose } from "@/lib/device/types";
 
 const DeviceContext = React.createContext<LayoutSpec | null>(null);
 const FLAT: Pose = { kind: "flat", fold: null };
@@ -39,6 +39,20 @@ export function DeviceProvider({
       }),
     [width, height, top, right, bottom, left, isSidebarHidden],
   );
+  return (
+    <DeviceContext.Provider value={spec}>{children}</DeviceContext.Provider>
+  );
+}
+
+// Lays its subtree out as another device, so a dev preview can draw an iPad, Duo or Mac frame on any simulator.
+export function SimulatedDeviceProvider({
+  input,
+  children,
+}: {
+  input: LayoutInput;
+  children: React.ReactNode;
+}): React.ReactElement {
+  const spec = React.useMemo(() => resolveLayout(input), [input]);
   return (
     <DeviceContext.Provider value={spec}>{children}</DeviceContext.Provider>
   );

@@ -92,7 +92,6 @@ export interface ConsentFooterProps {
   onUseOnDevice: () => void;
   onOpenPrivacy: () => void;
   onOpenTerms: () => void;
-  onLayoutHeight?: (height: number) => void;
 }
 
 // design: 05-onboarding.html#Onboarding · signing in
@@ -108,7 +107,6 @@ export function ConsentFooter({
   onUseOnDevice,
   onOpenPrivacy,
   onOpenTerms,
-  onLayoutHeight,
 }: ConsentFooterProps): React.ReactElement {
   const isStacked = scale.isStacked;
   return (
@@ -116,15 +114,10 @@ export function ConsentFooter({
       gap={isStacked ? 4 : 6}
       className="bg-background"
       style={{
-        position: "absolute",
-        bottom: 0,
-        left: 0,
-        right: 0,
         paddingHorizontal: L.sidePad,
         paddingTop: L.footerTopPad,
         paddingBottom: bottomInset,
       }}
-      onLayout={(e): void => onLayoutHeight?.(e.nativeEvent.layout.height)}
     >
       {errorMessage !== null && !isStacked ? <SignInError message={errorMessage} scale={scale} /> : null}
       <Button
