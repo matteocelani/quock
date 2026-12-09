@@ -66,9 +66,18 @@ const FEATURE_FOLDERS = components("chat", "models", "settings", "onboarding", "
 
 // Import-direction rules that hold at zero today (ARCHITECTURE.md › The levels); the rest is ledgered by
 // scripts/check-imports.cjs. Flat config replaces a rule's options per block, so every block restates the shared ones.
-function restrictedImports(patterns = [], { isDevAllowed = false, isDeviceAllowed = false, isModalAllowed = false } = {}) {
+function restrictedImports(
+  patterns = [],
+  { isDevAllowed = false, isDeviceAllowed = false, isModalAllowed = false, isPrimitiveAllowed = false } = {},
+) {
   return {
-    paths: [...LUCIDE_PATHS, ...RN_PATHS, ...(isDeviceAllowed ? [] : DEVICE_PATHS), ...(isModalAllowed ? [] : [MODAL_PATH])],
+    paths: [
+      ...LUCIDE_PATHS,
+      ...RN_PATHS,
+      ...(isDeviceAllowed ? [] : DEVICE_PATHS),
+      ...(isModalAllowed ? [] : [MODAL_PATH]),
+      ...(isPrimitiveAllowed ? [] : PRIMITIVE_PATHS),
+    ],
     patterns: [...(isDevAllowed ? [] : [DEV_PATTERN]), ...patterns],
   };
 }
