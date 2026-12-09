@@ -26,6 +26,7 @@ import { baseAnimationDurationMs, surfaceSpring } from "@/lib/design/motion";
 import { ATTACHMENT_CHIP_SLIDE_DISTANCE } from "@/modules/chat/constants";
 import { fileLabel } from "@/modules/chat/lib/attachmentLabel";
 import type { PdfTrim } from "@/modules/chat/lib/pdfTrim";
+import { useLayoutMetrics } from "@/lib/device/DeviceProvider";
 
 const STRIP = componentLayout.attachStrip;
 const FILE = STRIP.fileRow;
@@ -126,6 +127,7 @@ export function AttachmentChip({
   isTextTrimmed = false,
 }: AttachmentChipProps): React.ReactElement {
   const colors = useThemeColors();
+  const { bubbleMax } = useLayoutMetrics();
   const isImageChip = isImage ?? (uri !== undefined && uri.length > 0);
   const showThumb = isImageChip && uri !== undefined && uri.length > 0;
   const isInvalid = invalid === true;
@@ -219,7 +221,7 @@ export function AttachmentChip({
           // The row's height is a floor: at accessibility sizes its two lines push it taller instead of being clipped.
           // A sent row never outgrows the bubble it sits over: a long name, or a large text size, middle-truncates instead.
           isSent
-            ? { minHeight: tile, maxWidth: componentLayout.userBubble.maxWidth, paddingVertical: FILE.padY, paddingLeft: FILE.sentPadLeft, paddingRight: FILE.sentPadRight, borderRadius: tileRadius }
+            ? { minHeight: tile, maxWidth: bubbleMax, paddingVertical: FILE.padY, paddingLeft: FILE.sentPadLeft, paddingRight: FILE.sentPadRight, borderRadius: tileRadius }
             : { width: STRIP.fileRowWidth, minHeight: tile, paddingVertical: FILE.padY, paddingLeft: FILE.padLeft, paddingRight: FILE.padRight, borderRadius: tileRadius },
           borderStyle,
         ]}
