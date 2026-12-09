@@ -1,7 +1,10 @@
 import { describe, expect, it } from "@jest/globals";
-import { createOverlayStore } from "@/lib/stores/overlay.store";
-import { createShellStore } from "@/lib/stores/shell.store";
-import { asMessageId } from "@/lib/types/ids";
+import { act, renderHook } from "@testing-library/react-native";
+import React from "react";
+import { WindowStoresContext } from "@/lib/contexts/WindowStoresContext";
+import { createOverlayStore, useCloseChatOverlaysOnLeave, type OverlayStore } from "@/lib/stores/overlay.store";
+import { createWindowStores } from "@/lib/stores/windowStores";
+import { asChatId, asMessageId, type ChatId } from "@/lib/types/ids";
 
 const ANCHOR = { top: 10, bottom: 40, left: 16, width: 300 };
 
@@ -40,11 +43,59 @@ describe("overlay store", () => {
     expect(store.getState().photo).toEqual(photo);
   });
 
-  it("makes separate stores per window", () => {
-    const first = createShellStore();
-    const second = createShellStore();
-    first.getState().openSidebar();
-    expect(first.getState().isSidebarOpen).toBe(true);
-    expect(second.getState().isSidebarOpen).toBe(false);
+  describe("leaving a chat", () => {
+    const A = asChatId("chat-a");
+    const B = asChatId("chat-b");
+
+    function mountChat(chatId: ChatId): { overlay: OverlayStore; switchTo: (next: ChatId) => void; leave: () => void } {
+      const stores = createWindowStores();
+      const wrapper = ({ children }: { children: React.ReactNode }): React.ReactElement =>
+        React.createElement(WindowStoresContext.Provider, { value: stores }, children);
+      const { rerender, unmount } = renderHook((id: ChatId) => useCloseChatOverlaysOnLeave(id), { wrapper, initialProps: chatId });
+      return { overlay: stores.overlay, switchTo: (next): void => rerender(next), leave: unmount };
+    }
+
+    // The notification tap: Sources open under reply 4 in chat A, then the screen moves to chat B.
+    it("closes the Sources sheet, so going back to the reply does not raise it again", () => {
+      const { overlay, switchTo } = mountChat(A);
+      act(() => overlay.getState().openSources(asMessageId(4)));
+      act(() => switchTo(B));
+      expect(overlay.getState().open).toBeNull();
+    });
+
+    it("closes the excerpt menu and drops its tint, and the photo viewer", () => {
+      const { overlay, switchTo } = mountChat(A);
+      act(() => overlay.getState().openExcerptMenu("4:p0", ANCHOR));
+      act(() => switchTo(B));
+      expect(overlay.getState().open).toBeNull();
+      expect(overlay.getState().excerpt.key).toBe("");
+      act(() => overlay.getState().openPhoto({ uri: "file://a.jpg", filename: "a.jpg", sentAt: 1 }));
+      act(() => switchTo(A));
+      expect(overlay.getState().open).toBeNull();
+    });
+
+    it("closes them when the chat screen goes", () => {
+      const { overlay, leave } = mountChat(A);
+      act(() => overlay.getState().openSources(asMessageId(4)));
+      act(() => leave());
+      expect(overlay.getState().open).toBeNull();
+    });
+
+    it("leaves the window's own overlays alone", () => {
+      const { overlay, switchTo } = mountChat(A);
+      act(() => overlay.getState().openModelPicker("current"));
+      act(() => switchTo(B));
+      expect(overlay.getState().open?.kind).toBe("modelPicker");
+      act(() => overlay.getState().openChatMenu());
+      act(() => switchTo(A));
+      expect(overlay.getState().open?.kind).toBe("chatMenu");
+    });
+
+    it("a re-render of the same chat closes nothing", () => {
+      const { overlay, switchTo } = mountChat(A);
+      act(() => overlay.getState().openSources(asMessageId(4)));
+      act(() => switchTo(A));
+      expect(overlay.getState().open).toEqual({ kind: "sources", messageId: asMessageId(4) });
+    });
   });
 });

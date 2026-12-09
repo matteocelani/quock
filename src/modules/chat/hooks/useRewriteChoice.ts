@@ -24,8 +24,9 @@ export interface UseRewriteChoiceArgs {
     content: string,
     options?: RewriteOptions,
   ) => void;
-  // Branches the chat at `upToMessageId`; `resumeContent` is what the new chat sends as soon as it opens.
-  runBranch: (upToMessageId: MessageId, resumeContent: string | null) => void;
+  // Branches the chat at `upToMessageId`; `resumeContent` is what the new chat sends as soon as it opens. False when
+  // the branch was refused.
+  runBranch: (upToMessageId: MessageId, resumeContent: string | null) => boolean;
 }
 
 export interface UseRewriteChoiceResult {
@@ -34,7 +35,8 @@ export interface UseRewriteChoiceResult {
   requestRetry: (assistantMessageId: MessageId) => void;
   requestEdit: (userMessageId: MessageId, content: string) => void;
   confirmDeleteLater: () => void;
-  confirmBranch: () => void;
+  // Whether the branch started.
+  confirmBranch: () => boolean;
   cancel: () => void;
 }
 
@@ -77,19 +79,18 @@ export function useRewriteChoice({
       runEdit(pending.messageId, pending.content, { shouldDeleteLater: true });
     }
   }, [pending, runEdit, runRetry]);
-  const confirmBranch = React.useCallback((): void => {
-    if (pending === null) return;
+  const confirmBranch = React.useCallback((): boolean => {
+    if (pending === null) return false;
     setPending(null);
     if (pending.kind === "edit") {
       // The branch holds the chat up to the edited turn; the new chat then sends the edit in place of it.
-      runBranch(pending.messageId, pending.content);
-      return;
+      return runBranch(pending.messageId, pending.content);
     }
     // The branch holds the chat up to the prompt being re-asked, and the new chat answers it afresh.
     const index = messages.findIndex((m) => m.id === pending.messageId);
     const prompt = index > 0 ? messages[index - 1] : undefined;
-    if (prompt === undefined || prompt.role !== "user") return;
-    runBranch(prompt.id, prompt.content);
+    if (prompt === undefined || prompt.role !== "user") return false;
+    return runBranch(prompt.id, prompt.content);
   }, [messages, pending, runBranch]);
   return {
     kind: pending?.kind ?? null,
