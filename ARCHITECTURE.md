@@ -70,8 +70,8 @@ Each draws one thing and owns its accessibility (role, label, large text, hover 
 `SegmentedControl` · `PillToggle` · `SearchInput` · `TextField` · `Tag` · `Link` · `Avatar` · `Spinner` · `ShimmerText` ·
 `GlassOrb` · `Tile` (`variant` card or fill) · `Backdrop` (an overlay's scrim) · `SignatureAura`
 
-`Link` takes `tone` (accent, muted) and `isInline` for a link inside a sentence; its glyph follows its text. `Text
-variant="code"` is the monospaced body.
+`Link` takes `tone` (accent, muted) and `isInline` for a link inside a sentence; its glyph follows its text. `Text`'s `className` is layout only (flex, self, margin, padding, text-align); ink, family, weight and size are
+`tone`, `variant`, `weight` and `isMonospaced` (check-ledger `text-type-class`). `variant="code"` is the monospaced body.
 
 - **One vocabulary.** `size` (`sm`, `md`, `lg`; `ax` grows automatically), `tone` (`default`, `muted`, `accent`,
   `destructive`), `variant` for shape, booleans `is…`/`has…`, `isOpen` for anything that opens, `onPress` for a press. A prop forwarded unchanged to an RN input keeps RN's
@@ -83,7 +83,7 @@ variant="code"` is the monospaced body.
 
 Atoms put together for one job. Loading, error and empty are built in, not branched by hand.
 
-`Row` presets over `ListRow` (list `sm`/`md`/`lg`, card, inset, fact, notice, sheet, drawer, profile; `preset="notice"`
+`Row` presets over `ListRow` (every preset forwards its ref; list `sm`/`md`/`lg`, card, fact, notice, sheet, drawer, profile; `preset="notice"`
 is the informational row that replaced ListRow's `isNotice`) · `Section` · `ToastCapsule` (`layout/ToastViewport` places
 it) · `StateView` · `AsyncContent` · `Skeleton` · `DeferredSpinner` · `Menu` (`layout/MenuLayer` places it) +
 `MenuBar` · `ConfirmDialog` · `ActionSheet` (the cards; `layout/ActionSheetPresenter` presents them) · `Chip` (filter,
