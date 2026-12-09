@@ -55,9 +55,20 @@ function readLedger(file) {
   }
 }
 
+// `--move old=new` (repeatable) names a moved or renamed file, so --write carries its entry over instead of adding one.
+function readMoves(argv = process.argv) {
+  const moves = new Map();
+  argv.forEach((arg, i) => {
+    const value = arg === "--move" ? argv[i + 1] : arg.startsWith("--move=") ? arg.slice("--move=".length) : null;
+    const [from, to] = value?.split("=") ?? [];
+    if (from && to) moves.set(from, to);
+  });
+  return moves;
+}
+
 function writeLedger(file, data) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(data, null, 2) + "\n");
 }
 
-module.exports = { ROOT, ts, listSourceFiles, toRel, readSource, parse, lineOf, isTestFile, readLedger, writeLedger };
+module.exports = { ROOT, ts, listSourceFiles, toRel, readSource, parse, lineOf, isTestFile, readLedger, readMoves, writeLedger };

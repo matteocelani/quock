@@ -11,7 +11,6 @@ export interface NativeTextStyle {
 
 // Numeric mirrors of Tailwind's iOS ramp for native text and input styles.
 export const typeRamp = {
-  largeTitle: { fontSize: 34, lineHeight: 41 },
   title2: { fontSize: 22, lineHeight: 28 },
   title3: { fontSize: 20, lineHeight: 25 },
   headline: { fontSize: 17, lineHeight: 22 },

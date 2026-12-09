@@ -28,6 +28,12 @@ const RN_PATHS = [
     importNames: ["Dimensions"],
     message: "The window belongs to src/lib/device/: read it through the device model, never Dimensions.",
   },
+  {
+    // `RN.Text` and `RN.Platform` through a default binding would pass every name-based rule here.
+    name: "react-native",
+    importNames: ["default"],
+    message: "Import react-native by name (`import { View } from \"react-native\"`): a default or namespace binding hides what is used.",
+  },
 ];
 // Window, insets and platform belong to the device model (ARCHITECTURE.md › 0); lib/device and layout/ read them.
 const DEVICE_PATHS = [
@@ -54,6 +60,11 @@ const PRIMITIVE_PATHS = [
     name: "react-native",
     importNames: ["Text", "Pressable"],
     message: "Draw text and presses with the atoms in src/components/ui/ (Text, Heading, Pressable, Button).",
+  },
+  {
+    name: "react-native-gesture-handler",
+    importNames: ["Pressable", "TouchableOpacity", "TouchableHighlight", "TouchableWithoutFeedback", "TouchableNativeFeedback"],
+    message: "Draw presses with the atoms in src/components/ui/ (Pressable, Button); gestures stay on GestureDetector.",
   },
 ];
 const DEV_PATTERN = {
