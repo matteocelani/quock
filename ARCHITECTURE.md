@@ -125,7 +125,7 @@ count updates the ledger in the same commit.
 | --- | --- |
 | Import direction, views reading `lib/db`, modules importing UI | `node scripts/check-imports.cjs` |
 | react-native primitives outside `ui/`; window, inset or `Platform` reads outside `lib/device` and `layout/`; `Modal` outside `layout/Presenter` | ESLint `no-restricted-imports` |
-| Hand-written patterns (styled `<Text>`, `flex-row` + `gap`, numeric `style`, hand-made buttons) | `node scripts/check-ledger.cjs` |
+| Hand-written patterns (styled `<Text>`, `flex-row` + `gap`, numeric `style`) | `node scripts/check-ledger.cjs` |
 | Files over 300 lines, platform checks, copy that names a device | `node scripts/check-ledger.cjs` |
 | Every DESIGN.md device has a `resolveLayout` test case, named exactly as its DESIGN.md › Devices row | `node scripts/check-ledger.cjs` |
 | Unused design tokens; stale generated tokens; the screen catalogue | `design/scripts/check-tokens.cjs` · `export-tokens.cjs --check` · `catalogue.cjs --check` |
