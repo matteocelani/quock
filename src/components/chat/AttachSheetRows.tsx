@@ -3,7 +3,7 @@
 import React from "react";
 import { View } from "react-native";
 import type { LucideIcon } from "lucide-react-native";
-import { ListRow } from "@/components/patterns/ListRow";
+import { Row } from "@/components/patterns/Row";
 import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
 import { Switch } from "@/components/ui/Switch";
@@ -70,7 +70,8 @@ function ThinkingRowImpl({ icon: IconComponent, isOn, isDisabled, subtitle, onTo
   const row = componentLayout.listSection;
   const box = isLarge ? row.iconTileLarge : row.iconTile;
   return (
-    <ListRow
+    <Row
+      preset="sheet"
       // On the panel's fill the icon box takes the card surface, as the frames draw it.
       leading={
         <View
@@ -82,7 +83,6 @@ function ThinkingRowImpl({ icon: IconComponent, isOn, isDisabled, subtitle, onTo
       }
       label="Thinking"
       subtitle={subtitle}
-      bodyGap={panel.rowBodyGap}
       tone={isDisabled ? "muted" : "default"}
       trailing={<Switch isOn={isOn} onValueChange={onToggle} isDisabled={isDisabled} accessibilityLabel="Thinking" testID="attach-think-switch" />}
     />

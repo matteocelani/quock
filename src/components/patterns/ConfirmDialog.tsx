@@ -1,8 +1,9 @@
-// Absolute-overlay dialog — render inside a Sheet `overlays` slot so `inset-0` resolves to the full display.
+// Absolute-overlay dialog, centred in the alert region — render it over the whole window (a Sheet `overlays` slot,
+// a page's overlays, or a Presenter) so the region lines up with the display.
 
 import clsx from "clsx";
 import React, { useEffect } from "react";
-import { BackHandler, Pressable as RNPressable, TextInput, View } from "react-native";
+import { BackHandler, TextInput, View } from "react-native";
 import CircleX from "lucide-react-native/icons/circle-x";
 import Animated, {
   FadeIn,
@@ -12,8 +13,10 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import { baseAnimationDurationMs, surfaceSpring } from "@/lib/design/motion";
+import { Backdrop } from "@/components/ui/Backdrop";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
@@ -107,8 +110,15 @@ export function ConfirmDialog({
   const { resolved } = useTheme();
   const colors = useThemeColors();
   const field = componentLayout.alertDialog.field;
-  // Sized from the alert region; centring stays with the parent, which shrinks above the keyboard (OverlayHost will own it).
-  const alertWidth = useDevice().regions.alert.width;
+  const { regions, window } = useDevice();
+  const { alert } = regions;
+  // An alert that types rides above the keyboard: the layer and the alert region end where the keyboard begins.
+  const { height: keyboardOffset } = useReanimatedKeyboardAnimation();
+  const hasInput = onChangeInput !== undefined;
+  const layerStyle = useAnimatedStyle(() => ({ bottom: hasInput ? -keyboardOffset.value : 0 }));
+  const regionStyle = useAnimatedStyle(() => ({
+    height: Math.min(alert.y + alert.height, window.height + (hasInput ? keyboardOffset.value : 0)) - alert.y,
+  }));
   // Card scales from motion.scaleDialogFrom to 1 on a spring, giving the modal a confident pop on entrance.
   const scale = useSharedValue(isOpen ? 1 : motion.scaleDialogFrom);
   const cardOpacity = useSharedValue(isOpen ? 1 : 0);
@@ -149,135 +159,136 @@ export function ConfirmDialog({
     <Animated.View
       entering={FadeIn.duration(baseAnimationDurationMs)}
       exiting={FadeOut.duration(baseAnimationDurationMs)}
-      className="absolute inset-0 items-center justify-center px-6"
-      style={{ zIndex: zLayer.dialog }}
+      className="absolute left-0 right-0 top-0"
+      style={[{ zIndex: zLayer.dialog }, layerStyle]}
       pointerEvents="auto"
       // On the card this only hid the scrim; the sheet behind stayed in the VoiceOver tree.
       accessibilityViewIsModal
       accessibilityLiveRegion="polite"
       testID={testID}
     >
-      <RNPressable
-        accessibilityRole="button"
-        accessibilityLabel="Dismiss dialog"
-        onPress={onCancel}
-        className="absolute inset-0 bg-scrim"
-      />
+      <Backdrop tone="alert" onPress={onCancel} accessibilityLabel="Dismiss dialog" />
       <Animated.View
-        // §11 alert carries the Sheet's shadow ring; it sits on this unclipped wrapper (radius matched so the hairline hugs the card curve) because the inner `overflow: hidden` card would clip it.
-        style={[
-          {
-            width: "100%",
-            maxWidth: Math.min(
-              Math.max(
-                alertWidth * componentLayout.alertDialog.widthRatio,
-                componentLayout.alertDialog.widthMin,
-              ),
-              componentLayout.alertDialog.widthMax,
-            ),
-            borderRadius: componentLayout.alertDialog.cornerRadius,
-            boxShadow: boxShadow.sheet[resolved],
-          },
-          cardAnimatedStyle,
-        ]}
+        className="absolute items-center justify-center px-6"
+        style={[{ left: alert.x, top: alert.y, width: alert.width }, regionStyle]}
         pointerEvents="box-none"
       >
-        {/* Near-opaque card material — iOS 27 alerts stay readable over any underlying content (sheets, screens, photos); a frosted blur inside a Modal added weight without payoff. */}
-        <View
-          className="bg-surface-raised-card"
-          style={{
-            borderRadius: componentLayout.alertDialog.cornerRadius,
-            overflow: "hidden",
-          }}
+        <Animated.View
+          // §11 alert carries the Sheet's shadow ring; it sits on this unclipped wrapper (radius matched so the hairline hugs the card curve) because the inner `overflow: hidden` card would clip it.
+          style={[
+            {
+              width: "100%",
+              maxWidth: Math.min(
+                Math.max(
+                  alert.width * componentLayout.alertDialog.widthRatio,
+                  componentLayout.alertDialog.widthMin,
+                ),
+                componentLayout.alertDialog.widthMax,
+              ),
+              borderRadius: componentLayout.alertDialog.cornerRadius,
+              boxShadow: boxShadow.sheet[resolved],
+            },
+            cardAnimatedStyle,
+          ]}
+          pointerEvents="box-none"
         >
-          <View style={{ padding: componentLayout.alertDialog.padding }}>
-            {/* §11 text block spacing is exact pt from tokens — stock pt-2/mt-1/mt-4 silently miss the extracted values at the 14px rem. */}
-            <View
-              style={{
-                paddingTop: componentLayout.alertDialog.blockPaddingTop,
-                paddingHorizontal: componentLayout.alertDialog.blockPaddingX,
-                paddingBottom:
-                  onChangeInput === undefined
-                    ? componentLayout.alertDialog.blockPaddingBottom
-                    : componentLayout.alertDialog.blockGap,
-                gap: componentLayout.alertDialog.blockGap,
-              }}
-            >
-              <Text variant="headline" className="text-center" numberOfLines={titleLines}>
-                {title}
-              </Text>
-              {message !== undefined ? (
-                <Text variant="subhead" tone="muted" className="text-center">
-                  {message}
-                </Text>
-              ) : null}
-            </View>
-            {/* Outside the text block on purpose: Apple lines the field up with the action row. One line on the
-                tertiary fill, focused as the alert opens, with a clear button while it holds text, as drawn. */}
-            {onChangeInput !== undefined ? (
-              <HStack
-                className="bg-fill-tertiary"
+          {/* Near-opaque card material — iOS 27 alerts stay readable over any underlying content (sheets, screens, photos); a frosted blur inside a Modal added weight without payoff. */}
+          <View
+            className="bg-surface-raised-card"
+            style={{
+              borderRadius: componentLayout.alertDialog.cornerRadius,
+              overflow: "hidden",
+            }}
+          >
+            <View style={{ padding: componentLayout.alertDialog.padding }}>
+              {/* §11 text block spacing is exact pt from tokens — stock pt-2/mt-1/mt-4 silently miss the extracted values at the 14px rem. */}
+              <View
                 style={{
-                  height: field.height,
-                  borderRadius: field.radius,
-                  paddingLeft: field.padLeft,
-                  paddingRight: field.padRight,
-                  gap: field.gap,
-                  marginTop: field.gapAbove - componentLayout.alertDialog.blockGap,
-                  marginBottom: field.gapBelow,
+                  paddingTop: componentLayout.alertDialog.blockPaddingTop,
+                  paddingHorizontal: componentLayout.alertDialog.blockPaddingX,
+                  paddingBottom:
+                    onChangeInput === undefined
+                      ? componentLayout.alertDialog.blockPaddingBottom
+                      : componentLayout.alertDialog.blockGap,
+                  gap: componentLayout.alertDialog.blockGap,
                 }}
               >
-                <TextInput
-                  value={inputValue ?? ""}
-                  onChangeText={onChangeInput}
-                  placeholder={inputPlaceholder}
-                  placeholderTextColor={colors.labelTertiary}
-                  {...(inputMaxLength !== undefined ? { maxLength: inputMaxLength } : {})}
-                  {...(isSubmitOnDone
-                    ? {
-                        returnKeyType: "done" as const,
-                        enablesReturnKeyAutomatically: true,
-                        onSubmitEditing: (): void => {
-                          if (!isConfirmDisabled) onConfirm();
-                        },
-                      }
-                    : {})}
-                  autoCapitalize="sentences"
-                  autoFocus
-                  selectTextOnFocus={false}
-                  cursorColor={colors.primary}
-                  selectionColor={colors.primary}
-                  className="flex-1 font-sans text-body text-foreground"
-                  testID="confirm-dialog-input"
-                />
-                {(inputValue ?? "").length > 0 ? (
-                  <Pressable
-                    onPress={(): void => onChangeInput("")}
-                    hasHaptic={false}
-                    accessibilityLabel="Clear text"
-                    testID="confirm-dialog-input-clear"
-                  >
-                    <Icon icon={CircleX} size="lg" color={colors.labelTertiary} />
-                  </Pressable>
+                <Text variant="headline" className="text-center" numberOfLines={titleLines}>
+                  {title}
+                </Text>
+                {message !== undefined ? (
+                  <Text variant="subhead" tone="muted" className="text-center">
+                    {message}
+                  </Text>
                 ) : null}
-              </HStack>
-            ) : null}
-            <View
-              className={actionLayout === "stacked" ? undefined : "flex-row"}
-              style={{ gap: componentLayout.alertDialog.buttonGap }}
-            >
-              {actionLayout === "stacked" ? null : cancelAction}
-              <AlertAction
-                label={confirmLabel}
-                onPress={onConfirm}
-                isDisabled={isConfirmDisabled}
-                isStacked={actionLayout === "stacked"}
-                ink={tone === "destructive" ? "destructive" : "onAccent"}
-              />
-              {actionLayout === "stacked" ? cancelAction : null}
+              </View>
+              {/* Outside the text block on purpose: Apple lines the field up with the action row. One line on the
+                  tertiary fill, focused as the alert opens, with a clear button while it holds text, as drawn. */}
+              {onChangeInput !== undefined ? (
+                <HStack
+                  className="bg-fill-tertiary"
+                  style={{
+                    height: field.height,
+                    borderRadius: field.radius,
+                    paddingLeft: field.padLeft,
+                    paddingRight: field.padRight,
+                    gap: field.gap,
+                    marginTop: field.gapAbove - componentLayout.alertDialog.blockGap,
+                    marginBottom: field.gapBelow,
+                  }}
+                >
+                  <TextInput
+                    value={inputValue ?? ""}
+                    onChangeText={onChangeInput}
+                    placeholder={inputPlaceholder}
+                    placeholderTextColor={colors.labelTertiary}
+                    {...(inputMaxLength !== undefined ? { maxLength: inputMaxLength } : {})}
+                    {...(isSubmitOnDone
+                      ? {
+                          returnKeyType: "done" as const,
+                          enablesReturnKeyAutomatically: true,
+                          onSubmitEditing: (): void => {
+                            if (!isConfirmDisabled) onConfirm();
+                          },
+                        }
+                      : {})}
+                    autoCapitalize="sentences"
+                    autoFocus
+                    selectTextOnFocus={false}
+                    cursorColor={colors.primary}
+                    selectionColor={colors.primary}
+                    className="flex-1 font-sans text-body text-foreground"
+                    testID="confirm-dialog-input"
+                  />
+                  {(inputValue ?? "").length > 0 ? (
+                    <Pressable
+                      onPress={(): void => onChangeInput("")}
+                      hasHaptic={false}
+                      accessibilityLabel="Clear text"
+                      testID="confirm-dialog-input-clear"
+                    >
+                      <Icon icon={CircleX} size="lg" color={colors.labelTertiary} />
+                    </Pressable>
+                  ) : null}
+                </HStack>
+              ) : null}
+              <View
+                className={actionLayout === "stacked" ? undefined : "flex-row"}
+                style={{ gap: componentLayout.alertDialog.buttonGap }}
+              >
+                {actionLayout === "stacked" ? null : cancelAction}
+                <AlertAction
+                  label={confirmLabel}
+                  onPress={onConfirm}
+                  isDisabled={isConfirmDisabled}
+                  isStacked={actionLayout === "stacked"}
+                  ink={tone === "destructive" ? "destructive" : "onAccent"}
+                />
+                {actionLayout === "stacked" ? cancelAction : null}
+              </View>
             </View>
           </View>
-        </View>
+        </Animated.View>
       </Animated.View>
     </Animated.View>
   );

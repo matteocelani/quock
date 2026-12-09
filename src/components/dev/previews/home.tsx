@@ -473,7 +473,7 @@ export const previews: Record<string, () => React.ReactElement> = {
   ),
   "Home · drop image": () => <HomeScene isDropTarget overlay={<DraggedPhoto />} />,
   "Home · photo viewer": () => (
-    <WithArt render={(a) => <PhotoViewer visible uri={a.lake} filename="lake.jpg" stamp="Today, 9:41 AM" onClose={noop} />} />
+    <WithArt render={(a) => <PhotoViewer isOpen uri={a.lake} filename="lake.jpg" stamp="Today, 9:41 AM" onClose={noop} />} />
   ),
   "Home · local model": () => <HomeScene model={{ name: "qwen3.5:0.8b", isOnDevice: true }} />,
   "Home · no model": () => <HomeScene model={null} />,

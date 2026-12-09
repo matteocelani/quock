@@ -16,27 +16,34 @@ import { componentLayout } from "@/lib/design/tokens";
 import { useChats } from "@/modules/chat/hooks/useChats";
 import { useIsNewChat } from "@/modules/chat/hooks/useIsNewChat";
 import { useChatActions } from "@/modules/chat/hooks/useChatActions";
+import { CHAT_COMMANDS } from "@/modules/chat/hooks/useChatCommands";
+import { useChatRowActions } from "@/modules/chat/hooks/useChatRowActions";
 import { useDeleteChatWithUndo } from "@/modules/chat/hooks/useDeleteChatWithUndo";
 import type { ChatId } from "@/lib/types/ids";
 
 export interface ChatActionsMenuProps {
-  visible: boolean;
+  isOpen: boolean;
   chatId: ChatId;
   onClose: () => void;
   // Called after a delete lands, so the route can leave the chat that no longer exists.
   onDeleted: () => void;
 }
 
-export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatActionsMenuProps): React.ReactElement | null {
+export function ChatActionsMenu({ isOpen, chatId, onClose, onDeleted }: ChatActionsMenuProps): React.ReactElement | null {
   const { insets } = useDevice();
   const { data: chats } = useChats();
   const actions = useChatActions();
-  const [isRenaming, setIsRenaming] = React.useState<boolean>(false);
-  const [renameValue, setRenameValue] = React.useState<string>("");
   const deleteChat = useDeleteChatWithUndo();
+  const { rename } = useChatRowActions<null>({
+    onPin: actions.setPinned,
+    onDelete: deleteChat,
+    onRename: actions.rename,
+    onShare: actions.share,
+  });
+  const cancelRename = rename.cancel;
   React.useEffect(() => {
-    setIsRenaming(false);
-  }, [chatId]);
+    cancelRename();
+  }, [chatId, cancelRename]);
   const isPinned = chats?.find((c) => c.id === chatId)?.isPinned === true;
   const isEmpty = useIsNewChat(chatId);
   const handlePin = useCallback((): void => {
@@ -47,17 +54,11 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
     onClose();
     actions.share(chatId);
   }, [actions, chatId, onClose]);
+  const startRename = rename.start;
   const handleRename = useCallback((): void => {
     onClose();
-    setRenameValue(chats?.find((c) => c.id === chatId)?.title ?? "");
-    setIsRenaming(true);
-  }, [chatId, chats, onClose]);
-  const trimmedRename = renameValue.trim();
-  const confirmRename = useCallback((): void => {
-    if (trimmedRename.length === 0) return;
-    setIsRenaming(false);
-    actions.rename(chatId, trimmedRename);
-  }, [actions, chatId, trimmedRename]);
+    startRename({ id: chatId, title: chats?.find((c) => c.id === chatId)?.title ?? "" });
+  }, [chatId, chats, onClose, startRename]);
   const handleDelete = useCallback((): void => {
     onClose();
     deleteChat(chatId);
@@ -68,37 +69,35 @@ export function ChatActionsMenu({ visible, chatId, onClose, onDeleted }: ChatAct
   return (
     <>
       <MenuLayer
-        isOpen={visible}
+        isOpen={isOpen}
         anchor={{ top: capsuleTop, bottom: capsuleTop + header.orbHeight, left: 0, width: 0 }}
         gap={componentLayout.menu.nearGap}
         edge={{ right: header.sidePad }}
         sections={
           isEmpty
-            ? [[{ label: "Rename…", icon: Pencil, onPress: handleRename }]]
+            ? [[{ label: CHAT_COMMANDS.rename.label, icon: Pencil, onPress: handleRename }]]
             : [
                 [
-                  { label: "Share…", icon: ShareIcon, onPress: handleShare },
-                  { label: "Rename…", icon: Pencil, onPress: handleRename },
-                  { label: isPinned ? "Unpin" : "Pin", icon: isPinned ? PinOff : Pin, onPress: handlePin },
+                  { label: CHAT_COMMANDS.share.label, icon: ShareIcon, onPress: handleShare },
+                  { label: CHAT_COMMANDS.rename.label, icon: Pencil, onPress: handleRename },
+                  { label: CHAT_COMMANDS[isPinned ? "unpin" : "pin"].label, icon: isPinned ? PinOff : Pin, onPress: handlePin },
                 ],
-                [{ label: "Delete Chat", icon: Trash2, onPress: handleDelete, tone: "destructive" }],
+                [{ label: CHAT_COMMANDS.delete.label, icon: Trash2, onPress: handleDelete, tone: "destructive" }],
               ]
         }
         onClose={onClose}
         testID="chat-actions-menu"
       />
       <ConfirmDialog
-        isOpen={isRenaming}
+        isOpen={rename.isOpen}
         title="Rename chat"
         confirmLabel="Rename"
-        isConfirmDisabled={trimmedRename.length === 0}
-        inputValue={renameValue}
-        onChangeInput={setRenameValue}
+        isConfirmDisabled={rename.isConfirmDisabled}
+        inputValue={rename.value}
+        onChangeInput={rename.setValue}
         inputPlaceholder="Chat title"
-        onConfirm={confirmRename}
-        onCancel={(): void => {
-          setIsRenaming(false);
-        }}
+        onConfirm={rename.confirm}
+        onCancel={rename.cancel}
       />
     </>
   );

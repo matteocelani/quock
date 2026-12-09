@@ -2,7 +2,7 @@
 // is a Modal in its own window, and the panel must share the page's gesture and stay under its toasts.
 
 import React, { useCallback, useEffect, useRef } from "react";
-import { Pressable as RNPressable, StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   clamp,
@@ -14,8 +14,9 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { Backdrop } from "@/components/ui/Backdrop";
 import { boxShadow, componentLayout, timingsNamed, zLayer } from "@/lib/design/tokens";
-import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
+import { useTheme } from "@/lib/theme/ThemeContext";
 import { decelerateEasing, sheetSpring } from "@/lib/design/motion";
 
 export interface DrawerProps {
@@ -37,7 +38,6 @@ export function Drawer({
   children,
 }: DrawerProps): React.ReactElement {
   const { resolved } = useTheme();
-  const colors = useThemeColors();
   const { drawer } = componentLayout;
   // Reduce Motion: the panel crossfades in place instead of sliding (70-system behaviour spec).
   const isReduced = useReducedMotion();
@@ -115,23 +115,19 @@ export function Drawer({
       ? { opacity: progress.value, transform: [{ translateX: 0 }] }
       : { opacity: 1, transform: [{ translateX: (progress.value - 1) * panelWidth }] },
   );
-  const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
 
   return (
     <GestureDetector gesture={pan}>
       <View className="flex-1 bg-background">
         {children}
         {isPinned ? null : (
-          <Animated.View
-            pointerEvents={isOpen ? "auto" : "none"}
-            style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrimSheet, zIndex: zLayer.drawer }, scrimStyle]}
-          >
-            <RNPressable
-              style={StyleSheet.absoluteFill}
-              onPress={() => onOpenChange(false)}
-              accessibilityLabel="Close chats"
-            />
-          </Animated.View>
+          <Backdrop
+            progress={progress}
+            isInteractive={isOpen}
+            zIndex={zLayer.drawer}
+            onPress={() => onOpenChange(false)}
+            accessibilityLabel="Close chats"
+          />
         )}
         <Animated.View
           className="bg-surface-raised"

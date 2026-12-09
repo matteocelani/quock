@@ -1,5 +1,5 @@
 // Places the top-most queued toast from `useToastStore`: under the floating header in chat, under the safe area over a
-// sheet, across the drawer while it is open. Mounted once in `_layout.tsx`, and once inside each sheet's Modal.
+// sheet, across the drawer while it is open. Mounted once by the window's OverlayHost, and once in each presented sheet.
 
 import React, { useCallback, useEffect, useState } from "react";
 import { AccessibilityInfo, type AccessibilityActionEvent } from "react-native";

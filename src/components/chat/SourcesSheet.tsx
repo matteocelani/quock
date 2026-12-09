@@ -9,7 +9,7 @@ import Globe from "lucide-react-native/icons/globe";
 import X from "lucide-react-native/icons/x";
 import { isIOS } from "@/lib/device/platform";
 import { IconButton } from "@/components/ui/IconButton";
-import { ListRow } from "@/components/patterns/ListRow";
+import { Row } from "@/components/patterns/Row";
 import { Section } from "@/components/patterns/Section";
 import { Sheet } from "@/components/layout/Sheet";
 import { SheetHeader } from "@/components/layout/SheetHeader";
@@ -23,12 +23,11 @@ import { domainOf } from "@/modules/chat/lib/sources";
 const LOGO_SIZE = 36;
 const LOGO_RADIUS = 11;
 const LOGO_STROKE = 1.9;
-const ROW_BODY_GAP = 1;
 const LINK_MENU = ["Open", "Copy Link", "Share…", "Cancel"] as const;
 const LIST_PAD_BOTTOM = 34;
 
 export interface SourcesSheetProps {
-  visible: boolean;
+  isOpen: boolean;
   sources: readonly DbMessageSource[];
   onClose: () => void;
 }
@@ -72,7 +71,8 @@ function SourceRow({ source }: SourceRowProps): React.ReactElement {
   }, [source.url]);
   const domain = domainOf(source.url);
   return (
-    <ListRow
+    <Row
+      preset="sheet"
       leading={
         // The site tile (.q-logo-md): a raised tile with a hairline, larger than a settings icon tile.
         <View
@@ -92,7 +92,6 @@ function SourceRow({ source }: SourceRowProps): React.ReactElement {
       subtitle={domain}
       titleLines={2}
       subtitleLines={1}
-      bodyGap={ROW_BODY_GAP}
       onPress={open}
       onLongPress={(): void => openLinkMenu(source.url, open)}
       accessibilityLabel={`${source.title}, ${domain}`}
@@ -103,13 +102,13 @@ function SourceRow({ source }: SourceRowProps): React.ReactElement {
 
 // design: 20-conversation.html#Conversation · sources sheet
 function SourcesSheetImpl({
-  visible,
+  isOpen,
   sources,
   onClose,
 }: SourcesSheetProps): React.ReactElement {
   return (
     // The frame keeps the thread sharp under the scrim, so the chips stay legible behind the list they open.
-    <Sheet isOpen={visible} onClose={onClose} snapPoints={[SOURCES_SHEET_SNAP, SOURCES_SHEET_SNAP_LARGE]} isScrimBlurred={false} hasGrabber>
+    <Sheet isOpen={isOpen} onClose={onClose} snapPoints={[SOURCES_SHEET_SNAP, SOURCES_SHEET_SNAP_LARGE]} isScrimBlurred={false} hasGrabber>
       <SheetPage
         gap={sheetPrimitive.grabberGap}
         header={

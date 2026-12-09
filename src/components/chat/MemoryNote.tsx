@@ -2,15 +2,12 @@
 
 import React from "react";
 import { View } from "react-native";
-import { HStack } from "@/components/ui/HStack";
-import { Pressable } from "@/components/ui/Pressable";
-import { Text } from "@/components/ui/Text";
+import { InlineNote } from "@/components/patterns/InlineNote";
+import { Link } from "@/components/ui/Link";
 import type { DbMemoryChange } from "@/lib/db/types";
 
 const NOTE_MIN_HEIGHT = 24;
 const LINK_GAP = 6;
-// The 24pt line lifted to the 44pt minimum target, so Undo and Manage stay quiet links yet easy to hit.
-const LINK_HIT_SLOP = { top: 10, bottom: 10, left: 4, right: 4 } as const;
 
 export interface MemoryNoteProps {
   change: DbMemoryChange;
@@ -31,37 +28,30 @@ function MemoryNoteImpl({
   onManage,
 }: MemoryNoteProps): React.ReactElement {
   return (
-    <HStack gap={LINK_GAP} style={{ minHeight: NOTE_MIN_HEIGHT }} testID="memory-note">
-      <Text variant="caption1" tone="muted" className="flex-1" numberOfLines={2}>
-        {memoryNoteLabel(change)}
-      </Text>
-      <Pressable
-        onPress={(): void => onUndo(change)}
-        scale={1}
-        accessibilityLabel="Undo"
-        hitSlop={LINK_HIT_SLOP}
-        testID="memory-undo"
-      >
-        <View style={{ paddingHorizontal: LINK_GAP }}>
-          <Text variant="caption1" weight="semibold" tone="accent">
-            Undo
-          </Text>
-        </View>
-      </Pressable>
-      <Pressable
-        onPress={onManage}
-        scale={1}
-        accessibilityLabel="Manage memory"
-        hitSlop={LINK_HIT_SLOP}
-        testID="memory-manage"
-      >
-        <View style={{ paddingLeft: LINK_GAP }}>
-          <Text variant="caption1" weight="semibold" tone="accent">
-            Manage
-          </Text>
-        </View>
-      </Pressable>
-    </HStack>
+    <View className="justify-center" style={{ minHeight: NOTE_MIN_HEIGHT }} testID="memory-note">
+      <InlineNote
+        text={memoryNoteLabel(change)}
+        variant="caption1"
+        gap={LINK_GAP}
+        isFilling
+        numberOfLines={2}
+        trailing={
+          <>
+            {/* The links' own padding keeps the frame's spacing: 12 from the text, 18 between them. */}
+            <View style={{ paddingHorizontal: LINK_GAP }}>
+              <Link variant="caption1" onPress={(): void => onUndo(change)} testID="memory-undo">
+                Undo
+              </Link>
+            </View>
+            <View style={{ paddingLeft: LINK_GAP }}>
+              <Link variant="caption1" onPress={onManage} accessibilityLabel="Manage memory" testID="memory-manage">
+                Manage
+              </Link>
+            </View>
+          </>
+        }
+      />
+    </View>
   );
 }
 

@@ -3,7 +3,7 @@
 
 import { BlurView } from "expo-blur";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { BackHandler, Modal, Pressable as RNPressable, StyleSheet, View } from "react-native";
+import { BackHandler, StyleSheet, View } from "react-native";
 import Animated, {
   cancelAnimation,
   runOnJS,
@@ -12,7 +12,9 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { Presenter } from "@/components/layout/Presenter";
 import { estimateMenuHeight, Menu, useMenuWidth, type MenuAction, type MenuSection } from "@/components/patterns/Menu";
+import { Backdrop } from "@/components/ui/Backdrop";
 import { springEasing, surfaceSpring } from "@/lib/design/motion";
 import { componentLayout, timings, zLayer } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
@@ -158,14 +160,9 @@ export function MenuLayer({ isOpen, isModal = false, onClose, testID, ...content
       accessibilityViewIsModal
       testID={testID}
     >
-      <RNPressable
-        style={StyleSheet.absoluteFill}
-        onPress={onClose}
-        accessibilityRole="button"
-        accessibilityLabel="Close menu"
-      >
+      <Backdrop tone="clear" progress={progress} onPress={onClose} accessibilityLabel="Close menu">
         {backdrop === "none" ? null : (
-          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, fadeStyle]}>
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
             <BlurView intensity={M.backdropBlur} tint="default" style={StyleSheet.absoluteFill} />
             {backdrop === "dimOverSheet" ? (
               <>
@@ -175,9 +172,9 @@ export function MenuLayer({ isOpen, isModal = false, onClose, testID, ...content
             ) : (
               <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrimSheet }]} />
             )}
-          </Animated.View>
+          </View>
         )}
-      </RNPressable>
+      </Backdrop>
       {shown.preview !== undefined ? (
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { transform: [{ translateY: previewShift }] }, fadeStyle]}>
           {shown.preview}
@@ -202,8 +199,8 @@ export function MenuLayer({ isOpen, isModal = false, onClose, testID, ...content
   );
   if (!isModal) return layer;
   return (
-    <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={onClose}>
+    <Presenter isOpen onRequestClose={onClose}>
       {layer}
-    </Modal>
+    </Presenter>
   );
 }

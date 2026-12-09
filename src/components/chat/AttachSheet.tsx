@@ -32,7 +32,7 @@ import type { ChatId } from "@/lib/types/ids";
 import { ATTACHMENT_SELECTION_LIMIT } from "@/modules/chat/constants";
 
 export interface AttachPanelProps {
-  visible: boolean;
+  isOpen: boolean;
   onClose: () => void;
   onAttach: (file: UiAttachment) => void;
   // Attachments already on the composer draft — handlers cap new picks against this so the running total never exceeds ATTACHMENT_SELECTION_LIMIT (selectionLimit only bounds a single pick session).
@@ -41,7 +41,7 @@ export interface AttachPanelProps {
 }
 
 export function AttachPanel({
-  visible,
+  isOpen,
   onClose,
   onAttach,
   currentCount,
@@ -193,7 +193,7 @@ export function AttachPanel({
       console.warn("AttachSheet: document picker failed", err);
     }
   }, [currentCount, onAttach, onClose, toast]);
-  if (!visible) return null;
+  if (!isOpen) return null;
   const run = (handler: () => Promise<void>, name: string): void => {
     handler().catch((err: unknown) => {
       console.error(`AttachPanel: ${name} handler crashed`, err);

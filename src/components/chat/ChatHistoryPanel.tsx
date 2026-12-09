@@ -3,13 +3,13 @@
 import React, { useCallback, useState } from "react";
 import { ChatHistoryView } from "@/components/chat/ChatHistoryView";
 import { useIsSidebarShown } from "@/components/layout/AppShell";
-import { useRouter } from "expo-router";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { useChats } from "@/modules/chat/hooks/useChats";
 import { useDeleteChatWithUndo } from "@/modules/chat/hooks/useDeleteChatWithUndo";
 import { useListMessageHits } from "@/modules/chat/hooks/useListMessageHits";
 import { toAsyncStatus } from "@/lib/hooks/asyncStatus";
 import { useChatActions } from "@/modules/chat/hooks/useChatActions";
+import { useChatCommands } from "@/modules/chat/hooks/useChatCommands";
 import { useSweepEmptyChats } from "@/modules/chat/hooks/useSweepEmptyChats";
 import type { ChatId } from "@/lib/types/ids";
 import type { SearchHitTarget } from "@/modules/chat/types";
@@ -32,7 +32,7 @@ export function ChatHistoryPanel({
   const deleteWithUndo = useDeleteChatWithUndo();
   const actions = useChatActions();
   const { user } = useAuth();
-  const router = useRouter();
+  const { openSettings } = useChatCommands(currentChatId ?? null);
   const [query, setQuery] = useState<string>("");
   const messageHits = useListMessageHits(query);
   const { refetch: refetchChats } = chatsQuery;
@@ -69,7 +69,7 @@ export function ChatHistoryPanel({
       onRename={actions.rename}
       onShare={actions.share}
       onRetry={(): void => void refetchChats()}
-      onOpenSettings={(): void => router.push("/settings")}
+      onOpenSettings={openSettings}
     />
   );
 }

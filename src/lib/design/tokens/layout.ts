@@ -16,20 +16,11 @@ const compact = {
   // Read only on regular width; compact draws the drawer at drawerRatio of the content area.
   sidebarWidth: 320,
   drawerRatio: drawer.widthRatio,
-  // How far the iPhone thread and composer reach past the 16 margin: the rows' text sits 14 from the edge (the frames say
-  // 16; kept until the maintainer moves it) and the composer card 12, as drawn. Regular width lines both up on the column.
-  threadBleed: 2,
+  // How far the iPhone composer card reaches past the 16 margin: it sits 12 from the edge, as drawn. Regular width lines
+  // it up on the column; the thread's text sits on the column everywhere.
   composerBleed: 4,
 };
-const regular = {
-  ...compact,
-  margin: 20,
-  onboardingColumnMax: 540,
-  bubbleMax: 480,
-  toastMax: 420,
-  threadBleed: 0,
-  composerBleed: 0,
-};
+const regular = { ...compact, margin: 20, onboardingColumnMax: 540, bubbleMax: 480, toastMax: 420, composerBleed: 0 };
 // The Mac frames draw their own values (the iPad's × 0.77 with exceptions), not the iPad's.
 const mac = {
   ...regular,
@@ -54,10 +45,12 @@ export const presentationSize = {
       { minShortSide: 1032, width: 620, height: 780, heightInset: 128 },
     ],
     formSheet: { width: 540, height: 620, heightInset: 48 },
+    modalRadius: 34,
   },
   mac: {
     modalTiers: [{ minShortSide: 0, width: 480, height: 560, heightInset: 96 }],
     formSheet: { width: 416, height: 477, heightInset: 48 },
+    modalRadius: 12,
   },
   // Folded, the modal fills its half less this margin (book) or rests on the base inside these insets (tabletop).
   foldMargin: 24,

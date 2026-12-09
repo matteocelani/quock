@@ -42,6 +42,12 @@ const DEVICE_PATHS = [
     message: "Read the insets through useDevice() from src/lib/device/.",
   },
 ];
+// One native window per overlay, opened in one place (ARCHITECTURE.md › 3 · OverlayHost + Presenter).
+const MODAL_PATH = {
+  name: "react-native",
+  importNames: ["Modal"],
+  message: "Present it through Presenter from src/components/layout/Presenter: it is the one native window.",
+};
 const DEV_PATTERN = {
   group: ["@/components/dev/**"],
   message: "Shipped code never imports src/components/dev/: previews mount from a development-only entry.",
@@ -52,9 +58,9 @@ const FEATURE_FOLDERS = components("chat", "models", "settings", "onboarding", "
 
 // Import-direction rules that hold at zero today (ARCHITECTURE.md › The levels); the rest is ledgered by
 // scripts/check-imports.cjs. Flat config replaces a rule's options per block, so every block restates the shared ones.
-function restrictedImports(patterns = [], { isDevAllowed = false, isDeviceAllowed = false } = {}) {
+function restrictedImports(patterns = [], { isDevAllowed = false, isDeviceAllowed = false, isModalAllowed = false } = {}) {
   return {
-    paths: [...LUCIDE_PATHS, ...RN_PATHS, ...(isDeviceAllowed ? [] : DEVICE_PATHS)],
+    paths: [...LUCIDE_PATHS, ...RN_PATHS, ...(isDeviceAllowed ? [] : DEVICE_PATHS), ...(isModalAllowed ? [] : [MODAL_PATH])],
     patterns: [...(isDevAllowed ? [] : [DEV_PATTERN]), ...patterns],
   };
 }
@@ -126,6 +132,11 @@ module.exports = [
     ["src/components/layout/**/*.{ts,tsx}"],
     [{ group: FEATURE_FOLDERS, message: "Layouts place slots: the feature screen passes its pieces in." }],
     { isDeviceAllowed: true },
+  ),
+  scoped(
+    ["src/components/layout/Presenter.tsx"],
+    [{ group: FEATURE_FOLDERS, message: "Layouts place slots: the feature screen passes its pieces in." }],
+    { isDeviceAllowed: true, isModalAllowed: true },
   ),
   scoped(["src/components/dev/**/*.{ts,tsx}"], [], { isDevAllowed: true, isDeviceAllowed: true }),
   scoped(["app/_layout.tsx"], [], { isDevAllowed: true }),

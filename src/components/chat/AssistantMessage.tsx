@@ -9,9 +9,9 @@ import { Share, View } from "react-native";
 import ArrowRight from "lucide-react-native/icons/arrow-right";
 import Globe from "lucide-react-native/icons/globe";
 import RotateCw from "lucide-react-native/icons/rotate-cw";
+import { InlineNote } from "@/components/patterns/InlineNote";
 import { Button } from "@/components/ui/Button";
 import { HStack } from "@/components/ui/HStack";
-import { Icon } from "@/components/ui/Icon";
 import { Text } from "@/components/ui/Text";
 import { Markdown } from "@/components/chat/markdown/Markdown";
 import { MessageBubble } from "@/components/chat/MessageBubble";
@@ -47,6 +47,7 @@ import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { useOnDevicePreparingStore } from "@/modules/models/stores/onDevicePreparing.store";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
+import { useThemeColors } from "@/lib/theme/ThemeContext";
 import type { ReplyNoticeAction } from "@/components/chat/replyCopy";
 import type { AnchorRect } from "@/lib/types/geometry";
 import type { MessageId } from "@/lib/types/ids";
@@ -75,8 +76,7 @@ export interface AssistantMessageProps {
   searchHitTerm?: string;
 }
 
-// The globe 6 before its note; the Continue or Retry chip 10 before "Interrupted".
-const NOTE_GAP = 6;
+// The Continue or Retry chip 10 before "Interrupted".
 const CHIP_ROW_GAP = 10;
 
 const renderSearchHit = (children: React.ReactNode): React.ReactElement => (
@@ -108,14 +108,8 @@ function FailedReplyNotice({ message, resetAt, handlers }: FailedReplyNoticeProp
 
 // Non-fatal note on a landed bubble: the web search failed (auth/network) but the model still answered, so the user knows the reply wasn't grounded in a search.
 function WebSearchFailedNote(): React.ReactElement {
-  return (
-    <HStack gap={NOTE_GAP}>
-      <Icon icon={Globe} size="sm" tone="destructive" />
-      <Text variant="footnote" tone="muted">
-        Web search was unavailable for this reply.
-      </Text>
-    </HStack>
-  );
+  const colors = useThemeColors();
+  return <InlineNote icon={Globe} iconSize="sm" stroke="bold" tint={colors.destructive} text="Web search was unavailable for this reply." />;
 }
 
 // design: 20-conversation.html#Conversation · markdown
@@ -395,7 +389,7 @@ function AssistantMessageImpl({
       ) : null}
       {sources.length > 0 ? (
         <SourcesSheet
-          visible={isSourcesOpen}
+          isOpen={isSourcesOpen}
           sources={sources}
           onClose={(): void => closeOverlay("sources")}
         />
