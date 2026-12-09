@@ -1,3 +1,5 @@
+import { iconSize } from "@/lib/design/tokens/foundation";
+
 // Numeric control heights preserve exact points; Tailwind h-* tiers remain rem-derived.
 export const button = {
   heightLarge: 50,
@@ -7,7 +9,7 @@ export const button = {
   navPaddingX: 18,
   mediumPaddingX: 14,
   gap: 6,
-  iconLarge: 18,
+  iconLarge: iconSize.lg,
   iconMedium: 15,
   spinnerLarge: 20,
   // A wrapping accessibility label keeps this corner instead of a pill.
@@ -60,14 +62,14 @@ export const tag = {
 } as const;
 
 export const iconButton = {
-  // Tuned between iconSize.xl and 2xl for a 44pt target.
-  defaultIconSize: 22,
+  // Between iconSize.xl and 2xl for a 44pt target.
+  defaultIconSize: iconSize.orb,
   // Diameter per size tier, and the diameter and glyph growth at accessibility text sizes.
   circle: {
     sm: { size: 32, ax: { size: 44, glyphGrow: 4 } },
     md: { size: 40, ax: { size: 52, glyphGrow: 6 } },
     lg: { size: 44, ax: { size: 44, glyphGrow: 0 } },
-    glyph: 18,
+    glyph: iconSize.lg,
   },
 } as const;
 
@@ -78,7 +80,7 @@ export const searchField = {
   padRight: 6,
   padRightClear: 10,
   gap: 8,
-  icon: 18,
+  icon: iconSize.lg,
   disabledOpacity: 0.55,
   ax: { height: 56, padX: 16, gap: 10, icon: 26 },
 } as const;

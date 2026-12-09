@@ -42,7 +42,7 @@ export const versionPager = {
   offsetVertical: -6,
 } as const;
 
-export const branchBanner = { height: 30, gap: 5, icon: 14 } as const;
+export const branchBanner = { height: 30, gap: 5, icon: iconSize.sm } as const;
 
 // A failed reply's card (q-notice with actions); ListRow's notice row shares its body.
 export const notice = {
@@ -90,7 +90,7 @@ export const codeBlock = {
   headPadY: 8,
   copyHeight: 24,
   copyGap: 5,
-  copyIcon: 14,
+  copyIcon: iconSize.sm,
   bodyPadX: 14,
   bodyPadY: 12,
   lineHeight: 19,

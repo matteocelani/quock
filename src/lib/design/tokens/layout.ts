@@ -1,6 +1,7 @@
 import { composerCard } from "@/lib/design/tokens/components/composer";
 import { userBubble } from "@/lib/design/tokens/components/conversation";
 import { drawer } from "@/lib/design/tokens/components/drawer";
+import { radius } from "@/lib/design/tokens/foundation";
 
 // UIKit's split point: it keeps the Duo inner portrait (669) regular and an 11-inch half split (597) compact.
 export const sizeClassBreakpoint = { regularMinWidth: 600 } as const;
@@ -45,7 +46,7 @@ export const presentationSize = {
       { minShortSide: 1032, width: 620, height: 780, heightInset: 128 },
     ],
     formSheet: { width: 540, height: 620, heightInset: 48 },
-    modalRadius: 34,
+    modalRadius: radius.sheet,
   },
   mac: {
     modalTiers: [{ minShortSide: 0, width: 480, height: 560, heightInset: 96 }],

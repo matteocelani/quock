@@ -1,4 +1,4 @@
-import { radius } from "@/lib/design/tokens/foundation";
+import { iconSize, radius } from "@/lib/design/tokens/foundation";
 
 export const consent = {
   sidePad: 16,
@@ -39,9 +39,9 @@ export const consent = {
     cardGap: 12,
     iconBox: 56,
     iconRadius: 17,
-    iconGlyph: 28,
+    iconGlyph: iconSize["3xl"],
     detailsGap: 2,
-    chevron: 24,
+    chevron: iconSize["2xl"],
     errorIcon: 32,
     headline: { fontSize: 40, lineHeight: 48 },
     subtitle: { fontSize: 31, lineHeight: 38 },

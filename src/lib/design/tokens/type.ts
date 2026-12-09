@@ -31,7 +31,7 @@ export const nativeText = {
   listGap: 4,
   styles: {
     body: {
-      fontSize: 17,
+      fontSize: typeRamp.body.fontSize,
       lineHeight: 24,
       weight: "regular",
       kern: -0.43,
@@ -40,7 +40,7 @@ export const nativeText = {
     },
     // Display math gets a taller line so superscripts clear the line above.
     math: {
-      fontSize: 17,
+      fontSize: typeRamp.body.fontSize,
       lineHeight: 26,
       weight: "regular",
       kern: -0.43,
@@ -48,7 +48,7 @@ export const nativeText = {
       color: "label",
     },
     quote: {
-      fontSize: 17,
+      fontSize: typeRamp.body.fontSize,
       lineHeight: 24,
       weight: "regular",
       kern: -0.43,
@@ -56,7 +56,7 @@ export const nativeText = {
       color: "secondary",
     },
     bullet: {
-      fontSize: 17,
+      fontSize: typeRamp.body.fontSize,
       lineHeight: 24,
       weight: "regular",
       kern: -0.43,
@@ -65,7 +65,7 @@ export const nativeText = {
       markerWidth: 22,
     },
     ordered: {
-      fontSize: 17,
+      fontSize: typeRamp.body.fontSize,
       lineHeight: 24,
       weight: "regular",
       kern: -0.43,

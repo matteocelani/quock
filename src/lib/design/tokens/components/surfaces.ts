@@ -1,4 +1,5 @@
-import { radius } from "@/lib/design/tokens/foundation";
+import { userBubble } from "@/lib/design/tokens/components/conversation";
+import { iconSize, radius } from "@/lib/design/tokens/foundation";
 
 export const toast = {
   insetX: 16,
@@ -9,7 +10,7 @@ export const toast = {
   padRight: 8,
   padRightBare: 16,
   padY: 10,
-  iconSize: 20,
+  iconSize: iconSize.xl,
   textGap: 1,
   stacked: {
     radius: 30,
@@ -104,9 +105,9 @@ export const listSection = {
 
 // The capsule chip: md toggles a filter, sm states a fact; ax is the accessibility frame's.
 export const chip = {
-  md: { height: 32, padX: 12, gap: 6, icon: 15, ax: { height: 48, padX: 18, gap: 8, icon: 24 } },
+  md: { height: 32, padX: 12, gap: 6, icon: 15, ax: { height: 48, padX: 18, gap: 8, icon: iconSize["2xl"] } },
   // Tracking keeps every fact of the In use chips on one line.
-  sm: { height: 28, padX: 11, gap: 4, icon: 14, tracking: -0.3, ax: { height: 44, padX: 16, gap: 8, icon: 22 } },
+  sm: { height: 28, padX: 11, gap: 4, icon: iconSize.sm, tracking: -0.3, ax: { height: 44, padX: 16, gap: 8, icon: 22 } },
   countOnOpacity: 0.75,
 } as const;
 
@@ -116,7 +117,7 @@ export const link = {
   footnote: { glyph: 13, glyphGap: 3 },
   subhead: { glyph: 15, glyphGap: 4 },
   hitSlop: { top: 10, bottom: 10, left: 4, right: 4 },
-  ax: { glyph: 20 },
+  ax: { glyph: iconSize.xl },
 } as const;
 
 // Row presets over ListRow: a card row stands alone on a raised card; a sheet's rows start at its 14pt inset.
@@ -206,7 +207,7 @@ export const actionSheet = {
 } as const;
 
 // The lifted preview of a sent message is clipped to the bubble's corner.
-export const nativeMenu = { bubbleRadius: 22 } as const;
+export const nativeMenu = { bubbleRadius: userBubble.radius } as const;
 
 // iOS 27 floating card geometry. Dismiss when drag distance or release velocity passes its threshold.
 export const sheetPrimitive = {

@@ -1,4 +1,4 @@
-import { radius, size } from "@/lib/design/tokens/foundation";
+import { iconSize, radius, size } from "@/lib/design/tokens/foundation";
 
 export const modelPicker = {
   descriptionMaxLines: 2,
@@ -78,7 +78,7 @@ export const modelSheetMetrics = {
   chipHeight: 28,
   chipPadX: 11,
   chipGlyph: 13,
-  noteGlyph: 14,
+  noteGlyph: iconSize.sm,
   chipProgressWidth: 34,
   chipProgressHeight: 4,
   listGap: 14,
@@ -94,11 +94,11 @@ export const modelSheetMetrics = {
     rowBodyGap: 4,
     nameGap: 8,
     factsGap: 16,
-    factIcon: 24,
+    factIcon: iconSize["2xl"],
     capabilityRowGap: 8,
     chipHeight: 44,
     chipPadX: 16,
-    chipGlyph: 20,
+    chipGlyph: iconSize.xl,
     noteGlyph: 22,
     chipProgressWidth: 52,
     chipProgressHeight: 6,

@@ -1,3 +1,5 @@
+import { iconSize } from "@/lib/design/tokens/foundation";
+
 // The built-in states: one recipe per place a state is drawn (a full screen, the drawer's list, a sheet's list, a line
 // in a list's flow), as the frames space each. `lone` overrides what changes when a message stands without a title.
 export const stateView = {
@@ -5,7 +7,7 @@ export const stateView = {
     insetX: 16,
     padX: 24,
     gap: 16,
-    icon: 28,
+    icon: iconSize["3xl"],
     textGap: 6,
     actionsTop: 4,
     actionsGap: 2,

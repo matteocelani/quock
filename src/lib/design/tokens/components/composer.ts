@@ -1,4 +1,4 @@
-import { iconSize, radius, size } from "@/lib/design/tokens/foundation";
+import { iconSize, radius, size, strokeWidth } from "@/lib/design/tokens/foundation";
 import { typeRamp } from "@/lib/design/tokens/type";
 
 export const composer = {
@@ -92,7 +92,7 @@ export const attachStrip = {
     gap: 10,
     iconRadius: 10,
     glyph: 19,
-    glyphStroke: 1.9,
+    glyphStroke: strokeWidth.row,
     textGap: 1,
     sentTextGap: 3,
   },
