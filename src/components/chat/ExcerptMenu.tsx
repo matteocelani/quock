@@ -20,7 +20,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { MENU_BAR_HEIGHT, MenuBar, type MenuBarAction } from "@/components/patterns/Menu";
 import { SpotlightGlow } from "@/components/chat/SpotlightGlow";
-import { Pressable } from "@/components/ui/Pressable";
+import { Backdrop } from "@/components/ui/Backdrop";
 import type { SpotlightRect } from "@/lib/types/geometry";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
@@ -139,7 +139,6 @@ export const ExcerptMenu = React.memo(function ExcerptMenu({
       sub.remove();
     };
   }, [isOpen, close]);
-  const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
   const toolbarStyle = useAnimatedStyle(() => ({
     opacity: progress.value,
     transform: [
@@ -215,47 +214,37 @@ export const ExcerptMenu = React.memo(function ExcerptMenu({
     >
       {/* Kit ships a "Context Menu - Dimming Overlay", and iOS lifts the pressed content above it — so the dim and its
           blur stop at the excerpt, which stays sharp and unshaded. The whole surface is the dismiss target. */}
-      <Pressable className="absolute inset-0" scale={1} accessibilityLabel="Dismiss" onPress={close}>
-        {null}
-      </Pressable>
-      {isIOS() ? (
-        <MaskedView
-          pointerEvents="none"
-          style={StyleSheet.absoluteFill}
-          maskElement={
-            <Svg width={screenWidth} height={screenHeight}>
-              <Path d={dimMask} fill={maskPaint.opaque} fillRule="evenodd" />
-            </Svg>
-          }
-        >
-          <Animated.View
-            style={[
-              StyleSheet.absoluteFill,
-              { backgroundColor: colors.scrimExcerpt },
-              scrimStyle,
-            ]}
+      <Backdrop tone="clear" progress={progress} onPress={close} accessibilityLabel="Dismiss">
+        {isIOS() ? (
+          <MaskedView
+            pointerEvents="none"
+            style={StyleSheet.absoluteFill}
+            maskElement={
+              <Svg width={screenWidth} height={screenHeight}>
+                <Path d={dimMask} fill={maskPaint.opaque} fillRule="evenodd" />
+              </Svg>
+            }
           >
-            {/* iOS only, as the sheet scrim does — Android's blur fallback is too uneven to dim with. */}
-            <BlurView
-              tint={resolved === "dark" ? "dark" : "light"}
-              intensity={SPOTLIGHT.dimBlurIntensity}
-              style={StyleSheet.absoluteFill}
-              pointerEvents="none"
-            />
-          </Animated.View>
-        </MaskedView>
-      ) : (
-        // Android has no blur here, so the dim is one filled path with the cutout punched out — a masked view would
-        // allocate a screen-sized bitmap every frame to achieve the same flat colour.
-        <Animated.View
-          pointerEvents="none"
-          style={[StyleSheet.absoluteFill, scrimStyle]}
-        >
-          <Svg width={screenWidth} height={screenHeight}>
-            <Path d={dimMask} fill={colors.scrim} fillRule="evenodd" />
-          </Svg>
-        </Animated.View>
-      )}
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrimExcerpt }]}>
+              {/* iOS only, as the sheet scrim does — Android's blur fallback is too uneven to dim with. */}
+              <BlurView
+                tint={resolved === "dark" ? "dark" : "light"}
+                intensity={SPOTLIGHT.dimBlurIntensity}
+                style={StyleSheet.absoluteFill}
+                pointerEvents="none"
+              />
+            </View>
+          </MaskedView>
+        ) : (
+          // Android has no blur here, so the dim is one filled path with the cutout punched out — a masked view would
+          // allocate a screen-sized bitmap every frame to achieve the same flat colour.
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <Svg width={screenWidth} height={screenHeight}>
+              <Path d={dimMask} fill={colors.scrim} fillRule="evenodd" />
+            </Svg>
+          </View>
+        )}
+      </Backdrop>
       <SpotlightGlow rect={spotlightRect} progress={progress} />
       <Animated.View
         pointerEvents="box-none"

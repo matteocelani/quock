@@ -1,10 +1,11 @@
 // What the window has open over its content, as one union: opening one overlay closes whatever else was up. One store
 // per window, made by createWindowStores.
 
+import { useEffect } from "react";
 import { createStore, useStore, type StoreApi } from "zustand";
 import { useWindowStores } from "@/lib/contexts/WindowStoresContext";
 import type { AnchorRect } from "@/lib/types/geometry";
-import type { MessageId } from "@/lib/types/ids";
+import type { ChatId, MessageId } from "@/lib/types/ids";
 
 // "default" → the picker writes to settings.store.selectedModelName (persisted user preference).
 // "current" → the picker pins the choice to the open chat (chats.model, via useChatModel).
@@ -42,12 +43,17 @@ export type Overlay =
 
 export type OverlayKind = Overlay["kind"];
 
+// Drawn over one chat's turns: left open when the chat changes, the next mount of their row would raise them again.
+const CHAT_OVERLAYS: ReadonlySet<OverlayKind> = new Set<OverlayKind>(["sources", "excerpt", "photo"]);
+
 export interface OverlayState {
   open: Overlay | null;
-  // The last picker request, excerpt target and photo outlive the close: each overlay animates out still drawing them.
+  // The last picker request, excerpt target, photo and sourced reply outlive the close: each overlay animates out still
+  // drawing them.
   modelPicker: ModelPickerRequest;
   excerpt: ExcerptTarget;
   photo: ViewedPhoto | null;
+  sourcesMessageId: MessageId | null;
   openModelPicker: (mode: ModelPickerMode, tab?: ModelPickerTab) => void;
   openChatMenu: () => void;
   openAttach: () => void;
@@ -56,6 +62,8 @@ export interface OverlayState {
   openPhoto: (photo: ViewedPhoto) => void;
   // Closes the overlay only if it is the one open, so a late close never takes down whatever replaced it.
   close: (kind: OverlayKind) => void;
+  // Closes whatever belongs to the chat being left, and drops its excerpt tint.
+  closeChatOverlays: () => void;
   // Drops the tint once the excerpt menu's exit animation has finished, not when it starts.
   clearExcerptHighlight: () => void;
 }
@@ -68,6 +76,7 @@ export function createOverlayStore(): OverlayStore {
     modelPicker: { mode: "current", tab: null },
     excerpt: { key: "", anchor: { top: 0, bottom: 0, left: 0, width: 0 } },
     photo: null,
+    sourcesMessageId: null,
     openModelPicker: (mode, tab = null): void => {
       set({ open: { kind: "modelPicker", mode, tab }, modelPicker: { mode, tab } });
     },
@@ -78,7 +87,7 @@ export function createOverlayStore(): OverlayStore {
       set({ open: { kind: "attach" } });
     },
     openSources: (messageId): void => {
-      set({ open: { kind: "sources", messageId } });
+      set({ open: { kind: "sources", messageId }, sourcesMessageId: messageId });
     },
     openExcerptMenu: (key, anchor): void => {
       set({ open: { kind: "excerpt", key, anchor }, excerpt: { key, anchor } });
@@ -88,6 +97,12 @@ export function createOverlayStore(): OverlayStore {
     },
     close: (kind): void => {
       set((s) => (s.open?.kind === kind ? { open: null } : {}));
+    },
+    closeChatOverlays: (): void => {
+      set((s) => ({
+        ...(s.open !== null && CHAT_OVERLAYS.has(s.open.kind) ? { open: null } : {}),
+        excerpt: { ...s.excerpt, key: "" },
+      }));
     },
     clearExcerptHighlight: (): void => {
       set((s) => ({ excerpt: { ...s.excerpt, key: "" } }));
@@ -104,6 +119,8 @@ export function useOverlayStoreApi(): OverlayStore {
   return useWindowStores().overlay;
 }
 
-export function isOverlayOpen(state: OverlayState, kind: OverlayKind): boolean {
-  return state.open?.kind === kind;
+// Mounted once per chat screen: a notification tap, a branch or a pick from the drawer swaps the chat under its sheets.
+export function useCloseChatOverlaysOnLeave(chatId: ChatId): void {
+  const closeChatOverlays = useOverlayStore((s) => s.closeChatOverlays);
+  useEffect(() => closeChatOverlays, [chatId, closeChatOverlays]);
 }

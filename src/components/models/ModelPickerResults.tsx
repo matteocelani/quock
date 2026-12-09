@@ -7,7 +7,7 @@ import { AppleIntelligenceCard } from "@/components/models/AppleIntelligenceCard
 import { InUseCard } from "@/components/models/InUseCard";
 import { CloudRow, LocalSearchRow } from "@/components/models/ModelRows";
 import { LibraryLinkCard } from "@/components/models/PickerStates";
-import { useSheetMetrics } from "@/components/models/sheetMetrics";
+import { useSheetMetrics } from "@/lib/design/sheetMetrics";
 import { Section } from "@/components/patterns/Section";
 import { StateView } from "@/components/patterns/StateView";
 import { HStack } from "@/components/ui/HStack";

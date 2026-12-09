@@ -52,7 +52,7 @@ jobs:
       - name: Generated tokens
         run: node design/scripts/export-tokens.cjs --check
 
-      # An import against ARCHITECTURE.md's levels fails here unless scripts/ledgers/imports.json already lists it.
+      # Any import against ARCHITECTURE.md's levels fails here: the guard has no ledger.
       - name: Import direction
         run: node scripts/check-imports.cjs
 

@@ -1,0 +1,202 @@
+import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { act, renderHook } from "@testing-library/react-native";
+import React from "react";
+import { WindowStoresContext, type WindowStores } from "@/lib/contexts/WindowStoresContext";
+import type { ToastOptions } from "@/lib/stores/toast.store";
+import { createWindowStores } from "@/lib/stores/windowStores";
+import { asChatId } from "@/lib/types/ids";
+import type { CloudModel } from "@/modules/models/api/models";
+import { SHEET_CLOSE_DELAY_MS } from "@/modules/models/constants";
+import type { OnDeviceModelReady } from "@/modules/models/hooks/useCreateOnDeviceModel";
+import { useModelPicker, type UseModelPickerOptions } from "@/modules/models/hooks/useModelPicker";
+
+const CLOUD: CloudModel = { name: "glm-5.3" };
+const LOCAL: CloudModel = { name: "qwen3:4b", isOnDevice: true, bytes: 2_500_000_000 };
+
+const mockToast = jest.fn<(options: ToastOptions) => void>();
+const mockSetDefault = jest.fn<(model: CloudModel) => void>();
+const mockSetForChat = jest.fn<(model: CloudModel) => void>();
+const mockSelection = jest.fn<() => void>();
+let mockChatModel: CloudModel | null = CLOUD;
+// The latest callback the picker handed the download hook, as a finished download would call it.
+let mockOnReady: ((ready: OnDeviceModelReady) => void) | undefined;
+
+jest.mock("@/lib/onDevice/onDeviceLLM", () => ({
+  isOnDeviceSupported: (): boolean => true,
+  canPauseOnDevicePull: (): boolean => true,
+}));
+jest.mock("@/lib/hooks/useToast", () => ({
+  useToast: (): ((options: ToastOptions) => void) => mockToast,
+}));
+jest.mock("@/lib/hooks/useHaptics", () => ({
+  useHaptics: (): object => ({ selection: mockSelection }),
+}));
+jest.mock("@/modules/auth/hooks/useAuth", () => ({ useAuth: (): object => ({ isAuthenticated: true }) }));
+jest.mock("@/modules/auth/hooks/useStartSignIn", () => ({ useStartSignIn: (): (() => void) => () => undefined }));
+jest.mock("@/modules/models/hooks/useAppleIntelligence", () => ({ useAppleIntelligence: (): string => "unavailable" }));
+jest.mock("@/modules/models/hooks/useAvailableModels", () => ({
+  useAvailableModels: (): object => ({ data: [CLOUD, LOCAL] }),
+}));
+jest.mock("@/modules/models/hooks/useCloudModels", () => ({
+  useCloudModels: (): object => ({ isLoading: false, isError: false, error: null, refetch: () => Promise.resolve() }),
+}));
+jest.mock("@/modules/models/hooks/useCreateOnDeviceModel", () => ({
+  useCreateOnDeviceModel: (onReady?: (ready: OnDeviceModelReady) => void): object => {
+    mockOnReady = onReady;
+    return { pull: jest.fn(), pause: jest.fn(), cancel: jest.fn(), redownload: jest.fn() };
+  },
+}));
+jest.mock("@/modules/models/hooks/useDeleteOnDeviceModel", () => ({ useDeleteOnDeviceModel: (): object => ({ remove: jest.fn() }) }));
+jest.mock("@/modules/models/hooks/useFreeDiskSpace", () => ({ useFreeDiskSpace: (): null => null }));
+jest.mock("@/modules/models/hooks/useModelDetailsForPicker", () => ({ useModelDetailsForPicker: (): Map<string, never> => new Map<string, never>() }));
+jest.mock("@/modules/models/hooks/useOnDeviceModels", () => ({
+  useListOnDeviceCatalog: (): object => ({ data: [], isLoading: false }),
+}));
+jest.mock("@/modules/models/hooks/useRetryWhenSpaceFrees", () => ({ useRetryWhenSpaceFrees: (): Set<string> => new Set() }));
+jest.mock("@/modules/models/hooks/useSelectedModel", () => ({
+  useSelectedModel: (): object => ({ model: CLOUD, setModel: mockSetDefault }),
+}));
+jest.mock("@/modules/models/hooks/useChatModel", () => ({
+  useChatModel: (): object => ({ model: mockChatModel, removedName: null, setForCurrentChat: mockSetForChat }),
+}));
+
+const onClose = jest.fn<() => void>();
+const onUseReadyModel = jest.fn<(model: string) => void>();
+
+function setup(): {
+  result: { current: ReturnType<typeof useModelPicker> };
+  setOpen: (isOpen: boolean) => void;
+  stores: WindowStores;
+} {
+  const stores = createWindowStores();
+  const wrapper = ({ children }: { children: React.ReactNode }): React.ReactElement =>
+    React.createElement(WindowStoresContext.Provider, { value: stores }, children);
+  const props = (isOpen: boolean): UseModelPickerOptions => ({ chatId: asChatId("chat-1"), isOpen, onClose, onUseReadyModel });
+  const { result, rerender } = renderHook((p: UseModelPickerOptions) => useModelPicker(p), { wrapper, initialProps: props(false) });
+  return { result, setOpen: (isOpen): void => rerender(props(isOpen)), stores };
+}
+
+// Opens the picker the way the header does: the request lands in the overlay store, then the sheet's isOpen flips.
+function open(env: ReturnType<typeof setup>, mode: "default" | "current", tab: "local" | "cloud" | null = null): void {
+  act(() => env.stores.overlay.getState().openModelPicker(mode, tab));
+  env.setOpen(true);
+}
+
+function close(env: ReturnType<typeof setup>): void {
+  act(() => env.stores.overlay.getState().close("modelPicker"));
+  env.setOpen(false);
+}
+
+describe("useModelPicker", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers();
+    mockChatModel = CLOUD;
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("every open lands on the full, unfiltered list", () => {
+    const env = setup();
+    open(env, "current");
+    const { result } = env;
+    act(() => {
+      result.current.onQueryChange("glm");
+      result.current.onLibraryQueryChange("qwen");
+      result.current.cloud.onToggleFilter("vision");
+      result.current.library.onToggleFits();
+      result.current.onPageChange("library");
+      result.current.local.actions.onRemove([LOCAL]);
+    });
+    expect(result.current).toMatchObject({ query: "glm", page: "library", dialog: { kind: "remove" } });
+    close(env);
+    open(env, "current");
+    expect(result.current).toMatchObject({ query: "", libraryQuery: "", page: "list", dialog: null, confirmingName: null });
+    expect(result.current.cloud.filters).toEqual([]);
+    expect(result.current.library.isFitsOnly).toBe(true);
+  });
+
+  describe("opening tab", () => {
+    it("opens on the tab asked for", () => {
+      const env = setup();
+      open(env, "current", "local");
+      expect(env.result.current.tab).toBe("local");
+    });
+
+    it("with no request, opens where the chat's model lives", () => {
+      mockChatModel = LOCAL;
+      const env = setup();
+      open(env, "current");
+      expect(env.result.current.tab).toBe("local");
+    });
+
+    it("is read once on open: a pick does not flip the tab under the user", () => {
+      const env = setup();
+      open(env, "current");
+      expect(env.result.current.tab).toBe("cloud");
+      mockChatModel = LOCAL;
+      env.setOpen(true);
+      expect(env.result.current.tab).toBe("cloud");
+      close(env);
+      open(env, "current");
+      expect(env.result.current.tab).toBe("local");
+    });
+  });
+
+  describe("a pick", () => {
+    it("pins the model to the chat, shows the check, and closes the sheet a moment later", () => {
+      const env = setup();
+      open(env, "current");
+      act(() => env.result.current.onPickCloud(CLOUD));
+      expect(mockSetForChat).toHaveBeenCalledWith(CLOUD);
+      expect(mockSetDefault).not.toHaveBeenCalled();
+      expect(env.result.current.confirmingName).toBe(CLOUD.name);
+      expect(mockSelection).toHaveBeenCalledTimes(1);
+      act(() => jest.advanceTimersByTime(SHEET_CLOSE_DELAY_MS - 1));
+      expect(onClose).not.toHaveBeenCalled();
+      act(() => jest.advanceTimersByTime(1));
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it("in default mode moves the default instead", () => {
+      const env = setup();
+      open(env, "default");
+      expect(env.result.current.isDefaultMode).toBe(true);
+      act(() => env.result.current.onPickCloud(CLOUD));
+      expect(mockSetDefault).toHaveBeenCalledWith(CLOUD);
+      expect(mockSetForChat).not.toHaveBeenCalled();
+    });
+
+    it("Set as Default moves the default from the chat's picker too", () => {
+      const env = setup();
+      open(env, "current");
+      act(() => env.result.current.local.actions.onSetDefault(LOCAL));
+      expect(mockSetDefault).toHaveBeenCalledWith(LOCAL);
+      expect(mockSetForChat).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("a download that finishes", () => {
+    const READY: OnDeviceModelReady = { model: "qwen3:4b", totalBytes: 2_500_000_000 };
+
+    it("says nothing while the picker is open, whose row already says it", () => {
+      const env = setup();
+      open(env, "current");
+      act(() => mockOnReady?.(READY));
+      expect(mockToast).not.toHaveBeenCalled();
+    });
+
+    it("raises a toast once the picker is closed, whose Use pins the model", () => {
+      const env = setup();
+      open(env, "current");
+      close(env);
+      act(() => mockOnReady?.(READY));
+      expect(mockToast).toHaveBeenCalledTimes(1);
+      const toast = mockToast.mock.calls[0]?.[0];
+      expect(toast?.tone).toBe("success");
+      toast?.action?.onPress();
+      expect(onUseReadyModel).toHaveBeenCalledWith("qwen3:4b");
+    });
+  });
+});

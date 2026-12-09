@@ -2,7 +2,7 @@
 // rule so a double tap or an action racing a running reply never rewrites the rows twice.
 
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type { DbMessage } from "@/lib/db/types";
 import {
   branchFailedToast,
@@ -34,6 +34,7 @@ import {
   excerptPrompt,
 } from "@/modules/chat/lib/selectionPrompts";
 import { useBranchResumeStore } from "@/modules/chat/stores/branchResume.store";
+import { hasPendingRewrite, useChatBusyStore } from "@/modules/chat/stores/chatBusy.store";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { useHasToolsCapability } from "@/modules/models/hooks/useModelCapabilities";
@@ -85,11 +86,11 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
   const { mutateAsync: createFork } = useCreateFork();
   const setBranchResume = useBranchResumeStore((st) => st.set);
   const takeBranchResume = useBranchResumeStore((st) => st.take);
-  // Refs, not isPending or isStreaming: those flip renders later, so a double-fired tap would still run twice. A fork
-  // copies rows a rewrite may not have reached; a starting Continue resumes the very row a rewrite would replace.
-  const isForkingRef = useRef<boolean>(false);
-  const isContinuingRef = useRef<boolean>(false);
-  const [isForking, setIsForking] = useState<boolean>(false);
+  // A fork copies rows a rewrite may not have reached; a starting Continue resumes the very row a rewrite would replace.
+  // Both are read from the store when an action fires, so a double-fired tap sees the first one.
+  const beginRewrite = useChatBusyStore((st) => st.begin);
+  const endRewrite = useChatBusyStore((st) => st.end);
+  const isForking = useChatBusyStore((st) => st.fork.has(chatId));
   // The chat this screen still shows, null once it unmounts: a fork that lands after the user moved on must not yank them.
   const activeChatIdRef = useRef<ChatId | null>(chatId);
   useEffect(() => {
@@ -100,8 +101,8 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
   }, [chatId]);
   const isBusy = useCallback(
     ({ isStreamAllowed = false }: BusyExceptions = {}): boolean =>
-      isForkingRef.current || (!isStreamAllowed && isStreaming) || isContinuingRef.current,
-    [isStreaming],
+      hasPendingRewrite(chatId) || (!isStreamAllowed && isStreaming),
+    [chatId, isStreaming],
   );
   const runRetry = useCallback(
     (assistantMessageId: MessageId, options?: RewriteOptions): void => {
@@ -114,13 +115,12 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
     [isBusy, retry, toast],
   );
   // `resumeContent` is what the new chat sends on arrival ("Retry in a Branch", "Send in a Branch"). Try Again re-runs
-  // the same branch; the ref is set once the callback exists.
-  const runBranchRef = useRef<(id: MessageId, resume: string | null) => void>(() => undefined);
+  // the same branch; the ref is set once the callback exists. Returns whether the branch started.
+  const runBranchRef = useRef<(id: MessageId, resume: string | null) => boolean>(() => false);
   const runBranch = useCallback(
-    (upToMessageId: MessageId, resumeContent: string | null = null): void => {
-      if (isBusy()) return;
-      isForkingRef.current = true;
-      setIsForking(true);
+    (upToMessageId: MessageId, resumeContent: string | null = null): boolean => {
+      if (isBusy()) return false;
+      beginRewrite("fork", chatId);
       createFork({ sourceId: chatId, upToMessageId })
         .then((branch) => {
           if (activeChatIdRef.current === chatId) {
@@ -136,14 +136,14 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
         })
         .catch((err: unknown) => {
           console.warn("useConversationActions: branch failed", err);
-          toast(branchFailedToast((): void => runBranchRef.current(upToMessageId, resumeContent)));
+          toast(branchFailedToast((): void => void runBranchRef.current(upToMessageId, resumeContent)));
         })
         .finally(() => {
-          isForkingRef.current = false;
-          setIsForking(false);
+          endRewrite("fork", chatId);
         });
+      return true;
     },
-    [chatId, createFork, isBusy, router, setBranchResume, toast],
+    [beginRewrite, chatId, createFork, endRewrite, isBusy, router, setBranchResume, toast],
   );
   runBranchRef.current = runBranch;
   const fork = useCallback(
@@ -155,17 +155,17 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
   const runContinue = useCallback(
     (assistantMessageId: MessageId): void => {
       if (isBusy()) return;
-      isContinuingRef.current = true;
+      beginRewrite("continue", chatId);
       continueTurn(assistantMessageId)
         .catch((err: unknown) => {
           console.warn("useConversationActions: continue failed", err);
           toast(continueFailedToast((): void => void continueTurn(assistantMessageId).catch(warnRetry)));
         })
         .finally(() => {
-          isContinuingRef.current = false;
+          endRewrite("continue", chatId);
         });
     },
-    [continueTurn, isBusy, toast],
+    [beginRewrite, chatId, continueTurn, endRewrite, isBusy, toast],
   );
   const runEdit = useCallback(
     (userMessageId: MessageId, newContent: string): void => {
@@ -245,9 +245,11 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
   );
   const choice = useRewriteChoice({ messages, runRetry, runEdit, runBranch });
   const { kind: rewriteKind, confirmBranch: confirmChoiceBranch } = choice;
-  const confirmBranch = useCallback((): void => {
-    if (rewriteKind === "edit") stopEdit();
-    confirmChoiceBranch();
+  // The edit leaves the composer only once its branch is under way: a refused one keeps the typed text.
+  const confirmBranch = useCallback((): boolean => {
+    const isStarted = confirmChoiceBranch();
+    if (isStarted && rewriteKind === "edit") stopEdit();
+    return isStarted;
   }, [confirmChoiceBranch, rewriteKind, stopEdit]);
   // A branch made by "Retry/Send in a Branch" arrives holding the prompt to send; do it once the turns are loaded.
   const lastMessage = messages.at(-1);

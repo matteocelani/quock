@@ -51,16 +51,35 @@ describe("useChatRowActions", () => {
     expect(result.current.rename.isOpen).toBe(false);
   });
 
-  it("keeps one swipe rail open, and lets a deleted row's rail open again", () => {
+  it("keeps one swipe rail open: a rail that opens closes the one before it", () => {
     const { result } = render();
     const first = { close: jest.fn<() => void>() };
     const second = { close: jest.fn<() => void>() };
     act(() => result.current.onSwipeOpen(first));
     act(() => result.current.onSwipeOpen(second));
     expect(first.close).toHaveBeenCalledTimes(1);
+    expect(second.close).not.toHaveBeenCalled();
+  });
+
+  // A forgotten rail is not closed again by the next swipe: the row it belonged to is gone or already shut.
+  it.each(["delete", "rename confirm", "rename cancel"] as const)("forgets the open rail on %s", (step) => {
+    const { result } = render();
+    const opened = { close: jest.fn<() => void>() };
+    const next = { close: jest.fn<() => void>() };
+    act(() => result.current.onSwipeOpen(opened));
+    act(() => result.current.rename.start(CHAT));
+    act(() => {
+      if (step === "delete") result.current.delete(CHAT.id);
+      if (step === "rename confirm") result.current.rename.confirm();
+      if (step === "rename cancel") result.current.rename.cancel();
+    });
+    act(() => result.current.onSwipeOpen(next));
+    expect(opened.close).not.toHaveBeenCalled();
+  });
+
+  it("a delete passes the chat on", () => {
+    const { result } = render();
     act(() => result.current.delete(CHAT.id));
     expect(onDelete).toHaveBeenCalledWith(CHAT.id);
-    act(() => result.current.onSwipeOpen(second));
-    expect(second.close).not.toHaveBeenCalled();
   });
 });

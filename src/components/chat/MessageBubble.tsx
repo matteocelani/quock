@@ -4,6 +4,7 @@ import React from "react";
 import { View } from "react-native";
 import { UserMessageMenu, type UserMessageMenuProps } from "@/components/chat/UserMessageMenu";
 import { componentLayout } from "@/lib/design/tokens";
+import { useLayoutMetrics } from "@/lib/device/DeviceProvider";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
 export interface MessageBubbleProps {
@@ -26,12 +27,14 @@ function MessageBubbleImpl({
   menu,
 }: MessageBubbleProps): React.ReactElement {
   const colors = useThemeColors();
+  // 300 on iPhone, 480 on regular width, 370 on Mac (DESIGN.md › Structure).
+  const { bubbleMax } = useLayoutMetrics();
   if (role === "user") {
     const bubble = (
       <View
         className="bg-fill-secondary"
         style={[
-          { maxWidth: BUBBLE.maxWidth, borderRadius: BUBBLE.radius, paddingHorizontal: BUBBLE.padX, paddingVertical: BUBBLE.padY },
+          { maxWidth: bubbleMax, borderRadius: BUBBLE.radius, paddingHorizontal: BUBBLE.padX, paddingVertical: BUBBLE.padY },
           isEditing
             ? {
                 borderWidth: BUBBLE.editRing,

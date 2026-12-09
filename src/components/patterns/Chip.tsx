@@ -1,6 +1,6 @@
 // The capsule chip: md toggles a filter (.q-filter-chip, accent when on, a check in place of its glyph), sm states a fact
-// (.q-cap). With an onPress it is a switch; without one it is plain information. Under a reply, `source` names a site it
-// read and `disclosure` is the reasoning pill that opens what lies under it (.q-thinking).
+// (.q-cap). With an onPress a filter is a switch and the others are buttons; without one it is plain information. Under a
+// reply, `source` names a site it read and `disclosure` is the reasoning pill that opens what lies under it (.q-thinking).
 
 import { type LucideIcon } from "lucide-react-native";
 import Check from "lucide-react-native/icons/check";
@@ -132,9 +132,14 @@ export function Chip(props: ChipProps): React.ReactElement {
   const body =
     variant === "source" ? <SourceChipBody {...props} /> : variant === "disclosure" ? <DisclosureChipBody {...props} /> : <ChipBody {...props} />;
   if (onPress === undefined) return <View testID={testID}>{body}</View>;
-  if (variant === "disclosure") {
+  if (variant !== "filter") {
     return (
-      <Pressable onPress={onPress} accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ expanded: isOpen }} testID={testID}>
+      <Pressable
+        onPress={onPress}
+        accessibilityLabel={accessibilityLabel ?? label}
+        accessibilityState={variant === "disclosure" ? { expanded: isOpen } : undefined}
+        testID={testID}
+      >
         {body}
       </Pressable>
     );

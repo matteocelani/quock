@@ -104,7 +104,8 @@ function ListRowImpl({
   titleVariant = "body",
   testID,
   accessibilityLabel,
-}: ListRowProps): React.ReactElement {
+  ref,
+}: ListRowProps & { ref?: React.Ref<View> }): React.ReactElement {
   const colors = useThemeColors();
   const { isLarge: isLargeText } = useTextScale();
   const layout = componentLayout.listSection;
@@ -218,15 +219,27 @@ function ListRowImpl({
   const spokenValue = value !== undefined ? { text: value } : undefined;
   if (!onPress && !onLongPress) {
     // A row with its own control (a switch, a link under the title) stays open so the control keeps its own focus.
-    if (trailing !== undefined || subtitleNode !== undefined) return <View testID={testID}>{content}</View>;
+    if (trailing !== undefined || subtitleNode !== undefined)
+      return (
+        <View ref={ref} testID={testID}>
+          {content}
+        </View>
+      );
     return (
-      <View testID={testID} accessible accessibilityLabel={spokenLabel} accessibilityValue={spokenValue}>
+      <View
+        ref={ref}
+        testID={testID}
+        accessible
+        accessibilityLabel={spokenLabel}
+        accessibilityValue={spokenValue}
+      >
         {content}
       </View>
     );
   }
   return (
     <HighlightPressable
+      ref={ref}
       onPress={onPress}
       onLongPress={onLongPress}
       testID={testID}
@@ -251,6 +264,7 @@ interface HighlightPressableProps {
   accessibilityState?: { selected: boolean };
   highlightColor: string;
   children: ReactNode;
+  ref?: React.Ref<View>;
 }
 // Press cue of a settings table: the highlight fades in on touch and out on release, and the row never scales.
 function HighlightPressable({ highlightColor, children, ...press }: HighlightPressableProps): React.ReactElement {

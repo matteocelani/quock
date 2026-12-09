@@ -5,7 +5,7 @@ import { Presenter } from "@/components/layout/Presenter";
 import { ConfirmDialog } from "@/components/patterns/ConfirmDialog";
 
 export interface ChatRenameAlertProps {
-  isVisible: boolean;
+  isOpen: boolean;
   value: string;
   onChangeValue: (value: string) => void;
   // Rename stays off while the field is empty.
@@ -16,7 +16,7 @@ export interface ChatRenameAlertProps {
 
 // design: 40-chats.html#Chats · rename
 export function ChatRenameAlert({
-  isVisible,
+  isOpen,
   value,
   onChangeValue,
   isConfirmDisabled,
@@ -25,9 +25,9 @@ export function ChatRenameAlert({
 }: ChatRenameAlertProps): React.ReactElement {
   return (
     // Its own window: an alert is centred on the display, not inside the drawer.
-    <Presenter isOpen={isVisible} onRequestClose={onCancel} animation="fade">
+    <Presenter isOpen={isOpen} onRequestClose={onCancel} animation="fade">
       <ConfirmDialog
-        isOpen={isVisible}
+        isOpen={isOpen}
         title="Rename Chat"
         confirmLabel="Rename"
         isConfirmDisabled={isConfirmDisabled}

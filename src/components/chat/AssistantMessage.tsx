@@ -20,7 +20,6 @@ import { VersionPager } from "@/components/chat/VersionPager";
 import { MemoryNote } from "@/components/chat/MemoryNote";
 import { ReplyActions } from "@/components/chat/ReplyActions";
 import { SourcesRow } from "@/components/chat/SourcesRow";
-import { SourcesSheet } from "@/components/chat/SourcesSheet";
 import {
   isPagerShown,
   stepVersionIndex,
@@ -157,9 +156,7 @@ function AssistantMessageImpl({
     },
     [],
   );
-  const isSourcesOpen = useOverlayStore((s) => s.open?.kind === "sources" && s.open.messageId === message.id);
   const openSources = useOverlayStore((s) => s.openSources);
-  const closeOverlay = useOverlayStore((s) => s.close);
   const handleCopy = useCallback((): void => {
     Clipboard.setStringAsync(message.content)
       .then(() => {
@@ -385,13 +382,6 @@ function AssistantMessageImpl({
           onRetry={onRegenerate !== undefined ? handleRegenerate : handleRetry}
           onBranch={handleFork}
           onShare={handleShare}
-        />
-      ) : null}
-      {sources.length > 0 ? (
-        <SourcesSheet
-          isOpen={isSourcesOpen}
-          sources={sources}
-          onClose={(): void => closeOverlay("sources")}
         />
       ) : null}
     </MessageBubble>

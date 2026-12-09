@@ -4,8 +4,13 @@
 import React, { useEffect } from "react";
 import { Modal, StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { useOverlayHost } from "@/components/layout/OverlayHost";
+import { useOverlayHost, useWindowToasts } from "@/components/layout/OverlayHost";
 import { ToastViewport } from "@/components/layout/ToastViewport";
+
+// Only this part follows the toasts, so a new one does not re-render the sheet.
+function SheetToasts(): React.ReactElement {
+  return <ToastViewport toasts={useWindowToasts()} isInSheet />;
+}
 
 export interface PresenterProps {
   // Held by the caller through its exit animation, so the window outlives the close.
@@ -43,7 +48,7 @@ export function Presenter({
       {/* A Modal is its own iOS window, which the app's gesture root does not reach. */}
       <GestureHandlerRootView style={StyleSheet.absoluteFill}>
         {children}
-        {hasToasts ? <ToastViewport isInSheet /> : null}
+        {hasToasts ? <SheetToasts /> : null}
       </GestureHandlerRootView>
     </Modal>
   );

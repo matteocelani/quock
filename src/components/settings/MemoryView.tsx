@@ -141,23 +141,19 @@ export function MemoryView({ sample }: { sample?: SettingsSample }): React.React
         footer={`Stored only on this ${deviceNoun()}. Tap a fact to edit it.`}
       >
         {facts.map((fact) => (
-          <View
+          <Row
             key={fact.id}
             ref={(node): void => {
               if (node) rowRefs.current.set(fact.id, node);
               else rowRefs.current.delete(fact.id);
             }}
-            collapsable={false}
-          >
-            <Row
-              label={fact.content}
-              titleLines={2}
-              accessory="chevron"
-              size="sm"
-              onPress={(): void => openEditor(fact)}
-              onLongPress={(): void => openMenu(fact)}
-            />
-          </View>
+            label={fact.content}
+            titleLines={2}
+            accessory="chevron"
+            size="sm"
+            onPress={(): void => openEditor(fact)}
+            onLongPress={(): void => openMenu(fact)}
+          />
         ))}
         {isFull ? null : (
           <Row

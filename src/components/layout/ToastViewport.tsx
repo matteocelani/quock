@@ -1,5 +1,5 @@
-// Places the top-most queued toast from `useToastStore`: under the floating header in chat, under the safe area over a
-// sheet, across the drawer while it is open. Mounted once by the window's OverlayHost, and once in each presented sheet.
+// Places the window's top-most toast, handed down by its caller: under the floating header in chat, under the safe area
+// over a sheet, across the drawer while it is open. Mounted once by the window's OverlayHost, and once in each sheet.
 
 import React, { useCallback, useEffect, useState } from "react";
 import { AccessibilityInfo, type AccessibilityActionEvent } from "react-native";
@@ -17,11 +17,20 @@ import { useHaptics } from "@/lib/hooks/useHaptics";
 import { baseAnimationDurationMs } from "@/lib/design/motion";
 import { componentLayout, zLayer } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
-import { useToastStore, type ToastItem } from "@/lib/stores/toast.store";
+import type { ToastItem } from "@/lib/types/toast";
 
 const T = componentLayout.toast;
 
+// The window's toasts as its app wiring reads them from the queue: the top-most one, and what a person can do to it.
+export interface WindowToasts {
+  current: ToastItem | undefined;
+  onDismiss: (id: number) => void;
+  // Stops its clock while VoiceOver reads a toast that offers an action.
+  onHold: (id: number) => void;
+}
+
 export interface ToastViewportProps {
+  toasts: WindowToasts;
   // Hosted inside a Sheet's Modal: anchor just below the Dynamic Island (no FloatingHeader exists over a sheet);
   // the chat-tree viewport keeps its FloatingHeader anchor.
   isInSheet?: boolean;
@@ -38,19 +47,18 @@ export interface ToastViewportProps {
 // design: 65-toasts.html#Toasts · couldn't send · AX3
 // Renders only the top-most active toast, top-anchored (under the FloatingHeader in chat, below the safe area over a sheet).
 export function ToastViewport({
+  toasts,
   isInSheet = false,
   isSheetOpen = false,
   isDrawerOpen = false,
 }: ToastViewportProps): React.ReactElement | null {
   // Latest-wins: a new toast supersedes the visible one. `shown` lags `target` by one fade so a replacement reads as
   // a clean disappear → reappear, not a text morph in place.
-  const dismiss = useToastStore((s) => s.dismiss);
-  const hold = useToastStore((s) => s.hold);
+  const { current: target, onDismiss: dismiss, onHold: hold } = toasts;
   const haptics = useHaptics();
   // Reduce Motion: the capsule only fades, it does not slide.
   const isReducedMotion = useReducedMotion();
   const slideDistance = isReducedMotion ? 0 : T.slideDistance;
-  const target = useToastStore((s) => s.items[s.items.length - 1]);
   const { window, regions, sidebar } = useDevice();
   const { toast } = regions;
   const [shown, setShown] = useState<ToastItem | undefined>(target);

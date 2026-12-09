@@ -23,6 +23,11 @@ const RULES = {
     fix: "use `<Text>` / `<Heading>` / `<Label>` from src/components/ui/, which own the type ramp.",
     applies: isFeatureUi,
   },
+  "text-type-class": {
+    what: "type class (ink, family, weight, size, leading, tracking) in a `<Text>` / `<Heading>` className",
+    fix: "pass `tone`, `variant`, `weight` or `isMonospaced` instead: the atom's own classes outrank a caller's in NativeWind's order.",
+    applies: () => true,
+  },
   "rn-primitive": {
     what: "react-native `Text` / `Pressable` / `Touchable*` import, or a default or namespace react-native binding",
     fix: "import `Text` and `Pressable` from src/components/ui/; only atoms touch the react-native primitives.",
@@ -102,6 +107,31 @@ function countNumbers(node) {
   return count;
 }
 
+// The atoms take layout classes only; text-align is layout, every other `text-`, `font-`, `leading-` or `tracking-` is type.
+const TYPE_CLASS =
+  /^(text-(?!(left|center|right|justify|start|end)$)|font-|leading-|tracking-)/;
+const ATOM_TEXT_MODULES = new Set([
+  "@/components/ui/Text",
+  "@/components/ui/Heading",
+]);
+
+function classTokens(initializer) {
+  const tokens = [];
+  const visit = (n) => {
+    if (
+      ts.isStringLiteral(n) ||
+      ts.isNoSubstitutionTemplateLiteral(n) ||
+      ts.isTemplateHead(n) ||
+      ts.isTemplateMiddle(n) ||
+      ts.isTemplateTail(n)
+    )
+      tokens.push(...n.text.split(/\s+/).filter(Boolean));
+    ts.forEachChild(n, visit);
+  };
+  visit(initializer);
+  return tokens.map((t) => t.replace(/^([\w-]+:)*!?/, ""));
+}
+
 const hasClass = (text, pattern) => new RegExp(`(^|[\\s"'\`])${pattern}($|[\\s"'\`])`).test(text);
 
 function scan(rel) {
@@ -114,6 +144,24 @@ function scan(rel) {
     const named = ts.isImportDeclaration(statement) ? statement.importClause?.namedBindings : null;
     if (named && ts.isNamedImports(named))
       for (const element of named.elements) if ((element.propertyName ?? element.name).text === "Text") textTags.add(element.name.text);
+  }
+  const atomTextTags = new Set();
+  for (const statement of sourceFile.statements) {
+    if (
+      !ts.isImportDeclaration(statement) ||
+      !ts.isStringLiteral(statement.moduleSpecifier) ||
+      !ATOM_TEXT_MODULES.has(statement.moduleSpecifier.text)
+    )
+      continue;
+    const named = statement.importClause?.namedBindings;
+    if (named && ts.isNamedImports(named))
+      for (const element of named.elements)
+        if (
+          ["Text", "Heading"].includes(
+            (element.propertyName ?? element.name).text,
+          )
+        )
+          atomTextTags.add(element.name.text);
   }
   const hit = (rule, node) => {
     if (!RULES[rule].applies(rel)) return;
@@ -134,6 +182,16 @@ function scan(rel) {
       const tag = node.tagName.getText();
       const className = attributeText(node.attributes, "className") ?? "";
       if (textTags.has(tag) && className.includes("font-sans")) hit("text-font-sans", node);
+      if (atomTextTags.has(tag)) {
+        const attribute = node.attributes.properties.find(
+          (p) => ts.isJsxAttribute(p) && p.name.getText() === "className",
+        );
+        if (
+          attribute?.initializer &&
+          classTokens(attribute.initializer).some((t) => TYPE_CLASS.test(t))
+        )
+          hit("text-type-class", node);
+      }
       const style = attributeText(node.attributes, "style") ?? "";
       if (VIEW_TAGS.has(tag) && (hasClass(className, "flex-row(-reverse)?") || /\bflexDirection:\s*["'`]row/.test(style))) {
         if (/\b(gap|rowGap|columnGap)\b/.test(style) || hasClass(className, "gap(-[xy])?-(\\[[^\\]\\s]+\\]|[\\w.]+)")) hit("row-gap", node);
@@ -223,6 +281,13 @@ function checkDeviceCases(errors) {
   }
 }
 
+// The preview harness is driven by one dev file; a committed preview would boot every dev build into a frame.
+function checkPreviewIsOff(errors) {
+  const rel = "src/components/dev/current.ts";
+  const text = fs.readFileSync(path.join(ROOT, rel), "utf8");
+  if (!/PREVIEW: string = "";/.test(text)) errors.push(`${rel} names a preview: commit it as \`export const PREVIEW: string = "";\`.`);
+}
+
 function main() {
   const isWrite = process.argv.includes("--write");
   const { counts, lines } = currentCounts();
@@ -268,6 +333,7 @@ function main() {
     }
   }
   checkDeviceCases(errors);
+  checkPreviewIsOff(errors);
   for (const e of errors) console.error(`✖ ${e}`);
   console.info(`${summarize(next)}; ${errors.length} errors`);
   if (errors.length) process.exitCode = 1;
