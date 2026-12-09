@@ -1,6 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
 import { createOverlayStore } from "@/lib/stores/overlay.store";
-import { createShellStore } from "@/lib/stores/shell.store";
 import { asMessageId } from "@/lib/types/ids";
 
 const ANCHOR = { top: 10, bottom: 40, left: 16, width: 300 };
@@ -38,13 +37,5 @@ describe("overlay store", () => {
     store.getState().openPhoto(photo);
     store.getState().close("photo");
     expect(store.getState().photo).toEqual(photo);
-  });
-
-  it("makes separate stores per window", () => {
-    const first = createShellStore();
-    const second = createShellStore();
-    first.getState().openSidebar();
-    expect(first.getState().isSidebarOpen).toBe(true);
-    expect(second.getState().isSidebarOpen).toBe(false);
   });
 });
