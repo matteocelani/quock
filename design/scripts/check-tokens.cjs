@@ -149,19 +149,19 @@ function references(file, position) {
   );
 }
 
-// direct = read anywhere outside its own definition; whole = read as a value somewhere, directly or through an alias.
+// direct = how many places read it outside its own definition; reads = how each of them reads it.
 function usage(node) {
   if (node.usage === undefined) {
-    const seen = new Set();
-    const kinds = node.at.flatMap(([file, position]) => references(file, position))
-      .filter((reference) => !seen.has(`${reference.fileName}:${reference.textSpan.start}`) && seen.add(`${reference.fileName}:${reference.textSpan.start}`))
-      .map(readKind)
-      .filter((read) => read.kind !== "binding");
-    node.usage = { direct: kinds.length, reads: kinds };
+    const unique = new Map();
+    for (const [file, position] of node.at)
+      for (const reference of references(file, position)) unique.set(`${reference.fileName}:${reference.textSpan.start}`, reference);
+    const reads = [...unique.values()].map(readKind).filter((read) => read.kind !== "binding");
+    node.usage = { direct: reads.length, reads };
   }
   return node.usage;
 }
 
+// A group is read whole when a reference, or an alias's reference (followed through aliases of aliases), is.
 function isReadWhole(reads, seen = new Set()) {
   return reads.some((read) => {
     if (read.kind === "whole") return true;
