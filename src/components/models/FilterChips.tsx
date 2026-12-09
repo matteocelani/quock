@@ -7,7 +7,7 @@ import Ruler from "lucide-react-native/icons/ruler";
 import { Chip } from "@/components/patterns/Chip";
 import { HStack } from "@/components/ui/HStack";
 import { UsageMeter } from "@/components/models/UsageMeter";
-import { useSheetMetrics } from "@/components/models/sheetMetrics";
+import { useSheetMetrics } from "@/lib/design/sheetMetrics";
 import { componentLayout } from "@/lib/design/tokens";
 import { useTextScale } from "@/lib/device/textScale";
 import { CLOUD_FILTERS, LOWER_USAGE_MAX_TIER, type CloudFilter } from "@/modules/models/lib/cloudList";

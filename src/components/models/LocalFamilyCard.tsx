@@ -22,7 +22,7 @@ import WifiOff from "lucide-react-native/icons/wifi-off";
 import type { CloudModel } from "@/modules/models/api/models";
 import { ChipStatus, FamilyCard, SizeChip, StoppedNote, CHIP_INDENT, type ChipTone } from "@/components/models/FamilyCard";
 import type { ChipMenuItem, ChipMenuState } from "@/components/models/ChipMenu";
-import { useSheetMetrics } from "@/components/models/sheetMetrics";
+import { useSheetMetrics } from "@/lib/design/sheetMetrics";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";

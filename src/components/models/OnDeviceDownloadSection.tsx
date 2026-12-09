@@ -11,7 +11,7 @@ import WifiOff from "lucide-react-native/icons/wifi-off";
 import React, { useMemo } from "react";
 import { type LucideIcon } from "lucide-react-native";
 import { CHIP_INDENT, ChipStatus, FamilyCard, SizeChip } from "@/components/models/FamilyCard";
-import { useSheetMetrics } from "@/components/models/sheetMetrics";
+import { useSheetMetrics } from "@/lib/design/sheetMetrics";
 import { AsyncContent } from "@/components/patterns/AsyncContent";
 import { Row } from "@/components/patterns/Row";
 import { Section } from "@/components/patterns/Section";
