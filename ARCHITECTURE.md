@@ -33,7 +33,7 @@ src/modules/<feature>/  →  src/lib/      logic, stores, repositories, plain he
 - **Views never touch `lib/db`** except for row types; reads and writes go through a module hook or repository. The
   root layout (`app/_layout.tsx`) is the one place that wires infrastructure providers such as the database.
 - **Feature modules** import each other in one order only: `auth` → `models` → `chat` → `settings` (a later one may import an
-  earlier one, never the reverse); no two folders import each other. Today's imports follow it; no guard checks it yet.
+  earlier one, never the reverse); no two folders import each other. `scripts/check-imports.cjs` checks it.
 
 ### 0 · Tokens and the device model
 
@@ -132,8 +132,8 @@ count updates the ledger in the same commit.
 
 | Guard | Script |
 | --- | --- |
-| Import direction, views reading `lib/db`, modules importing UI | `node scripts/check-imports.cjs` |
-| react-native `Text` and `Pressable` outside `ui/`, its `Touchable*` and `Dimensions` anywhere; window, inset or `Platform` reads outside `lib/device` and `layout/`; `Modal` outside `layout/Presenter` | ESLint `no-restricted-imports` |
+| Import direction, views reading `lib/db`, modules importing UI, the module order | `node scripts/check-imports.cjs` |
+| react-native `Text` and `Pressable` (and gesture-handler's) outside `ui/`, its `Touchable*`, `Dimensions` and a default import anywhere; window, inset or `Platform` reads outside `lib/device` and `layout/`; `Modal` outside `layout/Presenter` | ESLint `no-restricted-imports` |
 | Hand-written patterns (styled `<Text>`, `flex-row` + `gap`, numeric `style`, `label` (#000) as an ink) | `node scripts/check-ledger.cjs` |
 | Files over 300 lines, device reads, `<Modal>` outside `Presenter`, copy that names a device | `node scripts/check-ledger.cjs` |
 | Every DESIGN.md device has a `resolveLayout` test case, named exactly as its DESIGN.md › Devices row | `node scripts/check-ledger.cjs` |

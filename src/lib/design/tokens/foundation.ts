@@ -62,7 +62,6 @@ export const opacity = {
   // (a reply action, the version pager, a glass orb) at DESIGN.md's 28%.
   disabled: 0.45,
   disabledIcon: 0.28,
-  half: 0.5,
   pillToggleWash: 0.12,
   dropHalo: 0.14,
   actionIdle: 0.72,
@@ -86,8 +85,6 @@ export const zLayer = {
 export type DesignZLayer = typeof zLayer;
 
 export const motion = {
-  scaleCheckBase: 0.6,
-  scaleCheckRange: 0.4,
   scalePressDefault: 0.97,
   scalePressTight: 0.92,
   scalePressXTight: 0.9,
