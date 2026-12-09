@@ -6,6 +6,7 @@ import { asChatId, asMessageId, type ChatId, type MessageId } from "@/lib/types/
 import { useConversationActions } from "@/modules/chat/hooks/useConversationActions";
 import type { RewriteOptions, SendMessageInput } from "@/modules/chat/hooks/useSendMessage";
 import { useBranchResumeStore } from "@/modules/chat/stores/branchResume.store";
+import { useChatBusyStore } from "@/modules/chat/stores/chatBusy.store";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 
 const mockSend = jest.fn<(input: SendMessageInput) => Promise<void>>();
@@ -142,6 +143,8 @@ describe("useConversationActions", () => {
     mockResolveExcerpt.mockReturnValue("the passage");
     useBranchResumeStore.setState({ pending: null });
     useEditMessageStore.setState({ editing: null });
+    // A Continue or branch a test leaves in flight must not hold the next test's chat.
+    useChatBusyStore.setState(useChatBusyStore.getInitialState());
   });
 
   describe("retry", () => {
@@ -483,6 +486,8 @@ describe("useConversationActions", () => {
     it("idle, every action runs", () => {
       for (const action of ACTIONS) {
         jest.clearAllMocks();
+        // The previous action's branch or Continue settles only after this loop moves on.
+        useChatBusyStore.setState(useChatBusyStore.getInitialState());
         const { result, unmount } = render();
         runAction(result.current, action);
         expect(didRun(action, { fork: 0, continue: 0 })).toBe(true);

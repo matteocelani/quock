@@ -4,6 +4,7 @@ import type { KeyCommand } from "@/lib/composerIntake/composerIntake";
 import { asChatId, asMessageId, type MessageId } from "@/lib/types/ids";
 import { useComposerSend, type UseComposerSendArgs } from "@/modules/chat/hooks/useComposerSend";
 import type { SendMessageInput } from "@/modules/chat/hooks/useSendMessage";
+import { useChatBusyStore, type PendingRewrite } from "@/modules/chat/stores/chatBusy.store";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 import type { UiAttachment } from "@/modules/chat/types";
 
@@ -70,6 +71,7 @@ describe("useComposerSend", () => {
     jest.spyOn(console, "warn").mockImplementation(() => undefined);
     mockIsStreaming = false;
     mockSend.mockResolvedValue(undefined);
+    useChatBusyStore.setState(useChatBusyStore.getInitialState());
   });
 
   describe("send", () => {
@@ -140,6 +142,44 @@ describe("useComposerSend", () => {
       act(() => result.current.send());
       expect(mockEditSend).toHaveBeenCalledWith(asMessageId(3), "reworded");
       expect(mockSend).not.toHaveBeenCalled();
+    });
+  });
+
+  // The conversation's busy rule: a running reply turns the button into stop; a starting Continue or a branch being
+  // copied holds every new turn back.
+  describe("busy", () => {
+    it.each(["continue", "fork"] as const)("refuses a send while a %s is pending in this chat", (kind: PendingRewrite) => {
+      act(() => useChatBusyStore.getState().begin(kind, CHAT));
+      const { result } = render();
+      act(() => result.current.send());
+      act(() => result.current.submit());
+      expect(mockSend).not.toHaveBeenCalled();
+      expect(mockSetText).not.toHaveBeenCalled();
+      act(() => useChatBusyStore.getState().end(kind, CHAT));
+      act(() => result.current.send());
+      expect(mockSend).toHaveBeenCalledTimes(1);
+    });
+
+    it("a pending rewrite in another chat holds nothing back", () => {
+      act(() => useChatBusyStore.getState().begin("continue", asChatId("chat-2")));
+      const { result } = render();
+      act(() => result.current.send());
+      expect(mockSend).toHaveBeenCalledTimes(1);
+    });
+
+    it("a send queued behind a photo waits out a reply or a Continue that started meanwhile, then goes", () => {
+      const { result, rerender } = render(args({ attachments: [attachment("a", "preparing")] }));
+      act(() => result.current.send());
+      mockIsStreaming = true;
+      rerender(args({ attachments: [attachment("a", "ready")] }));
+      expect(mockAbort).not.toHaveBeenCalled();
+      expect(mockSend).not.toHaveBeenCalled();
+      mockIsStreaming = false;
+      act(() => useChatBusyStore.getState().begin("continue", CHAT));
+      rerender(args({ attachments: [attachment("a", "ready")] }));
+      expect(mockSend).not.toHaveBeenCalled();
+      act(() => useChatBusyStore.getState().end("continue", CHAT));
+      expect(mockSend).toHaveBeenCalledTimes(1);
     });
   });
 
