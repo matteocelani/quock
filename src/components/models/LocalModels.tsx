@@ -10,7 +10,7 @@ import type { CloudModel } from "@/modules/models/api/models";
 import { AppleIntelligenceCard } from "@/components/models/AppleIntelligenceCard";
 import { LocalFamilyCard, type LocalActions } from "@/components/models/LocalFamilyCard";
 import { LibraryLinkCard, PickerNotice } from "@/components/models/PickerStates";
-import { useSheetMetrics } from "@/components/models/sheetMetrics";
+import { useSheetMetrics } from "@/lib/design/sheetMetrics";
 import { Section } from "@/components/patterns/Section";
 import { Stack } from "@/components/ui/Stack";
 import { componentLayout } from "@/lib/design/tokens";

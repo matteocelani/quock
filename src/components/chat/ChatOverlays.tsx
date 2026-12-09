@@ -2,7 +2,7 @@
 // the Presenter each one owns. The excerpt menu stays on ChatScreen, which it is anchored to.
 
 import { useGlobalSearchParams, useSegments } from "expo-router";
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback } from "react";
 import { ChatActionsMenu } from "@/components/chat/ChatActionsMenu";
 import { PhotoViewer } from "@/components/chat/PhotoViewer";
 import { SourcesSheet } from "@/components/chat/SourcesSheet";
@@ -25,13 +25,12 @@ function ReplySources({ chatId }: { chatId: ChatId }): React.ReactElement {
   return <SourcesSheet isOpen={isOpen && sources.length > 0} sources={sources} onClose={(): void => close("sources")} />;
 }
 
-// A photo belongs to the chat it was opened in: leaving that chat closes it.
-function ChatPhoto({ chatId }: { chatId: ChatId | null }): React.ReactElement {
+// A photo belongs to the chat it was opened in: ChatHome closes it when that chat goes.
+function ChatPhoto(): React.ReactElement {
   const isOpen = useOverlayStore((s) => s.open?.kind === "photo");
   // The last photo stays drawn while the viewer fades out.
   const photo = useOverlayStore((s) => s.photo);
   const close = useOverlayStore((s) => s.close);
-  useEffect(() => () => close("photo"), [chatId, close]);
   return (
     <PhotoViewer
       isOpen={isOpen}
@@ -63,7 +62,7 @@ export function ChatOverlays(): React.ReactElement {
       ) : null}
       <ModelPickerSheet isOpen={isModelPickerOpen} onClose={closeModelPicker} chatId={chatId} />
       {chatId !== null ? <ReplySources chatId={chatId} /> : null}
-      <ChatPhoto chatId={chatId} />
+      <ChatPhoto />
     </>
   );
 }

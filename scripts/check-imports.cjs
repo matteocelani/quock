@@ -9,6 +9,8 @@ const VIEW_LEVELS = new Set(["app", "feature", "layout", "patterns", "ui"]);
 const KIT_LEVELS = new Set(["layout", "patterns", "ui"]);
 // Higher imports lower, never the reverse; modules and lib sit under every view level.
 const VIEW_RANK = { app: 6, feature: 5, layout: 4, patterns: 3, ui: 2, tokens: 1 };
+// Feature modules import only earlier ones (ARCHITECTURE.md › The levels); a new module gets a rank here first.
+const MODULE_RANK = { auth: 1, models: 2, chat: 3, settings: 4 };
 
 const FIX = {
   dev: "shipped code never imports src/components/dev/: mount the preview harness from a development-only entry.",
@@ -21,6 +23,8 @@ const FIX = {
   "module-ui": "modules never import components/: move the shared logic into src/lib/ or the module and return an intent.",
   "lib-module": "lib/ never imports modules/: move the piece into src/lib/, or have the module inject it.",
   "lib-ui": "lib/ never imports components/: move the shared logic into src/lib/.",
+  "module-order":
+    "modules import in one order, auth → models → chat → settings: move the shared piece into the earlier module or src/lib/ (a new module is ranked in MODULE_RANK).",
 };
 
 function levelOf(rel) {
@@ -37,7 +41,10 @@ function levelOf(rel) {
   return "shared";
 }
 
-const isStore = (rel) => /^src\/(lib|modules\/[^/]+)\/stores\//.test(rel);
+// A store accessor hands out the store itself (the window's shell and overlay stores, the toast queue), so it counts as one.
+const STORE_ACCESSORS = new Set(["src/lib/contexts/WindowStoresContext.ts", "src/lib/hooks/useToast.ts"]);
+const isStore = (rel) => /^src\/(lib|modules\/[^/]+)\/stores\//.test(rel) || STORE_ACCESSORS.has(rel);
+const moduleOf = (rel) => rel.match(/^src\/modules\/([^/]+)\//)?.[1] ?? null;
 const isDb = (rel) => /^src\/lib\/(db\/|contexts\/DbContext\.)/.test(rel);
 
 function classify(edge) {
@@ -49,10 +56,13 @@ function classify(edge) {
   if (VIEW_LEVELS.has(from) && isDb(edge.to) && !edge.isTypeOnly && edge.from !== "app/_layout.tsx") return "view-db";
   if (from in VIEW_RANK && to in VIEW_RANK && VIEW_RANK[to] > VIEW_RANK[from]) return "upward";
   if (KIT_LEVELS.has(from) && to === "modules") return "kit-module";
-  if (KIT_LEVELS.has(from) && isStore(edge.to)) return "kit-store";
+  // A store's types (a queue item, a state shape) carry no state, so a kit file may name them.
+  if (KIT_LEVELS.has(from) && isStore(edge.to) && !edge.isTypeOnly) return "kit-store";
   if (from === "modules" && to in VIEW_RANK && to !== "tokens") return "module-ui";
   if ((from === "lib" || from === "tokens") && to === "modules") return "lib-module";
   if ((from === "lib" || from === "tokens") && to in VIEW_RANK && to !== "tokens") return "lib-ui";
+  const [fromModule, toModule] = [moduleOf(edge.from), moduleOf(edge.to)];
+  if (fromModule && toModule && fromModule !== toModule && !(MODULE_RANK[toModule] < MODULE_RANK[fromModule])) return "module-order";
   return null;
 }
 
@@ -98,7 +108,7 @@ function collectEdges(rel) {
       add(node.moduleSpecifier.text, node, isTypeOnlyClause(node));
     else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && ts.isStringLiteral(node.argument.literal))
       add(node.argument.literal.text, node, true, isUnderDev(node));
-    else if (ts.isCallExpression(node) && node.arguments.length > 0 && ts.isStringLiteral(node.arguments[0])) {
+    else if (ts.isCallExpression(node) && node.arguments.length > 0 && ts.isStringLiteralLike(node.arguments[0])) {
       const callee = node.expression;
       const isRequire = ts.isIdentifier(callee) && callee.text === "require";
       if (isRequire || callee.kind === ts.SyntaxKind.ImportKeyword) add(node.arguments[0].text, node, false, isRequire && isUnderDev(node));

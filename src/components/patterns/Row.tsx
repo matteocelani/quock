@@ -1,7 +1,7 @@
 // Row presets over ListRow, so a screen names the kind of row instead of its geometry. list = a grouped list's row
-// (inside a Section) · card = one row on its own raised card · inset = a sheet's row at its 14pt inset · fact = a row
-// stating one fact over its line (How it works) · notice = .q-notice · sheet = a two-line row on a sheet's or panel's
-// card · drawer = a drawer list's row · profile = the account row under a list.
+// (inside a Section) · card = one row on its own raised card · fact = a row stating one fact over its line (How it
+// works) · notice = .q-notice · sheet = a two-line row on a sheet's or panel's card · drawer = a drawer list's row ·
+// profile = the account row under a list. Every preset hands its ref to the row's outer view, for a menu's anchor.
 
 import { type LucideIcon } from "lucide-react-native";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
@@ -16,7 +16,7 @@ import { Text } from "@/components/ui/Text";
 import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
-export type RowPreset = "list" | "card" | "inset" | "fact" | "notice" | "sheet" | "drawer" | "profile";
+export type RowPreset = "list" | "card" | "fact" | "notice" | "sheet" | "drawer" | "profile";
 
 type RowContent = Omit<ListRowProps, "minHeight" | "padY" | "padLeft" | "bodyGap" | "titleVariant">;
 
@@ -50,13 +50,15 @@ const D = componentLayout.drawer;
 export const Row = React.forwardRef<View, RowProps>(function Row(props, ref) {
   if (props.preset === "drawer") return <DrawerRow {...props} ref={ref} />;
   const { preset = "list", size = "md", ...content } = props;
-  if (preset === "notice") return <NoticeBody icon={content.icon} label={content.label} testID={content.testID} accessibilityLabel={content.accessibilityLabel} />;
-  if (preset === "profile") return <ProfileBody {...content} />;
+  if (preset === "notice")
+    return <NoticeBody ref={ref} icon={content.icon} label={content.label} testID={content.testID} accessibilityLabel={content.accessibilityLabel} />;
+  if (preset === "profile") return <ProfileBody ref={ref} {...content} />;
   if (preset === "card") {
     const card = R.card[size === "sm" ? "sm" : "md"];
     return (
       <Section isRaised hasSeparators={false}>
         <ListRow
+          ref={ref}
           subtitleLines={1}
           {...content}
           titleVariant={size === "sm" ? "body" : "headline"}
@@ -68,12 +70,11 @@ export const Row = React.forwardRef<View, RowProps>(function Row(props, ref) {
       </Section>
     );
   }
-  if (preset === "inset") return <ListRow {...content} padLeft={R.sheetInsetX} />;
-  if (preset === "sheet") return <ListRow {...content} bodyGap={R.lineGap} />;
-  if (preset === "fact") return <ListRow {...content} titleVariant="subhead" bodyGap={R.lineGap} minHeight={R.fact.minHeight} />;
-  if (size === "sm") return <ListRow {...content} minHeight={R.list.sm.minHeight} />;
-  if (size === "lg") return <ListRow {...content} padY={R.list.lg.padY} bodyGap={R.list.lg.bodyGap} />;
-  return <ListRow {...content} />;
+  if (preset === "sheet") return <ListRow ref={ref} {...content} bodyGap={R.lineGap} />;
+  if (preset === "fact") return <ListRow ref={ref} {...content} titleVariant="subhead" bodyGap={R.lineGap} minHeight={R.fact.minHeight} />;
+  if (size === "sm") return <ListRow ref={ref} {...content} minHeight={R.list.sm.minHeight} />;
+  if (size === "lg") return <ListRow ref={ref} {...content} padY={R.list.lg.padY} bodyGap={R.list.lg.bodyGap} />;
+  return <ListRow ref={ref} {...content} />;
 });
 
 // The drawer's row (.q-drawer-row): 44pt at least, 14pt sides, 8pt off the drawer's edges. Padding lives on the inner
@@ -112,10 +113,13 @@ const DrawerRow = React.forwardRef<View, DrawerRowProps>(function DrawerRow(
 
 // The account row at the foot of the drawer: a leading avatar, the name over one quiet line, and a chevron, since the
 // whole row opens the account's page.
-function ProfileBody({ leading, label, subtitle, onPress, accessibilityLabel, testID }: RowContent): React.ReactElement {
+const ProfileBody = React.forwardRef<View, RowContent>(function ProfileBody(
+  { leading, label, subtitle, onPress, accessibilityLabel, testID },
+  ref,
+) {
   const colors = useThemeColors();
   return (
-    <Pressable onPress={onPress} accessibilityLabel={accessibilityLabel ?? (subtitle ? `${label}, ${subtitle}` : label)} testID={testID}>
+    <Pressable ref={ref} onPress={onPress} accessibilityLabel={accessibilityLabel ?? (subtitle ? `${label}, ${subtitle}` : label)} testID={testID}>
       <HStack
         gap={D.profileGap}
         style={{ minHeight: D.profileRowHeight, paddingLeft: D.profilePadLeft, paddingRight: D.profilePadRight, borderRadius: D.profileRadius }}
@@ -135,7 +139,7 @@ function ProfileBody({ leading, label, subtitle, onPress, accessibilityLabel, te
       </HStack>
     </Pressable>
   );
-}
+});
 
 interface NoticeBodyProps {
   icon?: LucideIcon;
@@ -146,12 +150,13 @@ interface NoticeBodyProps {
 
 // Its own rounded surface, the glyph bare in secondary label and the text as a wrapping subhead; not pressable and not
 // inside a Section.
-function NoticeBody({ icon, label, testID, accessibilityLabel }: NoticeBodyProps): React.ReactElement {
+const NoticeBody = React.forwardRef<View, NoticeBodyProps>(function NoticeBody({ icon, label, testID, accessibilityLabel }, ref) {
   const colors = useThemeColors();
   const N = componentLayout.notice;
   const L = componentLayout.listSection;
   return (
     <HStack
+      ref={ref}
       align="start"
       className="bg-card"
       style={{
@@ -177,4 +182,4 @@ function NoticeBody({ icon, label, testID, accessibilityLabel }: NoticeBodyProps
       </Text>
     </HStack>
   );
-}
+});

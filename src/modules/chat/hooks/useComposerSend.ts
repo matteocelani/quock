@@ -8,6 +8,7 @@ import type { ChatId, MessageId } from "@/lib/types/ids";
 import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
 import { useSendMessage } from "@/modules/chat/hooks/useSendMessage";
 import { isTotalTooLarge } from "@/modules/chat/lib/attachmentDraft";
+import { hasPendingRewrite, useChatBusyStore } from "@/modules/chat/stores/chatBusy.store";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 import type { UiAttachment } from "@/modules/chat/types";
 
@@ -58,6 +59,8 @@ export function useComposerSend({
   const hasPreparingAttachment = useMemo<boolean>(() => attachments.some((a) => a.status === "preparing"), [attachments]);
   const isOverTotal = useMemo<boolean>(() => isTotalTooLarge(attachments), [attachments]);
   const isStopMode = isStreaming && !isEditing;
+  // The conversation's busy rule: a new turn would race the row a starting Continue resumes or a branch copies.
+  const isRewritePending = useChatBusyStore((s) => s.continue.has(chatId) || s.fork.has(chatId));
   // A photo still being prepared doesn't hold send back: the send waits for it (see the queued send below).
   const isSendEnabled = hasText && hasModel && (isEditing || (!hasInvalidAttachment && !isOverTotal));
   const [isSendQueued, setIsSendQueued] = useState<boolean>(false);
@@ -76,7 +79,7 @@ export function useComposerSend({
       onEditSend(editingId, text.trim());
       return;
     }
-    if (sendingRef.current || !isSendEnabled) return;
+    if (sendingRef.current || !isSendEnabled || hasPendingRewrite(chatId)) return;
     if (hasPreparingAttachment) {
       haptics.light();
       setIsSendQueued(true);
@@ -104,6 +107,7 @@ export function useComposerSend({
   }, [
     abort,
     attachments,
+    chatId,
     editingId,
     hasModel,
     hasPreparingAttachment,
@@ -120,11 +124,12 @@ export function useComposerSend({
   ]);
   // A queued send belongs to the chat it was made in.
   useEffect(() => setIsSendQueued(false), [chatId]);
+  // It also waits out a reply or a rewrite that started meanwhile: sending into a running reply would stop it.
   useEffect(() => {
-    if (!isSendQueued || hasPreparingAttachment) return;
+    if (!isSendQueued || hasPreparingAttachment || isStopMode || isRewritePending) return;
     setIsSendQueued(false);
     send();
-  }, [send, hasPreparingAttachment, isSendQueued]);
+  }, [send, hasPreparingAttachment, isSendQueued, isStopMode, isRewritePending]);
   // Esc or ⌘. on a hardware keyboard stops the running reply, as the stop button does.
   useEffect(
     () =>
