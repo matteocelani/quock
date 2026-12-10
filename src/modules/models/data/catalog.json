@@ -1,6 +1,6 @@
 {
   "source": "ollama.com/search?c=cloud and ollama.com/library?sort=popular",
-  "generatedAt": "2026-12-02",
+  "generatedAt": "2026-12-10",
   "models": {
     "beam": {
       "provider": "reflection",
@@ -9,8 +9,8 @@
       "usage": 1,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 84400,
-      "popularRank": 8,
+      "pulls": 88600,
+      "popularRank": 9,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -22,8 +22,8 @@
       "usage": 1,
       "context": 65536,
       "contextLabel": "64K",
-      "pulls": 147900,
-      "popularRank": 6,
+      "pulls": 165900,
+      "popularRank": 7,
       "sizes": [
         "27b"
       ],
@@ -37,8 +37,8 @@
       "usage": 4,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 540700,
-      "popularRank": 19,
+      "pulls": 553000,
+      "popularRank": 20,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -53,8 +53,21 @@
       "usage": 2,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 318300,
+      "pulls": 338100,
       "popularRank": 0,
+      "sizes": [],
+      "isCloud": true,
+      "isLocal": false
+    },
+    "ergo": {
+      "provider": "amazon",
+      "summary": "Amazon’s open model for coding agents",
+      "description": "Amazon’s open model for software work and agents that take many steps.",
+      "usage": 3,
+      "context": 1048576,
+      "contextLabel": "1M",
+      "pulls": null,
+      "popularRank": 5,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -67,8 +80,8 @@
       "usage": 1,
       "context": 262144,
       "contextLabel": "256K",
-      "pulls": 30300000,
-      "popularRank": 16,
+      "pulls": 30900000,
+      "popularRank": 17,
       "sizes": [
         "e2b",
         "e4b",
@@ -86,8 +99,8 @@
       "usage": 3,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 394100,
-      "popularRank": 7,
+      "pulls": 398200,
+      "popularRank": 8,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -99,7 +112,7 @@
       "usage": 3,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 433000,
+      "pulls": 471300,
       "popularRank": 1,
       "sizes": [],
       "isCloud": true,
@@ -112,8 +125,21 @@
       "usage": 2,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 253000,
+      "pulls": 267000,
       "popularRank": 2,
+      "sizes": [],
+      "isCloud": true,
+      "isLocal": false
+    },
+    "glm-5.4": {
+      "provider": "zai",
+      "summary": "Z.ai’s newest flagship",
+      "description": "Z.ai’s most capable model, for hard reasoning, coding and long tasks.",
+      "usage": 3,
+      "context": 1048576,
+      "contextLabel": "1M",
+      "pulls": 12600,
+      "popularRank": 3,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -128,8 +154,8 @@
       "usage": 1,
       "context": 131072,
       "contextLabel": "128K",
-      "pulls": 16200000,
-      "popularRank": 22,
+      "pulls": 16400000,
+      "popularRank": 24,
       "sizes": [
         "20b",
         "120b"
@@ -144,8 +170,8 @@
       "usage": 3,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": null,
-      "popularRank": 5,
+      "pulls": 12300,
+      "popularRank": 6,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -157,7 +183,7 @@
       "usage": 2,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 14100,
+      "pulls": 18700,
       "popularRank": 4,
       "sizes": [],
       "isCloud": true,
@@ -170,8 +196,8 @@
       "usage": 3,
       "context": 262144,
       "contextLabel": "256K",
-      "pulls": 529300,
-      "popularRank": 20,
+      "pulls": 539600,
+      "popularRank": 21,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -183,8 +209,8 @@
       "usage": 3,
       "context": 262144,
       "contextLabel": "256K",
-      "pulls": 273600,
-      "popularRank": 10,
+      "pulls": 278500,
+      "popularRank": 22,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -196,8 +222,8 @@
       "usage": 4,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 131100,
-      "popularRank": 11,
+      "pulls": 135800,
+      "popularRank": 12,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -209,8 +235,8 @@
       "usage": 4,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 38300,
-      "popularRank": 3,
+      "pulls": 46200,
+      "popularRank": 10,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -222,8 +248,8 @@
       "usage": 2,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 15200,
-      "popularRank": 14,
+      "pulls": 19400,
+      "popularRank": 15,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -235,8 +261,8 @@
       "usage": 3,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 14300,
-      "popularRank": 15,
+      "pulls": 18200,
+      "popularRank": 16,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -248,8 +274,8 @@
       "usage": 3,
       "context": 512000,
       "contextLabel": "500K",
-      "pulls": 553500,
-      "popularRank": 18,
+      "pulls": 558000,
+      "popularRank": 19,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -261,8 +287,8 @@
       "usage": 2,
       "context": 999424,
       "contextLabel": "976K",
-      "pulls": 62500,
-      "popularRank": 9,
+      "pulls": 67200,
+      "popularRank": 11,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -274,8 +300,8 @@
       "usage": 3,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 41900,
-      "popularRank": 12,
+      "pulls": 47300,
+      "popularRank": 13,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -287,8 +313,8 @@
       "usage": 3,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 29300,
-      "popularRank": 13,
+      "pulls": 33100,
+      "popularRank": 14,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -301,7 +327,7 @@
       "context": 262144,
       "contextLabel": "256K",
       "pulls": 3100000,
-      "popularRank": 17,
+      "popularRank": 18,
       "sizes": [
         "120b"
       ],
@@ -315,8 +341,8 @@
       "usage": 3,
       "context": 262144,
       "contextLabel": "256K",
-      "pulls": 163500,
-      "popularRank": 21,
+      "pulls": 168700,
+      "popularRank": 23,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -329,7 +355,7 @@
       "usage": null,
       "context": null,
       "contextLabel": null,
-      "pulls": 28200000,
+      "pulls": 29100000,
       "popularRank": null,
       "sizes": [
         "0.8b",
