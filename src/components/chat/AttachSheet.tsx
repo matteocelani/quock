@@ -253,7 +253,8 @@ export function AttachPanelView({
       <ReadingColumn surface="composer">
       <GlassOrb variant="regular" borderRadius={panel.radius}>
         {/* At accessibility sizes the panel may outgrow the room above the composer: it scrolls instead of running under the header. */}
-        <ScrollView scrollEnabled={isLarge} bounces={false} style={{ maxHeight: isLarge ? roomHeight * panel.ax.maxHeightRatio : undefined }} contentContainerStyle={{ padding: panel.pad, gap: panel.gap }}>
+        {/* The composer's keyboard may still be up: a tile or the toggle answers the first tap, not the keyboard. */}
+        <ScrollView scrollEnabled={isLarge} bounces={false} keyboardShouldPersistTaps="handled" style={{ maxHeight: isLarge ? roomHeight * panel.ax.maxHeightRatio : undefined }} contentContainerStyle={{ padding: panel.pad, gap: panel.gap }}>
           {isFull ? (
             <HStack gap={panel.notice.gap} style={{ paddingHorizontal: panel.notice.padX, paddingTop: panel.notice.padTop }}>
               <Icon icon={Info} size={panel.notice.glyph} tone="muted" />

@@ -98,6 +98,8 @@ export function FactEditorSheet({
             autoFocus
             maxLength={MEMORY_FACT_MAX_CHARS}
             selectionColor={colors.primary}
+            placeholderTextColor={colors.labelTertiary}
+            placeholder="Something Quock should remember"
             returnKeyType="done"
             onSubmitEditing={canSave ? onSave : undefined}
             accessibilityLabel="Fact"

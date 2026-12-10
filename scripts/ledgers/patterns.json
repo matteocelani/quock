@@ -32,7 +32,7 @@
     "src/components/chat/AssistantMessage.tsx": 413,
     "src/components/chat/ComposerView.tsx": 366,
     "src/components/chat/markdown/Markdown.tsx": 583,
-    "src/components/chat/MessageList.tsx": 332,
+    "src/components/chat/MessageList.tsx": 334,
     "src/components/chat/ThinkingBlock.tsx": 354,
     "src/lib/db/chatRepository.ts": 434,
     "src/lib/db/messageRepository.ts": 370,
