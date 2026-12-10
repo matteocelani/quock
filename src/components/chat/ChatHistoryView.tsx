@@ -209,6 +209,7 @@ export function ChatHistoryView({
       <ChatRowMenu
         target={menuProps}
         onClose={menu.close}
+        onClosed={menu.onClosed}
         onPin={menu.pin}
         onRename={menu.rename}
         onShare={menu.share}
