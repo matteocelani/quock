@@ -317,6 +317,8 @@ function MessageListInner(
         onScrollEndDrag={onEndDrag}
         // Dragging the thread down takes the keyboard away with the finger, as iOS does.
         keyboardDismissMode="interactive"
+        // A tap on a reply's action lands on the first try with the keyboard up; a tap on bare thread still puts it away.
+        keyboardShouldPersistTaps="handled"
         onMomentumScrollEnd={onMomentumEnd}
         onLayout={(e): void => {
           viewportRef.current = e.nativeEvent.layout.height;
