@@ -342,9 +342,9 @@ export function ComposerView({
             Quock can make mistakes. Check important info.
           </Text>
         ) : null}
-        {isJumpToLatestVisible && onJumpToLatest ? (
+        {isJumpToLatestVisible && onJumpToLatest && !isAttachOpen ? (
           // One arrow for every state, out of flow so warning texts / the strip grow without moving it.
-          // Centred over the card, as the frame draws it.
+          // Centred over the card, as the frame draws it. Hidden while the + panel is open: it would sit over the panel.
           <View
             pointerEvents="box-none"
             className="items-center"
