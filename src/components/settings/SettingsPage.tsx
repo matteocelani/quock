@@ -3,23 +3,12 @@
 
 import { useRouter } from "expo-router";
 import React, { type ReactNode, type RefObject } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import Animated, {
-  Extrapolation,
-  interpolate,
-  useAnimatedRef,
-  useAnimatedScrollHandler,
-  useAnimatedStyle,
-  useSharedValue,
-} from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import type { View } from "react-native";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
-import { GlassOrb } from "@/components/ui/GlassOrb";
-import { ScrollEdgeBlur } from "@/components/ui/ScrollEdgeBlur";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
-import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, iconSize, zLayer } from "@/lib/design/tokens";
-import { SETTINGS_TITLE_MAX_FONT_SCALE } from "@/modules/settings/constants";
+import { ScrollPage } from "@/components/layout/ScrollPage";
+import { OrbButton } from "@/components/patterns/OrbButton";
+import { useTextScale } from "@/lib/device/textScale";
+import { componentLayout } from "@/lib/design/tokens";
 
 export interface SettingsPageProps {
   title: string;
@@ -53,121 +42,33 @@ export function SettingsPage({
   testID,
 }: SettingsPageProps): React.ReactElement {
   const router = useRouter();
-  const colors = useThemeColors();
-  const { resolved } = useTheme();
-  const insets = useSafeAreaInsets();
-  const isLargeText = useIsLargeText();
-  const header = componentLayout.floatingHeader;
+  const { isLarge: isLargeText } = useTextScale();
   const list = componentLayout.listSection;
-  // The nav row sits right on the safe area, as in the frames (no floating-header gap).
-  const navBottom = insets.top + header.orbHeight;
-  const scrollRef = useAnimatedRef<Animated.ScrollView>();
-  const scrollY = useSharedValue(0);
-  const contentHeight = useSharedValue(0);
-  const viewportHeight = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((event) => {
-    scrollY.value = event.contentOffset.y;
-    contentHeight.value = event.contentSize.height;
-    viewportHeight.value = event.layoutMeasurement.height;
-  });
-  const topEdgeStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(scrollY.value, [0, list.edgeShowDistance], [0, 1], Extrapolation.CLAMP),
-  }));
-  const bottomEdgeStyle = useAnimatedStyle(() => {
-    const below = contentHeight.value - viewportHeight.value - scrollY.value;
-    return { opacity: interpolate(below, [0, list.edgeShowDistance], [0, 1], Extrapolation.CLAMP) };
-  });
-  const handleContentSizeChange = (_width: number, height: number): void => {
-    contentHeight.value = height;
-    if (isAtEnd) scrollRef.current?.scrollToEnd({ animated: false });
-    else if (initialScrollY !== undefined) scrollRef.current?.scrollTo({ y: initialScrollY, animated: false });
-  };
   const handleBack = (): void => {
     if (onBack) onBack();
     else if (router.canGoBack()) router.back();
     else router.replace("/c");
   };
   return (
-    <View ref={overlayOriginRef} collapsable={false} className="flex-1 bg-background" testID={testID}>
-      <Animated.ScrollView
-        ref={scrollRef}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        onLayout={(event): void => {
-          viewportHeight.value = event.nativeEvent.layout.height;
-        }}
-        onContentSizeChange={handleContentSizeChange}
-        className="flex-1"
-        contentContainerStyle={{
-          paddingTop: navBottom + list.navGap,
-          paddingHorizontal: list.insetX,
-          paddingBottom: Math.max(insets.bottom, list.pageBottomPad),
-          gap: isLargeText ? list.pageGapLarge : list.pageGap,
-        }}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets={hasKeyboardInsets}
-        contentInsetAdjustmentBehavior="never"
-      >
-        {children}
-      </Animated.ScrollView>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, bottomEdgeStyle]}>
-        <ScrollEdgeBlur
-          edge="bottom"
-          variant="fade"
-          height={list.bottomEdge}
-          intensity={componentLayout.scrollEdgeBlur.intensity}
-          fade={{ color: colors.background, height: list.bottomEdge }}
-        />
-      </Animated.View>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, topEdgeStyle]}>
-        <ScrollEdgeBlur
-          edge="top"
-          variant="hard"
-          height={navBottom + list.hardEdgeOverhang}
-          intensity={componentLayout.scrollEdgeBlur.intensity}
-          tint={componentLayout.glassBar.tint[resolved]}
-        />
-      </Animated.View>
-      <View
-        pointerEvents="box-none"
-        className="absolute flex-row items-center justify-between"
-        style={{
-          top: insets.top,
-          left: header.sidePad,
-          right: header.sidePad,
-          height: header.orbHeight,
-          zIndex: zLayer.header,
-        }}
-      >
-        <GlassOrb
-          variant="regular"
-          interactive
-          onPress={handleBack}
-          borderRadius={999}
-          accessibilityLabel="Back"
-          testID="settings-back"
-        >
-          <View
-            className="items-center justify-center"
-            style={{ width: header.orbHeight, height: header.orbHeight }}
-          >
-            <ChevronLeft size={iconSize["2xl"]} color={colors.foreground} strokeWidth={2} />
-          </View>
-        </GlassOrb>
-        <Text
-          className="font-sans font-semibold text-headline text-foreground"
-          maxFontSizeMultiplier={SETTINGS_TITLE_MAX_FONT_SCALE}
-          numberOfLines={1}
-          accessibilityRole="header"
-        >
-          {title}
-        </Text>
-        <View className="items-end justify-center" style={{ minWidth: header.orbHeight, height: header.orbHeight }}>
-          {trailing}
-        </View>
-      </View>
-      {overlays}
-    </View>
+    <ScrollPage
+      title={title}
+      navLeading={
+        <OrbButton icon={ChevronLeft} iconSize="2xl" onPress={handleBack} accessibilityLabel="Back" testID="settings-back" />
+      }
+      navTrailing={trailing}
+      topGap={list.navGap}
+      bottomGap={list.pageBottomPad}
+      contentStyle={{ paddingHorizontal: list.insetX, gap: isLargeText ? list.ax.pageGap : list.pageGap }}
+      topEdge="bar"
+      bottomFade={list.bottomEdge}
+      hasKeyboardInsets={hasKeyboardInsets}
+      overlays={overlays}
+      isAtEnd={isAtEnd}
+      initialScrollY={initialScrollY}
+      overlayOriginRef={overlayOriginRef}
+      testID={testID}
+    >
+      {children}
+    </ScrollPage>
   );
 }

@@ -1,16 +1,19 @@
 // Shown when a chat has zero messages: the bear on a soft Aqua aura, a greeting by time of day and a quieter question. With the keyboard up it shrinks, and it fades out when it no longer fits.
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Text, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
+import { View, type LayoutChangeEvent } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
 import { SignatureAura } from "@/components/ui/SignatureAura";
+import { Stack } from "@/components/ui/Stack";
+import { Text } from "@/components/ui/Text";
 import { BearTile } from "@/components/ui/Tile";
 import { springEasing } from "@/lib/design/motion";
 import { componentLayout } from "@/lib/design/tokens";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { EMPTY_STATE_FADE_MS } from "@/modules/chat/constants";
 import { heroCopyFor, type HeroCopy } from "@/modules/chat/lib/greeting";
@@ -31,7 +34,8 @@ export function EmptyState({ isCompact = false, isHidden = false, room, heroOver
   const layout = componentLayout.emptyState;
   const tile = componentLayout.tile[isCompact ? "sm" : "lg"].size;
   const { user } = useAuth();
-  const { height: windowHeight } = useWindowDimensions();
+  // The room's bottom is measured up from the window's bottom edge, so the hero is compared against the window.
+  const windowHeight = useDevice().window.height;
   // The hero's bottom edge within the room, so it can tell when the growing composer would cover it.
   const [heroBottom, setHeroBottom] = useState<number>(0);
   const handleHeroLayout = useCallback((e: LayoutChangeEvent): void => {
@@ -63,20 +67,21 @@ export function EmptyState({ isCompact = false, isHidden = false, room, heroOver
       className={room === undefined ? "items-center justify-center px-6" : "items-center px-6"}
     >
       {room === undefined ? null : <View style={{ flex: room.topShare, maxHeight: maxTopGap }} />}
-      <View className="items-center" style={{ gap: isCompact ? layout.compact.gap : layout.gap }} onLayout={handleHeroLayout}>
+      <Stack gap={isCompact ? layout.compact.gap : layout.gap} align="center" onLayout={handleHeroLayout}>
         <View className="items-center justify-center" style={{ width: tile, height: tile }}>
           {isCompact ? null : <SignatureAura />}
           <BearTile size={isCompact ? "sm" : "lg"} />
         </View>
-        <View className="items-center" style={{ gap: isCompact ? layout.compact.textGap : 4 }}>
-          <Text className={isCompact ? "font-sans font-bold text-title-2 text-foreground text-center" : "font-sans font-bold text-foreground text-center"} style={isCompact ? undefined : layout.greetingStyle}>
+        <Stack gap={isCompact ? layout.compact.textGap : 4} align="center">
+          {/* The full greeting is off the ramp: its style sets the size the body variant would. */}
+          <Text variant={isCompact ? "title2" : "body"} weight="bold" className="text-center" style={isCompact ? undefined : layout.greetingStyle}>
             {hero.title}
           </Text>
-          <Text className={isCompact ? "font-sans text-callout text-label-secondary text-center" : "font-sans text-body text-label-secondary text-center"}>
+          <Text variant={isCompact ? "callout" : "body"} tone="muted" className="text-center">
             {hero.subtitle}
           </Text>
-        </View>
-      </View>
+        </Stack>
+      </Stack>
       {room === undefined ? null : <View style={{ flex: 1 - room.topShare }} />}
     </Animated.View>
   );

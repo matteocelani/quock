@@ -1,4 +1,4 @@
-// Marks a chat as the one on screen and clears its unread dot, which opening it has just answered.
+// Marks a chat as the one this window shows and clears its unread dot, which opening it has just answered.
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
@@ -6,12 +6,12 @@ import { useDb } from "@/lib/contexts/DbContext";
 import type { ChatSummary } from "@/lib/db/types";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import type { ChatId } from "@/lib/types/ids";
-import { useActiveChatStore } from "@/modules/chat/stores/activeChat.store";
+import { useShellStore } from "@/lib/stores/shell.store";
 
 export function useTrackOpenChat(chatId: ChatId): void {
   const { chats } = useDb();
   const queryClient = useQueryClient();
-  const setActiveChat = useActiveChatStore((s) => s.setActiveChat);
+  const setActiveChat = useShellStore((s) => s.setActiveChat);
   useEffect(() => {
     setActiveChat(chatId);
     // A list already in the cache that shows no dot has nothing to clear; a cold cache writes to be sure.

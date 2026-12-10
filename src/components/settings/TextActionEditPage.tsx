@@ -5,13 +5,13 @@ import React from "react";
 import { TextInput, View } from "react-native";
 import { SettingsPage } from "@/components/settings/SettingsPage";
 import { Button } from "@/components/ui/Button";
-import { ListRow } from "@/components/ui/ListRow";
-import { Section } from "@/components/ui/Section";
+import { Row } from "@/components/patterns/Row";
+import { Section } from "@/components/patterns/Section";
 import { componentLayout } from "@/lib/design/tokens";
+import { textScaleCap } from "@/lib/design/tokens/foundation";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import {
   EXCERPT_INSTRUCTION_MAX_CHARS,
-  SETTINGS_TITLE_MAX_FONT_SCALE,
   TEXT_VIEW_MIN_HEIGHT,
 } from "@/modules/settings/constants";
 import { useExcerptEditor } from "@/modules/settings/hooks/useExcerptEditor";
@@ -38,9 +38,9 @@ export function TextActionEditPage({
       testID="settings-edit-instruction"
       trailing={
         <Button
-          size="nav"
-          disabled={!canSave}
-          maxFontSizeMultiplier={SETTINGS_TITLE_MAX_FONT_SCALE}
+          size="md"
+          isDisabled={!canSave}
+          maxFontSizeMultiplier={textScaleCap.navTitle}
           onPress={(): void => {
             save();
             router.back();
@@ -77,7 +77,7 @@ export function TextActionEditPage({
         </View>
       </Section>
       <Section>
-        <ListRow
+        <Row
           label="Reset to Default"
           tone="accent"
           onPress={(): void => {

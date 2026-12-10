@@ -2,7 +2,7 @@
 
 import "../global.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Stack, useRouter, useSegments } from "expo-router";
+import { Stack, useGlobalSearchParams, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
@@ -12,23 +12,36 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QUERY_STALE_TIME_MS } from "@/lib/constants/magic-numbers";
 import { ApiProvider } from "@/lib/contexts/ApiContext";
-import { PREVIEW } from "@/components/dev/current";
-import { PreviewHost } from "@/components/dev/PreviewHost";
 import { AuthProvider, useAuthContext } from "@/modules/auth/context/AuthContext";
 import { DbProvider } from "@/lib/contexts/DbContext";
+import { DeviceProvider } from "@/lib/device/DeviceProvider";
 import { LOCAL_ACCOUNT_ID } from "@/lib/db/types";
 import { hasCurrentAiConsent, useSettingsStore } from "@/lib/stores/settings.store";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useIsSidebarOver, useShellStore } from "@/lib/stores/shell.store";
+import { useToastStore } from "@/lib/stores/toast.store";
+import { WindowStoresProvider } from "@/lib/stores/windowStores";
 import { useAdoptLocalChats } from "@/modules/auth/hooks/useAdoptLocalChats";
-import { resolveAuthRoute } from "@/modules/auth/lib/authRoute";
-import { ToastViewport } from "@/components/global/ToastContext";
-import { StorageErrorScreen } from "@/components/global/StorageErrorScreen";
-import { LaunchOutline } from "@/components/global/LaunchOutline";
+import { CONSENT_STEP, resolveAuthRoute } from "@/modules/auth/lib/authRoute";
+import { ChatOverlays } from "@/components/chat/ChatOverlays";
+import { OverlayHost } from "@/components/layout/OverlayHost";
+import type { WindowToasts } from "@/components/layout/ToastViewport";
+import { StorageErrorScreen } from "@/components/system/StorageErrorScreen";
+import { LaunchOutline } from "@/components/onboarding/LaunchOutline";
 import {
   ThemeProvider,
   useTheme,
   useThemeColors,
 } from "@/lib/theme/ThemeContext";
+
+// Dev builds only: a release build folds `__DEV__` to false before Metro collects requires, so the previews never ship.
+/* eslint-disable @typescript-eslint/no-require-imports */
+const PREVIEW: string = __DEV__
+  ? (require("@/components/dev/current") as typeof import("@/components/dev/current")).PREVIEW
+  : "";
+const PreviewHost: React.ComponentType | null = __DEV__
+  ? (require("@/components/dev/PreviewHost") as typeof import("@/components/dev/PreviewHost")).PreviewHost
+  : null;
+/* eslint-enable @typescript-eslint/no-require-imports */
 
 // Hold the OS splash until <SplashOutline> mounts and dismisses it, so there's no flash between the native canvas and our JS splash.
 SplashScreen.preventAutoHideAsync().catch((err: unknown) => {
@@ -61,10 +74,12 @@ function AuthRouteGuard(): null {
   const hasConsent = useSettingsStore(hasCurrentAiConsent);
   const isOnDeviceOnly = useSettingsStore((s) => s.isOnDeviceOnly);
   const setOnDeviceOnly = useSettingsStore((s) => s.setOnDeviceOnly);
-  const isOnboardingStarted = useUIStore((s) => s.isOnboardingStarted);
-  const endOnboarding = useUIStore((s) => s.endOnboarding);
   const router = useRouter();
   const segments = useSegments();
+  const { step } = useGlobalSearchParams<{ step?: string }>();
+  const isOnLogin = segments[0] === "login";
+  // Consent opened on purpose is a step of /login, so leaving the route ends it.
+  const isOnboardingStarted = isOnLogin && step === CONSENT_STEP;
   useAdoptLocalChats();
   React.useEffect(() => {
     // An account replaces the on-device choice; signing out later returns to Welcome, not to a local session.
@@ -75,24 +90,53 @@ function AuthRouteGuard(): null {
     if (PREVIEW !== "") return;
     const target = resolveAuthRoute({
       status,
-      isOnLogin: segments[0] === "login",
+      isOnLogin,
       hasConsent,
       isOnDeviceOnly,
       isOnboardingStarted,
     });
     if (target === "stay") return;
-    if (target === "/c") endOnboarding();
     router.replace(target);
   }, [
     status,
-    segments,
+    isOnLogin,
     hasConsent,
     isOnDeviceOnly,
     isOnboardingStarted,
     router,
-    endOnboarding,
   ]);
   return null;
+}
+
+// The window's device model: a tiled sidebar the person hid is the shell's to say.
+function WindowDeviceProvider({ children }: { children: React.ReactNode }): React.ReactElement {
+  const isSidebarHidden = useShellStore((s) => s.isSidebarHidden);
+  return <DeviceProvider isSidebarHidden={isSidebarHidden}>{children}</DeviceProvider>;
+}
+
+// One per window: its own shell and overlay stores, and the device model that reads them.
+function WindowProviders({ children }: { children: React.ReactNode }): React.ReactElement {
+  return (
+    <WindowStoresProvider>
+      <WindowDeviceProvider>{children}</WindowDeviceProvider>
+    </WindowStoresProvider>
+  );
+}
+
+// The window's overlay host: what is presented over it, and its toasts from the queue, which span the open drawer.
+function WindowOverlayHost({ children }: { children: React.ReactNode }): React.ReactElement {
+  const isDrawerOpen = useIsSidebarOver();
+  const current = useToastStore((s) => s.items[s.items.length - 1]);
+  const onDismiss = useToastStore((s) => s.dismiss);
+  const onHold = useToastStore((s) => s.hold);
+  const toasts = React.useMemo<WindowToasts>(() => ({ current, onDismiss, onHold }), [current, onDismiss, onHold]);
+  return <OverlayHost toasts={toasts} isDrawerOpen={isDrawerOpen}>{children}</OverlayHost>;
+}
+
+// The chat overlays belong to the chat routes and Settings over them; elsewhere nothing opens one.
+function WindowChatOverlays(): React.ReactElement | null {
+  const section = useSegments()[0];
+  return section === "c" || section === "settings" ? <ChatOverlays /> : null;
 }
 
 // Drives the OS chrome from the resolved theme: light status-bar glyphs + black Android window in dark mode (dark glyphs were invisible on the black canvas, and a static light window flashed). Rendered inside <ThemeProvider> so it sees the resolved theme and re-applies on theme change.
@@ -137,22 +181,32 @@ export default function RootLayout(): React.ReactElement {
   return (
     <GestureHandlerRootView className="flex-1">
       <SafeAreaProvider>
-        <KeyboardProvider>
-          <QueryClientProvider client={queryClient}>
-            <ApiProvider>
-              <AuthProvider>
-                <ScopedDbProvider>
-                  <ThemeProvider>
-                    <AuthRouteGuard />
-                    {PREVIEW !== "" ? <PreviewHost /> : <Stack screenOptions={{ headerShown: false }} />}
-                    <ToastViewport />
-                    <SystemChrome />
-                  </ThemeProvider>
-                </ScopedDbProvider>
-              </AuthProvider>
-            </ApiProvider>
-          </QueryClientProvider>
-        </KeyboardProvider>
+        <WindowProviders>
+          <KeyboardProvider>
+            <QueryClientProvider client={queryClient}>
+              <ApiProvider>
+                <AuthProvider>
+                  <ScopedDbProvider>
+                    <ThemeProvider>
+                      <WindowOverlayHost>
+                        <AuthRouteGuard />
+                        {PreviewHost !== null && PREVIEW !== "" ? (
+                          <PreviewHost />
+                        ) : (
+                          <>
+                            <Stack screenOptions={{ headerShown: false }} />
+                            <WindowChatOverlays />
+                          </>
+                        )}
+                        <SystemChrome />
+                      </WindowOverlayHost>
+                    </ThemeProvider>
+                  </ScopedDbProvider>
+                </AuthProvider>
+              </ApiProvider>
+            </QueryClientProvider>
+          </KeyboardProvider>
+        </WindowProviders>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

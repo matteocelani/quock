@@ -3,7 +3,7 @@
 import React from "react";
 import { ApiClient } from "@/lib/api/client";
 import { CLOUD_BASE_URL } from "@/lib/api/config";
-import { clearKeypairInFlight, type Keypair, loadOrCreateKeypair } from "@/modules/auth/lib/keypair";
+import { clearKeypairInFlight, type Keypair, loadOrCreateKeypair } from "@/lib/crypto/keypair";
 
 export type AuthExpiredHandler = (signinUrl?: string) => void;
 export interface ApiContextValue {

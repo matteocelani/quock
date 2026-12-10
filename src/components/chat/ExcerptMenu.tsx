@@ -6,10 +6,7 @@ import MaskedView from "@react-native-masked-view/masked-view";
 import React, { useCallback, useMemo } from "react";
 import {
   BackHandler,
-  Platform,
-  Pressable as RNPressable,
   StyleSheet,
-  useWindowDimensions,
   View,
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -21,8 +18,9 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import { MENU_BAR_HEIGHT, MenuBar, type MenuBarAction } from "@/components/ui/Menu";
+import { MENU_BAR_HEIGHT, MenuBar, type MenuBarAction } from "@/components/patterns/Menu";
 import { SpotlightGlow } from "@/components/chat/SpotlightGlow";
+import { Backdrop } from "@/components/ui/Backdrop";
 import type { SpotlightRect } from "@/lib/types/geometry";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
@@ -34,7 +32,9 @@ import {
   timings,
   zLayer,
 } from "@/lib/design/tokens";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useDevice } from "@/lib/device/DeviceProvider";
+import { isIOS } from "@/lib/device/platform";
+import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { excerptMenuTop } from "@/modules/chat/lib/excerptMenuPlacement";
 
 const TOOLBAR = componentLayout.glassBar;
@@ -86,15 +86,18 @@ export const ExcerptMenu = React.memo(function ExcerptMenu({
   const haptics = useHaptics();
   const hapticsRef = React.useRef(haptics);
   hapticsRef.current = haptics;
-  const { height: screenHeight, width: screenWidth } = useWindowDimensions();
-  const isOpen = useUIStore((s) => s.excerptMenuOpen);
-  const unitKey = useUIStore((s) => s.excerptMenuKey);
-  const anchor = useUIStore((s) => s.excerptMenuAnchor);
-  const close = useUIStore((s) => s.closeExcerptMenu);
+  const { display } = useDevice().regions;
+  const screenHeight = display.height;
+  const screenWidth = display.width;
+  const isOpen = useOverlayStore((s) => s.open?.kind === "excerpt");
+  const unitKey = useOverlayStore((s) => s.excerpt.key);
+  const anchor = useOverlayStore((s) => s.excerpt.anchor);
+  const closeOverlay = useOverlayStore((s) => s.close);
+  const close = useCallback((): void => closeOverlay("excerpt"), [closeOverlay]);
   // Kept mounted through the exit animation, as <Sheet> does — unmounting on the flag alone would cut it off mid-fade.
   const [mounted, setMounted] = React.useState(isOpen);
   const progress = useSharedValue(0);
-  const clearHighlight = useUIStore((s) => s.clearExcerptHighlight);
+  const clearHighlight = useOverlayStore((s) => s.clearExcerptHighlight);
   // Held until the exit finishes: clearing on the flag left the rim and the undimmed hole over untinted text.
   const releaseMount = useCallback((): void => {
     setMounted(false);
@@ -136,7 +139,6 @@ export const ExcerptMenu = React.memo(function ExcerptMenu({
       sub.remove();
     };
   }, [isOpen, close]);
-  const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
   const toolbarStyle = useAnimatedStyle(() => ({
     opacity: progress.value,
     transform: [
@@ -212,50 +214,37 @@ export const ExcerptMenu = React.memo(function ExcerptMenu({
     >
       {/* Kit ships a "Context Menu - Dimming Overlay", and iOS lifts the pressed content above it — so the dim and its
           blur stop at the excerpt, which stays sharp and unshaded. The whole surface is the dismiss target. */}
-      <RNPressable
-        style={StyleSheet.absoluteFill}
-        accessibilityRole="button"
-        accessibilityLabel="Dismiss"
-        onPress={close}
-      />
-      {Platform.OS === "ios" ? (
-        <MaskedView
-          pointerEvents="none"
-          style={StyleSheet.absoluteFill}
-          maskElement={
-            <Svg width={screenWidth} height={screenHeight}>
-              <Path d={dimMask} fill={maskPaint.opaque} fillRule="evenodd" />
-            </Svg>
-          }
-        >
-          <Animated.View
-            style={[
-              StyleSheet.absoluteFill,
-              { backgroundColor: colors.scrimExcerpt },
-              scrimStyle,
-            ]}
+      <Backdrop tone="clear" progress={progress} onPress={close} accessibilityLabel="Dismiss">
+        {isIOS() ? (
+          <MaskedView
+            pointerEvents="none"
+            style={StyleSheet.absoluteFill}
+            maskElement={
+              <Svg width={screenWidth} height={screenHeight}>
+                <Path d={dimMask} fill={maskPaint.opaque} fillRule="evenodd" />
+              </Svg>
+            }
           >
-            {/* iOS only, as the sheet scrim does — Android's blur fallback is too uneven to dim with. */}
-            <BlurView
-              tint={resolved === "dark" ? "dark" : "light"}
-              intensity={SPOTLIGHT.dimBlurIntensity}
-              style={StyleSheet.absoluteFill}
-              pointerEvents="none"
-            />
-          </Animated.View>
-        </MaskedView>
-      ) : (
-        // Android has no blur here, so the dim is one filled path with the cutout punched out — a masked view would
-        // allocate a screen-sized bitmap every frame to achieve the same flat colour.
-        <Animated.View
-          pointerEvents="none"
-          style={[StyleSheet.absoluteFill, scrimStyle]}
-        >
-          <Svg width={screenWidth} height={screenHeight}>
-            <Path d={dimMask} fill={colors.scrim} fillRule="evenodd" />
-          </Svg>
-        </Animated.View>
-      )}
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrimExcerpt }]}>
+              {/* iOS only, as the sheet scrim does — Android's blur fallback is too uneven to dim with. */}
+              <BlurView
+                tint={resolved === "dark" ? "dark" : "light"}
+                intensity={SPOTLIGHT.dimBlurIntensity}
+                style={StyleSheet.absoluteFill}
+                pointerEvents="none"
+              />
+            </View>
+          </MaskedView>
+        ) : (
+          // Android has no blur here, so the dim is one filled path with the cutout punched out — a masked view would
+          // allocate a screen-sized bitmap every frame to achieve the same flat colour.
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <Svg width={screenWidth} height={screenHeight}>
+              <Path d={dimMask} fill={colors.scrim} fillRule="evenodd" />
+            </Svg>
+          </View>
+        )}
+      </Backdrop>
       <SpotlightGlow rect={spotlightRect} progress={progress} />
       <Animated.View
         pointerEvents="box-none"

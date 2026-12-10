@@ -9,19 +9,22 @@ import HardDrive from "lucide-react-native/icons/hard-drive";
 import Lock from "lucide-react-native/icons/lock";
 import WifiOff from "lucide-react-native/icons/wifi-off";
 import React, { useMemo } from "react";
-import { Platform, Text, View } from "react-native";
 import { type LucideIcon } from "lucide-react-native";
 import { CHIP_INDENT, ChipStatus, FamilyCard, SizeChip } from "@/components/models/FamilyCard";
-import { useSheetMetrics } from "@/components/models/ModelRows";
-import { ListRow } from "@/components/ui/ListRow";
-import { Section } from "@/components/ui/Section";
-import { Spinner } from "@/components/ui/Spinner";
-import { componentLayout, iconSize, strokeWidth } from "@/lib/design/tokens";
+import { useSheetMetrics } from "@/lib/design/sheetMetrics";
+import { AsyncContent } from "@/components/patterns/AsyncContent";
+import { Row } from "@/components/patterns/Row";
+import { Section } from "@/components/patterns/Section";
+import { HStack } from "@/components/ui/HStack";
+import { Icon } from "@/components/ui/Icon";
+import { Stack } from "@/components/ui/Stack";
+import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { ON_DEVICE_CATALOG } from "@/lib/onDevice/catalog";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
 import { chipPercent } from "@/modules/models/lib/downloadStatus";
+import { IS_COMPACTED } from "@/modules/models/lib/modelPicker";
 import {
   DEVICE_NOUN,
   formatModelBytes,
@@ -36,9 +39,6 @@ const HOW_IT_WORKS: readonly { icon: LucideIcon; title: string; text: string }[]
   { icon: WifiOff, title: "Works offline", text: "No connection or account needed." },
   { icon: HardDrive, title: "Smaller once installed", text: "Quock compacts each model to about 40%." },
 ];
-
-// Apple builds are compacted at install (see `installedSizeEstimate`); Android runs its GGUF as published.
-export const IS_COMPACTED = Platform.OS !== "android";
 
 // The curated sizes the phone left out of the list, per family: they need more memory than it has.
 function hiddenSizes(family: string, shown: readonly string[]): string[] {
@@ -87,26 +87,24 @@ export const OnDeviceLibrary = React.memo(function OnDeviceLibrary({
   const byName = useMemo(() => new Map(entries.map((e) => [e.model, e])), [entries]);
   const families = useMemo(() => groupLocalModels(entries.map((e) => ({ name: e.model, bytes: e.bytes }))), [entries]);
   return (
-    <View style={{ gap: MP.libraryGap }}>
-      <View style={{ gap: MP.familyCard.gap }}>
-        {isLoading ? (
-          <View className="items-center" style={{ paddingVertical: MP.libraryStatePadY }}>
-            <Spinner size={iconSize.xl} color={colors.labelSecondary} />
-          </View>
-        ) : families.length === 0 ? (
-          <Text
-            className="font-sans text-footnote text-label-secondary text-center"
-            style={{ paddingVertical: MP.libraryStatePadY }}
-            testID="model-library-empty"
-          >
-            {query.trim() ? "No downloadable model matches your search." : "No models are available to download right now."}
-          </Text>
-        ) : (
-          families.map((f) => {
+    <Stack gap={MP.libraryGap}>
+      <Stack gap={MP.familyCard.gap}>
+        <AsyncContent
+          status={isLoading ? "loading" : "ready"}
+          data={families}
+          layout="inline"
+          loading="spinner"
+          empty={{
+            message: query.trim() ? "No downloadable model matches your search." : "No models are available to download right now.",
+            testID: "model-library-empty",
+          }}
+          isEmpty={(list) => list.length === 0}
+        >
+          {(list) => list.map((f) => {
             const hidden = hiddenSizes(f.family, f.sizes.map((s) => s.label));
             return (
               <FamilyCard key={f.family} family={f.family} count={f.sizes.length + (isFitsOnly ? 0 : hidden.length)}>
-                <View className="flex-row flex-wrap" style={{ gap: MP.chipGap, paddingLeft: CHIP_INDENT }}>
+                <HStack isWrapping align="stretch" gap={MP.chipGap} style={{ paddingLeft: CHIP_INDENT }}>
                   {f.sizes.map((s) => {
                     const entry = byName.get(s.model);
                     const download = downloads.get(s.model);
@@ -121,9 +119,9 @@ export const OnDeviceLibrary = React.memo(function OnDeviceLibrary({
                         {...(!isInstalled && !download ? { bytesLabel: formatModelBytes(s.bytes) } : {})}
                         trailing={
                           isInstalled ? (
-                            <Check size={m.noteGlyph} color={colors.toggleOn} strokeWidth={strokeWidth.strong} />
+                            <Icon icon={Check} size={m.noteGlyph} color={colors.toggleOn} stroke="strong" />
                           ) : !download ? (
-                            <ArrowDown size={m.chipGlyph} color={colors.primary} strokeWidth={strokeWidth.max} />
+                            <Icon icon={ArrowDown} size={m.chipGlyph} tone="accent" stroke="max" />
                           ) : undefined
                         }
                         onPress={
@@ -140,26 +138,18 @@ export const OnDeviceLibrary = React.memo(function OnDeviceLibrary({
                   })}
                   {/* TODO(redesign): the native catalogue drops these sizes, so they come without their size and can't be offered. */}
                   {isFitsOnly ? null : hidden.map((tag) => <SizeChip key={tag} label={tag} tone="unfit" testID={`model-unfit-${tag}`} />)}
-                </View>
+                </HStack>
                 {isFitsOnly && hidden.length > 0 ? <ChipStatus text={hiddenLine(hidden)} /> : null}
               </FamilyCard>
             );
-          })
-        )}
-      </View>
+          })}
+        </AsyncContent>
+      </Stack>
       <Section isRaised testID="model-how-it-works">
         {HOW_IT_WORKS.filter((row) => IS_COMPACTED || row.icon !== HardDrive).map((row) => (
-          <ListRow
-            key={row.title}
-            icon={row.icon}
-            label={row.title}
-            subtitle={row.text}
-            titleVariant="subhead"
-            bodyGap={MP.familyCard.lineGap}
-            minHeight={MP.howItWorks.minHeight}
-          />
+          <Row key={row.title} preset="fact" icon={row.icon} label={row.title} subtitle={row.text} />
         ))}
       </Section>
-    </View>
+    </Stack>
   );
 });

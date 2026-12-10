@@ -2,12 +2,14 @@
 // pinned foot; at AX sizes everything stacks and only the two buttons stay pinned. Behaviour lives in ConsentFlow.
 
 import React from "react";
-import { ScrollView, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { View } from "react-native";
 import BookUser from "lucide-react-native/icons/book-user";
 import Cloud from "lucide-react-native/icons/cloud";
 import Smartphone from "lucide-react-native/icons/smartphone";
 import { type LucideIcon } from "lucide-react-native";
+import { useDevice } from "@/lib/device/DeviceProvider";
+import { OnboardingPage } from "@/components/layout/OnboardingPage";
+import type { ScrollPageHandle } from "@/components/layout/ScrollPage";
 import { ConsentFooter, LegalLinks, SignInError } from "@/components/onboarding/ConsentFooter";
 import { PromiseCard } from "@/components/onboarding/PromiseCard";
 import {
@@ -21,8 +23,11 @@ import {
   type PromiseKey,
 } from "@/components/onboarding/consentCopy";
 import { useConsentScale } from "@/components/onboarding/useConsentScale";
-import { ScrollEdgeBlur } from "@/components/ui/ScrollEdgeBlur";
+import { Heading } from "@/components/ui/Heading";
+import { Link } from "@/components/ui/Link";
+import { Stack } from "@/components/ui/Stack";
 import { Switch } from "@/components/ui/Switch";
+import { Text } from "@/components/ui/Text";
 import { BearTile } from "@/components/ui/Tile";
 import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -35,10 +40,6 @@ const ICONS: Record<PromiseKey, LucideIcon> = {
   cloud: Cloud,
   memory: BookUser,
 };
-// How far the page must travel before the top edge starts to dissolve the content under the status bar.
-const TOP_EDGE_SCROLL_THRESHOLD = 4;
-// Fade-only: the frames fade the page into its own colour, and a blur would smear the headline as it leaves.
-const EDGE_INTENSITY = 0;
 
 export interface ConsentScreenProps {
   isOpening: boolean;
@@ -76,96 +77,93 @@ export function ConsentScreen({
   initialScrollY,
 }: ConsentScreenProps): React.ReactElement {
   const colors = useThemeColors();
-  const insets = useSafeAreaInsets();
+  const { insets } = useDevice();
   const scale = useConsentScale();
   const isStacked = scale.isStacked;
   const [openKey, setOpenKey] = React.useState<PromiseKey | null>(initialOpenKey ?? null);
-  const [isScrolled, setScrolled] = React.useState<boolean>((initialScrollY ?? 0) > TOP_EDGE_SCROLL_THRESHOLD);
-  const [footerHeight, setFooterHeight] = React.useState<number>(0);
-  const scrollRef = React.useRef<ScrollView>(null);
-  // The page only grows tall enough to hold the starting offset once the pinned foot has measured.
-  React.useEffect(() => {
-    if (initialScrollY === undefined || footerHeight === 0) return;
-    scrollRef.current?.scrollTo({ y: initialScrollY, animated: false });
-  }, [initialScrollY, footerHeight]);
-  // At AX sizes the page runs well past the screen: show the indicator once, as iOS does for a page that scrolls.
-  React.useEffect(() => {
-    if (!isStacked || footerHeight === 0) return;
-    scrollRef.current?.flashScrollIndicators();
-  }, [isStacked, footerHeight]);
+  const scrollRef = React.useRef<ScrollPageHandle | null>(null);
   // A stacked page carries the error at its end, just above the pinned button, so it scrolls there once laid out.
   const shownErrorRef = React.useRef<string | null>(null);
   const handleContentSize = React.useCallback((): void => {
-    if (!isStacked || errorMessage === null || footerHeight === 0 || shownErrorRef.current === errorMessage) return;
+    if (!isStacked || errorMessage === null || shownErrorRef.current === errorMessage) return;
     shownErrorRef.current = errorMessage;
-    scrollRef.current?.scrollToEnd({ animated: true });
-  }, [isStacked, errorMessage, footerHeight]);
+    scrollRef.current?.scrollToEnd(true);
+  }, [isStacked, errorMessage]);
   const tones: Record<PromiseKey, string> = { device: colors.green, cloud: colors.indigo, memory: colors.orange };
-  const handleScroll = React.useCallback((e: NativeSyntheticEvent<NativeScrollEvent>): void => {
-    setScrolled(e.nativeEvent.contentOffset.y > TOP_EDGE_SCROLL_THRESHOLD);
-  }, []);
   const toggle = (key: PromiseKey): void => setOpenKey((current) => (current === key ? null : key));
   return (
     <View className="flex-1 bg-background">
-      <ScrollView
-        ref={scrollRef}
-        className="flex-1"
-        onScroll={handleScroll}
+      {/* Fade-only edges, as the frames draw them: a blur would smear the headline as it leaves. */}
+      <OnboardingPage
+        inset={L.sidePad}
+        scrollRef={scrollRef}
         onContentSizeChange={handleContentSize}
-        scrollEventThrottle={16}
-        showsVerticalScrollIndicator={isStacked}
-        contentContainerStyle={{
-          paddingTop: insets.top + (isStacked ? AX.topGap : L.heroTopGap),
-          paddingHorizontal: L.sidePad,
-          paddingBottom: footerHeight + L.edgeHeight,
-        }}
+        hasScrollIndicator={isStacked}
+        topGap={isStacked ? AX.topGap : L.heroTopGap}
+        bottomGap={L.edgeHeight}
+        contentStyle={{ paddingHorizontal: L.sidePad }}
+        topEdge="fade"
+        topFadeExtra={L.topEdgeExtra}
+        bottomFade={L.edgeHeight}
+        initialScrollY={initialScrollY}
+        footer={
+          <ConsentFooter
+            isOpening={isOpening}
+            errorMessage={errorMessage}
+            isSignedIn={isSignedIn}
+            canUseOnDevice={canUseOnDevice}
+            scale={scale}
+            bottomInset={insets.bottom}
+            onAgree={onAgree}
+            onUseOnDevice={onUseOnDevice}
+            onOpenPrivacy={onOpenPrivacy}
+            onOpenTerms={onOpenTerms}
+          />
+        }
       >
         <View style={{ gap: isStacked ? scale.px(AX.contentGap) : 0 }}>
           <View className={isStacked ? "items-stretch" : "items-center"} style={{ gap: isStacked ? scale.px(AX.contentGap) : L.heroGap }}>
             <View className={isStacked ? "self-center" : undefined}>
               <BearTile size="sm" accessibilityLabel="Quock" />
             </View>
+            {/* The greeting's size sits off the ramp (30/36, the AX3 frame's 40/48 scaled): the style sets it over title1. */}
             {isStacked ? (
-              <View style={{ gap: AX.headlineGap }}>
-                <Text
-                  allowFontScaling={false}
-                  className="font-sans font-bold text-foreground"
+              <Stack gap={10}>
+                <Heading
+                  variant="title1"
+                  weight="bold"
+                  cap="fixed"
                   style={{ ...scale.fit(AX.headline), letterSpacing: AX.headlineTracking }}
-                  accessibilityRole="header"
                 >
                   {CONSENT_TITLE_LEAD}
-                  <Text className="font-normal" style={SERIF_ITALIC}>
+                  <Text weight="regular" style={SERIF_ITALIC}>
                     {CONSENT_TITLE_EMPHASIS}
                   </Text>
-                </Text>
-                <Text allowFontScaling={false} className="font-sans text-label-secondary" style={scale.fit(AX.subtitle)}>
+                </Heading>
+                <Text tone="muted" cap="fixed" style={scale.fit(AX.subtitle)}>
                   {CONSENT_SUBTITLE_FULL}
                 </Text>
-              </View>
+              </Stack>
             ) : (
-              <View className="items-center" style={{ gap: L.headlineGap }}>
-                <Text
-                  className="font-sans font-bold text-foreground text-center"
-                  style={componentLayout.emptyState.greetingStyle}
-                  accessibilityRole="header"
-                >
+              <Stack align="center" gap={6}>
+                <Heading variant="title1" weight="bold" className="text-center" style={componentLayout.emptyState.greetingStyle}>
                   {CONSENT_TITLE_LEAD}
-                  <Text className="font-normal" style={SERIF_ITALIC}>
+                  <Text weight="regular" style={SERIF_ITALIC}>
                     {CONSENT_TITLE_EMPHASIS}
                   </Text>
-                </Text>
-                <Text className="font-sans text-body text-label-secondary text-center">
+                </Heading>
+                <Text tone="muted" className="text-center">
                   {CONSENT_SUBTITLE_LEAD}
                   {"\n"}
-                  <Text accessibilityRole="link" className="text-primary" onPress={onOpenCloudDocs}>
+                  <Link isInline accessibilityRole="link" onPress={onOpenCloudDocs}>
                     {CONSENT_SUBTITLE_LINK}
-                  </Text>
+                  </Link>
                   {CONSENT_SUBTITLE_TAIL}
                 </Text>
-              </View>
+              </Stack>
             )}
           </View>
-          <View style={{ gap: L.promiseGap, marginTop: isStacked ? 0 : L.heroToCards }}>
+          <Stack gap={10} style={{ marginTop: isStacked ? 0 : L.heroToCards }}>
             {CONSENT_PROMISES.map((promise) => (
               <PromiseCard
                 key={promise.key}
@@ -181,47 +179,16 @@ export function ConsentScreen({
                 testID={`consent-${promise.key}`}
                 trailing={
                   promise.key === "memory" ? (
-                    <Switch value={isMemoryOn} onValueChange={onMemoryChange} accessibilityLabel="Memory" testID="consent-memory" />
+                    <Switch isOn={isMemoryOn} onValueChange={onMemoryChange} accessibilityLabel="Memory" testID="consent-memory" />
                   ) : undefined
                 }
               />
             ))}
-          </View>
+          </Stack>
           {isStacked ? <LegalLinks onOpenPrivacy={onOpenPrivacy} onOpenTerms={onOpenTerms} scale={scale} /> : null}
           {isStacked && errorMessage !== null ? <SignInError message={errorMessage} scale={scale} /> : null}
         </View>
-      </ScrollView>
-      {isScrolled ? (
-        <ScrollEdgeBlur
-          edge="top"
-          height={insets.top + L.topEdgeExtra}
-          intensity={EDGE_INTENSITY}
-          variant="fade"
-          fade={{ color: colors.background, height: insets.top + L.topEdgeExtra }}
-        />
-      ) : null}
-      <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: footerHeight, height: L.edgeHeight }}>
-        <ScrollEdgeBlur
-          edge="bottom"
-          height={L.edgeHeight}
-          intensity={EDGE_INTENSITY}
-          variant="fade"
-          fade={{ color: colors.background, height: L.edgeHeight }}
-        />
-      </View>
-      <ConsentFooter
-        isOpening={isOpening}
-        errorMessage={errorMessage}
-        isSignedIn={isSignedIn}
-        canUseOnDevice={canUseOnDevice}
-        scale={scale}
-        bottomInset={insets.bottom}
-        onAgree={onAgree}
-        onUseOnDevice={onUseOnDevice}
-        onOpenPrivacy={onOpenPrivacy}
-        onOpenTerms={onOpenTerms}
-        onLayoutHeight={setFooterHeight}
-      />
+      </OnboardingPage>
     </View>
   );
 }

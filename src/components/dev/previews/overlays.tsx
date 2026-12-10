@@ -13,7 +13,6 @@ import Signal from "lucide-react-native/icons/signal";
 import Wifi from "lucide-react-native/icons/wifi";
 import React, { useEffect, useRef, useState } from "react";
 import { ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
-import { useSharedValue } from "react-native-reanimated";
 import QuockSvg from "@/assets/icons/Quock.svg";
 import { ChatActionsMenu } from "@/components/chat/ChatActionsMenu";
 import { ChatHistoryView } from "@/components/chat/ChatHistoryView";
@@ -21,14 +20,14 @@ import { ChatHome } from "@/components/chat/ChatHome";
 import { previews as homePreviews } from "@/components/dev/previews/home";
 import { previews as onboardingPreviews } from "@/components/dev/previews/onboarding";
 import { previews as settingsPreviews } from "@/components/dev/previews/settings";
-import { LinkFailedScreen } from "@/components/global/LinkFailedScreen";
-import { devPreviewMessageMenu } from "@/components/global/UserMessageMenu";
-import { StorageErrorScreen } from "@/components/global/StorageErrorScreen";
-import { ToastCapsule } from "@/components/global/ToastContext";
-import { FloatingHeader } from "@/components/layout/FloatingHeader";
-import { Drawer } from "@/components/ui/Drawer";
+import { LinkFailedScreen } from "@/components/system/LinkFailedScreen";
+import { usePreviewFlag } from "@/components/dev/usePreviewFlag";
+import { StorageErrorScreen } from "@/components/system/StorageErrorScreen";
+import { ToastCapsule } from "@/components/patterns/Toast";
+import { ChatHeader } from "@/components/chat/ChatHeader";
+import { AppShell } from "@/components/layout/AppShell";
 import { GlassOrb } from "@/components/ui/GlassOrb";
-import { Menu, MenuBar, type MenuSection } from "@/components/ui/Menu";
+import { Menu, MenuBar, type MenuSection } from "@/components/patterns/Menu";
 import type { ChatSummary, DbAttachment, DbChat, DbMessage, DbMessageSource, MessageRole, MessageStatus } from "@/lib/db/types";
 import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import { queryKeys } from "@/lib/hooks/queryKeys";
@@ -59,7 +58,7 @@ import {
   signOutFailedToast,
 } from "@/lib/hooks/toastCatalog";
 import type { ToastOptions } from "@/lib/stores/toast.store";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useShellStoreApi } from "@/lib/stores/shell.store";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { asAttachmentId, asChatId, asMessageId, type ChatId, type MessageId } from "@/lib/types/ids";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
@@ -233,7 +232,7 @@ function ChatFrame({
       <View className="flex-1" style={{ marginTop: threadOffset }}>
         <ChatHome chatId={chatId} shouldOpenAtStart={isAtStart} {...(draft !== undefined ? { initialText: draft } : {})} />
       </View>
-      <FloatingHeader chatId={chatId} onNewChat={noop} />
+      <ChatHeader chatId={chatId} onNewChat={noop} />
       {children}
     </View>
   );
@@ -302,27 +301,26 @@ function drawerChats(): ChatSummary[] {
 // Delete Chat from the drawer: the open drawer over Home, and the Undo toast spanning the drawer (the UI store says it
 // is open, which is what the viewport reads).
 function DrawerToastFrame(): React.ReactElement {
-  const progress = useSharedValue<number>(1);
   const controller = useRef<AbortController>(new AbortController());
+  const shell = useShellStoreApi();
   useState(() => {
-    useUIStore.setState({ chatHistoryOpen: true });
+    shell.getState().openSidebar();
     return null;
   });
   useEffect(() => {
     useStreamingStore.getState().startStream(ANSWERING_CHAT, controller.current);
     return (): void => {
       useStreamingStore.getState().endStream(ANSWERING_CHAT);
-      useUIStore.setState({ chatHistoryOpen: false });
+      shell.getState().closeSidebar();
     };
-  }, []);
+  }, [shell]);
   const home = homePreviews["Home · empty"];
   return (
     <>
-      <Drawer
-        progress={progress}
-        isOpen
-        onOpenChange={noop}
-        panel={
+      <AppShell
+        isSidebarOpen
+        onSidebarOpenChange={noop}
+        sidebar={
           <ChatHistoryView
             status="ready"
             chats={drawerChats()}
@@ -344,7 +342,7 @@ function DrawerToastFrame(): React.ReactElement {
         }
       >
         {home !== undefined ? home() : <View className="flex-1 bg-background" />}
-      </Drawer>
+      </AppShell>
       <HeldToast options={TOAST_UNDO} />
     </>
   );
@@ -639,16 +637,7 @@ function LockScreenStandIn({ isExpanded }: { isExpanded: boolean }): React.React
 
 // Without the native module (the simulator), the real fallback menu opens on the sent bubble.
 function MessageMenuFrame(): React.ReactElement {
-  useState(() => {
-    devPreviewMessageMenu.current = true;
-    return null;
-  });
-  useEffect(
-    () => (): void => {
-      devPreviewMessageMenu.current = false;
-    },
-    [],
-  );
+  usePreviewFlag("openMessageMenu", true);
   return <ChatFrame name="message-menu" turns={SCRAPER} />;
 }
 
@@ -671,7 +660,7 @@ export const previews: Record<string, () => React.ReactElement> = {
   ),
   "Overlays · more menu": () => (
     <ChatFrame name="more-menu" turns={SCRAPER}>
-      <ChatActionsMenu visible chatId={asChatId("overlays-more-menu")} onClose={noop} onDeleted={noop} />
+      <ChatActionsMenu isOpen chatId={asChatId("overlays-more-menu")} onClose={noop} onDeleted={noop} />
     </ChatFrame>
   ),
   "Overlays · toast info": () => (

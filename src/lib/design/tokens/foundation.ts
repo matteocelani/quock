@@ -45,6 +45,8 @@ export type DesignIconSize = typeof iconSize;
 
 export const strokeWidth = {
   medium: 1.8,
+  // The settings frames draw row and menu glyphs at 1.9.
+  row: 1.9,
   bold: 2,
   heavy: 2.2,
   max: 2.4,
@@ -56,14 +58,13 @@ export type DesignStrokeWidth = typeof strokeWidth;
 export const opacity = {
   pressBrightnessBoost: 0.08,
   pressTintMax: 0.1,
-  disabled: 0.4,
-  // Slightly less dim than GlassOrb so Pressable chevrons stay legible.
-  pressDisabled: 0.45,
-  half: 0.5,
+  // Two disabled tiers: a control (a button, a switch, a header action) as the frames draw it, ~44%; an icon action
+  // (a reply action, the version pager, a glass orb) at DESIGN.md's 28%.
+  disabled: 0.45,
+  disabledIcon: 0.28,
   pillToggleWash: 0.12,
   dropHalo: 0.14,
   actionIdle: 0.72,
-  actionOff: 0.28,
   promiseWash: 0.14,
   hueWash: 0.15,
 } as const;
@@ -84,8 +85,6 @@ export const zLayer = {
 export type DesignZLayer = typeof zLayer;
 
 export const motion = {
-  scaleCheckBase: 0.6,
-  scaleCheckRange: 0.4,
   scalePressDefault: 0.97,
   scalePressTight: 0.92,
   scalePressXTight: 0.9,
@@ -105,6 +104,46 @@ export const size = {
   spinnerDefault: 18,
 } as const;
 export type DesignSize = typeof size;
+
+// The closed gap scale of Stack and HStack, on the iOS 2pt grid: a gap off it is a design question, not a new step.
+export const space = {
+  0: 0,
+  2: 2,
+  4: 4,
+  6: 6,
+  8: 8,
+  10: 10,
+  12: 12,
+  14: 14,
+  16: 16,
+  20: 20,
+  24: 24,
+  28: 28,
+} as const;
+export type SpaceStep = keyof typeof space;
+
+// Named Dynamic Type caps (maxFontSizeMultiplier), so a call site never writes the multiplier itself.
+export const textScaleCap = {
+  // Large Title stops at 60pt, as iOS's does at AX5.
+  largeTitle: 1.76,
+  // models · settings
+  // A pushed page's nav title and its Save keep near their size at AX sizes, as the Settings AX3 frame draws them.
+  navTitle: 1.3,
+  // The profile name grows to 40pt at most (28 × 1.43), so it stays on one line in the Settings AX3 frame.
+  profileName: 1.43,
+  // The model sheet's title stops at 28pt in the Model AX3 frame.
+  modelSheetTitle: 28 / 17,
+  // Menus and the edit bar stop at twice their size; past it the menu widens toward the display instead.
+  menu: 2,
+  // A segmented control's and a composer toggle's labels stop at AX3's 24pt (subhead × 1.6).
+  control: 1.6,
+  // chat
+  // The search field's cap (31pt, as iOS caps its bars); its Cancel stops with it.
+  searchField: 1.8235,
+  // A glyph-sized badge, or the profile disc's initials, keeps its size inside its fixed disc.
+  badge: 1,
+} as const;
+export type TextScaleCap = keyof typeof textScaleCap;
 
 // Shared surface radii stay semantic; equal measurements elsewhere remain component-owned.
 export const radius = {

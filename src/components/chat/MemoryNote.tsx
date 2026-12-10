@@ -1,14 +1,13 @@
 // The quiet line under a reply that saved or forgot a fact: what changed, Undo and Manage (Settings › Memory).
 
 import React from "react";
-import { Text, View } from "react-native";
-import { Pressable } from "@/components/ui/Pressable";
+import { View } from "react-native";
+import { InlineNote } from "@/components/patterns/InlineNote";
+import { Link } from "@/components/ui/Link";
 import type { DbMemoryChange } from "@/lib/db/types";
 
 const NOTE_MIN_HEIGHT = 24;
 const LINK_GAP = 6;
-// The 24pt line lifted to the 44pt minimum target, so Undo and Manage stay quiet links yet easy to hit.
-const LINK_HIT_SLOP = { top: 10, bottom: 10, left: 4, right: 4 } as const;
 
 export interface MemoryNoteProps {
   change: DbMemoryChange;
@@ -29,43 +28,31 @@ function MemoryNoteImpl({
   onManage,
 }: MemoryNoteProps): React.ReactElement {
   return (
-    <View
-      className="flex-row items-center"
-      style={{ gap: LINK_GAP, minHeight: NOTE_MIN_HEIGHT }}
-      testID="memory-note"
-    >
-      <Text
-        className="flex-1 font-sans text-caption-1 text-label-secondary"
+    <View className="justify-center" style={{ minHeight: NOTE_MIN_HEIGHT }} testID="memory-note">
+      <InlineNote
+        text={memoryNoteLabel(change)}
+        variant="caption1"
+        gap={LINK_GAP}
+        isFilling
         numberOfLines={2}
-      >
-        {memoryNoteLabel(change)}
-      </Text>
-      <Pressable
-        onPress={(): void => onUndo(change)}
-        scale={1}
-        accessibilityLabel="Undo"
-        hitSlop={LINK_HIT_SLOP}
-        testID="memory-undo"
-      >
-        <View style={{ paddingHorizontal: LINK_GAP }}>
-          <Text className="font-sans text-caption-1 font-semibold text-primary">
-            Undo
-          </Text>
-        </View>
-      </Pressable>
-      <Pressable
-        onPress={onManage}
-        scale={1}
-        accessibilityLabel="Manage memory"
-        hitSlop={LINK_HIT_SLOP}
-        testID="memory-manage"
-      >
-        <View style={{ paddingLeft: LINK_GAP }}>
-          <Text className="font-sans text-caption-1 font-semibold text-primary">
-            Manage
-          </Text>
-        </View>
-      </Pressable>
+        trailing={
+          <>
+            {/* The links' own padding keeps the frame's spacing (12 from the text, 18 between them) and is touchable. */}
+            <Link variant="caption1" onPress={(): void => onUndo(change)} style={{ paddingHorizontal: LINK_GAP }} testID="memory-undo">
+              Undo
+            </Link>
+            <Link
+              variant="caption1"
+              onPress={onManage}
+              style={{ paddingLeft: LINK_GAP }}
+              accessibilityLabel="Manage memory"
+              testID="memory-manage"
+            >
+              Manage
+            </Link>
+          </>
+        }
+      />
     </View>
   );
 }

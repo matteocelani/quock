@@ -5,8 +5,10 @@ import { Image, type ImageSource } from "expo-image";
 import React, { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import User from "lucide-react-native/icons/user";
+import type { Size } from "@/components/ui/vocabulary";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { boxShadow, size as sizeTokens, strokeWidth } from "@/lib/design/tokens";
+import { textScaleCap } from "@/lib/design/tokens/foundation";
 
 // The frames set the initials at 0.39 of the diameter (14 on 36, 11 on 28), semibold.
 const AVATAR_INITIALS_FONT_RATIO = 0.39;
@@ -15,13 +17,18 @@ const AVATAR_IMAGE_TRANSITION_MS = 120;
 // With no name to draw (signed out), a person glyph at half the diameter.
 const AVATAR_GLYPH_RATIO = 0.5;
 
+export type AvatarSize = Extract<Size, "md" | "lg">;
+
+const DIAMETERS: Record<AvatarSize, number> = { md: sizeTokens.avatarDefault, lg: sizeTokens.settingsAvatar };
+
 export interface AvatarProps {
   /** Remote image URL. */
   uri?: string;
   /** Bundled local image (e.g. via `require()`). Takes priority over `uri`. */
   source?: ImageSource | number;
   name?: string;
-  size?: number;
+  // md is the drawer's 36pt disc, lg the Settings profile's 88.
+  size?: AvatarSize;
   isRaised?: boolean;
   testID?: string;
   accessibilityLabel?: string;
@@ -41,12 +48,13 @@ export function Avatar({
   uri,
   source,
   name,
-  size = sizeTokens.avatarDefault,
+  size: sizeTier = "md",
   isRaised = false,
   testID,
   accessibilityLabel,
 }: AvatarProps): React.ReactElement {
   const colors = useThemeColors();
+  const size = DIAMETERS[sizeTier];
   const initials = useMemo(() => (name !== undefined ? getInitials(name) : ""), [name]);
   const imageSource = source !== undefined ? source : uri !== undefined && uri.length > 0 ? { uri } : null;
   const fontSize = Math.round(size * AVATAR_INITIALS_FONT_RATIO);
@@ -74,7 +82,7 @@ export function Avatar({
       ) : initials === "" ? (
         <User size={Math.round(size * AVATAR_GLYPH_RATIO)} color={colors.labelSecondary} strokeWidth={strokeWidth.bold} />
       ) : isRaised ? (
-        <Text className="font-sans font-semibold text-title-1 text-foreground" maxFontSizeMultiplier={1}>
+        <Text className="font-sans font-semibold text-title-1 text-foreground" maxFontSizeMultiplier={textScaleCap.badge}>
           {initials}
         </Text>
       ) : (

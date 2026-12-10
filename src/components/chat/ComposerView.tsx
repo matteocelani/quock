@@ -3,7 +3,7 @@
 // here comes in as props; Composer.tsx wires it to the chat.
 
 import React, { useCallback, useEffect, useState } from "react";
-import { StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent, type ViewStyle } from "react-native";
+import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -11,7 +11,6 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { KeyboardAvoidingView, useKeyboardState } from "react-native-keyboard-controller";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
 import Brain from "lucide-react-native/icons/brain";
 import ArrowDown from "lucide-react-native/icons/arrow-down";
@@ -22,29 +21,27 @@ import Pencil from "lucide-react-native/icons/pencil";
 import Plus from "lucide-react-native/icons/plus";
 import X from "lucide-react-native/icons/x";
 import { AttachmentStrip } from "@/components/chat/AttachmentStrip";
-import { GlassOrb } from "@/components/ui/GlassOrb";
+import { OrbButton } from "@/components/patterns/OrbButton";
+import { HStack } from "@/components/ui/HStack";
+import { Icon } from "@/components/ui/Icon";
 import { IconButton, useIconCircleSize } from "@/components/ui/IconButton";
 import { PillToggle } from "@/components/ui/PillToggle";
 import { Pressable } from "@/components/ui/Pressable";
-import { ScrollEdgeBlur } from "@/components/ui/ScrollEdgeBlur";
+import { ReadingColumn } from "@/components/layout/ReadingColumn";
+import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
+import { Text } from "@/components/ui/Text";
 import { TextField } from "@/components/ui/TextField";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
+import { useDevice } from "@/lib/device/DeviceProvider";
+import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { withAlpha } from "@/lib/design/color";
 import { pressSpring, springEasing } from "@/lib/design/motion";
-import { boxShadow, componentLayout, iconSize, opacity, strokeWidth, zLayer } from "@/lib/design/tokens";
+import { boxShadow, componentLayout, opacity, zLayer } from "@/lib/design/tokens";
 import { COMPOSER_MAX_LINES, COMPOSER_SEND_MORPH_DURATION_MS } from "@/modules/chat/constants";
 import type { UiAttachment } from "@/modules/chat/types";
 
 const CARD = componentLayout.composerCard;
 const COMPOSER = componentLayout.composer;
-// The strip and the card share one column: 12pt from the screen edges, no wider than the reading column.
-const COLUMN: ViewStyle = {
-  width: "100%",
-  maxWidth: CARD.maxWidth + CARD.sidePad * 2,
-  paddingHorizontal: CARD.sidePad,
-  alignSelf: "center",
-};
 
 export interface ComposerViewProps {
   text: string;
@@ -131,7 +128,7 @@ export function ComposerView({
   onFieldFocusChange,
 }: ComposerViewProps): React.ReactElement {
   const colors = useThemeColors();
-  const insets = useSafeAreaInsets();
+  const { insets } = useDevice();
   // Cover bottom edge → top of orbs so the gradient's 0% mark lands exactly on the orb seam.
   const composerBlurHeight = insets.bottom + COMPOSER.orbRowPaddingY + COMPOSER.orbSize;
   // Selector, not the whole store: the full keyboard state re-rendered the composer on every animation frame.
@@ -143,10 +140,9 @@ export function ComposerView({
   }, [isKeyboardVisible]);
   const isSendArmed = isStopMode || isSendEnabled;
   // At accessibility sizes the field, its line and the round controls grow with the text, as the AX3 frame draws them.
-  const isLarge = useIsLargeText();
-  const { fontScale } = useWindowDimensions();
+  const { isLarge, fontScale } = useTextScale();
   const fieldLineHeight = Math.round(COMPOSER.inputLineHeight * fontScale);
-  const buttonSize = useIconCircleSize(isLarge ? CARD.ax.buttonSize : CARD.buttonSize);
+  const buttonSize = useIconCircleSize("md");
   // Cross-fade + spring scale on the send/stop morph; the spring lets the new icon "settle" into shape.
   const morphProgress = useSharedValue(isStopMode ? 1 : 0);
   const morphScale = useSharedValue(1);
@@ -177,7 +173,7 @@ export function ComposerView({
   // rest, to the drop frame's 102pt.
   const borderWidth = isDropTarget ? CARD.dropBorder : StyleSheet.hairlineWidth;
   const inset = isDropTarget ? CARD.dropBorder - CARD.frameBorder : 0;
-  const padTop = CARD.padTop + (isLarge ? CARD.ax.padTopGrow : 0);
+  const padTop = isLarge ? CARD.ax.padTop : CARD.padTop;
   const sendBg = isSendArmed ? colors.foreground : colors.fillTertiary;
   const sendGlyph = isSendArmed ? colors.background : colors.labelTertiary;
   return (
@@ -201,30 +197,19 @@ export function ComposerView({
         {/* design: 10-home.html#Home · no model */}
         {isModelMissing ? (
           <View className="items-center" style={{ marginBottom: CARD.hintGap, paddingHorizontal: CARD.sidePad }}>
-            <GlassOrb variant="regular" interactive onPress={onPickModel} borderRadius={999} accessibilityLabel="Choose a model to start">
-              <View
-                className="flex-row items-center"
-                style={{
-                  minHeight: CARD.hint.height,
-                  paddingVertical: CARD.hint.padY,
-                  paddingLeft: CARD.hint.padLeft,
-                  paddingRight: CARD.hint.padRight,
-                  gap: CARD.hint.gap,
-                }}
-              >
-                <CircleDashed size={CARD.hint.glyph} color={colors.labelSecondary} strokeWidth={strokeWidth.heavy} />
-                <Text className="font-sans text-footnote font-medium text-label-secondary">Choose a model to start</Text>
-              </View>
-            </GlassOrb>
+            <OrbButton icon={CircleDashed} label="Choose a model to start" onPress={onPickModel} accessibilityLabel="Choose a model to start" />
           </View>
         ) : null}
         {panel}
         {attachments.length > 0 ? (
-          <View style={[COLUMN, { marginBottom: CARD.floatGap }]}>
-            <AttachmentStrip attachments={attachments} isTotalTooLarge={isTotalTooLarge} onRemove={onRemoveAttachment} />
+          <View style={{ marginBottom: CARD.floatGap }}>
+            <ReadingColumn surface="composer">
+              <AttachmentStrip attachments={attachments} isTotalTooLarge={isTotalTooLarge} onRemove={onRemoveAttachment} />
+            </ReadingColumn>
           </View>
         ) : null}
-        <View style={COLUMN}>
+        {/* The strip and the card share the reading column (on iPhone the card reaches 12 from the edge). */}
+        <ReadingColumn surface="composer">
         <View
           ref={cardRef}
           className="bg-card"
@@ -240,31 +225,31 @@ export function ComposerView({
             paddingRight: CARD.padRight - inset,
             paddingBottom: CARD.padBottom - inset,
             paddingLeft: CARD.padLeft - inset,
-            gap: CARD.gap + (isLarge ? CARD.ax.gapGrow : 0),
+            gap: isLarge ? CARD.ax.gap : CARD.gap,
           }}
         >
           {/* design: 20-conversation.html#Conversation · editing */}
           {isEditing ? (
-            <View className="flex-row items-center" style={{ gap: CARD.editStrip.gap, marginTop: -CARD.editStrip.pullTop, marginRight: -CARD.editStrip.pullRight }}>
-              <Pencil size={iconSize.sm} color={colors.labelSecondary} strokeWidth={strokeWidth.heavy} />
-              <Text className="flex-1 font-sans font-semibold text-footnote text-label-secondary">Editing message</Text>
+            <HStack gap={CARD.editStrip.gap} style={{ marginTop: -CARD.editStrip.pullTop, marginRight: -CARD.editStrip.pullRight }}>
+              <Icon icon={Pencil} size="sm" stroke="heavy" tone="muted" />
+              <Text variant="footnote" weight="semibold" tone="muted" className="flex-1">Editing message</Text>
               <IconButton
                 variant="circle"
                 icon={X}
-                size={iconSize.md}
-                strokeWidth={CARD.sendStroke}
+                iconSize="md"
+                stroke="max"
                 onPress={onStopEdit}
                 accessibilityLabel="Stop editing"
                 testID="composer-stop-edit"
               />
-            </View>
+            </HStack>
           ) : null}
           {/* design: 10-home.html#Home · drop image */}
           {isDropTarget ? (
-            <View className="flex-row items-center" style={{ gap: CARD.barGap, minHeight: fieldLineHeight }}>
-              <ImagePlus size={iconSize.orb} color={colors.primary} strokeWidth={strokeWidth.bold} />
-              <Text className="font-sans text-body font-semibold text-primary">Drop to attach</Text>
-            </View>
+            <HStack gap={CARD.barGap} style={{ minHeight: fieldLineHeight }}>
+              <Icon icon={ImagePlus} size="orb" tone="accent" />
+              <Text weight="semibold" tone="accent">Drop to attach</Text>
+            </HStack>
           ) : (
             <View onLayout={handleFieldLayout}>
               {/* design: 10-home.html#Home · typing */}
@@ -280,12 +265,12 @@ export function ComposerView({
                 }}
                 onBlur={(): void => onFieldFocusChange?.(false)}
                 placeholder="Ask anything"
-                multiline
+                isMultiline
                 maxLines={COMPOSER_MAX_LINES}
                 lineHeight={fieldLineHeight}
                 paddingY={0}
                 // Always editable: the next message can be written while the assistant is still streaming; send stays stop until it ends.
-                editable
+                isDisabled={false}
                 testID="composer-input"
                 containerClassName="flex-1"
                 inputStyle={{
@@ -297,14 +282,14 @@ export function ComposerView({
             </View>
           )}
           {/* At accessibility sizes the toggles may not fit beside + and send: the row wraps instead of running off the card. */}
-          <View className={isLarge ? "flex-row flex-wrap items-center" : "flex-row items-center"} style={{ gap: CARD.barGap }}>
+          <HStack gap={CARD.barGap} isWrapping={isLarge}>
             {/* + turns into × in place while the panel is open. */}
             <IconButton
               variant="circle"
-              circleSize={buttonSize}
+              size="md"
               icon={isAttachOpen ? X : Plus}
-              size={isLarge ? CARD.ax.plusGlyph : iconSize.orb}
-              strokeWidth={strokeWidth.bold}
+              iconSize="orb"
+              stroke="bold"
               tone="default"
               onPress={onToggleAttach}
               accessibilityLabel={isAttachOpen ? "Close attach panel" : "Attach"}
@@ -320,18 +305,17 @@ export function ComposerView({
                 label="Search"
                 accessibilityLabel="Web search"
                 isOn={isSearchOn}
-                isLarge={isLarge}
                 onPress={onToggleSearch}
                 testID="composer-web-toggle"
               />
             ) : null}
             {hasThinking && isThinkingOn ? (
-              <PillToggle icon={Brain} label="Thinking" isOn isLarge={isLarge} onPress={onToggleThinking} testID="composer-think-toggle" />
+              <PillToggle icon={Brain} label="Thinking" isOn onPress={onToggleThinking} testID="composer-think-toggle" />
             ) : null}
             <View className="flex-1" />
             {/* Send / Stop: a solid label-colored disc once armed (a sendable message or a running reply), the quiet fill otherwise. */}
             <Pressable
-              disabled={!isSendArmed}
+              isDisabled={!isSendArmed}
               onPress={onSend}
               accessibilityLabel={isStopMode ? "Stop generation" : "Send message"}
               testID="composer-send"
@@ -339,18 +323,20 @@ export function ComposerView({
               style={{ width: buttonSize, height: buttonSize, backgroundColor: sendBg }}
             >
               <Animated.View className="absolute items-center justify-center" style={sendStyle}>
-                <ArrowUp size={isLarge ? CARD.ax.sendGlyph : iconSize.xl} color={sendGlyph} strokeWidth={CARD.sendStroke} />
+                <Icon icon={ArrowUp} size={isLarge ? CARD.ax.sendGlyph : CARD.sendGlyph} stroke="max" color={sendGlyph} />
               </Animated.View>
               <Animated.View className="absolute items-center justify-center" style={stopStyle}>
                 <View style={{ width: CARD.stopGlyph, height: CARD.stopGlyph, borderRadius: CARD.stopGlyphRadius, backgroundColor: colors.background }} />
               </Animated.View>
             </Pressable>
-          </View>
+          </HStack>
         </View>
-        </View>
+        </ReadingColumn>
         {shouldShowDisclaimer && !isKeyboardVisible ? (
           <Text
-            className="text-center font-sans text-footnote text-label-secondary"
+            variant="footnote"
+            tone="muted"
+            className="text-center"
             style={{ marginTop: CARD.disclaimerGapTop, marginBottom: CARD.disclaimerGapBottom }}
           >
             Quock can make mistakes. Check important info.
@@ -371,14 +357,7 @@ export function ComposerView({
               elevation: zLayer.composer + 1,
             }}
           >
-            <GlassOrb variant="regular" interactive onPress={onJumpToLatest} borderRadius={999} accessibilityLabel="Scroll to latest">
-              <View
-                className="items-center justify-center"
-                style={{ width: componentLayout.floatingHeader.orbHeight, height: componentLayout.floatingHeader.orbHeight }}
-              >
-                <ArrowDown size={iconSize.xl} color={colors.foreground} strokeWidth={strokeWidth.bold} />
-              </View>
-            </GlassOrb>
+            <OrbButton icon={ArrowDown} iconSize="xl" onPress={onJumpToLatest} accessibilityLabel="Scroll to latest" />
           </View>
         ) : null}
       </View>

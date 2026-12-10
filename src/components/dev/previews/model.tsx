@@ -13,17 +13,15 @@ import { EmptyState } from "@/components/chat/EmptyState";
 import { FloatingHeaderView } from "@/components/layout/FloatingHeader";
 import { SizeChip } from "@/components/models/FamilyCard";
 import { SettingsRoot } from "@/components/settings/SettingsRoot";
+import { NetworkError } from "@/lib/api/errors";
 import { componentLayout } from "@/lib/design/tokens";
 import { APPLE_INTELLIGENCE_LABEL, APPLE_INTELLIGENCE_MODEL, type AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useOverlayStoreApi } from "@/lib/stores/overlay.store";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
 import { splitModelName } from "@/modules/models/lib/localModels";
-import {
-  ModelPickerView,
-  type ModelPickerViewProps,
-} from "@/components/models/ModelPickerView";
+import { ModelPickerView } from "@/components/models/ModelPickerView";
 import type { ChipMenuState } from "@/components/models/ChipMenu";
-import type { PickerDialog } from "@/components/models/PickerDialogs";
+import type { PickerDialog } from "@/modules/models/lib/modelPicker";
 import type { CloudModel } from "@/modules/models/api/models";
 import { mergeCloudModels } from "@/modules/models/api/models";
 import { buildCloudList, type CloudFilter } from "@/modules/models/lib/cloudList";
@@ -107,10 +105,11 @@ export type Behind = { model: string | null } | "settings";
 // Home as the frames draw it behind the sheet: the header and the hero (the sheet hides the composer).
 export function Backdrop({ behind }: { behind: Behind }): React.ReactElement {
   const insets = useSafeAreaInsets();
+  const overlay = useOverlayStoreApi();
   // The header behind the sheet draws as it does with the picker open.
   useEffect(() => {
-    useUIStore.setState({ modelPickerOpen: true });
-  }, []);
+    overlay.getState().openModelPicker(overlay.getState().modelPicker.mode);
+  }, [overlay]);
   if (behind === "settings") return <SettingsRoot sample={{ name: "Alex Morgan", email: "alex@example.com", plan: "free", modelLabel: "glm-5.2" }} />;
   const name = behind.model;
   const isOnDevice = name !== null && (name.includes("-mlx") || name === APPLE_INTELLIGENCE_MODEL);
@@ -157,7 +156,7 @@ function Deferred({ children }: { children: React.ReactElement }): React.ReactEl
 interface Options {
   behind?: Behind;
   tab?: "local" | "cloud";
-  status?: ModelPickerViewProps["cloud"]["status"];
+  status?: "loading" | "offline" | "error" | "empty" | "ready";
   list?: ReturnType<typeof buildCloudList>;
   filters?: readonly CloudFilter[];
   query?: string;
@@ -195,7 +194,7 @@ export function screen(options: Options = {}): React.ReactElement {
       <Backdrop behind={options.behind ?? { model: activeName }} />
       <Deferred>
         <ModelPickerView
-          visible
+          isOpen
           onClose={noop}
           page={options.page ?? "list"}
           onPageChange={noop}
@@ -210,8 +209,11 @@ export function screen(options: Options = {}): React.ReactElement {
           activeName={activeName}
           confirmingName={null}
           cloud={{
-            status: options.status ?? "ready",
-            list: options.status === "empty" ? buildCloudList({ models: [], details: new Map(), filters: [], query: "" }) : (options.list ?? cloudList(filters, query)),
+            isSignedIn: true,
+            status: options.status === "loading" ? "loading" : options.status === "offline" || options.status === "error" ? "error" : "ready",
+            error: options.status === "offline" ? new NetworkError() : options.status === "error" ? new Error("Preview") : null,
+            // Offline keeps the list it already had; a failed first read and an empty catalogue have none.
+            list: options.status === "empty" || options.status === "error" ? buildCloudList({ models: [], details: new Map(), filters: [], query: "" }) : (options.list ?? cloudList(filters, query)),
             filters,
             onToggleFilter: noop,
             onClearFilters: noop,
@@ -262,7 +264,7 @@ const sizeMenu: ChipMenuState = {
   items: [
     { label: "Use", icon: CircleCheck, onPress: noop },
     { label: "Set as Default", icon: Star, onPress: noop },
-    { label: "Remove “0.8b”…", icon: Trash2, isDestructive: true, onPress: noop },
+    { label: "Remove “0.8b”…", icon: Trash2, tone: "destructive", onPress: noop },
   ],
 };
 const downloadMenu: ChipMenuState = {
@@ -271,7 +273,7 @@ const downloadMenu: ChipMenuState = {
   chip: <SizeChip isLifted label="e2b" tone="downloading" percent={42} />,
   items: [
     { label: "Pause Download", icon: Pause, onPress: noop },
-    { label: "Cancel Download…", icon: CircleX, isDestructive: true, onPress: noop },
+    { label: "Cancel Download…", icon: CircleX, tone: "destructive", onPress: noop },
   ],
 };
 

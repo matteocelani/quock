@@ -1,0 +1,55 @@
+// The one native window an overlay is presented in: the only `<Modal>` in the app. A sheet hosts the window's toasts
+// over itself and tells the OverlayHost it is up, so the toasts underneath step aside.
+
+import React, { useEffect } from "react";
+import { Modal, StyleSheet } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { useOverlayHost, useWindowToasts } from "@/components/layout/OverlayHost";
+import { ToastViewport } from "@/components/layout/ToastViewport";
+
+// Only this part follows the toasts, so a new one does not re-render the sheet.
+function SheetToasts(): React.ReactElement {
+  return <ToastViewport toasts={useWindowToasts()} isInSheet />;
+}
+
+export interface PresenterProps {
+  // Held by the caller through its exit animation, so the window outlives the close.
+  isOpen: boolean;
+  // Android's back, which the window takes before any BackHandler.
+  onRequestClose: () => void;
+  animation?: "none" | "fade";
+  hasToasts?: boolean;
+  testID?: string;
+  children: React.ReactNode;
+}
+
+export function Presenter({
+  isOpen,
+  onRequestClose,
+  animation = "none",
+  hasToasts = false,
+  testID,
+  children,
+}: PresenterProps): React.ReactElement {
+  const { present } = useOverlayHost();
+  useEffect(() => {
+    if (!isOpen || !hasToasts) return;
+    return present();
+  }, [isOpen, hasToasts, present]);
+  return (
+    <Modal
+      visible={isOpen}
+      transparent
+      animationType={animation}
+      onRequestClose={onRequestClose}
+      statusBarTranslucent
+      testID={testID}
+    >
+      {/* A Modal is its own iOS window, which the app's gesture root does not reach. */}
+      <GestureHandlerRootView style={StyleSheet.absoluteFill}>
+        {children}
+        {hasToasts ? <SheetToasts /> : null}
+      </GestureHandlerRootView>
+    </Modal>
+  );
+}

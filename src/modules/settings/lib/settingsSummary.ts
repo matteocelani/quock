@@ -1,6 +1,7 @@
 // Pure value strings for the Settings rows that open a page or a choice.
 
 import { formatBytes } from "@/modules/chat/lib/formatBytes";
+import { deviceNoun } from "@/lib/device/idiom";
 
 // How many of the two excerpt instructions the user reworded; null means the shipped wording.
 export function countCustomInstructions(
@@ -28,5 +29,5 @@ export function formatChatSize(bytes: number): string {
 }
 
 export function formatClearChatsMessage(mineBytes: number, deviceBytes: number): string {
-  return `My chats use ${formatChatSize(mineBytes)}; all chats on this iPhone use ${formatChatSize(deviceBytes)}. This can’t be undone.`;
+  return `My chats use ${formatChatSize(mineBytes)}; all chats on this ${deviceNoun()} use ${formatChatSize(deviceBytes)}. This can’t be undone.`;
 }

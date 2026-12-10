@@ -4,7 +4,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import React from "react";
 import { View } from "react-native";
 import { ChatHome } from "@/components/chat/ChatHome";
-import { ChatUnavailableNotice } from "@/components/chat/ChatNotice";
+import { chatUnavailableState } from "@/components/chat/chatStates";
+import { StateView } from "@/components/patterns/StateView";
 import { asChatId, asMessageId } from "@/lib/types/ids";
 import { useTrackOpenChat } from "@/modules/chat/hooks/useTrackOpenChat";
 import type { SearchHitTarget } from "@/modules/chat/types";
@@ -29,7 +30,7 @@ export default function ChatRoute(): React.ReactElement {
   if (chatId === undefined || chatId === "") {
     return (
       <View className="flex-1 bg-background">
-        <ChatUnavailableNotice onNewChat={(): void => router.replace("/c")} />
+        <StateView layout="screen" {...chatUnavailableState((): void => router.replace("/c"))} />
       </View>
     );
   }

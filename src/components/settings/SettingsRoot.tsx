@@ -2,7 +2,7 @@
 
 import { useRouter } from "expo-router";
 import React, { useCallback, useRef, useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import Smartphone from "lucide-react-native/icons/smartphone";
 import Sparkles from "lucide-react-native/icons/sparkles";
 import BookUser from "lucide-react-native/icons/book-user";
@@ -20,19 +20,21 @@ import type { SettingsSample } from "@/components/settings/settingsSample";
 import { ThemeMenu } from "@/components/settings/ThemeMenu";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
-import { ListRow } from "@/components/ui/ListRow";
+import { Row } from "@/components/patterns/Row";
 import { Pressable } from "@/components/ui/Pressable";
-import { Section } from "@/components/ui/Section";
+import { Section } from "@/components/patterns/Section";
+import { Stack } from "@/components/ui/Stack";
 import { Switch } from "@/components/ui/Switch";
-import { anchorRelativeTo } from "@/components/ui/markdown/anchorRect";
-import { componentLayout, size } from "@/lib/design/tokens";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
+import { Text } from "@/components/ui/Text";
+import { anchorRelativeTo } from "@/lib/geometry/anchorRect";
+import { componentLayout } from "@/lib/design/tokens";
+import { useTextScale } from "@/lib/device/textScale";
 import { signOutFailedToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
 import { isAnswerNotificationSupported } from "@/lib/notifications/answerNotification";
 import { isOnDeviceSupported } from "@/lib/onDevice/onDeviceLLM";
 import { useSettingsStore } from "@/lib/stores/settings.store";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { useTheme, type ThemeMode } from "@/lib/theme/ThemeContext";
 import type { AnchorRect } from "@/lib/types/geometry";
 import { useAuth, useSignOut } from "@/modules/auth/hooks/useAuth";
@@ -40,7 +42,6 @@ import { useStartSignIn } from "@/modules/auth/hooks/useStartSignIn";
 import { useListInstalledOnDeviceModels } from "@/modules/models/hooks/useOnDeviceModels";
 import { useSelectedModel } from "@/modules/models/hooks/useSelectedModel";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
-import { PROFILE_NAME_MAX_FONT_SCALE } from "@/modules/settings/constants";
 import { useClearChats } from "@/modules/settings/hooks/useClearChats";
 import {
   countCustomInstructions,
@@ -66,7 +67,7 @@ export interface SettingsRootProps {
 // design: 50-settings.html#Settings · AX3
 export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement {
   const router = useRouter();
-  const isLargeText = useIsLargeText();
+  const { isLarge: isLargeText } = useTextScale();
   const toast = useToast();
   const { user, isAuthenticated } = useAuth();
   const startSignIn = useStartSignIn();
@@ -78,8 +79,9 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
   const customCount = useSettingsStore((s) =>
     countCustomInstructions(s.deepDiveInstruction, s.webSearchInstruction),
   );
-  const openModelPicker = useUIStore((s) => s.openModelPickerAsDefault);
-  const openLocalModels = useUIStore((s) => s.openModelPickerLocalAsDefault);
+  const openPicker = useOverlayStore((s) => s.openModelPicker);
+  const openModelPicker = useCallback((): void => openPicker("default"), [openPicker]);
+  const openLocalModels = useCallback((): void => openPicker("default", "local"), [openPicker]);
   const selected = useSelectedModel();
   const { data: installedModels } = useListInstalledOnDeviceModels();
   const { isChooserOpen, openChooser, closeChooser, clearMine, clearDevice, totalChatBytes, deviceBytes } =
@@ -140,14 +142,14 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
       overlays={
         <>
           <ThemeMenu
-            visible={themeAnchor !== null}
+            isOpen={themeAnchor !== null}
             anchor={themeAnchor ?? NO_ANCHOR}
             mode={themeMode}
             onSelect={pickTheme}
             onClose={(): void => setThemeAnchor(null)}
           />
           <ClearChatsChooser
-            visible={isChooserOpen || sample?.overlay === "clear"}
+            isOpen={isChooserOpen || sample?.overlay === "clear"}
             mineBytes={shownChatBytes}
             deviceBytes={sample?.deviceBytes ?? deviceBytes}
             onChooseMine={clearMine}
@@ -165,28 +167,30 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
         testID="settings-profile"
         scale={1}
       >
-        <View className="items-center" style={{ gap: 12, paddingTop: 6 }}>
-          <Avatar isRaised size={size.settingsAvatar} uri={sample ? undefined : user?.avatarurl} name={userName} />
-          <View className="items-center" style={{ gap: 2 }}>
+        <Stack align="center" gap={12} style={{ paddingTop: 6 }}>
+          <Avatar isRaised size="lg" uri={sample ? undefined : user?.avatarurl} name={userName} />
+          <Stack align="center" gap={2}>
             <Text
-              className="font-sans font-bold text-title-1 text-foreground text-center"
+              variant="title1"
+              weight="bold"
+              cap="profileName"
+              className="text-center"
               numberOfLines={isLargeText ? undefined : 1}
-              maxFontSizeMultiplier={PROFILE_NAME_MAX_FONT_SCALE}
             >
               {userName}
             </Text>
             {userEmail.length > 0 ? (
-              <Text className="font-sans text-body text-label-secondary text-center" numberOfLines={isLargeText ? undefined : 1}>
+              <Text tone="muted" className="text-center" numberOfLines={isLargeText ? undefined : 1}>
                 {userEmail}
               </Text>
             ) : null}
-          </View>
-        </View>
+          </Stack>
+        </Stack>
       </Pressable>
       <Section label="Models">
-        <ListRow icon={Sparkles} label="Default model" value={modelLabel} accessory="chevron" onPress={openModelPicker} />
+        <Row icon={Sparkles} label="Default model" value={modelLabel} accessory="chevron" onPress={openModelPicker} />
         {sample !== undefined || isOnDeviceSupported() ? (
-          <ListRow
+          <Row
             icon={Smartphone}
             label="On-device models"
             subtitle={onDeviceSummary}
@@ -196,14 +200,14 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
         ) : null}
       </Section>
       <Section label="Chat" footer={isAnswerNotificationSupported ? ANSWER_NOTIFICATION_FOOTNOTE : undefined}>
-        <ListRow
+        <Row
           icon={TextCursorInput}
           label="Text actions"
           value={formatCustomCount(customCount)}
           accessory="chevron"
           onPress={(): void => router.push("/settings/text-actions")}
         />
-        <ListRow
+        <Row
           icon={BookUser}
           label="Memory"
           value={formatMemoryValue(isMemoryEnabled)}
@@ -213,34 +217,33 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
         {isAnswerNotificationSupported ? <AnswerNotificationRow /> : null}
       </Section>
       <Section label="Appearance">
-        <View ref={themeRowRef} collapsable={false}>
-          <ListRow
-            icon={SunMoon}
-            label="Theme"
-            value={THEME_LABELS[themeMode]}
-            accessory="updown"
-            onPress={openThemeMenu}
-            testID="settings-theme"
-          />
-        </View>
-        <ListRow
+        <Row
+          ref={themeRowRef}
+          icon={SunMoon}
+          label="Theme"
+          value={THEME_LABELS[themeMode]}
+          accessory="updown"
+          onPress={openThemeMenu}
+          testID="settings-theme"
+        />
+        <Row
           icon={Vibrate}
           label="Haptics"
-          trailing={<Switch value={isHapticsEnabled} onValueChange={setHapticsEnabled} accessibilityLabel="Haptics" />}
+          trailing={<Switch isOn={isHapticsEnabled} onValueChange={setHapticsEnabled} accessibilityLabel="Haptics" />}
         />
       </Section>
       <Section label="Privacy & data">
-        <ListRow
+        <Row
           icon={ShieldCheck}
           label="AI data sharing"
           accessory="chevron"
           onPress={(): void => router.push("/settings/ai-data")}
           testID="settings-ai-data"
         />
-        <ListRow icon={Trash2} label="Clear chats" value={formatChatSize(shownChatBytes)} onPress={openChooser} />
+        <Row icon={Trash2} label="Clear chats" value={formatChatSize(shownChatBytes)} onPress={openChooser} />
       </Section>
       <Section>
-        <ListRow
+        <Row
           renderGlyph={(color, scale): React.ReactNode => (
             <QuockSvg width={componentLayout.listSection.bearGlyph * scale} height={componentLayout.listSection.bearGlyph * scale} color={color} />
           )}
@@ -251,7 +254,7 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
         />
       </Section>
       {/* design: 50-settings.html#Settings · bottom */}
-      <Button variant={isSignedIn ? "cardDestructive" : "card"} size="lg" fullWidth onPress={handleSignOut} testID="settings-signout">
+      <Button variant="card" tone={isSignedIn ? "destructive" : "default"} size="lg" isFullWidth onPress={handleSignOut} testID="settings-signout">
         {isSignedIn ? "Sign Out" : "Sign In"}
       </Button>
     </SettingsPage>

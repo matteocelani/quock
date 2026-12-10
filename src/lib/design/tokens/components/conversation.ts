@@ -1,3 +1,5 @@
+import { iconSize } from "@/lib/design/tokens/foundation";
+
 export const thread = {
   topGap: 12,
   turnGap: 18,
@@ -5,6 +7,8 @@ export const thread = {
   partGap: 12,
   attachmentsGap: 10,
   showMoreGap: 6,
+  // The rows' own `px-4` under the 14px rem; the reading column grows by it so their content lands on the column.
+  rowPad: 14,
 } as const;
 
 export const userBubble = {
@@ -20,32 +24,25 @@ export const userBubble = {
 export const messageActions = {
   boxWidth: 36,
   boxHeight: 32,
+  icon: iconSize.lg,
   hitSlop: { top: 6, bottom: 6, left: 4, right: 4 },
   gap: 2,
   pull: -9,
   stroke: 1.75,
   labelGap: 8,
-} as const;
-
-export const replyAx = {
-  actionBoxWidth: 52,
-  actionBoxHeight: 48,
-  actionIcon: 26,
-  actionGap: 10,
+  ax: { boxWidth: 52, boxHeight: 48, icon: 26, gap: 10 },
 } as const;
 
 export const versionPager = {
   buttonWidth: 30,
   height: 34,
   icon: 15,
-  stroke: 2.4,
-  offOpacity: 0.35,
   offsetLeft: -8,
   // Pulls the pager in so it costs the thread no extra height.
   offsetVertical: -6,
 } as const;
 
-export const branchBanner = { height: 30, gap: 5, icon: 14 } as const;
+export const branchBanner = { height: 30, gap: 5, icon: iconSize.sm } as const;
 
 // A failed reply's card (q-notice with actions); ListRow's notice row shares its body.
 export const notice = {
@@ -66,7 +63,7 @@ export const notice = {
   },
 } as const;
 
-export const thinkingPill = { height: 30, padLeft: 10, padRight: 12 } as const;
+export const thinkingPill = { height: 30, padLeft: 10, padRight: 12, gap: 6, icon: 15 } as const;
 
 export const thinkingSteps = {
   indent: 8,
@@ -93,8 +90,7 @@ export const codeBlock = {
   headPadY: 8,
   copyHeight: 24,
   copyGap: 5,
-  copyIcon: 14,
-  copyStroke: 1.8,
+  copyIcon: iconSize.sm,
   bodyPadX: 14,
   bodyPadY: 12,
   lineHeight: 19,
@@ -126,6 +122,7 @@ export const sourceChip = {
   padRight: 10,
   moreInset: 9,
   gap: 4,
+  icon: 13,
 } as const;
 
 export const searchHit = {
@@ -138,17 +135,3 @@ export const searchHit = {
   contextAbove: 142,
 } as const;
 
-export const chatNotice = {
-  insetX: 16,
-  padX: 24,
-  gap: 16,
-  tileSize: 64,
-  tileRadius: 20,
-  iconSize: 28,
-  textGap: 6,
-  actionsGap: 2,
-  actionsTop: 4,
-  actionPadX: 28,
-  // Kept clear at the bottom when the composer stays on screen.
-  composerRoom: 140,
-} as const;

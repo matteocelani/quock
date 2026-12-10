@@ -33,8 +33,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # A warning fails too: `require()` of a banned module is only a warning, and AGENTS.md allows 0 new ones.
       - name: Lint
-        run: pnpm lint
+        run: pnpm lint --max-warnings 0
 
       - name: Typecheck
         run: pnpm typecheck
@@ -50,6 +51,14 @@ jobs:
       # The committed W3C files must match the values the app resolves, without rewriting them in CI.
       - name: Generated tokens
         run: node design/scripts/export-tokens.cjs --check
+
+      # Any import against ARCHITECTURE.md's levels fails here: the guard has no ledger.
+      - name: Import direction
+        run: node scripts/check-imports.cjs
+
+      # Hand-written patterns, big files and device checks per file: a count may fall, never rise (scripts/ledgers/patterns.json).
+      - name: Pattern ledger
+        run: node scripts/check-ledger.cjs
 
   test:
     name: jest
@@ -70,8 +79,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # `--runInBand` keeps SQLite in-memory tests deterministic by avoiding
-      # parallel worker contention. `--coverage` enforces the thresholds in
-      # `jest.config.js` — Jest exits non-zero when any threshold is not met.
+      # parallel worker contention. `--coverage` only reports: there are no thresholds.
       - name: Test
         run: pnpm test --coverage --runInBand
 

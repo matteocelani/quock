@@ -5,21 +5,21 @@ import { useRouter } from "expo-router";
 import { useToast } from "@/lib/hooks/useToast";
 import { copyFailedToast } from "@/lib/hooks/toastCatalog";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Share, Text, View } from "react-native";
+import { Share, View } from "react-native";
 import ArrowRight from "lucide-react-native/icons/arrow-right";
 import Globe from "lucide-react-native/icons/globe";
 import RotateCw from "lucide-react-native/icons/rotate-cw";
+import { InlineNote } from "@/components/patterns/InlineNote";
 import { Button } from "@/components/ui/Button";
-import { Markdown } from "@/components/ui/Markdown";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { iconSize, strokeWidth } from "@/lib/design/tokens";
+import { HStack } from "@/components/ui/HStack";
+import { Text } from "@/components/ui/Text";
+import { Markdown } from "@/components/chat/markdown/Markdown";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { SearchHitHighlight } from "@/components/chat/SearchHitHighlight";
 import { VersionPager } from "@/components/chat/VersionPager";
 import { MemoryNote } from "@/components/chat/MemoryNote";
 import { ReplyActions } from "@/components/chat/ReplyActions";
 import { SourcesRow } from "@/components/chat/SourcesRow";
-import { SourcesSheet } from "@/components/chat/SourcesSheet";
 import {
   isPagerShown,
   stepVersionIndex,
@@ -41,10 +41,12 @@ import { COPIED_CONFIRM_MS } from "@/modules/chat/constants";
 import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import type { DbMemoryChange, DbMessage } from "@/lib/db/types";
 import { isOnDeviceModelName, isOnDeviceSupported } from "@/lib/onDevice/onDeviceLLM";
+import { previewFlag } from "@/lib/dev/previewFlags";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { useOnDevicePreparingStore } from "@/modules/models/stores/onDevicePreparing.store";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useOverlayStore } from "@/lib/stores/overlay.store";
+import { useThemeColors } from "@/lib/theme/ThemeContext";
 import type { ReplyNoticeAction } from "@/components/chat/replyCopy";
 import type { AnchorRect } from "@/lib/types/geometry";
 import type { MessageId } from "@/lib/types/ids";
@@ -73,12 +75,8 @@ export interface AssistantMessageProps {
   searchHitTerm?: string;
 }
 
-// The globe 6 before its note; the Continue or Retry chip 10 before "Interrupted".
-const NOTE_GAP = 6;
+// The Continue or Retry chip 10 before "Interrupted".
 const CHIP_ROW_GAP = 10;
-
-// Dev previews only: stands in for an iPhone that runs on-device models, which the simulator cannot. Null in the app.
-export const devPreviewOnDeviceSupport: { current: boolean | null } = { current: null };
 
 const renderSearchHit = (children: React.ReactNode): React.ReactElement => (
   <SearchHitHighlight variant="block">{children}</SearchHitHighlight>
@@ -93,7 +91,8 @@ interface FailedReplyNoticeProps {
 // Its own component so only a failed row reads the model lists the usage-limit card's switch needs.
 function FailedReplyNotice({ message, resetAt, handlers }: FailedReplyNoticeProps): React.ReactElement {
   const switchToOnDevice = useSwitchToOnDevice(message.chatId);
-  const withSwitch = useMemo(() => ({ ...handlers, useOnDevice: switchToOnDevice }), [handlers, switchToOnDevice]);
+  const openPicker = useOverlayStore((s) => s.openModelPicker);
+  const withSwitch = useMemo(() => ({ ...handlers, useOnDevice: (): void => { if (switchToOnDevice() === "choose") openPicker("current", "local"); } }), [handlers, openPicker, switchToOnDevice]);
   return (
     <ReplyNotice
       code={message.errorCode}
@@ -101,7 +100,7 @@ function FailedReplyNotice({ message, resetAt, handlers }: FailedReplyNoticeProp
       model={message.model}
       resetAt={resetAt}
       isOnDevice={isOnDeviceModelName(message.model ?? "")}
-      canUseOnDevice={devPreviewOnDeviceSupport.current ?? isOnDeviceSupported()}
+      canUseOnDevice={previewFlag("onDeviceSupport") ?? isOnDeviceSupported()}
     />
   );
 }
@@ -109,14 +108,7 @@ function FailedReplyNotice({ message, resetAt, handlers }: FailedReplyNoticeProp
 // Non-fatal note on a landed bubble: the web search failed (auth/network) but the model still answered, so the user knows the reply wasn't grounded in a search.
 function WebSearchFailedNote(): React.ReactElement {
   const colors = useThemeColors();
-  return (
-    <View className="flex-row items-center" style={{ gap: NOTE_GAP }}>
-      <Globe size={iconSize.sm} color={colors.destructive} strokeWidth={strokeWidth.bold} />
-      <Text className="font-sans text-footnote text-label-secondary">
-        Web search was unavailable for this reply.
-      </Text>
-    </View>
-  );
+  return <InlineNote icon={Globe} iconSize="sm" stroke="bold" tint={colors.destructive} text="Web search was unavailable for this reply." />;
 }
 
 // design: 20-conversation.html#Conversation · markdown
@@ -146,7 +138,7 @@ function AssistantMessageImpl({
     s.streamingChatIds.has(message.chatId),
   );
   const preparingModel = useOnDevicePreparingStore((s) => s.model);
-  const openExcerptMenu = useUIStore((s) => s.openExcerptMenu);
+  const openExcerptMenu = useOverlayStore((s) => s.openExcerptMenu);
   const toast = useToast();
   const router = useRouter();
   const openMemory = useCallback((): void => {
@@ -155,11 +147,7 @@ function AssistantMessageImpl({
   const startEdit = useEditMessageStore((s) => s.startEdit);
   const undoMemory = useUndoMemoryChange(message.chatId);
   // Scoped so only THIS message re-renders when its own unit is highlighted (others get a stable undefined).
-  const activeHighlightKey = useUIStore((s) =>
-    s.excerptMenuKey.startsWith(`${message.id}:`)
-      ? s.excerptMenuKey
-      : undefined,
-  );
+  const activeHighlightKey = useOverlayStore((s) => (s.excerpt.key.startsWith(`${message.id}:`) ? s.excerpt.key : undefined));
   const [isCopied, setIsCopied] = useState<boolean>(false);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -168,7 +156,7 @@ function AssistantMessageImpl({
     },
     [],
   );
-  const [isSourcesOpen, setIsSourcesOpen] = useState<boolean>(false);
+  const openSources = useOverlayStore((s) => s.openSources);
   const handleCopy = useCallback((): void => {
     Clipboard.setStringAsync(message.content)
       .then(() => {
@@ -333,7 +321,7 @@ function AssistantMessageImpl({
         />
       ) : null}
       {sources.length > 0 && !isStreaming ? (
-        <SourcesRow sources={sources} onOpen={(): void => setIsSourcesOpen(true)} />
+        <SourcesRow sources={sources} onOpen={(): void => openSources(message.id)} />
       ) : null}
       {memoryChanges.length > 0 && !isStreaming
         ? memoryChanges.map((change) => (
@@ -359,20 +347,20 @@ function AssistantMessageImpl({
       {/* design: 20-conversation.html#Conversation · interrupted */}
       {/* design: 20-conversation.html#Conversation · interrupted (retry) */}
       {isInterrupted ? (
-        <View className="flex-row flex-wrap items-center" style={{ gap: CHIP_ROW_GAP }}>
+        <HStack gap={CHIP_ROW_GAP} isWrapping>
           {canContinue ? (
-            <Button variant="secondary" size="md" icon={ArrowRight} onPress={handleContinue}>
+            <Button variant="secondary" size="sm" icon={ArrowRight} onPress={handleContinue}>
               Continue
             </Button>
           ) : onRetry !== undefined ? (
-            <Button variant="secondary" size="md" icon={RotateCw} onPress={handleRetry}>
+            <Button variant="secondary" size="sm" icon={RotateCw} onPress={handleRetry}>
               Retry
             </Button>
           ) : null}
-          <Text className="font-sans text-footnote text-label-secondary">
+          <Text variant="footnote" tone="muted">
             Interrupted
           </Text>
-        </View>
+        </HStack>
       ) : null}
       {onSelectVersion !== undefined && isPagerShown(message) ? (
         <VersionPager
@@ -394,13 +382,6 @@ function AssistantMessageImpl({
           onRetry={onRegenerate !== undefined ? handleRegenerate : handleRetry}
           onBranch={handleFork}
           onShare={handleShare}
-        />
-      ) : null}
-      {sources.length > 0 ? (
-        <SourcesSheet
-          visible={isSourcesOpen}
-          sources={sources}
-          onClose={(): void => setIsSourcesOpen(false)}
         />
       ) : null}
     </MessageBubble>

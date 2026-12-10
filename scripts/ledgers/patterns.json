@@ -1,0 +1,61 @@
+{
+  "text-font-sans": {},
+  "text-type-class": {},
+  "rn-primitive": {},
+  "row-gap": {
+    "src/components/chat/AnsweringDots.tsx": 1,
+    "src/components/chat/BranchBanner.tsx": 1,
+    "src/components/chat/markdown/CodeBlock.tsx": 1,
+    "src/components/chat/ReplyStatus.tsx": 2,
+    "src/components/chat/ThinkingBlock.tsx": 1,
+    "src/components/chat/ThinkingIndicator.tsx": 1,
+    "src/components/models/UsageMeter.tsx": 1
+  },
+  "style-number": {
+    "src/components/chat/AnsweringDots.tsx": 1,
+    "src/components/chat/AttachmentChip.tsx": 2,
+    "src/components/chat/AttachmentRing.tsx": 1,
+    "src/components/chat/ChatRow.tsx": 1,
+    "src/components/chat/ComposerView.tsx": 2,
+    "src/components/chat/EmptyState.tsx": 2,
+    "src/components/chat/markdown/Markdown.tsx": 1,
+    "src/components/chat/markdown/NativeMarkdown.tsx": 2,
+    "src/components/chat/ReplyActions.tsx": 1,
+    "src/components/layout/Drawer.tsx": 1,
+    "src/components/layout/FloatingHeader.tsx": 1,
+    "src/components/models/ModelPickerView.tsx": 1,
+    "src/components/onboarding/WelcomeScreen.tsx": 1,
+    "src/components/patterns/StateView.tsx": 1,
+    "src/components/settings/AboutView.tsx": 1,
+    "src/components/settings/SettingsRoot.tsx": 1,
+    "src/components/settings/TextActionEditPage.tsx": 2,
+    "src/components/ui/Avatar.tsx": 2,
+    "src/components/ui/PillToggle.tsx": 3,
+    "src/components/ui/SegmentedControl.tsx": 1,
+    "src/components/ui/Switch.tsx": 2,
+    "src/components/ui/TextField.tsx": 1
+  },
+  "device-read": {},
+  "modal": {},
+  "file-lines": {
+    "src/components/chat/AssistantMessage.tsx": 413,
+    "src/components/chat/ChatRow.tsx": 317,
+    "src/components/chat/ComposerView.tsx": 366,
+    "src/components/chat/markdown/Markdown.tsx": 583,
+    "src/components/chat/MessageList.tsx": 333,
+    "src/components/chat/ThinkingBlock.tsx": 354,
+    "src/lib/db/chatRepository.ts": 434,
+    "src/lib/db/messageRepository.ts": 370,
+    "src/lib/db/schema.ts": 378,
+    "src/lib/markdown/highlight.ts": 352,
+    "src/lib/markdown/mathText.ts": 524,
+    "src/lib/markdown/parseMarkdown.ts": 456,
+    "src/modules/chat/hooks/useSendMessage.ts": 977,
+    "src/modules/chat/lib/sendHelpers.ts": 323,
+    "src/modules/chat/lib/streamPipeline.ts": 738
+  },
+  "label-ink": {},
+  "device-name": {
+    "src/components/models/OnDeviceDownloadSection.tsx": 1
+  }
+}

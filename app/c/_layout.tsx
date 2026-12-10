@@ -1,50 +1,53 @@
 // The drawer and the floating orbs live HERE, above the router. Inside a screen they died with it: picking a chat
 // replaced the route, so the open drawer unmounted and a closed one took its place — a cut, not a transition.
 
-import { Slot, useGlobalSearchParams, useRouter, useSegments } from "expo-router";
+import { Slot, useGlobalSearchParams, useSegments } from "expo-router";
 import React, { useCallback, useEffect } from "react";
 import { Keyboard, View } from "react-native";
-import { useSharedValue } from "react-native-reanimated";
-import { ChatActionsMenu } from "@/components/chat/ChatActionsMenu";
 import { ChatHistoryPanel } from "@/components/chat/ChatHistoryPanel";
-import { FloatingHeader } from "@/components/layout/FloatingHeader";
-import { ModelPickerSheet } from "@/components/models/ModelPickerSheet";
+import { ChatHeader } from "@/components/chat/ChatHeader";
 import { NotificationReplies } from "@/components/chat/NotificationReplies";
-import { Drawer } from "@/components/ui/Drawer";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { AppShell } from "@/components/layout/AppShell";
+import { useDevice } from "@/lib/device/DeviceProvider";
+import { isSidebarBeside } from "@/lib/device/resolveLayout";
+import { useOverlayStore } from "@/lib/stores/overlay.store";
+import { useIsSidebarOver, useShellStore } from "@/lib/stores/shell.store";
 import { onKeyCommand } from "@/lib/composerIntake/composerIntake";
-import { timingsNamed } from "@/lib/design/tokens";
-import { useNotifyAsk } from "@/lib/notifications/useNotifyAsk";
+import { useChatCommands } from "@/modules/chat/hooks/useChatCommands";
 import { asChatId, type ChatId } from "@/lib/types/ids";
-import type { SearchHitTarget } from "@/modules/chat/types";
 import {
   addOpenedChatListener,
   takeOpenedChat,
 } from "@/lib/notifications/answerNotification";
 
 export default function ChatSectionLayout(): React.ReactElement {
-  const router = useRouter();
   // Null on `/c`, the route that creates a chat and redirects: the orbs stay up through that moment rather than
   // blinking out of existence mid-animation.
   const { chatId: rawChatId } = useGlobalSearchParams<{ chatId?: string }>();
   const chatId: ChatId | null =
     rawChatId === undefined || rawChatId === "" ? null : asChatId(rawChatId);
-  // One value for the whole choreography: the page travels on it and the header's icon reads it, so a drag can never
-  // move one without the other. 0 closed, 1 open.
-  const drawerProgress = useSharedValue<number>(0);
-  const isDrawerOpen = useUIStore((s) => s.chatHistoryOpen);
-  const modelPickerOpen = useUIStore((s) => s.modelPickerOpen);
-  // Settings opens its own picker over itself, so this one steps aside while that page is on top.
+  const isDrawerOpen = useShellStore((s) => s.isSidebarOpen);
+  const openChatHistory = useShellStore((s) => s.openSidebar);
+  const closeChatHistory = useShellStore((s) => s.closeSidebar);
+  const setSidebarHidden = useShellStore((s) => s.setSidebarHidden);
+  const isSidebarOver = useIsSidebarOver();
+  const { sidebar } = useDevice();
+  const isBeside = isSidebarBeside(sidebar.mode);
+  const closeOverlay = useOverlayStore((s) => s.close);
+  const closeModelPicker = useCallback((): void => closeOverlay("modelPicker"), [closeOverlay]);
+  const closeChatMenu = useCallback((): void => closeOverlay("chatMenu"), [closeOverlay]);
+  // Settings on top keeps its own page: the key commands below leave it alone.
   const isOverSettings = useSegments()[0] === "settings";
-  const closeModelPicker = useUIStore((s) => s.closeModelPicker);
-  const chatMenuOpen = useUIStore((s) => s.chatMenuOpen);
-  const closeChatMenu = useUIStore((s) => s.closeChatMenu);
-  const openChatHistory = useUIStore((s) => s.openChatHistory);
-  const closeChatHistory = useUIStore((s) => s.closeChatHistory);
-  // Opening the drawer ends editing, as a sidebar does: the composer's keyboard would cover the panel's foot.
+  // Sliding the drawer out ends editing, as the keyboard would cover the panel's foot; one beside the page does not.
   useEffect(() => {
-    if (isDrawerOpen) Keyboard.dismiss();
-  }, [isDrawerOpen]);
+    if (isSidebarOver) Keyboard.dismiss();
+  }, [isSidebarOver]);
+  // Beside the page there is nothing to slide out: a request to open (or one left from the overlay) shows the sidebar.
+  useEffect(() => {
+    if (!isBeside || !isDrawerOpen) return;
+    setSidebarHidden(false);
+    closeChatHistory();
+  }, [isBeside, isDrawerOpen, setSidebarHidden, closeChatHistory]);
   const handleOpenChange = useCallback(
     (shouldOpen: boolean): void => {
       if (shouldOpen) openChatHistory();
@@ -52,24 +55,8 @@ export default function ChatSectionLayout(): React.ReactElement {
     },
     [openChatHistory, closeChatHistory],
   );
-  // Navigate FIRST, then close: the new chat mounts behind a panel that still covers the screen, so the slide reveals
-  // it already loaded instead of revealing the old one and swapping under the user's eyes.
-  const askToNotify = useNotifyAsk();
-  const handleSelectChat = useCallback(
-    (selectedId: ChatId, hit?: SearchHitTarget): void => {
-      askToNotify(chatId);
-      router.replace(
-        hit === undefined
-          ? `/c/${selectedId}`
-          : {
-              pathname: "/c/[chatId]",
-              params: { chatId: selectedId, messageId: String(hit.messageId), ...(hit.query !== "" ? { q: hit.query } : {}) },
-            },
-      );
-      closeChatHistory();
-    },
-    [router, closeChatHistory, askToNotify, chatId],
-  );
+  const commands = useChatCommands(chatId);
+  const { selectChat: handleSelectChat, newChat: handleNewChat } = commands;
   // A tap while Quock is still running. The tap that launches it is taken by `/c` instead, before it makes a new chat.
   // A sheet left open would cover the answer, and the model picker would retarget the tapped chat under the user.
   useEffect(
@@ -85,38 +72,22 @@ export default function ChatSectionLayout(): React.ReactElement {
       }),
     [closeModelPicker, closeChatMenu, handleSelectChat],
   );
-  const handleNewChat = useCallback((): void => {
-    askToNotify(chatId);
-    router.replace("/c");
-    closeChatHistory();
-  }, [router, closeChatHistory, askToNotify, chatId]);
-  // ⌘N and ⌘F from a hardware keyboard; Settings on top keeps its own page. Search waits for the drawer to finish
-  // opening, whose arrival puts every keyboard away.
-  const focusChatSearch = useUIStore((s) => s.focusChatSearch);
+  // ⌘N and ⌘F from a hardware keyboard; Settings on top keeps its own page.
   useEffect(
     () =>
       onKeyCommand((command) => {
-        if (isOverSettings) return;
-        if (command === "newChat") handleNewChat();
-        if (command !== "searchChats") return;
-        if (useUIStore.getState().chatHistoryOpen) {
-          focusChatSearch();
-          return;
-        }
-        openChatHistory();
-        setTimeout(focusChatSearch, timingsNamed.drawerOpen);
+        if (isOverSettings || command === "stopReply") return;
+        commands.run(command);
       }),
-    [focusChatSearch, handleNewChat, isOverSettings, openChatHistory],
+    [commands, isOverSettings],
   );
   return (
     <View className="flex-1 bg-background">
-      <Drawer
-        progress={drawerProgress}
-        isOpen={isDrawerOpen}
-        onOpenChange={handleOpenChange}
-        panel={
+      <AppShell
+        isSidebarOpen={isDrawerOpen}
+        onSidebarOpenChange={handleOpenChange}
+        sidebar={
           <ChatHistoryPanel
-            isOpen={isDrawerOpen}
             onClose={closeChatHistory}
             onSelectChat={handleSelectChat}
             onNewChat={handleNewChat}
@@ -125,18 +96,8 @@ export default function ChatSectionLayout(): React.ReactElement {
         }
       >
         <Slot />
-        <FloatingHeader chatId={chatId} onNewChat={handleNewChat} />
-      </Drawer>
-      {chatId !== null ? (
-        <ChatActionsMenu visible={chatMenuOpen} chatId={chatId} onClose={closeChatMenu} onDeleted={handleNewChat} />
-      ) : null}
-      {/* This belongs to the header, not to the screen: on `/c` the screen does not exist yet, and a sheet mounted
-          there would leave the orbs raising a flag nobody renders — then fire it late on the next chat. */}
-      <ModelPickerSheet
-        visible={modelPickerOpen && !isOverSettings}
-        onClose={closeModelPicker}
-        chatId={chatId}
-      />
+        <ChatHeader chatId={chatId} onNewChat={handleNewChat} />
+      </AppShell>
       {/* Above the router, so a Reply typed on a banner is sent whichever chat is open, or none. */}
       <NotificationReplies />
     </View>

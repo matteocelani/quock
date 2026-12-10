@@ -8,16 +8,14 @@
 import React, { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 import { type LucideIcon } from "lucide-react-native";
-import { MenuLayer } from "@/components/ui/MenuLayer";
+import { MenuLayer } from "@/components/layout/MenuLayer";
+import type { MenuAction } from "@/components/patterns/Menu";
 import { componentLayout } from "@/lib/design/tokens";
 
 type ViewRef = React.RefObject<React.ElementRef<typeof View> | null>;
 
-export interface ChipMenuItem {
-  label: string;
+export interface ChipMenuItem extends Pick<MenuAction, "label" | "onPress" | "tone"> {
   icon: LucideIcon;
-  onPress: () => void;
-  isDestructive?: boolean;
 }
 
 export interface ChipMenuState {
@@ -49,8 +47,8 @@ export function ChipMenu({ menu, onDismiss }: ChipMenuProps): React.ReactElement
       }
       title={menu?.title}
       sections={[
-        items.filter((item) => item.isDestructive !== true),
-        items.filter((item) => item.isDestructive === true),
+        items.filter((item) => item.tone !== "destructive"),
+        items.filter((item) => item.tone === "destructive"),
       ]}
       onClose={onDismiss}
       testID="model-chip-menu"

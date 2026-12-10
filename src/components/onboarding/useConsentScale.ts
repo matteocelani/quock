@@ -1,9 +1,9 @@
 // Consent at accessibility sizes: past AX1 the page stacks and its type is set from the AX3 frame, scaled with the user's size.
 
 import React from "react";
-import { useWindowDimensions, type TextStyle } from "react-native";
+import type { TextStyle } from "react-native";
 import { componentLayout } from "@/lib/design/tokens";
-import { isLargeTextScale } from "@/lib/hooks/useIsLargeText";
+import { isLargeTextScale, useTextScale } from "@/lib/device/textScale";
 
 export interface ConsentScale {
   isStacked: boolean;
@@ -30,6 +30,6 @@ function consentScaleFor(fontScale: number): ConsentScale {
 }
 
 export function useConsentScale(): ConsentScale {
-  const { fontScale } = useWindowDimensions();
+  const { fontScale } = useTextScale();
   return React.useMemo(() => consentScaleFor(fontScale), [fontScale]);
 }

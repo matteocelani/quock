@@ -1,6 +1,6 @@
 import { fetch as expoFetch } from "expo/fetch";
-import type { Keypair } from "@/modules/auth/lib/keypair";
-import { signRequest } from "@/modules/auth/lib/sign";
+import type { Keypair } from "@/lib/crypto/keypair";
+import { signRequest } from "@/lib/crypto/sign";
 import {
   AuthRequiredError,
   CloudAPIError,

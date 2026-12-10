@@ -3,19 +3,19 @@
 import { useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
-import { useSharedValue } from "react-native-reanimated";
-import MessageSquareWarning from "lucide-react-native/icons/message-square-warning";
-import { ChatHistoryView, type ChatHistoryInitial, type ChatHistoryStatus } from "@/components/chat/ChatHistoryView";
+import { ChatHistoryView, type ChatHistoryInitial } from "@/components/chat/ChatHistoryView";
 import { ChatHome } from "@/components/chat/ChatHome";
-import { ChatNotice } from "@/components/chat/ChatNotice";
-import { devPreviewHoldSearchHit } from "@/components/chat/SearchHitHighlight";
-import { FloatingHeader } from "@/components/layout/FloatingHeader";
-import { Drawer } from "@/components/ui/Drawer";
+import { newChatFailedState } from "@/components/chat/chatStates";
+import { usePreviewFlag } from "@/components/dev/usePreviewFlag";
+import { ChatHeader } from "@/components/chat/ChatHeader";
+import { AppShell } from "@/components/layout/AppShell";
+import { StateView } from "@/components/patterns/StateView";
 import type { ChatSummary, DbChat, DbMessage, MessageSearchHit } from "@/lib/db/types";
+import type { AsyncStatus } from "@/lib/hooks/asyncStatus";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { asChatId, asMessageId, type ChatId } from "@/lib/types/ids";
 import { useToastStore } from "@/lib/stores/toast.store";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useShellStoreApi } from "@/lib/stores/shell.store";
 import { componentLayout } from "@/lib/design/tokens";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
@@ -174,13 +174,13 @@ function Page({ chatId, state, highlight }: PageProps): React.ReactElement {
   return (
     <>
       <ChatHome chatId={chatId} {...(highlight !== undefined ? { highlight } : {})} />
-      <FloatingHeader chatId={chatId} onNewChat={noop} />
+      <ChatHeader chatId={chatId} onNewChat={noop} />
     </>
   );
 }
 
 interface DrawerFrameProps {
-  status?: ChatHistoryStatus;
+  status?: AsyncStatus;
   chats?: ChatSummary[];
   hits?: readonly MessageSearchHit[];
   initial?: ChatHistoryInitial;
@@ -198,11 +198,11 @@ function DrawerFrame({
   page = BAT,
   toast = false,
 }: DrawerFrameProps): React.ReactElement {
-  const progress = useSharedValue<number>(1);
   const controller = useRef<AbortController>(new AbortController());
+  const shell = useShellStoreApi();
   // The drawer is open in the app's own state too, which is what lays a toast across it.
   useState(() => {
-    useUIStore.getState().openChatHistory();
+    shell.getState().openSidebar();
     return null;
   });
   useEffect(() => {
@@ -214,11 +214,10 @@ function DrawerFrame({
     return (): void => useStreamingStore.getState().endStream(RICE);
   }, [toast]);
   return (
-    <Drawer
-      progress={progress}
-      isOpen
-      onOpenChange={noop}
-      panel={
+    <AppShell
+      isSidebarOpen
+      onSidebarOpenChange={noop}
+      sidebar={
         <ChatHistoryView
           status={status}
           chats={chats}
@@ -241,7 +240,7 @@ function DrawerFrame({
       }
     >
       <Page chatId={currentChatId} state={{ turns: page }} />
-    </Drawer>
+    </AppShell>
   );
 }
 
@@ -290,16 +289,7 @@ const HIT_TURNS: readonly string[] = [
 
 // The frame catches the wash before it fades, so the preview holds it up.
 function HitOpened(): React.ReactElement {
-  useState(() => {
-    devPreviewHoldSearchHit.current = true;
-    return null;
-  });
-  useEffect(
-    () => (): void => {
-      devPreviewHoldSearchHit.current = false;
-    },
-    [],
-  );
+  usePreviewFlag("holdSearchHit", true);
   return (
     <View className="flex-1 bg-background">
       <Page chatId={HIT} state={{ turns: HIT_TURNS }} highlight={{ messageId: asMessageId(4), query: "regex" }} />
@@ -312,13 +302,8 @@ function NewChatFailed(): React.ReactElement {
   useSeedPage(asChatId("new"), "loading");
   return (
     <View className="flex-1 bg-background">
-      <ChatNotice
-        icon={MessageSquareWarning}
-        title="Couldn’t start a new chat"
-        message="Something went wrong on this iPhone. Try again in a moment."
-        primary={{ label: "Try Again", onPress: noop }}
-      />
-      <FloatingHeader chatId={null} onNewChat={noop} />
+      <StateView layout="screen" {...newChatFailedState(noop)} />
+      <ChatHeader chatId={null} onNewChat={noop} />
     </View>
   );
 }

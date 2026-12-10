@@ -6,16 +6,9 @@
 // design: 30-model.html#Model · cancel download confirm
 
 import React from "react";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import type { CloudModel } from "@/modules/models/api/models";
-import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
+import { ConfirmDialog } from "@/components/patterns/ConfirmDialog";
+import type { PickerDialog } from "@/modules/models/lib/modelPicker";
 import { DEVICE_NOUN, formatModelBytes, installedSizeEstimate, splitModelName } from "@/modules/models/lib/localModels";
-
-export type PickerDialog =
-  // One model from its chip's menu, or every size a card holds from its swipe.
-  | { kind: "remove"; models: readonly CloudModel[] }
-  | { kind: "cancel"; model: string; completedBytes: number }
-  | { kind: "download"; entry: OnDeviceModelInfo; isCompacted: boolean };
 
 interface PickerDialogsProps {
   dialog: PickerDialog | null;
@@ -31,13 +24,13 @@ export function PickerDialogs({ dialog, onConfirm, onDismiss }: PickerDialogsPro
   if (dialog?.kind === "remove") {
     return (
       <ConfirmDialog
-        visible
+        isOpen
         title={`Remove ${dialog.models.map((m) => shortName(m.name)).join(" and ")}?`}
         message={`Frees ${formatModelBytes(dialog.models.reduce((sum, m) => sum + (m.bytes ?? 0), 0))} on this ${DEVICE_NOUN}. You can download ${
           dialog.models.length > 1 ? "them" : "it"
         } again at any time.`}
         confirmLabel="Remove"
-        destructive
+        tone="destructive"
         onConfirm={onConfirm}
         onCancel={onDismiss}
         testID="model-remove-confirm"
@@ -47,12 +40,12 @@ export function PickerDialogs({ dialog, onConfirm, onDismiss }: PickerDialogsPro
   if (dialog?.kind === "cancel") {
     return (
       <ConfirmDialog
-        visible
+        isOpen
         title={`Delete the ${formatModelBytes(dialog.completedBytes)} downloaded so far?`}
         message={`${shortName(dialog.model)} stops downloading. You can download it again at any time.`}
         confirmLabel="Delete"
         cancelLabel="Keep Downloading"
-        destructive
+        tone="destructive"
         actionLayout="stacked"
         titleLines={3}
         onConfirm={onConfirm}
@@ -67,7 +60,7 @@ export function PickerDialogs({ dialog, onConfirm, onDismiss }: PickerDialogsPro
       : "";
     return (
       <ConfirmDialog
-        visible
+        isOpen
         title={`Download ${shortName(dialog.entry.model)}?`}
         message={`${formatModelBytes(dialog.entry.bytes)} download${installed}. Wi‑Fi is recommended.`}
         confirmLabel="Download"

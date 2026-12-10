@@ -9,6 +9,7 @@ import {
   type AccessibilityState,
   type AccessibilityValue,
   type Insets,
+  type LayoutChangeEvent,
   type View,
   type ViewStyle,
 } from "react-native";
@@ -29,12 +30,16 @@ export interface PressableProps {
   /** Press-state scale target. Defaults to motion.scalePressDefault (0.97). */
   scale?: number;
   /** Plays a Light impact on press, unless Settings › Haptics is off. Defaults to false: a routine tap plays none. */
-  haptic?: boolean;
-  disabled?: boolean;
+  hasHaptic?: boolean;
+  isDisabled?: boolean;
+  /** An icon-only action dims to the icon tier when disabled; a control dims to the control tier. */
+  isIconAction?: boolean;
   className?: string;
   style?: ViewStyle;
   testID?: string;
   accessibilityLabel?: string;
+  // What a press does, where the label alone does not say (a long-press menu).
+  accessibilityHint?: string;
   /** Defaults to "button"; pass "switch" for toggles, etc. */
   accessibilityRole?: AccessibilityRole;
   accessibilityState?: AccessibilityState;
@@ -47,6 +52,7 @@ export interface PressableProps {
   /** Optional press-state observers — let parents layer their own animations (e.g. background tint). */
   onPressIn?: () => void;
   onPressOut?: () => void;
+  onLayout?: (event: LayoutChangeEvent) => void;
 }
 
 export const Pressable = React.forwardRef<View, PressableProps>(
@@ -56,12 +62,14 @@ export const Pressable = React.forwardRef<View, PressableProps>(
       onPress,
       onLongPress,
       scale = motion.scalePressDefault,
-      haptic = false,
-      disabled = false,
+      hasHaptic = false,
+      isDisabled = false,
+      isIconAction = false,
       className,
       style,
       testID,
       accessibilityLabel,
+      accessibilityHint,
       accessibilityRole = "button",
       accessibilityState,
       accessibilityValue,
@@ -70,6 +78,7 @@ export const Pressable = React.forwardRef<View, PressableProps>(
       hitSlop,
       onPressIn,
       onPressOut,
+      onLayout,
     },
     ref,
   ) {
@@ -93,14 +102,14 @@ export const Pressable = React.forwardRef<View, PressableProps>(
     };
 
     const handlePress = (): void => {
-      if (disabled) return;
+      if (isDisabled) return;
       // Through useHaptics, so Settings › Haptics silences it like every other haptic.
-      if (haptic) haptics.light();
+      if (hasHaptic) haptics.light();
       onPress?.();
     };
     // A long-press opens a menu here, and a menu opening plays Medium.
     const handleLongPress = (): void => {
-      if (disabled) return;
+      if (isDisabled) return;
       haptics.medium();
       onLongPress?.();
     };
@@ -108,7 +117,7 @@ export const Pressable = React.forwardRef<View, PressableProps>(
     return (
       <RNPressable
         ref={ref}
-        disabled={disabled}
+        disabled={isDisabled}
         onPress={handlePress}
         onLongPress={onLongPress !== undefined ? handleLongPress : undefined}
         onPressIn={handlePressIn}
@@ -116,6 +125,7 @@ export const Pressable = React.forwardRef<View, PressableProps>(
         hitSlop={hitSlop}
         testID={testID}
         accessibilityLabel={accessibilityLabel}
+        accessibilityHint={accessibilityHint}
         accessibilityRole={accessibilityRole}
         accessibilityState={accessibilityState}
         accessibilityValue={accessibilityValue}
@@ -123,10 +133,11 @@ export const Pressable = React.forwardRef<View, PressableProps>(
         onAccessibilityAction={onAccessibilityAction}
         className={split.outer}
         style={styleSplit.outer}
+        onLayout={onLayout}
       >
         <Animated.View
           className={split.inner}
-          style={[styleSplit.inner, animatedStyle, disabled ? { opacity: opacity.pressDisabled } : null]}
+          style={[styleSplit.inner, animatedStyle, isDisabled ? { opacity: isIconAction ? opacity.disabledIcon : opacity.disabled } : null]}
         >
           {children}
         </Animated.View>

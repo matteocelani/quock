@@ -3,7 +3,7 @@
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import React, { useCallback, useRef } from "react";
-import { ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { ScrollView, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import Brain from "lucide-react-native/icons/brain";
 import Camera from "lucide-react-native/icons/camera";
@@ -16,10 +16,14 @@ import { readUriAsBytes } from "@/modules/chat/lib/imageUpload";
 import { baseAnimationDurationMs } from "@/lib/design/motion";
 import { useToast } from "@/lib/hooks/useToast";
 import { attachLimitToast, cameraDeniedToast, cameraFailedToast, partialAttachToast } from "@/lib/hooks/toastCatalog";
-import { componentLayout, strokeWidth } from "@/lib/design/tokens";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
+import { componentLayout } from "@/lib/design/tokens";
+import { useDevice } from "@/lib/device/DeviceProvider";
+import { useTextScale } from "@/lib/device/textScale";
 import { GlassOrb } from "@/components/ui/GlassOrb";
+import { ReadingColumn } from "@/components/layout/ReadingColumn";
+import { HStack } from "@/components/ui/HStack";
+import { Icon } from "@/components/ui/Icon";
+import { Text } from "@/components/ui/Text";
 import { AttachTile, ThinkingRow } from "@/components/chat/AttachSheetRows";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { useHasThinkingCapability } from "@/modules/models/hooks/useModelCapabilities";
@@ -28,7 +32,7 @@ import type { ChatId } from "@/lib/types/ids";
 import { ATTACHMENT_SELECTION_LIMIT } from "@/modules/chat/constants";
 
 export interface AttachPanelProps {
-  visible: boolean;
+  isOpen: boolean;
   onClose: () => void;
   onAttach: (file: UiAttachment) => void;
   // Attachments already on the composer draft — handlers cap new picks against this so the running total never exceeds ATTACHMENT_SELECTION_LIMIT (selectionLimit only bounds a single pick session).
@@ -37,7 +41,7 @@ export interface AttachPanelProps {
 }
 
 export function AttachPanel({
-  visible,
+  isOpen,
   onClose,
   onAttach,
   currentCount,
@@ -189,7 +193,7 @@ export function AttachPanel({
       console.warn("AttachSheet: document picker failed", err);
     }
   }, [currentCount, onAttach, onClose, toast]);
-  if (!visible) return null;
+  if (!isOpen) return null;
   const run = (handler: () => Promise<void>, name: string): void => {
     handler().catch((err: unknown) => {
       console.error(`AttachPanel: ${name} handler crashed`, err);
@@ -234,35 +238,34 @@ export function AttachPanelView({
   onFiles,
   onToggleThinking,
 }: AttachPanelViewProps): React.ReactElement {
-  const colors = useThemeColors();
   const panel = componentLayout.attachPanel;
-  const isLarge = useIsLargeText();
-  const { height: windowHeight } = useWindowDimensions();
+  const { isLarge } = useTextScale();
+  // Sized against the sheet region: on a tabletop the composer and this panel rest on the base.
+  const roomHeight = useDevice().regions.sheet.height;
   // The composer's column: the panel is always as wide as the card under it.
-  const card = componentLayout.composerCard;
   return (
     <Animated.View
       entering={FadeIn.duration(baseAnimationDurationMs)}
       exiting={FadeOut.duration(baseAnimationDurationMs)}
-      className="self-center"
-      style={{ width: "100%", maxWidth: card.maxWidth + card.sidePad * 2, paddingHorizontal: card.sidePad, marginBottom: panel.gap }}
+      style={{ marginBottom: panel.gap }}
     >
+      <ReadingColumn surface="composer">
       <GlassOrb variant="regular" borderRadius={panel.radius}>
         {/* At accessibility sizes the panel may outgrow the room above the composer: it scrolls instead of running under the header. */}
-        <ScrollView scrollEnabled={isLarge} bounces={false} style={{ maxHeight: isLarge ? windowHeight * panel.maxHeightRatioLarge : undefined }} contentContainerStyle={{ padding: panel.pad, gap: panel.gap }}>
+        <ScrollView scrollEnabled={isLarge} bounces={false} style={{ maxHeight: isLarge ? roomHeight * panel.ax.maxHeightRatio : undefined }} contentContainerStyle={{ padding: panel.pad, gap: panel.gap }}>
           {isFull ? (
-            <View className="flex-row items-center" style={{ gap: panel.notice.gap, paddingHorizontal: panel.notice.padX, paddingTop: panel.notice.padTop }}>
-              <Info size={panel.notice.glyph} color={colors.labelSecondary} strokeWidth={strokeWidth.bold} />
-              <Text className="flex-1 font-sans text-footnote text-label-secondary">
+            <HStack gap={panel.notice.gap} style={{ paddingHorizontal: panel.notice.padX, paddingTop: panel.notice.padTop }}>
+              <Icon icon={Info} size={panel.notice.glyph} tone="muted" />
+              <Text variant="footnote" tone="muted" className="flex-1">
                 A message carries up to {ATTACHMENT_SELECTION_LIMIT} attachments.
               </Text>
-            </View>
+            </HStack>
           ) : null}
-          <View className="flex-row" style={{ gap: panel.gap }}>
+          <HStack gap={panel.gap} align="stretch">
             <AttachTile icon={Camera} label="Camera" isDisabled={isFull} onPress={onCamera} />
             <AttachTile icon={ImageIcon} label="Photos" isDisabled={isFull} onPress={onPhotos} />
             <AttachTile icon={Folder} label="Files" isDisabled={isFull} onPress={onFiles} />
-          </View>
+          </HStack>
           <View className="bg-fill-tertiary overflow-hidden" style={{ borderRadius: panel.cardRadius }}>
             <ThinkingRow
               icon={Brain}
@@ -274,6 +277,7 @@ export function AttachPanelView({
           </View>
         </ScrollView>
       </GlassOrb>
+      </ReadingColumn>
     </Animated.View>
   );
 }

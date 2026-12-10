@@ -26,9 +26,6 @@ export const ATTACHMENT_SELECTION_LIMIT = 8;
 // Downscale captured/picked photos before upload: full-resolution images stall the cloud vision model regardless of byte size. 2048px long edge + JPEG recompress keeps detail while staying within model limits.
 export const IMAGE_MAX_UPLOAD_DIMENSION = 2048;
 export const IMAGE_UPLOAD_COMPRESS = 0.8;
-// Wait out the attach sheet's native Modal dismiss before presenting the OS picker; must exceed sheetCloseTail (350)
-// or presenting over the still-dismissing Fabric Modal throws "already presenting" and deadlocks the main thread.
-export const ATTACH_PICKER_PRESENT_DELAY_MS = 450;
 // Text documents (txt/md/csv/json/code) are folded into the message as plain text — cap per-file and
 // per-turn characters so a large file can't blow the model context or stall the request.
 export const DOCUMENT_TEXT_MAX_CHARS = 100_000;
@@ -64,18 +61,11 @@ export const STREAM_SILENCE_MS = 600;
 export const COMPOSER_SEND_MORPH_DURATION_MS = 200;
 export const COMPOSER_MAX_LINES = 8;
 
-// Sheet snap points owned by the chat feature.
-export const ATTACH_SHEET_SNAP = "25%" as const;
-// Taller snap when the model exposes tool toggles (web search, thinking) so the Tools section clears the safe area — 37% covers the sheet card's internal home-indicator padding on 812-874pt devices (33% left the second tool row ~15pt inside the safe-area band).
-export const ATTACH_SHEET_SNAP_WITH_TOOLS = "37%" as const;
 // Web search: results per query (Ollama default 5, max 10).
 export const WEB_SEARCH_MAX_RESULTS = 5;
 // One ceiling for every agentic tool round (web and memory share the loop); one over the old web-only 4 so a memory call
 // never costs web search a round.
 export const TOOL_MAX_ROUNDS = 5;
-export const CHAT_HISTORY_SHEET_SNAP = "75%" as const;
-// Select-text sheet: tall so a long reply is comfortable to read and select.
-export const SELECT_TEXT_SHEET_SNAP = "85%" as const;
 
 // Streaming + cache throttles: coalesce React patches to ~60Hz and disk writes to 200ms.
 export const REACT_FLUSH_MS = 16;
@@ -87,8 +77,6 @@ export const USER_MESSAGE_ENTER_TRANSLATE_Y = 8;
 export const USER_MESSAGE_ENTER_FADE_MS = 200;
 export const USER_MESSAGE_FRESH_WINDOW_MS = 1500;
 
-// Inline editor visible-rows cap for editing a user message — large enough for a paragraph, capped so a long message does not push surrounding chat off-screen.
-export const USER_MESSAGE_EDIT_MAX_LINES = 6;
 // The frame's folded bubble shows eleven lines above Show more.
 export const USER_MESSAGE_COLLAPSED_LINES = 11;
 // Shorter than this (and on fewer lines) a sent message can't pass eleven lines even at the largest text size, so it is never measured.

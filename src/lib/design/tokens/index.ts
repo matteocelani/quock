@@ -19,13 +19,11 @@ import {
   toggleSwitch,
 } from "@/lib/design/tokens/components/controls";
 import {
-  chatNotice,
   codeBlock,
   markdownQuote,
   markdownTable,
   messageActions,
   reasoningRule,
-  replyAx,
   notice,
   branchBanner,
   versionPager,
@@ -36,7 +34,7 @@ import {
   thread,
   userBubble,
 } from "@/lib/design/tokens/components/conversation";
-import { drawer, drawerState } from "@/lib/design/tokens/components/drawer";
+import { drawer } from "@/lib/design/tokens/components/drawer";
 import { floatingHeader } from "@/lib/design/tokens/components/header";
 import { modelPicker } from "@/lib/design/tokens/components/models";
 import {
@@ -45,15 +43,19 @@ import {
   launchOutline,
   welcome,
 } from "@/lib/design/tokens/components/onboarding";
+import { skeleton, stateView } from "@/lib/design/tokens/components/states";
 import {
   actionSheet,
-  actionSheetMessage,
+  aiDataStatus,
   alertDialog,
+  chip,
   excerptMenu,
   factSheet,
+  link,
   listSection,
   menu,
   photoViewer,
+  row,
   themeMenu,
   tile,
   toast,
@@ -112,10 +114,10 @@ export const componentLayout = {
   floatingHeader,
   emptyState,
   tile,
-  drawerState,
+  stateView,
+  skeleton,
   searchHit,
   searchField,
-  chatNotice,
   tag,
   pillToggle,
   composerCard,
@@ -133,7 +135,6 @@ export const componentLayout = {
   reasoningRule,
   sourceChip,
   thinkingSteps,
-  replyAx,
   messageActions,
   userBubble,
   thread,
@@ -141,7 +142,6 @@ export const componentLayout = {
   markdownQuote,
   themeMenu,
   actionSheet,
-  actionSheetMessage,
   factSheet,
   menu,
   iconButton,
@@ -150,5 +150,9 @@ export const componentLayout = {
   excerptMenu,
   glassBar,
   glassOrb,
+  row,
+  chip,
+  link,
+  aiDataStatus,
 } as const;
 export type DesignComponentLayout = typeof componentLayout;

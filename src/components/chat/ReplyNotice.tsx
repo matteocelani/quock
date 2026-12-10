@@ -1,7 +1,7 @@
 // The failure card under a turn (design .q-notice): a red glyph disc, what happened in label colours, and the way out.
 
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Ban from "lucide-react-native/icons/ban";
 import CircleAlert from "lucide-react-native/icons/circle-alert";
 import Gauge from "lucide-react-native/icons/gauge";
@@ -14,6 +14,9 @@ import SquarePen from "lucide-react-native/icons/square-pen";
 import WifiOff from "lucide-react-native/icons/wifi-off";
 import { type LucideIcon } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
+import { HStack } from "@/components/ui/HStack";
+import { Icon } from "@/components/ui/Icon";
+import { Text } from "@/components/ui/Text";
 import {
   getReplyNotice,
   type ReplyNoticeAction,
@@ -21,8 +24,9 @@ import {
   type ReplyNoticeIcon,
 } from "@/components/chat/replyCopy";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, strokeWidth } from "@/lib/design/tokens";
+import { componentLayout } from "@/lib/design/tokens";
 import type { MessageErrorCode } from "@/lib/db/types";
+import { deviceNoun } from "@/lib/device/idiom";
 
 const ICONS: Record<ReplyNoticeIcon, LucideIcon> = {
   "wifi-off": WifiOff,
@@ -43,7 +47,7 @@ const ACTION_LABELS: Record<ReplyNoticeAction, string> = {
   branch: "Branch",
   newChat: "New Chat",
   editMessage: "Edit Message",
-  useOnDevice: "Use a Model on This iPhone",
+  useOnDevice: `Use a Model on This ${deviceNoun()}`,
 };
 
 export interface ReplyNoticeProps extends ReplyNoticeContext {
@@ -78,31 +82,24 @@ function ReplyNoticeImpl({
         gap: body.gap,
       }}
     >
-      <View className="flex-row items-start" style={{ gap: body.glyphGap }}>
+      <HStack gap={body.glyphGap} align="start">
         <View
           className="items-center justify-center rounded-full bg-fill-tertiary"
           style={{ width: layout.iconCircle, height: layout.iconCircle }}
         >
-          <IconComponent
-            size={body.glyph}
-            color={colors.destructive}
-            strokeWidth={strokeWidth.bold}
-          />
+          <Icon icon={IconComponent} size={body.glyph} tone="destructive" />
         </View>
         <View className="flex-1" style={{ gap: body.textGap, paddingTop: body.textTop }}>
-          <Text className="font-sans text-subhead font-semibold text-foreground">
+          <Text variant="subhead" weight="semibold">
             {copy.title}
           </Text>
-          <Text className="font-sans text-footnote text-label-secondary">
+          <Text variant="footnote" tone="muted">
             {copy.detail}
           </Text>
         </View>
-      </View>
+      </HStack>
       {actions.length > 0 ? (
-        <View
-          className="flex-row flex-wrap items-center"
-          style={{ paddingLeft: layout.actionInset, gap: body.actionGap }}
-        >
+        <HStack gap={body.actionGap} isWrapping style={{ paddingLeft: layout.actionInset }}>
           {actions.map((action) => {
             const ActionIcon = ACTION_ICONS[action];
             const isPrimary = action === "useOnDevice";
@@ -110,7 +107,7 @@ function ReplyNoticeImpl({
               <Button
                 key={action}
                 variant={isPrimary ? "primary" : "secondary"}
-                size="md"
+                size="sm"
                 icon={ActionIcon}
                 onPress={handlers[action] as () => void}
               >
@@ -118,7 +115,7 @@ function ReplyNoticeImpl({
               </Button>
             );
           })}
-        </View>
+        </HStack>
       ) : null}
     </View>
   );

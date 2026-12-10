@@ -1,7 +1,7 @@
 // Rim light on the excerpt spotlight, ported from the web BorderGlow and looping instead of pointer-driven.
 // RN has no conic-gradient mask, so each of its three layers is rebuilt: see the commit for the mapping.
 import React from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
 import Animated, {
@@ -22,6 +22,7 @@ import Svg, {
   Rect,
   Stop,
 } from "react-native-svg";
+import { isIOS } from "@/lib/device/platform";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { boxShadow, componentLayout, maskPaint } from "@/lib/design/tokens";
 import { EXCERPT_GLOW_LAP_MS } from "@/modules/chat/constants";
@@ -106,7 +107,7 @@ export function SpotlightGlow({
   }));
   // Android renders nothing: MaskedView there never applies the mask child's rotation, so the light would sit frozen
   // and offset while still allocating a bitmap per mask per frame.
-  const isSupported = Platform.OS === "ios";
+  const isSupported = isIOS();
   const squareStyle = {
     position: "absolute" as const,
     left: (rect.width - side) / 2,

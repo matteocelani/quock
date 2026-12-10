@@ -29,7 +29,7 @@ import {
 } from "@/lib/hooks/toastCatalog";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
-import { markReplyUnread } from "@/modules/chat/lib/markReplyUnread";
+import { useMarkReplyUnread } from "@/modules/chat/hooks/useMarkReplyUnread";
 import { runStream, type StreamSeed } from "@/modules/chat/lib/streamPipeline";
 import {
   bumpSidebar,
@@ -123,7 +123,6 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
   // Action references from the store are stable across renders (created once by `create`), so we read them via selectors without churning effect deps.
   const startStream = useStreamingStore((s) => s.startStream);
   const endStream = useStreamingStore((s) => s.endStream);
-  const updateProgress = useStreamingStore((s) => s.updateProgress);
   const setToolActivity = useStreamingStore((s) => s.setToolActivity);
   const setReasoning = useStreamingStore((s) => s.setReasoning);
   const ctxAbort = useStreamingStore((s) => s.abort);
@@ -131,6 +130,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
     s.streamingChatIds.has(chatId),
   );
   const queryClient = useQueryClient();
+  const markReplyUnread = useMarkReplyUnread();
   const toast = useToast();
   // Tracking the active controller keeps `abort` working even if the streaming map updates after capture.
   const controllerRef = React.useRef<AbortController | null>(null);
@@ -190,12 +190,9 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
           extras,
           startStream,
           endStream,
-          updateProgress,
           setToolActivity,
           setReasoning,
-          onReplyFinished: (): void => {
-            void markReplyUnread(chats, queryClient, chatId);
-          },
+          onReplyFinished: (): void => void markReplyUnread(chatId),
           controllerRef,
         },
         modelName,
@@ -209,7 +206,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
     },
     [
       chatId,
-      chats,
+      markReplyUnread,
       client,
       endStream,
       hasConfirmedTools,
@@ -221,7 +218,6 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       setReasoning,
       setToolActivity,
       startStream,
-      updateProgress,
     ],
   );
   // A throw between the placeholder row and the stream leaves that row `pending` forever: the chat sits on the typing

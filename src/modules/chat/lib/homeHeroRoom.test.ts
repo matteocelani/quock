@@ -1,4 +1,5 @@
-import { composerKeyboardLift, homeHeroRoom } from "@/modules/chat/lib/homeHeroRoom";
+import { composerKeyboardLift } from "@/lib/device/keyboardLift";
+import { homeHeroRoom } from "@/modules/chat/lib/homeHeroRoom";
 
 describe("homeHeroRoom", () => {
   it("ends at the top of the resting composer stack", () => {

@@ -1,3 +1,5 @@
+import { iconSize } from "@/lib/design/tokens/foundation";
+
 // Numeric control heights preserve exact points; Tailwind h-* tiers remain rem-derived.
 export const button = {
   heightLarge: 50,
@@ -7,7 +9,7 @@ export const button = {
   navPaddingX: 18,
   mediumPaddingX: 14,
   gap: 6,
-  iconLarge: 18,
+  iconLarge: iconSize.lg,
   iconMedium: 15,
   spinnerLarge: 20,
   // A wrapping accessibility label keeps this corner instead of a pill.
@@ -30,8 +32,8 @@ export const segmentedControl = {
   countGap: 6,
   // A long label never touches the selected pill's edge.
   optionPaddingX: 6,
-  // Accessibility labels cap at AX3's 24pt.
-  ax: { height: 52, inset: 4, maxTextScale: 1.6 },
+  // Labels cap at textScaleCap.control.
+  ax: { height: 52, inset: 4 },
 } as const;
 
 export const pillToggle = {
@@ -41,8 +43,9 @@ export const pillToggle = {
   padRight: 12,
   gap: 6,
   glyphDisc: 20,
-  // Accessibility labels cap at AX3's 24pt.
-  large: {
+  glyph: iconSize.sm,
+  // Labels cap at textScaleCap.control.
+  ax: {
     height: 44,
     padLeftOn: 8,
     padLeftOff: 12,
@@ -50,24 +53,25 @@ export const pillToggle = {
     gap: 8,
     glyphDisc: 28,
     glyph: 19,
-    maxTextScale: 1.6,
   },
 } as const;
 
 export const tag = {
-  regular: { height: 20, padX: 6, radius: 6 },
-  large: { height: 34, padX: 9, radius: 9 },
+  height: 20,
+  padX: 6,
+  radius: 6,
+  ax: { height: 34, padX: 9, radius: 9 },
 } as const;
 
 export const iconButton = {
-  // Tuned between iconSize.xl and 2xl for a 44pt target.
-  defaultIconSize: 22,
+  // Between iconSize.xl and 2xl for a 44pt target.
+  defaultIconSize: iconSize.orb,
+  // Diameter per size tier; at accessibility text sizes the diameter and the default glyph the tier grows to.
   circle: {
-    size: 32,
-    sizeLarge: 44,
-    glyph: 18,
-    glyphGrowLarge: 4,
-    stroke: 2.2,
+    sm: { size: 32, ax: { size: 44, glyph: iconSize.orb } },
+    md: { size: 40, ax: { size: 52, glyph: iconSize["2xl"] } },
+    lg: { size: 44, ax: {} },
+    glyph: iconSize.lg,
   },
 } as const;
 
@@ -78,10 +82,9 @@ export const searchField = {
   padRight: 6,
   padRightClear: 10,
   gap: 8,
-  icon: 18,
+  icon: iconSize.lg,
   disabledOpacity: 0.55,
-  // Accessibility text caps at AX3's 31pt.
-  ax: { height: 56, padX: 16, gap: 10, icon: 26, maxTextScale: 1.8235 },
+  ax: { height: 56, padX: 16, gap: 10, icon: 26 },
 } as const;
 
 // Component-specific recipes, not semantic surfaces.

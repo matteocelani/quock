@@ -7,9 +7,6 @@ import { useKeyboardState } from "react-native-keyboard-controller";
 import { ComposerView } from "@/components/chat/ComposerView";
 import { AttachPanel } from "@/components/chat/AttachSheet";
 import { useFieldReturnAfterOverlay } from "@/components/chat/useFieldReturnAfterOverlay";
-import { onKeyCommand } from "@/lib/composerIntake/composerIntake";
-import { useHaptics } from "@/lib/hooks/useHaptics";
-import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
 import {
   useHasThinkingCapability,
   useHasToolsCapability,
@@ -19,11 +16,11 @@ import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { usePrepareOnDeviceModel } from "@/modules/models/hooks/usePrepareOnDeviceModel";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
-import { useSendMessage } from "@/modules/chat/hooks/useSendMessage";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
 import { useComposerImageIntake } from "@/modules/chat/hooks/useComposerImageIntake";
-import { applyVisionGate, isTotalTooLarge } from "@/modules/chat/lib/attachmentDraft";
+import { useComposerSend } from "@/modules/chat/hooks/useComposerSend";
+import { applyVisionGate } from "@/modules/chat/lib/attachmentDraft";
 import type { ChatId, MessageId } from "@/lib/types/ids";
 import type { UiAttachment } from "@/modules/chat/types";
 
@@ -103,9 +100,6 @@ export function Composer({
   }, [chatId, onAttach, restoreText, takeRestore]);
   // An edit belongs to its chat: leaving the chat drops it.
   useEffect(() => stopEdit, [chatId, stopEdit]);
-  const haptics = useHaptics();
-  const isStreaming = useIsStreaming(chatId);
-  const { send, abort } = useSendMessage(chatId);
   const { model } = useChatModel(chatId);
   usePrepareOnDeviceModel(model?.name);
   const hasVision = useHasVisionCapability(model?.name);
@@ -116,92 +110,25 @@ export function Composer({
   // Search and Thinking are pill toggles, each persisted per chat (DB-backed via useChatComposerModes) so a chat keeps its own setting across switches and restarts. Capability gates what shows; the persisted preference is kept, just inert under a model without the capability.
   const { webSearchEnabled, setWebSearchEnabled, thinkEnabled, setThinkEnabled } = useChatComposerModes(chatId);
   const effectiveWebSearch = webSearchEnabled && hasWebSearch;
-  const isAttachOpen = useUIStore((s) => s.attachOpen);
-  const openAttach = useUIStore((s) => s.openAttach);
-  const closeAttach = useUIStore((s) => s.closeAttach);
-  const openModelPicker = useUIStore((s) => s.openModelPicker);
-  const hasText = text.trim().length > 0;
+  const isAttachOpen = useOverlayStore((s) => s.open?.kind === "attach");
+  const openAttach = useOverlayStore((s) => s.openAttach);
+  const closeOverlay = useOverlayStore((s) => s.close);
+  const closeAttach = useCallback((): void => closeOverlay("attach"), [closeOverlay]);
+  const openPicker = useOverlayStore((s) => s.openModelPicker);
+  const openModelPicker = useCallback((): void => openPicker("current"), [openPicker]);
   // Re-validate against the live model so switching to a non-vision model flips already-attached images to invalid.
   const validatedAttachments = useMemo<UiAttachment[]>(() => applyVisionGate(attachments, hasVision), [attachments, hasVision]);
-  const hasInvalidAttachment = useMemo<boolean>(() => validatedAttachments.some((a) => a.status === "invalid"), [validatedAttachments]);
-  const hasPreparingAttachment = useMemo<boolean>(() => validatedAttachments.some((a) => a.status === "preparing"), [validatedAttachments]);
-  // A single oversized file is caught per tile, but a pile of in-budget ones can still overflow the request and stall the stream.
-  const isOverTotal = useMemo<boolean>(() => isTotalTooLarge(validatedAttachments), [validatedAttachments]);
-  // Stop mode is a running reply with nothing being edited; an edit sent mid-reply replaces it.
-  const isStopMode = isStreaming && !isEditing;
-  // A photo still being prepared doesn't hold send back: the send waits for it (see the queued send below).
-  const isSendEnabled = hasText && model !== null && (isEditing || (!hasInvalidAttachment && !isOverTotal));
-  const [isSendQueued, setIsSendQueued] = useState<boolean>(false);
-  // Synchronous double-send gate: `isStreaming` only flips true deep inside the async send (after the DB
-  // writes), leaving a window where a second tap would append a duplicate message. This blocks that window.
-  const sendingRef = useRef(false);
-  const handleSend = useCallback((): void => {
-    if (isStopMode) {
-      abort();
-      return;
-    }
-    if (editingId !== null) {
-      if (!model || !hasText) return;
-      haptics.light();
-      // Editing ends once the edit is really sent: an older turn asks first, and Cancel keeps the edit in the field.
-      onEditSend(editingId, text.trim());
-      return;
-    }
-    if (sendingRef.current || !isSendEnabled) return;
-    if (hasPreparingAttachment) {
-      haptics.light();
-      setIsSendQueued(true);
-      return;
-    }
-    const trimmed = text.trim();
-    // Only ship valid tiles over the wire.
-    const outgoingAttachments = validatedAttachments.filter((a) => a.status === "ready");
-    haptics.light();
-    sendingRef.current = true;
-    // Think is decided in useSendMessage from the chat's persisted preference (omitted when off → the model decides); the composer only carries the web-search flag.
-    void send({
-      text: trimmed,
-      attachments: outgoingAttachments,
-      webSearch: effectiveWebSearch,
-      // Clear the draft only once the turn is persisted — a pre-persist failure (no model, DB error) keeps the text recoverable instead of silently losing it.
-      onPersisted: () => {
-        setText("");
-        onClearAttachments();
-      },
-    })
-      .catch((err: unknown) => {
-        // Every send failure (incl. a subscription gate) lands as status:'error' with neutral copy — no purchase/
-        // upgrade path is surfaced (App Store 3.1.1). warn, not error, so the diagnostic doesn't trigger LogBox.
-        console.warn("Composer: send failed", err);
-      })
-      .finally(() => {
-        sendingRef.current = false;
-      });
-    // Web search is sticky: it stays on across messages (persisted per chat) so iterative searching needs no re-tap.
-  }, [
-    abort,
-    effectiveWebSearch,
-    hasText,
-    haptics,
-    editingId,
-    hasPreparingAttachment,
-    isSendEnabled,
-    isStopMode,
-    model,
-    onClearAttachments,
-    onEditSend,
-    send,
+  const composerSend = useComposerSend({
+    chatId,
     text,
-    validatedAttachments,
-  ]);
-  // A queued send belongs to the chat it was made in.
-  useEffect(() => setIsSendQueued(false), [chatId]);
-  // Sent while a photo was still being prepared: it goes out once the photo is ready, if it can still be sent then.
-  useEffect(() => {
-    if (!isSendQueued || hasPreparingAttachment) return;
-    setIsSendQueued(false);
-    handleSend();
-  }, [handleSend, hasPreparingAttachment, isSendQueued]);
+    setText,
+    editingId,
+    hasModel: model !== null,
+    attachments: validatedAttachments,
+    isWebSearchOn: effectiveWebSearch,
+    onEditSend,
+    onClearAttachments,
+  });
   const { isDropTarget, measureCard, setFieldFocused } = useComposerImageIntake({ onAttach, currentCount: attachments.length });
   const noteFieldFocus = useFieldReturnAfterOverlay(useCallback((): void => setFocusSignal((n) => n + 1), []));
   const handleFieldFocusChange = useCallback(
@@ -218,23 +145,6 @@ export function Composer({
     const timer = setTimeout(() => measureCard(cardRef.current), KEYBOARD_SETTLE_MS);
     return () => clearTimeout(timer);
   }, [isKeyboardVisible, cardHeight, measureCard]);
-  // Esc or ⌘. on a hardware keyboard stops the running reply, as the stop button does.
-  useEffect(
-    () =>
-      onKeyCommand((command) => {
-        if (command === "stopReply" && isStopMode) abort();
-      }),
-    [abort, isStopMode],
-  );
-  // Return sends, but a running reply is only ever stopped by the stop button or the keyboard's stop.
-  const handleSubmit = useCallback((): void => {
-    if (!isStopMode) handleSend();
-  }, [handleSend, isStopMode]);
-  // The failed-send toast's Try Again sends what the field holds now, through the same path as Return.
-  const submitRef = useRef<() => void>(handleSubmit);
-  submitRef.current = handleSubmit;
-  const registerSender = useComposerRestoreStore((st) => st.registerSender);
-  useEffect(() => registerSender({ chatId, send: () => submitRef.current() }), [chatId, registerSender]);
   return (
     <ComposerView
       text={text}
@@ -243,11 +153,11 @@ export function Composer({
       isEditing={isEditing}
       onStopEdit={stopEdit}
       attachments={validatedAttachments}
-      isTotalTooLarge={isOverTotal}
+      isTotalTooLarge={composerSend.isOverTotal}
       onRemoveAttachment={onRemoveAttachment}
       isAttachOpen={isAttachOpen}
       onToggleAttach={isAttachOpen ? closeAttach : openAttach}
-      panel={<AttachPanel visible={isAttachOpen} onClose={closeAttach} onAttach={onAttach} currentCount={attachments.length} chatId={chatId} />}
+      panel={<AttachPanel isOpen={isAttachOpen} onClose={closeAttach} onAttach={onAttach} currentCount={attachments.length} chatId={chatId} />}
       hasWebSearch={hasWebSearch}
       isSearchOn={webSearchEnabled}
       onToggleSearch={(): void => {
@@ -258,10 +168,10 @@ export function Composer({
       onToggleThinking={(): void => {
         setThinkEnabled(!thinkEnabled);
       }}
-      isStopMode={isStopMode}
-      isSendEnabled={isSendEnabled}
-      onSend={handleSend}
-      onSubmit={handleSubmit}
+      isStopMode={composerSend.isStopMode}
+      isSendEnabled={composerSend.isSendEnabled}
+      onSend={composerSend.send}
+      onSubmit={composerSend.submit}
       cardRef={cardRef}
       onFieldFocusChange={handleFieldFocusChange}
       isModelMissing={!model}

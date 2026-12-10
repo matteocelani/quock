@@ -4,13 +4,13 @@ import * as AuthSession from "expo-auth-session";
 import * as Application from "expo-application";
 import * as WebBrowser from "expo-web-browser";
 import React from "react";
-import { Platform } from "react-native";
+import { isIOS } from "@/lib/device/platform";
 import { User } from "@/gotypes";
 import { CLOUD_BASE_URL } from "@/lib/api/config";
 import { fetchCurrentUser } from "@/modules/auth/api/auth";
 import { buildConnectUrl } from "@/modules/auth/lib/connect";
 import { BIND_POLL_INTERVAL_MS } from "@/modules/auth/constants";
-import { loadOrCreateKeypair } from "@/modules/auth/lib/keypair";
+import { loadOrCreateKeypair } from "@/lib/crypto/keypair";
 import { useApi } from "@/lib/contexts/ApiContext";
 import { useAuthContext } from "@/modules/auth/context/AuthContext";
 
@@ -53,7 +53,7 @@ function warmUpBrowser(): void {
 }
 // Builds a short, ASCII-only device label. The server stores this verbatim so users see it in their account settings; we keep punctuation minimal.
 function buildDeviceName(): string {
-  const platform = Platform.OS === "ios" ? "iOS" : "Android";
+  const platform = isIOS() ? "iOS" : "Android";
   const appVersion =
     Application.nativeApplicationVersion ?? Application.applicationName ?? "";
   const suffix = appVersion ? ` ${appVersion}` : "";
@@ -89,7 +89,7 @@ export function useSignIn(): UseSignInResult {
       const redirectUri = AuthSession.makeRedirectUri({ path: REDIRECT_PATH });
       // Ollama's connect page launches the first-party `ollama://` scheme instead of redirecting to our deep link; iOS rejects it with an "address invalid" alert. Poll /api/me and dismiss the browser ourselves the moment the bind lands so that alert never shows.
       // iOS-only: dismissAuthSession() throws UnavailabilityError on Android (Custom Tabs can't be closed programmatically), which would burn the poll until the 5-min timeout.
-      const pollPromise = Platform.OS === "ios"
+      const pollPromise = isIOS()
         ? (async (): Promise<WebBrowser.WebBrowserAuthSessionResult> => {
             try {
               while (!pollAbortedRef.current) {

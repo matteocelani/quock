@@ -2,7 +2,6 @@
 
 import { useRouter } from "expo-router";
 import React from "react";
-import { Text, View } from "react-native";
 import FileText from "lucide-react-native/icons/file-text";
 import Info from "lucide-react-native/icons/info";
 import LifeBuoy from "lucide-react-native/icons/life-buoy";
@@ -12,8 +11,10 @@ import Share from "lucide-react-native/icons/share";
 import Star from "lucide-react-native/icons/star";
 import GithubSvg from "@/assets/icons/Github.svg";
 import { SettingsPage } from "@/components/settings/SettingsPage";
-import { ListRow } from "@/components/ui/ListRow";
-import { Section } from "@/components/ui/Section";
+import { Row } from "@/components/patterns/Row";
+import { Section } from "@/components/patterns/Section";
+import { Stack } from "@/components/ui/Stack";
+import { Text } from "@/components/ui/Text";
 import { BearTile } from "@/components/ui/Tile";
 import { componentLayout } from "@/lib/design/tokens";
 import type { SettingsSample } from "@/components/settings/settingsSample";
@@ -26,22 +27,21 @@ export function AboutView({ sample }: { sample?: SettingsSample }): React.ReactE
   const { openPrivacy, openTerms, openSupport, openRepo, rate, share, versionLabel } = useAbout();
   return (
     <SettingsPage title="About" testID="settings-about-page">
-      <View className="items-center" style={{ gap: 14, paddingTop: 6 }}>
+      <Stack align="center" gap={14} style={{ paddingTop: 6 }}>
         <BearTile />
-        <View className="items-center" style={{ gap: 4 }}>
-          <Text className="font-sans font-bold text-title-1 text-foreground">Quock</Text>
-          <Text
-            className="font-sans text-body text-label-secondary text-center"
-            style={{ paddingHorizontal: componentLayout.listSection.insetX }}
-          >
+        <Stack align="center" gap={4}>
+          <Text variant="title1" weight="bold">
+            Quock
+          </Text>
+          <Text tone="muted" className="text-center" style={{ paddingHorizontal: componentLayout.listSection.insetX }}>
             Chat with Ollama Cloud and on-device models.
           </Text>
-        </View>
-      </View>
+        </Stack>
+      </Stack>
       <Section label="Community">
-        <ListRow icon={Share} label="Share Quock" onPress={share} />
-        <ListRow icon={Star} label="Rate Quock" accessory="external" onPress={rate} />
-        <ListRow
+        <Row icon={Share} label="Share Quock" onPress={share} />
+        <Row icon={Star} label="Rate Quock" accessory="external" onPress={rate} />
+        <Row
           renderGlyph={(color, scale): React.ReactNode => (
             <GithubSvg width={componentLayout.listSection.brandGlyph * scale} height={componentLayout.listSection.brandGlyph * scale} color={color} />
           )}
@@ -51,13 +51,13 @@ export function AboutView({ sample }: { sample?: SettingsSample }): React.ReactE
         />
       </Section>
       <Section label="Help and legal">
-        <ListRow icon={LifeBuoy} label="Support" accessory="external" onPress={openSupport} />
-        <ListRow icon={Lock} label="Privacy Policy" accessory="external" onPress={openPrivacy} />
-        <ListRow icon={FileText} label="Terms of Service" accessory="external" onPress={openTerms} />
-        <ListRow icon={Info} label="Version" value={sample?.versionLabel ?? versionLabel} />
+        <Row icon={LifeBuoy} label="Support" accessory="external" onPress={openSupport} />
+        <Row icon={Lock} label="Privacy Policy" accessory="external" onPress={openPrivacy} />
+        <Row icon={FileText} label="Terms of Service" accessory="external" onPress={openTerms} />
+        <Row icon={Info} label="Version" value={sample?.versionLabel ?? versionLabel} />
       </Section>
       <Section label="Ollama" footer="Quock isn’t affiliated with or endorsed by Ollama, Inc.">
-        <ListRow
+        <Row
           icon={MessagesSquare}
           label="Official channels"
           accessory="chevron"

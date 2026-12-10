@@ -82,15 +82,15 @@ Where each area of the design lives. A frame's comment can name another target o
 | Area | Code |
 | --- | --- |
 | `Onboarding` | `app/login.tsx` → `src/components/onboarding/`: `WelcomeScreen` (Welcome), `ConsentFlow` → `ConsentScreen`, `ConsentFooter`, `PromiseCard` (Consent and sign-in). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`, the page colour only) and `LaunchOutline`, which fills in over it. |
-| `Home` | `app/c/[chatId].tsx` → `ChatHome` with an empty chat: `EmptyState`, `Composer` (`ComposerView`, `AttachSheet`, `AttachmentStrip`); the photo viewer is `PhotoViewer`, mounted by `ChatHome`. `app/c/index.tsx` only creates the chat and replaces itself with it. |
-| `Conversation` | `app/c/[chatId].tsx` → `MessageList`, `UserMessage`, `AssistantMessage`, `Composer` |
+| `Home` | `app/c/[chatId].tsx` → `ChatHome` on `ChatScreen` with an empty chat: `EmptyState`, `Composer` (`ComposerView`, `AttachPanel`, `AttachmentStrip`); the photo viewer is `PhotoViewer`, mounted through `ChatPhotoViewer` by `ChatHome`. `app/c/index.tsx` only creates the chat and replaces itself with it. |
+| `Conversation` | `app/c/[chatId].tsx` → `ChatHome` on `ChatScreen`: `MessageList`, `UserMessage`, `AssistantMessage`, `Composer` |
 | `Model` | `src/components/models/ModelPickerSheet.tsx` |
-| `Chats`, `Sidebar` | `src/components/chat/ChatHistoryPanel.tsx` inside `Drawer` (a tiled sidebar on regular width) |
+| `Chats`, `Sidebar` | `src/components/chat/ChatHistoryPanel.tsx` (→ `ChatHistoryView`) as the sidebar of `AppShell` in `app/c/_layout.tsx` (a drawer on compact width, a tiled sidebar on regular width) |
 | `Settings`, `Settings window` | `app/settings/*`, one route per pushed page → `SettingsRoot`, `AccountPage`, `TextActionsView`, `TextActionEditPage`, `MemoryView`, `AiDataView`, `AboutView`, `OllamaView` in `src/components/settings/`, each drawn on `SettingsPage` (a form sheet on iPad, a window on Mac) |
 | `Overlays` | the screen that opens the menu, dialog or selection (`ConfirmDialog`, `ExcerptMenu`) |
-| `Toasts` | `src/components/global/ToastContext.tsx` |
+| `Toasts` | `src/components/patterns/Toast.tsx` · `src/components/layout/ToastViewport.tsx` |
 | `System` | flow and behaviour boards: `app/_layout.tsx` and the screens they describe |
-| `Components` | `src/components/ui/` |
+| `Components` | `src/components/ui/` · `src/components/patterns/` · `src/components/layout/` |
 | `Menu bar` | iPad and Mac menu bar commands: no code yet, ask before building |
 
 ## Design classes → code
@@ -101,7 +101,7 @@ A family that is missing here stops `/design-implement` until the maintainer app
 | Design | Code |
 | --- | --- |
 | `q-orb` | `GlassOrb` (glass only on floating controls) |
-| `q-btn` | `Button` (`q-btn-primary` → primary, `q-btn-danger` → destructive: a red label on the neutral fill; `q-btn-sm` → size `md`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card / cardDestructive; a leading glyph through `icon`) |
+| `q-btn` | `Button` (`q-btn-primary` → primary, `q-btn-danger` → secondary with `tone="destructive"`: a red label on the neutral fill; `q-btn-sm` → size `sm`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card (with `tone="destructive"` for the red label); a leading glyph through `icon`) |
 | `q-icon` | `q-icon-btn` → `IconButton`; `q-icon-actions` → the action row of `UserMessage` / `AssistantMessage`; `q-icon-box` → the leading icon of `ListRow` |
 | `q-circle` | `IconButton`, extended with its round 32 pt solid-fill `variant="circle"` (close and back inside sheets and pages) |
 | `q-toggle`, `q-knob` | `Switch` |
@@ -111,23 +111,23 @@ A family that is missing here stops `/design-implement` until the maintainer app
 | `q-row`, `q-chevron`, `q-hue` | `ListRow` (disclosure chevron included; `iconTint` draws the tinted leading icon; `renderGlyph` puts a brand mark or the bear in the same tile; `isValueBadge` draws the value as a capsule, Plan) |
 | `q-card`, `q-section` | `Section` (its label, grouped card and footer, a string or a node; `isRaised` on a sheet or the drawer) |
 | `q-link` | inline link text in `primary`; a whole row that links is `ListRow` |
-| `q-notice` | an informational `ListRow` with a leading icon and no action (`isNotice`); with actions under it (a failed reply's card: `q-circle` glyph, `q-btn`s) → `ReplyNotice` |
-| `q-sheet`, `q-grabber`, `q-scrim` | `Sheet` + `SheetHeader` (scrim, detents and grabber belong to `Sheet`; the grabber only on a sheet with more than one detent; `layout="floating"` is a small fixed card riding the keyboard, Edit Fact; `layout="bare"` hosts an action sheet's own cards, Clear chats) |
+| `q-notice` | an informational row with a leading icon and no action (`Row preset="notice"`); with actions under it (a failed reply's card: `q-circle` glyph, `q-btn`s) → `ReplyNotice` |
+| `q-sheet`, `q-grabber`, `q-scrim` | `Sheet` + `SheetHeader` (scrim, detents and grabber belong to `Sheet`; the grabber only on a sheet with more than one detent; `layout="floating"` is a small fixed card riding the keyboard, Edit Fact; `layout="bare"` hosts an action sheet's own cards: `ActionSheet` through `ActionSheetPresenter`, Clear chats and the older-turn choice) |
 | `q-dialog` | `ConfirmDialog` |
-| `q-toast` | `ToastContext` |
+| `q-toast` | `ToastCapsule`, placed by `ToastViewport` |
 | `q-menu` | `Menu` (rows with a trailing glyph, the check column of a picker, the title line, the destructive group after the band) placed by `MenuLayer` (backdrop, lifted preview, anchoring, dismissal); the edit-menu bar (`q-menu flex-row`) → `MenuBar`. Menus iOS draws itself (`modules/native-text`) stay native; `Menu` draws their fallbacks |
-| `q-header`, `q-pill` | `FloatingHeader` with the model pill; `q-pill-toggle` → the Search / Thinking toggles of `Composer` |
+| `q-header`, `q-pill` | `FloatingHeaderView` (`layout/FloatingHeader.tsx`) with the model pill, wired by `ChatHeader`; `q-pill-toggle` → the Search / Thinking toggles of `Composer` |
 | `q-composer`, `q-send`, `q-placeholder` | `Composer` (`TextField` inside) |
-| `q-panel`, `q-action` | the "+" panel: `AttachSheet`, `AttachSheetRows` |
+| `q-panel`, `q-action` | the "+" panel: `AttachPanel` / `AttachPanelView` (`AttachSheet.tsx`), its `AttachTile`s and `ThinkingRow` (`AttachSheetRows.tsx`) |
 | `q-thread` | `MessageList` |
 | `q-bubble` | `MessageBubble` with `role="user"` draws the bubble (color, radius, max width); `UserMessage` holds its text, actions and edit |
 | `q-reply` | `AssistantMessage` |
 | `q-thinking` | `ThinkingBlock` (`ThinkingIndicator` while live) |
 | `q-code` | `CodeBlock` |
-| `q-chip`, `q-chips` | `AttachmentChip` in the composer; capability chips belong to `ModelPickerSheet` |
-| `q-drawer` | `Drawer` + `ChatHistoryPanel`; `q-drawer-row` → `ChatRow` |
+| `q-chip`, `q-chips` | `AttachmentChip` in the composer; elsewhere `Chip` (`filter` for the picker's filters and an in-use model's capabilities, `source` for a reply's sources, `disclosure` for the thinking chip that opens its steps) |
+| `q-drawer` | `Drawer` (inside `AppShell`) + `ChatHistoryPanel`; `q-drawer-row` → `ChatRow` |
 | `q-model`, `q-logo`, `q-meter`, `q-tag`, `q-filter` | `ModelPickerSheet` (model rows, provider logo, usage meter, tags, filter chips) |
-| `q-progress` | `OnDeviceDownloadSection` |
+| `q-progress` | `OnDeviceLibrary` (`OnDeviceDownloadSection.tsx`) |
 | `q-hero`, `q-greeting` | `ChatHome` / `EmptyState` (the greeting) |
 | `q-tile` | `Tile` (`BearTile` for the bear: Welcome, Consent, Home, About; a state's icon square in the drawer and the model sheet) |
 | `q-edge` | `ScrollEdgeBlur` (the scroll edge under header and composer; `variant="hard"` is a pushed page's frosted nav band, `variant="fade"` the page-colour wash alone) |

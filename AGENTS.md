@@ -20,7 +20,7 @@ Quock is **not affiliated with Ollama, Inc.** It is an unofficial third-party cl
 
 Working memory is not persistent across tasks. Re-read at the start of every iteration:
 
-1. This file end-to-end.
+1. This file end-to-end, and [`ARCHITECTURE.md`](./ARCHITECTURE.md) when the task adds or moves UI code (levels, import direction, device model).
 2. The file the task touches end-to-end, plus its immediate consumers (`grep -rn "SymbolName"`).
 3. The slash command procedure when invoking `/issue`, `/issue-work`, `/council`, `/commit`, `/pr`, `/review` or `/design-implement` — `.agent/commands/{issue,issue-work,council,commit,pr,code-review,design-implement}.md`.
 
@@ -50,7 +50,7 @@ Rules:
 1. **Brand neutrality.** App, README, LICENSE, and About screen state that Quock is not affiliated with Ollama, Inc. The Ollama logo and mascot are never used inside Quock.
 2. **MIT dual copyright preserved.** `LICENSE` keeps `Copyright (c) 2026 Matteo Celani` first and `Copyright (c) Ollama` second — never remove the Ollama line.
 3. **Cloud backend, in-process on-device models only.** The backend is `ollama.com`, and the ban is on the HOST, not on a path: no localhost discovery, no paired-desktop mode, nothing that assumes an `ollama` daemon. Every `ollama.com` route is fair game — including `/api/tags`, which on that host is the cloud's own catalogue, not a local install list. The one local runtime that ships is the in-process engine in `modules/on-device-llm/` (MLX on Apple, llama.cpp on Android), which runs small models inside the app and lists and downloads them anonymously from `registry.ollama.ai` and the download host it redirects to. If a feature requires any other runtime running outside the app, it does not ship.
-4. **Ed25519 device keypair auth.** Every `ollama.com` API call is signed via `signRequest()` in `src/modules/auth/lib/sign.ts`. Seed lives in `expo-secure-store` only. No OAuth, password, cookie, JWT.
+4. **Ed25519 device keypair auth.** Every `ollama.com` API call is signed via `signRequest()` in `src/lib/crypto/sign.ts`. Seed lives in `expo-secure-store` only. No OAuth, password, cookie, JWT.
 5. **The design system is owned in-repo.** No external design or UI libraries — every surface, primitive, and motion in Quock is built from `GlassOrb`, `Sheet`, `Button`, `Pressable`, the design tokens in `src/lib/design/`, and the Tailwind theme. Any new npm package requires explicit approval; justify it in the PR description.
 
 ---
@@ -72,7 +72,7 @@ Expo SDK 55 (New Architecture, Fabric, TurboModules) · React 19 + React Native 
 | `pnpm ios` | Build + open iOS simulator |
 | `pnpm android` | Build + open Android emulator |
 | `pnpm prebuild` | Regenerate native `ios/` + `android/` projects |
-| `pnpm typecheck` · `pnpm lint` · `pnpm test` | Build gate (see below) |
+| `pnpm typecheck` · `pnpm lint` · `pnpm test` | Build gate, with the guard scripts (see below) |
 
 > **First run.** Needs **pnpm 11+** — Metro's hoist settings live in `pnpm-workspace.yaml` (not `.npmrc`, which pnpm 11 ignores).
 > **On a physical device**, enable iOS **Developer Mode** (Settings → Privacy & Security) or Android **USB debugging** (Developer options) first, then `pnpm ios --device` / `pnpm android --device` — otherwise the app installs but won't launch.
@@ -90,8 +90,8 @@ assets/                   Static app resources (app.json icons, splash, doc PDFs
 modules/                  Local Expo native modules (Swift/Kotlin + expo-module.config.json). Autolinked at prebuild; adds no npm package.
 src/
   modules/<feature>/      Feature business logic: hooks/, stores/, api/, lib/, context/, types.ts, constants.ts.
-  components/             UI only — ui/ (primitives), <feature>/ (feature UI), layout/, global/.
-  lib/                    Infra shared by 2+ modules: api/, db/, design/, contexts/, theme/, stores/, hooks/, constants/, types/.
+  components/             UI only, in levels: ui/ (atoms), patterns/ (components), layout/ (layouts), <feature>/ (screens). See ARCHITECTURE.md.
+  lib/                    Infra shared by 2+ modules: api/, db/, design/, device/, contexts/, theme/, stores/, hooks/, constants/, types/, and plain helpers (markdown/, crypto/, geometry/, encoding/, …). lib/dev/ holds development-only helpers.
 design/                   The design workspace: quock.fig, its HTML sources (v2/), generated tokens and build scripts. See DESIGN.md.
 website/                  The marketing site: a separate static Next.js project with its own lockfile and rules (website/AGENTS.md).
 ```
@@ -108,7 +108,7 @@ Features today: `chat`, `auth`, `models`, `settings`.
 
 | Topic | Canonical file |
 | --- | --- |
-| API client + Ed25519 signing | `src/lib/api/client.ts` · `src/modules/auth/lib/sign.ts` |
+| API client + Ed25519 signing | `src/lib/api/client.ts` · `src/lib/crypto/sign.ts` |
 | API errors | `src/lib/api/errors.ts` |
 | Streaming wire shape (chat) | `src/modules/chat/api/chat.ts` |
 | Streaming pipeline (buffers, abort) | `src/modules/chat/lib/streamPipeline.ts` |
@@ -120,13 +120,13 @@ Features today: `chat`, `auth`, `models`, `settings`.
 | Color palette + semantic layer | `src/lib/design/colors.cjs` |
 | Theme context | `src/lib/theme/ThemeContext.tsx` |
 | Query keys factory | `src/lib/hooks/queryKeys.ts` |
-| Zustand store pattern | `src/lib/stores/ui.store.ts` |
+| Zustand store pattern | Global: `src/lib/stores/toast.store.ts` (`create`). Per window: `src/lib/stores/overlay.store.ts` (`createStore`, made by `createWindowStores` in `windowStores.tsx`, read through `useWindowStores()`) |
 | Persistent store (MMKV) | `src/lib/stores/settings.store.ts` |
-| Sheet primitive (gesture, overlays slot) | `src/components/ui/Sheet.tsx` |
+| Sheet primitive (gesture, overlays slot) | `src/components/layout/Sheet.tsx` |
 | GlassOrb / Button primitives | `src/components/ui/{GlassOrb,Button}.tsx` |
-| Markdown parser (LLM-defensive) | `src/components/ui/markdown/parseMarkdown.ts` |
+| Markdown parser (LLM-defensive) | `src/lib/markdown/parseMarkdown.ts` |
 | Floating header pattern | `src/components/layout/FloatingHeader.tsx` |
-| Native selectable reply text, context menus (iOS, `modules/native-text/`, JS wrappers in `src/lib/native/`; Android and Jest fall back to the React renderer and the old excerpt menu) | `src/components/ui/markdown/NativeMarkdown.tsx` · `src/components/global/UserMessageMenu.tsx` |
+| Native selectable reply text, context menus (iOS, `modules/native-text/`, JS wrappers in `src/lib/native/`; Android and Jest fall back to the React renderer and the old excerpt menu) | `src/components/chat/markdown/NativeMarkdown.tsx` · `src/components/chat/UserMessageMenu.tsx` |
 | Toast wording shared by 2+ call sites | `src/lib/hooks/toastCatalog.ts` (copy follows `design/v2/65-toasts.html`) |
 | Magic number registry (shared) | `src/lib/constants/magic-numbers.ts` |
 | Design decisions, class → code map · one screen · editing the design file | `DESIGN.md` · `design/SCREENS.md` · `design/README.md` |
@@ -143,7 +143,7 @@ Features today: `chat`, `auth`, `models`, `settings`.
 | New sheet | Compose `<Sheet>` + `<SheetHeader>`. Mount unconditionally as a sibling of whatever owns its trigger — the screen for a composer sheet, `app/c/_layout.tsx` for a header one; visibility is a prop, not a conditional render. |
 | Dialog centered against the display, not the sheet | Pass it via the `overlays` slot of `<Sheet>` — otherwise an `absolute inset-0` dialog centers against the sheet body. |
 | Labeled CTA (Cancel, Confirm, Sign Out, Upgrade, …) | `<Button>` with the matching variant. Never compose raw `<Pressable bg-X rounded-full>`. Single sanctioned exception: `ConfirmDialog`'s internal `AlertAction` (the iOS 27 48pt alert tier sits between Button md/lg). |
-| Icon-only floating button | `<GlassOrb interactive>` with `borderRadius={999}`. |
+| Icon-only floating button | `<OrbButton>` from `@/components/patterns/OrbButton` (a 44pt `GlassOrb` holding one glyph; with `label`, a glass capsule). |
 | New native capability | Only when the JS surface genuinely cannot reach it. A LOCAL Expo module in `modules/<name>/` — autolinked at prebuild, so it adds no npm package, and the generated root `ios/`/`android/` stay gitignored while the module's own native sources are committed. The JS wrapper is not part of it: the native side registers by name, so the wrapper follows the placement rule and lives with its consumer. Load it with `requireOptionalNativeModule` so the platforms you did not build for, and Jest, degrade to a no-op instead of throwing. No gate in this repo compiles native code — run a device build before calling it done. |
 | New magic number | Module-local → `src/modules/<feature>/constants.ts`. Shared by 2+ modules → `src/lib/constants/magic-numbers.ts`. Never inline. |
 | New design value (color, spacing, motion) | Extend one of the three design files (`colors.cjs`, `tailwind.config.js`, `tokens/`). Never inline at the use-site. |
@@ -164,7 +164,7 @@ Features today: `chat`, `auth`, `models`, `settings`.
 ### Imports & paths
 
 - All imports use absolute `@/*` paths, including same-folder. Zero relative imports outside auto-generated code.
-- No barrel `index.ts` files. Import directly from the source file.
+- No barrel `index.ts` files. Import directly from the source file. One exception: `src/lib/design/tokens/index.ts`, the compatibility entrypoint for `@/lib/design/tokens` (§Design system).
 - Same rule for icons, which is where it costs the most: `import Menu from "lucide-react-native/icons/menu"` — a default import from the kebab-case file. The package root supplies `type LucideIcon` and nothing else, because Metro cannot tree-shake that barrel and one value import from it compiles all ~1780 icons into the bundle (measured: 1.37 MB, 28% of it). A lint rule blocks the barrel and lets the type through.
 - Never invent or import packages not in `package.json`.
 - Import order: external packages → `@/gotypes` → `@/*`. No blank lines between groups.
@@ -212,7 +212,7 @@ State is chosen by **persistence** and **scope**. Pick the bucket from the table
 | Bucket | Tool | When |
 | --- | --- | --- |
 | Server state | TanStack Query, via `src/modules/<feature>/hooks/` | Anything originating from `ollama.com` (chats, messages, models, capabilities). Never `useQuery` / `useMutation` in components. Keys via `queryKeys.*` factory. |
-| Volatile UI state | Zustand, one store per domain | Streaming chunks, sheet visibility, toast queue. Global in `src/lib/stores/`, feature in `src/modules/<feature>/stores/`. Never a mega-store. |
+| Volatile UI state | Zustand, one store per domain | Streaming chunks, sheet visibility, toast queue. App-wide in `src/lib/stores/` (the `shell` and `overlay` stores are made per window, ARCHITECTURE.md › UI state), feature in `src/modules/<feature>/stores/`. Never a mega-store. |
 | Persistent prefs | Zustand + `persist` middleware (MMKV) | Theme, default model, haptics. `src/lib/stores/settings.store.ts`. Volatile stores never persist. |
 | Persistent data | SQLite via repositories in `src/lib/db/` | Chat rows, message rows, attachments. No SQL outside repositories. |
 | DI singletons | React Context (`ApiContext`, `DbContext`, `AuthContext`) | Wrap instances, not state. |
@@ -263,7 +263,7 @@ Non-server hooks (theme, haptics, keyboard state) keep plain `useX` names.
 
 - Never swallow errors silently. `try { } catch (e) {}` is prohibited.
 - Re-throw with cause preserved: `throw new Error("Action failed", { cause: error });`.
-- Surface user-facing failures via `Toast` / `Banner` primitives OR the `status: 'error'` lifecycle on the message row.
+- Surface user-facing failures via a toast (`useToast`, wording from `toastCatalog`) OR the `status: 'error'` lifecycle on the message row.
 - No `console.log`. Allowed: `console.error`, `console.warn`, `console.info`.
 - Production catch blocks use `console.warn` (not `error`) so RN's dev LogBox does not fullscreen on expected mock failures.
 - `__DEV__`-gated API trace logs (`[API] →`, `[API] ←`) carry the marker comment `// Debug trace log — remove before release.` so they can be greppable for v1.0.
@@ -276,10 +276,10 @@ Non-server hooks (theme, haptics, keyboard state) keep plain `useX` names.
 
 ### Sheets & modals
 
-- `<Sheet>` from `@/components/ui/Sheet` is the only sheet primitive. Never `@gorhom/bottom-sheet`.
-- `<SheetHeader>` for the header row (title + optional left/right slots, 44pt height). All sheets consume it for visual unity.
+- `<Sheet>` from `@/components/layout/Sheet` is the only sheet primitive. Never `@gorhom/bottom-sheet`.
+- `<SheetHeader>` for the header row (title + optional left/right slots, 36pt minimum height, `sheetPrimitive.headMinHeight`). All sheets consume it for visual unity.
 - Sheets render unconditionally as siblings of whatever owns their trigger — visibility is a prop, never a conditional render. A sheet mounted where its trigger is not lets the trigger raise a store flag nobody renders, which then fires late on the next screen.
-- `<Drawer>` is the second navigation primitive: a full page revealed by sliding the screen aside. A `<Sheet>` is a Modal in its own window and cannot move the screen, so it can never do this.
+- `<Drawer>` (drawn by `AppShell`) is the second navigation primitive: the chats panel sliding in over the page under a scrim, or sitting beside it when the sidebar is tiled. A `<Sheet>` is a Modal in its own window and cannot share the page's gesture, so it can never do this.
 - Dialogs centered against the display use the `overlays` slot of `<Sheet>`.
 
 ### Lists
@@ -304,14 +304,14 @@ Non-server hooks (theme, haptics, keyboard state) keep plain `useX` names.
 
 ### Markdown rendering (LLM-defensive)
 
-The parser at `src/components/ui/markdown/parseMarkdown.ts` is intentionally permissive about malformed LLM output:
+The parser at `src/lib/markdown/parseMarkdown.ts` is intentionally permissive about malformed LLM output:
 
 - Both `- ` and `* ` are valid bullet markers (CommonMark; LLMs emit either).
 - Whitespace-only inline code spans are skipped (orphan backticks would otherwise render as empty chips).
 - Paragraph source is sanitised before inline parsing: runs of 2+ backticks are stripped (LLM-emitted noise), whitespace is collapsed.
 - CommonMark-style emphasis: the `*` / `**` marker must hug non-whitespace on both sides, otherwise the asterisks stay as literal text.
 - LaTeX math: `$…$` / `\(…\)` inline, `$$…$$` / `\[…\]` display. Model prose is full of prices, so a `$` pair becomes math only when it hugs both delimiters, is not pure digits (`$5-$10`), and reaches across neither a code span nor a bracket it never opened; `\$` is a literal dollar. Display math owns its own block even when written inline with the prose, and an unterminated `$$` is bounded by the next blank line so a half-streamed equation costs one paragraph, not the whole reply.
-- No typesetting engine (that would be a new dependency): `src/components/ui/markdown/mathText.ts` translates the commands models actually emit into Unicode, italicises single-letter variables the way every math renderer does, and leaves an unknown command visible as source rather than guessing a word.
+- No typesetting engine (that would be a new dependency): `src/lib/markdown/mathText.ts` translates the commands models actually emit into Unicode, italicises single-letter variables the way every math renderer does, and leaves an unknown command visible as source rather than guessing a word.
 
 ### Testing
 
@@ -348,19 +348,19 @@ The design source lives in four files. Components consume from them — never in
 
 One surface primitive (`<GlassOrb>`) plus the labeled `<Button>`. **Liquid Glass is scoped, not global**: the glass recipe (BlurView + `boxShadow.glass` ring/inset speculars from tokens) lives ONLY on floating controls over scrollable content — orbs, floating toolbars. Controls inside opaque surfaces (sheet bodies, cards, alerts) use the solid system fills (`fill-secondary` / `fill-tertiary`). An earlier all-surfaces glass prototype was abandoned because glass over opaque sheet bodies degrades into fake 3D embossing — that constraint still stands; iOS 27 itself follows the same split. Android falls back to the solid orb recipe (dimezis blur + inset box-shadows misrender there).
 
-- `<GlassOrb>` — pill-shape glass orb (iOS) / solid orb (Android) with theme-aware tint, glass ring + speculars, press feedback. Used for icon-only floating controls, filter chips, swipe actions, tile cards. Props: `variant: 'clear' | 'regular' | 'thick'`, `interactive`, `disabled`, `tintColor`, `borderRadius`.
-- `<Button>` — labeled CTAs. Variants: `primary` (iOS Bordered-Prominent), `secondary` (iOS Bordered — `fill-secondary` surface), `ghost` (Borderless), `destructive`, `destructiveSoft` (Apple HIG iOS Settings Sign-Out pattern). Sizes: `sm`/`md`/`lg` = iOS control heights 28/34/50 from `componentLayout.button`.
+- `<GlassOrb>` — pill-shape glass orb (iOS) / solid orb (Android) with theme-aware tint, glass ring + speculars, press feedback. Used under the floating controls and surfaces: `OrbButton`, the header's capsule, toasts, menus and the + panel. Props: `variant: 'clear' | 'regular' | 'thick'`, `isInteractive`, `isDisabled`, `tintColor`, `borderRadius`.
+- `<Button>` — labeled CTAs. Variants: `primary` (iOS Bordered-Prominent), `secondary` (iOS Bordered — `fill-secondary` surface), `plain` (Borderless accent label), `card` (the pill on a page's card surface, Sign Out). `tone="destructive"` turns the label red on `secondary`, `plain` and `card`. Sizes: `sm`/`md`/`lg` = 34/44/50 from `componentLayout.button` (`md` is a pushed page's nav-row Save); accessibility sizes grow the pill on their own. Booleans: `isDisabled`, `isLoading` (with `loadingLabel`), `isFullWidth`.
 
 ### Shape language
 
-Apple HIG iOS 27 uses pill shape (`rounded-full`) across the system. Quock follows the same rule everywhere — labeled CTAs and icon orbs share one corner. The single exception is AttachSheet's tile cards (18pt custom radius for the share-sheet aesthetic).
+Apple HIG iOS 27 uses pill shape (`rounded-full`) across the system. Quock follows the same rule everywhere — labeled CTAs and icon orbs share one corner. The single exception is the + panel's source tiles (`attachPanel.tileRadius`, 22pt, for the share-sheet aesthetic).
 
 ### Layout paradigm (Apple HIG iOS 27)
 
 - **Header floats.** Three controls on a `pointerEvents="box-none"` container: the Chats orb, the model pill and one `More | New chat` capsule. No monolithic bar. A `MaskedView` + `LinearGradient` mask paints a soft blur over the safe-area-top, fading to 0% at the control seam (the Scroll Edge Effect). Settings opens only from the profile row at the foot of the Chats drawer, as a stack of pushed pages (`app/settings/`, no native header; each page draws its own back orb and title with `SettingsPage`), not a sheet. See `src/components/layout/FloatingHeader.tsx`.
 - **Composer is one card.** A solid `bg-card` card holds the text on top and a button row below (Plus, the Search and Thinking pill toggles, send). A model that cannot use a tool does not show that toggle. The scroll-to-latest orb floats above the card.
 - **The drawer slides over the page.** The Chats panel is three quarters of the screen, with a scrim over the page and 34pt trailing corners; the page does not move. The header and composer sit under it.
-- **Sheets are floating cards (iOS 27).** Inset 6pt from the display sides and bottom (the card extends under the home indicator; content pads for it internally), corners 34pt top / 58pt bottom, glass shadow ring, 58×4 grabber — all from `sheetPrimitive` in tokens — over the `scrim-sheet` color (0.2 black, 0.48 in Dark so the raised sheet separates from the black page). The body is the raised page (`bg-surface-raised`) and the cards inside it are `bg-surface-raised-card`; the × sits on the leading edge.
+- **Sheets are floating cards (iOS 27).** Inset 6pt from the display sides and bottom (the card extends under the home indicator; content pads for it internally), corners 34pt top / 58pt bottom, glass shadow ring, 40×5 grabber — all from `sheetPrimitive` in tokens — over the `scrim-sheet` color (0.2 black, 0.48 in Dark so the raised sheet separates from the black page). The body is the raised page (`bg-surface-raised`) and the cards inside it are `bg-surface-raised-card`; the × sits on the leading edge.
 - **Solid CTAs stay solid.** `<Button>` for labeled actions — never compose raw `<Pressable bg-X rounded-full>` (sole exception: `ConfirmDialog`'s internal `AlertAction`, see §How to add things).
 
 ---
@@ -402,7 +402,7 @@ Quock has no runtime `.env` — the device Ed25519 seed is generated on first la
 - Need to add or edit a dependency patch in `patches/` (pnpm re-applies them on install; pin that version exactly).
 - Need to change `app.json` identity (name, slug, scheme, bundleId).
 - Need to break an existing public API surface (component prop, hook signature).
-- Need to introduce a new top-level folder under `src/` (a new `src/modules/<feature>/` is fine; a new sibling of `modules`/`components`/`lib`/`dev` is a STOP).
+- Need to introduce a new top-level folder under `src/` (a new `src/modules/<feature>/` is fine; a new sibling of `@types`/`assets`/`components`/`lib`/`modules` is a STOP).
 - Need to skip a `magic-numbers.ts` constraint (inline magic value).
 - A migration adds a destructive DB operation (DROP COLUMN, DELETE FROM, …).
 - Tests fail and the fix would require disabling a rule rather than fixing the cause.
@@ -492,12 +492,17 @@ Conventional Commit `type`s and `scope`s are listed in `.agent/commands/commit.m
 ## Build gate (zero tolerance)
 
 ```
-pnpm typecheck    → 0 errors
-pnpm lint         → 0 errors, 0 new warnings
-pnpm test         → all passing
+pnpm typecheck                                 → 0 errors
+pnpm lint                                      → 0 errors, 0 new warnings
+pnpm test                                      → all passing
+node scripts/check-imports.cjs                 → no import against ARCHITECTURE.md's levels (no ledger: any violation fails)
+node scripts/check-ledger.cjs                  → no hand-written pattern count above its ledger
+node design/scripts/check-tokens.cjs           → no unused design token
+node design/scripts/export-tokens.cjs --check  → the generated W3C tokens match the app
+node design/scripts/catalogue.cjs --check      → design/SCREENS.md is current and every `// design:` marker names a frame
 ```
 
-`.github/workflows/ci.yml` runs the same three commands, plus the screen catalogue (`node design/scripts/catalogue.cjs --check`), unused design tokens (`node design/scripts/check-tokens.cjs`) and generated tokens (`node design/scripts/export-tokens.cjs --check`), on every PR into `develop`. PRs cannot merge on red CI.
+`.github/workflows/ci.yml` runs all eight on every PR into `develop`; ARCHITECTURE.md › Guards says what each guard holds. PRs cannot merge on red CI.
 
 ---
 

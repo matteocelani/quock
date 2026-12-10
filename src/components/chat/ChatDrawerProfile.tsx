@@ -1,13 +1,12 @@
 // The foot of the chats drawer: the whole profile row opens Settings, so there is no separate gear.
 
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import ChevronRight from "lucide-react-native/icons/chevron-right";
+import { StyleSheet, View } from "react-native";
+import { useDevice } from "@/lib/device/DeviceProvider";
+import { Row } from "@/components/patterns/Row";
 import { Avatar } from "@/components/ui/Avatar";
-import { Pressable } from "@/components/ui/Pressable";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, iconSize, size, strokeWidth } from "@/lib/design/tokens";
+import { componentLayout } from "@/lib/design/tokens";
 import { profileSubtitle } from "@/modules/chat/lib/profileSubtitle";
 
 export interface ChatDrawerProfileProps {
@@ -19,7 +18,7 @@ export interface ChatDrawerProfileProps {
 
 export function ChatDrawerProfile({ name, avatarUri, plan, onPress }: ChatDrawerProfileProps): React.ReactElement {
   const colors = useThemeColors();
-  const insets = useSafeAreaInsets();
+  const { insets } = useDevice();
   const layout = componentLayout.drawer;
   const displayName = name ?? "Account";
   const subtitle = profileSubtitle(plan);
@@ -33,30 +32,14 @@ export function ChatDrawerProfile({ name, avatarUri, plan, onPress }: ChatDrawer
         paddingBottom: insets.bottom,
       }}
     >
-      <Pressable onPress={onPress} accessibilityLabel={`${displayName}, ${subtitle}`} testID="chats-profile">
-        {/* The row lives inside: Pressable wraps its children, so a gap or padding on it would not reach them. */}
-        <View
-          className="flex-row items-center"
-          style={{
-            minHeight: layout.profileRowHeight,
-            paddingLeft: layout.profilePadLeft,
-            paddingRight: layout.profilePadRight,
-            gap: layout.profileGap,
-            borderRadius: layout.profileRadius,
-          }}
-        >
-          <Avatar size={size.avatarDefault} uri={avatarUri} name={name} />
-          <View className="flex-1" style={{ gap: layout.profileTextGap }}>
-            <Text className="font-sans font-semibold text-body text-foreground" numberOfLines={1}>
-              {displayName}
-            </Text>
-            <Text className="font-sans text-footnote text-label-secondary" numberOfLines={1}>
-              {subtitle}
-            </Text>
-          </View>
-          <ChevronRight size={iconSize.lg} color={colors.labelTertiary} strokeWidth={strokeWidth.heavy} />
-        </View>
-      </Pressable>
+      <Row
+        preset="profile"
+        leading={<Avatar size="md" uri={avatarUri} name={name} />}
+        label={displayName}
+        subtitle={subtitle}
+        onPress={onPress}
+        testID="chats-profile"
+      />
     </View>
   );
 }

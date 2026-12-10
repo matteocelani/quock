@@ -38,6 +38,10 @@
       "$type": "number",
       "$value": 1.8
     },
+    "row": {
+      "$type": "number",
+      "$value": 1.9
+    },
     "bold": {
       "$type": "number",
       "$value": 2
@@ -201,46 +205,6 @@
         "$type": "number",
         "$value": 14
       },
-      "state": {
-        "padX": {
-          "$type": "number",
-          "$value": 20
-        },
-        "gap": {
-          "$type": "number",
-          "$value": 6
-        },
-        "tileGap": {
-          "$type": "number",
-          "$value": 10
-        },
-        "icon": {
-          "$type": "number",
-          "$value": 26
-        },
-        "actionsTop": {
-          "$type": "number",
-          "$value": 18
-        },
-        "actionsGap": {
-          "$type": "number",
-          "$value": 10
-        }
-      },
-      "noMatches": {
-        "padTop": {
-          "$type": "number",
-          "$value": 22
-        },
-        "padBottom": {
-          "$type": "number",
-          "$value": 6
-        },
-        "buttonTop": {
-          "$type": "number",
-          "$value": 10
-        }
-      },
       "notice": {
         "gap": {
           "$type": "number",
@@ -251,70 +215,14 @@
           "$value": 4
         }
       },
-      "skeleton": {
-        "labelPadY": {
-          "$type": "number",
-          "$value": 2
-        },
-        "barGap": {
-          "$type": "number",
-          "$value": 7
-        },
-        "name": {
-          "height": {
-            "$type": "number",
-            "$value": 12
-          },
-          "radius": {
-            "$type": "number",
-            "$value": 6
-          }
-        },
-        "line": {
-          "height": {
-            "$type": "number",
-            "$value": 9
-          },
-          "radius": {
-            "$type": "number",
-            "$value": 5
-          }
-        },
-        "context": {
-          "height": {
-            "$type": "number",
-            "$value": 10
-          },
-          "radius": {
-            "$type": "number",
-            "$value": 5
-          }
-        }
-      },
       "libraryLink": {
         "sm": {
-          "minHeight": {
-            "$type": "number",
-            "$value": 52
-          },
-          "padY": {
-            "$type": "number",
-            "$value": 8
-          },
           "glyph": {
             "$type": "number",
             "$value": 17
           }
         },
         "md": {
-          "minHeight": {
-            "$type": "number",
-            "$value": 60
-          },
-          "padY": {
-            "$type": "number",
-            "$value": 12
-          },
           "glyph": {
             "$type": "number",
             "$value": 19
@@ -339,37 +247,13 @@
         "$type": "number",
         "$value": 2
       },
-      "titleMaxScale": {
-        "$type": "number",
-        "$value": 1.6470588235294117
-      },
       "defaultLinePull": {
         "$type": "number",
         "$value": 4
       },
-      "edgeFade": {
-        "top": {
-          "$type": "number",
-          "$value": 24
-        },
-        "bottom": {
-          "$type": "number",
-          "$value": 56
-        }
-      },
       "libraryGap": {
         "$type": "number",
         "$value": 14
-      },
-      "libraryStatePadY": {
-        "$type": "number",
-        "$value": 32
-      },
-      "howItWorks": {
-        "minHeight": {
-          "$type": "number",
-          "$value": 56
-        }
       },
       "freeSpaceInset": {
         "$type": "number",
@@ -378,10 +262,6 @@
       "contextMinWidth": {
         "$type": "number",
         "$value": 26
-      },
-      "filterCountOnOpacity": {
-        "$type": "number",
-        "$value": 0.75
       },
       "inUse": {
         "logoGap": {
@@ -408,10 +288,6 @@
       "listPadBottom": {
         "$type": "number",
         "$value": 40
-      },
-      "capabilityTracking": {
-        "$type": "number",
-        "$value": -0.3
       },
       "hairlineBox": {
         "$type": "number",
@@ -491,10 +367,6 @@
         "$type": "number",
         "$value": 2
       },
-      "linkGlyphGap": {
-        "$type": "number",
-        "$value": 3
-      },
       "logo": {
         "sm": {
           "tile": {
@@ -508,6 +380,20 @@
           "mark": {
             "$type": "number",
             "$value": 18
+          },
+          "ax": {
+            "tile": {
+              "$type": "number",
+              "$value": 46
+            },
+            "radius": {
+              "$type": "number",
+              "$value": 13
+            },
+            "mark": {
+              "$type": "number",
+              "$value": 28
+            }
           }
         },
         "md": {
@@ -522,6 +408,20 @@
           "mark": {
             "$type": "number",
             "$value": 20
+          },
+          "ax": {
+            "tile": {
+              "$type": "number",
+              "$value": 48
+            },
+            "radius": {
+              "$type": "number",
+              "$value": 14
+            },
+            "mark": {
+              "$type": "number",
+              "$value": 26
+            }
           }
         },
         "lg": {
@@ -550,64 +450,12 @@
           "mark": {
             "$type": "number",
             "$value": 28
-          }
-        }
-      },
-      "logoLarge": {
-        "sm": {
-          "tile": {
-            "$type": "number",
-            "$value": 46
           },
-          "radius": {
-            "$type": "number",
-            "$value": 13
-          },
-          "mark": {
-            "$type": "number",
-            "$value": 28
-          }
-        },
-        "md": {
-          "tile": {
-            "$type": "number",
-            "$value": 48
-          },
-          "radius": {
-            "$type": "number",
-            "$value": 14
-          },
-          "mark": {
-            "$type": "number",
-            "$value": 26
-          }
-        },
-        "lg": {
-          "tile": {
-            "$type": "number",
-            "$value": 48
-          },
-          "radius": {
-            "$type": "number",
-            "$value": 14
-          },
-          "mark": {
-            "$type": "number",
-            "$value": 26
-          }
-        },
-        "xl": {
-          "tile": {
-            "$type": "number",
-            "$value": 52
-          },
-          "radius": {
-            "$type": "number",
-            "$value": 15
-          },
-          "mark": {
-            "$type": "number",
-            "$value": 30
+          "ax": {
+            "mark": {
+              "$type": "number",
+              "$value": 30
+            }
           }
         }
       },
@@ -794,6 +642,14 @@
       "fullSwipeRatio": {
         "$type": "number",
         "$value": 0.6
+      },
+      "swipeActionWidth": {
+        "$type": "number",
+        "$value": 74
+      },
+      "swipeActionGap": {
+        "$type": "number",
+        "$value": 6
       }
     },
     "toggleSwitch": {
@@ -847,10 +703,6 @@
         "inset": {
           "$type": "number",
           "$value": 4
-        },
-        "maxTextScale": {
-          "$type": "number",
-          "$value": 1.6
         }
       }
     },
@@ -891,14 +743,6 @@
         "$type": "number",
         "$value": 9
       },
-      "iconTileLarge": {
-        "$type": "number",
-        "$value": 40
-      },
-      "iconTileLargeRadius": {
-        "$type": "number",
-        "$value": 11
-      },
       "rowPadY": {
         "$type": "number",
         "$value": 8
@@ -911,21 +755,9 @@
         "$type": "number",
         "$value": 12
       },
-      "rowGapLarge": {
-        "$type": "number",
-        "$value": 14
-      },
-      "bodyGapLarge": {
-        "$type": "number",
-        "$value": 2
-      },
       "labelGap": {
         "$type": "number",
         "$value": 7
-      },
-      "labelGapLarge": {
-        "$type": "number",
-        "$value": 8
       },
       "labelTracking": {
         "$type": "number",
@@ -934,10 +766,6 @@
       "pageGap": {
         "$type": "number",
         "$value": 22
-      },
-      "pageGapLarge": {
-        "$type": "number",
-        "$value": 26
       },
       "pageBottomPad": {
         "$type": "number",
@@ -974,6 +802,36 @@
       "badgePadX": {
         "$type": "number",
         "$value": 10
+      },
+      "ax": {
+        "iconTile": {
+          "$type": "number",
+          "$value": 40
+        },
+        "iconTileRadius": {
+          "$type": "number",
+          "$value": 11
+        },
+        "rowPadY": {
+          "$type": "number",
+          "$value": 14
+        },
+        "rowGap": {
+          "$type": "number",
+          "$value": 14
+        },
+        "bodyGap": {
+          "$type": "number",
+          "$value": 2
+        },
+        "labelGap": {
+          "$type": "number",
+          "$value": 8
+        },
+        "pageGap": {
+          "$type": "number",
+          "$value": 26
+        }
       }
     },
     "floatingHeader": {
@@ -1000,6 +858,24 @@
       "dividerHeight": {
         "$type": "number",
         "$value": 20
+      },
+      "dividerWidth": {
+        "$type": "number",
+        "$value": 0.5
+      },
+      "pill": {
+        "gap": {
+          "$type": "number",
+          "$value": 7
+        },
+        "padLeft": {
+          "$type": "number",
+          "$value": 16
+        },
+        "padRight": {
+          "$type": "number",
+          "$value": 14
+        }
       },
       "pillMaxWidth": {
         "$type": "number",
@@ -1093,6 +969,16 @@
           "$value": 48
         }
       },
+      "md": {
+        "size": {
+          "$type": "number",
+          "$value": 64
+        },
+        "radius": {
+          "$type": "number",
+          "$value": 20
+        }
+      },
       "sm": {
         "size": {
           "$type": "number",
@@ -1108,54 +994,202 @@
         }
       }
     },
-    "drawerState": {
-      "iconSize": {
-        "$type": "number",
-        "$value": 26
+    "stateView": {
+      "screen": {
+        "insetX": {
+          "$type": "number",
+          "$value": 16
+        },
+        "padX": {
+          "$type": "number",
+          "$value": 24
+        },
+        "gap": {
+          "$type": "number",
+          "$value": 16
+        },
+        "icon": {
+          "$type": "number",
+          "$value": 28
+        },
+        "textGap": {
+          "$type": "number",
+          "$value": 6
+        },
+        "actionsTop": {
+          "$type": "number",
+          "$value": 4
+        },
+        "actionsGap": {
+          "$type": "number",
+          "$value": 2
+        },
+        "actionPadX": {
+          "$type": "number",
+          "$value": 28
+        },
+        "composerRoom": {
+          "$type": "number",
+          "$value": 140
+        }
       },
-      "gap": {
-        "$type": "number",
-        "$value": 14
+      "drawer": {
+        "padX": {
+          "$type": "number",
+          "$value": 28
+        },
+        "padBottom": {
+          "$type": "number",
+          "$value": 24
+        },
+        "gap": {
+          "$type": "number",
+          "$value": 14
+        },
+        "icon": {
+          "$type": "number",
+          "$value": 26
+        },
+        "textGap": {
+          "$type": "number",
+          "$value": 4
+        },
+        "actionsTop": {
+          "$type": "number",
+          "$value": 4
+        },
+        "lone": {
+          "gap": {
+            "$type": "number",
+            "$value": 16
+          },
+          "actionsTop": {
+            "$type": "number",
+            "$value": 0
+          }
+        }
       },
-      "padX": {
-        "$type": "number",
-        "$value": 28
+      "sheet": {
+        "padX": {
+          "$type": "number",
+          "$value": 20
+        },
+        "gap": {
+          "$type": "number",
+          "$value": 6
+        },
+        "tileGap": {
+          "$type": "number",
+          "$value": 10
+        },
+        "icon": {
+          "$type": "number",
+          "$value": 26
+        },
+        "textGap": {
+          "$type": "number",
+          "$value": 6
+        },
+        "actionsTop": {
+          "$type": "number",
+          "$value": 18
+        },
+        "actionsGap": {
+          "$type": "number",
+          "$value": 10
+        }
       },
-      "actionWidth": {
-        "$type": "number",
-        "$value": 74
+      "inline": {
+        "padX": {
+          "$type": "number",
+          "$value": 20
+        },
+        "padTop": {
+          "$type": "number",
+          "$value": 22
+        },
+        "padBottom": {
+          "$type": "number",
+          "$value": 6
+        },
+        "gap": {
+          "$type": "number",
+          "$value": 6
+        },
+        "textGap": {
+          "$type": "number",
+          "$value": 6
+        },
+        "actionsTop": {
+          "$type": "number",
+          "$value": 10
+        },
+        "lone": {
+          "padTop": {
+            "$type": "number",
+            "$value": 32
+          },
+          "padBottom": {
+            "$type": "number",
+            "$value": 32
+          }
+        }
+      }
+    },
+    "skeleton": {
+      "chatList": {
+        "rowHeight": {
+          "$type": "number",
+          "$value": 14
+        },
+        "sectionHeight": {
+          "$type": "number",
+          "$value": 18
+        },
+        "labelHeight": {
+          "$type": "number",
+          "$value": 10
+        }
       },
-      "actionGap": {
-        "$type": "number",
-        "$value": 6
-      },
-      "skeletonRowHeight": {
-        "$type": "number",
-        "$value": 14
-      },
-      "skeletonSectionHeight": {
-        "$type": "number",
-        "$value": 18
-      },
-      "skeletonLabelHeight": {
-        "$type": "number",
-        "$value": 10
-      },
-      "textGap": {
-        "$type": "number",
-        "$value": 4
-      },
-      "emptyGap": {
-        "$type": "number",
-        "$value": 16
-      },
-      "actionTop": {
-        "$type": "number",
-        "$value": 4
-      },
-      "bottomPad": {
-        "$type": "number",
-        "$value": 24
+      "modelList": {
+        "labelPadY": {
+          "$type": "number",
+          "$value": 2
+        },
+        "barGap": {
+          "$type": "number",
+          "$value": 7
+        },
+        "name": {
+          "height": {
+            "$type": "number",
+            "$value": 12
+          },
+          "radius": {
+            "$type": "number",
+            "$value": 6
+          }
+        },
+        "line": {
+          "height": {
+            "$type": "number",
+            "$value": 9
+          },
+          "radius": {
+            "$type": "number",
+            "$value": 5
+          }
+        },
+        "context": {
+          "height": {
+            "$type": "number",
+            "$value": 10
+          },
+          "radius": {
+            "$type": "number",
+            "$value": 5
+          }
+        }
       }
     },
     "searchHit": {
@@ -1225,75 +1259,23 @@
         "icon": {
           "$type": "number",
           "$value": 26
-        },
-        "maxTextScale": {
-          "$type": "number",
-          "$value": 1.8235
         }
-      }
-    },
-    "chatNotice": {
-      "insetX": {
-        "$type": "number",
-        "$value": 16
-      },
-      "padX": {
-        "$type": "number",
-        "$value": 24
-      },
-      "gap": {
-        "$type": "number",
-        "$value": 16
-      },
-      "tileSize": {
-        "$type": "number",
-        "$value": 64
-      },
-      "tileRadius": {
-        "$type": "number",
-        "$value": 20
-      },
-      "iconSize": {
-        "$type": "number",
-        "$value": 28
-      },
-      "textGap": {
-        "$type": "number",
-        "$value": 6
-      },
-      "actionsGap": {
-        "$type": "number",
-        "$value": 2
-      },
-      "actionsTop": {
-        "$type": "number",
-        "$value": 4
-      },
-      "actionPadX": {
-        "$type": "number",
-        "$value": 28
-      },
-      "composerRoom": {
-        "$type": "number",
-        "$value": 140
       }
     },
     "tag": {
-      "regular": {
-        "height": {
-          "$type": "number",
-          "$value": 20
-        },
-        "padX": {
-          "$type": "number",
-          "$value": 6
-        },
-        "radius": {
-          "$type": "number",
-          "$value": 6
-        }
+      "height": {
+        "$type": "number",
+        "$value": 20
       },
-      "large": {
+      "padX": {
+        "$type": "number",
+        "$value": 6
+      },
+      "radius": {
+        "$type": "number",
+        "$value": 6
+      },
+      "ax": {
         "height": {
           "$type": "number",
           "$value": 34
@@ -1333,7 +1315,11 @@
         "$type": "number",
         "$value": 20
       },
-      "large": {
+      "glyph": {
+        "$type": "number",
+        "$value": 14
+      },
+      "ax": {
         "height": {
           "$type": "number",
           "$value": 44
@@ -1361,10 +1347,6 @@
         "glyph": {
           "$type": "number",
           "$value": 19
-        },
-        "maxTextScale": {
-          "$type": "number",
-          "$value": 1.6
         }
       }
     },
@@ -1396,10 +1378,6 @@
       "sidePad": {
         "$type": "number",
         "$value": 12
-      },
-      "buttonSize": {
-        "$type": "number",
-        "$value": 40
       },
       "barGap": {
         "$type": "number",
@@ -1443,9 +1421,9 @@
           "$value": 15
         }
       },
-      "sendStroke": {
+      "sendGlyph": {
         "$type": "number",
-        "$value": 2.4
+        "$value": 20
       },
       "stopGlyph": {
         "$type": "number",
@@ -1494,25 +1472,17 @@
         }
       },
       "ax": {
-        "buttonSize": {
+        "padTop": {
           "$type": "number",
-          "$value": 52
+          "$value": 15
         },
-        "plusGlyph": {
+        "gap": {
           "$type": "number",
-          "$value": 28
+          "$value": 14
         },
         "sendGlyph": {
           "$type": "number",
           "$value": 26
-        },
-        "padTopGrow": {
-          "$type": "number",
-          "$value": 2
-        },
-        "gapGrow": {
-          "$type": "number",
-          "$value": 1
         }
       }
     },
@@ -1613,10 +1583,6 @@
         "glyph": {
           "$type": "number",
           "$value": 15
-        },
-        "stroke": {
-          "$type": "number",
-          "$value": 2.2
         }
       },
       "fileRow": {
@@ -1707,17 +1673,15 @@
         "$type": "number",
         "$value": 0.6
       },
-      "rowBodyGap": {
-        "$type": "number",
-        "$value": 1
-      },
       "rowGlyph": {
         "$type": "number",
         "$value": 17
       },
-      "maxHeightRatioLarge": {
-        "$type": "number",
-        "$value": 0.32
+      "ax": {
+        "maxHeightRatio": {
+          "$type": "number",
+          "$value": 0.32
+        }
       },
       "notice": {
         "gap": {
@@ -1781,14 +1745,6 @@
         "$type": "number",
         "$value": 12
       },
-      "headlineGap": {
-        "$type": "number",
-        "$value": 6
-      },
-      "promiseGap": {
-        "$type": "number",
-        "$value": 10
-      },
       "cardRadius": {
         "$type": "number",
         "$value": 22
@@ -1806,10 +1762,6 @@
         "$value": 16
       },
       "cardPadBottom": {
-        "$type": "number",
-        "$value": 14
-      },
-      "cardGap": {
         "$type": "number",
         "$value": 14
       },
@@ -1837,22 +1789,6 @@
         "$type": "number",
         "$value": 12
       },
-      "linkGap": {
-        "$type": "number",
-        "$value": 4
-      },
-      "linkIcon": {
-        "$type": "number",
-        "$value": 15
-      },
-      "textGap": {
-        "$type": "number",
-        "$value": 2
-      },
-      "titleGap": {
-        "$type": "number",
-        "$value": 10
-      },
       "titleSwitchPad": {
         "$type": "number",
         "$value": 4
@@ -1869,10 +1805,6 @@
         "$type": "number",
         "$value": 20
       },
-      "footerGap": {
-        "$type": "number",
-        "$value": 6
-      },
       "edgeHeight": {
         "$type": "number",
         "$value": 40
@@ -1880,10 +1812,6 @@
       "topEdgeExtra": {
         "$type": "number",
         "$value": 56
-      },
-      "errorGap": {
-        "$type": "number",
-        "$value": 8
       },
       "errorPadX": {
         "$type": "number",
@@ -1896,14 +1824,6 @@
       "errorIconTop": {
         "$type": "number",
         "$value": 1
-      },
-      "linksGap": {
-        "$type": "number",
-        "$value": 10
-      },
-      "linksRowGap": {
-        "$type": "number",
-        "$value": 2
       },
       "linksPadTop": {
         "$type": "number",
@@ -1937,10 +1857,6 @@
           "$value": 22
         },
         "topGap": {
-          "$type": "number",
-          "$value": 10
-        },
-        "headlineGap": {
           "$type": "number",
           "$value": 10
         },
@@ -2029,10 +1945,6 @@
             "$type": "number",
             "$value": 31
           }
-        },
-        "footerGap": {
-          "$type": "number",
-          "$value": 4
         }
       }
     },
@@ -2067,23 +1979,9 @@
         "$type": "number",
         "$value": 16
       },
-      "headline": {
-        "fontSize": {
-          "$type": "number",
-          "$value": 34
-        },
-        "lineHeight": {
-          "$type": "number",
-          "$value": 41
-        },
-        "letterSpacing": {
-          "$type": "number",
-          "$value": -0.9
-        }
-      },
-      "headlineMaxScale": {
+      "headlineTracking": {
         "$type": "number",
-        "$value": 1.76
+        "$value": -0.9
       }
     },
     "codeBlock": {
@@ -2114,10 +2012,6 @@
       "copyIcon": {
         "$type": "number",
         "$value": 14
-      },
-      "copyStroke": {
-        "$type": "number",
-        "$value": 1.8
       },
       "bodyPadX": {
         "$type": "number",
@@ -2174,6 +2068,14 @@
       "padRight": {
         "$type": "number",
         "$value": 12
+      },
+      "gap": {
+        "$type": "number",
+        "$value": 6
+      },
+      "icon": {
+        "$type": "number",
+        "$value": 15
       }
     },
     "notice": {
@@ -2255,14 +2157,6 @@
         "$type": "number",
         "$value": 15
       },
-      "stroke": {
-        "$type": "number",
-        "$value": 2.4
-      },
-      "offOpacity": {
-        "$type": "number",
-        "$value": 0.35
-      },
       "offsetLeft": {
         "$type": "number",
         "$value": -8
@@ -2302,6 +2196,10 @@
       "gap": {
         "$type": "number",
         "$value": 4
+      },
+      "icon": {
+        "$type": "number",
+        "$value": 13
       }
     },
     "thinkingSteps": {
@@ -2354,24 +2252,6 @@
         "$value": 40
       }
     },
-    "replyAx": {
-      "actionBoxWidth": {
-        "$type": "number",
-        "$value": 52
-      },
-      "actionBoxHeight": {
-        "$type": "number",
-        "$value": 48
-      },
-      "actionIcon": {
-        "$type": "number",
-        "$value": 26
-      },
-      "actionGap": {
-        "$type": "number",
-        "$value": 10
-      }
-    },
     "messageActions": {
       "boxWidth": {
         "$type": "number",
@@ -2380,6 +2260,10 @@
       "boxHeight": {
         "$type": "number",
         "$value": 32
+      },
+      "icon": {
+        "$type": "number",
+        "$value": 18
       },
       "hitSlop": {
         "top": {
@@ -2414,6 +2298,24 @@
       "labelGap": {
         "$type": "number",
         "$value": 8
+      },
+      "ax": {
+        "boxWidth": {
+          "$type": "number",
+          "$value": 52
+        },
+        "boxHeight": {
+          "$type": "number",
+          "$value": 48
+        },
+        "icon": {
+          "$type": "number",
+          "$value": 26
+        },
+        "gap": {
+          "$type": "number",
+          "$value": 10
+        }
       }
     },
     "userBubble": {
@@ -2462,6 +2364,10 @@
       "showMoreGap": {
         "$type": "number",
         "$value": 6
+      },
+      "rowPad": {
+        "$type": "number",
+        "$value": 14
       }
     },
     "markdownTable": {
@@ -2527,27 +2433,61 @@
         "$type": "number",
         "$value": 8
       },
-      "radius": {
-        "$type": "number",
-        "$value": 26
-      }
-    },
-    "actionSheetMessage": {
-      "padTop": {
-        "$type": "number",
-        "$value": 14
+      "lg": {
+        "radius": {
+          "$type": "number",
+          "$value": 26
+        },
+        "rowPadX": {
+          "$type": "number",
+          "$value": 14
+        },
+        "message": {
+          "padTop": {
+            "$type": "number",
+            "$value": 14
+          },
+          "padBottom": {
+            "$type": "number",
+            "$value": 12
+          },
+          "padX": {
+            "$type": "number",
+            "$value": 20
+          },
+          "gap": {
+            "$type": "number",
+            "$value": 2
+          }
+        }
       },
-      "padBottom": {
-        "$type": "number",
-        "$value": 12
-      },
-      "padX": {
-        "$type": "number",
-        "$value": 20
-      },
-      "gap": {
-        "$type": "number",
-        "$value": 2
+      "md": {
+        "radius": {
+          "$type": "number",
+          "$value": 28
+        },
+        "rowPadX": {
+          "$type": "number",
+          "$value": 21
+        },
+        "message": {
+          "padTop": {
+            "$type": "number",
+            "$value": 16
+          },
+          "padBottom": {
+            "$type": "number",
+            "$value": 14
+          },
+          "padX": {
+            "$type": "number",
+            "$value": 21
+          },
+          "gap": {
+            "$type": "number",
+            "$value": 2
+          }
+        }
       }
     },
     "factSheet": {
@@ -2609,10 +2549,6 @@
         "$type": "number",
         "$value": 19
       },
-      "iconStroke": {
-        "$type": "number",
-        "$value": 1.9
-      },
       "radius": {
         "$type": "number",
         "$value": 22
@@ -2653,10 +2589,6 @@
         "$type": "number",
         "$value": 24
       },
-      "maxTextScale": {
-        "$type": "number",
-        "$value": 2
-      },
       "sideInset": {
         "$type": "number",
         "$value": 8
@@ -2668,25 +2600,47 @@
         "$value": 22
       },
       "circle": {
-        "size": {
-          "$type": "number",
-          "$value": 32
+        "sm": {
+          "size": {
+            "$type": "number",
+            "$value": 32
+          },
+          "ax": {
+            "size": {
+              "$type": "number",
+              "$value": 44
+            },
+            "glyph": {
+              "$type": "number",
+              "$value": 22
+            }
+          }
         },
-        "sizeLarge": {
-          "$type": "number",
-          "$value": 44
+        "md": {
+          "size": {
+            "$type": "number",
+            "$value": 40
+          },
+          "ax": {
+            "size": {
+              "$type": "number",
+              "$value": 52
+            },
+            "glyph": {
+              "$type": "number",
+              "$value": 24
+            }
+          }
+        },
+        "lg": {
+          "size": {
+            "$type": "number",
+            "$value": 44
+          }
         },
         "glyph": {
           "$type": "number",
           "$value": 18
-        },
-        "glyphGrowLarge": {
-          "$type": "number",
-          "$value": 4
-        },
-        "stroke": {
-          "$type": "number",
-          "$value": 2.2
         }
       }
     },
@@ -2905,13 +2859,215 @@
           "$value": 95
         }
       }
+    },
+    "row": {
+      "sheetInsetX": {
+        "$type": "number",
+        "$value": 14
+      },
+      "lineGap": {
+        "$type": "number",
+        "$value": 1
+      },
+      "list": {
+        "sm": {
+          "minHeight": {
+            "$type": "number",
+            "$value": 48
+          }
+        },
+        "lg": {
+          "padY": {
+            "$type": "number",
+            "$value": 12
+          },
+          "bodyGap": {
+            "$type": "number",
+            "$value": 2
+          }
+        }
+      },
+      "card": {
+        "sm": {
+          "minHeight": {
+            "$type": "number",
+            "$value": 52
+          },
+          "padY": {
+            "$type": "number",
+            "$value": 8
+          }
+        },
+        "md": {
+          "minHeight": {
+            "$type": "number",
+            "$value": 60
+          },
+          "padY": {
+            "$type": "number",
+            "$value": 12
+          }
+        }
+      },
+      "fact": {
+        "minHeight": {
+          "$type": "number",
+          "$value": 56
+        }
+      }
+    },
+    "chip": {
+      "md": {
+        "height": {
+          "$type": "number",
+          "$value": 32
+        },
+        "padX": {
+          "$type": "number",
+          "$value": 12
+        },
+        "gap": {
+          "$type": "number",
+          "$value": 6
+        },
+        "icon": {
+          "$type": "number",
+          "$value": 15
+        },
+        "ax": {
+          "height": {
+            "$type": "number",
+            "$value": 48
+          },
+          "padX": {
+            "$type": "number",
+            "$value": 18
+          },
+          "gap": {
+            "$type": "number",
+            "$value": 8
+          },
+          "icon": {
+            "$type": "number",
+            "$value": 24
+          }
+        }
+      },
+      "sm": {
+        "height": {
+          "$type": "number",
+          "$value": 28
+        },
+        "padX": {
+          "$type": "number",
+          "$value": 11
+        },
+        "gap": {
+          "$type": "number",
+          "$value": 4
+        },
+        "icon": {
+          "$type": "number",
+          "$value": 14
+        },
+        "tracking": {
+          "$type": "number",
+          "$value": -0.3
+        },
+        "ax": {
+          "height": {
+            "$type": "number",
+            "$value": 44
+          },
+          "padX": {
+            "$type": "number",
+            "$value": 16
+          },
+          "gap": {
+            "$type": "number",
+            "$value": 8
+          },
+          "icon": {
+            "$type": "number",
+            "$value": 22
+          }
+        }
+      },
+      "countOnOpacity": {
+        "$type": "number",
+        "$value": 0.75
+      }
+    },
+    "link": {
+      "footnote": {
+        "glyph": {
+          "$type": "number",
+          "$value": 13
+        },
+        "glyphGap": {
+          "$type": "number",
+          "$value": 3
+        }
+      },
+      "subhead": {
+        "glyph": {
+          "$type": "number",
+          "$value": 15
+        },
+        "glyphGap": {
+          "$type": "number",
+          "$value": 4
+        }
+      },
+      "hitSlop": {
+        "top": {
+          "$type": "number",
+          "$value": 10
+        },
+        "bottom": {
+          "$type": "number",
+          "$value": 10
+        },
+        "left": {
+          "$type": "number",
+          "$value": 4
+        },
+        "right": {
+          "$type": "number",
+          "$value": 4
+        }
+      },
+      "ax": {
+        "glyph": {
+          "$type": "number",
+          "$value": 20
+        }
+      }
+    },
+    "aiDataStatus": {
+      "tile": {
+        "$type": "number",
+        "$value": 44
+      },
+      "tileRadius": {
+        "$type": "number",
+        "$value": 13
+      },
+      "glyph": {
+        "$type": "number",
+        "$value": 22
+      },
+      "padY": {
+        "$type": "number",
+        "$value": 14
+      },
+      "lineGap": {
+        "$type": "number",
+        "$value": 1
+      }
     }
   },
   "sheetPrimitive": {
-    "offscreenTranslateY": {
-      "$type": "number",
-      "$value": 800
-    },
     "scrimBlurIntensity": {
       "$type": "number",
       "$value": 14
@@ -2971,6 +3127,16 @@
     "headTop": {
       "$type": "number",
       "$value": 14
+    },
+    "edgeFade": {
+      "top": {
+        "$type": "number",
+        "$value": 24
+      },
+      "bottom": {
+        "$type": "number",
+        "$value": 56
+      }
     }
   }
 }

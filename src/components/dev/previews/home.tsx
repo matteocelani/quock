@@ -12,7 +12,8 @@ import { ComposerView } from "@/components/chat/ComposerView";
 import { EmptyState } from "@/components/chat/EmptyState";
 import { LaterTurnsSheet } from "@/components/chat/LaterTurnsSheet";
 import { PhotoViewer } from "@/components/chat/PhotoViewer";
-import { FloatingHeader, FloatingHeaderView } from "@/components/layout/FloatingHeader";
+import { ChatHeader } from "@/components/chat/ChatHeader";
+import { FloatingHeaderView } from "@/components/layout/FloatingHeader";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout } from "@/lib/design/tokens";
 import { homeHeroRoom } from "@/modules/chat/lib/homeHeroRoom";
@@ -357,7 +358,7 @@ function SeededChat({ name, turns, isThinkingOn = false, attachments, edit, over
   return (
     <View className="flex-1 bg-background">
       <ChatHome chatId={chatId} shouldOpenAtStart={edit === undefined} />
-      <FloatingHeader chatId={chatId} onNewChat={noop} />
+      <ChatHeader chatId={chatId} onNewChat={noop} />
       {isOverlayUp ? overlay : null}
     </View>
   );
@@ -472,7 +473,7 @@ export const previews: Record<string, () => React.ReactElement> = {
   ),
   "Home · drop image": () => <HomeScene isDropTarget overlay={<DraggedPhoto />} />,
   "Home · photo viewer": () => (
-    <WithArt render={(a) => <PhotoViewer visible uri={a.lake} filename="lake.jpg" stamp="Today, 9:41 AM" onClose={noop} />} />
+    <WithArt render={(a) => <PhotoViewer isOpen uri={a.lake} filename="lake.jpg" stamp="Today, 9:41 AM" onClose={noop} />} />
   ),
   "Home · local model": () => <HomeScene model={{ name: "qwen3.5:0.8b", isOnDevice: true }} />,
   "Home · no model": () => <HomeScene model={null} />,
@@ -518,7 +519,7 @@ export const previews: Record<string, () => React.ReactElement> = {
       name="send-edit"
       turns={PEAK_TURNS}
       edit={{ messageId: 1, text: "Which countries does the Caucasus cross, and which has the most of it?" }}
-      overlay={<LaterTurnsSheet visible copy={laterTurnsCopy("edit")} onDeleteLater={noop} onBranch={noop} onCancel={noop} />}
+      overlay={<LaterTurnsSheet isOpen copy={laterTurnsCopy("edit")} onDeleteLater={noop} onBranch={noop} onCancel={noop} />}
     />
   ),
 };

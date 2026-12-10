@@ -9,16 +9,14 @@ import React, {
   useRef,
   useState,
 } from "react";
-import {
-  View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from "react-native";
+import { View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import type { DbAttachment, DbMessage } from "@/lib/db/types";
 import { componentLayout } from "@/lib/design/tokens";
+import { previewFlag } from "@/lib/dev/previewFlags";
 import type { MessageId } from "@/lib/types/ids";
 import { AssistantMessage } from "@/components/chat/AssistantMessage";
+import { ReadingColumn } from "@/components/layout/ReadingColumn";
 import {
   AT_BOTTOM_CLAMP_PX,
   AT_BOTTOM_REENGAGE_PX,
@@ -30,9 +28,6 @@ import { UserMessage } from "@/components/chat/UserMessage";
 import { SearchHitHighlight } from "@/components/chat/SearchHitHighlight";
 import { markSearchTerm } from "@/modules/chat/lib/markSearchTerm";
 import type { SearchHitTarget } from "@/modules/chat/types";
-
-// Dev previews only: a frame drawn scrolled up shows the jump button without a drag. False in the shipped app.
-export const devPreviewOfferJump: { current: boolean } = { current: false };
 
 // Lets the composer drive scroll-to-latest while OWNING the floating button itself — the button rides the composer's keyboard lift, so it lives there, not here.
 export interface MessageListHandle {
@@ -132,7 +127,7 @@ function MessageListInner(
         };
         if (rowAttachments !== undefined) props.attachments = rowAttachments;
         if (onEdit !== undefined) props.onEdit = onEdit;
-        return markHit(item, <UserMessage {...props} />);
+        return <ReadingColumn surface="thread">{markHit(item, <UserMessage {...props} />)}</ReadingColumn>;
       }
       // Tool messages reuse the assistant row in v1 since their content already contains the formatted tool output.
       const aProps: React.ComponentProps<typeof AssistantMessage> = {
@@ -158,7 +153,7 @@ function MessageListInner(
       }
       if (isLast && onContinue !== undefined) aProps.onContinue = onContinue;
       // A reply washes only the paragraph that matched (inside the row), so the row itself is left bare.
-      return <AssistantMessage {...aProps} />;
+      return <ReadingColumn surface="thread"><AssistantMessage {...aProps} /></ReadingColumn>;
     },
     [isStreaming, onRegenerate, onRetry, onFork, onContinue, onEdit, onNewChat, extrasByMessage, onSelectVersion, attachmentsByMessage, anchorSpace, messages, marked, markHit],
   );
@@ -276,7 +271,7 @@ function MessageListInner(
   // The jump to the latest turn is offered once the user has scrolled; a dev preview of a scrolled-up thread offers it
   // as soon as the thread is longer than the screen.
   const viewportRef = useRef<number>(0);
-  const hasOfferedJumpRef = useRef<boolean>(!devPreviewOfferJump.current);
+  const hasOfferedJumpRef = useRef<boolean>(!previewFlag("offerJump"));
   const offerJumpIfLong = useCallback(
     (contentHeight: number): void => {
       if (hasOfferedJumpRef.current || viewportRef.current === 0) return;
@@ -317,7 +312,7 @@ function MessageListInner(
         renderItem={renderItem}
         keyExtractor={keyExtractor}
         getItemType={getItemType}
-        ListHeaderComponent={header}
+        ListHeaderComponent={header === undefined ? undefined : <ReadingColumn surface="thread">{header}</ReadingColumn>}
         onScrollBeginDrag={onBeginDrag}
         onScrollEndDrag={onEndDrag}
         // Dragging the thread down takes the keyboard away with the finger, as iOS does.

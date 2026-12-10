@@ -4,7 +4,7 @@
 
 import { Image } from "expo-image";
 import React, { useEffect, useMemo } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -15,14 +15,18 @@ import FileText from "lucide-react-native/icons/file-text";
 import FileX from "lucide-react-native/icons/file-x";
 import X from "lucide-react-native/icons/x";
 import { AttachmentRing } from "@/components/chat/AttachmentRing";
+import { HStack } from "@/components/ui/HStack";
+import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
 import { Tag } from "@/components/ui/Tag";
+import { Text } from "@/components/ui/Text";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
-import { boxShadow, componentLayout, iconSize, motion, strokeWidth } from "@/lib/design/tokens";
+import { boxShadow, componentLayout, motion } from "@/lib/design/tokens";
 import { baseAnimationDurationMs, surfaceSpring } from "@/lib/design/motion";
 import { ATTACHMENT_CHIP_SLIDE_DISTANCE } from "@/modules/chat/constants";
 import { fileLabel } from "@/modules/chat/lib/attachmentLabel";
 import type { PdfTrim } from "@/modules/chat/lib/pdfTrim";
+import { useLayoutMetrics } from "@/lib/device/DeviceProvider";
 
 const STRIP = componentLayout.attachStrip;
 const FILE = STRIP.fileRow;
@@ -65,7 +69,7 @@ function AlertBadge({ haloColor }: { haloColor: string }): React.ReactElement {
         className="items-center justify-center rounded-full"
         style={{ width: size, height: size, backgroundColor: colors.destructive }}
       >
-        <Text className="font-sans font-extrabold text-footnote text-destructive-foreground" maxFontSizeMultiplier={1}>
+        <Text variant="footnote" cap="badge" style={{ color: colors.destructiveForeground, fontWeight: "800" }}>
           !
         </Text>
       </View>
@@ -74,7 +78,6 @@ function AlertBadge({ haloColor }: { haloColor: string }): React.ReactElement {
 }
 
 function RemoveButton({ onPress }: { onPress: () => void }): React.ReactElement {
-  const colors = useThemeColors();
   const { resolved } = useTheme();
   // The remove x has no blur of its own: eight of them in a strip would be eight live blurs for a 28pt dot.
   return (
@@ -91,17 +94,17 @@ function RemoveButton({ onPress }: { onPress: () => void }): React.ReactElement 
         boxShadow: boxShadow.attachRemove,
       }}
     >
-      <X size={iconSize.sm} color={colors.foreground} strokeWidth={strokeWidth.strong} />
+      <Icon icon={X} size="sm" stroke="strong" />
     </Pressable>
   );
 }
 
 function TrimTag({ trim }: { trim: PdfTrim }): React.ReactElement {
   return (
-    <View className="flex-row flex-wrap items-center" style={{ gap: STRIP.metaGap }}>
+    <HStack gap={STRIP.metaGap} isWrapping>
       <Tag variant="outline" label={`First ${trim.readPages} pages`} />
-      <Text className="font-sans text-caption-1 text-label-secondary">{`of ${trim.pageCount}`}</Text>
-    </View>
+      <Text variant="caption1" tone="muted">{`of ${trim.pageCount}`}</Text>
+    </HStack>
   );
 }
 
@@ -124,6 +127,7 @@ export function AttachmentChip({
   isTextTrimmed = false,
 }: AttachmentChipProps): React.ReactElement {
   const colors = useThemeColors();
+  const { bubbleMax } = useLayoutMetrics();
   const isImageChip = isImage ?? (uri !== undefined && uri.length > 0);
   const showThumb = isImageChip && uri !== undefined && uri.length > 0;
   const isInvalid = invalid === true;
@@ -152,7 +156,7 @@ export function AttachmentChip({
     isInvalid && reasonLines !== undefined && reasonLines.length > 0 ? (
       <View className="items-center">
         {reasonLines.map((line) => (
-          <Text key={line} className="font-sans text-caption-1 text-foreground text-center">
+          <Text key={line} variant="caption1" className="text-center">
             {line}
           </Text>
         ))}
@@ -169,7 +173,7 @@ export function AttachmentChip({
           <View className="absolute inset-0 items-center justify-center" style={{ backgroundColor: colors.scrim }}>
             <Pressable
               onPress={onCancel}
-              disabled={onCancel === undefined}
+              isDisabled={onCancel === undefined}
               accessibilityLabel="Cancel preparing photo"
               scale={motion.scalePressXTight}
               hitSlop={2}
@@ -195,7 +199,7 @@ export function AttachmentChip({
         style={[{ width: isInvalid && !isSent ? STRIP.invalidPhotoWidth : tile, alignItems: "center", gap: STRIP.reasonGap }, animatedStyle]}
       >
         {onOpen !== undefined ? (
-          <Pressable onPress={onOpen} haptic={false} accessibilityLabel={`Open ${filename}`}>
+          <Pressable onPress={onOpen} hasHaptic={false} accessibilityLabel={`Open ${filename}`}>
             {body}
           </Pressable>
         ) : (
@@ -210,14 +214,15 @@ export function AttachmentChip({
   const FileIcon = isInvalid && isUnreadable ? FileX : FileText;
   return (
     <Animated.View style={[{ alignItems: "center", gap: STRIP.reasonGap }, animatedStyle]}>
-      <View
-        className="flex-row items-center bg-fill-tertiary"
+      <HStack
+        gap={FILE.gap}
+        className="bg-fill-tertiary"
         style={[
           // The row's height is a floor: at accessibility sizes its two lines push it taller instead of being clipped.
           // A sent row never outgrows the bubble it sits over: a long name, or a large text size, middle-truncates instead.
           isSent
-            ? { minHeight: tile, maxWidth: componentLayout.userBubble.maxWidth, paddingVertical: FILE.padY, paddingLeft: FILE.sentPadLeft, paddingRight: FILE.sentPadRight, gap: FILE.gap, borderRadius: tileRadius }
-            : { width: STRIP.fileRowWidth, minHeight: tile, paddingVertical: FILE.padY, paddingLeft: FILE.padLeft, paddingRight: FILE.padRight, gap: FILE.gap, borderRadius: tileRadius },
+            ? { minHeight: tile, maxWidth: bubbleMax, paddingVertical: FILE.padY, paddingLeft: FILE.sentPadLeft, paddingRight: FILE.sentPadRight, borderRadius: tileRadius }
+            : { width: STRIP.fileRowWidth, minHeight: tile, paddingVertical: FILE.padY, paddingLeft: FILE.padLeft, paddingRight: FILE.padRight, borderRadius: tileRadius },
           borderStyle,
         ]}
       >
@@ -233,24 +238,24 @@ export function AttachmentChip({
           ) : null}
         </View>
         <View className={isSent ? "flex-shrink" : "flex-1"} style={{ gap: isSent ? FILE.sentTextGap : FILE.textGap }}>
-          <Text className="font-sans font-semibold text-footnote text-foreground" numberOfLines={1} ellipsizeMode="middle">
+          <Text variant="footnote" weight="semibold" numberOfLines={1} ellipsizeMode="middle">
             {isSent ? filename : label.title}
           </Text>
           {trim !== undefined && trim !== null ? (
             <TrimTag trim={trim} />
           ) : label.meta !== "" || isTextTrimmed ? (
-            <View className="flex-row flex-wrap items-center" style={{ gap: STRIP.metaGap }}>
+            <HStack gap={STRIP.metaGap} isWrapping>
               {label.meta !== "" ? (
-                <Text className="font-sans text-caption-1 text-label-secondary" numberOfLines={1}>
+                <Text variant="caption1" tone="muted" numberOfLines={1}>
                   {label.meta}
                 </Text>
               ) : null}
               {isTextTrimmed ? <Tag variant="outline" label="Trimmed" /> : null}
-            </View>
+            </HStack>
           ) : null}
         </View>
         {onRemove !== undefined ? <RemoveButton onPress={onRemove} /> : null}
-      </View>
+      </HStack>
       {reason}
     </Animated.View>
   );

@@ -1,0 +1,57 @@
+// The floating header wired to the open chat's model and the window's stores: the chats, the model picker and More.
+
+import React, { useCallback } from "react";
+import { FloatingHeaderView } from "@/components/layout/FloatingHeader";
+import { APPLE_INTELLIGENCE_LABEL, isAppleIntelligenceModel } from "@/lib/onDevice/appleIntelligence";
+import { useIsNewChat } from "@/modules/chat/hooks/useIsNewChat";
+import { formatModelName } from "@/modules/models/lib/formatModelName";
+import { useChatModel } from "@/modules/models/hooks/useChatModel";
+import { useDevice } from "@/lib/device/DeviceProvider";
+import { isSidebarBeside } from "@/lib/device/resolveLayout";
+import { useOverlayStore } from "@/lib/stores/overlay.store";
+import { useIsSidebarOver, useShellStore } from "@/lib/stores/shell.store";
+import type { ChatId } from "@/lib/types/ids";
+
+export interface ChatHeaderProps {
+  chatId: ChatId | null;
+  onNewChat: () => void;
+}
+
+export function ChatHeader({ chatId, onNewChat }: ChatHeaderProps): React.ReactElement {
+  const isDrawerOpen = useIsSidebarOver();
+  const openSidebar = useShellStore((s) => s.openSidebar);
+  const setSidebarHidden = useShellStore((s) => s.setSidebarHidden);
+  // On regular width the leading orb is the sidebar toggle: one the person put away comes back beside the page, one
+  // that lays over the page slides out, as the iPhone drawer does.
+  const isBeside = isSidebarBeside(useDevice().sidebar.mode);
+  const handleLeading = useCallback((): void => {
+    if (isBeside) setSidebarHidden(false);
+    else openSidebar();
+  }, [isBeside, openSidebar, setSidebarHidden]);
+  const isPickerOpen = useOverlayStore((s) => s.open?.kind === "modelPicker");
+  const openPicker = useOverlayStore((s) => s.openModelPicker);
+  const openChatMenu = useOverlayStore((s) => s.openChatMenu);
+  // With the chats open no conversation is in focus, so the pill picks the default model instead (80 spec).
+  const handleOpenModelPicker = useCallback(
+    (): void => openPicker(isDrawerOpen ? "default" : "current"),
+    [isDrawerOpen, openPicker],
+  );
+  // The orbs outlive the screen under them: with no chat yet the badge shows the default it will be born with.
+  const { model } = useChatModel(chatId);
+  const isNewChat = useIsNewChat(chatId);
+  const isApple = model !== null && isAppleIntelligenceModel(model.name);
+  return (
+    <FloatingHeaderView
+      modelName={model ? (isApple ? APPLE_INTELLIGENCE_LABEL : formatModelName(model.name)) : null}
+      isOnDevice={model?.isOnDevice === true}
+      isAppleIntelligence={isApple}
+      isNewChat={isNewChat}
+      isChatPending={chatId === null}
+      isPickerOpen={isPickerOpen}
+      onOpenChats={handleLeading}
+      onOpenModelPicker={handleOpenModelPicker}
+      onMore={openChatMenu}
+      onNewChat={onNewChat}
+    />
+  );
+}

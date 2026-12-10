@@ -7,6 +7,7 @@ import Search from "lucide-react-native/icons/search";
 import CircleX from "lucide-react-native/icons/circle-x";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, motion, strokeWidth } from "@/lib/design/tokens";
+import { textScaleCap } from "@/lib/design/tokens/foundation";
 import { Pressable } from "@/components/ui/Pressable";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 
@@ -92,7 +93,7 @@ export function SearchInput({
         cursorColor={colors.primary}
         selectionColor={colors.primary}
         // The field keeps its 56pt height past AX3, so the text stops growing at AX3's 31pt.
-        maxFontSizeMultiplier={field.ax.maxTextScale}
+        maxFontSizeMultiplier={textScaleCap.searchField}
         className="flex-1 font-sans text-body text-foreground"
         style={{ paddingVertical: 0 }}
         testID={testID}
@@ -101,7 +102,7 @@ export function SearchInput({
         <Pressable
           onPress={handleClear}
           scale={motion.scalePressTight}
-          haptic={false}
+          hasHaptic={false}
           accessibilityLabel={clearAccessibilityLabel}
           testID={testID ? `${testID}-clear` : undefined}
         >

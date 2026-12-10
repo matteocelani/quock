@@ -20,26 +20,26 @@ import SquarePen from "lucide-react-native/icons/square-pen";
 import Telescope from "lucide-react-native/icons/telescope";
 import X from "lucide-react-native/icons/x";
 import { ChatDrawerProfile } from "@/components/chat/ChatDrawerProfile";
-import { ChatDrawerState, ChatListSkeleton } from "@/components/chat/ChatDrawerState";
-import { ChatNotice } from "@/components/chat/ChatNotice";
+import { Skeleton } from "@/components/patterns/Skeleton";
+import { StateView } from "@/components/patterns/StateView";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { ReplyNotice } from "@/components/chat/ReplyNotice";
-import { ToastCapsule } from "@/components/global/ToastContext";
+import { ToastCapsule } from "@/components/patterns/Toast";
 import { FloatingHeaderView } from "@/components/layout/FloatingHeader";
 import { FamilyCard, SizeChip } from "@/components/models/FamilyCard";
 import { ProviderLogo } from "@/components/models/ProviderLogo";
 import { UsageMeter } from "@/components/models/UsageMeter";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
-import { CodeBlock } from "@/components/ui/CodeBlock";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { CodeBlock } from "@/components/chat/markdown/CodeBlock";
+import { ConfirmDialog } from "@/components/patterns/ConfirmDialog";
 import { IconButton } from "@/components/ui/IconButton";
-import { ListRow } from "@/components/ui/ListRow";
+import { ListRow } from "@/components/patterns/ListRow";
 import { PillToggle } from "@/components/ui/PillToggle";
 import { SearchInput } from "@/components/ui/SearchInput";
-import { Section } from "@/components/ui/Section";
+import { Section } from "@/components/patterns/Section";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { SheetHeader } from "@/components/ui/SheetHeader";
+import { SheetHeader } from "@/components/layout/SheetHeader";
 import { Spinner } from "@/components/ui/Spinner";
 import { Switch } from "@/components/ui/Switch";
 import { BearTile } from "@/components/ui/Tile";
@@ -188,10 +188,10 @@ function Composer(): React.ReactElement {
           <PillToggle icon={Brain} label="Thinking" isOn onPress={noop} />
         </Item>
         <Item note="q-icon-btn · add">
-          <IconButton variant="circle" circleSize={40} icon={Plus} tone="default" accessibilityLabel="Add" />
+          <IconButton variant="circle" size="md" icon={Plus} tone="default" accessibilityLabel="Add" />
         </Item>
         <Item note="q-send-off">
-          <IconButton variant="circle" circleSize={40} icon={ArrowUp} accessibilityLabel="Send" disabled />
+          <IconButton variant="circle" size="md" icon={ArrowUp} accessibilityLabel="Send" isDisabled />
         </Item>
       </Group>
     </Board>
@@ -217,10 +217,10 @@ function ButtonsAndControls(): React.ReactElement {
           <Button variant="primary" size="lg">Get Started</Button>
         </Item>
         <Item note="q-btn-danger">
-          <Button variant="destructive" size="lg">Delete All Data</Button>
+          <Button variant="secondary" tone="destructive" size="lg">Delete All Data</Button>
         </Item>
         <Item note="q-btn-primary · full width" width={290}>
-          <Button variant="primary" size="lg" fullWidth>Agree & Sign In</Button>
+          <Button variant="primary" size="lg" isFullWidth>Agree & Sign In</Button>
         </Item>
       </Group>
       <Group title="Small · 34pt, and link">
@@ -237,7 +237,7 @@ function ButtonsAndControls(): React.ReactElement {
           <Button variant="primary">Use a Model on This iPhone</Button>
         </Item>
         <Item note="q-btn-sm q-btn-danger">
-          <Button variant="destructive">Remove</Button>
+          <Button variant="secondary" tone="destructive">Remove</Button>
         </Item>
         <Item note="q-link · text-subhead">
           <Button variant="plain">Show All Models</Button>
@@ -245,10 +245,10 @@ function ButtonsAndControls(): React.ReactElement {
       </Group>
       <Group title="Toggle">
         <Item note="q-toggle · on">
-          <Switch value={isOn} onValueChange={setIsOn} accessibilityLabel="On" />
+          <Switch isOn={isOn} onValueChange={setIsOn} accessibilityLabel="On" />
         </Item>
         <Item note="q-toggle-off">
-          <Switch value={isOff} onValueChange={setIsOff} accessibilityLabel="Off" />
+          <Switch isOn={isOff} onValueChange={setIsOff} accessibilityLabel="Off" />
         </Item>
       </Group>
       <Group title="Segmented · text only">
@@ -322,7 +322,7 @@ function SettingsRows(): React.ReactElement {
     <Board title="Settings rows">
       <View className="items-center" style={{ gap: 4, paddingVertical: 8 }}>
         <View style={{ marginBottom: 8 }}>
-          <Avatar isRaised size={88} name="Alex Morgan" />
+          <Avatar isRaised size="lg" name="Alex Morgan" />
         </View>
         <Text className="font-sans font-bold text-title-2 text-foreground">Alex Morgan</Text>
         <Text className="font-sans text-subhead text-label-secondary">alex@example.com</Text>
@@ -337,7 +337,7 @@ function SettingsRows(): React.ReactElement {
         <ListRow
           icon={Bell}
           label="Answer notifications"
-          trailing={<Switch value={isNotifying} onValueChange={setIsNotifying} accessibilityLabel="Answer notifications" />}
+          trailing={<Switch isOn={isNotifying} onValueChange={setIsNotifying} accessibilityLabel="Answer notifications" />}
         />
       </Section>
       <Section>
@@ -347,7 +347,7 @@ function SettingsRows(): React.ReactElement {
       </Section>
       <Section footer="Chats on this iPhone are removed with Clear Chats, not with your account.">
         <ListRow label="Manage Account on ollama.com" accessory="external" onPress={noop} />
-        <ListRow label="Delete Ollama Account" tone="danger" accessory="external" onPress={noop} />
+        <ListRow label="Delete Ollama Account" tone="destructive" accessory="external" onPress={noop} />
       </Section>
       <Section label="Privacy">
         <ListRow icon={Cloud} label="AI data sharing" accessory="chevron" onPress={noop} />
@@ -356,7 +356,7 @@ function SettingsRows(): React.ReactElement {
       <Section>
         <ListRow icon={Info} label="About Quock" accessory="chevron" onPress={noop} />
       </Section>
-      <Button variant="cardDestructive" size="lg" fullWidth>Sign Out</Button>
+      <Button variant="card" tone="destructive" size="lg" isFullWidth>Sign Out</Button>
       <Section label="Downloaded" labelAside="41.2 GB free">
         <ListRow label="qwen3.5:2b" value="1.6 GB" />
       </Section>
@@ -450,24 +450,24 @@ function Dialog({ isStacked }: { isStacked: boolean }): React.ReactElement {
     <View className="flex-1 bg-background">
       {isStacked ? (
         <ConfirmDialog
-          visible
+          isOpen
           title="Delete the 4.3 GB downloaded so far?"
           titleLines={2}
           message="The download of gemma4:e2b stops."
           confirmLabel="Cancel Download"
           cancelLabel="Keep Downloading"
-          destructive
+          tone="destructive"
           actionLayout="stacked"
           onConfirm={noop}
           onCancel={noop}
         />
       ) : (
         <ConfirmDialog
-          visible
+          isOpen
           title="Remove qwen3.5:2b?"
           message="This frees 1.6 GB. You can download it again anytime."
           confirmLabel="Remove"
-          destructive
+          tone="destructive"
           onConfirm={noop}
           onCancel={noop}
         />
@@ -496,7 +496,7 @@ function ToastsAndNotices(): React.ReactElement {
       </Group>
       <Group title="Empty and error template">
         <View className="bg-card" style={{ width: 340, height: 420, borderRadius: 28 }}>
-          <ChatNotice icon={MessagesSquare} title="This chat isn't available" message="It may have been deleted on this iPhone." primary={{ label: "New Chat", onPress: noop }} />
+          <StateView layout="screen" icon={MessagesSquare} title="This chat isn't available" message="It may have been deleted on this iPhone." actions={[{ label: "New Chat", onPress: noop }]} />
         </View>
       </Group>
     </Board>
@@ -532,19 +532,14 @@ function Drawer(): React.ReactElement {
     <Board title="Drawer">
       <Group title="States">
         <View className="bg-surface-raised" style={{ width: 300, height: 300, borderRadius: 34 }}>
-          <ChatListSkeleton />
+          <Skeleton shape="chatList" />
         </View>
         <View className="bg-surface-raised" style={{ width: 300, height: 300, borderRadius: 34 }}>
-          <ChatDrawerState
+          <StateView
+            layout="drawer"
             icon={MessagesSquare}
             message="Chats you start show up here."
-            isMessageBody
-            gap={16}
-            action={
-              <Button variant="primary" icon={SquarePen}>
-                New Chat
-              </Button>
-            }
+            actions={[{ label: "New Chat", onPress: noop, icon: SquarePen }]}
           />
         </View>
       </Group>

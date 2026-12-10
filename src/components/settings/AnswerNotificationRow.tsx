@@ -3,7 +3,7 @@
 
 import Bell from "lucide-react-native/icons/bell";
 import React from "react";
-import { ListRow } from "@/components/ui/ListRow";
+import { Row } from "@/components/patterns/Row";
 import { Switch } from "@/components/ui/Switch";
 import { isAnswerNotificationSupported } from "@/lib/notifications/answerNotification";
 import { useAnswerNotificationSetting } from "@/modules/settings/hooks/useAnswerNotificationSetting";
@@ -12,10 +12,10 @@ function AnswerNotificationRowImpl(): React.ReactElement | null {
   const { isEnabled, onChange } = useAnswerNotificationSetting();
   if (!isAnswerNotificationSupported) return null;
   return (
-    <ListRow
+    <Row
       icon={Bell}
       label="Answer notifications"
-      trailing={<Switch value={isEnabled} onValueChange={onChange} accessibilityLabel="Answer notifications" />}
+      trailing={<Switch isOn={isEnabled} onValueChange={onChange} accessibilityLabel="Answer notifications" />}
     />
   );
 }

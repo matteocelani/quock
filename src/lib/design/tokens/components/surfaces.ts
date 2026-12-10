@@ -1,4 +1,5 @@
-import { radius } from "@/lib/design/tokens/foundation";
+import { userBubble } from "@/lib/design/tokens/components/conversation";
+import { iconSize, radius } from "@/lib/design/tokens/foundation";
 
 export const toast = {
   insetX: 16,
@@ -9,7 +10,7 @@ export const toast = {
   padRight: 8,
   padRightBare: 16,
   padY: 10,
-  iconSize: 20,
+  iconSize: iconSize.xl,
   textGap: 1,
   stacked: {
     radius: 30,
@@ -35,7 +36,6 @@ export const menu = {
   // Keeps the 44pt row at one body line while leaving air as text grows.
   itemPadY: 11,
   iconSize: 19,
-  iconStroke: 1.9,
   radius: 22,
   groupGap: 8,
   titleMinHeight: 34,
@@ -46,8 +46,6 @@ export const menu = {
   nearGap: 8,
   scaleFrom: 0.9,
   backdropBlur: 24,
-  // Past this scale the menu widens toward the display instead.
-  maxTextScale: 2,
   sideInset: 8,
 } as const;
 
@@ -79,19 +77,13 @@ export const listSection = {
   rowHeightRegular: 52,
   iconTile: 30,
   iconTileRadius: 9,
-  iconTileLarge: 40,
-  iconTileLargeRadius: 11,
   rowPadY: 8,
   // Leaves the chevron optically inside the card edge.
   rowPadRight: 14,
   rowGap: 12,
-  rowGapLarge: 14,
-  bodyGapLarge: 2,
   labelGap: 7,
-  labelGapLarge: 8,
   labelTracking: 0.2,
   pageGap: 22,
-  pageGapLarge: 26,
   pageBottomPad: 40,
   navGap: 10,
   bottomEdge: 150,
@@ -103,10 +95,51 @@ export const listSection = {
   // A value badge has a floor but grows with its text.
   badgeHeight: 24,
   badgePadX: 10,
+  // bodyGap is a floor under the row's own title-to-line gap.
+  ax: { iconTile: 40, iconTileRadius: 11, rowPadY: 14, rowGap: 14, bodyGap: 2, labelGap: 8, pageGap: 26 },
+} as const;
+
+// The capsule chip: md toggles a filter, sm states a fact; ax is the accessibility frame's.
+export const chip = {
+  md: { height: 32, padX: 12, gap: 6, icon: 15, ax: { height: 48, padX: 18, gap: 8, icon: iconSize["2xl"] } },
+  // Tracking keeps every fact of the In use chips on one line.
+  sm: { height: 28, padX: 11, gap: 4, icon: iconSize.sm, tracking: -0.3, ax: { height: 44, padX: 16, gap: 8, icon: 22 } },
+  countOnOpacity: 0.75,
+} as const;
+
+// A text link: the line lifted toward the 44pt minimum target, so it stays quiet yet easy to hit.
+// The glyph follows the text's size; its gaps (3 beside a footnote, 4 beside a subhead) are drawn so, 3 off the scale.
+export const link = {
+  footnote: { glyph: 13, glyphGap: 3 },
+  subhead: { glyph: 15, glyphGap: 4 },
+  hitSlop: { top: 10, bottom: 10, left: 4, right: 4 },
+  ax: { glyph: iconSize.xl },
+} as const;
+
+// Row presets over ListRow: a card row stands alone on a raised card; a sheet's rows start at its 14pt inset.
+export const row = {
+  sheetInsetX: 14,
+  // Title to its line in a card or fact row: drawn at 1, off the space scale.
+  lineGap: 1,
+  list: { sm: { minHeight: 48 }, lg: { padY: 12, bodyGap: 2 } },
+  card: { sm: { minHeight: 52, padY: 8 }, md: { minHeight: 60, padY: 12 } },
+  fact: { minHeight: 56 },
+} as const;
+
+// AI Data's status card: the washed 44pt tile, then the headline over its line.
+export const aiDataStatus = {
+  tile: 44,
+  tileRadius: 13,
+  glyph: 22,
+  padY: 14,
+  // Headline to its line: drawn at 1, off the space scale.
+  lineGap: 1,
 } as const;
 
 export const tile = {
   lg: { size: 84, radius: 26, bear: 48 },
+  // A screen state's quiet tile, flat on the tertiary fill.
+  md: { size: 64, radius: 20 },
   sm: { size: 60, radius: 19, bear: 34 },
 } as const;
 
@@ -158,28 +191,22 @@ export const alertDialog = {
   },
 } as const;
 
-// Clear chats uses a floating card of choices and a separate Cancel card, without a grabber.
+// A card of choices and a separate Cancel card, without a grabber. lg is Settings' (20pt choices under a title), md a
+// conversation's (body-size choices, rounded a step further).
 export const actionSheet = {
   rowHeight: 56,
   sideInset: 8,
   bottomInset: 34,
   gap: 8,
-  radius: 26,
-} as const;
-
-export const actionSheetMessage = {
-  padTop: 14,
-  padBottom: 12,
-  padX: 20,
-  gap: 2,
+  lg: { radius: 26, rowPadX: 14, message: { padTop: 14, padBottom: 12, padX: 20, gap: 2 } },
+  md: { radius: 28, rowPadX: 21, message: { padTop: 16, padBottom: 14, padX: 21, gap: 2 } },
 } as const;
 
 // The lifted preview of a sent message is clipped to the bubble's corner.
-export const nativeMenu = { bubbleRadius: 22 } as const;
+export const nativeMenu = { bubbleRadius: userBubble.radius } as const;
 
 // iOS 27 floating card geometry. Dismiss when drag distance or release velocity passes its threshold.
 export const sheetPrimitive = {
-  offscreenTranslateY: 800,
   scrimBlurIntensity: 14,
   dismissDistanceThreshold: 120,
   dismissVelocityThreshold: 1000,
@@ -196,4 +223,6 @@ export const sheetPrimitive = {
   headMinHeight: 36,
   headInsetX: 16,
   headTop: 14,
+  // A sheet page's list fading into the card under its header and at its foot.
+  edgeFade: { top: 24, bottom: 56 },
 } as const;

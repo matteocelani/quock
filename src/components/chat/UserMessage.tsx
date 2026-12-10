@@ -5,7 +5,7 @@ import Copy from "lucide-react-native/icons/copy";
 import Pencil from "lucide-react-native/icons/pencil";
 import * as Clipboard from "expo-clipboard";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, Text, View, type NativeSyntheticEvent, type TextLayoutEventData } from "react-native";
+import { ScrollView, View, type NativeSyntheticEvent, type TextLayoutEventData } from "react-native";
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
@@ -19,13 +19,15 @@ import { bytesToBase64 } from "@/lib/encoding/base64";
 import { AttachmentChip } from "@/components/chat/AttachmentChip";
 import { pdfTrimOf } from "@/modules/chat/lib/pdfTrim";
 import { MessageBubble } from "@/components/chat/MessageBubble";
-import { Pressable } from "@/components/ui/Pressable";
+import { HStack } from "@/components/ui/HStack";
+import { Link } from "@/components/ui/Link";
+import { Text } from "@/components/ui/Text";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
-import { usePhotoViewerStore } from "@/modules/chat/stores/photoViewer.store";
+import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import { surfaceSpring } from "@/lib/design/motion";
+import { useTextScale } from "@/lib/device/textScale";
 import { componentLayout, timingsNamed } from "@/lib/design/tokens";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
 import { MessageAction } from "@/components/chat/ReplyActions";
 import type { MessageId } from "@/lib/types/ids";
 import { USER_MESSAGE_COLLAPSED_LINES, USER_MESSAGE_FOLD_MIN_CHARS, USER_MESSAGE_ENTER_FADE_MS, USER_MESSAGE_ENTER_TRANSLATE_Y, USER_MESSAGE_FRESH_WINDOW_MS } from "@/modules/chat/constants";
@@ -76,7 +78,7 @@ function UserMessageImpl({
   attachments,
   onEdit,
 }: UserMessageProps): React.ReactElement {
-  const isLarge = useIsLargeText();
+  const { isLarge } = useTextScale();
   // Pages the app rendered from a PDF are hidden here: you attached one document, you see one document. They still
   // travel to the model, which is where they earn their keep.
   const picked = useMemo(
@@ -85,7 +87,7 @@ function UserMessageImpl({
   );
   const hasAttachments = picked.length > 0;
   // A tapped photo opens in the viewer the chat screen holds.
-  const openPhoto = usePhotoViewerStore((st) => st.open);
+  const openPhoto = useOverlayStore((st) => st.openPhoto);
   const isEditing = useEditMessageStore((st) => st.editing?.messageId === message.id);
   const startEdit = useEditMessageStore((st) => st.startEdit);
   // Edit rewrites the turns a running reply is still writing, so its icon rests at the unavailable tier until it lands.
@@ -174,7 +176,7 @@ function UserMessageImpl({
           {mayFold ? (
             // An unseen copy at the bubble's width counts the lines, so the cut lands only where text is really hidden.
             <Text
-              className="absolute left-0 right-0 top-0 font-sans text-body text-label opacity-0"
+              className="absolute left-0 right-0 top-0 opacity-0"
               onTextLayout={handleMeasure}
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
@@ -184,23 +186,17 @@ function UserMessageImpl({
             </Text>
           ) : null}
           <Text
-            className="font-sans text-body text-label"
             numberOfLines={isFolded ? USER_MESSAGE_COLLAPSED_LINES : undefined}
           >
             {message.content}
           </Text>
         </View>
         {isLong ? (
-          <Pressable
-            onPress={() => setIsExpanded((v) => !v)}
-            accessibilityLabel={isExpanded ? "Show less" : "Show more"}
-            haptic={false}
-            hitSlop={componentLayout.messageActions.hitSlop}
-          >
-            <Text className="font-sans font-semibold text-subhead text-primary" style={{ marginTop: componentLayout.thread.showMoreGap }}>
+          <View style={{ marginTop: componentLayout.thread.showMoreGap }}>
+            <Link variant="subhead" onPress={() => setIsExpanded((v) => !v)}>
               {isExpanded ? "Show less" : "Show more"}
-            </Text>
-          </Pressable>
+            </Link>
+          </View>
         ) : null}
       </MessageBubble>
       <View
@@ -210,7 +206,8 @@ function UserMessageImpl({
         {message.sentWithWebSearch || message.sentWithThink ? (
           // Information is plain text, never an icon: an icon in this row always means tap.
           <Text
-            className="font-sans text-caption-1 text-label-secondary"
+            variant="caption1"
+            tone="muted"
             style={{ marginRight: componentLayout.messageActions.labelGap }}
           >
             {[
@@ -222,7 +219,10 @@ function UserMessageImpl({
           </Text>
         ) : null}
         {/* The trailing glyph meets the bubble's edge, as the reply's first glyph meets its text. */}
-        <View className="flex-row items-center" style={{ gap: isLarge ? componentLayout.replyAx.actionGap : componentLayout.messageActions.gap, marginRight: componentLayout.messageActions.pull }}>
+        <HStack
+          gap={isLarge ? componentLayout.messageActions.ax.gap : componentLayout.messageActions.gap}
+          style={{ marginRight: componentLayout.messageActions.pull }}
+        >
           <MessageAction
             icon={isCopied ? Check : Copy}
             label={isCopied ? "Copied" : "Copy message"}
@@ -241,7 +241,7 @@ function UserMessageImpl({
               testID="user-message-edit"
             />
           ) : null}
-        </View>
+        </HStack>
       </View>
     </Animated.View>
   );

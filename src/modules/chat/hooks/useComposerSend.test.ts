@@ -1,0 +1,224 @@
+import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { act, renderHook } from "@testing-library/react-native";
+import type { KeyCommand } from "@/lib/composerIntake/composerIntake";
+import { asChatId, asMessageId, type MessageId } from "@/lib/types/ids";
+import { useComposerSend, type UseComposerSendArgs } from "@/modules/chat/hooks/useComposerSend";
+import type { SendMessageInput } from "@/modules/chat/hooks/useSendMessage";
+import { useChatBusyStore, type PendingRewrite } from "@/modules/chat/stores/chatBusy.store";
+import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
+import type { UiAttachment } from "@/modules/chat/types";
+
+const mockSend = jest.fn<(input: SendMessageInput) => Promise<void>>();
+const mockAbort = jest.fn<() => void>();
+const mockSetText = jest.fn<(text: string) => void>();
+const mockEditSend = jest.fn<(id: MessageId, content: string) => void>();
+const mockClear = jest.fn<() => void>();
+let mockIsStreaming = false;
+let mockKeyListener: ((command: KeyCommand) => void) | null = null;
+
+jest.mock("@/modules/chat/hooks/useIsStreaming", () => ({
+  useIsStreaming: (): boolean => mockIsStreaming,
+}));
+jest.mock("@/modules/chat/hooks/useSendMessage", () => ({
+  useSendMessage: (): object => ({ send: mockSend, abort: mockAbort }),
+}));
+jest.mock("@/lib/hooks/useHaptics", () => ({
+  useHaptics: (): object => ({ light: (): void => undefined, medium: (): void => undefined }),
+}));
+jest.mock("@/lib/composerIntake/composerIntake", () => ({
+  onKeyCommand: (listener: (command: KeyCommand) => void): (() => void) => {
+    mockKeyListener = listener;
+    return (): void => {
+      mockKeyListener = null;
+    };
+  },
+}));
+
+const CHAT = asChatId("chat-1");
+
+function attachment(id: string, status: UiAttachment["status"]): UiAttachment {
+  return { id, filename: `${id}.jpg`, uri: `file://${id}.jpg`, sizeBytes: 10, status };
+}
+
+function args(overrides: Partial<UseComposerSendArgs> = {}): UseComposerSendArgs {
+  return {
+    chatId: CHAT,
+    text: "  hello  ",
+    setText: mockSetText,
+    editingId: null,
+    hasModel: true,
+    attachments: [],
+    isWebSearchOn: false,
+    onEditSend: mockEditSend,
+    onClearAttachments: mockClear,
+    ...overrides,
+  };
+}
+
+function render(initial: UseComposerSendArgs = args()): ReturnType<typeof renderHook<ReturnType<typeof useComposerSend>, UseComposerSendArgs>> {
+  return renderHook((props: UseComposerSendArgs) => useComposerSend(props), { initialProps: initial });
+}
+
+function lastInput(): SendMessageInput {
+  const call = mockSend.mock.calls.at(-1);
+  if (call === undefined) throw new Error("nothing sent");
+  return call[0];
+}
+
+describe("useComposerSend", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    mockIsStreaming = false;
+    mockSend.mockResolvedValue(undefined);
+    useChatBusyStore.setState(useChatBusyStore.getInitialState());
+  });
+
+  describe("send", () => {
+    it("sends the trimmed draft with its ready files and the search flag", () => {
+      const { result } = render(args({ attachments: [attachment("a", "ready")], isWebSearchOn: true }));
+      act(() => result.current.send());
+      expect(mockSend).toHaveBeenCalledTimes(1);
+      expect(lastInput()).toMatchObject({ text: "hello", webSearch: true, attachments: [attachment("a", "ready")] });
+    });
+
+    it("clears the field and the files only once the turn is persisted", () => {
+      const { result } = render();
+      act(() => result.current.send());
+      expect(mockSetText).not.toHaveBeenCalled();
+      act(() => lastInput().onPersisted?.());
+      expect(mockSetText).toHaveBeenCalledWith("");
+      expect(mockClear).toHaveBeenCalledTimes(1);
+    });
+
+    it("sends once, however often it is tapped before the send settles", async () => {
+      let settle: () => void = () => undefined;
+      mockSend.mockReturnValueOnce(new Promise<void>((resolve) => (settle = resolve)));
+      const { result } = render();
+      act(() => {
+        result.current.send();
+        result.current.send();
+      });
+      expect(mockSend).toHaveBeenCalledTimes(1);
+      await act(async () => settle());
+      act(() => result.current.send());
+      expect(mockSend).toHaveBeenCalledTimes(2);
+    });
+
+    it("refuses an empty draft, a missing model, an invalid file or files that overflow the request", () => {
+      const cases: Partial<UseComposerSendArgs>[] = [
+        { text: "   " },
+        { hasModel: false },
+        { attachments: [attachment("a", "invalid")] },
+        { attachments: [{ ...attachment("a", "ready"), sizeBytes: Number.MAX_SAFE_INTEGER }] },
+      ];
+      for (const overrides of cases) {
+        const { result } = render(args(overrides));
+        expect(result.current.isSendEnabled).toBe(false);
+        act(() => result.current.send());
+      }
+      expect(mockSend).not.toHaveBeenCalled();
+    });
+
+    it("waits for a photo being prepared, then sends once it is ready", () => {
+      const { result, rerender } = render(args({ attachments: [attachment("a", "preparing")] }));
+      expect(result.current.isSendEnabled).toBe(true);
+      act(() => result.current.send());
+      expect(mockSend).not.toHaveBeenCalled();
+      rerender(args({ attachments: [attachment("a", "ready")] }));
+      expect(mockSend).toHaveBeenCalledTimes(1);
+    });
+
+    it("drops a queued send when the chat changes", () => {
+      const { result, rerender } = render(args({ attachments: [attachment("a", "preparing")] }));
+      act(() => result.current.send());
+      rerender(args({ chatId: asChatId("chat-2"), attachments: [attachment("a", "preparing")] }));
+      rerender(args({ chatId: asChatId("chat-2"), attachments: [attachment("a", "ready")] }));
+      expect(mockSend).not.toHaveBeenCalled();
+    });
+
+    it("sends an edit to its owner instead of a new turn", () => {
+      const { result } = render(args({ editingId: asMessageId(3), text: " reworded " }));
+      act(() => result.current.send());
+      expect(mockEditSend).toHaveBeenCalledWith(asMessageId(3), "reworded");
+      expect(mockSend).not.toHaveBeenCalled();
+    });
+  });
+
+  // The conversation's busy rule: a running reply turns the button into stop; a starting Continue or a branch being
+  // copied holds every new turn back.
+  describe("busy", () => {
+    it.each(["continue", "fork"] as const)("refuses a send while a %s is pending in this chat", (kind: PendingRewrite) => {
+      act(() => useChatBusyStore.getState().begin(kind, CHAT));
+      const { result } = render();
+      act(() => result.current.send());
+      act(() => result.current.submit());
+      expect(mockSend).not.toHaveBeenCalled();
+      expect(mockSetText).not.toHaveBeenCalled();
+      act(() => useChatBusyStore.getState().end(kind, CHAT));
+      act(() => result.current.send());
+      expect(mockSend).toHaveBeenCalledTimes(1);
+    });
+
+    it("a pending rewrite in another chat holds nothing back", () => {
+      act(() => useChatBusyStore.getState().begin("continue", asChatId("chat-2")));
+      const { result } = render();
+      act(() => result.current.send());
+      expect(mockSend).toHaveBeenCalledTimes(1);
+    });
+
+    it("a send queued behind a photo waits out a reply or a Continue that started meanwhile, then goes", () => {
+      const { result, rerender } = render(args({ attachments: [attachment("a", "preparing")] }));
+      act(() => result.current.send());
+      mockIsStreaming = true;
+      rerender(args({ attachments: [attachment("a", "ready")] }));
+      expect(mockAbort).not.toHaveBeenCalled();
+      expect(mockSend).not.toHaveBeenCalled();
+      mockIsStreaming = false;
+      act(() => useChatBusyStore.getState().begin("continue", CHAT));
+      rerender(args({ attachments: [attachment("a", "ready")] }));
+      expect(mockSend).not.toHaveBeenCalled();
+      act(() => useChatBusyStore.getState().end("continue", CHAT));
+      expect(mockSend).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("stop", () => {
+    it("stops the running reply from the button, never from Return", () => {
+      mockIsStreaming = true;
+      const { result } = render();
+      expect(result.current.isStopMode).toBe(true);
+      act(() => result.current.submit());
+      expect(mockAbort).not.toHaveBeenCalled();
+      act(() => result.current.send());
+      expect(mockAbort).toHaveBeenCalledTimes(1);
+      expect(mockSend).not.toHaveBeenCalled();
+    });
+
+    it("stops from the hardware keyboard only while a reply runs", () => {
+      const { rerender } = render();
+      act(() => mockKeyListener?.("stopReply"));
+      expect(mockAbort).not.toHaveBeenCalled();
+      mockIsStreaming = true;
+      rerender(args());
+      act(() => mockKeyListener?.("stopReply"));
+      expect(mockAbort).toHaveBeenCalledTimes(1);
+    });
+
+    it("lets an edit replace the running reply instead of stopping it", () => {
+      mockIsStreaming = true;
+      const { result } = render(args({ editingId: asMessageId(3) }));
+      expect(result.current.isStopMode).toBe(false);
+      act(() => result.current.send());
+      expect(mockAbort).not.toHaveBeenCalled();
+      expect(mockEditSend).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("gives the failed-send toast a Try Again that sends what the field holds now", () => {
+    const { rerender } = render(args({ text: "first" }));
+    rerender(args({ text: "second" }));
+    act(() => useComposerRestoreStore.getState().sendAgain(CHAT));
+    expect(lastInput().text).toBe("second");
+  });
+});

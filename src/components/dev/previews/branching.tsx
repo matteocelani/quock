@@ -5,7 +5,7 @@ import React, { useEffect, useState } from "react";
 import { ChatHome } from "@/components/chat/ChatHome";
 import { LaterTurnsSheet } from "@/components/chat/LaterTurnsSheet";
 import { seedChat } from "@/components/dev/previews/chatSeed";
-import { FloatingHeader } from "@/components/layout/FloatingHeader";
+import { ChatHeader } from "@/components/chat/ChatHeader";
 import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import type { DbChat, DbMessage, DbMessageSource, MessageRole } from "@/lib/db/types";
 import { useToast } from "@/lib/hooks/useToast";
@@ -97,7 +97,7 @@ function SeededChat({ chatId, turns, parent, sources, children }: SeededChatProp
   return (
     <>
       <ChatHome chatId={chatId} shouldOpenAtStart />
-      <FloatingHeader chatId={chatId} onNewChat={noop} />
+      <ChatHeader chatId={chatId} onNewChat={noop} />
       {children}
     </>
   );
@@ -184,7 +184,7 @@ export const previews: Record<string, () => React.ReactElement> = {
       ]}
     >
       <LaterTurnsSheet
-        visible
+        isOpen
         copy={laterTurnsCopy("retry")}
         onDeleteLater={noop}
         onBranch={noop}
@@ -216,7 +216,7 @@ export const previews: Record<string, () => React.ReactElement> = {
     >
       <EditingOlderMessage />
       <LaterTurnsSheet
-        visible
+        isOpen
         copy={laterTurnsCopy("edit")}
         onDeleteLater={noop}
         onBranch={noop}

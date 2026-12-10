@@ -1,4 +1,4 @@
-// Toast queue as a volatile Zustand store. Replaces the previous `<ToastProvider>` Context wiring — the viewport (rendered in `_layout.tsx`) now reads the queue selectively, and call sites push via `useToast()`. Auto-dismiss timers live in a module-level Map so they survive React tree changes but never leak across stores.
+// Toast queue as a volatile Zustand store. Replaces the previous `<ToastProvider>` Context wiring — the app root (`_layout.tsx`) reads the queue and hands it to the window's OverlayHost, and call sites push via `useToast()`. Auto-dismiss timers live in a module-level Map so they survive React tree changes but never leak across stores.
 
 import { create } from "zustand";
 import {
@@ -7,18 +7,9 @@ import {
   TOAST_INFO_DURATION_MS,
   TOAST_UNDO_DURATION_MS,
 } from "@/lib/constants/magic-numbers";
+import type { ToastAction, ToastGlyph, ToastHaptic, ToastItem, ToastTone } from "@/lib/types/toast";
 
-export type ToastTone = "info" | "success" | "warning" | "error";
-// A glyph that names the toast's subject instead of its tone (the bell on the notifications ask).
-export type ToastGlyph = "bellRing";
-// The haptic a toast plays as it lands: errors play Error, partial losses and refused limits play Warning.
-export type ToastHaptic = "warning" | "error";
-
-// A trailing button on the capsule (Undo, Try Again); the toast only takes taps when it has one.
-export interface ToastAction {
-  label: string;
-  onPress: () => void;
-}
+export type { ToastAction, ToastGlyph, ToastHaptic, ToastItem, ToastTone };
 
 export interface ToastOptions {
   title: string;
@@ -28,17 +19,6 @@ export interface ToastOptions {
   action?: ToastAction;
   icon?: ToastGlyph;
   // Defaults from the tone; a refused limit (an info toast) asks for Warning itself.
-  haptic?: ToastHaptic;
-}
-
-export interface ToastItem {
-  id: number;
-  title: string;
-  description?: string;
-  tone: ToastTone;
-  duration: number;
-  action?: ToastAction;
-  icon?: ToastGlyph;
   haptic?: ToastHaptic;
 }
 

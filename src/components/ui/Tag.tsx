@@ -16,7 +16,7 @@ export interface TagProps {
 
 export function Tag({ label, variant = "fill" }: TagProps): React.ReactElement {
   const colors = useThemeColors();
-  const layout = componentLayout.tag[useIsLargeText() ? "large" : "regular"];
+  const layout = useIsLargeText() ? componentLayout.tag.ax : componentLayout.tag;
   const isOutline = variant === "outline";
   return (
     <View
