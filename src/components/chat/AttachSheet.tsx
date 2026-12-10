@@ -110,7 +110,8 @@ export function AttachPanel({
         allowsMultipleSelection: true,
         // Remaining slots only — never 0 (guarded above); expo-image-picker treats selectionLimit 0 as UNLIMITED.
         selectionLimit: remaining,
-        quality: 0.85,
+        // No `quality`: below 1 the picker decodes and re-encodes every full-size photo before it returns (seconds for a
+        // few photos, with no tile on screen). The preparing tile's own downscale already recompresses.
         // iPhone photos are HEIC; the Ollama Cloud gateway sniffs the bytes and rejects HEIC as
         // "application/octet-stream". 'compatible' makes iOS transcode to JPEG so the gateway accepts it.
         preferredAssetRepresentationMode:
