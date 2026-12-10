@@ -46,6 +46,8 @@ export interface MenuLayerProps {
   // Its own window, for a menu opened from inside a panel that clips or sits under other layers.
   isModal?: boolean;
   onClose: () => void;
+  // After the exit, once the layer (and with isModal its window) has gone.
+  onClosed?: () => void;
   testID?: string;
 }
 
@@ -75,9 +77,9 @@ export function placeMenu(
   return { top: Math.max(bounds.top, Math.min(below + previewShift, bounds.bottom - height)), isFlipped: false, previewShift };
 }
 
-type Shown = Omit<MenuLayerProps, "isOpen" | "isModal" | "onClose" | "testID">;
+type Shown = Omit<MenuLayerProps, "isOpen" | "isModal" | "onClose" | "onClosed" | "testID">;
 
-export function MenuLayer({ isOpen, isModal = false, onClose, testID, ...content }: MenuLayerProps): React.ReactElement | null {
+export function MenuLayer({ isOpen, isModal = false, onClose, onClosed, testID, ...content }: MenuLayerProps): React.ReactElement | null {
   const { resolved } = useTheme();
   const colors = useThemeColors();
   // Menus stay on the display: the window less the Duo's rail.
@@ -113,6 +115,12 @@ export function MenuLayer({ isOpen, isModal = false, onClose, testID, ...content
       cancelAnimation(progress);
     };
   }, [isOpen, progress, unmount]);
+  // An effect, so it runs after the commit that took the window down, not in the same one.
+  const wasMountedRef = useRef<boolean>(isMounted);
+  useEffect(() => {
+    if (wasMountedRef.current && !isMounted) onClosed?.();
+    wasMountedRef.current = isMounted;
+  }, [isMounted, onClosed]);
   // A Modal takes the hardware back itself; an inline layer has to, or back would pop the route under the menu.
   useEffect(() => {
     if (!isOpen || isModal) return;
