@@ -1,6 +1,6 @@
 // The conversation screen: the chat's turns, Home when it has none, and the composer, wired into ChatScreen's slots.
 
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, type View } from "react-native";
 import { BranchBanner } from "@/components/chat/BranchBanner";
@@ -69,9 +69,12 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
     if (data !== undefined) hadChatRef.current = true;
   }, [data]);
   const isUnavailable = chatGone && !hadChatRef.current;
-  useEffect(() => {
-    if (chatGone && hadChatRef.current) router.replace("/c");
-  }, [chatGone, router]);
+  // On focus only: a chat cleared from Settings redirects when the user comes back, not by yanking them out of Settings.
+  useFocusEffect(
+    useCallback(() => {
+      if (chatGone && hadChatRef.current) router.replace("/c");
+    }, [chatGone, router]),
+  );
   const messages = data?.messages ?? [];
   const actions = useConversationActions({ chatId, messages });
   const { isStreaming, isForking, canWebSearch, rewrite, deepDive, webSearch, deepDiveUnit, webSearchUnit } = actions;
