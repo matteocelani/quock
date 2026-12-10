@@ -25,6 +25,8 @@ export interface ChatRowMenuProps {
   // Null while closed; the last target stays drawn through the fade-out.
   target: ChatRowMenuTarget | null;
   onClose: () => void;
+  // Once the menu's window has gone, for an action that opens a window of its own.
+  onClosed: () => void;
   onPin: () => void;
   onRename: () => void;
   onShare: () => void;
@@ -33,7 +35,7 @@ export interface ChatRowMenuProps {
 
 const NO_FRAME: ChatRowFrame = { x: 0, y: 0, width: 0, height: 0 };
 
-export function ChatRowMenu({ target, onClose, onPin, onRename, onShare, onDelete }: ChatRowMenuProps): React.ReactElement | null {
+export function ChatRowMenu({ target, onClose, onClosed, onPin, onRename, onShare, onDelete }: ChatRowMenuProps): React.ReactElement | null {
   const layout = componentLayout.drawer;
   const frame = target?.frame ?? NO_FRAME;
   const liftedHeight = Math.max(frame.height, layout.previewMinHeight);
@@ -74,6 +76,7 @@ export function ChatRowMenu({ target, onClose, onPin, onRename, onShare, onDelet
         [{ label: CHAT_COMMANDS.delete.label, icon: Trash2, onPress: onDelete, tone: "destructive" }],
       ]}
       onClose={onClose}
+      onClosed={onClosed}
       testID="chat-row-menu"
     />
   );

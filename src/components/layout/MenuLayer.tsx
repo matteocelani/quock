@@ -33,8 +33,6 @@ export interface MenuLayerProps {
   isOpen: boolean;
   // The source in window points: the menu opens from its bottom edge, or ends at its top edge when flipped above.
   anchor: AnchorRect;
-  // "cover" grows the menu over the source itself (a pull-down from a value) instead of under it.
-  placement?: "below" | "cover";
   gap?: number;
   edge: MenuEdge;
   sections: readonly MenuSection[];
@@ -46,6 +44,8 @@ export interface MenuLayerProps {
   // Its own window, for a menu opened from inside a panel that clips or sits under other layers.
   isModal?: boolean;
   onClose: () => void;
+  // After the exit, once the layer (and with isModal its window) has gone.
+  onClosed?: () => void;
   testID?: string;
 }
 
@@ -60,13 +60,8 @@ export function placeMenu(
   anchor: AnchorRect,
   height: number,
   gap: number,
-  placement: "below" | "cover",
   bounds: { top: number; bottom: number },
 ): Placement {
-  if (placement === "cover") {
-    if (anchor.top + height <= bounds.bottom) return { top: anchor.top, isFlipped: false, previewShift: 0 };
-    return { top: Math.max(bounds.top, anchor.bottom - height), isFlipped: true, previewShift: 0 };
-  }
   const below = anchor.bottom + gap;
   if (below + height <= bounds.bottom) return { top: below, isFlipped: false, previewShift: 0 };
   const above = anchor.top - gap - height;
@@ -75,9 +70,9 @@ export function placeMenu(
   return { top: Math.max(bounds.top, Math.min(below + previewShift, bounds.bottom - height)), isFlipped: false, previewShift };
 }
 
-type Shown = Omit<MenuLayerProps, "isOpen" | "isModal" | "onClose" | "testID">;
+type Shown = Omit<MenuLayerProps, "isOpen" | "isModal" | "onClose" | "onClosed" | "testID">;
 
-export function MenuLayer({ isOpen, isModal = false, onClose, testID, ...content }: MenuLayerProps): React.ReactElement | null {
+export function MenuLayer({ isOpen, isModal = false, onClose, onClosed, testID, ...content }: MenuLayerProps): React.ReactElement | null {
   const { resolved } = useTheme();
   const colors = useThemeColors();
   // Menus stay on the display: the window less the Duo's rail.
@@ -113,6 +108,12 @@ export function MenuLayer({ isOpen, isModal = false, onClose, testID, ...content
       cancelAnimation(progress);
     };
   }, [isOpen, progress, unmount]);
+  // An effect, so it runs after the commit that took the window down, not in the same one.
+  const wasMountedRef = useRef<boolean>(isMounted);
+  useEffect(() => {
+    if (wasMountedRef.current && !isMounted) onClosed?.();
+    wasMountedRef.current = isMounted;
+  }, [isMounted, onClosed]);
   // A Modal takes the hardware back itself; an inline layer has to, or back would pop the route under the menu.
   useEffect(() => {
     if (!isOpen || isModal) return;
@@ -131,7 +132,7 @@ export function MenuLayer({ isOpen, isModal = false, onClose, testID, ...content
   }));
   if (!isMounted) return null;
   const height = measuredHeight ?? estimateMenuHeight(shown.sections, shown.title !== undefined);
-  const { top, isFlipped, previewShift } = placeMenu(shown.anchor, height, shown.gap ?? M.previewGap, shown.placement ?? "below", {
+  const { top, isFlipped, previewShift } = placeMenu(shown.anchor, height, shown.gap ?? M.previewGap, {
     top: display.y + insets.top,
     bottom: display.y + display.height - insets.bottom,
   });

@@ -57,10 +57,11 @@ function spokenRow(entry: CloudEntry): string {
     .join(", ");
 }
 
-function SelectedCheck(): React.ReactElement {
+// The slot is kept on every row, so the selected one lines its facts up with the rest instead of shifting them left.
+function SelectedCheck({ isSelected }: { isSelected: boolean }): React.ReactElement {
   return (
     <View style={{ width: iconSize.lg, alignItems: "flex-end" }}>
-      <Icon icon={Check} size="lg" tone="accent" stroke="strong" />
+      {isSelected ? <Icon icon={Check} size="lg" tone="accent" stroke="strong" /> : null}
     </View>
   );
 }
@@ -105,7 +106,7 @@ export function CloudRow({ entry, isSelected, isFirst, query = "", onPress }: Cl
         </Text>
       ) : null}
       {entry.usage !== null ? <UsageMeter tier={entry.usage} size={isLarge ? "accessibility" : "regular"} /> : null}
-      {isSelected && !isLarge ? <SelectedCheck /> : null}
+      {isLarge ? null : <SelectedCheck isSelected={isSelected} />}
     </HStack>
   );
   const name = (
@@ -190,7 +191,7 @@ export function LocalSearchRow({
                   {detail}
                 </Text>
               ) : null}
-              {isSelected ? <SelectedCheck /> : null}
+              <SelectedCheck isSelected={isSelected} />
             </HStack>
           </HStack>
           {summary ? (

@@ -2464,10 +2464,6 @@
       "edgeInset": {
         "$type": "number",
         "$value": 12
-      },
-      "dropOffset": {
-        "$type": "number",
-        "$value": 12
       }
     },
     "actionSheet": {

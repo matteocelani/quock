@@ -14,7 +14,6 @@ import { ConfirmDialog } from "@/components/patterns/ConfirmDialog";
 import { MenuLayer } from "@/components/layout/MenuLayer";
 import { componentLayout } from "@/lib/design/tokens";
 import { useChats } from "@/modules/chat/hooks/useChats";
-import { useIsNewChat } from "@/modules/chat/hooks/useIsNewChat";
 import { useChatActions } from "@/modules/chat/hooks/useChatActions";
 import { CHAT_COMMANDS } from "@/modules/chat/hooks/useChatCommands";
 import { useChatRowActions } from "@/modules/chat/hooks/useChatRowActions";
@@ -45,7 +44,6 @@ export function ChatActionsMenu({ isOpen, chatId, onClose, onDeleted }: ChatActi
     cancelRename();
   }, [chatId, cancelRename]);
   const isPinned = chats?.find((c) => c.id === chatId)?.isPinned === true;
-  const isEmpty = useIsNewChat(chatId);
   const handlePin = useCallback((): void => {
     onClose();
     actions.setPinned(chatId, !isPinned);
@@ -73,18 +71,14 @@ export function ChatActionsMenu({ isOpen, chatId, onClose, onDeleted }: ChatActi
         anchor={{ top: capsuleTop, bottom: capsuleTop + header.orbHeight, left: 0, width: 0 }}
         gap={componentLayout.menu.nearGap}
         edge={{ right: header.sidePad }}
-        sections={
-          isEmpty
-            ? [[{ label: CHAT_COMMANDS.rename.label, icon: Pencil, onPress: handleRename }]]
-            : [
-                [
-                  { label: CHAT_COMMANDS.share.label, icon: ShareIcon, onPress: handleShare },
-                  { label: CHAT_COMMANDS.rename.label, icon: Pencil, onPress: handleRename },
-                  { label: CHAT_COMMANDS[isPinned ? "unpin" : "pin"].label, icon: isPinned ? PinOff : Pin, onPress: handlePin },
-                ],
-                [{ label: CHAT_COMMANDS.delete.label, icon: Trash2, onPress: handleDelete, tone: "destructive" }],
-              ]
-        }
+        sections={[
+          [
+            { label: CHAT_COMMANDS.share.label, icon: ShareIcon, onPress: handleShare },
+            { label: CHAT_COMMANDS.rename.label, icon: Pencil, onPress: handleRename },
+            { label: CHAT_COMMANDS[isPinned ? "unpin" : "pin"].label, icon: isPinned ? PinOff : Pin, onPress: handlePin },
+          ],
+          [{ label: CHAT_COMMANDS.delete.label, icon: Trash2, onPress: handleDelete, tone: "destructive" }],
+        ]}
         onClose={onClose}
         testID="chat-actions-menu"
       />

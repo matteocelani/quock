@@ -49,8 +49,8 @@ export const menu = {
   sideInset: 8,
 } as const;
 
-// The menu grows from the row's value and pulls inside its trailing edge.
-export const themeMenu = { width: 220, edgeInset: 12, dropOffset: 12 } as const;
+// The menu opens under the row's value and pulls inside its trailing edge.
+export const themeMenu = { width: 220, edgeInset: 12 } as const;
 
 // The dim spares the pressed block through a spread shadow around a rounded hole.
 export const excerptMenu = {

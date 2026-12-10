@@ -17,6 +17,7 @@
     { "id": "cohere", "label": "Cohere", "logo": "cohere-color", "prefixes": ["command"] },
     { "id": "reflection", "label": "Reflection AI", "logo": "reflection", "prefixes": ["beam"] },
     { "id": "cloudflare", "label": "Cloudflare", "logo": "cloudflare-color", "prefixes": ["clef"] },
-    { "id": "thinkingmachines", "label": "Thinking Machines Lab", "logo": null, "monogram": "TM", "prefixes": ["inkling"] }
+    { "id": "thinkingmachines", "label": "Thinking Machines Lab", "logo": null, "monogram": "TM", "prefixes": ["inkling"] },
+    { "id": "amazon", "label": "Amazon", "logo": null, "monogram": "A", "prefixes": ["ergo"] }
   ]
 }

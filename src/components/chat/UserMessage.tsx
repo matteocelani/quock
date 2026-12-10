@@ -41,6 +41,8 @@ export interface UserMessageProps {
   message: DbMessage;
   attachments?: DbAttachment[];
   onEdit?: (userMessageId: MessageId, newContent: string) => void;
+  // A web tool ran for this turn's reply; without it the row's own mark (set by the migration on older turns) stands.
+  hasReadWeb?: boolean;
 }
 
 // Sub-component so `useMemo` can host the data-URI fallback per chip mount.
@@ -77,8 +79,11 @@ function UserMessageImpl({
   message,
   attachments,
   onEdit,
+  hasReadWeb = message.hasReadWeb,
 }: UserMessageProps): React.ReactElement {
   const { isLarge } = useTextScale();
+  // Search is on by default, so the line names a search only when one ran.
+  const hasSearched = message.sentWithWebSearch && hasReadWeb;
   // Pages the app rendered from a PDF are hidden here: you attached one document, you see one document. They still
   // travel to the model, which is where they earn their keep.
   const picked = useMemo(
@@ -203,7 +208,7 @@ function UserMessageImpl({
         className="px-4 flex-row flex-wrap justify-end items-center"
         style={{ marginTop: componentLayout.thread.userActionsGap }}
       >
-        {message.sentWithWebSearch || message.sentWithThink ? (
+        {hasSearched || message.sentWithThink ? (
           // Information is plain text, never an icon: an icon in this row always means tap.
           <Text
             variant="caption1"
@@ -211,7 +216,7 @@ function UserMessageImpl({
             style={{ marginRight: componentLayout.messageActions.labelGap }}
           >
             {[
-              message.sentWithWebSearch ? "Web search" : null,
+              hasSearched ? "Web search" : null,
               message.sentWithThink ? "Thinking" : null,
             ]
               .filter(Boolean)

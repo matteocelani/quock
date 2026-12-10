@@ -40,6 +40,8 @@ describe("useChatRowActions", () => {
     const { result } = render();
     act(() => result.current.menu.open(CHAT, "frame"));
     act(() => result.current.menu.rename());
+    expect(result.current.rename.isOpen).toBe(false);
+    act(() => result.current.menu.onClosed());
     expect(result.current.rename).toMatchObject({ isOpen: true, value: "Kyoto trip" });
     act(() => result.current.rename.setValue("   "));
     expect(result.current.rename.isConfirmDisabled).toBe(true);
