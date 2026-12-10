@@ -1,25 +1,23 @@
 // A row of a grouped card: icon tile, title with an optional line under it, a plain value and a trailing accessory.
-// Screens reach it through the Row presets (patterns/Row.tsx); the geometry props below are theirs.
+// Screens reach it through the Row presets; RowFrame owns every preset's geometry and press surface.
 
 import React, { useContext, type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import clsx from "clsx";
 import { type LucideIcon } from "lucide-react-native";
 import ArrowUpRight from "lucide-react-native/icons/arrow-up-right";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import ChevronsUpDown from "lucide-react-native/icons/chevrons-up-down";
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { RowFrame, type RowFrameSize } from "@/components/patterns/RowFrame";
 import { RowSeparatorContext } from "@/components/patterns/Section";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
-import { Pressable } from "@/components/ui/Pressable";
 import { Text, type TextVariant, type TextWeight } from "@/components/ui/Text";
 import type { Tone } from "@/components/ui/vocabulary";
 import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { baseAnimationDurationMs, springEasing } from "@/lib/design/motion";
 import { withAlpha } from "@/lib/design/color";
-import { componentLayout, opacity, timingsNamed } from "@/lib/design/tokens";
+import { componentLayout, opacity } from "@/lib/design/tokens";
 
 // `muted` is an unavailable row that stays to give its reason: the title steps down to secondary.
 export type ListRowTone = Tone;
@@ -56,26 +54,20 @@ export interface ListRowProps {
   titleLines?: number;
   // Secondary text on the title line's right edge ("Custom"), for a row whose subtitle runs long.
   meta?: string;
-  // Lines the subtitle may take (default 2), and the air between the title and it (default 0).
+  // Lines the subtitle may take (default 2).
   subtitleLines?: number;
-  bodyGap?: number;
-  minHeight?: number;
-  padY?: number;
-  // The leading inset, for a row whose frame draws it at 14 (a sheet's rows); defaults to 16.
-  padLeft?: number;
-  // The title's style: body (default), headline (semibold body, a link row that leads a page) or subhead (semibold,
-  // the denser facts of How it works).
-  titleVariant?: ListRowTitleVariant;
+  preset?: "list" | "card" | "fact" | "sheet";
+  size?: RowFrameSize;
   testID?: string;
   accessibilityLabel?: string;
 }
 
-export type ListRowTitleVariant = "body" | "headline" | "subhead";
+type ListRowTitleVariant = "body" | "headline" | "subhead";
 const TITLE_TYPE: Record<ListRowTitleVariant, { variant: TextVariant; weight?: TextWeight }> = {
   body: { variant: "body" },
   headline: { variant: "headline" },
   subhead: { variant: "subhead", weight: "semibold" },
-};
+} as const;
 
 // design: 00-components.html#Components · Settings rows
 function ListRowImpl({
@@ -97,11 +89,8 @@ function ListRowImpl({
   titleLines = 1,
   meta,
   subtitleLines = 2,
-  bodyGap = 0,
-  minHeight,
-  padY,
-  padLeft,
-  titleVariant = "body",
+  preset = "list",
+  size = "md",
   testID,
   accessibilityLabel,
   ref,
@@ -110,8 +99,7 @@ function ListRowImpl({
   const { isLarge: isLargeText } = useTextScale();
   const layout = componentLayout.listSection;
   const ax = layout.ax;
-  // Half the separator on each side keeps a 52pt row centred and makes a taller one grow by the stroke.
-  const strokePad = useContext(RowSeparatorContext) ? layout.stroke / 2 : 0;
+  const hasSeparator = useContext(RowSeparatorContext);
   const tile = isLargeText ? ax.iconTile : layout.iconTile;
   const tileRadius = isLargeText ? ax.iconTileRadius : layout.iconTileRadius;
   const glyphScale = isLargeText ? ROW_ICON_SIZE_LARGE / ROW_ICON_SIZE : 1;
@@ -159,137 +147,54 @@ function ListRowImpl({
         </Text>
       </View>
     ) : null;
-  const belowTitle = isLargeText ? value : undefined;
-  const title = TITLE_TYPE[titleVariant];
-  const content = (
-    <HStack
-      style={{
-        minHeight: minHeight ?? layout.rowHeightRegular,
-        paddingVertical: (isLargeText ? ax.rowPadY : (padY ?? layout.rowPadY)) + strokePad,
-        paddingLeft: padLeft ?? layout.insetX,
-        paddingRight: layout.rowPadRight,
-        gap: isLargeText ? ax.rowGap : layout.rowGap,
-      }}
-    >
-      {leadingNode}
-      <View className="flex-1" style={{ minWidth: 0, gap: isLargeText ? Math.max(bodyGap, ax.bodyGap) : bodyGap }}>
-        <HStack justify="between" style={{ gap: layout.rowGap }}>
-          <Text
-            variant={title.variant}
-            weight={title.weight}
-            tone={tone}
-            className="shrink"
-            numberOfLines={isLargeText ? undefined : titleLines}
-          >
-            {label}
-          </Text>
-          {meta ? (
-            <Text variant="subhead" tone="muted">
-              {meta}
-            </Text>
-          ) : null}
-        </HStack>
-        {subtitleNode ??
-          (subtitle ? (
-            <Text variant="footnote" tone="muted" numberOfLines={isLargeText ? undefined : subtitleLines}>
-              {subtitle}
-            </Text>
-          ) : null)}
-        {belowTitle !== undefined ? (
-          badge !== null ? (
-            <View className="items-start">{badge}</View>
-          ) : (
-            <Text variant="subhead" tone="muted">
-              {belowTitle}
-            </Text>
-          )
-        ) : null}
-      </View>
-      {!isLargeText && badge !== null ? badge : null}
-      {!isLargeText && value !== undefined && badge === null ? (
-        <Text tone="muted" className="shrink" numberOfLines={1}>
-          {value}
-        </Text>
-      ) : null}
-      {trailing}
-      {accessoryNode}
-    </HStack>
+  const title = preset === "fact" ? TITLE_TYPE.subhead : preset === "card" && size !== "sm" ? TITLE_TYPE.headline : TITLE_TYPE.body;
+  const valueNode = value === undefined ? undefined : isLargeText ? (
+    badge !== null ? <View className="items-start">{badge}</View> : <Text variant="subhead" tone="muted">{value}</Text>
+  ) : (
+    badge ?? <Text tone="muted" className="shrink" numberOfLines={1}>{value}</Text>
   );
   // VoiceOver reads the row as one element: its title and subtitle, then the value ("Theme, System").
   const spokenLabel = accessibilityLabel ?? (subtitle ? `${label}, ${subtitle}` : label);
-  const spokenValue = value !== undefined ? { text: value } : undefined;
-  if (!onPress && !onLongPress) {
-    // A row with its own control (a switch, a link under the title) stays open so the control keeps its own focus.
-    if (trailing !== undefined || subtitleNode !== undefined)
-      return (
-        <View ref={ref} testID={testID}>
-          {content}
-        </View>
-      );
-    return (
-      <View
-        ref={ref}
-        testID={testID}
-        accessible
-        accessibilityLabel={spokenLabel}
-        accessibilityValue={spokenValue}
-      >
-        {content}
-      </View>
-    );
-  }
   return (
-    <HighlightPressable
+    <RowFrame
       ref={ref}
+      preset={preset}
+      size={size}
+      leading={leadingNode}
+      body={
+        <>
+          <HStack justify="between" style={{ gap: layout.rowGap }}>
+            <Text
+              variant={title.variant}
+              weight={title.weight}
+              tone={tone}
+              className="shrink"
+              numberOfLines={isLargeText ? undefined : titleLines}
+            >
+              {label}
+            </Text>
+            {meta ? <Text variant="subhead" tone="muted">{meta}</Text> : null}
+          </HStack>
+          {subtitleNode ??
+            (subtitle ? (
+              <Text variant="footnote" tone="muted" numberOfLines={isLargeText ? undefined : subtitleLines}>
+                {subtitle}
+              </Text>
+            ) : null)}
+        </>
+      }
+      value={valueNode}
+      trailing={<>{trailing}{accessoryNode}</>}
+      separator={hasSeparator ? "full" : "none"}
+      isSelected={isSelected}
       onPress={onPress}
       onLongPress={onLongPress}
+      isAccessible={trailing === undefined && subtitleNode === undefined}
       testID={testID}
       accessibilityLabel={spokenLabel}
-      accessibilityValue={spokenValue}
       accessibilityRole={accessory === "external" ? "link" : "button"}
-      accessibilityState={isSelected === undefined ? undefined : { selected: isSelected }}
-      highlightColor={colors.fillTertiary}
-    >
-      {content}
-    </HighlightPressable>
-  );
-}
-
-interface HighlightPressableProps {
-  onPress?: () => void;
-  onLongPress?: () => void;
-  testID?: string;
-  accessibilityLabel: string;
-  accessibilityValue?: { text: string };
-  accessibilityRole: "button" | "link";
-  accessibilityState?: { selected: boolean };
-  highlightColor: string;
-  children: ReactNode;
-  ref?: React.Ref<View>;
-}
-// Press cue of a settings table: the highlight fades in on touch and out on release, and the row never scales.
-function HighlightPressable({ highlightColor, children, ...press }: HighlightPressableProps): React.ReactElement {
-  const pressed = useSharedValue(0);
-  const animatedStyle = useAnimatedStyle(() => ({ opacity: pressed.value }));
-  return (
-    <Pressable
-      {...press}
-      scale={1}
-      onPressIn={(): void => {
-        pressed.value = withTiming(1, { duration: timingsNamed.press, easing: springEasing });
-      }}
-      onPressOut={(): void => {
-        pressed.value = withTiming(0, { duration: baseAnimationDurationMs, easing: springEasing });
-      }}
-    >
-      <View>
-        <Animated.View
-          pointerEvents="none"
-          style={[StyleSheet.absoluteFill, { backgroundColor: highlightColor }, animatedStyle]}
-        />
-        {children}
-      </View>
-    </Pressable>
+      accessibilityValue={value !== undefined ? { text: value } : undefined}
+    />
   );
 }
 
