@@ -136,7 +136,8 @@ count updates the ledger in the same commit.
 | --- | --- |
 | Import direction, views reading `lib/db`, modules importing UI, the module order | `node scripts/check-imports.cjs` |
 | react-native `Text` and `Pressable` (and gesture-handler's) outside `ui/`, its `Touchable*`, `Dimensions` and a default import anywhere; window, inset or `Platform` reads outside `lib/device` and `layout/`; `Modal` outside `layout/Presenter` | ESLint `no-restricted-imports` |
-| Hand-written patterns (styled `<Text>`, `flex-row` + `gap`, numeric `style`, `label` (#000) as an ink) | `node scripts/check-ledger.cjs` |
+| Hand-written patterns (styled `<Text>`, numeric `style`, `label` (#000) as an ink) | `node scripts/check-ledger.cjs` |
+| Hand-written `flex-row` + `gap` (hard at zero, with no ledger) | `node scripts/check-ledger.cjs` |
 | Files over 300 lines, device reads, `<Modal>` outside `Presenter`, copy that names a device | `node scripts/check-ledger.cjs` |
 | Every DESIGN.md device has a `resolveLayout` test case, named exactly as its DESIGN.md › Devices row | `node scripts/check-ledger.cjs` |
 | Unused design tokens; stale generated tokens; the screen catalogue | `design/scripts/check-tokens.cjs` · `export-tokens.cjs --check` · `catalogue.cjs --check` |
@@ -151,7 +152,7 @@ tool) except for the visible changes listed under Decisions. Status is updated h
 | P0 · Safety net | the guards above at today's counts; dead code out; dev previews out of the shipped bundle; shared share/rename logic; the two upward `ui/` imports and the six folder cycles fixed | done |
 | P1 · Device model | `src/lib/device/` with its table test; `DeviceProvider`; `useTextScale`; `ReadingColumn`; `deviceNoun()`; every window, inset, font-scale and Platform read on `lib/device` | done |
 | P2 · Atoms | `Text`, `Heading`, `Label`, `Stack`, `HStack`, `Icon`; one vocabulary; `ui/` re-tiered; codemods over feature code (styled Text 124 → 0) | done |
-| P3 · Components | `patterns/`: `StateView`, `AsyncContent`, `Skeleton`, `ActionSheet`, `Row` presets, `Chip`, `InlineNote`, `Link`, `OrbButton` (done) · adoption at every site (in progress: the pattern ledger still holds the hand-written `flex-row` + `gap` and numeric `style` sites) | in progress |
+| P3 · Components | `patterns/`: `StateView`, `AsyncContent`, `Skeleton`, `ActionSheet`, `Row` presets, `Chip`, `InlineNote`, `Link`, `OrbButton` (done) · adoption at every site (in progress: the pattern ledger still holds the numeric `style` sites; hand-written `flex-row` + `gap` is hard at zero) | in progress |
 | P4 · Layouts and logic | `ChatScreen` + `useConversationActions`; `ui.store` split into per-window `shell` and `overlay` stores; the `ScrollPage` family (`SettingsPage`, `OnboardingPage`, `SheetPage`); `OverlayHost` + `Presenter`; `AppShell` | done |
 | P5 · Devices | iPad (`supportsTablet`, form-sheet Settings), then iPhone Duo (pose, fold, rail), then Mac (menu bar, hover, commands). `resolveLayout` already models every DESIGN.md device; `DeviceProvider` still reports a flat pose and `supportsTablet` is false | next |
 
