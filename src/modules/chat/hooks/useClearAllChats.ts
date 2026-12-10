@@ -24,9 +24,7 @@ export function useClearAllChats(): UseClearAllChatsResult {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.chats() });
-      // Reset, not remove: a removed query strands a still-mounted chat screen on its stale data, while a reset
-      // refetches it into "Chat not found", which sends that screen Home.
-      void queryClient.resetQueries({ queryKey: queryKeys.chatRoot() });
+      queryClient.removeQueries({ queryKey: queryKeys.chatRoot() });
       // Clearing this account's chats shrinks the device-wide total shown on the "clear all data" row.
       queryClient.invalidateQueries({ queryKey: queryKeys.deviceStorage() });
     },

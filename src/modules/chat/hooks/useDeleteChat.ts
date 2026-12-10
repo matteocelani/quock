@@ -36,8 +36,8 @@ export function useDeleteChat(): UseMutationResult<void, Error, ChatId> {
       return { previous };
     },
     onSuccess: (_data, id) => {
-      // After the row is gone, so a screen still showing the chat refetches into "Chat not found" and goes Home.
-      void queryClient.resetQueries({ queryKey: queryKeys.chat(id) });
+      // Dropped only once the row is gone: an open screen re-reads on removal (useChat) and must find it missing.
+      queryClient.removeQueries({ queryKey: queryKeys.chat(id) });
     },
     onError: (_error, _id, context) => {
       if (context?.previous) {
