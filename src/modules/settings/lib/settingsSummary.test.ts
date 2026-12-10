@@ -37,4 +37,8 @@ describe("settingsSummary", () => {
       "My chats use 48 KB; all chats on this iPhone use 212 KB. This can’t be undone.",
     );
   });
+
+  it("says one size when every chat on the device is the user's", () => {
+    expect(formatClearChatsMessage(48 * 1024, 48 * 1024)).toBe("Your chats use 48 KB. This can’t be undone.");
+  });
 });
