@@ -36,7 +36,8 @@ export function useDeleteDeviceData(): UseDeleteDeviceDataResult {
       clearAttachmentBase64Cache();
       // Every account's chats are gone, so drop every chat cache + the storage figure.
       queryClient.removeQueries({ queryKey: queryKeys.chats() });
-      queryClient.removeQueries({ queryKey: queryKeys.chatRoot() });
+      // Reset, not remove, so a still-mounted chat screen refetches into "Chat not found" instead of keeping stale turns.
+      void queryClient.resetQueries({ queryKey: queryKeys.chatRoot() });
       queryClient.removeQueries({ queryKey: queryKeys.deviceStorage() });
     },
   });

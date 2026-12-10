@@ -33,9 +33,11 @@ export function useDeleteChat(): UseMutationResult<void, Error, ChatId> {
           previous.filter((c) => c.id !== id),
         );
       }
-      // Drops the per-chat cache so navigations don't render a stale entry.
-      queryClient.removeQueries({ queryKey: queryKeys.chat(id) });
       return { previous };
+    },
+    onSuccess: (_data, id) => {
+      // After the row is gone, so a screen still showing the chat refetches into "Chat not found" and goes Home.
+      void queryClient.resetQueries({ queryKey: queryKeys.chat(id) });
     },
     onError: (_error, _id, context) => {
       if (context?.previous) {

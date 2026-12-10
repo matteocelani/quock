@@ -3,7 +3,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { onKeyCommand } from "@/lib/composerIntake/composerIntake";
+import { sendFailedToast } from "@/lib/hooks/toastCatalog";
 import { useHaptics } from "@/lib/hooks/useHaptics";
+import { useToast } from "@/lib/hooks/useToast";
 import type { ChatId, MessageId } from "@/lib/types/ids";
 import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
 import { useSendMessage } from "@/modules/chat/hooks/useSendMessage";
@@ -51,6 +53,7 @@ export function useComposerSend({
   onClearAttachments,
 }: UseComposerSendArgs): ComposerSend {
   const haptics = useHaptics();
+  const toast = useToast();
   const isStreaming = useIsStreaming(chatId);
   const { send: sendMessage, abort } = useSendMessage(chatId);
   const isEditing = editingId !== null;
@@ -87,19 +90,22 @@ export function useComposerSend({
     }
     haptics.light();
     sendingRef.current = true;
+    let isPersisted = false;
     // Thinking is decided in useSendMessage from the chat's own preference; web search is sticky across messages.
     void sendMessage({
       text: text.trim(),
       attachments: attachments.filter((a) => a.status === "ready"),
       webSearch: isWebSearchOn,
       onPersisted: () => {
+        isPersisted = true;
         setText("");
         onClearAttachments();
       },
     })
       .catch((err: unknown) => {
-        // Every failure lands on the turn as status 'error' with neutral copy (App Store 3.1.1); warn keeps LogBox quiet.
+        // A persisted turn shows its failure on the row; one that never landed (its chat deleted) has no row, so say it.
         console.warn("useComposerSend: send failed", err);
+        if (!isPersisted) toast(sendFailedToast((): void => useComposerRestoreStore.getState().sendAgain(chatId)));
       })
       .finally(() => {
         sendingRef.current = false;
@@ -121,6 +127,7 @@ export function useComposerSend({
     sendMessage,
     setText,
     text,
+    toast,
   ]);
   // A queued send belongs to the chat it was made in.
   useEffect(() => setIsSendQueued(false), [chatId]);
