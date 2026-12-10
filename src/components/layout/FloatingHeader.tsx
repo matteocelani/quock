@@ -84,7 +84,7 @@ export interface FloatingHeaderViewProps {
   isOnDevice: boolean;
   // Apple Intelligence takes its sparkles in place of the on-device glyph (72 spec).
   isAppleIntelligence?: boolean;
-  // This chat is empty (Home): New chat is dimmed, since the chat you are in is already new.
+  // This chat is empty (Home): New chat is dimmed, since the chat you are in is already new, and More has nothing to act on.
   isNewChat: boolean;
   // No chat to act on yet (one is being created).
   isChatPending: boolean;
@@ -122,7 +122,7 @@ export function FloatingHeaderView({
   // model tag has none and is cut instead.
   const hasWordBreak = modelName !== null && /\s/.test(modelName.trim());
   const isNewChatOff = isChatPending || isNewChat;
-  const isMoreOff = isChatPending || hasNoChat;
+  const isMoreOff = isChatPending || hasNoChat || isNewChat;
   return (
     <View
       // `box-none` lets taps fall through to the MessageList wherever an orb isn't covering the screen.
