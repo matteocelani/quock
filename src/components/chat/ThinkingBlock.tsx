@@ -103,7 +103,6 @@ interface StepRowProps {
   isLive: boolean;
   onToggle: () => void;
 }
-
 // design: 20-conversation.html#Conversation · thinking expanded
 function StepRow({
   step,
@@ -137,6 +136,7 @@ function StepRow({
   return (
     <AnimatedHStack
       gap={layout.markGap}
+      align="stretch"
       style={arriveStyle}
       testID="thinking-step"
     >
