@@ -1,4 +1,4 @@
-// Settings → Theme pull-down: System, Light, Dark with a check on the current one. It grows from the value, above it when there is no room below.
+// Settings → Theme pull-down: System, Light, Dark with a check on the current one. It opens under the value, above it when there is no room below.
 
 // design: 50-settings.html#Settings · theme menu
 
@@ -35,9 +35,8 @@ export function ThemeMenu({ isOpen, anchor, mode, onSelect, onClose }: ThemeMenu
   return (
     <MenuLayer
       isOpen={isOpen}
-      // Grown from the value: inset from the row's top, or ending inset from its bottom when flipped above.
-      anchor={{ ...anchor, top: anchor.top + menu.dropOffset, bottom: anchor.bottom - menu.dropOffset }}
-      placement="cover"
+      // Below the row like an iOS pull-down, or above it when the display runs out, never over the value it changes.
+      anchor={anchor}
       edge={{ right: windowWidth - (anchor.left + anchor.width) + menu.edgeInset }}
       width={menu.width}
       sections={[
