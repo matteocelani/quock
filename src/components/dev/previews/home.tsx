@@ -306,6 +306,8 @@ function seedRow(chatId: ChatId, id: number, turn: SeedTurn): DbMessage {
     thinkingTimeStart: thinkingStart,
     thinkingTimeEnd: thinkingStart === null ? null : thinkingStart + (turn.thinkingSeconds ?? 0) * 1000,
     sentWithWebSearch: turn.sentWithWebSearch ?? false,
+    // The frames draw a search that ran, so the user row carries the mark the app reads for one.
+    hasReadWeb: turn.sentWithWebSearch ?? false,
     sentWithThink: turn.sentWithThink ?? false,
     webSearchFailed: turn.webSearchFailed ?? false,
   };

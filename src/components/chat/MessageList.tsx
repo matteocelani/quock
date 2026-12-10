@@ -27,6 +27,7 @@ import {
 import { UserMessage } from "@/components/chat/UserMessage";
 import { SearchHitHighlight } from "@/components/chat/SearchHitHighlight";
 import { markSearchTerm } from "@/modules/chat/lib/markSearchTerm";
+import { hasTurnReadWeb } from "@/modules/chat/lib/turnReadWeb";
 import type { SearchHitTarget } from "@/modules/chat/types";
 
 // Lets the composer drive scroll-to-latest while OWNING the floating button itself — the button rides the composer's keyboard lift, so it lives there, not here.
@@ -122,9 +123,7 @@ function MessageListInner(
         isLast && item.role === "assistant" && isStreaming;
       if (item.role === "user") {
         const rowAttachments = attachmentsByMessage?.get(item.id);
-        const props: React.ComponentProps<typeof UserMessage> = {
-          message: item,
-        };
+        const props: React.ComponentProps<typeof UserMessage> = { message: item, hasReadWeb: hasTurnReadWeb(messages, index) };
         if (rowAttachments !== undefined) props.attachments = rowAttachments;
         if (onEdit !== undefined) props.onEdit = onEdit;
         return <ReadingColumn surface="thread">{markHit(item, <UserMessage {...props} />)}</ReadingColumn>;
