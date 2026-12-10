@@ -67,7 +67,8 @@ function messageOf(chatId: ChatId, id: number, spec: TurnSpec): DbMessage {
     webSearchFailed: false,
     sentWithThink: spec.sentWithThink ?? false,
     sentWithWebSearch: spec.sentWithWebSearch ?? false,
-    hasReadWeb: false,
+    // The frames draw a search that ran, so the user row carries the mark the app reads for one.
+    hasReadWeb: spec.sentWithWebSearch ?? false,
     versionIndex: spec.versionIndex ?? 0,
     versionCount: spec.versionCount ?? 1,
   };

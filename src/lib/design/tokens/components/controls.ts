@@ -117,10 +117,11 @@ export const glassBar = {
   anchorGap: 8,
   pageWidth: 38,
   pageIcon: 17,
-  // The menu reads through more than the orb, hence 0.70 against the orb's 0.90.
+  // A pushed page's frosted nav band (ScrollPage "bar"). Dark tints with the black page, as the chat header's edge
+  // does: the grey glass read as a lighter strip over it.
   tint: {
     light: "rgba(255,255,255,0.70)",
-    dark: "rgba(58,58,60,0.70)",
+    dark: "rgba(0,0,0,0.70)",
   },
 } as const;
 
