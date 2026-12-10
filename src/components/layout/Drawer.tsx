@@ -44,9 +44,6 @@ export function Drawer({
   // 0 closed, 1 open: the panel and the scrim ride it, so a drag moves both. isOpen stays the one truth at rest.
   const progress = useSharedValue<number>(isOpen ? 1 : 0);
   const startProgress = useSharedValue<number>(0);
-  // A closed drawer only answers a pull that STARTED at the left edge, otherwise every horizontal swipe in the chat
-  // would drag the screen sideways.
-  const isTracking = useSharedValue<boolean>(false);
 
   // A release already started its own spring, so the state flip it causes must not restart the animation as a curve.
   const isSettlingFromGesture = useRef<boolean>(false);
@@ -91,19 +88,24 @@ export function Drawer({
 
   const pan = Gesture.Pan()
     .enabled(!isPinned)
-    .activeOffsetX([-drawer.activateX, drawer.activateX])
+    // Open, only a pull toward the leading edge closes; closed, only a pull away from it opens. A row's own swipe
+    // activates sooner and wins on the row, and a vertical scroll fails the pull first.
+    .activeOffsetX(isOpen ? -drawer.activateX : drawer.activateX)
     .failOffsetY([-drawer.failY, drawer.failY])
-    .onBegin((e) => {
-      // Edge-anchored on both sides: left edge pulls the page in, right edge pushes it back. Anywhere else belongs to
-      // whatever is under the finger — a chat row's own swipe, a scroll — which a page-wide pan would steal.
-      isTracking.value =
-        progress.value > 0
-          ? e.x >= panelWidth - drawer.edgeWidth
-          : e.x <= drawer.edgeWidth;
+    .onTouchesDown((e, manager) => {
+      // A closed drawer only answers a pull that starts at the leading edge, or every horizontal swipe in the chat would
+      // drag the screen sideways; an open one is dragged shut from anywhere on the panel or the scrim.
+      const touch = e.changedTouches[0];
+      if (
+        progress.value === 0 &&
+        (touch === undefined || touch.x > drawer.edgeWidth)
+      )
+        manager.fail();
+    })
+    .onBegin(() => {
       startProgress.value = progress.value;
     })
     .onUpdate((e) => {
-      if (!isTracking.value) return;
       progress.value = clamp(
         startProgress.value + e.translationX / panelWidth,
         0,
@@ -111,7 +113,6 @@ export function Drawer({
       );
     })
     .onEnd((e) => {
-      if (!isTracking.value) return;
       // Velocity wins over position: a short flick should open or close, the way a page turn does.
       const isFlung =
         Math.abs(e.velocityX) > drawer.flingVelocity
