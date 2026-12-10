@@ -16,6 +16,7 @@ import Check from "lucide-react-native/icons/check";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { Chip } from "@/components/patterns/Chip";
+import { AnimatedHStack, AnimatedStack } from "@/components/ui/AnimatedStack";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
@@ -51,7 +52,6 @@ export interface ThinkingBlockProps {
 
 // Reasoning arrives as blank-line separated paragraphs; each becomes its own quiet line under the rule.
 const PARAGRAPH_BREAK = /\n{2,}/;
-const REASONING_PARAGRAPH_GAP = 9;
 const REASONING_RULE_PAD_Y = 2;
 // A step title's parts sit 6 apart; the open body starts 12 under the pill and ends 4 above the answer.
 const ROW_GAP = 6;
@@ -103,7 +103,6 @@ interface StepRowProps {
   isLive: boolean;
   onToggle: () => void;
 }
-
 // design: 20-conversation.html#Conversation · thinking expanded
 function StepRow({
   step,
@@ -135,9 +134,10 @@ function StepRow({
   const lines = isActive ? step.lines.slice(-LIVE_LINES_SHOWN) : step.lines;
   const Chevron = isOpen ? ChevronDown : ChevronRight;
   return (
-    <Animated.View
-      className="flex-row"
-      style={[{ gap: layout.markGap }, arriveStyle]}
+    <AnimatedHStack
+      gap={layout.markGap}
+      align="stretch"
+      style={arriveStyle}
       testID="thinking-step"
     >
       <View className="items-center" style={{ width: layout.mark }}>
@@ -196,7 +196,7 @@ function StepRow({
           </View>
         ) : null}
       </View>
-    </Animated.View>
+    </AnimatedHStack>
   );
 }
 
@@ -317,7 +317,7 @@ function ThinkingBlockImpl({
         </View>
       ) : null}
       {open && steps === null ? (
-        <Animated.View
+        <AnimatedStack
           style={[
             bodyAnimStyle,
             {
@@ -328,7 +328,7 @@ function ThinkingBlockImpl({
               paddingVertical: REASONING_RULE_PAD_Y,
               borderLeftWidth: StyleSheet.hairlineWidth,
               borderLeftColor: colors.separatorOpaque,
-              gap: REASONING_PARAGRAPH_GAP,
+              gap: componentLayout.reasoningRule.paragraphGap,
             },
           ]}
         >
@@ -344,7 +344,7 @@ function ThinkingBlockImpl({
               {paragraph}
             </Text>
           ))}
-        </Animated.View>
+        </AnimatedStack>
       ) : null}
     </View>
   );

@@ -70,6 +70,9 @@ const RULES = {
   },
 };
 
+const HARD_RULES = new Set(["row-gap"]);
+const LEDGER_RULES = Object.keys(RULES).filter((rule) => !HARD_RULES.has(rule));
+
 const PRIMITIVES = {
   "react-native": new Set(["Text", "Pressable", "TouchableOpacity", "TouchableHighlight", "TouchableWithoutFeedback"]),
   "react-native-gesture-handler": new Set(["Pressable", "TouchableOpacity", "TouchableHighlight", "TouchableWithoutFeedback", "TouchableNativeFeedback"]),
@@ -293,15 +296,25 @@ function main() {
   const { counts, lines } = currentCounts();
   const recorded = readLedger(LEDGER);
   const next = Object.fromEntries(
-    Object.entries(counts).map(([rule, byFile]) => [rule, Object.fromEntries(Object.entries(byFile).sort(([a], [b]) => a.localeCompare(b)))]),
+    LEDGER_RULES.map((rule) => [rule, Object.fromEntries(Object.entries(counts[rule]).sort(([a], [b]) => a.localeCompare(b)))]),
   );
+  const errors = [];
+  for (const rule of HARD_RULES) {
+    const { what, fix } = RULES[rule];
+    for (const [rel, at] of Object.entries(lines[rule])) errors.push(`${rel}:${at.join(",")}: ${at.length} ${what}; ${fix}`);
+  }
 
   if (isWrite) {
+    if (errors.length > 0) {
+      for (const error of errors) console.error(`✖ ${error}`);
+      process.exitCode = 1;
+      return;
+    }
     if (recorded) {
       // Compared per file, so a fix in one file never pays for a new hit in another; a move carries its count via --move.
       const moves = readMoves();
       const risen = [];
-      for (const rule of Object.keys(RULES)) {
+      for (const rule of LEDGER_RULES) {
         const was = {};
         for (const [rel, n] of Object.entries(recorded[rule] ?? {})) was[moves.get(rel) ?? rel] = (was[moves.get(rel) ?? rel] ?? 0) + n;
         for (const [rel, n] of Object.entries(next[rule])) if (n > (was[rel] ?? 0)) risen.push([rule, rel, n, was[rel] ?? 0]);
@@ -314,14 +327,14 @@ function main() {
       }
     }
     writeLedger(LEDGER, next);
-    console.info(`${recorded ? "updated" : "seeded"} ${path.relative(ROOT, LEDGER)}: ${summarize(next)}`);
+    console.info(`${recorded ? "updated" : "seeded"} ${path.relative(ROOT, LEDGER)}: ${summarize(counts)}`);
     return;
   }
 
-  const errors = [];
   if (!recorded) errors.push(`${path.relative(ROOT, LEDGER)} is missing: seed it with \`${WRITE_COMMAND}\`.`);
   else {
-    for (const [rule, { what, fix }] of Object.entries(RULES)) {
+    for (const rule of LEDGER_RULES) {
+      const { what, fix } = RULES[rule];
       const files = new Set([...Object.keys(next[rule]), ...Object.keys(recorded[rule] ?? {})]);
       for (const rel of [...files].sort()) {
         const now = next[rule][rel] ?? 0;
@@ -335,7 +348,7 @@ function main() {
   checkDeviceCases(errors);
   checkPreviewIsOff(errors);
   for (const e of errors) console.error(`✖ ${e}`);
-  console.info(`${summarize(next)}; ${errors.length} errors`);
+  console.info(`${summarize(counts)}; ${errors.length} errors`);
   if (errors.length) process.exitCode = 1;
 }
 

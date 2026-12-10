@@ -2,17 +2,21 @@
 // shimmers its own header instead: two labels both reading "Thinking" is one more than the screen needs.
 
 import React from "react";
-import { View } from "react-native";
 import Brain from "lucide-react-native/icons/brain";
+import { AnimatedHStack } from "@/components/ui/AnimatedStack";
 import { Icon } from "@/components/ui/Icon";
 import { ShimmerText } from "@/components/ui/ShimmerText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
+import { componentLayout } from "@/lib/design/tokens";
 
 // design: 20-conversation.html#Conversation · pending
 export function ThinkingIndicator(): React.ReactElement {
   const colors = useThemeColors();
   return (
-    <View className="flex-row items-center gap-1.5">
+    <AnimatedHStack
+      align="center"
+      style={{ gap: componentLayout.replyStatus.gap }}
+    >
       {/* Still: with the light already travelling, a second moving thing reads as clutter rather than as life. */}
       <Icon icon={Brain} size="lg" stroke="medium" color={colors.signatureInk} />
       <ShimmerText
@@ -21,6 +25,6 @@ export function ThinkingIndicator(): React.ReactElement {
         className="font-sans text-subhead"
         baseColor={colors.labelSecondary}
       />
-    </View>
+    </AnimatedHStack>
   );
 }

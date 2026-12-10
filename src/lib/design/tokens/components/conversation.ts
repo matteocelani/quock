@@ -42,7 +42,12 @@ export const versionPager = {
   offsetVertical: -6,
 } as const;
 
-export const branchBanner = { height: 30, gap: 5, icon: iconSize.sm } as const;
+export const branchBanner = {
+  height: 30,
+  // drawn off the space scale
+  gap: 5,
+  icon: iconSize.sm,
+} as const;
 
 // A failed reply's card (q-notice with actions); ListRow's notice row shares its body.
 export const notice = {
@@ -65,6 +70,11 @@ export const notice = {
 
 export const thinkingPill = { height: 30, padLeft: 10, padRight: 12, gap: 6, icon: 15 } as const;
 
+export const replyStatus = {
+  // drawn off the space scale
+  gap: 5.25,
+} as const;
+
 export const thinkingSteps = {
   indent: 8,
   mark: 20,
@@ -81,7 +91,12 @@ export const thinkingSteps = {
 } as const;
 
 // Plain reasoning sits under a hairline that starts below the brain.
-export const reasoningRule = { marginLeft: 17, paddingLeft: 13 } as const;
+export const reasoningRule = {
+  marginLeft: 17,
+  paddingLeft: 13,
+  // drawn off the space scale
+  paragraphGap: 9,
+} as const;
 
 export const codeBlock = {
   radius: 18,
@@ -89,6 +104,7 @@ export const codeBlock = {
   headPadRight: 12,
   headPadY: 8,
   copyHeight: 24,
+  // drawn off the space scale
   copyGap: 5,
   copyIcon: iconSize.sm,
   bodyPadX: 14,

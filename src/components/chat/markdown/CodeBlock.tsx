@@ -18,6 +18,7 @@ import { componentLayout, timingsNamed } from "@/lib/design/tokens";
 import Check from "lucide-react-native/icons/check";
 import Copy from "lucide-react-native/icons/copy";
 import { highlightCode } from "@/lib/markdown/highlight";
+import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
 import { Text } from "@/components/ui/Text";
@@ -98,14 +99,14 @@ export function CodeBlock({
           hasHaptic={false}
         >
           {/* A floor, not a fixed height: at accessibility sizes the label grows past 24pt and must not be clipped. */}
-          <View className="flex-row items-center" style={{ minHeight: CODE.copyHeight, gap: CODE.copyGap }}>
+          <HStack style={{ minHeight: CODE.copyHeight, gap: CODE.copyGap }}>
             {didCopy ? (
               <Icon icon={Check} size={copyIcon} stroke="medium" tone="muted" />
             ) : (
               <Icon icon={Copy} size={copyIcon} stroke="medium" tone="muted" />
             )}
             <Text variant="footnote" weight="medium" tone="muted">{didCopy ? "Copied" : "Copy"}</Text>
-          </View>
+          </HStack>
         </Pressable>
       </View>
       <View>

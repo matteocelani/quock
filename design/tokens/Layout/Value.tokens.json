@@ -263,6 +263,50 @@
         "$type": "number",
         "$value": 26
       },
+      "usageMeter": {
+        "regular": {
+          "width": {
+            "$type": "number",
+            "$value": 3
+          },
+          "gap": {
+            "$type": "number",
+            "$value": 1.5
+          },
+          "radius": {
+            "$type": "number",
+            "$value": 1
+          }
+        },
+        "large": {
+          "width": {
+            "$type": "number",
+            "$value": 4
+          },
+          "gap": {
+            "$type": "number",
+            "$value": 2
+          },
+          "radius": {
+            "$type": "number",
+            "$value": 1.5
+          }
+        },
+        "accessibility": {
+          "width": {
+            "$type": "number",
+            "$value": 5
+          },
+          "gap": {
+            "$type": "number",
+            "$value": 3
+          },
+          "radius": {
+            "$type": "number",
+            "$value": 1.5
+          }
+        }
+      },
       "inUse": {
         "logoGap": {
           "$type": "number",
@@ -2174,6 +2218,16 @@
       "paddingLeft": {
         "$type": "number",
         "$value": 13
+      },
+      "paragraphGap": {
+        "$type": "number",
+        "$value": 9
+      }
+    },
+    "replyStatus": {
+      "gap": {
+        "$type": "number",
+        "$value": 5.25
       }
     },
     "sourceChip": {

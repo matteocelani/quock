@@ -17,6 +17,23 @@ export const modelPicker = {
   freeSpaceInset: 6,
   // Aligns the usage meters down the list.
   contextMinWidth: 26,
+  usageMeter: {
+    regular: {
+      width: 3,
+      // drawn off the space scale
+      gap: 1.5,
+      radius: 1,
+      heights: [5, 7, 9, 11],
+    },
+    large: { width: 4, gap: 2, radius: 1.5, heights: [7, 10, 13, 16] },
+    accessibility: {
+      width: 5,
+      // drawn off the space scale
+      gap: 3,
+      radius: 1.5,
+      heights: [9, 13, 17, 21],
+    },
+  },
   inUse: {
     logoGap: 14,
     textGap: 2,

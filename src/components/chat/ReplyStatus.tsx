@@ -3,12 +3,13 @@
 import React from "react";
 import { View } from "react-native";
 import Globe from "lucide-react-native/icons/globe";
+import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Text";
 import { toolStatusLine } from "@/components/chat/replyCopy";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { iconSize } from "@/lib/design/tokens";
+import { componentLayout, iconSize } from "@/lib/design/tokens";
 import type { ToolActivity } from "@/modules/chat/stores/streaming.store";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
 
@@ -24,7 +25,7 @@ export function SearchingIndicator({
   const colors = useThemeColors();
   const line = toolStatusLine(activity.name, activity.query);
   return (
-    <View className="flex-row items-start gap-1.5">
+    <HStack align="start" style={{ gap: componentLayout.replyStatus.gap }}>
       <View className="pt-0.5">
         <Icon icon={Globe} size="md" stroke="medium" color={colors.signatureInk} />
       </View>
@@ -32,7 +33,7 @@ export function SearchingIndicator({
         {line.label}{" "}
         <Text tone="default">{line.target}</Text>
       </Text>
-    </View>
+    </HStack>
   );
 }
 
@@ -48,14 +49,15 @@ export function PreparingIndicator({
   const colors = useThemeColors();
 
   return (
-    <View
-      className="flex-row items-center gap-1.5"
+    <HStack
+      align="center"
+      style={{ gap: componentLayout.replyStatus.gap }}
       testID="reply-preparing"
     >
       <Spinner size={iconSize.lg} color={colors.signatureInk} />
       <Text variant="subhead" tone="muted" className="flex-1">
         {`Preparing ${formatModelName(model)} for first use…`}
       </Text>
-    </View>
+    </HStack>
   );
 }
