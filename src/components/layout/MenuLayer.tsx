@@ -33,8 +33,6 @@ export interface MenuLayerProps {
   isOpen: boolean;
   // The source in window points: the menu opens from its bottom edge, or ends at its top edge when flipped above.
   anchor: AnchorRect;
-  // "cover" grows the menu over the source itself (a pull-down from a value) instead of under it.
-  placement?: "below" | "cover";
   gap?: number;
   edge: MenuEdge;
   sections: readonly MenuSection[];
@@ -60,13 +58,8 @@ export function placeMenu(
   anchor: AnchorRect,
   height: number,
   gap: number,
-  placement: "below" | "cover",
   bounds: { top: number; bottom: number },
 ): Placement {
-  if (placement === "cover") {
-    if (anchor.top + height <= bounds.bottom) return { top: anchor.top, isFlipped: false, previewShift: 0 };
-    return { top: Math.max(bounds.top, anchor.bottom - height), isFlipped: true, previewShift: 0 };
-  }
   const below = anchor.bottom + gap;
   if (below + height <= bounds.bottom) return { top: below, isFlipped: false, previewShift: 0 };
   const above = anchor.top - gap - height;
@@ -131,7 +124,7 @@ export function MenuLayer({ isOpen, isModal = false, onClose, testID, ...content
   }));
   if (!isMounted) return null;
   const height = measuredHeight ?? estimateMenuHeight(shown.sections, shown.title !== undefined);
-  const { top, isFlipped, previewShift } = placeMenu(shown.anchor, height, shown.gap ?? M.previewGap, shown.placement ?? "below", {
+  const { top, isFlipped, previewShift } = placeMenu(shown.anchor, height, shown.gap ?? M.previewGap, {
     top: display.y + insets.top,
     bottom: display.y + display.height - insets.bottom,
   });
