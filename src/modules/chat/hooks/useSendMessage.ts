@@ -63,9 +63,9 @@ import {
 import { serializePdfText } from "@/modules/chat/lib/attachmentText";
 import { ocrPages } from "@/modules/chat/lib/pdfOcr";
 import { materializeImageAttachment } from "@/modules/chat/lib/imageUpload";
+import { useAutoTitleChat } from "@/modules/chat/hooks/useAutoTitleChat";
 import {
   ATTACHMENT_MAX_TOTAL_BYTES,
-  CHAT_AUTO_TITLE_MAX_CHARS,
   PDF_OCR_MAX_PAGES,
 } from "@/modules/chat/constants";
 
@@ -132,6 +132,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
   const queryClient = useQueryClient();
   const markReplyUnread = useMarkReplyUnread();
   const toast = useToast();
+  const autoTitle = useAutoTitleChat();
   // Tracking the active controller keeps `abort` working even if the streaming map updates after capture.
   const controllerRef = React.useRef<AbortController | null>(null);
   // Auto-abort on unmount or chatId change so an in-flight stream cannot leak its reader. Reading `controllerRef.current` in the cleanup is intentional (we want the LATEST controller at unmount, not the one captured when the effect first mounted) — the linter cannot see the cross-file mutation in `runStream` now that the pipeline is a separate module.
@@ -376,19 +377,8 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         thinkingTimeEnd: null,
         status: "pending",
       });
-      // Auto-title the chat from the first user message so the sidebar isn't a wall of blank rows. We only set it when title is still empty so future server-side titling can override without us clobbering it.
-      try {
-        const current = await chats.get(chatId);
-        if (current && current.title.trim().length === 0) {
-          const trimmed = text.trim().split("\n")[0]?.slice(0, CHAT_AUTO_TITLE_MAX_CHARS) ?? "";
-          if (trimmed.length > 0) {
-            await chats.rename(chatId, trimmed);
-          }
-        }
-      } catch (err) {
-        // Title is cosmetic; never fail the send because of it.
-        console.warn("useSendMessage: auto-title failed", err);
-      }
+      // The first line titles a new chat at once; a generated title may replace it once the reply lands.
+      await autoTitle.writePlaceholder(chatId, text);
       // Float the chat to the top of the sidebar and refresh the list query.
       await bumpSidebar(chats, queryClient, chatId);
       // Phase 2: patch the in-memory cache so the UI sees the new turn before the stream lands.
@@ -592,9 +582,12 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         input.webSearch === true && hasTools,
         hasUntrustedContext,
       );
+      // Not awaited: the send is done, and the title is cosmetic. The hook itself checks this was the chat's first turn.
+      if (existingMessages.length === 0) void autoTitle.generate(chatId, model.name);
     },
     [
       attachments,
+      autoTitle,
       chatId,
       chats,
       failPending,
