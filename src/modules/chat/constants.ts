@@ -84,6 +84,10 @@ export const USER_MESSAGE_FOLD_MIN_CHARS = 64;
 
 // First-message preview used to auto-title a brand-new chat in the sidebar list.
 export const CHAT_AUTO_TITLE_MAX_CHARS = 60;
+// A generated title longer than this is cut at a word boundary; the prompt asks for three to six words.
+export const CHAT_GENERATED_TITLE_MAX_CHARS = 48;
+// How much of the first message and of the first reply the title request carries: enough for the topic, no more.
+export const CHAT_TITLE_SOURCE_MAX_CHARS = 1000;
 
 // Excerpt spotlight rim: one lap of the edge light. Slow enough to read as drift, and long enough that a menu open for
 // two or three seconds never shows the light repeat.
