@@ -1,7 +1,6 @@
 // Three signature-ink dots that ripple on a chat row while its reply is still streaming in.
 
 import React, { useEffect } from "react";
-import { View } from "react-native";
 import Animated, {
   cancelAnimation,
   Easing,
@@ -12,6 +11,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
+import { AnimatedHStack } from "@/components/ui/AnimatedStack";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, timingsNamed } from "@/lib/design/tokens";
 
@@ -57,10 +57,10 @@ export function AnsweringDots(): React.ReactElement {
     return (): void => cancelAnimation(phase);
   }, [isReduced, phase]);
   return (
-    <View className="flex-row items-center" style={{ gap: LAYOUT.answeringGap }} testID="chat-row-answering">
+    <AnimatedHStack align="center" style={{ gap: LAYOUT.answeringGap }} testID="chat-row-answering">
       {Array.from({ length: DOT_COUNT }, (_, index) => (
         <Dot key={index} phase={phase} index={index} color={colors.signatureInk} isStill={isReduced} />
       ))}
-    </View>
+    </AnimatedHStack>
   );
 }

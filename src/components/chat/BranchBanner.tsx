@@ -4,6 +4,7 @@ import React from "react";
 import { View } from "react-native";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import GitBranch from "lucide-react-native/icons/git-branch";
+import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
 import { Text } from "@/components/ui/Text";
@@ -35,8 +36,9 @@ export function BranchBanner({
         accessibilityLabel={`Branched from ${parentTitle}. Open the original chat.`}
         testID="branch-banner"
       >
-        <View
-          className="flex-row items-center justify-center"
+        <HStack
+          align="center"
+          justify="center"
           style={{ minHeight: componentLayout.branchBanner.height, gap: componentLayout.branchBanner.gap }}
         >
           <Icon icon={GitBranch} size={componentLayout.branchBanner.icon} stroke="bold" tone="muted" />
@@ -46,7 +48,7 @@ export function BranchBanner({
             <Text weight="semibold" tone="default">{parentTitle}</Text>
           </Text>
           <Icon icon={ChevronRight} size={componentLayout.branchBanner.icon} stroke="heavy" tone="muted" />
-        </View>
+        </HStack>
       </Pressable>
     </View>
   );

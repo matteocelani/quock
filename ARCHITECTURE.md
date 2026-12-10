@@ -65,7 +65,8 @@ src/modules/<feature>/  →  src/lib/      logic, stores, repositories, plain he
 
 Each draws one thing and owns its accessibility (role, label, large text, hover and focus on pointer devices).
 
-`Text` · `Heading` · `Label` · `Stack` · `HStack` · `Icon` · `Pressable` · `Button` · `IconButton` · `Switch` ·
+`Text` · `Heading` · `Label` · `Stack` · `HStack` · `AnimatedStack` (`AnimatedHStack` and `AnimatedStack`) · `Icon` ·
+`Pressable` · `Button` · `IconButton` · `Switch` ·
 `SegmentedControl` · `PillToggle` · `SearchInput` · `TextField` · `Tag` · `Link` · `Avatar` · `Spinner` · `ShimmerText` ·
 `GlassOrb` · `Tile` (`variant` card or fill) · `Backdrop` (an overlay's scrim) · `SignatureAura`
 
