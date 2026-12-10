@@ -1,9 +1,9 @@
 // Side drawer: a panel slides in over the page from the leading edge, under a scrim. Deliberately NOT a Sheet — a Sheet
 // is a Modal in its own window, and the panel must share the page's gesture and stay under its toasts.
 
-import React, { useCallback, useEffect, useRef } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef } from "react";
 import { BackHandler, View } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { Gesture, GestureDetector, type PanGesture } from "react-native-gesture-handler";
 import Animated, {
   clamp,
   ReduceMotion,
@@ -18,6 +18,20 @@ import { Backdrop } from "@/components/ui/Backdrop";
 import { boxShadow, componentLayout, timingsNamed, zLayer } from "@/lib/design/tokens";
 import { useTheme } from "@/lib/theme/ThemeContext";
 import { decelerateEasing, sheetSpring } from "@/lib/design/motion";
+
+// The drawer's pull, for a scroll view on the panel to run beside. Null outside a drawer, where there is nothing to pull.
+const DrawerPullContext = createContext<PanGesture | null>(null);
+
+// Wraps a scroll view on the panel. A native scroll claims every drag that starts on it, sideways too, and a parent pan
+// it does not run beside fails, so without this the open panel could only be dragged shut from outside its list.
+export function DrawerScroll({ children }: { children: React.ReactElement }): React.ReactElement {
+  const pull = useContext(DrawerPullContext);
+  const scroll = useMemo(
+    () => (pull === null ? null : Gesture.Native().simultaneousWithExternalGesture(pull)),
+    [pull],
+  );
+  return scroll === null ? children : <GestureDetector gesture={scroll}>{children}</GestureDetector>;
+}
 
 export interface DrawerProps {
   isOpen: boolean;
@@ -86,10 +100,11 @@ export function Drawer({
     [isOpen, onOpenChange],
   );
 
-  const pan = Gesture.Pan()
+  // Memoized so the scroll views that run beside it only re-render when it really changes.
+  const pan = useMemo(() => Gesture.Pan()
     .enabled(!isPinned)
     // Open, only a pull toward the leading edge closes; closed, only a pull away from it opens. A row's own swipe
-    // activates sooner and wins on the row, and a vertical scroll fails the pull first.
+    // activates sooner and wins on the row (Delete stays reachable), and a vertical scroll fails the pull first.
     .activeOffsetX(isOpen ? -drawer.activateX : drawer.activateX)
     .failOffsetY([-drawer.failY, drawer.failY])
     .onTouchesDown((e, manager) => {
@@ -120,7 +135,7 @@ export function Drawer({
           : progress.value > drawer.openThreshold;
       progress.value = withSpring(isFlung ? 1 : 0, sheetSpring);
       runOnJS(settle)(isFlung);
-    });
+    }), [isPinned, isOpen, drawer, progress, startProgress, panelWidth, settle]);
 
   // The panel slides over the page, which stays where it is; the scrim and the panel ride the same progress, so a drag
   // can never move one without the other.
@@ -133,45 +148,47 @@ export function Drawer({
   );
 
   return (
-    <GestureDetector gesture={pan}>
-      <View className="flex-1 bg-background">
-        {children}
-        {isPinned ? null : (
-          <Backdrop
-            progress={progress}
-            isInteractive={isOpen}
-            zIndex={zLayer.drawer}
-            onPress={() => onOpenChange(false)}
-            accessibilityLabel="Close chats"
-          />
-        )}
-        <Animated.View
-          className="bg-surface-raised"
-          // Off-screen while closed, so a screen reader must not reach its rows.
-          accessibilityElementsHidden={!isOpen}
-          importantForAccessibility={isOpen ? "auto" : "no-hide-descendants"}
-          // A faded-out panel still sits over the page, so it must not take the page's touches.
-          pointerEvents={isReduced && !isOpen ? "none" : "auto"}
-          style={[
-            {
-              position: "absolute",
-              left: 0,
-              top: 0,
-              bottom: 0,
-              width: panelWidth,
-              borderTopRightRadius: isPinned ? 0 : drawer.panelRadius,
-              borderBottomRightRadius: isPinned ? 0 : drawer.panelRadius,
-              overflow: "hidden",
-              zIndex: zLayer.drawer + 1,
-              boxShadow: isPinned ? undefined : boxShadow.pageEdge[resolved],
-              display: isPinned && !isOpen ? "none" : "flex",
-            },
-            panelStyle,
-          ]}
-        >
-          {panel}
-        </Animated.View>
-      </View>
-    </GestureDetector>
+    <DrawerPullContext.Provider value={pan}>
+      <GestureDetector gesture={pan}>
+        <View className="flex-1 bg-background">
+          {children}
+          {isPinned ? null : (
+            <Backdrop
+              progress={progress}
+              isInteractive={isOpen}
+              zIndex={zLayer.drawer}
+              onPress={() => onOpenChange(false)}
+              accessibilityLabel="Close chats"
+            />
+          )}
+          <Animated.View
+            className="bg-surface-raised"
+            // Off-screen while closed, so a screen reader must not reach its rows.
+            accessibilityElementsHidden={!isOpen}
+            importantForAccessibility={isOpen ? "auto" : "no-hide-descendants"}
+            // A faded-out panel still sits over the page, so it must not take the page's touches.
+            pointerEvents={isReduced && !isOpen ? "none" : "auto"}
+            style={[
+              {
+                position: "absolute",
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: panelWidth,
+                borderTopRightRadius: isPinned ? 0 : drawer.panelRadius,
+                borderBottomRightRadius: isPinned ? 0 : drawer.panelRadius,
+                overflow: "hidden",
+                zIndex: zLayer.drawer + 1,
+                boxShadow: isPinned ? undefined : boxShadow.pageEdge[resolved],
+                display: isPinned && !isOpen ? "none" : "flex",
+              },
+              panelStyle,
+            ]}
+          >
+            {panel}
+          </Animated.View>
+        </View>
+      </GestureDetector>
+    </DrawerPullContext.Provider>
   );
 }
