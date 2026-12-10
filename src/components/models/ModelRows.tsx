@@ -29,8 +29,10 @@ function ModelName({ family, tag, query }: NameProps): React.ReactElement {
   const m = useSheetMetrics();
   const { isLarge } = useTextScale();
   return (
-    <HStack isWrapping gap={m.nameGap} className="shrink">
-      <Text numberOfLines={isLarge ? undefined : 1}>
+    // The name gives way, never the tag: a wrapping row dropped the tag to its own line when the name ran long. At
+    // accessibility sizes the name wraps on its own lines instead of truncating, still beside the tag.
+    <HStack align={isLarge ? "start" : "center"} gap={m.nameGap} className="shrink">
+      <Text numberOfLines={isLarge ? undefined : 1} className="shrink">
         {highlightName(family, query).map((segment, index) => (
           <Text key={index} weight={segment.isMatch ? "semibold" : undefined}>
             {segment.text}
