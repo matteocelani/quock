@@ -2,12 +2,10 @@
 // a page's overlays, or a Presenter) so the region lines up with the display.
 
 import clsx from "clsx";
-import React, { useEffect } from "react";
-import { BackHandler, TextInput, View } from "react-native";
-import CircleX from "lucide-react-native/icons/circle-x";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { BackHandler, View } from "react-native";
 import Animated, {
-  FadeIn,
-  FadeOut,
+  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -16,9 +14,8 @@ import Animated, {
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import { baseAnimationDurationMs, surfaceSpring } from "@/lib/design/motion";
+import { AlertField } from "@/components/patterns/AlertField";
 import { Backdrop } from "@/components/ui/Backdrop";
-import { HStack } from "@/components/ui/HStack";
-import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
 import { Text } from "@/components/ui/Text";
 import type { Tone } from "@/components/ui/vocabulary";
@@ -108,14 +105,28 @@ export function ConfirmDialog({
   testID,
 }: ConfirmDialogProps): React.ReactElement | null {
   const { resolved } = useTheme();
-  const colors = useThemeColors();
-  const field = componentLayout.alertDialog.field;
   const { regions, window } = useDevice();
   const { alert } = regions;
   // An alert that types rides above the keyboard: the layer and the alert region end where the keyboard begins.
   const { height: keyboardOffset } = useReanimatedKeyboardAnimation();
   const hasInput = onChangeInput !== undefined;
-  const layerStyle = useAnimatedStyle(() => ({ bottom: hasInput ? -keyboardOffset.value : 0 }));
+  // Held through the fade-out and unmounted after it: an `exiting` copy kept the last `pointerEvents="auto"` and, on
+  // Fabric, stayed over the header taking its taps until the next commit swept it away.
+  const [isMounted, setIsMounted] = useState<boolean>(isOpen);
+  const isOpenRef = useRef<boolean>(isOpen);
+  isOpenRef.current = isOpen;
+  const unmount = useCallback((): void => {
+    if (!isOpenRef.current) setIsMounted(false);
+  }, []);
+  const layerOpacity = useSharedValue(isOpen ? 1 : 0);
+  useEffect(() => {
+    if (isOpen) setIsMounted(true);
+    layerOpacity.value = withTiming(isOpen ? 1 : 0, { duration: baseAnimationDurationMs }, (isFinished) => {
+      "worklet";
+      if (isFinished === true && !isOpen) runOnJS(unmount)();
+    });
+  }, [isOpen, layerOpacity, unmount]);
+  const layerStyle = useAnimatedStyle(() => ({ bottom: hasInput ? -keyboardOffset.value : 0, opacity: layerOpacity.value }));
   const regionStyle = useAnimatedStyle(() => ({
     height: Math.min(alert.y + alert.height, window.height + (hasInput ? keyboardOffset.value : 0)) - alert.y,
   }));
@@ -142,11 +153,14 @@ export function ConfirmDialog({
       subscription.remove();
     };
   }, [isOpen, onCancel]);
+  const handleDone = (): void => {
+    if (!isConfirmDisabled) onConfirm();
+  };
   const cardAnimatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
     opacity: cardOpacity.value,
   }));
-  if (!isOpen) return null;
+  if (!isOpen && !isMounted) return null;
   const cancelAction = (
     <AlertAction
       label={cancelLabel}
@@ -157,11 +171,9 @@ export function ConfirmDialog({
   );
   return (
     <Animated.View
-      entering={FadeIn.duration(baseAnimationDurationMs)}
-      exiting={FadeOut.duration(baseAnimationDurationMs)}
       className="absolute left-0 right-0 top-0"
       style={[{ zIndex: zLayer.dialog }, layerStyle]}
-      pointerEvents="auto"
+      pointerEvents={isOpen ? "auto" : "none"}
       // On the card this only hid the scrim; the sheet behind stayed in the VoiceOver tree.
       accessibilityViewIsModal
       accessibilityLiveRegion="polite"
@@ -225,52 +237,13 @@ export function ConfirmDialog({
               {/* Outside the text block on purpose: Apple lines the field up with the action row. One line on the
                   tertiary fill, focused as the alert opens, with a clear button while it holds text, as drawn. */}
               {onChangeInput !== undefined ? (
-                <HStack
-                  className="bg-fill-tertiary"
-                  style={{
-                    height: field.height,
-                    borderRadius: field.radius,
-                    paddingLeft: field.padLeft,
-                    paddingRight: field.padRight,
-                    gap: field.gap,
-                    marginTop: field.gapAbove - componentLayout.alertDialog.blockGap,
-                    marginBottom: field.gapBelow,
-                  }}
-                >
-                  <TextInput
-                    value={inputValue ?? ""}
-                    onChangeText={onChangeInput}
-                    placeholder={inputPlaceholder}
-                    placeholderTextColor={colors.labelTertiary}
-                    {...(inputMaxLength !== undefined ? { maxLength: inputMaxLength } : {})}
-                    {...(isSubmitOnDone
-                      ? {
-                          returnKeyType: "done" as const,
-                          enablesReturnKeyAutomatically: true,
-                          onSubmitEditing: (): void => {
-                            if (!isConfirmDisabled) onConfirm();
-                          },
-                        }
-                      : {})}
-                    autoCapitalize="sentences"
-                    autoFocus
-                    selectTextOnFocus={false}
-                    cursorColor={colors.primary}
-                    selectionColor={colors.primary}
-                    className="flex-1 font-sans text-body text-foreground"
-                    testID="confirm-dialog-input"
-                  />
-                  {(inputValue ?? "").length > 0 ? (
-                    <Pressable
-                      onPress={(): void => onChangeInput("")}
-                      hasHaptic={false}
-                      accessibilityLabel="Clear text"
-                      testID="confirm-dialog-input-clear"
-                    >
-                      <Icon icon={CircleX} size="lg" color={colors.labelTertiary} />
-                    </Pressable>
-                  ) : null}
-                </HStack>
+                <AlertField
+                  value={inputValue ?? ""}
+                  onChangeText={onChangeInput}
+                  {...(inputPlaceholder !== undefined ? { placeholder: inputPlaceholder } : {})}
+                  {...(inputMaxLength !== undefined ? { maxLength: inputMaxLength } : {})}
+                  {...(isSubmitOnDone ? { onDone: handleDone } : {})}
+                />
               ) : null}
               <View
                 className={actionLayout === "stacked" ? undefined : "flex-row"}
