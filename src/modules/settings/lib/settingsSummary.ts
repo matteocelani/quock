@@ -29,5 +29,7 @@ export function formatChatSize(bytes: number): string {
 }
 
 export function formatClearChatsMessage(mineBytes: number, deviceBytes: number): string {
+  // Every chat on the device is yours: one size says it, two equal ones read as a typo.
+  if (mineBytes === deviceBytes) return `Your chats use ${formatChatSize(mineBytes)}. This can’t be undone.`;
   return `My chats use ${formatChatSize(mineBytes)}; all chats on this ${deviceNoun()} use ${formatChatSize(deviceBytes)}. This can’t be undone.`;
 }
