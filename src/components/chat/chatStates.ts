@@ -3,7 +3,6 @@
 import MessageSquareOff from "lucide-react-native/icons/message-square-off";
 import MessageSquareWarning from "lucide-react-native/icons/message-square-warning";
 import MessagesSquare from "lucide-react-native/icons/messages-square";
-import SquarePen from "lucide-react-native/icons/square-pen";
 import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import type { StateContent } from "@/components/patterns/StateView";
 import { deviceNoun } from "@/lib/device/idiom";
@@ -59,12 +58,12 @@ export function chatsFailedState(_error: unknown, retry: () => void): StateConte
   };
 }
 
+// No button of its own: the New chat orb sits right above it, and a second one only repeats it.
 // design: 40-chats.html#Chats · empty
-export function chatsEmptyState(onNewChat: () => void): StateContent {
+export function chatsEmptyState(): StateContent {
   return {
     icon: MessagesSquare,
     message: "Chats you start show up here.",
-    actions: [{ label: "New Chat", onPress: onNewChat, icon: SquarePen, testID: "chats-empty-new" }],
     testID: "chats-empty",
   };
 }

@@ -170,7 +170,7 @@ export function ChatHistoryView({
         layout="drawer"
         loading="chatList"
         failed={chatsFailedState}
-        empty={chatsEmptyState(onNewChat)}
+        empty={chatsEmptyState()}
         isEmpty={hasNoChats}
       >
         {() => isSearching && !hasResults ? (
