@@ -1,21 +1,20 @@
 // The model picker's rows: a cloud model, and a model on this phone in a search result, in the shared row frame.
 
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import Check from "lucide-react-native/icons/check";
 import Eye from "lucide-react-native/icons/eye";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
-import { Pressable } from "@/components/ui/Pressable";
 import { Stack } from "@/components/ui/Stack";
 import { Tag } from "@/components/ui/Tag";
 import { Text } from "@/components/ui/Text";
 import { ProviderLogo } from "@/components/models/ProviderLogo";
 import { UsageMeter } from "@/components/models/UsageMeter";
-import { HAIRLINE_ROOM, useSheetMetrics } from "@/lib/design/sheetMetrics";
+import { RowFrame } from "@/components/patterns/RowFrame";
+import { useSheetMetrics } from "@/lib/design/sheetMetrics";
 import { componentLayout, iconSize } from "@/lib/design/tokens";
 import { useTextScale } from "@/lib/device/textScale";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { usageLabel } from "@/modules/models/lib/catalog";
 import { formatContext, highlightName, type CloudEntry } from "@/modules/models/lib/cloudList";
 
@@ -39,37 +38,6 @@ function ModelName({ family, tag, query }: NameProps): React.ReactElement {
         ))}
       </Text>
       {tag ? <Tag label={tag} /> : null}
-    </HStack>
-  );
-}
-
-interface RowFramesProps {
-  logo: React.ReactNode;
-  isFirst: boolean;
-  children: React.ReactNode;
-}
-// The shared frame of a row: the logo tile, then a text column whose top hairline starts at the text, as in iOS lists.
-function RowFrame({ logo, isFirst, children }: RowFramesProps): React.ReactElement {
-  const colors = useThemeColors();
-  const m = useSheetMetrics();
-  const { isLarge } = useTextScale();
-  return (
-    <HStack gap={m.rowGap} align={isLarge ? "start" : "center"} style={{ paddingLeft: MP.rowPadX }}>
-      <View style={{ marginTop: m.rowLogoTop }}>{logo}</View>
-      <View
-        className="flex-1"
-        style={{
-          minHeight: m.rowMinHeight,
-          paddingTop: m.rowPadTop + (isFirst ? 0 : HAIRLINE_ROOM),
-          paddingBottom: m.rowPadBottom,
-          paddingRight: MP.rowPadX,
-          justifyContent: "center",
-          borderTopWidth: isFirst ? 0 : StyleSheet.hairlineWidth,
-          borderTopColor: colors.separator,
-        }}
-      >
-        {children}
-      </View>
     </HStack>
   );
 }
@@ -147,13 +115,10 @@ export function CloudRow({ entry, isSelected, isFirst, query = "", onPress }: Cl
     </HStack>
   );
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityLabel={spokenRow(entry)}
-      accessibilityState={{ selected: isSelected }}
-      testID={`model-row-${entry.model.name.replace(/:/g, "-")}`}
-    >
-      <RowFrame isFirst={isFirst} logo={<ProviderLogo provider={entry.provider} size="sm" />}>
+    <RowFrame
+      preset="model"
+      leading={<ProviderLogo provider={entry.provider} size="sm" />}
+      body={
         <Stack gap={m.rowBodyGap}>
           {isLarge ? (
             <Stack gap={m.rowBodyGap}>
@@ -172,8 +137,13 @@ export function CloudRow({ entry, isSelected, isFirst, query = "", onPress }: Cl
             </Text>
           ) : null}
         </Stack>
-      </RowFrame>
-    </Pressable>
+      }
+      separator={isFirst ? "none" : "inset-to-text"}
+      isSelected={isSelected}
+      onPress={onPress}
+      accessibilityLabel={spokenRow(entry)}
+      testID={`model-row-${entry.model.name.replace(/:/g, "-")}`}
+    />
   );
 }
 
@@ -205,13 +175,10 @@ export function LocalSearchRow({
   const m = useSheetMetrics();
   const name = tag ? `${family} ${tag}` : family;
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityLabel={[name, detail, summary].filter((part) => part !== undefined && part !== "").join(", ")}
-      accessibilityState={{ selected: isSelected }}
-      testID={testID}
-    >
-      <RowFrame isFirst={isFirst} logo={<ProviderLogo provider={provider} size="sm" />}>
+    <RowFrame
+      preset="model"
+      leading={<ProviderLogo provider={provider} size="sm" />}
+      body={
         <Stack gap={m.rowBodyGap}>
           <HStack isWrapping gap={m.nameGap}>
             <HStack gap={m.nameGap} className="flex-1">
@@ -232,7 +199,12 @@ export function LocalSearchRow({
             </Text>
           ) : null}
         </Stack>
-      </RowFrame>
-    </Pressable>
+      }
+      separator={isFirst ? "none" : "inset-to-text"}
+      isSelected={isSelected}
+      onPress={onPress}
+      accessibilityLabel={[name, detail, summary].filter((part) => part !== undefined && part !== "").join(", ")}
+      testID={testID}
+    />
   );
 }
