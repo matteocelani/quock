@@ -161,6 +161,7 @@ export function ComposerView({
     (e: LayoutChangeEvent): void => onCardHeightChange?.(Math.round(e.nativeEvent.layout.height)),
     [onCardHeightChange],
   );
+  const [stripHeight, setStripHeight] = useState<number>(0);
   const handleComposerLayout = useCallback(
     (e: LayoutChangeEvent): void => onHeightChange?.(Math.round(e.nativeEvent.layout.height)),
     [onHeightChange],
@@ -202,7 +203,7 @@ export function ComposerView({
         ) : null}
         {panel}
         {attachments.length > 0 ? (
-          <View style={{ marginBottom: CARD.floatGap }}>
+          <View style={{ marginBottom: CARD.floatGap }} onLayout={(e): void => setStripHeight(Math.round(e.nativeEvent.layout.height))}>
             <ReadingColumn surface="composer">
               <AttachmentStrip attachments={attachments} isTotalTooLarge={isTotalTooLarge} onRemove={onRemoveAttachment} />
             </ReadingColumn>
@@ -343,8 +344,7 @@ export function ComposerView({
           </Text>
         ) : null}
         {isJumpToLatestVisible && onJumpToLatest && !isAttachOpen ? (
-          // One arrow for every state, out of flow so warning texts / the strip grow without moving it.
-          // Centred over the card, as the frame draws it. Hidden while the + panel is open: it would sit over the panel.
+          // Out of flow, centred above the topmost floating card (the strip when present); hidden while the + panel is open.
           <View
             pointerEvents="box-none"
             className="items-center"
@@ -352,7 +352,7 @@ export function ComposerView({
               position: "absolute",
               left: 0,
               right: 0,
-              bottom: restingBottomPad + cardHeight + CARD.jumpGap,
+              bottom: restingBottomPad + cardHeight + (attachments.length > 0 ? stripHeight + CARD.floatGap : 0) + CARD.jumpGap,
               zIndex: zLayer.composer + 1,
               elevation: zLayer.composer + 1,
             }}
