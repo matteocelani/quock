@@ -30,21 +30,21 @@ const HSTACK_ALIGN_CLASSES: Record<HStackAlign, string> = {
   end: "items-end",
   baseline: "items-baseline",
   stretch: "items-stretch",
-};
+} as const;
 
 const HSTACK_JUSTIFY_CLASSES: Record<HStackJustify, string> = {
   start: "justify-start",
   center: "justify-center",
   end: "justify-end",
   between: "justify-between",
-};
+} as const;
 
 const STACK_ALIGN_CLASSES: Record<StackAlign, string> = {
   start: "items-start",
   center: "items-center",
   end: "items-end",
   stretch: "items-stretch",
-};
+} as const;
 
 export function AnimatedHStack({
   gap = 0,
