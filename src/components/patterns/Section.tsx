@@ -82,13 +82,6 @@ function SectionImpl({
             {rows.map((row, index) => (
               <View key={row.key ?? index}>
                 <RowSeparatorContext.Provider value={hasSeparators && index > 0}>{row}</RowSeparatorContext.Provider>
-                {hasSeparators && index > 0 ? (
-                  <View
-                    pointerEvents="none"
-                    className="absolute left-0 right-0 top-0"
-                    style={{ height: layout.stroke, backgroundColor: colors.separator }}
-                  />
-                ) : null}
               </View>
             ))}
           </View>

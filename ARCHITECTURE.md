@@ -83,9 +83,10 @@ Each draws one thing and owns its accessibility (role, label, large text, hover 
 
 Atoms put together for one job. Loading, error and empty are built in, not branched by hand.
 
-`Row` presets over `ListRow` (every preset forwards its ref; list `sm`/`md`/`lg`, card, fact, notice, sheet, drawer, profile; `preset="notice"`
-is the informational row that replaced ListRow's `isNotice`) · `Section` · `ToastCapsule` (`layout/ToastViewport` places
-it) · `StateView` · `AsyncContent` · `Skeleton` · `DeferredSpinner` · `Menu` (`layout/MenuLayer` places it) +
+`RowFrame` (the shared list/model/chat frame: slots, separators, press feedback, AX value placement and an optional swipe
+wrapper) · `ListRow` and `Row` presets over it (every preset forwards its ref; list `sm`/`md`/`lg`, card, fact, notice,
+sheet, drawer, profile; `preset="notice"` is the informational row that replaced ListRow's `isNotice`) · `Section` ·
+`ToastCapsule` (`layout/ToastViewport` places it) · `StateView` · `AsyncContent` · `Skeleton` · `DeferredSpinner` · `Menu` (`layout/MenuLayer` places it) +
 `MenuBar` · `ConfirmDialog` · `ActionSheet` (the cards; `layout/ActionSheetPresenter` presents them) · `Chip` (filter,
 source, disclosure) · `InlineNote` · `OrbButton` (round, or a labelled capsule)
 
@@ -152,7 +153,7 @@ tool) except for the visible changes listed under Decisions. Status is updated h
 | P0 · Safety net | the guards above at today's counts; dead code out; dev previews out of the shipped bundle; shared share/rename logic; the two upward `ui/` imports and the six folder cycles fixed | done |
 | P1 · Device model | `src/lib/device/` with its table test; `DeviceProvider`; `useTextScale`; `ReadingColumn`; `deviceNoun()`; every window, inset, font-scale and Platform read on `lib/device` | done |
 | P2 · Atoms | `Text`, `Heading`, `Label`, `Stack`, `HStack`, `Icon`; one vocabulary; `ui/` re-tiered; codemods over feature code (styled Text 124 → 0) | done |
-| P3 · Components | `patterns/`: `StateView`, `AsyncContent`, `Skeleton`, `ActionSheet`, `Row` presets, `Chip`, `InlineNote`, `Link`, `OrbButton` (done) · adoption at every site (in progress: the pattern ledger still holds the numeric `style` sites; hand-written `flex-row` + `gap` is hard at zero) | in progress |
+| P3 · Components | `patterns/`: `StateView`, `AsyncContent`, `Skeleton`, `ActionSheet`, `RowFrame` + `Row` presets, `Chip`, `InlineNote`, `Link`, `OrbButton` (done) · adoption at every site (in progress: the pattern ledger still holds the numeric `style` sites; hand-written `flex-row` + `gap` is hard at zero) | in progress |
 | P4 · Layouts and logic | `ChatScreen` + `useConversationActions`; `ui.store` split into per-window `shell` and `overlay` stores; the `ScrollPage` family (`SettingsPage`, `OnboardingPage`, `SheetPage`); `OverlayHost` + `Presenter`; `AppShell` | done |
 | P5 · Devices | iPad (`supportsTablet`, form-sheet Settings), then iPhone Duo (pose, fold, rail), then Mac (menu bar, hover, commands). `resolveLayout` already models every DESIGN.md device; `DeviceProvider` still reports a flat pose and `supportsTablet` is false | next |
 
