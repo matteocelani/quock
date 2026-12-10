@@ -204,8 +204,11 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         canEditMemory ? { store: memory, hasUntrustedContext } : undefined,
         seed,
       );
+      // Not awaited, and after every run so a first reply that landed on Retry or Continue gets titled too; the hook checks it was the first turn.
+      void autoTitle.generate(chatId, modelName);
     },
     [
+      autoTitle,
       chatId,
       markReplyUnread,
       client,
@@ -582,8 +585,6 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         input.webSearch === true && hasTools,
         hasUntrustedContext,
       );
-      // Not awaited: the send is done, and the title is cosmetic. The hook itself checks this was the chat's first turn.
-      if (existingMessages.length === 0) void autoTitle.generate(chatId, model.name);
     },
     [
       attachments,
