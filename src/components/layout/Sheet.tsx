@@ -2,7 +2,7 @@
 
 import { BlurView } from "expo-blur";
 import React, { useCallback, useEffect } from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { Keyboard, Platform, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector, type PanGesture } from "react-native-gesture-handler";
 import Animated, {
   ReduceMotion,
@@ -112,7 +112,12 @@ export function Sheet({
   const setMountedFromWorklet = useCallback((next: boolean): void => {
     setMounted(next);
   }, []);
+  const wasOpen = React.useRef<boolean>(isOpen);
   useEffect(() => {
+    // Close a field's keyboard while it is still on screen: torn down with the Modal's window, it hid without the
+    // keyboard state hearing it, so the page kept laying out for a keyboard that was gone (text under the composer).
+    if (wasOpen.current && !isOpen) Keyboard.dismiss();
+    wasOpen.current = isOpen;
     if (isOpen) {
       setMounted(true);
       // Reset live drag so the open animation always starts from the true offscreen position, at the first detent.
