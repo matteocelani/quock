@@ -272,7 +272,7 @@ export function ComposerView({
                 // Always editable: the next message can be written while the assistant is still streaming; send stays stop until it ends.
                 isDisabled={false}
                 testID="composer-input"
-                containerClassName="flex-1"
+                containerClassName="self-stretch"
                 inputStyle={{
                   fontSize: COMPOSER.inputFontSize,
                   lineHeight: COMPOSER.inputLineHeight,

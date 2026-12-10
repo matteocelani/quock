@@ -118,6 +118,11 @@ export function Composer({
   const openModelPicker = useCallback((): void => openPicker("current"), [openPicker]);
   // Re-validate against the live model so switching to a non-vision model flips already-attached images to invalid.
   const validatedAttachments = useMemo<UiAttachment[]>(() => applyVisionGate(attachments, hasVision), [attachments, hasVision]);
+  // A sent turn takes the + panel down with its draft, or the panel would sit over the reply that streams in.
+  const handleSent = useCallback((): void => {
+    onClearAttachments();
+    closeAttach();
+  }, [closeAttach, onClearAttachments]);
   const composerSend = useComposerSend({
     chatId,
     text,
@@ -127,7 +132,7 @@ export function Composer({
     attachments: validatedAttachments,
     isWebSearchOn: effectiveWebSearch,
     onEditSend,
-    onClearAttachments,
+    onClearAttachments: handleSent,
   });
   const { isDropTarget, measureCard, setFieldFocused } = useComposerImageIntake({ onAttach, currentCount: attachments.length });
   const noteFieldFocus = useFieldReturnAfterOverlay(useCallback((): void => setFocusSignal((n) => n + 1), []));

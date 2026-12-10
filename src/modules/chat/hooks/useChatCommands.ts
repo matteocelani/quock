@@ -3,6 +3,7 @@
 
 import { useRouter } from "expo-router";
 import { useCallback, useMemo } from "react";
+import { Keyboard } from "react-native";
 import { timingsNamed } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { isSidebarBeside } from "@/lib/device/resolveLayout";
@@ -55,6 +56,8 @@ export function useChatCommands(currentChatId: ChatId | null): ChatCommands {
   const selectChat = useCallback(
     (chatId: ChatId, hit?: SearchHitTarget): void => {
       askToNotify(currentChatId);
+      // The drawer's search keyboard would outlive the drawer and cover the composer, which lifts only for its own field.
+      Keyboard.dismiss();
       router.replace(
         hit === undefined
           ? `/c/${chatId}`
@@ -69,6 +72,7 @@ export function useChatCommands(currentChatId: ChatId | null): ChatCommands {
   );
   const newChat = useCallback((): void => {
     askToNotify(currentChatId);
+    Keyboard.dismiss();
     router.replace("/c");
     closeSidebar();
   }, [askToNotify, closeSidebar, currentChatId, router]);
