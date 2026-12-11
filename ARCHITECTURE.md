@@ -111,7 +111,8 @@ Where things go. Every region is specified per size class from `useDevice()`.
 | `NoticeScreen` | `header` + `StateView` content | system states |
 
 The pieces these are built from also live in `layout/`: `Drawer`, `Sheet` + `SheetHeader`, `MenuLayer`,
-`ActionSheetPresenter`, `ToastViewport`, `FloatingHeaderView` and `ScrollEdgeBlur`. The Chats list has no layout of its
+`ActionSheetPresenter`, `ToastViewport`, `FloatingHeaderView`, `ScrollEdgeBlur` and `Unfold` (a surface that grows
+out of the control that opened it and folds back into it: the + panel). The Chats list has no layout of its
 own: it is `chat/ChatHistoryView` (with `ChatHistoryList`) inside the `AppShell` sidebar.
 
 A screen picks a layout and fills its slots; it does not compute insets, header offsets or edges.
