@@ -67,7 +67,7 @@ export function useChat(chatId: ChatId): UseQueryResult<UseChatData, Error> {
     retry: (failureCount, error) => !isChatNotFoundError(error) && failureCount < CHAT_LOAD_RETRY_COUNT,
   });
   // A removed entry (delete, Clear chats) strands a mounted screen on stale turns; this observer's own refetch rebuilds
-  // it to land on "not found" — a client-wide refetch could run useIsNewChat's skipToken options on this shared key.
+  // it to land on "not found".
   const { refetch } = query;
   useEffect(
     () =>
