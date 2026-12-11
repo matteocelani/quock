@@ -59,22 +59,21 @@ export function Drawer({
   const progress = useSharedValue<number>(isOpen ? 1 : 0);
   const startProgress = useSharedValue<number>(0);
 
-  // A release already started its own spring, so the state flip it causes must not restart the animation as a curve.
-  const isSettlingFromGesture = useRef<boolean>(false);
+  // Every animation records its target, so a state flip caused by a release does not restart its spring as a curve.
+  // The release notifies state first because a spring already at its target can finish synchronously.
+  const isTargetOpen = useSharedValue<boolean | null>(isOpen);
   // Tap path: a decelerating curve, and leaving is quicker than arriving. A finger release never lands here — it springs
   // from wherever the drag left off, because a gesture that ends in a fixed curve feels detached from the hand.
   useEffect(() => {
-    if (isSettlingFromGesture.current) {
-      isSettlingFromGesture.current = false;
-      return;
-    }
+    if (isTargetOpen.value === isOpen) return;
+    isTargetOpen.value = isOpen;
     progress.value = withTiming(isOpen ? 1 : 0, {
       duration: isOpen ? timingsNamed.drawerOpen : timingsNamed.drawerClose,
       easing: decelerateEasing,
       // The crossfade that stands in for the slide still runs; the default would jump straight to the end.
       reduceMotion: ReduceMotion.Never,
     });
-  }, [isOpen, progress]);
+  }, [isOpen, progress, isTargetOpen]);
 
   // Not a Modal, so nothing else takes Android's back: an open drawer closes on it, as MenuLayer's inline layer does.
   useEffect(() => {
@@ -91,13 +90,28 @@ export function Drawer({
     };
   }, [isOpen, isPinned, onOpenChange]);
 
-  const settle = useCallback(
-    (shouldOpen: boolean): void => {
-      // Only when the state actually flips: otherwise the flag would survive and swallow the next tap's animation.
-      if (shouldOpen !== isOpen) isSettlingFromGesture.current = true;
-      onOpenChange(shouldOpen);
+  // The state as last rendered, read when a release's spring lands, after this render's closures may have gone stale.
+  const isOpenRef = useRef<boolean>(isOpen);
+  isOpenRef.current = isOpen;
+  // A spring that landed on a state the drawer is no longer in goes back to the state: the panel never stays drawn open
+  // while isOpen is false, where the scrim and the pull no longer answer.
+  const resync = useCallback(
+    (isLandedOpen: boolean): void => {
+      if (
+        isTargetOpen.value !== isLandedOpen ||
+        isLandedOpen === isOpenRef.current
+      )
+        return;
+      isTargetOpen.value = isOpenRef.current;
+      progress.value = withTiming(isOpenRef.current ? 1 : 0, {
+        duration: isOpenRef.current
+          ? timingsNamed.drawerOpen
+          : timingsNamed.drawerClose,
+        easing: decelerateEasing,
+        reduceMotion: ReduceMotion.Never,
+      });
     },
-    [isOpen, onOpenChange],
+    [progress, isTargetOpen],
   );
 
   // Memoized so the scroll views that run beside it only re-render when it really changes.
@@ -118,6 +132,7 @@ export function Drawer({
         manager.fail();
     })
     .onBegin(() => {
+      isTargetOpen.value = null;
       startProgress.value = progress.value;
     })
     .onUpdate((e) => {
@@ -133,9 +148,24 @@ export function Drawer({
         Math.abs(e.velocityX) > drawer.flingVelocity
           ? e.velocityX > 0
           : progress.value > drawer.openThreshold;
-      progress.value = withSpring(isFlung ? 1 : 0, sheetSpring);
-      runOnJS(settle)(isFlung);
-    }), [isPinned, isOpen, drawer, progress, startProgress, panelWidth, settle]);
+      isTargetOpen.value = isFlung;
+      runOnJS(onOpenChange)(isFlung);
+      progress.value = withSpring(isFlung ? 1 : 0, sheetSpring, (isFinished) => {
+        if (isFinished) runOnJS(resync)(isFlung);
+      });
+    }),
+    [
+      isPinned,
+      isOpen,
+      drawer,
+      progress,
+      startProgress,
+      panelWidth,
+      onOpenChange,
+      resync,
+      isTargetOpen,
+    ],
+  );
 
   // The panel slides over the page, which stays where it is; the scrim and the panel ride the same progress, so a drag
   // can never move one without the other.
