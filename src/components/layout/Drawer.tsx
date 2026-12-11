@@ -60,14 +60,14 @@ export function Drawer({
   const startProgress = useSharedValue<number>(0);
 
   // A release already started its own spring, so the state flip it causes must not restart the animation as a curve.
-  const isSettlingFromGesture = useRef<boolean>(false);
+  // Kept as the target, not a flag: a release whose flip never came must not swallow the next flip's animation.
+  const settlingTo = useRef<boolean | null>(null);
   // Tap path: a decelerating curve, and leaving is quicker than arriving. A finger release never lands here — it springs
   // from wherever the drag left off, because a gesture that ends in a fixed curve feels detached from the hand.
   useEffect(() => {
-    if (isSettlingFromGesture.current) {
-      isSettlingFromGesture.current = false;
-      return;
-    }
+    const isGestureFlip = settlingTo.current === isOpen;
+    settlingTo.current = null;
+    if (isGestureFlip) return;
     progress.value = withTiming(isOpen ? 1 : 0, {
       duration: isOpen ? timingsNamed.drawerOpen : timingsNamed.drawerClose,
       easing: decelerateEasing,
@@ -91,10 +91,28 @@ export function Drawer({
     };
   }, [isOpen, isPinned, onOpenChange]);
 
+  // The state as last rendered, read when a release's spring lands, after this render's closures may have gone stale.
+  const isOpenRef = useRef<boolean>(isOpen);
+  isOpenRef.current = isOpen;
+  // A spring that landed on a state the drawer is no longer in goes back to the state: the panel never stays drawn open
+  // while isOpen is false, where the scrim and the pull no longer answer.
+  const resync = useCallback(
+    (landedOpen: boolean): void => {
+      if (landedOpen === isOpenRef.current) return;
+      settlingTo.current = null;
+      progress.value = withTiming(isOpenRef.current ? 1 : 0, {
+        duration: isOpenRef.current ? timingsNamed.drawerOpen : timingsNamed.drawerClose,
+        easing: decelerateEasing,
+        reduceMotion: ReduceMotion.Never,
+      });
+    },
+    [progress],
+  );
+
   const settle = useCallback(
     (shouldOpen: boolean): void => {
-      // Only when the state actually flips: otherwise the flag would survive and swallow the next tap's animation.
-      if (shouldOpen !== isOpen) isSettlingFromGesture.current = true;
+      // Only when the state actually flips; the effect still checks the target, should this read a stale isOpen.
+      if (shouldOpen !== isOpen) settlingTo.current = shouldOpen;
       onOpenChange(shouldOpen);
     },
     [isOpen, onOpenChange],
@@ -133,9 +151,11 @@ export function Drawer({
         Math.abs(e.velocityX) > drawer.flingVelocity
           ? e.velocityX > 0
           : progress.value > drawer.openThreshold;
-      progress.value = withSpring(isFlung ? 1 : 0, sheetSpring);
+      progress.value = withSpring(isFlung ? 1 : 0, sheetSpring, (isFinished) => {
+        if (isFinished) runOnJS(resync)(isFlung);
+      });
       runOnJS(settle)(isFlung);
-    }), [isPinned, isOpen, drawer, progress, startProgress, panelWidth, settle]);
+    }), [isPinned, isOpen, drawer, progress, startProgress, panelWidth, settle, resync]);
 
   // The panel slides over the page, which stays where it is; the scrim and the panel ride the same progress, so a drag
   // can never move one without the other.
