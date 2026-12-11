@@ -1,6 +1,5 @@
 // Chat module constants — values used only within the chat feature (list, composer, streaming, attachments).
 
-// Ordered markdown markers take the wide column from their first two-digit number.
 export const WIDE_ORDERED_MARKER_FROM = 10;
 
 // Message list: bottom inset clears the absolute composer.
