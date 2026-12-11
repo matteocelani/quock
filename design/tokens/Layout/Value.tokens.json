@@ -2908,6 +2908,10 @@
           "$type": "number",
           "$value": 95
         }
+      },
+      "pillRadius": {
+        "$type": "number",
+        "$value": 999
       }
     },
     "row": {
