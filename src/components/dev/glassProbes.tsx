@@ -14,6 +14,12 @@ import Animated, {
 } from "react-native-reanimated";
 import { GlassOrb } from "@/components/ui/GlassOrb";
 
+const ANCESTOR_DIP_MS = 900;
+const ANCESTOR_ENTER_MS = 600;
+const ENTERING_DELAY_MS = 800;
+const ENTERING_FADE_MS = 300;
+const GROW_DELAY_MS = 600;
+
 export function LabTag({ text }: { text: string }): React.ReactElement {
   return (
     <View
@@ -41,13 +47,13 @@ export function AncestorProbe(): React.ReactElement {
   useEffect(() => {
     dip.value = withRepeat(
       withSequence(
-        withTiming(0.3, { duration: 900 }),
-        withTiming(1, { duration: 900 }),
+        withTiming(0.3, { duration: ANCESTOR_DIP_MS }),
+        withTiming(1, { duration: ANCESTOR_DIP_MS }),
       ),
       -1,
     );
-    fade.value = withTiming(1, { duration: 600 });
-    grow.value = withTiming(1, { duration: 600 });
+    fade.value = withTiming(1, { duration: ANCESTOR_ENTER_MS });
+    grow.value = withTiming(1, { duration: ANCESTOR_ENTER_MS });
   }, [fade, grow, dip]);
   const dipStyle = useAnimatedStyle(() => ({ opacity: dip.value }));
   const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
@@ -84,7 +90,7 @@ export function AncestorProbe(): React.ReactElement {
 export function EnteringProbe(): React.ReactElement {
   const [isShown, setIsShown] = useState(false);
   useEffect(() => {
-    const id = setTimeout(() => setIsShown(true), 800);
+    const id = setTimeout(() => setIsShown(true), ENTERING_DELAY_MS);
     return () => clearTimeout(id);
   }, []);
   const box = (label: string, isScroll: boolean): React.ReactElement => (
@@ -108,17 +114,17 @@ export function EnteringProbe(): React.ReactElement {
       <LabTag text="Entering FadeIn · scroll child · both · at launch" />
       <View style={{ flexDirection: "row", gap: 10, height: 60 }}>
         {isShown ? (
-          <Animated.View entering={FadeIn.duration(300)}>
+          <Animated.View entering={FadeIn.duration(ENTERING_FADE_MS)}>
             {box("entering", false)}
           </Animated.View>
         ) : null}
         {box("scroll", true)}
         {isShown ? (
-          <Animated.View entering={FadeIn.duration(300)}>
+          <Animated.View entering={FadeIn.duration(ENTERING_FADE_MS)}>
             {box("both", true)}
           </Animated.View>
         ) : null}
-        <Animated.View entering={FadeIn.duration(300)}>
+        <Animated.View entering={FadeIn.duration(ENTERING_FADE_MS)}>
           {box("at launch", false)}
         </Animated.View>
       </View>
@@ -166,7 +172,7 @@ export function OverBlurProbe(): React.ReactElement {
 export function GrowProbe(): React.ReactElement {
   const [size, setSize] = useState(0);
   useEffect(() => {
-    const id = setTimeout(() => setSize(1), 600);
+    const id = setTimeout(() => setSize(1), GROW_DELAY_MS);
     return () => clearTimeout(id);
   }, []);
   return (
