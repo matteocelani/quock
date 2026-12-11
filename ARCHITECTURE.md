@@ -68,7 +68,7 @@ Each draws one thing and owns its accessibility (role, label, large text, hover 
 `Text` · `Heading` · `Label` · `Stack` · `HStack` · `AnimatedStack` (`AnimatedHStack` and `AnimatedStack`) · `Icon` ·
 `Pressable` · `Button` · `IconButton` · `Switch` ·
 `SegmentedControl` · `PillToggle` · `SearchInput` · `TextField` · `Tag` · `Link` · `Avatar` · `Spinner` · `ShimmerText` ·
-`GlassOrb` · `Tile` (`variant` card or fill) · `Backdrop` (an overlay's scrim) · `SignatureAura`
+`GlassOrb` (on iOS 26+ it renders `SystemGlassOrb`, the system material; nothing else renders that one) · `Tile` (`variant` card or fill) · `Backdrop` (an overlay's scrim) · `SignatureAura`
 
 `Link` takes `tone` (accent, muted) and `isInline` for a link inside a sentence; its glyph follows its text. `Text`'s `className` is layout only (flex, self, margin, padding, text-align); ink, family, weight and size are
 `tone`, `variant`, `weight` and `isMonospaced` (check-ledger `text-type-class`). `variant="code"` is the monospaced body.
