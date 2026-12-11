@@ -21,15 +21,6 @@ export interface SelectableBlock {
   spacingAfter?: number;
 }
 
-// The first number with two digits, which no longer fits the narrow marker column.
-const WIDE_MARKER_FROM = 10;
-
-// Every ordered list in a reply takes the wide marker column once any of them reaches "10.": a loose list parses as one
-// list per item, so "9." and "10." are separate lists that still have to line up.
-export function hasWideOrderedList(blocks: readonly BlockNode[]): boolean {
-  return blocks.some((b) => b.type === "orderedList" && b.start + b.items.length - 1 >= WIDE_MARKER_FROM);
-}
-
 export type Segment =
   | { kind: "text"; start: number; blocks: SelectableBlock[] }
   | { kind: "block"; index: number; node: BlockNode };
@@ -111,9 +102,13 @@ export function blockToSelectable(
 }
 
 // `isolated` keeps one block in a text segment of its own, so it can be drawn apart (a search hit's wash).
-export function segmentBlocks(blocks: BlockNode[], isQuoted = false, isolated?: number): Segment[] {
+export function segmentBlocks(
+  blocks: BlockNode[],
+  isQuoted = false,
+  isolated?: number,
+  isWideOrdered = false,
+): Segment[] {
   const segments: Segment[] = [];
-  const isWideOrdered = hasWideOrderedList(blocks);
   blocks.forEach((node, index) => {
     const drawn = blockToSelectable(node, isQuoted, isWideOrdered);
     if (drawn === null) {

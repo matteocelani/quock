@@ -11,6 +11,7 @@ import {
   WEB_SEARCH_ACTION_ID,
 } from "@/components/chat/SelectionActionsContext";
 import type { BlockNode } from "@/lib/markdown/parseMarkdown";
+import { hasWideOrderedList } from "@/modules/chat/lib/orderedMarkers";
 import {
   buildPayload,
   type SelectableBlock,
@@ -103,11 +104,13 @@ function renderSegments(
   blocks: BlockNode[],
   props: NativeMarkdownProps,
   isQuoted: boolean,
+  isWideOrdered: boolean,
 ): React.ReactElement[] {
   const hitIndex = isQuoted ? undefined : props.hitIndex;
   const wrap = (element: React.ReactElement, index: number): React.ReactElement =>
     index === hitIndex && props.wrapHit !== undefined ? props.wrapHit(element, index) : element;
-  return segmentBlocks(blocks, isQuoted, hitIndex).map((segment) => {
+  const segments = segmentBlocks(blocks, isQuoted, hitIndex, isWideOrdered);
+  return segments.map((segment) => {
     if (segment.kind === "text") {
       return wrap(
         <SelectableSegment key={`t${segment.start}`} blocks={segment.blocks} />,
@@ -116,7 +119,10 @@ function renderSegments(
     }
     if (segment.node.type === "blockquote") {
       return wrap(
-        props.renderQuote(renderSegments(segment.node.children, props, true), segment.index),
+        props.renderQuote(
+          renderSegments(segment.node.children, props, true, isWideOrdered),
+          segment.index,
+        ),
         segment.index,
       );
     }
@@ -125,5 +131,7 @@ function renderSegments(
 }
 
 export function NativeMarkdown(props: NativeMarkdownProps): React.ReactElement {
-  return <View>{renderSegments(props.blocks, props, false)}</View>;
+  const isWideOrdered = hasWideOrderedList(props.blocks);
+  const segments = renderSegments(props.blocks, props, false, isWideOrdered);
+  return <View>{segments}</View>;
 }

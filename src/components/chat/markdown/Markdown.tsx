@@ -24,7 +24,7 @@ import { mathToSegments } from "@/lib/markdown/mathText";
 import type { AnchorRect } from "@/lib/types/geometry";
 import { type BlockNode, type InlineNode, parseMarkdown } from "@/lib/markdown/parseMarkdown";
 import { groupIntoUnits } from "@/lib/markdown/groupIntoUnits";
-import { hasWideOrderedList } from "@/lib/markdown/selectableDoc";
+import { hasWideOrderedList } from "@/modules/chat/lib/orderedMarkers";
 import { NativeMarkdown } from "@/components/chat/markdown/NativeMarkdown";
 import { blockToPlainText } from "@/lib/markdown/toPlainText";
 import { isNativeSelectionSupported } from "@/lib/native/NativeSelectableText";

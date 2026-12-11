@@ -2,7 +2,6 @@ import { parseMarkdown } from "@/lib/markdown/parseMarkdown";
 import {
   buildPayload,
   inlineToRuns,
-  hasWideOrderedList,
   segmentBlocks,
 } from "@/lib/markdown/selectableDoc";
 import { nativeText } from "@/lib/design/tokens";
@@ -44,7 +43,8 @@ describe("segmentBlocks", () => {
 
   it("gives every item the wide marker column once the list reaches 10", () => {
     const tenItems = Array.from({ length: 10 }, (_, i) => `${i + 1}. x`).join("\n");
-    const [segment] = segmentBlocks(parseMarkdown(tenItems));
+    const blocks = parseMarkdown(tenItems);
+    const [segment] = segmentBlocks(blocks, false, undefined, true);
     if (segment.kind !== "text") throw new Error("expected text");
     expect(new Set(segment.blocks.map((b) => b.style))).toEqual(new Set(["orderedWide"]));
   });
@@ -57,14 +57,10 @@ describe("segmentBlocks", () => {
 
   it("widens every one-item list of a loose list that reaches 10", () => {
     const loose = Array.from({ length: 10 }, (_, i) => `${i + 1}. x`).join("\n\n");
-    const [segment] = segmentBlocks(parseMarkdown(loose));
+    const blocks = parseMarkdown(loose);
+    const [segment] = segmentBlocks(blocks, false, undefined, true);
     if (segment.kind !== "text") throw new Error("expected text");
     expect(new Set(segment.blocks.map((b) => b.style))).toEqual(new Set(["orderedWide"]));
-  });
-
-  it("reads a list that starts past 9 as wide", () => {
-    expect(hasWideOrderedList(parseMarkdown("9. a\n10. b"))).toBe(true);
-    expect(hasWideOrderedList(parseMarkdown("1. a\n2. b"))).toBe(false);
   });
 
   it("draws quoted paragraphs in the quiet style", () => {
