@@ -35,14 +35,19 @@ export interface ViewedPhoto {
 
 export type Overlay =
   | ({ kind: "modelPicker" } & ModelPickerRequest)
-  // An item already picked in the system menu, for the chat menu to run without drawing its own.
-  | { kind: "chatMenu"; itemId?: string }
+  // An item already picked in the system menu, for the chat menu to run on that chat without drawing its own.
+  | { kind: "chatMenu"; pick?: ChatMenuPick }
   | { kind: "attach" }
   | { kind: "sources"; messageId: MessageId }
   | ({ kind: "excerpt" } & ExcerptTarget)
   | { kind: "photo"; photo: ViewedPhoto };
 
 export type OverlayKind = Overlay["kind"];
+
+export interface ChatMenuPick {
+  chatId: ChatId;
+  itemId: string;
+}
 
 // Drawn over one chat's turns: left open when the chat changes, the next mount of their row would raise them again.
 const CHAT_OVERLAYS: ReadonlySet<OverlayKind> = new Set<OverlayKind>(["sources", "excerpt", "photo"]);
@@ -57,7 +62,7 @@ export interface OverlayState {
   sourcesMessageId: MessageId | null;
   openModelPicker: (mode: ModelPickerMode, tab?: ModelPickerTab) => void;
   openChatMenu: () => void;
-  pickChatMenuItem: (itemId: string) => void;
+  pickChatMenuItem: (chatId: ChatId, itemId: string) => void;
   openAttach: () => void;
   openSources: (messageId: MessageId) => void;
   openExcerptMenu: (key: string, anchor: AnchorRect) => void;
@@ -85,8 +90,8 @@ export function createOverlayStore(): OverlayStore {
     openChatMenu: (): void => {
       set({ open: { kind: "chatMenu" } });
     },
-    pickChatMenuItem: (itemId): void => {
-      set({ open: { kind: "chatMenu", itemId } });
+    pickChatMenuItem: (chatId, itemId): void => {
+      set({ open: { kind: "chatMenu", pick: { chatId, itemId } } });
     },
     openAttach: (): void => {
       set({ open: { kind: "attach" } });

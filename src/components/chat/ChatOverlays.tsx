@@ -49,12 +49,14 @@ export function ChatOverlays(): React.ReactElement {
   const chatId: ChatId | null =
     isOverSettings || rawChatId === undefined || rawChatId === "" ? null : asChatId(rawChatId);
   const isModelPickerOpen = useOverlayStore((s) => s.open?.kind === "modelPicker");
-  // A pick from the header's system menu opens nothing here: the item only runs.
+  // A pick from the header's system menu opens nothing here: the item only runs, and only on the chat it was made on.
   const isChatMenuOpen = useOverlayStore(
-    (s) => s.open?.kind === "chatMenu" && s.open.itemId === undefined,
+    (s) => s.open?.kind === "chatMenu" && s.open.pick === undefined,
   );
   const pickedChatItem = useOverlayStore((s) =>
-    s.open?.kind === "chatMenu" ? (s.open.itemId ?? null) : null,
+    s.open?.kind === "chatMenu" && s.open.pick?.chatId === chatId
+      ? s.open.pick.itemId
+      : null,
   );
   const closeOverlay = useOverlayStore((s) => s.close);
   const closeModelPicker = useCallback((): void => closeOverlay("modelPicker"), [closeOverlay]);

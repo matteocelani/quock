@@ -22,6 +22,7 @@ class ContextMenuView: ExpoView, UIContextMenuInteractionDelegate {
     super.init(appContext: appContext)
     tapButton.backgroundColor = .clear
     tapButton.showsMenuAsPrimaryAction = true
+    tapButton.isPointerInteractionEnabled = true
     tapButton.isHidden = true
     addSubview(tapButton)
     let context = UIContextMenuInteraction(delegate: self)
@@ -34,6 +35,8 @@ class ContextMenuView: ExpoView, UIContextMenuInteractionDelegate {
     // React inserts its children by index, so the tap layer is lifted back above them on every pass.
     tapButton.frame = bounds
     bringSubviewToFront(tapButton)
+    // The tap layer is the element UI tests find, so it answers to the view's testID.
+    tapButton.accessibilityIdentifier = accessibilityIdentifier
   }
 
   func apply(itemsJson: String) {

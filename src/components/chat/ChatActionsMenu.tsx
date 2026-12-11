@@ -1,6 +1,5 @@
 // The header's More menu for the open chat: Pin, Rename…, Share…, then Delete Chat apart, under the trailing capsule.
-// An empty new chat has nothing to share, pin or delete, so its menu holds Rename… alone. On iOS the header draws the
-// system menu instead, and an item picked there arrives as `pickedItemId` to run here.
+// An empty new chat has nothing to share, pin or delete, so its menu holds Rename… alone.
 
 // design: 60-overlays.html#Overlays · more menu
 
@@ -22,7 +21,7 @@ export interface ChatActionsMenuProps {
   onClose: () => void;
   // Called after a delete lands, so the route can leave the chat that no longer exists.
   onDeleted: () => void;
-  // An item picked in the header's system menu; null while none is waiting.
+  // An item picked in the header's system menu (iOS), run here so the rename prompt and delete undo stay in one place.
   pickedItemId?: string | null;
 }
 
@@ -68,9 +67,16 @@ export function ChatActionsMenu({
   }, [chatId, deleteChat, onClose, onDeleted]);
   // Read through a ref: the handlers change with the chats list, and a pick must run once, as it arrives.
   const pickHandlers = React.useRef<Record<string, () => void>>({});
+  // Pin and Unpin do what their label said, whatever the pin became since the menu was built.
   pickHandlers.current = {
-    pin: handlePin,
-    unpin: handlePin,
+    pin: (): void => {
+      onClose();
+      actions.setPinned(chatId, true);
+    },
+    unpin: (): void => {
+      onClose();
+      actions.setPinned(chatId, false);
+    },
     rename: handleRename,
     share: handleShare,
     delete: handleDelete,

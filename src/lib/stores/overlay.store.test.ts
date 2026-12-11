@@ -29,10 +29,10 @@ describe("overlay store", () => {
 
   it("a pick from the system menu is a chat menu holding the item, and closes like one", () => {
     const store = createOverlayStore();
-    store.getState().pickChatMenuItem("rename");
+    store.getState().pickChatMenuItem(asChatId("chat-a"), "rename");
     expect(store.getState().open).toEqual({
       kind: "chatMenu",
-      itemId: "rename",
+      pick: { chatId: asChatId("chat-a"), itemId: "rename" },
     });
     store.getState().close("chatMenu");
     expect(store.getState().open).toBeNull();

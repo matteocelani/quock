@@ -39,9 +39,11 @@ export function ChatHeader({ chatId, onNewChat }: ChatHeaderProps): React.ReactE
   const moreMenu = useMemo(
     () => ({
       items: chatItemMenuItems(isPinned),
-      onItemPress: pickChatMenuItem,
+      onItemPress: (itemId: string): void => {
+        if (chatId !== null) pickChatMenuItem(chatId, itemId);
+      },
     }),
-    [isPinned, pickChatMenuItem],
+    [chatId, isPinned, pickChatMenuItem],
   );
   // With the chats open no conversation is in focus, so the pill picks the default model instead (80 spec).
   const handleOpenModelPicker = useCallback(
