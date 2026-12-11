@@ -1,21 +1,16 @@
-// The header's More menu for the open chat: Share…, Rename…, Pin, then Delete Chat apart, under the trailing capsule.
+// The header's More menu for the open chat: Pin, Rename…, Share…, then Delete Chat apart, under the trailing capsule.
 // An empty new chat has nothing to share, pin or delete, so its menu holds Rename… alone.
 
 // design: 60-overlays.html#Overlays · more menu
 
 import React, { useCallback } from "react";
-import Pin from "lucide-react-native/icons/pin";
-import PinOff from "lucide-react-native/icons/pin-off";
-import Pencil from "lucide-react-native/icons/pencil";
-import ShareIcon from "lucide-react-native/icons/share";
-import Trash2 from "lucide-react-native/icons/trash-2";
 import { useDevice } from "@/lib/device/DeviceProvider";
+import { chatItemMenuSections } from "@/components/chat/chatItemMenu";
 import { ConfirmDialog } from "@/components/patterns/ConfirmDialog";
 import { MenuLayer } from "@/components/layout/MenuLayer";
 import { componentLayout } from "@/lib/design/tokens";
 import { useChats } from "@/modules/chat/hooks/useChats";
 import { useChatActions } from "@/modules/chat/hooks/useChatActions";
-import { CHAT_COMMANDS } from "@/modules/chat/hooks/useChatCommands";
 import { useChatRowActions } from "@/modules/chat/hooks/useChatRowActions";
 import { useDeleteChatWithUndo } from "@/modules/chat/hooks/useDeleteChatWithUndo";
 import type { ChatId } from "@/lib/types/ids";
@@ -71,14 +66,12 @@ export function ChatActionsMenu({ isOpen, chatId, onClose, onDeleted }: ChatActi
         anchor={{ top: capsuleTop, bottom: capsuleTop + header.orbHeight, left: 0, width: 0 }}
         gap={componentLayout.menu.nearGap}
         edge={{ right: header.sidePad }}
-        sections={[
-          [
-            { label: CHAT_COMMANDS.share.label, icon: ShareIcon, onPress: handleShare },
-            { label: CHAT_COMMANDS.rename.label, icon: Pencil, onPress: handleRename },
-            { label: CHAT_COMMANDS[isPinned ? "unpin" : "pin"].label, icon: isPinned ? PinOff : Pin, onPress: handlePin },
-          ],
-          [{ label: CHAT_COMMANDS.delete.label, icon: Trash2, onPress: handleDelete, tone: "destructive" }],
-        ]}
+        sections={chatItemMenuSections(isPinned, {
+          onPin: handlePin,
+          onRename: handleRename,
+          onShare: handleShare,
+          onDelete: handleDelete,
+        })}
         onClose={onClose}
         testID="chat-actions-menu"
       />

@@ -4,16 +4,11 @@
 
 import React from "react";
 import { View } from "react-native";
-import Pencil from "lucide-react-native/icons/pencil";
-import Pin from "lucide-react-native/icons/pin";
-import PinOff from "lucide-react-native/icons/pin-off";
-import ShareIcon from "lucide-react-native/icons/share";
-import Trash2 from "lucide-react-native/icons/trash-2";
 import { MenuLayer } from "@/components/layout/MenuLayer";
 import { Text } from "@/components/ui/Text";
 import { boxShadow, componentLayout } from "@/lib/design/tokens";
 import type { ChatRowFrame } from "@/components/chat/ChatRow";
-import { CHAT_COMMANDS } from "@/modules/chat/hooks/useChatCommands";
+import { chatItemMenuSections } from "@/components/chat/chatItemMenu";
 
 export interface ChatRowMenuTarget {
   title: string;
@@ -67,14 +62,7 @@ export function ChatRowMenu({ target, onClose, onClosed, onPin, onRename, onShar
           </View>
         )
       }
-      sections={[
-        [
-          { label: CHAT_COMMANDS[target?.isPinned === true ? "unpin" : "pin"].label, icon: target?.isPinned === true ? PinOff : Pin, onPress: onPin },
-          { label: CHAT_COMMANDS.rename.label, icon: Pencil, onPress: onRename },
-          { label: CHAT_COMMANDS.share.label, icon: ShareIcon, onPress: onShare },
-        ],
-        [{ label: CHAT_COMMANDS.delete.label, icon: Trash2, onPress: onDelete, tone: "destructive" }],
-      ]}
+      sections={chatItemMenuSections(target?.isPinned === true, { onPin, onRename, onShare, onDelete })}
       onClose={onClose}
       onClosed={onClosed}
       testID="chat-row-menu"
