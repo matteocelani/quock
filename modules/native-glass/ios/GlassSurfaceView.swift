@@ -1,0 +1,131 @@
+import ExpoModulesCore
+import UIKit
+
+// One glass shape. React children mount inside the effect's content view, so an interactive glass sees the touches.
+class GlassSurfaceView: ExpoView {
+  var variant = "regular"
+  var isInteractive = false
+  var glassTint: UIColor?
+  var cornerRadius: CGFloat = 0
+
+  private let effectView = UIVisualEffectView(effect: nil)
+  private var appliedKey = ""
+  // Glass first drawn while an ancestor is fully transparent (the first frame of a fade-in, as MenuLayer and the toasts
+  // open) stays blank for good, so the material waits for the first frame in which the view can actually be seen.
+  private var visibilityLink: CADisplayLink?
+  private var waitedFrames = 0
+  // Past about two seconds of waiting the check drops to a few frames a second: glass kept hidden for long costs nothing.
+  private static let eagerWaitFrames = 120
+  private static let idleWaitFps: Float = 4
+  // Below this an ancestor draws nothing, so the material would start blank; the system's own transition length.
+  private static let invisibleOpacity: CGFloat = 0.01
+  private static let materializeSeconds = 0.35
+
+  required init(appContext: AppContext? = nil) {
+    super.init(appContext: appContext)
+    clipsToBounds = false
+    effectView.frame = bounds
+    addSubview(effectView)
+  }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    effectView.frame = bounds
+    applyCorners()
+  }
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    if window == nil {
+      stopWaiting()
+    } else {
+      applyEffect()
+    }
+  }
+
+  // A later change of material (a disabled orb losing its press response) is the system's own animated transition.
+  func applyEffect() {
+    let key = "\(variant)|\(isInteractive)|\(String(describing: glassTint))"
+    // Props that settle back on what is already drawn end any wait a change in between started.
+    guard key != appliedKey else {
+      stopWaiting()
+      applyCorners()
+      return
+    }
+    guard window != nil, isVisibleOnScreen() else {
+      waitForVisibility()
+      return
+    }
+    stopWaiting()
+    let isFirst = appliedKey.isEmpty
+    appliedKey = key
+    let effect = makeEffect()
+    if isFirst {
+      effectView.effect = effect
+    } else {
+      UIView.animate(withDuration: Self.materializeSeconds) { [weak self] in self?.effectView.effect = effect }
+    }
+    applyCorners()
+  }
+
+  // Seen this frame: no ancestor hidden or at zero opacity, an in-flight opacity animation included.
+  private func isVisibleOnScreen() -> Bool {
+    var view: UIView? = self
+    while let current = view {
+      let shown = current.layer.presentation()?.opacity ?? current.layer.opacity
+      if current.isHidden || current.alpha <= Self.invisibleOpacity || CGFloat(shown) <= Self.invisibleOpacity { return false }
+      view = current.superview
+    }
+    return true
+  }
+
+  private func waitForVisibility() {
+    guard visibilityLink == nil, window != nil else { return }
+    waitedFrames = 0
+    let link = CADisplayLink(target: self, selector: #selector(checkVisibility))
+    link.add(to: .main, forMode: .common)
+    visibilityLink = link
+  }
+
+  @objc private func checkVisibility() {
+    guard window != nil else {
+      stopWaiting()
+      return
+    }
+    waitedFrames += 1
+    if waitedFrames == Self.eagerWaitFrames {
+      visibilityLink?.preferredFrameRateRange = CAFrameRateRange(
+        minimum: Self.idleWaitFps, maximum: Self.idleWaitFps, preferred: Self.idleWaitFps)
+    }
+    if isVisibleOnScreen() { applyEffect() }
+  }
+
+  private func stopWaiting() {
+    visibilityLink?.invalidate()
+    visibilityLink = nil
+  }
+
+  private func makeEffect() -> UIVisualEffect? {
+    // Below iOS 26 the JS side never mounts this view (isAvailable is false), so there is no material to draw.
+    guard #available(iOS 26.0, *) else { return nil }
+    let glass = UIGlassEffect(style: variant == "clear" ? .clear : .regular)
+    glass.isInteractive = isInteractive
+    glass.tintColor = glassTint
+    return glass
+  }
+
+  private func applyCorners() {
+    let radius = min(cornerRadius, min(bounds.width, bounds.height) / 2)
+    effectView.layer.cornerRadius = radius
+    effectView.layer.cornerCurve = .continuous
+    effectView.clipsToBounds = false
+  }
+
+  override func mountChildComponentView(_ childComponentView: UIView, index: Int) {
+    effectView.contentView.insertSubview(childComponentView, at: index)
+  }
+
+  override func unmountChildComponentView(_ childComponentView: UIView, index: Int) {
+    childComponentView.removeFromSuperview()
+  }
+}
