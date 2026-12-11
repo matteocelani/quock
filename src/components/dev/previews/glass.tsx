@@ -1,10 +1,11 @@
 // Dev only: the system glass lab. A loud backdrop scrolls under every glass so refraction and the press can be judged; the
 // regression probes below it live in ../glassProbes.
 
+import clsx from "clsx";
 import Menu from "lucide-react-native/icons/menu";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
 import React, { useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import {
   AncestorProbe,
   EnteringProbe,
@@ -13,47 +14,41 @@ import {
   OverBlurProbe,
 } from "@/components/dev/glassProbes";
 import { GlassOrb } from "@/components/ui/GlassOrb";
+import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
+import { Stack } from "@/components/ui/Stack";
+import { Text } from "@/components/ui/Text";
 import { isNativeGlassSupported } from "@/lib/native/NativeGlass";
+import { useThemeColors } from "@/lib/theme/ThemeContext";
 
 const STRIPES = [
-  "#FF3B30",
-  "#FF9500",
-  "#FFCC00",
-  "#34C759",
-  "#00C7BE",
-  "#007AFF",
-  "#5856D6",
-  "#AF52DE",
-  "#FF2D55",
-];
-const ORB = 48;
+  "bg-primary",
+  "bg-accent",
+  "bg-destructive",
+  "bg-signature",
+  "bg-secondary",
+  "bg-muted",
+  "bg-surface-raised",
+  "bg-surface-raised-card",
+  "bg-surface-raised-tile",
+] as const;
 
 function StripeBackdrop(): React.ReactElement {
   const rows = Array.from({ length: 40 }, (_, i) => i);
   return (
     <ScrollView
-      style={StyleSheet.absoluteFill}
-      contentContainerStyle={{ paddingTop: 40 }}
+      className="absolute inset-0"
+      contentContainerClassName="pt-10"
     >
       {rows.map((i) => (
         <View
           key={i}
-          style={{
-            height: 70,
-            backgroundColor:
-              i % 3 === 2 ? "#FFFFFF" : STRIPES[i % STRIPES.length],
-            justifyContent: "center",
-            paddingHorizontal: 16,
-          }}
+          className={clsx(
+            "h-20 justify-center px-4",
+            i % 3 === 2 ? "bg-card" : STRIPES[i % STRIPES.length],
+          )}
         >
-          <Text
-            style={{
-              fontSize: 28,
-              fontWeight: "800",
-              color: i % 3 === 2 ? "#111" : "#FFF",
-            }}
-          >
+          <Text variant="title1" weight="bold">
             Liquid glass row {i + 1}
           </Text>
         </View>
@@ -64,10 +59,11 @@ function StripeBackdrop(): React.ReactElement {
 
 function OrbsCompare(): React.ReactElement {
   const [taps, setTaps] = useState(0);
+  const colors = useThemeColors();
   return (
     <View>
       <LabTag text={`regular · clear · tinted · taps ${taps}`} />
-      <View style={{ flexDirection: "row", gap: 16 }}>
+      <HStack gap={16}>
         <GlassOrb
           variant="regular"
           isInteractive
@@ -75,14 +71,7 @@ function OrbsCompare(): React.ReactElement {
           accessibilityLabel="System"
           testID="glass-system-orb"
         >
-          <View
-            style={{
-              width: ORB,
-              height: ORB,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
+          <View className="h-14 w-14 items-center justify-center">
             <Icon icon={Menu} size="orb" />
           </View>
         </GlassOrb>
@@ -92,47 +81,38 @@ function OrbsCompare(): React.ReactElement {
           onPress={() => undefined}
           accessibilityLabel="Clear"
         >
-          <View
-            style={{
-              width: ORB,
-              height: ORB,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
+          <View className="h-14 w-14 items-center justify-center">
             <Icon icon={Menu} size="orb" />
           </View>
         </GlassOrb>
         <GlassOrb
           variant="regular"
-          tintColor="#0A84FF"
+          tintColor={colors.primary}
           isInteractive
           onPress={() => undefined}
           accessibilityLabel="Send"
         >
-          <View
-            style={{
-              width: ORB,
-              height: ORB,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Icon icon={ArrowUp} size="orb" color="#FFFFFF" />
+          <View className="h-14 w-14 items-center justify-center">
+            <Icon
+              icon={ArrowUp}
+              size="orb"
+              color={colors.primaryForeground}
+            />
           </View>
         </GlassOrb>
-      </View>
+      </HStack>
     </View>
   );
 }
 
 function Lab(): React.ReactElement {
   return (
-    <View style={{ flex: 1, backgroundColor: "#FFF" }}>
+    <View className="flex-1 bg-card">
       <StripeBackdrop />
-      <View
+      <Stack
         pointerEvents="box-none"
-        style={{ position: "absolute", top: 70, left: 20, right: 20, gap: 22 }}
+        gap={20}
+        className="absolute left-5.25 right-5.25 top-20"
       >
         <LabTag
           text={
@@ -146,7 +126,7 @@ function Lab(): React.ReactElement {
         <EnteringProbe />
         <OverBlurProbe />
         <OrbsCompare />
-      </View>
+      </Stack>
     </View>
   );
 }

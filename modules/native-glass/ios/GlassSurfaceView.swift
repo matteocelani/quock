@@ -10,6 +10,7 @@ class GlassSurfaceView: ExpoView {
 
   private let effectView = UIVisualEffectView(effect: nil)
   private var appliedKey = ""
+  private var isMounted = false
   // Glass first drawn while an ancestor is fully transparent (the first frame of a fade-in, as MenuLayer and the toasts
   // open) stays blank for good, so the material waits for the first frame in which the view can actually be seen.
   private var visibilityLink: CADisplayLink?
@@ -32,19 +33,26 @@ class GlassSurfaceView: ExpoView {
     super.layoutSubviews()
     effectView.frame = bounds
     applyCorners()
+    isMounted = true
+    applyEffect()
   }
 
+  // UIKit creates the effect reliably during layout; reattachment needs a fresh pass even when geometry is unchanged.
   override func didMoveToWindow() {
     super.didMoveToWindow()
     if window == nil {
+      isMounted = false
+      appliedKey = ""
       stopWaiting()
+      effectView.effect = UIVisualEffect()
     } else {
-      applyEffect()
+      setNeedsLayout()
     }
   }
 
   // A later change of material (a disabled orb losing its press response) is the system's own animated transition.
   func applyEffect() {
+    guard isMounted else { return }
     let key = "\(variant)|\(isInteractive)|\(String(describing: glassTint))"
     // Props that settle back on what is already drawn end any wait a change in between started.
     guard key != appliedKey else {
@@ -52,7 +60,7 @@ class GlassSurfaceView: ExpoView {
       applyCorners()
       return
     }
-    guard window != nil, isVisibleOnScreen() else {
+    guard window != nil, bounds.width > 0, bounds.height > 0, isVisibleOnScreen() else {
       waitForVisibility()
       return
     }
@@ -63,6 +71,8 @@ class GlassSurfaceView: ExpoView {
     if isFirst {
       effectView.effect = effect
     } else {
+      // Clearing first keeps UIKit from retaining the previous material or interactivity during the replacement.
+      effectView.effect = UIVisualEffect()
       UIView.animate(withDuration: Self.materializeSeconds) { [weak self] in self?.effectView.effect = effect }
     }
     applyCorners()
@@ -116,6 +126,15 @@ class GlassSurfaceView: ExpoView {
 
   private func applyCorners() {
     let radius = min(cornerRadius, min(bounds.width, bounds.height) / 2)
+    #if compiler(>=6.2)
+    if #available(iOS 26.0, *) {
+      let corner = UICornerRadius(floatLiteral: radius)
+      effectView.cornerConfiguration = .corners(
+        topLeftRadius: corner, topRightRadius: corner, bottomLeftRadius: corner, bottomRightRadius: corner)
+      effectView.clipsToBounds = false
+      return
+    }
+    #endif
     effectView.layer.cornerRadius = radius
     effectView.layer.cornerCurve = .continuous
     effectView.clipsToBounds = false

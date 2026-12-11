@@ -14,7 +14,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
-import type { GlassOrbProps } from "@/components/ui/glassOrbProps";
+import type { GlassOrbProps, GlassVariant } from "@/components/ui/glassOrbProps";
 import { SystemGlassOrb } from "@/components/ui/SystemGlassOrb";
 import { isIOS as isOnIOS } from "@/lib/device/platform";
 import { isNativeGlassSupported } from "@/lib/native/NativeGlass";
@@ -22,8 +22,10 @@ import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import { pressSpring } from "@/lib/design/motion";
 import { boxShadow, componentLayout, motion, opacity, shadow } from "@/lib/design/tokens";
 
+export type { GlassOrbProps, GlassVariant };
+
 export function GlassOrb(props: GlassOrbProps): React.ReactElement | null {
-  return isNativeGlassSupported ? (
+  return isNativeGlassSupported && props.variant !== "thick" ? (
     <SystemGlassOrb {...props} />
   ) : (
     <RecipeGlassOrb {...props} />
