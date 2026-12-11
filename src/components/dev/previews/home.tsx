@@ -80,7 +80,11 @@ function HomeScene({
 }: SceneConfig): React.ReactElement {
   const insets = useSafeAreaInsets();
   const [draft, setDraft] = useState<string>(text);
-  const [isOpen, setIsOpen] = useState<boolean>(isPanelOpen);
+  // Opened after the first frame, as a tap opens it: the + panel's system glass, mounted with the screen's first frame, draws blank.
+  const [isOpen, setIsOpen] = useState<boolean>(false);
+  useEffect(() => {
+    if (isPanelOpen) setIsOpen(true);
+  }, [isPanelOpen]);
   const [isSearch, setIsSearch] = useState<boolean>(isSearchOn);
   const [isThinking, setIsThinking] = useState<boolean>(isThinkingOn);
   const [composerHeight, setComposerHeight] = useState<number>(96);
