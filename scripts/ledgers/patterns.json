@@ -40,7 +40,7 @@
     "src/lib/markdown/highlight.ts": 352,
     "src/lib/markdown/mathText.ts": 524,
     "src/lib/markdown/parseMarkdown.ts": 456,
-    "src/modules/chat/hooks/useSendMessage.ts": 977,
+    "src/modules/chat/hooks/useSendMessage.ts": 971,
     "src/modules/chat/lib/sendHelpers.ts": 323,
     "src/modules/chat/lib/streamPipeline.ts": 738
   },

@@ -1,0 +1,92 @@
+// Replaces a new chat's placeholder title (its first line) with a short generated one once the first reply has landed.
+
+import { useQueryClient } from "@tanstack/react-query";
+import React from "react";
+import { useApi } from "@/lib/contexts/ApiContext";
+import { useDb } from "@/lib/contexts/DbContext";
+import type { ChatSummary } from "@/lib/db/types";
+import { queryKeys } from "@/lib/hooks/queryKeys";
+import type { ChatId } from "@/lib/types/ids";
+import { requestChatTitle } from "@/modules/chat/api/chatTitle";
+import type { UseChatData } from "@/modules/chat/hooks/useChat";
+import {
+  buildTitleRequest,
+  placeholderChatTitle,
+  sanitizeChatTitle,
+} from "@/modules/chat/lib/chatTitle";
+
+const FIRST_TURN_ROWS = 2;
+
+export interface AutoTitleChat {
+  // Titles an untitled chat with its first line at send time, so the drawer never shows a blank row.
+  writePlaceholder: (chatId: ChatId, firstMessage: string) => Promise<void>;
+  // Swaps that placeholder for a generated title after the first reply; a chat the user renamed is left alone.
+  generate: (chatId: ChatId, model: string) => Promise<void>;
+}
+
+// Both are best-effort and silent: the title is cosmetic, so a failure never fails the send.
+export function useAutoTitleChat(): AutoTitleChat {
+  const { client } = useApi();
+  const { chats, messages } = useDb();
+  const queryClient = useQueryClient();
+  const writePlaceholder = React.useCallback(
+    async (chatId: ChatId, firstMessage: string): Promise<void> => {
+      try {
+        const current = await chats.get(chatId);
+        const placeholder = placeholderChatTitle(firstMessage);
+        if (
+          current &&
+          current.title.trim().length === 0 &&
+          placeholder.length > 0
+        ) {
+          await chats.rename(chatId, placeholder);
+        }
+      } catch (err) {
+        console.warn("useAutoTitleChat: placeholder title failed", err);
+      }
+    },
+    [chats],
+  );
+  const generate = React.useCallback(
+    async (chatId: ChatId, model: string): Promise<void> => {
+      try {
+        const rows = await messages.listByChat(chatId);
+        if (rows.length !== FIRST_TURN_ROWS) return;
+        const [user, reply] = rows;
+        if (user.role !== "user" || reply.role !== "assistant") return;
+        if (reply.status !== "complete" || reply.content.trim().length === 0)
+          return;
+        const placeholder = placeholderChatTitle(user.content);
+        const before = await chats.get(chatId);
+        if (before === null || before.title !== placeholder) return;
+        const raw = await requestChatTitle(
+          client,
+          model,
+          buildTitleRequest(user.content, reply.content),
+        );
+        const title = sanitizeChatTitle(raw);
+        if (title === null) return;
+        // Read again at write time: a rename made while the title was being generated wins.
+        const current = await chats.get(chatId);
+        if (current === null || current.title !== placeholder) return;
+        await chats.rename(chatId, title);
+        queryClient.setQueryData<UseChatData>(queryKeys.chat(chatId), (prev) =>
+          prev === undefined
+            ? prev
+            : { ...prev, chat: { ...prev.chat, title } },
+        );
+        queryClient.setQueryData<ChatSummary[]>(queryKeys.chats(), (prev) =>
+          prev?.map((c) => (c.id === chatId ? { ...c, title } : c)),
+        );
+        await queryClient.invalidateQueries({ queryKey: queryKeys.chats() });
+      } catch (err) {
+        console.warn("useAutoTitleChat: title generation failed", err);
+      }
+    },
+    [chats, client, messages, queryClient],
+  );
+  return React.useMemo(
+    () => ({ writePlaceholder, generate }),
+    [writePlaceholder, generate],
+  );
+}
