@@ -117,10 +117,10 @@ export const glassBar = {
   anchorGap: 8,
   pageWidth: 38,
   pageIcon: 17,
-  // A pushed page's frosted nav band (ScrollPage "bar"). Dark tints with the black page, as the chat header's edge
-  // does: the grey glass read as a lighter strip over it.
+  // A pushed page's frosted nav band (ScrollPage "bar"). Both themes tint with their page, as the chat header's edge
+  // does: white or grey glass read as a lighter strip over the grouped page.
   tint: {
-    light: "rgba(255,255,255,0.70)",
+    light: "rgba(242,242,247,0.70)",
     dark: "rgba(0,0,0,0.70)",
   },
 } as const;
