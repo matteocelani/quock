@@ -183,7 +183,13 @@ export function FloatingHeaderView({
             </HStack>
           </GlassOrb>
         </View>
-        <GlassOrb variant="regular" borderRadius={999} testID="header-actions">
+        {/* One body of glass that swells as a whole under either action; still when neither can be pressed. */}
+        <GlassOrb
+          variant="regular"
+          isInteractive={!isMoreOff || !isNewChatOff}
+          borderRadius={999}
+          testID="header-actions"
+        >
           <HStack style={{ width: HEADER.actionsWidth, height: orbHeight }}>
             <Pressable
               onPress={onMore}
