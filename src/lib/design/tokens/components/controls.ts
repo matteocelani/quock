@@ -102,6 +102,8 @@ export const glassOrb = {
     },
   },
   blurIntensity: { clear: 40, regular: 70, thick: 95 },
+  // Larger than any orb's half height, so the corners always meet as a pill: the default of both materials.
+  pillRadius: 999,
 } as const;
 
 export const glassBar = {

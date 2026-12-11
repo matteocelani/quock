@@ -1,4 +1,5 @@
-// Liquid Glass pill orb — BlurView + layered tint + specular ring/highlights + press feedback. Glass lives ONLY on floating controls over content (AGENTS.md §Surface primitives); solid surfaces never adopt it.
+// Liquid Glass pill orb. Glass lives ONLY on floating controls over content (AGENTS.md §Surface primitives); solid surfaces never adopt it.
+// Where the OS has the material (iOS 26+) it draws it (SystemGlassOrb); below that and on Android, the recipe here: BlurView + tint + specular ring/highlights + press feedback.
 
 import { BlurView } from "expo-blur";
 import React, { useCallback } from "react";
@@ -6,7 +7,6 @@ import {
   Pressable as RNPressable,
   StyleSheet,
   View,
-  type AccessibilityRole,
   type ViewStyle,
 } from "react-native";
 import Animated, {
@@ -14,45 +14,30 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
+import type { GlassOrbProps } from "@/components/ui/glassOrbProps";
+import { SystemGlassOrb } from "@/components/ui/SystemGlassOrb";
 import { isIOS as isOnIOS } from "@/lib/device/platform";
+import { isNativeGlassSupported } from "@/lib/native/NativeGlass";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import { pressSpring } from "@/lib/design/motion";
 import { boxShadow, componentLayout, motion, opacity, shadow } from "@/lib/design/tokens";
 
-export type GlassVariant = "clear" | "regular" | "thick";
-
-export interface GlassOrbProps {
-  children?: React.ReactNode;
-  variant?: GlassVariant;
-  /** `contained` shortens the ambient lift so the orb can sit inside a list row without shadowing its neighbours. */
-  lift?: "floating" | "contained";
-  /** Adds the press-down feedback (scale + brightness boost). Default false. */
-  isInteractive?: boolean;
-  /** Suppresses the press handler + dims children + flags accessibility. */
-  isDisabled?: boolean;
-  /** Override the resolved tint with an accent (e.g. send-button blue, destructive red). */
-  tintColor?: string;
-  /** Corner radius applied to the wrapper. Pill orbs use 999. */
-  borderRadius?: number;
-  className?: string;
-  style?: ViewStyle;
-  onPress?: () => void;
-  accessibilityLabel?: string;
-  accessibilityRole?: AccessibilityRole;
-  // iOS Large Content Viewer: an orb whose glyph does not grow with Dynamic Type shows it enlarged on a long press.
-  accessibilityShowsLargeContentViewer?: boolean;
-  accessibilityLargeContentTitle?: string;
-  testID?: string;
+export function GlassOrb(props: GlassOrbProps): React.ReactElement | null {
+  return isNativeGlassSupported ? (
+    <SystemGlassOrb {...props} />
+  ) : (
+    <RecipeGlassOrb {...props} />
+  );
 }
 
-export function GlassOrb({
+function RecipeGlassOrb({
   children,
   variant = "regular",
   lift = "floating",
   isInteractive = false,
   isDisabled = false,
   tintColor,
-  borderRadius = 999,
+  borderRadius = componentLayout.glassOrb.pillRadius,
   className,
   style,
   onPress,
