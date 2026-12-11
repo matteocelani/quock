@@ -127,6 +127,7 @@ Features today: `chat`, `auth`, `models`, `settings`.
 | Markdown parser (LLM-defensive) | `src/lib/markdown/parseMarkdown.ts` |
 | Floating header pattern | `src/components/layout/FloatingHeader.tsx` |
 | Native selectable reply text, context menus (iOS, `modules/native-text/`, JS wrappers in `src/lib/native/`; Android and Jest fall back to the React renderer and the old excerpt menu) | `src/components/chat/markdown/NativeMarkdown.tsx` · `src/components/chat/UserMessageMenu.tsx` |
+| System Liquid Glass (iOS 26+, `modules/native-glass/`, JS wrapper in `src/lib/native/NativeGlass.tsx`; Android, iOS before 26 and Jest keep the recipe) | `src/components/ui/SystemGlassOrb.tsx` |
 | Toast wording shared by 2+ call sites | `src/lib/hooks/toastCatalog.ts` (copy follows `design/v2/65-toasts.html`) |
 | Magic number registry (shared) | `src/lib/constants/magic-numbers.ts` |
 | Design decisions, class → code map · one screen · editing the design file | `DESIGN.md` · `design/SCREENS.md` · `design/README.md` |
@@ -346,9 +347,9 @@ The design source lives in four files. Components consume from them — never in
 
 ### Surface primitives
 
-One surface primitive (`<GlassOrb>`) plus the labeled `<Button>`. **Liquid Glass is scoped, not global**: the glass recipe (BlurView + `boxShadow.glass` ring/inset speculars from tokens) lives ONLY on floating controls over scrollable content — orbs, floating toolbars. Controls inside opaque surfaces (sheet bodies, cards, alerts) use the solid system fills (`fill-secondary` / `fill-tertiary`). An earlier all-surfaces glass prototype was abandoned because glass over opaque sheet bodies degrades into fake 3D embossing — that constraint still stands; iOS 27 itself follows the same split. Android falls back to the solid orb recipe (dimezis blur + inset box-shadows misrender there).
+One surface primitive (`<GlassOrb>`) plus the labeled `<Button>`. **Liquid Glass is scoped, not global**: the glass (the system's own Liquid Glass on iOS 26+; below that, the recipe of BlurView + `boxShadow.glass` ring/inset speculars from tokens) lives ONLY on floating controls over scrollable content — orbs, floating toolbars. Controls inside opaque surfaces (sheet bodies, cards, alerts) use the solid system fills (`fill-secondary` / `fill-tertiary`). An earlier all-surfaces glass prototype was abandoned because glass over opaque sheet bodies degrades into fake 3D embossing — that constraint still stands; iOS 27 itself follows the same split. Android falls back to the solid orb recipe (dimezis blur + inset box-shadows misrender there).
 
-- `<GlassOrb>` — pill-shape glass orb (iOS) / solid orb (Android) with theme-aware tint, glass ring + speculars, press feedback. Used under the floating controls and surfaces: `OrbButton`, the header's capsule, toasts, menus and the + panel. Props: `variant: 'clear' | 'regular' | 'thick'`, `isInteractive`, `isDisabled`, `tintColor`, `borderRadius`.
+- `<GlassOrb>` — pill-shape glass orb. On iOS 26+ it is the system Liquid Glass (`SystemGlassOrb`: refraction, light and the press response come from UIKit); below iOS 26 the blur recipe (theme-aware tint, glass ring + speculars, press feedback); on Android the solid orb. `GlassOrb` is the one place that picks the material: callers never branch on platform or OS version. Used under the floating controls and surfaces: `OrbButton`, the header's capsule, toasts, menus and the + panel. Props: `variant: 'clear' | 'regular' | 'thick'`, `isInteractive`, `isDisabled`, `tintColor`, `borderRadius`.
 - `<Button>` — labeled CTAs. Variants: `primary` (iOS Bordered-Prominent), `secondary` (iOS Bordered — `fill-secondary` surface), `plain` (Borderless accent label), `card` (the pill on a page's card surface, Sign Out). `tone="destructive"` turns the label red on `secondary`, `plain` and `card`. Sizes: `sm`/`md`/`lg` = 34/44/50 from `componentLayout.button` (`md` is a pushed page's nav-row Save); accessibility sizes grow the pill on their own. Booleans: `isDisabled`, `isLoading` (with `loadingLabel`), `isFullWidth`.
 
 ### Shape language
@@ -374,6 +375,7 @@ Workarounds for known New-Architecture quirks. Apply categorically:
 - **`Modal` is a separate UIWindow.** Nest `<GestureHandlerRootView>` inside the `<Modal>`, not outside, or gestures will not register inside the modal.
 - **Press tint vs scale** — when a `Pressable` overlay paints a tint and the inner view also scales, the edges of the scaled child diverge from the outer. When both are active, lock `scale = 1`.
 - **`@gorhom/bottom-sheet`** — fails silently on Fabric. Use `<Sheet>`.
+- **System glass under a fade** — UIKit's glass material, set while an ancestor sits at opacity 0, draws blank for good. `modules/native-glass` holds the material back until the view's first visible frame, so a layer that fades in (menus, toasts, the + panel) keeps fading as before. Never park glass under a see-through ancestor: a disabled `GlassOrb` dims what it holds, not the glass.
 
 ---
 
