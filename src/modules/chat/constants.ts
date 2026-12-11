@@ -1,5 +1,7 @@
 // Chat module constants — values used only within the chat feature (list, composer, streaming, attachments).
 
+export const WIDE_ORDERED_MARKER_FROM = 10;
+
 // Message list: bottom inset clears the absolute composer.
 export const DEFAULT_BOTTOM_INSET = 96;
 export const LIST_DRAW_DISTANCE = 400;

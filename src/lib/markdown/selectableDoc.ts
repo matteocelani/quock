@@ -71,6 +71,7 @@ const HEADING_STYLES = [
 export function blockToSelectable(
   node: BlockNode,
   isQuoted = false,
+  isWideOrdered = false,
 ): SelectableBlock[] | null {
   switch (node.type) {
     case "paragraph":
@@ -86,8 +87,9 @@ export function blockToSelectable(
     case "list":
     case "orderedList": {
       const isOrdered = node.type === "orderedList";
+      const orderedStyle = isWideOrdered ? "orderedWide" : "ordered";
       return node.items.map((item, index) => ({
-        style: isOrdered ? "ordered" : "bullet",
+        style: isOrdered ? orderedStyle : "bullet",
         marker: isOrdered ? `${node.start + index}.` : "•",
         runs: inlineToRuns(item),
         // Items sit closer to each other than the list does to what follows.
@@ -100,10 +102,15 @@ export function blockToSelectable(
 }
 
 // `isolated` keeps one block in a text segment of its own, so it can be drawn apart (a search hit's wash).
-export function segmentBlocks(blocks: BlockNode[], isQuoted = false, isolated?: number): Segment[] {
+export function segmentBlocks(
+  blocks: BlockNode[],
+  isQuoted = false,
+  isolated?: number,
+  isWideOrdered = false,
+): Segment[] {
   const segments: Segment[] = [];
   blocks.forEach((node, index) => {
-    const drawn = blockToSelectable(node, isQuoted);
+    const drawn = blockToSelectable(node, isQuoted, isWideOrdered);
     if (drawn === null) {
       segments.push({ kind: "block", index, node });
       return;

@@ -41,6 +41,28 @@ describe("segmentBlocks", () => {
     expect(segment.blocks.map((b) => b.marker)).toEqual(["3.", "4."]);
   });
 
+  it("gives every item the wide marker column once the list reaches 10", () => {
+    const tenItems = Array.from({ length: 10 }, (_, i) => `${i + 1}. x`).join("\n");
+    const blocks = parseMarkdown(tenItems);
+    const [segment] = segmentBlocks(blocks, false, undefined, true);
+    if (segment.kind !== "text") throw new Error("expected text");
+    expect(new Set(segment.blocks.map((b) => b.style))).toEqual(new Set(["orderedWide"]));
+  });
+
+  it("keeps the narrow column for a list that ends at 9", () => {
+    const [segment] = segmentBlocks(parseMarkdown("7. a\n8. b\n9. c"));
+    if (segment.kind !== "text") throw new Error("expected text");
+    expect(segment.blocks.map((b) => b.style)).toEqual(["ordered", "ordered", "ordered"]);
+  });
+
+  it("widens every one-item list of a loose list that reaches 10", () => {
+    const loose = Array.from({ length: 10 }, (_, i) => `${i + 1}. x`).join("\n\n");
+    const blocks = parseMarkdown(loose);
+    const [segment] = segmentBlocks(blocks, false, undefined, true);
+    if (segment.kind !== "text") throw new Error("expected text");
+    expect(new Set(segment.blocks.map((b) => b.style))).toEqual(new Set(["orderedWide"]));
+  });
+
   it("draws quoted paragraphs in the quiet style", () => {
     const [segment] = segmentBlocks(parseMarkdown("Hi."), true);
     if (segment.kind !== "text") throw new Error("expected text");
