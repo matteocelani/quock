@@ -21,6 +21,16 @@ export const typeRamp = {
 
 const NATIVE_BLOCK_GAP = 12;
 const NATIVE_HEADING_TOP = 4;
+// The ordered column holds "9."; a list that reaches "10." takes the wide one on every item, so its text stays aligned.
+const NATIVE_ORDERED = {
+  fontSize: typeRamp.body.fontSize,
+  lineHeight: 24,
+  weight: "regular",
+  kern: -0.43,
+  spacingAfter: NATIVE_BLOCK_GAP,
+  color: "label",
+  markerWidth: 25,
+} as const;
 
 // Mirrors the Markdown tiers so UITextView sets the same sizes, leading and gaps as the React tree.
 export const nativeText = {
@@ -63,15 +73,8 @@ export const nativeText = {
       color: "label",
       markerWidth: 22,
     },
-    ordered: {
-      fontSize: typeRamp.body.fontSize,
-      lineHeight: 24,
-      weight: "regular",
-      kern: -0.43,
-      spacingAfter: NATIVE_BLOCK_GAP,
-      color: "label",
-      markerWidth: 25,
-    },
+    ordered: NATIVE_ORDERED,
+    orderedWide: { ...NATIVE_ORDERED, markerWidth: 36 },
     heading1: {
       fontSize: typeRamp.title2.fontSize,
       lineHeight: typeRamp.title2.lineHeight,

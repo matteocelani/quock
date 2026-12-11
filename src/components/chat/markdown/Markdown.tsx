@@ -24,6 +24,7 @@ import { mathToSegments } from "@/lib/markdown/mathText";
 import type { AnchorRect } from "@/lib/types/geometry";
 import { type BlockNode, type InlineNode, parseMarkdown } from "@/lib/markdown/parseMarkdown";
 import { groupIntoUnits } from "@/lib/markdown/groupIntoUnits";
+import { hasWideOrderedList } from "@/lib/markdown/selectableDoc";
 import { NativeMarkdown } from "@/components/chat/markdown/NativeMarkdown";
 import { blockToPlainText } from "@/lib/markdown/toPlainText";
 import { isNativeSelectionSupported } from "@/lib/native/NativeSelectableText";
@@ -123,6 +124,10 @@ const LIST_DOT_TOP = 10;
 const LIST_DOT_LEFT = 7;
 const LIST_NUMBER_GAP = 6;
 const LIST_NUMBER_WIDTH = 19;
+// A list that reaches "10." widens every item's column by the native wide style's step, so the text stays aligned.
+const LIST_NUMBER_WIDTH_WIDE = LIST_NUMBER_WIDTH + nativeText.styles.orderedWide.markerWidth - nativeText.styles.ordered.markerWidth;
+// Set once per reply, since a loose list parses as one list per item and every item has to share the column.
+const WideMarkerContext = React.createContext<boolean>(false);
 
 // A unit's measured box swallows its children's vertical margins, so it reads bottom-heavy when highlighted. These
 // mirror the block margins below so the box can be balanced. The frame stacks blocks 12 apart, lists 4.
@@ -156,12 +161,9 @@ interface ListItemProps {
   children: React.ReactNode;
 }
 // Bullet is a 5pt dot level with the first line, ordered markers sit in a fixed 19pt column, per the frame.
-function ListItem({
-  marker,
-  onLongPress,
-  children,
-}: ListItemProps): React.ReactElement {
+function ListItem({ marker, onLongPress, children }: ListItemProps): React.ReactElement {
   const colors = useThemeColors();
+  const isWide = React.useContext(WideMarkerContext);
   return (
     <HStack gap={marker === null ? LIST_DOT_GAP : LIST_NUMBER_GAP} align="stretch">
       {marker === null ? (
@@ -176,11 +178,7 @@ function ListItem({
           }}
         />
       ) : (
-        <Text
-          variant="reply"
-          tone="muted"
-          style={{ width: LIST_NUMBER_WIDTH }}
-        >
+        <Text variant="reply" tone="muted" style={{ width: isWide ? LIST_NUMBER_WIDTH_WIDE : LIST_NUMBER_WIDTH }}>
           {marker}
         </Text>
       )}
@@ -574,7 +572,7 @@ export function Markdown({
       style={{ marginBottom: -BLOCK_GAP }}
       testID={testID}
     >
-      {out}
+      <WideMarkerContext.Provider value={hasWideOrderedList(blocks)}>{out}</WideMarkerContext.Provider>
       {blocks.length > 0 && blocks[blocks.length - 1].type === "paragraph"
         ? null
         : trailing}
