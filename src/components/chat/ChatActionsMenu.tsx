@@ -21,9 +21,17 @@ export interface ChatActionsMenuProps {
   onClose: () => void;
   // Called after a delete lands, so the route can leave the chat that no longer exists.
   onDeleted: () => void;
+  // An item picked in the header's system menu (iOS), run here so the rename prompt and delete undo stay in one place.
+  pickedItemId?: string | null;
 }
 
-export function ChatActionsMenu({ isOpen, chatId, onClose, onDeleted }: ChatActionsMenuProps): React.ReactElement | null {
+export function ChatActionsMenu({
+  isOpen,
+  chatId,
+  onClose,
+  onDeleted,
+  pickedItemId = null,
+}: ChatActionsMenuProps): React.ReactElement | null {
   const { insets } = useDevice();
   const { data: chats } = useChats();
   const actions = useChatActions();
@@ -57,6 +65,31 @@ export function ChatActionsMenu({ isOpen, chatId, onClose, onDeleted }: ChatActi
     deleteChat(chatId);
     onDeleted();
   }, [chatId, deleteChat, onClose, onDeleted]);
+  // Read through a ref: the handlers change with the chats list, and a pick must run once, as it arrives.
+  const pickHandlers = React.useRef<Record<string, () => void>>({});
+  // Pin and Unpin do what their label said, whatever the pin became since the menu was built.
+  React.useLayoutEffect(() => {
+    pickHandlers.current = {
+      pin: (): void => {
+        onClose();
+        actions.setPinned(chatId, true);
+      },
+      unpin: (): void => {
+        onClose();
+        actions.setPinned(chatId, false);
+      },
+      rename: handleRename,
+      share: handleShare,
+      delete: handleDelete,
+    };
+  });
+  // An id with no handler still closes, so no pick is left waiting in the store.
+  React.useEffect(() => {
+    if (pickedItemId === null) return;
+    const run = pickHandlers.current[pickedItemId];
+    if (run === undefined) onClose();
+    else run();
+  }, [pickedItemId, onClose]);
   const header = componentLayout.floatingHeader;
   const capsuleTop = insets.top + header.topGap;
   return (

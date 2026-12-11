@@ -2,7 +2,7 @@
 // the Presenter each one owns. The excerpt menu stays on ChatScreen, which it is anchored to.
 
 import { useGlobalSearchParams, useSegments } from "expo-router";
-import React, { useCallback } from "react";
+import React, { useCallback, useEffect } from "react";
 import { ChatActionsMenu } from "@/components/chat/ChatActionsMenu";
 import { PhotoViewer } from "@/components/chat/PhotoViewer";
 import { SourcesSheet } from "@/components/chat/SourcesSheet";
@@ -49,16 +49,40 @@ export function ChatOverlays(): React.ReactElement {
   const chatId: ChatId | null =
     isOverSettings || rawChatId === undefined || rawChatId === "" ? null : asChatId(rawChatId);
   const isModelPickerOpen = useOverlayStore((s) => s.open?.kind === "modelPicker");
-  const isChatMenuOpen = useOverlayStore((s) => s.open?.kind === "chatMenu");
+  // A pick from the header's system menu opens nothing here: the item only runs, and only on the chat it was made on.
+  const isChatMenuOpen = useOverlayStore(
+    (s) => s.open?.kind === "chatMenu" && s.open.pick === undefined,
+  );
+  const pickedChatItem = useOverlayStore((s) =>
+    s.open?.kind === "chatMenu" && s.open.pick?.chatId === chatId
+      ? s.open.pick.itemId
+      : null,
+  );
   const closeOverlay = useOverlayStore((s) => s.close);
   const closeModelPicker = useCallback((): void => closeOverlay("modelPicker"), [closeOverlay]);
   const closeChatMenu = useCallback((): void => closeOverlay("chatMenu"), [closeOverlay]);
+  // A pick made on another chat is dropped at once: kept, it would run when that chat opened again.
+  const hasStalePick = useOverlayStore(
+    (s) =>
+      s.open?.kind === "chatMenu" &&
+      s.open.pick !== undefined &&
+      s.open.pick.chatId !== chatId,
+  );
+  useEffect(() => {
+    if (hasStalePick) closeChatMenu();
+  }, [hasStalePick, closeChatMenu]);
   // A deleted chat leaves for a new one, as New chat does.
   const { newChat } = useChatCommands(chatId);
   return (
     <>
       {chatId !== null ? (
-        <ChatActionsMenu isOpen={isChatMenuOpen} chatId={chatId} onClose={closeChatMenu} onDeleted={newChat} />
+        <ChatActionsMenu
+          isOpen={isChatMenuOpen}
+          chatId={chatId}
+          onClose={closeChatMenu}
+          onDeleted={newChat}
+          pickedItemId={pickedChatItem}
+        />
       ) : null}
       <ModelPickerSheet isOpen={isModelPickerOpen} onClose={closeModelPicker} chatId={chatId} />
       {chatId !== null ? <ReplySources chatId={chatId} /> : null}

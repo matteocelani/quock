@@ -16,8 +16,10 @@ export interface ContextMenuItem {
 interface NativeContextMenuProps {
   items: string;
   isPrimary?: boolean;
+  menuLabel?: string;
   cornerRadius?: number;
   style?: StyleProp<ViewStyle>;
+  testID?: string;
   children?: React.ReactNode;
   onItemPress: (event: { nativeEvent: { id: string } }) => void;
 }
@@ -43,9 +45,12 @@ export interface ContextMenuProps {
   onItemPress: (id: string) => void;
   // True opens the menu on a plain tap (a pull-down) instead of a long-press.
   isPrimary?: boolean;
+  // What VoiceOver reads for the tap target of a primary menu, which sits over the children.
+  menuLabel?: string;
   // The lifted preview is clipped to this radius, so a rounded bubble lifts as itself.
   cornerRadius?: number;
   style?: StyleProp<ViewStyle>;
+  testID?: string;
   children: React.ReactNode;
 }
 
@@ -53,8 +58,10 @@ export function ContextMenu({
   items,
   onItemPress,
   isPrimary = false,
+  menuLabel,
   cornerRadius = 0,
   style,
+  testID,
   children,
 }: ContextMenuProps): React.ReactElement {
   const serialised = React.useMemo(() => JSON.stringify(items), [items]);
@@ -63,8 +70,10 @@ export function ContextMenu({
     <NativeView
       items={serialised}
       isPrimary={isPrimary}
+      menuLabel={menuLabel}
       cornerRadius={cornerRadius}
       style={style}
+      testID={testID}
       onItemPress={(event): void => onItemPress(event.nativeEvent.id)}
     >
       {children}
