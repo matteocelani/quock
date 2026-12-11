@@ -161,7 +161,11 @@ interface ListItemProps {
   children: React.ReactNode;
 }
 // Bullet is a 5pt dot level with the first line, ordered markers sit in a fixed 19pt column, per the frame.
-function ListItem({ marker, onLongPress, children }: ListItemProps): React.ReactElement {
+function ListItem({
+  marker,
+  onLongPress,
+  children,
+}: ListItemProps): React.ReactElement {
   const colors = useThemeColors();
   const isWide = React.useContext(WideMarkerContext);
   return (
