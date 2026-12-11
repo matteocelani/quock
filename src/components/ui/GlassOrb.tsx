@@ -14,18 +14,27 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
-import type { GlassOrbProps, GlassVariant } from "@/components/ui/glassOrbProps";
+import type {
+  GlassOrbProps,
+  GlassVariant,
+} from "@/components/ui/glassOrbProps";
 import { SystemGlassOrb } from "@/components/ui/SystemGlassOrb";
 import { isIOS as isOnIOS } from "@/lib/device/platform";
 import { isNativeGlassSupported } from "@/lib/native/NativeGlass";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import { pressSpring } from "@/lib/design/motion";
-import { boxShadow, componentLayout, motion, opacity, shadow } from "@/lib/design/tokens";
+import {
+  boxShadow,
+  componentLayout,
+  motion,
+  opacity,
+  shadow,
+} from "@/lib/design/tokens";
 
 export type { GlassOrbProps, GlassVariant };
 
 export function GlassOrb(props: GlassOrbProps): React.ReactElement | null {
-  return isNativeGlassSupported && props.variant !== "thick" ? (
+  return isNativeGlassSupported ? (
     <SystemGlassOrb {...props} />
   ) : (
     <RecipeGlassOrb {...props} />
@@ -51,7 +60,8 @@ function RecipeGlassOrb({
 }: GlassOrbProps): React.ReactElement {
   const { resolved } = useTheme();
   const themeColors = useThemeColors();
-  const resolvedTint = tintColor ?? componentLayout.glassOrb.tint[resolved][variant];
+  const resolvedTint =
+    tintColor ?? componentLayout.glassOrb.tint[resolved][variant];
   const isIOS = isOnIOS();
   // iOS draws the glass ring + ambient lift via Fabric boxShadow on this unclipped wrapper (outset shadows escape the inner overflow-hidden). Android falls back to the solid recipe — dimezis blur + boxShadow insets misrender there, and elevation needs an opaque base + radius (a transparent view casts nothing).
   const glassRecipe =
