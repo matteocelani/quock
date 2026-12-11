@@ -1432,7 +1432,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 
 ### Overlays · more menu
 - **Key**: `60-overlays.html#Overlays · more menu`
-- **Spec**: More (⋯) in the header: a pull-down menu for this chat. Share…, Rename…, Pin (Unpin when pinned), then Delete Chat apart, in red; deleting undoes from a toast. On an empty new chat More holds only what applies.
+- **Spec**: More (⋯) in the header: a pull-down menu for this chat. Pin (Unpin when pinned), Rename…, Share…, then Delete Chat apart, the same order as the row menu (40-chats), in red; deleting undoes from a toast. On an empty new chat More holds only what applies.
 - **Code target**: the screen that opens the menu, dialog or selection (`ConfirmDialog`, `ExcerptMenu`)
 - **Builds with**: `MessageBubble` with `role="user"` draws the bubble (color, radius, max width); `UserMessage` holds its text, actions and edit · `Composer` (`TextField` inside) · `ScrollEdgeBlur` (the scroll edge under header and composer; `variant="hard"` is a pushed page's frosted nav band, `variant="fade"` the page-colour wash alone) · `q-icon-btn` → `IconButton`; `q-icon-actions` → the action row of `UserMessage` / `AssistantMessage`; `q-icon-box` → the leading icon of `ListRow` · `Menu` (rows with a trailing glyph, the check column of a picker, the title line, the destructive group after the band) placed by `MenuLayer` (backdrop, lifted preview, anchoring, dismissal); the edit-menu bar (`q-menu flex-row`) → `MenuBar`. Menus iOS draws itself (`modules/native-text`) stay native; `Menu` draws their fallbacks · `AssistantMessage` · `MessageList`
 - **Built**: `src/components/chat/ChatActionsMenu.tsx`

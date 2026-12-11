@@ -193,7 +193,7 @@
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- More (⋯) in the header: a pull-down menu for this chat. Share…, Rename…, Pin (Unpin when pinned), then Delete Chat apart, in red; deleting undoes from a toast. On an empty new chat More holds only what applies. -->
+    <!-- More (⋯) in the header: a pull-down menu for this chat. Pin (Unpin when pinned), Rename…, Share…, then Delete Chat apart, the same order as the row menu (40-chats), in red; deleting undoes from a toast. On an empty new chat More holds only what applies. -->
     <section class="screen q" id="Overlays · more menu">
       <kit-status-bar></kit-status-bar>
       <div class="q-thread" id="Thread">
@@ -232,9 +232,9 @@
         </div>
       </div>
       <div class="q-menu" id="More menu" style="top: 114px; right: 16px">
-        <div class="q-menu-item" id="Share…"><span>Share…</span><i data-lucide="share" data-size="19" data-stroke="1.9"></i></div>
-        <div class="q-menu-item" id="Rename…"><span>Rename…</span><i data-lucide="pencil" data-size="19" data-stroke="1.9"></i></div>
         <div class="q-menu-item" id="Pin"><span>Pin</span><i data-lucide="pin" data-size="19" data-stroke="1.9"></i></div>
+        <div class="q-menu-item" id="Rename…"><span>Rename…</span><i data-lucide="pencil" data-size="19" data-stroke="1.9"></i></div>
+        <div class="q-menu-item" id="Share…"><span>Share…</span><i data-lucide="share" data-size="19" data-stroke="1.9"></i></div>
         <div id="Group separator" style="height: 8px; background: var(--q-fill)"></div>
         <div class="q-menu-item q-menu-danger" id="Delete Chat"><span>Delete Chat</span><i data-lucide="trash-2" data-size="19" data-stroke="1.9"></i></div>
       </div>
