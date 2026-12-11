@@ -8,8 +8,10 @@ public class GlassSurfaceModule: Module {
     Name("QuockGlassSurface")
 
     Function("isAvailable") { () -> Bool in
-      if #available(iOS 26.0, *) { return true }
-      return false
+      guard #available(iOS 26.0, *) else { return false }
+      // Some iOS 26 beta runtimes expose the version but crash in the initializer without this API check.
+      guard let glassEffectClass = NSClassFromString("UIGlassEffect") as? NSObject.Type else { return false }
+      return glassEffectClass.responds(to: Selector(("effectWithStyle:")))
     }
 
     View(GlassSurfaceView.self) {

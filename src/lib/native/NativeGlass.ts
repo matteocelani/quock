@@ -24,7 +24,9 @@ interface GlassSurfaceModule {
 const SURFACE = "QuockGlassSurface";
 
 function loadView<P>(name: string): ComponentType<P> | null {
-  if (requireOptionalNativeModule(name) === null) return null;
+  // requireNativeView resolves its registration lazily, so a synchronous config check is what makes the recipe fallback reliable.
+  const viewConfig = globalThis.expo?.getViewConfig(name);
+  if (viewConfig === null || viewConfig === undefined) return null;
   try {
     return requireNativeView<P>(name);
   } catch (err) {

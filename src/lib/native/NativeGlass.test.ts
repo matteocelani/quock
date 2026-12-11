@@ -10,34 +10,48 @@ interface Loaded {
 function load({
   isIOS,
   module,
+  hasView = true,
   isViewBroken = false,
 }: {
   isIOS: boolean;
   module: { isAvailable: () => boolean } | null;
+  hasView?: boolean;
   isViewBroken?: boolean;
 }): Loaded {
   let loaded: Loaded = { isNativeGlassSupported: false, hasSurface: false };
-  jest.isolateModules(() => {
-    jest.doMock("@/lib/device/platform", () => ({
-      isIOS: () => isIOS,
-      isAndroid: () => !isIOS,
-    }));
-    jest.doMock("expo", () => ({
-      requireOptionalNativeModule: jest.fn(() => module),
-      requireNativeView: jest.fn(() => {
-        if (isViewBroken) throw new Error("view not registered");
-        return (): null => null;
-      }),
-    }));
-    /* eslint-disable @typescript-eslint/no-require-imports */
-    const glass =
-      require("@/lib/native/NativeGlass") as typeof import("@/lib/native/NativeGlass");
-    /* eslint-enable @typescript-eslint/no-require-imports */
-    loaded = {
-      isNativeGlassSupported: glass.isNativeGlassSupported,
-      hasSurface: glass.NativeGlassSurface !== null,
-    };
-  });
+  const originalExpo = globalThis.expo;
+  const viewConfig: NonNullable<
+    ReturnType<typeof globalThis.expo.getViewConfig>
+  > = { validAttributes: {}, directEventTypes: {} };
+  globalThis.expo = {
+    ...originalExpo,
+    getViewConfig: jest.fn(() => (hasView ? viewConfig : null)),
+  };
+  try {
+    jest.isolateModules(() => {
+      jest.doMock("@/lib/device/platform", () => ({
+        isIOS: () => isIOS,
+        isAndroid: () => !isIOS,
+      }));
+      jest.doMock("expo", () => ({
+        requireOptionalNativeModule: jest.fn(() => module),
+        requireNativeView: jest.fn(() => {
+          if (isViewBroken) throw new Error("view not registered");
+          return (): null => null;
+        }),
+      }));
+      /* eslint-disable @typescript-eslint/no-require-imports */
+      const glass =
+        require("@/lib/native/NativeGlass") as typeof import("@/lib/native/NativeGlass");
+      /* eslint-enable @typescript-eslint/no-require-imports */
+      loaded = {
+        isNativeGlassSupported: glass.isNativeGlassSupported,
+        hasSurface: glass.NativeGlassSurface !== null,
+      };
+    });
+  } finally {
+    globalThis.expo = originalExpo;
+  }
   return loaded;
 }
 
@@ -59,6 +73,16 @@ describe("isNativeGlassSupported", () => {
     expect(load({ isIOS: true, module: { isAvailable: () => false } })).toEqual(
       { isNativeGlassSupported: false, hasSurface: false },
     );
+  });
+
+  it("is off when Expo has no synchronous registration for the view", () => {
+    expect(
+      load({
+        isIOS: true,
+        module: { isAvailable: () => true },
+        hasView: false,
+      }),
+    ).toEqual({ isNativeGlassSupported: false, hasSurface: false });
   });
 
   it("is off when the module answers but its view fails to load", () => {
