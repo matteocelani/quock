@@ -27,6 +27,17 @@ describe("overlay store", () => {
     expect(store.getState().open).toBeNull();
   });
 
+  it("a pick from the system menu is a chat menu holding the item, and closes like one", () => {
+    const store = createOverlayStore();
+    store.getState().pickChatMenuItem("rename");
+    expect(store.getState().open).toEqual({
+      kind: "chatMenu",
+      itemId: "rename",
+    });
+    store.getState().close("chatMenu");
+    expect(store.getState().open).toBeNull();
+  });
+
   it("keeps the picker request, excerpt target, photo and sourced reply after close, for the exit animation", () => {
     const store = createOverlayStore();
     store.getState().openModelPicker("default");

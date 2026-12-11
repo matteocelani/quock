@@ -1,8 +1,10 @@
 // The floating header wired to the open chat's model and the window's stores: the chats, the model picker and More.
 
-import React, { useCallback } from "react";
+import React, { useCallback, useMemo } from "react";
+import { chatItemMenuItems } from "@/components/chat/chatItemMenu";
 import { FloatingHeaderView } from "@/components/layout/FloatingHeader";
 import { APPLE_INTELLIGENCE_LABEL, isAppleIntelligenceModel } from "@/lib/onDevice/appleIntelligence";
+import { useChats } from "@/modules/chat/hooks/useChats";
 import { useIsNewChat } from "@/modules/chat/hooks/useIsNewChat";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
@@ -31,6 +33,16 @@ export function ChatHeader({ chatId, onNewChat }: ChatHeaderProps): React.ReactE
   const isPickerOpen = useOverlayStore((s) => s.open?.kind === "modelPicker");
   const openPicker = useOverlayStore((s) => s.openModelPicker);
   const openChatMenu = useOverlayStore((s) => s.openChatMenu);
+  const pickChatMenuItem = useOverlayStore((s) => s.pickChatMenuItem);
+  const isPinned =
+    useChats().data?.find((c) => c.id === chatId)?.isPinned === true;
+  const moreMenu = useMemo(
+    () => ({
+      items: chatItemMenuItems(isPinned),
+      onItemPress: pickChatMenuItem,
+    }),
+    [isPinned, pickChatMenuItem],
+  );
   // With the chats open no conversation is in focus, so the pill picks the default model instead (80 spec).
   const handleOpenModelPicker = useCallback(
     (): void => openPicker(isDrawerOpen ? "default" : "current"),
@@ -51,6 +63,7 @@ export function ChatHeader({ chatId, onNewChat }: ChatHeaderProps): React.ReactE
       onOpenChats={handleLeading}
       onOpenModelPicker={handleOpenModelPicker}
       onMore={openChatMenu}
+      moreMenu={moreMenu}
       onNewChat={onNewChat}
     />
   );

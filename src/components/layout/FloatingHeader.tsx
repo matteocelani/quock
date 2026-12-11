@@ -30,6 +30,11 @@ import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, zLayer } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { Pressable } from "@/components/ui/Pressable";
+import {
+  ContextMenu,
+  isNativeContextMenuSupported,
+  type ContextMenuItem,
+} from "@/lib/native/NativeContextMenu";
 
 const HEADER = componentLayout.floatingHeader;
 const PULSE_MS = 1100;
@@ -95,6 +100,12 @@ export interface FloatingHeaderViewProps {
   onOpenChats: () => void;
   onOpenModelPicker: () => void;
   onMore: () => void;
+  // Where the system menu is built (iOS), More opens it instead, and a pick calls `onItemPress` with the item's id; on
+  // iOS 26 it unfolds out of the button as one glass. Elsewhere More calls `onMore`.
+  moreMenu?: {
+    items: readonly ContextMenuItem[];
+    onItemPress: (id: string) => void;
+  };
   onNewChat: () => void;
 }
 
@@ -110,6 +121,7 @@ export function FloatingHeaderView({
   onOpenChats,
   onOpenModelPicker,
   onMore,
+  moreMenu,
   onNewChat,
 }: FloatingHeaderViewProps): React.ReactElement {
   const colors = useThemeColors();
@@ -123,6 +135,8 @@ export function FloatingHeaderView({
   const hasWordBreak = modelName !== null && /\s/.test(modelName.trim());
   const isNewChatOff = isChatPending || isNewChat;
   const isMoreOff = isChatPending || hasNoChat || isNewChat;
+  const systemMore =
+    isNativeContextMenuSupported && !isMoreOff ? moreMenu : undefined;
   return (
     <View
       // `box-none` lets taps fall through to the MessageList wherever an orb isn't covering the screen.
@@ -191,16 +205,31 @@ export function FloatingHeaderView({
           testID="header-actions"
         >
           <HStack style={{ width: HEADER.actionsWidth, height: orbHeight }}>
-            <Pressable
-              onPress={onMore}
-              isDisabled={isMoreOff}
-              accessibilityLabel="More"
-              testID="header-more"
-              className="items-center justify-center"
-              style={{ width: orbHeight, height: orbHeight }}
-            >
-              <Icon icon={Ellipsis} size="orb" />
-            </Pressable>
+            {systemMore === undefined ? (
+              <Pressable
+                onPress={onMore}
+                isDisabled={isMoreOff}
+                accessibilityLabel="More"
+                testID="header-more"
+                className="items-center justify-center"
+                style={{ width: orbHeight, height: orbHeight }}
+              >
+                <Icon icon={Ellipsis} size="orb" />
+              </Pressable>
+            ) : (
+              <ContextMenu
+                isPrimary
+                items={systemMore.items}
+                onItemPress={systemMore.onItemPress}
+                menuLabel="More"
+                testID="header-more"
+                style={{ width: orbHeight, height: orbHeight }}
+              >
+                <View className="flex-1 items-center justify-center">
+                  <Icon icon={Ellipsis} size="orb" />
+                </View>
+              </ContextMenu>
+            )}
             <View style={{ width: HEADER.dividerWidth, height: HEADER.dividerHeight, backgroundColor: colors.separator }} />
             <Pressable
               onPress={onNewChat}

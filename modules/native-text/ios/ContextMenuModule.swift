@@ -17,6 +17,10 @@ public class ContextMenuModule: Module {
         view.setPrimary(value ?? false)
       }
 
+      Prop("menuLabel") { (view: ContextMenuView, value: String?) in
+        view.setMenuLabel(value)
+      }
+
       Prop("cornerRadius") { (view: ContextMenuView, value: Double?) in
         view.cornerRadius = CGFloat(value ?? 0)
       }

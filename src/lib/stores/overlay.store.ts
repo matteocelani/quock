@@ -35,7 +35,8 @@ export interface ViewedPhoto {
 
 export type Overlay =
   | ({ kind: "modelPicker" } & ModelPickerRequest)
-  | { kind: "chatMenu" }
+  // An item already picked in the system menu, for the chat menu to run without drawing its own.
+  | { kind: "chatMenu"; itemId?: string }
   | { kind: "attach" }
   | { kind: "sources"; messageId: MessageId }
   | ({ kind: "excerpt" } & ExcerptTarget)
@@ -56,6 +57,7 @@ export interface OverlayState {
   sourcesMessageId: MessageId | null;
   openModelPicker: (mode: ModelPickerMode, tab?: ModelPickerTab) => void;
   openChatMenu: () => void;
+  pickChatMenuItem: (itemId: string) => void;
   openAttach: () => void;
   openSources: (messageId: MessageId) => void;
   openExcerptMenu: (key: string, anchor: AnchorRect) => void;
@@ -82,6 +84,9 @@ export function createOverlayStore(): OverlayStore {
     },
     openChatMenu: (): void => {
       set({ open: { kind: "chatMenu" } });
+    },
+    pickChatMenuItem: (itemId): void => {
+      set({ open: { kind: "chatMenu", itemId } });
     },
     openAttach: (): void => {
       set({ open: { kind: "attach" } });

@@ -44,6 +44,11 @@ class ContextMenuView: ExpoView, UIContextMenuInteractionDelegate {
     tapButton.menu = buildMenu()
   }
 
+  // The tap layer covers the children, so it is the element VoiceOver lands on and must carry their name.
+  func setMenuLabel(_ value: String?) {
+    tapButton.accessibilityLabel = value
+  }
+
   func setPrimary(_ value: Bool) {
     tapButton.isHidden = !value
     isPrimary = value
