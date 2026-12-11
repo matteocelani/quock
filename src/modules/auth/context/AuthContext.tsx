@@ -46,8 +46,9 @@ export function AuthProvider({
     try {
       const fetched = await fetchCurrentUser(client);
       if (fetched !== null) {
+        // Info, not warn: the happy path at every launch must not raise LogBox over the composer.
         if (__DEV__)
-          console.warn(
+          console.info(
             `[AUTH] probeUser: /api/me returned user id=${fetched.id} → authenticated`,
           );
         setUser(fetched);
