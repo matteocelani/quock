@@ -62,7 +62,7 @@
     "expo-status-bar": "~55.0.6",
     "expo-system-ui": "~55.0.18",
     "expo-text-extractor": "~2.0.0",
-    "expo-updates": "~55.0.25",
+    "expo-updates": "~58.0.23",
     "expo-web-browser": "~55.0.16",
     "lucide-react-native": "~1.33.0",
     "nativewind": "~4.2.5",
