@@ -52,7 +52,7 @@
     "expo-image": "~55.0.10",
     "expo-image-manipulator": "~55.0.17",
     "expo-image-picker": "~55.0.20",
-    "expo-linear-gradient": "~55.0.14",
+    "expo-linear-gradient": "~58.0.4",
     "expo-linking": "~55.0.15",
     "expo-pdf-text-extract": "~1.1.0",
     "expo-router": "~55.0.14",
