@@ -69,6 +69,40 @@ describe("chat API", () => {
     ]);
   });
 
+  it("rejects a clean EOF before Ollama's done sentinel", async () => {
+    fetchMock.mockResolvedValueOnce(
+      streamResponse([
+        `{"message":{"role":"assistant","content":"Partial"},"done":false}\n`,
+      ]),
+    );
+
+    await expect(
+      drain(
+        sendChatMessage(makeClient(), {
+          chatId: "c1",
+          messages: [{ role: "user", content: "hi" }],
+          model: "gpt-oss:120b-cloud",
+        }),
+      ),
+    ).rejects.toThrow("Network request failed");
+  });
+
+  it("accepts a trailing done sentinel without a newline", async () => {
+    fetchMock.mockResolvedValueOnce(
+      streamResponse([
+        `{"message":{"role":"assistant","content":"Done"},"done":true}`,
+      ]),
+    );
+
+    await drain(
+      sendChatMessage(makeClient(), {
+        chatId: "c1",
+        messages: [{ role: "user", content: "hi" }],
+        model: "gpt-oss:120b-cloud",
+      }),
+    );
+  });
+
   it("emits both thinking and content when a single chunk carries both (no dropped first token)", async () => {
     fetchMock.mockResolvedValueOnce(
       streamResponse([

@@ -282,20 +282,153 @@ describe("runStream tool-round loop", () => {
     );
   });
 
-  it("stops re-streaming once the round cap trips", async () => {
-    // Every turn asks for another tool, so only the cap can end the loop.
+  it("does not complete when the model requests tools in the final tool-free round", async () => {
     mockSendChat.mockImplementation(async function* () {
       yield chatEvent("looping");
       yield toolCallsEvent([wsCall("again")]);
     });
     mockExecuteTool.mockResolvedValue("[]");
-    const { ctx } = makeCtx();
+    const { ctx, queryClient } = makeCtx();
+
+    await expect(run(ctx)).rejects.toThrow("kept requesting tools");
+
+    expect(mockSendChat).toHaveBeenCalledTimes(TOOL_MAX_ROUNDS + 1);
+    expect(mockExecuteTool).toHaveBeenCalledTimes(TOOL_MAX_ROUNDS);
+    expect(mockSendChat.mock.calls[TOOL_MAX_ROUNDS]?.[1].tools).toBeUndefined();
+    expect(tailMessage(queryClient).status).toBe("error");
+  });
+
+  it("asks for a final answer without tools once the round cap trips", async () => {
+    mockSendChat.mockImplementation(async function* (_client, options) {
+      if (options.tools === undefined) {
+        yield chatEvent("The pass is open today.");
+        return;
+      }
+      yield toolCallsEvent([wsCall("Passo Campo Imperatore opening status")]);
+    });
+    mockExecuteTool.mockResolvedValue("[]");
+    const { ctx, queryClient } = makeCtx();
 
     await run(ctx);
 
-    // One final stream that still asked for tools but tripped the cap, hence cap + 1 streams / cap executions.
     expect(mockSendChat).toHaveBeenCalledTimes(TOOL_MAX_ROUNDS + 1);
     expect(mockExecuteTool).toHaveBeenCalledTimes(TOOL_MAX_ROUNDS);
+    expect(mockSendChat.mock.calls[TOOL_MAX_ROUNDS]?.[1].tools).toBeUndefined();
+    expect(tailMessage(queryClient)).toMatchObject({
+      content: "The pass is open today.",
+      status: "complete",
+    });
+  });
+
+  it("does not complete an empty answer after a web search", async () => {
+    scriptTurns([[toolCallsEvent([wsCall("current conditions")])], []]);
+    mockExecuteTool.mockResolvedValue("[]");
+    const { ctx, queryClient } = makeCtx();
+
+    await expect(run(ctx)).rejects.toThrow("empty response");
+
+    expect(tailMessage(queryClient)).toMatchObject({
+      content: "",
+      status: "error",
+    });
+  });
+
+  it("does not mistake pre-search narration for a final answer", async () => {
+    const narration = "I’ll check the latest information.";
+    scriptTurns([
+      [chatEvent(narration), toolCallsEvent([wsCall("current conditions")])],
+      [thinkingEvent("The results are ready.")],
+    ]);
+    mockExecuteTool.mockResolvedValue(
+      JSON.stringify([
+        { title: "Conditions", url: "https://example.com/conditions" },
+      ]),
+    );
+    const onReplyFinished = jest.fn();
+    const { ctx, queryClient } = makeCtx();
+    ctx.onReplyFinished = onReplyFinished;
+
+    await expect(run(ctx)).rejects.toThrow("empty response");
+
+    expect(tailMessage(queryClient)).toMatchObject({
+      content: narration,
+      thinking: "The results are ready.",
+      status: "error",
+    });
+    expect(onReplyFinished).not.toHaveBeenCalled();
+  });
+
+  it("does not complete text captured by an unclosed thought from the search round", async () => {
+    scriptTurns([
+      [
+        chatEvent("<think>still reasoning"),
+        toolCallsEvent([wsCall("current conditions")]),
+      ],
+      [chatEvent("The answer")],
+    ]);
+    mockExecuteTool.mockResolvedValue("[]");
+    const { ctx, queryClient } = makeCtx();
+
+    await expect(run(ctx)).rejects.toThrow("empty response");
+
+    expect(tailMessage(queryClient)).toMatchObject({
+      content: "",
+      status: "error",
+    });
+  });
+
+  it("does not complete a partial think tag that leaves only whitespace", async () => {
+    scriptTurns([
+      [
+        chatEvent("<think></think>"),
+        toolCallsEvent([wsCall("current conditions")]),
+      ],
+      [chatEvent("\n<thi")],
+    ]);
+    mockExecuteTool.mockResolvedValue("[]");
+    const { ctx, queryClient } = makeCtx();
+
+    await expect(run(ctx)).rejects.toThrow("empty response");
+
+    expect(tailMessage(queryClient)).toMatchObject({
+      content: "\n",
+      status: "error",
+    });
+  });
+
+  it("completes when the final round closes an inherited thought and answers", async () => {
+    scriptTurns([
+      [
+        chatEvent("<think>reasoning"),
+        toolCallsEvent([wsCall("current conditions")]),
+      ],
+      [chatEvent("</think>The answer")],
+    ]);
+    mockExecuteTool.mockResolvedValue("[]");
+    const { ctx, queryClient } = makeCtx();
+
+    await run(ctx);
+
+    expect(tailMessage(queryClient)).toMatchObject({
+      content: "The answer",
+      status: "complete",
+    });
+  });
+
+  it("completes a repeated answer after a bare close", async () => {
+    scriptTurns([
+      [chatEvent("Yes"), toolCallsEvent([wsCall("current conditions")])],
+      [chatEvent("</think>Yes")],
+    ]);
+    mockExecuteTool.mockResolvedValue("[]");
+    const { ctx, queryClient } = makeCtx();
+
+    await run(ctx);
+
+    expect(tailMessage(queryClient)).toMatchObject({
+      content: "Yes",
+      status: "complete",
+    });
   });
 
   it("flags webSearchFailed when a tool throws but still completes the answer", async () => {
@@ -509,7 +642,7 @@ describe("runStream tool-round loop", () => {
     scriptTurns([[chatEvent("<think>still going")]]);
     const { ctx, setReasoning } = makeCtx();
 
-    await run(ctx);
+    await expect(run(ctx)).rejects.toThrow("empty response");
 
     expect(setReasoning).toHaveBeenLastCalledWith(CHAT_ID, true);
   });
@@ -550,7 +683,7 @@ describe("runStream tool-round loop", () => {
     scriptTurns([[thinkingEvent("weighing options")]]);
     const { ctx, setReasoning } = makeCtx();
 
-    await run(ctx);
+    await expect(run(ctx)).rejects.toThrow("empty response");
 
     expect(setReasoning).toHaveBeenLastCalledWith(CHAT_ID, true);
   });
