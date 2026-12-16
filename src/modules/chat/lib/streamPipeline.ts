@@ -53,6 +53,7 @@ import {
 } from "@/modules/chat/constants";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import type { ToolActivity } from "@/modules/chat/stores/streaming.store";
+export { splitInlineThink };
 
 // Per-call mutable buffer held in a closure so it survives every flush micro-task.
 interface StreamBuffers {

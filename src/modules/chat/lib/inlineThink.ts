@@ -26,13 +26,13 @@ function parseInlineThink(raw: string, roundStart: number): InlineThinkParse {
   let contentSpans: ContentSpan[] = [];
   let thinking = "";
   let i = 0;
-  let inThink = false;
+  let isInThink = false;
   const appendContent = (start: number, end: number): void => {
     if (start === end) return;
     contentSpans = [...contentSpans, { start, end }];
   };
   while (i < raw.length) {
-    if (inThink) {
+    if (isInThink) {
       const close = raw.indexOf(THINK_CLOSE, i);
       if (close === -1) {
         thinking += raw.slice(i);
@@ -40,7 +40,7 @@ function parseInlineThink(raw: string, roundStart: number): InlineThinkParse {
       }
       thinking += raw.slice(i, close);
       i = close + THINK_CLOSE.length;
-      inThink = false;
+      isInThink = false;
       continue;
     }
     const open = raw.indexOf(THINK_OPEN, i);
@@ -57,7 +57,7 @@ function parseInlineThink(raw: string, roundStart: number): InlineThinkParse {
     }
     appendContent(i, open);
     i = open + THINK_OPEN.length;
-    inThink = true;
+    isInThink = true;
   }
   const joined = contentSpans
     .map(({ start, end }) => raw.slice(start, end))
@@ -83,7 +83,7 @@ function parseInlineThink(raw: string, roundStart: number): InlineThinkParse {
             return raw.slice(Math.max(start, roundStart), start + keptLength);
           })
           .join("");
-  return { content, thinking, isThinking: inThink, roundContent };
+  return { content, thinking, isThinking: isInThink, roundContent };
 }
 
 // Some models stream reasoning INLINE as <think>…</think>; re-parsing the full buffer survives split tags.
