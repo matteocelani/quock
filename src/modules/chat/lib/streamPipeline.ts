@@ -32,6 +32,7 @@ import {
   hasVisibleRoundText,
   hasVisibleText,
   splitInlineThink,
+  visibleRoundText,
 } from "@/modules/chat/lib/inlineThink";
 import {
   executeMemoryCall,
@@ -554,8 +555,7 @@ export async function runStream(
         ...turnMessages,
         {
           role: "assistant",
-          content: splitInlineThink(buffers.rawContent.slice(roundRawStart))
-            .content,
+          content: visibleRoundText(buffers.rawContent, roundRawStart),
           tool_calls: pendingToolCalls,
         },
       ];

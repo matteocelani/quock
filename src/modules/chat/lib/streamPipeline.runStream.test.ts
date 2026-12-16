@@ -596,6 +596,23 @@ describe("runStream tool-round loop", () => {
     ).toEqual(["Nice to meet you, Matteo!", "Got it."]);
   });
 
+  it("does not replay an inherited open thought as assistant content", async () => {
+    scriptTurns([
+      [chatEvent("<think>first"), toolCallsEvent([wsCall("a")])],
+      [chatEvent("second"), toolCallsEvent([wsCall("b")])],
+      [chatEvent("</think>Answer")],
+    ]);
+    mockExecuteTool.mockResolvedValue("[]");
+    const { ctx } = makeCtx();
+
+    await run(ctx);
+
+    const assistants = mockSendChat.mock.calls[2][1].messages.filter(
+      (message) => message.role === "assistant",
+    );
+    expect(assistants.map((message) => message.content)).toEqual(["", ""]);
+  });
+
   it("does not open a paragraph for a round when nothing visible came before it", async () => {
     scriptTurns([
       [toolCallsEvent([rememberCall("Likes tea")])],

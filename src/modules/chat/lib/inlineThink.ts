@@ -110,7 +110,10 @@ export function hasVisibleText(raw: string): boolean {
   return normalizeVisibleText(splitInlineThink(raw).content).length > 0;
 }
 
+export function visibleRoundText(raw: string, roundStart: number): string {
+  return parseInlineThink(raw, roundStart).roundContent;
+}
+
 export function hasVisibleRoundText(raw: string, roundStart: number): boolean {
-  const { roundContent } = parseInlineThink(raw, roundStart);
-  return normalizeVisibleText(roundContent).length > 0;
+  return normalizeVisibleText(visibleRoundText(raw, roundStart)).length > 0;
 }
