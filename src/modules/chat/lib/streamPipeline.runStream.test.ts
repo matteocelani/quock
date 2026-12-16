@@ -1116,6 +1116,18 @@ describe("runStream continuation", () => {
     );
   });
 
+  it("joins the cut word when continuation only closes the saved thought", async () => {
+    scriptTurns([[chatEvent("</think>\n\nan\n3. Turin")]]);
+    const { ctx, queryClient } = makeCtx();
+
+    await runSeeded(ctx);
+
+    expect(tailMessage(queryClient)).toMatchObject({
+      content: "1. Rome\n2. Milan\n3. Turin",
+      status: "complete",
+    });
+  });
+
   it("keeps a real space after inline reasoning", async () => {
     scriptTurns([[chatEvent("<think>ok</think> 3. Turin")]]);
     const { ctx, queryClient } = makeCtx();

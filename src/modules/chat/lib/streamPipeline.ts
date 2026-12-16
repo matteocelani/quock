@@ -475,7 +475,7 @@ export async function runStream(
                 seed === undefined
                   ? split.content
                   : seedContent +
-                    (split.thinking.length > 0
+                    (split.content !== buffers.rawContent
                       ? fresh.replace(LEADING_LINE_BREAKS, "")
                       : fresh);
               buffers.inlineThinking = split.thinking;
