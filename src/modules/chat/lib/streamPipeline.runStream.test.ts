@@ -613,6 +613,23 @@ describe("runStream tool-round loop", () => {
     expect(assistants.map((message) => message.content)).toEqual(["", ""]);
   });
 
+  it("does not start another round after aborting during the last tool", async () => {
+    const { ctx, queryClient } = makeCtx();
+    scriptTurns([
+      [toolCallsEvent([wsCall("q")])],
+      [chatEvent("late")],
+    ]);
+    mockExecuteTool.mockImplementation(async () => {
+      ctx.controllerRef.current?.abort();
+      return "[]";
+    });
+
+    await run(ctx);
+
+    expect(tailMessage(queryClient).status).toBe("interrupted");
+    expect(mockSendChat).toHaveBeenCalledTimes(1);
+  });
+
   it("does not open a paragraph for a round when nothing visible came before it", async () => {
     scriptTurns([
       [toolCallsEvent([rememberCall("Likes tea")])],

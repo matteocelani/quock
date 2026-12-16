@@ -565,7 +565,6 @@ export async function runStream(
         buffers.webSearchFailed = false;
       }
       for (const call of pendingToolCalls) {
-        if (controller.signal.aborted) break;
         const name = call.function.name;
         let result: string;
         if (!tools?.some((tool) => tool.function.name === name)) {
@@ -626,6 +625,7 @@ export async function runStream(
           ...turnMessages,
           { role: "tool", content: result, tool_name: name },
         ];
+        if (controller.signal.aborted) throw new StreamInterruptedError(tokenCount);
       }
       setToolActivity(chatId, null);
       round += 1;
