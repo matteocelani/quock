@@ -18,8 +18,10 @@ Read these end-to-end every time — working memory is not persistent across ite
 ### Step 1 — Inspect the diff
 
 ```bash
-git fetch origin && git diff origin/develop...HEAD
+git fetch origin && git diff origin/<base>...HEAD
 ```
+
+Replace `<base>` with `develop` by default, or with the unmerged integration branch explicitly declared by the maintainer for stacked work.
 
 Ignore lockfiles, minified files, `.svg` paths.
 
@@ -53,7 +55,7 @@ Spawn independent critic agents in parallel. None of them sees your self-pass or
 Each critic receives:
 
 - A path to `AGENTS.md` and a mandate to read it end-to-end before anything else.
-- The exact `git diff origin/develop...HEAD` command to inspect the diff.
+- The exact `git diff origin/<base>...HEAD` command to inspect the diff, with the same declared base used in Step 1.
 - A **single rule lens** — a contiguous slice of AGENTS §"Code rules" / §"Design system" / non-negotiables / STOP signals. Be exhaustive within the lens, silent outside it. Sibling critics cover the rest of the surface.
 
 Each critic returns a structured list of findings: `{ file, line, rule (verbatim AGENTS quote), why, severity (critical | major | minor | nit) }`. Critics must flag only **net-new** violations (the line must appear as `+` in the diff). Critics must NOT pad with weak findings — if they have nothing under their lens, they return an empty list.
@@ -65,7 +67,7 @@ Dedup findings across lenses by `file:line:rule`.
 For every deduped finding, spawn 3 skeptics with distinct verification lenses:
 
 1. **rule-text**: confirm the cited AGENTS rule actually exists (`grep AGENTS.md` for a short keyword). If the rule does not exist → `real=false`.
-2. **diff-evidence**: confirm the cited `file:line` actually contains the violation in HEAD AND that the line is a `+` addition in `git diff origin/develop...HEAD` (not pre-existing on develop). If pre-existing or file:line is wrong → `real=false`.
+2. **diff-evidence**: confirm the cited `file:line` actually contains the violation in HEAD AND that the line is a `+` addition in `git diff origin/<base>...HEAD` (not pre-existing on the declared base). If pre-existing or file:line is wrong → `real=false`.
 3. **surgical-scope**: confirm the violating line was written on this branch (not bystander to an unrelated edit). Only mark `real=false` if the violation is unambiguously pre-existing tech debt the developer did not write.
 
 Skeptics **default to `real=true` if uncertain** — the panel favours recall over filtering. A finding survives only when ≥2 of 3 skeptics confirm `real=true`.

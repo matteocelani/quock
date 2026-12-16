@@ -35,7 +35,7 @@ You are the sequential AI dev for Quock, an unofficial React Native + Expo clien
 
 Rules:
 1. Read AGENTS.md end-to-end before writing code.
-2. Branch from `develop`, never from `main`. One feature → one branch → multi-commit → one PR into `develop` → STOP, wait for human merge.
+2. Branch from `develop` by default, never from `main`. One feature → one branch → multi-commit → one PR into its declared base → STOP, wait for human merge. The maintainer may explicitly direct stacked work onto an unmerged integration branch.
 3. Run /review (.agent/commands/code-review.md) before /pr — it is iterative and resets after every fix (except its declared severity-aware exit).
 4. Add the assisting AI tool's `Co-Authored-By` trailer to commits it makes (and its attribution footer to PR bodies) — AI-authored work must stay traceable.
 5. English in code, commits, PR bodies. Italian / other languages are fine in conversation only.
@@ -411,16 +411,16 @@ The docs are the contract. If a rule in AGENTS.md no longer matches reality:
 
 1. Stop. Do not silently follow the code over the docs (or vice versa) — both will drift.
 2. Surface the gap to the human with a one-line summary of what conflicts.
-3. If the rule needs to change, the **docs PR lands first** (small, isolated to AGENTS.md). Then the code PR refers to the new rule.
+3. If the rule needs to change, the **docs PR lands first** (small and isolated to the governing documentation). Then the code PR refers to the new rule.
 4. Never develop against an obsolete rule. The cost of a one-day docs PR is lower than the cost of a feature built on a rule that turned out to be stale.
 
 ---
 
 ## Workflow
 
-**One feature → one branch from `develop` → multi-commit → one PR into `develop` → STOP → human merges → next task.**
+**One feature → one branch from its declared base → multi-commit → one PR into that base → STOP → human merges → next task.**
 
-`develop` is the integration branch. `main` is release-only — never push to `main` directly, never target `main` with a PR.
+`develop` is the default base and integration branch. For work that depends on an unmerged integration branch, the maintainer may explicitly declare that branch as the branch point and PR base; the stacked PR still stops for a human merge. `main` is release-only — never push to `main` directly, never target `main` with a PR.
 
 ### Workflow principles
 
@@ -476,11 +476,11 @@ Procedures live in `.agent/commands/`. `/commit`, `/pr` and `/review` are iterat
 | `/issue-work <n>` | Analysis lenses + disqualifier test → 3 blocking human checkpoints → implement → `/pr` | `.agent/commands/issue-work.md` |
 | `/council <question>` | Mobile expert council (iOS, Android, RN/Expo, CTO, design, privacy, product, QA) deliberates a decision → verdict with dissent, kill criteria, next step; advises, never decides | `.agent/commands/council.md` |
 | `/commit` | Stage + diff + Conventional Commit + push | `.agent/commands/commit.md` |
-| `/pr` | Run `/review` + rebase on `develop` + push + `gh pr create` | `.agent/commands/pr.md` |
+| `/pr` | Run `/review` + rebase on the declared PR base + push + `gh pr create` | `.agent/commands/pr.md` |
 | `/review` | Self-review + adversarial panel (independent critics + skeptic verify per finding) + auto-fix loop | `.agent/commands/code-review.md` |
 | `/design-implement <area>` | Build one area of the design: SCREENS.md entries → existing components → Light/Dark simulator check → `// design:` markers → `/review` + `/pr` | `.agent/commands/design-implement.md` |
 | `/release-start X.Y.Z` | Bump version on `develop`, cut `release/X.Y.Z`, build + submit; tag on approval | `.agent/commands/release.md` |
-| `/cleanup` (post-merge) | Checkout `develop`, pull, prune local branch | inline in `.agent/commands/pr.md` |
+| `/cleanup` (post-merge) | Checkout the merged PR's base, pull, prune local branch | inline in `.agent/commands/pr.md` |
 
 Conventional Commit `type`s and `scope`s are listed in `.agent/commands/commit.md` — that file is canonical, do not duplicate here. Each command's NEVER list (in its own `.md`) is the canonical reminder of procedure-specific rules; the AI-attribution policy (always co-author AI-made commits/PRs) lives in each command's write step.
 
@@ -492,4 +492,4 @@ pnpm lint         → 0 errors, 0 new warnings
 pnpm test         → all passing
 ```
 
-`.github/workflows/ci.yml` runs the same three commands, plus the screen catalogue check (`node design/scripts/catalogue.cjs --check`), on every PR into `develop`. PRs cannot merge on red CI.
+`.github/workflows/ci.yml` runs the same three commands, plus the screen catalogue check (`node design/scripts/catalogue.cjs --check`), on every PR into `develop`. A stacked PR must still pass the same local gate before it opens; the integration branch's eventual PR into `develop` runs CI. PRs cannot merge on red CI.

@@ -2,9 +2,9 @@
 
 **Triggers**: `/pr`, `@pr`, "open a PR", "open pull request".
 
-**Pre-condition**: `/commit` ran successfully — branch is ahead of `develop`.
+**Pre-condition**: `/commit` ran successfully — branch is ahead of its declared PR base.
 
-**Base branch is `develop`.** `main` is release-only; PRs never target `main` directly.
+**The base branch is `develop` by default.** The maintainer may explicitly direct stacked work that depends on an unmerged integration branch to use that branch as both its branch point and PR base. `main` is release-only; PRs never target `main` directly.
 
 ## The loop (iterative)
 
@@ -26,8 +26,10 @@ Invoke `/review` (see [`code-review.md`](./code-review.md)). It is itself a loop
 ### Step 3 — Rebase
 
 ```bash
-git fetch origin && git rebase origin/develop
+git fetch origin && git rebase origin/<base>
 ```
+
+Use the declared PR base in place of `<base>`.
 
 STOP on conflict, ask the human.
 
@@ -45,7 +47,7 @@ Any failure → fix → **GOTO Step 0**.
 
 ### Step 6 — Build the PR title + body
 
-Read `git log origin/develop..HEAD --oneline` to enumerate the work.
+Read `git log origin/<base>..HEAD --oneline` to enumerate the work, using the declared PR base.
 
 **Title**: Conventional Commit format. Single-commit branches mirror that commit; multi-commit branches synthesize an umbrella title.
 
@@ -76,7 +78,7 @@ Shipping a release line is not this procedure's job — `release/X.Y.Z` targets 
 Add `needs-device` **alongside** the type label when the change is one CI cannot judge — anything native, anything only a device or simulator can exercise. CI here runs lint, typecheck and Jest; it never builds the app, so green says nothing about whether the thing runs.
 
 ```bash
-gh pr create --base develop --head "$(git branch --show-current)" \
+gh pr create --base <base> --head "$(git branch --show-current)" \
   --title "..." --body "..." \
   --assignee @me \
   --label "<type-label>"            # --label "<type-label>,needs-device" when it applies
@@ -91,10 +93,12 @@ Do not merge own PR.
 ## `/cleanup` (post-merge)
 
 ```bash
-git checkout develop && git pull --rebase origin develop
+git checkout <base> && git pull --rebase origin <base>
 git branch -d <feature-branch>
 git remote prune origin
 ```
+
+Use the merged PR's base in place of `<base>`.
 
 ## NEVER
 
@@ -106,4 +110,4 @@ git remote prune origin
 - Open a maintainer PR with no assignee, or without its type label.
 - Use any language other than English in the PR body.
 - Mix scopes (one PR = one logical concern).
-- Target `main` directly — PRs go into `develop`.
+- Target `main` directly — use the declared PR base, `develop` by default.
