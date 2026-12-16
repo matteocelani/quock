@@ -81,6 +81,7 @@ export async function* sendChatMessage(
     for (const event of reviveOllamaChunk(raw)) {
       yield event;
     }
+    if (hasDone) break;
   }
   // A clean socket close without the protocol sentinel is still a truncated response.
   if (!hasDone) {

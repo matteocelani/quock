@@ -1,5 +1,6 @@
 import { sendChatMessage } from "@/modules/chat/api/chat";
 import { ApiClient } from "@/lib/api/client";
+import { STREAM_READ_DEADLINE_MS } from "@/modules/chat/constants";
 
 type FetchMock = jest.Mock<Promise<Response>, [string, RequestInit?]>;
 
@@ -101,6 +102,39 @@ describe("chat API", () => {
         model: "gpt-oss:120b-cloud",
       }),
     );
+  });
+
+  it("completes at the done sentinel without waiting for transport EOF", async () => {
+    jest.useFakeTimers();
+
+    try {
+      const encoder = new TextEncoder();
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(
+            encoder.encode(
+              `{"message":{"role":"assistant","content":"Answer"},"done":false}\n` +
+                `{"done":true}\n`,
+            ),
+          );
+        },
+      });
+      fetchMock.mockResolvedValueOnce(new Response(body, { status: 200 }));
+
+      const drained = drain(
+        sendChatMessage(makeClient(), {
+          chatId: "c1",
+          messages: [{ role: "user", content: "hi" }],
+          model: "gpt-oss:120b-cloud",
+        }),
+      );
+      const assertion = expect(drained).resolves.toBeUndefined();
+
+      await jest.advanceTimersByTimeAsync(STREAM_READ_DEADLINE_MS + 1);
+      await assertion;
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("emits both thinking and content when a single chunk carries both (no dropped first token)", async () => {
