@@ -418,15 +418,15 @@ The docs are the contract. If a rule in AGENTS.md no longer matches reality:
 
 ## Workflow
 
-**One feature → one branch from its declared base → multi-commit → one PR into that base → STOP → human merges → next task.**
+**One feature → one branch from its declared base → multi-commit → one PR into that base → STOP. The human merges before the next task unless they explicitly declare a stacked dependency.**
 
 `develop` is the default base and integration branch. For work that depends on an unmerged integration branch, the maintainer may explicitly declare that branch as the branch point and PR base; the stacked PR still stops for a human merge. `main` is release-only — never push to `main` directly, never target `main` with a PR.
 
 ### Workflow principles
 
-1. **Sequential, never parallel.** One feature at a time, one branch at a time, one PR at a time. Parallel work guarantees spaghetti and rule loss.
+1. **Sequential, never parallel.** One feature at a time, one active branch and one active PR at a time. A maintainer-declared stack may leave base and dependent PRs open together, but its branches are still built and reviewed one at a time. Parallel work guarantees spaghetti and rule loss.
 2. **Mandatory self-review.** `/review` runs before every PR and loops until clean (or until its severity-aware exit, defined in `code-review.md`).
-3. **Stop at PR ready.** Once the PR is open, stop and wait for the human to merge. Only after merge do you move to the next task.
+3. **Stop at PR ready.** Once the PR is open, stop and wait for the human to merge. Only after merge do you move to the next task, unless the maintainer explicitly declares it as dependent work stacked on the unmerged base; each stacked PR still stops after opening.
 4. **Trust the docs.** When in doubt, re-read AGENTS.md before inventing — existing rule beats improvisation.
 
 ### Branch naming
@@ -450,7 +450,7 @@ Incremental, never one mega-commit. Aim for 3-7 commits per task, each commit a 
 
 Cross-cutting workflow don'ts that apply to every command:
 
-- Working on 2 features in parallel — sequential principle, one branch and one PR at a time.
+- Working on 2 features in parallel — sequential principle, one active branch and one active PR at a time.
 - Mixing doc and code in the same PR — when a rule in AGENTS.md needs to change, the docs PR lands first, then the code PR refers to it.
 - Inventing scope when in doubt — ask the human.
 
