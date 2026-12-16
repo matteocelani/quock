@@ -396,6 +396,19 @@ describe("runStream tool-round loop", () => {
     });
   });
 
+  it("does not complete a final round containing only a partial think tag", async () => {
+    scriptTurns([
+      [chatEvent("Checking"), toolCallsEvent([wsCall("q")])],
+      [chatEvent("<thi")],
+    ]);
+    mockExecuteTool.mockResolvedValue("[]");
+    const { ctx, queryClient } = makeCtx();
+
+    await expect(run(ctx)).rejects.toThrow("empty response");
+
+    expect(tailMessage(queryClient).status).toBe("error");
+  });
+
   it("completes when the final round closes an inherited thought and answers", async () => {
     scriptTurns([
       [

@@ -1,6 +1,7 @@
 const THINK_OPEN = "<think>";
 const THINK_CLOSE = "</think>";
 const INVISIBLE = /[\u200B\u2060\uFEFF]/g;
+const PARTIAL_THINK_TAG = /<\/?t(?:h(?:i(?:n(?:k>?)?)?)?)?$/;
 
 interface ContentSpan {
   start: number;
@@ -15,7 +16,11 @@ interface InlineThinkParse {
 }
 
 function parseInlineThink(raw: string, roundStart: number): InlineThinkParse {
-  if (!raw.includes(THINK_OPEN) && !raw.includes(THINK_CLOSE)) {
+  if (
+    !raw.includes(THINK_OPEN) &&
+    !raw.includes(THINK_CLOSE) &&
+    !PARTIAL_THINK_TAG.test(raw)
+  ) {
     return {
       content: raw,
       thinking: "",
@@ -63,7 +68,7 @@ function parseInlineThink(raw: string, roundStart: number): InlineThinkParse {
     .map(({ start, end }) => raw.slice(start, end))
     .join("");
   // Hide a half-arrived tag (e.g. "<thi") at the streaming tail so it never flashes in the answer.
-  const partial = joined.match(/<\/?t(?:h(?:i(?:n(?:k>?)?)?)?)?$/);
+  const partial = joined.match(PARTIAL_THINK_TAG);
   const content = partial
     ? joined.slice(0, joined.length - partial[0].length)
     : joined;
