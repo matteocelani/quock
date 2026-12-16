@@ -145,6 +145,6 @@ function reviveOllamaChunk(raw: RawOllamaChunk): ChatEventUnion[] {
   if (toolCalls && toolCalls.length > 0) {
     events.push({ eventName: "tool_calls", toolCalls });
   }
-  // `done: true` with empty fields is the EOS sentinel — no events; the generator closes naturally on the next read.
+  // `done: true` with empty fields is the EOS sentinel — no events; the caller stops before another read.
   return events;
 }

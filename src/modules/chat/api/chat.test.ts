@@ -119,7 +119,7 @@ describe("chat API", () => {
           );
         },
       });
-      fetchMock.mockResolvedValueOnce(new Response(body, { status: 200 }));
+      fetchMock.mockResolvedValueOnce(new Response(body));
 
       const drained = drain(
         sendChatMessage(makeClient(), {
@@ -130,7 +130,7 @@ describe("chat API", () => {
       );
       const assertion = expect(drained).resolves.toBeUndefined();
 
-      await jest.advanceTimersByTimeAsync(STREAM_READ_DEADLINE_MS + 1);
+      await jest.advanceTimersByTimeAsync(STREAM_READ_DEADLINE_MS);
       await assertion;
     } finally {
       jest.useRealTimers();
