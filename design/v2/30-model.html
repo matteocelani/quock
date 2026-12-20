@@ -10,7 +10,7 @@
          ollama.com's Popular order. Line 2 (plain words) and the usage meter come from a file bundled in the app. -->
     <section class="screen q" id="Model · cloud">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" asset="providers/zai"></kit-header>
+      <kit-header model="glm-5.3" asset="providers/zai" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -69,7 +69,7 @@
     <!-- Cloud tab scrolled into the Popular list: the In use card and the suggestions have scrolled away, while ×, the title, Local | Cloud, search and the filter chips stay pinned at the top of the sheet. Rows clip under the filter row and fade out at the sheet’s bottom edge. -->
     <section class="screen q" id="Model · cloud · scrolled">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" asset="providers/zai"></kit-header>
+      <kit-header model="glm-5.3" asset="providers/zai" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -119,7 +119,7 @@
          while there is a query), then the same words in the Ollama library, which opens Get More Models. -->
     <section class="screen q" id="Model · cloud · searching">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" asset="providers/zai"></kit-header>
+      <kit-header model="glm-5.3" asset="providers/zai" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -175,7 +175,7 @@
          use card steps aside; the count line says how many are left and clears both chips at once. -->
     <section class="screen q" id="Model · cloud · filtered">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" asset="providers/zai"></kit-header>
+      <kit-header model="glm-5.3" asset="providers/zai" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -226,7 +226,7 @@
          chip has a context menu (and a swipe shortcut on the card); no instructional captions. -->
     <section class="screen q" id="Model · local">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -294,7 +294,7 @@
     <!-- Long-press on a size chip: Use · Set as Default · Remove “0.8b”… (red, after a gap; it opens the Remove alert). -->
     <section class="screen q" id="Model · local · size menu">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -366,7 +366,7 @@
     <!-- Long-press on a downloading chip: Pause Download, then Cancel Download… (red) which asks before deleting. -->
     <section class="screen q" id="Model · local · download menu">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -438,7 +438,7 @@
     <!-- Get More Models, pushed from the Get more models card on the Local tab: a back chevron replaces ×, search covers the Ollama library, and the “Fits this iPhone” chip (free space beside it) hides sizes this device can’t run, with one line under the family saying which. Each size chip shows a green check when installed, a progress bar while downloading, or its size and a download arrow; a How it works card closes the page. -->
     <section class="screen q" id="Model · local · get more models">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -495,7 +495,7 @@
     <!-- The picker before any model has been chosen: the header pill reads “Select model”, there is no In use card, and the Cloud tab opens straight on Suggested by Ollama and Popular on Ollama with nothing checked. -->
     <section class="screen q" id="Model · first run">
       <kit-status-bar></kit-status-bar>
-      <kit-header state="select"></kit-header>
+      <kit-header state="select" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -544,7 +544,7 @@
     <!-- Cloud tab with no connection: the filters and the list give way to a centred message, “You’re offline”, which says models on this iPhone still work. The primary action is Use a Model on This iPhone; Try Again is secondary. -->
     <section class="screen q" id="Model · offline">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" asset="providers/zai"></kit-header>
+      <kit-header model="glm-5.3" asset="providers/zai" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -582,7 +582,7 @@
     <!-- A search with no result in either list (“llama”): the Local | Cloud control steps aside while there is a query, and a centred message offers Show All Models, then a card that searches the Ollama library for the same words. The keyboard stays up. -->
     <section class="screen q" id="Model · no matches">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" asset="providers/zai"></kit-header>
+      <kit-header model="glm-5.3" asset="providers/zai" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -630,7 +630,7 @@
     <!-- Before a download starts (gemma4:e4b from Get More Models), a plain alert gives the download size, the size once installed and a Wi‑Fi hint. Cancel and Download side by side, Download primary. -->
     <section class="screen q" id="Model · download confirm">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -694,7 +694,7 @@
     <!-- Swipe left on a card: a shortcut for Remove (the same action lives in the chip's context menu). -->
     <section class="screen q" id="Model · remove · swipe">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -764,7 +764,7 @@
     <!-- Remove asks first: the alert names the model, the space it frees and that it can be downloaded again, with Cancel and a red Remove. Behind it, the Google card is still swiped open on its Remove action. -->
     <section class="screen q" id="Model · remove · confirm">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -841,7 +841,7 @@
     <!-- From Cancel Download… in the chip menu. Stacked buttons: “Keep Downloading” doesn't fit beside “Delete”. -->
     <section class="screen q" id="Model · cancel download confirm">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -916,7 +916,7 @@
     <!-- The model in use was removed: the pill reads “Select model”, nothing is checked, one quiet line says why. -->
     <section class="screen q" id="Model · in use removed">
       <kit-status-bar></kit-status-bar>
-      <kit-header state="select"></kit-header>
+      <kit-header state="select" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -985,7 +985,7 @@
     <!-- A local model picked for the first time: the chip spins and one line says what is happening (no fake progress). -->
     <section class="screen q" id="Model · preparing">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1053,7 +1053,7 @@
     <!-- Apple Intelligence picked on the Local tab: its card carries the check, no size chip is selected, and the header pill reads “Apple Intelligence” with the sparkles glyph. It has no sizes and nothing to download. -->
     <section class="screen q" id="Model · Apple Intelligence selected">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="Apple Intelligence" icon="sparkles"></kit-header>
+      <kit-header model="Apple Intelligence" icon="sparkles" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1120,7 +1120,7 @@
     <!-- Apple Intelligence supported but turned off: the card stays, its name in secondary text and its glyph in tertiary, with a “Turn On in Settings” link (arrow up-right) in place of the subtitle. Nothing is checked on it. -->
     <section class="screen q" id="Model · Apple Intelligence off">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1187,7 +1187,7 @@
     <!-- An iPhone without Apple Intelligence: the card stays, dimmed, and says so; it can't be picked. -->
     <section class="screen q" id="Model · Apple Intelligence not available">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1254,7 +1254,7 @@
     <!-- Apple Intelligence just turned on and iOS is still downloading its model: it can be picked when ready. -->
     <section class="screen q" id="Model · Apple Intelligence getting ready">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1321,7 +1321,7 @@
     <!-- A download that lost its connection: the chip keeps its 42% with the progress bar turned grey, one line says what happened and how far it got (4.3 of 10.2 GB), and a Resume button sits under it. The other models are untouched. -->
     <section class="screen q" id="Model · download stopped">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1392,7 +1392,7 @@
     <!-- The picker opened while the catalogue is still loading: the Cloud tab shows “Loading models…” over skeleton rows in the list’s rhythm, and Cloud has no count yet. The header pill reads “Select model” because there is nothing to send to until the list arrives. -->
     <section class="screen q" id="Model · loading">
       <kit-status-bar></kit-status-bar>
-      <kit-header state="select"></kit-header>
+      <kit-header state="select" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1434,7 +1434,7 @@
     <!-- The catalogue request failed: a calm centred message, “Couldn’t load models”, says Ollama couldn’t be reached and that models on this iPhone still work. Try Again is primary here (unlike offline), Use a Model on This iPhone is secondary; Cloud shows no count. -->
     <section class="screen q" id="Model · could not load">
       <kit-status-bar></kit-status-bar>
-      <kit-header state="select"></kit-header>
+      <kit-header state="select" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1472,7 +1472,7 @@
     <!-- Ollama returned no cloud models for this account: Cloud reads 0 and a centred message says so, adding that models on this iPhone still work. One action, Use a Model on This iPhone, and no Try Again. -->
     <section class="screen q" id="Model · no cloud models">
       <kit-status-bar></kit-status-bar>
-      <kit-header state="select"></kit-header>
+      <kit-header state="select" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1555,7 +1555,7 @@
          when the free space changes (only then a Try Again appears); removing a model here stays in each chip's menu. -->
     <section class="screen q" id="Model · not enough storage">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1626,7 +1626,7 @@
     <!-- LocalModelStore .corrupted. One action: Download Again (removes the damaged files and downloads them again). -->
     <section class="screen q" id="Model · files damaged">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1699,7 +1699,7 @@
          (“Sees images”, context, meter), then a 2-line description. Capability chips wrap. -->
     <section class="screen q" id="Model · cloud · AX3">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" asset="providers/zai"></kit-header>
+      <kit-header model="glm-5.3" asset="providers/zai" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
