@@ -3,9 +3,12 @@
 import {
   Easing,
   LinearTransition,
+  withSpring,
+  withTiming,
+  type EntryExitAnimationFunction,
   type WithSpringConfig,
 } from "react-native-reanimated";
-import { spring, timings } from "@/lib/design/tokens";
+import { motion, spring, timings } from "@/lib/design/tokens";
 
 // Pre-built Easing function based on the Apple-style cubic-bezier.
 export const springEasing = Easing.bezier(
@@ -51,4 +54,27 @@ export const sheetSpring: WithSpringConfig = {
   damping: 18,
   stiffness: 200,
   mass: 0.55,
+};
+
+// Two controls trading one place (the header's profile orb and its capsule): the newcomer fades in while growing from
+// just under full size on the surface spring, and the one leaving fades out shrinking the same way.
+export const swapEntering: EntryExitAnimationFunction = () => {
+  "worklet";
+  return {
+    initialValues: { opacity: 0, transform: [{ scale: motion.scaleSwapFrom }] },
+    animations: {
+      opacity: withTiming(1, { duration: timings.base }),
+      transform: [{ scale: withSpring(1, SURFACE_SPRING) }],
+    },
+  };
+};
+export const swapExiting: EntryExitAnimationFunction = () => {
+  "worklet";
+  return {
+    initialValues: { opacity: 1, transform: [{ scale: 1 }] },
+    animations: {
+      opacity: withTiming(0, { duration: timings.fast }),
+      transform: [{ scale: withSpring(motion.scaleSwapFrom, SURFACE_SPRING) }],
+    },
+  };
 };
