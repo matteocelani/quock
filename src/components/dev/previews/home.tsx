@@ -14,6 +14,7 @@ import { LaterTurnsSheet } from "@/components/chat/LaterTurnsSheet";
 import { PhotoViewer } from "@/components/chat/PhotoViewer";
 import { ChatHeader } from "@/components/chat/ChatHeader";
 import { FloatingHeaderView } from "@/components/layout/FloatingHeader";
+import { PREVIEW_PROFILE } from "@/components/dev/previews/previewProfile";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout } from "@/lib/design/tokens";
 import { homeHeroRoom } from "@/modules/chat/lib/homeHeroRoom";
@@ -108,6 +109,8 @@ function HomeScene({
         isOnDevice={isLocal}
         isNewChat={thread === undefined}
         isChatPending={false}
+        hasDraft={draft.length > 0 || attachments.length > 0}
+        profile={PREVIEW_PROFILE}
         onOpenChats={noop}
         onOpenModelPicker={noop}
         onMore={noop}
