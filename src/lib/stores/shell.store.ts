@@ -16,11 +16,14 @@ export interface ShellState {
   chatSearchFocusSignal: number;
   // The chat this window shows, written by its route while mounted: a reply finishing in any other chat is unseen.
   activeChatId: ChatId | null;
+  // The chat whose composer holds a draft (text or attachments): its empty-chat header shows the capsule, not the profile orb.
+  draftChatId: ChatId | null;
   openSidebar: () => void;
   closeSidebar: () => void;
   setSidebarHidden: (isHidden: boolean) => void;
   focusChatSearch: () => void;
   setActiveChat: (chatId: ChatId | null) => void;
+  setDraft: (chatId: ChatId, hasDraft: boolean) => void;
 }
 
 export type ShellStore = StoreApi<ShellState>;
@@ -31,6 +34,7 @@ export function createShellStore(): ShellStore {
     isSidebarHidden: false,
     chatSearchFocusSignal: 0,
     activeChatId: null,
+    draftChatId: null,
     openSidebar: (): void => {
       set({ isSidebarOpen: true });
     },
@@ -45,6 +49,16 @@ export function createShellStore(): ShellStore {
     },
     setActiveChat: (chatId): void => {
       set({ activeChatId: chatId });
+    },
+    setDraft: (chatId, hasDraft): void => {
+      // Clearing names its chat, so a composer leaving cannot wipe the flag the next chat's composer just raised.
+      set((s) =>
+        hasDraft
+          ? { draftChatId: chatId }
+          : s.draftChatId === chatId
+            ? { draftChatId: null }
+            : s,
+      );
     },
   }));
 }
