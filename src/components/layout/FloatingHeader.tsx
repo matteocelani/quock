@@ -137,9 +137,8 @@ export function FloatingHeaderView({
   // model tag has none and is cut instead.
   const hasWordBreak = modelName !== null && /\s/.test(modelName.trim());
   const isNewChatOff = isChatPending || (isNewChat && !hasDraft);
-  // A tiled sidebar already shows the profile row, so the header never repeats it there.
-  const isProfileShown =
-    profile !== undefined && isNewChat && !hasDraft && bar.leading !== "none";
+  // Shown beside a tiled sidebar too: the rule is the empty chat, not where else Settings can be reached.
+  const isProfileShown = profile !== undefined && isNewChat && !hasDraft;
   const isMoreOff = isChatPending || hasNoChat || isNewChat;
   const systemMore =
     isNativeContextMenuSupported && !isMoreOff ? moreMenu : undefined;
