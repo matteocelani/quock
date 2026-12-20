@@ -741,15 +741,19 @@ function shadowSwaps() {
     [sheet.light, sheet.dark],
     [pageEdge.light, pageEdge.dark],
   ];
+  // Paired by geometry, not position: Dark may drop a layer (the glass hairline), which then fades out instead.
   return recipes.flatMap(([light, dark]) =>
-    layers(light).map((l, i) => ({
-      type: l.type,
-      x: l.x,
-      y: l.y,
-      spread: l.spread,
-      light: l.color,
-      dark: layers(dark)[i].color,
-    })),
+    layers(light).map((l) => {
+      const twin = layers(dark).find((d) => d.type === l.type && d.x === l.x && d.y === l.y && d.spread === l.spread);
+      return {
+        type: l.type,
+        x: l.x,
+        y: l.y,
+        spread: l.spread,
+        light: l.color,
+        dark: twin === undefined ? { ...l.color, a: 0 } : twin.color,
+      };
+    }),
   );
 }
 
