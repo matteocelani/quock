@@ -109,7 +109,6 @@ function HomeScene({
         isOnDevice={isLocal}
         isNewChat={thread === undefined}
         isChatPending={false}
-        hasDraft={draft.length > 0 || attachments.length > 0}
         profile={PREVIEW_PROFILE}
         onOpenChats={noop}
         onOpenModelPicker={noop}

@@ -56,9 +56,6 @@ export function ChatHeader({ chatId, onNewChat }: ChatHeaderProps): React.ReactE
   const { model } = useChatModel(chatId);
   const isNewChat = useIsNewChat(chatId);
   const isApple = model !== null && isAppleIntelligenceModel(model.name);
-  const hasDraft = useShellStore(
-    (s) => chatId !== null && s.draftChatId === chatId,
-  );
   const { user } = useAuth();
   const { openSettings } = useChatCommands(chatId);
   const profile = useMemo(
@@ -77,7 +74,6 @@ export function ChatHeader({ chatId, onNewChat }: ChatHeaderProps): React.ReactE
       isNewChat={isNewChat}
       isChatPending={chatId === null}
       isPickerOpen={isPickerOpen}
-      hasDraft={hasDraft}
       profile={profile}
       onOpenChats={handleLeading}
       onOpenModelPicker={handleOpenModelPicker}

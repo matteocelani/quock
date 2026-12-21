@@ -72,16 +72,19 @@ export function LaunchOutline({
             },
           ]}
         />
-        <View
-          style={[
-            shape,
-            {
-              width: HEADER.actionsWidth,
-              height: HEADER.orbHeight,
-              borderRadius: HEADER.orbHeight,
-            },
-          ]}
-        />
+        {/* Home opens as a new chat, so its trailing control is the profile orb, not More | New chat. */}
+        <View className="items-end" style={{ width: HEADER.actionsWidth }}>
+          <View
+            style={[
+              shape,
+              {
+                width: HEADER.orbHeight,
+                height: HEADER.orbHeight,
+                borderRadius: HEADER.orbHeight,
+              },
+            ]}
+          />
+        </View>
       </View>
       <View
         style={[

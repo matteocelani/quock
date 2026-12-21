@@ -1,4 +1,4 @@
-// The header's trailing slot: the More | New chat capsule, or, on an empty chat with an empty composer, the profile
+// The header's trailing slot: the More | New chat capsule, or, on a chat before its first message is sent, the profile
 // orb that opens Settings. The two trade places with a fade and a slight scale.
 
 import React from "react";

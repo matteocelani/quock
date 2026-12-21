@@ -17,7 +17,6 @@ import { usePrepareOnDeviceModel } from "@/modules/models/hooks/usePrepareOnDevi
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
-import { useShellStore } from "@/lib/stores/shell.store";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
 import { useComposerImageIntake } from "@/modules/chat/hooks/useComposerImageIntake";
 import { useComposerSend } from "@/modules/chat/hooks/useComposerSend";
@@ -99,13 +98,6 @@ export function Composer({
     setText((current) => (current.trim().length > 0 ? `${restored.text}\n${current}` : restored.text));
     restored.attachments?.forEach(onAttach);
   }, [chatId, onAttach, restoreText, takeRestore]);
-  // The header swaps its profile orb for More | New chat as soon as anything is in the field.
-  const setDraft = useShellStore((st) => st.setDraft);
-  const hasDraft = text.length > 0 || attachments.length > 0;
-  useEffect(() => {
-    setDraft(chatId, hasDraft);
-  }, [chatId, hasDraft, setDraft]);
-  useEffect(() => () => setDraft(chatId, false), [chatId, setDraft]);
   // An edit belongs to its chat: leaving the chat drops it.
   useEffect(() => stopEdit, [chatId, stopEdit]);
   const { model } = useChatModel(chatId);

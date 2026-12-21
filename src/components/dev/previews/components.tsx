@@ -153,17 +153,15 @@ function Header(): React.ReactElement {
         {[
           { model: "glm-5.3", isOnDevice: false, isNew: false },
           { model: "qwen3.5:2b", isOnDevice: true, isNew: true },
-          { model: "qwen3.5:2b", isOnDevice: true, isNew: true, isDraft: true },
           { model: null, isOnDevice: false, isNew: true },
         ].map((h) => (
           // The header lays itself out under the safe area, so each stage is that tall and clips the rest.
-          <View key={`${String(h.model)}-${String(h.isDraft)}`} className="bg-background overflow-hidden" style={{ width: 370, height: insets.top + 56 }}>
+          <View key={String(h.model)} className="bg-background overflow-hidden" style={{ width: 370, height: insets.top + 56 }}>
             <FloatingHeaderView
               modelName={h.model}
               isOnDevice={h.isOnDevice}
               isNewChat={h.isNew}
               isChatPending={false}
-              hasDraft={h.isDraft === true}
               profile={PREVIEW_PROFILE}
               onOpenChats={noop}
               onOpenModelPicker={noop}

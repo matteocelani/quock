@@ -88,7 +88,7 @@ export function useChatCommands(currentChatId: ChatId | null): ChatCommands {
     setTimeout(focusChatSearch, timingsNamed.drawerOpen);
   }, [focusChatSearch, isBeside, openSidebar, setSidebarHidden, shell]);
   const openSettings = useCallback((): void => {
-    // The header's profile orb shows while the empty composer may hold focus; the keyboard must not ride over Settings.
+    // The header's profile orb shows while the composer may hold focus; the keyboard must not ride over Settings.
     Keyboard.dismiss();
     router.push("/settings");
   }, [router]);

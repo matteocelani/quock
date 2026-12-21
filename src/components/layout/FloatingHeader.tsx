@@ -96,10 +96,8 @@ export interface FloatingHeaderViewProps {
   hasNoChat?: boolean;
   // The picker is up: "Select model" stops calling for it, as the model sheet frames draw the pill with no ring.
   isPickerOpen?: boolean;
-  // The composer holds text or attachments: an empty chat then shows More | New chat again, New chat starting over.
-  hasDraft?: boolean;
-  // The account behind the profile orb, which stands in for More | New chat on an empty chat with an empty composer and
-  // opens Settings, as the drawer's profile row does. Without it the capsule always shows.
+  // The account behind the profile orb, which stands in for More | New chat until the chat's first message is sent, a
+  // draft included, and opens Settings, as the drawer's profile row does. Without it the capsule always shows.
   profile?: HeaderProfile;
   onOpenChats: () => void;
   onOpenModelPicker: () => void;
@@ -119,7 +117,6 @@ export function FloatingHeaderView({
   isChatPending,
   hasNoChat = false,
   isPickerOpen = false,
-  hasDraft = false,
   profile,
   onOpenChats,
   onOpenModelPicker,
@@ -136,9 +133,9 @@ export function FloatingHeaderView({
   // A name made of words ("Apple Intelligence") wraps onto a second line at the 190pt cap, as the frames draw it; a
   // model tag has none and is cut instead.
   const hasWordBreak = modelName !== null && /\s/.test(modelName.trim());
-  const isNewChatOff = isChatPending || (isNewChat && !hasDraft);
-  // Shown beside a tiled sidebar too: the rule is the empty chat, not where else Settings can be reached.
-  const isProfileShown = profile !== undefined && isNewChat && !hasDraft;
+  const isNewChatOff = isChatPending || isNewChat;
+  // The chat starts with its first message, not its first keystroke, and the rule holds beside a tiled sidebar too.
+  const isProfileShown = profile !== undefined && isNewChat;
   const isMoreOff = isChatPending || hasNoChat || isNewChat;
   const systemMore =
     isNativeContextMenuSupported && !isMoreOff ? moreMenu : undefined;
