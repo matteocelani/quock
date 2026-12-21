@@ -11,7 +11,7 @@ import {
   withTiming,
 } from "react-native-reanimated";
 import { swapEasing } from "@/lib/design/motion";
-import { motion, timings, timingsNamed } from "@/lib/design/tokens";
+import { motion, timingsNamed } from "@/lib/design/tokens";
 
 type SwapStyle = AnimatedStyle<ViewStyle>;
 
@@ -28,20 +28,24 @@ export function useSwap(isSecond: boolean): SwapStyles {
   useEffect(() => {
     const leaving = isSecond ? first : second;
     const coming = isSecond ? second : first;
-    leaving.value = withTiming(0, { duration: timings.fast });
+    // Gone at once: two faces fading across each other read as one doubled glyph.
+    leaving.value = 0;
     coming.value = withTiming(1, {
       duration: timingsNamed.swapIn,
       easing: swapEasing,
     });
   }, [first, isSecond, second]);
-  const rise = isReduced ? 0 : motion.swapRise;
+  const rise = useSharedValue<number>(motion.swapRise);
+  useEffect(() => {
+    rise.value = isReduced ? 0 : motion.swapRise;
+  }, [isReduced, rise]);
   const firstStyle = useAnimatedStyle<ViewStyle>(() => ({
     opacity: first.value,
-    transform: [{ translateY: (1 - first.value) * rise }],
+    transform: [{ translateY: (1 - first.value) * rise.value }],
   }));
   const secondStyle = useAnimatedStyle<ViewStyle>(() => ({
     opacity: second.value,
-    transform: [{ translateY: (1 - second.value) * rise }],
+    transform: [{ translateY: (1 - second.value) * rise.value }],
   }));
   return { first: firstStyle, second: secondStyle };
 }
