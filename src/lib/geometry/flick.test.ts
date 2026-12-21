@@ -19,7 +19,7 @@ describe("flick", () => {
     expect(
       flickSpeed([
         { x: 0, t: 0 },
-        { x: 20, t: LENS.flickWindowMs * 3 },
+        { x: 20, t: LENS.flickMaxSpanMs * 2 },
       ]),
     ).toBe(0);
   });

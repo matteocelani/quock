@@ -46,7 +46,7 @@ export function Switch({
   // Where the knob is (0 off, 1 on) and where it is going; the track's colour follows the knob.
   const position = useSharedValue(isOn ? 1 : 0);
   const target = useSharedValue(isOn ? 1 : 0);
-  const held = useSharedValue(0);
+  const isHeld = useSharedValue(false);
   const lens = useSharedValue(0);
   // Where the knob stood when the finger landed, so a drag moves it from there.
   const dragFrom = useRef(isOn ? 1 : 0);
@@ -62,7 +62,7 @@ export function Switch({
   // The knob is a lens while held, and while it travels to its side.
   useAnimatedReaction(
     () =>
-      held.value > 0 ||
+      isHeld.value ||
       Math.abs(position.value - target.value) > LENS.travelThreshold,
     (isLens, wasLens) => {
       if (isLens !== wasLens)
@@ -73,15 +73,16 @@ export function Switch({
     isEnabled: !isDisabled,
     onHold: useCallback((): void => {
       dragFrom.current = target.value;
-      held.value = 1;
-    }, [held, target]),
+      isHeld.value = true;
+    }, [isHeld, target]),
     onDrag: useCallback(
-      (dx: number): void => {
+      (dx: number): boolean => {
         isDragging.current = true;
         position.value = withSpring(
           Math.min(1, Math.max(0, dragFrom.current + dx / TRAVEL)),
           lensDragSpring,
         );
+        return true;
       },
       [position],
     ),
@@ -93,18 +94,21 @@ export function Switch({
         );
         isDragging.current = false;
         if (isNowOn !== isOn) onValueChange(isNowOn);
-        else position.value = withSpring(isOn ? 1 : 0, lensTravelSpring);
+        // Then to the side the owner settled on: it may refuse the change (a permission declined), or take it later.
+        setTimeout(() => {
+          position.value = withSpring(target.value, lensTravelSpring);
+        }, 0);
       },
-      [isOn, onValueChange, position],
+      [isOn, onValueChange, position, target],
     ),
     onLetGo: useCallback((): void => {
-      held.value = 0;
+      isHeld.value = false;
       // Taken by a scroll mid-drag: the knob goes back to its side.
       if (isDragging.current) {
         isDragging.current = false;
         position.value = withSpring(target.value, lensTravelSpring);
       }
-    }, [held, position, target]),
+    }, [isHeld, position, target]),
   });
   // Clamp the spring overshoot so the thumb never visually exits the track.
   const trackStyle = useAnimatedStyle(() => ({
@@ -125,8 +129,9 @@ export function Switch({
       },
       { scale: 1 + lens.value * (S.lensScale - 1) },
     ],
-    // A clear lens casts almost nothing.
+    // A clear lens casts almost nothing (shadowOpacity on iOS, elevation on Android).
     shadowOpacity: shadow.thumb.opacity * (1 - lens.value),
+    elevation: shadow.thumb.elevation * (1 - lens.value),
   }));
   const lensLook = useLensLook(lens, colors.thumbFill);
   const handlePress = (): void => {
@@ -173,7 +178,6 @@ export function Switch({
                 shadowColor: colors.shadow,
                 shadowRadius: shadow.thumb.radius,
                 shadowOffset: { width: 0, height: shadow.thumb.offsetY },
-                elevation: shadow.thumb.elevation,
               },
               lensLook,
               thumbStyle,

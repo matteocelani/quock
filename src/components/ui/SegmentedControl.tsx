@@ -67,11 +67,12 @@ export function SegmentedControl<T extends string = string>({
   );
   const progress = useSharedValue(selectedIndex);
   const target = useSharedValue(selectedIndex);
-  const held = useSharedValue(0);
+  const isHeld = useSharedValue(false);
   const lens = useSharedValue(0);
   const trackRef = useRef<View>(null);
-  // The option the finger landed on, once measured: only a press on the selection drags it.
-  const landedOn = useRef<number | null>(null);
+  // The option the finger landed on, once measured: only a press on the selection drags it. One object per press, so a
+  // measure that lands after its press has ended is dropped.
+  const press = useRef<{ landedOn: number | null } | null>(null);
   const isDragging = useRef(false);
   const lastIndex = options.length - 1;
   useEffect(() => {
@@ -82,7 +83,7 @@ export function SegmentedControl<T extends string = string>({
   // The selection is a lens while held on it, and while it travels to another option.
   useAnimatedReaction(
     () =>
-      held.value > 0 ||
+      isHeld.value ||
       Math.abs(progress.value - target.value) > LENS.travelThreshold,
     (isLens, wasLens) => {
       if (isLens !== wasLens)
@@ -101,22 +102,25 @@ export function SegmentedControl<T extends string = string>({
     isEnabled: !isDisabled && segmentWidth > 0,
     onHold: useCallback(
       (pageX: number): void => {
-        landedOn.current = null;
+        const current = { landedOn: null as number | null };
+        press.current = current;
         trackRef.current?.measure((_x, _y, _w, _h, left) => {
-          const index = Math.floor(
+          if (press.current !== current) return;
+          current.landedOn = Math.floor(
             (pageX - left - inset) / Math.max(segmentWidth, 1),
           );
-          landedOn.current = index;
-          if (index === selectedIndex) held.value = 1;
+          if (current.landedOn === selectedIndex) isHeld.value = true;
         });
       },
-      [held, inset, segmentWidth, selectedIndex],
+      [inset, isHeld, segmentWidth, selectedIndex],
     ),
     onDrag: useCallback(
-      (dx: number): void => {
-        if (landedOn.current !== selectedIndex) return;
+      (dx: number): boolean => {
+        // A press elsewhere, or one not yet measured, stays a tap.
+        if (press.current?.landedOn !== selectedIndex) return false;
         isDragging.current = true;
         progress.value = withSpring(draggedTo(dx), lensDragSpring);
+        return true;
       },
       [draggedTo, progress, selectedIndex],
     ),
@@ -129,20 +133,23 @@ export function SegmentedControl<T extends string = string>({
         if (index !== selectedIndex && picked !== undefined) {
           haptics.selection();
           onChange(picked.value);
-        } else {
-          progress.value = withSpring(selectedIndex, lensTravelSpring);
         }
+        // Then to the option the owner settled on, which may not be the one picked.
+        setTimeout(() => {
+          progress.value = withSpring(target.value, lensTravelSpring);
+        }, 0);
       },
-      [draggedTo, haptics, onChange, options, progress, selectedIndex],
+      [draggedTo, haptics, onChange, options, progress, selectedIndex, target],
     ),
     onLetGo: useCallback((): void => {
-      held.value = 0;
+      press.current = null;
+      isHeld.value = false;
       // Taken by a scroll mid-drag: the selection goes back where it was.
       if (isDragging.current) {
         isDragging.current = false;
         progress.value = withSpring(target.value, lensTravelSpring);
       }
-    }, [held, progress, target]),
+    }, [isHeld, progress, target]),
   });
   const indicatorStyle = useAnimatedStyle(() => ({
     transform: [

@@ -779,7 +779,7 @@
       },
       "dragSlop": {
         "$type": "number",
-        "$value": 3
+        "$value": 10
       },
       "flickSpeed": {
         "$type": "number",
@@ -788,6 +788,14 @@
       "flickWindowMs": {
         "$type": "number",
         "$value": 80
+      },
+      "flickMaxSpanMs": {
+        "$type": "number",
+        "$value": 160
+      },
+      "snapAt": {
+        "$type": "number",
+        "$value": 0.5
       }
     },
     "listSection": {

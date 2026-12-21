@@ -25,7 +25,7 @@ export function flickSpeed(trail: readonly TrailPoint[]): number {
   const last = trail[trail.length - 1];
   if (first === undefined || last === undefined) return 0;
   const span = last.t - first.t;
-  return span > 0 && span <= LENS.flickWindowMs * 2
+  return span > 0 && span <= LENS.flickMaxSpanMs
     ? (last.x - first.x) / span
     : 0;
 }
@@ -33,5 +33,5 @@ export function flickSpeed(trail: readonly TrailPoint[]): number {
 // `position` runs 0 to 1 along the control; the answer is whether it rests at the far end.
 export function isReleasedOn(position: number, speed: number): boolean {
   if (Math.abs(speed) >= LENS.flickSpeed) return speed > 0;
-  return position > 0.5;
+  return position > LENS.snapAt;
 }

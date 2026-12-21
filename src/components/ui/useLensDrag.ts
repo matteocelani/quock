@@ -19,8 +19,9 @@ export interface LensDragOptions {
   isEnabled: boolean;
   // The finger landed, at this page point.
   onHold: (pageX: number) => void;
-  // Past the slop, every move: how far the finger has gone since it landed.
-  onDrag: (dx: number) => void;
+  // Past the slop, every move: how far the finger has gone since it landed. False when the part does not follow
+  // this press (it landed elsewhere), so the press stays a tap.
+  onDrag: (dx: number) => boolean;
   // Let go after a drag. A press that never dragged ends in `onLetGo` alone, and its tap stays the Pressable's.
   onDrop: (end: LensDragEnd) => void;
   // Let go, however: lifted, dropped or taken by a scroll.
@@ -50,8 +51,12 @@ export function useLensDrag({
   onLetGo,
 }: LensDragOptions): LensDragHandle {
   const hold = useRef<Hold | null>(null);
-  // Kept past the release: the Pressable's tap may arrive after the touch ends.
+  // Kept just past the release, which the Pressable's tap may follow; then cleared, so a later activation with no
+  // touch (VoiceOver, a keyboard) still works.
   const isDragged = useRef(false);
+  // Read live: a control disabled mid-drag lets the drag go without deciding anything.
+  const isEnabledRef = useRef(isEnabled);
+  isEnabledRef.current = isEnabled;
   const onTouchStart = useCallback(
     (e: GestureResponderEvent): void => {
       // A second finger down keeps the first one's hold.
@@ -81,14 +86,17 @@ export function useLensDrag({
       );
       const dx = finger.pageX - from.x;
       if (!isDragged.current && Math.abs(dx) < LENS.dragSlop) return;
-      isDragged.current = true;
-      onDrag(dx);
+      if (!isEnabledRef.current) return;
+      if (onDrag(dx)) isDragged.current = true;
     },
     [onDrag],
   );
   const release = useCallback((): void => {
     hold.current = null;
     onLetGo();
+    setTimeout(() => {
+      if (hold.current === null) isDragged.current = false;
+    }, 0);
   }, [onLetGo]);
   const onTouchEnd = useCallback(
     (e: GestureResponderEvent): void => {
@@ -101,7 +109,7 @@ export function useLensDrag({
             );
       // Another finger lifting leaves the hold as it is.
       if (from === null || finger === undefined) return;
-      if (isDragged.current)
+      if (isDragged.current && isEnabledRef.current)
         onDrop({ dx: finger.pageX - from.x, speed: flickSpeed(from.trail) });
       release();
     },
