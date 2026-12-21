@@ -7,6 +7,7 @@ import Animated, {
   cancelAnimation,
   runOnJS,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
@@ -38,6 +39,12 @@ function UnfoldImpl({
   if (isOpen) shownRef.current = children;
   const [isMounted, setIsMounted] = useState<boolean>(isOpen);
   const progress = useSharedValue(0);
+  const anchorValue = useSharedValue<UnfoldAnchor>(anchor);
+  useEffect(() => {
+    anchorValue.value = anchor;
+  }, [anchor, anchorValue]);
+  // With Reduce Motion the surface only fades, as it did before it learned to unfold.
+  const isReduced = useReducedMotion();
   const width = useSharedValue(0);
   const height = useSharedValue(0);
   const isOpenRef = useRef<boolean>(isOpen);
@@ -68,17 +75,18 @@ function UnfoldImpl({
     },
     [height, width],
   );
-  const { x, y, diameter } = anchor;
   const animatedStyle = useAnimatedStyle(() => {
+    const { x, y } = anchorValue.value;
     // Unmeasured, the first frame has no size to fold from: it is drawn at no size rather than at no opacity, which
     // would keep the system glass waiting for a visible frame.
     if (width.value === 0)
       return {
         transform: [{ translateX: x }, { translateY: y }, { scale: 0 }],
       };
-    const folded = foldedAt({ x, y, diameter }, width.value, height.value);
+    const folded = foldedAt(anchorValue.value, width.value, height.value);
     // The spring may dip under 0 as it settles; the fold never turns inside out.
     const t = Math.max(0, progress.value);
+    if (isReduced) return { opacity: t, transform: [] };
     return {
       opacity: Math.min(1, t / FADE_SHARE),
       transform: [
@@ -92,6 +100,10 @@ function UnfoldImpl({
   return (
     <Animated.View
       onLayout={handleLayout}
+      // Folding, the surface is on its way out: it takes no touch and VoiceOver no longer lands on it.
+      pointerEvents={isOpen ? "auto" : "none"}
+      accessibilityElementsHidden={!isOpen}
+      importantForAccessibility={isOpen ? "auto" : "no-hide-descendants"}
       style={[style, { transformOrigin: "left bottom" }, animatedStyle]}
     >
       {shownRef.current}

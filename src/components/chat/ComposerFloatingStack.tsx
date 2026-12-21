@@ -22,8 +22,10 @@ export interface ComposerFloatingStackProps {
   attachments: UiAttachment[];
   isTotalTooLarge: boolean;
   onRemoveAttachment: (id: string) => void;
-  // The card's own height: + sits a known distance above its foot, and the orb floats over it.
+  // The card's own height, which the orb floats over.
   cardHeight: number;
+  // How far below the card's top + has its centre: the panel grows out of it.
+  plusCentreY: number;
   // The composer's own bottom pad, under the card.
   bottomPad: number;
   isJumpToLatestVisible: boolean;
@@ -37,6 +39,7 @@ export function ComposerFloatingStack({
   isTotalTooLarge,
   onRemoveAttachment,
   cardHeight,
+  plusCentreY,
   bottomPad,
   isJumpToLatestVisible,
   onJumpToLatest,
@@ -45,14 +48,14 @@ export function ComposerFloatingStack({
   const buttonSize = useIconCircleSize("md");
   // Between the stack and the card: the strip and its gap, when there is one.
   const stripRise = attachments.length > 0 ? stripHeight + CARD.floatGap : 0;
-  // + sits at the card's leading foot.
+  // Measured from the panel's own foot, which its bottom margin keeps a gap above the strip or card.
   const plusAnchor = useMemo(
     () => ({
       x: CARD.padLeft + buttonSize / 2,
-      y: stripRise + cardHeight - CARD.padBottom - buttonSize / 2,
+      y: PANEL.gap + stripRise + plusCentreY,
       diameter: buttonSize,
     }),
-    [buttonSize, cardHeight, stripRise],
+    [buttonSize, plusCentreY, stripRise],
   );
   return (
     <>

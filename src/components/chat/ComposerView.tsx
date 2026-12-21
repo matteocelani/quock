@@ -160,6 +160,8 @@ export function ComposerView({
     (e: LayoutChangeEvent): void => onCardHeightChange?.(Math.round(e.nativeEvent.layout.height)),
     [onCardHeightChange],
   );
+  // + opens the bar, so its centre sits half a button under the bar's top, wrapped or not.
+  const [barTop, setBarTop] = useState<number>(0);
   const handleComposerLayout = useCallback(
     (e: LayoutChangeEvent): void => onHeightChange?.(Math.round(e.nativeEvent.layout.height)),
     [onHeightChange],
@@ -206,6 +208,7 @@ export function ComposerView({
           isTotalTooLarge={isTotalTooLarge}
           onRemoveAttachment={onRemoveAttachment}
           cardHeight={cardHeight}
+          plusCentreY={barTop + buttonSize / 2}
           bottomPad={restingBottomPad}
           isJumpToLatestVisible={isJumpToLatestVisible}
           onJumpToLatest={onJumpToLatest}
@@ -284,7 +287,11 @@ export function ComposerView({
             </View>
           )}
           {/* At accessibility sizes the toggles may not fit beside + and send: the row wraps instead of running off the card. */}
-          <HStack gap={CARD.barGap} isWrapping={isLarge}>
+          <HStack
+            gap={CARD.barGap}
+            isWrapping={isLarge}
+            onLayout={(e): void => setBarTop(e.nativeEvent.layout.y)}
+          >
             {/* + turns into × in place while the panel is open. */}
             <IconButton
               variant="circle"
