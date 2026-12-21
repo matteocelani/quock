@@ -24,6 +24,15 @@ describe("flick", () => {
     ).toBe(0);
   });
 
+  it("reads a pause before the release as a slow release", () => {
+    const trail = [
+      { x: 0, t: 0 },
+      { x: 40, t: 40 },
+      { x: 40, t: 400 },
+    ];
+    expect(flickSpeed(trimTrail(trail, 400))).toBe(0);
+  });
+
   it("keeps only the recent end of a long drag", () => {
     const trail = [
       { x: 0, t: 0 },

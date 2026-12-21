@@ -110,7 +110,16 @@ export function useLensDrag({
       // Another finger lifting leaves the hold as it is.
       if (from === null || finger === undefined) return;
       if (isDragged.current && isEnabledRef.current)
-        onDrop({ dx: finger.pageX - from.x, speed: flickSpeed(from.trail) });
+        onDrop({
+          dx: finger.pageX - from.x,
+          speed: flickSpeed(
+            // The release itself ends the trail: a finger that paused before lifting left slowly.
+            trimTrail(
+              [...from.trail, { x: finger.pageX, t: e.nativeEvent.timestamp }],
+              e.nativeEvent.timestamp,
+            ),
+          ),
+        });
       release();
     },
     [onDrop, release],
