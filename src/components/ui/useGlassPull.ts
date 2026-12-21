@@ -1,7 +1,7 @@
 // Press and pull for the glass recipe (Android, iOS before 26), which the system glass does by itself: the glass swells
 // under the finger, follows a drag a little way, stretched like gel, and swings back when let go.
 
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type {
   GestureResponderEvent,
   LayoutChangeEvent,
@@ -33,6 +33,7 @@ export interface GlassPullHandle {
   onTouchStart: (e: GestureResponderEvent) => void;
   onTouchMove: (e: GestureResponderEvent) => void;
   onTouchEnd: (e: GestureResponderEvent) => void;
+  onTouchCancel: () => void;
   // 1 while a finger holds the glass: the swell lasts the whole hold, past where a press would end.
   held: SharedValue<number>;
   // Where the glass is pulled to, its stretch, and how far a press swells it at this size.
@@ -55,12 +56,7 @@ export function useGlassPull(isEnabled: boolean): GlassPullHandle {
   const size = useRef({ width: 0, height: 0 });
   // The holding finger: its id, its first page point, and where it landed inside the glass once measured. A new
   // object per touch, so a late measure of an earlier touch is told apart and dropped.
-  const hold = useRef<{
-    id: string;
-    x: number;
-    y: number;
-    landed: { x: number; y: number } | null;
-  } | null>(null);
+  const hold = useRef<Hold | null>(null);
   const held = useSharedValue(0);
   const pullX = useSharedValue(GLASS_AT_REST.x);
   const pullY = useSharedValue(GLASS_AT_REST.y);
@@ -127,6 +123,13 @@ export function useGlassPull(isEnabled: boolean): GlassPullHandle {
     },
     [isActive, moveTo],
   );
+  // Lets go of the glass, whichever way the hold ended.
+  const release = useCallback((): void => {
+    if (hold.current === null) return;
+    hold.current = null;
+    held.value = withSpring(0, glassPressSpring);
+    moveTo(GLASS_AT_REST, glassReleaseSpring);
+  }, [held, moveTo]);
   const onTouchEnd = useCallback(
     (e: GestureResponderEvent): void => {
       const from = hold.current;
@@ -138,18 +141,24 @@ export function useGlassPull(isEnabled: boolean): GlassPullHandle {
         )
       )
         return;
-      hold.current = null;
-      held.value = withSpring(0, glassPressSpring);
-      moveTo(GLASS_AT_REST, glassReleaseSpring);
+      release();
     },
-    [held, moveTo],
+    [release],
   );
+  // A cancel may name only one of the fingers (Android), so it lets go whichever it names.
+  const onTouchCancel = useCallback((): void => release(), [release]);
+  // A glass that stops answering mid-hold (disabled, Reduce Motion, no longer pressable) lets go now: its own end
+  // may never arrive.
+  useEffect(() => {
+    if (!isActive) release();
+  }, [isActive, release]);
   return {
     ref,
     onLayout,
     onTouchStart,
     onTouchMove,
     onTouchEnd,
+    onTouchCancel,
     held,
     pullX,
     pullY,

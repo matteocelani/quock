@@ -152,7 +152,7 @@ function RecipeGlassOrb({
         onTouchStart={glass.onTouchStart}
         onTouchMove={glass.onTouchMove}
         onTouchEnd={glass.onTouchEnd}
-        onTouchCancel={glass.onTouchEnd}
+        onTouchCancel={glass.onTouchCancel}
         style={[shadowStyle, scaleStyle, dimStyle, style]}
         className={className}
       >
