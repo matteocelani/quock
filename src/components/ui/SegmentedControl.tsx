@@ -1,17 +1,26 @@
 // The design's segmented control (.q-seg): a fill-tertiary pill track, a sliding selected pill, an optional count per option.
+// Travelling, the selected pill swells into a clear lens; held, it can be dragged to another option.
 
 import clsx from "clsx";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { LayoutChangeEvent, Text, View } from "react-native";
 import Animated, {
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
 import { Pressable } from "@/components/ui/Pressable";
+import { useLensDrag, type LensDragEnd } from "@/components/ui/useLensDrag";
+import { useLensLook } from "@/components/ui/useLensLook";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
-import { toggleSpring } from "@/lib/design/motion";
+import {
+  glassPressSpring,
+  lensDragSpring,
+  lensTravelSpring,
+} from "@/lib/design/motion";
+import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { boxShadow, componentLayout, opacity } from "@/lib/design/tokens";
 import { textScaleCap } from "@/lib/design/tokens/foundation";
 
@@ -34,6 +43,7 @@ export interface SegmentedControlProps<T extends string = string> {
 }
 
 const SC = componentLayout.segmentedControl;
+const LENS = componentLayout.controlLens;
 
 export function SegmentedControl<T extends string = string>({
   options,
@@ -56,13 +66,93 @@ export function SegmentedControl<T extends string = string>({
     options.findIndex((o) => o.value === value),
   );
   const progress = useSharedValue(selectedIndex);
+  const target = useSharedValue(selectedIndex);
+  const held = useSharedValue(0);
+  const lens = useSharedValue(0);
+  const trackRef = useRef<View>(null);
+  // The option the finger landed on, once measured: only a press on the selection drags it.
+  const landedOn = useRef<number | null>(null);
+  const isDragging = useRef(false);
+  const lastIndex = options.length - 1;
   useEffect(() => {
-    progress.value = withSpring(selectedIndex, toggleSpring);
-  }, [selectedIndex, progress]);
+    target.value = selectedIndex;
+    if (!isDragging.current)
+      progress.value = withSpring(selectedIndex, lensTravelSpring);
+  }, [selectedIndex, progress, target]);
+  // The selection is a lens while held on it, and while it travels to another option.
+  useAnimatedReaction(
+    () =>
+      held.value > 0 ||
+      Math.abs(progress.value - target.value) > LENS.travelThreshold,
+    (isLens, wasLens) => {
+      if (isLens !== wasLens)
+        lens.value = withSpring(isLens ? 1 : 0, glassPressSpring);
+    },
+  );
+  const draggedTo = useCallback(
+    (dx: number): number =>
+      Math.min(
+        lastIndex,
+        Math.max(0, selectedIndex + dx / Math.max(segmentWidth, 1)),
+      ),
+    [lastIndex, segmentWidth, selectedIndex],
+  );
+  const drag = useLensDrag({
+    isEnabled: !isDisabled && segmentWidth > 0,
+    onHold: useCallback(
+      (pageX: number): void => {
+        landedOn.current = null;
+        trackRef.current?.measure((_x, _y, _w, _h, left) => {
+          const index = Math.floor(
+            (pageX - left - inset) / Math.max(segmentWidth, 1),
+          );
+          landedOn.current = index;
+          if (index === selectedIndex) held.value = 1;
+        });
+      },
+      [held, inset, segmentWidth, selectedIndex],
+    ),
+    onDrag: useCallback(
+      (dx: number): void => {
+        if (landedOn.current !== selectedIndex) return;
+        isDragging.current = true;
+        progress.value = withSpring(draggedTo(dx), lensDragSpring);
+      },
+      [draggedTo, progress, selectedIndex],
+    ),
+    onDrop: useCallback(
+      ({ dx }: LensDragEnd): void => {
+        if (!isDragging.current) return;
+        isDragging.current = false;
+        const index = Math.round(draggedTo(dx));
+        const picked = options[index];
+        if (index !== selectedIndex && picked !== undefined) {
+          haptics.selection();
+          onChange(picked.value);
+        } else {
+          progress.value = withSpring(selectedIndex, lensTravelSpring);
+        }
+      },
+      [draggedTo, haptics, onChange, options, progress, selectedIndex],
+    ),
+    onLetGo: useCallback((): void => {
+      held.value = 0;
+      // Taken by a scroll mid-drag: the selection goes back where it was.
+      if (isDragging.current) {
+        isDragging.current = false;
+        progress.value = withSpring(target.value, lensTravelSpring);
+      }
+    }, [held, progress, target]),
+  });
   const indicatorStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: progress.value * segmentWidth }],
+    transform: [
+      { translateX: progress.value * segmentWidth },
+      { scaleX: 1 + lens.value * SC.lensGrow.width },
+      { scaleY: 1 + lens.value * SC.lensGrow.height },
+    ],
     width: segmentWidth,
   }));
+  const lensLook = useLensLook(lens, useThemeColors().segmentedSelected);
   const handleLayout = (e: LayoutChangeEvent): void => {
     setWidth(e.nativeEvent.layout.width);
   };
@@ -71,7 +161,12 @@ export function SegmentedControl<T extends string = string>({
     options.length > 0 ? `${100 / options.length}%` : "100%";
   return (
     <View
+      ref={trackRef}
       onLayout={handleLayout}
+      onTouchStart={drag.onTouchStart}
+      onTouchMove={drag.onTouchMove}
+      onTouchEnd={drag.onTouchEnd}
+      onTouchCancel={drag.onTouchCancel}
       testID={testID}
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="tablist"
@@ -84,8 +179,17 @@ export function SegmentedControl<T extends string = string>({
       {width > 0 ? (
         <Animated.View
           pointerEvents="none"
-          className="absolute bg-segmented-selected rounded-full"
-          style={[{ top: inset, bottom: inset, left: inset, boxShadow: boxShadow.control }, indicatorStyle]}
+          className="absolute rounded-full"
+          style={[
+            {
+              top: inset,
+              bottom: inset,
+              left: inset,
+              boxShadow: boxShadow.control,
+            },
+            lensLook,
+            indicatorStyle,
+          ]}
         />
       ) : null}
       {options.map((opt) => {
@@ -97,6 +201,8 @@ export function SegmentedControl<T extends string = string>({
           <Pressable
             key={opt.value}
             onPress={(): void => {
+              // A press that became a drag has already decided.
+              if (drag.wasDragged()) return;
               // A new segment plays Selection; the one already chosen stays silent.
               if (!isSelected) haptics.selection();
               onChange(opt.value);
