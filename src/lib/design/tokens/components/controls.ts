@@ -104,6 +104,26 @@ export const glassOrb = {
   blurIntensity: { clear: 40, regular: 70, thick: 95 },
   // Larger than any orb's half height, so the corners always meet as a pill: the default of both materials.
   pillRadius: 999,
+  // A press swells the glass, as the system glass does, by no more than a few points on a wide one.
+  press: { scale: 1.08, maxGrowPx: 6 },
+  // Hold and drag: the glass follows through a rubber band (small glass from the pressed point, larger glass once the
+  // finger is past its edge), stretches along the pull and thins across it, then swings back like gel.
+  pull: {
+    smallUntil: 72,
+    smallReach: 4,
+    smallReachPerPx: 0.15,
+    reach: 3,
+    reachPerPx: 0.04,
+    reachMax: 10,
+    resistance: 0.55,
+    stretch: 0.5,
+    smallStretchMax: 0.2,
+    stretchMax: 0.12,
+    followMs: 180,
+    followPerPxMs: 0.5,
+    releaseMs: 500,
+    releaseBounce: 0.42,
+  },
 } as const;
 
 export const glassBar = {

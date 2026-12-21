@@ -2912,6 +2912,74 @@
       "pillRadius": {
         "$type": "number",
         "$value": 999
+      },
+      "press": {
+        "scale": {
+          "$type": "number",
+          "$value": 1.08
+        },
+        "maxGrowPx": {
+          "$type": "number",
+          "$value": 6
+        }
+      },
+      "pull": {
+        "smallUntil": {
+          "$type": "number",
+          "$value": 72
+        },
+        "smallReach": {
+          "$type": "number",
+          "$value": 4
+        },
+        "smallReachPerPx": {
+          "$type": "number",
+          "$value": 0.15
+        },
+        "reach": {
+          "$type": "number",
+          "$value": 3
+        },
+        "reachPerPx": {
+          "$type": "number",
+          "$value": 0.04
+        },
+        "reachMax": {
+          "$type": "number",
+          "$value": 10
+        },
+        "resistance": {
+          "$type": "number",
+          "$value": 0.55
+        },
+        "stretch": {
+          "$type": "number",
+          "$value": 0.5
+        },
+        "smallStretchMax": {
+          "$type": "number",
+          "$value": 0.2
+        },
+        "stretchMax": {
+          "$type": "number",
+          "$value": 0.12
+        },
+        "followMs": {
+          "$type": "number",
+          "$value": 180
+        },
+        "followPerPxMs": {
+          "$type": "number",
+          "$value": 0.5
+        },
+        "releaseMs": {
+          "$type": "number",
+          "$value": 500
+        },
+        "releaseBounce": {
+          "$type": "number",
+          "$value": 0.42
+        }
       }
     },
     "row": {

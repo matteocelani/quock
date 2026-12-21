@@ -5,7 +5,7 @@ import {
   LinearTransition,
   type WithSpringConfig,
 } from "react-native-reanimated";
-import { spring, timings } from "@/lib/design/tokens";
+import { componentLayout, spring, timings } from "@/lib/design/tokens";
 
 // Pre-built Easing function based on the Apple-style cubic-bezier.
 export const springEasing = Easing.bezier(
@@ -45,6 +45,24 @@ export const surfaceLayoutTransition = LinearTransition.springify()
   .damping(SURFACE_SPRING.damping)
   .stiffness(SURFACE_SPRING.stiffness)
   .mass(SURFACE_SPRING.mass);
+
+// Glass under a finger: quick and a little springy (omega 16, damping ratio 0.6), as the system glass answers a press.
+export const glassPressSpring: WithSpringConfig = {
+  stiffness: 256,
+  damping: 19.2,
+  mass: 1,
+};
+
+// The glass following a pull: no bounce, slower for larger glass, which is heavier.
+export function glassFollowSpring(durationMs: number): WithSpringConfig {
+  return { duration: durationMs, dampingRatio: 1 };
+}
+
+// Let go, the glass swings back like gel.
+export const glassReleaseSpring: WithSpringConfig = {
+  duration: componentLayout.glassOrb.pull.releaseMs,
+  dampingRatio: 1 - componentLayout.glassOrb.pull.releaseBounce,
+};
 
 // Sheet drag-back spring — softer than surfaceSpring so the finger-release snap-back feels weighty.
 export const sheetSpring: WithSpringConfig = {
