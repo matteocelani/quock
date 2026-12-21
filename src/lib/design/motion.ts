@@ -18,6 +18,9 @@ export const springEasing = Easing.bezier(
 // Default duration for show/hide animations (matches lib.jsx 180ms).
 export const baseAnimationDurationMs = timings.base;
 
+// A face swapped into a control: out fast, then settling softly into place.
+export const swapEasing = Easing.bezier(0.2, 0.8, 0.2, 1);
+
 // Decelerating curve (easeOutQuint): leaves fast, lands soft. For TAP-driven travel; a finger release keeps a spring,
 // because a gesture that ends in a fixed curve feels detached from the hand.
 export const decelerateEasing = Easing.bezier(0.22, 1, 0.36, 1);

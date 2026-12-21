@@ -27,6 +27,8 @@ export const timingsNamed = {
   routeSpinnerDefer: 250,
   answeringCycle: 1200,
   sheetCloseTail: 350,
+  // What a control shows changing (send to stop): the new face rises in over this long.
+  swapIn: 380,
 } as const;
 export type DesignTimingsNamed = typeof timingsNamed;
 
@@ -95,6 +97,8 @@ export const motion = {
   // Keeps the Switch thumb inside its track throughout the spring.
   thumbOvershoot: 0.05,
   scaleDialogFrom: 0.94,
+  // How far below its place a swapped-in face starts, points.
+  swapRise: 4,
 } as const;
 export type DesignMotion = typeof motion;
 
