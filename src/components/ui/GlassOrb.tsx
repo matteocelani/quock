@@ -22,11 +22,11 @@ import { SystemGlassOrb } from "@/components/ui/SystemGlassOrb";
 import { isIOS as isOnIOS } from "@/lib/device/platform";
 import { isNativeGlassSupported } from "@/lib/native/NativeGlass";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
-import { pressSpring } from "@/lib/design/motion";
+import { glassPressSpring } from "@/lib/design/motion";
+import { useGlassPull } from "@/components/ui/useGlassPull";
 import {
   boxShadow,
   componentLayout,
-  motion,
   opacity,
   shadow,
 } from "@/lib/design/tokens";
@@ -77,19 +77,28 @@ function RecipeGlassOrb({
         backgroundColor: themeColors.card,
         borderRadius,
       };
-  // Press feedback driven by one shared value so brightness boost + scale stay in sync.
+  // Press feedback driven by one shared value so brightness boost + swell stay in sync. The glass grows under the finger,
+  // as the system glass does, and a drag pulls it after the finger.
   const pressed = useSharedValue(0);
+  const glass = useGlassPull(isInteractive && onPress !== undefined && !isDisabled);
   const handlePressIn = useCallback((): void => {
-    pressed.value = withSpring(1, pressSpring);
+    pressed.value = withSpring(1, glassPressSpring);
   }, [pressed]);
   const handlePressOut = useCallback((): void => {
-    pressed.value = withSpring(0, pressSpring);
+    pressed.value = withSpring(0, glassPressSpring);
   }, [pressed]);
-  const scaleStyle = useAnimatedStyle(() => ({
-    transform: [
-      { scale: 1 - pressed.value * (1 - motion.scalePressDefault) },
-    ],
-  }));
+  const { pullX, pullY, stretchX, stretchY, pressScale } = glass;
+  const scaleStyle = useAnimatedStyle(() => {
+    const swell = 1 + pressed.value * (pressScale.value - 1);
+    return {
+      transform: [
+        { translateX: pullX.value },
+        { translateY: pullY.value },
+        { scaleX: swell * stretchX.value },
+        { scaleY: swell * stretchY.value },
+      ],
+    };
+  });
   const brightnessStyle = useAnimatedStyle(() => ({
     opacity: pressed.value * opacity.pressBrightnessBoost,
   }));
@@ -137,6 +146,12 @@ function RecipeGlassOrb({
       // dimStyle and className both belong on the OUTER wrapper: the disabled fade has to cover the Android opaque base
       // + shadow that live here, and a caller's `flex-1` would flatten the orb to zero height on the inner column node.
       <Animated.View
+        ref={glass.ref}
+        onLayout={glass.onLayout}
+        onTouchStart={glass.onTouchStart}
+        onTouchMove={glass.onTouchMove}
+        onTouchEnd={glass.onTouchEnd}
+        onTouchCancel={glass.onTouchEnd}
         style={[shadowStyle, scaleStyle, dimStyle, style]}
         className={className}
       >
