@@ -4,7 +4,7 @@
     <title>Home</title>
   </head>
   <body>
-    <!-- Home is an empty new chat. Header (global rule 1): Chats orb, the Model pill centred, and, while the composer is empty, one glass orb holding the account's avatar in place of More and New chat, which have nothing to act on in a chat that is already new. Web search is on by default: the Search pill is a real toggle (on: accent tint, filled globe). Under the composer, on Home only, the one-line disclaimer in footnote secondary. -->
+    <!-- Home is an empty new chat. Header (global rule 1): Chats orb, the Model pill centred, and, until the first message is sent (typing or attaching included), one glass orb holding the account's avatar in place of More and New chat, which have nothing to act on in a chat that has not started. Web search is on by default: the Search pill is a real toggle (on: accent tint, filled globe). Under the composer, on Home only, the one-line disclaimer in footnote secondary. -->
     <section class="screen q" id="Home · empty">
       <kit-status-bar></kit-status-bar>
       <kit-header model="glm-5.3" icon="cloud" actions="profile"></kit-header>
@@ -76,10 +76,10 @@
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- The field grows line by line upward; the hero holds its place while it still fits. Send turns dark and the header's More | New chat capsule comes back, New chat live, as soon as there is text. Return sends; Shift-Return adds a line on a hardware keyboard. -->
+    <!-- The field grows line by line upward; the hero holds its place while it still fits. Send turns dark as soon as there is text; the header keeps its profile orb, since the chat only starts when the message is sent. Return sends; Shift-Return adds a line on a hardware keyboard. -->
     <section class="screen q" id="Home · typing">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <kit-header model="glm-5.3" icon="cloud" actions="profile"></kit-header>
       <div class="q-hero" id="Hero · compact" style="top: 206px; gap: 14px">
         <div class="q-tile q-tile-sm" id="Bear"><i data-asset="Quock" data-size="34"></i></div>
         <div class="items-center" style="gap: 2px">
@@ -111,7 +111,7 @@
     <!-- At 8 lines the field stops growing and scrolls inside (COMPOSER_MAX_LINES). The hero no longer fits above it, so it fades out. -->
     <section class="screen q" id="Home · typing long">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <kit-header model="glm-5.3" icon="cloud" actions="profile"></kit-header>
       <div class="q-composer" id="Composer" style="bottom: 344px">
         <div id="Text · 8 lines, scrolls" style="height: 176px; overflow: hidden"><div style="position: absolute; left: 0; right: 0; top: -66px"><div id="Text"><span class="text-body text-foreground">Help me rewrite this note to the team so</span><span class="text-body text-foreground">it sounds warmer but stays clear. Here</span><span class="text-body text-foreground">it is: starting Monday the weekly sync</span><span class="text-body text-foreground">moves from Tuesday to Thursday at 10:00,</span><span class="text-body text-foreground">because half of us are on calls with the</span><span class="text-body text-foreground">Lisbon office on Tuesdays. The agenda</span><span class="text-body text-foreground">doc stays the same, so please add your</span><span class="text-body text-foreground">updates by Wednesday evening. If the</span><span class="text-body text-foreground">new slot doesn’t work for you, tell me</span><span class="text-body text-foreground">this week and we’ll find another one.</span><div class="flex-row items-center" style="gap: 1px"><span class="text-body text-foreground">Keep it under 120 words.</span><div id="Caret" style="width: 2px; height: 22px; border-radius: 1px; background: var(--q-accent)"></div></div></div></div><div id="Scroll indicator" style="position: absolute; right: 0; top: 54px; width: 3px; height: 120px; border-radius: 999px; background: var(--color-gray3)"></div></div>
         <div class="q-composer-bar"><div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div><kit-toggle name="Search" state="on"></kit-toggle><div class="flex-1"></div><div class="q-send" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div></div>
@@ -179,7 +179,7 @@
     <!-- Attachments float in a strip above the composer, always the composer’s width (12pt margins, 420pt cap on wide screens). In Dark it takes the composer’s own surface, never a brighter glass. Each photo carries a 28pt remove × in its corner (44pt hit area), a file carries it at the end of its row. A photo still being prepared shows a ring (tap the ring to cancel, so it carries no ×). A photo or image pasted into the field, or dropped on the composer, lands here too. -->
     <section class="screen q" id="Home · attachments">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <kit-header model="glm-5.3" icon="cloud" actions="profile"></kit-header>
       <kit-aura top="170"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 278px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -200,7 +200,7 @@
     <!-- gpt-oss:120b can’t see images and the deck is over 20 MB. Errors stay in label colours: red only on the tile’s border and a small alert badge, and one short reason under each bad item. The strip keeps the composer’s width. Send stays off until they’re removed or the model changes. -->
     <section class="screen q" id="Home · attachment invalid">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="gpt-oss:120b" icon="cloud"></kit-header>
+      <kit-header model="gpt-oss:120b" icon="cloud" actions="profile"></kit-header>
       <kit-aura top="152"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 260px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -221,7 +221,7 @@
     <!-- Each item is under 20 MB but together they pass the 20 MB a message carries, so no single item is marked: only the strip’s reason line speaks, label text with a red icon. Send stays off until something is removed. -->
     <section class="screen q" id="Home · attachments too large">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <kit-header model="glm-5.3" icon="cloud" actions="profile"></kit-header>
       <kit-aura top="166"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 274px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -242,7 +242,7 @@
     <!-- A file Quock can’t read (here a CAD drawing) is marked like any bad item, with its reason under it. The photo next to it is fine and stays as it is. Send stays off until the file is removed. -->
     <section class="screen q" id="Home · unsupported file">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" icon="cloud"></kit-header>
+      <kit-header model="glm-5.3" icon="cloud" actions="profile"></kit-header>
       <kit-aura top="152"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 260px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -263,7 +263,7 @@
     <!-- Eight attachments, the most a message carries: the strip scrolls sideways at the composer’s width and the panel opens above it, its sources dimmed with the reason in secondary text. ministral-3:14b has no thinking, so the row stays visible but disabled with its reason instead of vanishing. -->
     <section class="screen q" id="Home · attach limits">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="ministral-3:14b" icon="cloud"></kit-header>
+      <kit-header model="ministral-3:14b" icon="cloud" actions="profile"></kit-header>
       <div class="q-hero" id="Hero · compact" style="top: 150px; gap: 14px">
         <div class="q-tile q-tile-sm" id="Bear"><i data-asset="Quock" data-size="34"></i></div>
         <div class="items-center" style="gap: 2px">
