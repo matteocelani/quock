@@ -14,7 +14,11 @@ import {
   type SharedValue,
   type WithSpringConfig,
 } from "react-native-reanimated";
-import { glassFollowSpring, glassReleaseSpring } from "@/lib/design/motion";
+import {
+  glassFollowSpring,
+  glassPressSpring,
+  glassReleaseSpring,
+} from "@/lib/design/motion";
 import {
   GLASS_AT_REST,
   glassFollowMs,
@@ -28,7 +32,9 @@ export interface GlassPullHandle {
   onLayout: (e: LayoutChangeEvent) => void;
   onTouchStart: (e: GestureResponderEvent) => void;
   onTouchMove: (e: GestureResponderEvent) => void;
-  onTouchEnd: () => void;
+  onTouchEnd: (e: GestureResponderEvent) => void;
+  // 1 while a finger holds the glass: the swell lasts the whole hold, past where a press would end.
+  held: SharedValue<number>;
   // Where the glass is pulled to, its stretch, and how far a press swells it at this size.
   pullX: SharedValue<number>;
   pullY: SharedValue<number>;
@@ -37,12 +43,25 @@ export interface GlassPullHandle {
   pressScale: SharedValue<number>;
 }
 
+interface Hold {
+  id: string;
+  x: number;
+  y: number;
+  landed: { x: number; y: number } | null;
+}
+
 export function useGlassPull(isEnabled: boolean): GlassPullHandle {
   const ref = useRef<View>(null);
   const size = useRef({ width: 0, height: 0 });
-  // The finger's first page point, and where it landed inside the glass once measured.
-  const start = useRef<{ x: number; y: number } | null>(null);
-  const landed = useRef<{ x: number; y: number } | null>(null);
+  // The holding finger: its id, its first page point, and where it landed inside the glass once measured. A new
+  // object per touch, so a late measure of an earlier touch is told apart and dropped.
+  const hold = useRef<{
+    id: string;
+    x: number;
+    y: number;
+    landed: { x: number; y: number } | null;
+  } | null>(null);
+  const held = useSharedValue(0);
   const pullX = useSharedValue(GLASS_AT_REST.x);
   const pullY = useSharedValue(GLASS_AT_REST.y);
   const stretchX = useSharedValue(GLASS_AT_REST.scaleX);
@@ -70,43 +89,68 @@ export function useGlassPull(isEnabled: boolean): GlassPullHandle {
   );
   const onTouchStart = useCallback(
     (e: GestureResponderEvent): void => {
-      if (!isActive) return;
-      const { pageX, pageY } = e.nativeEvent;
-      start.current = { x: pageX, y: pageY };
-      landed.current = null;
+      // A second finger down keeps the first one's hold.
+      if (!isActive || hold.current !== null) return;
+      const { identifier, pageX, pageY } = e.nativeEvent;
+      const touch: Hold = {
+        id: String(identifier),
+        x: pageX,
+        y: pageY,
+        landed: null,
+      };
+      hold.current = touch;
+      held.value = withSpring(1, glassPressSpring);
       ref.current?.measure((_x, _y, _w, _h, left, top) => {
-        landed.current = { x: pageX - left, y: pageY - top };
+        if (hold.current === touch)
+          touch.landed = { x: pageX - left, y: pageY - top };
       });
     },
-    [isActive],
+    [held, isActive],
   );
   const onTouchMove = useCallback(
     (e: GestureResponderEvent): void => {
-      const from = start.current;
-      // A second finger is a pinch or a scroll, not a pull.
-      if (from === null || e.nativeEvent.touches.length > 1) return;
+      const from = hold.current;
+      if (from === null || !isActive) return;
+      // Only the holding finger pulls; others are a pinch or a scroll.
+      const finger = e.nativeEvent.touches.find(
+        (t) => String(t.identifier) === from.id,
+      );
+      if (finger === undefined) return;
       const { width, height } = size.current;
-      const press = landed.current ?? { x: width / 2, y: height / 2 };
+      const press = from.landed ?? { x: width / 2, y: height / 2 };
       const target = glassPull(
         press,
-        { x: e.nativeEvent.pageX - from.x, y: e.nativeEvent.pageY - from.y },
+        { x: finger.pageX - from.x, y: finger.pageY - from.y },
         size.current,
       );
       moveTo(target, glassFollowSpring(glassFollowMs(width, height)));
     },
-    [moveTo],
+    [isActive, moveTo],
   );
-  const onTouchEnd = useCallback((): void => {
-    if (start.current === null) return;
-    start.current = null;
-    moveTo(GLASS_AT_REST, glassReleaseSpring);
-  }, [moveTo]);
+  const onTouchEnd = useCallback(
+    (e: GestureResponderEvent): void => {
+      const from = hold.current;
+      // Another finger lifting leaves the hold as it is.
+      if (
+        from === null ||
+        !e.nativeEvent.changedTouches.some(
+          (t) => String(t.identifier) === from.id,
+        )
+      )
+        return;
+      hold.current = null;
+      held.value = withSpring(0, glassPressSpring);
+      moveTo(GLASS_AT_REST, glassReleaseSpring);
+    },
+    [held, moveTo],
+  );
   return {
     ref,
     onLayout,
     onTouchStart,
     onTouchMove,
     onTouchEnd,
+    held,
     pullX,
     pullY,
     stretchX,

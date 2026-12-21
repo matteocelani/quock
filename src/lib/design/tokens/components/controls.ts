@@ -107,7 +107,7 @@ export const glassOrb = {
   // A press swells the glass, as the system glass does, by no more than a few points on a wide one.
   press: { scale: 1.08, maxGrowPx: 6 },
   // Hold and drag: the glass follows through a rubber band (small glass from the pressed point, larger glass once the
-  // finger is past its edge), stretches along the pull and thins across it, then swings back like gel.
+  // finger is past its edge), stretched along the pull and thinned across it, and swings back like gel.
   pull: {
     smallUntil: 72,
     smallReach: 4,

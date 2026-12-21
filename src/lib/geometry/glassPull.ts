@@ -35,7 +35,7 @@ function pastEdge(point: number, size: number): number {
   return 0;
 }
 
-export function isSmallGlass(width: number, height: number): boolean {
+function isSmallGlass(width: number, height: number): boolean {
   return Math.max(width, height) <= PULL.smallUntil;
 }
 

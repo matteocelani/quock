@@ -87,9 +87,10 @@ function RecipeGlassOrb({
   const handlePressOut = useCallback((): void => {
     pressed.value = withSpring(0, glassPressSpring);
   }, [pressed]);
-  const { pullX, pullY, stretchX, stretchY, pressScale } = glass;
+  const { held, pullX, pullY, stretchX, stretchY, pressScale } = glass;
   const scaleStyle = useAnimatedStyle(() => {
-    const swell = 1 + pressed.value * (pressScale.value - 1);
+    const swell =
+      1 + Math.max(pressed.value, held.value) * (pressScale.value - 1);
     return {
       transform: [
         { translateX: pullX.value },
