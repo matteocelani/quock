@@ -22,13 +22,9 @@ export interface ComposerFloatingStackProps {
   attachments: UiAttachment[];
   isTotalTooLarge: boolean;
   onRemoveAttachment: (id: string) => void;
-  // The card's own height, which the orb floats over.
-  cardHeight: number;
-  // How far below the card's top + has its centre: the panel grows out of it.
-  plusCentreY: number;
-  // The composer's own bottom pad, under the card.
-  bottomPad: number;
-  isJumpToLatestVisible: boolean;
+  // The card under the stack: its height, where its bar (which + opens) starts inside it, and the pad below it.
+  card: { height: number; barTop: number; bottomPad: number };
+  // Absent while there is nothing to jump to.
   onJumpToLatest?: () => void;
 }
 
@@ -38,10 +34,7 @@ export function ComposerFloatingStack({
   attachments,
   isTotalTooLarge,
   onRemoveAttachment,
-  cardHeight,
-  plusCentreY,
-  bottomPad,
-  isJumpToLatestVisible,
+  card,
   onJumpToLatest,
 }: ComposerFloatingStackProps): React.ReactElement {
   const [stripHeight, setStripHeight] = useState<number>(0);
@@ -52,10 +45,10 @@ export function ComposerFloatingStack({
   const plusAnchor = useMemo(
     () => ({
       x: CARD.padLeft + buttonSize / 2,
-      y: PANEL.gap + stripRise + plusCentreY,
+      y: PANEL.gap + stripRise + card.barTop + buttonSize / 2,
       diameter: buttonSize,
     }),
-    [buttonSize, plusCentreY, stripRise],
+    [buttonSize, card.barTop, stripRise],
   );
   return (
     <>
@@ -84,13 +77,13 @@ export function ComposerFloatingStack({
           </ReadingColumn>
         </View>
       ) : null}
-      {isJumpToLatestVisible && onJumpToLatest && !isPanelOpen ? (
+      {onJumpToLatest && !isPanelOpen ? (
         // Out of flow, centred above the topmost floating card (the strip when present); hidden while the + panel is open.
         <View
           pointerEvents="box-none"
           className="absolute left-0 right-0 items-center"
           style={{
-            bottom: bottomPad + cardHeight + stripRise + CARD.jumpGap,
+            bottom: card.bottomPad + card.height + stripRise + CARD.jumpGap,
             zIndex: zLayer.composerOrb,
             elevation: zLayer.composerOrb,
           }}
