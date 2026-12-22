@@ -15,6 +15,13 @@ import type { UiAttachment } from "@/modules/chat/types";
 const CARD = componentLayout.composerCard;
 const PANEL = componentLayout.attachPanel;
 
+// The card under the stack: its height, where its bar (which + opens) starts inside it, and the pad below it.
+export interface ComposerFloatingCard {
+  height: number;
+  barTop: number;
+  bottomPad: number;
+}
+
 export interface ComposerFloatingStackProps {
   // The attach panel, drawn above the strip while it is open.
   panel: React.ReactNode;
@@ -22,8 +29,7 @@ export interface ComposerFloatingStackProps {
   attachments: UiAttachment[];
   isTotalTooLarge: boolean;
   onRemoveAttachment: (id: string) => void;
-  // The card under the stack: its height, where its bar (which + opens) starts inside it, and the pad below it.
-  card: { height: number; barTop: number; bottomPad: number };
+  card: ComposerFloatingCard;
   // Absent while there is nothing to jump to.
   onJumpToLatest?: () => void;
 }
