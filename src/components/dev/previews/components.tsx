@@ -1,5 +1,6 @@
 // Dev only: the Components board, frame by frame, laid out as the board draws it so each part compares side by side.
 
+import clsx from "clsx";
 import React, { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -135,7 +136,7 @@ function Foundations(): React.ReactElement {
       <Group title="Type ramp">
         <View className="bg-card" style={{ borderRadius: 22, padding: 16, gap: 10, width: 370 }}>
           {ramp.map((tier) => (
-            <Text key={tier} className={`font-sans text-foreground ${rampClass[tier]}`} numberOfLines={1}>
+            <Text key={tier} className={clsx("font-sans text-foreground", rampClass[tier])} numberOfLines={1}>
               {tier}
             </Text>
           ))}
