@@ -37,7 +37,7 @@ You are the sequential AI dev for Quock, an unofficial React Native + Expo clien
 
 Rules:
 1. Read AGENTS.md end-to-end before writing code.
-2. Branch from `develop`, never from `main`. One feature → one branch → multi-commit → one PR into `develop` → STOP, wait for human merge.
+2. Branch from `develop` by default, never from `main`. One feature → one branch → multi-commit → one PR into its declared base → STOP, wait for human merge. The maintainer may explicitly direct stacked work onto an unmerged integration branch.
 3. Run /review (.agent/commands/code-review.md) before /pr — it is iterative and resets after every fix (except its declared severity-aware exit).
 4. Add the assisting AI tool's `Co-Authored-By` trailer to commits it makes (and its attribution footer to PR bodies) — AI-authored work must stay traceable.
 5. English in code, commits, PR bodies. Italian / other languages are fine in conversation only.
@@ -57,7 +57,7 @@ Rules:
 
 ## Tech stack (locked)
 
-Expo SDK 55 (New Architecture, Fabric, TurboModules) · React 19 + React Native 0.83.6 · Expo Router · NativeWind v4 + Tailwind v3 · TanStack Query 5 · react-native-reanimated 4 + react-native-worklets · `@shopify/flash-list` · `expo-sqlite` · `expo-secure-store` · `react-native-mmkv` · `expo/fetch` (streaming) · `tweetnacl` (Ed25519) · `expo-blur` · `expo-linear-gradient` + `@react-native-masked-view/masked-view` (gradient blur masks behind the floating header / composer) · `zustand` 5 · `react-native-keyboard-controller` · `react-native-gesture-handler` v2.
+Expo SDK 58 (New Architecture, Fabric, TurboModules) · React 19 + React Native 0.88.1 · Expo Router · NativeWind v4 + Tailwind v3 · TanStack Query 5 · react-native-reanimated 4 + react-native-worklets · `@shopify/flash-list` · `expo-sqlite` · `expo-secure-store` · `react-native-mmkv` · `expo/fetch` (streaming) · `tweetnacl` (Ed25519) · `expo-blur` · `expo-linear-gradient` + `@react-native-masked-view/masked-view` (gradient blur masks behind the floating header / composer) · `zustand` 5 · `react-native-keyboard-controller` · `react-native-gesture-handler` v2.
 
 **Banned (categorical)**: any third-party design / UI / component library (we own the design system) · Redux · Jotai · Recoil · axios · moment / dayjs (use `Intl.*`) · `@gorhom/bottom-sheet` (fails silently on iOS Fabric — we use our own `<Sheet>`) · native `<FlatList>` for messages · RN `Animated.*` legacy · `<TouchableOpacity>` (use `<Pressable>`).
 
@@ -418,22 +418,22 @@ The docs are the contract. If a rule in AGENTS.md no longer matches reality:
 
 1. Stop. Do not silently follow the code over the docs (or vice versa) — both will drift.
 2. Surface the gap to the human with a one-line summary of what conflicts.
-3. If the rule needs to change, the **docs PR lands first** (small, isolated to AGENTS.md). Then the code PR refers to the new rule.
+3. If the rule needs to change, the **docs PR lands first** (small and isolated to the governing documentation). Then the code PR refers to the new rule.
 4. Never develop against an obsolete rule. The cost of a one-day docs PR is lower than the cost of a feature built on a rule that turned out to be stale.
 
 ---
 
 ## Workflow
 
-**One feature → one branch from `develop` → multi-commit → one PR into `develop` → STOP → human merges → next task.**
+**One feature → one branch from its declared base → multi-commit → one PR into that base → STOP. The human merges before the next task unless they explicitly declare a stacked dependency.**
 
-`develop` is the integration branch. `main` is release-only — never push to `main` directly, never target `main` with a PR.
+`develop` is the default base and integration branch. For work that depends on an unmerged integration branch, the maintainer may explicitly declare that branch as the branch point and PR base; the stacked PR still stops for a human merge. `main` is release-only — never push to `main` directly, never target `main` with a PR.
 
 ### Workflow principles
 
-1. **Sequential, never parallel.** One feature at a time, one branch at a time, one PR at a time. Parallel work guarantees spaghetti and rule loss.
+1. **Sequential, never parallel.** One feature at a time, one active branch and one active PR at a time. A maintainer-declared stack may leave base and dependent PRs open together, but its branches are still built and reviewed one at a time. Parallel work guarantees spaghetti and rule loss.
 2. **Mandatory self-review.** `/review` runs before every PR and loops until clean (or until its severity-aware exit, defined in `code-review.md`).
-3. **Stop at PR ready.** Once the PR is open, stop and wait for the human to merge. Only after merge do you move to the next task.
+3. **Stop at PR ready.** Once the PR is open, stop and wait for the human to merge. Only after merge do you move to the next task, unless the maintainer explicitly declares it as dependent work stacked on the unmerged base; each stacked PR still stops after opening.
 4. **Trust the docs.** When in doubt, re-read AGENTS.md before inventing — existing rule beats improvisation.
 
 ### Branch naming
@@ -457,7 +457,7 @@ Incremental, never one mega-commit. Aim for 3-7 commits per task, each commit a 
 
 Cross-cutting workflow don'ts that apply to every command:
 
-- Working on 2 features in parallel — sequential principle, one branch and one PR at a time.
+- Working on 2 features in parallel — sequential principle, one active branch and one active PR at a time.
 - Mixing doc and code in the same PR — when a rule in AGENTS.md needs to change, the docs PR lands first, then the code PR refers to it.
 - Inventing scope when in doubt — ask the human.
 
@@ -483,11 +483,11 @@ Procedures live in `.agent/commands/`. `/commit`, `/pr` and `/review` are iterat
 | `/issue-work <n>` | Analysis lenses + disqualifier test → 3 blocking human checkpoints → implement → `/pr` | `.agent/commands/issue-work.md` |
 | `/council <question>` | Mobile expert council (iOS, Android, RN/Expo, CTO, design, privacy, product, QA) deliberates a decision → verdict with dissent, kill criteria, next step; advises, never decides | `.agent/commands/council.md` |
 | `/commit` | Stage + diff + Conventional Commit + push | `.agent/commands/commit.md` |
-| `/pr` | Run `/review` + rebase on `develop` + push + `gh pr create` | `.agent/commands/pr.md` |
+| `/pr` | Run `/review` + rebase on the declared PR base + push + `gh pr create` | `.agent/commands/pr.md` |
 | `/review` | Self-review + adversarial panel (independent critics + skeptic verify per finding) + auto-fix loop | `.agent/commands/code-review.md` |
 | `/design-implement <area>` | Build one area of the design: SCREENS.md entries → existing components → Light/Dark simulator check → `// design:` markers → `/review` + `/pr` | `.agent/commands/design-implement.md` |
 | `/release-start X.Y.Z` | Bump version on `develop`, cut `release/X.Y.Z`, build + submit; tag on approval | `.agent/commands/release.md` |
-| `/cleanup` (post-merge) | Checkout `develop`, pull, prune local branch | inline in `.agent/commands/pr.md` |
+| `/cleanup` (post-merge) | Checkout the merged PR's base, pull, prune local branch | inline in `.agent/commands/pr.md` |
 
 Conventional Commit `type`s and `scope`s are listed in `.agent/commands/commit.md` — that file is canonical, do not duplicate here. Each command's NEVER list (in its own `.md`) is the canonical reminder of procedure-specific rules; the AI-attribution policy (always co-author AI-made commits/PRs) lives in each command's write step.
 
@@ -504,7 +504,7 @@ node design/scripts/export-tokens.cjs --check  → the generated W3C tokens matc
 node design/scripts/catalogue.cjs --check      → design/SCREENS.md is current and every `// design:` marker names a frame
 ```
 
-`.github/workflows/ci.yml` runs all eight on every PR into `develop`; ARCHITECTURE.md › Guards says what each guard holds. PRs cannot merge on red CI.
+`.github/workflows/ci.yml` runs all eight on every PR, a stacked one included; a stacked PR must still pass the same local gate before it opens. ARCHITECTURE.md › Guards says what each guard holds. PRs cannot merge on red CI.
 
 ---
 
