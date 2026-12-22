@@ -45,6 +45,11 @@ export interface SegmentedControlProps<T extends string = string> {
 const SC = componentLayout.segmentedControl;
 const LENS = componentLayout.controlLens;
 
+// The option a press landed on, once measured.
+interface SegmentPress {
+  landedOn: number | null;
+}
+
 export function SegmentedControl<T extends string = string>({
   options,
   value,
@@ -72,7 +77,7 @@ export function SegmentedControl<T extends string = string>({
   const trackRef = useRef<View>(null);
   // The option the finger landed on, once measured: only a press on the selection drags it. One object per press, so a
   // measure that lands after its press has ended is dropped.
-  const press = useRef<{ landedOn: number | null } | null>(null);
+  const press = useRef<SegmentPress | null>(null);
   const isDragging = useRef(false);
   const lastIndex = options.length - 1;
   useEffect(() => {
@@ -102,14 +107,15 @@ export function SegmentedControl<T extends string = string>({
     isEnabled: !isDisabled && segmentWidth > 0,
     onHold: useCallback(
       (pageX: number): void => {
-        const current = { landedOn: null as number | null };
+        const current: SegmentPress = { landedOn: null };
         press.current = current;
         trackRef.current?.measure((_x, _y, _w, _h, left) => {
           if (press.current !== current) return;
-          current.landedOn = Math.floor(
+          const landedOn = Math.floor(
             (pageX - left - inset) / Math.max(segmentWidth, 1),
           );
-          if (current.landedOn === selectedIndex) isHeld.value = true;
+          press.current = { landedOn };
+          if (landedOn === selectedIndex) isHeld.value = true;
         });
       },
       [inset, isHeld, segmentWidth, selectedIndex],

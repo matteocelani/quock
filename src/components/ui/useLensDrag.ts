@@ -80,10 +80,13 @@ export function useLensDrag({
         (t) => String(t.identifier) === from.id,
       );
       if (finger === undefined) return;
-      from.trail = trimTrail(
-        [...from.trail, { x: finger.pageX, t: e.nativeEvent.timestamp }],
-        e.nativeEvent.timestamp,
-      );
+      hold.current = {
+        ...from,
+        trail: trimTrail(
+          [...from.trail, { x: finger.pageX, t: e.nativeEvent.timestamp }],
+          e.nativeEvent.timestamp,
+        ),
+      };
       const dx = finger.pageX - from.x;
       if (!isDragged.current && Math.abs(dx) < LENS.dragSlop) return;
       if (!isEnabledRef.current) return;
