@@ -97,8 +97,6 @@ export const motion = {
   // Keeps the Switch thumb inside its track throughout the spring.
   thumbOvershoot: 0.05,
   scaleDialogFrom: 0.94,
-  // A control swapping into a place starts this small, and one swapping out ends there (the header's profile orb).
-  scaleSwapFrom: 0.86,
   // How far below its place a swapped-in face starts, points.
   swapRise: 4,
 } as const;
