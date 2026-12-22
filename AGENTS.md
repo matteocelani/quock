@@ -492,4 +492,4 @@ pnpm lint         → 0 errors, 0 new warnings
 pnpm test         → all passing
 ```
 
-`.github/workflows/ci.yml` runs the same three commands, plus the screen catalogue check (`node design/scripts/catalogue.cjs --check`), on every PR into `develop`. A stacked PR must still pass the same local gate before it opens; the integration branch's eventual PR into `develop` runs CI. PRs cannot merge on red CI.
+`.github/workflows/ci.yml` runs the same three commands, plus the screen catalogue check (`node design/scripts/catalogue.cjs --check`), on every PR, a stacked one included. A stacked PR must still pass the same local gate before it opens. PRs cannot merge on red CI.
