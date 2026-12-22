@@ -67,6 +67,20 @@ export const glassReleaseSpring: WithSpringConfig = {
   dampingRatio: 1 - componentLayout.glassOrb.pull.releaseBounce,
 };
 
+// A control's part travelling to its new place (switch knob, segmented selection): omega 15, damping ratio 0.7.
+export const lensTravelSpring: WithSpringConfig = {
+  stiffness: 225,
+  damping: 21,
+  mass: 1,
+};
+
+// The same part under a dragging finger: stiff and without bounce (omega 40, critically damped).
+export const lensDragSpring: WithSpringConfig = {
+  stiffness: 1600,
+  damping: 80,
+  mass: 1,
+};
+
 // Sheet drag-back spring — softer than surfaceSpring so the finger-release snap-back feels weighty.
 export const sheetSpring: WithSpringConfig = {
   damping: 18,

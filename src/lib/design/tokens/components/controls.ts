@@ -22,8 +22,26 @@ export const toggleSwitch = {
   knobWidth: 27,
   knobHeight: 27,
   inset: 2,
-  // Press-state width growth is anchored to the active edge.
-  knobStretch: 6,
+  // Held or travelling, the knob swells into a lens this much larger than itself.
+  lensScale: 1.55,
+} as const;
+
+// A control's moving part turned lens (switch knob, segmented selection): clear with a light rim while held or
+// travelling. Dragged, it follows the finger; let go fast enough, it goes the way it was flicked.
+export const controlLens = {
+  fillAlpha: 0.35,
+  rimAlpha: 0.7,
+  rimWidth: 1,
+  // Further than this from where it is going (0–1 of one step), the part is travelling.
+  travelThreshold: 0.08,
+  // A finger's own wobble on a tap stays under this, points.
+  dragSlop: 10,
+  flickSpeed: 0.11,
+  flickWindowMs: 80,
+  // A trail spanning longer than this is too old to say how the finger left.
+  flickMaxSpanMs: 160,
+  // Without a flick, the part rests on the side past this share of the way.
+  snapAt: 0.5,
 } as const;
 
 export const segmentedControl = {
@@ -34,6 +52,8 @@ export const segmentedControl = {
   optionPaddingX: 6,
   // Labels cap at textScaleCap.control.
   ax: { height: 52, inset: 4 },
+  // Travelling, the selection swells by these shares of its width and height.
+  lensGrow: { width: 0.12, height: 0.35 },
 } as const;
 
 export const pillToggle = {
