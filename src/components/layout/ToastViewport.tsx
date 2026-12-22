@@ -9,12 +9,17 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withSpring,
   withTiming,
 } from "react-native-reanimated";
 import { ToastCapsule } from "@/components/patterns/Toast";
 import { useFadeProgress } from "@/lib/hooks/useFadeProgress";
 import { useHaptics } from "@/lib/hooks/useHaptics";
-import { baseAnimationDurationMs } from "@/lib/design/motion";
+import {
+  baseAnimationDurationMs,
+  glassPressSpring,
+  springEasing,
+} from "@/lib/design/motion";
 import { componentLayout, zLayer } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import type { ToastItem } from "@/lib/types/toast";
@@ -56,19 +61,32 @@ export function ToastViewport({
   // a clean disappear → reappear, not a text morph in place.
   const { current: target, onDismiss: dismiss, onHold: hold } = toasts;
   const haptics = useHaptics();
-  // Reduce Motion: the capsule only fades, it does not slide.
+  // Reduce Motion: the capsule only fades, it does not grow.
   const isReducedMotion = useReducedMotion();
-  const slideDistance = isReducedMotion ? 0 : T.slideDistance;
   const { window, regions, sidebar } = useDevice();
   const { toast } = regions;
   const [shown, setShown] = useState<ToastItem | undefined>(target);
   const [isVisible, setIsVisible] = useState<boolean>(target !== undefined);
   const progress = useFadeProgress(isVisible);
+  // 0 folded into its place, 1 full size; the press spring overshoots 1, so the toast swells once as it lands.
+  const arrive = useSharedValue(isVisible ? 1 : 0);
+  // Reduce Motion is read once at launch, as the springs' own skip-to-the-end is.
+  const arriveFrom = useSharedValue<number>(
+    isReducedMotion ? 1 : T.arriveScale,
+  );
   const drag = useSharedValue(0);
   const shownId = shown?.id;
   const dismissCurrent = useCallback((): void => {
     if (shownId !== undefined) dismiss(shownId);
   }, [dismiss, shownId]);
+  useEffect(() => {
+    arrive.value = isVisible
+      ? withSpring(1, glassPressSpring)
+      : withTiming(0, {
+          duration: baseAnimationDurationMs,
+          easing: springEasing,
+        });
+  }, [isVisible, arrive]);
   // A new toast starts from rest, not from where the last one was flicked.
   useEffect(() => {
     drag.value = 0;
@@ -93,12 +111,10 @@ export function ToastViewport({
   }, [landed, haptics, hold]);
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: progress.value,
-    // Slide down from above the resting position as progress climbs from 0 → 1; a swipe up adds to it.
+    // It grows out of the place it rests in rather than sliding to it; a swipe up moves it.
     transform: [
-      {
-        translateY:
-          -slideDistance + progress.value * slideDistance + drag.value,
-      },
+      { translateY: drag.value },
+      { scale: arriveFrom.value + (1 - arriveFrom.value) * arrive.value },
     ],
   }));
   const swipeUp = Gesture.Pan()
