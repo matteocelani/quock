@@ -7,6 +7,7 @@ import {
 } from "@/lib/design/tokens/components/composer";
 import {
   button,
+  controlLens,
   glassOrb,
   glassBar,
   iconButton,
@@ -111,6 +112,7 @@ export const componentLayout = {
   drawer,
   toggleSwitch,
   segmentedControl,
+  controlLens,
   listSection,
   floatingHeader,
   emptyState,

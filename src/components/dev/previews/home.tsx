@@ -83,6 +83,8 @@ function HomeScene({
   const [draft, setDraft] = useState<string>(text);
   // Opened after the first frame, as a tap opens it: the + panel's system glass, mounted with the screen's first frame, draws blank.
   const [isOpen, setIsOpen] = useState<boolean>(false);
+  // The panel unfolds out of +, which sits a known distance above the card's foot.
+  const [cardHeight, setCardHeight] = useState<number>(0);
   useEffect(() => {
     if (isPanelOpen) setIsOpen(true);
   }, [isPanelOpen]);
@@ -125,6 +127,8 @@ function HomeScene({
         onRemoveAttachment={noop}
         isAttachOpen={isOpen}
         onToggleAttach={(): void => setIsOpen((v) => !v)}
+        cardHeight={cardHeight}
+        onCardHeightChange={setCardHeight}
         panel={
           isOpen ? (
             <AttachPanelView

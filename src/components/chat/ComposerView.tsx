@@ -4,27 +4,22 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  withTiming,
-} from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import { KeyboardAvoidingView, useKeyboardState } from "react-native-keyboard-controller";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
 import Brain from "lucide-react-native/icons/brain";
-import ArrowDown from "lucide-react-native/icons/arrow-down";
 import CircleDashed from "lucide-react-native/icons/circle-dashed";
 import Globe from "lucide-react-native/icons/globe";
 import ImagePlus from "lucide-react-native/icons/image-plus";
 import Pencil from "lucide-react-native/icons/pencil";
 import Plus from "lucide-react-native/icons/plus";
 import X from "lucide-react-native/icons/x";
-import { AttachmentStrip } from "@/components/chat/AttachmentStrip";
+import { ComposerFloatingStack } from "@/components/chat/ComposerFloatingStack";
 import { OrbButton } from "@/components/patterns/OrbButton";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { IconButton, useIconCircleSize } from "@/components/ui/IconButton";
+import { useSwap } from "@/components/ui/useSwap";
 import { PillToggle } from "@/components/ui/PillToggle";
 import { Pressable } from "@/components/ui/Pressable";
 import { ReadingColumn } from "@/components/layout/ReadingColumn";
@@ -35,9 +30,8 @@ import { useDevice } from "@/lib/device/DeviceProvider";
 import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { withAlpha } from "@/lib/design/color";
-import { pressSpring, springEasing } from "@/lib/design/motion";
 import { boxShadow, componentLayout, opacity, zLayer } from "@/lib/design/tokens";
-import { COMPOSER_MAX_LINES, COMPOSER_SEND_MORPH_DURATION_MS } from "@/modules/chat/constants";
+import { COMPOSER_MAX_LINES } from "@/modules/chat/constants";
 import type { UiAttachment } from "@/modules/chat/types";
 
 const CARD = componentLayout.composerCard;
@@ -143,25 +137,16 @@ export function ComposerView({
   const { isLarge, fontScale } = useTextScale();
   const fieldLineHeight = Math.round(COMPOSER.inputLineHeight * fontScale);
   const buttonSize = useIconCircleSize("md");
-  // Cross-fade + spring scale on the send/stop morph; the spring lets the new icon "settle" into shape.
-  const morphProgress = useSharedValue(isStopMode ? 1 : 0);
-  const morphScale = useSharedValue(1);
-  useEffect(() => {
-    morphProgress.value = withTiming(isStopMode ? 1 : 0, { duration: COMPOSER_SEND_MORPH_DURATION_MS, easing: springEasing });
-    morphScale.value = withSpring(0.88, pressSpring, () => {
-      "worklet";
-      morphScale.value = withSpring(1, pressSpring);
-    });
-  }, [isStopMode, morphProgress, morphScale]);
-  const sendStyle = useAnimatedStyle(() => ({ opacity: 1 - morphProgress.value, transform: [{ scale: morphScale.value }] }));
-  const stopStyle = useAnimatedStyle(() => ({ opacity: morphProgress.value, transform: [{ scale: morphScale.value }] }));
+  // Send gives way to stop and back: the new face rises into place.
+  const { first: sendStyle, second: stopStyle } = useSwap(isStopMode);
   // Constant inner pad + negative KAV offset = one interpolated lift landing at minBottomPad above the keyboard.
   const restingBottomPad = Math.max(insets.bottom, COMPOSER.minBottomPad);
   const handleCardLayout = useCallback(
     (e: LayoutChangeEvent): void => onCardHeightChange?.(Math.round(e.nativeEvent.layout.height)),
     [onCardHeightChange],
   );
-  const [stripHeight, setStripHeight] = useState<number>(0);
+  // + opens the bar, so the bar's top inside the card places it, wrapped or not.
+  const [barTop, setBarTop] = useState<number>(0);
   const handleComposerLayout = useCallback(
     (e: LayoutChangeEvent): void => onHeightChange?.(Math.round(e.nativeEvent.layout.height)),
     [onHeightChange],
@@ -201,14 +186,15 @@ export function ComposerView({
             <OrbButton icon={CircleDashed} label="Choose a model to start" onPress={onPickModel} accessibilityLabel="Choose a model to start" />
           </View>
         ) : null}
-        {panel}
-        {attachments.length > 0 ? (
-          <View style={{ marginBottom: CARD.floatGap }} onLayout={(e): void => setStripHeight(Math.round(e.nativeEvent.layout.height))}>
-            <ReadingColumn surface="composer">
-              <AttachmentStrip attachments={attachments} isTotalTooLarge={isTotalTooLarge} onRemove={onRemoveAttachment} />
-            </ReadingColumn>
-          </View>
-        ) : null}
+        <ComposerFloatingStack
+          panel={panel}
+          isPanelOpen={isAttachOpen}
+          attachments={attachments}
+          isTotalTooLarge={isTotalTooLarge}
+          onRemoveAttachment={onRemoveAttachment}
+          card={{ height: cardHeight, barTop, bottomPad: restingBottomPad }}
+          onJumpToLatest={isJumpToLatestVisible ? onJumpToLatest : undefined}
+        />
         {/* The strip and the card share the reading column (on iPhone the card reaches 12 from the edge). */}
         <ReadingColumn surface="composer">
         <View
@@ -283,7 +269,7 @@ export function ComposerView({
             </View>
           )}
           {/* At accessibility sizes the toggles may not fit beside + and send: the row wraps instead of running off the card. */}
-          <HStack gap={CARD.barGap} isWrapping={isLarge}>
+          <HStack gap={CARD.barGap} isWrapping={isLarge} onLayout={(e): void => setBarTop(e.nativeEvent.layout.y)}>
             {/* + turns into × in place while the panel is open. */}
             <IconButton
               variant="circle"
@@ -342,23 +328,6 @@ export function ComposerView({
           >
             Quock can make mistakes. Check important info.
           </Text>
-        ) : null}
-        {isJumpToLatestVisible && onJumpToLatest && !isAttachOpen ? (
-          // Out of flow, centred above the topmost floating card (the strip when present); hidden while the + panel is open.
-          <View
-            pointerEvents="box-none"
-            className="items-center"
-            style={{
-              position: "absolute",
-              left: 0,
-              right: 0,
-              bottom: restingBottomPad + cardHeight + (attachments.length > 0 ? stripHeight + CARD.floatGap : 0) + CARD.jumpGap,
-              zIndex: zLayer.composer + 1,
-              elevation: zLayer.composer + 1,
-            }}
-          >
-            <OrbButton icon={ArrowDown} iconSize="xl" onPress={onJumpToLatest} accessibilityLabel="Scroll to latest" />
-          </View>
         ) : null}
       </View>
     </KeyboardAvoidingView>

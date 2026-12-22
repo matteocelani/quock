@@ -157,9 +157,9 @@
         "$type": "number",
         "$value": 8
       },
-      "slideDistance": {
+      "arriveScale": {
         "$type": "number",
-        "$value": 12
+        "$value": 0.85
       },
       "swipeDismissDistance": {
         "$type": "number",
@@ -717,9 +717,9 @@
         "$type": "number",
         "$value": 2
       },
-      "knobStretch": {
+      "lensScale": {
         "$type": "number",
-        "$value": 6
+        "$value": 1.55
       }
     },
     "segmentedControl": {
@@ -748,6 +748,54 @@
           "$type": "number",
           "$value": 4
         }
+      },
+      "lensGrow": {
+        "width": {
+          "$type": "number",
+          "$value": 0.12
+        },
+        "height": {
+          "$type": "number",
+          "$value": 0.35
+        }
+      }
+    },
+    "controlLens": {
+      "fillAlpha": {
+        "$type": "number",
+        "$value": 0.35
+      },
+      "rimAlpha": {
+        "$type": "number",
+        "$value": 0.7
+      },
+      "rimWidth": {
+        "$type": "number",
+        "$value": 1
+      },
+      "travelThreshold": {
+        "$type": "number",
+        "$value": 0.08
+      },
+      "dragSlop": {
+        "$type": "number",
+        "$value": 10
+      },
+      "flickSpeed": {
+        "$type": "number",
+        "$value": 0.11
+      },
+      "flickWindowMs": {
+        "$type": "number",
+        "$value": 80
+      },
+      "flickMaxSpanMs": {
+        "$type": "number",
+        "$value": 160
+      },
+      "snapAt": {
+        "$type": "number",
+        "$value": 0.5
       }
     },
     "listSection": {
@@ -2912,6 +2960,74 @@
       "pillRadius": {
         "$type": "number",
         "$value": 999
+      },
+      "press": {
+        "scale": {
+          "$type": "number",
+          "$value": 1.08
+        },
+        "maxGrowPx": {
+          "$type": "number",
+          "$value": 6
+        }
+      },
+      "pull": {
+        "smallUntil": {
+          "$type": "number",
+          "$value": 72
+        },
+        "smallReach": {
+          "$type": "number",
+          "$value": 4
+        },
+        "smallReachPerPx": {
+          "$type": "number",
+          "$value": 0.15
+        },
+        "reach": {
+          "$type": "number",
+          "$value": 3
+        },
+        "reachPerPx": {
+          "$type": "number",
+          "$value": 0.04
+        },
+        "reachMax": {
+          "$type": "number",
+          "$value": 10
+        },
+        "resistance": {
+          "$type": "number",
+          "$value": 0.55
+        },
+        "stretch": {
+          "$type": "number",
+          "$value": 0.5
+        },
+        "smallStretchMax": {
+          "$type": "number",
+          "$value": 0.2
+        },
+        "stretchMax": {
+          "$type": "number",
+          "$value": 0.12
+        },
+        "followMs": {
+          "$type": "number",
+          "$value": 180
+        },
+        "followPerPxMs": {
+          "$type": "number",
+          "$value": 0.5
+        },
+        "releaseMs": {
+          "$type": "number",
+          "$value": 500
+        },
+        "releaseBounce": {
+          "$type": "number",
+          "$value": 0.42
+        }
       }
     },
     "row": {

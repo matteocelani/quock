@@ -27,6 +27,8 @@ export const timingsNamed = {
   routeSpinnerDefer: 250,
   answeringCycle: 1200,
   sheetCloseTail: 350,
+  // What a control shows changing (send to stop): the new face rises in over this long.
+  swapIn: 380,
 } as const;
 export type DesignTimingsNamed = typeof timingsNamed;
 
@@ -76,6 +78,8 @@ export const maskPaint = { opaque: "#000000", clear: "rgba(0,0,0,0)" } as const;
 // NativeWind has no z-index utility past z-50, so layers flow through numeric styles.
 export const zLayer = {
   composer: 20,
+  // The scroll-to-latest orb, over the composer it floats above.
+  composerOrb: 21,
   header: 30,
   menu: 40,
   drawer: 45,
@@ -95,6 +99,8 @@ export const motion = {
   scaleDialogFrom: 0.94,
   // A control swapping into a place starts this small, and one swapping out ends there (the header's profile orb).
   scaleSwapFrom: 0.86,
+  // How far below its place a swapped-in face starts, points.
+  swapRise: 4,
 } as const;
 export type DesignMotion = typeof motion;
 
