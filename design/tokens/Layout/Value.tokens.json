@@ -3115,10 +3115,6 @@
             "$type": "number",
             "$value": 48
           },
-          "padX": {
-            "$type": "number",
-            "$value": 8
-          },
           "padY": {
             "$type": "number",
             "$value": 7

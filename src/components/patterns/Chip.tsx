@@ -1,11 +1,11 @@
-// The capsule chip: md toggles a filter (.q-filter-chip, accent when on, a check in place of its glyph), xs is a label-only
-// filter, sm states a fact (.q-cap). With an onPress a filter is a switch and the others are buttons; without one it is plain information. Under a
-// reply, `source` names a site it read and `disclosure` is the reasoning pill that opens what lies under it (.q-thinking).
+// The capsule chip: md toggles a filter (.q-filter-chip, accent when on), xs is a label-only filter, sm states a fact
+// (.q-cap); `source` and `disclosure` sit under a reply. With an onPress a filter is a switch and the others are buttons.
 
 import { type LucideIcon } from "lucide-react-native";
 import Check from "lucide-react-native/icons/check";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
+import clsx from "clsx";
 import React from "react";
 import { View } from "react-native";
 import { HStack } from "@/components/ui/HStack";
@@ -30,7 +30,8 @@ export interface ChipProps {
   label: string;
   // The glyph while off; a chip that is on shows a check instead. A source chip without one is the "+N" overflow.
   icon?: LucideIcon;
-  // A mark that is not a Lucide glyph (the usage meter), in the glyph's place.
+  // A mark that is not a Lucide glyph, in the glyph's place, and a count after the label: md only, and no caller passes
+  // either since the model filters went label-only.
   leading?: React.ReactNode;
   count?: number;
   isOn?: boolean;
@@ -53,16 +54,18 @@ function ChipBody({ label, icon, leading, count, isOn = false, size = "md", isFi
   const colors = useThemeColors();
   const { isLarge } = useTextScale();
   if (size === "xs") {
-    const xs = isLarge ? C.xs.ax : C.xs;
+    const xs = isLarge ? { ...C.xs, ...C.xs.ax } : C.xs;
     return (
       <HStack
         justify={isFilling ? "center" : undefined}
-        className={isOn ? "rounded-full bg-primary" : "rounded-full bg-fill-tertiary"}
+        className={clsx("rounded-full", isOn ? "bg-primary" : "bg-fill-tertiary", isFilling && "grow")}
         style={{ minHeight: xs.height, paddingHorizontal: xs.padX, paddingVertical: isLarge ? C.xs.ax.padY : undefined }}
       >
+        {/* Capped as a segmented control's label: past it a word no longer fits its third and would break mid-word. */}
         <Text
           variant="caption1"
           weight="medium"
+          cap="control"
           className="shrink text-center"
           style={{ color: isOn ? colors.primaryForeground : colors.foreground }}
         >
@@ -172,11 +175,11 @@ export function Chip(props: ChipProps): React.ReactElement {
       accessibilityState={{ checked: isOn }}
       accessibilityLabel={accessibilityLabel ?? (count === undefined ? label : `${label}, ${count}`)}
       testID={testID}
-      className="max-w-full"
+      className={isFilling ? "grow" : "max-w-full"}
     >
       {body}
     </Pressable>
   );
-  // The share is taken by a plain view: flex-1 on the Pressable would also reach its inner view and collapse it.
+  // A plain view takes the share (flex-1 on the Pressable would collapse its inner view); grow then fills its height.
   return isFilling ? <View className="flex-1">{filter}</View> : filter;
 }
