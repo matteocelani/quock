@@ -33,7 +33,7 @@ beats a custom one. Restraint over decoration.
   Edit. An icon means tap; information is plain text; a disabled icon is at 28% opacity.
 - Native text selection (no custom select mode): `modules/native-text/` draws replies in a UITextView so iOS owns
   handles, edit menu (Deep Dive, Search the Web after the system items), link menu and message menu. Unbuilt until a
-  device build; Android keeps the old excerpt menu. Undo toast instead of delete alerts. One toast shape, below the header.
+  device build; Android keeps the old excerpt menu. Undo toast instead of delete alerts. One toast shape, below the header, on thick glass.
 - Toasts: `65-toasts.html` is the catalogue for glyph, size, padding, copy and action; the 60/70 frames that differ are
   older drafts. Success takes `circle-check` (as the 60/70 frames and the device pages draw it), at the catalogue's 20pt
   and the other tones' stroke. Every string lives in `src/lib/hooks/toastCatalog.ts`.
