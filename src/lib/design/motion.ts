@@ -52,25 +52,3 @@ export const sheetSpring: WithSpringConfig = {
   stiffness: 200,
   mass: 0.55,
 };
-
-// The control a surface unfolds out of: its centre from the surface's bottom-left corner (y grows down) and its size.
-export interface UnfoldAnchor {
-  x: number;
-  y: number;
-  diameter: number;
-}
-
-// The surface shrunk to the anchor's size and centred on it, about its bottom-left corner (`transformOrigin`).
-export function foldedAt(
-  anchor: UnfoldAnchor,
-  width: number,
-  height: number,
-): { x: number; y: number; scale: number } {
-  "worklet";
-  const scale = anchor.diameter / Math.max(width, 1);
-  return {
-    x: anchor.x - (scale * width) / 2,
-    y: anchor.y + (scale * height) / 2,
-    scale,
-  };
-}
