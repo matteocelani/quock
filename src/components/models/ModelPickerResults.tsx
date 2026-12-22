@@ -49,6 +49,23 @@ function cloudRows(entries: readonly CloudEntry[], highlight: string, target: Pi
   ));
 }
 
+interface InUseSectionProps {
+  entry: CloudEntry;
+  // "In use" in a chat's picker; "Default" when the picker edits the default model.
+  isDefaultMode: boolean;
+  query: string;
+  onPick: (model: CloudModel) => void;
+}
+// The model in use as a row of its own: the lists leave it out, so none of them needs a check to mark it.
+function InUseSection({ entry, isDefaultMode, query, onPick }: InUseSectionProps): React.ReactElement {
+  const m = useSheetMetrics();
+  return (
+    <Section labelGap={m.sectionGap} label={isDefaultMode ? "Default" : "In use"} isRaised hasSeparators={false} testID="model-in-use">
+      {[<CloudRow key={entry.model.name} entry={entry} isFirst isSelected={false} query={query} onPress={(): void => onPick(entry.model)} />]}
+    </Section>
+  );
+}
+
 interface NoMatchesProps {
   query: string;
   filterLabels: readonly string[];
@@ -89,8 +106,6 @@ export function CloudResults({
   if (list.matches.length === 0) return <NoMatches query={needle} filterLabels={filterLabels} isEverywhere={false} onReset={onReset} />;
   const hasFilters = filterLabels.length > 0;
   const hasNoQuery = needle === "" && !hasFilters;
-  // Its own row, so the lists below leave it out and none of them keeps a check column.
-  const { inUse } = list;
   return (
     <>
       {hasFilters ? (
@@ -111,13 +126,7 @@ export function CloudResults({
           </Link>
         </HStack>
       ) : null}
-      {inUse ? (
-        <Section labelGap={m.sectionGap} label={isDefaultMode ? "Default" : "In use"} isRaised hasSeparators={false} testID="model-in-use">
-          {[
-            <CloudRow key={inUse.model.name} entry={inUse} isFirst isSelected={false} onPress={(): void => target.onPick(inUse.model)} />,
-          ]}
-        </Section>
-      ) : null}
+      {list.inUse ? <InUseSection entry={list.inUse} isDefaultMode={isDefaultMode} query="" onPick={target.onPick} /> : null}
       {list.suggested.length > 0 ? (
         <Section labelGap={m.sectionGap} label="Suggested by Ollama" isRaised hasSeparators={false} testID="model-suggested">
           {cloudRows(list.suggested, "", target)}
@@ -141,7 +150,10 @@ interface SearchResultsProps {
   needle: string;
   target: PickTarget;
   localMatches: readonly CloudModel[];
+  // The cloud model in use when it matches, shown on its own above the rest; `cloudMatches` leaves it out.
+  cloudInUse: CloudEntry | null;
   cloudMatches: readonly CloudEntry[];
+  isDefaultMode: boolean;
   // Apple Intelligence answers a search only where iOS offers it.
   hasAppleMatch: boolean;
   appleState: AppleIntelligenceState;
@@ -153,7 +165,9 @@ export function SearchResults({
   needle,
   target,
   localMatches,
+  cloudInUse,
   cloudMatches,
+  isDefaultMode,
   hasAppleMatch,
   appleState,
   filterLabels,
@@ -170,7 +184,7 @@ export function SearchResults({
       testID="model-search-library"
     />
   );
-  if (localMatches.length === 0 && cloudMatches.length === 0 && !hasAppleMatch) {
+  if (localMatches.length === 0 && cloudMatches.length === 0 && cloudInUse === null && !hasAppleMatch) {
     return (
       <>
         <NoMatches query={needle} filterLabels={filterLabels} isEverywhere onReset={onReset} />
@@ -180,6 +194,7 @@ export function SearchResults({
   }
   return (
     <>
+      {cloudInUse ? <InUseSection entry={cloudInUse} isDefaultMode={isDefaultMode} query={needle} onPick={target.onPick} /> : null}
       {localMatches.length > 0 || hasAppleMatch ? (
         <Section labelGap={m.sectionGap} label={`On this ${DEVICE_NOUN}`} hasCard={false} testID="model-search-local">
           <Stack gap={MP.familyCard.gap}>

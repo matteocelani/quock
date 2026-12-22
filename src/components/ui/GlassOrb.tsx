@@ -2,11 +2,12 @@
 // Where the OS has the material (iOS 26+) it draws it (SystemGlassOrb); below that and on Android, the recipe here: BlurView + tint + specular ring/highlights + press feedback.
 
 import { BlurView } from "expo-blur";
-import React, { useCallback } from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import {
   Pressable as RNPressable,
   StyleSheet,
   View,
+  type GestureResponderEvent,
   type ViewStyle,
 } from "react-native";
 import Animated, {
@@ -100,8 +101,18 @@ function RecipeGlassOrb({
       ],
     };
   });
+  // A glass holding its own buttons is lit by the fingers that started on it, which no press of its own tracks. Its own
+  // value, so the light never swells the glass.
+  const lit = useSharedValue(0);
+  const fingers = useRef<ReadonlySet<string>>(new Set());
+  // Its own end may never arrive once the glass stops answering, so the light goes out then.
+  useEffect(() => {
+    if (isInteractive && !isDisabled) return;
+    fingers.current = new Set();
+    lit.value = withSpring(0, glassPressSpring);
+  }, [isInteractive, isDisabled, lit]);
   const brightnessStyle = useAnimatedStyle(() => ({
-    opacity: pressed.value * opacity.pressBrightnessBoost,
+    opacity: Math.max(pressed.value, lit.value) * opacity.pressBrightnessBoost,
   }));
   const wrapperStyle: ViewStyle = {
     borderRadius,
@@ -179,10 +190,36 @@ function RecipeGlassOrb({
     ? {
         ref: glass.ref,
         onLayout: glass.onLayout,
-        onTouchStart: glass.onTouchStart,
+        onTouchStart: (e: GestureResponderEvent): void => {
+          glass.onTouchStart(e);
+          if (isDisabled) return;
+          const started = e.nativeEvent.changedTouches.map((t) =>
+            String(t.identifier),
+          );
+          fingers.current = new Set([...fingers.current, ...started]);
+          lit.value = withSpring(1, glassPressSpring);
+        },
         onTouchMove: glass.onTouchMove,
-        onTouchEnd: glass.onTouchEnd,
-        onTouchCancel: glass.onTouchCancel,
+        onTouchEnd: (e: GestureResponderEvent): void => {
+          glass.onTouchEnd(e);
+          // Only fingers still on the screen count: one that started with it elsewhere ends where this glass never hears.
+          const ended = new Set(
+            e.nativeEvent.changedTouches.map((t) => String(t.identifier)),
+          );
+          const down = new Set(
+            e.nativeEvent.touches.map((t) => String(t.identifier)),
+          );
+          fingers.current = new Set(
+            [...fingers.current].filter((id) => !ended.has(id) && down.has(id)),
+          );
+          if (fingers.current.size === 0)
+            lit.value = withSpring(0, glassPressSpring);
+        },
+        onTouchCancel: (): void => {
+          glass.onTouchCancel();
+          fingers.current = new Set();
+          lit.value = withSpring(0, glassPressSpring);
+        },
       }
     : {};
   return (

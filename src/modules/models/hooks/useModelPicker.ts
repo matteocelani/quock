@@ -149,7 +149,7 @@ export function useModelPicker({ chatId, isOpen, onClose, onUseReadyModel }: Use
   const [libraryQuery, setLibraryQuery] = useState("");
   const [isFitsOnly, setIsFitsOnly] = useState(true);
   const [filters, setFilters] = useState<readonly CloudFilter[]>([]);
-  // The model being confirmed (showing the check) before the sheet closes.
+  // The model being confirmed before the sheet closes (checked on a local row).
   const [confirmingName, setConfirmingName] = useState<string | null>(null);
   // The model in use when a pick lands, held until the sheet reopens: the picked row confirms where it was tapped and
   // nothing moves into the In use row while the sheet closes.

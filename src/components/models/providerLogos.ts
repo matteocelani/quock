@@ -14,6 +14,7 @@ import MetaColor from "@/assets/icons/providers/meta-color.svg";
 import MicrosoftColor from "@/assets/icons/providers/microsoft-color.svg";
 import MinimaxColor from "@/assets/icons/providers/minimax-color.svg";
 import MistralColor from "@/assets/icons/providers/mistral-color.svg";
+import NovaColor from "@/assets/icons/providers/nova-color.svg";
 import NvidiaColor from "@/assets/icons/providers/nvidia-color.svg";
 import Openai from "@/assets/icons/providers/openai.svg";
 import QwenColor from "@/assets/icons/providers/qwen-color.svg";
@@ -35,6 +36,7 @@ export const PROVIDER_LOGOS: Readonly<Record<string, ProviderLogoComponent>> = {
   "microsoft-color": MicrosoftColor,
   "minimax-color": MinimaxColor,
   "mistral-color": MistralColor,
+  "nova-color": NovaColor,
   "nvidia-color": NvidiaColor,
   openai: Openai,
   "qwen-color": QwenColor,

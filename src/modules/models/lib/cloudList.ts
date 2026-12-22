@@ -104,7 +104,7 @@ export function highlightName(name: string, query: string): NameSegment[] {
 export interface CloudList {
   // Everything the endpoints returned, in the order the model list uses; the chips count over this.
   all: CloudEntry[];
-  // The model in use, its own row on top while no filter or search narrows the list; it is then in neither list below.
+  // The model in use, its own row on top whenever it matches the filters and the search; it is in neither list below.
   inUse: CloudEntry | null;
   suggested: CloudEntry[];
   // Every other model, in ollama.com's Popular order: the More models section.
@@ -122,13 +122,12 @@ interface BuildCloudListInput {
 }
 
 // Suggested keeps Ollama's order, the rest ollama.com's Popular order (unranked last). The model in use is never repeated
-// under its own row; once a filter or a search narrows the list it is back in its list, where the check marks it.
+// under its own row, so no row needs a check; a filter or a search keeps that row only while the model in use matches.
 export function buildCloudList({ models, details, filters, query, inUseName }: BuildCloudListInput): CloudList {
   const all = models.map((m) => describeCloudModel(m, details.get(m.name)));
   const kept = all.filter((e) => filters.every((f) => matchesFilter(e, f)) && matchesQuery(e.model.name, query));
-  const isNarrowed = filters.length > 0 || query.trim() !== "";
   const inUseKey = inUseName === undefined ? undefined : normalizeModelName(inUseName);
-  const inUse = isNarrowed ? null : (all.find((e) => normalizeModelName(e.model.name) === inUseKey) ?? null);
+  const inUse = kept.find((e) => normalizeModelName(e.model.name) === inUseKey) ?? null;
   const listed = kept.filter((e) => e !== inUse);
   const suggested = listed.filter((e) => e.model.isRecommended === true);
   const rest = listed
