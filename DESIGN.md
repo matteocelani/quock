@@ -26,7 +26,7 @@ beats a custom one. Restraint over decoration.
   Dark (0.2 in Light).
 
 **Structure**
-- Header: Chats orb · model pill · [More | New chat]; on an empty chat with an empty composer, a profile orb in place of the capsule unless a tiled sidebar shows the profile row. Settings opens from the profile row in the drawer or sidebar, or from that orb
+- Header: Chats orb · model pill · [More | New chat]; on a new chat until its first message is sent (a draft or attachment included), a profile orb in place of the capsule, on every layout, tiled sidebar included. Settings opens from the profile row in the drawer or sidebar, or from that orb
   (Mac: also Quock › Settings… ⌘,).
 - Messages: reading column 672 max, user bubble 300 max on iPhone (every frame draws it), 480 on regular width (Mac 370). Margins 16 compact, 20 regular.
 - Actions under messages are **icons only**. Reply: Copy · Retry · Branch · Share, with a versions pager. User: Copy ·
