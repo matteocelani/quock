@@ -41,7 +41,7 @@ export const toggleSpring: WithSpringConfig = {
 };
 
 const SURFACE_SPRING = { damping: 22, stiffness: 220, mass: 0.6 } as const;
-// Sheet/Toast entrance spring — moderate settle so content doesn't bounce visibly.
+// Surface entrance spring (menus, dialogs, panels) — moderate settle so content doesn't bounce visibly.
 export const surfaceSpring: WithSpringConfig = SURFACE_SPRING;
 // A list row changing place (pinned to the top, or back) settles on the same spring a surface enters with.
 export const surfaceLayoutTransition = LinearTransition.springify()
@@ -50,6 +50,7 @@ export const surfaceLayoutTransition = LinearTransition.springify()
   .mass(SURFACE_SPRING.mass);
 
 // Glass under a finger: quick and a little springy (omega 16, damping ratio 0.6), as the system glass answers a press.
+// A landing toast takes it too, so it swells once, like a press nobody made.
 export const glassPressSpring: WithSpringConfig = {
   stiffness: 256,
   damping: 19.2,

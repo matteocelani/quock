@@ -25,7 +25,8 @@ export const toast = {
   },
   // Keeps the pill below the FloatingHeader orb row.
   topOffset: 8,
-  slideDistance: 12,
+  // A toast comes up out of its own place from this size; the press spring carries it a few points past full size.
+  arriveScale: 0.85,
   swipeDismissDistance: 24,
 } as const;
 

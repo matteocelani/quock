@@ -157,9 +157,9 @@
         "$type": "number",
         "$value": 8
       },
-      "slideDistance": {
+      "arriveScale": {
         "$type": "number",
-        "$value": 12
+        "$value": 0.85
       },
       "swipeDismissDistance": {
         "$type": "number",
