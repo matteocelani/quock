@@ -66,17 +66,21 @@ const FRAME_PREFS = {
   isOnDeviceOnly: false,
 };
 
-function Root({ sample }: { sample?: Partial<SettingsSample> }): React.ReactElement {
+interface SampleProps {
+  sample?: Partial<SettingsSample>;
+}
+
+function Root({ sample }: SampleProps): React.ReactElement {
   useStoreOverride(FRAME_PREFS);
   return <SettingsRoot sample={{ ...ROOT, ...sample }} />;
 }
 
-function Memory({ sample }: { sample?: Partial<SettingsSample> }): React.ReactElement {
+function Memory({ sample }: SampleProps): React.ReactElement {
   useStoreOverride(FRAME_PREFS);
   return <MemoryView sample={{ ...ROOT, ...sample }} />;
 }
 
-function AiData({ sample }: { sample?: Partial<SettingsSample> }): React.ReactElement {
+function AiData({ sample }: SampleProps): React.ReactElement {
   useStoreOverride(FRAME_PREFS);
   return <AiDataView sample={{ ...ROOT, ...sample }} />;
 }

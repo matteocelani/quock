@@ -15,10 +15,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
-import type {
-  GlassOrbProps,
-  GlassVariant,
-} from "@/components/ui/glassOrbProps";
+import type { GlassOrbProps } from "@/components/ui/glassOrbProps";
 import { SystemGlassOrb } from "@/components/ui/SystemGlassOrb";
 import { isIOS as isOnIOS } from "@/lib/device/platform";
 import { isNativeGlassSupported } from "@/lib/native/NativeGlass";
@@ -31,8 +28,6 @@ import {
   opacity,
   shadow,
 } from "@/lib/design/tokens";
-
-export type { GlassOrbProps, GlassVariant };
 
 export function GlassOrb(props: GlassOrbProps): React.ReactElement | null {
   return isNativeGlassSupported ? (

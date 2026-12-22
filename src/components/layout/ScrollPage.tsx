@@ -17,6 +17,9 @@ import { componentLayout, zLayer } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 
+// One frame: the edge fades track every scroll frame.
+const SCROLL_THROTTLE_MS = 16;
+
 // "bar" is a pushed page's frosted band under the nav row; "fade" washes the page colour over the status bar.
 export type ScrollPageTopEdge = "bar" | "fade" | "none";
 
@@ -128,7 +131,7 @@ export function ScrollPage({
       <Animated.ScrollView
         ref={scrollRef}
         onScroll={onScroll}
-        scrollEventThrottle={16}
+        scrollEventThrottle={SCROLL_THROTTLE_MS}
         onLayout={(event): void => {
           viewportHeight.value = event.nativeEvent.layout.height;
         }}
@@ -185,7 +188,7 @@ export function ScrollPage({
       )}
       {hasFooter ? (
         <View
-          style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}
+          className="absolute inset-x-0 bottom-0"
           onLayout={(event): void => setFooterHeight(event.nativeEvent.layout.height)}
         >
           {footer}

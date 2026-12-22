@@ -11,12 +11,12 @@ import React, {
 } from "react";
 import { LinearGradient } from "expo-linear-gradient";
 import { ScrollView, StyleSheet, View } from "react-native";
+import Check from "lucide-react-native/icons/check";
+import Copy from "lucide-react-native/icons/copy";
 import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { withAlpha } from "@/lib/design/color";
 import { componentLayout, timingsNamed } from "@/lib/design/tokens";
-import Check from "lucide-react-native/icons/check";
-import Copy from "lucide-react-native/icons/copy";
 import { highlightCode } from "@/lib/markdown/highlight";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
@@ -68,7 +68,7 @@ export function CodeBlock({
         resetTimerRef.current = null;
       }, timingsNamed.copyFeedback);
     } catch (err: unknown) {
-      console.error("CodeBlock: clipboard write failed", err);
+      console.warn("CodeBlock: clipboard write failed", err);
     }
   }, [children]);
   return (

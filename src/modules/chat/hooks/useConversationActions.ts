@@ -108,7 +108,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
     (assistantMessageId: MessageId, options?: RewriteOptions): void => {
       if (isBusy()) return;
       void retry(assistantMessageId, options).catch((err: unknown) => {
-        console.error("useConversationActions: retry failed", err);
+        console.warn("useConversationActions: retry failed", err);
         toast(retryFailedToast((): void => void retry(assistantMessageId, options).catch(warnRetry)));
       });
     },

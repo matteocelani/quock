@@ -238,13 +238,13 @@ function FirstRunHome({
   );
 }
 
+interface SystemSignInProps {
+  isEphemeral: boolean;
+}
+
 // iOS draws the sign-in alert and the web sheet itself, so these previews raise the real ones over Consent: an
 // ephemeral session skips straight to the sheet (ollama.com's own page), a shared one asks first.
-function SystemSignIn({
-  isEphemeral,
-}: {
-  isEphemeral: boolean;
-}): React.ReactElement {
+function SystemSignIn({ isEphemeral }: SystemSignInProps): React.ReactElement {
   React.useEffect(() => {
     // iOS refuses a new session while the previous preview's one is still going away.
     const timer = setTimeout(() => {

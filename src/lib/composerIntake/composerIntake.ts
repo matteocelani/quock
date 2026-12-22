@@ -1,6 +1,5 @@
-// Images arriving at the composer from outside the field: Paste in its edit menu and a drag from another app, plus the
-// app's hardware-keyboard shortcuts. The native half is modules/composer-intake (iOS); where it is not built the module is
-// null and none of it ever happens.
+// Images reaching the composer from outside the field (Paste, a drag from another app) and hardware-keyboard shortcuts.
+// Native half: modules/composer-intake (iOS); where it is not built the module is null and nothing fires.
 
 import { requireOptionalNativeModule } from "expo";
 

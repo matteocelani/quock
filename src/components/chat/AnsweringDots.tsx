@@ -39,10 +39,8 @@ function Dot({ phase, index, color, isStill }: DotProps): React.ReactElement {
   });
   return (
     <Animated.View
-      style={[
-        { width: LAYOUT.answeringDot, height: LAYOUT.answeringDot, borderRadius: LAYOUT.answeringDot / 2, backgroundColor: color },
-        style,
-      ]}
+      className="rounded-full"
+      style={[{ width: LAYOUT.answeringDot, height: LAYOUT.answeringDot, backgroundColor: color }, style]}
     />
   );
 }

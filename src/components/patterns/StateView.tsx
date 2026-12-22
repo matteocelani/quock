@@ -105,7 +105,13 @@ const TITLE_VARIANT: Record<StateLayout, TextVariant> = { screen: "title3", draw
 const MESSAGE_VARIANT: Record<StateLayout, TextVariant> = { screen: "body", drawer: "subhead", sheet: "subhead", inline: "subhead" };
 const LONE_MESSAGE_VARIANT: Record<StateLayout, TextVariant> = { screen: "body", drawer: "body", sheet: "subhead", inline: "footnote" };
 
-function StateTile({ layout, icon, metrics }: { layout: StateLayout; icon: LucideIcon; metrics: StateMetrics }): React.ReactElement {
+interface StateTileProps {
+  layout: StateLayout;
+  icon: LucideIcon;
+  metrics: StateMetrics;
+}
+
+function StateTile({ layout, icon, metrics }: StateTileProps): React.ReactElement {
   const glyph = <Icon icon={icon} size={metrics.icon} stroke="medium" tone="muted" />;
   if (layout === "screen") {
     return (
@@ -124,7 +130,12 @@ function StateTile({ layout, icon, metrics }: { layout: StateLayout; icon: Lucid
   );
 }
 
-function StateButton({ layout, action }: { layout: StateLayout; action: StateAction }): React.ReactElement {
+interface StateButtonProps {
+  layout: StateLayout;
+  action: StateAction;
+}
+
+function StateButton({ layout, action }: StateButtonProps): React.ReactElement {
   const variant = action.variant ?? "primary";
   const shared = { variant, onPress: action.onPress, testID: action.testID, ...(action.icon ? { icon: action.icon } : {}) };
   if (layout === "screen") {

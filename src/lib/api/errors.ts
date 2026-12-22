@@ -1,5 +1,7 @@
 import type { MessageErrorCode } from "@/lib/db/types";
 
+const MS_PER_SECOND = 1000;
+
 // Hook layer keys off `instanceof` here so React components never need try/catch (see 11.1/11.2).
 export type CloudErrorCode =
   | "quota_exceeded"
@@ -137,5 +139,5 @@ export function deriveMessageErrorCode(err: unknown): MessageErrorCode {
 export function resetAtFromError(err: unknown, now: number): number | null {
   if (!(err instanceof CloudAPIError)) return null;
   if (err.retryAfter === undefined || err.retryAfter <= 0) return null;
-  return now + err.retryAfter * 1000;
+  return now + err.retryAfter * MS_PER_SECOND;
 }

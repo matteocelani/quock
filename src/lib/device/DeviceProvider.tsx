@@ -44,14 +44,16 @@ export function DeviceProvider({
   );
 }
 
+interface SimulatedDeviceProviderProps {
+  input: LayoutInput;
+  children: React.ReactNode;
+}
+
 // Lays its subtree out as another device, so a dev preview can draw an iPad, Duo or Mac frame on any simulator.
 export function SimulatedDeviceProvider({
   input,
   children,
-}: {
-  input: LayoutInput;
-  children: React.ReactNode;
-}): React.ReactElement {
+}: SimulatedDeviceProviderProps): React.ReactElement {
   const spec = React.useMemo(() => resolveLayout(input), [input]);
   return (
     <DeviceContext.Provider value={spec}>{children}</DeviceContext.Provider>

@@ -3,7 +3,7 @@
 
 import { BlurView } from "expo-blur";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { BackHandler, StyleSheet, View } from "react-native";
+import { BackHandler, Platform, StyleSheet, View } from "react-native";
 import Animated, {
   cancelAnimation,
   runOnJS,
@@ -162,7 +162,10 @@ export function MenuLayer({ isOpen, isModal = false, onClose, onClosed, testID, 
       testID={testID}
     >
       <Backdrop tone="clear" progress={progress} onPress={onClose} accessibilityLabel="Close menu">
-        {backdrop === "none" ? null : (
+        {backdrop === "none" ? null : Platform.OS !== "ios" ? (
+          // Android's blur fallback is a flat tint, so the washes tuned beside a blur give way to one blur-free scrim.
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} />
+        ) : (
           <View pointerEvents="none" style={StyleSheet.absoluteFill}>
             <BlurView intensity={M.backdropBlur} tint="default" style={StyleSheet.absoluteFill} />
             {backdrop === "dimOverSheet" ? (

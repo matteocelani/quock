@@ -122,7 +122,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
   const needle = query.trim();
   // A query steps the tabs aside: it searches this phone and the cloud together.
   const isSearching = needle !== "" && isOnDeviceEnabled && !isLibrary;
-  const showsCloud = tab === "cloud" || isSearching || !isOnDeviceEnabled;
+  const isCloudShown = tab === "cloud" || isSearching || !isOnDeviceEnabled;
   const isCloudBlocked = !cloud.isSignedIn || cloud.status !== "ready" || cloud.list.all.length === 0;
   const title = isLibrary ? "Get More Models" : isDefaultMode ? "Default Model" : "Model";
   // The models this phone holds or is fetching. Apple Intelligence belongs to iOS: it counts only on a phone that
@@ -221,8 +221,8 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
   );
 
   // A state (offline, could not load, no models) sits centred in the room above the home indicator.
-  const isCentredState = !isLibrary && !isSearching && showsCloud && isCloudBlocked && cloud.status !== "loading";
-  const body = isLibrary ? libraryBody : isSearching ? searchBody : showsCloud ? cloudBody : localBody;
+  const isCentredState = !isLibrary && !isSearching && isCloudShown && isCloudBlocked && cloud.status !== "loading";
+  const body = isLibrary ? libraryBody : isSearching ? searchBody : isCloudShown ? cloudBody : localBody;
 
   const controls = isLibrary ? (
     <SearchInput value={props.libraryQuery} onChangeText={props.onLibraryQueryChange} placeholder="Search the Ollama library" testID="model-library-search" />
@@ -235,8 +235,8 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
       cloudCount={hasNoCount ? null : cloud.list.all.length}
       query={query}
       onQueryChange={props.onQueryChange}
-      isSearchDisabled={showsCloud && isCloudBlocked && !isSearching}
-      focusesSearch={props.focusesSearch === true}
+      isSearchDisabled={isCloudShown && isCloudBlocked && !isSearching}
+      shouldFocusSearch={props.focusesSearch === true}
       hasFilters={(tab === "cloud" || isSearching || !isOnDeviceEnabled) && !isCloudBlocked}
       filters={cloud.filters}
       counts={filterCounts(cloud.list.all)}
@@ -254,7 +254,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
       isScrimBlurred={false}
       overlays={
         <>
-          <ChipMenu menu={props.menuOverride ?? chipMenu.menu} onDismiss={chipMenu.close} />
+          <ChipMenu menu={props.menuOverride ?? chipMenu.menu} onDismiss={chipMenu.close} originRef={chipMenu.originRef} />
           <PickerDialogs dialog={dialog} onConfirm={props.onDialogConfirm} onDismiss={props.onDialogDismiss} />
         </>
       }

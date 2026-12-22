@@ -1,6 +1,5 @@
-// Hand-written patterns counted per file (ARCHITECTURE.md › Guards). After a fix, a move or a merge: `node scripts/check-ledger.cjs --write`.
-// A count may only fall: a rise fails, a fall must be written down, and --write refuses any file whose count rises,
-// even when the rule's total falls (a moved file is named with `--move old=new`).
+// Hand-written patterns counted per file (ARCHITECTURE.md › Guards); after a fix, move or merge run `node scripts/check-ledger.cjs --write`.
+// A count may only fall: a rise fails, a fall must be written down, and --write refuses a per-file rise (name moves with `--move old=new`).
 const path = require("node:path");
 const fs = require("node:fs");
 const { ROOT, ts, listSourceFiles, readSource, parse, lineOf, isTestFile, readLedger, readMoves, writeLedger } = require("./guard-files.cjs");

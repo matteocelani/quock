@@ -26,6 +26,8 @@ export function PillToggle({ icon: Icon, label, isOn, onPress, testID, accessibi
   const isLarge = useIsLargeText();
   const regular = componentLayout.pillToggle;
   const layout = isLarge ? { ...regular, ...regular.ax } : regular;
+  // The off outline counts inside the pill's height, as the frames draw it.
+  const stroke = componentLayout.listSection.stroke;
   return (
     <Pressable
       onPress={onPress}
@@ -36,7 +38,7 @@ export function PillToggle({ icon: Icon, label, isOn, onPress, testID, accessibi
       className="rounded-full"
       style={{
         backgroundColor: isOn ? withAlpha(colors.primary, opacity.pillToggleWash) : "transparent",
-        borderWidth: isOn ? 0 : 1,
+        borderWidth: isOn ? 0 : stroke,
         borderColor: colors.separatorOpaque,
       }}
     >
@@ -44,7 +46,7 @@ export function PillToggle({ icon: Icon, label, isOn, onPress, testID, accessibi
       <View
         className="flex-row items-center"
         style={{
-          ...(isLarge ? { minHeight: isOn ? layout.height : layout.height - 2 } : { height: isOn ? layout.height : layout.height - 2 }),
+          ...(isLarge ? { minHeight: isOn ? layout.height : layout.height - 2 * stroke } : { height: isOn ? layout.height : layout.height - 2 * stroke }),
           paddingLeft: isOn ? layout.padLeftOn : layout.padLeftOff,
           paddingRight: layout.padRight,
           gap: layout.gap,

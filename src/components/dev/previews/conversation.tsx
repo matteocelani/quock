@@ -30,6 +30,8 @@ import { COMPLETION_CAPABILITY, THINKING_CAPABILITY } from "@/modules/models/con
 import { useOnDevicePreparingStore } from "@/modules/models/stores/onDevicePreparing.store";
 
 const NOW = 1_800_000_000_000;
+// Room under the hand-laid rows so the last one scrolls clear of the composer drawn over them.
+const OPEN_THINKING_BOTTOM_PAD = 220;
 const noop = (): void => undefined;
 
 interface TurnSpec {
@@ -106,13 +108,17 @@ interface LiveSpec {
   preparing?: string;
 }
 
+interface ChildrenProps {
+  children: React.ReactNode;
+}
+
 // Sets a dev-only module flag before the screen's first render; PreviewHost clears it when the next preview mounts.
-function OnDevicePhone({ children }: { children: React.ReactNode }): React.ReactElement {
+function OnDevicePhone({ children }: ChildrenProps): React.ReactElement {
   usePreviewFlag("onDeviceSupport", true);
   return <>{children}</>;
 }
 
-function ScrolledUp({ children }: { children: React.ReactNode }): React.ReactElement {
+function ScrolledUp({ children }: ChildrenProps): React.ReactElement {
   usePreviewFlag("offerJump", true);
   return <>{children}</>;
 }
@@ -210,7 +216,7 @@ function OpenThinkingFrame(props: OpenThinkingFrameProps): React.ReactElement {
       <ScrollView
         contentContainerStyle={{
           paddingTop: insets.top + componentLayout.floatingHeader.orbHeight + componentLayout.thread.topGap,
-          paddingBottom: 220,
+          paddingBottom: OPEN_THINKING_BOTTOM_PAD,
         }}
       >
         {rows.map((row) =>

@@ -19,6 +19,8 @@ export const CLOUD_FILTERS: readonly CloudFilter[] = ["vision", "context", "usag
 // "1M context" means a window of a million tokens or more; "Lower usage" the two lower steps of the meter.
 export const LONG_CONTEXT_TOKENS = 1_000_000;
 export const LOWER_USAGE_MAX_TIER: UsageTier = 2;
+const BINARY_UNIT = 1024;
+const DECIMAL_UNIT = 1000;
 
 export interface ModelDetailsLike {
   capabilities: readonly string[];
@@ -58,8 +60,8 @@ export function describeCloudModel(model: CloudModel, details: ModelDetailsLike 
 
 // "1M", "256K", "128K": binary windows (a multiple of 1024) read in 1024s, as ollama.com prints them; anything else in 1000s.
 export function formatContext(tokens: number): string {
-  const isBinary = tokens % 1024 === 0;
-  const unit = isBinary ? 1024 : 1000;
+  const isBinary = tokens % BINARY_UNIT === 0;
+  const unit = isBinary ? BINARY_UNIT : DECIMAL_UNIT;
   const thousands = tokens / unit;
   if (thousands < unit) return `${Math.round(thousands)}K`;
   const millions = thousands / unit;

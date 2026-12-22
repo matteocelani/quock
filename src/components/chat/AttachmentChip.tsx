@@ -1,6 +1,5 @@
-// One attachment: a photo tile or a file row. In the composer strip it carries a remove x and, when bad, a red border, an
-// alert badge and one reason; while a photo is prepared it shows a ring instead of the x. In a sent message it is the
-// plain, smaller tile, and a photo opens the full-screen viewer.
+// One attachment: a photo tile or a file row; in the composer it carries remove, a red border and a reason when bad,
+// a ring while a photo is prepared. Sent, it is the plain smaller tile and a photo opens the viewer.
 
 import { Image } from "expo-image";
 import React, { useEffect, useMemo } from "react";
@@ -21,7 +20,7 @@ import { Pressable } from "@/components/ui/Pressable";
 import { Tag } from "@/components/ui/Tag";
 import { Text, type TextCap } from "@/components/ui/Text";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
-import { boxShadow, componentLayout, motion } from "@/lib/design/tokens";
+import { boxShadow, componentLayout, motion, size, timings } from "@/lib/design/tokens";
 import { baseAnimationDurationMs, surfaceSpring } from "@/lib/design/motion";
 import { ATTACHMENT_CHIP_SLIDE_DISTANCE } from "@/modules/chat/constants";
 import { fileLabel } from "@/modules/chat/lib/attachmentLabel";
@@ -57,7 +56,19 @@ export interface AttachmentChipProps {
   isTextTrimmed?: boolean;
 }
 
-function AlertBadge({ haloColor }: { haloColor: string }): React.ReactElement {
+interface AlertBadgeProps {
+  haloColor: string;
+}
+
+interface RemoveButtonProps {
+  onPress: () => void;
+}
+
+interface TrimTagProps {
+  trim: PdfTrim;
+}
+
+function AlertBadge({ haloColor }: AlertBadgeProps): React.ReactElement {
   const colors = useThemeColors();
   const size = STRIP.badge;
   return (
@@ -77,7 +88,7 @@ function AlertBadge({ haloColor }: { haloColor: string }): React.ReactElement {
   );
 }
 
-function RemoveButton({ onPress }: { onPress: () => void }): React.ReactElement {
+function RemoveButton({ onPress }: RemoveButtonProps): React.ReactElement {
   const { resolved } = useTheme();
   // The remove x has no blur of its own: eight of them in a strip would be eight live blurs for a 28pt dot.
   return (
@@ -99,7 +110,7 @@ function RemoveButton({ onPress }: { onPress: () => void }): React.ReactElement 
   );
 }
 
-function TrimTag({ trim }: { trim: PdfTrim }): React.ReactElement {
+function TrimTag({ trim }: TrimTagProps): React.ReactElement {
   return (
     <HStack gap={STRIP.metaGap} isWrapping>
       <Tag variant="outline" label={`First ${trim.readPages} pages`} />
@@ -171,7 +182,7 @@ export function AttachmentChip({
         className="overflow-hidden"
         style={[{ width: tile, height: tile, borderRadius: tileRadius, backgroundColor: colors.fillSecondary }, borderStyle]}
       >
-        <Image source={imageSource} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={120} />
+        <Image source={imageSource} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={timings.fast} />
         {isPreparing ? (
           <View className="absolute inset-0 items-center justify-center" style={{ backgroundColor: colors.scrim }}>
             <Pressable
@@ -179,7 +190,7 @@ export function AttachmentChip({
               isDisabled={onCancel === undefined}
               accessibilityLabel="Cancel preparing photo"
               scale={motion.scalePressXTight}
-              hitSlop={2}
+              hitSlop={(size.hitTargetMin - STRIP.ringSize) / 2}
             >
               <AttachmentRing {...(progress !== undefined ? { progress } : {})} />
             </Pressable>
@@ -199,7 +210,8 @@ export function AttachmentChip({
     );
     return (
       <Animated.View
-        style={[{ width: isInvalid && !isSent ? STRIP.invalidPhotoWidth : tile, alignItems: "center", gap: STRIP.reasonGap }, animatedStyle]}
+        className="items-center"
+        style={[{ width: isInvalid && !isSent ? STRIP.invalidPhotoWidth : tile, gap: STRIP.reasonGap }, animatedStyle]}
       >
         {onOpen !== undefined ? (
           <Pressable onPress={onOpen} hasHaptic={false} accessibilityLabel={`Open ${filename}`}>
@@ -216,7 +228,7 @@ export function AttachmentChip({
   const label = fileLabel(filename, sizeBytes ?? 0);
   const FileIcon = isInvalid && isUnreadable ? FileX : FileText;
   return (
-    <Animated.View style={[{ alignItems: "center", gap: STRIP.reasonGap }, animatedStyle]}>
+    <Animated.View className="items-center" style={[{ gap: STRIP.reasonGap }, animatedStyle]}>
       <HStack
         gap={FILE.gap}
         className="bg-fill-tertiary"

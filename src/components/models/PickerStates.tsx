@@ -86,7 +86,10 @@ export function noCloudModelsState(onUseLocal: UseLocal): StateContent {
 }
 
 // One quiet line above the list, no card: used when the model in use was removed.
-export function PickerNotice({ text }: { text: string }): React.ReactElement {
+interface PickerNoticeProps {
+  text: string;
+}
+export function PickerNotice({ text }: PickerNoticeProps): React.ReactElement {
   return (
     <View style={{ paddingHorizontal: MP.notice.padX }}>
       <InlineNote icon={Info} text={text} gap={MP.notice.gap} isFilling />

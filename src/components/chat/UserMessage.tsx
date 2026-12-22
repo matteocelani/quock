@@ -98,13 +98,13 @@ function UserMessageImpl({
   // Edit rewrites the turns a running reply is still writing, so its icon rests at the unavailable tier until it lands.
   const isChatBusy = useStreamingStore((s) => s.streamingChatIds.has(message.chatId));
   // A long message folds to its first lines, judged by the lines it really takes; the fold is per row, never persisted.
-  const mayFold =
+  const canFold =
     message.content.length > USER_MESSAGE_FOLD_MIN_CHARS || message.content.split("\n").length > USER_MESSAGE_COLLAPSED_LINES;
   const [lineCount, setLineCount] = useState<number>(0);
   const handleMeasure = useCallback((e: NativeSyntheticEvent<TextLayoutEventData>): void => {
     setLineCount(e.nativeEvent.lines.length);
   }, []);
-  const isLong = mayFold && lineCount > USER_MESSAGE_COLLAPSED_LINES;
+  const isLong = canFold && lineCount > USER_MESSAGE_COLLAPSED_LINES;
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
   const isFolded = isLong && !isExpanded;
   // Gate the entrance to the just-sent turn so recycled cells don't re-fire when scrolling.
@@ -178,7 +178,7 @@ function UserMessageImpl({
       ) : null}
       <MessageBubble role="user" isEditing={isEditing} menu={bubbleMenu}>
         <View>
-          {mayFold ? (
+          {canFold ? (
             // An unseen copy at the bubble's width counts the lines, so the cut lands only where text is really hidden.
             <Text
               className="absolute left-0 right-0 top-0 opacity-0"

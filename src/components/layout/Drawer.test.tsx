@@ -78,14 +78,14 @@ type PanEndEvent = Parameters<NonNullable<PanGesture["handlers"]["onEnd"]>>[0];
 
 // Records the hardware-back listeners the drawer adds and removes, the way Android dispatches them: newest first.
 function trackBack(): { press: () => boolean; count: () => number } {
-  const listeners: BackListener[] = [];
+  let listeners: BackListener[] = [];
   jest
     .spyOn(BackHandler, "addEventListener")
     .mockImplementation((_event, listener) => {
-      listeners.push(listener);
+      listeners = [...listeners, listener];
       return {
         remove: (): void => {
-          listeners.splice(listeners.indexOf(listener), 1);
+          listeners = listeners.filter((added) => added !== listener);
         },
       };
     });

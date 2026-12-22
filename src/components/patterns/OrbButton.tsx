@@ -1,5 +1,4 @@
-// The floating glass icon button: a 44pt Liquid Glass orb holding one glyph (back, open chats, scroll to latest). With a
-// label it is a quiet glass capsule, glyph and words in secondary ink (Choose a model to start). Glass belongs to
+// A 44pt Liquid Glass orb holding one glyph, or with a label a quiet glass capsule in secondary ink. Glass is for
 // controls over scrolling content only; a control on a card takes IconButton.
 
 import { type LucideIcon } from "lucide-react-native";

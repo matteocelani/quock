@@ -8,7 +8,8 @@ import { type LucideIcon } from "lucide-react-native";
 import ArrowUpRight from "lucide-react-native/icons/arrow-up-right";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import ChevronsUpDown from "lucide-react-native/icons/chevrons-up-down";
-import { RowFrame, type RowFrameSize } from "@/components/patterns/RowFrame";
+import { RowFrame } from "@/components/patterns/RowFrame";
+import type { RowFrameSize } from "@/components/patterns/rowFrameMetrics";
 import { RowSeparatorContext } from "@/components/patterns/Section";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
@@ -25,7 +26,6 @@ export type ListRowAccessory = "chevron" | "updown" | "external" | "none";
 
 const ROW_ICON_SIZE = 17;
 const ROW_ICON_SIZE_LARGE = 23;
-const ACCESSORY_SIZE = 18;
 
 export interface ListRowProps {
   // Lucide icon in the soft tile. Use `leading` for a brand glyph or a custom tile.
@@ -137,7 +137,7 @@ function ListRowImpl({
   const AccessoryIcon =
     accessory === "chevron" ? ChevronRight : accessory === "updown" ? ChevronsUpDown : accessory === "external" ? ArrowUpRight : null;
   const accessoryNode = AccessoryIcon ? (
-    <Icon icon={AccessoryIcon} size={ACCESSORY_SIZE} color={colors.labelTertiary} stroke="heavy" />
+    <Icon icon={AccessoryIcon} size="lg" color={colors.labelTertiary} stroke="heavy" />
   ) : null;
   const badge =
     value !== undefined && isValueBadge ? (

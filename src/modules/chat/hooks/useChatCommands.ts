@@ -1,5 +1,5 @@
-// The chat commands in one table. New Chat, Search Chats and Settings run the same from the header, the drawer, a
-// hardware keyboard and, later, the Mac menu bar; a chat's own commands name the items of its row and More menus.
+// The chat commands in one table. New Chat, Search Chats and Settings run the same from the header, the drawer and a
+// hardware keyboard; a chat's own commands name the items of its row and More menus.
 
 import { useRouter } from "expo-router";
 import { useCallback, useMemo } from "react";
@@ -17,21 +17,19 @@ export type ChatItemCommandId = "share" | "rename" | "pin" | "unpin" | "delete";
 
 export interface ChatCommandSpec {
   label: string;
-  // The hardware keyboard's chord, as a menu bar prints it.
-  shortcut?: string;
   isDestructive?: boolean;
 }
 
 export const CHAT_COMMANDS: Record<AppCommandId | ChatItemCommandId, ChatCommandSpec> = {
-  newChat: { label: "New Chat", shortcut: "⌘N" },
-  searchChats: { label: "Search Chats", shortcut: "⌘F" },
+  newChat: { label: "New Chat" },
+  searchChats: { label: "Search Chats" },
   openSettings: { label: "Settings…" },
   share: { label: "Share…" },
   rename: { label: "Rename…" },
   pin: { label: "Pin" },
   unpin: { label: "Unpin" },
   delete: { label: "Delete Chat", isDestructive: true },
-};
+} as const;
 
 export interface ChatCommands {
   newChat: () => void;

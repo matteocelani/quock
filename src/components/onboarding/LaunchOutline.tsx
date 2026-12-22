@@ -2,7 +2,7 @@
 // and while the sign-in check runs, so the app appears to fill in rather than switch screens.
 
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { boxShadow, componentLayout } from "@/lib/design/tokens";
 import {
@@ -42,9 +42,8 @@ export function LaunchOutline({
   return (
     <View className="flex-1" style={{ backgroundColor: colors.background }}>
       <View
-        className="flex-row items-center justify-between"
+        className="absolute flex-row items-center justify-between"
         style={{
-          position: "absolute",
           top: insets.top,
           left: HEADER.sidePad,
           right: HEADER.sidePad,
@@ -87,10 +86,10 @@ export function LaunchOutline({
         </View>
       </View>
       <View
+        className="absolute"
         style={[
           card,
           {
-            position: "absolute",
             left: CARD.sidePad,
             right: CARD.sidePad,
             bottom: insets.bottom + OUTLINE.cardBottomGap,
@@ -99,10 +98,7 @@ export function LaunchOutline({
           },
         ]}
       />
-      <View
-        className="items-center justify-center"
-        style={StyleSheet.absoluteFill}
-      >
+      <View className="absolute inset-0 items-center justify-center">
         {children}
       </View>
     </View>

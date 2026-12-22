@@ -28,6 +28,7 @@ import { Switch } from "@/components/ui/Switch";
 import { Text } from "@/components/ui/Text";
 import { anchorRelativeTo } from "@/lib/geometry/anchorRect";
 import { componentLayout } from "@/lib/design/tokens";
+import { space } from "@/lib/design/tokens/foundation";
 import { useTextScale } from "@/lib/device/textScale";
 import { signOutFailedToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
@@ -57,6 +58,7 @@ const THEME_LABELS: Record<ThemeMode, string> = {
 };
 const ANSWER_NOTIFICATION_FOOTNOTE = "Get notified when a reply finishes while Quock is in the background.";
 const NO_ANCHOR: AnchorRect = { top: 0, bottom: 0, left: 0, width: 0 };
+const PROFILE_PAD_TOP = space[6];
 // Where the Theme row sits in the design frame, for the menu of a sample (the frame grows the menu 13pt below its top).
 const SAMPLE_THEME_ANCHOR: AnchorRect = { top: 548, bottom: 600, left: 16, width: 370 };
 
@@ -167,7 +169,7 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
         testID="settings-profile"
         scale={1}
       >
-        <Stack align="center" gap={12} style={{ paddingTop: 6 }}>
+        <Stack align="center" gap={12} style={{ paddingTop: PROFILE_PAD_TOP }}>
           <Avatar isRaised size="lg" uri={sample ? undefined : user?.avatarurl} name={userName} />
           <Stack align="center" gap={2}>
             <Text

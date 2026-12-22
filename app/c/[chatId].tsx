@@ -6,7 +6,7 @@ import { View } from "react-native";
 import { ChatHome } from "@/components/chat/ChatHome";
 import { chatUnavailableState } from "@/components/chat/chatStates";
 import { StateView } from "@/components/patterns/StateView";
-import { asChatId, asMessageId } from "@/lib/types/ids";
+import { asChatId, asMessageId, type ChatId } from "@/lib/types/ids";
 import { useTrackOpenChat } from "@/modules/chat/hooks/useTrackOpenChat";
 import type { SearchHitTarget } from "@/modules/chat/types";
 
@@ -18,10 +18,9 @@ function parseHit(messageId: string | undefined, q: string | undefined): SearchH
 }
 
 // Split from the route so the tracking hook only runs once there is a real id.
-function OpenChat({ chatId, hit }: { chatId: string; hit: SearchHitTarget | undefined }): React.ReactElement {
-  const id = asChatId(chatId);
-  useTrackOpenChat(id);
-  return <ChatHome chatId={id} {...(hit !== undefined ? { highlight: hit } : {})} />;
+function OpenChat({ chatId, hit }: { chatId: ChatId; hit: SearchHitTarget | undefined }): React.ReactElement {
+  useTrackOpenChat(chatId);
+  return <ChatHome chatId={chatId} {...(hit !== undefined ? { highlight: hit } : {})} />;
 }
 
 export default function ChatRoute(): React.ReactElement {
@@ -34,5 +33,5 @@ export default function ChatRoute(): React.ReactElement {
       </View>
     );
   }
-  return <OpenChat chatId={chatId} hit={parseHit(messageId, q)} />;
+  return <OpenChat chatId={asChatId(chatId)} hit={parseHit(messageId, q)} />;
 }

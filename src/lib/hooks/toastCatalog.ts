@@ -1,5 +1,5 @@
 // design: 65-toasts.html#Toasts · catalog
-// The toasts that more than one place shows, worded as design/v2/65-toasts.html words them: failures read
+// The app's toast wording, as design/v2/65-toasts.html words it: failures read
 // "Couldn't {verb} {object}." with the reason in the body, and the action is a specific verb in Title Case.
 
 import * as Clipboard from "expo-clipboard";
@@ -249,6 +249,16 @@ export function copyFailedToast(onTryAgain: () => void): ToastOptions {
   return {
     title: "Couldn't copy the reply.",
     description: "The clipboard isn't available right now.",
+    tone: "error",
+    action: tryAgainAction(onTryAgain),
+  };
+}
+
+// Share whose transcript could not be read or whose share sheet would not open: nothing left the device.
+export function shareFailedToast(onTryAgain: () => void): ToastOptions {
+  return {
+    title: "Couldn't share the chat.",
+    description: "The share sheet isn't available right now.",
     tone: "error",
     action: tryAgainAction(onTryAgain),
   };

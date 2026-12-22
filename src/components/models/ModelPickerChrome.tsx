@@ -72,7 +72,7 @@ interface PickerControlsProps {
   query: string;
   onQueryChange: (query: string) => void;
   isSearchDisabled: boolean;
-  focusesSearch: boolean;
+  shouldFocusSearch: boolean;
   hasFilters: boolean;
   filters: readonly CloudFilter[];
   counts: Record<CloudFilter, number>;
@@ -97,7 +97,7 @@ export function PickerControls(props: PickerControlsProps): React.ReactElement {
         onChangeText={props.onQueryChange}
         placeholder="Search models"
         isDisabled={props.isSearchDisabled}
-        {...(props.focusesSearch ? { autoFocus: true } : {})}
+        {...(props.shouldFocusSearch ? { autoFocus: true } : {})}
         testID="model-search"
       />
       {props.hasFilters ? <FilterRow active={props.filters} counts={props.counts} onToggle={props.onToggleFilter} /> : null}

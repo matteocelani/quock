@@ -50,7 +50,27 @@ import { providerOf } from "@/modules/models/lib/catalog";
 
 const noop = (): void => undefined;
 
-function Board({ title, children }: { title: string; children: React.ReactNode }): React.ReactElement {
+interface BoardProps {
+  title: string;
+  children: React.ReactNode;
+}
+
+interface ItemProps {
+  note: string;
+  children: React.ReactNode;
+  width?: number;
+}
+
+interface RaisedProps {
+  children: React.ReactNode;
+  width?: number;
+}
+
+interface DialogProps {
+  isStacked: boolean;
+}
+
+function Board({ title, children }: BoardProps): React.ReactElement {
   const insets = useSafeAreaInsets();
   return (
     <ScrollView className="flex-1 bg-background" contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 60, gap: 28 }}>
@@ -60,7 +80,7 @@ function Board({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function Group({ title, children }: { title: string; children: React.ReactNode }): React.ReactElement {
+function Group({ title, children }: BoardProps): React.ReactElement {
   return (
     <View style={{ gap: 16 }}>
       <Text className="font-sans font-semibold text-headline text-foreground">{title}</Text>
@@ -71,7 +91,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function Item({ note, children, width }: { note: string; children: React.ReactNode; width?: number }): React.ReactElement {
+function Item({ note, children, width }: ItemProps): React.ReactElement {
   return (
     <View className="items-start" style={{ gap: 12, width }}>
       {children}
@@ -81,7 +101,7 @@ function Item({ note, children, width }: { note: string; children: React.ReactNo
 }
 
 // A raised layer (sheet, drawer) the size the board stages it at.
-function Raised({ children, width = 370 }: { children: React.ReactNode; width?: number }): React.ReactElement {
+function Raised({ children, width = 370 }: RaisedProps): React.ReactElement {
   return (
     <View className="bg-surface-raised overflow-hidden" style={{ width, borderRadius: 34, paddingVertical: 14, gap: 14 }}>
       {children}
@@ -448,7 +468,7 @@ function SheetsAndAlerts(): React.ReactElement {
   );
 }
 
-function Dialog({ isStacked }: { isStacked: boolean }): React.ReactElement {
+function Dialog({ isStacked }: DialogProps): React.ReactElement {
   return (
     <View className="flex-1 bg-background">
       {isStacked ? (

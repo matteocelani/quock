@@ -27,6 +27,7 @@ import { ToastCapsule } from "@/components/patterns/Toast";
 import { ChatHeader } from "@/components/chat/ChatHeader";
 import { AppShell } from "@/components/layout/AppShell";
 import { GlassOrb } from "@/components/ui/GlassOrb";
+import { Stack } from "@/components/ui/Stack";
 import { Menu, MenuBar, type MenuSection } from "@/components/patterns/Menu";
 import type { ChatSummary, DbAttachment, DbChat, DbMessage, DbMessageSource, MessageRole, MessageStatus } from "@/lib/db/types";
 import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
@@ -62,6 +63,7 @@ import { useShellStoreApi } from "@/lib/stores/shell.store";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { asAttachmentId, asChatId, asMessageId, type ChatId, type MessageId } from "@/lib/types/ids";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
+import { describePageCuts, describePickFailures, type PickFailure } from "@/modules/chat/lib/sendHelpers";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import type { CloudModel } from "@/modules/models/api/models";
 
@@ -182,7 +184,7 @@ function extrasOf(turns: readonly Turn[]): Map<MessageId, MessageExtras> {
 interface ChatFrameProps {
   name: string;
   turns: readonly Turn[];
-  withPdf?: boolean;
+  hasPdf?: boolean;
   // A reply still coming: the composer shows Stop and the pending turn its Thinking line.
   isStreaming?: boolean;
   // Text that came back into the composer after a failed send.
@@ -198,7 +200,7 @@ interface ChatFrameProps {
 function ChatFrame({
   name,
   turns,
-  withPdf = false,
+  hasPdf = false,
   isStreaming = false,
   draft,
   isAtStart = false,
@@ -211,7 +213,7 @@ function ChatFrame({
     const data: UseChatData = {
       chat: chatOf(chatId),
       messages: turns.map((turn, i) => messageOf(chatId, i + 1, turn)),
-      attachmentsByMessage: new Map(withPdf ? [[asMessageId(1), [pdfOf(1)]]] : []),
+      attachmentsByMessage: new Map(hasPdf ?[[asMessageId(1), [pdfOf(1)]]] : []),
     };
     queryClient.setQueryData(queryKeys.chat(chatId), data);
     queryClient.setQueryData(queryKeys.messageExtras(chatId), extrasOf(turns));
@@ -238,8 +240,12 @@ function ChatFrame({
   );
 }
 
+interface HeldToastProps {
+  options: ToastOptions;
+}
+
 // Holds a toast on screen for the frame: the store would otherwise dismiss it after its own 3 to 6 seconds.
-function HeldToast({ options }: { options: ToastOptions }): null {
+function HeldToast({ options }: HeldToastProps): null {
   const toast = useToast();
   useEffect(() => {
     toast({ ...options, duration: HOLD_MS });
@@ -247,8 +253,13 @@ function HeldToast({ options }: { options: ToastOptions }): null {
   return null;
 }
 
+interface WithToastProps {
+  base: string;
+  options: ToastOptions;
+}
+
 // Another lane's frame with this frame's toast over it, so the page behind follows that screen as it is fixed.
-function WithToast({ base, options }: { base: string; options: ToastOptions }): React.ReactElement {
+function WithToast({ base, options }: WithToastProps): React.ReactElement {
   const all = { ...homePreviews, ...settingsPreviews, ...onboardingPreviews };
   const render = all[base];
   return (
@@ -260,6 +271,7 @@ function WithToast({ base, options }: { base: string; options: ToastOptions }): 
 }
 
 const DAY = 86_400_000;
+const MINUTE = 60_000;
 const OPEN_CHAT = asChatId("drawer-kyoto");
 const ANSWERING_CHAT = asChatId("drawer-rice");
 const DRAWER_CHATS: readonly [string, number, Partial<ChatSummary>?][] = [
@@ -289,7 +301,7 @@ function drawerChats(): ChatSummary[] {
     id: i === 2 ? OPEN_CHAT : i === 3 ? ANSWERING_CHAT : asChatId(`drawer-${i}`),
     title,
     excerpt: title,
-    updatedAt: now - ageDays * DAY - (i + 1) * 60_000,
+    updatedAt: now - ageDays * DAY - (i + 1) * MINUTE,
     sizeBytes: 0,
     isPinned: false,
     isUnread: false,
@@ -359,8 +371,17 @@ const TOAST_CAMERA = cameraDeniedToast();
 const TOAST_NOTIFY_OFF = notificationsDeniedToast();
 const TOAST_ASK = notifyAskToast("Cherry blossoms in Kyoto", noop);
 
-// The catalogue frame, built from the same builders the app calls; only the per-file warnings are worded in place.
+// The catalogue frame, built from the same builders the app calls; only the OCR warnings and the page-cut title, which
+// useSendMessage words inline, are worded in place.
 const W = "warning" as const;
+const PAGES_LEFT_OUT = "Some pages were left out";
+
+function pickFailureToast(failures: readonly PickFailure[]): ToastOptions {
+  const notice = describePickFailures(failures);
+  if (notice === null) throw new Error("A pick-failure toast needs at least one failure");
+  return notice;
+}
+
 const CATALOG: Record<string, readonly ToastOptions[]> = {
   Auth: [sessionExpiredToast(), signOutFailedToast(noop)],
   Chat: [
@@ -377,15 +398,19 @@ const CATALOG: Record<string, readonly ToastOptions[]> = {
     attachLimitToast("images", 8),
     attachLimitToast("files", 8),
     partialAttachToast(2, 5, true, 8),
-    { tone: W, title: "Couldn't read lease-2026.pdf.", description: "It's password protected. Your message was sent without it." },
-    { tone: W, title: "Couldn't read invoice.pdf.", description: "It's damaged, or not really a PDF. Your message was sent without it." },
-    { tone: W, title: "Couldn't save notes.txt.", description: "Your message was sent without it." },
-    { tone: W, title: "3 attachments weren't sent", description: "lease-2026.pdf, scan-04.pdf and 1 more couldn't be read." },
+    pickFailureToast([{ filename: "lease-2026.pdf", reason: "password" }]),
+    pickFailureToast([{ filename: "invoice.pdf", reason: "unreadable" }]),
+    pickFailureToast([{ filename: "notes.txt", reason: "write" }]),
+    pickFailureToast([
+      { filename: "lease-2026.pdf", reason: "password" },
+      { filename: "scan-04.pdf", reason: "unreadable" },
+      { filename: "invoice.pdf", reason: "unreadable" },
+    ]),
     { tone: W, title: "Couldn't read any text in scan-04.pdf.", description: "Choose a model that sees images, then attach it again." },
     { tone: W, title: "Couldn't keep the text read from scan-04.pdf.", description: "Attach it again to read it once more." },
-    { tone: W, title: "Some pages were left out", description: "Only the first 30 pages of a scan are read." },
-    { tone: W, title: "Some pages were left out", description: "Some pages were too large to send." },
-    { tone: W, title: "Some pages were left out", description: "Some pages couldn't be prepared." },
+    { tone: W, title: PAGES_LEFT_OUT, description: describePageCuts(new Set(["pages"])) },
+    { tone: W, title: PAGES_LEFT_OUT, description: describePageCuts(new Set(["bytes"])) },
+    { tone: W, title: PAGES_LEFT_OUT, description: describePageCuts(new Set(["error"])) },
     documentTrimmedToast(),
     cameraDeniedToast(),
   ],
@@ -406,21 +431,23 @@ const CATALOG: Record<string, readonly ToastOptions[]> = {
 
 function Catalog(): React.ReactElement {
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerStyle={{ padding: 16, paddingTop: 64, gap: 10 }}>
-      {Object.entries(CATALOG).map(([area, entries]) => (
-        <View key={area} style={{ gap: 10 }}>
-          <Text className="font-sans text-footnote font-semibold uppercase text-label-secondary">{`${area} · ${entries.length}`}</Text>
-          {entries.map((entry, index) => (
-            <ToastCapsule
-              key={`${entry.title}-${index}`}
-              tone={entry.tone ?? "info"}
-              title={entry.title}
-              {...(entry.description !== undefined ? { description: entry.description } : {})}
-              {...(entry.action !== undefined ? { actionLabel: entry.action.label } : {})}
-            />
-          ))}
-        </View>
-      ))}
+    <ScrollView className="flex-1 bg-background" contentContainerClassName="p-4 pt-20">
+      <Stack gap={10}>
+        {Object.entries(CATALOG).map(([area, entries]) => (
+          <Stack key={area} gap={10}>
+            <Text className="font-sans text-footnote font-semibold uppercase text-label-secondary">{`${area} · ${entries.length}`}</Text>
+            {entries.map((entry, index) => (
+              <ToastCapsule
+                key={`${entry.title}-${index}`}
+                tone={entry.tone ?? "info"}
+                title={entry.title}
+                {...(entry.description !== undefined ? { description: entry.description } : {})}
+                {...(entry.action !== undefined ? { actionLabel: entry.action.label } : {})}
+              />
+            ))}
+          </Stack>
+        ))}
+      </Stack>
     </ScrollView>
   );
 }
@@ -435,8 +462,14 @@ function Scrim(): React.ReactElement {
   return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrimSheet }]} />;
 }
 
+interface StandInMenuProps {
+  items: MenuSection;
+  top: number;
+  side: "left" | "right";
+}
+
 // The system context menu, drawn with the app's own Menu: glass, 250 wide, 44pt rows, the symbol trailing.
-function StandInMenu({ items, top, side }: { items: MenuSection; top: number; side: "left" | "right" }): React.ReactElement {
+function StandInMenu({ items, top, side }: StandInMenuProps): React.ReactElement {
   return <Menu sections={[items]} style={{ position: "absolute", top, [side]: 16 }} />;
 }
 
@@ -450,8 +483,12 @@ const SELECTION_PAGES = {
 const EDIT_MENU_LIFT = 53;
 const GIL_BOX = { left: 145.5, top: 429, width: 24, height: 24 };
 
+interface SelectionStandInProps {
+  page: keyof typeof SELECTION_PAGES;
+}
+
 // The selection on "GIL" with its handles, and the edit menu above it.
-function SelectionStandIn({ page }: { page: keyof typeof SELECTION_PAGES }): React.ReactElement {
+function SelectionStandIn({ page }: SelectionStandInProps): React.ReactElement {
   const colors = useThemeColors();
   const isMore = page === "more";
   return (
@@ -557,8 +594,14 @@ function Banner({ title, when, body, top, inset = 10, opacity = 1 }: BannerProps
   );
 }
 
+interface StackPlateProps {
+  top: number;
+  inset: number;
+  opacity: number;
+}
+
 // The older notifications of the same chat, peeking under the newest one.
-function StackPlate({ top, inset, opacity }: { top: number; inset: number; opacity: number }): React.ReactElement {
+function StackPlate({ top, inset, opacity }: StackPlateProps): React.ReactElement {
   return (
     <GlassOrb
       variant="regular"
@@ -574,8 +617,12 @@ const KYOTO_LINE = "Peak bloom usually lands in the first week of April, a few d
 const KYOTO_MORE = `${KYOTO_LINE} For 2027 the forecasts point to April 2–6, so Maruyama Park and the Philosopher’s Path will be at their best…`;
 const TURIN_LINE = "Here’s a slow two-day plan, starting Saturday with a long lunch in San Salvario.";
 
+interface LockScreenStandInProps {
+  isExpanded: boolean;
+}
+
 // The lock screen iOS draws for a finished reply; the app's part is only the title and body it posts.
-function LockScreenStandIn({ isExpanded }: { isExpanded: boolean }): React.ReactElement {
+function LockScreenStandIn({ isExpanded }: LockScreenStandInProps): React.ReactElement {
   const colors = useThemeColors();
   const glow = (left: number, top: number, color: string): React.ReactElement => (
     <View
@@ -683,7 +730,7 @@ export const previews: Record<string, () => React.ReactElement> = {
   "Toasts · PDF trimmed": () => (
     <ChatFrame
       name="pdf-trimmed"
-      withPdf
+      hasPdf
       isStreaming
       isAtStart
       threadOffset={TOAST_CLEARANCE}

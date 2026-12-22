@@ -235,14 +235,18 @@ const file = (id: string, name: string, sizeBytes: number, over: Partial<UiAttac
   ...over,
 });
 
-function WithArt({ render }: { render: (art: ReturnType<typeof useArt>) => React.ReactElement }): React.ReactElement {
+interface WithArtProps {
+  render: (art: ReturnType<typeof useArt>) => React.ReactElement;
+}
+
+function WithArt({ render }: WithArtProps): React.ReactElement {
   return render(useArt());
 }
 
-// A user turn drawn by the real UserMessage, from mock rows.
 const CHAT = asChatId("preview-chat");
 const MODEL = "glm-5.3";
 const SEED_NOW = 1_800_000_000_000;
+const MESSAGE_AGE_MS = 10 * 60 * 1000;
 const OVERLAY_DELAY_MS = 1200;
 const message = (id: number, content: string, over: Partial<DbMessage> = {}): DbMessage => ({
   id: asMessageId(id),
@@ -251,8 +255,8 @@ const message = (id: number, content: string, over: Partial<DbMessage> = {}): Db
   content,
   thinking: null,
   model: null,
-  createdAt: Date.now() - 600_000,
-  updatedAt: Date.now() - 600_000,
+  createdAt: Date.now() - MESSAGE_AGE_MS,
+  updatedAt: Date.now() - MESSAGE_AGE_MS,
   thinkingTimeStart: null,
   thinkingTimeEnd: null,
   status: "complete",
@@ -295,7 +299,7 @@ interface SeededChatProps {
   attachments?: (chat: ChatId) => ReadonlyMap<MessageId, DbAttachment[]>;
   // The user turn being edited and the text the composer holds for it.
   edit?: { messageId: number; text: string };
-  overlay?: React.ReactNode;
+  overlay?: (isOpen: boolean) => React.ReactNode;
 }
 
 // Pins the value and answers any refetch with it, so an invalidation never falls through to the empty database.
@@ -371,7 +375,7 @@ function SeededChat({ name, turns, isThinkingOn = false, attachments, edit, over
     <View className="flex-1 bg-background">
       <ChatHome chatId={chatId} shouldOpenAtStart={edit === undefined} />
       <ChatHeader chatId={chatId} onNewChat={noop} />
-      {isOverlayUp ? overlay : null}
+      {overlay?.(isOverlayUp)}
     </View>
   );
 }
@@ -531,7 +535,7 @@ export const previews: Record<string, () => React.ReactElement> = {
       name="send-edit"
       turns={PEAK_TURNS}
       edit={{ messageId: 1, text: "Which countries does the Caucasus cross, and which has the most of it?" }}
-      overlay={<LaterTurnsSheet isOpen copy={laterTurnsCopy("edit")} onDeleteLater={noop} onBranch={noop} onCancel={noop} />}
+      overlay={(isOpen) => <LaterTurnsSheet isOpen={isOpen} copy={laterTurnsCopy("edit")} onDeleteLater={noop} onBranch={noop} onCancel={noop} />}
     />
   ),
 };

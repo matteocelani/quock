@@ -3,6 +3,9 @@
 import type { MessageErrorCode } from "@/lib/db/types";
 import { siteOf } from "@/modules/chat/lib/sources";
 
+const SECONDS_PER_MINUTE = 60;
+const MS_PER_SECOND = 1000;
+
 export type ReplyNoticeIcon =
   | "wifi-off"
   | "gauge"
@@ -125,9 +128,6 @@ export function toolStatusLine(name: string, query: string): ToolStatusLine {
   }
   return { label: "Searching the web for", target: `${query}…` };
 }
-
-const SECONDS_PER_MINUTE = 60;
-const MS_PER_SECOND = 1000;
 
 // "Thought for 8s" / "Thought for 1m 5s"; without a measured span the label falls back to a plain "Thought".
 export function thoughtLabel(

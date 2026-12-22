@@ -2,13 +2,13 @@
 
 import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
-import { useToast } from "@/lib/hooks/useToast";
-import { copyFailedToast } from "@/lib/hooks/toastCatalog";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Share, View } from "react-native";
 import ArrowRight from "lucide-react-native/icons/arrow-right";
 import Globe from "lucide-react-native/icons/globe";
 import RotateCw from "lucide-react-native/icons/rotate-cw";
+import { useToast } from "@/lib/hooks/useToast";
+import { copyFailedToast } from "@/lib/hooks/toastCatalog";
 import { InlineNote } from "@/components/patterns/InlineNote";
 import { Button } from "@/components/ui/Button";
 import { HStack } from "@/components/ui/HStack";
@@ -74,9 +74,6 @@ export interface AssistantMessageProps {
   // The term a search hit opened this reply on: the paragraph holding it gets the hit's wash.
   searchHitTerm?: string;
 }
-
-// The Continue or Retry chip 10 before "Interrupted".
-const CHIP_ROW_GAP = 10;
 
 const renderSearchHit = (children: React.ReactNode): React.ReactElement => (
   <SearchHitHighlight variant="block">{children}</SearchHitHighlight>
@@ -167,9 +164,12 @@ function AssistantMessageImpl({
       })
       .catch((err: unknown) => {
         console.warn("AssistantMessage: clipboard write failed", err);
-        toast(copyFailedToast((): void => void Clipboard.setStringAsync(message.content)));
+        toast(copyFailedToast((): void => handleCopyRef.current()));
       });
   }, [message.content, toast]);
+  // Try Again on the toast reruns the latest handler, which the toast outlives.
+  const handleCopyRef = useRef(handleCopy);
+  handleCopyRef.current = handleCopy;
   const handleRegenerate = useCallback((): void => {
     onRegenerate?.(message.id);
   }, [onRegenerate, message.id]);
@@ -347,7 +347,7 @@ function AssistantMessageImpl({
       {/* design: 20-conversation.html#Conversation · interrupted */}
       {/* design: 20-conversation.html#Conversation · interrupted (retry) */}
       {isInterrupted ? (
-        <HStack gap={CHIP_ROW_GAP} isWrapping>
+        <HStack gap={10} isWrapping>
           {canContinue ? (
             <Button variant="secondary" size="sm" icon={ArrowRight} onPress={handleContinue}>
               Continue

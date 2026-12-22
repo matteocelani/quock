@@ -1,6 +1,5 @@
-// Tries a download again by itself once the free space grows (081): the person was sent to iPhone Storage, and coming
-// back to a download that simply carries on is the whole point. Runs while the picker is open, and on every return
-// to the app, which is when that space was made.
+// Retries a download stopped for storage once free space grows (081): the person was sent to iPhone Storage, and
+// coming back to a download that carries on is the point. Checked while the picker is open and on every app return.
 
 import { Paths } from "expo-file-system";
 import { useCallback, useEffect, useRef, useState } from "react";

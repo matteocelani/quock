@@ -45,7 +45,11 @@ export function AppleIntelligenceCard({
   state,
   isSelected,
   onUse,
-  onOpenSettings = (): void => void Linking.openSettings(),
+  onOpenSettings = (): void => {
+    Linking.openSettings().catch((err: unknown) => {
+      console.warn("AppleIntelligenceCard: could not open Settings", err);
+    });
+  },
 }: AppleIntelligenceCardProps): React.ReactElement {
   const colors = useThemeColors();
   const isReady = state === "available";

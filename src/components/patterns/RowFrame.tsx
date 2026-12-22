@@ -23,12 +23,6 @@ import { HAIRLINE_ROOM, useSheetMetrics } from "@/lib/design/sheetMetrics";
 import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
-export type {
-  RowFramePreset,
-  RowFrameSeparator,
-  RowFrameSize,
-} from "@/components/patterns/rowFrameMetrics";
-
 export interface RowFrameProps {
   preset?: RowFramePreset;
   size?: RowFrameSize;

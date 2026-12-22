@@ -37,9 +37,8 @@ interface TagsResponse {
   models?: { name?: string; capabilities?: string[] }[];
 }
 
-// The models ollama.com actually serves. `details` comes back empty and `size` is 0, so the name is the main value.
-// A model whose capabilities leave out `completion` cannot chat (a screen-reading model, an embedder) and is dropped;
-// one that lists no capabilities at all stays, since nothing says it cannot.
+// The models ollama.com serves (`details` empty, `size` 0, so the name is the main value). One whose capabilities omit
+// `completion` cannot chat (an embedder) and is dropped; one listing none stays, since nothing says it cannot.
 export async function listCloudCatalogue(client: ApiClient): Promise<string[]> {
   const data = await client.json<TagsResponse>(API_ROUTES.cloudCatalogue);
   return (data.models ?? [])

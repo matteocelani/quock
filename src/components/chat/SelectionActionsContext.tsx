@@ -38,11 +38,17 @@ export function useOptionalSelectionActions(): SelectionActions | null {
 export const DEEP_DIVE_ACTION_ID = "deepDive";
 export const WEB_SEARCH_ACTION_ID = "webSearch";
 
+export interface SelectionMenuItem {
+  id: string;
+  title: string;
+  isDisabled: boolean;
+}
+
 // The two items Quock adds after the system ones; the ids come back with the selected text.
 export function selectionMenuItems(
   canWebSearch: boolean,
   isDisabled: boolean,
-): { id: string; title: string; isDisabled: boolean }[] {
+): SelectionMenuItem[] {
   return [
     { id: DEEP_DIVE_ACTION_ID, title: "Deep Dive", isDisabled },
     ...(canWebSearch

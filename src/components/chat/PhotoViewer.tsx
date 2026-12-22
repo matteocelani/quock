@@ -28,11 +28,15 @@ const VIEWER = componentLayout.photoViewer;
 const BAR_FADE_MS = 160;
 // How far a drag down has to travel before the black has fully let go of the chat behind it.
 const BACKDROP_FADE_DISTANCE = 400;
+// The black never fades below this mid-drag, so the photo keeps its contrast while the chat shows through.
+const BACKDROP_MIN_OPACITY = 0.25;
 const SUBTITLE_OPACITY = 0.7;
 // A pinch may shrink the photo this far while the fingers are down; it springs back to fit on release.
 const MIN_PINCH_SCALE = 0.6;
 // At rest a drag is a dismiss: the photo follows the finger down fully and sideways only this much.
 const DISMISS_DRAG_SIDEWAYS = 0.4;
+// Just above 1, so a pinch that springs back to fit is not mistaken for a zoomed photo.
+const ZOOMED_SCALE_THRESHOLD = 1.01;
 
 export interface PhotoViewerProps {
   isOpen: boolean;
@@ -93,7 +97,7 @@ export function PhotoViewer({ isOpen, uri, filename, stamp, onClose }: PhotoView
       savedY.value = y.value;
     })
     .onUpdate((e) => {
-      if (scale.value > 1.01) {
+      if (scale.value > ZOOMED_SCALE_THRESHOLD) {
         x.value = savedX.value + e.translationX;
         y.value = savedY.value + e.translationY;
       } else {
@@ -103,7 +107,7 @@ export function PhotoViewer({ isOpen, uri, filename, stamp, onClose }: PhotoView
       }
     })
     .onEnd((e) => {
-      if (scale.value > 1.01) return;
+      if (scale.value > ZOOMED_SCALE_THRESHOLD) return;
       if (e.translationY > VIEWER.dismissDistance || e.velocityY > VIEWER.dismissVelocity) {
         runOnJS(onClose)();
       } else {
@@ -114,7 +118,7 @@ export function PhotoViewer({ isOpen, uri, filename, stamp, onClose }: PhotoView
   const doubleTap = Gesture.Tap()
     .numberOfTaps(2)
     .onEnd(() => {
-      const isZoomed = scale.value > 1.01;
+      const isZoomed = scale.value > ZOOMED_SCALE_THRESHOLD;
       scale.value = withSpring(isZoomed ? 1 : VIEWER.doubleTapZoom, surfaceSpring);
       savedScale.value = isZoomed ? 1 : VIEWER.doubleTapZoom;
       x.value = withSpring(0, surfaceSpring);
@@ -131,7 +135,7 @@ export function PhotoViewer({ isOpen, uri, filename, stamp, onClose }: PhotoView
     transform: [{ translateX: x.value }, { translateY: y.value }, { scale: scale.value }],
   }));
   const blackStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(Math.abs(y.value), [0, BACKDROP_FADE_DISTANCE], [1, 0.25], "clamp"),
+    opacity: interpolate(Math.abs(y.value), [0, BACKDROP_FADE_DISTANCE], [1, BACKDROP_MIN_OPACITY], "clamp"),
   }));
   const barStyle = useAnimatedStyle(() => ({
     opacity: barOpacity.value * interpolate(Math.abs(y.value), [0, VIEWER.dismissDistance], [1, 0], "clamp"),

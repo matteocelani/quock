@@ -2,7 +2,7 @@ import type { SQLiteDatabase } from "expo-sqlite";
 import { ChatRepository } from "@/lib/db/chatRepository";
 import { MessageRepository } from "@/lib/db/messageRepository";
 import { openTestDb } from "@/lib/db/testSqlite";
-import type { ChatId, MessageId } from "@/lib/types/ids";
+import { asMessageId, type ChatId, type MessageId } from "@/lib/types/ids";
 
 let db: SQLiteDatabase;
 let chats: ChatRepository;
@@ -150,7 +150,7 @@ describe("selectVersion", () => {
 
   it("drops parked versions with their message", async () => {
     const id = await threeVersions();
-    await messages.deleteAfter(chatId, (id - 1) as MessageId);
+    await messages.deleteAfter(chatId, asMessageId(id - 1));
     const left = await db.getFirstAsync<{ n: number }>(
       "SELECT COUNT(*) AS n FROM message_versions",
     );

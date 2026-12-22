@@ -62,7 +62,8 @@ export function readAppleIntelligenceState(): AppleIntelligenceState {
   if (!native) return "notEligible";
   try {
     return parseAppleIntelligenceState(native.availability());
-  } catch {
+  } catch (err) {
+    console.warn("[apple-intelligence] availability check failed:", err);
     return "notEligible";
   }
 }

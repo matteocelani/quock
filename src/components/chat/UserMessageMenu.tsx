@@ -14,7 +14,7 @@ import { type LucideIcon } from "lucide-react-native";
 import { MenuLayer } from "@/components/layout/MenuLayer";
 import { Pressable } from "@/components/ui/Pressable";
 import { boxShadow, componentLayout, nativeMenu } from "@/lib/design/tokens";
-import { useDevice } from "@/lib/device/DeviceProvider";
+import { useDevice, useLayoutMetrics } from "@/lib/device/DeviceProvider";
 import { previewFlag } from "@/lib/dev/previewFlags";
 import {
   ContextMenu,
@@ -131,6 +131,7 @@ export function UserMessageMenu({
   children,
 }: UserMessageMenuProps): React.ReactElement {
   const items = useMemo(() => userMessageMenuItems(onEdit !== undefined), [onEdit]);
+  const { bubbleMax } = useLayoutMetrics();
   const handlePress = useCallback(
     (id: string): void => {
       if (id === COPY_ID) {
@@ -159,8 +160,8 @@ export function UserMessageMenu({
       items={items}
       onItemPress={handlePress}
       cornerRadius={nativeMenu.bubbleRadius}
-      // Hugs the bubble: a full-width wrapper would lift the empty gutter along with it.
-      style={{ maxWidth: "80%" }}
+      // Hugs the bubble, capped as the bubble is: a full-width wrapper would lift the empty gutter along with it.
+      style={{ maxWidth: bubbleMax }}
     >
       <View>{children}</View>
     </ContextMenu>

@@ -19,14 +19,16 @@ import type { TextAction } from "@/modules/settings/lib/textActions";
 
 const TEXT_VIEW_PAD_Y = 12;
 
+export interface TextActionEditPageProps {
+  action: TextAction;
+  initialDraft?: string;
+}
+
 // design: 50-settings.html#Settings · edit deep dive
 export function TextActionEditPage({
   action,
   initialDraft,
-}: {
-  action: TextAction;
-  initialDraft?: string;
-}): React.ReactElement {
+}: TextActionEditPageProps): React.ReactElement {
   const router = useRouter();
   const colors = useThemeColors();
   const { info, draft, setDraft, canSave, save, reset } = useExcerptEditor(action, initialDraft);

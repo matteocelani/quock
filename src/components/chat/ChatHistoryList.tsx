@@ -17,8 +17,13 @@ import type { ChatId } from "@/lib/types/ids";
 
 const LAYOUT = componentLayout.drawer;
 
+interface ChatSectionLabelProps {
+  label: string;
+  isFirst: boolean;
+}
+
 // Section's label at the drawer's own inset: 22pt lines it up with the rows' text, the first group sits closer to the search.
-function ChatSectionLabel({ label, isFirst }: { label: string; isFirst: boolean }): React.ReactElement {
+function ChatSectionLabel({ label, isFirst }: ChatSectionLabelProps): React.ReactElement {
   return (
     <View
       style={{

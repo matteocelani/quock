@@ -84,7 +84,11 @@ function usePressTint(): {
   };
 }
 
-function Hairline({ isVertical = false }: { isVertical?: boolean }): React.ReactElement {
+interface HairlineProps {
+  isVertical?: boolean;
+}
+
+function Hairline({ isVertical = false }: HairlineProps): React.ReactElement {
   const colors = useThemeColors();
   return (
     <View
@@ -203,17 +207,14 @@ export interface MenuBarProps {
   onNextPage?: () => void;
 }
 
-function MenuBarButton({
-  onPress,
-  accessibilityLabel,
-  children,
-  isPage = false,
-}: {
+interface MenuBarButtonProps {
   onPress: () => void;
   accessibilityLabel: string;
   children: React.ReactNode;
   isPage?: boolean;
-}): React.ReactElement {
+}
+
+function MenuBarButton({ onPress, accessibilityLabel, children, isPage = false }: MenuBarButtonProps): React.ReactElement {
   const { tintStyle, onPressIn, onPressOut } = usePressTint();
   return (
     // haptic off: the long-press that opened the bar already answered the touch.

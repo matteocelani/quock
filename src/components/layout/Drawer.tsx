@@ -24,7 +24,11 @@ const DrawerPullContext = createContext<PanGesture | null>(null);
 
 // Wraps a scroll view on the panel. A native scroll claims every drag that starts on it, sideways too, and a parent pan
 // it does not run beside fails, so without this the open panel could only be dragged shut from outside its list.
-export function DrawerScroll({ children }: { children: React.ReactElement }): React.ReactElement {
+export interface DrawerScrollProps {
+  children: React.ReactElement;
+}
+
+export function DrawerScroll({ children }: DrawerScrollProps): React.ReactElement {
   const pull = useContext(DrawerPullContext);
   const scroll = useMemo(
     () => (pull === null ? null : Gesture.Native().simultaneousWithExternalGesture(pull)),

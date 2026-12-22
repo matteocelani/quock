@@ -92,7 +92,7 @@ function MessageListInner(
   // Gates the streaming auto-scroll; a ref so deferred scrolls read it synchronously. Mirrored to isScrolledUp so the composer's jump-to-latest button can render.
   // Opening at the start counts the current tail as already seen and unfollowed, so no mount scroll runs.
   const isAtBottomRef = useRef<boolean>(!shouldOpenAtStart);
-  const lastMessageIdRef = useRef<number | null>(shouldOpenAtStart ? (messages.at(-1)?.id ?? null) : null);
+  const lastMessageIdRef = useRef<MessageId | null>(shouldOpenAtStart ? (messages.at(-1)?.id ?? null) : null);
   const [isScrolledUp, setIsScrolledUp] = useState<boolean>(false);
   // Single writer for the follow flag: the ref drives the auto-scroll logic, the state drives the button. setState dedupes, so frequent calls don't re-render.
   const setFollow = useCallback((isFollowing: boolean): void => {

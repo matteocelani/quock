@@ -23,6 +23,8 @@ import type { SearchHitTarget } from "@/modules/chat/types";
 import type { CloudModel } from "@/modules/models/api/models";
 
 const DAY = 24 * 60 * 60 * 1000;
+// Today's rows read as a minute old, as the frame dates them.
+const MINUTE_MS = 60_000;
 const NOW = Date.now();
 
 function chat(id: string, title: string, ageDays: number, extra: Partial<ChatSummary> = {}): ChatSummary {
@@ -30,7 +32,7 @@ function chat(id: string, title: string, ageDays: number, extra: Partial<ChatSum
     id: asChatId(id),
     title,
     excerpt: title,
-    updatedAt: NOW - ageDays * DAY - (ageDays === 0 ? 60_000 : 0),
+    updatedAt: NOW - ageDays * DAY - (ageDays === 0 ? MINUTE_MS : 0),
     sizeBytes: 0,
     isPinned: false,
     isUnread: false,
@@ -46,16 +48,21 @@ const SCROLLED_LONG_Y = 30 + 88 + 42 + 132 + 42 + 88 + 12 + 84;
 const RICE = asChatId("rice");
 const ESPRESSO = asChatId("espresso");
 
-function frameChats(overrides: { withoutEspresso?: boolean; branch?: boolean } = {}): ChatSummary[] {
+interface FrameChatsOptions {
+  shouldOmitEspresso?: boolean;
+  hasBranch?: boolean;
+}
+
+function frameChats(overrides: FrameChatsOptions = {}): ChatSummary[] {
   const list: ChatSummary[] = [
     chat("p1", "Weekly meal plan for two", 9, { isPinned: true }),
     chat("p2", "Trip itinerary: four days in Lis…", 9, { isPinned: true }),
-    ...(overrides.branch ? [chat("branch", "Branch – Weekend in Lisbon", 0)] : []),
+    ...(overrides.hasBranch ? [chat("branch", "Branch – Weekend in Lisbon", 0)] : []),
     chat("open", "A bat and a ball cost $1.10. T…", 0),
     chat("rice", "Best way to cook rice", 0),
-    ...(overrides.branch ? [] : [chat("rn", "Explain React Native’s new…", 0, { isUnread: true })]),
-    ...(overrides.branch ? [chat("lisbon", "Weekend in Lisbon", 1)] : []),
-    ...(overrides.withoutEspresso ? [] : [chat("espresso", "Espresso or Moka?", 1)]),
+    ...(overrides.hasBranch ? [] : [chat("rn", "Explain React Native’s new…", 0, { isUnread: true })]),
+    ...(overrides.hasBranch ? [chat("lisbon", "Weekend in Lisbon", 1)] : []),
+    ...(overrides.shouldOmitEspresso ? [] : [chat("espresso", "Espresso or Moka?", 1)]),
     chat("regex", "Regex to validate an email ad…", 1),
     chat("s1", "Summarize this article on sle…", 3),
     chat("s2", "Draft a polite reminder email", 3),
@@ -186,7 +193,7 @@ interface DrawerFrameProps {
   initial?: ChatHistoryInitial;
   currentChatId?: ChatId;
   page?: readonly string[];
-  toast?: boolean;
+  hasToast?: boolean;
 }
 
 function DrawerFrame({
@@ -196,7 +203,7 @@ function DrawerFrame({
   initial,
   currentChatId = OPEN,
   page = BAT,
-  toast = false,
+  hasToast = false,
 }: DrawerFrameProps): React.ReactElement {
   const controller = useRef<AbortController>(new AbortController());
   const shell = useShellStoreApi();
@@ -208,11 +215,11 @@ function DrawerFrame({
   useEffect(() => {
     // The answering dots follow a stream that is running, so the preview starts one for the rice chat.
     useStreamingStore.getState().startStream(RICE, controller.current);
-    if (toast) {
+    if (hasToast) {
       useToastStore.getState().show({ title: "Chat deleted", tone: "success", duration: HOLD_MS, action: { label: "Undo", onPress: noop } });
     }
     return (): void => useStreamingStore.getState().endStream(RICE);
-  }, [toast]);
+  }, [hasToast]);
   return (
     <AppShell
       isSidebarOpen
@@ -308,8 +315,12 @@ function NewChatFailed(): React.ReactElement {
   );
 }
 
+interface SystemFrameProps {
+  state: PageState;
+}
+
 // The System frames on the real ChatHome: the chat read stays pending, fails, or finds no row.
-function SystemFrame({ state }: { state: PageState }): React.ReactElement {
+function SystemFrame({ state }: SystemFrameProps): React.ReactElement {
   return (
     <View className="flex-1 bg-background">
       <Page chatId={asChatId(`system-${String(state)}`)} state={state} />
@@ -320,7 +331,7 @@ function SystemFrame({ state }: { state: PageState }): React.ReactElement {
 export const previews: Record<string, () => React.ReactElement> = {
   "Chats · open": () => <DrawerFrame />,
   "Chats · branch at top": () => (
-    <DrawerFrame chats={frameChats({ branch: true })} currentChatId={asChatId("branch")} page={LISBON} />
+    <DrawerFrame chats={frameChats({ hasBranch: true })} currentChatId={asChatId("branch")} page={LISBON} />
   ),
   "Chats · scrolled long": () => <DrawerFrame initial={{ scrollY: SCROLLED_LONG_Y }} />,
   "Chats · swipe to delete": () => <DrawerFrame initial={{ swipe: { chatId: ESPRESSO, action: "delete" } }} />,
@@ -331,7 +342,7 @@ export const previews: Record<string, () => React.ReactElement> = {
     />
   ),
   "Chats · rename": () => <DrawerFrame initial={{ renamingChatId: ESPRESSO }} />,
-  "Chats · deleted with undo": () => <DrawerFrame chats={frameChats({ withoutEspresso: true })} toast />,
+  "Chats · deleted with undo": () => <DrawerFrame chats={frameChats({ shouldOmitEspresso: true })} hasToast />,
   "Chats · search results": () => (
     <DrawerFrame chats={searchChats()} hits={SEARCH_HITS} initial={{ query: "regex", isSearchFocused: true }} />
   ),

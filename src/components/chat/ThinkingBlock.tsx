@@ -63,9 +63,13 @@ const STEP_CHEVRON_SIZE = 13;
 const LIVE_LINES_SHOWN = 2;
 const EMPTY_STARTS: readonly number[] = [];
 
+interface StepRailProps {
+  shouldDraw: boolean;
+}
+
 // design: 20-conversation.html#Conversation · thinking live
 // The line joining a step to the next. Live, it draws down from the step as the next one lands.
-function StepRail({ shouldDraw }: { shouldDraw: boolean }): React.ReactElement {
+function StepRail({ shouldDraw }: StepRailProps): React.ReactElement {
   const colors = useThemeColors();
   const isReduced = useReducedMotion();
   const layout = componentLayout.thinkingSteps;
@@ -126,10 +130,13 @@ function StepRow({
       ReduceMotion.Never,
     );
   }, [arrive, delayMs]);
-  const rise = isReduced ? 0 : layout.rise;
+  const rise = useSharedValue(isReduced ? 0 : layout.rise);
+  useEffect(() => {
+    rise.value = isReduced ? 0 : layout.rise;
+  }, [isReduced, rise, layout.rise]);
   const arriveStyle = useAnimatedStyle(() => ({
     opacity: arrive.value,
-    transform: [{ translateY: (1 - arrive.value) * rise }],
+    transform: [{ translateY: (1 - arrive.value) * rise.value }],
   }));
   const lines = isActive ? step.lines.slice(-LIVE_LINES_SHOWN) : step.lines;
   const Chevron = isOpen ? ChevronDown : ChevronRight;
@@ -273,7 +280,7 @@ function ThinkingBlockImpl({
           ? `· ${stepCount} ${stepCount === 1 ? "step" : "steps"}`
           : null;
   return (
-    <View className="items-start" style={{ alignSelf: "stretch" }}>
+    <View className="items-start self-stretch">
       {/* Live work is marked in the signature ink; once landed the glyph settles to tertiary. */}
       <Chip
         variant="disclosure"

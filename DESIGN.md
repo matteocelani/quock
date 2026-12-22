@@ -10,7 +10,7 @@ file holds the decisions and the maps. Code rules stay in [AGENTS.md](./AGENTS.m
 | Implement screens | `/design-implement <area>` → [.agent/commands/design-implement.md](./.agent/commands/design-implement.md) |
 | Edit or build the design file | [design/README.md](./design/README.md) |
 
-**Status**: the iPhone redesign is in progress on `feat/redesign`: tokens, atoms, header, Home, composer, drawer, model picker, settings and first run follow the frames. Branch/versions, the model recommendations file, native text selection and iPad, Mac and Duo are still ahead of the code. AGENTS.md §Design system describes what ships. When a frame contradicts an AGENTS.md rule, surface it and update AGENTS.md before the code
+**Status**: the iPhone redesign is in progress on `feat/redesign`: tokens, atoms, header, Home, composer, drawer, model picker, settings and first run follow the frames. The model recommendations file and iPad, Mac and Duo are still ahead of the code. AGENTS.md §Design system describes what ships. When a frame contradicts an AGENTS.md rule, surface it and update AGENTS.md before the code
 (AGENTS.md §When the docs and the code disagree).
 
 **North star**: open → pick a model → type → streamed answer, in three taps. Native iOS 27 first: a system behaviour

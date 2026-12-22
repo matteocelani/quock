@@ -13,10 +13,9 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Circle } from "react-native-svg";
 import { Text } from "@/components/ui/Text";
-import { componentLayout } from "@/lib/design/tokens";
+import { componentLayout, timingsNamed } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
-const SPIN_MS = 900;
 // The arc a spinner shows, as a share of the circle.
 const SPIN_ARC = 0.28;
 const RADIUS = 17;
@@ -38,7 +37,7 @@ export function AttachmentRing({ progress }: AttachmentRingProps): React.ReactEl
       rotation.value = 0;
       return;
     }
-    rotation.value = withRepeat(withTiming(360, { duration: SPIN_MS, easing: Easing.linear }), -1, false);
+    rotation.value = withRepeat(withTiming(360, { duration: timingsNamed.spinnerRotation, easing: Easing.linear }), -1, false);
     return () => cancelAnimation(rotation);
   }, [isDeterminate, rotation]);
   const spinStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${rotation.value}deg` }] }));

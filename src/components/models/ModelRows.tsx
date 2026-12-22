@@ -60,7 +60,10 @@ function spokenRow(entry: CloudEntry): string {
 }
 
 // A model on this phone in a search result: the cloud rows never draw it, the model in use has its own row instead.
-function SelectedCheck({ isSelected }: { isSelected: boolean }): React.ReactElement | null {
+interface SelectedCheckProps {
+  isSelected: boolean;
+}
+function SelectedCheck({ isSelected }: SelectedCheckProps): React.ReactElement | null {
   return isSelected ? <Icon icon={Check} size="lg" tone="accent" stroke="strong" /> : null;
 }
 
@@ -98,7 +101,8 @@ export function CloudRow({ entry, isSelected, isFirst, query = "", onPress }: Cl
         <Text
           variant={isLarge ? "subhead" : "caption1"}
           tone="muted"
-          style={isLarge ? undefined : { minWidth: MP.contextMinWidth, textAlign: "right" }}
+          className={isLarge ? undefined : "text-right"}
+          style={isLarge ? undefined : { minWidth: MP.contextMinWidth }}
         >
           {formatContext(entry.context)}
         </Text>

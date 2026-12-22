@@ -19,7 +19,7 @@ import { componentLayout, motion, opacity, strokeWidth, timingsNamed } from "@/l
 import type { DesignColors } from "@/lib/design/tokens";
 
 // primary = .q-btn-primary (one per view) · secondary = .q-btn · plain = borderless accent label · card = the pill on the
-// page's card surface (Sign Out, Forget All). tone="destructive" turns the label red (.q-btn-danger) on secondary and card.
+// page's card surface (Sign Out, Forget All). tone="destructive" turns the label red (.q-btn-danger) on secondary, plain and card.
 export type ButtonVariant = "primary" | "secondary" | "plain" | "card";
 export type ButtonTone = Extract<Tone, "default" | "destructive">;
 // sm = .q-btn-sm (34), md = the Save pill of a pushed page's nav row (44), lg = .q-btn (50).
@@ -118,8 +118,8 @@ export function Button({
   // stops at half the AX floor (the frames keep a one-line label a full pill).
   const [isMultiLine, setIsMultiLine] = useState<boolean>(false);
   const handleTextLayout = (event: NativeSyntheticEvent<TextLayoutEventData>): void => {
-    const next = event.nativeEvent.lines.length > 1;
-    if (next !== isMultiLine) setIsMultiLine(next);
+    const isNextMultiLine = event.nativeEvent.lines.length > 1;
+    if (isNextMultiLine !== isMultiLine) setIsMultiLine(isNextMultiLine);
   };
   const cornerStyle: ViewStyle | undefined = isMultiLine ? { borderRadius: B.ax.wrapRadius } : undefined;
   // Translucent fills paint ONCE: Pressable repeats className on two nested views, which would double the wash. Tinted

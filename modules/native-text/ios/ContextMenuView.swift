@@ -40,10 +40,13 @@ class ContextMenuView: ExpoView, UIContextMenuInteractionDelegate {
   }
 
   func apply(itemsJson: String) {
-    guard let data = itemsJson.data(using: .utf8),
-      let decoded = try? JSONDecoder().decode([ContextMenuItem].self, from: data)
-    else { return }
-    items = decoded
+    guard let data = itemsJson.data(using: .utf8) else { return }
+    do {
+      items = try JSONDecoder().decode([ContextMenuItem].self, from: data)
+    } catch {
+      NSLog("ContextMenu: bad items: %@", String(describing: error))
+      return
+    }
     tapButton.menu = buildMenu()
   }
 

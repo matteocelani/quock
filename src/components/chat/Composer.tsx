@@ -75,16 +75,16 @@ export function Composer({
   const textRef = useRef<string>("");
   textRef.current = text;
   const draftRef = useRef<string>("");
-  const wasEditingRef = useRef<boolean>(false);
+  const hasBeenEditingRef = useRef<boolean>(false);
   const [focusSignal, setFocusSignal] = useState<number>(0);
   useEffect(() => {
     if (editingId !== null) {
-      if (!wasEditingRef.current) draftRef.current = textRef.current;
-      wasEditingRef.current = true;
+      if (!hasBeenEditingRef.current) draftRef.current = textRef.current;
+      hasBeenEditingRef.current = true;
       setText(editingContent);
       setFocusSignal((n) => n + 1);
-    } else if (wasEditingRef.current) {
-      wasEditingRef.current = false;
+    } else if (hasBeenEditingRef.current) {
+      hasBeenEditingRef.current = false;
       setText(draftRef.current);
     }
   }, [editingId, editingContent]);

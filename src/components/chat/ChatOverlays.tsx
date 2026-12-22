@@ -15,8 +15,12 @@ import { photoStamp } from "@/modules/chat/lib/photoStamp";
 
 const NO_SOURCES: readonly never[] = [];
 
+interface ReplySourcesProps {
+  chatId: ChatId;
+}
+
 // The reply the sheet lists is resolved by id from the chat's extras; the last one stays drawn while the sheet slides out.
-function ReplySources({ chatId }: { chatId: ChatId }): React.ReactElement {
+function ReplySources({ chatId }: ReplySourcesProps): React.ReactElement {
   const isOpen = useOverlayStore((s) => s.open?.kind === "sources");
   const messageId = useOverlayStore((s) => s.sourcesMessageId);
   const close = useOverlayStore((s) => s.close);

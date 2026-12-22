@@ -107,12 +107,11 @@ export function AttachPanel({
         allowsMultipleSelection: true,
         // Remaining slots only — never 0 (guarded above); expo-image-picker treats selectionLimit 0 as UNLIMITED.
         selectionLimit: remaining,
-        // No `quality`: below 1 the picker decodes and re-encodes every full-size photo before it returns (seconds for a
-        // few photos, with no tile on screen). The preparing tile's own downscale already recompresses.
         // iPhone photos are HEIC; the Ollama Cloud gateway sniffs the bytes and rejects HEIC as
         // "application/octet-stream". 'compatible' makes iOS transcode to JPEG so the gateway accepts it.
         preferredAssetRepresentationMode:
           ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+        // No `quality`: below 1 the picker re-encodes every full-size photo first; the preparing tile already recompresses.
       });
       if (result.canceled) return;
       // One tile per picked photo, each preparing behind its own ring; sizeBytes is the picker's estimate until it lands.
@@ -194,7 +193,7 @@ export function AttachPanel({
   if (!isOpen) return null;
   const run = (handler: () => Promise<void>, name: string): void => {
     handler().catch((err: unknown) => {
-      console.error(`AttachPanel: ${name} handler crashed`, err);
+      console.warn(`AttachPanel: ${name} handler crashed`, err);
     });
   };
   return (

@@ -1,6 +1,7 @@
 // The conversation's layout: thread under the floating header, composer over the thread's foot, overlays above both.
 // It owns the geometry (header room, keyboard lift, the measured composer) so the screen only fills the slots.
 
+import clsx from "clsx";
 import React, { useState } from "react";
 import { View } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
@@ -97,12 +98,12 @@ export function ChatScreen({
         </View>
       ) : null}
       <View
-        className="absolute inset-0"
+        className={clsx("absolute inset-0", composerState === "hidden" && "hidden")}
         pointerEvents={isInert ? "none" : "box-none"}
         // Inert, so VoiceOver skips it too rather than landing in a field that cannot send.
         accessibilityElementsHidden={isInert}
         importantForAccessibility={isInert ? "no-hide-descendants" : "auto"}
-        style={isInert ? { opacity: opacity.disabled } : composerState === "hidden" ? { display: "none" } : undefined}
+        style={isInert ? { opacity: opacity.disabled } : undefined}
       >
         {composer({ onHeightChange: setComposerHeight, onFieldGrowthChange: setFieldGrowth })}
       </View>

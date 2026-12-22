@@ -226,12 +226,12 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
   );
   // A throw between the placeholder row and the stream leaves that row `pending` forever: the chat sits on the typing
   // dots with nothing to retry and no reason shown. Mark the turn failed instead, so the failure is visible and retryable.
-  // A fresh send that fails before streaming passes `restore`: the turn leaves the thread and its text goes back into
-  // the composer, as the toast says. A rewrite of an existing turn keeps a failed reply to retry instead.
   const failPending = React.useCallback(
     async (
       assistantId: MessageId,
       err: unknown,
+      // A fresh send that fails before streaming passes it: the turn leaves the thread and its text goes back into
+      // the composer, as the toast says. A rewrite of an existing turn keeps a failed reply to retry instead.
       restore?: { userId: MessageId; text: string; attachments: readonly UiAttachment[] },
       failure?: ToastOptions,
     ): Promise<void> => {

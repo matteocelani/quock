@@ -22,7 +22,7 @@ import type { ChatId } from "@/lib/types/ids";
 import type { SearchHitTarget } from "@/modules/chat/types";
 import { useChatRowActions } from "@/modules/chat/hooks/useChatRowActions";
 
-// Dev only (previews): the state a frame opens in. Removed before the redesign ships.
+// Dev only: the state a preview frame opens in.
 export interface ChatHistoryInitial {
   query?: string;
   isSearchFocused?: boolean;

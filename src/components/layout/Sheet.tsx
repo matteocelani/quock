@@ -1,5 +1,6 @@
 // Bottom sheet via Reanimated 4 + Gesture.Pan grabber. iOS 27 floating card: 6pt insets off the bare display edge (the card extends under the home indicator; content pads for it internally), 34/58 capsule corners, glass shadow ring, `scrimSheet` dim scrim.
 
+import clsx from "clsx";
 import { BlurView } from "expo-blur";
 import React, { useCallback, useEffect } from "react";
 import { Keyboard, Platform, StyleSheet, View } from "react-native";
@@ -52,7 +53,11 @@ export interface SheetProps {
 // The pan that drags the sheet down, handed to a head drawn without a grabber.
 const SheetPanContext = React.createContext<PanGesture | null>(null);
 
-export function SheetDragZone({ children }: { children: React.ReactNode }): React.ReactElement {
+export interface SheetDragZoneProps {
+  children: React.ReactNode;
+}
+
+export function SheetDragZone({ children }: SheetDragZoneProps): React.ReactElement {
   const pan = React.useContext(SheetPanContext);
   if (!pan) return <>{children}</>;
   return (
@@ -138,9 +143,9 @@ export function Sheet({
       cardOpacity.value = withTiming(
         0,
         { duration: timingsNamed.sheetSlide, reduceMotion: ReduceMotion.Never },
-        (finished) => {
+        (isFinished) => {
           "worklet";
-          if (finished) runOnJS(setMountedFromWorklet)(false);
+          if (isFinished) runOnJS(setMountedFromWorklet)(false);
         },
       );
     } else {
@@ -180,11 +185,11 @@ export function Sheet({
     })
     .onEnd((e) => {
       "worklet";
-      const wasAtLowest = startHeight.value <= lowest;
+      const isFromLowest = startHeight.value <= lowest;
       startHeight.value = 0;
       const isFling = e.velocityY > sheetPrimitive.dismissVelocityThreshold;
       // Pulled past the lowest detent by the dismiss distance, or flung down from it, the sheet closes.
-      if (dragY.value > sheetPrimitive.dismissDistanceThreshold || (isFling && wasAtLowest)) {
+      if (dragY.value > sheetPrimitive.dismissDistanceThreshold || (isFling && isFromLowest)) {
         // The useEffect drives the timing-to-offscreen; `dragY` stays put so the slide continues from the finger.
         runOnJS(onClose)();
         return;
@@ -235,8 +240,8 @@ export function Sheet({
       </Backdrop>
       {layout === "bare" ? (
         <Animated.View
-          className={className}
-          style={[{ position: "absolute", left: 0, right: 0, bottom: 0 }, slideStyle]}
+          className={clsx("absolute inset-x-0 bottom-0", className)}
+          style={slideStyle}
           pointerEvents="box-none"
         >
           {children}

@@ -86,6 +86,8 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
   private var actions: [SelectableAction] = []
   private var lastHeight: CGFloat = -1
   private var lastJson: String = ""
+  // Sub-point layout jitter would otherwise re-fire onContentSize on every pass.
+  private static let heightReportThreshold: CGFloat = 0.5
 
   required init(appContext: AppContext? = nil) {
     super.init(appContext: appContext)
@@ -107,9 +109,14 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
   }
 
   func apply(json: String) {
-    guard json != lastJson, let data = json.data(using: .utf8),
-      let payload = try? JSONDecoder().decode(SelectablePayload.self, from: data)
-    else { return }
+    guard json != lastJson, let data = json.data(using: .utf8) else { return }
+    let payload: SelectablePayload
+    do {
+      payload = try JSONDecoder().decode(SelectablePayload.self, from: data)
+    } catch {
+      NSLog("SelectableText: bad payload: %@", String(describing: error))
+      return
+    }
     lastJson = json
     actions = payload.actions
     textView.tintColor = UIColor.quock(payload.colors.link)
@@ -138,7 +145,7 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
     guard width > 0 else { return }
     let height = ceil(
       textView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height)
-    if abs(height - lastHeight) > 0.5 {
+    if abs(height - lastHeight) > Self.heightReportThreshold {
       lastHeight = height
       onContentSize(["height": height])
     }

@@ -1,6 +1,8 @@
 // The words of the Consent screen, in one place so the frames, the screen and the tests agree.
 
-import { DEVICE_NOUN } from "@/modules/models/lib/localModels";
+import { deviceNoun } from "@/lib/device/idiom";
+
+const DEVICE_NOUN = deviceNoun();
 
 export type PromiseKey = "device" | "cloud" | "memory";
 

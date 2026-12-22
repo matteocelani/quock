@@ -10,7 +10,7 @@ interface OverlayHostApi {
 }
 
 const OverlayHostContext = React.createContext<OverlayHostApi | null>(null);
-const SheetPresentedContext = React.createContext<boolean>(false);
+const SheetPresentedContext = React.createContext<boolean | null>(null);
 const WindowToastsContext = React.createContext<WindowToasts | null>(null);
 
 export interface OverlayHostProps {
@@ -54,5 +54,7 @@ export function useWindowToasts(): WindowToasts {
 
 // Whether a sheet with its own toasts is up over the window: the composer hands its keyboard back when it goes.
 export function useIsSheetPresented(): boolean {
-  return React.useContext(SheetPresentedContext);
+  const isSheetPresented = React.useContext(SheetPresentedContext);
+  if (isSheetPresented === null) throw new Error("useIsSheetPresented must be used inside <OverlayHost>");
+  return isSheetPresented;
 }

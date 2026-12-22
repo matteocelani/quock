@@ -1,6 +1,5 @@
-// The long-press menu on a size chip: the chip lifts, the page dims behind it and a glass menu opens under it, with a
-// title line, the actions, and the destructive one after a gap. Rendered in the sheet's overlay slot, so it covers the
-// whole display.
+// The long-press menu on a size chip: the chip lifts, the page dims and a glass menu opens under it (title, actions,
+// destructive last). Rendered in the sheet's overlay slot, so it covers the whole display.
 
 // design: 30-model.html#Model · local · size menu
 // design: 30-model.html#Model · local · download menu
@@ -29,30 +28,35 @@ export interface ChipMenuState {
 interface ChipMenuProps {
   menu: ChipMenuState | null;
   onDismiss: () => void;
+  // From `useChipMenu`: marks the overlay's origin, which the chip is measured against.
+  originRef: ViewRef;
 }
-export function ChipMenu({ menu, onDismiss }: ChipMenuProps): React.ReactElement | null {
+export function ChipMenu({ menu, onDismiss, originRef }: ChipMenuProps): React.ReactElement | null {
   const rect = menu?.rect ?? { x: 0, y: 0, width: 0, height: 0 };
   const items = menu?.items ?? [];
   return (
-    <MenuLayer
-      isOpen={menu !== null}
-      anchor={{ top: rect.y, bottom: rect.y + rect.height, left: rect.x, width: rect.width }}
-      // MenuLayer keeps it off the trailing side.
-      edge={{ left: Math.max(componentLayout.menu.sideInset, rect.x) }}
-      backdrop="dimOverSheet"
-      preview={
-        menu === null ? undefined : (
-          <View style={{ position: "absolute", left: rect.x, top: rect.y }}>{menu.chip}</View>
-        )
-      }
-      title={menu?.title}
-      sections={[
-        items.filter((item) => item.tone !== "destructive"),
-        items.filter((item) => item.tone === "destructive"),
-      ]}
-      onClose={onDismiss}
-      testID="model-chip-menu"
-    />
+    <>
+      <View ref={originRef} collapsable={false} pointerEvents="none" className="absolute inset-0" />
+      <MenuLayer
+        isOpen={menu !== null}
+        anchor={{ top: rect.y, bottom: rect.y + rect.height, left: rect.x, width: rect.width }}
+        // MenuLayer keeps it off the trailing side.
+        edge={{ left: Math.max(componentLayout.menu.sideInset, rect.x) }}
+        backdrop="dimOverSheet"
+        preview={
+          menu === null ? undefined : (
+            <View style={{ position: "absolute", left: rect.x, top: rect.y }}>{menu.chip}</View>
+          )
+        }
+        title={menu?.title}
+        sections={[
+          items.filter((item) => item.tone !== "destructive"),
+          items.filter((item) => item.tone === "destructive"),
+        ]}
+        onClose={onDismiss}
+        testID="model-chip-menu"
+      />
+    </>
   );
 }
 
@@ -61,14 +65,23 @@ export interface UseChipMenuResult {
   menu: ChipMenuState | null;
   open: (anchor: ViewRef, config: Omit<ChipMenuState, "rect">) => void;
   close: () => void;
+  originRef: ViewRef;
 }
 export function useChipMenu(): UseChipMenuResult {
   const [menu, setMenu] = useState<ChipMenuState | null>(null);
+  const originRef = useAnchorRef();
+  // Both reads in one press, the chip's minus the overlay's, so Android's viewport offset cancels out.
   const open = useCallback<UseChipMenuResult["open"]>((anchor, config) => {
-    anchor.current?.measureInWindow((x, y, width, height) => setMenu({ ...config, rect: { x, y, width, height } }));
-  }, []);
+    anchor.current?.measureInWindow((x, y, width, height) => {
+      const origin = originRef.current;
+      if (!origin) return;
+      origin.measureInWindow((originX, originY) => {
+        setMenu({ ...config, rect: { x: x - originX, y: y - originY, width, height } });
+      });
+    });
+  }, [originRef]);
   const close = useCallback((): void => setMenu(null), []);
-  return { menu, open, close };
+  return { menu, open, close, originRef };
 }
 
 export function useAnchorRef(): ViewRef {

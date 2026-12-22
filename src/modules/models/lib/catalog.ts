@@ -63,10 +63,6 @@ export function modelSummary(name: string): string | undefined {
   return entry.variants?.[tag] ?? entry.summary;
 }
 
-export function modelDescription(name: string): string | undefined {
-  return catalogModel(name)?.description;
-}
-
 export function modelPopularRank(name: string): number | null {
   return catalogModel(name)?.popularRank ?? null;
 }

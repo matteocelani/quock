@@ -26,26 +26,22 @@ export function useAnswerNotificationSetting(): UseAnswerNotificationSettingResu
         setEnabled(false);
         return;
       }
-      requestAnswerNotificationPermission()
-        .then((isGranted) => {
-          setEnabled(isGranted);
-          if (!isGranted) {
-            toast(notificationsDeniedToast());
-          }
-        })
-        .catch((err: unknown) => {
-          console.warn("[settings] notification permission failed:", err);
-          setEnabled(false);
-          toast(
-            notifyFailedToast((): void => {
-              requestAnswerNotificationPermission()
-                .then(setEnabled)
-                .catch((retryErr: unknown) => {
-                  console.warn("[settings] notification permission retry failed:", retryErr);
-                });
-            }),
-          );
-        });
+      // Try Again runs this same request, so a retry that is denied or fails again still says why.
+      const request = (): void => {
+        requestAnswerNotificationPermission()
+          .then((isGranted) => {
+            setEnabled(isGranted);
+            if (!isGranted) {
+              toast(notificationsDeniedToast());
+            }
+          })
+          .catch((err: unknown) => {
+            console.warn("[settings] notification permission failed:", err);
+            setEnabled(false);
+            toast(notifyFailedToast(request));
+          });
+      };
+      request();
     },
     [setEnabled, toast],
   );

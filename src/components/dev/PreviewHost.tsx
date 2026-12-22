@@ -20,7 +20,9 @@ function resetVolatileStores({ shell, overlay }: WindowStores): void {
   LogBox.ignoreAllLogs(true);
   if (lastReset === PREVIEW) return;
   lastReset = PREVIEW;
-  useToastStore.setState({ items: [] });
+  // Dismissed through the store's own action, so each toast's pending timer is cleared with it.
+  const toasts = useToastStore.getState();
+  toasts.items.forEach((item) => toasts.dismiss(item.id));
   // A previous preview's stand-ins would otherwise reach this one: its unmount cleanup runs after this render.
   resetPreviewFlags();
   shell.setState(shell.getInitialState(), true);
@@ -34,8 +36,12 @@ interface PreviewModule {
 // Each area file in ./previews exports `previews`, keyed by the frame's exact name.
 const context = require.context("./previews", false, /\.tsx$/);
 
+interface SplitPreview {
+  deviceName: string | null;
+  frame: string;
+}
 // `@<device row>/<area>/<frame>` draws the frame as that DEVICES row, e.g. `@iPad Pro 13" landscape/home/Home · empty`.
-function splitDevice(preview: string): { deviceName: string | null; frame: string } {
+function splitDevice(preview: string): SplitPreview {
   if (!preview.startsWith("@")) return { deviceName: null, frame: preview };
   const slash = preview.indexOf("/");
   return { deviceName: preview.slice(1, slash), frame: preview.slice(slash + 1) };
@@ -61,7 +67,10 @@ export function PreviewHost(): React.ReactElement {
   return device === null ? content : <DeviceStage device={device}>{content}</DeviceStage>;
 }
 
-function PreviewMessage({ text }: { text: string }): React.ReactElement {
+interface PreviewMessageProps {
+  text: string;
+}
+function PreviewMessage({ text }: PreviewMessageProps): React.ReactElement {
   return (
     <View className="flex-1 items-center justify-center bg-background px-6">
       <Text className="text-foreground">{text}</Text>
@@ -69,8 +78,12 @@ function PreviewMessage({ text }: { text: string }): React.ReactElement {
   );
 }
 
+interface DeviceStageProps {
+  device: DeviceFrame;
+  children: React.ReactNode;
+}
 // The device's window drawn at its own size, scaled down to fit the simulator's screen and centred on it.
-function DeviceStage({ device, children }: { device: DeviceFrame; children: React.ReactNode }): React.ReactElement {
+function DeviceStage({ device, children }: DeviceStageProps): React.ReactElement {
   const screen = useDevice().window;
   const isSidebarHidden = useShellStore((s) => s.isSidebarHidden);
   const input = React.useMemo(() => ({ ...device.input, isSidebarHidden }), [device, isSidebarHidden]);
@@ -85,8 +98,11 @@ function DeviceStage({ device, children }: { device: DeviceFrame; children: Reac
   );
 }
 
+interface PreviewQueriesProps {
+  children: React.ReactElement;
+}
 // A fresh cache per preview that never refetches: seeded data must stay what the frame draws, never the real database.
-function PreviewQueries({ children }: { children: React.ReactElement }): React.ReactElement {
+function PreviewQueries({ children }: PreviewQueriesProps): React.ReactElement {
   const [client] = React.useState(
     () =>
       new QueryClient({

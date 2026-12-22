@@ -122,6 +122,10 @@ function ModelListSkeleton(): React.ReactElement {
   );
 }
 
-export function Skeleton({ shape }: { shape: SkeletonShape }): React.ReactElement {
+export interface SkeletonProps {
+  shape: SkeletonShape;
+}
+
+export function Skeleton({ shape }: SkeletonProps): React.ReactElement {
   return shape === "chatList" ? <ChatListSkeleton /> : <ModelListSkeleton />;
 }

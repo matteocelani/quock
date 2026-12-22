@@ -1,10 +1,5 @@
-// Rebuilds src/modules/models/data/catalog.json from the public ollama.com pages (no account, no API key).
-// Run: node scripts/build-model-catalog.mjs   (then review the diff and commit). Needs Node 18+ for fetch.
-//
-// Sources: the cloud search page (description, context window, usage tier, in ollama.com's own Popular order) and the
-// library page (pulls, sizes, the on-device families). The plain-words copy the app shows comes from
-// scripts/model-copy.json: written by hand, because ollama.com's own text is marketing prose. A model without copy
-// falls back to the first sentence of ollama.com's description and is listed on stderr.
+// Rebuilds catalog.json from ollama.com's public cloud search and library pages; the app's copy comes from scripts/model-copy.json.
+// A model without hand-written copy falls back to ollama.com's first sentence and is listed on stderr.
 
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -18,6 +13,9 @@ const CLIENT = "quock-catalog-script";
 // Families the on-device engine can run (src/lib/onDevice/catalog.ts); a test keeps this list and that one aligned.
 const LOCAL_FAMILIES = ["qwen3.5", "gemma4"];
 const USAGE_TIERS = { Low: 1, Medium: 2, High: 3, "Extra High": 4 };
+// A safety cap on the htmx pages fetched, in case the site stops returning an empty page at the end.
+const MAX_CLOUD_PAGES = 20;
+const MAX_SUMMARY_CHARS = 80;
 
 async function get(path, headers = {}) {
   const response = await fetch(`${BASE}${path}`, { headers: { "User-Agent": CLIENT, ...headers } });
@@ -80,7 +78,7 @@ function parseLibrary(html) {
 // Page 1 is the plain URL; the next pages are the htmx fragments the site loads while scrolling.
 async function fetchCloud() {
   const all = parseCloud(await get("/search?c=cloud"));
-  for (let page = 2; page < 20; page += 1) {
+  for (let page = 2; page < MAX_CLOUD_PAGES; page += 1) {
     const rows = parseCloud(await get(`/search?c=cloud&page=${page}`, { "HX-Request": "true" }));
     if (rows.length === 0) break;
     all.push(...rows);
@@ -98,7 +96,7 @@ function decode(text) {
 function firstSentence(raw) {
   const text = decode(raw);
   const sentence = text.split(/(?<=[.!?])\s/)[0] ?? text;
-  return sentence.length > 80 ? `${sentence.slice(0, 77).trimEnd()}…` : sentence;
+  return sentence.length > MAX_SUMMARY_CHARS ? `${sentence.slice(0, MAX_SUMMARY_CHARS - 3).trimEnd()}…` : sentence;
 }
 
 function providerOf(name, providers) {
@@ -155,5 +153,5 @@ const catalog = {
   models: Object.fromEntries(Object.entries(models).sort(([a], [b]) => a.localeCompare(b))),
 };
 await writeFile(OUT, `${JSON.stringify(catalog, null, 2)}\n`);
-console.log(`${Object.keys(models).length} models written to ${OUT}`);
+console.info(`${Object.keys(models).length} models written to ${OUT}`);
 if (missing.length > 0) console.error(`No hand-written copy for: ${missing.join(", ")}`);

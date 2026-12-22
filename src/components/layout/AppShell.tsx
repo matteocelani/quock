@@ -16,10 +16,12 @@ export interface AppShellProps {
 }
 
 // Whether the sidebar is on screen: beside the content unless hidden, over it only while open.
-const SidebarShownContext = React.createContext<boolean>(false);
+const SidebarShownContext = React.createContext<boolean | null>(null);
 
 export function useIsSidebarShown(): boolean {
-  return React.useContext(SidebarShownContext);
+  const isShown = React.useContext(SidebarShownContext);
+  if (isShown === null) throw new Error("useIsSidebarShown must be used inside <AppShell>");
+  return isShown;
 }
 
 export function AppShell({

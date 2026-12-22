@@ -14,9 +14,8 @@ export interface ScrollEdgeBlurProps {
   // Where the blur is total; it fades to nothing across this distance.
   height: number;
   intensity: number;
-  // The page colour washed over the blur, solid at the edge and gone by `height`, so content leaves under it as the frames fade it.
-  // `solid` keeps the wash fully opaque for that distance from the edge before it starts to fade (the status bar, the
-  // strip under the composer), so nothing reads through where the frames show only the page.
+  // Page-colour wash, solid at the edge and gone by `height`; `solid` holds it opaque that far from the edge (the status
+  // bar, the strip under the composer), where the frames show only the page.
   fade?: { color: string; height: number; solid?: number };
   // "blur" dissolves content into the masked blur; "hard" is a pushed page's frosted band, an even blur under `tint`;
   // "fade" is the `fade` wash alone, with no blur, for an edge content only leaves by.

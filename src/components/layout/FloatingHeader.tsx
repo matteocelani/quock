@@ -42,7 +42,6 @@ const PULSE_PEAK = 0.6;
 // The soft accent ring around "Select model": it breathes, and holds still with Reduce Motion. The view drops it while
 // the picker is open (the Model frames draw none).
 function PulseRing(): React.ReactElement {
-  const colors = useThemeColors();
   const isReduced = useReducedMotion();
   const level = useSharedValue<number>(HEADER.pulseRest);
   useEffect(() => {
@@ -65,16 +64,14 @@ function PulseRing(): React.ReactElement {
   return (
     <Animated.View
       pointerEvents="none"
+      className="absolute rounded-full border-primary"
       style={[
         {
-          position: "absolute",
           top: -HEADER.pulseInset,
           right: -HEADER.pulseInset,
           bottom: -HEADER.pulseInset,
           left: -HEADER.pulseInset,
-          borderRadius: 999,
           borderWidth: HEADER.pulseWidth,
-          borderColor: colors.primary,
         },
         style,
       ]}

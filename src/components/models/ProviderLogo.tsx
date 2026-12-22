@@ -1,6 +1,5 @@
-// A provider's mark on a neutral tile; a provider with no logo of its own gets a monogram, and a model nobody knows
-// the maker of gets an empty tile, so every row keeps the same left edge. A glyph of the app's own (Apple
-// Intelligence's sparkles) can take the mark's place.
+// A provider's mark on a neutral tile: a monogram when it has no logo, an empty tile when the maker is unknown, so
+// every row keeps the same left edge; a glyph of the app's own (Apple Intelligence) can take the mark's place.
 
 import React from "react";
 import { StyleSheet, View } from "react-native";
@@ -15,7 +14,7 @@ export type ProviderLogoSize = "sm" | "md" | "lg" | "xl";
 
 export interface ProviderLogoProps {
   provider: Provider | null;
-  // The design's q-logo (30), -md (36), -lg (48) and -xl (52); accessibility text sizes step each one up.
+  // The design's q-logo (30), -md (36), -lg (48) and -xl (52); accessibility sizes step sm and md up, and xl's mark.
   size?: ProviderLogoSize;
   // Drawn in place of the provider's mark.
   children?: React.ReactNode;

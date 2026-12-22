@@ -11,6 +11,7 @@ import { useShellStoreApi } from "@/lib/stores/shell.store";
 import { asChatId, type ChatId } from "@/lib/types/ids";
 
 const DAY = 24 * 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
 const NOW = Date.now();
 const OPEN = asChatId("preview-complete");
 
@@ -19,7 +20,7 @@ function chat(id: string, title: string, ageDays: number, isPinned = false): Cha
     id: asChatId(id),
     title,
     excerpt: title,
-    updatedAt: NOW - ageDays * DAY - 60_000,
+    updatedAt: NOW - ageDays * DAY - MINUTE,
     sizeBytes: 0,
     isPinned,
     isUnread: false,

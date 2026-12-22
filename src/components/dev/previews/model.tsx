@@ -30,6 +30,9 @@ import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 
 const GB = 1024 ** 3;
+const SHEET_OPEN_DELAY_MS = 600;
+const DOWNLOAD_ELAPSED_S = 120;
+const DOWNLOAD_REMAINING_S = 170;
 const noop = (): void => undefined;
 
 // /api/tags names with their capabilities, minus the one without `completion`.
@@ -93,8 +96,8 @@ function runningDownload(): OnDeviceDownload {
   const now = Date.now();
   const total = 10.2 * GB;
   const completed = 4.3 * GB;
-  const perSecond = (total - completed) / 170;
-  return { completed, total, hasFailed: false, isPaused: false, startedAt: now - 120_000, startCompleted: completed - perSecond * 120 };
+  const perSecond = (total - completed) / DOWNLOAD_REMAINING_S;
+  return { completed, total, hasFailed: false, isPaused: false, startedAt: now - DOWNLOAD_ELAPSED_S * 1000, startCompleted: completed - perSecond * DOWNLOAD_ELAPSED_S };
 }
 function stoppedDownload(overrides: Partial<OnDeviceDownload> = {}): OnDeviceDownload {
   return { ...runningDownload(), hasFailed: true, ...overrides };
@@ -103,8 +106,12 @@ function stoppedDownload(overrides: Partial<OnDeviceDownload> = {}): OnDeviceDow
 // What the sheet covers: Home with this model in the header pill (null: "Select model"), or Settings.
 export type Behind = { model: string | null } | "settings";
 
+interface BackdropProps {
+  behind: Behind;
+}
+
 // Home as the frames draw it behind the sheet: the header and the hero (the sheet hides the composer).
-export function Backdrop({ behind }: { behind: Behind }): React.ReactElement {
+export function Backdrop({ behind }: BackdropProps): React.ReactElement {
   const insets = useSafeAreaInsets();
   const overlay = useOverlayStoreApi();
   // The header behind the sheet draws as it does with the picker open.
@@ -144,15 +151,19 @@ export function Backdrop({ behind }: { behind: Behind }): React.ReactElement {
   );
 }
 
-// Mounts the sheet a beat after the page: a Modal presented while the previous preview's one is still going away never
+interface DeferredOpenProps {
+  render: (isOpen: boolean) => React.ReactElement;
+}
+
+// Opens the sheet a beat after the page: a Modal presented while the previous preview's one is still going away never
 // shows on iOS.
-function Deferred({ children }: { children: React.ReactElement }): React.ReactElement | null {
+function DeferredOpen({ render }: DeferredOpenProps): React.ReactElement {
   const [isReady, setIsReady] = useState(false);
   useEffect(() => {
-    const timer = setTimeout(() => setIsReady(true), 600);
+    const timer = setTimeout(() => setIsReady(true), SHEET_OPEN_DELAY_MS);
     return (): void => clearTimeout(timer);
   }, []);
-  return isReady ? children : null;
+  return render(isReady);
 }
 
 interface Options {
@@ -194,62 +205,64 @@ export function screen(options: Options = {}): React.ReactElement {
   return (
     <>
       <Backdrop behind={options.behind ?? { model: activeName }} />
-      <Deferred>
-        <ModelPickerView
-          isOpen
-          onClose={noop}
-          page={options.page ?? "list"}
-          onPageChange={noop}
-          isDefaultMode={options.isDefaultMode ?? false}
-          tab={options.tab ?? "cloud"}
-          onTabChange={noop}
-          query={query}
-          onQueryChange={noop}
-          libraryQuery=""
-          onLibraryQueryChange={noop}
-          isOnDeviceEnabled
-          activeName={activeName}
-          confirmingName={null}
-          cloud={{
-            isSignedIn: true,
-            status: options.status === "loading" ? "loading" : options.status === "offline" || options.status === "error" ? "error" : "ready",
-            error: options.status === "offline" ? new NetworkError() : options.status === "error" ? new Error("Preview") : null,
-            // Offline keeps the list it already had; a failed first read and an empty catalogue have none.
-            list: options.status === "empty" || options.status === "error" ? buildCloudList({ models: [], details: new Map(), filters: [], query: "" }) : (options.list ?? cloudList(filters, query, activeName)),
-            filters,
-            onToggleFilter: noop,
-            onClearFilters: noop,
-            onRetry: noop,
-            onSignIn: noop,
-          }}
-          onPickCloud={noop}
-          local={{
-            installed,
-            downloads,
-            preparingName: options.preparingName ?? null,
-            removedName: options.removedName ?? null,
-            freeBytes: options.freeBytes ?? 41.2 * GB,
-            appleState: options.appleState ?? "available",
-            actions: {
-              onUse: noop,
-              onSetDefault: noop,
-              onRemove: noop,
-              onResume: noop,
-              onPause: noop,
-              onCancelDownload: noop,
-              canPause: true,
-            },
-          }}
-          library={{ catalog: LIBRARY_CATALOG, isLoading: false, onRequestDownload: noop, onResume: noop, isFitsOnly: true, onToggleFits: noop }}
-          {...(options.menu !== undefined ? { menuOverride: options.menu } : {})}
-          {...(options.startsScrolled !== undefined ? { startsScrolled: options.startsScrolled } : {})}
-          {...(options.openSwipeFor !== undefined ? { openSwipeFor: options.openSwipeFor } : {})}
-          dialog={options.dialog ?? null}
-          onDialogConfirm={noop}
-          onDialogDismiss={noop}
-          {...(options.focusesSearch === true ? { focusesSearch: true } : {})}
-        />
-      </Deferred>
+      <DeferredOpen
+        render={(isOpen) => (
+          <ModelPickerView
+            isOpen={isOpen}
+            onClose={noop}
+            page={options.page ?? "list"}
+            onPageChange={noop}
+            isDefaultMode={options.isDefaultMode ?? false}
+            tab={options.tab ?? "cloud"}
+            onTabChange={noop}
+            query={query}
+            onQueryChange={noop}
+            libraryQuery=""
+            onLibraryQueryChange={noop}
+            isOnDeviceEnabled
+            activeName={activeName}
+            confirmingName={null}
+            cloud={{
+              isSignedIn: true,
+              status: options.status === "loading" ? "loading" : options.status === "offline" || options.status === "error" ? "error" : "ready",
+              error: options.status === "offline" ? new NetworkError() : options.status === "error" ? new Error("Preview") : null,
+              // Offline keeps the list it already had; a failed first read and an empty catalogue have none.
+              list: options.status === "empty" || options.status === "error" ? buildCloudList({ models: [], details: new Map(), filters: [], query: "" }) : (options.list ?? cloudList(filters, query, activeName)),
+              filters,
+              onToggleFilter: noop,
+              onClearFilters: noop,
+              onRetry: noop,
+              onSignIn: noop,
+            }}
+            onPickCloud={noop}
+            local={{
+              installed,
+              downloads,
+              preparingName: options.preparingName ?? null,
+              removedName: options.removedName ?? null,
+              freeBytes: options.freeBytes ?? 41.2 * GB,
+              appleState: options.appleState ?? "available",
+              actions: {
+                onUse: noop,
+                onSetDefault: noop,
+                onRemove: noop,
+                onResume: noop,
+                onPause: noop,
+                onCancelDownload: noop,
+                canPause: true,
+              },
+            }}
+            library={{ catalog: LIBRARY_CATALOG, isLoading: false, onRequestDownload: noop, onResume: noop, isFitsOnly: true, onToggleFits: noop }}
+            {...(options.menu !== undefined ? { menuOverride: options.menu } : {})}
+            {...(options.startsScrolled !== undefined ? { startsScrolled: options.startsScrolled } : {})}
+            {...(options.openSwipeFor !== undefined ? { openSwipeFor: options.openSwipeFor } : {})}
+            dialog={options.dialog ?? null}
+            onDialogConfirm={noop}
+            onDialogDismiss={noop}
+            {...(options.focusesSearch === true ? { focusesSearch: true } : {})}
+          />
+        )}
+      />
     </>
   );
 }

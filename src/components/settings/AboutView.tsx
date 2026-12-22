@@ -1,4 +1,4 @@
-// About Quock: the app, Community, Help and legal (the only place for Support and the policies) and a way into Ollama's channels.
+// About Quock: the app, Community, Help and legal (Settings' only place for Support and the policies) and a way into Ollama's channels.
 
 import { useRouter } from "expo-router";
 import React from "react";
@@ -17,17 +17,23 @@ import { Stack } from "@/components/ui/Stack";
 import { Text } from "@/components/ui/Text";
 import { BearTile } from "@/components/ui/Tile";
 import { componentLayout } from "@/lib/design/tokens";
+import { space } from "@/lib/design/tokens/foundation";
 import type { SettingsSample } from "@/components/settings/settingsSample";
 import { useAbout } from "@/modules/settings/hooks/useAbout";
 
+const HEAD_PAD_TOP = space[6];
+
+export interface AboutViewProps {
+  sample?: SettingsSample;
+}
 
 // design: 50-settings.html#Settings · about
-export function AboutView({ sample }: { sample?: SettingsSample }): React.ReactElement {
+export function AboutView({ sample }: AboutViewProps): React.ReactElement {
   const router = useRouter();
   const { openPrivacy, openTerms, openSupport, openRepo, rate, share, versionLabel } = useAbout();
   return (
     <SettingsPage title="About" testID="settings-about-page">
-      <Stack align="center" gap={14} style={{ paddingTop: 6 }}>
+      <Stack align="center" gap={14} style={{ paddingTop: HEAD_PAD_TOP }}>
         <BearTile />
         <Stack align="center" gap={4}>
           <Text variant="title1" weight="bold">

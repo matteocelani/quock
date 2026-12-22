@@ -15,6 +15,7 @@ import {
 import { CodeBlock } from "@/components/chat/markdown/CodeBlock";
 import { Heading } from "@/components/ui/Heading";
 import { HStack } from "@/components/ui/HStack";
+import { Link } from "@/components/ui/Link";
 import { Text, type TextProps } from "@/components/ui/Text";
 import { withAlpha } from "@/lib/design/color";
 import { componentLayout, nativeText } from "@/lib/design/tokens";
@@ -96,9 +97,9 @@ function renderInline(node: InlineNode, key: number): React.ReactElement {
       return <Text key={key}>{renderMath(node.value)}</Text>;
     case "link":
       return (
-        <Text key={key} tone="accent" className="underline" onPress={(): void => openLink(node.href)}>
+        <Link key={key} isInline accessibilityRole="link" onPress={(): void => openLink(node.href)}>
           {node.value}
-        </Text>
+        </Link>
       );
     default:
       return <Text key={key} />;
@@ -119,13 +120,14 @@ const HEADING_TEXT: Record<1 | 2 | 3 | 4 | 5 | 6, Pick<TextProps, "variant" | "w
 // A wide table gives each column a readable min width and scrolls sideways; one that already fits fills the width instead.
 const TABLE_MIN_COLUMN_WIDTH = 112;
 const LIST_DOT_SIZE = 5;
-const LIST_DOT_GAP = 10;
 const LIST_DOT_TOP = 10;
-const LIST_DOT_LEFT = 7;
+const LIST_DOT_GAP = 10;
 const LIST_NUMBER_GAP = 6;
-const LIST_NUMBER_WIDTH = 19;
-// A list that reaches "10." widens every item's column by the native wide style's step, so the text stays aligned.
-const LIST_NUMBER_WIDTH_WIDE = LIST_NUMBER_WIDTH + nativeText.styles.orderedWide.markerWidth - nativeText.styles.ordered.markerWidth;
+// Derived from the native marker columns, so the React fallback and the iOS text view indent list text alike.
+const LIST_DOT_LEFT = nativeText.styles.bullet.markerWidth - LIST_DOT_SIZE - LIST_DOT_GAP;
+const LIST_NUMBER_WIDTH = nativeText.styles.ordered.markerWidth - LIST_NUMBER_GAP;
+// A list that reaches "10." takes the native wide column on every item, so the text stays aligned.
+const LIST_NUMBER_WIDTH_WIDE = nativeText.styles.orderedWide.markerWidth - LIST_NUMBER_GAP;
 // Set once per reply, since a loose list parses as one list per item and every item has to share the column.
 const WideMarkerContext = React.createContext<boolean>(false);
 
@@ -166,17 +168,15 @@ function ListItem({
   onLongPress,
   children,
 }: ListItemProps): React.ReactElement {
-  const colors = useThemeColors();
   const isWide = React.useContext(WideMarkerContext);
   return (
     <HStack gap={marker === null ? LIST_DOT_GAP : LIST_NUMBER_GAP} align="stretch">
       {marker === null ? (
         <View
+          className="rounded-full bg-label-secondary"
           style={{
             width: LIST_DOT_SIZE,
             height: LIST_DOT_SIZE,
-            borderRadius: LIST_DOT_SIZE,
-            backgroundColor: colors.labelSecondary,
             marginTop: LIST_DOT_TOP,
             marginLeft: LIST_DOT_LEFT,
           }}
@@ -198,12 +198,11 @@ function ListItem({
   );
 }
 
-// Quote: a 3pt rounded bar in the secondary fill, with the text one step quieter.
-function QuoteBlock({
-  children,
-}: {
+interface QuoteBlockProps {
   children: React.ReactNode;
-}): React.ReactElement {
+}
+// Quote: a 3pt rounded bar in the secondary fill, with the text one step quieter.
+function QuoteBlock({ children }: QuoteBlockProps): React.ReactElement {
   return (
     <HStack gap={componentLayout.markdownQuote.gap} align="stretch" style={{ marginBottom: BLOCK_GAP }}>
       <View

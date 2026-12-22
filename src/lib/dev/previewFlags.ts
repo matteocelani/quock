@@ -19,16 +19,16 @@ const DEFAULTS: Readonly<PreviewFlags> = {
   openMessageMenu: false,
 };
 
-const flags: PreviewFlags = { ...DEFAULTS };
+let flags: PreviewFlags = { ...DEFAULTS };
 
 export function previewFlag<K extends keyof PreviewFlags>(key: K): PreviewFlags[K] {
   return __DEV__ ? flags[key] : DEFAULTS[key];
 }
 
 export function setPreviewFlag<K extends keyof PreviewFlags>(key: K, value: PreviewFlags[K]): void {
-  if (__DEV__) flags[key] = value;
+  if (__DEV__) flags = { ...flags, [key]: value };
 }
 
 export function resetPreviewFlags(): void {
-  Object.assign(flags, DEFAULTS);
+  flags = { ...DEFAULTS };
 }

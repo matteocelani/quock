@@ -65,18 +65,19 @@ export function useMemoryFacts(seed?: DbMemoryFact[]): UseMemoryFactsResult {
       memory
         .remove(fact.id)
         .then(() => {
-          toast(
-            factForgottenToast((): void => {
-              memory
-                .restore(fact)
-                .then(() => {
-                  setFacts((prev) => withInsertedFact(prev, fact));
-                })
-                .catch((err: unknown) => {
-                  console.warn("useMemoryFacts: restore failed", err);
-                });
-            }),
-          );
+          // A failed Undo says so and offers the restore again, as every other change on this page does.
+          const restore = (): void => {
+            memory
+              .restore(fact)
+              .then(() => {
+                setFacts((prev) => withInsertedFact(prev, fact));
+              })
+              .catch((err: unknown) => {
+                console.warn("useMemoryFacts: restore failed", err);
+                toast(factChangeFailedToast("save", "that fact", restore));
+              });
+          };
+          toast(factForgottenToast(restore));
         })
         .catch((err: unknown) => {
           console.warn("useMemoryFacts: remove failed", err);

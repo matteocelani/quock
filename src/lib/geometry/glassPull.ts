@@ -12,7 +12,7 @@ export interface GlassPull {
   scaleY: number;
 }
 
-export const GLASS_AT_REST: GlassPull = { x: 0, y: 0, scaleX: 1, scaleY: 1 };
+export const GLASS_AT_REST: Readonly<GlassPull> = { x: 0, y: 0, scaleX: 1, scaleY: 1 } as const;
 
 // The band a scroll view rubber-bands with: free at first, stiffer the further it goes, never past `limit`.
 export function rubberBand(

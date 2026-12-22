@@ -3,10 +3,10 @@ import ObjectiveC
 import UIKit
 import UniformTypeIdentifiers
 
-// Images that reach the composer from outside its field: Paste in the field's edit menu, and a drag from another app
-// dropped on the card. It also gives the field Shift-Return for a line break on a hardware keyboard. Both are written to the cache as a JPEG or PNG file and handed to JS as a plain description, so
-// the attachment draft treats them exactly like a photo picked from the library. The app's hardware-keyboard shortcuts
-// (⌘N, ⌘F, Esc and ⌘.) live here too, since they share the composer's key handling.
+// Images pasted or dropped onto the composer, Shift-Return and the window's ⌘ shortcuts: they share the composer's key handling.
+// Images go to the cache as JPEG or PNG and reach JS shaped like a library pick.
+private let pastedJpegQuality: CGFloat = 0.9
+
 public class ComposerIntakeModule: Module {
   public func definition() -> ModuleDefinition {
     Name("ComposerIntake")
@@ -61,7 +61,7 @@ private func describe(_ image: UIImage, preferPng: Bool) -> [String: Any]? {
     ext = "png"
     mime = "image/png"
   } else {
-    data = image.jpegData(compressionQuality: 0.9)
+    data = image.jpegData(compressionQuality: pastedJpegQuality)
     ext = "jpg"
     mime = "image/jpeg"
   }
@@ -71,6 +71,7 @@ private func describe(_ image: UIImage, preferPng: Bool) -> [String: Any]? {
   do {
     try bytes.write(to: url)
   } catch {
+    NSLog("ComposerIntake: writing %@ failed: %@", name, String(describing: error))
     return nil
   }
   return [
@@ -82,8 +83,6 @@ private func describe(_ image: UIImage, preferPng: Bool) -> [String: Any]? {
     "sizeBytes": bytes.count,
   ]
 }
-
-// MARK: - Paste
 
 // UITextView offers Paste for an image-only pasteboard only if it can take one, which a plain text view cannot. This
 // widens that one question for the composer's field and routes the paste itself, leaving every other paste alone.
@@ -176,8 +175,6 @@ extension UITextView {
   }
 }
 
-// MARK: - Hardware keyboard
-
 // The shortcuts any screen answers, listed in the ⌘ overlay. They sit on the window, the end of every responder chain,
 // so they work whether or not a field is being typed in; JS decides what each one does on the screen that is showing.
 final class KeyCommandRouter {
@@ -232,8 +229,6 @@ extension UIWindow {
     KeyCommandRouter.shared.send("stopReply")
   }
 }
-
-// MARK: - Drop
 
 // One drop interaction on the window's root view; it accepts images only, and reports "over" while the finger is inside
 // the composer's rectangle, so the card can draw its outline.

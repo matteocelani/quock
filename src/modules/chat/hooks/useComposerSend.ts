@@ -69,7 +69,7 @@ export function useComposerSend({
   const [isSendQueued, setIsSendQueued] = useState<boolean>(false);
   // `isStreaming` flips only deep inside the async send, after the DB writes; a second tap in that window would append
   // a duplicate turn.
-  const sendingRef = useRef<boolean>(false);
+  const isSendingRef = useRef<boolean>(false);
   const send = useCallback((): void => {
     if (isStopMode) {
       abort();
@@ -82,14 +82,14 @@ export function useComposerSend({
       onEditSend(editingId, text.trim());
       return;
     }
-    if (sendingRef.current || !isSendEnabled || hasPendingRewrite(chatId)) return;
+    if (isSendingRef.current || !isSendEnabled || hasPendingRewrite(chatId)) return;
     if (hasPreparingAttachment) {
       haptics.light();
       setIsSendQueued(true);
       return;
     }
     haptics.light();
-    sendingRef.current = true;
+    isSendingRef.current = true;
     let isPersisted = false;
     // Thinking is decided in useSendMessage from the chat's own preference; web search is sticky across messages.
     void sendMessage({
@@ -108,7 +108,7 @@ export function useComposerSend({
         if (!isPersisted) toast(sendFailedToast((): void => useComposerRestoreStore.getState().sendAgain(chatId)));
       })
       .finally(() => {
-        sendingRef.current = false;
+        isSendingRef.current = false;
       });
   }, [
     abort,

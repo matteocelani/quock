@@ -1,5 +1,5 @@
-// "Get More Models": the Ollama builds this phone can hold, one card per family with a chip per size, and the download
-// confirmation. A build already on the phone is checked; one on its way shows its progress.
+// "Get More Models": the Ollama builds this phone can hold, one card per family with a chip per size. A build already
+// on the phone is checked; one on its way shows its progress.
 
 // design: 30-model.html#Model · local · get more models
 
@@ -19,6 +19,8 @@ import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { Stack } from "@/components/ui/Stack";
 import { componentLayout } from "@/lib/design/tokens";
+import { currentIdiom, deviceNoun } from "@/lib/device/idiom";
+import { isIOS } from "@/lib/device/platform";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { ON_DEVICE_CATALOG } from "@/lib/onDevice/catalog";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
@@ -34,11 +36,17 @@ import {
 
 const MP = componentLayout.modelPicker;
 
-const HOW_IT_WORKS: readonly { icon: LucideIcon; title: string; text: string }[] = [
+interface HowItWorksRow {
+  icon: LucideIcon;
+  title: string;
+  text: string;
+}
+
+const HOW_IT_WORKS = [
   { icon: Lock, title: "Private", text: `Runs on this ${DEVICE_NOUN}. Nothing is sent.` },
   { icon: WifiOff, title: "Works offline", text: "No connection or account needed." },
   { icon: HardDrive, title: "Smaller once installed", text: "Quock compacts each model to about 40%." },
-];
+] as const satisfies readonly HowItWorksRow[];
 
 // The curated sizes the phone left out of the list, per family: they need more memory than it has.
 function hiddenSizes(family: string, shown: readonly string[]): string[] {
@@ -50,7 +58,10 @@ function hiddenSizes(family: string, shown: readonly string[]): string[] {
 // "4b is hidden: it needs an iPad or a Mac." An iPhone names the bigger devices; anything else says why.
 function hiddenLine(hidden: readonly string[]): string {
   const isMany = hidden.length > 1;
-  const needs = DEVICE_NOUN === "iPhone" ? "an iPad or a Mac" : `more memory than this ${DEVICE_NOUN} has`;
+  const needs =
+    isIOS() && currentIdiom() === "phone"
+      ? `an ${deviceNoun("pad")} or a ${deviceNoun("mac")}`
+      : `more memory than this ${DEVICE_NOUN} has`;
   return `${hidden.join(", ")} ${isMany ? "are" : "is"} hidden: ${isMany ? "they need" : "it needs"} ${needs}.`;
 }
 

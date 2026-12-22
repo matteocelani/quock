@@ -158,10 +158,10 @@ export function ChatRow({
             ) : chat.isUnread ? (
               <View
                 testID="chat-row-unread"
+                className="rounded-full"
                 style={{
                   width: componentLayout.drawer.unreadDot,
                   height: componentLayout.drawer.unreadDot,
-                  borderRadius: componentLayout.drawer.unreadDot / 2,
                   backgroundColor: colors.primary,
                 }}
               />

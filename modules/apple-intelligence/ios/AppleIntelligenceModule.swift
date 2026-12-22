@@ -5,6 +5,9 @@ import Foundation
   import FoundationModels
 #endif
 
+// The system model reports no token count, so the stats estimate one from the reply's length.
+private let estimatedCharsPerToken = 4
+
 // The system language model behind Apple Intelligence (iPhone 15 Pro and later, iOS 26+). The JS side only ever sees
 // four availability words and the same content-event stream the MLX engine emits.
 public class AppleIntelligenceModule: Module {
@@ -66,7 +69,7 @@ public class AppleIntelligenceModule: Module {
       defer { Task { await self.jobs.remove(requestId) } }
       let reply = try await task.value
       let seconds = Date().timeIntervalSince(started)
-      let tokens = reply.count / 4
+      let tokens = reply.count / estimatedCharsPerToken
       // Same shape as the MLX engine, so the JS stream cannot tell which engine answered.
       return [
         "promptTokens": 0, "generatedTokens": tokens,

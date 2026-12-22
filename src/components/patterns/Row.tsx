@@ -1,7 +1,5 @@
-// Row presets over ListRow, so a screen names the kind of row instead of its geometry. list = a grouped list's row
-// (inside a Section) · card = one row on its own raised card · fact = a row stating one fact over its line (How it
-// works) · notice = .q-notice · sheet = a two-line row on a sheet's or panel's card · drawer = a drawer list's row ·
-// profile = the account row under a list. Every preset hands its ref to the row's outer view, for a menu's anchor.
+// Row presets over ListRow, so a screen names the kind of row instead of its geometry; every preset hands its ref to
+// the row's outer view, for a menu's anchor.
 
 import { type LucideIcon } from "lucide-react-native";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
@@ -15,6 +13,8 @@ import { Text } from "@/components/ui/Text";
 import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
+// A list row sits in a Section, a card row alone on a raised card, a fact row over its line (How it works), a sheet row
+// on a sheet's or panel's card; notice is .q-notice, drawer a drawer list's row, profile the account row under a list.
 export type RowPreset = "list" | "card" | "fact" | "notice" | "sheet" | "drawer" | "profile";
 
 type RowContent = Omit<ListRowProps, "preset" | "size">;

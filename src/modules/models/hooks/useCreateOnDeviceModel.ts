@@ -1,7 +1,5 @@
 // Downloads an Ollama MLX build to the phone. Progress lives in a volatile store so the picker row can show it, and
 // the installed list is refreshed once the files are verified, which is what makes the model selectable.
-// A download can also be paused (its files kept, so `pull` carries on) or cancelled (its files deleted), and a damaged
-// one is downloaded again from nothing. A finished download is reported through `onReady`; the caller decides what shows.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Paths } from "expo-file-system";
@@ -32,6 +30,7 @@ export interface OnDeviceModelReady {
 
 export interface UseCreateOnDeviceModelResult {
   pull: (model: string) => void;
+  // Keeps the files, so the next `pull` carries on; `cancel` deletes them.
   pause: (model: string) => void;
   cancel: (model: string) => void;
   // Deletes the damaged files first: resuming would only carry on from them.

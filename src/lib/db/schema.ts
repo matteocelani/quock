@@ -140,8 +140,7 @@ const ADD_MESSAGE_EXTRAS = `
   );
 `;
 
-// Retrying a reply keeps the earlier answers. The `messages` row always holds the version on screen (and so the one the
-// next request replays); every OTHER version sits here, keyed by its position in the pager. Older rows have none.
+// A retried reply's other versions park here; the `messages` row holds the one on screen, which the next request replays.
 // Numbered 30 so a parallel branch's migrations 22+ cannot collide with it; ids only need to ascend.
 const ADD_MESSAGE_VERSIONS = `
   ALTER TABLE messages ADD COLUMN version_index INTEGER NOT NULL DEFAULT 0;

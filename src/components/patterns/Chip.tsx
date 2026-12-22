@@ -30,10 +30,6 @@ export interface ChipProps {
   label: string;
   // The glyph while off; a chip that is on shows a check instead. A source chip without one is the "+N" overflow.
   icon?: LucideIcon;
-  // A mark that is not a Lucide glyph, in the glyph's place, and a count after the label: md only, and no caller passes
-  // either since the model filters went label-only.
-  leading?: React.ReactNode;
-  count?: number;
   isOn?: boolean;
   onPress?: () => void;
   size?: "xs" | "sm" | "md";
@@ -50,7 +46,7 @@ export interface ChipProps {
   testID?: string;
 }
 
-function ChipBody({ label, icon, leading, count, isOn = false, size = "md", isFilling = false }: ChipProps): React.ReactElement {
+function ChipBody({ label, icon, isOn = false, size = "md", isFilling = false }: ChipProps): React.ReactElement {
   const colors = useThemeColors();
   const { isLarge } = useTextScale();
   if (size === "xs") {
@@ -78,9 +74,9 @@ function ChipBody({ label, icon, leading, count, isOn = false, size = "md", isFi
   const ink = isOn ? colors.primaryForeground : colors.foreground;
   const glyph = isOn ? (
     <Icon icon={Check} size={recipe.icon} stroke="strong" color={ink} />
-  ) : (
-    (leading ?? (icon ? <Icon icon={icon} size={recipe.icon} stroke="heavy" color={ink} /> : null))
-  );
+  ) : icon ? (
+    <Icon icon={icon} size={recipe.icon} stroke="heavy" color={ink} />
+  ) : null;
   return (
     <HStack
       className={isOn ? "rounded-full bg-primary" : "rounded-full bg-fill-tertiary"}
@@ -97,11 +93,6 @@ function ChipBody({ label, icon, leading, count, isOn = false, size = "md", isFi
           {label}
         </Text>
       )}
-      {count !== undefined ? (
-        <Text variant="subhead" tone="muted" style={isOn ? { color: ink, opacity: C.countOnOpacity } : undefined}>
-          {count}
-        </Text>
-      ) : null}
     </HStack>
   );
 }
@@ -152,7 +143,7 @@ function DisclosureChipBody({ label, icon, tint, detail, isShimmering = false, i
 }
 
 export function Chip(props: ChipProps): React.ReactElement {
-  const { label, count, isOn = false, isOpen = false, isFilling = false, onPress, variant = "filter", accessibilityLabel, testID } = props;
+  const { label, isOn = false, isOpen = false, isFilling = false, onPress, variant = "filter", accessibilityLabel, testID } = props;
   const body =
     variant === "source" ? <SourceChipBody {...props} /> : variant === "disclosure" ? <DisclosureChipBody {...props} /> : <ChipBody {...props} />;
   if (onPress === undefined) return <View testID={testID}>{body}</View>;
@@ -173,7 +164,7 @@ export function Chip(props: ChipProps): React.ReactElement {
       onPress={onPress}
       accessibilityRole="switch"
       accessibilityState={{ checked: isOn }}
-      accessibilityLabel={accessibilityLabel ?? (count === undefined ? label : `${label}, ${count}`)}
+      accessibilityLabel={accessibilityLabel ?? label}
       testID={testID}
       className={isFilling ? "grow" : "max-w-full"}
     >

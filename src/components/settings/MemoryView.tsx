@@ -41,8 +41,12 @@ interface EditorTarget {
 const SAMPLE_FACT_ANCHOR: AnchorRect = { top: 392, bottom: 440, left: 16, width: 370 };
 const SAMPLE_EDITED_FACT = "Prefers short answers, with bullets";
 
+export interface MemoryViewProps {
+  sample?: SettingsSample;
+}
+
 // design: 50-settings.html#Settings · memory
-export function MemoryView({ sample }: { sample?: SettingsSample }): React.ReactElement {
+export function MemoryView({ sample }: MemoryViewProps): React.ReactElement {
   const isMemoryEnabled = useSettingsStore((s) => s.isMemoryEnabled);
   const setMemoryEnabled = useSettingsStore((s) => s.setMemoryEnabled);
   const memory = useMemoryFacts(sample?.facts);

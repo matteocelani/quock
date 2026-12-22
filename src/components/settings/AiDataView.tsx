@@ -1,5 +1,5 @@
 // AI data sharing: its status, what is sent to Ollama Cloud for each reply, what is stored and where, the retention
-// link, then two separate actions: Stop Sharing (on-device only) and the red Delete All Data reset.
+// link, then two separate actions: Stop Sharing (or, once off, Review and Turn Sharing On) and the red Delete All Data reset.
 
 import * as WebBrowser from "expo-web-browser";
 import React, { useCallback } from "react";
@@ -57,8 +57,12 @@ function WashedIcon({ icon, color, box, radius, glyph }: WashedIconProps): React
   );
 }
 
+export interface AiDataViewProps {
+  sample?: SettingsSample;
+}
+
 // design: 50-settings.html#Settings · AI data
-export function AiDataView({ sample }: { sample?: SettingsSample }): React.ReactElement {
+export function AiDataView({ sample }: AiDataViewProps): React.ReactElement {
   const colors = useThemeColors();
   const toast = useToast();
   const storedAcceptedAt = useSettingsStore((s) => s.aiConsentAcceptedAt);

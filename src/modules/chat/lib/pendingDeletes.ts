@@ -31,7 +31,9 @@ export function createPendingDeletes(
     inFlight.add(id);
     void entry
       .commit()
-      .catch(() => undefined)
+      .catch((err: unknown) => {
+        console.warn("pendingDeletes: commit failed", err);
+      })
       .finally(() => {
         inFlight.delete(id);
         publish();

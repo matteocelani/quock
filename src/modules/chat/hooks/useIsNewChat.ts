@@ -9,10 +9,8 @@ import type { ChatId } from "@/lib/types/ids";
 
 export function useIsNewChat(chatId: ChatId | null): boolean {
   const queryClient = useQueryClient();
-  // A cache subscription, not a second useQuery: an observer with a skipToken queryFn on ChatHome's own key let an
-  // invalidation (a rename) refetch through those options and throw "Attempted to invoke queryFn when set to skipToken".
-  // Only this chat's data changes: a query another hook builds during render fires "added" there, and reacting to it
-  // updated the header mid-render ("Cannot update a component while rendering a different component").
+  // A cache subscription, not a second useQuery (a skipToken observer threw on a rename's refetch); only this chat's
+  // "updated"/"removed" count, since reacting to "added" during another hook's render updated the header mid-render.
   const subscribe = useCallback(
     (onChange: () => void): (() => void) =>
       queryClient.getQueryCache().subscribe((event) => {
@@ -33,9 +31,9 @@ export function useIsNewChat(chatId: ChatId | null): boolean {
   const state = useSyncExternalStore(subscribe, getState);
   // No row yet (on /c) reads as new. A chat failed or gone is not: its New chat stays live, as drawn. While a chat
   // loads the last answer holds, so going from one empty chat to another does not swap the header twice.
-  const [settled, setSettled] = useState<boolean>(false);
+  const [isSettledNew, setIsSettledNew] = useState<boolean>(false);
   useEffect(() => {
-    if (state !== "loading") setSettled(state === "new");
+    if (state !== "loading") setIsSettledNew(state === "new");
   }, [state]);
-  return state === "loading" ? settled : state === "new";
+  return state === "loading" ? isSettledNew : state === "new";
 }

@@ -146,7 +146,7 @@ export function Switch({
       onTouchEnd={drag.onTouchEnd}
       onTouchCancel={drag.onTouchCancel}
     >
-      {/* Disable press-scale so only the knob animates; Pressable supplies haptics, hit area, and the disabled opacity tier. */}
+      {/* Disable press-scale so only the knob animates; Pressable supplies the hit area and the disabled opacity tier. */}
       <Pressable
         onPress={handlePress}
         isDisabled={isDisabled}

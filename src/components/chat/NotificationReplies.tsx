@@ -20,8 +20,13 @@ interface QueuedReply extends NotificationReply {
   key: number;
 }
 
+interface ReplySenderProps {
+  reply: QueuedReply;
+  onDone: (key: number) => void;
+}
+
 // Sends once the chat's own model and Search toggle are read, as if typed in its composer.
-function ReplySender({ reply, onDone }: { reply: QueuedReply; onDone: (key: number) => void }): null {
+function ReplySender({ reply, onDone }: ReplySenderProps): null {
   const { send } = useSendMessage(reply.chatId);
   const { model, isResolved } = useChatModel(reply.chatId);
   const { webSearchEnabled, isLoaded } = useChatComposerModes(reply.chatId);

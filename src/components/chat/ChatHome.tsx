@@ -109,11 +109,11 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
   const status = toAsyncStatus({ isLoading: isLoading || (chatGone && !isUnavailable), isError }, messages.length > 0);
   // A failed load that ISN'T a deletion (corrupt row, DB error) reads as an error, not a blank "new chat".
   const showError = status === "error" && !chatGone;
-  const showUnavailable = status === "error" && chatGone;
+  const shouldShowUnavailable = status === "error" && chatGone;
   const showEmpty = status === "ready" && messages.length === 0;
   // A chat that failed to load keeps its composer in place but dimmed and inert, so nothing is sent into it; one that
   // is not there at all has nothing to write into, so the notice stands alone.
-  const composerState: ChatComposerState = showError ? "inert" : showUnavailable ? "hidden" : "live";
+  const composerState: ChatComposerState = showError ? "inert" : shouldShowUnavailable ? "hidden" : "live";
   const renderThread = (geometry: ChatScreenGeometry, banner: React.ReactElement | undefined): React.ReactNode => (
     // design: 70-system.html#System · chat loading
     <AsyncContent

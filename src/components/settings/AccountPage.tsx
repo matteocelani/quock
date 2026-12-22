@@ -12,8 +12,12 @@ import { Section } from "@/components/patterns/Section";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { formatPlanLabel } from "@/modules/settings/lib/accountFacts";
 
+export interface AccountPageProps {
+  sample?: SettingsSample;
+}
+
 // design: 50-settings.html#Settings · account
-export function AccountPage({ sample }: { sample?: SettingsSample }): React.ReactElement {
+export function AccountPage({ sample }: AccountPageProps): React.ReactElement {
   const { user } = useAuth();
   const name = sample?.name ?? user?.name ?? "";
   const email = sample?.email ?? user?.email ?? "";

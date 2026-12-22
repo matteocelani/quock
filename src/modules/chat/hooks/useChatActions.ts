@@ -1,10 +1,10 @@
-// Share, rename and pin for one chat, shared by the header's More menu and the drawer's rows. A failed write toasts with
+// Share, rename and pin for one chat, shared by the header's More menu and the drawer's rows. A failure toasts with
 // Try Again; success needs no toast, since the row or the title already shows the change.
 
 import { useCallback, useMemo } from "react";
 import { Share } from "react-native";
 import { useDb } from "@/lib/contexts/DbContext";
-import { chatChangeFailedToast, nothingToShareToast } from "@/lib/hooks/toastCatalog";
+import { chatChangeFailedToast, nothingToShareToast, shareFailedToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
 import type { ChatId } from "@/lib/types/ids";
 import { useRenameChat } from "@/modules/chat/hooks/useRenameChat";
@@ -24,7 +24,7 @@ export function useChatActions(): ChatActions {
   const { mutate: updatePinned } = useUpdateChatPinned();
   // Read when asked, not subscribed: a live chat query would re-render the caller on every streamed token.
   const share = useCallback(
-    (id: ChatId): void => {
+    function shareChat(id: ChatId): void {
       messages
         .listByChat(id)
         .then((rows) => {
@@ -37,6 +37,7 @@ export function useChatActions(): ChatActions {
         })
         .catch((err: unknown) => {
           console.warn("useChatActions: share failed", err);
+          toast(shareFailedToast((): void => shareChat(id)));
         });
     },
     [messages, toast],

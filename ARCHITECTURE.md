@@ -126,7 +126,7 @@ before it, and it never stores a module's pending intent (later turns stay a mod
 One `ChatOverlays` (mounted by the root layout on the chat routes and Settings) presents the store's picker, More
 menu, Sources and photo; the excerpt menu stays on `ChatScreen`, which anchors it. `isSidebarOpen` only means something for a drawer or an overlay; readers that act on the page use `useIsSidebarOver()`.
 Conversation flows live in `useConversationActions`, `useComposerSend` and `useChatRowActions` (tested) and
-`useModelPicker` (its rules tested in `models/lib/modelPicker`, the hook not yet); commands shared by the header, row
+`useModelPicker` (tested, its rules in `models/lib/modelPicker`); commands shared by the header, row
 menus, key commands and, later, the Mac menu bar live in one table, `useChatCommands`. A screen calls actions, it does
 not re-implement guards.
 

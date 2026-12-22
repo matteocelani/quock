@@ -11,7 +11,9 @@ const INDEX = path.join(TOKENS_DIR, "index.ts");
 
 const config = ts.getParsedCommandLineOfConfigFile(path.join(ROOT, "tsconfig.json"), {}, {
   ...ts.sys,
-  onUnRecoverableConfigFileDiagnostic: () => {},
+  onUnRecoverableConfigFileDiagnostic: (diagnostic) => {
+    throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
+  },
 });
 const service = ts.createLanguageService({
   getScriptFileNames: () => config.fileNames,
@@ -173,18 +175,18 @@ function isReadWhole(reads, seen = new Set()) {
 }
 
 function isLive(node) {
-  if (node.live !== undefined) return node.live;
-  let live = usage(node).direct > 0;
-  if (!live) {
+  if (node.isLive !== undefined) return node.isLive;
+  let isLiveNode = usage(node).direct > 0;
+  if (!isLiveNode) {
     for (let ancestor = node.parent; ancestor !== null; ancestor = ancestor.parent) {
       if (isReadWhole(usage(ancestor).reads)) {
-        live = true;
+        isLiveNode = true;
         break;
       }
     }
   }
-  node.live = live;
-  return live;
+  node.isLive = isLiveNode;
+  return isLiveNode;
 }
 
 // Report only the outermost dead key: a dead group is one line, not one per value.

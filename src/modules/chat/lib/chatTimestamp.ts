@@ -1,7 +1,7 @@
 // Hand-rolled relative timestamp + bucketing helpers for the chat history sheet. Hermes on iOS ships a stripped Intl (no `RelativeTimeFormat` / `DateTimeFormat`), so we cannot lean on `new Intl.RelativeTimeFormat(...).format(...)`. Cadence mirrors iOS Messages: minutes/hours today → "Yesterday" yesterday → weekday this week → month-day older.
 
 import type { ChatSummary, MessageSearchHit } from "@/lib/db/types";
-import type { MessageId } from "@/lib/types/ids";
+import type { ChatId, MessageId } from "@/lib/types/ids";
 
 export type BucketLabel =
   | "Pinned"
@@ -178,7 +178,7 @@ export function searchChats(
   messageHits: readonly MessageSearchHit[],
 ): SearchResults {
   const titles: SearchHit[] = [];
-  const titledIds = new Set<string>();
+  const titledIds = new Set<ChatId>();
   for (const chat of chats) {
     const title = splitAtMatch(chat.title, query);
     if (title === null) continue;

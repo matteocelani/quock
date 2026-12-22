@@ -54,7 +54,7 @@ export function buildAttachment(
   sizeBytes: number,
 ): UiAttachment {
   const invalidReason = validateAttachment(sizeBytes, base.mimeType, base.filename);
-  const needsPreparing =
+  const shouldPrepare =
     invalidReason === null && base.data === undefined && isImageMime(base.mimeType);
   const payload: UiAttachment = {
     id: `att-${(attachmentSeq += 1)}`,
@@ -62,7 +62,7 @@ export function buildAttachment(
     uri: base.uri,
     sizeBytes,
     status:
-      invalidReason !== null ? "invalid" : needsPreparing ? "preparing" : "ready",
+      invalidReason !== null ? "invalid" : shouldPrepare ? "preparing" : "ready",
   };
   if (base.data !== undefined) payload.data = base.data;
   if (base.mimeType !== undefined) payload.mimeType = base.mimeType;

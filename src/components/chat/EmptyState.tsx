@@ -63,8 +63,8 @@ export function EmptyState({ isCompact = false, isHidden = false, room, heroOver
   return (
     <Animated.View
       pointerEvents="none"
-      style={[room === undefined ? { flex: 1 } : { position: "absolute", left: 0, right: 0, top: room.top, bottom: room.bottom }, animatedStyle]}
-      className={room === undefined ? "items-center justify-center px-6" : "items-center px-6"}
+      style={[room === undefined ? undefined : { top: room.top, bottom: room.bottom }, animatedStyle]}
+      className={room === undefined ? "flex-1 items-center justify-center px-6" : "absolute left-0 right-0 items-center px-6"}
     >
       {room === undefined ? null : <View style={{ flex: room.topShare, maxHeight: maxTopGap }} />}
       <Stack gap={isCompact ? layout.compact.gap : layout.gap} align="center" onLayout={handleHeroLayout}>

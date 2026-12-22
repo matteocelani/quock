@@ -1,6 +1,5 @@
-// The design's tile (.q-tile): a rounded square on the card surface with a 1pt stroke and a soft lift, holding the bear or a
-// state's icon. On a raised layer (drawer, sheet) it takes the raised card, as the frames step it up in Dark. The fill
-// variant is a screen state's quiet tile: flat on the tertiary fill, no stroke, no lift.
+// The design's tile (.q-tile): a rounded square on the card (raised card on a drawer or sheet), 1pt stroke and soft lift.
+// The fill variant is a screen state's quiet tile: flat on the tertiary fill, no stroke, no lift.
 
 import React from "react";
 import { View } from "react-native";

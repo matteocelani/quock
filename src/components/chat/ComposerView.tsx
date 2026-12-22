@@ -1,6 +1,5 @@
 // The composer as drawn: one solid card with the field on top and the + / Search / Thinking / send bar under it, the
-// attachment strip and the attach panel floating above, the no-model hint, and the Home disclaimer below. Everything
-// here comes in as props; Composer.tsx wires it to the chat.
+// attachment strip and the attach panel floating above, the no-model hint, and the Home disclaimer below.
 
 import React, { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
@@ -128,9 +127,9 @@ export function ComposerView({
   // Selector, not the whole store: the full keyboard state re-rendered the composer on every animation frame.
   const isKeyboardVisible = useKeyboardState((s) => s.isVisible);
   // Lifts only for its own field: the drawer's search and its rename alert raise the keyboard over a page that stays put.
-  const [ownsKeyboard, setOwnsKeyboard] = useState<boolean>(false);
+  const [isOwningKeyboard, setIsOwningKeyboard] = useState<boolean>(false);
   useEffect(() => {
-    if (!isKeyboardVisible) setOwnsKeyboard(false);
+    if (!isKeyboardVisible) setIsOwningKeyboard(false);
   }, [isKeyboardVisible]);
   const isSendArmed = isStopMode || isSendEnabled;
   // At accessibility sizes the field, its line and the round controls grow with the text, as the AX3 frame draws them.
@@ -165,7 +164,7 @@ export function ComposerView({
   return (
     <KeyboardAvoidingView
       behavior="padding"
-      enabled={ownsKeyboard}
+      enabled={isOwningKeyboard}
       style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: zLayer.composer }}
       keyboardVerticalOffset={-(restingBottomPad - COMPOSER.minBottomPad)}
     >
@@ -247,7 +246,7 @@ export function ComposerView({
                 onChangeText={onChangeText}
                 onSubmit={onSubmit}
                 onFocus={(): void => {
-                  setOwnsKeyboard(true);
+                  setIsOwningKeyboard(true);
                   onFieldFocusChange?.(true);
                 }}
                 onBlur={(): void => onFieldFocusChange?.(false)}
