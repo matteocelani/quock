@@ -76,6 +76,8 @@ export const maskPaint = { opaque: "#000000", clear: "rgba(0,0,0,0)" } as const;
 // NativeWind has no z-index utility past z-50, so layers flow through numeric styles.
 export const zLayer = {
   composer: 20,
+  // The scroll-to-latest orb, over the composer it floats above.
+  composerOrb: 21,
   header: 30,
   menu: 40,
   drawer: 45,
