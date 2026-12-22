@@ -11,14 +11,32 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
-import {
-  foldedAt,
-  surfaceSpring,
-  type UnfoldAnchor,
-} from "@/lib/design/motion";
+import { surfaceSpring } from "@/lib/design/motion";
 
 // The share of the unfold over which the surface fades in; folding, it fades over the same last share.
 const FADE_SHARE = 0.5;
+
+// The control a surface unfolds out of: its centre from the surface's bottom-left corner (y grows down) and its size.
+export interface UnfoldAnchor {
+  x: number;
+  y: number;
+  diameter: number;
+}
+
+// The surface shrunk to the anchor's size and centred on it, about its bottom-left corner (`transformOrigin`).
+function foldedAt(
+  anchor: UnfoldAnchor,
+  width: number,
+  height: number,
+): { x: number; y: number; scale: number } {
+  "worklet";
+  const scale = anchor.diameter / Math.max(width, 1);
+  return {
+    x: anchor.x - (scale * width) / 2,
+    y: anchor.y + (scale * height) / 2,
+    scale,
+  };
+}
 
 export interface UnfoldProps {
   isOpen: boolean;
