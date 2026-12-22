@@ -29,7 +29,7 @@
   "modal": {},
   "file-lines": {
     "src/components/chat/AssistantMessage.tsx": 413,
-    "src/components/chat/ComposerView.tsx": 350,
+    "src/components/chat/ComposerView.tsx": 335,
     "src/components/chat/markdown/Markdown.tsx": 585,
     "src/components/chat/MessageList.tsx": 334,
     "src/components/chat/ThinkingBlock.tsx": 354,

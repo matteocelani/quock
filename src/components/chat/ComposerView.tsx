@@ -4,12 +4,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  withTiming,
-} from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import { KeyboardAvoidingView, useKeyboardState } from "react-native-keyboard-controller";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
 import Brain from "lucide-react-native/icons/brain";
@@ -24,6 +19,7 @@ import { OrbButton } from "@/components/patterns/OrbButton";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { IconButton, useIconCircleSize } from "@/components/ui/IconButton";
+import { useSwap } from "@/components/ui/useSwap";
 import { PillToggle } from "@/components/ui/PillToggle";
 import { Pressable } from "@/components/ui/Pressable";
 import { ReadingColumn } from "@/components/layout/ReadingColumn";
@@ -34,9 +30,8 @@ import { useDevice } from "@/lib/device/DeviceProvider";
 import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { withAlpha } from "@/lib/design/color";
-import { pressSpring, springEasing } from "@/lib/design/motion";
 import { boxShadow, componentLayout, opacity, zLayer } from "@/lib/design/tokens";
-import { COMPOSER_MAX_LINES, COMPOSER_SEND_MORPH_DURATION_MS } from "@/modules/chat/constants";
+import { COMPOSER_MAX_LINES } from "@/modules/chat/constants";
 import type { UiAttachment } from "@/modules/chat/types";
 
 const CARD = componentLayout.composerCard;
@@ -142,18 +137,8 @@ export function ComposerView({
   const { isLarge, fontScale } = useTextScale();
   const fieldLineHeight = Math.round(COMPOSER.inputLineHeight * fontScale);
   const buttonSize = useIconCircleSize("md");
-  // Cross-fade + spring scale on the send/stop morph; the spring lets the new icon "settle" into shape.
-  const morphProgress = useSharedValue(isStopMode ? 1 : 0);
-  const morphScale = useSharedValue(1);
-  useEffect(() => {
-    morphProgress.value = withTiming(isStopMode ? 1 : 0, { duration: COMPOSER_SEND_MORPH_DURATION_MS, easing: springEasing });
-    morphScale.value = withSpring(0.88, pressSpring, () => {
-      "worklet";
-      morphScale.value = withSpring(1, pressSpring);
-    });
-  }, [isStopMode, morphProgress, morphScale]);
-  const sendStyle = useAnimatedStyle(() => ({ opacity: 1 - morphProgress.value, transform: [{ scale: morphScale.value }] }));
-  const stopStyle = useAnimatedStyle(() => ({ opacity: morphProgress.value, transform: [{ scale: morphScale.value }] }));
+  // Send gives way to stop and back: the new face rises into place.
+  const { first: sendStyle, second: stopStyle } = useSwap(isStopMode);
   // Constant inner pad + negative KAV offset = one interpolated lift landing at minBottomPad above the keyboard.
   const restingBottomPad = Math.max(insets.bottom, COMPOSER.minBottomPad);
   const handleCardLayout = useCallback(
