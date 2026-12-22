@@ -49,7 +49,7 @@ Rules:
 
 1. **Brand neutrality.** App, README, LICENSE, and About screen state that Quock is not affiliated with Ollama, Inc. The Ollama logo and mascot are never used inside Quock.
 2. **MIT dual copyright preserved.** `LICENSE` keeps `Copyright (c) 2026 Matteo Celani` first and `Copyright (c) Ollama` second — never remove the Ollama line.
-3. **Cloud backend, in-process on-device models only.** The backend is `ollama.com`, and the ban is on the HOST, not on a path: no localhost discovery, no paired-desktop mode, nothing that assumes an `ollama` daemon. Every `ollama.com` route is fair game — including `/api/tags`, which on that host is the cloud's own catalogue, not a local install list. The one local runtime that ships is the in-process engine in `modules/on-device-llm/` (MLX on Apple, llama.cpp on Android), which runs small models inside the app and lists and downloads them anonymously from `registry.ollama.ai` and the download host it redirects to. If a feature requires any other runtime running outside the app, it does not ship.
+3. **Cloud backend, in-process on-device models only.** The backend is `ollama.com`, and the ban is on the HOST, not on a path: no localhost discovery, no paired-desktop mode, nothing that assumes an `ollama` daemon. Every `ollama.com` route is fair game — including `/api/tags`, which on that host is the cloud's own catalogue, not a local install list. The one local runtime that ships is the in-process engine in `modules/on-device-llm/` (MLX on Apple, llama.cpp on Android), which runs small models inside the app and lists and downloads them anonymously from `registry.ollama.ai` and the download host it redirects to. The one other is Apple Intelligence (`modules/apple-intelligence/`): the iOS system model, local and offline, reached through Apple's own framework. If a feature requires any other runtime running outside the app, it does not ship.
 4. **Ed25519 device keypair auth.** Every `ollama.com` API call is signed via `signRequest()` in `src/lib/crypto/sign.ts`. Seed lives in `expo-secure-store` only. No OAuth, password, cookie, JWT.
 5. **The design system is owned in-repo.** No external design or UI libraries — every surface, primitive, and motion in Quock is built from `GlassOrb`, `Sheet`, `Button`, `Pressable`, the design tokens in `src/lib/design/`, and the Tailwind theme. Any new npm package requires explicit approval; justify it in the PR description.
 
@@ -128,7 +128,7 @@ Features today: `chat`, `auth`, `models`, `settings`.
 | Floating header pattern | `src/components/layout/FloatingHeader.tsx` |
 | Native selectable reply text, context menus (iOS, `modules/native-text/`, JS wrappers in `src/lib/native/`; Android and Jest fall back to the React renderer and the old excerpt menu) | `src/components/chat/markdown/NativeMarkdown.tsx` · `src/components/chat/UserMessageMenu.tsx` |
 | System Liquid Glass (iOS 26+, `modules/native-glass/`, JS wrapper in `src/lib/native/NativeGlass.ts`; Android, iOS before 26 and Jest keep the recipe) | `src/components/ui/SystemGlassOrb.tsx` |
-| Toast wording shared by 2+ call sites | `src/lib/hooks/toastCatalog.ts` (copy follows `design/v2/65-toasts.html`) |
+| Toast wording | `src/lib/hooks/toastCatalog.ts` (copy follows `design/v2/65-toasts.html`) |
 | Magic number registry (shared) | `src/lib/constants/magic-numbers.ts` |
 | Design decisions, class → code map · one screen · editing the design file | `DESIGN.md` · `design/SCREENS.md` · `design/README.md` |
 
@@ -140,7 +140,7 @@ Features today: `chat`, `auth`, `models`, `settings`.
 | --- | --- |
 | New feature | `src/modules/<feature>/` (logic) + `src/components/<feature>/` (UI). Never scatter across the tree. |
 | New server-state hook | `src/modules/<feature>/hooks/use<X>.ts`. Use `queryKeys.<x>(…)` from `@/lib/hooks/queryKeys`, never inline arrays. Components consume the hook — never call `useQuery` directly. |
-| New repository method | Extend the relevant file in `src/lib/db/`. SQLite repos are native-module surfaces covered by Maestro E2E on device (see §Testing), not a Jest test; add a unit test only for any pure helper extracted alongside. |
+| New repository method | Extend the relevant file in `src/lib/db/`. SQLite repos are native-module surfaces covered by Maestro E2E on device (see §Testing); their SQL may also run in Jest (see §Testing). Add a unit test for any pure helper extracted alongside. |
 | New sheet | Compose `<Sheet>` + `<SheetHeader>`. Mount unconditionally as a sibling of whatever owns its trigger — the screen for a composer sheet, `ChatOverlays` for a header one (mounted by `app/_layout.tsx` on the chat routes and Settings, which own its triggers); visibility is a prop, not a conditional render. |
 | Dialog centered against the display, not the sheet | Pass it via the `overlays` slot of `<Sheet>` — otherwise an `absolute inset-0` dialog centers against the sheet body. |
 | Labeled CTA (Cancel, Confirm, Sign Out, Upgrade, …) | `<Button>` with the matching variant. Never compose raw `<Pressable bg-X rounded-full>`. Single sanctioned exception: `ConfirmDialog`'s internal `AlertAction` (the iOS 27 48pt alert tier sits between Button md/lg). |
@@ -278,7 +278,7 @@ Non-server hooks (theme, haptics, keyboard state) keep plain `useX` names.
 ### Sheets & modals
 
 - `<Sheet>` from `@/components/layout/Sheet` is the only sheet primitive. Never `@gorhom/bottom-sheet`.
-- `<SheetHeader>` for the header row (title + optional left/right slots, 36pt minimum height, `sheetPrimitive.headMinHeight`). All sheets consume it for visual unity.
+- `<SheetHeader>` for the header row (title + optional left/right slots, 36pt minimum height, `sheetPrimitive.headMinHeight`). All sheets consume it for visual unity, except an action sheet (`ActionSheetPresenter`), which draws its own cards.
 - Sheets render unconditionally as siblings of whatever owns their trigger — visibility is a prop, never a conditional render. A sheet mounted where its trigger is not lets the trigger raise a store flag nobody renders, which then fires late on the next screen.
 - `<Drawer>` (drawn by `AppShell`) is the second navigation primitive: the chats panel sliding in over the page under a scrim, or sitting beside it when the sidebar is tiled. A `<Sheet>` is a Modal in its own window and cannot share the page's gesture, so it can never do this.
 - Dialogs centered against the display use the `overlays` slot of `<Sheet>`.
@@ -318,7 +318,7 @@ The parser at `src/lib/markdown/parseMarkdown.ts` is intentionally permissive ab
 
 - Jest with `jest-expo`. React Native Testing Library for components. Maestro for E2E in `e2e/`.
 - Tests co-located: `chat.ts` + `chat.test.ts`.
-- Unit tests focus on logic that breaks silently in production: signing, wire shapes, streaming parsers, LLM-defensive markdown. Native-module surfaces (SQLite repositories, expo-image-picker) are covered by Maestro E2E on device, not Jest.
+- Unit tests focus on logic that breaks silently in production: signing, wire shapes, streaming parsers, LLM-defensive markdown. Native-module surfaces (SQLite repositories, expo-image-picker) are covered by Maestro E2E on device; a repository's SQL may also be tested in Jest, on `src/lib/db/testSqlite.ts` (Node's in-memory SQLite) or a fake `runAsync`.
 - Tests gated by native modules use `__mocks__/*.ts` shims. New native deps need a matching mock.
 - No coverage thresholds — `pnpm test` passing is the gate. Avoid writing tests just to lift a percentage.
 
