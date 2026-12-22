@@ -53,7 +53,8 @@
   flex-direction: row;
   gap: 7px;
   padding: 0 14px 0 16px;
-  max-width: 190px;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .q-pill-icon {
   color: var(--q-label-2);
@@ -915,13 +916,17 @@
 }
 
 /* Header: leading slot and trailing capsule share one width, so the model pill is always centred. */
+/* The slots match the capsule so the pill stays centred; a name too long for that gives way into the slots (one line, always). */
 .q-header-slot {
   flex-direction: row;
   width: 88.5px;
+  min-width: 44px;
+  flex-shrink: 1;
 }
 .q-header-actions {
   flex-direction: row;
   width: 88.5px;
+  flex-shrink: 0;
 }
 .q-header-action {
   width: 44px;

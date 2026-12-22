@@ -34,19 +34,13 @@ export const modelPicker = {
       heights: [9, 13, 17, 21],
     },
   },
-  inUse: {
-    logoGap: 14,
-    textGap: 2,
-    labelTracking: 0.3,
-    titleTracking: -0.4,
-    chipsTop: 2,
-  },
   listPadBottom: 40,
   // The design lays each 0.5pt card border and row hairline out as a full point.
   hairlineBox: 1,
   chipGap: 6,
   sizeChipGap: 4,
-  stoppedNote: { gap: 10, iconGap: 6, iconTop: 1 },
+  // The note's links sit 2 under its line, lined up with the text after the glyph.
+  stoppedNote: { gap: 2, iconGap: 6, iconTop: 1, linkGap: 16 },
   familyCard: {
     padTop: 12,
     padX: 14,
@@ -78,8 +72,6 @@ export const modelPicker = {
 // Dynamic Type picks the `ax` override (AX1 and up), so the sheet never carries its own bare measurements.
 export const modelSheetMetrics = {
   filterGap: 8,
-  inUsePad: 16,
-  inUseGap: 12,
   rowGap: 12,
   rowLogoTop: 0,
   rowPadTop: 8,
@@ -90,7 +82,6 @@ export const modelSheetMetrics = {
   factsGap: 7,
   factIcon: 15,
   factLabelGap: 6,
-  capabilityRowGap: 6,
   rowMinHeight: size.hitTargetMin,
   chipHeight: 28,
   chipPadX: 11,
@@ -102,8 +93,6 @@ export const modelSheetMetrics = {
   sectionGap: 8,
   ax: {
     filterGap: 10,
-    inUsePad: 18,
-    inUseGap: 14,
     rowGap: 14,
     rowLogoTop: 16,
     rowPadTop: 14,
@@ -112,7 +101,6 @@ export const modelSheetMetrics = {
     nameGap: 8,
     factsGap: 16,
     factIcon: iconSize["2xl"],
-    capabilityRowGap: 8,
     chipHeight: 44,
     chipPadX: 16,
     chipGlyph: iconSize.xl,

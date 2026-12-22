@@ -60,27 +60,29 @@ export function describeStoppedDownload(model: string, download: OnDeviceDownloa
   }
   const kind = classifyDownloadError(download.errorMessage);
   if (kind === "storage") {
-    // "This model needs 4.2 GB of free storage and 1.1 GB is available." is already the design's sentence.
     return {
       kind,
-      text: download.errorMessage ?? "There is not enough free storage for this model.",
+      text: storageLine(download.errorMessage),
       actionLabel: `Open ${DEVICE_NOUN} Storage`,
     };
   }
   if (kind === "damaged") {
-    return {
-      kind,
-      text: `The files of ${shortName(model)} are damaged. Download the model again to use it.`,
-      actionLabel: "Download Again",
-    };
+    return { kind, text: `The files of ${shortName(model)} are damaged.`, actionLabel: "Download Again" };
   }
   return {
     kind,
-    text: progress
-      ? `Download stopped. The connection was lost at ${progress}.`
-      : "Download stopped. The connection was lost.",
+    text: progress ? `Connection lost at ${progress}.` : "Connection lost.",
     actionLabel: "Resume",
   };
+}
+
+// The note keeps to one line, so the native sentence is said in the design's words: iOS writes "This model needs 4.2 GB of
+// free storage and 1.1 GB is available.", Android "Not enough storage: 900 MB needed, 100 MB free.".
+const IOS_STORAGE = /needs (.+?) of free storage and (.+?) is available/i;
+const ANDROID_STORAGE = /not enough storage: (.+?) needed, (.+?) free/i;
+function storageLine(message: string | undefined): string {
+  const match = message?.match(IOS_STORAGE) ?? message?.match(ANDROID_STORAGE);
+  return match ? `Needs ${match[1]} of storage. ${match[2]} is free.` : "Not enough free storage.";
 }
 
 // A download that stopped because the phone had no room for it: the one kind that free space alone can unblock.

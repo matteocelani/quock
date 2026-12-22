@@ -108,6 +108,11 @@ export interface UseModelPickerResult {
   onDialogDismiss: () => void;
 }
 
+// The model in use as it stood when a pick landed (undefined: none was).
+interface HeldInUse {
+  name: string | undefined;
+}
+
 export function useModelPicker({ chatId, isOpen, onClose, onUseReadyModel }: UseModelPickerOptions): UseModelPickerResult {
   const modelsQuery = useAvailableModels();
   const cloudQuery = useCloudModels();
@@ -146,12 +151,16 @@ export function useModelPicker({ chatId, isOpen, onClose, onUseReadyModel }: Use
   const [filters, setFilters] = useState<readonly CloudFilter[]>([]);
   // The model being confirmed (showing the check) before the sheet closes.
   const [confirmingName, setConfirmingName] = useState<string | null>(null);
+  // The model in use when a pick lands, held until the sheet reopens: the picked row confirms where it was tapped and
+  // nothing moves into the In use row while the sheet closes.
+  const [heldInUse, setHeldInUse] = useState<HeldInUse | null>(null);
   const [dialog, setDialog] = useState<PickerDialog | null>(null);
 
   // Every open lands on the full, unfiltered list.
   useEffect(() => {
     if (isOpen) {
       setConfirmingName(null);
+      setHeldInUse(null);
       setFilters([]);
       setQuery("");
       setLibraryQuery("");
@@ -165,9 +174,10 @@ export function useModelPicker({ chatId, isOpen, onClose, onUseReadyModel }: Use
   // Asked for only while open: the sheet is mounted for the whole session, so an unconditional list would fire one
   // `/api/show` per model at launch for nobody.
   const details = useModelDetailsForPicker(cloudModels, isOpen);
+  const inUseName = heldInUse === null ? activeModel?.name : heldInUse.name;
   const list = useMemo(
-    () => buildCloudList({ models: cloudModels, details, filters, query }),
-    [cloudModels, details, filters, query],
+    () => buildCloudList({ models: cloudModels, details, filters, query, inUseName }),
+    [cloudModels, details, filters, query, inUseName],
   );
   const catalogQuery = useListOnDeviceCatalog(isOnDeviceEnabled && page === "library");
   const freeBytes = useFreeDiskSpace(isOnDeviceEnabled, `${localModels.length}:${downloads.size}`);
@@ -198,12 +208,13 @@ export function useModelPicker({ chatId, isOpen, onClose, onUseReadyModel }: Use
   // A model picked plays Selection, and only through useHaptics, so Settings › Haptics silences it.
   const confirmPick = useCallback(
     (m: CloudModel, write: (model: CloudModel) => void): void => {
+      setHeldInUse({ name: activeModel?.name });
       write(m);
       setConfirmingName(m.name);
       haptics.selection();
       setTimeout(() => onClose(), SHEET_CLOSE_DELAY_MS);
     },
-    [haptics, onClose],
+    [activeModel?.name, haptics, onClose],
   );
   const handlePick = useCallback((m: CloudModel): void => confirmPick(m, writeModel), [confirmPick, writeModel]);
   const handleSetDefault = useCallback(

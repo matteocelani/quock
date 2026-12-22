@@ -14,7 +14,7 @@ import { ProviderLogo } from "@/components/models/ProviderLogo";
 import { InlineNote } from "@/components/patterns/InlineNote";
 import { Section } from "@/components/patterns/Section";
 import { useAnchorRef, type ChipMenuItem } from "@/components/models/ChipMenu";
-import { Button } from "@/components/ui/Button";
+import { Link } from "@/components/ui/Link";
 import { useSheetMetrics } from "@/lib/design/sheetMetrics";
 import { Spinner } from "@/components/ui/Spinner";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -234,27 +234,27 @@ interface StoppedNoteProps {
   tint: string;
   text: string;
   actionLabel: string;
-  actionIcon: LucideIcon;
   onAction: () => void;
   // A second way out beside the first (Try Again once the free space has changed).
-  retry?: { label: string; icon: LucideIcon; onPress: () => void };
+  retry?: { label: string; onPress: () => void };
   testID?: string;
 }
 const NOTE = componentLayout.modelPicker.stoppedNote;
-// Why a download stopped, and the one thing to do about it.
-export function StoppedNote({ icon, tint, text, actionLabel, actionIcon, onAction, retry, testID }: StoppedNoteProps): React.ReactElement {
+// Why a download stopped and what to do about it: one line, its links under it lined up with the text, so the card
+// stays about as tall as the others.
+export function StoppedNote({ icon, tint, text, actionLabel, onAction, retry, testID }: StoppedNoteProps): React.ReactElement {
   const m = useSheetMetrics();
   return (
     <Stack gap={NOTE.gap} style={{ paddingLeft: STATUS_INDENT }} testID={testID}>
       <InlineNote icon={icon} tint={tint} iconSize={m.noteGlyph} glyphTop={NOTE.iconTop} gap={NOTE.iconGap} text={text} isFilling />
-      <HStack isWrapping align="stretch" gap={NOTE.gap}>
-        <Button variant="primary" size="sm" icon={actionIcon} onPress={onAction}>
+      <HStack isWrapping gap={NOTE.linkGap} style={{ paddingLeft: m.noteGlyph + NOTE.iconGap }}>
+        <Link variant="footnote" onPress={onAction} testID="model-note-action">
           {actionLabel}
-        </Button>
+        </Link>
         {retry ? (
-          <Button variant="secondary" size="sm" icon={retry.icon} onPress={retry.onPress} testID="model-storage-retry">
+          <Link variant="footnote" onPress={retry.onPress} testID="model-storage-retry">
             {retry.label}
-          </Button>
+          </Link>
         ) : null}
       </HStack>
     </Stack>

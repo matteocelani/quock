@@ -46,6 +46,9 @@ beats a custom one. Restraint over decoration.
 - Model picker shows real data only: `/api/tags` (models with the `completion` capability), Ollama's recommendations,
   `/api/show` for context, plus a bundled file from ollama.com (description, usage tier, Popular order). No Recents, no
   "Try this".
+- Cloud tab: the model in use is one row of its own on top (In use, or Default in Settings), never repeated in Suggested
+  by Ollama or More models below, so no row keeps a check column; a filter or a search puts it back in its list.
+- The header's model pill keeps to one line: a long name takes room from the side slots, then ends in "…".
 - No Ollama logo or mascot anywhere in the app. Provider logos only identify a provider's models. No Apple logos.
 - Icons: Lucide, in the design and in code (`lucide-react-native`).
 

@@ -12,7 +12,6 @@ import { Linking, View } from "react-native";
 import ReanimatedSwipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import CircleCheck from "lucide-react-native/icons/circle-check";
 import CircleX from "lucide-react-native/icons/circle-x";
-import HardDrive from "lucide-react-native/icons/hard-drive";
 import Pause from "lucide-react-native/icons/pause";
 import RotateCw from "lucide-react-native/icons/rotate-cw";
 import Star from "lucide-react-native/icons/star";
@@ -190,13 +189,12 @@ export function LocalFamilyCard(props: LocalFamilyCardProps): React.ReactElement
           tint={isStorage ? colors.orange : isDamaged ? colors.destructive : colors.labelSecondary}
           text={stopped.text}
           actionLabel={stopped.actionLabel}
-          actionIcon={isStorage ? HardDrive : RotateCw}
           onAction={(): void => {
             // iOS has no public link to iPhone Storage; Quock's own page in Settings is as close as an app may go.
             if (isStorage) void Linking.openSettings();
             else props.onResume(size.model);
           }}
-          {...(canRetry ? { retry: { label: "Try Again", icon: RotateCw, onPress: (): void => props.onResume(size.model) } } : {})}
+          {...(canRetry ? { retry: { label: "Try Again", onPress: (): void => props.onResume(size.model) } } : {})}
           testID={testID}
         />
       );

@@ -74,8 +74,8 @@ const DETAILS = new Map(
     },
   ]),
 );
-const cloudList = (filters: readonly CloudFilter[] = [], query = ""): ReturnType<typeof buildCloudList> =>
-  buildCloudList({ models: CLOUD_MODELS, details: DETAILS, filters, query });
+const cloudList = (filters: readonly CloudFilter[] = [], query = "", inUseName?: string): ReturnType<typeof buildCloudList> =>
+  buildCloudList({ models: CLOUD_MODELS, details: DETAILS, filters, query, inUseName });
 
 export const GB_BYTES = GB;
 export const QWEN_08 = "qwen3.5:0.8b-mlx-bf16";
@@ -215,7 +215,7 @@ export function screen(options: Options = {}): React.ReactElement {
             status: options.status === "loading" ? "loading" : options.status === "offline" || options.status === "error" ? "error" : "ready",
             error: options.status === "offline" ? new NetworkError() : options.status === "error" ? new Error("Preview") : null,
             // Offline keeps the list it already had; a failed first read and an empty catalogue have none.
-            list: options.status === "empty" || options.status === "error" ? buildCloudList({ models: [], details: new Map(), filters: [], query: "" }) : (options.list ?? cloudList(filters, query)),
+            list: options.status === "empty" || options.status === "error" ? buildCloudList({ models: [], details: new Map(), filters: [], query: "" }) : (options.list ?? cloudList(filters, query, activeName)),
             filters,
             onToggleFilter: noop,
             onClearFilters: noop,
@@ -361,5 +361,5 @@ export const previews: Record<string, () => React.ReactElement> = {
       ],
     }),
   // Needs the system's largest Dynamic Type (Accessibility 3) to match the frame.
-  "Model · cloud · AX3": () => screen({ startsScrolled: 410 }),
+  "Model · cloud · AX3": () => screen({ startsScrolled: 196 }),
 };
