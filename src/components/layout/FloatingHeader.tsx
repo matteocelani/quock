@@ -1,8 +1,8 @@
 // Three floating orbs (chats / model picker / More + New chat, or the profile orb on an empty chat) over the chat content
 // — iOS 26 topmost-layer pattern.
 
-import React, { useEffect } from "react";
-import { View } from "react-native";
+import React, { useCallback, useEffect, useState } from "react";
+import { View, type LayoutChangeEvent } from "react-native";
 import Animated, {
   Easing,
   cancelAnimation,
@@ -130,9 +130,12 @@ export function FloatingHeaderView({
   const headerBlurHeight = insets.top + HEADER.topGap + HEADER.orbHeight;
   const orbHeight = HEADER.orbHeight;
   const isSelect = modelName === null;
-  // A name made of words ("Apple Intelligence") wraps onto a second line at the 190pt cap, as the frames draw it; a
-  // model tag has none and is cut instead.
-  const hasWordBreak = modelName !== null && /\s/.test(modelName.trim());
+  // The name never wraps. The pill stays centred while it fits; a longer one takes the leading slot down to the Chats
+  // orb (the trailing control never gives way), and only past that room is it cut.
+  const [rowWidth, setRowWidth] = useState<number>(0);
+  const handleRowLayout = useCallback((e: LayoutChangeEvent): void => setRowWidth(e.nativeEvent.layout.width), []);
+  const leadingMinWidth = bar.leading === "none" ? 0 : orbHeight;
+  const pillMaxWidth = rowWidth > 0 ? rowWidth - leadingMinWidth - HEADER.actionsWidth : undefined;
   const isNewChatOff = isChatPending || isNewChat;
   // The chat starts with its first message, not its first keystroke, and the rule holds beside a tiled sidebar too.
   const isProfileShown = profile !== undefined && isNewChat;
@@ -162,8 +165,8 @@ export function FloatingHeaderView({
         intensity={componentLayout.scrollEdgeBlur.intensity}
         fade={{ color: colors.background, height: insets.top + HEADER.height, solid: insets.top }}
       />
-      <HStack justify="between">
-        <View className="items-start" style={{ width: HEADER.actionsWidth }}>
+      <HStack justify="between" onLayout={handleRowLayout}>
+        <View className="shrink items-start" style={{ width: HEADER.actionsWidth, minWidth: leadingMinWidth }}>
           {/* The leading slot stays empty while a tiled sidebar shows the chats beside the page. */}
           {bar.leading === "none" ? null : (
             <OrbButton icon={PanelLeft} onPress={onOpenChats} accessibilityLabel="Open chats" testID="header-menu" />
@@ -184,7 +187,7 @@ export function FloatingHeaderView({
             <HStack
               style={{
                 height: orbHeight,
-                maxWidth: HEADER.pillMaxWidth,
+                maxWidth: pillMaxWidth,
                 gap: HEADER.pill.gap,
                 paddingLeft: HEADER.pill.padLeft,
                 paddingRight: HEADER.pill.padRight,
@@ -192,7 +195,7 @@ export function FloatingHeaderView({
             >
               <Icon icon={isSelect ? CircleDashed : isAppleIntelligence ? Sparkles : isOnDevice ? Smartphone : Cloud} size="lg" tone="muted" />
               {/* A bar keeps its size at every text size (HIG); the label is the bar's, not the page's. */}
-              <Text variant="callout" weight="medium" cap="fixed" className="shrink" numberOfLines={hasWordBreak ? 2 : 1}>
+              <Text variant="callout" weight="medium" cap="fixed" className="shrink" numberOfLines={1}>
                 {modelName ?? "Select model"}
               </Text>
               <Icon icon={ChevronDown} size="lg" color={colors.labelTertiary} />
