@@ -1,7 +1,7 @@
-// What the Cloud tab shows, as plain data: each model's facts, the three filter chips and the Suggested / Popular lists.
+// What the Cloud tab shows, as plain data: each model's facts, the filter chips, the model in use and its two lists.
 // Pure on purpose, so the order and the counts can be tested without a screen.
 
-import type { CloudModel } from "@/modules/models/api/models";
+import { normalizeModelName, type CloudModel } from "@/modules/models/api/models";
 import {
   catalogModel,
   modelSummary,
@@ -104,8 +104,11 @@ export function highlightName(name: string, query: string): NameSegment[] {
 export interface CloudList {
   // Everything the endpoints returned, in the order the model list uses; the chips count over this.
   all: CloudEntry[];
+  // The model in use, its own row on top while no filter or search narrows the list; it is then in neither list below.
+  inUse: CloudEntry | null;
   suggested: CloudEntry[];
-  popular: CloudEntry[];
+  // Every other model, in ollama.com's Popular order: the More models section.
+  more: CloudEntry[];
   // What the filters and the search leave, suggested first: the flat list a search shows.
   matches: CloudEntry[];
 }
@@ -115,15 +118,20 @@ interface BuildCloudListInput {
   details: ReadonlyMap<string, ModelDetailsLike>;
   filters: readonly CloudFilter[];
   query: string;
+  inUseName?: string;
 }
 
-// Suggested keeps Ollama's own order; the rest follow ollama.com's Popular order, and a model it does not rank yet
-// goes last in the order it arrived. The model in use stays in its list: the card above says it, the check marks it.
-export function buildCloudList({ models, details, filters, query }: BuildCloudListInput): CloudList {
+// Suggested keeps Ollama's order, the rest ollama.com's Popular order (unranked last). The model in use is never repeated
+// under its own row; once a filter or a search narrows the list it is back in its list, where the check marks it.
+export function buildCloudList({ models, details, filters, query, inUseName }: BuildCloudListInput): CloudList {
   const all = models.map((m) => describeCloudModel(m, details.get(m.name)));
   const kept = all.filter((e) => filters.every((f) => matchesFilter(e, f)) && matchesQuery(e.model.name, query));
-  const suggested = kept.filter((e) => e.model.isRecommended === true);
-  const rest = kept
+  const isNarrowed = filters.length > 0 || query.trim() !== "";
+  const inUseKey = inUseName === undefined ? undefined : normalizeModelName(inUseName);
+  const inUse = isNarrowed ? null : (all.find((e) => normalizeModelName(e.model.name) === inUseKey) ?? null);
+  const listed = kept.filter((e) => e !== inUse);
+  const suggested = listed.filter((e) => e.model.isRecommended === true);
+  const rest = listed
     .map((entry, index) => ({ entry, index }))
     .filter(({ entry }) => entry.model.isRecommended !== true);
   rest.sort((a, b) => {
@@ -131,6 +139,6 @@ export function buildCloudList({ models, details, filters, query }: BuildCloudLi
     const right = modelPopularRank(b.entry.model.name) ?? Number.MAX_SAFE_INTEGER;
     return left - right || a.index - b.index;
   });
-  const popular = rest.map(({ entry }) => entry);
-  return { all, suggested, popular, matches: [...suggested, ...popular] };
+  const more = rest.map(({ entry }) => entry);
+  return { all, inUse, suggested, more, matches: inUse === null ? [...suggested, ...more] : [inUse, ...suggested, ...more] };
 }

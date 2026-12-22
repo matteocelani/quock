@@ -1,10 +1,9 @@
-// The model sheet's lists: the cloud list (filter summary, the card in use, Suggested and Popular) and the search
+// The model sheet's lists: the cloud list (filter summary, the row in use, Suggested and More models) and the search
 // results across this phone and the cloud, each with its "No models match" state.
 
 import React from "react";
 import type { CloudModel } from "@/modules/models/api/models";
 import { AppleIntelligenceCard } from "@/components/models/AppleIntelligenceCard";
-import { InUseCard } from "@/components/models/InUseCard";
 import { CloudRow, LocalSearchRow } from "@/components/models/ModelRows";
 import { LibraryLinkCard } from "@/components/models/PickerStates";
 import { useSheetMetrics } from "@/lib/design/sheetMetrics";
@@ -90,7 +89,8 @@ export function CloudResults({
   if (list.matches.length === 0) return <NoMatches query={needle} filterLabels={filterLabels} isEverywhere={false} onReset={onReset} />;
   const hasFilters = filterLabels.length > 0;
   const hasNoQuery = needle === "" && !hasFilters;
-  const activeEntry = hasNoQuery ? list.all.find((e) => isActive(e.model.name, target.activeName, null)) : undefined;
+  // Its own row, so the lists below leave it out and none of them keeps a check column.
+  const { inUse } = list;
   return (
     <>
       {hasFilters ? (
@@ -111,15 +111,21 @@ export function CloudResults({
           </Link>
         </HStack>
       ) : null}
-      {activeEntry ? <InUseCard entry={activeEntry} label={isDefaultMode ? "Default" : "In use"} /> : null}
+      {inUse ? (
+        <Section labelGap={m.sectionGap} label={isDefaultMode ? "Default" : "In use"} isRaised hasSeparators={false} testID="model-in-use">
+          {[
+            <CloudRow key={inUse.model.name} entry={inUse} isFirst isSelected={false} onPress={(): void => target.onPick(inUse.model)} />,
+          ]}
+        </Section>
+      ) : null}
       {list.suggested.length > 0 ? (
         <Section labelGap={m.sectionGap} label="Suggested by Ollama" isRaised hasSeparators={false} testID="model-suggested">
           {cloudRows(list.suggested, "", target)}
         </Section>
       ) : null}
-      {list.popular.length > 0 ? (
-        <Section labelGap={m.sectionGap} label="Popular on Ollama" isRaised hasSeparators={false} testID="model-popular">
-          {cloudRows(list.popular, "", target)}
+      {list.more.length > 0 ? (
+        <Section labelGap={m.sectionGap} label="More models" isRaised hasSeparators={false} testID="model-more">
+          {cloudRows(list.more, "", target)}
         </Section>
       ) : null}
       {hasNoQuery ? (

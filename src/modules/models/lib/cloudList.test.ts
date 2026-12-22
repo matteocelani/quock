@@ -58,12 +58,39 @@ describe("buildCloudList", () => {
   it("keeps Ollama's suggestions apart and orders the rest by ollama.com's Popular order", () => {
     const list = buildCloudList(base);
     expect(list.suggested.map((e) => e.model.name)).toEqual(["glm-5.3-flash:cloud"]);
-    expect(list.popular.map((e) => e.model.name)).toEqual([
+    expect(list.more.map((e) => e.model.name)).toEqual([
       "deepseek-v4.1-flash:1017",
       "glm-5.3",
       "gpt-oss:20b",
       "brand-new-model",
     ]);
+  });
+
+  it("lifts the model in use out of both lists into its own row", () => {
+    const list = buildCloudList({ ...base, inUseName: "glm-5.3" });
+    expect(list.inUse?.model.name).toBe("glm-5.3");
+    expect(list.more.map((e) => e.model.name)).toEqual(["deepseek-v4.1-flash:1017", "gpt-oss:20b", "brand-new-model"]);
+    expect(list.matches.map((e) => e.model.name)).toContain("glm-5.3");
+  });
+
+  it("finds the model in use under the name the chat stored", () => {
+    expect(buildCloudList({ ...base, inUseName: "glm-5.3-flash" }).inUse?.model.name).toBe("glm-5.3-flash:cloud");
+    expect(buildCloudList({ ...base, inUseName: "glm-5.3-flash" }).suggested).toEqual([]);
+  });
+
+  it("puts the model in use back in its list once a filter or a search narrows it", () => {
+    const filtered = buildCloudList({ ...base, inUseName: "glm-5.3-flash:cloud", filters: ["vision"] });
+    expect(filtered.inUse).toBeNull();
+    expect(filtered.suggested.map((e) => e.model.name)).toEqual(["glm-5.3-flash:cloud"]);
+    const searched = buildCloudList({ ...base, inUseName: "glm-5.3", query: "glm" });
+    expect(searched.inUse).toBeNull();
+    expect(searched.more.map((e) => e.model.name)).toEqual(["glm-5.3"]);
+  });
+
+  it("shows no row for a model in use that the cloud no longer lists", () => {
+    const list = buildCloudList({ ...base, inUseName: "retired-model" });
+    expect(list.inUse).toBeNull();
+    expect(list.more).toHaveLength(4);
   });
 
   it("counts each chip over every model, whatever is filtered", () => {

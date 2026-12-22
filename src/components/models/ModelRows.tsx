@@ -13,7 +13,7 @@ import { ProviderLogo } from "@/components/models/ProviderLogo";
 import { UsageMeter } from "@/components/models/UsageMeter";
 import { RowFrame } from "@/components/patterns/RowFrame";
 import { useSheetMetrics } from "@/lib/design/sheetMetrics";
-import { componentLayout, iconSize } from "@/lib/design/tokens";
+import { componentLayout } from "@/lib/design/tokens";
 import { useTextScale } from "@/lib/device/textScale";
 import { usageLabel } from "@/modules/models/lib/catalog";
 import { formatContext, highlightName, type CloudEntry } from "@/modules/models/lib/cloudList";
@@ -59,13 +59,9 @@ function spokenRow(entry: CloudEntry): string {
     .join(", ");
 }
 
-// The slot is kept on every row, so the selected one lines its facts up with the rest instead of shifting them left.
-function SelectedCheck({ isSelected }: { isSelected: boolean }): React.ReactElement {
-  return (
-    <View style={{ width: iconSize.lg, alignItems: "flex-end" }}>
-      {isSelected ? <Icon icon={Check} size="lg" tone="accent" stroke="strong" /> : null}
-    </View>
-  );
+// Only the selected row draws it: the model in use has its own row on top, so no list keeps a column for it.
+function SelectedCheck({ isSelected }: { isSelected: boolean }): React.ReactElement | null {
+  return isSelected ? <Icon icon={Check} size="lg" tone="accent" stroke="strong" /> : null;
 }
 
 interface CloudRowProps {
