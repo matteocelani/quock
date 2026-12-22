@@ -67,7 +67,7 @@ export function ToastCapsule({
   if (isStacked) {
     const S = T.stacked;
     return (
-      <GlassOrb variant="regular" borderRadius={S.radius}>
+      <GlassOrb variant="thick" borderRadius={S.radius}>
         <View style={{ gap: S.gap, paddingTop: S.padTop, paddingRight: S.padRight, paddingBottom: S.padBottom, paddingLeft: S.padLeft }}>
           <HStack align="start" style={{ gap: S.headGap }}>
             <View style={{ paddingTop: S.iconTop }}>
@@ -93,7 +93,7 @@ export function ToastCapsule({
   }
   const padY = description !== undefined ? T.padY : T.padRight;
   return (
-    <GlassOrb variant="regular" borderRadius={999} style={{ minHeight: T.minHeight }}>
+    <GlassOrb variant="thick" borderRadius={999} style={{ minHeight: T.minHeight }}>
       <HStack
         style={{
           minHeight: T.minHeight,

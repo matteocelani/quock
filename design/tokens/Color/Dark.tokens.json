@@ -968,6 +968,19 @@
             "hex": "#3A3A3C"
           }
         }
+      },
+      "system-thick-tint": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.22745098039215686,
+            0.22745098039215686,
+            0.23529411764705882
+          ],
+          "alpha": 0.8,
+          "hex": "#3A3A3C"
+        }
       }
     }
   }

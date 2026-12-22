@@ -6,6 +6,7 @@ import { Pressable as RNPressable, View, type ViewStyle } from "react-native";
 import type { GlassOrbProps } from "@/components/ui/glassOrbProps";
 import { NativeGlassSurface } from "@/lib/native/NativeGlass";
 import { componentLayout, opacity } from "@/lib/design/tokens";
+import { useTheme } from "@/lib/theme/ThemeContext";
 
 export const SystemGlassOrb = React.memo(function SystemGlassOrb({
   children,
@@ -23,7 +24,10 @@ export const SystemGlassOrb = React.memo(function SystemGlassOrb({
   accessibilityLargeContentTitle,
   testID,
 }: GlassOrbProps): React.ReactElement | null {
+  const { resolved } = useTheme();
   if (NativeGlassSurface === null) return null;
+  const glassTint =
+    tintColor ?? (variant === "thick" ? componentLayout.glassOrb.systemThickTint[resolved] : undefined);
   // The material clips nothing itself, so a row's press tint stops at the rim here. A disabled orb dims what it holds,
   // never the glass: material under a see-through ancestor does not draw reliably.
   const clipStyle: ViewStyle = {
@@ -42,7 +46,7 @@ export const SystemGlassOrb = React.memo(function SystemGlassOrb({
       <NativeGlassSurface
         variant={variant === "clear" ? "clear" : "regular"}
         isInteractive={isInteractive && !isDisabled}
-        glassTint={tintColor}
+        glassTint={glassTint}
         cornerRadius={borderRadius}
         style={{ borderRadius }}
       >

@@ -541,7 +541,7 @@
   right: 16px;
   min-height: 56px;
   border-radius: 999px;
-  background: var(--color-component-glass-orb-tint-regular);
+  background: var(--color-component-glass-orb-tint-thick);
   box-shadow:
     0 0 0 0.5px #ebebeb,
     0 8px 24px rgba(0, 0, 0, 0.12);
