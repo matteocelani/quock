@@ -156,7 +156,7 @@ export function AttachmentChip({
     isInvalid && reasonLines !== undefined && reasonLines.length > 0 ? (
       <View className="items-center">
         {reasonLines.map((line) => (
-          <Text key={line} variant="caption1" className="text-center">
+          <Text key={line} variant="caption1" className="text-center" cap="control">
             {line}
           </Text>
         ))}
@@ -238,7 +238,7 @@ export function AttachmentChip({
           ) : null}
         </View>
         <View className={isSent ? "flex-shrink" : "flex-1"} style={{ gap: isSent ? FILE.sentTextGap : FILE.textGap }}>
-          <Text variant="footnote" weight="semibold" numberOfLines={1} ellipsizeMode="middle">
+          <Text variant="footnote" weight="semibold" numberOfLines={1} ellipsizeMode="middle" cap="control">
             {isSent ? filename : label.title}
           </Text>
           {trim !== undefined && trim !== null ? (
@@ -246,7 +246,7 @@ export function AttachmentChip({
           ) : label.meta !== "" || isTextTrimmed ? (
             <HStack gap={STRIP.metaGap} isWrapping>
               {label.meta !== "" ? (
-                <Text variant="caption1" tone="muted" numberOfLines={1}>
+                <Text variant="caption1" tone="muted" numberOfLines={1} cap="control">
                   {label.meta}
                 </Text>
               ) : null}

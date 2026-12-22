@@ -31,7 +31,7 @@ import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { withAlpha } from "@/lib/design/color";
 import { boxShadow, componentLayout, opacity, zLayer } from "@/lib/design/tokens";
-import { COMPOSER_MAX_LINES } from "@/modules/chat/constants";
+import { COMPOSER_MAX_LINES, COMPOSER_MAX_LINES_LARGE } from "@/modules/chat/constants";
 import type { UiAttachment } from "@/modules/chat/types";
 
 const CARD = componentLayout.composerCard;
@@ -253,7 +253,7 @@ export function ComposerView({
                 onBlur={(): void => onFieldFocusChange?.(false)}
                 placeholder="Ask anything"
                 isMultiline
-                maxLines={COMPOSER_MAX_LINES}
+                maxLines={isLarge ? COMPOSER_MAX_LINES_LARGE : COMPOSER_MAX_LINES}
                 lineHeight={fieldLineHeight}
                 paddingY={0}
                 // Always editable: the next message can be written while the assistant is still streaming; send stays stop until it ends.

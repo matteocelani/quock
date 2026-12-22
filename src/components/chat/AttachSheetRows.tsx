@@ -46,6 +46,7 @@ function AttachTileImpl({ icon: IconComponent, label, isDisabled = false, onPres
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={panel.labelMinScale}
+          cap="control"
         >
           {label}
         </Text>
@@ -83,6 +84,8 @@ function ThinkingRowImpl({ icon: IconComponent, isOn, isDisabled, subtitle, onTo
       }
       label="Thinking"
       subtitle={subtitle}
+      // The panel is a compact control: its text stops where the composer's toggles do, so it fits above the card at AX sizes.
+      textCap="control"
       tone={isDisabled ? "muted" : "default"}
       trailing={<Switch isOn={isOn} onValueChange={onToggle} isDisabled={isDisabled} accessibilityLabel="Thinking" testID="attach-think-switch" />}
     />

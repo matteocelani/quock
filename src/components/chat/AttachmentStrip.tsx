@@ -63,7 +63,7 @@ export function AttachmentStrip({ attachments, isTotalTooLarge, onRemove }: Atta
       {isTotalTooLarge ? (
         <HStack gap={STRIP.reason.gap} style={{ paddingLeft: STRIP.reason.padLeft }}>
           <Icon icon={CircleAlert} size={STRIP.reason.glyph} stroke="heavy" tone="destructive" />
-          <Text variant="caption1" weight="medium" className="flex-1">{TOTAL_TOO_LARGE_TEXT}</Text>
+          <Text variant="caption1" weight="medium" className="flex-1" cap="control">{TOTAL_TOO_LARGE_TEXT}</Text>
         </HStack>
       ) : null}
     </View>

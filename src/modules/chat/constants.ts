@@ -61,6 +61,8 @@ export const STREAM_SILENCE_MS = 600;
 
 // Composer: visible-rows cap before the TextField starts scrolling internally. Line height lives in componentLayout.composer.inputLineHeight — one home.
 export const COMPOSER_MAX_LINES = 8;
+// At accessibility sizes fewer rows, so the strip and the + panel above the card still fit under the header.
+export const COMPOSER_MAX_LINES_LARGE = 3;
 
 // Web search: results per query (Ollama default 5, max 10).
 export const WEB_SEARCH_MAX_RESULTS = 5;
