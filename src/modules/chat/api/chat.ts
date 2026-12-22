@@ -1,6 +1,6 @@
 import { ChatEvent, DownloadEvent, ErrorEvent } from "@/gotypes";
 import type { ApiClient } from "@/lib/api/client";
-import { CloudAPIError } from "@/lib/api/errors";
+import { CloudAPIError, NetworkError } from "@/lib/api/errors";
 import { parseJsonlFromResponse } from "@/modules/chat/api/jsonl";
 import type { ToolDefinition, WireToolCall } from "@/modules/chat/lib/tools";
 
@@ -75,10 +75,17 @@ export async function* sendChatMessage(
     },
     opts.signal,
   );
+  let hasDone = false;
   for await (const raw of parseJsonlFromResponse<RawOllamaChunk>(response)) {
+    if (raw.done === true) hasDone = true;
     for (const event of reviveOllamaChunk(raw)) {
       yield event;
     }
+    if (hasDone) break;
+  }
+  // A clean socket close without the protocol sentinel is still a truncated response.
+  if (!hasDone) {
+    throw new NetworkError(new Error("Ollama stream ended before done"));
   }
 }
 // Standard Ollama `/api/chat` JSONL line. The interesting fields are `message.content` for streamed tokens, `message.thinking` for reasoning streams (when `think: true`), and `done`/`error` for stream control.
@@ -138,6 +145,6 @@ function reviveOllamaChunk(raw: RawOllamaChunk): ChatEventUnion[] {
   if (toolCalls && toolCalls.length > 0) {
     events.push({ eventName: "tool_calls", toolCalls });
   }
-  // `done: true` with empty fields is the EOS sentinel — no events; the generator closes naturally on the next read.
+  // `done: true` with empty fields is the EOS sentinel — no events; the caller stops before another read.
   return events;
 }

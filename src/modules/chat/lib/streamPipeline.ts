@@ -29,6 +29,12 @@ import {
   releaseBackgroundAssertion,
 } from "@/modules/chat/lib/backgroundAssertion";
 import {
+  hasVisibleRoundText,
+  hasVisibleText,
+  splitInlineThink,
+  visibleRoundText,
+} from "@/modules/chat/lib/inlineThink";
+import {
   executeMemoryCall,
   executeToolCall,
   isMemoryToolCall,
@@ -122,64 +128,8 @@ function toolActivityTerm(call: WireToolCall): string {
 const ROUND_SEPARATOR = "\n\n";
 // Zero-width space, word joiner and BOM: gpt-oss opens a continuation with U+200B, which would sit inside the cut word.
 const LEADING_INVISIBLE = /^[\u200B\u2060\uFEFF]+/;
-const INVISIBLE = /[\u200B\u2060\uFEFF]/g;
 // The line breaks a model writes after closing inline reasoning; spaces stay, since one can separate two words.
 const LEADING_LINE_BREAKS = /^[\r\n]+/;
-const THINK_OPEN = "<think>";
-const THINK_CLOSE = "</think>";
-// Some models (e.g. kimi-k2.x) stream reasoning INLINE as <think>…</think> in the content field (sometimes a
-// closing tag with no opener); this routes it to the thinking block. Re-parsing the full buffer survives split tags.
-export function splitInlineThink(raw: string): {
-  content: string;
-  thinking: string;
-  // Whether the buffer ENDS inside an unclosed think span. Comparing answer lengths across chunks cannot tell: a close
-  // tag reclassifies text already on screen, so the visible answer can shrink at the moment the model resumes writing.
-  isThinking: boolean;
-} {
-  if (!raw.includes(THINK_OPEN) && !raw.includes(THINK_CLOSE)) {
-    return { content: raw, thinking: "", isThinking: false };
-  }
-  let content = "";
-  let thinking = "";
-  let i = 0;
-  let inThink = false;
-  while (i < raw.length) {
-    if (inThink) {
-      const close = raw.indexOf(THINK_CLOSE, i);
-      if (close === -1) {
-        thinking += raw.slice(i);
-        break;
-      }
-      thinking += raw.slice(i, close);
-      i = close + THINK_CLOSE.length;
-      inThink = false;
-      continue;
-    }
-    const open = raw.indexOf(THINK_OPEN, i);
-    const close = raw.indexOf(THINK_CLOSE, i);
-    if (open === -1 && close === -1) {
-      content += raw.slice(i);
-      break;
-    }
-    // A closing tag before any opener: the text up to it was unmarked reasoning (kimi's pattern).
-    if (close !== -1 && (open === -1 || close < open)) {
-      thinking += raw.slice(i, close);
-      i = close + THINK_CLOSE.length;
-      continue;
-    }
-    // Opener first: text before it is visible content; switch into reasoning.
-    content += raw.slice(i, open);
-    i = open + THINK_OPEN.length;
-    inThink = true;
-  }
-  // Hide a half-arrived tag (e.g. "<thi") at the streaming tail so it never flashes in the answer.
-  const partial = content.match(/<\/?t(?:h(?:i(?:n(?:k>?)?)?)?)?$/);
-  if (partial) {
-    content = content.slice(0, content.length - partial[0].length);
-  }
-  return { content, thinking, isThinking: inThink };
-}
-
 // The saved half of an interrupted answer that a continuation resumes: new text appends to it, never replaces it.
 export interface StreamSeed {
   content: string;
@@ -459,11 +409,11 @@ export async function runStream(
   const rewindEmptyContinuation = (): boolean => {
     if (seed === undefined) return false;
     const added = buffers.content.slice(seedContent.length);
-    if (added.replace(INVISIBLE, "").trim().length > 0) return false;
+    if (hasVisibleText(added)) return false;
     buffers.content = seedContent;
     return true;
   };
-  // Multi-turn agentic loop: each pass streams one /api/chat response. When a turn ends with tool calls we run them, append the results, and re-stream — until the model answers with no tool calls (or the round cap trips). Without tools this runs exactly once, identical to the old single-shot path.
+  // Each pass streams one response and replays tool results until a no-tool round; at the cap, one tool-free pass must synthesize.
   let tokenCount = 0;
   let turnMessages = wireMessages;
   let round = 0;
@@ -491,7 +441,8 @@ export async function runStream(
             messages: turnMessages,
             model: modelName,
             think,
-            tools,
+            // Once the execution cap is reached, the next request must synthesize the results already collected.
+            tools: round < TOOL_MAX_ROUNDS ? tools : undefined,
             signal: controller.signal,
           });
       for await (const event of events) {
@@ -523,7 +474,7 @@ export async function runStream(
                 seed === undefined
                   ? split.content
                   : seedContent +
-                    (split.thinking.length > 0
+                    (split.content !== buffers.rawContent
                       ? fresh.replace(LEADING_LINE_BREAKS, "")
                       : fresh);
               buffers.inlineThinking = split.thinking;
@@ -589,18 +540,21 @@ export async function runStream(
       if (controller.signal.aborted) {
         throw new StreamInterruptedError(tokenCount);
       }
-      // Turn finished. No tool calls -> the model produced its final answer.
+      // No tool calls makes this a candidate final answer; the guard below rejects one with no visible text.
       if (pendingToolCalls.length === 0) break;
-      // Safety cap so a model that keeps requesting tools can't loop forever.
-      if (round >= TOOL_MAX_ROUNDS) break;
+      // A model that ignores the final tool-free request has not produced an answer; never settle that as complete.
+      if (round >= TOOL_MAX_ROUNDS) {
+        throw new Error(
+          "The model kept requesting tools after the final round",
+        );
+      }
       // Record the assistant turn that asked for the tools, then run each and append its result for the next turn.
       // Only this round's words: earlier rounds already sit in their own turns, and the whole buffer would repeat them.
       turnMessages = [
         ...turnMessages,
         {
           role: "assistant",
-          content: splitInlineThink(buffers.rawContent.slice(roundRawStart))
-            .content,
+          content: visibleRoundText(buffers.rawContent, roundRawStart),
           tool_calls: pendingToolCalls,
         },
       ];
@@ -610,7 +564,6 @@ export async function runStream(
         buffers.webSearchFailed = false;
       }
       for (const call of pendingToolCalls) {
-        if (controller.signal.aborted) break;
         const name = call.function.name;
         let result: string;
         if (!tools?.some((tool) => tool.function.name === name)) {
@@ -671,6 +624,7 @@ export async function runStream(
           ...turnMessages,
           { role: "tool", content: result, tool_name: name },
         ];
+        if (controller.signal.aborted) throw new StreamInterruptedError(tokenCount);
       }
       setToolActivity(chatId, null);
       round += 1;
@@ -682,6 +636,10 @@ export async function runStream(
       await writeStatus("interrupted", null);
       releaseIfCurrent();
       return;
+    }
+    // Only the final round can answer the tool results; earlier narration, reasoning and sources are not that answer.
+    if (!hasVisibleRoundText(buffers.rawContent, roundRawStart)) {
+      throw new Error("The model returned an empty response");
     }
     await writeStatus("complete", null);
     releaseIfCurrent();

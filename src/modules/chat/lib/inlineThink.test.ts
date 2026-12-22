@@ -1,4 +1,4 @@
-import { splitInlineThink } from "@/modules/chat/lib/streamPipeline";
+import { splitInlineThink } from "@/modules/chat/lib/inlineThink";
 
 // `isThinking` is asserted on every shape, not just the obvious ones: it drives the shimmer that tells a long wait
 // apart from a freeze, and the only honest answer to "is it thinking" is whether the buffer ends inside a think span.
