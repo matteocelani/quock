@@ -28,7 +28,7 @@ import type { ChatId } from "@/lib/types/ids";
 import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
 
 export interface ChatRowFrame {
-  // Window-space box of the row, for lifting it over the blurred page.
+  // Box of the row relative to the Chats panel's root (Android's viewport offset cancelled), for lifting it over the blurred page.
   x: number;
   y: number;
   width: number;
@@ -179,9 +179,8 @@ export function ChatRow({
             renderLeftActions={renderLeftActions}
             renderRightActions={renderRightActions}
             overshootLeft={false}
+            // At the default overshoot friction the row follows the finger past the Delete block, so a full swipe is a real distance to cover.
             overshootRight
-            // 1: past the Delete block the row follows the finger, so a full swipe is a real distance to cover.
-            overshootFriction={1}
             friction={motion.swipeFriction}
             leftThreshold={motion.swipeRightThreshold}
             rightThreshold={motion.swipeRightThreshold}

@@ -36,6 +36,8 @@ export interface AttachPanelProps {
   // Attachments already on the composer draft — handlers cap new picks against this so the running total never exceeds ATTACHMENT_SELECTION_LIMIT (selectionLimit only bounds a single pick session).
   currentCount: number;
   chatId: ChatId;
+  // Over an inert composer: the glass dims what it holds rather than sitting under a faded parent.
+  isDisabled?: boolean;
 }
 
 export function AttachPanel({
@@ -44,6 +46,7 @@ export function AttachPanel({
   onAttach,
   currentCount,
   chatId,
+  isDisabled = false,
 }: AttachPanelProps): React.ReactElement | null {
   const toast = useToast();
   const { model } = useChatModel(chatId);
@@ -207,6 +210,7 @@ export function AttachPanel({
       onPhotos={(): void => run(handlePhoto, "photo")}
       onFiles={(): void => run(handleFile, "file")}
       onToggleThinking={setThinkEnabled}
+      isDisabled={isDisabled}
     />
   );
 }
@@ -221,6 +225,7 @@ export interface AttachPanelViewProps {
   onPhotos: () => void;
   onFiles: () => void;
   onToggleThinking: (next: boolean) => void;
+  isDisabled?: boolean;
 }
 
 // The panel itself: glass, the sources over the Thinking card. Web search is not here, its pill in the composer is the toggle.
@@ -236,13 +241,14 @@ export function AttachPanelView({
   onPhotos,
   onFiles,
   onToggleThinking,
+  isDisabled = false,
 }: AttachPanelViewProps): React.ReactElement {
   const panel = componentLayout.attachPanel;
   const { isLarge } = useTextScale();
   // Sized against the sheet region: on a tabletop the composer and this panel rest on the base.
   const roomHeight = useDevice().regions.sheet.height;
   return (
-    <GlassOrb variant="regular" borderRadius={panel.radius}>
+    <GlassOrb variant="regular" borderRadius={panel.radius} isDisabled={isDisabled}>
       {/* At accessibility sizes the panel may outgrow the room above the composer: it scrolls instead of running under the header. */}
       {/* The composer's keyboard may still be up: a tile or the toggle answers the first tap, not the keyboard. */}
       <ScrollView scrollEnabled={isLarge} bounces={false} keyboardShouldPersistTaps="handled" style={{ maxHeight: isLarge ? roomHeight * panel.ax.maxHeightRatio : undefined }} contentContainerStyle={{ padding: panel.pad, gap: panel.gap }}>

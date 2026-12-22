@@ -15,6 +15,7 @@ import { ChatRenameAlert } from "@/components/chat/ChatRenameAlert";
 import { ChatRowMenu, type ChatRowMenuTarget } from "@/components/chat/ChatRowMenu";
 import { AsyncContent } from "@/components/patterns/AsyncContent";
 import { StateView } from "@/components/patterns/StateView";
+import { anchorRelativeTo } from "@/lib/geometry/anchorRect";
 import type { AsyncStatus } from "@/lib/hooks/asyncStatus";
 import { groupChats, searchChats, type Bucket, type SearchHit } from "@/modules/chat/lib/chatTimestamp";
 import type { ChatSummary, MessageSearchHit } from "@/lib/db/types";
@@ -90,6 +91,20 @@ export function ChatHistoryView({
     },
   );
   const { menu, rename } = rowActions;
+  const rootRef = useRef<View>(null);
+  const { open: openMenu } = menu;
+  // The second read of the press, against the panel's root, so Android's viewport offset cancels out.
+  const handleLongPress = useCallback(
+    (chat: ChatSummary, frame: ChatRowFrame): void => {
+      const root = rootRef.current;
+      if (!root) return;
+      root.measureInWindow((originX, originY) => {
+        const anchor = anchorRelativeTo(frame, { x: originX, y: originY });
+        openMenu(chat, { x: anchor.left, y: anchor.top, width: frame.width, height: frame.height });
+      });
+    },
+    [openMenu],
+  );
   // The space the keyboard takes, followed frame by frame: no-results centres in what it leaves.
   const { height: keyboardOffset } = useReanimatedKeyboardAnimation();
   const keyboardPadStyle = useAnimatedStyle(() => ({ paddingBottom: -keyboardOffset.value }));
@@ -150,6 +165,7 @@ export function ChatHistoryView({
       : null;
   return (
     <View
+      ref={rootRef}
       className="flex-1"
       // The panel slides over the orbs, so its title row starts right at the safe area, where the frames draw it.
       style={{ paddingTop: insets.top }}
@@ -198,7 +214,7 @@ export function ChatHistoryView({
           {...(initial?.swipe !== undefined ? { initialSwipe: initial.swipe } : {})}
           onTap={onSelectChat}
           onDelete={rowActions.delete}
-          onLongPress={menu.open}
+          onLongPress={handleLongPress}
           onPin={onPin}
           onSwipeOpen={rowActions.onSwipeOpen}
         />

@@ -14,7 +14,7 @@ import { splitModelName } from "@/modules/models/lib/localModels";
 import { VISION_CAPABILITY } from "@/modules/models/constants";
 
 export type CloudFilter = "vision" | "context" | "usage";
-export const CLOUD_FILTERS: readonly CloudFilter[] = ["vision", "context", "usage"];
+export const CLOUD_FILTERS = ["vision", "context", "usage"] as const satisfies readonly CloudFilter[];
 
 // "1M context" means a window of a million tokens or more; "Lower usage" the two lower steps of the meter.
 export const LONG_CONTEXT_TOKENS = 1_000_000;

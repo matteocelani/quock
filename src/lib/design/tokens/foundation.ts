@@ -83,6 +83,8 @@ export const zLayer = {
   header: 30,
   menu: 40,
   drawer: 45,
+  // The chats panel, over its own scrim (drawer).
+  drawerPanel: 46,
   toast: 50,
   dialog: 10000,
 } as const;

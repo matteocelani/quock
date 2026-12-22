@@ -3,9 +3,11 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 import {
   asFactId,
+  asMemoryChangeId,
   asMessageId,
   type ChatId,
   type FactId,
+  type MemoryChangeId,
   type MessageId,
 } from "@/lib/types/ids";
 import type {
@@ -102,7 +104,7 @@ export class MessageExtrasRepository {
     }
     for (const row of changes) {
       slot(row.message_id).memoryChanges.push({
-        id: row.id,
+        id: asMemoryChangeId(row.id),
         kind: row.kind as MemoryChangeKind,
         factId: row.fact_id === null ? null : asFactId(row.fact_id),
         content: row.content,
@@ -150,7 +152,7 @@ export class MessageExtrasRepository {
   }
 
   // After an Undo the line is hidden; a re-added fact has a new id, which a later Undo of the same line never needs.
-  async markMemoryChangeUndone(id: number): Promise<void> {
+  async markMemoryChangeUndone(id: MemoryChangeId): Promise<void> {
     await this.db.runAsync(
       "UPDATE message_memory_changes SET is_undone = 1 WHERE id = ?",
       [id],

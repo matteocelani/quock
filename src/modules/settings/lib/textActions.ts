@@ -13,7 +13,7 @@ export interface TextActionInfo {
   defaultText: string;
 }
 
-export const TEXT_ACTIONS: Record<TextAction, TextActionInfo> = {
+export const TEXT_ACTIONS = {
   deepDive: {
     title: "Deep Dive",
     footer: "Sent in front of the text you select when you choose Deep Dive.",
@@ -24,7 +24,7 @@ export const TEXT_ACTIONS: Record<TextAction, TextActionInfo> = {
     footer: "Sent in front of the text you select when you choose Search the Web.",
     defaultText: DEFAULT_WEB_SEARCH_INSTRUCTION,
   },
-};
+} as const satisfies Record<TextAction, TextActionInfo>;
 
 export function parseTextAction(raw: string | undefined): TextAction | null {
   return raw === "deepDive" || raw === "webSearch" ? raw : null;

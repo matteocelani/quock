@@ -227,26 +227,24 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
           // Attachments, versions and extras go with the rows (ON DELETE CASCADE).
           await messages.delete(assistantId);
           await messages.delete(restore.userId);
+          queryClient.setQueryData<UseChatData>(queryKeys.chat(chatId), (prev) =>
+            prev === undefined
+              ? prev
+              : {
+                  ...prev,
+                  messages: prev.messages.filter((m) => m.id !== assistantId && m.id !== restore.userId),
+                },
+          );
+          useComposerRestoreStore.getState().set({ chatId, text: restore.text, attachments: restore.attachments });
+          toast(sendFailedToast((): void => useComposerRestoreStore.getState().sendAgain(chatId)));
+          return;
         } catch (deleteErr) {
+          // Rows left on disk would read back as endless typing dots, so the turn falls through to a failed reply.
           console.warn("useSendMessage: could not take the failed turn back:", deleteErr);
         }
-        queryClient.setQueryData<UseChatData>(queryKeys.chat(chatId), (prev) =>
-          prev === undefined
-            ? prev
-            : {
-                ...prev,
-                messages: prev.messages.filter((m) => m.id !== assistantId && m.id !== restore.userId),
-              },
-        );
-        useComposerRestoreStore.getState().set({ chatId, text: restore.text, attachments: restore.attachments });
-        toast(sendFailedToast((): void => useComposerRestoreStore.getState().sendAgain(chatId)));
-        return;
       }
       try {
-        await messages.update(assistantId, {
-          status: "error",
-          errorCode: "unknown",
-        });
+        await messages.update(assistantId, { status: "error", errorCode: "unknown" });
       } catch (writeErr) {
         console.warn("useSendMessage: could not mark the turn failed:", writeErr);
       }

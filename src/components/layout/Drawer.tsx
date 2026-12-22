@@ -1,6 +1,7 @@
 // Side drawer: a panel slides in over the page from the leading edge, under a scrim. Deliberately NOT a Sheet — a Sheet
 // is a Modal in its own window, and the panel must share the page's gesture and stay under its toasts.
 
+import clsx from "clsx";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef } from "react";
 import { BackHandler, View } from "react-native";
 import { Gesture, GestureDetector, type PanGesture } from "react-native-gesture-handler";
@@ -196,7 +197,10 @@ export function Drawer({
             />
           )}
           <Animated.View
-            className="bg-surface-raised"
+            className={clsx(
+              "absolute inset-y-0 left-0 overflow-hidden bg-surface-raised",
+              isPinned && !isOpen && "hidden",
+            )}
             // Off-screen while closed, so a screen reader must not reach its rows.
             accessibilityElementsHidden={!isOpen}
             importantForAccessibility={isOpen ? "auto" : "no-hide-descendants"}
@@ -204,17 +208,11 @@ export function Drawer({
             pointerEvents={isReduced && !isOpen ? "none" : "auto"}
             style={[
               {
-                position: "absolute",
-                left: 0,
-                top: 0,
-                bottom: 0,
                 width: panelWidth,
                 borderTopRightRadius: isPinned ? 0 : drawer.panelRadius,
                 borderBottomRightRadius: isPinned ? 0 : drawer.panelRadius,
-                overflow: "hidden",
-                zIndex: zLayer.drawer + 1,
+                zIndex: zLayer.drawerPanel,
                 boxShadow: isPinned ? undefined : boxShadow.pageEdge[resolved],
-                display: isPinned && !isOpen ? "none" : "flex",
               },
               panelStyle,
             ]}

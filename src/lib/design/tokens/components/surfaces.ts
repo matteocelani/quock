@@ -150,7 +150,6 @@ export const tile = {
 } as const;
 
 export const photoViewer = {
-  buttonSize: 44,
   maxZoom: 5,
   doubleTapZoom: 2.5,
   dismissDistance: 120,
@@ -171,7 +170,6 @@ export const factSheet = {
   fieldPadLeft: 16,
   fieldPadRight: 12,
   fieldGap: 8,
-  clearHitSlop: 10,
 } as const;
 
 // iOS 27 alert geometry: capsule-continuous card with full-width stacked buttons.

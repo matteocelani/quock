@@ -57,6 +57,7 @@ export function AlertField({ value, onChangeText, placeholder, maxLength, onDone
         cursorColor={colors.primary}
         selectionColor={colors.primary}
         className="flex-1 font-sans text-body text-foreground"
+        style={{ height: field.height }}
         testID="confirm-dialog-input"
       />
       {value.length > 0 ? (

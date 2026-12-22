@@ -50,9 +50,10 @@ export function groupLocalModels(
 
 const GB = 1024 ** 3;
 const MB = 1024 ** 2;
+const GB_DISPLAY_MIN_BYTES = GB / 10;
 // One decimal in GB down to a tenth of one, as the design writes model sizes ("3.9 GB", "0.7 GB"); MB below that.
 export function formatModelBytes(bytes: number): string {
-  if (bytes >= GB / 10) return `${(bytes / GB).toFixed(1)} GB`;
+  if (bytes >= GB_DISPLAY_MIN_BYTES) return `${(bytes / GB).toFixed(1)} GB`;
   return `${Math.max(1, Math.round(bytes / MB))} MB`;
 }
 
@@ -81,7 +82,7 @@ export function formatProgressBytes(completed: number, total: number): string {
 }
 
 // Quock compacts an Apple build to about 40% of its download at install; Android runs the GGUF as published.
-const INSTALL_RATIO = 0.4;
+export const INSTALL_RATIO = 0.4;
 export function installedSizeEstimate(downloadBytes: number, isCompacted: boolean): number {
   return isCompacted ? Math.round(downloadBytes * INSTALL_RATIO) : downloadBytes;
 }

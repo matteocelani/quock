@@ -65,7 +65,7 @@ export function useSelectedModel(): UseSelectedModelResult {
     const cloudDefault = pickDefault(
       cloudModels.filter((m) => m.isOnDevice !== true),
     );
-    // With no account there is no cloud to default to: the first model on this iPhone is the default.
+    // With no account there is no cloud to default to: the first model on this device is the default.
     if (cloudDefault === null && !isAuthenticated) {
       return cloudModels.find((m) => m.isOnDevice === true) ?? null;
     }

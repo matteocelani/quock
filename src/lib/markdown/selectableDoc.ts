@@ -118,7 +118,10 @@ export function segmentBlocks(
     const last = segments[segments.length - 1];
     const canJoin = index !== isolated && (last?.kind !== "text" || last.start !== isolated);
     if (last !== undefined && last.kind === "text" && canJoin) {
-      last.blocks.push(...drawn);
+      segments[segments.length - 1] = {
+        ...last,
+        blocks: [...last.blocks, ...drawn],
+      };
       return;
     }
     segments.push({ kind: "text", start: index, blocks: [...drawn] });

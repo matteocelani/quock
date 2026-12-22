@@ -3,7 +3,6 @@
 export const WIDE_ORDERED_MARKER_FROM = 10;
 
 // Clock units shared by the chat's durations, stamps and pacing.
-export const MS_PER_SECOND = 1000;
 export const SECONDS_PER_MINUTE = 60;
 export const MS_PER_DAY = 86_400_000;
 

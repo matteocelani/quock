@@ -1,6 +1,12 @@
 // Repository-layer types, decoupled from `codegen/gotypes.gen.ts` so storage can evolve independently from the wire format.
 
-import type { AttachmentId, ChatId, FactId, MessageId } from "@/lib/types/ids";
+import type {
+  AttachmentId,
+  ChatId,
+  FactId,
+  MemoryChangeId,
+  MessageId,
+} from "@/lib/types/ids";
 
 // The scope of everything made without an Ollama account (Use On-Device Only); a sign-in adopts it.
 export const LOCAL_ACCOUNT_ID = "";
@@ -114,7 +120,7 @@ export type MemoryChangeKind = "saved" | "forgot";
 
 // A fact a reply saved or forgot, kept per message so the quiet line under it can say so and Undo can revert just that change.
 export interface DbMemoryChange {
-  id: number;
+  id: MemoryChangeId;
   kind: MemoryChangeKind;
   // The live memory row a save created; null for a forget, whose row is gone.
   factId: FactId | null;

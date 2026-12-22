@@ -16,7 +16,6 @@ import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
 import { useSwap } from "@/components/ui/useSwap";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout } from "@/lib/design/tokens";
 import { surfaceSpring } from "@/lib/design/motion";
 import {
@@ -73,7 +72,6 @@ export function HeaderActions({
   onMore,
   onNewChat,
 }: HeaderActionsProps): React.ReactElement {
-  const colors = useThemeColors();
   const orbHeight = HEADER.orbHeight;
   const isProfile = isProfileShown && profile !== undefined;
   const { first: profileStyle, second: actionsStyle } = useSwap(!isProfile);
@@ -97,7 +95,6 @@ export function HeaderActions({
       <GlassOrb
         variant="regular"
         isInteractive={isProfile || !isMoreOff || !isNewChatOff}
-        borderRadius={999}
         testID="header-actions"
       >
         <Animated.View style={[{ height: orbHeight }, widthStyle]}>
@@ -152,10 +149,10 @@ export function HeaderActions({
                 </ContextMenu>
               )}
               <View
+                className="bg-separator"
                 style={{
                   width: HEADER.dividerWidth,
                   height: HEADER.dividerHeight,
-                  backgroundColor: colors.separator,
                 }}
               />
               <Pressable

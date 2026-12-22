@@ -17,6 +17,7 @@ import { cameraDeniedToast, linkFailedToast, noMailAccountToast, notificationsDe
 import type { ToastOptions } from "@/lib/stores/toast.store";
 import { useShellStoreApi } from "@/lib/stores/shell.store";
 import { asChatId } from "@/lib/types/ids";
+import { ATTACHMENT_SELECTION_LIMIT } from "@/modules/chat/constants";
 import { describePickFailures, noTextReadNotice, ocrTextNotStoredNotice, pageCutNotice, type PickFailure } from "@/modules/chat/lib/sendNotices";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 
@@ -168,9 +169,9 @@ const CATALOG: Record<string, readonly ToastOptions[]> = {
     branchReadyElsewhereToast(noop),
   ],
   "Attachments and PDFs": [
-    attachLimitToast("images", 8),
-    attachLimitToast("files", 8),
-    partialAttachToast(2, 5, true, 8),
+    attachLimitToast("images", ATTACHMENT_SELECTION_LIMIT),
+    attachLimitToast("files", ATTACHMENT_SELECTION_LIMIT),
+    partialAttachToast(2, 5, true, ATTACHMENT_SELECTION_LIMIT),
     pickFailureToast([{ filename: "lease-2026.pdf", reason: "password" }]),
     pickFailureToast([{ filename: "invoice.pdf", reason: "unreadable" }]),
     pickFailureToast([{ filename: "notes.txt", reason: "write" }]),

@@ -4,6 +4,7 @@ import { act, renderHook } from "@testing-library/react-native";
 import React from "react";
 import { WindowStoresContext } from "@/lib/contexts/WindowStoresContext";
 import { queryKeys } from "@/lib/hooks/queryKeys";
+import { useToastStore } from "@/lib/stores/toast.store";
 import { createWindowStores } from "@/lib/stores/windowStores";
 import { asChatId, type ChatId } from "@/lib/types/ids";
 import { usePinModelToActiveChat } from "@/modules/chat/hooks/usePinModelToActiveChat";
@@ -61,6 +62,9 @@ describe("usePinModelToActiveChat", () => {
     act(() => pin("qwen3:4b"));
     await flush();
     expect(queryClient.getQueryData(queryKeys.chatModel(CHAT))).toBe("glm-5.3");
+    const [toast] = useToastStore.getState().items;
+    expect(toast?.title).toBe("Couldn't switch to qwen3:4b.");
+    if (toast !== undefined) useToastStore.getState().dismiss(toast.id);
   });
 
   it("does nothing with no chat on screen", () => {

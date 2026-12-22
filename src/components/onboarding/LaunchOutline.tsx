@@ -3,6 +3,7 @@
 
 import React from "react";
 import { View } from "react-native";
+import { glassRestingStyle } from "@/components/ui/glassResting";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { boxShadow, componentLayout } from "@/lib/design/tokens";
 import {
@@ -28,11 +29,7 @@ export function LaunchOutline({
   const { insets } = useDevice();
   // The header outline is the resting glass orb with no blur (nothing scrolls under it yet); this paints before
   // ThemeProvider, so GlassOrb itself cannot.
-  const glass = boxShadow.glass[mode];
-  const shape = {
-    backgroundColor: componentLayout.glassOrb.tint[mode].regular,
-    boxShadow: `${glass.ring}, ${glass.highlight}`,
-  };
+  const shape = glassRestingStyle(mode);
   const card = {
     backgroundColor: colors.card,
     borderColor: colors.separator,

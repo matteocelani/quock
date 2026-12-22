@@ -2,8 +2,8 @@
 // instant it lands is what makes a stream stutter. A small backlog spent evenly costs some lag and buys a legible flow.
 
 import { useEffect, useRef, useState } from "react";
+import { MS_PER_SECOND } from "@/lib/constants/magic-numbers";
 import {
-  MS_PER_SECOND,
   STREAM_REVEAL_CHARS_PER_SEC,
   STREAM_REVEAL_MAX_LAG_MS,
 } from "@/modules/chat/constants";

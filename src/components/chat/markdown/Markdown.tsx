@@ -198,7 +198,6 @@ function ListItem({
 interface QuoteBlockProps {
   children: React.ReactNode;
 }
-// Quote: a 3pt rounded bar in the secondary fill, with the text one step quieter.
 function QuoteBlock({ children }: QuoteBlockProps): React.ReactElement {
   return (
     <HStack gap={componentLayout.markdownQuote.gap} align="stretch" style={{ marginBottom: BLOCK_GAP }}>
@@ -244,7 +243,7 @@ function renderBlock(
           suppressHighlighting
           onLongPress={onLongPress}
           {...HEADING_TEXT[node.level]}
-          style={{ marginBottom: BLOCK_GAP, marginTop: node.level > 1 ? HEADING_TOP : 0 }}
+          style={{ marginBottom: BLOCK_GAP, marginTop: HEADING_TOP }}
         >
           {node.children.map(renderInline)}
         </Heading>
@@ -398,13 +397,14 @@ function TableBlock({
         </View>
       </ScrollView>
       {isScrollable ? (
-        <LinearGradient
-          pointerEvents="none"
-          colors={[withAlpha(colors.background, 0), colors.background]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: cell.fadeWidth }}
-        />
+        <View pointerEvents="none" className="absolute inset-y-0 right-0" style={{ width: cell.fadeWidth }}>
+          <LinearGradient
+            colors={[withAlpha(colors.background, 0), colors.background]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={StyleSheet.absoluteFill}
+          />
+        </View>
       ) : null}
       </View>
     </View>

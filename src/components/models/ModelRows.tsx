@@ -59,7 +59,7 @@ function spokenRow(entry: CloudEntry): string {
     .join(", ");
 }
 
-// A model on this phone in a search result: the cloud rows never draw it, the model in use has its own row instead.
+// Only local search rows draw the check: the cloud list gives the model in use its own row.
 interface SelectedCheckProps {
   isSelected: boolean;
 }

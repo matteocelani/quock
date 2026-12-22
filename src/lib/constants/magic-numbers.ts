@@ -1,5 +1,8 @@
 // Constants shared across 2+ modules. Design values live in `@/lib/design/tokens`; module-local values in `modules/<feature>/constants.ts`.
 
+// Clock unit shared by lib's retry timing and the chat's durations, stamps and pacing.
+export const MS_PER_SECOND = 1000;
+
 // Query layer — TanStack Query default stale time.
 export const QUERY_STALE_TIME_MS = 30_000;
 
@@ -19,6 +22,3 @@ export const TOAST_UNDO_DURATION_MS = 6000;
 export const MEMORY_MAX_FACTS = 50;
 // Code points; a longer fact is rejected back to the model, never truncated. One plain sentence even in Italian or German.
 export const MEMORY_FACT_MAX_CHARS = 200;
-// A digit run or an unbroken token this long reads as a card number or a key, so the fact is refused, not saved.
-export const MEMORY_SECRET_MIN_DIGITS = 12;
-export const MEMORY_SECRET_MIN_TOKEN_CHARS = 32;

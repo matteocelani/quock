@@ -39,7 +39,6 @@ export function OrbButton({
       isInteractive
       isDisabled={isDisabled}
       onPress={onPress}
-      borderRadius={999}
       accessibilityLabel={accessibilityLabel}
       testID={testID}
     >

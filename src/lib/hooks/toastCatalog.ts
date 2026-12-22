@@ -2,7 +2,8 @@
 // The app's toast wording, as design/v2/65-toasts.html words it: failures read
 // "Couldn't {verb} {object}." with the reason in the body, and the action is a specific verb in Title Case.
 
-import type { ToastAction, ToastOptions } from "@/lib/stores/toast.store";
+import type { ToastOptions } from "@/lib/stores/toast.store";
+import type { ToastAction } from "@/lib/types/toast";
 import { deviceNoun } from "@/lib/device/idiom";
 
 export function signOutFailedToast(onRetry: () => void): ToastOptions {
@@ -231,6 +232,44 @@ export function clearChatsFailedToast(onTryAgain: () => void): ToastOptions {
   return {
     title: "Couldn't delete your chats.",
     description: SAVE_FAILED,
+    tone: "error",
+    action: tryAgainAction(onTryAgain),
+  };
+}
+
+// A sign-in that could not move the chats made without an account; Try Again runs the move once more.
+export function adoptLocalChatsFailedToast(onTryAgain: () => void): ToastOptions {
+  return { title: "Couldn't move your chats to this account.", description: SAVE_FAILED, tone: "error", action: tryAgainAction(onTryAgain) };
+}
+
+// A toast's Use that never reached the chat: the header already went back to the model it had.
+export function switchModelFailedToast(model: string, onTryAgain: () => void): ToastOptions {
+  return { title: `Couldn't switch to ${model}.`, description: SAVE_FAILED, tone: "error", action: tryAgainAction(onTryAgain) };
+}
+
+export function versionSwitchFailedToast(onTryAgain: () => void): ToastOptions {
+  return { title: "Couldn't show that version.", description: SAVE_FAILED, tone: "error", action: tryAgainAction(onTryAgain) };
+}
+
+// The row is back to downloading: the engine kept going, so Try Again asks it to stop once more.
+export function pauseDownloadFailedToast(model: string, onTryAgain: () => void): ToastOptions {
+  return { title: `Couldn't pause ${model}.`, description: "Try again in a moment.", tone: "error", action: tryAgainAction(onTryAgain) };
+}
+
+export function cancelDownloadFailedToast(model: string, onTryAgain: () => void): ToastOptions {
+  return { title: `Couldn't cancel ${model}.`, description: "Try again in a moment.", tone: "error", action: tryAgainAction(onTryAgain) };
+}
+
+// A typed fact refused by checkTypedFact; FACT_MESSAGES in settings/lib/memoryFacts words it.
+export function factRefusedToast(message: string): ToastOptions {
+  return { title: message, tone: "warning" };
+}
+
+// The AI-data reset that failed before consent was cleared; Try Again reruns it.
+export function deleteAllDataFailedToast(onTryAgain: () => void): ToastOptions {
+  return {
+    title: "Couldn't delete all data.",
+    description: "Check your connection, then try again.",
     tone: "error",
     action: tryAgainAction(onTryAgain),
   };

@@ -87,7 +87,6 @@ export interface ConsentFooterProps {
   isSignedIn: boolean;
   canUseOnDevice: boolean;
   scale: ConsentScale;
-  bottomInset: number;
   onAgree: () => void;
   onUseOnDevice: () => void;
   onOpenPrivacy: () => void;
@@ -102,7 +101,6 @@ export function ConsentFooter({
   isSignedIn,
   canUseOnDevice,
   scale,
-  bottomInset,
   onAgree,
   onUseOnDevice,
   onOpenPrivacy,
@@ -116,7 +114,6 @@ export function ConsentFooter({
       style={{
         paddingHorizontal: L.sidePad,
         paddingTop: L.footerTopPad,
-        paddingBottom: bottomInset,
       }}
     >
       {errorMessage !== null && !isStacked ? <SignInError message={errorMessage} scale={scale} /> : null}

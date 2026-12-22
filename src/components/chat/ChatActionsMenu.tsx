@@ -1,5 +1,5 @@
 // The header's More menu for the open chat: Pin, Rename…, Share…, then Delete Chat apart, under the trailing capsule.
-// An empty new chat has nothing to share, pin or delete, so its menu holds Rename… alone.
+// A new chat shows no More button (FloatingHeader turns it off), so this menu always lists all four items.
 
 // design: 60-overlays.html#Overlays · more menu
 

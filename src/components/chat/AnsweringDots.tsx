@@ -25,13 +25,13 @@ interface DotProps {
   phase: SharedValue<number>;
   index: number;
   color: string;
-  isStill: boolean;
+  isStill: SharedValue<boolean>;
 }
 
 function Dot({ phase, index, color, isStill }: DotProps): React.ReactElement {
   const style = useAnimatedStyle(() => {
     "worklet";
-    if (isStill) return { opacity: REST_OPACITY[index] ?? 1 };
+    if (isStill.value) return { opacity: REST_OPACITY[index] ?? 1 };
     // Each dot trails the one before by a third of the cycle; opacity rises and falls as a triangle wave.
     const t = (phase.value + index / DOT_COUNT) % 1;
     const wave = t < 0.5 ? t * 2 : (1 - t) * 2;
@@ -49,6 +49,11 @@ export function AnsweringDots(): React.ReactElement {
   const colors = useThemeColors();
   const isReduced = useReducedMotion();
   const phase = useSharedValue(0);
+  // Reduce Motion can change while the app runs, so the worklets read it from the UI thread.
+  const isStill = useSharedValue(isReduced);
+  useEffect(() => {
+    isStill.value = isReduced;
+  }, [isReduced, isStill]);
   useEffect(() => {
     if (isReduced) return;
     phase.value = withRepeat(withTiming(1, { duration: timingsNamed.answeringCycle, easing: Easing.linear }), -1, false);
@@ -57,7 +62,7 @@ export function AnsweringDots(): React.ReactElement {
   return (
     <AnimatedHStack align="center" style={{ gap: LAYOUT.answeringGap }} testID="chat-row-answering">
       {Array.from({ length: DOT_COUNT }, (_, index) => (
-        <Dot key={index} phase={phase} index={index} color={colors.signatureInk} isStill={isReduced} />
+        <Dot key={index} phase={phase} index={index} color={colors.signatureInk} isStill={isStill} />
       ))}
     </AnimatedHStack>
   );

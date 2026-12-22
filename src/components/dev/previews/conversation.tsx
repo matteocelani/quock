@@ -24,7 +24,13 @@ import type {
   MessageStatus,
 } from "@/lib/db/types";
 import { componentLayout } from "@/lib/design/tokens";
-import { asChatId, asMessageId, type ChatId, type MessageId } from "@/lib/types/ids";
+import {
+  asChatId,
+  asMemoryChangeId,
+  asMessageId,
+  type ChatId,
+  type MessageId,
+} from "@/lib/types/ids";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import { COMPLETION_CAPABILITY, THINKING_CAPABILITY } from "@/modules/models/constants";
@@ -331,15 +337,15 @@ function errorFrame(
   );
 }
 
-const memorySaved: DbMemoryChange = {
-  id: 1,
+const MEMORY_SAVED: DbMemoryChange = {
+  id: asMemoryChangeId(1),
   kind: "saved",
   factId: null,
   content: "Prefers short answers",
   isUndone: false,
 };
-const memoryForgot: DbMemoryChange = {
-  id: 2,
+const MEMORY_FORGOT: DbMemoryChange = {
+  id: asMemoryChangeId(2),
   kind: "forgot",
   factId: null,
   content: "Is vegetarian",
@@ -370,8 +376,8 @@ export const previews: Record<string, () => React.ReactElement> = {
       name="memory"
       extras={
         new Map<MessageId, MessageExtras>([
-          [asMessageId(2), extrasOf({ memoryChanges: [memorySaved] })],
-          [asMessageId(4), extrasOf({ memoryChanges: [memoryForgot] })],
+          [asMessageId(2), extrasOf({ memoryChanges: [MEMORY_SAVED] })],
+          [asMessageId(4), extrasOf({ memoryChanges: [MEMORY_FORGOT] })],
         ])
       }
       turns={[

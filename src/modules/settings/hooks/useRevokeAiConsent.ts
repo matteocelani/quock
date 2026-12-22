@@ -4,6 +4,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useDb } from "@/lib/contexts/DbContext";
 import { useToast } from "@/lib/hooks/useToast";
+import { deleteAllDataFailedToast } from "@/lib/hooks/toastCatalog";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { useDeleteDeviceData } from "@/modules/chat/hooks/useDeviceStorage";
 import { useSignOut } from "@/modules/auth/hooks/useAuth";
@@ -54,12 +55,7 @@ export function useRevokeAiConsent(): UseRevokeAiConsentResult {
         await memory.clearAllDevice();
       } catch (err) {
         console.warn("useRevokeAiConsent: revoke reset failed", err);
-        toastRef.current({
-          title: "Couldn't delete all data.",
-          description: "Check your connection, then try again.",
-          tone: "error",
-          action: { label: "Try Again", onPress: (): void => retryRef.current() },
-        });
+        toastRef.current(deleteAllDataFailedToast((): void => retryRef.current()));
         return;
       }
       revokeAiConsentRef.current();

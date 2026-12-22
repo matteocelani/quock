@@ -1821,10 +1821,6 @@
       }
     },
     "photoViewer": {
-      "buttonSize": {
-        "$type": "number",
-        "$value": 44
-      },
       "maxZoom": {
         "$type": "number",
         "$value": 5
@@ -2738,10 +2734,6 @@
       "fieldGap": {
         "$type": "number",
         "$value": 8
-      },
-      "clearHitSlop": {
-        "$type": "number",
-        "$value": 10
       }
     },
     "menu": {

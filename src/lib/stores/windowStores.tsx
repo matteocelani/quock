@@ -9,7 +9,11 @@ export function createWindowStores(): WindowStores {
   return { shell: createShellStore(), overlay: createOverlayStore() };
 }
 
-export function WindowStoresProvider({ children }: { children: React.ReactNode }): React.ReactElement {
+interface WindowStoresProviderProps {
+  children: React.ReactNode;
+}
+
+export function WindowStoresProvider({ children }: WindowStoresProviderProps): React.ReactElement {
   const [stores] = useState<WindowStores>(createWindowStores);
   return <WindowStoresContext.Provider value={stores}>{children}</WindowStoresContext.Provider>;
 }

@@ -8,6 +8,7 @@ import { useToast } from "@/lib/hooks/useToast";
 import {
   factChangeFailedToast,
   factForgottenToast,
+  factRefusedToast,
   factsLoadFailedToast,
 } from "@/lib/hooks/toastCatalog";
 import { MEMORY_MAX_FACTS } from "@/lib/constants/magic-numbers";
@@ -117,7 +118,7 @@ export function useMemoryFacts(seed?: DbMemoryFact[]): UseMemoryFactsResult {
     async (fact: DbMemoryFact | null, text: string): Promise<boolean> => {
       const verdict = checkTypedFact(text, facts, fact?.id);
       if (!verdict.isValid) {
-        toast({ title: verdict.message, tone: "warning" });
+        toast(factRefusedToast(verdict.message));
         return false;
       }
       try {

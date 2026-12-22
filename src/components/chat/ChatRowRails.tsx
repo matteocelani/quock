@@ -68,7 +68,6 @@ interface PinRailProps {
   isPinned: boolean;
   onPress: () => void;
 }
-// The Pin block on the leading edge.
 // design: 40-chats.html#Chats · swipe to pin
 export function PinRail({
   translation,

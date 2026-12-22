@@ -108,14 +108,18 @@ function AuthRouteGuard(): null {
   return null;
 }
 
+interface WindowChildrenProps {
+  children: React.ReactNode;
+}
+
 // The window's device model: a tiled sidebar the person hid is the shell's to say.
-function WindowDeviceProvider({ children }: { children: React.ReactNode }): React.ReactElement {
+function WindowDeviceProvider({ children }: WindowChildrenProps): React.ReactElement {
   const isSidebarHidden = useShellStore((s) => s.isSidebarHidden);
   return <DeviceProvider isSidebarHidden={isSidebarHidden}>{children}</DeviceProvider>;
 }
 
 // One per window: its own shell and overlay stores, and the device model that reads them.
-function WindowProviders({ children }: { children: React.ReactNode }): React.ReactElement {
+function WindowProviders({ children }: WindowChildrenProps): React.ReactElement {
   return (
     <WindowStoresProvider>
       <WindowDeviceProvider>{children}</WindowDeviceProvider>
@@ -124,7 +128,7 @@ function WindowProviders({ children }: { children: React.ReactNode }): React.Rea
 }
 
 // The window's overlay host: what is presented over it, and its toasts from the queue, which span the open drawer.
-function WindowOverlayHost({ children }: { children: React.ReactNode }): React.ReactElement {
+function WindowOverlayHost({ children }: WindowChildrenProps): React.ReactElement {
   const isDrawerOpen = useIsSidebarOver();
   const current = useToastStore((s) => s.items[s.items.length - 1]);
   const onDismiss = useToastStore((s) => s.dismiss);

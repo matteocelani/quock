@@ -46,7 +46,7 @@ export interface ThinkingBlockProps {
   // When each named step began, as saved with the reply; empty for rows saved before steps were timed.
   stepStarts?: readonly number[];
   // Where the block opens before the reader touches it; nothing in the app sets these, a frame preview does.
-  initialOpen?: boolean;
+  isInitiallyOpen?: boolean;
   initialOpenStep?: number | null;
 }
 
@@ -208,14 +208,14 @@ function ThinkingBlockImpl({
   thinkingTimeStart = null,
   thinkingTimeEnd = null,
   stepStarts = EMPTY_STARTS,
-  initialOpen,
+  isInitiallyOpen,
   initialOpenStep = null,
 }: ThinkingBlockProps): React.ReactElement {
   const colors = useThemeColors();
   // Open derived from the live state every render (no stored flag to desync and stick open on a finished turn):
   // open while reasoning streams, collapsed otherwise; a manual tap overrides until the phase flips.
   const liveThinking = isStreaming && !hasContent;
-  const [openOverride, setOpenOverride] = useState<boolean | null>(initialOpen ?? null);
+  const [openOverride, setOpenOverride] = useState<boolean | null>(isInitiallyOpen ?? null);
   const open = openOverride ?? liveThinking;
   const isFirstPhase = useRef<boolean>(true);
   useEffect(() => {

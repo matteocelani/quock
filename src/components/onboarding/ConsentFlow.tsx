@@ -6,25 +6,26 @@ import * as WebBrowser from "expo-web-browser";
 import React from "react";
 import { ConsentScreen } from "@/components/onboarding/ConsentScreen";
 import { LEGAL_URLS, OLLAMA_LINKS } from "@/lib/api/config";
-import { timingsNamed } from "@/lib/design/tokens";
+import { linkFailedToast } from "@/lib/hooks/systemToasts";
+import { useToast } from "@/lib/hooks/useToast";
 import { isOnDeviceSupported } from "@/lib/onDevice/onDeviceLLM";
 import { useSettingsStore } from "@/lib/stores/settings.store";
-import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { useAuthContext } from "@/modules/auth/context/AuthContext";
 import { useConsentSignIn } from "@/modules/auth/hooks/useConsentSignIn";
 import { useListInstalledOnDeviceModels } from "@/modules/models/hooks/useOnDeviceModels";
 
-// Home is up behind the route change before the picker slides over it.
-const PICKER_AFTER_NAVIGATION_MS = timingsNamed.sheetCloseTail + timingsNamed.sheetSlide;
-
-function openExternal(url: string): void {
-  WebBrowser.openBrowserAsync(url).catch((err: unknown) => {
-    console.warn("ConsentFlow: openBrowserAsync failed", err);
-  });
-}
-
 export function ConsentFlow(): React.ReactElement {
   const router = useRouter();
+  const toast = useToast();
+  const openExternal = React.useCallback(
+    (url: string): void => {
+      WebBrowser.openBrowserAsync(url).catch((err: unknown) => {
+        console.warn("ConsentFlow: openBrowserAsync failed", err);
+        toast(linkFailedToast(url));
+      });
+    },
+    [toast],
+  );
   const { status } = useAuthContext();
   const isSignedIn = status === "authenticated";
   const { phase, errorMessage, start } = useConsentSignIn();
@@ -33,7 +34,6 @@ export function ConsentFlow(): React.ReactElement {
   const acceptAiConsent = useSettingsStore((s) => s.acceptAiConsent);
   const setMemoryEnabled = useSettingsStore((s) => s.setMemoryEnabled);
   const setOnDeviceOnly = useSettingsStore((s) => s.setOnDeviceOnly);
-  const openPicker = useOverlayStore((s) => s.openModelPicker);
   const { data: installedModels } = useListInstalledOnDeviceModels();
   const hasInstalledModel = (installedModels ?? []).length > 0;
   // Memory is a choice made here, so it starts off for someone who has not chosen yet.
@@ -51,12 +51,9 @@ export function ConsentFlow(): React.ReactElement {
     if (isOpening) return;
     setMemoryEnabled(isMemoryOn);
     setOnDeviceOnly(true);
-    router.replace("/c");
-    // A first run has no model on this phone yet: the picker opens on Local so one can be downloaded.
-    if (!hasInstalledModel) {
-      setTimeout((): void => openPicker("default", "local"), PICKER_AFTER_NAVIGATION_MS);
-    }
-  }, [hasInstalledModel, isMemoryOn, isOpening, openPicker, router, setMemoryEnabled, setOnDeviceOnly]);
+    // A first run has no model on this phone yet: the chat it lands on opens the picker on Local, so one can be downloaded.
+    router.replace(hasInstalledModel ? "/c" : { pathname: "/c", params: { picker: "local" } });
+  }, [hasInstalledModel, isMemoryOn, isOpening, router, setMemoryEnabled, setOnDeviceOnly]);
   return (
     <ConsentScreen
       isOpening={isOpening}

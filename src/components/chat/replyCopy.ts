@@ -1,7 +1,8 @@
 // Pure copy for the assistant row: failure notices, live tool status and the thinking pill label.
 
+import { MS_PER_SECOND } from "@/lib/constants/magic-numbers";
 import type { MessageErrorCode } from "@/lib/db/types";
-import { MS_PER_SECOND, SECONDS_PER_MINUTE } from "@/modules/chat/constants";
+import { SECONDS_PER_MINUTE } from "@/modules/chat/constants";
 import { siteOf } from "@/modules/chat/lib/sources";
 
 export type ReplyNoticeIcon =

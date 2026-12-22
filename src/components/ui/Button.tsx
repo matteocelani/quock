@@ -17,6 +17,7 @@ import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { baseAnimationDurationMs, springEasing } from "@/lib/design/motion";
 import { componentLayout, motion, opacity, strokeWidth, timingsNamed } from "@/lib/design/tokens";
 import type { DesignColors } from "@/lib/design/tokens";
+import { textScaleCap, type TextScaleCap } from "@/lib/design/tokens/foundation";
 
 // primary = .q-btn-primary (one per view) · secondary = .q-btn · plain = borderless accent label · card = the pill on the
 // page's card surface (Sign Out, Forget All). tone="destructive" turns the label red (.q-btn-danger) on secondary, plain and card.
@@ -42,7 +43,7 @@ export interface ButtonProps {
   testID?: string;
   accessibilityLabel?: string;
   // Caps how far the label grows with Dynamic Type, for a pill sharing a nav row with a capped title.
-  maxFontSizeMultiplier?: number;
+  cap?: TextScaleCap;
 }
 
 const B = componentLayout.button;
@@ -88,7 +89,7 @@ export function Button({
   className,
   testID,
   accessibilityLabel,
-  maxFontSizeMultiplier,
+  cap,
 }: ButtonProps): React.ReactElement {
   const colors = useThemeColors();
   const isLargeText = useTextScale().isLarge;
@@ -107,13 +108,21 @@ export function Button({
   const handlePressIn = (): void => {
     if (!hasPressTint) return;
     setDidMountPress(true);
-    tintOpacity.value = withTiming(opacity.pressTintMax, { duration: timingsNamed.press, easing: springEasing });
+    tintOpacity.value = withTiming(opacity.pressTintMax, {
+      duration: timingsNamed.press,
+      easing: springEasing,
+    });
   };
   const handlePressOut = (): void => {
     if (!hasPressTint) return;
-    tintOpacity.value = withTiming(0, { duration: baseAnimationDurationMs, easing: springEasing });
+    tintOpacity.value = withTiming(0, {
+      duration: baseAnimationDurationMs,
+      easing: springEasing,
+    });
   };
-  const tintStyle = useAnimatedStyle(() => ({ opacity: tintOpacity.value }));
+  const tintStyle = useAnimatedStyle(() => ({
+    opacity: tintOpacity.value,
+  }));
   // A long label at accessibility sizes wraps; a full pill around several lines turns into a blob, so the corner
   // stops at half the AX floor (the frames keep a one-line label a full pill).
   const [isMultiLine, setIsMultiLine] = useState<boolean>(false);
@@ -147,7 +156,7 @@ export function Button({
           isDestructive ? "text-destructive" : TEXT_CLASSES[variant],
           SIZE_TEXT_CLASSES[size],
         )}
-        maxFontSizeMultiplier={maxFontSizeMultiplier}
+        maxFontSizeMultiplier={cap !== undefined ? textScaleCap[cap] : undefined}
         onTextLayout={handleTextLayout}
       >
         {labelText}
@@ -175,7 +184,12 @@ export function Button({
       onPressOut={handlePressOut}
     >
       {hasPressTint && didMountPress ? (
-        <Animated.View pointerEvents="none" className="absolute inset-0 bg-foreground" style={tintStyle} />
+        <Animated.View
+          pointerEvents="none"
+          // bg-foreground gives a real luminance shift on any variant surface; alpha clamped by opacity.pressTintMax.
+          className="absolute inset-0 bg-foreground"
+          style={tintStyle}
+        />
       ) : null}
       <View className={clsx("flex-row items-center justify-center", isFullWidth && "w-full")} style={contentStyle}>
         {isLabelledLoading ? (

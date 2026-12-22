@@ -13,17 +13,20 @@ import {
 
 // Under this many seconds of data a rate is a guess, and a wrong "about 1 min" is worse than none.
 const MIN_SECONDS_FOR_ESTIMATE = 4;
+const MS_PER_SECOND = 1000;
+const SECONDS_PER_MINUTE = 60;
+const MINUTES_PER_HOUR = 60;
 
 // "about 3 min", "about 2 hr"; null until there is enough to go on.
 export function estimateTimeLeft(download: OnDeviceDownload, now: number): string | null {
-  const seconds = (now - download.startedAt) / 1000;
+  const seconds = (now - download.startedAt) / MS_PER_SECOND;
   const received = download.completed - download.startCompleted;
   if (seconds < MIN_SECONDS_FOR_ESTIMATE || received <= 0 || download.total <= download.completed) return null;
   const secondsLeft = (download.total - download.completed) / (received / seconds);
-  const minutes = Math.ceil(secondsLeft / 60);
+  const minutes = Math.ceil(secondsLeft / SECONDS_PER_MINUTE);
   if (minutes < 1) return null;
-  if (minutes < 60) return `about ${minutes} min`;
-  return `about ${Math.round(minutes / 60)} hr`;
+  if (minutes < MINUTES_PER_HOUR) return `about ${minutes} min`;
+  return `about ${Math.round(minutes / MINUTES_PER_HOUR)} hr`;
 }
 
 export function downloadingLine(download: OnDeviceDownload, now: number): string {

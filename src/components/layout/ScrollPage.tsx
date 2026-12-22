@@ -34,7 +34,7 @@ export interface ScrollPageProps {
   title?: string;
   // A 44pt balance when absent, or an action such as Save.
   navTrailing?: ReactNode;
-  // Pinned under the body and measured, so the body scrolls clear of it; it pads the home indicator itself.
+  // Pinned under the body and measured, so the body scrolls clear of it; the page pads the home indicator under it.
   footer?: ReactNode;
   // Space from the nav row, or from the safe area without one, to the body.
   topGap?: number;
@@ -192,7 +192,8 @@ export function ScrollPage({
       )}
       {hasFooter ? (
         <View
-          className="absolute inset-x-0 bottom-0"
+          className="absolute inset-x-0 bottom-0 bg-background"
+          style={{ paddingBottom: insets.bottom }}
           onLayout={(event): void => setFooterHeight(event.nativeEvent.layout.height)}
         >
           {footer}

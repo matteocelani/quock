@@ -1,5 +1,5 @@
 import type { DbMemoryFact } from "@/lib/db/types";
-import { MEMORY_SECRET_MIN_TOKEN_CHARS } from "@/lib/constants/magic-numbers";
+import { MEMORY_SECRET_MIN_TOKEN_CHARS } from "@/lib/memory/factRules";
 import { asFactId } from "@/lib/types/ids";
 import {
   checkForget,

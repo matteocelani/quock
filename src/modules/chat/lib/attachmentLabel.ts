@@ -9,7 +9,7 @@ export interface FileLabel {
   meta: string;
 }
 
-// The extension in capitals, or an empty string when the name has none.
+// Case is left to the caller: the meta line shows it in capitals, the reason in lowercase.
 export function fileExtension(filename: string): string {
   const dot = filename.lastIndexOf(".");
   if (dot <= 0 || dot === filename.length - 1) return "";

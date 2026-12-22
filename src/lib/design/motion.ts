@@ -28,6 +28,9 @@ export const decelerateEasing = Easing.bezier(0.22, 1, 0.36, 1);
 // A slow symmetric in-out for a loop that breathes (the header's pulse ring), so neither end snaps.
 export const breatheEasing = Easing.inOut(Easing.quad);
 
+// A wash or tint that lets go quickly, then settles (a search hit's highlight).
+export const fadeOutEasing = Easing.out(Easing.quad);
+
 // Snappy press spring tuned to CASpringAnimation defaults — fast settle, no bounce.
 export const pressSpring: WithSpringConfig = {
   damping: 22,

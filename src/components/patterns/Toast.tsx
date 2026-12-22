@@ -93,7 +93,7 @@ export function ToastCapsule({
   }
   const padY = description !== undefined ? T.padY : T.padRight;
   return (
-    <GlassOrb variant="thick" borderRadius={999} style={{ minHeight: T.minHeight }}>
+    <GlassOrb variant="thick" style={{ minHeight: T.minHeight }}>
       <HStack
         style={{
           minHeight: T.minHeight,

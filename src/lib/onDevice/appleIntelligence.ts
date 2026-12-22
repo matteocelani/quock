@@ -26,7 +26,6 @@ interface Subscription {
 
 interface AppleIntelligenceNativeModule {
   availability: () => string;
-  prewarm: () => Promise<boolean>;
   generate: (
     requestId: string,
     messages: OnDeviceTurn[],
@@ -66,10 +65,6 @@ export function readAppleIntelligenceState(): AppleIntelligenceState {
     console.warn("[apple-intelligence] availability check failed:", err);
     return "notEligible";
   }
-}
-
-export async function prewarmAppleIntelligence(): Promise<boolean> {
-  return (await native?.prewarm()) ?? false;
 }
 
 export function subscribeAppleIntelligenceGeneration(

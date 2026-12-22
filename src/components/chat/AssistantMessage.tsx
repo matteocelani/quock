@@ -272,7 +272,7 @@ function AssistantMessageImpl({
           {...(extras !== undefined ? { stepStarts: extras.stepStarts } : {})}
           {...(initialThinking !== undefined
             ? {
-                initialOpen: initialThinking.isOpen,
+                isInitiallyOpen: initialThinking.isOpen,
                 initialOpenStep: initialThinking.openStep,
               }
             : {})}

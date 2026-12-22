@@ -1,6 +1,6 @@
 // The toasts a send can leave behind, worded once so the hook and the toast catalogue preview say the same thing.
 
-import type { ToastTone } from "@/lib/stores/toast.store";
+import type { ToastTone } from "@/lib/types/toast";
 import { PDF_OCR_MAX_PAGES, TOAST_MAX_NAMED_FILES } from "@/modules/chat/constants";
 
 // Three unrelated reasons a scan can lose pages, kept apart because one toast claiming the wrong one is worse than no

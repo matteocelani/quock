@@ -76,7 +76,7 @@ const cardRadii = {
 } as const;
 
 // A floating card clears the display's corners, so it rounds evenly at the top radius.
-const floatingRadii = { borderRadius: sheetPrimitive.cornerRadiusTop } as const;
+const FLOATING_RADII = { borderRadius: sheetPrimitive.cornerRadiusTop } as const;
 
 // design: 00-components.html#Components · Sheets and alerts
 export function Sheet({
@@ -117,12 +117,12 @@ export function Sheet({
   const setMountedFromWorklet = useCallback((next: boolean): void => {
     setMounted(next);
   }, []);
-  const wasOpen = React.useRef<boolean>(isOpen);
+  const isPrevOpenRef = React.useRef<boolean>(isOpen);
   useEffect(() => {
     // Close a field's keyboard while it is still on screen: torn down with the Modal's window, it hid without the
     // keyboard state hearing it, so the page kept laying out for a keyboard that was gone (text under the composer).
-    if (wasOpen.current && !isOpen) Keyboard.dismiss();
-    wasOpen.current = isOpen;
+    if (isPrevOpenRef.current && !isOpen) Keyboard.dismiss();
+    isPrevOpenRef.current = isOpen;
     if (isOpen) {
       setMounted(true);
       // Reset live drag so the open animation always starts from the true offscreen position, at the first detent.
@@ -215,7 +215,7 @@ export function Sheet({
       ? { height: cardHeight.value, opacity: cardOpacity.value, transform }
       : { opacity: cardOpacity.value, transform };
   });
-  const radii = modal !== null ? { borderRadius: modal.radius } : isFloating ? floatingRadii : cardRadii;
+  const radii = modal !== null ? { borderRadius: modal.radius } : isFloating ? FLOATING_RADII : cardRadii;
   // 6pt off the bare display edge — the 58pt bottom radii exist to hug the device corner curve.
   const frame =
     modal !== null

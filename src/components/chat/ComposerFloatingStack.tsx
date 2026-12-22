@@ -32,6 +32,7 @@ export interface ComposerFloatingStackProps {
   card: ComposerFloatingCard;
   // Absent while there is nothing to jump to.
   onJumpToLatest?: () => void;
+  isDisabled?: boolean;
 }
 
 export function ComposerFloatingStack({
@@ -42,6 +43,7 @@ export function ComposerFloatingStack({
   onRemoveAttachment,
   card,
   onJumpToLatest,
+  isDisabled = false,
 }: ComposerFloatingStackProps): React.ReactElement {
   const [stripHeight, setStripHeight] = useState<number>(0);
   const buttonSize = useIconCircleSize("md");
@@ -99,6 +101,7 @@ export function ComposerFloatingStack({
             iconSize="xl"
             onPress={onJumpToLatest}
             accessibilityLabel="Scroll to latest"
+            isDisabled={isDisabled}
           />
         </View>
       ) : null}

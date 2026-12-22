@@ -2,12 +2,12 @@
 
 import React, { useCallback, useState } from "react";
 import { ChatHistoryView } from "@/components/chat/ChatHistoryView";
-import { useIsSidebarShown } from "@/components/layout/AppShell";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { useChats } from "@/modules/chat/hooks/useChats";
 import { useDeleteChatWithUndo } from "@/modules/chat/hooks/useDeleteChatWithUndo";
 import { useListMessageHits } from "@/modules/chat/hooks/useListMessageHits";
 import { toAsyncStatus } from "@/lib/hooks/asyncStatus";
+import { useIsSidebarShown } from "@/lib/stores/shell.store";
 import { useChatActions } from "@/modules/chat/hooks/useChatActions";
 import { useChatCommands } from "@/modules/chat/hooks/useChatCommands";
 import { useSweepEmptyChats } from "@/modules/chat/hooks/useSweepEmptyChats";

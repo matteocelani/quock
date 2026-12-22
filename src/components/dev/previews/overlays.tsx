@@ -21,6 +21,7 @@ import { modelReadyToast, partialAttachToast, sendFailedToast } from "@/lib/hook
 import type { ToastOptions } from "@/lib/stores/toast.store";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { asAttachmentId, asChatId, asMessageId, type ChatId, type MessageId } from "@/lib/types/ids";
+import { ATTACHMENT_SELECTION_LIMIT } from "@/modules/chat/constants";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import type { CloudModel } from "@/modules/models/api/models";
@@ -198,7 +199,7 @@ export function HeldToast({ options }: HeldToastProps): null {
 
 // The Overlays frames' toasts; the catalogue (65-toasts.html) is the source of truth for their wording.
 const TOAST_INFO = modelReadyToast("qwen3.5:2b", "1.6 GB", noop);
-const TOAST_WARNING = partialAttachToast(2, 5, true, 8);
+const TOAST_WARNING = partialAttachToast(2, 5, true, ATTACHMENT_SELECTION_LIMIT);
 const TOAST_SEND_FAILED = sendFailedToast(noop);
 
 // Stand-ins for what iOS draws. Values are the frames' own (60-overlays.html, 70-system.html).

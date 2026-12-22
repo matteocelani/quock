@@ -2,7 +2,8 @@
 
 import * as Clipboard from "expo-clipboard";
 import { Linking } from "react-native";
-import type { ToastAction, ToastOptions } from "@/lib/stores/toast.store";
+import type { ToastOptions } from "@/lib/stores/toast.store";
+import type { ToastAction } from "@/lib/types/toast";
 import { deviceNoun } from "@/lib/device/idiom";
 import { tryAgainAction } from "@/lib/hooks/toastCatalog";
 

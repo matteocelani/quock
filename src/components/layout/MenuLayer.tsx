@@ -109,10 +109,10 @@ export function MenuLayer({ isOpen, isModal = false, onClose, onClosed, testID, 
     };
   }, [isOpen, progress, unmount]);
   // An effect, so it runs after the commit that took the window down, not in the same one.
-  const wasMountedRef = useRef<boolean>(isMounted);
+  const isPrevMountedRef = useRef<boolean>(isMounted);
   useEffect(() => {
-    if (wasMountedRef.current && !isMounted) onClosed?.();
-    wasMountedRef.current = isMounted;
+    if (isPrevMountedRef.current && !isMounted) onClosed?.();
+    isPrevMountedRef.current = isMounted;
   }, [isMounted, onClosed]);
   // A Modal takes the hardware back itself; an inline layer has to, or back would pop the route under the menu.
   useEffect(() => {
@@ -164,7 +164,7 @@ export function MenuLayer({ isOpen, isModal = false, onClose, onClosed, testID, 
       <Backdrop variant="clear" progress={progress} onPress={onClose} accessibilityLabel="Close menu">
         {backdrop === "none" ? null : Platform.OS !== "ios" ? (
           // Android's blur fallback is a flat tint, so the washes tuned beside a blur give way to one blur-free scrim.
-          <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} />
+          <View pointerEvents="none" className="absolute inset-0 bg-scrim" />
         ) : (
           <View pointerEvents="none" style={StyleSheet.absoluteFill}>
             <BlurView intensity={M.backdropBlur} tint="default" style={StyleSheet.absoluteFill} />

@@ -1,6 +1,5 @@
+import { MS_PER_SECOND } from "@/lib/constants/magic-numbers";
 import type { MessageErrorCode } from "@/lib/db/types";
-
-const MS_PER_SECOND = 1000;
 
 // Hook layer keys off `instanceof` here so React components never need try/catch (see 11.1/11.2).
 export type CloudErrorCode =

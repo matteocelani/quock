@@ -272,7 +272,7 @@ export function localScreen(options: Options = {}): React.ReactElement {
   return screen({ tab: "local", activeName: QWEN_2, ...options });
 }
 
-const sizeMenu: ChipMenuState = {
+const SIZE_MENU: ChipMenuState = {
   rect: { x: 82, y: 448, width: 96, height: 32 },
   title: "qwen3.5:0.8b · 0.7 GB",
   chip: <SizeChip isLifted label="0.8b" tone="plain" bytesLabel="0.7 GB" />,
@@ -282,7 +282,7 @@ const sizeMenu: ChipMenuState = {
     { label: "Remove “0.8b”…", icon: Trash2, tone: "destructive", onPress: noop },
   ],
 };
-const downloadMenu: ChipMenuState = {
+const DOWNLOAD_MENU: ChipMenuState = {
   rect: { x: 82, y: 565, width: 96, height: 32 },
   title: "gemma4:e2b · 4.3 of 10.2 GB",
   chip: <SizeChip isLifted label="e2b" tone="downloading" percent={42} />,
@@ -293,7 +293,7 @@ const downloadMenu: ChipMenuState = {
 };
 
 // The remove frames show Gemma fully installed, so the card holds one model and swipes.
-const gemmaInstalled = [...QWENS, local(GEMMA_E2B, 3.9 * GB)];
+const GEMMA_INSTALLED = [...QWENS, local(GEMMA_E2B, 3.9 * GB)];
 
 export const previews: Record<string, () => React.ReactElement> = {
   "Model · cloud": () => screen(),
@@ -302,8 +302,8 @@ export const previews: Record<string, () => React.ReactElement> = {
     screen({ query: "gemma", installed: [local(GEMMA_E2B, 3.9 * GB)], downloads: [], shouldFocusSearch: true }),
   "Model · cloud · filtered": () => screen({ filters: ["vision", "usage"] }),
   "Model · local": () => localScreen(),
-  "Model · local · size menu": () => localScreen({ menu: sizeMenu }),
-  "Model · local · download menu": () => localScreen({ menu: downloadMenu }),
+  "Model · local · size menu": () => localScreen({ menu: SIZE_MENU }),
+  "Model · local · download menu": () => localScreen({ menu: DOWNLOAD_MENU }),
   "Model · local · get more models": () => localScreen({ page: "library", installed: [...QWENS] }),
   "Model · offline": () => screen({ status: "offline" }),
   "Model · no matches": () => screen({ query: "llama", shouldFocusSearch: true }),
@@ -313,10 +313,10 @@ export const previews: Record<string, () => React.ReactElement> = {
       dialog: { kind: "download", entry: { model: GEMMA_E4B, bytes: 15.9 * GB, capabilities: ["completion"] }, isCompacted: true },
     }),
   "Model · remove · swipe": () =>
-    localScreen({ installed: gemmaInstalled, downloads: [], openSwipeFor: "gemma4", freeBytes: 37.3 * GB }),
+    localScreen({ installed: GEMMA_INSTALLED, downloads: [], openSwipeFor: "gemma4", freeBytes: 37.3 * GB }),
   "Model · remove · confirm": () =>
     localScreen({
-      installed: gemmaInstalled,
+      installed: GEMMA_INSTALLED,
       downloads: [],
       openSwipeFor: "gemma4",
       freeBytes: 37.3 * GB,

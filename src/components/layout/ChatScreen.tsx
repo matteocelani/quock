@@ -5,7 +5,7 @@ import clsx from "clsx";
 import React, { useState } from "react";
 import { View } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
-import { componentLayout, opacity } from "@/lib/design/tokens";
+import { componentLayout } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { composerKeyboardLift } from "@/lib/device/keyboardLift";
 
@@ -33,6 +33,8 @@ export interface ChatScreenGeometry {
 export interface ChatComposerReport {
   onHeightChange: (height: number) => void;
   onFieldGrowthChange: (growth: number) => void;
+  // Inert: the composer dims its card and disables its glass itself, since glass under a see-through parent draws blank.
+  isInert: boolean;
 }
 
 // Live, dimmed and inert (a chat that failed to load keeps it in view), or gone (nothing to write into).
@@ -103,9 +105,8 @@ export function ChatScreen({
         // Inert, so VoiceOver skips it too rather than landing in a field that cannot send.
         accessibilityElementsHidden={isInert}
         importantForAccessibility={isInert ? "no-hide-descendants" : "auto"}
-        style={isInert ? { opacity: opacity.disabled } : undefined}
       >
-        {composer({ onHeightChange: setComposerHeight, onFieldGrowthChange: setFieldGrowth })}
+        {composer({ onHeightChange: setComposerHeight, onFieldGrowthChange: setFieldGrowth, isInert })}
       </View>
       {overlays?.(geometry)}
     </View>

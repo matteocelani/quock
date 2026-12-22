@@ -49,6 +49,8 @@ export interface ComposerProps {
   onJumpToLatest?: () => void;
   // Text already in the field when it mounts.
   initialText?: string;
+  // A chat that failed to load: the card dims and its glass controls go disabled.
+  isDisabled?: boolean;
 }
 
 export function Composer({
@@ -64,6 +66,7 @@ export function Composer({
   isJumpToLatestVisible,
   onJumpToLatest,
   initialText = "",
+  isDisabled = false,
 }: ComposerProps): React.ReactElement {
   const [text, setText] = useState<string>(initialText);
   // Edit mode: the message comes back into the field; stopping or sending puts the draft that was there back.
@@ -162,7 +165,7 @@ export function Composer({
       onRemoveAttachment={onRemoveAttachment}
       isAttachOpen={isAttachOpen}
       onToggleAttach={isAttachOpen ? closeAttach : openAttach}
-      panel={<AttachPanel isOpen={isAttachOpen} onClose={closeAttach} onAttach={onAttach} currentCount={attachments.length} chatId={chatId} />}
+      panel={<AttachPanel isOpen={isAttachOpen} onClose={closeAttach} onAttach={onAttach} currentCount={attachments.length} chatId={chatId} isDisabled={isDisabled} />}
       hasWebSearch={hasWebSearch}
       isSearchOn={webSearchEnabled}
       onToggleSearch={(): void => {
@@ -189,6 +192,7 @@ export function Composer({
       {...(onJumpToLatest !== undefined ? { onJumpToLatest } : {})}
       onCardHeightChange={setCardHeight}
       cardHeight={cardHeight}
+      isDisabled={isDisabled}
     />
   );
 }

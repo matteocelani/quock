@@ -31,58 +31,10 @@ import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { withAlpha } from "@/lib/design/color";
 import { boxShadow, componentLayout, opacity, zLayer } from "@/lib/design/tokens";
 import { COMPOSER_MAX_LINES, COMPOSER_MAX_LINES_LARGE } from "@/modules/chat/constants";
-import type { UiAttachment } from "@/modules/chat/types";
+import type { ComposerViewProps } from "@/components/chat/composerViewProps";
 
 const CARD = componentLayout.composerCard;
 const COMPOSER = componentLayout.composer;
-
-export interface ComposerViewProps {
-  text: string;
-  onChangeText: (next: string) => void;
-  // Each increase focuses the field, e.g. when an edit drops its text into it.
-  focusSignal?: number;
-  isEditing: boolean;
-  onStopEdit: () => void;
-  // Already judged: bad items carry their status and reason, a photo still being prepared is `preparing`.
-  attachments: UiAttachment[];
-  isTotalTooLarge: boolean;
-  onRemoveAttachment: (id: string) => void;
-  isAttachOpen: boolean;
-  onToggleAttach: () => void;
-  // The attach panel, rendered above the strip while it is open.
-  panel: React.ReactNode;
-  hasWebSearch: boolean;
-  isSearchOn: boolean;
-  onToggleSearch: () => void;
-  hasThinking: boolean;
-  isThinkingOn: boolean;
-  onToggleThinking: () => void;
-  // A running reply with nothing being edited: send becomes stop.
-  isStopMode: boolean;
-  isSendEnabled: boolean;
-  onSend: () => void;
-  // Return in the field sends, but never stops a running reply.
-  onSubmit: () => void;
-  // Nothing to send to: a quiet hint says why send is off and opens the picker.
-  isModelMissing: boolean;
-  onPickModel: () => void;
-  // The one-line disclaimer sits under the composer on Home only.
-  shouldShowDisclaimer: boolean;
-  // An image is being dragged over the composer: the whole card is the drop target.
-  isDropTarget?: boolean;
-  onHeightChange?: (height: number) => void;
-  // How far the field has grown past one line, so Home can keep its hero in place while the text grows.
-  onFieldGrowthChange?: (growth: number) => void;
-  // The scroll-to-latest button rides the composer's keyboard lift, so it is hosted here.
-  isJumpToLatestVisible?: boolean;
-  onJumpToLatest?: () => void;
-  // Reports the card's own height, so the jump button can sit above it.
-  onCardHeightChange?: (height: number) => void;
-  cardHeight?: number;
-  // The card's own view, so the drop region can follow it; and the field's focus, which decides who gets a pasted image.
-  cardRef?: React.Ref<View>;
-  onFieldFocusChange?: (isFocused: boolean) => void;
-}
 
 // design: 00-components.html#Components · Composer
 export function ComposerView({
@@ -119,6 +71,7 @@ export function ComposerView({
   cardHeight = 0,
   cardRef,
   onFieldFocusChange,
+  isDisabled = false,
 }: ComposerViewProps): React.ReactElement {
   const colors = useThemeColors();
   const { insets } = useDevice();
@@ -182,7 +135,7 @@ export function ComposerView({
         {/* design: 10-home.html#Home · no model */}
         {isModelMissing ? (
           <View className="items-center" style={{ marginBottom: CARD.hintGap, paddingHorizontal: CARD.sidePad }}>
-            <OrbButton icon={CircleDashed} label="Choose a model to start" onPress={onPickModel} accessibilityLabel="Choose a model to start" />
+            <OrbButton icon={CircleDashed} label="Choose a model to start" onPress={onPickModel} accessibilityLabel="Choose a model to start" isDisabled={isDisabled} />
           </View>
         ) : null}
         <ComposerFloatingStack
@@ -193,6 +146,7 @@ export function ComposerView({
           onRemoveAttachment={onRemoveAttachment}
           card={{ height: cardHeight, barTop, bottomPad: restingBottomPad }}
           onJumpToLatest={isJumpToLatestVisible ? onJumpToLatest : undefined}
+          isDisabled={isDisabled}
         />
         {/* The strip and the card share the reading column (on iPhone the card reaches 12 from the edge). */}
         <ReadingColumn surface="composer">
@@ -212,6 +166,7 @@ export function ComposerView({
             paddingBottom: CARD.padBottom - inset,
             paddingLeft: CARD.padLeft - inset,
             gap: isLarge ? CARD.ax.gap : CARD.gap,
+            ...(isDisabled ? { opacity: opacity.disabled } : null),
           }}
         >
           {/* design: 20-conversation.html#Conversation · editing */}

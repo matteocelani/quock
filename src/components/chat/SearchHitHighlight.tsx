@@ -2,7 +2,8 @@
 
 import React, { useEffect } from "react";
 import { View } from "react-native";
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
+import { fadeOutEasing } from "@/lib/design/motion";
 import { componentLayout, timingsNamed } from "@/lib/design/tokens";
 import { previewFlag } from "@/lib/dev/previewFlags";
 import { SEARCH_HIT_HIGHLIGHT_HOLD_MS } from "@/modules/chat/constants";
@@ -20,7 +21,7 @@ export function SearchHitHighlight({ children, variant = "row" }: SearchHitHighl
     if (previewFlag("shouldHoldSearchHit")) return;
     wash.value = withDelay(
       SEARCH_HIT_HIGHLIGHT_HOLD_MS,
-      withTiming(0, { duration: timingsNamed.searchHitFade, easing: Easing.out(Easing.quad) }),
+      withTiming(0, { duration: timingsNamed.searchHitFade, easing: fadeOutEasing }),
     );
   }, [wash]);
   const style = useAnimatedStyle(() => ({ opacity: wash.value }));

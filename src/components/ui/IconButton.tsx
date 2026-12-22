@@ -9,6 +9,7 @@ import { Icon, type IconSizeStep, type IconStroke } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
 import type { Size, Tone } from "@/components/ui/vocabulary";
 import { useTextScale } from "@/lib/device/textScale";
+import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, iconSize as iconSizes, motion, size as designSize } from "@/lib/design/tokens";
 
 const CIRCLE = componentLayout.iconButton.circle;
@@ -26,6 +27,8 @@ export interface IconButtonProps {
   /** Defaults to "default" plain and "muted" (secondary label) in the circle. */
   tone?: Tone;
   variant?: IconButtonVariant;
+  /** A circle over a photo: fill-secondary under a white glyph, since the black behind it does not follow the theme. */
+  isOnMedia?: boolean;
   /** Required for screen-readers and E2E targeting. */
   accessibilityLabel: string;
   className?: string;
@@ -48,12 +51,14 @@ export function IconButton({
   stroke,
   tone,
   variant = "plain",
+  isOnMedia = false,
   accessibilityLabel,
   className,
   isDisabled = false,
   testID,
 }: IconButtonProps): React.ReactElement {
   const diameter = useIconCircleSize(size);
+  const colors = useThemeColors();
   if (variant === "circle") {
     const ax: { glyph?: number } = CIRCLE[size].ax;
     const base = iconSize !== undefined ? iconSizes[iconSize] : CIRCLE.glyph;
@@ -71,10 +76,16 @@ export function IconButton({
         testID={testID}
       >
         <View
-          className="items-center justify-center rounded-full bg-fill-tertiary"
+          className={clsx("items-center justify-center rounded-full", isOnMedia ? "bg-fill-secondary" : "bg-fill-tertiary")}
           style={{ width: diameter, height: diameter }}
         >
-          <Icon icon={icon} size={glyph} stroke={stroke ?? "heavy"} tone={tone ?? "muted"} />
+          <Icon
+            icon={icon}
+            size={glyph}
+            stroke={stroke ?? "heavy"}
+            tone={tone ?? "muted"}
+            color={isOnMedia ? colors.primaryForeground : undefined}
+          />
         </View>
       </Pressable>
     );

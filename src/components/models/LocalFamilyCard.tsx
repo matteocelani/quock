@@ -191,8 +191,11 @@ export function LocalFamilyCard(props: LocalFamilyCardProps): React.ReactElement
           actionLabel={stopped.actionLabel}
           onAction={(): void => {
             // iOS has no public link to iPhone Storage; Quock's own page in Settings is as close as an app may go.
-            if (isStorage) void Linking.openSettings();
-            else props.onResume(size.model);
+            if (isStorage) {
+              Linking.openSettings().catch((err: unknown) => {
+                console.warn("LocalFamilyCard: could not open Settings", err);
+              });
+            } else props.onResume(size.model);
           }}
           {...(canRetry ? { retry: { label: "Try Again", onPress: (): void => props.onResume(size.model) } } : {})}
           testID={testID}

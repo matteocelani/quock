@@ -65,7 +65,11 @@ export function SegmentedControl<T extends string = string>({
   const inset = isLargeText ? SC.ax.inset : SC.inset;
   // Indicator positions in absolute px; hidden until the first layout measurement arrives.
   const [width, setWidth] = useState<number>(0);
-  const segmentWidth = options.length > 0 ? Math.max(0, width - inset * 2) / options.length : 0;
+  const segmentWidthOf = (trackWidth: number): number =>
+    options.length > 0 ? Math.max(0, trackWidth - inset * 2) / options.length : 0;
+  const segmentWidth = segmentWidthOf(width);
+  // The indicator's worklet reads the width from a shared value, not from the render closure.
+  const segmentWidthSV = useSharedValue(segmentWidth);
   const selectedIndex = Math.max(
     0,
     options.findIndex((o) => o.value === value),
@@ -85,6 +89,9 @@ export function SegmentedControl<T extends string = string>({
     if (!isDragging.current)
       progress.value = withSpring(selectedIndex, lensTravelSpring);
   }, [selectedIndex, progress, target]);
+  useEffect(() => {
+    segmentWidthSV.value = segmentWidth;
+  }, [segmentWidth, segmentWidthSV]);
   // The selection is a lens while held on it, and while it travels to another option.
   useAnimatedReaction(
     () =>
@@ -159,14 +166,16 @@ export function SegmentedControl<T extends string = string>({
   });
   const indicatorStyle = useAnimatedStyle(() => ({
     transform: [
-      { translateX: progress.value * segmentWidth },
+      { translateX: progress.value * segmentWidthSV.value },
       { scaleX: 1 + lens.value * SC.lensGrow.width },
       { scaleY: 1 + lens.value * SC.lensGrow.height },
     ],
-    width: segmentWidth,
+    width: segmentWidthSV.value,
   }));
   const lensLook = useLensLook(lens, useThemeColors().segmentedSelected);
   const handleLayout = (e: LayoutChangeEvent): void => {
+    // Set before the re-render mounts the indicator, so its first frame already has the width.
+    segmentWidthSV.value = segmentWidthOf(e.nativeEvent.layout.width);
     setWidth(e.nativeEvent.layout.width);
   };
   // Percentage fallback paints an approximate first frame until onLayout delivers exact widths: Fabric drops `flex: 1` on Pressable here.

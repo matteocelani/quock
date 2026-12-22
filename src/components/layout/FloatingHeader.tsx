@@ -175,7 +175,6 @@ export function FloatingHeaderView({
             variant="regular"
             isInteractive
             onPress={onOpenModelPicker}
-            borderRadius={999}
             accessibilityLabel={modelName === null ? "Select model" : `Model, ${modelName}`}
             testID="header-model"
           >

@@ -76,3 +76,10 @@ export function useIsSidebarOver(): boolean {
   const { mode } = useDevice().sidebar;
   return isOpen && !isSidebarBeside(mode);
 }
+
+// Whether the sidebar is on screen: beside the content unless hidden, over it only while open.
+export function useIsSidebarShown(): boolean {
+  const isOpen = useShellStore((s) => s.isSidebarOpen);
+  const { mode, isHidden } = useDevice().sidebar;
+  return isSidebarBeside(mode) ? !isHidden : isOpen;
+}

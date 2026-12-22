@@ -17,8 +17,7 @@ import Share2 from "lucide-react-native/icons/share";
 import X from "lucide-react-native/icons/x";
 import { Presenter } from "@/components/layout/Presenter";
 import { useDevice } from "@/lib/device/DeviceProvider";
-import { Icon } from "@/components/ui/Icon";
-import { Pressable } from "@/components/ui/Pressable";
+import { IconButton } from "@/components/ui/IconButton";
 import { Text } from "@/components/ui/Text";
 import { surfaceSpring } from "@/lib/design/motion";
 import { componentLayout } from "@/lib/design/tokens";
@@ -150,14 +149,7 @@ export function PhotoViewer({ isOpen, uri, filename, stamp, onClose }: PhotoView
         className="absolute flex-row items-center justify-between"
         style={[{ top: insets.top + componentLayout.floatingHeader.topGap, left: VIEWER.sideInset, right: VIEWER.sideInset }, barStyle]}
       >
-        <Pressable
-          onPress={onClose}
-          accessibilityLabel="Close"
-          className="items-center justify-center rounded-full"
-          style={{ width: VIEWER.buttonSize, height: VIEWER.buttonSize, backgroundColor: colors.fillSecondary }}
-        >
-          <Icon icon={X} size="orb" stroke="heavy" color={colors.primaryForeground} />
-        </Pressable>
+        <IconButton variant="circle" size="lg" isOnMedia icon={X} iconSize="orb" onPress={onClose} accessibilityLabel="Close" />
         <View className="items-center">
           <Text variant="subhead" weight="semibold" style={{ color: colors.primaryForeground }} numberOfLines={1}>
             {filename}
@@ -166,14 +158,15 @@ export function PhotoViewer({ isOpen, uri, filename, stamp, onClose }: PhotoView
             {stamp}
           </Text>
         </View>
-        <Pressable
+        <IconButton
+          variant="circle"
+          size="lg"
+          isOnMedia
+          icon={Share2}
+          iconSize="xl"
           onPress={handleShare}
           accessibilityLabel="Share"
-          className="items-center justify-center rounded-full"
-          style={{ width: VIEWER.buttonSize, height: VIEWER.buttonSize, backgroundColor: colors.fillSecondary }}
-        >
-          <Icon icon={Share2} size="xl" stroke="heavy" color={colors.primaryForeground} />
-        </Pressable>
+        />
       </Animated.View>
     </Presenter>
   );

@@ -10,6 +10,8 @@ import {
   pullOnDeviceModel,
 } from "@/lib/onDevice/onDeviceLLM";
 import { queryKeys } from "@/lib/hooks/queryKeys";
+import { cancelDownloadFailedToast, pauseDownloadFailedToast } from "@/lib/hooks/toastCatalog";
+import { useToast } from "@/lib/hooks/useToast";
 import { classifyDownloadError } from "@/modules/models/lib/localModels";
 import { useOnDeviceDownloadsStore } from "@/modules/models/stores/onDeviceDownloads.store";
 
@@ -44,6 +46,9 @@ export function useCreateOnDeviceModel(
   // The download outlives the render that started it, so it reports to the latest callback.
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
+  const toast = useToast();
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
   const begin = useOnDeviceDownloadsStore((s) => s.begin);
   const setProgress = useOnDeviceDownloadsStore((s) => s.setProgress);
   const setFailed = useOnDeviceDownloadsStore((s) => s.setFailed);
@@ -73,13 +78,16 @@ export function useCreateOnDeviceModel(
   });
   return {
     pull: mutation.mutate,
-    pause: (model): void => {
+    pause: function pause(model: string): void {
       setPaused(model);
       pauseOnDevicePull(model).catch((err: unknown) => {
         console.warn("useCreateOnDeviceModel: pause failed", err);
+        // The pull is still running, so the row goes back to downloading, unless a cancel already took it away.
+        if (useOnDeviceDownloadsStore.getState().downloads.get(model)?.isPaused === true) begin(model);
+        toastRef.current(pauseDownloadFailedToast(model, () => pause(model)));
       });
     },
-    cancel: (model): void => {
+    cancel: function cancel(model: string): void {
       clear(model);
       cancelOnDevicePull(model)
         .then(() =>
@@ -90,6 +98,7 @@ export function useCreateOnDeviceModel(
         )
         .catch((err: unknown) => {
           console.warn("useCreateOnDeviceModel: cancel failed", err);
+          toastRef.current(cancelDownloadFailedToast(model, () => cancel(model)));
         });
     },
     redownload: (model): void => {

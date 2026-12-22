@@ -12,7 +12,6 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import { useDevice } from "@/lib/device/DeviceProvider";
 import { deviceNoun } from "@/lib/device/idiom";
 import { OnboardingPage } from "@/components/layout/OnboardingPage";
 import QuockSvg from "@/assets/icons/Quock.svg";
@@ -44,7 +43,6 @@ export interface WelcomeScreenProps {
 // design: 05-onboarding.html#Onboarding · welcome
 export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps): React.ReactElement {
   const colors = useThemeColors();
-  const { insets } = useDevice();
   const isReduced = useReducedMotion();
   const isLargeText = useTextScale().isLarge;
   const tileOpacity = useSharedValue(0);
@@ -90,7 +88,7 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps): React.React
         footer={
           <Animated.View
             className="bg-background"
-            style={[buttonStyle, { paddingHorizontal: W.sidePad, paddingBottom: insets.bottom + W.buttonLift }]}
+            style={[buttonStyle, { paddingHorizontal: W.sidePad, paddingBottom: W.buttonLift }]}
           >
             <Button variant="primary" size="lg" isFullWidth onPress={onGetStarted} testID="welcome-get-started">
               Get Started

@@ -33,6 +33,7 @@ import { IS_COMPACTED } from "@/modules/models/lib/modelPicker";
 import {
   formatModelBytes,
   groupLocalModels,
+  INSTALL_RATIO,
   splitModelName,
 } from "@/modules/models/lib/localModels";
 
@@ -47,7 +48,11 @@ interface HowItWorksRow {
 const HOW_IT_WORKS = [
   { icon: Lock, title: "Private", text: `Runs on this ${deviceNoun()}. Nothing is sent.` },
   { icon: WifiOff, title: "Works offline", text: "No connection or account needed." },
-  { icon: HardDrive, title: "Smaller once installed", text: "Quock compacts each model to about 40%." },
+  {
+    icon: HardDrive,
+    title: "Smaller once installed",
+    text: `Quock compacts each model to about ${Math.round(INSTALL_RATIO * 100)}%.`,
+  },
 ] as const satisfies readonly HowItWorksRow[];
 
 // The curated sizes the phone left out of the list, per family: they need more memory than it has.

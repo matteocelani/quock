@@ -7,7 +7,6 @@ import BookUser from "lucide-react-native/icons/book-user";
 import Cloud from "lucide-react-native/icons/cloud";
 import Smartphone from "lucide-react-native/icons/smartphone";
 import { type LucideIcon } from "lucide-react-native";
-import { useDevice } from "@/lib/device/DeviceProvider";
 import { OnboardingPage } from "@/components/layout/OnboardingPage";
 import type { ScrollPageHandle } from "@/components/layout/ScrollPage";
 import { ConsentFooter, LegalLinks, SignInError } from "@/components/onboarding/ConsentFooter";
@@ -77,7 +76,6 @@ export function ConsentScreen({
   initialScrollY,
 }: ConsentScreenProps): React.ReactElement {
   const colors = useThemeColors();
-  const { insets } = useDevice();
   const scale = useConsentScale();
   const isStacked = scale.isStacked;
   const [openKey, setOpenKey] = React.useState<PromiseKey | null>(initialOpenKey ?? null);
@@ -113,7 +111,6 @@ export function ConsentScreen({
             isSignedIn={isSignedIn}
             canUseOnDevice={canUseOnDevice}
             scale={scale}
-            bottomInset={insets.bottom}
             onAgree={onAgree}
             onUseOnDevice={onUseOnDevice}
             onOpenPrivacy={onOpenPrivacy}

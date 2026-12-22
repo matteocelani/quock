@@ -1,4 +1,4 @@
-// Whether the open chat is still empty: Home. The header dims New chat there, because the chat you are in is already new.
+// Whether the open chat is still empty: Home. The header swaps its More | New chat capsule for the profile orb there.
 // Reads the chat's cache without fetching, since ChatHome owns that query and the header only follows it.
 
 import { hashKey, useQueryClient } from "@tanstack/react-query";

@@ -22,11 +22,11 @@ import { isNativeGlassSupported } from "@/lib/native/NativeGlass";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import { glassPressSpring } from "@/lib/design/motion";
 import { useGlassPull } from "@/components/ui/useGlassPull";
+import { solidOrbStyle } from "@/components/ui/glassResting";
 import {
   boxShadow,
   componentLayout,
   opacity,
-  shadow,
 } from "@/lib/design/tokens";
 
 export function GlassOrb(props: GlassOrbProps): React.ReactElement | null {
@@ -56,23 +56,14 @@ function RecipeGlassOrb({
 }: GlassOrbProps): React.ReactElement {
   const { resolved } = useTheme();
   const themeColors = useThemeColors();
-  const resolvedTint =
-    tintColor ?? componentLayout.glassOrb.tint[resolved][variant];
+  const resolvedTint = tintColor ?? componentLayout.glassOrb.tint[resolved][variant];
   const isIOS = isOnIOS();
   // iOS draws the glass ring + ambient lift via Fabric boxShadow on this unclipped wrapper (outset shadows escape the inner overflow-hidden). Android falls back to the solid recipe — dimezis blur + boxShadow insets misrender there, and elevation needs an opaque base + radius (a transparent view casts nothing).
   const glassRecipe =
     lift === "contained" ? boxShadow.glassContained : boxShadow.glass;
   const shadowStyle: ViewStyle = isIOS
     ? { borderRadius, boxShadow: glassRecipe[resolved].ring }
-    : {
-        shadowColor: themeColors.shadow,
-        shadowOpacity: shadow.orb.opacity,
-        shadowRadius: shadow.orb.radius,
-        shadowOffset: { width: 0, height: shadow.orb.offsetY },
-        elevation: shadow.orb.elevation,
-        backgroundColor: themeColors.card,
-        borderRadius,
-      };
+    : { ...solidOrbStyle(themeColors), borderRadius };
   // Press feedback driven by one shared value so brightness boost + swell stay in sync. The glass grows under the finger,
   // as the system glass does, and a drag pulls it after the finger.
   const pressed = useSharedValue(0);

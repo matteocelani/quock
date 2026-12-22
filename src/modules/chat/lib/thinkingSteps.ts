@@ -1,6 +1,6 @@
 // Turns a model's reasoning into the named steps the timeline draws. Reasoning with no step names stays plain text.
 
-import { MS_PER_SECOND } from "@/modules/chat/constants";
+import { MS_PER_SECOND } from "@/lib/constants/magic-numbers";
 
 export interface ThinkingStep {
   title: string;

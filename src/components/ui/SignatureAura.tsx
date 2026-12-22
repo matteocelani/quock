@@ -14,7 +14,7 @@ export function SignatureAura(): React.ReactElement {
   const { resolved } = useTheme();
   const strength = AURA.auraStrength[resolved];
   return (
-    <View pointerEvents="none" style={{ position: "absolute", width: SIZE, height: SIZE }}>
+    <View pointerEvents="none" className="absolute" style={{ width: SIZE, height: SIZE }}>
       <Svg width={SIZE} height={SIZE}>
         <Defs>
           <RadialGradient id="aura" cx="50%" cy="50%" r="50%">

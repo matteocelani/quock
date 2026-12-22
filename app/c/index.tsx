@@ -1,6 +1,6 @@
 // New chat entry — creates a chat row and replaces with `/c/[newChatId]` so `/c` never sits in the back stack.
 
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React from "react";
 import { View } from "react-native";
 import { newChatFailedState } from "@/components/chat/chatStates";
@@ -10,6 +10,8 @@ import { takeOpenedChat } from "@/lib/notifications/answerNotification";
 
 export default function NewChatRoute(): React.ReactElement {
   const router = useRouter();
+  // Carried on to the new chat, which opens the model picker it asks for (the on-device first run).
+  const { picker } = useLocalSearchParams<{ picker?: string }>();
   const { mutateAsync } = useCreateChat();
   const [hasFailed, setHasFailed] = React.useState(false);
   // Guard against React 19 strict-mode double-invocation re-firing the mutation.
@@ -29,14 +31,16 @@ export default function NewChatRoute(): React.ReactElement {
       }
       // A new chat is created with a NULL model column, so it follows the user's global default until they pin one; no carry-over from the previous chat to clear.
       const newChatId = await mutateAsync();
-      router.replace(`/c/${newChatId}`);
+      router.replace(
+        picker === undefined ? `/c/${newChatId}` : { pathname: "/c/[chatId]", params: { chatId: newChatId, picker } },
+      );
     } catch (err) {
       console.warn("useCreateChat failed", err);
       // Don't navigate: `/c` is the creator route and `/` redirects back to it, so either would strand the user.
       // The notice below is the only report: no toast doubles it.
       setHasFailed(true);
     }
-  }, [mutateAsync, router]);
+  }, [mutateAsync, picker, router]);
   React.useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
