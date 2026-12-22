@@ -128,7 +128,7 @@ Features today: `chat`, `auth`, `models`, `settings`.
 | Floating header pattern | `src/components/layout/FloatingHeader.tsx` |
 | Native selectable reply text, context menus (iOS, `modules/native-text/`, JS wrappers in `src/lib/native/`; Android and Jest fall back to the React renderer and the old excerpt menu) | `src/components/chat/markdown/NativeMarkdown.tsx` · `src/components/chat/UserMessageMenu.tsx` |
 | System Liquid Glass (iOS 26+, `modules/native-glass/`, JS wrapper in `src/lib/native/NativeGlass.ts`; Android, iOS before 26 and Jest keep the recipe) | `src/components/ui/SystemGlassOrb.tsx` |
-| Toast wording | `src/lib/hooks/toastCatalog.ts` (copy follows `design/v2/65-toasts.html`) |
+| Toast wording | `src/lib/hooks/toastCatalog.ts`, system toasts in `systemToasts.ts` (copy follows `design/v2/65-toasts.html`) |
 | Magic number registry (shared) | `src/lib/constants/magic-numbers.ts` |
 | Design decisions, class → code map · one screen · editing the design file | `DESIGN.md` · `design/SCREENS.md` · `design/README.md` |
 
