@@ -122,6 +122,8 @@ export const glassOrb = {
     },
   },
   blurIntensity: { clear: 40, regular: 70, thick: 95 },
+  // The system material has no thicker tier: thick frosts regular in the recipe's thick tone, so text under it fades out.
+  systemThickTint: { light: "rgba(255,255,255,0.8)", dark: "rgba(58,58,60,0.8)" },
   // Larger than any orb's half height, so the corners always meet as a pill: the default of both materials.
   pillRadius: 999,
   // A press swells the glass, as the system glass does, by no more than a few points on a wide one.
