@@ -168,7 +168,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 
 ### Home · typing long
 - **Key**: `10-home.html#Home · typing long`
-- **Spec**: At 8 lines the field stops growing and scrolls inside (COMPOSER_MAX_LINES). The hero no longer fits above it, so it fades out.
+- **Spec**: At 8 lines (3 at accessibility sizes) the field stops growing and scrolls inside (COMPOSER_MAX_LINES, COMPOSER_MAX_LINES_LARGE). The hero no longer fits above it, so it fades out.
 - **Code target**: `app/c/[chatId].tsx` → `ChatHome` on `ChatScreen` with an empty chat: `EmptyState`, `Composer` (`ComposerView`, `AttachPanel`, `AttachmentStrip`); the photo viewer is `PhotoViewer`, mounted through `ChatPhotoViewer` by `ChatHome`. `app/c/index.tsx` only creates the chat and replaces itself with it.
 - **Builds with**: `Composer` (`TextField` inside) · `q-icon-btn` → `IconButton`; `q-icon-actions` → the action row of `UserMessage` / `AssistantMessage`; `q-icon-box` → the leading icon of `ListRow`
 - **Built**: `src/components/chat/ComposerView.tsx`
