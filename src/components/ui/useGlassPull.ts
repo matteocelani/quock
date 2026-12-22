@@ -98,7 +98,10 @@ export function useGlassPull(isEnabled: boolean): GlassPullHandle {
       held.value = withSpring(1, glassPressSpring);
       ref.current?.measure((_x, _y, _w, _h, left, top) => {
         if (hold.current === touch)
-          touch.landed = { x: pageX - left, y: pageY - top };
+          hold.current = {
+            ...touch,
+            landed: { x: pageX - left, y: pageY - top },
+          };
       });
     },
     [held, isActive],
