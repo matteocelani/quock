@@ -80,7 +80,7 @@ function RecipeGlassOrb({
   // Press feedback driven by one shared value so brightness boost + swell stay in sync. The glass grows under the finger,
   // as the system glass does, and a drag pulls it after the finger.
   const pressed = useSharedValue(0);
-  const glass = useGlassPull(isInteractive && onPress !== undefined && !isDisabled);
+  const glass = useGlassPull(isInteractive && !isDisabled);
   const handlePressIn = useCallback((): void => {
     pressed.value = withSpring(1, glassPressSpring);
   }, [pressed]);
@@ -174,10 +174,22 @@ function RecipeGlassOrb({
       </Animated.View>
     );
   }
+  // A glass holding its own buttons (the header capsule) has no onPress: it swells from the touches they take, as the system glass does.
+  const holdProps = isInteractive
+    ? {
+        ref: glass.ref,
+        onLayout: glass.onLayout,
+        onTouchStart: glass.onTouchStart,
+        onTouchMove: glass.onTouchMove,
+        onTouchEnd: glass.onTouchEnd,
+        onTouchCancel: glass.onTouchCancel,
+      }
+    : {};
   return (
     // Same two-view split as the interactive branch: the outset glass ring dies under overflow:hidden on Fabric, so the clip lives one level in.
-    <View
-      style={[shadowStyle, dimStyle, style]}
+    <Animated.View
+      {...holdProps}
+      style={[shadowStyle, isInteractive ? scaleStyle : null, dimStyle, style]}
       className={className}
       testID={testID}
       accessibilityLabel={accessibilityLabel}
@@ -190,6 +202,6 @@ function RecipeGlassOrb({
         {stack}
         {children}
       </View>
-    </View>
+    </Animated.View>
   );
 }
