@@ -3101,6 +3101,30 @@
           }
         }
       },
+      "xs": {
+        "height": {
+          "$type": "number",
+          "$value": 28
+        },
+        "padX": {
+          "$type": "number",
+          "$value": 8
+        },
+        "ax": {
+          "height": {
+            "$type": "number",
+            "$value": 48
+          },
+          "padX": {
+            "$type": "number",
+            "$value": 8
+          },
+          "padY": {
+            "$type": "number",
+            "$value": 7
+          }
+        }
+      },
       "sm": {
         "height": {
           "$type": "number",

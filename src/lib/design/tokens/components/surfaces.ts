@@ -100,9 +100,11 @@ export const listSection = {
   ax: { iconTile: 40, iconTileRadius: 11, rowPadY: 14, rowGap: 14, bodyGap: 2, labelGap: 8, pageGap: 26 },
 } as const;
 
-// The capsule chip: md toggles a filter, sm states a fact; ax is the accessibility frame's.
+// The capsule chip: md toggles a filter, sm states a fact, xs is a label-only filter a level under a search field; ax is
+// the accessibility frame's (an xs label wraps inside its capsule there).
 export const chip = {
   md: { height: 32, padX: 12, gap: 6, icon: 15, ax: { height: 48, padX: 18, gap: 8, icon: iconSize["2xl"] } },
+  xs: { height: 28, padX: 8, ax: { height: 48, padX: 8, padY: 7 } },
   // Tracking keeps every fact of the In use chips on one line.
   sm: { height: 28, padX: 11, gap: 4, icon: iconSize.sm, tracking: -0.3, ax: { height: 44, padX: 16, gap: 8, icon: 22 } },
   countOnOpacity: 0.75,

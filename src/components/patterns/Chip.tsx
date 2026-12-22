@@ -1,5 +1,5 @@
-// The capsule chip: md toggles a filter (.q-filter-chip, accent when on, a check in place of its glyph), sm states a fact
-// (.q-cap). With an onPress a filter is a switch and the others are buttons; without one it is plain information. Under a
+// The capsule chip: md toggles a filter (.q-filter-chip, accent when on, a check in place of its glyph), xs is a label-only
+// filter, sm states a fact (.q-cap). With an onPress a filter is a switch and the others are buttons; without one it is plain information. Under a
 // reply, `source` names a site it read and `disclosure` is the reasoning pill that opens what lies under it (.q-thinking).
 
 import { type LucideIcon } from "lucide-react-native";
@@ -35,7 +35,9 @@ export interface ChipProps {
   count?: number;
   isOn?: boolean;
   onPress?: () => void;
-  size?: "sm" | "md";
+  size?: "xs" | "sm" | "md";
+  // Takes its share of the row, its label centred (the model sheet's three filters, in equal thirds).
+  isFilling?: boolean;
   variant?: ChipVariant;
   // disclosure: the glyph's hue (tertiary label otherwise), the words after the label, a label that sweeps while the
   // model works, and whether what it discloses is open.
@@ -47,9 +49,28 @@ export interface ChipProps {
   testID?: string;
 }
 
-function ChipBody({ label, icon, leading, count, isOn = false, size = "md" }: ChipProps): React.ReactElement {
+function ChipBody({ label, icon, leading, count, isOn = false, size = "md", isFilling = false }: ChipProps): React.ReactElement {
   const colors = useThemeColors();
   const { isLarge } = useTextScale();
+  if (size === "xs") {
+    const xs = isLarge ? C.xs.ax : C.xs;
+    return (
+      <HStack
+        justify={isFilling ? "center" : undefined}
+        className={isOn ? "rounded-full bg-primary" : "rounded-full bg-fill-tertiary"}
+        style={{ minHeight: xs.height, paddingHorizontal: xs.padX, paddingVertical: isLarge ? C.xs.ax.padY : undefined }}
+      >
+        <Text
+          variant="caption1"
+          weight="medium"
+          className="shrink text-center"
+          style={{ color: isOn ? colors.primaryForeground : colors.foreground }}
+        >
+          {label}
+        </Text>
+      </HStack>
+    );
+  }
   const recipe = size === "sm" ? (isLarge ? C.sm.ax : C.sm) : isLarge ? C.md.ax : C.md;
   const ink = isOn ? colors.primaryForeground : colors.foreground;
   const glyph = isOn ? (
@@ -128,7 +149,7 @@ function DisclosureChipBody({ label, icon, tint, detail, isShimmering = false, i
 }
 
 export function Chip(props: ChipProps): React.ReactElement {
-  const { label, count, isOn = false, isOpen = false, onPress, variant = "filter", accessibilityLabel, testID } = props;
+  const { label, count, isOn = false, isOpen = false, isFilling = false, onPress, variant = "filter", accessibilityLabel, testID } = props;
   const body =
     variant === "source" ? <SourceChipBody {...props} /> : variant === "disclosure" ? <DisclosureChipBody {...props} /> : <ChipBody {...props} />;
   if (onPress === undefined) return <View testID={testID}>{body}</View>;
@@ -144,7 +165,7 @@ export function Chip(props: ChipProps): React.ReactElement {
       </Pressable>
     );
   }
-  return (
+  const filter = (
     <Pressable
       onPress={onPress}
       accessibilityRole="switch"
@@ -156,4 +177,6 @@ export function Chip(props: ChipProps): React.ReactElement {
       {body}
     </Pressable>
   );
+  // The share is taken by a plain view: flex-1 on the Pressable would also reach its inner view and collapse it.
+  return isFilling ? <View className="flex-1">{filter}</View> : filter;
 }
