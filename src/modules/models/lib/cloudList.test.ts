@@ -92,6 +92,8 @@ describe("buildCloudList", () => {
     const filtered = buildCloudList({ ...base, inUseName: "glm-5.3", filters: ["vision"] });
     expect(filtered.inUse).toBeNull();
     expect(filtered.matches.map((e) => e.model.name)).not.toContain("glm-5.3");
+    const searched = buildCloudList({ ...base, inUseName: "glm-5.3", query: "gpt" });
+    expect(searched.inUse).toBeNull();
   });
 
   it("shows no row for a model in use that the cloud no longer lists", () => {

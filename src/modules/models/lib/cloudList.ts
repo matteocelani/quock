@@ -122,7 +122,7 @@ interface BuildCloudListInput {
 }
 
 // Suggested keeps Ollama's order, the rest ollama.com's Popular order (unranked last). The model in use is never repeated
-// under its own row, so no row needs a check: a filter or a search keeps that row while it matches, and drops it after.
+// under its own row, so no row needs a check; a filter or a search keeps that row only while the model in use matches.
 export function buildCloudList({ models, details, filters, query, inUseName }: BuildCloudListInput): CloudList {
   const all = models.map((m) => describeCloudModel(m, details.get(m.name)));
   const kept = all.filter((e) => filters.every((f) => matchesFilter(e, f)) && matchesQuery(e.model.name, query));
