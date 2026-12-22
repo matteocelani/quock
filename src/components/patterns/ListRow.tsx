@@ -12,7 +12,7 @@ import { RowFrame, type RowFrameSize } from "@/components/patterns/RowFrame";
 import { RowSeparatorContext } from "@/components/patterns/Section";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
-import { Text, type TextVariant, type TextWeight } from "@/components/ui/Text";
+import { Text, type TextCap, type TextVariant, type TextWeight } from "@/components/ui/Text";
 import type { Tone } from "@/components/ui/vocabulary";
 import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -56,6 +56,8 @@ export interface ListRowProps {
   meta?: string;
   // Lines the subtitle may take (default 2).
   subtitleLines?: number;
+  // Where the title and subtitle stop growing at accessibility sizes, for a row inside a compact control (the + panel).
+  textCap?: TextCap;
   preset?: "list" | "card" | "fact" | "sheet";
   size?: RowFrameSize;
   testID?: string;
@@ -89,6 +91,7 @@ function ListRowImpl({
   titleLines = 1,
   meta,
   subtitleLines = 2,
+  textCap,
   preset = "list",
   size = "md",
   testID,
@@ -170,6 +173,7 @@ function ListRowImpl({
               tone={tone}
               className="shrink"
               numberOfLines={isLargeText ? undefined : titleLines}
+              {...(textCap !== undefined ? { cap: textCap } : {})}
             >
               {label}
             </Text>
@@ -177,7 +181,12 @@ function ListRowImpl({
           </HStack>
           {subtitleNode ??
             (subtitle ? (
-              <Text variant="footnote" tone="muted" numberOfLines={isLargeText ? undefined : subtitleLines}>
+              <Text
+                variant="footnote"
+                tone="muted"
+                numberOfLines={isLargeText ? undefined : subtitleLines}
+                {...(textCap !== undefined ? { cap: textCap } : {})}
+              >
                 {subtitle}
               </Text>
             ) : null)}
