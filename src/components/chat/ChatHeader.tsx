@@ -1,9 +1,11 @@
-// The floating header wired to the open chat's model and the window's stores: the chats, the model picker and More.
+// The floating header wired to the open chat's model and the window's stores: chats, picker, More and the profile orb.
 
 import React, { useCallback, useMemo } from "react";
 import { chatItemMenuItems } from "@/components/chat/chatItemMenu";
 import { FloatingHeaderView } from "@/components/layout/FloatingHeader";
+import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { APPLE_INTELLIGENCE_LABEL, isAppleIntelligenceModel } from "@/lib/onDevice/appleIntelligence";
+import { useChatCommands } from "@/modules/chat/hooks/useChatCommands";
 import { useChats } from "@/modules/chat/hooks/useChats";
 import { useIsNewChat } from "@/modules/chat/hooks/useIsNewChat";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
@@ -54,6 +56,16 @@ export function ChatHeader({ chatId, onNewChat }: ChatHeaderProps): React.ReactE
   const { model } = useChatModel(chatId);
   const isNewChat = useIsNewChat(chatId);
   const isApple = model !== null && isAppleIntelligenceModel(model.name);
+  const { user } = useAuth();
+  const { openSettings } = useChatCommands(chatId);
+  const profile = useMemo(
+    () => ({
+      name: user?.name,
+      avatarUri: user?.avatarurl,
+      onPress: openSettings,
+    }),
+    [openSettings, user?.avatarurl, user?.name],
+  );
   return (
     <FloatingHeaderView
       modelName={model ? (isApple ? APPLE_INTELLIGENCE_LABEL : formatModelName(model.name)) : null}
@@ -62,6 +74,7 @@ export function ChatHeader({ chatId, onNewChat }: ChatHeaderProps): React.ReactE
       isNewChat={isNewChat}
       isChatPending={chatId === null}
       isPickerOpen={isPickerOpen}
+      profile={profile}
       onOpenChats={handleLeading}
       onOpenModelPicker={handleOpenModelPicker}
       onMore={openChatMenu}

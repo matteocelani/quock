@@ -68,6 +68,7 @@ The build rewrites the whole `quock.fig`, so edits made in the app are lost on t
 | `<kit-status-bar>` · `<kit-home-indicator>`                                  | iPhone status bar and home indicator                              |
 | `<kit-header model="glm-5.3" icon="cloud">`                                  | Chats orb · model pill · More / New chat capsule                  |
 | …`asset="providers/zai"` · `new-chat="dim"` · `state="select"` · `style="…"` | provider mark · dimmed New chat · "Select model" · position       |
+| …`actions="profile"` · `avatar="glyph"`                                       | the profile orb in place of the capsule (new chat, until the first message is sent) · no name yet |
 | `<kit-toggle name="Search" state="on">`                                      | the composer's Search / Thinking toggle (`state="off"` too)       |
 | `<kit-aura top="192">`                                                       | the Aqua aura behind the bear                                     |
 | `<i data-lucide="copy" data-size="18">` · `<i data-asset="providers/zai">`   | a Lucide icon · an SVG from `src/assets/icons` or `design/assets` |

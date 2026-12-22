@@ -204,8 +204,8 @@ const attr = (attrs, key) => attrs.match(new RegExp(`${key}="([^"]*)"`))?.[1];
 const lucide = (name, size, stroke) =>
   `<i data-lucide="${name}" data-size="${size}" data-stroke="${stroke}"></i>`;
 
-// <kit-header model="glm-5.3" icon="cloud" | asset="providers/zai" new-chat="dim" state="select" style="…"></kit-header>
-// Chats orb · model pill · [More | New chat] capsule. The leading slot matches the capsule's width so the pill is centred.
+// <kit-header model="glm-5.3" icon="cloud" | asset="providers/zai" new-chat="dim" actions="profile" avatar="glyph" state="select" style="…"></kit-header>
+// Chats orb · model pill · [More | New chat] capsule or profile orb (glyph: no name yet); the leading slot centres the pill.
 function header(attrs) {
   const asset = attr(attrs, "asset");
   const isSelect = attr(attrs, "state") === "select";
@@ -216,14 +216,22 @@ function header(attrs) {
       : lucide(attr(attrs, "icon") ?? "cloud", 18, 2);
   const name = isSelect ? "Select model" : attr(attrs, "model");
   const isDimmed = attr(attrs, "new-chat") === "dim";
+  const trailing =
+    attr(attrs, "actions") === "profile"
+      ? `<div class="q-header-slot" id="Trailing" style="justify-content: flex-end"><div class="q-orb" id="Profile · opens Settings">` +
+        (attr(attrs, "avatar") === "glyph"
+          ? `<span class="q-avatar" id="Avatar · no name" style="width: 36px; height: 36px; color: var(--q-label-2)">${lucide("user", 18, 2)}</span>`
+          : `<span class="q-avatar" id="Avatar" style="width: 36px; height: 36px; font-size: 14px; line-height: 17px">AM</span>`) +
+        `</div></div>`
+      : `<div class="q-orb q-header-actions" id="More · New chat"><div class="q-header-action" id="More">${lucide("ellipsis", 22, 2)}</div>` +
+        `<div class="q-header-divider" id="Divider"></div>` +
+        `<div class="q-header-action${isDimmed ? " q-header-action-off" : ""}" id="New chat${isDimmed ? " · dimmed" : ""}">${lucide("square-pen", 20, 2)}</div></div>`;
   return (
     `<div class="q-header" id="Header"${attr(attrs, "style") ? ` style="${attr(attrs, "style")}"` : ""}>` +
     `<div class="q-header-slot" id="Leading"><div class="q-orb" id="Chats">${lucide("panel-left", 22, 2)}</div></div>` +
     `<div class="q-pill" id="Model"><div class="q-pill-icon">${icon}</div><span class="text-callout font-medium${isSelect ? " text-label-secondary" : ""}">${name}</span>` +
     `<div class="q-pill-chevron">${lucide("chevron-down", 18, 2)}</div></div>` +
-    `<div class="q-orb q-header-actions" id="More · New chat"><div class="q-header-action" id="More">${lucide("ellipsis", 22, 2)}</div>` +
-    `<div class="q-header-divider" id="Divider"></div>` +
-    `<div class="q-header-action${isDimmed ? " q-header-action-off" : ""}" id="New chat${isDimmed ? " · dimmed" : ""}">${lucide("square-pen", 20, 2)}</div></div>` +
+    trailing +
     `</div>`
   );
 }
@@ -741,15 +749,19 @@ function shadowSwaps() {
     [sheet.light, sheet.dark],
     [pageEdge.light, pageEdge.dark],
   ];
+  // Paired by geometry, not position: Dark may drop a layer (the glass hairline), which then fades out instead.
   return recipes.flatMap(([light, dark]) =>
-    layers(light).map((l, i) => ({
-      type: l.type,
-      x: l.x,
-      y: l.y,
-      spread: l.spread,
-      light: l.color,
-      dark: layers(dark)[i].color,
-    })),
+    layers(light).map((l) => {
+      const twin = layers(dark).find((d) => d.type === l.type && d.x === l.x && d.y === l.y && d.spread === l.spread);
+      return {
+        type: l.type,
+        x: l.x,
+        y: l.y,
+        spread: l.spread,
+        light: l.color,
+        dark: twin === undefined ? { ...l.color, a: 0 } : twin.color,
+      };
+    }),
   );
 }
 

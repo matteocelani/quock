@@ -26,6 +26,7 @@ import { MessageBubble } from "@/components/chat/MessageBubble";
 import { ReplyNotice } from "@/components/chat/ReplyNotice";
 import { ToastCapsule } from "@/components/patterns/Toast";
 import { FloatingHeaderView } from "@/components/layout/FloatingHeader";
+import { PREVIEW_PROFILE } from "@/components/dev/previews/previewProfile";
 import { FamilyCard, SizeChip } from "@/components/models/FamilyCard";
 import { ProviderLogo } from "@/components/models/ProviderLogo";
 import { UsageMeter } from "@/components/models/UsageMeter";
@@ -161,6 +162,7 @@ function Header(): React.ReactElement {
               isOnDevice={h.isOnDevice}
               isNewChat={h.isNew}
               isChatPending={false}
+              profile={PREVIEW_PROFILE}
               onOpenChats={noop}
               onOpenModelPicker={noop}
               onMore={noop}

@@ -2,7 +2,7 @@
 // Reads the chat's cache without fetching, since ChatHome owns that query and the header only follows it.
 
 import { hashKey, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import type { ChatId } from "@/lib/types/ids";
@@ -21,12 +21,21 @@ export function useIsNewChat(chatId: ChatId | null): boolean {
       }),
     [chatId, queryClient],
   );
-  const getCount = useCallback(
-    (): number | undefined =>
-      chatId === null ? undefined : queryClient.getQueryData<UseChatData>(queryKeys.chat(chatId))?.messages.length,
-    [chatId, queryClient],
-  );
-  const count = useSyncExternalStore(subscribe, getCount);
-  // No row yet (on /c) reads as new. A chat still loading, failed or gone is not: its New chat stays live, as drawn.
-  return chatId === null || count === 0;
+  // A first read still in flight is "loading", told apart from a chat that failed or is gone.
+  const getState = useCallback((): "new" | "notNew" | "loading" => {
+    if (chatId === null) return "new";
+    const key = queryKeys.chat(chatId);
+    const count = queryClient.getQueryData<UseChatData>(key)?.messages.length;
+    if (count !== undefined) return count === 0 ? "new" : "notNew";
+    const status = queryClient.getQueryState(key)?.status;
+    return status === undefined || status === "pending" ? "loading" : "notNew";
+  }, [chatId, queryClient]);
+  const state = useSyncExternalStore(subscribe, getState);
+  // No row yet (on /c) reads as new. A chat failed or gone is not: its New chat stays live, as drawn. While a chat
+  // loads the last answer holds, so going from one empty chat to another does not swap the header twice.
+  const [settled, setSettled] = useState<boolean>(false);
+  useEffect(() => {
+    if (state !== "loading") setSettled(state === "new");
+  }, [state]);
+  return state === "loading" ? settled : state === "new";
 }

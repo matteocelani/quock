@@ -11,6 +11,7 @@ import Star from "lucide-react-native/icons/star";
 import Trash2 from "lucide-react-native/icons/trash-2";
 import { EmptyState } from "@/components/chat/EmptyState";
 import { FloatingHeaderView } from "@/components/layout/FloatingHeader";
+import { PREVIEW_PROFILE } from "@/components/dev/previews/previewProfile";
 import { SizeChip } from "@/components/models/FamilyCard";
 import { SettingsRoot } from "@/components/settings/SettingsRoot";
 import { NetworkError } from "@/lib/api/errors";
@@ -131,8 +132,9 @@ export function Backdrop({ behind }: { behind: Behind }): React.ReactElement {
         }
         isOnDevice={isOnDevice}
         isAppleIntelligence={name === APPLE_INTELLIGENCE_MODEL}
-        isNewChat={false}
+        isNewChat
         isChatPending={false}
+        profile={PREVIEW_PROFILE}
         onOpenChats={noop}
         onOpenModelPicker={noop}
         onMore={noop}

@@ -1,4 +1,5 @@
-// Three floating orbs (chats / model picker / More + New chat) over the chat content — iOS 26 topmost-layer pattern.
+// Three floating orbs (chats / model picker / More + New chat, or the profile orb on an empty chat) over the chat content
+// — iOS 26 topmost-layer pattern.
 
 import React, { useEffect } from "react";
 import { View } from "react-native";
@@ -15,11 +16,9 @@ import Animated, {
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import CircleDashed from "lucide-react-native/icons/circle-dashed";
 import Cloud from "lucide-react-native/icons/cloud";
-import Ellipsis from "lucide-react-native/icons/ellipsis";
 import PanelLeft from "lucide-react-native/icons/panel-left";
 import Smartphone from "lucide-react-native/icons/smartphone";
 import Sparkles from "lucide-react-native/icons/sparkles";
-import SquarePen from "lucide-react-native/icons/square-pen";
 import { OrbButton } from "@/components/patterns/OrbButton";
 import { GlassOrb } from "@/components/ui/GlassOrb";
 import { HStack } from "@/components/ui/HStack";
@@ -29,12 +28,12 @@ import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, zLayer } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
-import { Pressable } from "@/components/ui/Pressable";
 import {
-  ContextMenu,
-  isNativeContextMenuSupported,
-  type ContextMenuItem,
-} from "@/lib/native/NativeContextMenu";
+  HeaderActions,
+  type HeaderMoreMenu,
+  type HeaderProfile,
+} from "@/components/layout/HeaderActions";
+import { isNativeContextMenuSupported } from "@/lib/native/NativeContextMenu";
 
 const HEADER = componentLayout.floatingHeader;
 const PULSE_MS = 1100;
@@ -97,15 +96,15 @@ export interface FloatingHeaderViewProps {
   hasNoChat?: boolean;
   // The picker is up: "Select model" stops calling for it, as the model sheet frames draw the pill with no ring.
   isPickerOpen?: boolean;
+  // The account behind the profile orb, which stands in for More | New chat until the chat's first message is sent, a
+  // draft included, and opens Settings, as the drawer's profile row does. Without it the capsule always shows.
+  profile?: HeaderProfile;
   onOpenChats: () => void;
   onOpenModelPicker: () => void;
   onMore: () => void;
   // Where the system menu is built (iOS), More opens it instead, and a pick calls `onItemPress` with the item's id; on
   // iOS 26 it unfolds out of the button as one glass. Elsewhere More calls `onMore`.
-  moreMenu?: {
-    items: readonly ContextMenuItem[];
-    onItemPress: (id: string) => void;
-  };
+  moreMenu?: HeaderMoreMenu;
   onNewChat: () => void;
 }
 
@@ -118,6 +117,7 @@ export function FloatingHeaderView({
   isChatPending,
   hasNoChat = false,
   isPickerOpen = false,
+  profile,
   onOpenChats,
   onOpenModelPicker,
   onMore,
@@ -134,6 +134,8 @@ export function FloatingHeaderView({
   // model tag has none and is cut instead.
   const hasWordBreak = modelName !== null && /\s/.test(modelName.trim());
   const isNewChatOff = isChatPending || isNewChat;
+  // The chat starts with its first message, not its first keystroke, and the rule holds beside a tiled sidebar too.
+  const isProfileShown = profile !== undefined && isNewChat;
   const isMoreOff = isChatPending || hasNoChat || isNewChat;
   const systemMore =
     isNativeContextMenuSupported && !isMoreOff ? moreMenu : undefined;
@@ -197,52 +199,15 @@ export function FloatingHeaderView({
             </HStack>
           </GlassOrb>
         </View>
-        {/* One body of glass that swells as a whole under either action; still when neither can be pressed. */}
-        <GlassOrb
-          variant="regular"
-          isInteractive={!isMoreOff || !isNewChatOff}
-          borderRadius={999}
-          testID="header-actions"
-        >
-          <HStack style={{ width: HEADER.actionsWidth, height: orbHeight }}>
-            {systemMore === undefined ? (
-              <Pressable
-                onPress={onMore}
-                isDisabled={isMoreOff}
-                accessibilityLabel="More"
-                testID="header-more"
-                className="items-center justify-center"
-                style={{ width: orbHeight, height: orbHeight }}
-              >
-                <Icon icon={Ellipsis} size="orb" />
-              </Pressable>
-            ) : (
-              <ContextMenu
-                isPrimary
-                items={systemMore.items}
-                onItemPress={systemMore.onItemPress}
-                menuLabel="More"
-                testID="header-more"
-                style={{ width: orbHeight, height: orbHeight }}
-              >
-                <View className="flex-1 items-center justify-center">
-                  <Icon icon={Ellipsis} size="orb" />
-                </View>
-              </ContextMenu>
-            )}
-            <View style={{ width: HEADER.dividerWidth, height: HEADER.dividerHeight, backgroundColor: colors.separator }} />
-            <Pressable
-              onPress={onNewChat}
-              isDisabled={isNewChatOff}
-              accessibilityLabel="New chat"
-              testID="header-new-chat"
-              className="items-center justify-center"
-              style={{ width: orbHeight, height: orbHeight }}
-            >
-              <Icon icon={SquarePen} size="xl" />
-            </Pressable>
-          </HStack>
-        </GlassOrb>
+        <HeaderActions
+          isProfileShown={isProfileShown}
+          profile={profile}
+          isMoreOff={isMoreOff}
+          isNewChatOff={isNewChatOff}
+          systemMore={systemMore}
+          onMore={onMore}
+          onNewChat={onNewChat}
+        />
       </HStack>
     </View>
   );
