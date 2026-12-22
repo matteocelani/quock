@@ -59,7 +59,7 @@ function spokenRow(entry: CloudEntry): string {
     .join(", ");
 }
 
-// Only the selected row draws it: the model in use has its own row on top, so no list keeps a column for it.
+// A model on this phone in a search result: the cloud rows never draw it, the model in use has its own row instead.
 function SelectedCheck({ isSelected }: { isSelected: boolean }): React.ReactElement | null {
   return isSelected ? <Icon icon={Check} size="lg" tone="accent" stroke="strong" /> : null;
 }
@@ -104,7 +104,6 @@ export function CloudRow({ entry, isSelected, isFirst, query = "", onPress }: Cl
         </Text>
       ) : null}
       {entry.usage !== null ? <UsageMeter tier={entry.usage} size={isLarge ? "accessibility" : "regular"} /> : null}
-      {isLarge ? null : <SelectedCheck isSelected={isSelected} />}
     </HStack>
   );
   const name = (

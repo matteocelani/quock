@@ -63,7 +63,7 @@ export interface ModelPickerViewProps {
   // False where the phone cannot run models itself: the sheet is then the cloud list alone.
   isOnDeviceEnabled: boolean;
   activeName: string | undefined;
-  // The model just picked, kept checked while the sheet closes.
+  // The model just picked, kept selected while the sheet closes (checked on a local row).
   confirmingName: string | null;
   cloud: {
     // On-device only: the cloud list asks for an account before anything is read.
@@ -180,7 +180,9 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
       needle={needle}
       target={target}
       localMatches={local.installed.filter((i) => i.name !== APPLE_INTELLIGENCE_MODEL && matchesQuery(i.name, needle))}
-      cloudMatches={cloud.list.matches}
+      cloudInUse={cloud.list.inUse}
+      cloudMatches={[...cloud.list.suggested, ...cloud.list.more]}
+      isDefaultMode={isDefaultMode}
       hasAppleMatch={isIOS() && matchesQuery("Apple Intelligence", needle)}
       appleState={local.appleState}
       filterLabels={filterLabels}

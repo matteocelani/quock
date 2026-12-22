@@ -113,7 +113,8 @@
     </section>
 
     <!-- Search covers both lists: results grouped On this iPhone / Ollama Cloud (the Local | Cloud control steps aside
-         while there is a query), then the same words in the Ollama library, which opens Get More Models. -->
+         while there is a query), then the same words in the Ollama library, which opens Get More Models. The model in use, when it
+         matches, leads the results as its own In use row, never with a check. -->
     <section class="screen q" id="Model · cloud · searching">
       <kit-status-bar></kit-status-bar>
       <kit-header model="glm-5.3" asset="providers/zai" actions="profile"></kit-header>
@@ -169,7 +170,7 @@
     </section>
 
     <!-- Two chips on: they move to the leading edge. Lower usage = the two lower steps of the meter (Low, Medium). The In
-         use row steps aside, and the model in use takes its place in its list with the check, as in a search; the count line says how many are left and clears both chips at once. -->
+         use row stays while the model in use matches and goes when it doesn't (here it doesn't); no row ever shows a check; the count line says how many are left and clears both chips at once. -->
     <section class="screen q" id="Model · cloud · filtered">
       <kit-status-bar></kit-status-bar>
       <kit-header model="glm-5.3" asset="providers/zai" actions="profile"></kit-header>
