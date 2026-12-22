@@ -180,7 +180,9 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
       needle={needle}
       target={target}
       localMatches={local.installed.filter((i) => i.name !== APPLE_INTELLIGENCE_MODEL && matchesQuery(i.name, needle))}
-      cloudMatches={cloud.list.matches}
+      cloudInUse={cloud.list.inUse}
+      cloudMatches={[...cloud.list.suggested, ...cloud.list.more]}
+      isDefaultMode={isDefaultMode}
       hasAppleMatch={isIOS() && matchesQuery("Apple Intelligence", needle)}
       appleState={local.appleState}
       filterLabels={filterLabels}

@@ -78,13 +78,20 @@ describe("buildCloudList", () => {
     expect(buildCloudList({ ...base, inUseName: "glm-5.3-flash" }).suggested).toEqual([]);
   });
 
-  it("puts the model in use back in its list once a filter or a search narrows it", () => {
+  it("keeps the row in use through a filter or a search it matches, never back in a list", () => {
     const filtered = buildCloudList({ ...base, inUseName: "glm-5.3-flash:cloud", filters: ["vision"] });
-    expect(filtered.inUse).toBeNull();
-    expect(filtered.suggested.map((e) => e.model.name)).toEqual(["glm-5.3-flash:cloud"]);
+    expect(filtered.inUse?.model.name).toBe("glm-5.3-flash:cloud");
+    expect(filtered.suggested).toEqual([]);
     const searched = buildCloudList({ ...base, inUseName: "glm-5.3", query: "glm" });
-    expect(searched.inUse).toBeNull();
-    expect(searched.more.map((e) => e.model.name)).toEqual(["glm-5.3"]);
+    expect(searched.inUse?.model.name).toBe("glm-5.3");
+    expect(searched.more).toEqual([]);
+    expect(searched.suggested.map((e) => e.model.name)).toEqual(["glm-5.3-flash:cloud"]);
+  });
+
+  it("drops the row in use when the filters or the search leave it out", () => {
+    const filtered = buildCloudList({ ...base, inUseName: "glm-5.3", filters: ["vision"] });
+    expect(filtered.inUse).toBeNull();
+    expect(filtered.matches.map((e) => e.model.name)).not.toContain("glm-5.3");
   });
 
   it("shows no row for a model in use that the cloud no longer lists", () => {
