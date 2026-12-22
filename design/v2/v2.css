@@ -848,13 +848,24 @@
 .q-filter-chip .q-meter-on {
   background: var(--q-label-2);
 }
-/* Filter chips scroll sideways; the row bleeds to the sheet edge. */
+/* The three filters share the row in equal thirds and never scroll: a label only, centred (the count is the "N of M"
+   line once one is on), always in the same order, so nothing moves when one turns on. */
 .q-filter-row {
   flex-direction: row;
-  gap: 8px;
-  margin: 0 -16px;
-  padding: 0 16px;
-  overflow: hidden;
+}
+.q-filter-row > div {
+  flex: 1;
+}
+/* A level under the 40pt search: shorter and smaller, so the search reads first and the filters as its refinement. */
+.q-filter-row .q-filter-chip {
+  flex: 1;
+  min-width: 0;
+  justify-content: center;
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
 }
 .q-filter-chip {
   display: flex;

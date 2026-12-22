@@ -141,7 +141,7 @@ export const textScaleCap = {
   modelSheetTitle: 28 / 17,
   // Menus and the edit bar stop at twice their size; past it the menu widens toward the display instead.
   menu: 2,
-  // A segmented control's and a composer toggle's labels stop at AX3's 24pt (subhead × 1.6).
+  // A segmented control's and a composer toggle's labels stop at AX3's 24pt (subhead × 1.6); the model filters' at 19pt.
   control: 1.6,
   // chat
   // The search field's cap (31pt, as iOS caps its bars); its Cancel stops with it.
