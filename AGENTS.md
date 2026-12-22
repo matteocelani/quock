@@ -216,7 +216,7 @@ State is chosen by **persistence** and **scope**. Pick the bucket from the table
 | Volatile UI state | Zustand, one store per domain | Streaming chunks, sheet visibility, toast queue. App-wide in `src/lib/stores/` (the `shell` and `overlay` stores are made per window, ARCHITECTURE.md › UI state), feature in `src/modules/<feature>/stores/`. Never a mega-store. |
 | Persistent prefs | Zustand + `persist` middleware (MMKV) | Theme, default model, haptics. `src/lib/stores/settings.store.ts`. Volatile stores never persist. |
 | Persistent data | SQLite via repositories in `src/lib/db/` | Chat rows, message rows, attachments. No SQL outside repositories. |
-| DI singletons | React Context (`ApiContext`, `DbContext`, `AuthContext`) | Wrap instances, not state. |
+| DI singletons | React Context (`ApiContext`, `DbContext`, `AuthContext`) | Wrap instances, not state. The one exception is `OverlayHost`'s per-window context (presented sheets, the window's toasts), see ARCHITECTURE.md. |
 | Ephemeral | `useState` | Draft text, open / close, hover, focus. |
 
 **State anti-patterns** (refuse on review):
@@ -354,7 +354,7 @@ One surface primitive (`<GlassOrb>`) plus the labeled `<Button>`. **Liquid Glass
 
 ### Shape language
 
-Apple HIG iOS 27 uses pill shape (`rounded-full`) across the system. Quock follows the same rule everywhere — labeled CTAs and icon orbs share one corner. The single exception is the + panel's source tiles (`attachPanel.tileRadius`, 22pt, for the share-sheet aesthetic).
+Apple HIG iOS 27 uses pill shape (`rounded-full`) across the system. Quock follows the same rule everywhere — labeled CTAs and icon orbs share one corner. The exceptions are the + panel's source tiles (`attachPanel.tileRadius`, 22pt, for the share-sheet aesthetic) and a `Button` whose label wraps at accessibility sizes (`button.ax.wrapRadius`, 28pt: a pill around several lines turns into a blob).
 
 ### Layout paradigm (Apple HIG iOS 27)
 
