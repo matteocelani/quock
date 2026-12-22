@@ -51,15 +51,23 @@ describe("describeStoppedDownload", () => {
   it("words a lost connection and offers to resume", () => {
     expect(describeStoppedDownload("gemma4:e2b-mlx-bf16", download({ hasFailed: true }))).toEqual({
       kind: "other",
-      text: "Download stopped. The connection was lost at 4.3 of 10.2 GB.",
+      text: "Connection lost at 4.3 of 10.2 GB.",
       actionLabel: "Resume",
     });
   });
-  it("keeps the native sentence for a full disk", () => {
-    const message = "This model needs 4.2 GB of free storage and 1.1 GB is available.";
-    const stopped = describeStoppedDownload("gemma4:e2b", download({ hasFailed: true, errorMessage: message }));
+  it("says a full disk in one line, whichever platform wrote it", () => {
+    const ios = "This model needs 4.2 GB of free storage and 1.1 GB is available.";
+    const stopped = describeStoppedDownload("gemma4:e2b", download({ hasFailed: true, errorMessage: ios }));
     expect(stopped.kind).toBe("storage");
-    expect(stopped.text).toBe(message);
+    expect(stopped.text).toBe("Needs 4.2 GB of storage. 1.1 GB is free.");
+    const android = "Not enough storage: 900 MB needed, 100 MB free.";
+    expect(describeStoppedDownload("gemma4:e2b", download({ hasFailed: true, errorMessage: android })).text).toBe(
+      "Needs 900 MB of storage. 100 MB is free.",
+    );
+  });
+  it("still says a full disk when the sentence is one it does not know", () => {
+    const stopped = describeStoppedDownload("gemma4:e2b", download({ hasFailed: true, errorMessage: "Not enough free storage on disk" }));
+    expect(stopped).toMatchObject({ kind: "storage", text: "Not enough free storage." });
   });
   it("words damaged files in the design's register", () => {
     const stopped = describeStoppedDownload(
@@ -68,7 +76,7 @@ describe("describeStoppedDownload", () => {
     );
     expect(stopped).toEqual({
       kind: "damaged",
-      text: "The files of gemma4:e2b are damaged. Download the model again to use it.",
+      text: "The files of gemma4:e2b are damaged.",
       actionLabel: "Download Again",
     });
   });
