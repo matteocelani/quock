@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { act, renderHook } from "@testing-library/react-native";
-import type { KeyCommand } from "@/lib/composerIntake/composerIntake";
+import type { KeyCommand } from "@/modules/chat/lib/composerIntake";
 import { asChatId, asMessageId, type MessageId } from "@/lib/types/ids";
 import { useComposerSend, type UseComposerSendArgs } from "@/modules/chat/hooks/useComposerSend";
 import type { SendMessageInput } from "@/modules/chat/hooks/useSendMessage";
@@ -25,7 +25,7 @@ jest.mock("@/modules/chat/hooks/useSendMessage", () => ({
 jest.mock("@/lib/hooks/useHaptics", () => ({
   useHaptics: (): object => ({ light: (): void => undefined, medium: (): void => undefined }),
 }));
-jest.mock("@/lib/composerIntake/composerIntake", () => ({
+jest.mock("@/modules/chat/lib/composerIntake", () => ({
   onKeyCommand: (listener: (command: KeyCommand) => void): (() => void) => {
     mockKeyListener = listener;
     return (): void => {

@@ -7,7 +7,7 @@ import {
 } from "@/lib/onDevice/appleIntelligence";
 
 // No `bytes`: nothing of it lives in Quock's storage. It never sees images, so it claims completion only.
-export const appleIntelligenceModel: CloudModel = {
+export const APPLE_INTELLIGENCE_CLOUD_MODEL: CloudModel = {
   name: APPLE_INTELLIGENCE_MODEL,
   isOnDevice: true,
   capabilities: ["completion"],

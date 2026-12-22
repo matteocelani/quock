@@ -1586,21 +1586,21 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 - **Spec**: Camera in the + panel after access was denied: the panel closes and an info toast says why and offers the way back (Linking.openSettings()). Photos needs no permission (the system picker), so there is no Photos variant.
 - **Code target**: flow and behaviour boards: `app/_layout.tsx` and the screens they describe
 - **Builds with**: `Button` (`q-btn-primary` → primary, `q-btn-danger` → secondary with `tone="destructive"`: a red label on the neutral fill; `q-btn-sm` → size `sm`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card (with `tone="destructive"` for the red label); a leading glyph through `icon`) · `Composer` (`TextField` inside) · `ChatHome` / `EmptyState` (the greeting) · `q-icon-btn` → `IconButton`; `q-icon-actions` → the action row of `UserMessage` / `AssistantMessage`; `q-icon-box` → the leading icon of `ListRow` · `Tile` (`BearTile` for the bear: Welcome, Consent, Home, About; a state's icon square in the drawer and the model sheet) · `ToastCapsule`, placed by `ToastViewport`
-- **Built**: `src/lib/hooks/toastCatalog.ts`
+- **Built**: `src/lib/hooks/systemToasts.ts`
 
 ### System · notifications denied
 - **Key**: `70-system.html#System · notifications denied`
 - **Spec**: Answer notifications turned on after iOS said no (it asks only once): the switch stays off and an info toast offers the way back with Open Settings. Settings is drawn as it is now (centred profile header, static centred title).
 - **Code target**: flow and behaviour boards: `app/_layout.tsx` and the screens they describe
 - **Builds with**: `Button` (`q-btn-primary` → primary, `q-btn-danger` → secondary with `tone="destructive"`: a red label on the neutral fill; `q-btn-sm` → size `sm`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card (with `tone="destructive"` for the red label); a leading glyph through `icon`) · `Section` (its label, grouped card and footer, a string or a node; `isRaised` on a sheet or the drawer) · `ListRow` (disclosure chevron included; `iconTint` draws the tinted leading icon; `renderGlyph` puts a brand mark or the bear in the same tile; `isValueBadge` draws the value as a capsule, Plan) · `ScrollEdgeBlur` (the scroll edge under header and composer; `variant="hard"` is a pushed page's frosted nav band, `variant="fade"` the page-colour wash alone) · `q-icon-btn` → `IconButton`; `q-icon-actions` → the action row of `UserMessage` / `AssistantMessage`; `q-icon-box` → the leading icon of `ListRow` · `Switch` · `SettingsPage`, a pushed Settings page (back orb and a static centred title, capped at accessibility sizes) · `GlassOrb` (glass only on floating controls) · `ToastCapsule`, placed by `ToastViewport`
-- **Built**: `src/lib/hooks/toastCatalog.ts`
+- **Built**: `src/lib/hooks/systemToasts.ts`
 
 ### System · notify ask
 - **Key**: `70-system.html#System · notify ask`
 - **Spec**: The in-context ask, shown once: the first time someone leaves a chat while its reply is still coming (here: New chat during “Cherry blossoms in Kyoto”). Notify Me turns Answer notifications on and raises iOS’s own permission alert; ignoring it (the toast leaves after ~6s) asks nothing again. Settings › Answer notifications holds the switch afterwards.
 - **Code target**: flow and behaviour boards: `app/_layout.tsx` and the screens they describe
 - **Builds with**: `Button` (`q-btn-primary` → primary, `q-btn-danger` → secondary with `tone="destructive"`: a red label on the neutral fill; `q-btn-sm` → size `sm`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card (with `tone="destructive"` for the red label); a leading glyph through `icon`) · `Composer` (`TextField` inside) · `ChatHome` / `EmptyState` (the greeting) · `q-icon-btn` → `IconButton`; `q-icon-actions` → the action row of `UserMessage` / `AssistantMessage`; `q-icon-box` → the leading icon of `ListRow` · `Tile` (`BearTile` for the bear: Welcome, Consent, Home, About; a state's icon square in the drawer and the model sheet) · `ToastCapsule`, placed by `ToastViewport`
-- **Built**: `src/lib/hooks/toastCatalog.ts`
+- **Built**: `src/lib/hooks/systemToasts.ts`
 
 ### System · answer notification
 - **Key**: `70-system.html#System · answer notification`

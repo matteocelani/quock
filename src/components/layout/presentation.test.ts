@@ -29,32 +29,9 @@ describe("choosePresentation", () => {
   });
 
   it.each(['iPad Pro 13" landscape', "Mac window", "iPhone 17 / 18 Pro"])(
-    "keeps sheets and action sheets at the bottom on %s",
+    "keeps sheets at the bottom on %s",
     (name) => {
-      const layout = spec(name);
-      expect(choosePresentation("sheet", layout).style).toBe("sheet");
-      expect(choosePresentation("actions", layout).style).toBe("sheet");
+      expect(choosePresentation("sheet", spec(name)).style).toBe("sheet");
     },
   );
-
-  it("centres alerts in the whole display on iPhone, iPad and Mac", () => {
-    for (const name of ["iPhone 17 / 18 Pro", 'iPad Pro 11" portrait', "Mac window"]) {
-      const layout = spec(name);
-      expect(choosePresentation("alert", layout)).toEqual({
-        style: "alert",
-        area: { x: 0, y: 0, width: layout.window.width, height: layout.window.height },
-      });
-    }
-  });
-
-  it("keeps alerts off the fold: the trailing half of a book, the top of a table", () => {
-    expect(choosePresentation("alert", spec("Duo, open landscape: book"))).toEqual({
-      style: "alert",
-      area: { x: 496, y: 0, width: 391, height: 669 },
-    });
-    expect(choosePresentation("alert", spec("Duo, open portrait: tabletop"))).toEqual({
-      style: "alert",
-      area: { x: 0, y: 0, width: 669, height: 455 },
-    });
-  });
 });

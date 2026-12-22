@@ -11,7 +11,7 @@ import type { SettingsSample } from "@/components/settings/settingsSample";
 import { TextActionEditPage } from "@/components/settings/TextActionEditPage";
 import { TextActionsView } from "@/components/settings/TextActionsView";
 import type { DbMemoryFact } from "@/lib/db/types";
-import { useSettingsStore } from "@/lib/stores/settings.store";
+import { useSettingsStore, type SettingsPrefs } from "@/lib/stores/settings.store";
 import { asFactId } from "@/lib/types/ids";
 
 const KIB = 1024;
@@ -44,15 +44,13 @@ const ROOT: SettingsSample = {
 
 // Sets persisted preferences for the frame and puts the user's own back when it unmounts. A layout effect, so the
 // previous frame's restore (run on its unmount, before this mount) cannot overwrite the patch.
-function useStoreOverride(patch: Partial<ReturnType<typeof useSettingsStore.getState>>): void {
+function useStoreOverride(patch: Partial<SettingsPrefs>): void {
   const [frozen] = useState(patch);
   useLayoutEffect(() => {
-    const state = useSettingsStore.getState() as unknown as Record<string, unknown>;
-    const before: Record<string, unknown> = {};
-    for (const key of Object.keys(frozen)) before[key] = state[key];
-    useSettingsStore.setState(frozen);
+    const { applyPreviewPrefs } = useSettingsStore.getState();
+    const before = applyPreviewPrefs(frozen);
     return (): void => {
-      useSettingsStore.setState(before as Partial<ReturnType<typeof useSettingsStore.getState>>);
+      applyPreviewPrefs(before);
     };
   }, [frozen]);
 }

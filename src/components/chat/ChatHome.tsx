@@ -20,7 +20,7 @@ import { useCloseChatOverlaysOnLeave, useOverlayStore } from "@/lib/stores/overl
 import type { ChatId } from "@/lib/types/ids";
 import { DEFAULT_BOTTOM_INSET } from "@/modules/chat/constants";
 import { useAttachmentDraft } from "@/modules/chat/hooks/useAttachmentDraft";
-import { useBranchParent } from "@/modules/chat/hooks/useBranchParent";
+import { useGetBranchParent } from "@/modules/chat/hooks/useGetBranchParent";
 import { isChatNotFoundError, useChat } from "@/modules/chat/hooks/useChat";
 import { useConversationActions } from "@/modules/chat/hooks/useConversationActions";
 import { useGetMessageExtras } from "@/modules/chat/hooks/useGetMessageExtras";
@@ -96,7 +96,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
     [canWebSearch, closeExcerptIf, deepDive, isForking, isStreaming, webSearch],
   );
   const selectVersion = useSelectVersion(chatId);
-  const branchParent = useBranchParent(chatId, data?.chat.parentChatId ?? null);
+  const branchParent = useGetBranchParent(chatId, data?.chat.parentChatId ?? null);
   const handleOpenParent = useCallback(
     (parentId: ChatId): void => {
       router.replace(`/c/${parentId}`);

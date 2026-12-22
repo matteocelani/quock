@@ -15,4 +15,6 @@ export const floatingHeader = {
   pulseInset: 5,
   pulseWidth: 2,
   pulseRest: 0.28,
+  pulsePeak: 0.6,
+  pulseDuration: 1100,
 } as const;

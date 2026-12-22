@@ -1,5 +1,7 @@
 // Turns a model's reasoning into the named steps the timeline draws. Reasoning with no step names stays plain text.
 
+import { MS_PER_SECOND } from "@/modules/chat/constants";
+
 export interface ThinkingStep {
   title: string;
   // Paragraphs under the title, in order.
@@ -9,7 +11,6 @@ export interface ThinkingStep {
 const BLOCK_BREAK = /\n{2,}/;
 const BOLD_TITLE = /^\*\*([^*\n]+)\*\*:?$/;
 const HEADING_TITLE = /^#{1,6}\s+([^\n]+)$/;
-const MS_PER_SECOND = 1000;
 
 // A title is a block that is only a bold line or one heading line, the two ways models name a step.
 function titleOf(block: string): string | null {

@@ -26,7 +26,6 @@ import {
 } from "@/modules/chat/constants";
 import { UserMessage } from "@/components/chat/UserMessage";
 import { SearchHitHighlight } from "@/components/chat/SearchHitHighlight";
-import { markSearchTerm } from "@/modules/chat/lib/markSearchTerm";
 import { hasTurnReadWeb } from "@/modules/chat/lib/turnReadWeb";
 import type { SearchHitTarget } from "@/modules/chat/types";
 
@@ -130,7 +129,7 @@ function MessageListInner(
       }
       // Tool messages reuse the assistant row in v1 since their content already contains the formatted tool output.
       const aProps: React.ComponentProps<typeof AssistantMessage> = {
-        message: item.id === marked?.messageId ? { ...item, content: markSearchTerm(item.content, marked.query) } : item,
+        message: item,
         isStreaming: isLastAssistantStreaming,
         anchorSpace,
       };
@@ -270,7 +269,7 @@ function MessageListInner(
   // The jump to the latest turn is offered once the user has scrolled; a dev preview of a scrolled-up thread offers it
   // as soon as the thread is longer than the screen.
   const viewportRef = useRef<number>(0);
-  const hasOfferedJumpRef = useRef<boolean>(!previewFlag("offerJump"));
+  const hasOfferedJumpRef = useRef<boolean>(!previewFlag("shouldOfferJump"));
   const offerJumpIfLong = useCallback(
     (contentHeight: number): void => {
       if (hasOfferedJumpRef.current || viewportRef.current === 0) return;

@@ -1,6 +1,5 @@
 import {
   domainOf,
-  mergeSources,
   siteOf,
   sourceChips,
   sourcesFromToolResult,
@@ -50,14 +49,6 @@ describe("sourcesFromToolResult", () => {
   it("ignores unreadable results and other tools", () => {
     expect(sourcesFromToolResult("web_search", "", "Tool web_search failed.")).toEqual([]);
     expect(sourcesFromToolResult("remember_fact", "", "[]")).toEqual([]);
-  });
-});
-
-describe("mergeSources", () => {
-  it("drops a page already read and keeps the first order", () => {
-    const a = { title: "A", url: "https://a.com" };
-    const b = { title: "B", url: "https://b.com" };
-    expect(mergeSources([a], [b, a])).toEqual([a, b]);
   });
 });
 

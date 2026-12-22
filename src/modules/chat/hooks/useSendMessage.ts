@@ -31,22 +31,8 @@ import { useSettingsStore } from "@/lib/stores/settings.store";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { useMarkReplyUnread } from "@/modules/chat/hooks/useMarkReplyUnread";
 import { runStream, type StreamSeed } from "@/modules/chat/lib/streamPipeline";
-import {
-  bumpSidebar,
-  describePageCuts,
-  describePickFailures,
-  gateVisionAttachments,
-  locateAssistantTurn,
-  patchChatCache,
-  pruneAttachmentMap,
-  recordTextTrim,
-  toWireHistory,
-  topNotice,
-  withContinueInstruction,
-  type PageCutCause,
-  type PickFailure,
-  type SendNotice,
-} from "@/modules/chat/lib/sendHelpers";
+import { bumpSidebar, gateVisionAttachments, locateAssistantTurn, patchChatCache, pruneAttachmentMap, recordTextTrim, toWireHistory, withContinueInstruction } from "@/modules/chat/lib/sendHelpers";
+import { describePickFailures, noTextReadNotice, ocrTextNotStoredNotice, pageCutNotice, topNotice, type PageCutCause, type PickFailure, type SendNotice } from "@/modules/chat/lib/sendNotices";
 import { hasUntrustedHistory } from "@/modules/chat/lib/memoryGate";
 import { withMemoryMessage } from "@/modules/chat/lib/memoryPrompt";
 import { chooseTools } from "@/modules/chat/lib/tools";
@@ -447,11 +433,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
                 // The wire is rebuilt from the row, so text that failed to store is text this turn does not carry
                 // either — and for a vision model the pages hide it, so nothing else would report the loss.
                 console.warn("useSendMessage: could not store the OCR text", err);
-                notices.push({
-                  title: `Couldn't keep the text read from ${row.filename}.`,
-                  description: "Attach it again to read it once more.",
-                  tone: "warning",
-                });
+                notices.push(ocrTextNotStoredNotice(row.filename));
               }
             }
             // The pixels are only worth keeping for a model that can see them; otherwise the render was just the means
@@ -464,12 +446,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
                 recognised.length === 0 &&
                 result.pages.length === 0
               ) {
-                notices.push({
-                  title: `Couldn't read any text in ${row.filename}.`,
-                  description:
-                    "Choose a model that sees images, then attach it again.",
-                  tone: "warning",
-                });
+                notices.push(noTextReadNotice(row.filename));
               }
               continue;
             }
@@ -513,11 +490,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
           }
         }
         if (cutCauses.size > 0) {
-          notices.push({
-            title: "Some pages were left out",
-            description: describePageCuts(cutCauses),
-            tone: "warning",
-          });
+          notices.push(pageCutNotice(cutCauses));
         }
         // Fresh array and Map: the first patch handed the previous ones to the cache, and mutating those in place
         // changes a cached snapshot behind React's back, so the memoised rows never notice the pages arriving.

@@ -179,7 +179,7 @@ export function ConfirmDialog({
       accessibilityLiveRegion="polite"
       testID={testID}
     >
-      <Backdrop tone="alert" onPress={onCancel} accessibilityLabel="Dismiss dialog" />
+      <Backdrop variant="alert" onPress={onCancel} accessibilityLabel="Dismiss dialog" />
       <Animated.View
         className="absolute items-center justify-center px-6"
         style={[{ left: alert.x, top: alert.y, width: alert.width }, regionStyle]}

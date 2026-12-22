@@ -71,20 +71,6 @@ export function sourcesFromToolResult(
   return [];
 }
 
-// A page searched and then opened is one source; the first sighting keeps its place in the order.
-export function mergeSources(
-  existing: readonly DbMessageSource[],
-  incoming: readonly DbMessageSource[],
-): DbMessageSource[] {
-  const seen = new Set(existing.map((source) => source.url));
-  const added = incoming.filter((source) => {
-    if (seen.has(source.url)) return false;
-    seen.add(source.url);
-    return true;
-  });
-  return [...existing, ...added];
-}
-
 export interface SourceChips {
   // Up to three distinct sites, in the order they were read.
   domains: string[];

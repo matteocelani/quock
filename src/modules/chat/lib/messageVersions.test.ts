@@ -1,5 +1,4 @@
 import {
-  isKeepableVersion,
   isPagerShown,
   rewriteScope,
   stepVersionIndex,
@@ -48,17 +47,6 @@ describe("stepVersionIndex", () => {
     expect(stepVersionIndex(1, 3, "next")).toBe(2);
     expect(stepVersionIndex(0, 3, "previous")).toBeNull();
     expect(stepVersionIndex(2, 3, "next")).toBeNull();
-  });
-});
-
-describe("isKeepableVersion", () => {
-  it("keeps only a landed, non-empty reply", () => {
-    expect(isKeepableVersion({ status: "complete", content: "hi" })).toBe(true);
-    expect(isKeepableVersion({ status: "complete", content: "" })).toBe(false);
-    expect(isKeepableVersion({ status: "error", content: "hi" })).toBe(false);
-    expect(isKeepableVersion({ status: "interrupted", content: "hi" })).toBe(
-      false,
-    );
   });
 });
 

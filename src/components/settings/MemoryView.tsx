@@ -21,7 +21,7 @@ import { componentLayout } from "@/lib/design/tokens";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import type { AnchorRect } from "@/lib/types/geometry";
 import type { DbMemoryFact } from "@/lib/db/types";
-import { MEMORY_MAX_FACTS } from "@/modules/chat/constants";
+import { MEMORY_MAX_FACTS } from "@/lib/constants/magic-numbers";
 import { useMemoryFacts } from "@/modules/settings/hooks/useMemoryFacts";
 import { formatFactCount } from "@/modules/settings/lib/settingsSummary";
 import { deviceNoun } from "@/lib/device/idiom";

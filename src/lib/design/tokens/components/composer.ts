@@ -1,4 +1,5 @@
 import { iconSize, radius, size, strokeWidth } from "@/lib/design/tokens/foundation";
+import { glassOrb } from "@/lib/design/tokens/components/controls";
 import { typeRamp } from "@/lib/design/tokens/type";
 
 export const composer = {
@@ -68,11 +69,14 @@ export const attachStrip = {
   tileRadius: 16,
   removeSize: 28,
   removeInset: 4,
+  // The remove x paints the glass orb's regular tint without its blur, as the frame draws it.
+  removeFill: { light: glassOrb.tint.light.regular, dark: glassOrb.tint.dark.regular },
   badge: 20,
   sentTile: 64,
   sentRadius: 14,
   ringSize: 40,
   ringStroke: 3,
+  ringTrackOpacity: 0.3,
   fileRowWidth: 200,
   fileIconBox: 40,
   removeHit: size.hitTargetMin,
@@ -80,6 +84,8 @@ export const attachStrip = {
   invalidPhotoWidth: 84,
   invalidBorder: 2,
   badgeInset: 5,
+  // The badge's ring is a halo in the surface colour, so it reads against whatever the tile sits on.
+  badgeHalo: 1.5,
   reasonGap: 5,
   metaGap: 6,
   reason: { padBottom: 10, gap: 6, padLeft: 4, glyph: 15 },

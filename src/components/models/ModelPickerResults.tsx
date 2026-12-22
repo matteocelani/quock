@@ -14,12 +14,13 @@ import { Link } from "@/components/ui/Link";
 import { Stack } from "@/components/ui/Stack";
 import { Text } from "@/components/ui/Text";
 import { componentLayout } from "@/lib/design/tokens";
+import { deviceNoun } from "@/lib/device/idiom";
 import { APPLE_INTELLIGENCE_MODEL, type AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
 import { normalizeModelName } from "@/modules/models/api/models";
-import { appleIntelligenceModel } from "@/modules/models/lib/appleIntelligenceModel";
+import { APPLE_INTELLIGENCE_CLOUD_MODEL } from "@/modules/models/lib/appleIntelligenceModel";
 import { catalogModel, providerOf } from "@/modules/models/lib/catalog";
 import type { CloudEntry, CloudList } from "@/modules/models/lib/cloudList";
-import { DEVICE_NOUN, describeNoMatches, formatModelBytes, splitModelName } from "@/modules/models/lib/localModels";
+import { describeNoMatches, formatModelBytes, splitModelName } from "@/modules/models/lib/localModels";
 
 const MP = componentLayout.modelPicker;
 
@@ -196,13 +197,13 @@ export function SearchResults({
     <>
       {cloudInUse ? <InUseSection entry={cloudInUse} isDefaultMode={isDefaultMode} query={needle} onPick={target.onPick} /> : null}
       {localMatches.length > 0 || hasAppleMatch ? (
-        <Section labelGap={m.sectionGap} label={`On this ${DEVICE_NOUN}`} hasCard={false} testID="model-search-local">
+        <Section labelGap={m.sectionGap} label={`On this ${deviceNoun()}`} hasCard={false} testID="model-search-local">
           <Stack gap={MP.familyCard.gap}>
             {hasAppleMatch ? (
               <AppleIntelligenceCard
                 state={appleState}
                 isSelected={target.activeName === APPLE_INTELLIGENCE_MODEL}
-                onUse={(): void => target.onPick(appleIntelligenceModel)}
+                onUse={(): void => target.onPick(APPLE_INTELLIGENCE_CLOUD_MODEL)}
               />
             ) : null}
             {localMatches.length > 0 ? (

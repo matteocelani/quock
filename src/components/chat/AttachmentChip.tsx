@@ -30,8 +30,6 @@ import { useLayoutMetrics } from "@/lib/device/DeviceProvider";
 const STRIP = componentLayout.attachStrip;
 const FILE = STRIP.fileRow;
 const THUMB_DECODE_SCALE = 2;
-// The badge's ring is a 1.5pt halo in the surface colour, so it reads against whatever the tile sits on.
-const BADGE_HALO = 1.5;
 
 export interface AttachmentChipProps {
   filename: string;
@@ -74,13 +72,13 @@ function AlertBadge({ haloColor }: AlertBadgeProps): React.ReactElement {
   return (
     <View
       className="items-center justify-center rounded-full"
-      style={{ width: size + BADGE_HALO * 2, height: size + BADGE_HALO * 2, backgroundColor: haloColor }}
+      style={{ width: size + STRIP.badgeHalo * 2, height: size + STRIP.badgeHalo * 2, backgroundColor: haloColor }}
     >
       <View
         className="items-center justify-center rounded-full"
         style={{ width: size, height: size, backgroundColor: colors.destructive }}
       >
-        <Text variant="footnote" cap="badge" style={{ color: colors.destructiveForeground, fontWeight: "800" }}>
+        <Text variant="footnote" weight="heavy" cap="badge" style={{ color: colors.destructiveForeground }}>
           !
         </Text>
       </View>
@@ -101,7 +99,7 @@ function RemoveButton({ onPress }: RemoveButtonProps): React.ReactElement {
       style={{
         width: STRIP.removeSize,
         height: STRIP.removeSize,
-        backgroundColor: componentLayout.glassOrb.tint[resolved].regular,
+        backgroundColor: STRIP.removeFill[resolved],
         boxShadow: boxShadow.attachRemove,
       }}
     >
@@ -197,7 +195,7 @@ export function AttachmentChip({
           </View>
         ) : null}
         {isInvalid ? (
-          <View className="absolute" style={{ left: STRIP.badgeInset - BADGE_HALO, bottom: STRIP.badgeInset - BADGE_HALO }}>
+          <View className="absolute" style={{ left: STRIP.badgeInset - STRIP.badgeHalo, bottom: STRIP.badgeInset - STRIP.badgeHalo }}>
             <AlertBadge haloColor={colors.card} />
           </View>
         ) : null}
@@ -247,7 +245,7 @@ export function AttachmentChip({
         >
           <FileIcon size={FILE.glyph} color={colors.labelSecondary} strokeWidth={FILE.glyphStroke} />
           {isInvalid ? (
-            <View className="absolute" style={{ right: -STRIP.badgeInset - BADGE_HALO, bottom: -STRIP.badgeInset - BADGE_HALO }}>
+            <View className="absolute" style={{ right: -STRIP.badgeInset - STRIP.badgeHalo, bottom: -STRIP.badgeInset - STRIP.badgeHalo }}>
               <AlertBadge haloColor={colors.fillTertiary} />
             </View>
           ) : null}

@@ -1,4 +1,4 @@
-import { isLargeTextScale } from "@/lib/hooks/useIsLargeText";
+import { isLargeTextScale } from "@/lib/device/textScale";
 
 describe("isLargeTextScale", () => {
   it("is false at default and large non-accessibility sizes", () => {

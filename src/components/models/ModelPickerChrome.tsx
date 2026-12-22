@@ -15,9 +15,10 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Stack } from "@/components/ui/Stack";
 import { Text } from "@/components/ui/Text";
 import { componentLayout } from "@/lib/design/tokens";
+import { deviceNoun } from "@/lib/device/idiom";
 import type { CloudFilter } from "@/modules/models/lib/cloudList";
 import type { PickerTab } from "@/modules/models/lib/modelPicker";
-import { DEVICE_NOUN, formatModelBytes } from "@/modules/models/lib/localModels";
+import { formatModelBytes } from "@/modules/models/lib/localModels";
 
 const MP = componentLayout.modelPicker;
 
@@ -115,7 +116,7 @@ export function LibraryFilters({ isFitsOnly, onToggleFits, freeBytes }: LibraryF
   const m = useSheetMetrics();
   return (
     <HStack isWrapping justify="between" rowGap={m.filterGap} testID="model-library-filters">
-      <Chip label={`Fits this ${DEVICE_NOUN}`} isOn={isFitsOnly} onPress={onToggleFits} testID="model-library-fits" />
+      <Chip label={`Fits this ${deviceNoun()}`} isOn={isFitsOnly} onPress={onToggleFits} testID="model-library-fits" />
       {freeBytes !== null ? (
         <Text variant="footnote" tone="muted" style={{ paddingRight: MP.freeSpaceInset }}>
           {formatModelBytes(freeBytes)} free

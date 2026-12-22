@@ -1,8 +1,8 @@
 // The words under a download: how far it is, how long it has left, and why it stopped. Pure, so the copy can be tested.
 
+import { deviceNoun } from "@/lib/device/idiom";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 import {
-  DEVICE_NOUN,
   classifyDownloadError,
   downloadPercent,
   formatModelBytes,
@@ -63,7 +63,7 @@ export function describeStoppedDownload(model: string, download: OnDeviceDownloa
     return {
       kind,
       text: storageLine(download.errorMessage),
-      actionLabel: `Open ${DEVICE_NOUN} Storage`,
+      actionLabel: `Open ${deviceNoun()} Storage`,
     };
   }
   if (kind === "damaged") {

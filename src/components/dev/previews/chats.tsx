@@ -296,7 +296,7 @@ const HIT_TURNS: readonly string[] = [
 
 // The frame catches the wash before it fades, so the preview holds it up.
 function HitOpened(): React.ReactElement {
-  usePreviewFlag("holdSearchHit", true);
+  usePreviewFlag("shouldHoldSearchHit", true);
   return (
     <View className="flex-1 bg-background">
       <Page chatId={HIT} state={{ turns: HIT_TURNS }} highlight={{ messageId: asMessageId(4), query: "regex" }} />

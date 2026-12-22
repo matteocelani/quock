@@ -74,9 +74,11 @@ export const emptyState = {
   // The same light reads stronger on black, so Dark draws less.
   auraStrength: { light: 1, dark: 0.8 },
   gap: 20,
+  textGap: 4,
   greetingStyle: { fontSize: 30, lineHeight: 36, letterSpacing: -0.8 },
   maxTopGap: 194,
   fadeGap: 12,
+  centredTopShare: 0.5,
   crowdedTopShare: 0.25,
   // The keyboard or attach panel shrinks the hero.
   compact: { gap: 14, textGap: 2, maxTopGap: 126 },

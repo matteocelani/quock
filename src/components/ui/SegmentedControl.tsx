@@ -14,7 +14,7 @@ import { Pressable } from "@/components/ui/Pressable";
 import { useLensDrag, type LensDragEnd } from "@/components/ui/useLensDrag";
 import { useLensLook } from "@/components/ui/useLensLook";
 import { useHaptics } from "@/lib/hooks/useHaptics";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
+import { useTextScale } from "@/lib/device/textScale";
 import {
   glassPressSpring,
   lensDragSpring,
@@ -59,7 +59,7 @@ export function SegmentedControl<T extends string = string>({
   testID,
   accessibilityLabel,
 }: SegmentedControlProps<T>): React.ReactElement {
-  const isLargeText = useIsLargeText();
+  const isLargeText = useTextScale().isLarge;
   const haptics = useHaptics();
   const height = isLargeText ? SC.ax.height : SC.height;
   const inset = isLargeText ? SC.ax.inset : SC.inset;

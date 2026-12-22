@@ -30,7 +30,7 @@ import { StateView } from "@/components/patterns/StateView";
 import { Sheet } from "@/components/layout/Sheet";
 import { SheetPage } from "@/components/layout/SheetPage";
 import { SearchInput } from "@/components/ui/SearchInput";
-import { componentLayout } from "@/lib/design/tokens";
+import { componentLayout, sheetPrimitive } from "@/lib/design/tokens";
 import { useTextScale } from "@/lib/device/textScale";
 import type { AsyncStatus } from "@/lib/hooks/asyncStatus";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -45,7 +45,6 @@ import {
   type CloudFilter,
   type CloudList,
 } from "@/modules/models/lib/cloudList";
-import { MODEL_PICKER_SHEET_SNAP } from "@/modules/models/constants";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 
 export interface ModelPickerViewProps {
@@ -92,6 +91,8 @@ export interface ModelPickerViewProps {
   library: {
     catalog: readonly OnDeviceModelInfo[];
     isLoading: boolean;
+    error: unknown;
+    onRetry: () => void;
     onRequestDownload: (entry: OnDeviceModelInfo) => void;
     onResume: (model: string) => void;
     // "Fits this iPhone": on (the default), the sizes this device can't run are left out with a line saying which.
@@ -103,18 +104,20 @@ export interface ModelPickerViewProps {
   startsScrolled?: "end" | number;
   // Previews only: the family card whose swipe-to-remove starts open, and a search field focused (keyboard up).
   openSwipeFor?: string;
-  focusesSearch?: boolean;
+  shouldFocusSearch?: boolean;
   dialog: PickerDialog | null;
   onDialogConfirm: () => void;
   onDialogDismiss: () => void;
 }
 
 const MP = componentLayout.modelPicker;
+// Sheet detents are percents of the sheet region.
+const PERCENT = 100;
 
 export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement {
   const { page, tab, query, isDefaultMode, isOnDeviceEnabled, activeName, confirmingName, cloud, local, dialog } = props;
   const colors = useThemeColors();
-  const { insets } = useDevice();
+  const { insets, regions } = useDevice();
   const m = useSheetMetrics();
   const { isLarge } = useTextScale();
   const chipMenu = useChipMenu();
@@ -210,6 +213,8 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
       <OnDeviceLibrary
         catalog={props.library.catalog}
         isLoading={props.library.isLoading}
+        error={props.library.error}
+        onRetry={props.library.onRetry}
         installedNames={new Set(local.installed.map((i) => i.name))}
         downloads={local.downloads}
         query={props.libraryQuery}
@@ -236,7 +241,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
       query={query}
       onQueryChange={props.onQueryChange}
       isSearchDisabled={isCloudShown && isCloudBlocked && !isSearching}
-      shouldFocusSearch={props.focusesSearch === true}
+      shouldFocusSearch={props.shouldFocusSearch === true}
       hasFilters={(tab === "cloud" || isSearching || !isOnDeviceEnabled) && !isCloudBlocked}
       filters={cloud.filters}
       counts={filterCounts(cloud.list.all)}
@@ -248,7 +253,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
     <Sheet
       isOpen={props.isOpen}
       onClose={props.onClose}
-      snapPoints={[MODEL_PICKER_SHEET_SNAP]}
+      snapPoints={[((regions.sheet.height - MP.sheetTopGap - sheetPrimitive.insetMargin) / regions.sheet.height) * PERCENT]}
       kind="picker"
       hasBottomInset={false}
       isScrimBlurred={false}
@@ -274,7 +279,8 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
             {isLarge ? null : controls}
           </>
         }
-        contentStyle={{ paddingBottom: isCentredState ? insets.bottom : MP.listPadBottom, gap: m.listGap, flexGrow: 1 }}
+        contentStyle={{ paddingBottom: isCentredState ? insets.bottom : MP.listPadBottom, gap: m.listGap }}
+        contentClassName="grow"
         fadeColor={colors.surfaceRaised}
         {...(props.startsScrolled !== undefined ? { startsScrolled: props.startsScrolled } : {})}
         testID="model-scroll"

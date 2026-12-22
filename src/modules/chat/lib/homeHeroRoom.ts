@@ -36,6 +36,6 @@ export function homeHeroRoom({
 }: HomeHeroRoomInput): HeroRoom {
   const visibleBottom = composerHeight + composerKeyboardLift(keyboardHeight, safeBottom);
   const layout = componentLayout.emptyState;
-  const topShare = isCrowded ? layout.crowdedTopShare : 0.5;
+  const topShare = isCrowded ? layout.crowdedTopShare : layout.centredTopShare;
   return { top, bottom: visibleBottom - fieldGrowth, visibleBottom, topShare };
 }

@@ -1,15 +1,16 @@
 // Toast queue as a volatile Zustand store. Replaces the previous `<ToastProvider>` Context wiring — the app root (`_layout.tsx`) reads the queue and hands it to the window's OverlayHost, and call sites push via `useToast()`. Auto-dismiss timers live in a module-level Map so they survive React tree changes but never leak across stores.
 
 import { create } from "zustand";
-import {
-  TOAST_DEFAULT_DURATION_MS,
-  TOAST_ERROR_DURATION_MS,
-  TOAST_INFO_DURATION_MS,
-  TOAST_UNDO_DURATION_MS,
-} from "@/lib/constants/magic-numbers";
+import { TOAST_UNDO_DURATION_MS } from "@/lib/constants/magic-numbers";
 import type { ToastAction, ToastGlyph, ToastHaptic, ToastItem, ToastTone } from "@/lib/types/toast";
 
 export type { ToastAction, ToastGlyph, ToastHaptic, ToastItem, ToastTone };
+
+// A failure takes longer to read than a confirmation: it names a file, says what went wrong, and often asks for a
+// decision. Three seconds is enough to notice a success and not enough to finish reading an error.
+const TOAST_DEFAULT_DURATION_MS = 3000;
+const TOAST_INFO_DURATION_MS = 4000;
+const TOAST_ERROR_DURATION_MS = 6000;
 
 export interface ToastOptions {
   title: string;
@@ -28,9 +29,6 @@ export function hapticFor(tone: ToastTone, haptic?: ToastHaptic): ToastHaptic | 
   if (tone === "warning") return "warning";
   return null;
 }
-
-// A failure takes longer to read than a confirmation: it names a file, says what went wrong, and often asks for a
-// decision. Three seconds is enough to notice a success and not enough to finish reading an error.
 
 export function defaultDurationFor(tone: ToastTone, hasAction = false): number {
   if (tone === "error" || tone === "warning") return TOAST_ERROR_DURATION_MS;

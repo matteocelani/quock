@@ -160,6 +160,8 @@ function FirstRunPicker(): React.ReactElement {
       library={{
         catalog: [],
         isLoading: false,
+        error: null,
+        onRetry: noop,
         onRequestDownload: noop,
         onResume: noop,
       }}

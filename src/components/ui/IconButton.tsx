@@ -8,7 +8,7 @@ import { View } from "react-native";
 import { Icon, type IconSizeStep, type IconStroke } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
 import type { Size, Tone } from "@/components/ui/vocabulary";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
+import { useTextScale } from "@/lib/device/textScale";
 import { componentLayout, iconSize as iconSizes, motion, size as designSize } from "@/lib/design/tokens";
 
 const CIRCLE = componentLayout.iconButton.circle;
@@ -37,7 +37,7 @@ export interface IconButtonProps {
 export function useIconCircleSize(size: Size = "sm"): number {
   const tier = CIRCLE[size];
   const ax: { size?: number } = tier.ax;
-  return useIsLargeText() ? (ax.size ?? tier.size) : tier.size;
+  return useTextScale().isLarge ? (ax.size ?? tier.size) : tier.size;
 }
 
 export function IconButton({

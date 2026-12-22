@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import type { CloudModel, ModelDetails } from "@/modules/models/api/models";
 import { useListModelDetails } from "@/modules/models/hooks/useModelDetails";
 
-export function useModelDetailsForPicker(
+export function useListPickerModelDetails(
   models: readonly CloudModel[],
   isOpen: boolean,
 ): ReadonlyMap<string, ModelDetails> {

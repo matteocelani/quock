@@ -13,20 +13,18 @@ import ServerOff from "lucide-react-native/icons/server-off";
 import ShieldCheck from "lucide-react-native/icons/shield-check";
 import ShieldOff from "lucide-react-native/icons/shield-off";
 import Smartphone from "lucide-react-native/icons/smartphone";
-import { type LucideIcon } from "lucide-react-native";
 import type { SettingsSample } from "@/components/settings/settingsSample";
 import { SettingsPage } from "@/components/settings/SettingsPage";
 import { Button } from "@/components/ui/Button";
 import { HStack } from "@/components/ui/HStack";
-import { Icon } from "@/components/ui/Icon";
+import { HueTile } from "@/components/ui/HueTile";
 import { Text } from "@/components/ui/Text";
 import { ConfirmDialog } from "@/components/patterns/ConfirmDialog";
 import { Row } from "@/components/patterns/Row";
 import { Section } from "@/components/patterns/Section";
 import { OLLAMA_LINKS } from "@/lib/api/config";
-import { withAlpha } from "@/lib/design/color";
-import { componentLayout, opacity } from "@/lib/design/tokens";
-import { linkFailedToast } from "@/lib/hooks/toastCatalog";
+import { componentLayout } from "@/lib/design/tokens";
+import { linkFailedToast } from "@/lib/hooks/systemToasts";
 import { useToast } from "@/lib/hooks/useToast";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -37,25 +35,6 @@ import { formatAgreedOn } from "@/modules/settings/lib/aiData";
 import { deviceNoun } from "@/lib/device/idiom";
 
 const STATUS = componentLayout.aiDataStatus;
-
-interface WashedIconProps {
-  icon: LucideIcon;
-  color: string;
-  box: number;
-  radius: number;
-  glyph: number;
-}
-// The status tile: the row tile's hue wash (Row iconTint) at the 44pt header size.
-function WashedIcon({ icon, color, box, radius, glyph }: WashedIconProps): React.ReactElement {
-  return (
-    <View
-      className="items-center justify-center"
-      style={{ width: box, height: box, borderRadius: radius, backgroundColor: withAlpha(color, opacity.hueWash) }}
-    >
-      <Icon icon={icon} size={glyph} color={color} />
-    </View>
-  );
-}
 
 export interface AiDataViewProps {
   sample?: SettingsSample;
@@ -101,7 +80,8 @@ export function AiDataView({ sample }: AiDataViewProps): React.ReactElement {
     >
       <Section>
         <HStack gap={14} style={{ paddingVertical: STATUS.padY, paddingHorizontal: componentLayout.listSection.insetX }}>
-          <WashedIcon
+          {/* The status tile: the row tile's hue wash (Row iconTint) at the 44pt header size. */}
+          <HueTile
             icon={isSharing ? ShieldCheck : ShieldOff}
             color={isSharing ? colors.green : colors.labelSecondary}
             box={STATUS.tile}

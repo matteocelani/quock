@@ -10,7 +10,7 @@ import {
   setDropRegion,
   setPasteActive,
   type IntakeImage,
-} from "@/lib/composerIntake/composerIntake";
+} from "@/modules/chat/lib/composerIntake";
 import { useToast } from "@/lib/hooks/useToast";
 import { attachLimitToast } from "@/lib/hooks/toastCatalog";
 import { buildAttachment } from "@/modules/chat/lib/attachmentDraft";

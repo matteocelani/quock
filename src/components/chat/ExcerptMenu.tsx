@@ -214,7 +214,7 @@ export const ExcerptMenu = React.memo(function ExcerptMenu({
     >
       {/* Kit ships a "Context Menu - Dimming Overlay", and iOS lifts the pressed content above it — so the dim and its
           blur stop at the excerpt, which stays sharp and unshaded. The whole surface is the dismiss target. */}
-      <Backdrop tone="clear" progress={progress} onPress={close} accessibilityLabel="Dismiss">
+      <Backdrop variant="clear" progress={progress} onPress={close} accessibilityLabel="Dismiss">
         {isIOS() ? (
           <MaskedView
             pointerEvents="none"

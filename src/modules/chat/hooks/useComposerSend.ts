@@ -2,7 +2,7 @@
 // double-send gate, the send queued behind a photo still being prepared, and the hardware keyboard's stop.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { onKeyCommand } from "@/lib/composerIntake/composerIntake";
+import { onKeyCommand } from "@/modules/chat/lib/composerIntake";
 import { sendFailedToast } from "@/lib/hooks/toastCatalog";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useToast } from "@/lib/hooks/useToast";

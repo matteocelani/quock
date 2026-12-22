@@ -3,20 +3,20 @@
 
 export interface PreviewFlags {
   // An iPhone that runs on-device models; null asks the native module.
-  onDeviceSupport: boolean | null;
+  hasOnDeviceSupport: boolean | null;
   // A thread drawn scrolled up, so the jump to the latest turn shows without a drag.
-  offerJump: boolean;
+  shouldOfferJump: boolean;
   // The search-hit wash stays up instead of fading.
-  holdSearchHit: boolean;
+  shouldHoldSearchHit: boolean;
   // A fallback user bubble opens its menu as it lays out.
-  openMessageMenu: boolean;
+  shouldOpenMessageMenu: boolean;
 }
 
 const DEFAULTS: Readonly<PreviewFlags> = {
-  onDeviceSupport: null,
-  offerJump: false,
-  holdSearchHit: false,
-  openMessageMenu: false,
+  hasOnDeviceSupport: null,
+  shouldOfferJump: false,
+  shouldHoldSearchHit: false,
+  shouldOpenMessageMenu: false,
 };
 
 let flags: PreviewFlags = { ...DEFAULTS };

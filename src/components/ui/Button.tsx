@@ -12,7 +12,7 @@ import Animated, {
 import { Pressable } from "@/components/ui/Pressable";
 import { Spinner } from "@/components/ui/Spinner";
 import type { Size, Tone } from "@/components/ui/vocabulary";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
+import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { baseAnimationDurationMs, springEasing } from "@/lib/design/motion";
 import { componentLayout, motion, opacity, strokeWidth, timingsNamed } from "@/lib/design/tokens";
@@ -91,7 +91,7 @@ export function Button({
   maxFontSizeMultiplier,
 }: ButtonProps): React.ReactElement {
   const colors = useThemeColors();
-  const isLargeText = useIsLargeText();
+  const isLargeText = useTextScale().isLarge;
   // Loading implies non-interactive to prevent double-fires during async work.
   const isDisabled = isDisabledProp || isLoading;
   const isLabelledLoading = isLoading && loadingLabel !== undefined;

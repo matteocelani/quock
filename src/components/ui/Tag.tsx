@@ -3,7 +3,7 @@
 
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
+import { useTextScale } from "@/lib/device/textScale";
 import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
@@ -16,7 +16,7 @@ export interface TagProps {
 
 export function Tag({ label, variant = "fill" }: TagProps): React.ReactElement {
   const colors = useThemeColors();
-  const layout = useIsLargeText() ? componentLayout.tag.ax : componentLayout.tag;
+  const layout = useTextScale().isLarge ? componentLayout.tag.ax : componentLayout.tag;
   const isOutline = variant === "outline";
   return (
     <View

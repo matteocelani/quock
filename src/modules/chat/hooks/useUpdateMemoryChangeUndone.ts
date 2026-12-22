@@ -7,11 +7,11 @@ import {
 } from "@tanstack/react-query";
 import { useDb } from "@/lib/contexts/DbContext";
 import type { DbMemoryChange } from "@/lib/db/types";
-import { asFactId, type ChatId } from "@/lib/types/ids";
+import type { ChatId } from "@/lib/types/ids";
 import { queryKeys } from "@/lib/hooks/queryKeys";
-import { MEMORY_MAX_FACTS } from "@/modules/chat/constants";
+import { MEMORY_MAX_FACTS } from "@/lib/constants/magic-numbers";
 
-export function useUndoMemoryChange(
+export function useUpdateMemoryChangeUndone(
   chatId: ChatId,
 ): UseMutationResult<void, Error, DbMemoryChange> {
   const { memory, extras } = useDb();
@@ -19,7 +19,7 @@ export function useUndoMemoryChange(
   return useMutation<void, Error, DbMemoryChange>({
     mutationFn: async (change): Promise<void> => {
       if (change.kind === "saved") {
-        if (change.factId !== null) await memory.remove(asFactId(change.factId));
+        if (change.factId !== null) await memory.remove(change.factId);
       } else {
         await memory.add(change.content, MEMORY_MAX_FACTS);
       }
@@ -29,7 +29,7 @@ export function useUndoMemoryChange(
       queryClient
         .invalidateQueries({ queryKey: queryKeys.messageExtras(chatId) })
         .catch((err: unknown) => {
-          console.warn("useUndoMemoryChange: refresh failed", err);
+          console.warn("useUpdateMemoryChangeUndone: refresh failed", err);
         });
     },
   });

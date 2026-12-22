@@ -8,7 +8,8 @@ import { asChatId } from "@/lib/types/ids";
 import type { CloudModel } from "@/modules/models/api/models";
 import { SHEET_CLOSE_DELAY_MS } from "@/modules/models/constants";
 import type { OnDeviceModelReady } from "@/modules/models/hooks/useCreateOnDeviceModel";
-import { useModelPicker, type UseModelPickerOptions } from "@/modules/models/hooks/useModelPicker";
+import { useModelPicker } from "@/modules/models/hooks/useModelPicker";
+import type { UseModelPickerOptions } from "@/modules/models/types";
 
 const CLOUD: CloudModel = { name: "glm-5.3" };
 const LOCAL: CloudModel = { name: "qwen3:4b", isOnDevice: true, bytes: 2_500_000_000 };
@@ -48,7 +49,7 @@ jest.mock("@/modules/models/hooks/useCreateOnDeviceModel", () => ({
 }));
 jest.mock("@/modules/models/hooks/useDeleteOnDeviceModel", () => ({ useDeleteOnDeviceModel: (): object => ({ remove: jest.fn() }) }));
 jest.mock("@/modules/models/hooks/useFreeDiskSpace", () => ({ useFreeDiskSpace: (): null => null }));
-jest.mock("@/modules/models/hooks/useModelDetailsForPicker", () => ({ useModelDetailsForPicker: (): Map<string, never> => new Map<string, never>() }));
+jest.mock("@/modules/models/hooks/useListPickerModelDetails", () => ({ useListPickerModelDetails: (): Map<string, never> => new Map<string, never>() }));
 jest.mock("@/modules/models/hooks/useOnDeviceModels", () => ({
   useListOnDeviceCatalog: (): object => ({ data: [], isLoading: false }),
 }));

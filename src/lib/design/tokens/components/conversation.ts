@@ -1,4 +1,4 @@
-import { iconSize } from "@/lib/design/tokens/foundation";
+import { iconSize, space, strokeWidth } from "@/lib/design/tokens/foundation";
 
 export const thread = {
   topGap: 12,
@@ -88,6 +88,13 @@ export const thinkingSteps = {
   bodyLineHeight: 19,
   rise: 8,
   stagger: 40,
+  titleGap: 6,
+  // The open body starts under the pill and ends above the answer.
+  openTop: 12,
+  openBottom: 4,
+  checkIcon: iconSize.xs,
+  checkStroke: 2.8,
+  chevron: 13,
 } as const;
 
 // Plain reasoning sits under a hairline that starts below the brain.
@@ -96,6 +103,7 @@ export const reasoningRule = {
   paddingLeft: 13,
   // drawn off the space scale
   paragraphGap: 9,
+  padY: 2,
 } as const;
 
 export const codeBlock = {
@@ -122,6 +130,9 @@ export const codeBlock = {
 } as const;
 
 export const markdownQuote = { barWidth: 3, gap: 12 } as const;
+
+// The gaps stay literal steps of the space scale, because HStack's `gap` takes only those.
+export const markdownList = { dotSize: 5, dotTop: 10, dotGap: 10, numberGap: 6 } as const;
 
 // The frame's 0.5pt rules read lighter than the 1px hairline.
 export const markdownTable = {
@@ -151,3 +162,15 @@ export const searchHit = {
   contextAbove: 142,
 } as const;
 
+// The quiet line under a reply that saved or forgot a fact.
+export const memoryNote = { minHeight: 24, linkGap: space[6] } as const;
+
+export const sourcesRow = { gap: 6 } as const;
+
+// The site tile (.q-logo-md) is larger than a settings icon tile.
+export const sourcesSheet = {
+  logoSize: 36,
+  logoRadius: 11,
+  logoStroke: strokeWidth.row,
+  listPadBottom: 34,
+} as const;

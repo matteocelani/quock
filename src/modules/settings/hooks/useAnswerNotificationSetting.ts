@@ -3,7 +3,8 @@
 import { useCallback, useEffect } from "react";
 import { AppState } from "react-native";
 import { useToast } from "@/lib/hooks/useToast";
-import { notificationsDeniedToast, notifyFailedToast } from "@/lib/hooks/toastCatalog";
+import { notifyFailedToast } from "@/lib/hooks/toastCatalog";
+import { notificationsDeniedToast } from "@/lib/hooks/systemToasts";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import {
   hasAnswerNotificationPermission,

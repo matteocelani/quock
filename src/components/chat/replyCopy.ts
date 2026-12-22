@@ -1,10 +1,8 @@
 // Pure copy for the assistant row: failure notices, live tool status and the thinking pill label.
 
 import type { MessageErrorCode } from "@/lib/db/types";
+import { MS_PER_SECOND, SECONDS_PER_MINUTE } from "@/modules/chat/constants";
 import { siteOf } from "@/modules/chat/lib/sources";
-
-const SECONDS_PER_MINUTE = 60;
-const MS_PER_SECOND = 1000;
 
 export type ReplyNoticeIcon =
   | "wifi-off"

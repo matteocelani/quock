@@ -8,7 +8,7 @@ import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import type { ChatId, MessageId } from "@/lib/types/ids";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
-import type { BranchParent } from "@/modules/chat/hooks/useBranchParent";
+import type { BranchParent } from "@/modules/chat/hooks/useGetBranchParent";
 import type { CloudModel } from "@/modules/models/api/models";
 import {
   COMPLETION_CAPABILITY,

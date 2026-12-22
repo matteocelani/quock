@@ -119,15 +119,12 @@ const HEADING_TEXT: Record<1 | 2 | 3 | 4 | 5 | 6, Pick<TextProps, "variant" | "w
 
 // A wide table gives each column a readable min width and scrolls sideways; one that already fits fills the width instead.
 const TABLE_MIN_COLUMN_WIDTH = 112;
-const LIST_DOT_SIZE = 5;
-const LIST_DOT_TOP = 10;
-const LIST_DOT_GAP = 10;
-const LIST_NUMBER_GAP = 6;
+const LIST = componentLayout.markdownList;
 // Derived from the native marker columns, so the React fallback and the iOS text view indent list text alike.
-const LIST_DOT_LEFT = nativeText.styles.bullet.markerWidth - LIST_DOT_SIZE - LIST_DOT_GAP;
-const LIST_NUMBER_WIDTH = nativeText.styles.ordered.markerWidth - LIST_NUMBER_GAP;
+const LIST_DOT_LEFT = nativeText.styles.bullet.markerWidth - LIST.dotSize - LIST.dotGap;
+const LIST_NUMBER_WIDTH = nativeText.styles.ordered.markerWidth - LIST.numberGap;
 // A list that reaches "10." takes the native wide column on every item, so the text stays aligned.
-const LIST_NUMBER_WIDTH_WIDE = nativeText.styles.orderedWide.markerWidth - LIST_NUMBER_GAP;
+const LIST_NUMBER_WIDTH_WIDE = nativeText.styles.orderedWide.markerWidth - LIST.numberGap;
 // Set once per reply, since a loose list parses as one list per item and every item has to share the column.
 const WideMarkerContext = React.createContext<boolean>(false);
 
@@ -170,14 +167,14 @@ function ListItem({
 }: ListItemProps): React.ReactElement {
   const isWide = React.useContext(WideMarkerContext);
   return (
-    <HStack gap={marker === null ? LIST_DOT_GAP : LIST_NUMBER_GAP} align="stretch">
+    <HStack gap={marker === null ? LIST.dotGap : LIST.numberGap} align="stretch">
       {marker === null ? (
         <View
           className="rounded-full bg-label-secondary"
           style={{
-            width: LIST_DOT_SIZE,
-            height: LIST_DOT_SIZE,
-            marginTop: LIST_DOT_TOP,
+            width: LIST.dotSize,
+            height: LIST.dotSize,
+            marginTop: LIST.dotTop,
             marginLeft: LIST_DOT_LEFT,
           }}
         />

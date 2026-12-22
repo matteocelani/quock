@@ -86,13 +86,10 @@ export function installedSizeEstimate(downloadBytes: number, isCompacted: boolea
   return isCompacted ? Math.round(downloadBytes * INSTALL_RATIO) : downloadBytes;
 }
 
-// How the device is called in the copy: iPhone or iPad, as the iPhone and iPad frames say; an Android build says phone.
-export const DEVICE_NOUN = deviceNoun();
-
 // What the picker says when a search or the filters leave nothing: names the cause, so the user knows what to undo.
 export function describeNoMatches(query: string, filterLabels: readonly string[], isEverywhere: boolean): string {
   const needle = query.trim();
-  if (isEverywhere) return `Nothing on this ${DEVICE_NOUN} or on Ollama Cloud\nis named “${needle}”.`;
+  if (isEverywhere) return `Nothing on this ${deviceNoun()} or on Ollama Cloud\nis named “${needle}”.`;
   const filters = filterLabels.join(" and ");
   if (needle && filters) return `No model named “${needle}”\nmatches ${filters}.`;
   if (needle) return `No model is named “${needle}”.`;

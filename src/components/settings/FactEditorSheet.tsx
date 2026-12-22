@@ -15,7 +15,7 @@ import { SheetHeader } from "@/components/layout/SheetHeader";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout } from "@/lib/design/tokens";
 import { textScaleCap } from "@/lib/design/tokens/foundation";
-import { MEMORY_FACT_MAX_CHARS } from "@/modules/chat/constants";
+import { MEMORY_FACT_MAX_CHARS } from "@/lib/constants/magic-numbers";
 
 const F = componentLayout.factSheet;
 

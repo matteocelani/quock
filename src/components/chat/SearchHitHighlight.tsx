@@ -17,7 +17,7 @@ export interface SearchHitHighlightProps {
 export function SearchHitHighlight({ children, variant = "row" }: SearchHitHighlightProps): React.ReactElement {
   const wash = useSharedValue(1);
   useEffect(() => {
-    if (previewFlag("holdSearchHit")) return;
+    if (previewFlag("shouldHoldSearchHit")) return;
     wash.value = withDelay(
       SEARCH_HIT_HIGHLIGHT_HOLD_MS,
       withTiming(0, { duration: timingsNamed.searchHitFade, easing: Easing.out(Easing.quad) }),

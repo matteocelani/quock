@@ -2,15 +2,13 @@
 // sheet's own page, tab, searches and alert. Returns plain data and callbacks shaped as `ModelPickerView` takes them.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { toAsyncStatus, type AsyncStatus } from "@/lib/hooks/asyncStatus";
+import { toAsyncStatus } from "@/lib/hooks/asyncStatus";
 import { modelReadyToast } from "@/lib/hooks/toastCatalog";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useToast } from "@/lib/hooks/useToast";
 import { canPauseOnDevicePull, isOnDeviceSupported, type OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
-import type { AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
 import { useOverlayStore, useOverlayStoreApi } from "@/lib/stores/overlay.store";
 import { timingsNamed } from "@/lib/design/tokens";
-import type { ChatId } from "@/lib/types/ids";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { useStartSignIn } from "@/modules/auth/hooks/useStartSignIn";
 import type { CloudModel } from "@/modules/models/api/models";
@@ -22,11 +20,11 @@ import { useCloudModels } from "@/modules/models/hooks/useCloudModels";
 import { type OnDeviceModelReady, useCreateOnDeviceModel } from "@/modules/models/hooks/useCreateOnDeviceModel";
 import { useDeleteOnDeviceModel } from "@/modules/models/hooks/useDeleteOnDeviceModel";
 import { useFreeDiskSpace } from "@/modules/models/hooks/useFreeDiskSpace";
-import { useModelDetailsForPicker } from "@/modules/models/hooks/useModelDetailsForPicker";
+import { useListPickerModelDetails } from "@/modules/models/hooks/useListPickerModelDetails";
 import { useListOnDeviceCatalog } from "@/modules/models/hooks/useOnDeviceModels";
 import { useRetryWhenSpaceFrees } from "@/modules/models/hooks/useRetryWhenSpaceFrees";
 import { useSelectedModel } from "@/modules/models/hooks/useSelectedModel";
-import { buildCloudList, type CloudFilter, type CloudList } from "@/modules/models/lib/cloudList";
+import { buildCloudList, type CloudFilter } from "@/modules/models/lib/cloudList";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
 import { formatModelBytes } from "@/modules/models/lib/localModels";
 import {
@@ -40,73 +38,9 @@ import {
   type PickerPage,
   type PickerTab,
 } from "@/modules/models/lib/modelPicker";
-import { useOnDeviceDownloadsStore, type OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
+import { useOnDeviceDownloadsStore } from "@/modules/models/stores/onDeviceDownloads.store";
 import { useOnDevicePreparingStore } from "@/modules/models/stores/onDevicePreparing.store";
-
-export interface UseModelPickerOptions {
-  // The open chat, pinned to in "current" mode; null while one is being created, when a pick moves the default.
-  chatId: ChatId | null;
-  isOpen: boolean;
-  onClose: () => void;
-  // Pins a model that finished downloading to the chat on screen (a toast's Use); the chat module owns that write.
-  onUseReadyModel: (model: string) => void;
-}
-
-export interface UseModelPickerResult {
-  page: PickerPage;
-  onPageChange: (page: PickerPage) => void;
-  isDefaultMode: boolean;
-  tab: PickerTab;
-  onTabChange: (tab: PickerTab) => void;
-  query: string;
-  onQueryChange: (query: string) => void;
-  libraryQuery: string;
-  onLibraryQueryChange: (query: string) => void;
-  isOnDeviceEnabled: boolean;
-  activeName: string | undefined;
-  confirmingName: string | null;
-  cloud: {
-    isSignedIn: boolean;
-    status: AsyncStatus;
-    error: Error | null;
-    list: CloudList;
-    filters: readonly CloudFilter[];
-    onToggleFilter: (filter: CloudFilter) => void;
-    onClearFilters: () => void;
-    onRetry: () => void;
-    onSignIn: () => void;
-  };
-  onPickCloud: (model: CloudModel) => void;
-  local: {
-    installed: readonly CloudModel[];
-    downloads: ReadonlyMap<string, OnDeviceDownload>;
-    preparingName: string | null;
-    removedName: string | null;
-    freeBytes: number | null;
-    retryable: ReadonlySet<string>;
-    appleState: AppleIntelligenceState;
-    actions: {
-      onUse: (model: CloudModel) => void;
-      onSetDefault: (model: CloudModel) => void;
-      onRemove: (models: readonly CloudModel[]) => void;
-      onResume: (model: string) => void;
-      onPause: (model: string) => void;
-      onCancelDownload: (model: string) => void;
-      canPause: boolean;
-    };
-  };
-  library: {
-    catalog: readonly OnDeviceModelInfo[];
-    isLoading: boolean;
-    onRequestDownload: (entry: OnDeviceModelInfo) => void;
-    onResume: (model: string) => void;
-    isFitsOnly: boolean;
-    onToggleFits: () => void;
-  };
-  dialog: PickerDialog | null;
-  onDialogConfirm: () => void;
-  onDialogDismiss: () => void;
-}
+import type { UseModelPickerOptions, UseModelPickerResult } from "@/modules/models/types";
 
 // The model in use as it stood when a pick landed (undefined: none was).
 interface HeldInUse {
@@ -173,7 +107,7 @@ export function useModelPicker({ chatId, isOpen, onClose, onUseReadyModel }: Use
   const { cloud: cloudModels, local: localModels } = useMemo(() => partitionModels(modelsQuery.data ?? []), [modelsQuery.data]);
   // Asked for only while open: the sheet is mounted for the whole session, so an unconditional list would fire one
   // `/api/show` per model at launch for nobody.
-  const details = useModelDetailsForPicker(cloudModels, isOpen);
+  const details = useListPickerModelDetails(cloudModels, isOpen);
   const inUseName = heldInUse === null ? activeModel?.name : heldInUse.name;
   const list = useMemo(
     () => buildCloudList({ models: cloudModels, details, filters, query, inUseName }),
@@ -288,6 +222,8 @@ export function useModelPicker({ chatId, isOpen, onClose, onUseReadyModel }: Use
     library: {
       catalog: catalogQuery.data ?? [],
       isLoading: catalogQuery.isLoading,
+      error: catalogQuery.error,
+      onRetry: (): void => void catalogQuery.refetch(),
       onRequestDownload,
       onResume: resume,
       isFitsOnly,

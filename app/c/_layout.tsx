@@ -12,7 +12,7 @@ import { useDevice } from "@/lib/device/DeviceProvider";
 import { isSidebarBeside } from "@/lib/device/resolveLayout";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { useIsSidebarOver, useShellStore } from "@/lib/stores/shell.store";
-import { onKeyCommand } from "@/lib/composerIntake/composerIntake";
+import { onKeyCommand } from "@/modules/chat/lib/composerIntake";
 import { useChatCommands } from "@/modules/chat/hooks/useChatCommands";
 import { asChatId, type ChatId } from "@/lib/types/ids";
 import {

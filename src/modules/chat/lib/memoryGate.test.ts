@@ -1,13 +1,12 @@
 import type { DbMemoryFact } from "@/lib/db/types";
+import { MEMORY_SECRET_MIN_TOKEN_CHARS } from "@/lib/constants/magic-numbers";
 import { asFactId } from "@/lib/types/ids";
-import { MEMORY_SECRET_MIN_TOKEN_CHARS } from "@/modules/chat/constants";
 import {
   checkForget,
   checkRemember,
   hasUntrustedHistory,
   MEMORY_REPLIES,
   type MemoryTurnState,
-  normalizeFactKey,
 } from "@/modules/chat/lib/memoryGate";
 
 function fact(id: number, content: string, createdAt = id): DbMemoryFact {
@@ -113,20 +112,6 @@ describe("checkRemember", () => {
       isAccepted: false,
       reply: MEMORY_REPLIES.duplicate(asFactId(7)),
     });
-  });
-});
-
-describe("normalizeFactKey", () => {
-  it("folds width, case and a closing full stop", () => {
-    expect(normalizeFactKey("Ｐrefers metric units！")).toBe(
-      "prefers metric units",
-    );
-  });
-
-  it("keeps facts that differ in meaning apart", () => {
-    expect(normalizeFactKey("Lives in Milan")).not.toBe(
-      normalizeFactKey("Lived in Milan"),
-    );
   });
 });
 

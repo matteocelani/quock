@@ -3,7 +3,6 @@
 
 import React, { useContext, type ReactNode } from "react";
 import { View } from "react-native";
-import clsx from "clsx";
 import { type LucideIcon } from "lucide-react-native";
 import ArrowUpRight from "lucide-react-native/icons/arrow-up-right";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
@@ -12,20 +11,17 @@ import { RowFrame } from "@/components/patterns/RowFrame";
 import type { RowFrameSize } from "@/components/patterns/rowFrameMetrics";
 import { RowSeparatorContext } from "@/components/patterns/Section";
 import { HStack } from "@/components/ui/HStack";
+import { HueTile } from "@/components/ui/HueTile";
 import { Icon } from "@/components/ui/Icon";
 import { Text, type TextCap, type TextVariant, type TextWeight } from "@/components/ui/Text";
 import type { Tone } from "@/components/ui/vocabulary";
 import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { withAlpha } from "@/lib/design/color";
-import { componentLayout, opacity } from "@/lib/design/tokens";
+import { componentLayout } from "@/lib/design/tokens";
 
 // `muted` is an unavailable row that stays to give its reason: the title steps down to secondary.
 export type ListRowTone = Tone;
 export type ListRowAccessory = "chevron" | "updown" | "external" | "none";
-
-const ROW_ICON_SIZE = 17;
-const ROW_ICON_SIZE_LARGE = 23;
 
 export interface ListRowProps {
   // Lucide icon in the soft tile. Use `leading` for a brand glyph or a custom tile.
@@ -105,7 +101,7 @@ function ListRowImpl({
   const hasSeparator = useContext(RowSeparatorContext);
   const tile = isLargeText ? ax.iconTile : layout.iconTile;
   const tileRadius = isLargeText ? ax.iconTileRadius : layout.iconTileRadius;
-  const glyphScale = isLargeText ? ROW_ICON_SIZE_LARGE / ROW_ICON_SIZE : 1;
+  const glyphScale = isLargeText ? ax.iconGlyph / layout.iconGlyph : 1;
   const leadingNode =
     leading ??
     (renderGlyph ? (
@@ -115,23 +111,15 @@ function ListRowImpl({
       >
         {renderGlyph(colors.foreground, glyphScale)}
       </View>
+    ) : icon && iconTint !== undefined ? (
+      <HueTile icon={icon} color={iconTint} box={tile} radius={tileRadius} glyph={isLargeText ? ax.iconGlyph : layout.iconGlyph} />
     ) : icon ? (
       <View
-        className={clsx("items-center justify-center", iconTint === undefined && "bg-fill-tertiary")}
-        style={{
-          width: tile,
-          height: tile,
-          borderRadius: tileRadius,
-          ...(iconTint !== undefined ? { backgroundColor: withAlpha(iconTint, opacity.hueWash) } : null),
-        }}
+        className="items-center justify-center bg-fill-tertiary"
+        style={{ width: tile, height: tile, borderRadius: tileRadius }}
       >
-        {/* The settings frames draw row glyphs at 1.9; a tinted glyph takes 2, as AI Data draws it. */}
-        <Icon
-          icon={icon}
-          size={isLargeText ? ROW_ICON_SIZE_LARGE : ROW_ICON_SIZE}
-          color={iconTint}
-          stroke={iconTint !== undefined ? "bold" : "row"}
-        />
+        {/* The settings frames draw row glyphs at 1.9; HueTile draws a tinted one at 2, as AI Data does. */}
+        <Icon icon={icon} size={isLargeText ? ax.iconGlyph : layout.iconGlyph} stroke="row" />
       </View>
     ) : null);
   const AccessoryIcon =

@@ -7,7 +7,7 @@ import { Linking, Share, View } from "react-native";
 import {
   DEEP_DIVE_ACTION_ID,
   selectionMenuItems,
-  useOptionalSelectionActions,
+  useSelectionActions,
   WEB_SEARCH_ACTION_ID,
 } from "@/components/chat/SelectionActionsContext";
 import type { BlockNode } from "@/lib/markdown/parseMarkdown";
@@ -42,7 +42,7 @@ interface SelectableSegmentProps {
 
 function SelectableSegment({ blocks }: SelectableSegmentProps): React.ReactElement | null {
   const colors = useThemeColors();
-  const selection = useOptionalSelectionActions();
+  const selection = useSelectionActions();
   const [height, setHeight] = useState<number>(0);
   const canWebSearch = selection?.canWebSearch ?? false;
   const hasActions = selection !== null;

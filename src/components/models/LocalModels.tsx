@@ -19,7 +19,7 @@ import {
   isAppleIntelligenceModel,
   type AppleIntelligenceState,
 } from "@/lib/onDevice/appleIntelligence";
-import { appleIntelligenceModel } from "@/modules/models/lib/appleIntelligenceModel";
+import { APPLE_INTELLIGENCE_CLOUD_MODEL } from "@/modules/models/lib/appleIntelligenceModel";
 import { formatModelBytes, groupLocalModels, splitModelName } from "@/modules/models/lib/localModels";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 
@@ -62,7 +62,7 @@ export function LocalModels(props: LocalModelsProps): React.ReactElement {
         <AppleIntelligenceCard
           state={appleState}
           isSelected={activeName === APPLE_INTELLIGENCE_MODEL}
-          onUse={(): void => props.onUse(appleIntelligenceModel)}
+          onUse={(): void => props.onUse(APPLE_INTELLIGENCE_CLOUD_MODEL)}
         />
       ) : null}
       {families.length > 0 ? (

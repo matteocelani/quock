@@ -11,7 +11,7 @@ import {
 import { useListInstalledOnDeviceModels } from "@/modules/models/hooks/useOnDeviceModels";
 import { useAppleIntelligence } from "@/modules/models/hooks/useAppleIntelligence";
 import {
-  appleIntelligenceModel,
+  APPLE_INTELLIGENCE_CLOUD_MODEL,
   canPickAppleIntelligence,
 } from "@/modules/models/lib/appleIntelligenceModel";
 import type { AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
@@ -38,7 +38,7 @@ export function mergeAvailableModels(
     bytes: m.bytes,
   }));
   // Apple Intelligence leads the local models, as the picker draws it, and only while it can answer.
-  if (canPickAppleIntelligence(apple)) local.unshift(appleIntelligenceModel);
+  if (canPickAppleIntelligence(apple)) local.unshift(APPLE_INTELLIGENCE_CLOUD_MODEL);
   const data = [...(cloud.data ?? []), ...local];
   if (data.length === 0) {
     return {

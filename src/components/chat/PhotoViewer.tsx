@@ -25,12 +25,8 @@ import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
 const VIEWER = componentLayout.photoViewer;
-const BAR_FADE_MS = 160;
 // How far a drag down has to travel before the black has fully let go of the chat behind it.
 const BACKDROP_FADE_DISTANCE = 400;
-// The black never fades below this mid-drag, so the photo keeps its contrast while the chat shows through.
-const BACKDROP_MIN_OPACITY = 0.25;
-const SUBTITLE_OPACITY = 0.7;
 // A pinch may shrink the photo this far while the fingers are down; it springs back to fit on release.
 const MIN_PINCH_SCALE = 0.6;
 // At rest a drag is a dismiss: the photo follows the finger down fully and sideways only this much.
@@ -69,7 +65,7 @@ export function PhotoViewer({ isOpen, uri, filename, stamp, onClose }: PhotoView
   }, [isOpen, scale, savedScale, x, y]);
   const toggleBar = useCallback((): void => setIsBarShown((prev) => !prev), []);
   useEffect(() => {
-    barOpacity.value = withTiming(isBarShown ? 1 : 0, { duration: BAR_FADE_MS });
+    barOpacity.value = withTiming(isBarShown ? 1 : 0, { duration: VIEWER.barFadeMs });
   }, [isBarShown, barOpacity]);
   const handleShare = useCallback((): void => {
     Share.share({ url: uri }).catch((err: unknown) => console.warn("PhotoViewer: share failed", err));
@@ -135,7 +131,7 @@ export function PhotoViewer({ isOpen, uri, filename, stamp, onClose }: PhotoView
     transform: [{ translateX: x.value }, { translateY: y.value }, { scale: scale.value }],
   }));
   const blackStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(Math.abs(y.value), [0, BACKDROP_FADE_DISTANCE], [1, BACKDROP_MIN_OPACITY], "clamp"),
+    opacity: interpolate(Math.abs(y.value), [0, BACKDROP_FADE_DISTANCE], [1, VIEWER.backdropMinOpacity], "clamp"),
   }));
   const barStyle = useAnimatedStyle(() => ({
     opacity: barOpacity.value * interpolate(Math.abs(y.value), [0, VIEWER.dismissDistance], [1, 0], "clamp"),
@@ -166,7 +162,7 @@ export function PhotoViewer({ isOpen, uri, filename, stamp, onClose }: PhotoView
           <Text variant="subhead" weight="semibold" style={{ color: colors.primaryForeground }} numberOfLines={1}>
             {filename}
           </Text>
-          <Text variant="caption1" style={{ color: colors.primaryForeground, opacity: SUBTITLE_OPACITY }}>
+          <Text variant="caption1" style={{ color: colors.primaryForeground, opacity: VIEWER.subtitleOpacity }}>
             {stamp}
           </Text>
         </View>

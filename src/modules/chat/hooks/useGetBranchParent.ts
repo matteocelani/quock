@@ -13,7 +13,7 @@ export interface BranchParent {
 // A parent's title rarely changes while its branch is open; a minute spares the re-read on every mount.
 const PARENT_STALE_MS = 60_000;
 
-export function useBranchParent(
+export function useGetBranchParent(
   chatId: ChatId,
   parentChatId: ChatId | null,
 ): BranchParent | null {

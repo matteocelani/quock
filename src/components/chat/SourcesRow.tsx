@@ -5,6 +5,7 @@ import Globe from "lucide-react-native/icons/globe";
 import { Chip } from "@/components/patterns/Chip";
 import { HStack } from "@/components/ui/HStack";
 import { Pressable } from "@/components/ui/Pressable";
+import { componentLayout } from "@/lib/design/tokens";
 import type { DbMessageSource } from "@/lib/db/types";
 import { useTextScale } from "@/lib/device/textScale";
 import { sourceChips } from "@/modules/chat/lib/sources";
@@ -30,7 +31,7 @@ function SourcesRowImpl({
       testID="reply-sources"
     >
       {/* One line at standard sizes (the last chip may run past the margin, as drawn); accessibility sizes wrap. */}
-      <HStack gap={6} isWrapping={isLarge}>
+      <HStack gap={componentLayout.sourcesRow.gap} isWrapping={isLarge}>
         {domains.map((domain) => (
           <Chip key={domain} variant="source" icon={Globe} label={domain} />
         ))}

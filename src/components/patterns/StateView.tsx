@@ -13,7 +13,7 @@ import { Tile } from "@/components/ui/Tile";
 import { componentLayout } from "@/lib/design/tokens";
 import type { SpaceStep } from "@/lib/design/tokens/foundation";
 import { useDevice } from "@/lib/device/DeviceProvider";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
+import { useTextScale } from "@/lib/device/textScale";
 
 // screen = the whole page (System) · drawer = the chats list's place · sheet = a sheet's list · inline = in a list's flow.
 export type StateLayout = "screen" | "drawer" | "sheet" | "inline";
@@ -167,7 +167,7 @@ export function StateView({
   testID,
 }: StateViewProps): React.ReactElement {
   const { insets } = useDevice();
-  const isLargeText = useIsLargeText();
+  const isLargeText = useTextScale().isLarge;
   const isLone = title === undefined;
   const m = metricsFor(layout, isLone);
   const lines = typeof message === "string" ? [message] : message;

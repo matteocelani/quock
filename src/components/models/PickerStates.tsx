@@ -18,7 +18,7 @@ import type { StateAction, StateContent } from "@/components/patterns/StateView"
 import { Icon } from "@/components/ui/Icon";
 import { componentLayout } from "@/lib/design/tokens";
 import { NetworkError } from "@/lib/api/errors";
-import { DEVICE_NOUN } from "@/modules/models/lib/localModels";
+import { deviceNoun } from "@/lib/device/idiom";
 
 const MP = componentLayout.modelPicker;
 
@@ -28,7 +28,7 @@ type UseLocal = (() => void) | null;
 function localAction(onUseLocal: UseLocal, variant: StateAction["variant"]): StateAction[] {
   return onUseLocal === null
     ? []
-    : [{ label: `Use a Model on This ${DEVICE_NOUN}`, icon: Smartphone, onPress: onUseLocal, variant, testID: "model-use-local" }];
+    : [{ label: `Use a Model on This ${deviceNoun()}`, icon: Smartphone, onPress: onUseLocal, variant, testID: "model-use-local" }];
 }
 
 function tryAgainAction(retry: () => void, variant: StateAction["variant"]): StateAction {
@@ -36,14 +36,14 @@ function tryAgainAction(retry: () => void, variant: StateAction["variant"]): Sta
 }
 
 function stillWorksLine(onUseLocal: UseLocal): string {
-  return onUseLocal === null ? "" : `Models on this ${DEVICE_NOUN} still work.`;
+  return onUseLocal === null ? "" : `Models on this ${deviceNoun()} still work.`;
 }
 
 export function signedOutState(onSignIn: () => void): StateContent {
   return {
     icon: CloudIcon,
     title: "Sign in to use cloud models",
-    message: `Models on this ${DEVICE_NOUN} work without an account.`,
+    message: `Models on this ${deviceNoun()} work without an account.`,
     actions: [{ label: "Sign In", icon: LogIn, onPress: onSignIn, testID: "model-sign-in" }],
     testID: "model-signed-out",
   };

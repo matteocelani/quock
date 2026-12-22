@@ -68,7 +68,7 @@ Each draws one thing and owns its accessibility (role, label, large text, hover 
 `Text` · `Heading` · `Label` · `Stack` · `HStack` · `AnimatedStack` (`AnimatedHStack` and `AnimatedStack`) · `Icon` ·
 `Pressable` · `Button` · `IconButton` · `Switch` ·
 `SegmentedControl` · `PillToggle` · `SearchInput` · `TextField` · `Tag` · `Link` · `Avatar` · `Spinner` · `ShimmerText` ·
-`GlassOrb` (on iOS 26+ it renders `SystemGlassOrb`, the system material; nothing else renders that one) · `Tile` (`variant` card or fill) · `Backdrop` (an overlay's scrim) · `SignatureAura`
+`GlassOrb` (on iOS 26+ it renders `SystemGlassOrb`, the system material; nothing else renders that one) · `Tile` (`variant` card or fill) · `HueTile` (a glyph over its hue's wash) · `Backdrop` (an overlay's scrim) · `SignatureAura`
 
 Glass motion hooks sit beside them: `useGlassPull` (press swell and pull), `useSwap` (one face for another), `useLensDrag` and `useLensLook` (the switch and segment lens).
 

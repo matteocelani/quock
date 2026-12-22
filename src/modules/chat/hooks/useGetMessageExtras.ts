@@ -9,14 +9,16 @@ import { queryKeys } from "@/lib/hooks/queryKeys";
 const NO_EXTRAS: ReadonlyMap<MessageId, MessageExtras> = new Map();
 
 export function useGetMessageExtras(
-  chatId: ChatId,
+  chatId: ChatId | null,
 ): ReadonlyMap<MessageId, MessageExtras> {
   const { extras } = useDb();
   const { data } = useQuery<ReadonlyMap<MessageId, MessageExtras>, Error>({
     queryKey: queryKeys.messageExtras(chatId),
-    queryFn: () => extras.listByChat(chatId),
+    // No chat yet (a new chat being made, or Settings): nothing to read, so the overlays mounted there see no extras.
+    enabled: chatId !== null,
+    queryFn: () => (chatId === null ? Promise.resolve(NO_EXTRAS) : extras.listByChat(chatId)),
     // Written by the stream pipeline and Undo, both of which invalidate it; nothing else changes these rows.
     staleTime: Infinity,
   });
-  return data ?? NO_EXTRAS;
+  return chatId === null ? NO_EXTRAS : (data ?? NO_EXTRAS);
 }

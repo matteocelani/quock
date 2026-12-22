@@ -186,7 +186,7 @@ interface Options {
   openSwipeFor?: string;
   freeBytes?: number;
   appleState?: AppleIntelligenceState;
-  focusesSearch?: boolean;
+  shouldFocusSearch?: boolean;
 }
 
 const LIBRARY_CATALOG: OnDeviceModelInfo[] = [
@@ -252,14 +252,14 @@ export function screen(options: Options = {}): React.ReactElement {
                 canPause: true,
               },
             }}
-            library={{ catalog: LIBRARY_CATALOG, isLoading: false, onRequestDownload: noop, onResume: noop, isFitsOnly: true, onToggleFits: noop }}
+            library={{ catalog: LIBRARY_CATALOG, isLoading: false, error: null, onRetry: noop, onRequestDownload: noop, onResume: noop, isFitsOnly: true, onToggleFits: noop }}
             {...(options.menu !== undefined ? { menuOverride: options.menu } : {})}
             {...(options.startsScrolled !== undefined ? { startsScrolled: options.startsScrolled } : {})}
             {...(options.openSwipeFor !== undefined ? { openSwipeFor: options.openSwipeFor } : {})}
             dialog={options.dialog ?? null}
             onDialogConfirm={noop}
             onDialogDismiss={noop}
-            {...(options.focusesSearch === true ? { focusesSearch: true } : {})}
+            {...(options.shouldFocusSearch === true ? { shouldFocusSearch: true } : {})}
           />
         )}
       />
@@ -299,14 +299,14 @@ export const previews: Record<string, () => React.ReactElement> = {
   "Model · cloud": () => screen(),
   "Model · cloud · scrolled": () => screen({ startsScrolled: 1231 }),
   "Model · cloud · searching": () =>
-    screen({ query: "gemma", installed: [local(GEMMA_E2B, 3.9 * GB)], downloads: [], focusesSearch: true }),
+    screen({ query: "gemma", installed: [local(GEMMA_E2B, 3.9 * GB)], downloads: [], shouldFocusSearch: true }),
   "Model · cloud · filtered": () => screen({ filters: ["vision", "usage"] }),
   "Model · local": () => localScreen(),
   "Model · local · size menu": () => localScreen({ menu: sizeMenu }),
   "Model · local · download menu": () => localScreen({ menu: downloadMenu }),
   "Model · local · get more models": () => localScreen({ page: "library", installed: [...QWENS] }),
   "Model · offline": () => screen({ status: "offline" }),
-  "Model · no matches": () => screen({ query: "llama", focusesSearch: true }),
+  "Model · no matches": () => screen({ query: "llama", shouldFocusSearch: true }),
   "Model · download confirm": () =>
     localScreen({
       page: "library",

@@ -10,7 +10,7 @@ import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import type { DbChat, DbMessage, DbMessageSource, MessageRole } from "@/lib/db/types";
 import { useToast } from "@/lib/hooks/useToast";
 import { asChatId, asMessageId, type ChatId, type MessageId } from "@/lib/types/ids";
-import type { BranchParent } from "@/modules/chat/hooks/useBranchParent";
+import type { BranchParent } from "@/modules/chat/hooks/useGetBranchParent";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import { laterTurnsCopy } from "@/modules/chat/lib/laterTurnsCopy";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";

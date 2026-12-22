@@ -8,9 +8,15 @@ const onPin = jest.fn<(id: ChatId, isPinned: boolean) => void>();
 const onDelete = jest.fn<(id: ChatId) => void>();
 const onRename = jest.fn<(id: ChatId, title: string) => void>();
 const onShare = jest.fn<(id: ChatId) => void>();
-const HANDLERS: ChatRowHandlers = { onPin, onDelete, onRename, onShare };
-
 const CHAT = { id: asChatId("chat-1"), title: "Kyoto trip", isPinned: false } as ChatSummary;
+let rows: ChatSummary[] = [CHAT];
+const HANDLERS: ChatRowHandlers = {
+  onPin,
+  onDelete,
+  onRename,
+  onShare,
+  resolveChat: (id) => rows.find((c) => c.id === id),
+};
 
 function render(): ReturnType<typeof renderHook<ReturnType<typeof useChatRowActions<string>>, unknown>> {
   return renderHook(() => useChatRowActions<string>(HANDLERS));
@@ -19,15 +25,29 @@ function render(): ReturnType<typeof renderHook<ReturnType<typeof useChatRowActi
 describe("useChatRowActions", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    rows = [CHAT];
   });
 
   it("closes the menu before acting on its chat", () => {
     const { result } = render();
     act(() => result.current.menu.open(CHAT, "frame"));
-    expect(result.current.menu.target).toEqual({ chat: CHAT, anchor: "frame" });
+    expect(result.current.menu.target).toEqual({ chatId: CHAT.id, anchor: "frame" });
     act(() => result.current.menu.pin());
     expect(result.current.menu.target).toBeNull();
     expect(onPin).toHaveBeenCalledWith(CHAT.id, true);
+  });
+
+  // A pin landing from elsewhere while the menu is up must not be undone by the stale long-pressed row.
+  it("acts on the chat as it is when the item is picked", () => {
+    const { result } = render();
+    act(() => result.current.menu.open(CHAT, "frame"));
+    rows = [{ ...CHAT, title: "Osaka trip", isPinned: true }];
+    act(() => result.current.menu.pin());
+    expect(onPin).toHaveBeenCalledWith(CHAT.id, false);
+    act(() => result.current.menu.open(CHAT, "frame"));
+    act(() => result.current.menu.rename());
+    act(() => result.current.menu.onClosed());
+    expect(result.current.rename.value).toBe("Osaka trip");
   });
 
   it("does nothing from a menu that is already closed", () => {

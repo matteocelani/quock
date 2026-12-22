@@ -5,8 +5,10 @@
 
 import ArrowDown from "lucide-react-native/icons/arrow-down";
 import Check from "lucide-react-native/icons/check";
+import CloudAlert from "lucide-react-native/icons/cloud-alert";
 import HardDrive from "lucide-react-native/icons/hard-drive";
 import Lock from "lucide-react-native/icons/lock";
+import RotateCw from "lucide-react-native/icons/rotate-cw";
 import WifiOff from "lucide-react-native/icons/wifi-off";
 import React, { useMemo } from "react";
 import { type LucideIcon } from "lucide-react-native";
@@ -21,6 +23,7 @@ import { Stack } from "@/components/ui/Stack";
 import { componentLayout } from "@/lib/design/tokens";
 import { currentIdiom, deviceNoun } from "@/lib/device/idiom";
 import { isIOS } from "@/lib/device/platform";
+import { toAsyncStatus } from "@/lib/hooks/asyncStatus";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { ON_DEVICE_CATALOG } from "@/lib/onDevice/catalog";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
@@ -28,7 +31,6 @@ import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
 import { chipPercent } from "@/modules/models/lib/downloadStatus";
 import { IS_COMPACTED } from "@/modules/models/lib/modelPicker";
 import {
-  DEVICE_NOUN,
   formatModelBytes,
   groupLocalModels,
   splitModelName,
@@ -43,7 +45,7 @@ interface HowItWorksRow {
 }
 
 const HOW_IT_WORKS = [
-  { icon: Lock, title: "Private", text: `Runs on this ${DEVICE_NOUN}. Nothing is sent.` },
+  { icon: Lock, title: "Private", text: `Runs on this ${deviceNoun()}. Nothing is sent.` },
   { icon: WifiOff, title: "Works offline", text: "No connection or account needed." },
   { icon: HardDrive, title: "Smaller once installed", text: "Quock compacts each model to about 40%." },
 ] as const satisfies readonly HowItWorksRow[];
@@ -61,7 +63,7 @@ function hiddenLine(hidden: readonly string[]): string {
   const needs =
     isIOS() && currentIdiom() === "phone"
       ? `an ${deviceNoun("pad")} or a ${deviceNoun("mac")}`
-      : `more memory than this ${DEVICE_NOUN} has`;
+      : `more memory than this ${deviceNoun()} has`;
   return `${hidden.join(", ")} ${isMany ? "are" : "is"} hidden: ${isMany ? "they need" : "it needs"} ${needs}.`;
 }
 
@@ -69,6 +71,9 @@ export interface OnDeviceLibraryProps {
   // What the registry says this phone can hold (a few requests per curated model; the sheet fetches them).
   catalog: readonly OnDeviceModelInfo[];
   isLoading: boolean;
+  // A failed read shows its own state with Try Again, never an empty list.
+  error: unknown;
+  onRetry: () => void;
   installedNames: ReadonlySet<string>;
   downloads: ReadonlyMap<string, OnDeviceDownload>;
   query: string;
@@ -82,6 +87,8 @@ export interface OnDeviceLibraryProps {
 export const OnDeviceLibrary = React.memo(function OnDeviceLibrary({
   catalog,
   isLoading,
+  error,
+  onRetry,
   installedNames,
   downloads,
   query,
@@ -101,10 +108,19 @@ export const OnDeviceLibrary = React.memo(function OnDeviceLibrary({
     <Stack gap={MP.libraryGap}>
       <Stack gap={MP.familyCard.gap}>
         <AsyncContent
-          status={isLoading ? "loading" : "ready"}
+          status={toAsyncStatus({ isLoading, isError: error != null }, catalog.length > 0)}
           data={families}
+          error={error}
+          retry={onRetry}
           layout="inline"
           loading="spinner"
+          failed={(_error, retry) => ({
+            icon: CloudAlert,
+            title: "Couldn’t load models",
+            message: "The Ollama library couldn’t be reached this time.",
+            actions: [{ label: "Try Again", icon: RotateCw, onPress: retry, variant: "primary", testID: "model-library-retry" }],
+            testID: "model-library-error",
+          })}
           empty={{
             message: query.trim() ? "No downloadable model matches your search." : "No models are available to download right now.",
             testID: "model-library-empty",

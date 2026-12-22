@@ -1,12 +1,13 @@
 // Tool-calling registry for web search and on-device memory. The model receives these schemas on /api/chat; when it emits a tool_call we execute it here and feed the result back as a tool message. Adding a tool = one ToolDefinition + one branch in executeToolCall.
 
 import type { ApiClient } from "@/lib/api/client";
-import type { MemoryRepository } from "@/lib/db/memoryRepository";
-import { webFetch, webSearch } from "@/modules/chat/api/webSearch";
 import {
   MEMORY_FACT_MAX_CHARS,
   MEMORY_MAX_FACTS,
-} from "@/modules/chat/constants";
+} from "@/lib/constants/magic-numbers";
+import type { MemoryRepository } from "@/lib/db/memoryRepository";
+import type { FactId } from "@/lib/types/ids";
+import { webFetch, webSearch } from "@/modules/chat/api/webSearch";
 import {
   checkForget,
   checkRemember,
@@ -164,7 +165,7 @@ export interface MemoryRun {
 // One fact a call changed, so the reply can say so under its text and Undo can revert exactly that.
 export interface MemoryChange {
   kind: "saved" | "forgot";
-  factId: number | null;
+  factId: FactId | null;
   content: string;
 }
 

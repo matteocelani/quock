@@ -912,6 +912,21 @@
     }
   },
   "component": {
+    "attach-strip": {
+      "remove-fill": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.22745098039215686,
+            0.22745098039215686,
+            0.23529411764705882
+          ],
+          "alpha": 0.85,
+          "hex": "#3A3A3C"
+        }
+      }
+    },
     "glass-bar": {
       "tint": {
         "$type": "color",

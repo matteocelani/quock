@@ -4,10 +4,8 @@ import React from "react";
 import { View } from "react-native";
 import { InlineNote } from "@/components/patterns/InlineNote";
 import { Link } from "@/components/ui/Link";
+import { componentLayout } from "@/lib/design/tokens";
 import type { DbMemoryChange } from "@/lib/db/types";
-
-const NOTE_MIN_HEIGHT = 24;
-const LINK_GAP = 6;
 
 export interface MemoryNoteProps {
   change: DbMemoryChange;
@@ -28,23 +26,23 @@ function MemoryNoteImpl({
   onManage,
 }: MemoryNoteProps): React.ReactElement {
   return (
-    <View className="justify-center" style={{ minHeight: NOTE_MIN_HEIGHT }} testID="memory-note">
+    <View className="justify-center" style={{ minHeight: componentLayout.memoryNote.minHeight }} testID="memory-note">
       <InlineNote
         text={memoryNoteLabel(change)}
         variant="caption1"
-        gap={LINK_GAP}
+        gap={componentLayout.memoryNote.linkGap}
         isFilling
         numberOfLines={2}
         trailing={
           <>
             {/* The links' own padding keeps the frame's spacing (12 from the text, 18 between them) and is touchable. */}
-            <Link variant="caption1" onPress={(): void => onUndo(change)} style={{ paddingHorizontal: LINK_GAP }} testID="memory-undo">
+            <Link variant="caption1" onPress={(): void => onUndo(change)} style={{ paddingHorizontal: componentLayout.memoryNote.linkGap }} testID="memory-undo">
               Undo
             </Link>
             <Link
               variant="caption1"
               onPress={onManage}
-              style={{ paddingLeft: LINK_GAP }}
+              style={{ paddingLeft: componentLayout.memoryNote.linkGap }}
               accessibilityLabel="Manage memory"
               testID="memory-manage"
             >

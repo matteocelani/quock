@@ -21,16 +21,27 @@ export interface ShellState {
   setSidebarHidden: (isHidden: boolean) => void;
   focusChatSearch: () => void;
   setActiveChat: (chatId: ChatId | null) => void;
+  // Back to a fresh window, for the dev previews that must not inherit the last one's shell.
+  reset: () => void;
 }
 
 export type ShellStore = StoreApi<ShellState>;
 
+type ShellData = Pick<ShellState, "isSidebarOpen" | "isSidebarHidden" | "chatSearchFocusSignal" | "activeChatId">;
+
+const INITIAL_SHELL: ShellData = {
+  isSidebarOpen: false,
+  isSidebarHidden: false,
+  chatSearchFocusSignal: 0,
+  activeChatId: null,
+};
+
 export function createShellStore(): ShellStore {
   return createStore<ShellState>((set) => ({
-    isSidebarOpen: false,
-    isSidebarHidden: false,
-    chatSearchFocusSignal: 0,
-    activeChatId: null,
+    ...INITIAL_SHELL,
+    reset: (): void => {
+      set(INITIAL_SHELL);
+    },
     openSidebar: (): void => {
       set({ isSidebarOpen: true });
     },

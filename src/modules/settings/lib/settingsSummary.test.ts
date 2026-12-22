@@ -5,6 +5,7 @@ import {
   formatCustomCount,
   formatFactCount,
   formatMemoryValue,
+  formatOnDeviceSummary,
 } from "@/modules/settings/lib/settingsSummary";
 
 describe("settingsSummary", () => {
@@ -40,5 +41,17 @@ describe("settingsSummary", () => {
 
   it("says one size when every chat on the device is the user's", () => {
     expect(formatClearChatsMessage(48 * 1024, 48 * 1024)).toBe("Your chats use 48 KB. This can’t be undone.");
+  });
+});
+
+describe("formatOnDeviceSummary", () => {
+  it("reports an empty phone", () => {
+    expect(formatOnDeviceSummary(0, 0)).toBe("None installed");
+  });
+  it("uses the singular for one model", () => {
+    expect(formatOnDeviceSummary(1, 500 * 1024 * 1024)).toBe("1 model · 500 MB");
+  });
+  it("sums several models with one decimal of GB", () => {
+    expect(formatOnDeviceSummary(2, 2.6 * 1024 ** 3)).toBe("2 models · 2.6 GB");
   });
 });

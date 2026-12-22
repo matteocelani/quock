@@ -13,7 +13,7 @@ import { Row } from "@/components/patterns/Row";
 import { Section } from "@/components/patterns/Section";
 import { OLLAMA_LINKS } from "@/lib/api/config";
 import { componentLayout } from "@/lib/design/tokens";
-import { linkFailedToast, noMailAccountToast } from "@/lib/hooks/toastCatalog";
+import { linkFailedToast, noMailAccountToast } from "@/lib/hooks/systemToasts";
 import { useToast } from "@/lib/hooks/useToast";
 import { deviceNoun } from "@/lib/device/idiom";
 

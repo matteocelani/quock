@@ -4,7 +4,7 @@ const path = require("node:path");
 const fs = require("node:fs");
 const { ROOT, ts, listSourceFiles, readSource, parse, lineOf, isTestFile, readLedger, readMoves, writeLedger } = require("./guard-files.cjs");
 
-const LEDGER = path.join(ROOT, "scripts/ledgers/patterns.json");
+const LEDGER = path.join(ROOT, "scripts/patterns-ledger.json");
 const WRITE_COMMAND = "node scripts/check-ledger.cjs --write";
 const MAX_LINES = 300;
 const DEVICE_DIR = "src/lib/device";

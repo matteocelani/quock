@@ -1,7 +1,7 @@
 import type { ApiClient } from "@/lib/api/client";
+import { MEMORY_MAX_FACTS } from "@/lib/constants/magic-numbers";
 import type { DbMemoryFact } from "@/lib/db/types";
 import { asFactId, type FactId } from "@/lib/types/ids";
-import { MEMORY_MAX_FACTS } from "@/modules/chat/constants";
 import {
   MEMORY_REPLIES,
   type MemoryTurnState,
@@ -165,7 +165,7 @@ describe("executeMemoryCall", () => {
     expect(out).toEqual({
       result: "Saved as id 2.",
       hasSaved: true,
-      changes: [{ kind: "saved", factId: 2, content: "Likes tea" }],
+      changes: [{ kind: "saved", factId: asFactId(2), content: "Likes tea" }],
     });
   });
 

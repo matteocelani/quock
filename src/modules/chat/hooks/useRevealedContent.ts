@@ -3,11 +3,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  MS_PER_SECOND,
   STREAM_REVEAL_CHARS_PER_SEC,
   STREAM_REVEAL_MAX_LAG_MS,
 } from "@/modules/chat/constants";
-
-const MS_PER_SECOND = 1000;
 
 export function useRevealedContent(
   content: string,

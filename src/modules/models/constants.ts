@@ -1,7 +1,5 @@
-// Models module constants — model picker layout, cloud-models cache lifetime, and capability detection.
+// Models module constants — model picker timing, cloud-models cache lifetime, and capability detection.
 
-// Top edge 112pt below the top of the 874pt frame in the design, the 6pt inset included.
-export const MODEL_PICKER_SHEET_SNAP = "86.5%" as const;
 // Delay before closing the picker after a selection so the radio animation is visible.
 export const SHEET_CLOSE_DELAY_MS = 220;
 export const CLOUD_MODELS_STALE_TIME_MS = 60 * 60 * 1000;

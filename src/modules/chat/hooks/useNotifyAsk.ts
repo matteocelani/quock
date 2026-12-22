@@ -3,7 +3,8 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
-import { notificationsDeniedToast, notifyAskToast, notifyFailedToast } from "@/lib/hooks/toastCatalog";
+import { notifyFailedToast } from "@/lib/hooks/toastCatalog";
+import { notificationsDeniedToast, notifyAskToast } from "@/lib/hooks/systemToasts";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useToast } from "@/lib/hooks/useToast";
 import {

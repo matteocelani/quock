@@ -6,7 +6,7 @@ import { mmkvStorage } from "@/lib/stores/mmkv-storage";
 
 export type ThemeMode = "system" | "light" | "dark";
 
-interface SettingsState {
+export interface SettingsPrefs {
   themeMode: ThemeMode;
   selectedModelName: string | null;
   hapticsEnabled: boolean;
@@ -26,6 +26,9 @@ interface SettingsState {
   // reaches everyone instead of being shadowed by a copy written into storage on first launch.
   deepDiveInstruction: string | null;
   webSearchInstruction: string | null;
+}
+
+interface SettingsState extends SettingsPrefs {
   setThemeMode: (mode: ThemeMode) => void;
   setSelectedModelName: (name: string | null) => void;
   setHapticsEnabled: (enabled: boolean) => void;
@@ -38,6 +41,8 @@ interface SettingsState {
   /** Null (or blank) restores the shipped wording. */
   setDeepDiveInstruction: (instruction: string | null) => void;
   setWebSearchInstruction: (instruction: string | null) => void;
+  // Dev previews only: sets a frame's prefs and returns the values it replaced, so the frame can put them back.
+  applyPreviewPrefs: (patch: Partial<SettingsPrefs>) => Partial<SettingsPrefs>;
 }
 
 const DEFAULT_THEME: ThemeMode = "system";
@@ -65,7 +70,7 @@ export function normaliseInstruction(instruction: string | null): string | null 
 
 export const useSettingsStore = create<SettingsState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       themeMode: DEFAULT_THEME,
       selectedModelName: null,
       hapticsEnabled: DEFAULT_HAPTICS,
@@ -116,6 +121,14 @@ export const useSettingsStore = create<SettingsState>()(
       },
       setWebSearchInstruction: (instruction): void => {
         set({ webSearchInstruction: normaliseInstruction(instruction) });
+      },
+      applyPreviewPrefs: (patch): Partial<SettingsPrefs> => {
+        const state = get();
+        const before = Object.fromEntries(
+          Object.keys(patch).map((key) => [key, state[key as keyof SettingsPrefs]]),
+        ) as Partial<SettingsPrefs>;
+        set(patch);
+        return before;
       },
     }),
     {

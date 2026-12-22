@@ -161,7 +161,7 @@ export function MenuLayer({ isOpen, isModal = false, onClose, onClosed, testID, 
       accessibilityViewIsModal
       testID={testID}
     >
-      <Backdrop tone="clear" progress={progress} onPress={onClose} accessibilityLabel="Close menu">
+      <Backdrop variant="clear" progress={progress} onPress={onClose} accessibilityLabel="Close menu">
         {backdrop === "none" ? null : Platform.OS !== "ios" ? (
           // Android's blur fallback is a flat tint, so the washes tuned beside a blur give way to one blur-free scrim.
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} />

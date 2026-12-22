@@ -15,16 +15,12 @@ import { Sheet } from "@/components/layout/Sheet";
 import { SheetHeader } from "@/components/layout/SheetHeader";
 import { SheetPage } from "@/components/layout/SheetPage";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { iconSize, sheetPrimitive } from "@/lib/design/tokens";
+import { componentLayout, iconSize, sheetPrimitive } from "@/lib/design/tokens";
 import type { DbMessageSource } from "@/lib/db/types";
 import { SOURCES_SHEET_SNAP, SOURCES_SHEET_SNAP_LARGE } from "@/modules/chat/constants";
 import { domainOf } from "@/modules/chat/lib/sources";
 
-const LOGO_SIZE = 36;
-const LOGO_RADIUS = 11;
-const LOGO_STROKE = 1.9;
 const LINK_MENU = ["Open", "Copy Link", "Share…", "Cancel"] as const;
-const LIST_PAD_BOTTOM = 34;
 
 export interface SourcesSheetProps {
   isOpen: boolean;
@@ -70,6 +66,7 @@ function SourceRow({ source }: SourceRowProps): React.ReactElement {
     });
   }, [source.url]);
   const domain = domainOf(source.url);
+  const logo = componentLayout.sourcesSheet;
   return (
     <Row
       preset="sheet"
@@ -78,14 +75,14 @@ function SourceRow({ source }: SourceRowProps): React.ReactElement {
         <View
           className="items-center justify-center bg-surface-raised-tile"
           style={{
-            width: LOGO_SIZE,
-            height: LOGO_SIZE,
-            borderRadius: LOGO_RADIUS,
+            width: logo.logoSize,
+            height: logo.logoSize,
+            borderRadius: logo.logoRadius,
             borderWidth: StyleSheet.hairlineWidth,
             borderColor: colors.separator,
           }}
         >
-          <Globe size={iconSize.lg} color={colors.labelSecondary} strokeWidth={LOGO_STROKE} />
+          <Globe size={iconSize.lg} color={colors.labelSecondary} strokeWidth={logo.logoStroke} />
         </View>
       }
       label={source.title}
@@ -118,7 +115,7 @@ function SourcesSheetImpl({
             left={<IconButton variant="circle" icon={X} onPress={onClose} accessibilityLabel="Close" testID="sources-close" />}
           />
         }
-        contentStyle={{ paddingBottom: LIST_PAD_BOTTOM }}
+        contentStyle={{ paddingBottom: componentLayout.sourcesSheet.listPadBottom }}
       >
         <Section isRaised>
           {sources.map((source) => (

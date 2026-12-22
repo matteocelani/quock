@@ -18,12 +18,6 @@ function hostParent(instance: TestInstance): TestInstance {
   return parent;
 }
 
-jest.mock("react-native-worklets", () =>
-  jest.requireActual("react-native-worklets/src/mock"),
-);
-jest.mock("react-native-reanimated", () =>
-  jest.requireActual("react-native-reanimated/mock"),
-);
 jest.mock("@/lib/device/textScale", () => ({
   useTextScale: (): { isLarge: boolean } => ({ isLarge: mockIsLarge }),
 }));

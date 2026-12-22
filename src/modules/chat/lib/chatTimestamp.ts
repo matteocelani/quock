@@ -2,6 +2,7 @@
 
 import type { ChatSummary, MessageSearchHit } from "@/lib/db/types";
 import type { ChatId, MessageId } from "@/lib/types/ids";
+import { MS_PER_DAY } from "@/modules/chat/constants";
 
 export type BucketLabel =
   | "Pinned"
@@ -24,7 +25,6 @@ const BUCKET_ORDER: readonly BucketLabel[] = [
 ] as const;
 const MS_PER_MINUTE = 60 * 1000;
 const MS_PER_HOUR = 60 * MS_PER_MINUTE;
-const MS_PER_DAY = 24 * MS_PER_HOUR;
 const DAYS_IN_WEEK = 7;
 // Beyond this many days the absolute month-day form is more readable than "Xd ago".
 const RELATIVE_DAY_CUTOFF = 6;

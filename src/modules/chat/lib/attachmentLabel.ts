@@ -1,7 +1,7 @@
 // Display strings for an attachment: a file row's title and meta line, and the one short reason shown under a bad item.
 
 import { ATTACHMENT_MAX_BYTES, ATTACHMENT_MAX_TOTAL_BYTES, BYTES_PER_MB } from "@/modules/chat/constants";
-import { formatBytes } from "@/modules/chat/lib/formatBytes";
+import { formatBytes } from "@/lib/format/formatBytes";
 import type { UiAttachmentInvalidReason } from "@/modules/chat/types";
 
 export interface FileLabel {

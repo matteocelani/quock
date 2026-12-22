@@ -11,6 +11,7 @@ import { usePreviewFlag } from "@/components/dev/usePreviewFlag";
 import { SourcesSheet } from "@/components/chat/SourcesSheet";
 import { UserMessage } from "@/components/chat/UserMessage";
 import { seedChat } from "@/components/dev/previews/chatSeed";
+import { SelectionActionsProvider } from "@/components/chat/SelectionActionsContext";
 import { ChatHeader } from "@/components/chat/ChatHeader";
 import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import type {
@@ -114,12 +115,12 @@ interface ChildrenProps {
 
 // Sets a dev-only module flag before the screen's first render; PreviewHost clears it when the next preview mounts.
 function OnDevicePhone({ children }: ChildrenProps): React.ReactElement {
-  usePreviewFlag("onDeviceSupport", true);
+  usePreviewFlag("hasOnDeviceSupport", true);
   return <>{children}</>;
 }
 
 function ScrolledUp({ children }: ChildrenProps): React.ReactElement {
-  usePreviewFlag("offerJump", true);
+  usePreviewFlag("shouldOfferJump", true);
   return <>{children}</>;
 }
 
@@ -219,22 +220,24 @@ function OpenThinkingFrame(props: OpenThinkingFrameProps): React.ReactElement {
           paddingBottom: OPEN_THINKING_BOTTOM_PAD,
         }}
       >
-        {rows.map((row) =>
-          row.role === "user" ? (
-            <UserMessage key={row.id} message={row} onEdit={noop} />
-          ) : (
-            <AssistantMessage
-              key={row.id}
-              message={row}
-              isStreaming={false}
-              anchorSpace={anchor}
-              onRegenerate={noop}
-              onFork={noop}
-              extras={props.extras?.get(row.id) ?? extrasOf({})}
-              initialThinking={{ isOpen: true, openStep: props.openStep }}
-            />
-          ),
-        )}
+        <SelectionActionsProvider value={null}>
+          {rows.map((row) =>
+            row.role === "user" ? (
+              <UserMessage key={row.id} message={row} onEdit={noop} />
+            ) : (
+              <AssistantMessage
+                key={row.id}
+                message={row}
+                isStreaming={false}
+                anchorSpace={anchor}
+                onRegenerate={noop}
+                onFork={noop}
+                extras={props.extras?.get(row.id) ?? extrasOf({})}
+                initialThinking={{ isOpen: true, openStep: props.openStep }}
+              />
+            ),
+          )}
+        </SelectionActionsProvider>
       </ScrollView>
       <ChatHeader chatId={chatId} onNewChat={noop} />
       <Composer

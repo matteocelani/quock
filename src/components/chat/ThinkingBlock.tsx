@@ -52,14 +52,6 @@ export interface ThinkingBlockProps {
 
 // Reasoning arrives as blank-line separated paragraphs; each becomes its own quiet line under the rule.
 const PARAGRAPH_BREAK = /\n{2,}/;
-const REASONING_RULE_PAD_Y = 2;
-// A step title's parts sit 6 apart; the open body starts 12 under the pill and ends 4 above the answer.
-const ROW_GAP = 6;
-const BODY_TOP = 12;
-const BODY_BOTTOM = 4;
-const STEP_CHECK_SIZE = 12;
-const STEP_CHECK_STROKE = 2.8;
-const STEP_CHEVRON_SIZE = 13;
 const LIVE_LINES_SHOWN = 2;
 const EMPTY_STARTS: readonly number[] = [];
 
@@ -156,9 +148,9 @@ function StepRow({
             style={{ width: layout.mark, height: layout.mark }}
           >
             <Check
-              size={STEP_CHECK_SIZE}
+              size={layout.checkIcon}
               color={colors.labelSecondary}
-              strokeWidth={STEP_CHECK_STROKE}
+              strokeWidth={layout.checkStroke}
             />
           </View>
         )}
@@ -175,7 +167,7 @@ function StepRow({
           accessibilityLabel={step.title}
           accessibilityState={{ expanded: isOpen }}
         >
-          <HStack gap={ROW_GAP} style={{ minHeight: layout.titleHeight }}>
+          <HStack gap={layout.titleGap} style={{ minHeight: layout.titleHeight }}>
             <Text variant="subhead" weight="medium" className="flex-1">
               {step.title}
             </Text>
@@ -184,7 +176,7 @@ function StepRow({
                 {`${seconds}s`}
               </Text>
             ) : null}
-            <Icon icon={Chevron} size={STEP_CHEVRON_SIZE} stroke="heavy" color={colors.labelTertiary} />
+            <Icon icon={Chevron} size={layout.chevron} stroke="heavy" color={colors.labelTertiary} />
           </HStack>
         </Pressable>
         {isOpen && lines.length > 0 ? (
@@ -299,8 +291,8 @@ function ThinkingBlockImpl({
           className="self-stretch"
           style={{
             paddingLeft: componentLayout.thinkingSteps.indent,
-            marginTop: BODY_TOP,
-            marginBottom: liveThinking ? 0 : BODY_BOTTOM,
+            marginTop: componentLayout.thinkingSteps.openTop,
+            marginBottom: liveThinking ? 0 : componentLayout.thinkingSteps.openBottom,
           }}
           testID="thinking-steps"
         >
@@ -328,11 +320,11 @@ function ThinkingBlockImpl({
           style={[
             bodyAnimStyle,
             {
-              marginTop: BODY_TOP,
-              marginBottom: liveThinking ? 0 : BODY_BOTTOM,
+              marginTop: componentLayout.thinkingSteps.openTop,
+              marginBottom: liveThinking ? 0 : componentLayout.thinkingSteps.openBottom,
               marginLeft: componentLayout.reasoningRule.marginLeft,
               paddingLeft: componentLayout.reasoningRule.paddingLeft,
-              paddingVertical: REASONING_RULE_PAD_Y,
+              paddingVertical: componentLayout.reasoningRule.padY,
               borderLeftWidth: StyleSheet.hairlineWidth,
               borderLeftColor: colors.separatorOpaque,
               gap: componentLayout.reasoningRule.paragraphGap,

@@ -10,6 +10,8 @@ export interface ChatRowHandlers {
   onDelete: (id: ChatId) => void;
   onRename: (id: ChatId, title: string) => void;
   onShare: (id: ChatId) => void;
+  // The menu keeps only the row's id, so pin and rename read the chat as it is when picked, not as it was long-pressed.
+  resolveChat: (id: ChatId) => Pick<ChatSummary, "id" | "title" | "isPinned"> | undefined;
 }
 
 // The swipeable a row hands over when its rail opens; only `close` is needed.
@@ -27,10 +29,15 @@ export interface ChatRenamePrompt {
   cancel: () => void;
 }
 
+export interface ChatRowMenuTarget<Anchor> {
+  chatId: ChatId;
+  anchor: Anchor;
+}
+
 export interface ChatRowMenuState<Anchor> {
   // Null while closed.
-  target: { chat: ChatSummary; anchor: Anchor } | null;
-  open: (chat: ChatSummary, anchor: Anchor) => void;
+  target: ChatRowMenuTarget<Anchor> | null;
+  open: (chat: Pick<ChatSummary, "id">, anchor: Anchor) => void;
   close: () => void;
   // Once the menu's window has gone: a second window presented while it is still up never shows on iOS.
   onClosed: () => void;
@@ -51,15 +58,15 @@ export interface ChatRowActions<Anchor> {
 }
 
 export interface ChatRowActionsInitial<Anchor> {
-  menu?: { chat: ChatSummary; anchor: Anchor };
+  menu?: ChatRowMenuTarget<Anchor>;
   renaming?: Pick<ChatSummary, "id" | "title">;
 }
 
 export function useChatRowActions<Anchor>(
-  { onPin, onDelete, onRename, onShare }: ChatRowHandlers,
+  { onPin, onDelete, onRename, onShare, resolveChat }: ChatRowHandlers,
   initial?: ChatRowActionsInitial<Anchor>,
 ): ChatRowActions<Anchor> {
-  const [target, setTarget] = useState<{ chat: ChatSummary; anchor: Anchor } | null>(initial?.menu ?? null);
+  const [target, setTarget] = useState<ChatRowMenuTarget<Anchor> | null>(initial?.menu ?? null);
   const [renamingId, setRenamingId] = useState<ChatId | null>(initial?.renaming?.id ?? null);
   const [renameValue, setRenameValue] = useState<string>(initial?.renaming?.title ?? "");
   const openSwipeRef = useRef<OpenSwipe | null>(null);
@@ -108,34 +115,37 @@ export function useChatRowActions<Anchor>(
   );
   const close = useCallback((): void => setTarget(null), []);
   // Rename's alert is a window of its own, so it waits for the menu's to go.
-  const pendingRenameRef = useRef<ChatSummary | null>(null);
+  const pendingRenameRef = useRef<Pick<ChatSummary, "id" | "title"> | null>(null);
   const onClosed = useCallback((): void => {
     const chat = pendingRenameRef.current;
     pendingRenameRef.current = null;
     if (chat !== null) startRename(chat);
   }, [startRename]);
   const menu = useMemo<ChatRowMenuState<Anchor>>(() => {
-    const act = (run: (chat: ChatSummary) => void): (() => void) => (): void => {
+    const act = (run: (id: ChatId) => void): (() => void) => (): void => {
       if (target === null) return;
       setTarget(null);
-      run(target.chat);
+      run(target.chatId);
     };
     return {
       target,
       open: (chat, anchor): void => {
         pendingRenameRef.current = null;
-        setTarget({ chat, anchor });
+        setTarget({ chatId: chat.id, anchor });
       },
       close,
       onClosed,
-      pin: act((chat) => onPin(chat.id, !chat.isPinned)),
-      rename: act((chat) => {
-        pendingRenameRef.current = chat;
+      pin: act((id) => {
+        const chat = resolveChat(id);
+        if (chat !== undefined) onPin(id, !chat.isPinned);
       }),
-      share: act((chat) => onShare(chat.id)),
-      delete: act((chat) => deleteChat(chat.id)),
+      rename: act((id) => {
+        pendingRenameRef.current = resolveChat(id) ?? null;
+      }),
+      share: act((id) => onShare(id)),
+      delete: act((id) => deleteChat(id)),
     };
-  }, [close, deleteChat, onClosed, onPin, onShare, target]);
+  }, [close, deleteChat, onClosed, onPin, onShare, resolveChat, target]);
   return useMemo<ChatRowActions<Anchor>>(
     () => ({ menu, rename, onSwipeOpen, delete: deleteChat }),
     [deleteChat, menu, onSwipeOpen, rename],

@@ -8,12 +8,6 @@ jest.mock("lucide-react-native/icons/check", () => (): null => null);
 jest.mock("lucide-react-native/icons/chevron-down", () => (): null => null);
 jest.mock("lucide-react-native/icons/chevron-right", () => (): null => null);
 jest.mock("lucide-react-native/icons/globe", () => (): null => null);
-jest.mock("react-native-worklets", () =>
-  jest.requireActual("react-native-worklets/src/mock"),
-);
-jest.mock("react-native-reanimated", () =>
-  jest.requireActual("react-native-reanimated/mock"),
-);
 jest.mock("@/lib/theme/ThemeContext", () => ({
   useThemeColors: (): Record<string, string> =>
     new Proxy({}, { get: (): string => "#000000" }),

@@ -16,9 +16,6 @@ type NumberSpring = (
   completion?: SpringCompletion,
 ) => number;
 
-jest.mock("react-native-worklets", () =>
-  jest.requireActual("react-native-worklets/src/mock"),
-);
 // The mock lacks persistent shared values and reduced motion; animation spies control completion and assert call order.
 jest.mock("react-native-reanimated", () => ({
   ...jest.requireActual("react-native-reanimated/mock"),

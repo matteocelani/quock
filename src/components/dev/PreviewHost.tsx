@@ -25,8 +25,8 @@ function resetVolatileStores({ shell, overlay }: WindowStores): void {
   toasts.items.forEach((item) => toasts.dismiss(item.id));
   // A previous preview's stand-ins would otherwise reach this one: its unmount cleanup runs after this render.
   resetPreviewFlags();
-  shell.setState(shell.getInitialState(), true);
-  overlay.setState(overlay.getInitialState(), true);
+  shell.getState().reset();
+  overlay.getState().reset();
 }
 
 type PreviewMap = Record<string, () => React.ReactElement>;

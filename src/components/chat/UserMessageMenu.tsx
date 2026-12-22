@@ -80,7 +80,7 @@ function FallbackMenu({ items, onItemPress, children }: FallbackMenuProps): Reac
         scale={1}
         onLayout={(): void => {
           // Waits for the list to settle its first layout, so the lifted copy lands on the bubble.
-          if (previewFlag("openMessageMenu") && anchor === null) setTimeout(open, PREVIEW_OPEN_DELAY_MS);
+          if (previewFlag("shouldOpenMessageMenu") && anchor === null) setTimeout(open, PREVIEW_OPEN_DELAY_MS);
         }}
         accessibilityRole="none"
         accessibilityHint="Long-press for Copy, Edit and Share"

@@ -72,7 +72,7 @@ export function EmptyState({ isCompact = false, isHidden = false, room, heroOver
           {isCompact ? null : <SignatureAura />}
           <BearTile size={isCompact ? "sm" : "lg"} />
         </View>
-        <Stack gap={isCompact ? layout.compact.textGap : 4} align="center">
+        <Stack gap={isCompact ? layout.compact.textGap : layout.textGap} align="center">
           {/* The full greeting is off the ramp: its style sets the size the body variant would. */}
           <Text variant={isCompact ? "title2" : "body"} weight="bold" className="text-center" style={isCompact ? undefined : layout.greetingStyle}>
             {hero.title}

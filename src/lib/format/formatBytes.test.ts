@@ -1,4 +1,4 @@
-import { formatBytes } from "@/modules/chat/lib/formatBytes";
+import { formatBytes } from "@/lib/format/formatBytes";
 
 const KB = 1024;
 const MB = KB * 1024;

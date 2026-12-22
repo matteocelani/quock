@@ -23,7 +23,7 @@ import { Text } from "@/components/ui/Text";
 import { Tile } from "@/components/ui/Tile";
 import { springEasing, surfaceSpring } from "@/lib/design/motion";
 import { componentLayout } from "@/lib/design/tokens";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
+import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import {
   LOGIN_ELEMENT_FADE_MS,
@@ -46,7 +46,7 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps): React.React
   const colors = useThemeColors();
   const { insets } = useDevice();
   const isReduced = useReducedMotion();
-  const isLargeText = useIsLargeText();
+  const isLargeText = useTextScale().isLarge;
   const tileOpacity = useSharedValue(0);
   const bearScale = useSharedValue(isReduced ? 1 : LOGIN_LOGO_SCALE_FROM);
   const headlineProgress = useSharedValue(0);
@@ -81,10 +81,8 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps): React.React
         inset={W.sidePad}
         hasScrollIndicator={isLargeText}
         bottomGap={W.heroGap}
+        contentClassName="grow items-center justify-center"
         contentStyle={{
-          flexGrow: 1,
-          alignItems: "center",
-          justifyContent: "center",
           gap: W.heroGap,
           paddingHorizontal: W.sidePad,
           ...(isLargeText ? {} : { paddingTop: 0, paddingBottom: W.heroLift }),

@@ -6,7 +6,7 @@ import { useCallback } from "react";
 import { Linking, Share } from "react-native";
 import { LEGAL_URLS, QUOCK_LINKS } from "@/lib/api/config";
 import { useToast } from "@/lib/hooks/useToast";
-import { linkFailedToast } from "@/lib/hooks/toastCatalog";
+import { linkFailedToast } from "@/lib/hooks/systemToasts";
 
 export interface UseAboutResult {
   openPrivacy: () => void;

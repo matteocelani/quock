@@ -1,6 +1,7 @@
 import { ApiClient } from "@/lib/api/client";
 import {
   fetchModelCapabilities,
+  fetchModelDetails,
   isCloudModelName,
   listCloudCatalogue,
   listCloudModels,
@@ -176,5 +177,68 @@ describe("models API", () => {
     expect(isCloudModelName("qwen3:8b-cloud")).toBe(true);
     expect(isCloudModelName("llama3:8b")).toBe(false);
     expect(isCloudModelName("")).toBe(false);
+  });
+});
+
+describe("model facts from the API", () => {
+  let fetchMock: FetchMock;
+
+  beforeEach(() => {
+    fetchMock = installFetchMock();
+  });
+
+  it("drops a model that cannot complete from the catalogue, and keeps one that lists nothing", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(200, {
+        models: [
+          { name: "glm-5.3", capabilities: ["completion", "tools"] },
+          { name: "clef:27b", capabilities: ["decision", "vision"] },
+          { name: "no-capabilities" },
+        ],
+      }),
+    );
+    expect(await listCloudCatalogue(makeClient())).toEqual(["glm-5.3", "no-capabilities"]);
+  });
+
+  it("reads the required plan and the context window off a recommendation", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(200, {
+        recommendations: [
+          { model: "glm-5.3-flash:cloud", required_plan: "pro", context_length: 1048576 },
+          { model: "qwen3.5:4b", context_length: 0 },
+        ],
+      }),
+    );
+    expect(await listCloudModels(makeClient())).toEqual([
+      { name: "glm-5.3-flash:cloud", requiredPlan: "pro", contextLength: 1048576 },
+      { name: "qwen3.5:4b" },
+    ]);
+  });
+
+  it("carries the plan through the merge", () => {
+    const merged = mergeCloudModels(
+      [{ name: "glm-5.3-flash:cloud", requiredPlan: "pro", contextLength: 1048576 }],
+      ["glm-5.3-flash", "glm-5.3"],
+    );
+    expect(merged[0]).toMatchObject({ isRecommended: true, requiredPlan: "pro", contextLength: 1048576 });
+    expect(merged[1]).toEqual({ name: "glm-5.3" });
+  });
+
+  it("finds the context window under the architecture's own key", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(200, {
+        capabilities: ["completion", "thinking"],
+        model_info: { "general.architecture": "glm_dsa_moe", "glm_dsa_moe.context_length": 1048576 },
+      }),
+    );
+    expect(await fetchModelDetails(makeClient(), "glm-5.3")).toEqual({
+      capabilities: ["completion", "thinking"],
+      contextLength: 1048576,
+    });
+  });
+
+  it("says null when /api/show names no window", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, { capabilities: ["completion"] }));
+    expect((await fetchModelDetails(makeClient(), "x")).contextLength).toBeNull();
   });
 });

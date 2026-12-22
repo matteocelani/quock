@@ -5,11 +5,9 @@ import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Share, View } from "react-native";
 import ArrowRight from "lucide-react-native/icons/arrow-right";
-import Globe from "lucide-react-native/icons/globe";
 import RotateCw from "lucide-react-native/icons/rotate-cw";
 import { useToast } from "@/lib/hooks/useToast";
 import { copyFailedToast } from "@/lib/hooks/toastCatalog";
-import { InlineNote } from "@/components/patterns/InlineNote";
 import { Button } from "@/components/ui/Button";
 import { HStack } from "@/components/ui/HStack";
 import { Text } from "@/components/ui/Text";
@@ -25,7 +23,8 @@ import {
   stepVersionIndex,
 } from "@/modules/chat/lib/messageVersions";
 import { StreamingCursor } from "@/components/chat/StreamingCursor";
-import { ReplyNotice } from "@/components/chat/ReplyNotice";
+import { FailedReplyNotice } from "@/components/chat/FailedReplyNotice";
+import { WebSearchFailedNote } from "@/components/chat/WebSearchFailedNote";
 import {
   PreparingIndicator,
   SearchingIndicator,
@@ -35,18 +34,15 @@ import { ThinkingIndicator } from "@/components/chat/ThinkingIndicator";
 import { useIsReasoning } from "@/modules/chat/hooks/useIsReasoning";
 import { useIsStreamSilent } from "@/modules/chat/hooks/useIsStreamSilent";
 import { useRevealedContent } from "@/modules/chat/hooks/useRevealedContent";
-import { useUndoMemoryChange } from "@/modules/chat/hooks/useUndoMemoryChange";
-import { useSwitchToOnDevice } from "@/modules/models/hooks/useSwitchToOnDevice";
+import { useUpdateMemoryChangeUndone } from "@/modules/chat/hooks/useUpdateMemoryChangeUndone";
 import { COPIED_CONFIRM_MS } from "@/modules/chat/constants";
+import { markSearchTerm } from "@/modules/chat/lib/markSearchTerm";
 import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import type { DbMemoryChange, DbMessage } from "@/lib/db/types";
-import { isOnDeviceModelName, isOnDeviceSupported } from "@/lib/onDevice/onDeviceLLM";
-import { previewFlag } from "@/lib/dev/previewFlags";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { useOnDevicePreparingStore } from "@/modules/models/stores/onDevicePreparing.store";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
 import type { ReplyNoticeAction } from "@/components/chat/replyCopy";
 import type { AnchorRect } from "@/lib/types/geometry";
 import type { MessageId } from "@/lib/types/ids";
@@ -78,35 +74,6 @@ export interface AssistantMessageProps {
 const renderSearchHit = (children: React.ReactNode): React.ReactElement => (
   <SearchHitHighlight variant="block">{children}</SearchHitHighlight>
 );
-
-interface FailedReplyNoticeProps {
-  message: DbMessage;
-  resetAt: number | null;
-  handlers: Partial<Record<ReplyNoticeAction, () => void>>;
-}
-
-// Its own component so only a failed row reads the model lists the usage-limit card's switch needs.
-function FailedReplyNotice({ message, resetAt, handlers }: FailedReplyNoticeProps): React.ReactElement {
-  const switchToOnDevice = useSwitchToOnDevice(message.chatId);
-  const openPicker = useOverlayStore((s) => s.openModelPicker);
-  const withSwitch = useMemo(() => ({ ...handlers, useOnDevice: (): void => { if (switchToOnDevice() === "choose") openPicker("current", "local"); } }), [handlers, openPicker, switchToOnDevice]);
-  return (
-    <ReplyNotice
-      code={message.errorCode}
-      handlers={withSwitch}
-      model={message.model}
-      resetAt={resetAt}
-      isOnDevice={isOnDeviceModelName(message.model ?? "")}
-      canUseOnDevice={previewFlag("onDeviceSupport") ?? isOnDeviceSupported()}
-    />
-  );
-}
-
-// Non-fatal note on a landed bubble: the web search failed (auth/network) but the model still answered, so the user knows the reply wasn't grounded in a search.
-function WebSearchFailedNote(): React.ReactElement {
-  const colors = useThemeColors();
-  return <InlineNote icon={Globe} iconSize="sm" stroke="bold" tint={colors.destructive} text="Web search was unavailable for this reply." />;
-}
 
 // design: 20-conversation.html#Conversation · markdown
 // design: 00-components.html#Components · Conversation
@@ -142,7 +109,7 @@ function AssistantMessageImpl({
     router.push("/settings/memory");
   }, [router]);
   const startEdit = useEditMessageStore((s) => s.startEdit);
-  const undoMemory = useUndoMemoryChange(message.chatId);
+  const undoMemory = useUpdateMemoryChangeUndone(message.chatId);
   // Scoped so only THIS message re-renders when its own unit is highlighted (others get a stable undefined).
   const activeHighlightKey = useOverlayStore((s) => (s.excerpt.key.startsWith(`${message.id}:`) ? s.excerpt.key : undefined));
   const [isCopied, setIsCopied] = useState<boolean>(false);
@@ -230,6 +197,11 @@ function AssistantMessageImpl({
   // Only the painted source is paced; every gate below still reads the real content, so the cursor and the working
   // indicator never flicker because the screen is a few characters behind.
   const revealedContent = useRevealedContent(message.content, isStreaming);
+  // Only the painted source carries the hit's bold markers; Copy and Share keep reading the reply as written.
+  const markdownSource = useMemo(
+    () => (searchHitTerm !== undefined ? markSearchTerm(revealedContent, searchHitTerm) : revealedContent),
+    [revealedContent, searchHitTerm],
+  );
   const isError = message.status === "error";
   const isInterrupted = message.status === "interrupted";
   // Has the model produced any reasoning yet (think: true models stream `<think>` tokens before the answer).
@@ -309,7 +281,7 @@ function AssistantMessageImpl({
       {hasContent || showCursor ? (
         // Excerpt actions only on a landed reply: mid-stream the list follows the tail, so a menu anchored to a moving unit would drift off it.
         <Markdown
-          source={revealedContent}
+          source={markdownSource}
           anchorSpace={anchorSpace}
           {...(showActionRow
             ? { onLongPressExcerpt: handleLongPressExcerpt }

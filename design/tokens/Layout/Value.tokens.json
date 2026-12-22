@@ -311,6 +311,10 @@
         "$type": "number",
         "$value": 40
       },
+      "sheetTopGap": {
+        "$type": "number",
+        "$value": 112
+      },
       "hairlineBox": {
         "$type": "number",
         "$value": 1
@@ -625,6 +629,10 @@
         "$type": "number",
         "$value": 3
       },
+      "answeringMid": {
+        "$type": "number",
+        "$value": 0.6
+      },
       "answeringDim": {
         "$type": "number",
         "$value": 0.3
@@ -817,6 +825,10 @@
         "$type": "number",
         "$value": 9
       },
+      "iconGlyph": {
+        "$type": "number",
+        "$value": 17
+      },
       "rowPadY": {
         "$type": "number",
         "$value": 8
@@ -877,6 +889,14 @@
         "$type": "number",
         "$value": 10
       },
+      "textViewPadY": {
+        "$type": "number",
+        "$value": 12
+      },
+      "textViewMinHeight": {
+        "$type": "number",
+        "$value": 132
+      },
       "ax": {
         "iconTile": {
           "$type": "number",
@@ -885,6 +905,10 @@
         "iconTileRadius": {
           "$type": "number",
           "$value": 11
+        },
+        "iconGlyph": {
+          "$type": "number",
+          "$value": 23
         },
         "rowPadY": {
           "$type": "number",
@@ -962,6 +986,14 @@
       "pulseRest": {
         "$type": "number",
         "$value": 0.28
+      },
+      "pulsePeak": {
+        "$type": "number",
+        "$value": 0.6
+      },
+      "pulseDuration": {
+        "$type": "number",
+        "$value": 1100
       }
     },
     "emptyState": {
@@ -982,6 +1014,10 @@
       "gap": {
         "$type": "number",
         "$value": 20
+      },
+      "textGap": {
+        "$type": "number",
+        "$value": 4
       },
       "greetingStyle": {
         "fontSize": {
@@ -1004,6 +1040,10 @@
       "fadeGap": {
         "$type": "number",
         "$value": 12
+      },
+      "centredTopShare": {
+        "$type": "number",
+        "$value": 0.5
       },
       "crowdedTopShare": {
         "$type": "number",
@@ -1605,6 +1645,10 @@
         "$type": "number",
         "$value": 3
       },
+      "ringTrackOpacity": {
+        "$type": "number",
+        "$value": 0.3
+      },
       "fileRowWidth": {
         "$type": "number",
         "$value": 200
@@ -1628,6 +1672,10 @@
       "badgeInset": {
         "$type": "number",
         "$value": 5
+      },
+      "badgeHalo": {
+        "$type": "number",
+        "$value": 1.5
       },
       "reasonGap": {
         "$type": "number",
@@ -1796,6 +1844,18 @@
       "sideInset": {
         "$type": "number",
         "$value": 16
+      },
+      "barFadeMs": {
+        "$type": "number",
+        "$value": 160
+      },
+      "subtitleOpacity": {
+        "$type": "number",
+        "$value": 0.7
+      },
+      "backdropMinOpacity": {
+        "$type": "number",
+        "$value": 0.25
       }
     },
     "consent": {
@@ -2248,6 +2308,10 @@
       "paragraphGap": {
         "$type": "number",
         "$value": 9
+      },
+      "padY": {
+        "$type": "number",
+        "$value": 2
       }
     },
     "replyStatus": {
@@ -2330,6 +2394,30 @@
       "stagger": {
         "$type": "number",
         "$value": 40
+      },
+      "titleGap": {
+        "$type": "number",
+        "$value": 6
+      },
+      "openTop": {
+        "$type": "number",
+        "$value": 12
+      },
+      "openBottom": {
+        "$type": "number",
+        "$value": 4
+      },
+      "checkIcon": {
+        "$type": "number",
+        "$value": 12
+      },
+      "checkStroke": {
+        "$type": "number",
+        "$value": 2.8
+      },
+      "chevron": {
+        "$type": "number",
+        "$value": 13
       }
     },
     "messageActions": {
@@ -2480,6 +2568,58 @@
       "gap": {
         "$type": "number",
         "$value": 12
+      }
+    },
+    "markdownList": {
+      "dotSize": {
+        "$type": "number",
+        "$value": 5
+      },
+      "dotTop": {
+        "$type": "number",
+        "$value": 10
+      },
+      "dotGap": {
+        "$type": "number",
+        "$value": 10
+      },
+      "numberGap": {
+        "$type": "number",
+        "$value": 6
+      }
+    },
+    "memoryNote": {
+      "minHeight": {
+        "$type": "number",
+        "$value": 24
+      },
+      "linkGap": {
+        "$type": "number",
+        "$value": 6
+      }
+    },
+    "sourcesRow": {
+      "gap": {
+        "$type": "number",
+        "$value": 6
+      }
+    },
+    "sourcesSheet": {
+      "logoSize": {
+        "$type": "number",
+        "$value": 36
+      },
+      "logoRadius": {
+        "$type": "number",
+        "$value": 11
+      },
+      "logoStroke": {
+        "$type": "number",
+        "$value": 1.9
+      },
+      "listPadBottom": {
+        "$type": "number",
+        "$value": 34
       }
     },
     "themeMenu": {
@@ -3160,10 +3300,6 @@
             "$value": 22
           }
         }
-      },
-      "countOnOpacity": {
-        "$type": "number",
-        "$value": 0.75
       }
     },
     "link": {

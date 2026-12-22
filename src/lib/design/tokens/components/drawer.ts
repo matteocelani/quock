@@ -29,6 +29,7 @@ export const drawer = {
   answeringDot: 6,
   // drawn off the space scale
   answeringGap: 3,
+  answeringMid: 0.6,
   answeringDim: 0.3,
   // Preserves the list's 44pt rhythm around a two-line message hit.
   searchRowPadY: 9,

@@ -5,8 +5,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { DbMemoryFact } from "@/lib/db/types";
 import { useDb } from "@/lib/contexts/DbContext";
 import { useToast } from "@/lib/hooks/useToast";
-import { factChangeFailedToast, factForgottenToast } from "@/lib/hooks/toastCatalog";
-import { MEMORY_MAX_FACTS } from "@/modules/chat/constants";
+import {
+  factChangeFailedToast,
+  factForgottenToast,
+  factsLoadFailedToast,
+} from "@/lib/hooks/toastCatalog";
+import { MEMORY_MAX_FACTS } from "@/lib/constants/magic-numbers";
 import {
   checkTypedFact,
   withInsertedFact,
@@ -41,18 +45,22 @@ export function useMemoryFacts(seed?: DbMemoryFact[]): UseMemoryFactsResult {
   useEffect(() => {
     if (seed !== undefined) return;
     let isCurrent = true;
-    memory
-      .list()
-      .then((rows) => {
-        if (isCurrent) setFacts(rows);
-      })
-      .catch((err: unknown) => {
-        console.warn("useMemoryFacts: list failed", err);
-      });
+    const load = (): void => {
+      memory
+        .list()
+        .then((rows) => {
+          if (isCurrent) setFacts(rows);
+        })
+        .catch((err: unknown) => {
+          console.warn("useMemoryFacts: list failed", err);
+          if (isCurrent) toast(factsLoadFailedToast(load));
+        });
+    };
+    load();
     return (): void => {
       isCurrent = false;
     };
-  }, [memory, seed]);
+  }, [memory, seed, toast]);
   const copyFact = useCallback((fact: DbMemoryFact): void => {
     Clipboard.setStringAsync(fact.content).catch((err: unknown) => {
       console.warn("useMemoryFacts: copy failed", err);

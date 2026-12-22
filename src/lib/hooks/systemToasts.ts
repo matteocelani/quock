@@ -1,0 +1,94 @@
+// Toasts about the system around Quock: a permission, a link, Mail, the notification ask.
+
+import * as Clipboard from "expo-clipboard";
+import { Linking } from "react-native";
+import type { ToastAction, ToastOptions } from "@/lib/stores/toast.store";
+import { deviceNoun } from "@/lib/device/idiom";
+import { tryAgainAction } from "@/lib/hooks/toastCatalog";
+
+// iOS asks for a permission once; after a no, Settings is the one way back.
+export function openSettingsAction(): ToastAction {
+  return {
+    label: "Open Settings",
+    onPress: (): void => {
+      Linking.openSettings().catch((err: unknown) => {
+        console.warn("[toast] opening iOS Settings failed:", err);
+      });
+    },
+  };
+}
+
+export function copyAction(label: string, text: string): ToastAction {
+  return {
+    label,
+    onPress: (): void => {
+      Clipboard.setStringAsync(text).catch((err: unknown) => {
+        console.warn("[toast] copying failed:", err);
+      });
+    },
+  };
+}
+
+// design: 70-system.html#System · camera denied
+export function cameraDeniedToast(): ToastOptions {
+  return {
+    title: "Camera access is off",
+    description: "Allow it in Settings to take photos.",
+    tone: "info",
+    action: openSettingsAction(),
+  };
+}
+
+// The camera would not open or its photo could not be read; access itself is on (that case is cameraDeniedToast).
+export function cameraFailedToast(onTryAgain: () => void): ToastOptions {
+  return {
+    title: "Couldn't open the camera.",
+    description: "The camera isn't available right now.",
+    tone: "error",
+    action: tryAgainAction(onTryAgain),
+  };
+}
+
+// design: 70-system.html#System · notifications denied
+export function notificationsDeniedToast(): ToastOptions {
+  return {
+    title: "Notifications are off for Quock",
+    description: "Allow them in Settings to hear when a reply finishes.",
+    tone: "info",
+    action: openSettingsAction(),
+  };
+}
+
+// A link that would not open: the way out is to copy it and use Safari.
+export function linkFailedToast(url: string): ToastOptions {
+  return {
+    title: "Couldn't open the link.",
+    description: "Copy it and open it in Safari.",
+    tone: "error",
+    action: copyAction("Copy Link", url),
+  };
+}
+
+// Mail has no account to send from: the address goes in the body and on the clipboard.
+export function noMailAccountToast(address: string): ToastOptions {
+  return {
+    title: `No Mail account on this ${deviceNoun()}`,
+    description: `Write to ${address}.`,
+    tone: "info",
+    action: copyAction("Copy Address", address),
+  };
+}
+
+// design: 70-system.html#System · notify ask
+export function notifyAskToast(
+  chatTitle: string,
+  onNotify: () => void,
+): ToastOptions {
+  return {
+    title: "Notify you when replies finish?",
+    description: `“${chatTitle}” is still replying.`,
+    tone: "info",
+    icon: "bellRing",
+    action: { label: "Notify Me", onPress: onNotify },
+  };
+}

@@ -5,6 +5,7 @@ import {
   asFactId,
   asMessageId,
   type ChatId,
+  type FactId,
   type MessageId,
 } from "@/lib/types/ids";
 import type {
@@ -23,7 +24,7 @@ export interface MessageExtras {
 
 export interface NewMemoryChange {
   kind: MemoryChangeKind;
-  factId: number | null;
+  factId: FactId | null;
   content: string;
 }
 

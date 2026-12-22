@@ -25,6 +25,9 @@ export const swapEasing = Easing.bezier(0.2, 0.8, 0.2, 1);
 // because a gesture that ends in a fixed curve feels detached from the hand.
 export const decelerateEasing = Easing.bezier(0.22, 1, 0.36, 1);
 
+// A slow symmetric in-out for a loop that breathes (the header's pulse ring), so neither end snaps.
+export const breatheEasing = Easing.inOut(Easing.quad);
+
 // Snappy press spring tuned to CASpringAnimation defaults — fast settle, no bounce.
 export const pressSpring: WithSpringConfig = {
   damping: 22,

@@ -10,14 +10,9 @@ import { Section } from "@/components/patterns/Section";
 import { componentLayout } from "@/lib/design/tokens";
 import { textScaleCap } from "@/lib/design/tokens/foundation";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import {
-  EXCERPT_INSTRUCTION_MAX_CHARS,
-  TEXT_VIEW_MIN_HEIGHT,
-} from "@/modules/settings/constants";
+import { EXCERPT_INSTRUCTION_MAX_CHARS } from "@/modules/settings/constants";
 import { useExcerptEditor } from "@/modules/settings/hooks/useExcerptEditor";
 import type { TextAction } from "@/modules/settings/lib/textActions";
-
-const TEXT_VIEW_PAD_Y = 12;
 
 export interface TextActionEditPageProps {
   action: TextAction;
@@ -58,8 +53,8 @@ export function TextActionEditPage({
           style={{
             paddingHorizontal: layout.insetX,
             // The 1pt outline counts into the 12pt inset, as the frame draws the text view.
-            paddingVertical: TEXT_VIEW_PAD_Y - layout.stroke,
-            minHeight: TEXT_VIEW_MIN_HEIGHT - 2 * layout.stroke,
+            paddingVertical: layout.textViewPadY - layout.stroke,
+            minHeight: layout.textViewMinHeight - 2 * layout.stroke,
           }}
         >
           <TextInput
@@ -73,7 +68,7 @@ export function TextActionEditPage({
             placeholder="Default wording"
             accessibilityLabel="Instruction"
             className="font-sans text-body text-foreground"
-            style={{ padding: 0, minHeight: TEXT_VIEW_MIN_HEIGHT - 2 * TEXT_VIEW_PAD_Y }}
+            style={{ padding: 0, minHeight: layout.textViewMinHeight - 2 * layout.textViewPadY }}
             testID="instruction-input"
           />
         </View>

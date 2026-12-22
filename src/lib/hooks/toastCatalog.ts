@@ -2,83 +2,8 @@
 // The app's toast wording, as design/v2/65-toasts.html words it: failures read
 // "Couldn't {verb} {object}." with the reason in the body, and the action is a specific verb in Title Case.
 
-import * as Clipboard from "expo-clipboard";
-import { Linking } from "react-native";
 import type { ToastAction, ToastOptions } from "@/lib/stores/toast.store";
 import { deviceNoun } from "@/lib/device/idiom";
-
-// iOS asks for a permission once; after a no, Settings is the one way back.
-export function openSettingsAction(): ToastAction {
-  return {
-    label: "Open Settings",
-    onPress: (): void => {
-      Linking.openSettings().catch((err: unknown) => {
-        console.warn("[toast] opening iOS Settings failed:", err);
-      });
-    },
-  };
-}
-
-export function copyAction(label: string, text: string): ToastAction {
-  return {
-    label,
-    onPress: (): void => {
-      Clipboard.setStringAsync(text).catch((err: unknown) => {
-        console.warn("[toast] copying failed:", err);
-      });
-    },
-  };
-}
-
-// design: 70-system.html#System · camera denied
-export function cameraDeniedToast(): ToastOptions {
-  return {
-    title: "Camera access is off",
-    description: "Allow it in Settings to take photos.",
-    tone: "info",
-    action: openSettingsAction(),
-  };
-}
-
-// The camera would not open or its photo could not be read; access itself is on (that case is cameraDeniedToast).
-export function cameraFailedToast(onTryAgain: () => void): ToastOptions {
-  return {
-    title: "Couldn't open the camera.",
-    description: "The camera isn't available right now.",
-    tone: "error",
-    action: tryAgainAction(onTryAgain),
-  };
-}
-
-// design: 70-system.html#System · notifications denied
-export function notificationsDeniedToast(): ToastOptions {
-  return {
-    title: "Notifications are off for Quock",
-    description: "Allow them in Settings to hear when a reply finishes.",
-    tone: "info",
-    action: openSettingsAction(),
-  };
-}
-
-// A link that would not open: the way out is to copy it and use Safari.
-export function linkFailedToast(url: string): ToastOptions {
-  return {
-    title: "Couldn't open the link.",
-    description: "Copy it and open it in Safari.",
-    tone: "error",
-    action: copyAction("Copy Link", url),
-  };
-}
-
-// Mail has no account to send from: the address goes in the body and on the clipboard.
-export function noMailAccountToast(address: string): ToastOptions {
-  return {
-    title: `No Mail account on this ${deviceNoun()}`,
-    description: `Write to ${address}.`,
-    tone: "info",
-    action: copyAction("Copy Address", address),
-  };
-}
 
 export function signOutFailedToast(onRetry: () => void): ToastOptions {
   return {
@@ -86,20 +11,6 @@ export function signOutFailedToast(onRetry: () => void): ToastOptions {
     description: "Check your connection, then try again.",
     tone: "error",
     action: { label: "Try Again", onPress: onRetry },
-  };
-}
-
-// design: 70-system.html#System · notify ask
-export function notifyAskToast(
-  chatTitle: string,
-  onNotify: () => void,
-): ToastOptions {
-  return {
-    title: "Notify you when replies finish?",
-    description: `“${chatTitle}” is still replying.`,
-    tone: "info",
-    icon: "bellRing",
-    action: { label: "Notify Me", onPress: onNotify },
   };
 }
 
@@ -221,6 +132,16 @@ export function factChangeFailedToast(verb: "forget" | "save", object: string, o
   };
 }
 
+// The Memory page could not read the stored facts, so its empty list would otherwise read as "nothing remembered".
+export function factsLoadFailedToast(onTryAgain: () => void): ToastOptions {
+  return {
+    title: "Couldn't load your facts.",
+    description: `Quock couldn't read them on this ${deviceNoun()}.`,
+    tone: "error",
+    action: tryAgainAction(onTryAgain),
+  };
+}
+
 // Share on a chat whose turns hold no text (photos only): a refused tap, so info.
 export function nothingToShareToast(): ToastOptions {
   return { title: "Nothing to share yet", description: "This chat has no text to share.", tone: "info" };
@@ -302,5 +223,15 @@ export function chatChangeFailedToast(change: ChatChange, onRetry: () => void): 
     description: SAVE_FAILED,
     tone: "error",
     action: { label: "Try Again", onPress: onRetry },
+  };
+}
+
+// Either Clear All Chats choice that never reached the database; Try Again re-runs the same choice.
+export function clearChatsFailedToast(onTryAgain: () => void): ToastOptions {
+  return {
+    title: "Couldn't delete your chats.",
+    description: SAVE_FAILED,
+    tone: "error",
+    action: tryAgainAction(onTryAgain),
   };
 }

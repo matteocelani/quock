@@ -19,7 +19,7 @@ const DOT_COUNT = 3;
 const LAYOUT = componentLayout.drawer;
 
 // The frame's fall-off, held still under Reduce Motion.
-const REST_OPACITY: readonly number[] = [1, 0.6, LAYOUT.answeringDim];
+const REST_OPACITY: readonly number[] = [1, LAYOUT.answeringMid, LAYOUT.answeringDim];
 
 interface DotProps {
   phase: SharedValue<number>;

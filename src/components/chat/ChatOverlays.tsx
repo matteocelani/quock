@@ -16,7 +16,7 @@ import { photoStamp } from "@/modules/chat/lib/photoStamp";
 const NO_SOURCES: readonly never[] = [];
 
 interface ReplySourcesProps {
-  chatId: ChatId;
+  chatId: ChatId | null;
 }
 
 // The reply the sheet lists is resolved by id from the chat's extras; the last one stays drawn while the sheet slides out.
@@ -89,7 +89,7 @@ export function ChatOverlays(): React.ReactElement {
         />
       ) : null}
       <ModelPickerSheet isOpen={isModelPickerOpen} onClose={closeModelPicker} chatId={chatId} />
-      {chatId !== null ? <ReplySources chatId={chatId} /> : null}
+      <ReplySources chatId={chatId} />
       <ChatPhoto />
     </>
   );

@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react-native";
 import React from "react";
 import { View } from "react-native";
 import { NativeMarkdown } from "@/components/chat/markdown/NativeMarkdown";
+import { SelectionActionsProvider } from "@/components/chat/SelectionActionsContext";
 import { parseMarkdown } from "@/lib/markdown/parseMarkdown";
 
 jest.mock("@/lib/native/NativeSelectableText", () => {
@@ -29,13 +30,15 @@ interface NativePayload {
 
 function renderedStyles(source: string): string[][] {
   render(
-    <NativeMarkdown
-      blocks={parseMarkdown(source)}
-      renderBlock={(_node, key): React.ReactElement => <View key={key} />}
-      renderQuote={(children, key): React.ReactElement => (
-        <View key={key}>{children}</View>
-      )}
-    />,
+    <SelectionActionsProvider value={null}>
+      <NativeMarkdown
+        blocks={parseMarkdown(source)}
+        renderBlock={(_node, key): React.ReactElement => <View key={key} />}
+        renderQuote={(children, key): React.ReactElement => (
+          <View key={key}>{children}</View>
+        )}
+      />
+    </SelectionActionsProvider>,
   );
   return screen.getAllByTestId("native-text").map((node) => {
     const payload = JSON.parse(String(node.props.children)) as NativePayload;

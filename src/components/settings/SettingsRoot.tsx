@@ -14,7 +14,6 @@ import Vibrate from "lucide-react-native/icons/vibrate";
 import QuockSvg from "@/assets/icons/Quock.svg";
 import { AnswerNotificationRow } from "@/components/settings/AnswerNotificationRow";
 import { ClearChatsChooser } from "@/components/settings/ClearChatsChooser";
-import { formatOnDeviceSummary } from "@/components/settings/onDeviceSummary";
 import { SettingsPage } from "@/components/settings/SettingsPage";
 import type { SettingsSample } from "@/components/settings/settingsSample";
 import { ThemeMenu } from "@/components/settings/ThemeMenu";
@@ -49,6 +48,7 @@ import {
   formatChatSize,
   formatCustomCount,
   formatMemoryValue,
+  formatOnDeviceSummary,
 } from "@/modules/settings/lib/settingsSummary";
 
 const THEME_LABELS: Record<ThemeMode, string> = {

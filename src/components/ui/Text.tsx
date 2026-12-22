@@ -23,7 +23,7 @@ export type TextVariant =
   // Monospaced, at footnote size: a code block's body.
   | "code";
 export type TextTone = Tone | "tertiary";
-export type TextWeight = "regular" | "medium" | "semibold" | "bold";
+export type TextWeight = "regular" | "medium" | "semibold" | "bold" | "heavy";
 // `fixed` turns Dynamic Type off, for text whose caller sets the size from the text scale itself.
 export type TextCap = TextScaleCap | "fixed";
 
@@ -71,6 +71,7 @@ const WEIGHT_CLASSES: Record<TextWeight, string> = {
   medium: "font-medium",
   semibold: "font-semibold",
   bold: "font-bold",
+  heavy: "font-extrabold",
 };
 
 const VARIANT_WEIGHTS: Partial<Record<TextVariant, TextWeight>> = { headline: "semibold" };

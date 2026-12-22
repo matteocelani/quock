@@ -3,6 +3,10 @@
 
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef } from "react";
+import {
+  DEFAULT_DEEP_DIVE_INSTRUCTION,
+  DEFAULT_WEB_SEARCH_INSTRUCTION,
+} from "@/lib/constants/excerptInstructions";
 import type { DbMessage } from "@/lib/db/types";
 import {
   branchFailedToast,
@@ -28,11 +32,7 @@ import {
   type RewriteOptions,
 } from "@/modules/chat/hooks/useSendMessage";
 import { resolveExcerpt } from "@/modules/chat/lib/excerptSelection";
-import {
-  DEFAULT_DEEP_DIVE_INSTRUCTION,
-  DEFAULT_WEB_SEARCH_INSTRUCTION,
-  excerptPrompt,
-} from "@/modules/chat/lib/selectionPrompts";
+import { excerptPrompt } from "@/modules/chat/lib/selectionPrompts";
 import { useBranchResumeStore } from "@/modules/chat/stores/branchResume.store";
 import { hasPendingRewrite, useChatBusyStore } from "@/modules/chat/stores/chatBusy.store";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";

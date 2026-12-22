@@ -13,6 +13,7 @@ import { useChats } from "@/modules/chat/hooks/useChats";
 import { useChatActions } from "@/modules/chat/hooks/useChatActions";
 import { useChatRowActions } from "@/modules/chat/hooks/useChatRowActions";
 import { useDeleteChatWithUndo } from "@/modules/chat/hooks/useDeleteChatWithUndo";
+import type { ChatSummary } from "@/lib/db/types";
 import type { ChatId } from "@/lib/types/ids";
 
 export interface ChatActionsMenuProps {
@@ -36,11 +37,13 @@ export function ChatActionsMenu({
   const { data: chats } = useChats();
   const actions = useChatActions();
   const deleteChat = useDeleteChatWithUndo();
+  const resolveChat = useCallback((id: ChatId): ChatSummary | undefined => chats?.find((c) => c.id === id), [chats]);
   const { rename } = useChatRowActions<null>({
     onPin: actions.setPinned,
     onDelete: deleteChat,
     onRename: actions.rename,
     onShare: actions.share,
+    resolveChat,
   });
   const cancelRename = rename.cancel;
   React.useEffect(() => {

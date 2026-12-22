@@ -80,12 +80,12 @@ export function ChatHistoryView({
   const { insets } = useDevice();
   const [query, setQuery] = useState<string>(initial?.query ?? "");
   const [isSearchFocused, setIsSearchFocused] = useState<boolean>(initial?.isSearchFocused ?? false);
-  const initialMenuChat = initial?.menu !== undefined ? chats.find((c) => c.id === initial.menu?.chatId) : undefined;
   const initialRenaming = initial?.renamingChatId !== undefined ? chats.find((c) => c.id === initial.renamingChatId) : undefined;
+  const resolveChat = useCallback((id: ChatId): ChatSummary | undefined => chats.find((c) => c.id === id), [chats]);
   const rowActions = useChatRowActions<ChatRowFrame>(
-    { onPin, onDelete, onRename, onShare },
+    { onPin, onDelete, onRename, onShare, resolveChat },
     {
-      ...(initialMenuChat !== undefined && initial?.menu !== undefined ? { menu: { chat: initialMenuChat, anchor: initial.menu.frame } } : {}),
+      ...(initial?.menu !== undefined ? { menu: { chatId: initial.menu.chatId, anchor: initial.menu.frame } } : {}),
       ...(initial?.renamingChatId !== undefined ? { renaming: { id: initial.renamingChatId, title: initialRenaming?.title ?? "" } } : {}),
     },
   );
@@ -138,11 +138,13 @@ export function ChatHistoryView({
   }, [onQueryChange]);
   const isEmpty = status === "ready" && nonEmpty.length === 0;
   const isSearchMode = isSearchFocused || isSearching;
+  // Read from the live rows, so a pin or rename made while the menu is up shows in it.
+  const menuChat = menu.target !== null ? resolveChat(menu.target.chatId) : undefined;
   const menuProps: ChatRowMenuTarget | null =
-    menu.target !== null
+    menu.target !== null && menuChat !== undefined
       ? {
-          title: menu.target.chat.title.length > 0 ? menu.target.chat.title : menu.target.chat.excerpt,
-          isPinned: menu.target.chat.isPinned,
+          title: menuChat.title.length > 0 ? menuChat.title : menuChat.excerpt,
+          isPinned: menuChat.isPinned,
           frame: menu.target.anchor,
         }
       : null;

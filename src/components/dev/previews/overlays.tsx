@@ -1,69 +1,27 @@
-// Dev only: the Overlays, Toasts and System frames. Chat frames mount the real ChatHome and header on a seeded cache (no
-// network, no DB writes). What iOS draws itself (edit menu, context menus, lock screen) is a stand-in drawn here.
+// Dev only: the Overlays frames. Chat frames mount the real ChatHome and header on a seeded cache (no network, no DB
+// writes); the Toasts and System lanes reuse them. What iOS draws itself (edit menu, context menus) is a stand-in drawn here.
 
 import { useQueryClient } from "@tanstack/react-query";
-import BatteryFull from "lucide-react-native/icons/battery-full";
 import Compass from "lucide-react-native/icons/compass";
 import Globe from "lucide-react-native/icons/globe";
 import LinkIcon from "lucide-react-native/icons/link";
-import Lock from "lucide-react-native/icons/lock";
-import Reply from "lucide-react-native/icons/reply";
 import ShareIcon from "lucide-react-native/icons/share";
-import Signal from "lucide-react-native/icons/signal";
-import Wifi from "lucide-react-native/icons/wifi";
 import React, { useEffect, useRef, useState } from "react";
-import { ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
-import QuockSvg from "@/assets/icons/Quock.svg";
+import { StyleSheet, Text, View } from "react-native";
 import { ChatActionsMenu } from "@/components/chat/ChatActionsMenu";
-import { ChatHistoryView } from "@/components/chat/ChatHistoryView";
 import { ChatHome } from "@/components/chat/ChatHome";
-import { previews as homePreviews } from "@/components/dev/previews/home";
-import { previews as onboardingPreviews } from "@/components/dev/previews/onboarding";
-import { previews as settingsPreviews } from "@/components/dev/previews/settings";
-import { LinkFailedScreen } from "@/components/system/LinkFailedScreen";
 import { usePreviewFlag } from "@/components/dev/usePreviewFlag";
-import { StorageErrorScreen } from "@/components/system/StorageErrorScreen";
-import { ToastCapsule } from "@/components/patterns/Toast";
 import { ChatHeader } from "@/components/chat/ChatHeader";
-import { AppShell } from "@/components/layout/AppShell";
-import { GlassOrb } from "@/components/ui/GlassOrb";
-import { Stack } from "@/components/ui/Stack";
 import { Menu, MenuBar, type MenuSection } from "@/components/patterns/Menu";
-import type { ChatSummary, DbAttachment, DbChat, DbMessage, DbMessageSource, MessageRole, MessageStatus } from "@/lib/db/types";
+import type { DbAttachment, DbChat, DbMessage, DbMessageSource, MessageRole, MessageStatus } from "@/lib/db/types";
 import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useToast } from "@/lib/hooks/useToast";
-import {
-  attachLimitToast,
-  branchFailedToast,
-  branchReadyElsewhereToast,
-  branchReadyToast,
-  cameraDeniedToast,
-  chatChangeFailedToast,
-  chatDeletedToast,
-  continueFailedToast,
-  copyFailedToast,
-  documentTrimmedToast,
-  editFailedToast,
-  linkFailedToast,
-  modelReadyToast,
-  noMailAccountToast,
-  notificationsDeniedToast,
-  notifyAskToast,
-  notifyFailedToast,
-  partialAttachToast,
-  removeModelFailedToast,
-  retryFailedToast,
-  sendFailedToast,
-  sessionExpiredToast,
-  signOutFailedToast,
-} from "@/lib/hooks/toastCatalog";
+import { modelReadyToast, partialAttachToast, sendFailedToast } from "@/lib/hooks/toastCatalog";
 import type { ToastOptions } from "@/lib/stores/toast.store";
-import { useShellStoreApi } from "@/lib/stores/shell.store";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { asAttachmentId, asChatId, asMessageId, type ChatId, type MessageId } from "@/lib/types/ids";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
-import { describePageCuts, describePickFailures, type PickFailure } from "@/modules/chat/lib/sendHelpers";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import type { CloudModel } from "@/modules/models/api/models";
 
@@ -72,7 +30,7 @@ const HOLD_MS = 86_400_000;
 const MODEL = "glm-5.3";
 const noop = (): void => undefined;
 
-interface Turn {
+export interface Turn {
   role: MessageRole;
   content: string;
   sentWithWebSearch?: boolean;
@@ -81,17 +39,14 @@ interface Turn {
 }
 
 const SCRAPER_USER = "Processes or threads for a small web scraper?";
-const SCRAPER_ANSWER = [
+export const SCRAPER_ANSWER = [
   "For a scraper, threads are usually the better fit. Most of the time goes to waiting on the network, not the CPU, and threads overlap that waiting cheaply.",
   "Threads share one process’s memory, so a single queue of URLs is easy to hand around. Guard it with a lock and you’re set.",
   "Reach for processes only if parsing gets heavy: they sidestep Python’s GIL, and one crash won’t take the rest down.",
 ].join("\n\n");
-const KYOTO_USER = "When do the cherry blossoms peak in Kyoto?";
+export const KYOTO_USER = "When do the cherry blossoms peak in Kyoto?";
 const KYOTO_ANSWER =
   "Usually **late March to early April**. The [Japan Meteorological Agency](https://www.jma.go.jp) puts full bloom between March 28 and April 6 this year.\n\nShady spots like the Philosopher’s Path and Maruyama Park tend to peak a few days later than the city center.";
-const KYOTO_FAILED_ANSWER =
-  "Usually **late March to early April**. This year's forecast puts full bloom between March 28 and April 6.\n\nShady spots like the Philosopher's Path and Maruyama Park peak a few days later than the city center, so they're a good bet if you arrive late.";
-const DEEP_DIVE = `Expand on this in depth — detail, reasoning, examples, caveats:\n\n“Threads share one process’s memory, so a single queue of URLs is easy to hand around. Guard it with a lock and you’re set.”`;
 
 const SCRAPER: readonly Turn[] = [
   { role: "user", content: SCRAPER_USER, sentWithWebSearch: true },
@@ -101,20 +56,8 @@ const KYOTO: readonly Turn[] = [
   { role: "user", content: KYOTO_USER, sentWithWebSearch: true },
   { role: "assistant", content: KYOTO_ANSWER, sources: ["jma.go.jp", "japan-guide.com", "kyoto.travel", "sakura.weathermap.jp", "kyoto.jp"] },
 ];
-const KYOTO_FAILED: readonly Turn[] = [
-  { role: "user", content: KYOTO_USER },
-  { role: "assistant", content: KYOTO_FAILED_ANSWER, sources: ["jma.go.jp", "kyoto.travel", "japan-guide.com", "sakura.weathermap.jp"] },
-];
 
-// The in-context toast frames pad their thread clear of the toast (top 114, 76 tall); the app itself does not move
-// the thread for a toast, so only these previews do.
-const TOAST_CLEARANCE = 92;
-// At the simulator's AX2 the stacked toast runs to about 400pt, so its frame's thread starts below that.
-const AX3_TOAST_CLEARANCE = 326;
-// The excerpt frame draws only the last reply and the new turn, low in the thread: the question above is scrolled off.
-const EXCERPT_OFFSET = 49;
-
-const CLOUD: CloudModel[] = [{ name: MODEL, description: "Z.ai’s best model for coding", isRecommended: true }];
+export const CLOUD: CloudModel[] = [{ name: MODEL, description: "Z.ai’s best model for coding", isRecommended: true }];
 
 function chatOf(id: ChatId): DbChat {
   return {
@@ -197,7 +140,7 @@ interface ChatFrameProps {
 }
 
 // The cache is seeded before the first render so the real screen never reads the database.
-function ChatFrame({
+export function ChatFrame({
   name,
   turns,
   hasPdf = false,
@@ -245,7 +188,7 @@ interface HeldToastProps {
 }
 
 // Holds a toast on screen for the frame: the store would otherwise dismiss it after its own 3 to 6 seconds.
-function HeldToast({ options }: HeldToastProps): null {
+export function HeldToast({ options }: HeldToastProps): null {
   const toast = useToast();
   useEffect(() => {
     toast({ ...options, duration: HOLD_MS });
@@ -253,211 +196,17 @@ function HeldToast({ options }: HeldToastProps): null {
   return null;
 }
 
-interface WithToastProps {
-  base: string;
-  options: ToastOptions;
-}
-
-// Another lane's frame with this frame's toast over it, so the page behind follows that screen as it is fixed.
-function WithToast({ base, options }: WithToastProps): React.ReactElement {
-  const all = { ...homePreviews, ...settingsPreviews, ...onboardingPreviews };
-  const render = all[base];
-  return (
-    <View className="flex-1 bg-background">
-      {render !== undefined ? render() : null}
-      <HeldToast options={options} />
-    </View>
-  );
-}
-
-const DAY = 86_400_000;
-const MINUTE = 60_000;
-const OPEN_CHAT = asChatId("drawer-kyoto");
-const ANSWERING_CHAT = asChatId("drawer-rice");
-const DRAWER_CHATS: readonly [string, number, Partial<ChatSummary>?][] = [
-  ["Weekly meal plan for two", 9, { isPinned: true }],
-  ["Trip itinerary: four days in Lis…", 9, { isPinned: true }],
-  ["Cherry blossoms in Kyoto", 0],
-  ["Best way to cook rice", 0],
-  ["Explain React Native’s new ar…", 0, { isUnread: true }],
-  ["Regex to validate an email ad…", 1],
-  ["Summarize this article on sle…", 3],
-  ["Draft a polite reminder email", 3],
-  ["Plan a 10K training block", 4],
-  ["Why is the sky blue at noon b…", 5],
-  ["Python script to rename phot…", 12],
-  ["Birthday gift ideas for Sam", 13],
-  ["Learn Italian verbs: essere v…", 14],
-  ["Budget for the new flat", 15],
-  ["Fix the SwiftUI layout bug", 16],
-  ["Sourdough starter schedule", 17],
-  ["Compare glm-5.3 and deepseek", 18],
-  ["Cover letter for a UX role", 19],
-];
-
-function drawerChats(): ChatSummary[] {
-  const now = Date.now();
-  return DRAWER_CHATS.map(([title, ageDays, extra], i) => ({
-    id: i === 2 ? OPEN_CHAT : i === 3 ? ANSWERING_CHAT : asChatId(`drawer-${i}`),
-    title,
-    excerpt: title,
-    updatedAt: now - ageDays * DAY - (i + 1) * MINUTE,
-    sizeBytes: 0,
-    isPinned: false,
-    isUnread: false,
-    parentChatId: null,
-    ...extra,
-  }));
-}
-
-// Delete Chat from the drawer: the open drawer over Home, and the Undo toast spanning the drawer (the UI store says it
-// is open, which is what the viewport reads).
-function DrawerToastFrame(): React.ReactElement {
-  const controller = useRef<AbortController>(new AbortController());
-  const shell = useShellStoreApi();
-  useState(() => {
-    shell.getState().openSidebar();
-    return null;
-  });
-  useEffect(() => {
-    useStreamingStore.getState().startStream(ANSWERING_CHAT, controller.current);
-    return (): void => {
-      useStreamingStore.getState().endStream(ANSWERING_CHAT);
-      shell.getState().closeSidebar();
-    };
-  }, [shell]);
-  const home = homePreviews["Home · empty"];
-  return (
-    <>
-      <AppShell
-        isSidebarOpen
-        onSidebarOpenChange={noop}
-        sidebar={
-          <ChatHistoryView
-            status="ready"
-            chats={drawerChats()}
-            messageHits={[]}
-            userName="Alex Morgan"
-            userAvatarUri={undefined}
-            userPlan="free"
-            currentChatId={OPEN_CHAT}
-            onQueryChange={noop}
-            onSelectChat={noop}
-            onNewChat={noop}
-            onPin={noop}
-            onDelete={noop}
-            onRename={noop}
-            onShare={noop}
-            onRetry={noop}
-            onOpenSettings={noop}
-          />
-        }
-      >
-        {home !== undefined ? home() : <View className="flex-1 bg-background" />}
-      </AppShell>
-      <HeldToast options={TOAST_UNDO} />
-    </>
-  );
-}
-
-// The catalogue (65-toasts.html) is the source of truth; the 60/70 frames that word these otherwise are older drafts.
+// The Overlays frames' toasts; the catalogue (65-toasts.html) is the source of truth for their wording.
 const TOAST_INFO = modelReadyToast("qwen3.5:2b", "1.6 GB", noop);
 const TOAST_WARNING = partialAttachToast(2, 5, true, 8);
 const TOAST_SEND_FAILED = sendFailedToast(noop);
-const TOAST_UNDO = chatDeletedToast(noop);
-const TOAST_SESSION = sessionExpiredToast();
-const TOAST_TRIMMED = documentTrimmedToast();
-const TOAST_CAMERA = cameraDeniedToast();
-const TOAST_NOTIFY_OFF = notificationsDeniedToast();
-const TOAST_ASK = notifyAskToast("Cherry blossoms in Kyoto", noop);
-
-// The catalogue frame, built from the same builders the app calls; only the OCR warnings and the page-cut title, which
-// useSendMessage words inline, are worded in place.
-const W = "warning" as const;
-const PAGES_LEFT_OUT = "Some pages were left out";
-
-function pickFailureToast(failures: readonly PickFailure[]): ToastOptions {
-  const notice = describePickFailures(failures);
-  if (notice === null) throw new Error("A pick-failure toast needs at least one failure");
-  return notice;
-}
-
-const CATALOG: Record<string, readonly ToastOptions[]> = {
-  Auth: [sessionExpiredToast(), signOutFailedToast(noop)],
-  Chat: [
-    sendFailedToast(noop),
-    retryFailedToast(noop),
-    continueFailedToast(noop),
-    editFailedToast(noop),
-    branchFailedToast(noop),
-    copyFailedToast(noop),
-    branchReadyToast("Branch – Cherry blossoms in Kyoto", noop),
-    branchReadyElsewhereToast(noop),
-  ],
-  "Attachments and PDFs": [
-    attachLimitToast("images", 8),
-    attachLimitToast("files", 8),
-    partialAttachToast(2, 5, true, 8),
-    pickFailureToast([{ filename: "lease-2026.pdf", reason: "password" }]),
-    pickFailureToast([{ filename: "invoice.pdf", reason: "unreadable" }]),
-    pickFailureToast([{ filename: "notes.txt", reason: "write" }]),
-    pickFailureToast([
-      { filename: "lease-2026.pdf", reason: "password" },
-      { filename: "scan-04.pdf", reason: "unreadable" },
-      { filename: "invoice.pdf", reason: "unreadable" },
-    ]),
-    { tone: W, title: "Couldn't read any text in scan-04.pdf.", description: "Choose a model that sees images, then attach it again." },
-    { tone: W, title: "Couldn't keep the text read from scan-04.pdf.", description: "Attach it again to read it once more." },
-    { tone: W, title: PAGES_LEFT_OUT, description: describePageCuts(new Set(["pages"])) },
-    { tone: W, title: PAGES_LEFT_OUT, description: describePageCuts(new Set(["bytes"])) },
-    { tone: W, title: PAGES_LEFT_OUT, description: describePageCuts(new Set(["error"])) },
-    documentTrimmedToast(),
-    cameraDeniedToast(),
-  ],
-  "Chats drawer": [
-    chatDeletedToast(noop),
-    chatChangeFailedToast("delete", noop),
-    chatChangeFailedToast("rename", noop),
-    chatChangeFailedToast("pin", noop),
-    chatChangeFailedToast("unpin", noop),
-  ],
-  Settings: [linkFailedToast("https://ollama.com"), noMailAccountToast("hello@ollama.com")],
-  Models: [
-    modelReadyToast("qwen3.5:2b", "1.6 GB", noop),
-    removeModelFailedToast("qwen3.5:2b", "It's still loading. Try again in a moment.", noop),
-  ],
-  Notifications: [notificationsDeniedToast(), notifyFailedToast(noop)],
-};
-
-function Catalog(): React.ReactElement {
-  return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="p-4 pt-20">
-      <Stack gap={10}>
-        {Object.entries(CATALOG).map(([area, entries]) => (
-          <Stack key={area} gap={10}>
-            <Text className="font-sans text-footnote font-semibold uppercase text-label-secondary">{`${area} · ${entries.length}`}</Text>
-            {entries.map((entry, index) => (
-              <ToastCapsule
-                key={`${entry.title}-${index}`}
-                tone={entry.tone ?? "info"}
-                title={entry.title}
-                {...(entry.description !== undefined ? { description: entry.description } : {})}
-                {...(entry.action !== undefined ? { actionLabel: entry.action.label } : {})}
-              />
-            ))}
-          </Stack>
-        ))}
-      </Stack>
-    </ScrollView>
-  );
-}
 
 // Stand-ins for what iOS draws. Values are the frames' own (60-overlays.html, 70-system.html).
 const LIFT_SHADOW = "0 10px 30px rgba(0, 0, 0, 0.18)";
 // Over the header and composer, as the system draws it.
 const STAND_IN_LAYER = { ...StyleSheet.absoluteFillObject, zIndex: 60 };
 
-function Scrim(): React.ReactElement {
+export function Scrim(): React.ReactElement {
   const colors = useThemeColors();
   return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrimSheet }]} />;
 }
@@ -556,135 +305,9 @@ function LinkMenuStandIn(): React.ReactElement {
   );
 }
 
-const NOTIFICATION_RING = "0 0 0 0.5px #e6e6e6, 0 8px 24px rgba(0, 0, 0, 0.1)";
-
-interface BannerProps {
-  title: string;
-  when: string;
-  body: string;
-  top: number;
-  inset?: number;
-  opacity?: number;
-}
-
-function Banner({ title, when, body, top, inset = 10, opacity = 1 }: BannerProps): React.ReactElement {
-  const colors = useThemeColors();
-  return (
-    <GlassOrb
-      variant="regular"
-      borderRadius={24}
-      style={{ position: "absolute", top, left: inset, right: inset, opacity, boxShadow: NOTIFICATION_RING }}
-    >
-      <View className="flex-row items-start" style={{ paddingTop: 12, paddingRight: 16, paddingBottom: 12, paddingLeft: 12, gap: 12 }}>
-        <View
-          className="items-center justify-center bg-card"
-          style={{ width: 38, height: 38, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.separator, boxShadow: "0 2px 6px rgba(0, 0, 0, 0.08)" }}
-        >
-          <QuockSvg width={24} height={24} color={colors.foreground} />
-        </View>
-        <View className="flex-1" style={{ gap: 1 }}>
-          <View className="flex-row items-center justify-between" style={{ gap: 8 }}>
-            <Text className="flex-1 font-sans text-subhead font-semibold text-foreground">{title}</Text>
-            <Text className="font-sans text-footnote text-label-secondary">{when}</Text>
-          </View>
-          <Text className="font-sans text-subhead text-foreground">{body}</Text>
-        </View>
-      </View>
-    </GlassOrb>
-  );
-}
-
-interface StackPlateProps {
-  top: number;
-  inset: number;
-  opacity: number;
-}
-
-// The older notifications of the same chat, peeking under the newest one.
-function StackPlate({ top, inset, opacity }: StackPlateProps): React.ReactElement {
-  return (
-    <GlassOrb
-      variant="regular"
-      borderRadius={24}
-      style={{ position: "absolute", top, left: inset, right: inset, opacity, boxShadow: NOTIFICATION_RING }}
-    >
-      <View style={{ height: 76 }} />
-    </GlassOrb>
-  );
-}
-
-const KYOTO_LINE = "Peak bloom usually lands in the first week of April, a few days later than in Tokyo.";
-const KYOTO_MORE = `${KYOTO_LINE} For 2027 the forecasts point to April 2–6, so Maruyama Park and the Philosopher’s Path will be at their best…`;
-const TURIN_LINE = "Here’s a slow two-day plan, starting Saturday with a long lunch in San Salvario.";
-
-interface LockScreenStandInProps {
-  isExpanded: boolean;
-}
-
-// The lock screen iOS draws for a finished reply; the app's part is only the title and body it posts.
-function LockScreenStandIn({ isExpanded }: LockScreenStandInProps): React.ReactElement {
-  const colors = useThemeColors();
-  const glow = (left: number, top: number, color: string): React.ReactElement => (
-    <View
-      style={{ position: "absolute", left, top, width: 120, height: 120, borderRadius: 999, backgroundColor: color, boxShadow: `0 0 160px 110px ${color}` }}
-    />
-  );
-  return (
-    <View className="flex-1" style={{ overflow: "hidden", backgroundColor: colors.gray6 }}>
-      <StatusBar hidden />
-      {glow(40, 120, "rgba(0, 136, 255, 0.16)")}
-      {glow(250, 560, "rgba(255, 141, 40, 0.16)")}
-      <View
-        className="flex-row items-center justify-between"
-        style={{ position: "absolute", top: 0, left: 0, right: 0, height: 54, paddingTop: 18, paddingRight: 32, paddingLeft: 40 }}
-      >
-        <Text className="font-sans text-subhead font-semibold text-foreground">Carrier</Text>
-        <View className="flex-row items-center" style={{ gap: 6 }}>
-          <Signal size={17} color={colors.foreground} strokeWidth={2.4} />
-          <Wifi size={17} color={colors.foreground} strokeWidth={2.4} />
-          <BatteryFull size={24} color={colors.foreground} strokeWidth={1.8} />
-        </View>
-      </View>
-      <View className="items-center" style={{ position: "absolute", top: 64, left: 0, right: 0 }}>
-        <Lock size={16} color={colors.foreground} strokeWidth={2.4} />
-        <Text className="font-sans text-headline font-semibold text-foreground" style={{ marginTop: 10 }}>
-          Tuesday, December 1
-        </Text>
-        <Text className="font-sans text-foreground" style={{ fontSize: 96, lineHeight: 104, fontWeight: "600", letterSpacing: -3 }}>
-          9:41
-        </Text>
-      </View>
-      {isExpanded ? (
-        <>
-          <Banner title="Turin weekend plan" when="12m ago" body={TURIN_LINE} top={590} />
-          <Scrim />
-          <Banner title="Cherry blossoms in Kyoto" when="now" body={KYOTO_MORE} top={238} />
-          <GlassOrb
-            variant="regular"
-            borderRadius={22}
-            style={{ position: "absolute", top: 404, left: 10, width: 250, boxShadow: NOTIFICATION_RING }}
-          >
-            <View className="flex-row items-center justify-between" style={{ minHeight: 48, paddingHorizontal: 16 }}>
-              <Text className="font-sans text-body text-foreground">Reply</Text>
-              <Reply size={19} color={colors.foreground} strokeWidth={2} />
-            </View>
-          </GlassOrb>
-        </>
-      ) : (
-        <>
-          <StackPlate top={600} inset={30} opacity={0.35} />
-          <StackPlate top={591} inset={20} opacity={0.6} />
-          <Banner title="Cherry blossoms in Kyoto" when="now" body={KYOTO_LINE} top={556} />
-          <Banner title="Turin weekend plan" when="12m ago" body={TURIN_LINE} top={690} />
-        </>
-      )}
-    </View>
-  );
-}
-
 // Without the native module (the simulator), the real fallback menu opens on the sent bubble.
 function MessageMenuFrame(): React.ReactElement {
-  usePreviewFlag("openMessageMenu", true);
+  usePreviewFlag("shouldOpenMessageMenu", true);
   return <ChatFrame name="message-menu" turns={SCRAPER} />;
 }
 
@@ -725,61 +348,4 @@ export const previews: Record<string, () => React.ReactElement> = {
       <HeldToast options={TOAST_SEND_FAILED} />
     </ChatFrame>
   ),
-  "Toasts · catalog": () => <Catalog />,
-  "Toasts · session expired": () => <WithToast base="Onboarding · welcome" options={TOAST_SESSION} />,
-  "Toasts · PDF trimmed": () => (
-    <ChatFrame
-      name="pdf-trimmed"
-      hasPdf
-      isStreaming
-      isAtStart
-      threadOffset={TOAST_CLEARANCE}
-      turns={[
-        { role: "user", content: "What are the termination clauses, and what does leaving early cost?" },
-        { role: "assistant", content: "", status: "pending" },
-      ]}
-    >
-      <HeldToast options={TOAST_TRIMMED} />
-    </ChatFrame>
-  ),
-  "Toasts · couldn't send": () => (
-    <ChatFrame name="send-failed" turns={KYOTO_FAILED} isAtStart threadOffset={TOAST_CLEARANCE} draft="Plan a 3-day trip to Kyoto in early April on a moderate budget.">
-      <HeldToast options={TOAST_SEND_FAILED} />
-    </ChatFrame>
-  ),
-  "Toasts · chat deleted with undo": () => <DrawerToastFrame />,
-  "Toasts · couldn't send · AX3": () => (
-    <ChatFrame name="send-failed-ax3" turns={KYOTO_FAILED} isAtStart threadOffset={AX3_TOAST_CLEARANCE} draft="Plan a 3-day trip to Kyoto in early April on a moderate budget.">
-      <HeldToast options={TOAST_SEND_FAILED} />
-    </ChatFrame>
-  ),
-  "System · storage error (proposal)": () => <StorageErrorScreen onRetry={noop} />,
-  "System · link can't be opened": () => <LinkFailedFrame />,
-  "System · camera denied": () => <WithToast base="Home · empty" options={TOAST_CAMERA} />,
-  "System · notifications denied": () => <WithToast base="Settings · top" options={TOAST_NOTIFY_OFF} />,
-  "System · notify ask": () => <WithToast base="Home · empty" options={TOAST_ASK} />,
-  "System · answer notification": () => <LockScreenStandIn isExpanded={false} />,
-  "System · answer notification, Reply": () => <LockScreenStandIn isExpanded />,
-  "System · excerpt turn sent": () => (
-    <ChatFrame
-      name="excerpt"
-      isStreaming
-      threadOffset={EXCERPT_OFFSET}
-      turns={[
-        { role: "assistant", content: SCRAPER_ANSWER },
-        { role: "user", content: DEEP_DIVE, sentWithWebSearch: true },
-        { role: "assistant", content: "", status: "pending" },
-      ]}
-    />
-  ),
 };
-
-// The real not-found screen; the cloud list is seeded so the pill shows the default model without the network.
-function LinkFailedFrame(): React.ReactElement {
-  const queryClient = useQueryClient();
-  useState(() => {
-    queryClient.setQueryData(queryKeys.cloudModels(), CLOUD);
-    return null;
-  });
-  return <LinkFailedScreen />;
-}

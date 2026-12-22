@@ -8,8 +8,8 @@ import {
   useDeleteDeviceData,
   useGetDeviceStorageBytes,
 } from "@/modules/chat/hooks/useDeviceStorage";
+import { clearChatsFailedToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
-import { deviceNoun } from "@/lib/device/idiom";
 
 export interface UseClearChatsResult {
   isChooserOpen: boolean;
@@ -60,12 +60,7 @@ export function useClearChats(): UseClearChatsResult {
         await clearAllRef.current();
       } catch (err) {
         console.warn("useClearChats: failed to clear chats", err);
-        toastRef.current({
-          title: "Couldn't delete your chats.",
-          description: `Quock couldn't save the change on this ${deviceNoun()}.`,
-          tone: "error",
-          action: { label: "Try Again", onPress: (): void => retryClearMineRef.current() },
-        });
+        toastRef.current(clearChatsFailedToast(() => retryClearMineRef.current()));
       }
     })();
   }, []);
@@ -76,12 +71,7 @@ export function useClearChats(): UseClearChatsResult {
         await clearDeviceDataRef.current();
       } catch (err) {
         console.warn("useClearChats: failed to clear device data", err);
-        toastRef.current({
-          title: "Couldn't delete your chats.",
-          description: `Quock couldn't save the change on this ${deviceNoun()}.`,
-          tone: "error",
-          action: { label: "Try Again", onPress: (): void => retryClearDeviceRef.current() },
-        });
+        toastRef.current(clearChatsFailedToast(() => retryClearDeviceRef.current()));
       }
     })();
   }, []);

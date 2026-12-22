@@ -1,18 +1,13 @@
 // Pure list helpers for the Memory page's remembered facts, and the check a typed fact passes before it is stored.
 
+import { MEMORY_FACT_MAX_CHARS } from "@/lib/constants/magic-numbers";
 import type { DbMemoryFact } from "@/lib/db/types";
-import type { FactId } from "@/lib/types/ids";
 import {
-  MEMORY_FACT_MAX_CHARS,
-  MEMORY_SECRET_MIN_DIGITS,
-  MEMORY_SECRET_MIN_TOKEN_CHARS,
-} from "@/modules/chat/constants";
-import { cleanFact, normalizeFactKey } from "@/modules/chat/lib/memoryGate";
-
-// The same shapes the chat gate refuses: a card number or a key would otherwise replay to the cloud on every send.
-const SECRET_PATTERN = new RegExp(
-  `\\d{${MEMORY_SECRET_MIN_DIGITS},}|[A-Za-z0-9_+=-]{${MEMORY_SECRET_MIN_TOKEN_CHARS},}`,
-);
+  cleanFact,
+  isSecretLike,
+  normalizeFactKey,
+} from "@/lib/memory/factRules";
+import type { FactId } from "@/lib/types/ids";
 
 export type FactVerdict =
   | { isValid: true; text: string }
@@ -36,7 +31,7 @@ export function checkTypedFact(
   if (Array.from(text).length > MEMORY_FACT_MAX_CHARS) {
     return { isValid: false, message: FACT_MESSAGES.tooLong };
   }
-  if (SECRET_PATTERN.test(text)) return { isValid: false, message: FACT_MESSAGES.secret };
+  if (isSecretLike(text)) return { isValid: false, message: FACT_MESSAGES.secret };
   const key = normalizeFactKey(text);
   const twin = existing.find((f) => f.id !== ignoreId && normalizeFactKey(f.content) === key);
   if (twin) return { isValid: false, message: FACT_MESSAGES.duplicate };

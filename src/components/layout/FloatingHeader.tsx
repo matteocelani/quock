@@ -4,7 +4,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
 import Animated, {
-  Easing,
   cancelAnimation,
   useAnimatedStyle,
   useReducedMotion,
@@ -26,6 +25,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Text } from "@/components/ui/Text";
 import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
+import { breatheEasing } from "@/lib/design/motion";
 import { componentLayout, zLayer } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import {
@@ -36,8 +36,6 @@ import {
 import { isNativeContextMenuSupported } from "@/lib/native/NativeContextMenu";
 
 const HEADER = componentLayout.floatingHeader;
-const PULSE_MS = 1100;
-const PULSE_PEAK = 0.6;
 
 // The soft accent ring around "Select model": it breathes, and holds still with Reduce Motion. The view drops it while
 // the picker is open (the Model frames draw none).
@@ -52,8 +50,8 @@ function PulseRing(): React.ReactElement {
     }
     level.value = withRepeat(
       withSequence(
-        withTiming(PULSE_PEAK, { duration: PULSE_MS, easing: Easing.inOut(Easing.quad) }),
-        withTiming(HEADER.pulseRest, { duration: PULSE_MS, easing: Easing.inOut(Easing.quad) }),
+        withTiming(HEADER.pulsePeak, { duration: HEADER.pulseDuration, easing: breatheEasing }),
+        withTiming(HEADER.pulseRest, { duration: HEADER.pulseDuration, easing: breatheEasing }),
       ),
       -1,
       false,

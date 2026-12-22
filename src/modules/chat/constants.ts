@@ -2,6 +2,11 @@
 
 export const WIDE_ORDERED_MARKER_FROM = 10;
 
+// Clock units shared by the chat's durations, stamps and pacing.
+export const MS_PER_SECOND = 1000;
+export const SECONDS_PER_MINUTE = 60;
+export const MS_PER_DAY = 86_400_000;
+
 // Message list: bottom inset clears the absolute composer.
 export const DEFAULT_BOTTOM_INSET = 96;
 export const LIST_DRAW_DISTANCE = 400;
@@ -100,16 +105,8 @@ export const EXCERPT_GLOW_LAP_MS = 3200;
 // the 60s URLSession applies on iOS: whichever fires first owns the error, and the platform's arrives unclassifiable.
 export const STREAM_READ_DEADLINE_MS = 45_000;
 
-// Memory: every fact rides on every message, so the cap is a prompt budget (~1.3k tokens typical, ~3.5k worst case
-// when full), not a storage one; the oldest fact makes room for a new one.
-export const MEMORY_MAX_FACTS = 50;
-// Code points; a longer fact is rejected back to the model, never truncated. One plain sentence even in Italian or German.
-export const MEMORY_FACT_MAX_CHARS = 200;
 // Successful remember_fact calls per reply; forget is not counted so "forget everything about me" works in one go.
 export const MEMORY_MAX_SAVES_PER_TURN = 2;
-// A digit run or an unbroken token this long reads as a card number or a key, so the fact is refused, not saved.
-export const MEMORY_SECRET_MIN_DIGITS = 12;
-export const MEMORY_SECRET_MIN_TOKEN_CHARS = 32;
 // Reply cap for a model running on the phone: long enough for a full answer, short enough that a runaway generation
 // cannot hold the GPU (and the battery) for minutes.
 export const ON_DEVICE_MAX_TOKENS = 2048;

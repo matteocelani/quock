@@ -11,8 +11,14 @@ export const INITIAL_USER_VERSION = 0;
 // downstream so a model without tools ignores it. Existing chats keep whatever they already had.
 export const WEB_SEARCH_DEFAULT_ON = true;
 
-// Toast auto-dismiss windows. A toast carrying Undo stays longer, and a deferred delete commits on the same clock.
-export const TOAST_DEFAULT_DURATION_MS = 3000;
-export const TOAST_INFO_DURATION_MS = 4000;
-export const TOAST_ERROR_DURATION_MS = 6000;
+// How long a toast carrying Undo stays up; a deferred delete commits on the same clock.
 export const TOAST_UNDO_DURATION_MS = 6000;
+
+// Memory: every fact rides on every message, so the cap is a prompt budget (~1.3k tokens typical, ~3.5k worst case
+// when full), not a storage one; the oldest fact makes room for a new one.
+export const MEMORY_MAX_FACTS = 50;
+// Code points; a longer fact is rejected back to the model, never truncated. One plain sentence even in Italian or German.
+export const MEMORY_FACT_MAX_CHARS = 200;
+// A digit run or an unbroken token this long reads as a card number or a key, so the fact is refused, not saved.
+export const MEMORY_SECRET_MIN_DIGITS = 12;
+export const MEMORY_SECRET_MIN_TOKEN_CHARS = 32;

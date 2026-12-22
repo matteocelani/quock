@@ -12,10 +12,11 @@ export interface SelectionActions {
   onWebSearch: (text: string) => void;
 }
 
-const SelectionActionsContext = createContext<SelectionActions | null>(null);
+// Undefined is a missing provider; null is a surface that shows markdown with no Deep Dive to offer.
+const SelectionActionsContext = createContext<SelectionActions | null | undefined>(undefined);
 
 export interface SelectionActionsProviderProps {
-  value: SelectionActions;
+  value: SelectionActions | null;
   children: React.ReactNode;
 }
 
@@ -30,9 +31,13 @@ export function SelectionActionsProvider({
   );
 }
 
-// Null outside a chat: markdown shown elsewhere still selects, it just has no Deep Dive to offer.
-export function useOptionalSelectionActions(): SelectionActions | null {
-  return useContext(SelectionActionsContext);
+// Null where the provider offers no actions: that markdown still selects, it just has no Deep Dive to offer.
+export function useSelectionActions(): SelectionActions | null {
+  const actions = useContext(SelectionActionsContext);
+  if (actions === undefined) {
+    throw new Error("useSelectionActions must be used inside SelectionActionsProvider");
+  }
+  return actions;
 }
 
 export const DEEP_DIVE_ACTION_ID = "deepDive";

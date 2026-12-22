@@ -42,6 +42,8 @@ export interface ScrollPageProps {
   bottomGap?: number;
   // The body's own layout (side padding, gaps); it wins over the insets above.
   contentStyle?: StyleProp<ViewStyle>;
+  // The body's flex layout as classes (grow, alignment); contentStyle still wins where both set a key.
+  contentClassName?: string;
   topEdge?: ScrollPageTopEdge;
   // How far the "fade" top edge reaches below the safe area.
   topFadeExtra?: number;
@@ -73,6 +75,7 @@ export function ScrollPage({
   topGap = 0,
   bottomGap = 0,
   contentStyle,
+  contentClassName,
   topEdge = "none",
   topFadeExtra = 0,
   bottomFade = 0,
@@ -137,6 +140,7 @@ export function ScrollPage({
         }}
         onContentSizeChange={handleContentSizeChange}
         className="flex-1"
+        contentContainerClassName={contentClassName}
         contentContainerStyle={[
           {
             paddingTop: navBottom + topGap,

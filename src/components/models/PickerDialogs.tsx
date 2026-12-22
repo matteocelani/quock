@@ -7,8 +7,9 @@
 
 import React from "react";
 import { ConfirmDialog } from "@/components/patterns/ConfirmDialog";
+import { deviceNoun } from "@/lib/device/idiom";
 import type { PickerDialog } from "@/modules/models/lib/modelPicker";
-import { DEVICE_NOUN, formatModelBytes, installedSizeEstimate, splitModelName } from "@/modules/models/lib/localModels";
+import { formatModelBytes, installedSizeEstimate, splitModelName } from "@/modules/models/lib/localModels";
 
 interface PickerDialogsProps {
   dialog: PickerDialog | null;
@@ -26,7 +27,7 @@ export function PickerDialogs({ dialog, onConfirm, onDismiss }: PickerDialogsPro
       <ConfirmDialog
         isOpen
         title={`Remove ${dialog.models.map((m) => shortName(m.name)).join(" and ")}?`}
-        message={`Frees ${formatModelBytes(dialog.models.reduce((sum, m) => sum + (m.bytes ?? 0), 0))} on this ${DEVICE_NOUN}. You can download ${
+        message={`Frees ${formatModelBytes(dialog.models.reduce((sum, m) => sum + (m.bytes ?? 0), 0))} on this ${deviceNoun()}. You can download ${
           dialog.models.length > 1 ? "them" : "it"
         } again at any time.`}
         confirmLabel="Remove"

@@ -27,6 +27,8 @@ export interface SheetPageProps {
   gap: SpaceStep;
   // The body's own layout (bottom room, gaps); side padding is built in.
   contentStyle?: StyleProp<ViewStyle>;
+  // Classes for the same body, such as `grow` for a state centred in the room left.
+  contentClassName?: string;
   // The card's colour the body fades into at its edges; no fades when absent.
   fadeColor?: string;
   // Previews only: opens scrolled to the end, or this far.
@@ -39,6 +41,7 @@ export function SheetPage({
   children,
   gap,
   contentStyle,
+  contentClassName,
   fadeColor,
   startsScrolled,
   testID,
@@ -62,6 +65,7 @@ export function SheetPage({
             if (startsScrolled === "end") scrollRef.current?.scrollToEnd({ animated: false });
           }}
           contentContainerStyle={[{ paddingHorizontal: insetX }, contentStyle]}
+          {...(contentClassName !== undefined ? { contentContainerClassName: contentClassName } : {})}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           {...(fadeColor !== undefined ? { onScroll: handleScroll, scrollEventThrottle: SCROLL_THROTTLE_MS } : {})}

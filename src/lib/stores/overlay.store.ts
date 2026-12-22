@@ -73,17 +73,28 @@ export interface OverlayState {
   closeChatOverlays: () => void;
   // Drops the tint once the excerpt menu's exit animation has finished, not when it starts.
   clearExcerptHighlight: () => void;
+  // Back to a fresh window, for the dev previews that must not inherit the last one's overlay.
+  reset: () => void;
 }
 
 export type OverlayStore = StoreApi<OverlayState>;
 
+type OverlayData = Pick<OverlayState, "open" | "modelPicker" | "excerpt" | "photo" | "sourcesMessageId">;
+
+const INITIAL_OVERLAY: OverlayData = {
+  open: null,
+  modelPicker: { mode: "current", tab: null },
+  excerpt: { key: "", anchor: { top: 0, bottom: 0, left: 0, width: 0 } },
+  photo: null,
+  sourcesMessageId: null,
+};
+
 export function createOverlayStore(): OverlayStore {
   return createStore<OverlayState>((set) => ({
-    open: null,
-    modelPicker: { mode: "current", tab: null },
-    excerpt: { key: "", anchor: { top: 0, bottom: 0, left: 0, width: 0 } },
-    photo: null,
-    sourcesMessageId: null,
+    ...INITIAL_OVERLAY,
+    reset: (): void => {
+      set(INITIAL_OVERLAY);
+    },
     openModelPicker: (mode, tab = null): void => {
       set({ open: { kind: "modelPicker", mode, tab }, modelPicker: { mode, tab } });
     },

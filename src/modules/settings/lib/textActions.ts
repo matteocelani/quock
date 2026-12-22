@@ -3,7 +3,7 @@
 import {
   DEFAULT_DEEP_DIVE_INSTRUCTION,
   DEFAULT_WEB_SEARCH_INSTRUCTION,
-} from "@/modules/chat/lib/selectionPrompts";
+} from "@/lib/constants/excerptInstructions";
 
 export type TextAction = "deepDive" | "webSearch";
 

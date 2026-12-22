@@ -9,7 +9,7 @@ import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, motion, strokeWidth } from "@/lib/design/tokens";
 import { textScaleCap } from "@/lib/design/tokens/foundation";
 import { Pressable } from "@/components/ui/Pressable";
-import { useIsLargeText } from "@/lib/hooks/useIsLargeText";
+import { useTextScale } from "@/lib/device/textScale";
 
 export interface SearchInputProps {
   value: string;
@@ -57,7 +57,7 @@ export function SearchInput({
   // The iOS ramp's tertiary tint, which is what a placeholder is: any hand-rolled alpha reads as pre-filled text.
   const placeholderColor = colors.labelTertiary;
   const field = componentLayout.searchField;
-  const isLargeText = useIsLargeText();
+  const isLargeText = useTextScale().isLarge;
   const icon = isLargeText ? field.ax.icon : field.icon;
   const handleClear = (): void => {
     onChangeText("");

@@ -78,6 +78,7 @@ export const listSection = {
   rowHeightRegular: 52,
   iconTile: 30,
   iconTileRadius: 9,
+  iconGlyph: 17,
   rowPadY: 8,
   // Leaves the chevron optically inside the card edge.
   rowPadRight: 14,
@@ -96,8 +97,11 @@ export const listSection = {
   // A value badge has a floor but grows with its text.
   badgeHeight: 24,
   badgePadX: 10,
+  textViewPadY: 12,
+  // The instruction card is a roomy text view even when the wording is short.
+  textViewMinHeight: 132,
   // bodyGap is a floor under the row's own title-to-line gap.
-  ax: { iconTile: 40, iconTileRadius: 11, rowPadY: 14, rowGap: 14, bodyGap: 2, labelGap: 8, pageGap: 26 },
+  ax: { iconTile: 40, iconTileRadius: 11, iconGlyph: 23, rowPadY: 14, rowGap: 14, bodyGap: 2, labelGap: 8, pageGap: 26 },
 } as const;
 
 // The capsule chip: md toggles a filter, sm states a fact, xs is a label-only filter a level under a search field; ax is
@@ -107,7 +111,6 @@ export const chip = {
   xs: { height: 28, padX: 8, ax: { height: 48, padY: 7 } },
   // Tracking keeps every fact of the In use chips on one line.
   sm: { height: 28, padX: 11, gap: 4, icon: iconSize.sm, tracking: -0.3, ax: { height: 44, padX: 16, gap: 8, icon: 22 } },
-  countOnOpacity: 0.75,
 } as const;
 
 // A text link: the line lifted toward the 44pt minimum target, so it stays quiet yet easy to hit.
@@ -153,6 +156,10 @@ export const photoViewer = {
   dismissDistance: 120,
   dismissVelocity: 900,
   sideInset: 16,
+  barFadeMs: 160,
+  subtitleOpacity: 0.7,
+  // The black never fades below this mid-drag, so the photo keeps its contrast while the chat shows through.
+  backdropMinOpacity: 0.25,
 } as const;
 
 export const factSheet = {

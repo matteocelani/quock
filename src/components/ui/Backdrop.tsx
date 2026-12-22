@@ -17,7 +17,7 @@ export interface BackdropProps {
   onPress: () => void;
   accessibilityLabel: string;
   // sheet = the light sheet and drawer scrim; alert = the deeper dialog one; clear paints only its children.
-  tone?: "sheet" | "alert" | "clear";
+  variant?: "sheet" | "alert" | "clear";
   // Fades itself in and out; without it, or `progress`, the scrim is simply shown.
   isOpen?: boolean;
   // 0 → 1 from the caller, for a scrim that rides a drag or a spring.
@@ -33,7 +33,7 @@ export interface BackdropProps {
 export function Backdrop({
   onPress,
   accessibilityLabel,
-  tone = "sheet",
+  variant = "sheet",
   isOpen,
   progress,
   duration = timingsNamed.sheetSlide,
@@ -49,7 +49,7 @@ export function Backdrop({
   }, [isOpen, duration, own]);
   const source = progress ?? own;
   const fadeStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, source.value) }));
-  const tint = tone === "sheet" ? colors.scrimSheet : tone === "alert" ? colors.scrim : undefined;
+  const tint = variant === "sheet" ? colors.scrimSheet : variant === "alert" ? colors.scrim : undefined;
   return (
     <Animated.View
       pointerEvents={isInteractive ? "auto" : "none"}

@@ -28,7 +28,7 @@ export interface AttachmentRingProps {
 
 export function AttachmentRing({ progress }: AttachmentRingProps): React.ReactElement {
   const colors = useThemeColors();
-  const { ringSize, ringStroke } = componentLayout.attachStrip;
+  const { ringSize, ringStroke, ringTrackOpacity } = componentLayout.attachStrip;
   const isDeterminate = progress !== undefined;
   const rotation = useSharedValue<number>(0);
   useEffect(() => {
@@ -44,7 +44,7 @@ export function AttachmentRing({ progress }: AttachmentRingProps): React.ReactEl
   const share = isDeterminate ? Math.min(1, Math.max(0, progress)) : SPIN_ARC;
   return (
     <View style={{ width: ringSize, height: ringSize }}>
-      <View className="absolute inset-0" style={{ opacity: 0.3 }}>
+      <View className="absolute inset-0" style={{ opacity: ringTrackOpacity }}>
         <Svg width={ringSize} height={ringSize} viewBox="0 0 40 40" fill="none">
           <Circle cx={20} cy={20} r={RADIUS} stroke={colors.primaryForeground} strokeWidth={ringStroke} />
         </Svg>

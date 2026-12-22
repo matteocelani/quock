@@ -35,6 +35,8 @@ export const modelPicker = {
     },
   },
   listPadBottom: 40,
+  // The sheet's top edge sits this far below the display's (112 in the 874pt frame), whatever the phone's height.
+  sheetTopGap: 112,
   // The design lays each 0.5pt card border and row hairline out as a full point.
   hairlineBox: 1,
   chipGap: 6,

@@ -42,13 +42,6 @@ export function stepVersionIndex(
   return state.canGoNext ? current + 1 : null;
 }
 
-// A reply is worth keeping as a version only once it actually landed; an error or an empty row is retried in place.
-export function isKeepableVersion(
-  message: Pick<DbMessage, "status" | "content">,
-): boolean {
-  return message.status === "complete" && message.content.length > 0;
-}
-
 // The pager shows once there is more than one version and nothing is being written into the row.
 export function isPagerShown(
   message: Pick<DbMessage, "status" | "versionCount">,

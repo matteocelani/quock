@@ -20,9 +20,9 @@ import { Text } from "@/components/ui/Text";
 import { useSheetMetrics } from "@/lib/design/sheetMetrics";
 import { ProviderLogo } from "@/components/models/ProviderLogo";
 import { componentLayout } from "@/lib/design/tokens";
+import { deviceNoun } from "@/lib/device/idiom";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { APPLE_INTELLIGENCE_LABEL, type AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
-import { DEVICE_NOUN } from "@/modules/models/lib/localModels";
 
 const MP = componentLayout.modelPicker;
 
@@ -37,7 +37,7 @@ export interface AppleIntelligenceCardProps {
 const SUBTITLE: Record<AppleIntelligenceState, string> = {
   available: "Built into iOS · private, no download",
   off: "Turn On in Settings",
-  notEligible: `Not available on this ${DEVICE_NOUN}`,
+  notEligible: `Not available on this ${deviceNoun()}`,
   preparing: "Getting ready…",
 };
 
