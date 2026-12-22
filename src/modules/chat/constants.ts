@@ -59,7 +59,7 @@ export const STREAM_REVEAL_MAX_LAG_MS = 350;
 // long enough that the gaps between ordinary tokens never trip it.
 export const STREAM_SILENCE_MS = 600;
 
-// Composer: visible-rows cap (8 = Telegram-style sweet spot) before the TextField starts scrolling internally. Line height lives in componentLayout.composer.inputLineHeight — one home.
+// Composer: visible-rows cap before the TextField starts scrolling internally. Line height lives in componentLayout.composer.inputLineHeight — one home.
 export const COMPOSER_MAX_LINES = 8;
 
 // Web search: results per query (Ollama default 5, max 10).
