@@ -37,6 +37,18 @@ import { isNativeContextMenuSupported } from "@/lib/native/NativeContextMenu";
 
 const HEADER = componentLayout.floatingHeader;
 
+export interface HeaderCapsuleAnchor {
+  top: number;
+  bottom: number;
+  sidePad: number;
+}
+
+// Where the orb row sits, shared with the menus anchored under it so they never drift from the drawn header.
+export function headerCapsuleAnchor(insetTop: number): HeaderCapsuleAnchor {
+  const top = insetTop + HEADER.topGap;
+  return { top, bottom: top + HEADER.orbHeight, sidePad: HEADER.sidePad };
+}
+
 // The soft accent ring around "Select model": it breathes, and holds still with Reduce Motion. The view drops it while
 // the picker is open (the Model frames draw none).
 function PulseRing(): React.ReactElement {
@@ -122,7 +134,8 @@ export function FloatingHeaderView({
   const colors = useThemeColors();
   const { insets, bar } = useDevice();
   // Cover top edge → bottom of orbs so the gradient's 0% mark lands exactly on the orb seam. insets.top adapts per device; the orb sums come from the design system.
-  const headerBlurHeight = insets.top + HEADER.topGap + HEADER.orbHeight;
+  const capsule = headerCapsuleAnchor(insets.top);
+  const headerBlurHeight = capsule.bottom;
   const orbHeight = HEADER.orbHeight;
   const isSelect = modelName === null;
   // The name never wraps. The pill stays centred while it fits; a longer one takes the leading slot down to the Chats
@@ -146,9 +159,9 @@ export function FloatingHeaderView({
         top: 0,
         left: 0,
         right: 0,
-        paddingTop: insets.top + HEADER.topGap,
-        paddingLeft: HEADER.sidePad,
-        paddingRight: HEADER.sidePad,
+        paddingTop: capsule.top,
+        paddingLeft: capsule.sidePad,
+        paddingRight: capsule.sidePad,
         zIndex: zLayer.header,
       }}
     >

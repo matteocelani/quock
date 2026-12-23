@@ -40,7 +40,7 @@ import {
 import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
 import {
   filterCounts,
-  matchesQuery,
+  isQueryMatch,
   type CloudFilter,
   type CloudList,
 } from "@/modules/models/lib/cloudList";
@@ -184,11 +184,11 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
     <SearchResults
       needle={needle}
       target={target}
-      localMatches={local.installed.filter((i) => i.name !== APPLE_INTELLIGENCE_MODEL && matchesQuery(i.name, needle))}
+      localMatches={local.installed.filter((i) => i.name !== APPLE_INTELLIGENCE_MODEL && isQueryMatch(i.name, needle))}
       cloudInUse={cloud.list.inUse}
       cloudMatches={[...cloud.list.suggested, ...cloud.list.more]}
       isDefaultMode={isDefaultMode}
-      hasAppleMatch={isIOS() && matchesQuery("Apple Intelligence", needle)}
+      hasAppleMatch={isIOS() && isQueryMatch("Apple Intelligence", needle)}
       appleState={local.appleState}
       filterLabels={filterLabels}
       onReset={resetAll}

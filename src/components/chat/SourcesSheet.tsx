@@ -53,7 +53,6 @@ function openLinkMenu(url: string, open: () => void, toast: (options: ToastOptio
     share();
     return;
   }
-  // TODO(redesign): the native link menu (preview, Open, Copy Link, Share) once modules/native-text or the shared Menu draws it.
   ActionSheetIOS.showActionSheetWithOptions(
     { title: domainOf(url), options: [...LINK_MENU], cancelButtonIndex: LINK_MENU.length - 1 },
     (index: number): void => {

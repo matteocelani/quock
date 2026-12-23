@@ -18,7 +18,7 @@ interface TypedReply {
 interface AnswerNotificationModule {
   requestPermission: () => Promise<boolean>;
   isAuthorized: () => Promise<boolean>;
-  // Optional: an update can land this JS on a binary built before them, which must keep working without them.
+  // Optional only for dev builds made before them: runtimeVersion follows the app version, so no 0.2.x binary runs this JS.
   post: (title: string, body: string, chatId: ChatId) => Promise<void>;
   postAnswer?: (title: string, body: string, chatId: ChatId, messageId: string) => Promise<void>;
   takeOpenedAnswer?: () => Promise<OpenedAnswer | null>;

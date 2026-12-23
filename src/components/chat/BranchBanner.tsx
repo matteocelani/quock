@@ -12,6 +12,9 @@ import { useTextScale } from "@/lib/device/textScale";
 import { componentLayout } from "@/lib/design/tokens";
 import type { ChatId } from "@/lib/types/ids";
 
+// At accessibility sizes the title wraps instead of truncating, up to this many lines.
+const AX_MAX_LINES = 3;
+
 export interface BranchBannerProps {
   parentId: ChatId;
   parentTitle: string;
@@ -43,7 +46,7 @@ export function BranchBanner({
         >
           <Icon icon={GitBranch} size={componentLayout.branchBanner.icon} stroke="bold" tone="muted" />
           {/* One run of text, so a large text size wraps it under itself instead of pushing it off the screen. */}
-          <Text variant="footnote" tone="muted" className="shrink text-center" numberOfLines={isLarge ? 3 : 1}>
+          <Text variant="footnote" tone="muted" className="shrink text-center" numberOfLines={isLarge ? AX_MAX_LINES : 1}>
             {"Branched from "}
             <Text weight="semibold" tone="default">{parentTitle}</Text>
           </Text>

@@ -6,8 +6,9 @@
 import React, { useCallback } from "react";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { chatItemMenuSections } from "@/components/chat/chatItemMenu";
-import { ConfirmDialog } from "@/components/patterns/ConfirmDialog";
+import { ChatRenameAlert } from "@/components/chat/ChatRenameAlert";
 import { MenuLayer } from "@/components/layout/MenuLayer";
+import { headerCapsuleAnchor } from "@/components/layout/FloatingHeader";
 import { componentLayout } from "@/lib/design/tokens";
 import { useChats } from "@/modules/chat/hooks/useChats";
 import { useChatActions } from "@/modules/chat/hooks/useChatActions";
@@ -93,15 +94,14 @@ export function ChatActionsMenu({
     if (run === undefined) onClose();
     else run();
   }, [pickedItemId, onClose]);
-  const header = componentLayout.floatingHeader;
-  const capsuleTop = insets.top + header.topGap;
+  const capsule = headerCapsuleAnchor(insets.top);
   return (
     <>
       <MenuLayer
         isOpen={isOpen}
-        anchor={{ top: capsuleTop, bottom: capsuleTop + header.orbHeight, left: 0, width: 0 }}
+        anchor={{ top: capsule.top, bottom: capsule.bottom, left: 0, width: 0 }}
         gap={componentLayout.menu.nearGap}
-        edge={{ right: header.sidePad }}
+        edge={{ right: capsule.sidePad }}
         sections={chatItemMenuSections(isPinned, {
           onPin: handlePin,
           onRename: handleRename,
@@ -111,14 +111,11 @@ export function ChatActionsMenu({
         onClose={onClose}
         testID="chat-actions-menu"
       />
-      <ConfirmDialog
+      <ChatRenameAlert
         isOpen={rename.isOpen}
-        title="Rename chat"
-        confirmLabel="Rename"
+        value={rename.value}
+        onChangeValue={rename.setValue}
         isConfirmDisabled={rename.isConfirmDisabled}
-        inputValue={rename.value}
-        onChangeInput={rename.setValue}
-        inputPlaceholder="Chat title"
         onConfirm={rename.confirm}
         onCancel={rename.cancel}
       />

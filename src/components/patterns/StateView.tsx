@@ -208,12 +208,10 @@ export function StateView({
       // Centred in its place; at accessibility sizes the group can outgrow it, and then it scrolls (on a screen, starting
       // clear of the header orbs).
       <ScrollView
-        className={isScreen ? "absolute" : "flex-1"}
-        style={isScreen ? { left: S.screen.insetX, right: S.screen.insetX, top: 0, bottom: bottomInset ?? 0 } : undefined}
+        className={isScreen ? "absolute top-0" : "flex-1"}
+        style={isScreen ? { left: S.screen.insetX, right: S.screen.insetX, bottom: bottomInset ?? 0 } : undefined}
+        contentContainerClassName="grow items-center justify-center"
         contentContainerStyle={{
-          flexGrow: 1,
-          alignItems: "center",
-          justifyContent: "center",
           paddingHorizontal: m.padX,
           paddingTop: isScreen && isLargeText ? insets.top + componentLayout.floatingHeader.height : m.padTop,
           paddingBottom: isScreen ? m.padBottom : (bottomInset ?? m.padBottom),

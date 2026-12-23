@@ -3,7 +3,6 @@
 
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Pause from "lucide-react-native/icons/pause";
 import CircleX from "lucide-react-native/icons/circle-x";
 import CircleCheck from "lucide-react-native/icons/circle-check";
@@ -17,6 +16,7 @@ import { SettingsRoot } from "@/components/settings/SettingsRoot";
 import { NetworkError } from "@/lib/api/errors";
 import { BYTES_PER_GB, MS_PER_SECOND } from "@/lib/constants/magic-numbers";
 import { componentLayout } from "@/lib/design/tokens";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { APPLE_INTELLIGENCE_LABEL, APPLE_INTELLIGENCE_MODEL, type AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
 import { useOverlayStoreApi } from "@/lib/stores/overlay.store";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
@@ -111,7 +111,7 @@ interface BackdropProps {
 
 // Home as the frames draw it behind the sheet: the header and the hero (the sheet hides the composer).
 export function Backdrop({ behind }: BackdropProps): React.ReactElement {
-  const insets = useSafeAreaInsets();
+  const { insets } = useDevice();
   const overlay = useOverlayStoreApi();
   // The header behind the sheet draws as it does with the picker open.
   useEffect(() => {

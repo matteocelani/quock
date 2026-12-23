@@ -738,14 +738,14 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 - **Spec**: A cut-off last reply offers Continue only; Retry leaves the chip row while Continue is on offer (it comes back once the reply is continued or no longer last).
 - **Code target**: `app/c/[chatId].tsx` → `ChatHome` on `ChatScreen`: `MessageList`, `UserMessage`, `AssistantMessage`, `Composer`
 - **Builds with**: `Button` (`q-btn-primary` → primary, `q-btn-danger` → secondary with `tone="destructive"`: a red label on the neutral fill; `q-btn-sm` → size `sm`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card (with `tone="destructive"` for the red label); a leading glyph through `icon`) · `MessageBubble` with `role="user"` draws the bubble (color, radius, max width); `UserMessage` holds its text, actions and edit · `Composer` (`TextField` inside) · `ScrollEdgeBlur` (the scroll edge under header and composer; `variant="hard"` is a pushed page's frosted nav band, `variant="fade"` the page-colour wash alone) · `q-icon-btn` → `IconButton`; `q-icon-actions` → the action row of `UserMessage` / `AssistantMessage`; `q-icon-box` → the leading icon of `ListRow` · `AssistantMessage` · `MessageList`
-- **Built**: `src/components/chat/AssistantMessage.tsx`
+- **Built**: `src/components/chat/ReplyFooter.tsx`
 
 ### Conversation · interrupted (retry)
 - **Key**: `20-conversation.html#Conversation · interrupted (retry)`
 - **Spec**: Stopped before any answer text (only the reasoning landed): nothing to continue, so the chip offers Retry. The same Retry chip appears on a cut-off reply that is no longer the last turn. No reply actions: there is no text to copy or branch from.
 - **Code target**: `app/c/[chatId].tsx` → `ChatHome` on `ChatScreen`: `MessageList`, `UserMessage`, `AssistantMessage`, `Composer`
 - **Builds with**: `Button` (`q-btn-primary` → primary, `q-btn-danger` → secondary with `tone="destructive"`: a red label on the neutral fill; `q-btn-sm` → size `sm`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card (with `tone="destructive"` for the red label); a leading glyph through `icon`) · `MessageBubble` with `role="user"` draws the bubble (color, radius, max width); `UserMessage` holds its text, actions and edit · `ListRow` (disclosure chevron included; `iconTint` draws the tinted leading icon; `renderGlyph` puts a brand mark or the bear in the same tile; `isValueBadge` draws the value as a capsule, Plan) · `Composer` (`TextField` inside) · `ScrollEdgeBlur` (the scroll edge under header and composer; `variant="hard"` is a pushed page's frosted nav band, `variant="fade"` the page-colour wash alone) · `q-icon-btn` → `IconButton`; `q-icon-actions` → the action row of `UserMessage` / `AssistantMessage`; `q-icon-box` → the leading icon of `ListRow` · `AssistantMessage` · `ThinkingBlock` (`ThinkingIndicator` while live) · `MessageList`
-- **Built**: `src/components/chat/AssistantMessage.tsx`
+- **Built**: `src/components/chat/ReplyFooter.tsx`
 
 ### Conversation · error
 - **Key**: `20-conversation.html#Conversation · error`

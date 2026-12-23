@@ -34,7 +34,7 @@ const KYOTO_FAILED: readonly Turn[] = [
 // The in-context toast frames pad their thread clear of the toast (top 114, 76 tall); the app itself does not move
 // the thread for a toast, so only these previews do.
 const TOAST_CLEARANCE = 92;
-// At the simulator's AX2 the stacked toast runs to about 400pt, so its frame's thread starts below that.
+// At the simulator's AX3 the stacked toast runs to about 400pt, so its frame's thread starts below that.
 const AX3_TOAST_CLEARANCE = 326;
 
 interface WithToastProps {

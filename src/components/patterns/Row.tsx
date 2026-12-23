@@ -43,7 +43,7 @@ export interface DrawerRowProps {
 
 export type RowProps = ContentRowProps | DrawerRowProps;
 
-export const Row = React.forwardRef<View, RowProps>(function Row(props, ref) {
+export const Row = React.forwardRef<View, RowProps>(function Row(props, ref): React.ReactElement {
   if (props.preset === "drawer") return <DrawerRow {...props} ref={ref} />;
   const { preset = "list", size = "md", ...content } = props;
   if (preset === "notice")

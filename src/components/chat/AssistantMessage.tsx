@@ -1,31 +1,17 @@
 // Assistant chat row; picks its surface off `message.status` so the bubble stays in one slot across the lifecycle.
 
-import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useMemo } from "react";
 import { View } from "react-native";
-import ArrowRight from "lucide-react-native/icons/arrow-right";
-import RotateCw from "lucide-react-native/icons/rotate-cw";
-import { useToast } from "@/lib/hooks/useToast";
-import { copyFailedToast } from "@/lib/hooks/toastCatalog";
-import { Button } from "@/components/ui/Button";
-import { HStack } from "@/components/ui/HStack";
-import { Text } from "@/components/ui/Text";
 import { Markdown } from "@/components/chat/markdown/Markdown";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { SearchHitHighlight } from "@/components/chat/SearchHitHighlight";
-import { VersionPager } from "@/components/chat/VersionPager";
 import { MemoryNote } from "@/components/chat/MemoryNote";
-import { ReplyActions } from "@/components/chat/ReplyActions";
+import { ReplyFooter } from "@/components/chat/ReplyFooter";
 import { SourcesRow } from "@/components/chat/SourcesRow";
-import {
-  isPagerShown,
-  stepVersionIndex,
-} from "@/modules/chat/lib/messageVersions";
 import { StreamingCursor } from "@/components/chat/StreamingCursor";
 import { FailedReplyNotice } from "@/components/chat/FailedReplyNotice";
 import { WebSearchFailedNote } from "@/components/chat/WebSearchFailedNote";
-import { shareReply } from "@/components/chat/shareReply";
 import {
   PreparingIndicator,
   SearchingIndicator,
@@ -36,7 +22,6 @@ import { useIsReasoning } from "@/modules/chat/hooks/useIsReasoning";
 import { useIsStreamSilent } from "@/modules/chat/hooks/useIsStreamSilent";
 import { useRevealedContent } from "@/modules/chat/hooks/useRevealedContent";
 import { useUpdateMemoryChangeUndone } from "@/modules/chat/hooks/useUpdateMemoryChangeUndone";
-import { COPIED_CONFIRM_MS } from "@/modules/chat/constants";
 import { markSearchTerm } from "@/modules/chat/lib/markSearchTerm";
 import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import type { DbMemoryChange, DbMessage } from "@/lib/db/types";
@@ -104,7 +89,6 @@ function AssistantMessageImpl({
   );
   const preparingModel = useOnDevicePreparingStore((s) => s.model);
   const openExcerptMenu = useOverlayStore((s) => s.openExcerptMenu);
-  const toast = useToast();
   const router = useRouter();
   const openMemory = useCallback((): void => {
     router.push("/settings/memory");
@@ -113,40 +97,10 @@ function AssistantMessageImpl({
   const undoMemory = useUpdateMemoryChangeUndone(message.chatId);
   // Scoped so only THIS message re-renders when its own unit is highlighted (others get a stable undefined).
   const activeHighlightKey = useOverlayStore((s) => (s.excerpt.key.startsWith(`${message.id}:`) ? s.excerpt.key : undefined));
-  const [isCopied, setIsCopied] = useState<boolean>(false);
-  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => (): void => {
-      if (copiedTimer.current !== null) clearTimeout(copiedTimer.current);
-    },
-    [],
-  );
   const openSources = useOverlayStore((s) => s.openSources);
-  const handleCopy = useCallback((): void => {
-    Clipboard.setStringAsync(message.content)
-      .then(() => {
-        // The icon itself says it was copied, so there is no toast.
-        setIsCopied(true);
-        if (copiedTimer.current !== null) clearTimeout(copiedTimer.current);
-        copiedTimer.current = setTimeout(() => setIsCopied(false), COPIED_CONFIRM_MS);
-      })
-      .catch((err: unknown) => {
-        console.warn("AssistantMessage: clipboard write failed", err);
-        toast(copyFailedToast((): void => handleCopyRef.current()));
-      });
-  }, [message.content, toast]);
-  // Try Again on the toast reruns the latest handler, which the toast outlives.
-  const handleCopyRef = useRef(handleCopy);
-  handleCopyRef.current = handleCopy;
-  const handleRegenerate = useCallback((): void => {
-    onRegenerate?.(message.id);
-  }, [onRegenerate, message.id]);
   const handleRetry = useCallback((): void => {
     onRetry?.(message.id);
   }, [onRetry, message.id]);
-  const handleFork = useCallback((): void => {
-    onFork?.(message.id);
-  }, [onFork, message.id]);
   const handleForkEarlier = useCallback((): void => {
     if (branchFromId !== null) onFork?.(branchFromId);
   }, [onFork, branchFromId]);
@@ -158,18 +112,6 @@ function AssistantMessageImpl({
       content: precedingUser.content,
     });
   }, [precedingUser, startEdit]);
-  const handlePreviousVersion = useCallback((): void => {
-    const target = stepVersionIndex(message.versionIndex, message.versionCount, "previous");
-    if (target !== null) onSelectVersion?.(message.id, target);
-  }, [onSelectVersion, message.id, message.versionIndex, message.versionCount]);
-  const handleNextVersion = useCallback((): void => {
-    const target = stepVersionIndex(message.versionIndex, message.versionCount, "next");
-    if (target !== null) onSelectVersion?.(message.id, target);
-  }, [onSelectVersion, message.id, message.versionIndex, message.versionCount]);
-  const handleContinue = useCallback((): void => {
-    onContinue?.(message.id);
-  }, [onContinue, message.id]);
-  const handleShare = useCallback((): void => shareReply(message.content, toast), [message.content, toast]);
   const handleUndo = useCallback(
     (change: DbMemoryChange): void => {
       undoMemory.mutate(change);
@@ -313,46 +255,17 @@ function AssistantMessageImpl({
       {isError ? (
         <FailedReplyNotice message={message} resetAt={extras?.errorResetAt ?? null} handlers={noticeHandlers} />
       ) : null}
-      {/* design: 20-conversation.html#Conversation · interrupted */}
-      {/* design: 20-conversation.html#Conversation · interrupted (retry) */}
-      {isInterrupted ? (
-        <HStack gap={10} isWrapping>
-          {canContinue ? (
-            <Button variant="secondary" size="sm" icon={ArrowRight} onPress={handleContinue}>
-              Continue
-            </Button>
-          ) : onRetry !== undefined ? (
-            <Button variant="secondary" size="sm" icon={RotateCw} onPress={handleRetry}>
-              Retry
-            </Button>
-          ) : null}
-          <Text variant="footnote" tone="muted">
-            Interrupted
-          </Text>
-        </HStack>
-      ) : null}
-      {onSelectVersion !== undefined && isPagerShown(message) ? (
-        <VersionPager
-          index={message.versionIndex}
-          total={message.versionCount}
-          onPrevious={handlePreviousVersion}
-          onNext={handleNextVersion}
-        />
-      ) : null}
-      {showActionRow ? (
-        <ReplyActions
-          hasCopy
-          hasRetry={(onRegenerate !== undefined || onRetry !== undefined) && !canContinue}
-          hasBranch={onFork !== undefined}
-          hasShare
-          isBusy={isChatBusy}
-          isCopied={isCopied}
-          onCopy={handleCopy}
-          onRetry={onRegenerate !== undefined ? handleRegenerate : handleRetry}
-          onBranch={handleFork}
-          onShare={handleShare}
-        />
-      ) : null}
+      <ReplyFooter
+        message={message}
+        canContinue={canContinue}
+        showActionRow={showActionRow}
+        isChatBusy={isChatBusy}
+        onRegenerate={onRegenerate}
+        onRetry={onRetry}
+        onFork={onFork}
+        onSelectVersion={onSelectVersion}
+        onContinue={onContinue}
+      />
     </MessageBubble>
   );
 }

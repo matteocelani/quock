@@ -1,4 +1,4 @@
-// Human-readable byte formatter for the chat history rows and the clear-all confirm dialog. Approximate, not strict — "47 KB" + "1.2 MB" + "0.85 GB" idiom that matches what people scan in iOS Storage settings. Uses 1024-base because storage size in SQLite is measured in bytes and `LENGTH(blob)` returns a count of bytes.
+// Human-readable byte size for attachment chips and the Settings storage summary: "47 KB", "12.4 MB", "1.50 GB". 1024-base, because SQLite's `LENGTH(blob)` counts bytes.
 
 import { BYTES_PER_GB, BYTES_PER_MB } from "@/lib/constants/magic-numbers";
 

@@ -191,14 +191,13 @@ export function RowFrame({
         >
           <View style={{ marginTop: model.rowLogoTop }}>{leading}</View>
           <View
-            className="flex-1"
+            className="flex-1 justify-center"
             style={{
               minHeight: model.rowMinHeight,
               paddingTop:
                 model.rowPadTop + (hasInsetSeparator ? HAIRLINE_ROOM : 0),
               paddingBottom: model.rowPadBottom,
               paddingRight: MP.rowPadX,
-              justifyContent: "center",
               borderTopWidth: hasInsetSeparator ? StyleSheet.hairlineWidth : 0,
               borderTopColor: colors.separator,
             }}

@@ -223,7 +223,6 @@ export function ComposerView({
           )}
           {/* At accessibility sizes the toggles may not fit beside + and send: the row wraps instead of running off the card. */}
           <HStack gap={CARD.barGap} isWrapping={isLarge} onLayout={(e): void => setBarTop(e.nativeEvent.layout.y)}>
-            {/* + turns into × in place while the panel is open. */}
             <IconButton
               variant="circle"
               size="md"

@@ -25,7 +25,7 @@ export interface ExcerptTarget {
   anchor: AnchorRect;
 }
 
-// A sent photo open full screen; the viewer is mounted once by the chat screen, so a recycled row cannot take it along.
+// A sent photo open full screen; the viewer is mounted once per window by ChatOverlays, so a recycled row cannot take it along.
 export interface ViewedPhoto {
   uri: string;
   filename: string;

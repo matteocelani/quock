@@ -18,21 +18,26 @@ import {
   segmentBlocks,
 } from "@/lib/markdown/selectableDoc";
 import { nativeText } from "@/lib/design/tokens";
+import { linkFailedToast, linkShareFailedToast } from "@/lib/hooks/systemToasts";
+import { useToast } from "@/lib/hooks/useToast";
 import { NativeSelectableText } from "@/lib/native/NativeSelectableText";
+import type { ToastOptions } from "@/lib/stores/toast.store";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
 // A tap on a link opens the page in the in-app browser, as the design says; anything else goes to the system.
-function openHref(href: string): void {
+function openHref(href: string, toast: (options: ToastOptions) => void): void {
   const isWeb = /^https?:\/\//i.test(href);
   const opened = isWeb ? WebBrowser.openBrowserAsync(href) : Linking.openURL(href);
   Promise.resolve(opened).catch((error: unknown) => {
     console.warn("NativeMarkdown: failed to open link", href, error);
+    toast(linkFailedToast(href));
   });
 }
 
-function shareHref(href: string): void {
+function shareHref(href: string, toast: (options: ToastOptions) => void): void {
   Share.share({ url: href, message: href }).catch((error: unknown) => {
     console.warn("NativeMarkdown: failed to share link", href, error);
+    toast(linkShareFailedToast(() => shareHref(href, toast)));
   });
 }
 
@@ -43,6 +48,7 @@ interface SelectableSegmentProps {
 function SelectableSegment({ blocks }: SelectableSegmentProps): React.ReactElement | null {
   const colors = useThemeColors();
   const selection = useSelectionActions();
+  const toast = useToast();
   const [height, setHeight] = useState<number>(0);
   const canWebSearch = selection?.canWebSearch ?? false;
   const hasActions = selection !== null;
@@ -82,8 +88,8 @@ function SelectableSegment({ blocks }: SelectableSegmentProps): React.ReactEleme
         marginBottom: nativeText.blockGap,
       }}
       onMenuAction={handleMenuAction}
-      onLinkPress={(event): void => openHref(event.nativeEvent.href)}
-      onLinkShare={(event): void => shareHref(event.nativeEvent.href)}
+      onLinkPress={(event): void => openHref(event.nativeEvent.href, toast)}
+      onLinkShare={(event): void => shareHref(event.nativeEvent.href, toast)}
       onContentSize={(event): void => setHeight(event.nativeEvent.height)}
     />
   );

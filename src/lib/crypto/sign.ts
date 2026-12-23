@@ -2,6 +2,7 @@
 
 import nacl from "tweetnacl";
 
+import { MS_PER_SECOND } from "@/lib/constants/magic-numbers";
 import { bytesToBase64 } from "@/lib/encoding/base64";
 import { encodeSshEd25519PublicKey, type Keypair } from "@/lib/crypto/keypair";
 
@@ -15,10 +16,8 @@ export interface SignedRequest {
   timestamp: number;
 }
 
-const MILLIS_PER_SECOND = 1000;
-
 function currentUnixSeconds(): number {
-  return Math.floor(Date.now() / MILLIS_PER_SECOND);
+  return Math.floor(Date.now() / MS_PER_SECOND);
 }
 
 function joinUrl(baseUrl: string, path: string): string {

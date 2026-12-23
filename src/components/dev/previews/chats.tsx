@@ -10,6 +10,7 @@ import { usePreviewFlag } from "@/components/dev/usePreviewFlag";
 import { ChatHeader } from "@/components/chat/ChatHeader";
 import { AppShell } from "@/components/layout/AppShell";
 import { StateView } from "@/components/patterns/StateView";
+import { MS_PER_SECOND, SECONDS_PER_MINUTE } from "@/lib/constants/magic-numbers";
 import type { ChatSummary, DbChat, DbMessage, MessageSearchHit } from "@/lib/db/types";
 import type { AsyncStatus } from "@/lib/hooks/asyncStatus";
 import { queryKeys } from "@/lib/hooks/queryKeys";
@@ -23,9 +24,9 @@ import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import type { SearchHitTarget } from "@/modules/chat/types";
 import type { CloudModel } from "@/modules/models/api/models";
 
-const DAY = 24 * 60 * 60 * 1000;
 // Today's rows read as a minute old, as the frame dates them.
-const MINUTE_MS = 60_000;
+const MINUTE_MS = SECONDS_PER_MINUTE * MS_PER_SECOND;
+const DAY = 24 * 60 * MINUTE_MS;
 const NOW = Date.now();
 
 function chat(id: string, title: string, ageDays: number, extra: Partial<ChatSummary> = {}): ChatSummary {

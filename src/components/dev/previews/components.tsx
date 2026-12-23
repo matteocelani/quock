@@ -3,7 +3,6 @@
 import clsx from "clsx";
 import React, { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ArrowRight from "lucide-react-native/icons/arrow-right";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
 import Bell from "lucide-react-native/icons/bell";
@@ -45,6 +44,10 @@ import { SheetHeader } from "@/components/layout/SheetHeader";
 import { Spinner } from "@/components/ui/Spinner";
 import { Switch } from "@/components/ui/Switch";
 import { BearTile } from "@/components/ui/Tile";
+import { HStack } from "@/components/ui/HStack";
+import { Stack } from "@/components/ui/Stack";
+import { radius } from "@/lib/design/tokens/foundation";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { providerOf } from "@/modules/models/lib/catalog";
 
@@ -71,9 +74,8 @@ interface DialogProps {
 }
 
 function Board({ title, children }: BoardProps): React.ReactElement {
-  const insets = useSafeAreaInsets();
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 60, gap: 28 }}>
+    <ScrollView className="flex-1 bg-background" contentContainerStyle={{ paddingTop: useDevice().insets.top + 8, paddingHorizontal: 16, paddingBottom: 60, gap: 28 }}>
       <Text className="font-sans font-bold text-title-1 text-foreground">{title}</Text>
       {children}
     </ScrollView>
@@ -82,30 +84,28 @@ function Board({ title, children }: BoardProps): React.ReactElement {
 
 function Group({ title, children }: BoardProps): React.ReactElement {
   return (
-    <View style={{ gap: 16 }}>
+    <Stack gap={16}>
       <Text className="font-sans font-semibold text-headline text-foreground">{title}</Text>
-      <View className="flex-row flex-wrap items-start" style={{ rowGap: 20, columnGap: 20 }}>
-        {children}
-      </View>
-    </View>
+      <HStack gap={20} align="start" isWrapping>{children}</HStack>
+    </Stack>
   );
 }
 
 function Item({ note, children, width }: ItemProps): React.ReactElement {
   return (
-    <View className="items-start" style={{ gap: 12, width }}>
+    <Stack gap={12} align="start" style={{ width }}>
       {children}
       <Text className="font-sans text-footnote text-label-secondary">{note}</Text>
-    </View>
+    </Stack>
   );
 }
 
 // A raised layer (sheet, drawer) the size the board stages it at.
 function Raised({ children, width = 370 }: RaisedProps): React.ReactElement {
   return (
-    <View className="bg-surface-raised overflow-hidden" style={{ width, borderRadius: 34, paddingVertical: 14, gap: 14 }}>
+    <Stack gap={14} className="bg-surface-raised overflow-hidden py-4" style={{ width, borderRadius: radius.sheet }}>
       {children}
-    </View>
+    </Stack>
   );
 }
 
@@ -147,27 +147,27 @@ function Foundations(): React.ReactElement {
     <Board title="Foundations">
       <Group title="Color roles">
         {roles.map(([name, color]) => (
-          <View key={name} style={{ width: 106, gap: 8 }}>
-            <View style={{ height: 52, borderRadius: 16, backgroundColor: color, borderWidth: 0.5, borderColor: colors.separator }} />
+          <Stack key={name} gap={8} style={{ width: 106 }}>
+            <View className="h-13" style={{ borderRadius: 16, backgroundColor: color, borderWidth: 0.5, borderColor: colors.separator }} />
             <Text className="font-sans font-semibold text-footnote text-foreground">{name}</Text>
-          </View>
+          </Stack>
         ))}
       </Group>
       <Group title="Type ramp">
-        <View className="bg-card" style={{ borderRadius: 22, padding: 16, gap: 10, width: 370 }}>
+        <Stack gap={10} className="bg-card" style={{ borderRadius: radius.card, padding: 16, width: 370 }}>
           {ramp.map((tier) => (
             <Text key={tier} className={clsx("font-sans text-foreground", rampClass[tier])} numberOfLines={1}>
               {tier}
             </Text>
           ))}
-        </View>
+        </Stack>
       </Group>
     </Board>
   );
 }
 
 function Header(): React.ReactElement {
-  const insets = useSafeAreaInsets();
+  const { insets } = useDevice();
   return (
     <Board title="Header">
       <Group title="Assembled · 402pt">
@@ -315,10 +315,10 @@ function ButtonsAndControls(): React.ReactElement {
       </Group>
       <Group title="Progress">
         <Item note="Indeterminate: no fake progress bar">
-          <View className="flex-row items-center" style={{ height: 40, gap: 8 }}>
+          <HStack gap={8} style={{ height: 40 }}>
             <Spinner size={18} color={colors.labelSecondary} />
             <Text className="font-sans text-subhead text-label-secondary">Preparing qwen3.5:2b for first use…</Text>
-          </View>
+          </HStack>
         </Item>
       </Group>
       <Group title="Chips">
@@ -343,13 +343,13 @@ function SettingsRows(): React.ReactElement {
   const [isNotifying, setIsNotifying] = useState(true);
   return (
     <Board title="Settings rows">
-      <View className="items-center" style={{ gap: 4, paddingVertical: 8 }}>
+      <Stack gap={4} align="center" style={{ paddingVertical: 8 }}>
         <View style={{ marginBottom: 8 }}>
           <Avatar isRaised size="lg" name="Alex Morgan" />
         </View>
         <Text className="font-sans font-bold text-title-2 text-foreground">Alex Morgan</Text>
         <Text className="font-sans text-subhead text-label-secondary">alex@example.com</Text>
-      </View>
+      </Stack>
       <Section label="Chat">
         <ListRow icon={Sparkles} label="Default model" value="glm-5.3" accessory="chevron" onPress={noop} />
         <ListRow icon={Palette} label="Theme" value="System" accessory="chevron" onPress={noop} />
@@ -406,13 +406,13 @@ function Models(): React.ReactElement {
       </Group>
       <Group title="Local family · size chips">
         <Raised>
-          <View style={{ paddingHorizontal: 14 }}>
+          <View className="px-4">
             <FamilyCard family="qwen3.5" count={2}>
-              <View className="flex-row flex-wrap" style={{ gap: 6 }}>
+              <HStack gap={6} align="stretch" isWrapping>
                 <SizeChip label="0.8b" state="plain" bytesLabel="0.7 GB" />
                 <SizeChip label="2b" state="selected" bytesLabel="1.6 GB" />
                 <SizeChip label="9b" state="downloading" percent={42} />
-              </View>
+              </HStack>
             </FamilyCard>
           </View>
         </Raised>
@@ -428,7 +428,7 @@ function SheetsAndAlerts(): React.ReactElement {
       <Group title="q-sheet · leading ×">
         <Raised>
           <SheetHeader title="Model" left={<IconButton variant="circle" icon={X} accessibilityLabel="Close" />} />
-          <View style={{ paddingHorizontal: 16, gap: 14 }}>
+          <Stack gap={14} style={{ paddingHorizontal: 16 }}>
             <SegmentedControl
               options={[
                 { value: "local", label: "Local", count: 3 },
@@ -438,7 +438,7 @@ function SheetsAndAlerts(): React.ReactElement {
               onChange={setTab}
             />
             <SearchInput value="" onChangeText={noop} placeholder="Search models" />
-          </View>
+          </Stack>
         </Raised>
       </Group>
       <Group title="q-sheet · resizable">
@@ -503,19 +503,19 @@ function ToastsAndNotices(): React.ReactElement {
   return (
     <Board title="Toasts and notices">
       <Group title="q-toast · tones">
-        <View style={{ width: 370, gap: 14 }}>
+        <Stack gap={14} style={{ width: 370 }}>
           <ToastCapsule tone="success" title="Chat deleted" actionLabel="Undo" onAction={noop} />
           <ToastCapsule tone="info" title="Camera access is off" description="Allow it in Settings to take photos." actionLabel="Open Settings" onAction={noop} />
           <ToastCapsule tone="warning" title="Document trimmed" description="Too much text to send in full; the newest parts were kept." />
           <ToastCapsule tone="error" title="Couldn't send." description="Check your connection. Your text is back in the composer." actionLabel="Try Again" onAction={noop} />
-        </View>
+        </Stack>
       </Group>
       <Group title="q-notice · in a reply">
-        <View style={{ width: 350, gap: 14 }}>
+        <Stack gap={14} style={{ width: 350 }}>
           <ReplyNotice code="network" handlers={{ tryAgain: noop }} />
           <ReplyNotice code="tooLong" model="glm-5.3" handlers={{ branch: noop, newChat: noop }} />
           <ReplyNotice code="rateLimited" canUseOnDevice handlers={{ useOnDevice: noop, tryAgain: noop }} />
-        </View>
+        </Stack>
       </Group>
       <Group title="Empty and error template">
         <View className="bg-card" style={{ width: 340, height: 420, borderRadius: 28 }}>
@@ -554,10 +554,10 @@ function Drawer(): React.ReactElement {
   return (
     <Board title="Drawer">
       <Group title="States">
-        <View className="bg-surface-raised" style={{ width: 300, height: 300, borderRadius: 34 }}>
+        <View className="bg-surface-raised" style={{ width: 300, height: 300, borderRadius: radius.sheet }}>
           <Skeleton shape="chatList" />
         </View>
-        <View className="bg-surface-raised" style={{ width: 300, height: 300, borderRadius: 34 }}>
+        <View className="bg-surface-raised" style={{ width: 300, height: 300, borderRadius: radius.sheet }}>
           <StateView
             layout="drawer"
             icon={MessagesSquare}

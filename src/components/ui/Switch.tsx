@@ -64,8 +64,8 @@ export function Switch({
     () =>
       isHeld.value ||
       Math.abs(position.value - target.value) > LENS.travelThreshold,
-    (isLens, wasLens) => {
-      if (isLens !== wasLens)
+    (isLens, isPrevLens) => {
+      if (isLens !== isPrevLens)
         lens.value = withSpring(isLens ? 1 : 0, glassPressSpring);
     },
   );

@@ -3,7 +3,6 @@
 
 import React from "react";
 import { View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as WebBrowser from "expo-web-browser";
 import { EmptyState } from "@/components/chat/EmptyState";
 import { ComposerView } from "@/components/chat/ComposerView";
@@ -15,6 +14,7 @@ import { ConsentScreen, type ConsentScreenProps } from "@/components/onboarding/
 import { WelcomeScreen } from "@/components/onboarding/WelcomeScreen";
 import { Spinner } from "@/components/ui/Spinner";
 import { componentLayout, iconSize } from "@/lib/design/tokens";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { SIGN_IN_FAILED_DEFAULT } from "@/modules/auth/lib/signInError";
 import { homeHeroRoom } from "@/modules/chat/lib/homeHeroRoom";
@@ -127,7 +127,7 @@ function FirstRunHome({
   hero,
   overlay,
 }: FirstRunHomeProps): React.ReactElement {
-  const insets = useSafeAreaInsets();
+  const { insets } = useDevice();
   const [draft, setDraft] = React.useState<string>("");
   const [isSearchOn, setSearchOn] = React.useState<boolean>(true);
   const [composerHeight, setComposerHeight] = React.useState<number>(0);

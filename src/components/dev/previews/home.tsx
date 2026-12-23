@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import Plus from "lucide-react-native/icons/plus";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AttachPanelView } from "@/components/chat/AttachSheet";
 import { ComposerView } from "@/components/chat/ComposerView";
 import { EmptyState } from "@/components/chat/EmptyState";
@@ -13,6 +12,7 @@ import { FloatingHeaderView } from "@/components/layout/FloatingHeader";
 import { PREVIEW_PROFILE } from "@/components/dev/previews/previewProfile";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout } from "@/lib/design/tokens";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { DEFAULT_BOTTOM_INSET } from "@/modules/chat/constants";
 import { homeHeroRoom } from "@/modules/chat/lib/homeHeroRoom";
 import type { UiAttachment } from "@/modules/chat/types";
@@ -63,7 +63,7 @@ function HomeScene({
   thread,
   overlay,
 }: SceneConfig): React.ReactElement {
-  const insets = useSafeAreaInsets();
+  const { insets } = useDevice();
   const [draft, setDraft] = useState<string>(text);
   // Opened after the first frame, as a tap opens it: the + panel's system glass, mounted with the screen's first frame, draws blank.
   const [isOpen, setIsOpen] = useState<boolean>(false);

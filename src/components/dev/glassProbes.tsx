@@ -24,6 +24,13 @@ const ENTERING_FADE_MS = 300;
 const GROW_DELAY_MS = 600;
 const GROW_WIDTH = 220;
 const GROW_HEIGHT = 60;
+const ANCESTOR_DIP_OPACITY = 0.3;
+const ANCESTOR_GROW_FROM_SCALE = 0.8;
+// The probes' own diagnostic shapes, not copies of a shipped surface's radius.
+const ANCESTOR_CELL_RADIUS = 16;
+const ENTERING_BOX_RADIUS = 28;
+const OVER_BLUR_CELL_RADIUS = 20;
+const GROW_RADIUS = 22;
 
 interface LabTagProps {
   text: string;
@@ -47,7 +54,7 @@ export function AncestorProbe(): React.ReactElement {
   useEffect(() => {
     dip.value = withRepeat(
       withSequence(
-        withTiming(0.3, { duration: ANCESTOR_DIP_MS }),
+        withTiming(ANCESTOR_DIP_OPACITY, { duration: ANCESTOR_DIP_MS }),
         withTiming(1, { duration: ANCESTOR_DIP_MS }),
       ),
       -1,
@@ -58,10 +65,10 @@ export function AncestorProbe(): React.ReactElement {
   const dipStyle = useAnimatedStyle(() => ({ opacity: dip.value }));
   const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
   const growStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: 0.8 + 0.2 * grow.value }],
+    transform: [{ scale: ANCESTOR_GROW_FROM_SCALE + (1 - ANCESTOR_GROW_FROM_SCALE) * grow.value }],
   }));
   const cell = (label: string): React.ReactElement => (
-    <GlassOrb variant="regular" borderRadius={16}>
+    <GlassOrb variant="regular" borderRadius={ANCESTOR_CELL_RADIUS}>
       <View className="h-15 w-25 items-center justify-center">
         <Text variant="footnote" weight="semibold">
           {label}
@@ -89,7 +96,7 @@ export function EnteringProbe(): React.ReactElement {
     return () => clearTimeout(id);
   }, []);
   const box = (label: string, isScroll: boolean): React.ReactElement => (
-    <GlassOrb variant="regular" borderRadius={28}>
+    <GlassOrb variant="regular" borderRadius={ENTERING_BOX_RADIUS}>
       {isScroll ? (
         <ScrollView scrollEnabled={false} contentContainerClassName="p-4.5">
           <Text variant="footnote" weight="semibold">
@@ -131,7 +138,7 @@ export function EnteringProbe(): React.ReactElement {
 // Diagnoses glass over another material: the composer's panel sits on ScrollEdgeBlur's BlurView.
 export function OverBlurProbe(): React.ReactElement {
   const cell = (label: string): React.ReactElement => (
-    <GlassOrb variant="regular" borderRadius={20}>
+    <GlassOrb variant="regular" borderRadius={OVER_BLUR_CELL_RADIUS}>
       <View className="h-13 w-36 items-center justify-center">
         <Text variant="footnote" weight="semibold">
           {label}
@@ -167,7 +174,7 @@ export function GrowProbe(): React.ReactElement {
   return (
     <View>
       <LabTag text={`Grows from 0×0 after ${GROW_DELAY_MS}ms`} />
-      <GlassOrb variant="regular" borderRadius={22}>
+      <GlassOrb variant="regular" borderRadius={GROW_RADIUS}>
         <View
           className="items-center justify-center"
           style={{ width: size * GROW_WIDTH, height: size * GROW_HEIGHT }}

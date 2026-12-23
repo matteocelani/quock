@@ -21,13 +21,13 @@ interface SkeletonBarProps {
   height: number;
   // Left out for a pill.
   radius?: number;
-  tone?: "secondary" | "tertiary";
+  fill?: "secondary" | "tertiary";
 }
 
-function SkeletonBar({ width, height, radius, tone = "secondary" }: SkeletonBarProps): React.ReactElement {
+function SkeletonBar({ width, height, radius, fill = "secondary" }: SkeletonBarProps): React.ReactElement {
   return (
     <View
-      className={clsx(tone === "secondary" ? "bg-fill-secondary" : "bg-fill-tertiary", radius === undefined && "rounded-full")}
+      className={clsx(fill === "secondary" ? "bg-fill-secondary" : "bg-fill-tertiary", radius === undefined && "rounded-full")}
       style={{ width, height, ...(radius !== undefined ? { borderRadius: radius } : null) }}
     />
   );
@@ -80,7 +80,7 @@ function ModelListSkeleton(): React.ReactElement {
       <Section isRaised hasSeparators={false}>
         {MODELS.rows.map(([name, line], index) => (
           <View key={index} className="flex-row items-center" style={{ gap: m.rowGap, paddingLeft: MP.rowPadX }}>
-            <SkeletonBar width={MP.logo.sm.tile} height={MP.logo.sm.tile} radius={MP.logo.sm.radius} tone="tertiary" />
+            <SkeletonBar width={MP.logo.sm.tile} height={MP.logo.sm.tile} radius={MP.logo.sm.radius} fill="tertiary" />
             <View
               className="flex-1 flex-row items-center"
               style={{
@@ -94,9 +94,9 @@ function ModelListSkeleton(): React.ReactElement {
             >
               <View className="flex-1" style={{ gap: MODELS.barGap }}>
                 <SkeletonBar width={name} height={MODELS.name.height} radius={MODELS.name.radius} />
-                <SkeletonBar width={line} height={MODELS.line.height} radius={MODELS.line.radius} tone="tertiary" />
+                <SkeletonBar width={line} height={MODELS.line.height} radius={MODELS.line.radius} fill="tertiary" />
               </View>
-              <SkeletonBar width={MP.contextMinWidth} height={MODELS.context.height} radius={MODELS.context.radius} tone="tertiary" />
+              <SkeletonBar width={MP.contextMinWidth} height={MODELS.context.height} radius={MODELS.context.radius} fill="tertiary" />
             </View>
           </View>
         ))}

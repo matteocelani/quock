@@ -109,8 +109,7 @@ export function Sheet({
   const dragY = useSharedValue<number>(0);
   // Keep the Modal mounted through the slide-down so children don't flicker out before the animation ends.
   const [isMounted, setIsMounted] = React.useState<boolean>(isOpen);
-  const tallest = Math.max(...detents);
-  const lowest = Math.min(...detents);
+  const openDetents = useSharedValue<number[]>(detents);
   const cardHeight = useSharedValue<number>(detents[0]);
   // The height a drag started from; 0 between drags.
   const startHeight = useSharedValue<number>(0);
@@ -128,6 +127,7 @@ export function Sheet({
       setIsMounted(true);
       // Reset live drag so the open animation always starts from the true offscreen position, at the first detent.
       dragY.value = 0;
+      openDetents.value = detents;
       cardHeight.value = detents[0];
       if (isReduced) {
         translateY.value = 0;
@@ -171,6 +171,7 @@ export function Sheet({
     .onUpdate((e) => {
       "worklet";
       if (startHeight.value === 0) startHeight.value = cardHeight.value;
+      const [lowest, tallest] = [Math.min(...openDetents.value), Math.max(...openDetents.value)];
       const wanted = startHeight.value - e.translationY;
       if (wanted > tallest) {
         // Rubber-band past the tallest detent, so the user feels resistance instead of pulling the card off its edge.
@@ -186,6 +187,7 @@ export function Sheet({
     })
     .onEnd((e) => {
       "worklet";
+      const lowest = Math.min(...openDetents.value);
       const isFromLowest = startHeight.value <= lowest;
       startHeight.value = 0;
       const isFling = e.velocityY > sheetPrimitive.dismissVelocityThreshold;
@@ -197,8 +199,8 @@ export function Sheet({
       }
       // Otherwise it settles on the detent nearest where the throw would carry it.
       const projected = cardHeight.value - dragY.value - e.velocityY * sheetPrimitive.detentProjection;
-      let target = detents[0];
-      for (const height of detents) {
+      let target = openDetents.value[0];
+      for (const height of openDetents.value) {
         if (Math.abs(height - projected) < Math.abs(target - projected)) target = height;
       }
       cardHeight.value = withSpring(target, sheetSpring);

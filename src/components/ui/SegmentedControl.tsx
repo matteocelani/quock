@@ -97,8 +97,8 @@ export function SegmentedControl<T extends string = string>({
     () =>
       isHeld.value ||
       Math.abs(progress.value - target.value) > LENS.travelThreshold,
-    (isLens, wasLens) => {
-      if (isLens !== wasLens)
+    (isLens, isPrevLens) => {
+      if (isLens !== isPrevLens)
         lens.value = withSpring(isLens ? 1 : 0, glassPressSpring);
     },
   );

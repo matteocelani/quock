@@ -2,7 +2,6 @@
 
 import React, { useRef } from "react";
 import { ScrollView, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AssistantMessage } from "@/components/chat/AssistantMessage";
 import { ChatHome } from "@/components/chat/ChatHome";
 import { Composer } from "@/components/chat/Composer";
@@ -27,6 +26,7 @@ import type {
   MessageErrorCode,
 } from "@/lib/db/types";
 import { componentLayout } from "@/lib/design/tokens";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import {
   asMemoryChangeId,
   asMessageId,
@@ -77,7 +77,7 @@ interface OpenThinkingFrameProps extends SeededProps {
 // The reasoning block opens by a tap in the app, so these frames lay the same rows out by hand with it already open.
 function OpenThinkingFrame(props: OpenThinkingFrameProps): React.ReactElement {
   const chatId = useSeed(props);
-  const insets = useSafeAreaInsets();
+  const { insets } = useDevice();
   const rows = props.turns.map((spec, i) => messageOf(chatId, i + 1, spec));
   const anchor = useRef<View>(null);
   return (

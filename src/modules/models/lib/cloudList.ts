@@ -68,7 +68,7 @@ export function formatContext(tokens: number): string {
   return `${Number.isInteger(millions) ? millions : millions.toFixed(1)}M`;
 }
 
-export function matchesFilter(entry: CloudEntry, filter: CloudFilter): boolean {
+export function isFilterMatch(entry: CloudEntry, filter: CloudFilter): boolean {
   if (filter === "vision") return entry.hasVision;
   if (filter === "context") return entry.context !== null && entry.context >= LONG_CONTEXT_TOKENS;
   return entry.usage !== null && entry.usage <= LOWER_USAGE_MAX_TIER;
@@ -76,13 +76,13 @@ export function matchesFilter(entry: CloudEntry, filter: CloudFilter): boolean {
 
 export function filterCounts(entries: readonly CloudEntry[]): Record<CloudFilter, number> {
   return {
-    vision: entries.filter((e) => matchesFilter(e, "vision")).length,
-    context: entries.filter((e) => matchesFilter(e, "context")).length,
-    usage: entries.filter((e) => matchesFilter(e, "usage")).length,
+    vision: entries.filter((e) => isFilterMatch(e, "vision")).length,
+    context: entries.filter((e) => isFilterMatch(e, "context")).length,
+    usage: entries.filter((e) => isFilterMatch(e, "usage")).length,
   };
 }
 
-export function matchesQuery(name: string, query: string): boolean {
+export function isQueryMatch(name: string, query: string): boolean {
   const needle = query.trim().toLowerCase();
   return needle === "" || name.toLowerCase().includes(needle);
 }
@@ -127,7 +127,7 @@ interface BuildCloudListInput {
 // under its own row, so no row needs a check; a filter or a search keeps that row only while the model in use matches.
 export function buildCloudList({ models, details, filters, query, inUseName }: BuildCloudListInput): CloudList {
   const all = models.map((m) => describeCloudModel(m, details.get(m.name)));
-  const kept = all.filter((e) => filters.every((f) => matchesFilter(e, f)) && matchesQuery(e.model.name, query));
+  const kept = all.filter((e) => filters.every((f) => isFilterMatch(e, f)) && isQueryMatch(e.model.name, query));
   const inUseKey = inUseName === undefined ? undefined : normalizeModelName(inUseName);
   const inUse = kept.find((e) => normalizeModelName(e.model.name) === inUseKey) ?? null;
   const listed = kept.filter((e) => e !== inUse);
