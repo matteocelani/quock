@@ -2,7 +2,7 @@
 // It carries the sheet's drag, so a sheet without a grabber still pulls down by its head.
 
 import React from "react";
-import { SheetDragZone } from "@/components/layout/Sheet";
+import { SheetDragZone } from "@/components/layout/SheetDragZone";
 import { Heading } from "@/components/ui/Heading";
 import { HStack } from "@/components/ui/HStack";
 import { sheetPrimitive, size } from "@/lib/design/tokens";

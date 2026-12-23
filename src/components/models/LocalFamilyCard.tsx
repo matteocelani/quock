@@ -28,6 +28,8 @@ import { Pressable } from "@/components/ui/Pressable";
 import { Stack } from "@/components/ui/Stack";
 import { Text } from "@/components/ui/Text";
 import { componentLayout } from "@/lib/design/tokens";
+import { settingsFailedToast } from "@/lib/hooks/systemToasts";
+import { useToast } from "@/lib/hooks/useToast";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { describeStoppedDownload, downloadingLine, menuTitle, chipPercent } from "@/modules/models/lib/downloadStatus";
 import { formatModelBytes, splitModelName, type LocalSize } from "@/modules/models/lib/localModels";
@@ -92,6 +94,7 @@ export interface LocalFamilyCardProps extends LocalActions {
 export function LocalFamilyCard(props: LocalFamilyCardProps): React.ReactElement {
   const { family, sizes, activeName, preparingName, downloads, isDefaultMode, resolve } = props;
   const colors = useThemeColors();
+  const toast = useToast();
   const m = useSheetMetrics();
   const swipeRef = useRef<SwipeableMethods>(null);
   useEffect(() => {
@@ -194,6 +197,7 @@ export function LocalFamilyCard(props: LocalFamilyCardProps): React.ReactElement
             if (isStorage) {
               Linking.openSettings().catch((err: unknown) => {
                 console.warn("LocalFamilyCard: could not open Settings", err);
+                toast(settingsFailedToast());
               });
             } else props.onResume(size.model);
           }}

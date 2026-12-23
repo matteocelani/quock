@@ -1,6 +1,5 @@
 import { ApiClient } from "@/lib/api/client";
 import {
-  fetchModelCapabilities,
   fetchModelDetails,
   isCloudModelName,
   listCloudCatalogue,
@@ -82,15 +81,15 @@ describe("models API", () => {
     expect(out).toEqual([]);
   });
 
-  it("fetchModelCapabilities POSTs to /api/show with the model name", async () => {
+  it("fetchModelDetails POSTs to /api/show with the model name", async () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse(200, { capabilities: ["vision"] }),
     );
-    const caps = await fetchModelCapabilities(
+    const details = await fetchModelDetails(
       makeClient(),
       "gpt-oss:120b-cloud",
     );
-    expect(caps).toEqual(["vision"]);
+    expect(details.capabilities).toEqual(["vision"]);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("https://example.com/api/show");
     expect(init?.method).toBe("POST");
@@ -99,13 +98,13 @@ describe("models API", () => {
     });
   });
 
-  it("fetchModelCapabilities returns [] when the server omits the field", async () => {
+  it("fetchModelDetails returns [] when the server omits the capabilities", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(200, {}));
-    const caps = await fetchModelCapabilities(
+    const details = await fetchModelDetails(
       makeClient(),
       "gpt-oss:120b-cloud",
     );
-    expect(caps).toEqual([]);
+    expect(details.capabilities).toEqual([]);
   });
 
   it("normalizeModelName strips only a trailing cloud tag", () => {

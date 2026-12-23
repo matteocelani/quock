@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { BlurView } from "expo-blur";
 import React, { useCallback, useEffect } from "react";
 import { Keyboard, Platform, StyleSheet, View } from "react-native";
-import { Gesture, GestureDetector, type PanGesture } from "react-native-gesture-handler";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   ReduceMotion,
   runOnJS,
@@ -18,6 +18,7 @@ import Animated, {
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { Presenter } from "@/components/layout/Presenter";
 import { usePresentation } from "@/components/layout/presentation";
+import { SheetPanContext } from "@/components/layout/SheetDragZone";
 import { pickerSnapPoint, sheetGeometry } from "@/components/layout/sheetGeometry";
 import { Backdrop } from "@/components/ui/Backdrop";
 import { useDevice } from "@/lib/device/DeviceProvider";
@@ -49,23 +50,6 @@ export interface SheetProps {
   layout?: "detents" | "floating" | "bare";
   /** "picker" becomes the centred model modal on regular width; "sheet" stays at the foot on every device. */
   kind?: "sheet" | "picker";
-}
-
-// The pan that drags the sheet down, handed to a head drawn without a grabber.
-const SheetPanContext = React.createContext<PanGesture | null>(null);
-
-export interface SheetDragZoneProps {
-  children: React.ReactNode;
-}
-
-export function SheetDragZone({ children }: SheetDragZoneProps): React.ReactElement {
-  const pan = React.useContext(SheetPanContext);
-  if (!pan) return <>{children}</>;
-  return (
-    <GestureDetector gesture={pan}>
-      <View>{children}</View>
-    </GestureDetector>
-  );
 }
 
 // Capsule-continuous corners — looser at the bottom so the card hugs the display curve. Shared by the ring wrapper, the clipped body, and the specular overlay so all three hug the same curve.
@@ -210,11 +194,15 @@ export function Sheet({
   const isFloating = layout === "floating";
   // A centred modal has its size from the spec and no drag: neither detents nor a grabber apply.
   const isSized = isDetents && modal === null;
+  const isSizedShared = useSharedValue<boolean>(isSized);
+  useEffect(() => {
+    isSizedShared.value = isSized;
+  }, [isSized, isSizedShared]);
   const isGrabbed = hasGrabber && modal === null;
   const keyboardHeight = useKeyboardState((st) => (isFloating ? st.height : 0));
   const slideStyle = useAnimatedStyle(() => {
     const transform = [{ translateY: translateY.value + dragY.value }];
-    return isSized
+    return isSizedShared.value
       ? { height: cardHeight.value, opacity: cardOpacity.value, transform }
       : { opacity: cardOpacity.value, transform };
   });

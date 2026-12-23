@@ -9,7 +9,7 @@ import { ChatHome } from "@/components/chat/ChatHome";
 import { LaterTurnsSheet } from "@/components/chat/LaterTurnsSheet";
 import { chatOf, messageOf, pin, type TurnSpec } from "@/components/dev/previews/chatSeed";
 import { WithArt } from "@/components/dev/previews/home-art";
-import { MS_PER_SECOND } from "@/lib/constants/magic-numbers";
+import { MS_PER_SECOND, SECONDS_PER_MINUTE } from "@/lib/constants/magic-numbers";
 import type { DbAttachment, DbChat, DbMessage } from "@/lib/db/types";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { asAttachmentId, asChatId, asMessageId, type ChatId, type MessageId } from "@/lib/types/ids";
@@ -21,7 +21,7 @@ import type { CloudModel } from "@/modules/models/api/models";
 const noop = (): void => undefined;
 
 const MODEL = "glm-5.3";
-const MESSAGE_AGE_MS = 10 * 60 * MS_PER_SECOND;
+const MESSAGE_AGE_MS = 10 * SECONDS_PER_MINUTE * MS_PER_SECOND;
 const OVERLAY_DELAY_MS = 1200;
 const dbFile = (id: number, messageId: MessageId, filename: string, mimeType: string, sizeBytes: number, uri: string | null, textContent: string | null): DbAttachment => ({
   id: asAttachmentId(id),
@@ -80,7 +80,7 @@ function SeededChat({ name, turns, isThinkingOn = false, attachments, edit, over
     pin(queryClient, queryKeys.chatModel(chatId), MODEL);
     pin(queryClient, queryKeys.chatComposerModes(chatId), { thinkEnabled: isThinkingOn, webSearchEnabled: true });
     pin<CloudModel[]>(queryClient, queryKeys.cloudModels(), [{ name: MODEL }]);
-    pin(queryClient, queryKeys.modelCapabilities(MODEL), ["completion", "tools", "thinking", "vision"]);
+    pin(queryClient, queryKeys.modelDetails(MODEL), { capabilities: ["completion", "tools", "thinking", "vision"], contextLength: null });
     return null;
   });
   const start = useEditMessageStore((s) => s.startEdit);

@@ -43,7 +43,7 @@ export function FamilyCard({ family, count, children }: FamilyCardProps): React.
   return (
     // The card row's surface: a raised card outlined at a full point, as the frames draw every card in the sheet.
     <Section isRaised hasSeparators={false} testID={`model-family-${family}`}>
-      <View style={{ paddingTop: CARD.padTop, paddingHorizontal: CARD.padX, paddingBottom: CARD.padBottom, gap: CARD.gap }}>
+      <Stack gap={CARD.gap} style={{ paddingTop: CARD.padTop, paddingHorizontal: CARD.padX, paddingBottom: CARD.padBottom }}>
         <HStack
           align={isLarge ? "start" : "center"}
           gap={CARD.headGap}
@@ -65,7 +65,7 @@ export function FamilyCard({ family, count, children }: FamilyCardProps): React.
           </View>
         </HStack>
         {children}
-      </View>
+      </Stack>
     </Section>
   );
 }

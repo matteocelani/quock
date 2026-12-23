@@ -11,6 +11,7 @@ import {
   notificationsDeniedToast,
   notifyAskToast,
   photoShareFailedToast,
+  settingsFailedToast,
 } from "@/lib/hooks/systemToasts";
 
 describe("system toasts", () => {
@@ -26,6 +27,14 @@ describe("system toasts", () => {
     const toast = notificationsDeniedToast();
     expect(toast.title).toBe("Notifications are off for Quock");
     expect(toast.action?.label).toBe("Open Settings");
+  });
+
+  it("words the Settings toast without an action", () => {
+    const toast = settingsFailedToast();
+    expect(toast.title).toBe("Couldn't open Settings.");
+    expect(toast.description).toBe("Open Settings from the Home Screen.");
+    expect(toast.tone).toBe("error");
+    expect(toast.action).toBeUndefined();
   });
 
   it("offers Copy Link when a link will not open", () => {

@@ -65,18 +65,18 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
   // "not found"; route to a fresh chat instead of dead-ending on the error screen. Genuine DB errors still show.
   const chatGone = isError && isChatNotFoundError(error);
   // A chat that never loaded here (a stale link, another device's chat) gets the notice; one that vanished under an open screen still redirects.
-  const hadChatRef = useRef<boolean>(false);
+  const hasLoadedChatRef = useRef<boolean>(false);
   useEffect(() => {
-    hadChatRef.current = false;
+    hasLoadedChatRef.current = false;
   }, [chatId]);
   useEffect(() => {
-    if (data !== undefined) hadChatRef.current = true;
+    if (data !== undefined) hasLoadedChatRef.current = true;
   }, [data]);
-  const isUnavailable = chatGone && !hadChatRef.current;
+  const isUnavailable = chatGone && !hasLoadedChatRef.current;
   // On focus only: a chat cleared from Settings redirects when the user comes back, not by yanking them out of Settings.
   useFocusEffect(
     useCallback(() => {
-      if (chatGone && hadChatRef.current) router.replace("/c");
+      if (chatGone && hasLoadedChatRef.current) router.replace("/c");
     }, [chatGone, router]),
   );
   const messages = data?.messages ?? [];

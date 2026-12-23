@@ -5,7 +5,6 @@ import clsx from "clsx";
 import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
 import {
-  Linking,
   ScrollView,
   StyleSheet,
   View,
@@ -26,6 +25,8 @@ import { mathToSegments } from "@/lib/markdown/mathText";
 import { type BlockNode, type InlineNode, parseMarkdown } from "@/lib/markdown/parseMarkdown";
 import { hasWideOrderedList } from "@/modules/chat/lib/orderedMarkers";
 import { NativeMarkdown } from "@/components/chat/markdown/NativeMarkdown";
+import { openHref } from "@/components/chat/markdown/openHref";
+import { useToast } from "@/lib/hooks/useToast";
 import { blockToPlainText } from "@/lib/markdown/toPlainText";
 import { isNativeSelectionSupported } from "@/lib/native/NativeSelectableText";
 
@@ -49,11 +50,14 @@ export interface MarkdownProps {
   hitTerm?: string;
   renderHit?: (children: React.ReactNode) => React.ReactElement;
 }
-// Opens a markdown link externally; a rejected promise (bad scheme / no handler) is logged, never thrown, so a malformed LLM link can't crash the row.
-function openLink(href: string): void {
-  Linking.openURL(href).catch((error: unknown) => {
-    console.warn("Markdown: failed to open link", href, error);
-  });
+interface MarkdownLinkProps {
+  href: string;
+  children: string;
+}
+// A component so the fallback renderer can reach the toast: a link that fails to open says so, as on the native path.
+function MarkdownLink({ href, children }: MarkdownLinkProps): React.ReactElement {
+  const toast = useToast();
+  return <Link isInline accessibilityRole="link" onPress={(): void => openHref(href, toast)}>{children}</Link>;
 }
 // Variables italic, numbers and words upright — the convention every math typesetter follows, done with the font's own
 // italic so no glyph is missing on a device.
@@ -92,11 +96,7 @@ function renderInline(node: InlineNode, key: number): React.ReactElement {
     case "math":
       return <Text key={key}>{renderMath(node.value)}</Text>;
     case "link":
-      return (
-        <Link key={key} isInline accessibilityRole="link" onPress={(): void => openLink(node.href)}>
-          {node.value}
-        </Link>
-      );
+      return <MarkdownLink key={key} href={node.href}>{node.value}</MarkdownLink>;
     default:
       return <Text key={key} />;
   }

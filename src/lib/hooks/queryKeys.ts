@@ -26,8 +26,6 @@ export const queryKeys = {
   // Models already downloaded to this phone (read from disk), and the ones Ollama offers to download (from ollama.com).
   onDeviceInstalled: () => ["models", "onDevice", "installed"] as const,
   onDeviceCatalog: () => ["models", "onDevice", "catalog"] as const,
-  modelCapabilities: (name: string | null) =>
-    ["modelCapabilities", name] as const,
   modelDetails: (name: string) => ["modelDetails", name] as const,
   // The Memory page's remembered facts, read from SQLite; every writer of the memory table invalidates it.
   memoryFacts: () => ["memoryFacts"] as const,

@@ -18,9 +18,11 @@ export type OnLongPressExcerpt = (key: string, anchor: AnchorRect) => void;
 // mirror Markdown's block margins so the box can be balanced. The frame stacks blocks 12 apart, lists 4.
 const BLOCK_GAP = nativeText.blockGap;
 const LIST_ITEM_GAP = nativeText.listGap;
+// Markdown draws the rule with my-4, which NativeWind's 14px rem renders at 14pt.
+const RULE_MARGIN = 14;
 const BLOCK_MARGIN_TOP: Partial<Record<BlockNode["type"], number>> = {
   heading: nativeText.headingTop,
-  rule: 14,
+  rule: RULE_MARGIN,
 };
 const BLOCK_MARGIN_BOTTOM: Partial<Record<BlockNode["type"], number>> = {
   paragraph: BLOCK_GAP,
@@ -31,7 +33,7 @@ const BLOCK_MARGIN_BOTTOM: Partial<Record<BlockNode["type"], number>> = {
   blockquote: BLOCK_GAP,
   code: BLOCK_GAP,
   table: BLOCK_GAP,
-  rule: 14,
+  rule: RULE_MARGIN,
 };
 
 function marginBottomOf(block: BlockNode): number {

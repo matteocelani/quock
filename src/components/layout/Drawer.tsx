@@ -172,12 +172,19 @@ export function Drawer({
     ],
   );
 
+  const isPinnedShared = useSharedValue<boolean>(isPinned);
+  const isReducedShared = useSharedValue<boolean>(isReduced);
+  useEffect(() => {
+    isPinnedShared.value = isPinned;
+    isReducedShared.value = isReduced;
+  }, [isPinned, isReduced, isPinnedShared, isReducedShared]);
+
   // The panel slides over the page, which stays where it is; the scrim and the panel ride the same progress, so a drag
   // can never move one without the other.
   const panelStyle = useAnimatedStyle(() =>
-    isPinned
+    isPinnedShared.value
       ? { opacity: 1, transform: [{ translateX: 0 }] }
-      : isReduced
+      : isReducedShared.value
       ? { opacity: progress.value, transform: [{ translateX: 0 }] }
       : { opacity: 1, transform: [{ translateX: (progress.value - 1) * panelWidth }] },
   );

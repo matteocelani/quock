@@ -148,7 +148,7 @@ function useSeedPage(chatId: ChatId, state: PageState): void {
   const queryClient = useQueryClient();
   useState(() => {
     queryClient.setQueryData<CloudModel[]>(queryKeys.cloudModels(), [{ name: MODEL, capabilities: ["completion", "tools"] }]);
-    queryClient.setQueryData(queryKeys.modelCapabilities(MODEL), ["completion", "tools"]);
+    queryClient.setQueryData(queryKeys.modelDetails(MODEL), { capabilities: ["completion", "tools"], contextLength: null });
     queryClient.setQueryData(queryKeys.chatModel(chatId), MODEL);
     queryClient.setQueryData(queryKeys.messageExtras(chatId), new Map());
     if (typeof state === "object") {

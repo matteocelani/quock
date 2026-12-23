@@ -34,6 +34,15 @@ export function copyAction(
   return { label, onPress: copy };
 }
 
+// Settings would not open from Quock; the Home Screen is the way in that is left.
+export function settingsFailedToast(): ToastOptions {
+  return {
+    title: "Couldn't open Settings.",
+    description: "Open Settings from the Home Screen.",
+    tone: "error",
+  };
+}
+
 // design: 70-system.html#System · camera denied
 export function cameraDeniedToast(): ToastOptions {
   return {

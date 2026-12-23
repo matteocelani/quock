@@ -16,6 +16,7 @@ const COUNTRY_SECOND_LEVELS: ReadonlySet<string> = new Set([
 ]);
 const COUNTRY_CODE_LENGTH = 2;
 const IPV4_HOST = /^\d+(\.\d+){3}$/;
+const SOURCE_CHIP_LIMIT = 3;
 
 // "Opening {domain}…" names the site, not the host: en.wikipedia.org reads wikipedia.org, news.bbc.co.uk bbc.co.uk.
 export function siteOf(url: string): string {
@@ -78,8 +79,6 @@ export interface SourceChips {
   // Pages beyond the three chips, shown as "+N".
   moreCount: number;
 }
-
-export const SOURCE_CHIP_LIMIT = 3;
 
 export function sourceChips(sources: readonly DbMessageSource[]): SourceChips {
   const domains: string[] = [];

@@ -33,6 +33,7 @@ import { useStopSharing } from "@/modules/settings/hooks/useStopSharing";
 import { useRevokeAiConsent } from "@/modules/settings/hooks/useRevokeAiConsent";
 import { formatAgreedOn } from "@/modules/settings/lib/aiData";
 import { deviceNoun } from "@/lib/device/idiom";
+import { isIOS } from "@/lib/device/platform";
 
 const STATUS = componentLayout.aiDataStatus;
 
@@ -106,7 +107,14 @@ export function AiDataView({ sample }: AiDataViewProps): React.ReactElement {
         <Row icon={BookUser} iconTint={colors.blue} label="Remembered facts" subtitle="When Memory is on" />
         <Row icon={Globe} iconTint={colors.blue} label="Web searches" subtitle="When Search is on" />
       </Section>
-      <Section label="Stored" footer="Chat history is also in your iCloud Backup, if it’s on.">
+      <Section
+        label="Stored"
+        footer={
+          isIOS()
+            ? "Chat history is also in your iCloud Backup, if it’s on."
+            : "Chat history is also in your Google backup, if it’s on."
+        }
+      >
         <Row icon={Smartphone} iconTint={colors.green} label="Chat history" value={`This ${deviceNoun()}`} />
         <Row icon={ServerOff} iconTint={colors.green} label="Quock servers" value="None" />
         <Row icon={EyeOff} iconTint={colors.green} label="Analytics" value="None" />

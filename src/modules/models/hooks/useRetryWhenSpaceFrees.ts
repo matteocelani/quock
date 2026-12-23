@@ -1,7 +1,6 @@
 // Retries a download stopped for storage once free space grows (081): the person was sent to iPhone Storage, and coming
 // back to a download that carries on is the point. Checked while the picker is open, and on each app return while open.
 
-import { Paths } from "expo-file-system";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import {
@@ -9,16 +8,8 @@ import {
   STORAGE_RETRY_POLL_MS,
 } from "@/modules/models/constants";
 import { hasSpaceGrown, isStoppedForStorage } from "@/modules/models/lib/downloadStatus";
+import { readFreeBytes } from "@/modules/models/lib/freeDiskSpace";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
-
-function readFreeBytes(): number | null {
-  try {
-    return Paths.availableDiskSpace;
-  } catch (err: unknown) {
-    console.warn("useRetryWhenSpaceFrees: could not read free space", err);
-    return null;
-  }
-}
 
 // Returns the models whose free space has changed since they stopped: only those offer Try Again.
 export function useRetryWhenSpaceFrees(

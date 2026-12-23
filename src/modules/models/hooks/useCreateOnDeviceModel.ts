@@ -2,7 +2,6 @@
 // the installed list is refreshed once the files are verified, which is what makes the model selectable.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Paths } from "expo-file-system";
 import { useRef } from "react";
 import {
   cancelOnDevicePull,
@@ -12,18 +11,9 @@ import {
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { cancelDownloadFailedToast, pauseDownloadFailedToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
+import { readFreeBytes } from "@/modules/models/lib/freeDiskSpace";
 import { classifyDownloadError } from "@/modules/models/lib/localModels";
 import { useOnDeviceDownloadsStore } from "@/modules/models/stores/onDeviceDownloads.store";
-
-// What a later free-space check is measured against; unknown leaves the first check to set it.
-function readFreeBytes(): number | undefined {
-  try {
-    return Paths.availableDiskSpace;
-  } catch (err: unknown) {
-    console.warn("useCreateOnDeviceModel: could not read free space", err);
-    return undefined;
-  }
-}
 
 export interface OnDeviceModelReady {
   model: string;
@@ -73,7 +63,8 @@ export function useCreateOnDeviceModel(
       // A pull the user paused or cancelled ends with an error of its own; that is not a failure to report.
       if (download === undefined || download.isPaused) return;
       console.warn("useCreateOnDeviceModel: pull failed", err);
-      setFailed(model, err.message, classifyDownloadError(err.message) === "storage" ? readFreeBytes() : undefined);
+      // What a later free-space check is measured against; unknown leaves the first check to set it.
+      setFailed(model, err.message, classifyDownloadError(err.message) === "storage" ? readFreeBytes() ?? undefined : undefined);
     },
   });
   return {

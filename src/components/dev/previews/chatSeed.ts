@@ -13,7 +13,7 @@ import { asChatId, asMessageId, type ChatId, type MessageId } from "@/lib/types/
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import type { BranchParent } from "@/modules/chat/hooks/useGetBranchParent";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
-import type { CloudModel } from "@/modules/models/api/models";
+import type { CloudModel, ModelDetails } from "@/modules/models/api/models";
 import {
   COMPLETION_CAPABILITY,
   THINKING_CAPABILITY,
@@ -65,11 +65,10 @@ export function seedChat(client: QueryClient, seed: ChatSeed): void {
     return;
   }
   pin<CloudModel[]>(client, queryKeys.cloudModels(), [{ name: model }]);
-  pin<string[]>(client, queryKeys.modelCapabilities(model), [
-    COMPLETION_CAPABILITY,
-    TOOLS_CAPABILITY,
-    THINKING_CAPABILITY,
-  ]);
+  pin<ModelDetails>(client, queryKeys.modelDetails(model), {
+    capabilities: [COMPLETION_CAPABILITY, TOOLS_CAPABILITY, THINKING_CAPABILITY],
+    contextLength: null,
+  });
 }
 
 export interface TurnSpec {

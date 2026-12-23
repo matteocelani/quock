@@ -258,7 +258,7 @@ function AssistantMessageImpl({
       <ReplyFooter
         message={message}
         canContinue={canContinue}
-        showActionRow={showActionRow}
+        shouldShowActionRow={showActionRow}
         isChatBusy={isChatBusy}
         onRegenerate={onRegenerate}
         onRetry={onRetry}

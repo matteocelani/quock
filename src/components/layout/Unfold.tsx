@@ -63,6 +63,10 @@ function UnfoldImpl({
   }, [anchor, anchorValue]);
   // With Reduce Motion the surface only fades, as it did before it learned to unfold.
   const isReduced = useReducedMotion();
+  const isReducedShared = useSharedValue<boolean>(isReduced);
+  useEffect(() => {
+    isReducedShared.value = isReduced;
+  }, [isReduced, isReducedShared]);
   const width = useSharedValue(0);
   const height = useSharedValue(0);
   const isOpenRef = useRef<boolean>(isOpen);
@@ -104,7 +108,7 @@ function UnfoldImpl({
     const folded = foldedAt(anchorValue.value, width.value, height.value);
     // The spring may dip under 0 as it settles; the fold never turns inside out.
     const t = Math.max(0, progress.value);
-    if (isReduced) return { opacity: t, transform: [] };
+    if (isReducedShared.value) return { opacity: t, transform: [] };
     return {
       opacity: Math.min(1, t / FADE_SHARE),
       transform: [

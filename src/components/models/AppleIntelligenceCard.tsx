@@ -21,6 +21,8 @@ import { useSheetMetrics } from "@/lib/design/sheetMetrics";
 import { ProviderLogo } from "@/components/models/ProviderLogo";
 import { componentLayout } from "@/lib/design/tokens";
 import { deviceNoun } from "@/lib/device/idiom";
+import { settingsFailedToast } from "@/lib/hooks/systemToasts";
+import { useToast } from "@/lib/hooks/useToast";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { APPLE_INTELLIGENCE_LABEL, type AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
 
@@ -45,13 +47,18 @@ export function AppleIntelligenceCard({
   state,
   isSelected,
   onUse,
-  onOpenSettings = (): void => {
-    Linking.openSettings().catch((err: unknown) => {
-      console.warn("AppleIntelligenceCard: could not open Settings", err);
-    });
-  },
+  onOpenSettings,
 }: AppleIntelligenceCardProps): React.ReactElement {
   const colors = useThemeColors();
+  const toast = useToast();
+  const openSettings =
+    onOpenSettings ??
+    ((): void => {
+      Linking.openSettings().catch((err: unknown) => {
+        console.warn("AppleIntelligenceCard: could not open Settings", err);
+        toast(settingsFailedToast());
+      });
+    });
   const isReady = state === "available";
   const isLive = isReady || state === "preparing";
   const m = useSheetMetrics();
@@ -70,7 +77,7 @@ export function AppleIntelligenceCard({
         subtitle={SUBTITLE[state]}
         subtitleNode={
           state === "off" ? (
-            <Link icon={ArrowUpRight} accessibilityRole="link" onPress={onOpenSettings} testID="model-apple-intelligence-turn-on">
+            <Link icon={ArrowUpRight} accessibilityRole="link" onPress={openSettings} testID="model-apple-intelligence-turn-on">
               {SUBTITLE.off}
             </Link>
           ) : state === "preparing" ? (

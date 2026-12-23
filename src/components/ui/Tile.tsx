@@ -60,7 +60,7 @@ export function Tile({
   );
 }
 
-// The bear in its tile: Welcome, Consent, Home's empty state and About.
+// The bear in its tile: Consent, Home's empty state and About.
 interface BearTileProps {
   size?: Exclude<TileSize, "md">;
   hasShadow?: boolean;

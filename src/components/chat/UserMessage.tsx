@@ -45,14 +45,16 @@ export interface UserMessageProps {
   hasReadWeb?: boolean;
 }
 
+interface PersistedAttachmentChipProps {
+  attachment: DbAttachment;
+  onOpen: (uri: string) => void;
+}
+
 // Sub-component so `useMemo` can host the data-URI fallback per chip mount.
 function PersistedAttachmentChip({
   attachment,
   onOpen,
-}: {
-  attachment: DbAttachment;
-  onOpen: (uri: string) => void;
-}): React.ReactElement {
+}: PersistedAttachmentChipProps): React.ReactElement {
   const isImage = attachment.mimeType?.startsWith("image/") === true;
   const resolvedUri = useMemo<string | undefined>(() => {
     if (!isImage) return undefined;

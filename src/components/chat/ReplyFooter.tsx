@@ -24,7 +24,7 @@ export interface ReplyFooterProps {
   message: DbMessage;
   // A half answer that can be resumed: Continue replaces Retry on both rows.
   canContinue: boolean;
-  showActionRow: boolean;
+  shouldShowActionRow: boolean;
   isChatBusy: boolean;
   onRegenerate?: (assistantMessageId: MessageId) => void;
   onRetry?: (assistantMessageId: MessageId) => void;
@@ -36,7 +36,7 @@ export interface ReplyFooterProps {
 function ReplyFooterImpl({
   message,
   canContinue,
-  showActionRow,
+  shouldShowActionRow,
   isChatBusy,
   onRegenerate,
   onRetry,
@@ -119,7 +119,7 @@ function ReplyFooterImpl({
           onNext={handleNextVersion}
         />
       ) : null}
-      {showActionRow ? (
+      {shouldShowActionRow ? (
         <ReplyActions
           hasCopy
           hasRetry={(onRegenerate !== undefined || onRetry !== undefined) && !canContinue}

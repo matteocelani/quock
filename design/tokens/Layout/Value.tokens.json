@@ -1852,6 +1852,18 @@
       "backdropMinOpacity": {
         "$type": "number",
         "$value": 0.25
+      },
+      "backdropFadeDistance": {
+        "$type": "number",
+        "$value": 400
+      },
+      "minPinchScale": {
+        "$type": "number",
+        "$value": 0.6
+      },
+      "dismissDragSideways": {
+        "$type": "number",
+        "$value": 0.4
       }
     },
     "consent": {

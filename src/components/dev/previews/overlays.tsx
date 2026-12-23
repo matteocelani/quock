@@ -22,12 +22,12 @@ import { modelReadyToast, partialAttachToast, sendFailedToast } from "@/lib/hook
 import type { ToastOptions } from "@/lib/stores/toast.store";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { asAttachmentId, asChatId, asMessageId, type ChatId, type MessageId } from "@/lib/types/ids";
-import { ATTACHMENT_SELECTION_LIMIT } from "@/modules/chat/constants";
+import { ATTACHMENT_SELECTION_LIMIT, MS_PER_DAY } from "@/modules/chat/constants";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import type { CloudModel } from "@/modules/models/api/models";
 
-const HOLD_MS = 86_400_000;
+const HOLD_MS = MS_PER_DAY;
 const MODEL = "glm-5.3";
 const noop = (): void => undefined;
 
@@ -129,7 +129,7 @@ export function ChatFrame({
     pin(queryClient, queryKeys.messageExtras(chatId), extrasByMessage(turns));
     pin(queryClient, queryKeys.cloudModels(), CLOUD);
     pin(queryClient, queryKeys.chatModel(chatId), MODEL);
-    pin(queryClient, queryKeys.modelCapabilities(MODEL), ["completion", "tools"]);
+    pin(queryClient, queryKeys.modelDetails(MODEL), { capabilities: ["completion", "tools"], contextLength: null });
     pin(queryClient, queryKeys.chatComposerModes(chatId), { thinkEnabled: false, webSearchEnabled: true });
     return null;
   });

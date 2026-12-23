@@ -927,6 +927,21 @@
         }
       }
     },
+    "menu": {
+      "backdrop-tint": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1,
+            1,
+            1
+          ],
+          "alpha": 0.65,
+          "hex": "#FFFFFF"
+        }
+      }
+    },
     "glass-bar": {
       "tint": {
         "$type": "color",

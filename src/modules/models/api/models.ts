@@ -82,16 +82,6 @@ export async function fetchModelDetails(client: ApiClient, name: string): Promis
   return { capabilities: Array.isArray(data.capabilities) ? data.capabilities : [], contextLength };
 }
 
-export async function fetchModelCapabilities(
-  client: ApiClient,
-  name: string,
-): Promise<string[]> {
-  const data = await client.json<ShowResponse>(API_ROUTES.modelCapabilities, {
-    method: "POST",
-    body: JSON.stringify({ model: name }),
-  });
-  return Array.isArray(data.capabilities) ? data.capabilities : [];
-}
 // Free function so utilities/selectors without an ApiClient can still classify a model name.
 export function isCloudModelName(name: string): boolean {
   // Matches the web app's `endsWith("cloud")` (covers both `-cloud` and bare `cloud`).

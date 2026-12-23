@@ -170,7 +170,7 @@ export function MenuLayer({ isOpen, isModal = false, onClose, onClosed, testID, 
             <BlurView intensity={M.backdropBlur} tint="default" style={StyleSheet.absoluteFill} />
             {backdrop === "dimOverSheet" ? (
               <>
-                <View style={[StyleSheet.absoluteFill, { backgroundColor: componentLayout.glassOrb.tint[resolved].clear }]} />
+                <View style={[StyleSheet.absoluteFill, { backgroundColor: M.backdropTint[resolved] }]} />
                 <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrimExcerpt }]} />
               </>
             ) : (

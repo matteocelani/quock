@@ -94,6 +94,7 @@ export function IconButton({
     <Pressable
       onPress={onPress}
       isDisabled={isDisabled}
+      isIconAction
       className={clsx("items-center justify-center rounded-lg", className)}
       // Exact 44pt HIG target — w-11/h-11 render 38.5px under the 14px rem.
       style={{ width: designSize.hitTargetMin, height: designSize.hitTargetMin }}

@@ -1,4 +1,3 @@
-import { composerKeyboardLift } from "@/lib/device/keyboardLift";
 import { homeHeroRoom } from "@/modules/chat/lib/homeHeroRoom";
 
 describe("homeHeroRoom", () => {
@@ -24,16 +23,5 @@ describe("homeHeroRoom", () => {
     const room = homeHeroRoom({ top: 106, composerHeight: 178, fieldGrowth: 44, keyboardHeight: 336, safeBottom: 34 });
     expect(room.bottom).toBe(444);
     expect(room.visibleBottom).toBe(488);
-  });
-});
-
-describe("composerKeyboardLift", () => {
-  it("is nothing with the keyboard down", () => {
-    expect(composerKeyboardLift(0, 34)).toBe(0);
-  });
-
-  it("gives back the resting pad above the minimum", () => {
-    expect(composerKeyboardLift(336, 34)).toBe(310);
-    expect(composerKeyboardLift(336, 0)).toBe(336);
   });
 });

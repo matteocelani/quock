@@ -47,6 +47,8 @@ export const menu = {
   nearGap: 8,
   scaleFrom: 0.9,
   backdropBlur: 24,
+  // The clear glass a sheet's scrim already darkens, so a menu opened over a sheet does not dim twice.
+  backdropTint: { light: "rgba(255,255,255,0.65)", dark: "rgba(58,58,60,0.65)" },
   sideInset: 8,
 } as const;
 
@@ -159,6 +161,12 @@ export const photoViewer = {
   subtitleOpacity: 0.7,
   // The black never fades below this mid-drag, so the photo keeps its contrast while the chat shows through.
   backdropMinOpacity: 0.25,
+  // How far a drag down has to travel before the black has fully let go of the chat behind it.
+  backdropFadeDistance: 400,
+  // A pinch may shrink the photo this far while the fingers are down; it springs back to fit on release.
+  minPinchScale: 0.6,
+  // At rest a drag is a dismiss: the photo follows the finger down fully and sideways only this much.
+  dismissDragSideways: 0.4,
 } as const;
 
 export const factSheet = {

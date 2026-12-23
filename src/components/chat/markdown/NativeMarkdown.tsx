@@ -1,15 +1,15 @@
 // Markdown drawn through the native selectable text view: text blocks share one UITextView per run, so the system's
 // own selection, handles, edit menu (with Deep Dive and Search the Web) and link menu all work in the reply.
 
-import * as WebBrowser from "expo-web-browser";
 import React, { useCallback, useMemo, useState } from "react";
-import { Linking, Share, View } from "react-native";
+import { Share, View } from "react-native";
 import {
   DEEP_DIVE_ACTION_ID,
   selectionMenuItems,
   useSelectionActions,
   WEB_SEARCH_ACTION_ID,
 } from "@/components/chat/SelectionActionsContext";
+import { openHref } from "@/components/chat/markdown/openHref";
 import type { BlockNode } from "@/lib/markdown/parseMarkdown";
 import { hasWideOrderedList } from "@/modules/chat/lib/orderedMarkers";
 import {
@@ -18,21 +18,11 @@ import {
   segmentBlocks,
 } from "@/lib/markdown/selectableDoc";
 import { nativeText } from "@/lib/design/tokens";
-import { linkFailedToast, linkShareFailedToast } from "@/lib/hooks/systemToasts";
+import { linkShareFailedToast } from "@/lib/hooks/systemToasts";
 import { useToast } from "@/lib/hooks/useToast";
 import { NativeSelectableText } from "@/lib/native/NativeSelectableText";
 import type { ToastOptions } from "@/lib/stores/toast.store";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-
-// A tap on a link opens the page in the in-app browser, as the design says; anything else goes to the system.
-function openHref(href: string, toast: (options: ToastOptions) => void): void {
-  const isWeb = /^https?:\/\//i.test(href);
-  const opened = isWeb ? WebBrowser.openBrowserAsync(href) : Linking.openURL(href);
-  Promise.resolve(opened).catch((error: unknown) => {
-    console.warn("NativeMarkdown: failed to open link", href, error);
-    toast(linkFailedToast(href));
-  });
-}
 
 function shareHref(href: string, toast: (options: ToastOptions) => void): void {
   Share.share({ url: href, message: href }).catch((error: unknown) => {

@@ -26,12 +26,6 @@ import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
 const VIEWER = componentLayout.photoViewer;
-// How far a drag down has to travel before the black has fully let go of the chat behind it.
-const BACKDROP_FADE_DISTANCE = 400;
-// A pinch may shrink the photo this far while the fingers are down; it springs back to fit on release.
-const MIN_PINCH_SCALE = 0.6;
-// At rest a drag is a dismiss: the photo follows the finger down fully and sideways only this much.
-const DISMISS_DRAG_SIDEWAYS = 0.4;
 // Just above 1, so a pinch that springs back to fit is not mistaken for a zoomed photo.
 const ZOOMED_SCALE_THRESHOLD = 1.01;
 
@@ -78,7 +72,7 @@ export function PhotoViewer({ isOpen, uri, filename, stamp, onClose }: PhotoView
   }, [uri, toast]);
   const pinch = Gesture.Pinch()
     .onUpdate((e) => {
-      scale.value = Math.min(VIEWER.maxZoom, Math.max(MIN_PINCH_SCALE, savedScale.value * e.scale));
+      scale.value = Math.min(VIEWER.maxZoom, Math.max(VIEWER.minPinchScale, savedScale.value * e.scale));
     })
     .onEnd(() => {
       if (scale.value <= 1) {
@@ -105,7 +99,7 @@ export function PhotoViewer({ isOpen, uri, filename, stamp, onClose }: PhotoView
       } else {
         // At rest a drag is a dismiss: the photo follows the finger fully up and down, damped sideways.
         y.value = e.translationY;
-        x.value = e.translationX * DISMISS_DRAG_SIDEWAYS;
+        x.value = e.translationX * VIEWER.dismissDragSideways;
       }
     })
     .onEnd((e) => {
@@ -137,7 +131,7 @@ export function PhotoViewer({ isOpen, uri, filename, stamp, onClose }: PhotoView
     transform: [{ translateX: x.value }, { translateY: y.value }, { scale: scale.value }],
   }));
   const blackStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(Math.abs(y.value), [0, BACKDROP_FADE_DISTANCE], [1, VIEWER.backdropMinOpacity], "clamp"),
+    opacity: interpolate(Math.abs(y.value), [0, VIEWER.backdropFadeDistance], [1, VIEWER.backdropMinOpacity], "clamp"),
   }));
   const barStyle = useAnimatedStyle(() => ({
     opacity: barOpacity.value * interpolate(Math.abs(y.value), [0, VIEWER.dismissDistance], [1, 0], "clamp"),

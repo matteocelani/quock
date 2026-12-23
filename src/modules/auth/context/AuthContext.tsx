@@ -5,7 +5,7 @@ import * as SecureStore from "expo-secure-store";
 import React from "react";
 import { User } from "@/gotypes";
 import { fetchCurrentUser, signOut as apiSignOut } from "@/modules/auth/api/auth";
-import { KEYPAIR_SEED_STORE_KEY } from "@/lib/crypto/constants";
+import { KEYPAIR_SEED_STORE_KEY } from "@/lib/constants/magic-numbers";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useToast } from "@/lib/hooks/useToast";
 import { sessionExpiredToast } from "@/lib/hooks/toastCatalog";
@@ -72,7 +72,7 @@ export function AuthProvider({
       setStatus("unauthenticated");
       return {
         isSignedIn: false,
-        failure: err instanceof Error ? err : new Error(String(err)),
+        failure: err instanceof Error ? err : new Error(String(err), { cause: err }),
       };
     }
   }, [client]);
