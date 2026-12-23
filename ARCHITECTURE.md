@@ -107,7 +107,7 @@ Where things go. Every region is specified per size class from `useDevice()`.
 | `AppShell` | sidebar, content; the content keeps one tree position in every sidebar mode; `Drawer` draws the sidebar in all of them (`isPinned` when it sits beside the content: no slide, scrim or edge pull) | the chat routes |
 | `ReadingColumn` | children; `surface` (thread, composer) or `inset` grows the box by what the children pad or bleed | thread, composer, the + panel |
 | `OverlayHost` + `Presenter` | `OverlayHost` (one per window: the window's toasts, and the count of presented sheets, which host their own) + `Presenter` (the one `<Modal>`); `Sheet` asks `choosePresentation` for a bottom sheet or, for the model picker on regular width, a centred modal; `ConfirmDialog` reads `regions.alert` itself | every overlay |
-| `ChatScreen` | header, banner, thread, composer, overlays; geometry from `regions.reading` and `regions.composer` | conversation and Home |
+| `ChatScreen` | banner, thread, composer, overlays; geometry from `regions.reading` and `regions.composer` | conversation and Home |
 | `ScrollPage` | nav (leading, title, trailing), body, a pinned footer; insets, edges and fades built in | `SettingsPage`, `OnboardingPage` (column 540 regular, 416 Mac) |
 | `SheetPage` | pinned header, full-width scrolling body, edge fades: the inside of a sheet | model picker, sources |
 | `NoticeScreen` | `header` + `StateView` content | system states |
