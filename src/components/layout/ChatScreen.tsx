@@ -43,8 +43,6 @@ export type ChatComposerState = "live" | "inert" | "hidden";
 export interface ChatScreenProps {
   // The root the overlays draw in, so rows measure their anchors against it.
   rootRef?: React.RefObject<View | null>;
-  // Empty while the shell draws the floating header above the router, where it outlives each chat.
-  header?: React.ReactNode;
   // Rides at the top of the thread, so the thread slot is handed it to place inside what scrolls.
   banner?: React.ReactElement;
   thread: (geometry: ChatScreenGeometry, banner: React.ReactElement | undefined) => React.ReactNode;
@@ -57,7 +55,6 @@ export interface ChatScreenProps {
 
 export function ChatScreen({
   rootRef,
-  header,
   banner,
   thread,
   composer,
@@ -94,11 +91,6 @@ export function ChatScreen({
     <View ref={rootRef} className="flex-1 bg-background">
       {/* The thread fills the screen edge to edge and scrolls under the header and the composer. */}
       <View className="flex-1 bg-background">{thread(geometry, banner)}</View>
-      {header !== undefined ? (
-        <View className="absolute inset-x-0 top-0" pointerEvents="box-none">
-          {header}
-        </View>
-      ) : null}
       <View
         className={clsx("absolute inset-0", composerState === "hidden" && "hidden")}
         pointerEvents={isInert ? "none" : "box-none"}

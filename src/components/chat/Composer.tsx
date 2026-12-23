@@ -21,11 +21,9 @@ import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes"
 import { useComposerImageIntake } from "@/modules/chat/hooks/useComposerImageIntake";
 import { useComposerSend } from "@/modules/chat/hooks/useComposerSend";
 import { applyVisionGate } from "@/modules/chat/lib/attachmentDraft";
+import { COMPOSER_KEYBOARD_SETTLE_MS } from "@/modules/chat/constants";
 import type { ChatId, MessageId } from "@/lib/types/ids";
 import type { UiAttachment } from "@/modules/chat/types";
-
-// How long the keyboard takes to finish moving the card.
-const KEYBOARD_SETTLE_MS = 400;
 
 export interface ComposerProps {
   chatId: ChatId;
@@ -151,7 +149,7 @@ export function Composer({
   const isKeyboardVisible = useKeyboardState((st) => st.isVisible);
   // The card moves with the keyboard without a layout event of its own, so the drop region is measured once it has settled.
   useEffect(() => {
-    const timer = setTimeout(() => measureCard(cardRef.current), KEYBOARD_SETTLE_MS);
+    const timer = setTimeout(() => measureCard(cardRef.current), COMPOSER_KEYBOARD_SETTLE_MS);
     return () => clearTimeout(timer);
   }, [isKeyboardVisible, cardHeight, measureCard]);
   return (

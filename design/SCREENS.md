@@ -92,7 +92,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 - **Spec**: Launch screen (iOS draws it from the storyboard before Quock runs): Home’s background and the outline of its header and composer, no logo and no text, so the first frame of the app simply fills in. It also stands in while the chat database opens; signed-in people land on Home, everyone else on Welcome.
 - **Code target**: the native launch screen, `expo-splash-screen` in `app.json`
 - **Builds with**: `Composer` (`TextField` inside)
-- **Built**: `src/components/onboarding/LaunchOutline.tsx`
+- **Built**: `src/components/layout/LaunchOutline.tsx`
 
 ### Onboarding · welcome
 - **Key**: `05-onboarding.html#Onboarding · welcome`

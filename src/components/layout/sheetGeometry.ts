@@ -23,7 +23,7 @@ function resolvePercent(snap: string | number): number {
 export function sheetGeometry(region: Rect, snapPoints: readonly (string | number)[]): SheetGeometry {
   const percents = snapPoints.length > 0 ? snapPoints.map(resolvePercent) : [FALLBACK_DETENT];
   return {
-    detents: percents.map((percent) => (percent / 100) * region.height),
+    detents: percents.map((percent) => (percent / PERCENT) * region.height),
     offscreen: region.height,
   };
 }

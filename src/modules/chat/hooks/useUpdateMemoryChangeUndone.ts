@@ -34,6 +34,11 @@ export function useUpdateMemoryChangeUndone(
         .catch((err: unknown) => {
           console.warn("useUpdateMemoryChangeUndone: refresh failed", err);
         });
+      queryClient
+        .invalidateQueries({ queryKey: queryKeys.memoryFacts() })
+        .catch((err: unknown) => {
+          console.warn("useUpdateMemoryChangeUndone: facts refresh failed", err);
+        });
     },
     // A failed undo leaves the fact as it was, still riding every request, so the person has to hear about it.
     onError: (err, change) => {

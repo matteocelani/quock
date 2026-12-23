@@ -47,12 +47,33 @@ export const stateView = {
 
 // Placeholder bars, in the rhythm of the list they stand in for.
 export const skeleton = {
-  chatList: { rowHeight: 14, sectionHeight: 18, labelHeight: 10 },
+  chatList: {
+    rowHeight: 14,
+    sectionHeight: 18,
+    labelHeight: 10,
+    // Section label and row widths from the frame, so the placeholder keeps the list's rhythm.
+    sections: [
+      { label: 46, rows: [176, 138, 204] },
+      { label: 64, rows: [150, 192] },
+      { label: 92, rows: [210, 124, 168, 186, 142, 198, 160] },
+    ],
+  },
   modelList: {
     labelPadY: 2,
     barGap: 7,
     name: { height: 12, radius: 6 },
     line: { height: 9, radius: 5 },
     context: { height: 10, radius: 5 },
+    // Bar widths per row: a name, a line and the context label, varied so it does not read as a pattern.
+    rows: [
+      [112, 212],
+      [96, 182],
+      [132, 250],
+      [64, 121],
+      [118, 224],
+      [140, 250],
+      [80, 152],
+      [104, 197],
+    ],
   },
 } as const;

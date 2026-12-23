@@ -1,4 +1,3 @@
-import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { act, renderHook } from "@testing-library/react-native";
 import React from "react";
 import { WindowStoresContext, type WindowStores } from "@/lib/contexts/WindowStoresContext";
@@ -14,10 +13,10 @@ import type { UseModelPickerOptions } from "@/modules/models/types";
 const CLOUD: CloudModel = { name: "glm-5.3" };
 const LOCAL: CloudModel = { name: "qwen3:4b", isOnDevice: true, bytes: 2_500_000_000 };
 
-const mockToast = jest.fn<(options: ToastOptions) => void>();
-const mockSetDefault = jest.fn<(model: CloudModel) => void>();
-const mockSetForChat = jest.fn<(model: CloudModel) => void>();
-const mockSelection = jest.fn<() => void>();
+const mockToast = jest.fn<void, [ToastOptions]>();
+const mockSetDefault = jest.fn<void, [CloudModel]>();
+const mockSetForChat = jest.fn<void, [CloudModel]>();
+const mockSelection = jest.fn<void, []>();
 let mockChatModel: CloudModel | null = CLOUD;
 // The latest callback the picker handed the download hook, as a finished download would call it.
 let mockOnReady: ((ready: OnDeviceModelReady) => void) | undefined;
@@ -61,8 +60,8 @@ jest.mock("@/modules/models/hooks/useChatModel", () => ({
   useChatModel: (): object => ({ model: mockChatModel, removedName: null, setForCurrentChat: mockSetForChat }),
 }));
 
-const onClose = jest.fn<() => void>();
-const onUseReadyModel = jest.fn<(model: string) => void>();
+const onClose = jest.fn<void, []>();
+const onUseReadyModel = jest.fn<void, [string]>();
 
 function setup(): {
   result: { current: ReturnType<typeof useModelPicker> };

@@ -1,5 +1,5 @@
 // The model sheet's chrome: the header (× or back, the title, the default model's line), the controls above the list
-// (tabs, search, filters), the library's filter row, and the fades at the list's edges.
+// (tabs, search, filters), and the library's filter row.
 
 import React from "react";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";

@@ -27,6 +27,13 @@ describe("Chip roles", () => {
     expect(chip.props.accessibilityState).toMatchObject({ checked: true });
   });
 
+  it("announces a pressable segment as a switch with its state", () => {
+    render(<Chip variant="segment" label="Vision" onPress={jest.fn()} testID="chip" />);
+    const chip = screen.getByTestId("chip");
+    expect(chip.props.accessibilityRole).toBe("switch");
+    expect(chip.props.accessibilityState).toMatchObject({ checked: false });
+  });
+
   it("announces a pressable source as a button, never a switch", () => {
     render(
       <Chip

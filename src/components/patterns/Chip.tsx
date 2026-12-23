@@ -1,5 +1,5 @@
-// The capsule chip: md toggles a filter (.q-filter-chip, accent when on), xs is a label-only filter, sm states a fact
-// (.q-cap); `source` and `disclosure` sit under a reply. With an onPress a filter is a switch and the others are buttons.
+// The capsule chip: md toggles a filter (.q-filter-chip, accent when on), sm states a fact (.q-cap); `segment` is the label-only
+// filter, `source` and `disclosure` sit under a reply. With an onPress a filter or segment is a switch, the others buttons.
 
 import { type LucideIcon } from "lucide-react-native";
 import Check from "lucide-react-native/icons/check";
@@ -24,7 +24,7 @@ const DISCLOSURE = componentLayout.thinkingPill;
 const DISCLOSURE_LABEL = "font-sans font-medium text-base";
 const DISCLOSURE_DETAIL = "font-sans text-base";
 
-export type ChipVariant = "filter" | "source" | "disclosure";
+export type ChipVariant = "filter" | "segment" | "source" | "disclosure";
 
 export interface ChipProps {
   label: string;
@@ -32,7 +32,7 @@ export interface ChipProps {
   icon?: LucideIcon;
   isOn?: boolean;
   onPress?: () => void;
-  size?: "xs" | "sm" | "md";
+  size?: "sm" | "md";
   // Takes its share of the row, its label centred (the model sheet's three filters, in equal thirds).
   isFilling?: boolean;
   variant?: ChipVariant;
@@ -46,30 +46,33 @@ export interface ChipProps {
   testID?: string;
 }
 
-function ChipBody({ label, icon, isOn = false, size = "md", isFilling = false }: ChipProps): React.ReactElement {
+function SegmentChipBody({ label, isOn = false, isFilling = false }: ChipProps): React.ReactElement {
   const colors = useThemeColors();
   const { isLarge } = useTextScale();
-  if (size === "xs") {
-    const xs = isLarge ? { ...C.xs, ...C.xs.ax } : C.xs;
-    return (
-      <HStack
-        justify={isFilling ? "center" : undefined}
-        className={clsx("rounded-full", isOn ? "bg-primary" : "bg-fill-tertiary", isFilling && "grow")}
-        style={{ minHeight: xs.height, paddingHorizontal: xs.padX, paddingVertical: isLarge ? C.xs.ax.padY : undefined }}
+  const xs = isLarge ? { ...C.xs, ...C.xs.ax } : C.xs;
+  return (
+    <HStack
+      justify={isFilling ? "center" : undefined}
+      className={clsx("rounded-full", isOn ? "bg-primary" : "bg-fill-tertiary", isFilling && "grow")}
+      style={{ minHeight: xs.height, paddingHorizontal: xs.padX, paddingVertical: isLarge ? C.xs.ax.padY : undefined }}
+    >
+      {/* Capped as a segmented control's label: past it a word no longer fits its third and would break mid-word. */}
+      <Text
+        variant="caption1"
+        weight="medium"
+        cap="control"
+        className="shrink text-center"
+        style={{ color: isOn ? colors.primaryForeground : colors.foreground }}
       >
-        {/* Capped as a segmented control's label: past it a word no longer fits its third and would break mid-word. */}
-        <Text
-          variant="caption1"
-          weight="medium"
-          cap="control"
-          className="shrink text-center"
-          style={{ color: isOn ? colors.primaryForeground : colors.foreground }}
-        >
-          {label}
-        </Text>
-      </HStack>
-    );
-  }
+        {label}
+      </Text>
+    </HStack>
+  );
+}
+
+function ChipBody({ label, icon, isOn = false, size = "md" }: ChipProps): React.ReactElement {
+  const colors = useThemeColors();
+  const { isLarge } = useTextScale();
   const recipe = size === "sm" ? (isLarge ? C.sm.ax : C.sm) : isLarge ? C.md.ax : C.md;
   const ink = isOn ? colors.primaryForeground : colors.foreground;
   const glyph = isOn ? (
@@ -145,9 +148,17 @@ function DisclosureChipBody({ label, icon, tint, detail, isShimmering = false, i
 export function Chip(props: ChipProps): React.ReactElement {
   const { label, isOn = false, isOpen = false, isFilling = false, onPress, variant = "filter", accessibilityLabel, testID } = props;
   const body =
-    variant === "source" ? <SourceChipBody {...props} /> : variant === "disclosure" ? <DisclosureChipBody {...props} /> : <ChipBody {...props} />;
+    variant === "source" ? (
+      <SourceChipBody {...props} />
+    ) : variant === "disclosure" ? (
+      <DisclosureChipBody {...props} />
+    ) : variant === "segment" ? (
+      <SegmentChipBody {...props} />
+    ) : (
+      <ChipBody {...props} />
+    );
   if (onPress === undefined) return <View testID={testID}>{body}</View>;
-  if (variant !== "filter") {
+  if (variant !== "filter" && variant !== "segment") {
     return (
       <Pressable
         onPress={onPress}

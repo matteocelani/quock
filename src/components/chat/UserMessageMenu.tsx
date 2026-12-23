@@ -24,6 +24,7 @@ import {
   type ContextMenuItem,
 } from "@/lib/native/NativeContextMenu";
 import type { AnchorRect } from "@/lib/types/geometry";
+import { USER_MESSAGE_MENU_PREVIEW_OPEN_DELAY_MS } from "@/modules/chat/constants";
 
 const COPY_ID = "copy";
 const EDIT_ID = "edit";
@@ -31,8 +32,6 @@ const SHARE_ID = "share";
 // The Lucide glyph the fallback menu draws for each item's SF Symbol.
 const FALLBACK_ICONS: Record<string, LucideIcon> = { [COPY_ID]: Copy, [EDIT_ID]: Pencil, [SHARE_ID]: ShareIcon };
 const NO_ANCHOR: AnchorRect = { top: 0, bottom: 0, left: 0, width: 0 };
-
-const PREVIEW_OPEN_DELAY_MS = 600;
 
 export function userMessageMenuItems(canEdit: boolean): ContextMenuItem[] {
   return [
@@ -82,7 +81,7 @@ function FallbackMenu({ items, onItemPress, children }: FallbackMenuProps): Reac
         scale={1}
         onLayout={(): void => {
           // Waits for the list to settle its first layout, so the lifted copy lands on the bubble.
-          if (previewFlag("shouldOpenMessageMenu") && anchor === null) setTimeout(open, PREVIEW_OPEN_DELAY_MS);
+          if (previewFlag("shouldOpenMessageMenu") && anchor === null) setTimeout(open, USER_MESSAGE_MENU_PREVIEW_OPEN_DELAY_MS);
         }}
         accessibilityRole="none"
         accessibilityHint="Long-press for Copy, Edit and Share"

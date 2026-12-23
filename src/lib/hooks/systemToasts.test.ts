@@ -6,6 +6,7 @@ import {
   linkShareFailedToast,
   messageCopyFailedToast,
   messageShareFailedToast,
+  replyShareFailedToast,
   noMailAccountToast,
   notificationsDeniedToast,
   notifyAskToast,
@@ -55,6 +56,7 @@ describe("system toasts", () => {
       [linkShareFailedToast(onTryAgain), "Couldn't share the link.", "The share sheet isn't available right now."],
       [messageCopyFailedToast(onTryAgain), "Couldn't copy the message.", "The clipboard isn't available right now."],
       [messageShareFailedToast(onTryAgain), "Couldn't share the message.", "The share sheet isn't available right now."],
+      [replyShareFailedToast(onTryAgain), "Couldn't share the reply.", "The share sheet isn't available right now."],
     ] as const;
     for (const [toast, title, description] of cases) {
       expect(toast.title).toBe(title);

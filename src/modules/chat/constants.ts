@@ -66,6 +66,8 @@ export const STREAM_SILENCE_MS = 600;
 export const COMPOSER_MAX_LINES = 8;
 // At accessibility sizes fewer rows, so the strip and the + panel above the card still fit under the header.
 export const COMPOSER_MAX_LINES_LARGE = 3;
+// How long the keyboard takes to finish moving the composer card.
+export const COMPOSER_KEYBOARD_SETTLE_MS = 400;
 
 // Web search: results per query (Ollama default 5, max 10).
 export const WEB_SEARCH_MAX_RESULTS = 5;
@@ -82,6 +84,8 @@ export const CHATS_STALE_TIME_MS = 30 * 1000;
 export const USER_MESSAGE_ENTER_TRANSLATE_Y = 8;
 export const USER_MESSAGE_ENTER_FADE_MS = 200;
 export const USER_MESSAGE_FRESH_WINDOW_MS = 1500;
+// The dev preview waits for the thread to settle before it opens the message menu.
+export const USER_MESSAGE_MENU_PREVIEW_OPEN_DELAY_MS = 600;
 
 // The frame's folded bubble shows eleven lines above Show more.
 export const USER_MESSAGE_COLLAPSED_LINES = 11;

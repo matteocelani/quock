@@ -35,17 +35,11 @@ function SkeletonBar({ width, height, radius, tone = "secondary" }: SkeletonBarP
 
 const DRAWER = componentLayout.drawer;
 const CHATS = componentLayout.skeleton.chatList;
-// Section label and row widths from the frame, so the placeholder keeps the list's rhythm.
-const CHAT_SECTIONS: readonly { label: number; rows: readonly number[] }[] = [
-  { label: 46, rows: [176, 138, 204] },
-  { label: 64, rows: [150, 192] },
-  { label: 92, rows: [210, 124, 168, 186, 142, 198, 160] },
-];
 
 function ChatListSkeleton(): React.ReactElement {
   return (
     <View testID="chats-skeleton" accessibilityLabel="Loading chats" accessibilityRole="progressbar">
-      {CHAT_SECTIONS.map((section, index) => (
+      {CHATS.sections.map((section, index) => (
         <View key={section.label}>
           <View
             className="justify-center"
@@ -71,17 +65,6 @@ function ChatListSkeleton(): React.ReactElement {
 
 const MP = componentLayout.modelPicker;
 const MODELS = componentLayout.skeleton.modelList;
-// Bar widths per row: a name, a line and the context label, varied so it does not read as a pattern.
-const MODEL_ROWS: readonly (readonly [number, number])[] = [
-  [112, 212],
-  [96, 182],
-  [132, 250],
-  [64, 121],
-  [118, 224],
-  [140, 250],
-  [80, 152],
-  [104, 197],
-];
 
 function ModelListSkeleton(): React.ReactElement {
   const colors = useThemeColors();
@@ -95,7 +78,7 @@ function ModelListSkeleton(): React.ReactElement {
         </Text>
       </HStack>
       <Section isRaised hasSeparators={false}>
-        {MODEL_ROWS.map(([name, line], index) => (
+        {MODELS.rows.map(([name, line], index) => (
           <View key={index} className="flex-row items-center" style={{ gap: m.rowGap, paddingLeft: MP.rowPadX }}>
             <SkeletonBar width={MP.logo.sm.tile} height={MP.logo.sm.tile} radius={MP.logo.sm.radius} tone="tertiary" />
             <View

@@ -3,7 +3,7 @@
 import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Share, View } from "react-native";
+import { View } from "react-native";
 import ArrowRight from "lucide-react-native/icons/arrow-right";
 import RotateCw from "lucide-react-native/icons/rotate-cw";
 import { useToast } from "@/lib/hooks/useToast";
@@ -25,6 +25,7 @@ import {
 import { StreamingCursor } from "@/components/chat/StreamingCursor";
 import { FailedReplyNotice } from "@/components/chat/FailedReplyNotice";
 import { WebSearchFailedNote } from "@/components/chat/WebSearchFailedNote";
+import { shareReply } from "@/components/chat/shareReply";
 import {
   PreparingIndicator,
   SearchingIndicator,
@@ -168,11 +169,7 @@ function AssistantMessageImpl({
   const handleContinue = useCallback((): void => {
     onContinue?.(message.id);
   }, [onContinue, message.id]);
-  const handleShare = useCallback((): void => {
-    Share.share({ message: message.content }).catch((err: unknown) => {
-      console.warn("AssistantMessage: share failed", err);
-    });
-  }, [message.content]);
+  const handleShare = useCallback((): void => shareReply(message.content, toast), [message.content, toast]);
   const handleUndo = useCallback(
     (change: DbMemoryChange): void => {
       undoMemory.mutate(change);

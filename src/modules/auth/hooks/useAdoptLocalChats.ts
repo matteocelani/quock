@@ -4,7 +4,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import { useDb } from "@/lib/contexts/DbContext";
 import { queryKeys } from "@/lib/hooks/queryKeys";
-import { adoptLocalChatsFailedToast } from "@/lib/hooks/toastCatalog";
+import {
+  adoptLocalChatsFailedToast,
+  adoptLocalMemoryFailedToast,
+} from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
 import { useAuthContext } from "@/modules/auth/context/AuthContext";
 
@@ -25,8 +28,10 @@ export function useAdoptLocalChats(): void {
         // Chats already moved must still reach the drawer, so a memory failure does not skip the refresh below.
         try {
           await memory.adoptLocal(accountId);
+          await queryClient.invalidateQueries({ queryKey: queryKeys.memoryFacts() });
         } catch (err) {
           console.warn("useAdoptLocalChats: could not adopt local memory", err);
+          if (!isCancelled) toast(adoptLocalMemoryFailedToast(() => setAttempt((n) => n + 1)));
         }
         if (isCancelled || moved === 0) return;
         await queryClient.invalidateQueries({ queryKey: queryKeys.chats() });

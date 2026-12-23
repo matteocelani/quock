@@ -27,6 +27,3 @@ export const TOAST_UNDO_DURATION_MS = 6000;
 export const MEMORY_MAX_FACTS = 50;
 // Code points; a longer fact is rejected back to the model, never truncated. One plain sentence even in Italian or German.
 export const MEMORY_FACT_MAX_CHARS = 200;
-// A digit run or an unbroken token this long reads as a card number or a key, so the fact is refused, not saved.
-export const MEMORY_SECRET_MIN_DIGITS = 12;
-export const MEMORY_SECRET_MIN_TOKEN_CHARS = 32;

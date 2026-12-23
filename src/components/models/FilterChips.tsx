@@ -29,7 +29,7 @@ export function FilterRow({ active, counts, onToggle }: FilterRowProps): React.R
       {CLOUD_FILTERS.map((f) => (
         <Chip
           key={f}
-          size="xs"
+          variant="segment"
           isFilling
           label={FILTER_LABELS[f]}
           isOn={active.includes(f)}

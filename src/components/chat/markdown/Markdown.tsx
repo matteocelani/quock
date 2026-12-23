@@ -13,25 +13,21 @@ import {
   type ViewStyle,
 } from "react-native";
 import { CodeBlock } from "@/components/chat/markdown/CodeBlock";
+import { ExcerptUnits, type OnLongPressExcerpt } from "@/components/chat/markdown/ExcerptUnits";
 import { Heading } from "@/components/ui/Heading";
 import { HStack } from "@/components/ui/HStack";
 import { Link } from "@/components/ui/Link";
+import { Stack } from "@/components/ui/Stack";
 import { Text, type TextProps } from "@/components/ui/Text";
 import { withAlpha } from "@/lib/design/color";
 import { componentLayout, nativeText } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { anchorRelativeTo } from "@/lib/geometry/anchorRect";
 import { mathToSegments } from "@/lib/markdown/mathText";
-import type { AnchorRect } from "@/lib/types/geometry";
 import { type BlockNode, type InlineNode, parseMarkdown } from "@/lib/markdown/parseMarkdown";
-import { groupIntoUnits } from "@/lib/markdown/groupIntoUnits";
 import { hasWideOrderedList } from "@/modules/chat/lib/orderedMarkers";
 import { NativeMarkdown } from "@/components/chat/markdown/NativeMarkdown";
 import { blockToPlainText } from "@/lib/markdown/toPlainText";
 import { isNativeSelectionSupported } from "@/lib/native/NativeSelectableText";
-
-// Hands the unit's message-scoped key and its on-screen bounds; the text is resolved from the reply when acted on.
-type OnLongPressExcerpt = (key: string, anchor: AnchorRect) => void;
 
 export interface MarkdownProps {
   source: string;
@@ -128,30 +124,10 @@ const LIST_NUMBER_WIDTH_WIDE = nativeText.styles.orderedWide.markerWidth - LIST.
 // Set once per reply, since a loose list parses as one list per item and every item has to share the column.
 const WideMarkerContext = React.createContext<boolean>(false);
 
-// A unit's measured box swallows its children's vertical margins, so it reads bottom-heavy when highlighted. These
-// mirror the block margins below so the box can be balanced. The frame stacks blocks 12 apart, lists 4.
+// The frame stacks blocks 12 apart, lists 4; ExcerptUnits mirrors these margins to balance a highlighted unit.
 const BLOCK_GAP = nativeText.blockGap;
 const LIST_ITEM_GAP = nativeText.listGap;
 const HEADING_TOP = nativeText.headingTop;
-const BLOCK_MARGIN_TOP: Partial<Record<BlockNode["type"], number>> = {
-  heading: HEADING_TOP,
-  rule: 14,
-};
-const BLOCK_MARGIN_BOTTOM: Partial<Record<BlockNode["type"], number>> = {
-  paragraph: BLOCK_GAP,
-  heading: BLOCK_GAP,
-  math: BLOCK_GAP,
-  list: BLOCK_GAP,
-  orderedList: BLOCK_GAP,
-  blockquote: BLOCK_GAP,
-  code: BLOCK_GAP,
-  table: BLOCK_GAP,
-  rule: 14,
-};
-
-function marginBottomOf(block: BlockNode): number {
-  return BLOCK_MARGIN_BOTTOM[block.type] ?? 0;
-}
 
 interface ListItemProps {
   // Null draws the bullet dot; a string is the ordered marker ("2.").
@@ -252,7 +228,7 @@ function renderBlock(
     case "list":
     case "orderedList":
       return (
-        <View key={key} style={{ marginBottom: BLOCK_GAP, gap: LIST_ITEM_GAP }}>
+        <Stack key={key} gap={LIST_ITEM_GAP} style={{ marginBottom: BLOCK_GAP }}>
           {node.items.map((item, idx) => (
             <ListItem
               key={idx}
@@ -262,7 +238,7 @@ function renderBlock(
               {item.map(renderInline)}
             </ListItem>
           ))}
-        </View>
+        </Stack>
       );
     case "blockquote":
       return (
@@ -424,11 +400,9 @@ export function Markdown({
   hitTerm,
   renderHit,
 }: MarkdownProps): React.ReactElement {
-  const unitRefs = React.useRef(new Map<string, View>());
   const prefix = highlightPrefix ?? "";
   // Reparsing on every render would run the whole reply through the parser twice per menu open/close.
   const blocks = React.useMemo(() => parseMarkdown(source), [source]);
-  const units = React.useMemo(() => groupIntoUnits(blocks), [blocks]);
   const hitIndex = React.useMemo<number | undefined>(() => {
     const needle = hitTerm?.trim().toLowerCase() ?? "";
     if (needle.length === 0 || renderHit === undefined) return undefined;
@@ -443,42 +417,6 @@ export function Markdown({
   );
   const isNative =
     isNativeSelectionSupported && (isSelectable || onLongPressExcerpt !== undefined);
-  // Measure the unit's container and hand its top/bottom to the pill so it anchors above/below, not over the text.
-  const open = (unitKey: string): void => {
-    if (!onLongPressExcerpt) return;
-    const space = anchorSpace.current;
-    if (!space) return;
-    const full = `${prefix}:${unitKey}`;
-    const node = unitRefs.current.get(full);
-    if (node) {
-      node.measureInWindow((x, y, w, h) => {
-        // A recycled or detached FlashList node measures as zeros; anchoring to that would park the menu at the top edge.
-        if (w === 0 && h === 0) return;
-        // Read here rather than cached on layout: an origin sampled at another moment carries whatever transform was
-        // on screen then — a chat opened from the drawer lays out while the panel still covers it.
-        space.measureInWindow((originX, originY) => {
-          onLongPressExcerpt(
-            full,
-            anchorRelativeTo(
-              { x, y, width: w, height: h },
-              { x: originX, y: originY },
-            ),
-          );
-        });
-      });
-    }
-  };
-  const setRef =
-    (unitKey: string) =>
-    (v: View | null): void => {
-      const full = `${prefix}:${unitKey}`;
-      if (v) unitRefs.current.set(full, v);
-      else unitRefs.current.delete(full);
-    };
-  // Faintest fill tier: the menu's dim already spares this unit, so a heavier wash would only grey the text it
-  // features. A class, not an inline style — it is a static conditional background, neither animated nor measured.
-  const highlightClass = (unitKey: string): string | false =>
-    activeHighlightKey === `${prefix}:${unitKey}` && "bg-fill-quaternary";
   if (isNative) {
     return (
       // The last block's gap would double the reply's own spacing, so it is pulled back out.
@@ -494,77 +432,6 @@ export function Markdown({
       </View>
     );
   }
-  // One container per unit: consecutive same-key blocks (a section) share it; a standalone list gets one per item.
-  const out: React.ReactElement[] = [];
-  let i = 0;
-  while (i < blocks.length) {
-    const unit = units[i];
-    if ("itemKeys" in unit) {
-      const block = blocks[i];
-      const items =
-        block.type === "list" || block.type === "orderedList"
-          ? block.items
-          : [];
-      out.push(
-        <View key={i} style={{ marginBottom: BLOCK_GAP, gap: LIST_ITEM_GAP }}>
-          {items.map((item, idx) => {
-            const iKey = unit.itemKeys[idx];
-            const marker =
-              block.type === "orderedList" && block.start !== undefined
-                ? `${block.start + idx}.`
-                : null;
-            return (
-              <View
-                key={idx}
-                ref={setRef(iKey)}
-                className={clsx("-mx-2 px-2 rounded-xl", highlightClass(iKey))}
-              >
-                <ListItem marker={marker} onLongPress={(): void => open(iKey)}>
-                  {item.map(renderInline)}
-                </ListItem>
-              </View>
-            );
-          })}
-        </View>,
-      );
-      i += 1;
-      continue;
-    }
-    const { key } = unit;
-    const start = i;
-    const grouped: React.ReactElement[] = [];
-    while (i < blocks.length) {
-      const u = units[i];
-      if ("itemKeys" in u || u.key !== key) break;
-      const isTail = i === blocks.length - 1 && blocks[i].type === "paragraph";
-      const drawn = renderBlock(
-        blocks[i],
-        i,
-        (): void => open(key),
-        false,
-        isTail ? trailing : undefined,
-      );
-      grouped.push(i === hitIndex ? wrapHit(drawn, i) : drawn);
-      i += 1;
-    }
-    // Pad the top by whatever the last block's bottom margin exceeds the first block's top margin, then pull the same
-    // amount back out — the box ends up vertically even without moving a single line of text.
-    const balance = Math.max(
-      0,
-      marginBottomOf(blocks[i - 1]) -
-        (BLOCK_MARGIN_TOP[blocks[start].type] ?? 0),
-    );
-    out.push(
-      <View
-        key={`u${start}`}
-        ref={setRef(key)}
-        style={{ paddingTop: balance, marginTop: -balance }}
-        className={clsx("-mx-2 px-2 rounded-xl", highlightClass(key))}
-      >
-        {grouped}
-      </View>,
-    );
-  }
   return (
     // The last block's gap would double the reply's own spacing, so it is pulled back out.
     <View
@@ -572,7 +439,24 @@ export function Markdown({
       style={{ marginBottom: -BLOCK_GAP }}
       testID={testID}
     >
-      <WideMarkerContext.Provider value={hasWideOrderedList(blocks)}>{out}</WideMarkerContext.Provider>
+      <WideMarkerContext.Provider value={hasWideOrderedList(blocks)}>
+        <ExcerptUnits
+          blocks={blocks}
+          prefix={prefix}
+          anchorSpace={anchorSpace}
+          onLongPressExcerpt={onLongPressExcerpt}
+          activeHighlightKey={activeHighlightKey}
+          trailing={trailing}
+          hitIndex={hitIndex}
+          wrapHit={wrapHit}
+          renderBlock={(node, key, onLongPress, tail): React.ReactElement => renderBlock(node, key, onLongPress, false, tail)}
+          renderItem={(marker, item, onLongPress): React.ReactElement => (
+            <ListItem marker={marker} onLongPress={onLongPress}>
+              {item.map(renderInline)}
+            </ListItem>
+          )}
+        />
+      </WideMarkerContext.Provider>
       {blocks.length > 0 && blocks[blocks.length - 1].type === "paragraph"
         ? null
         : trailing}

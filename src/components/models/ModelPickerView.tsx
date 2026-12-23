@@ -46,6 +46,43 @@ import {
 } from "@/modules/models/lib/cloudList";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 
+export interface PickerCloudProps {
+  // On-device only: the cloud list asks for an account before anything is read.
+  isSignedIn: boolean;
+  status: AsyncStatus;
+  error: unknown;
+  list: CloudList;
+  filters: readonly CloudFilter[];
+  onToggleFilter: (filter: CloudFilter) => void;
+  onClearFilters: () => void;
+  onRetry: () => void;
+  onSignIn: () => void;
+}
+
+export interface PickerLocalProps {
+  installed: readonly CloudModel[];
+  downloads: ReadonlyMap<string, OnDeviceDownload>;
+  preparingName: string | null;
+  removedName: string | null;
+  freeBytes: number | null;
+  // Downloads stopped for storage whose free space has changed since: they offer Try Again.
+  retryable?: ReadonlySet<string>;
+  appleState: AppleIntelligenceState;
+  actions: Omit<LocalActions, "openMenu">;
+}
+
+export interface PickerLibraryProps {
+  catalog: readonly OnDeviceModelInfo[];
+  isLoading: boolean;
+  error: unknown;
+  onRetry: () => void;
+  onRequestDownload: (entry: OnDeviceModelInfo) => void;
+  onResume: (model: string) => void;
+  // "Fits this iPhone": on (the default), the sizes this device can't run are left out with a line saying which.
+  isFitsOnly?: boolean;
+  onToggleFits?: () => void;
+}
+
 export interface ModelPickerViewProps {
   isOpen: boolean;
   onClose: () => void;
@@ -63,41 +100,10 @@ export interface ModelPickerViewProps {
   activeName: string | undefined;
   // The model just picked, kept selected while the sheet closes (checked on a local row).
   confirmingName: string | null;
-  cloud: {
-    // On-device only: the cloud list asks for an account before anything is read.
-    isSignedIn: boolean;
-    status: AsyncStatus;
-    error: unknown;
-    list: CloudList;
-    filters: readonly CloudFilter[];
-    onToggleFilter: (filter: CloudFilter) => void;
-    onClearFilters: () => void;
-    onRetry: () => void;
-    onSignIn: () => void;
-  };
+  cloud: PickerCloudProps;
   onPickCloud: (model: CloudModel) => void;
-  local: {
-    installed: readonly CloudModel[];
-    downloads: ReadonlyMap<string, OnDeviceDownload>;
-    preparingName: string | null;
-    removedName: string | null;
-    freeBytes: number | null;
-    // Downloads stopped for storage whose free space has changed since: they offer Try Again.
-    retryable?: ReadonlySet<string>;
-    appleState: AppleIntelligenceState;
-    actions: Omit<LocalActions, "openMenu">;
-  };
-  library: {
-    catalog: readonly OnDeviceModelInfo[];
-    isLoading: boolean;
-    error: unknown;
-    onRetry: () => void;
-    onRequestDownload: (entry: OnDeviceModelInfo) => void;
-    onResume: (model: string) => void;
-    // "Fits this iPhone": on (the default), the sizes this device can't run are left out with a line saying which.
-    isFitsOnly?: boolean;
-    onToggleFits?: () => void;
-  };
+  local: PickerLocalProps;
+  library: PickerLibraryProps;
   // Previews only: a menu already open, and a list already scrolled (to the end, or by this many points).
   menuOverride?: ChipMenuState | null;
   startsScrolled?: "end" | number;

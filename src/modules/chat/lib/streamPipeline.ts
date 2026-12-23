@@ -307,11 +307,11 @@ export async function runStream(
     });
     // The Sources row, memory line and reset time live in their own cache entry; settling the reply refreshes it.
     if (isSettled) {
-      queryClient
-        .invalidateQueries({ queryKey: queryKeys.messageExtras(chatId) })
-        .catch((err: unknown) => {
-          console.warn("runStream: extras refresh failed:", err);
-        });
+      // Facts the reply saved reach an open Memory page the way its extras reach the thread.
+      const keys = [queryKeys.messageExtras(chatId), queryKeys.memoryFacts()];
+      Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey }))).catch((err: unknown) => {
+        console.warn("runStream: extras refresh failed:", err);
+      });
     }
   };
   // The React (~60Hz) and SQLite (~5Hz) flush axes throttle independently; cancelPending must clear BOTH on

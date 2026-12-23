@@ -252,6 +252,10 @@ export function adoptLocalChatsFailedToast(onTryAgain: () => void): ToastOptions
   return { title: "Couldn't move your chats to this account.", description: SAVE_FAILED, tone: "error", action: tryAgainAction(onTryAgain) };
 }
 
+export function adoptLocalMemoryFailedToast(onTryAgain: () => void): ToastOptions {
+  return { title: "Couldn't move your memory to this account.", description: SAVE_FAILED, tone: "error", action: tryAgainAction(onTryAgain) };
+}
+
 // A toast's Use that never reached the chat: the header already went back to the model it had.
 export function switchModelFailedToast(model: string, onTryAgain: () => void): ToastOptions {
   return { title: `Couldn't switch to ${model}.`, description: SAVE_FAILED, tone: "error", action: tryAgainAction(onTryAgain) };

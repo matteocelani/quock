@@ -2,10 +2,9 @@
 
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect } from "react";
-import { View } from "react-native";
 import { ChatHome } from "@/components/chat/ChatHome";
 import { chatUnavailableState } from "@/components/chat/chatStates";
-import { StateView } from "@/components/patterns/StateView";
+import { NoticeScreen } from "@/components/layout/NoticeScreen";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { asChatId, asMessageId } from "@/lib/types/ids";
 import type { SearchHitTarget } from "@/modules/chat/types";
@@ -28,11 +27,7 @@ export default function ChatRoute(): React.ReactElement {
     router.setParams({ picker: undefined });
   }, [openModelPicker, picker, router]);
   if (chatId === undefined || chatId === "") {
-    return (
-      <View className="flex-1 bg-background">
-        <StateView layout="screen" {...chatUnavailableState((): void => router.replace("/c"))} />
-      </View>
-    );
+    return <NoticeScreen {...chatUnavailableState((): void => router.replace("/c"))} />;
   }
   const hit = parseHit(messageId, q);
   return <ChatHome chatId={asChatId(chatId)} shouldTrackOpen {...(hit !== undefined ? { highlight: hit } : {})} />;

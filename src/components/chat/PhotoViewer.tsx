@@ -103,7 +103,7 @@ export function PhotoViewer({ isOpen, uri, filename, stamp, onClose }: PhotoView
         x.value = savedX.value + e.translationX;
         y.value = savedY.value + e.translationY;
       } else {
-        // At rest a drag is a dismiss: the photo follows the finger down (and up, a little).
+        // At rest a drag is a dismiss: the photo follows the finger fully up and down, damped sideways.
         y.value = e.translationY;
         x.value = e.translationX * DISMISS_DRAG_SIDEWAYS;
       }

@@ -2,7 +2,7 @@
 
 import * as Clipboard from "expo-clipboard";
 import { Linking } from "react-native";
-import type { ToastOptions } from "@/lib/stores/toast.store";
+import { useToastStore, type ToastOptions } from "@/lib/stores/toast.store";
 import type { ToastAction } from "@/lib/types/toast";
 import { deviceNoun } from "@/lib/device/idiom";
 import { tryAgainAction } from "@/lib/hooks/toastCatalog";
@@ -19,15 +19,19 @@ export function openSettingsAction(): ToastAction {
   };
 }
 
-export function copyAction(label: string, text: string): ToastAction {
-  return {
-    label,
-    onPress: (): void => {
-      Clipboard.setStringAsync(text).catch((err: unknown) => {
-        console.warn("[toast] copying failed:", err);
-      });
-    },
+// The tap already dismissed the toast it sits on, so a refused copy has to say so in a toast of its own.
+export function copyAction(
+  label: string,
+  text: string,
+  failedToast: (onTryAgain: () => void) => ToastOptions,
+): ToastAction {
+  const copy = (): void => {
+    Clipboard.setStringAsync(text).catch((err: unknown) => {
+      console.warn("[toast] copying failed:", err);
+      useToastStore.getState().show(failedToast(copy));
+    });
   };
+  return { label, onPress: copy };
 }
 
 // design: 70-system.html#System · camera denied
@@ -66,7 +70,7 @@ export function linkFailedToast(url: string): ToastOptions {
     title: "Couldn't open the link.",
     description: "Copy it and open it in Safari.",
     tone: "error",
-    action: copyAction("Copy Link", url),
+    action: copyAction("Copy Link", url, linkCopyFailedToast),
   };
 }
 
@@ -90,6 +94,10 @@ export function linkShareFailedToast(onTryAgain: () => void): ToastOptions {
   return systemFailedToast("Couldn't share the link.", SHARE_SHEET_UNAVAILABLE, onTryAgain);
 }
 
+function addressCopyFailedToast(onTryAgain: () => void): ToastOptions {
+  return systemFailedToast("Couldn't copy the address.", CLIPBOARD_UNAVAILABLE, onTryAgain);
+}
+
 export function messageCopyFailedToast(onTryAgain: () => void): ToastOptions {
   return systemFailedToast("Couldn't copy the message.", CLIPBOARD_UNAVAILABLE, onTryAgain);
 }
@@ -98,13 +106,17 @@ export function messageShareFailedToast(onTryAgain: () => void): ToastOptions {
   return systemFailedToast("Couldn't share the message.", SHARE_SHEET_UNAVAILABLE, onTryAgain);
 }
 
+export function replyShareFailedToast(onTryAgain: () => void): ToastOptions {
+  return systemFailedToast("Couldn't share the reply.", SHARE_SHEET_UNAVAILABLE, onTryAgain);
+}
+
 // Mail has no account to send from: the address goes in the body and on the clipboard.
 export function noMailAccountToast(address: string): ToastOptions {
   return {
     title: `No Mail account on this ${deviceNoun()}`,
     description: `Write to ${address}.`,
     tone: "info",
-    action: copyAction("Copy Address", address),
+    action: copyAction("Copy Address", address, addressCopyFailedToast),
   };
 }
 

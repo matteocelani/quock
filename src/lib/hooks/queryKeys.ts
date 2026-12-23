@@ -29,4 +29,6 @@ export const queryKeys = {
   modelCapabilities: (name: string | null) =>
     ["modelCapabilities", name] as const,
   modelDetails: (name: string) => ["modelDetails", name] as const,
+  // The Memory page's remembered facts, read from SQLite; every writer of the memory table invalidates it.
+  memoryFacts: () => ["memoryFacts"] as const,
 } as const;

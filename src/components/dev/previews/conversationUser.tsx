@@ -37,7 +37,7 @@ const dbFile = (id: number, messageId: MessageId, filename: string, mimeType: st
 });
 
 interface SeedTurn extends TurnSpec {
-  webSearchFailed?: boolean;
+  hasWebSearchFailed?: boolean;
 }
 
 interface SeededChatProps {
@@ -61,7 +61,7 @@ function seedRow(chatId: ChatId, id: number, turn: SeedTurn): DbMessage {
     // Sent minutes ago, so the user rows skip the just-sent entrance.
     createdAt: sentAt,
     updatedAt: sentAt,
-    webSearchFailed: turn.webSearchFailed ?? false,
+    webSearchFailed: turn.hasWebSearchFailed ?? false,
   };
 }
 
@@ -120,7 +120,7 @@ const PEAK_TURNS: readonly SeedTurn[] = [
   {
     role: "assistant",
     content: "**Mount Elbrus** in the Caucasus, at 5,642 m. If you only count the Alps, it’s **Mont Blanc** at about 4,806 m.",
-    webSearchFailed: true,
+    hasWebSearchFailed: true,
   },
 ];
 

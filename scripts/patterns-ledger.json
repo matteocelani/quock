@@ -18,8 +18,8 @@
   "device-read": {},
   "modal": {},
   "file-lines": {
-    "src/components/chat/AssistantMessage.tsx": 385,
-    "src/components/chat/markdown/Markdown.tsx": 581,
+    "src/components/chat/AssistantMessage.tsx": 382,
+    "src/components/chat/markdown/Markdown.tsx": 465,
     "src/components/chat/MessageList.tsx": 333,
     "src/lib/db/chatRepository.ts": 434,
     "src/lib/db/messageRepository.ts": 370,

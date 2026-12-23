@@ -26,7 +26,7 @@ import { ChatOverlays } from "@/components/chat/ChatOverlays";
 import { OverlayHost } from "@/components/layout/OverlayHost";
 import type { WindowToasts } from "@/components/layout/ToastViewport";
 import { StorageErrorScreen } from "@/components/system/StorageErrorScreen";
-import { LaunchOutline } from "@/components/onboarding/LaunchOutline";
+import { LaunchOutline } from "@/components/layout/LaunchOutline";
 import {
   ThemeProvider,
   useTheme,

@@ -58,7 +58,7 @@ interface AlertActionProps {
   isStacked?: boolean;
 }
 // iOS 27 alert action pill — the 48pt alert tier sits between Button md/lg, so the alert owns its
-// action recipe as the one sanctioned exception to the <Button>-for-CTAs rule (AGENTS.md §How to add things).
+// action recipe, one of the sanctioned exceptions to the <Button>-for-CTAs rule (AGENTS.md §How to add things).
 function AlertAction({ label, onPress, ink, isDisabled = false, isStacked = false }: AlertActionProps): React.ReactElement {
   const colors = useThemeColors();
   return (

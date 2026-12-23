@@ -20,7 +20,7 @@ export interface HStackProps extends ViewProps {
   children?: React.ReactNode;
 }
 
-const ALIGN_CLASSES: Record<HStackAlign, string> = {
+export const ALIGN_CLASSES: Record<HStackAlign, string> = {
   start: "items-start",
   center: "items-center",
   end: "items-end",
@@ -28,7 +28,7 @@ const ALIGN_CLASSES: Record<HStackAlign, string> = {
   stretch: "items-stretch",
 };
 
-const JUSTIFY_CLASSES: Record<HStackJustify, string> = {
+export const JUSTIFY_CLASSES: Record<HStackJustify, string> = {
   start: "justify-start",
   center: "justify-center",
   end: "justify-end",
@@ -38,7 +38,7 @@ const JUSTIFY_CLASSES: Record<HStackJustify, string> = {
 export const HStack = React.forwardRef<View, HStackProps>(function HStack(
   { gap = 0, rowGap, align = "center", justify, isWrapping = false, className, style, children, ...rest },
   ref,
-) {
+): React.ReactElement {
   return (
     <View
       {...rest}

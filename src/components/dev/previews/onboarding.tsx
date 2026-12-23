@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as WebBrowser from "expo-web-browser";
 import { EmptyState } from "@/components/chat/EmptyState";
 import { ComposerView } from "@/components/chat/ComposerView";
-import { LaunchOutline } from "@/components/onboarding/LaunchOutline";
+import { LaunchOutline } from "@/components/layout/LaunchOutline";
 import { FloatingHeaderView } from "@/components/layout/FloatingHeader";
 import { cloudList } from "@/components/dev/previews/model";
 import { ModelPickerView } from "@/components/models/ModelPickerView";
