@@ -99,10 +99,10 @@ function messageOf(chatId: ChatId, id: number, turn: Turn): DbMessage {
   };
 }
 
-function pdfOf(messageId: number): DbAttachment {
+function pdfOf(messageId: MessageId): DbAttachment {
   return {
     id: asAttachmentId(1),
-    messageId: asMessageId(messageId),
+    messageId,
     filename: "lease-2026.pdf",
     mimeType: "application/pdf",
     data: new Uint8Array(),
@@ -157,7 +157,7 @@ export function ChatFrame({
     const data: UseChatData = {
       chat: chatOf(chatId),
       messages: turns.map((turn, i) => messageOf(chatId, i + 1, turn)),
-      attachmentsByMessage: new Map(hasPdf ?[[asMessageId(1), [pdfOf(1)]]] : []),
+      attachmentsByMessage: new Map(hasPdf ?[[asMessageId(1), [pdfOf(asMessageId(1))]]] : []),
     };
     queryClient.setQueryData(queryKeys.chat(chatId), data);
     queryClient.setQueryData(queryKeys.messageExtras(chatId), extrasOf(turns));

@@ -126,9 +126,24 @@ export function ConfirmDialog({
       if (isFinished === true && !isOpen) runOnJS(unmount)();
     });
   }, [isOpen, layerOpacity, unmount]);
-  const layerStyle = useAnimatedStyle(() => ({ bottom: hasInput ? -keyboardOffset.value : 0, opacity: layerOpacity.value }));
+  const isRidingKeyboard = useSharedValue(hasInput);
+  const alertTop = useSharedValue(alert.y);
+  const alertBottom = useSharedValue(alert.y + alert.height);
+  const windowHeight = useSharedValue(window.height);
+  useEffect(() => {
+    isRidingKeyboard.value = hasInput;
+    alertTop.value = alert.y;
+    alertBottom.value = alert.y + alert.height;
+    windowHeight.value = window.height;
+  }, [hasInput, alert.y, alert.height, window.height, isRidingKeyboard, alertTop, alertBottom, windowHeight]);
+  const layerStyle = useAnimatedStyle(() => ({
+    bottom: isRidingKeyboard.value ? -keyboardOffset.value : 0,
+    opacity: layerOpacity.value,
+  }));
   const regionStyle = useAnimatedStyle(() => ({
-    height: Math.min(alert.y + alert.height, window.height + (hasInput ? keyboardOffset.value : 0)) - alert.y,
+    height:
+      Math.min(alertBottom.value, windowHeight.value + (isRidingKeyboard.value ? keyboardOffset.value : 0)) -
+      alertTop.value,
   }));
   // Card scales from motion.scaleDialogFrom to 1 on a spring, giving the modal a confident pop on entrance.
   const scale = useSharedValue(isOpen ? 1 : motion.scaleDialogFrom);

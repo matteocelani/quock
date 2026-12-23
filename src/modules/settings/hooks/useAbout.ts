@@ -4,9 +4,10 @@ import * as Application from "expo-application";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback } from "react";
 import { Linking, Share } from "react-native";
-import { LEGAL_URLS, QUOCK_LINKS } from "@/lib/api/config";
+import { LEGAL_URLS } from "@/lib/api/config";
 import { useToast } from "@/lib/hooks/useToast";
 import { linkFailedToast } from "@/lib/hooks/systemToasts";
+import { QUOCK_LINKS } from "@/modules/settings/constants";
 
 export interface UseAboutResult {
   openPrivacy: () => void;

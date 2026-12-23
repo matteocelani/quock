@@ -36,7 +36,7 @@ export interface ReplyActionsProps {
 export interface MessageActionProps {
   icon: LucideIcon;
   label: string;
-  isOff?: boolean;
+  isDisabled?: boolean;
   isOn?: boolean;
   onPress: () => void;
   testID: string;
@@ -45,7 +45,7 @@ export interface MessageActionProps {
 export function MessageAction({
   icon: Icon,
   label,
-  isOff = false,
+  isDisabled = false,
   isOn = false,
   onPress,
   testID,
@@ -56,7 +56,7 @@ export function MessageAction({
   return (
     <Pressable
       onPress={onPress}
-      isDisabled={isOff}
+      isDisabled={isDisabled}
       isIconAction
       accessibilityLabel={label}
       testID={testID}
@@ -64,7 +64,7 @@ export function MessageAction({
       style={{
         width: isLarge ? actions.ax.boxWidth : actions.boxWidth,
         height: isLarge ? actions.ax.boxHeight : actions.boxHeight,
-        opacity: isOn || isOff ? 1 : opacity.actionIdle,
+        opacity: isOn || isDisabled ? 1 : opacity.actionIdle,
       }}
       hitSlop={actions.hitSlop}
     >
@@ -110,7 +110,7 @@ function ReplyActionsImpl({
         <MessageAction
           icon={RotateCw}
           label="Retry"
-          isOff={isBusy}
+          isDisabled={isBusy}
           onPress={onRetry}
           testID="assistant-action-retry"
         />
@@ -119,7 +119,7 @@ function ReplyActionsImpl({
         <MessageAction
           icon={GitBranch}
           label="Branch"
-          isOff={isBusy}
+          isDisabled={isBusy}
           onPress={onBranch}
           testID="assistant-action-branch"
         />
@@ -128,7 +128,7 @@ function ReplyActionsImpl({
         <MessageAction
           icon={Share}
           label="Share"
-          isOff={isBusy}
+          isDisabled={isBusy}
           onPress={onShare}
           testID="assistant-action-share"
         />

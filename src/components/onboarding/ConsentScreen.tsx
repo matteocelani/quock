@@ -165,7 +165,7 @@ export function ConsentScreen({
               <PromiseCard
                 key={promise.key}
                 icon={ICONS[promise.key]}
-                tone={tones[promise.key]}
+                tint={tones[promise.key]}
                 title={promise.title}
                 summary={promise.summary}
                 scale={scale}

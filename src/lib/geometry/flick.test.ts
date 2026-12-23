@@ -1,4 +1,3 @@
-import { describe, expect, it } from "@jest/globals";
 import { componentLayout } from "@/lib/design/tokens";
 import { flickSpeed, isReleasedOn, trimTrail } from "@/lib/geometry/flick";
 

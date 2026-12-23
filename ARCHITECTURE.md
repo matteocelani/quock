@@ -190,7 +190,7 @@ Gaps reviewers found that P5 has to close:
 
 - The Duo's fold: `Sheet` places every card against the whole window and `ChatScreen` reads only `regions.reading.y`
   and the composer's bottom, so in book and tabletop poses sheets span the fold and the thread runs through it.
-- Per-window unread and toasts: `useMarkReplyUnread` asks only the sending window's `activeChatId`, and
+- Per-window unread and toasts: `useUpdateReplyUnread` asks only the sending window's `activeChatId`, and
   `toast.store` is one global queue that every window's `ToastViewport` draws.
 - The regular-width sidebar: its header and the hairline between sidebar and content.
 - Onboarding's vertical centring on regular width.

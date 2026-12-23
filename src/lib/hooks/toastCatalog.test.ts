@@ -1,4 +1,5 @@
-import { attachLimitToast, modelReadyToast, sendFailedToast } from "@/lib/hooks/toastCatalog";
+import { MEMORY_FACT_MAX_CHARS } from "@/lib/constants/magic-numbers";
+import { attachLimitToast, factRefusedToast, modelReadyToast, sendFailedToast } from "@/lib/hooks/toastCatalog";
 
 describe("toast catalog", () => {
   it("gives a failed send its reason and Try Again", () => {
@@ -23,5 +24,12 @@ describe("toast catalog", () => {
     expect(ready.title).toBe("qwen3.5:2b is ready");
     expect(ready.description).toBe("1.6 GB · works offline");
     expect(ready.action?.label).toBe("Use");
+  });
+
+  it("words each refused fact as a warning", () => {
+    expect(factRefusedToast("empty").title).toBe("Type a fact first.");
+    expect(factRefusedToast("tooLong").title).toBe(`Facts can be up to ${MEMORY_FACT_MAX_CHARS} characters.`);
+    expect(factRefusedToast("secret").title).toBe("That looks like a number or a key, so it isn't saved.");
+    expect(factRefusedToast("duplicate")).toEqual({ title: "That fact is already remembered.", tone: "warning" });
   });
 });

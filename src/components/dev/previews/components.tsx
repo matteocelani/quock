@@ -129,8 +129,8 @@ function Foundations(): React.ReactElement {
     ["segmented-selected", colors.segmentedSelected],
     ["--q-live", colors.signatureInk],
   ];
-  const ramp = ["large-title", "title-1", "title-2", "title-3", "headline", "body", "callout", "subhead", "footnote", "caption-1", "caption-2"];
-  const rampClass: Record<string, string> = {
+  const ramp = ["large-title", "title-1", "title-2", "title-3", "headline", "body", "callout", "subhead", "footnote", "caption-1", "caption-2"] as const;
+  const rampClass: Record<(typeof ramp)[number], string> = {
     "large-title": "text-large-title font-bold",
     "title-1": "text-title-1 font-bold",
     "title-2": "text-title-2 font-bold",

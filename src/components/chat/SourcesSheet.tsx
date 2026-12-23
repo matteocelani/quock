@@ -1,5 +1,5 @@
 // Every page a web-search reply read, in reading order. A row opens the page in Safari View; a long press opens the
-// link menu.
+// link menu on iOS and the share sheet on Android.
 
 import * as Clipboard from "expo-clipboard";
 import * as WebBrowser from "expo-web-browser";
@@ -14,6 +14,9 @@ import { Section } from "@/components/patterns/Section";
 import { Sheet } from "@/components/layout/Sheet";
 import { SheetHeader } from "@/components/layout/SheetHeader";
 import { SheetPage } from "@/components/layout/SheetPage";
+import { linkCopyFailedToast, linkFailedToast, linkShareFailedToast } from "@/lib/hooks/systemToasts";
+import { useToast } from "@/lib/hooks/useToast";
+import type { ToastOptions } from "@/lib/stores/toast.store";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, iconSize, sheetPrimitive } from "@/lib/design/tokens";
 import type { DbMessageSource } from "@/lib/db/types";
@@ -33,10 +36,17 @@ interface SourceRowProps {
 }
 
 // The link menu a long press opens, until the shared menu can hold it: the system action sheet on iOS.
-function openLinkMenu(url: string, open: () => void): void {
+function openLinkMenu(url: string, open: () => void, toast: (options: ToastOptions) => void): void {
   const share = (): void => {
     Share.share({ message: url, url }).catch((err: unknown) => {
       console.warn("SourcesSheet: share failed", err);
+      toast(linkShareFailedToast(share));
+    });
+  };
+  const copy = (): void => {
+    Clipboard.setStringAsync(url).catch((err: unknown) => {
+      console.warn("SourcesSheet: copy failed", err);
+      toast(linkCopyFailedToast(copy));
     });
   };
   if (!isIOS()) {
@@ -48,11 +58,7 @@ function openLinkMenu(url: string, open: () => void): void {
     { title: domainOf(url), options: [...LINK_MENU], cancelButtonIndex: LINK_MENU.length - 1 },
     (index: number): void => {
       if (LINK_MENU[index] === "Open") open();
-      if (LINK_MENU[index] === "Copy Link") {
-        Clipboard.setStringAsync(url).catch((err: unknown) => {
-          console.warn("SourcesSheet: copy failed", err);
-        });
-      }
+      if (LINK_MENU[index] === "Copy Link") copy();
       if (LINK_MENU[index] === "Share…") share();
     },
   );
@@ -60,11 +66,13 @@ function openLinkMenu(url: string, open: () => void): void {
 
 function SourceRow({ source }: SourceRowProps): React.ReactElement {
   const colors = useThemeColors();
+  const toast = useToast();
   const open = useCallback((): void => {
     WebBrowser.openBrowserAsync(source.url).catch((err: unknown) => {
       console.warn("SourcesSheet: could not open the page", err);
+      toast(linkFailedToast(source.url));
     });
-  }, [source.url]);
+  }, [source.url, toast]);
   const domain = domainOf(source.url);
   const logo = componentLayout.sourcesSheet;
   return (
@@ -90,7 +98,7 @@ function SourceRow({ source }: SourceRowProps): React.ReactElement {
       titleLines={2}
       subtitleLines={1}
       onPress={open}
-      onLongPress={(): void => openLinkMenu(source.url, open)}
+      onLongPress={(): void => openLinkMenu(source.url, open, toast)}
       accessibilityLabel={`${source.title}, ${domain}`}
       testID="source-row"
     />

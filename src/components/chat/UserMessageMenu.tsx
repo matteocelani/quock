@@ -16,6 +16,8 @@ import { Pressable } from "@/components/ui/Pressable";
 import { boxShadow, componentLayout, nativeMenu } from "@/lib/design/tokens";
 import { useDevice, useLayoutMetrics } from "@/lib/device/DeviceProvider";
 import { previewFlag } from "@/lib/dev/previewFlags";
+import { messageCopyFailedToast, messageShareFailedToast } from "@/lib/hooks/systemToasts";
+import { useToast } from "@/lib/hooks/useToast";
 import {
   ContextMenu,
   isNativeContextMenuSupported,
@@ -132,21 +134,25 @@ export function UserMessageMenu({
 }: UserMessageMenuProps): React.ReactElement {
   const items = useMemo(() => userMessageMenuItems(onEdit !== undefined), [onEdit]);
   const { bubbleMax } = useLayoutMetrics();
-  const handlePress = useCallback(
+  const toast = useToast();
+  // Annotated because a failure toast's Try Again calls this same handler.
+  const handlePress: (id: string) => void = useCallback(
     (id: string): void => {
       if (id === COPY_ID) {
         Clipboard.setStringAsync(content).catch((err: unknown) => {
           console.warn("UserMessageMenu: clipboard write failed", err);
+          toast(messageCopyFailedToast((): void => handlePress(COPY_ID)));
         });
       } else if (id === EDIT_ID) {
         onEdit?.();
       } else if (id === SHARE_ID) {
         Share.share({ message: content }).catch((err: unknown) => {
           console.warn("UserMessageMenu: share failed", err);
+          toast(messageShareFailedToast((): void => handlePress(SHARE_ID)));
         });
       }
     },
-    [content, onEdit],
+    [content, onEdit, toast],
   );
   if (!isNativeContextMenuSupported) {
     return (

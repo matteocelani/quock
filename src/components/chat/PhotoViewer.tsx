@@ -17,6 +17,8 @@ import Share2 from "lucide-react-native/icons/share";
 import X from "lucide-react-native/icons/x";
 import { Presenter } from "@/components/layout/Presenter";
 import { useDevice } from "@/lib/device/DeviceProvider";
+import { photoShareFailedToast } from "@/lib/hooks/systemToasts";
+import { useToast } from "@/lib/hooks/useToast";
 import { IconButton } from "@/components/ui/IconButton";
 import { Text } from "@/components/ui/Text";
 import { surfaceSpring } from "@/lib/design/motion";
@@ -66,9 +68,14 @@ export function PhotoViewer({ isOpen, uri, filename, stamp, onClose }: PhotoView
   useEffect(() => {
     barOpacity.value = withTiming(isBarShown ? 1 : 0, { duration: VIEWER.barFadeMs });
   }, [isBarShown, barOpacity]);
-  const handleShare = useCallback((): void => {
-    Share.share({ url: uri }).catch((err: unknown) => console.warn("PhotoViewer: share failed", err));
-  }, [uri]);
+  const toast = useToast();
+  // Annotated because Try Again hands the toast this same callback.
+  const handleShare: () => void = useCallback((): void => {
+    Share.share({ url: uri }).catch((err: unknown) => {
+      console.warn("PhotoViewer: share failed", err);
+      toast(photoShareFailedToast(handleShare));
+    });
+  }, [uri, toast]);
   const pinch = Gesture.Pinch()
     .onUpdate((e) => {
       scale.value = Math.min(VIEWER.maxZoom, Math.max(MIN_PINCH_SCALE, savedScale.value * e.scale));
@@ -136,7 +143,8 @@ export function PhotoViewer({ isOpen, uri, filename, stamp, onClose }: PhotoView
     opacity: barOpacity.value * interpolate(Math.abs(y.value), [0, VIEWER.dismissDistance], [1, 0], "clamp"),
   }));
   return (
-    <Presenter isOpen={isOpen} onRequestClose={onClose} animation="fade">
+    // Hosts the window's toasts, so a failed share says so over the photo instead of under it.
+    <Presenter isOpen={isOpen} onRequestClose={onClose} animation="fade" hasToasts>
       <StatusBar hidden />
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.shadow }, blackStyle]} />
       <GestureDetector gesture={gesture}>

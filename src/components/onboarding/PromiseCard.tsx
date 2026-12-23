@@ -33,7 +33,7 @@ const AX = L.ax;
 
 export interface PromiseCardProps {
   icon: LucideIcon;
-  tone: string;
+  tint: string;
   title: string;
   summary: string;
   scale: ConsentScale;
@@ -49,7 +49,7 @@ export interface PromiseCardProps {
 // design: 05-onboarding.html#Onboarding · AI consent, details open
 export function PromiseCard({
   icon,
-  tone,
+  tint,
   title,
   summary,
   scale,
@@ -82,10 +82,10 @@ export function PromiseCard({
         width: box,
         height: box,
         borderRadius: isStacked ? scale.px(AX.iconRadius) : L.iconRadius,
-        backgroundColor: withAlpha(tone, opacity.promiseWash),
+        backgroundColor: withAlpha(tint, opacity.promiseWash),
       }}
     >
-      <Icon icon={icon} size={glyph} color={tone} />
+      <Icon icon={icon} size={glyph} color={tint} />
     </View>
   );
   const titleView = (

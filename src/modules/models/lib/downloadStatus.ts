@@ -1,5 +1,6 @@
 // The words under a download: how far it is, how long it has left, and why it stopped. Pure, so the copy can be tested.
 
+import { MS_PER_SECOND, SECONDS_PER_MINUTE } from "@/lib/constants/magic-numbers";
 import { deviceNoun } from "@/lib/device/idiom";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 import {
@@ -13,8 +14,6 @@ import {
 
 // Under this many seconds of data a rate is a guess, and a wrong "about 1 min" is worse than none.
 const MIN_SECONDS_FOR_ESTIMATE = 4;
-const MS_PER_SECOND = 1000;
-const SECONDS_PER_MINUTE = 60;
 const MINUTES_PER_HOUR = 60;
 
 // "about 3 min", "about 2 hr"; null until there is enough to go on.

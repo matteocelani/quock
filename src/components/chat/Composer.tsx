@@ -110,7 +110,8 @@ export function Composer({
   const hasWebSearch = useHasToolsCapability(model?.name) || model === null;
   const hasThinking = useHasThinkingCapability(model?.name);
   const [cardHeight, setCardHeight] = useState<number>(0);
-  // Search and Thinking are pill toggles, each persisted per chat (DB-backed via useChatComposerModes) so a chat keeps its own setting across switches and restarts. Capability gates what shows; the persisted preference is kept, just inert under a model without the capability.
+  // Capability gates what shows; the per-chat preference is kept, inert under a model without the capability,
+  // so switching back to a capable model restores it.
   const { webSearchEnabled, setWebSearchEnabled, thinkEnabled, setThinkEnabled } = useChatComposerModes(chatId);
   const effectiveWebSearch = webSearchEnabled && hasWebSearch;
   const isAttachOpen = useOverlayStore((s) => s.open?.kind === "attach");

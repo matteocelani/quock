@@ -1,6 +1,7 @@
 // Stand-in data for a Settings page, so a design frame can be mounted without the account, the database or the network.
 
 import type { DbMemoryFact } from "@/lib/db/types";
+import type { AnchorRect } from "@/lib/types/geometry";
 
 export type SettingsSampleOverlay =
   | "theme"
@@ -31,4 +32,9 @@ export interface SettingsSample {
   versionLabel?: string;
   // Scrolled this far from the top.
   scrollY?: number;
+  // Where the frame draws the row the open fact menu or theme menu grows from.
+  factAnchor?: AnchorRect;
+  themeAnchor?: AnchorRect;
+  // The text the open fact editor holds.
+  draft?: string;
 }

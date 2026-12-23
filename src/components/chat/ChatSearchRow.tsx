@@ -12,12 +12,12 @@ import { formatSearchDate, type SearchHit } from "@/modules/chat/lib/chatTimesta
 export interface ChatSearchRowProps {
   hit: SearchHit;
   now: Date;
-  onTap: (hit: SearchHit) => void;
+  onPress: (hit: SearchHit) => void;
 }
 
 const LAYOUT = componentLayout.drawer;
 
-export function ChatSearchRow({ hit, now, onTap }: ChatSearchRowProps): React.ReactElement {
+export function ChatSearchRow({ hit, now, onPress }: ChatSearchRowProps): React.ReactElement {
   const { chat, title, snippet } = hit;
   const label = chat.title.length > 0 ? chat.title : chat.excerpt;
   const date = formatSearchDate(chat.updatedAt, now);
@@ -28,7 +28,7 @@ export function ChatSearchRow({ hit, now, onTap }: ChatSearchRowProps): React.Re
   return (
     <Row
       preset="drawer"
-      onPress={(): void => onTap(hit)}
+      onPress={(): void => onPress(hit)}
       accessibilityLabel={snippetText !== null ? `${label}, ${date}, ${snippetText}` : `${label}, ${date}`}
       lines={snippet !== null ? 2 : 1}
       testID={`chat-search-${chat.id}`}

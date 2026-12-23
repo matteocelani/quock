@@ -52,11 +52,11 @@ public class ComposerIntakeModule: Module {
 
 // Writes an image to a cache file and describes it for JS. JPEG stays JPEG and everything else (screenshots, copied
 // graphics) goes out as PNG, so the extension and the bytes always agree.
-private func describe(_ image: UIImage, preferPng: Bool) -> [String: Any]? {
+private func describe(_ image: UIImage, shouldPreferPng: Bool) -> [String: Any]? {
   let data: Data?
   let ext: String
   let mime: String
-  if preferPng {
+  if shouldPreferPng {
     data = image.pngData()
     ext = "png"
     mime = "image/png"
@@ -117,7 +117,7 @@ final class PasteInterceptor {
     guard isActive, UIPasteboard.general.hasImages, !UIPasteboard.general.hasStrings else { return false }
     guard let image = UIPasteboard.general.image else { return false }
     let isPng = UIPasteboard.general.contains(pasteboardTypes: [UTType.png.identifier])
-    guard let described = describe(image, preferPng: isPng) else { return false }
+    guard let described = describe(image, shouldPreferPng: isPng) else { return false }
     onImage?(described)
     return true
   }
@@ -282,7 +282,7 @@ final class DropReceiver: NSObject, UIDropInteractionDelegate {
   func dropInteraction(_ interaction: UIDropInteraction, performDrop session: UIDropSession) {
     setOver(false)
     session.loadObjects(ofClass: UIImage.self) { [weak self] items in
-      guard let image = items.first as? UIImage, let described = describe(image, preferPng: false) else { return }
+      guard let image = items.first as? UIImage, let described = describe(image, shouldPreferPng: false) else { return }
       DispatchQueue.main.async { self?.onImage?(described) }
     }
   }

@@ -1,5 +1,5 @@
 // Provider marks from lobe-icons (MIT, see src/assets/icons/providers/LICENSE), keyed by the `logo` name in
-// providers.json. Metro needs each import spelled out, so a new provider is one line here and one file there.
+// providers.json. Metro needs each import spelled out: a new provider is a row there, an icon file, an import and an entry here.
 
 import type React from "react";
 import type { SvgProps } from "react-native-svg";

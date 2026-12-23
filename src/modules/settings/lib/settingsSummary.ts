@@ -1,10 +1,8 @@
 // Pure value strings for the Settings rows that open a page or a choice.
 
+import { BYTES_PER_GB, BYTES_PER_MB } from "@/lib/constants/magic-numbers";
 import { formatBytes } from "@/lib/format/formatBytes";
 import { deviceNoun } from "@/lib/device/idiom";
-
-const BYTES_PER_MB = 1024 ** 2;
-const BYTES_PER_GB = 1024 ** 3;
 
 // How many of the two excerpt instructions the user reworded; null means the shipped wording.
 export function countCustomInstructions(

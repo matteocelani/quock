@@ -10,7 +10,7 @@ import type { ChatId, MessageId } from "@/lib/types/ids";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
 
-export function useSelectVersion(
+export function useUpdateMessageVersion(
   chatId: ChatId,
 ): (messageId: MessageId, index: number) => void {
   const { messages } = useDb();
@@ -39,7 +39,7 @@ export function useSelectVersion(
           );
         })
         .catch((err: unknown) => {
-          console.warn("useSelectVersion: switch failed", err);
+          console.warn("useUpdateMessageVersion: switch failed", err);
           toast(versionSwitchFailedToast(() => select(messageId, index)));
         });
     },

@@ -63,7 +63,7 @@ export function SegmentedControl<T extends string = string>({
   const haptics = useHaptics();
   const height = isLargeText ? SC.ax.height : SC.height;
   const inset = isLargeText ? SC.ax.inset : SC.inset;
-  // Indicator positions in absolute px; hidden until the first layout measurement arrives.
+  // Indicator positions in absolute px; hidden until first layout measurement arrives.
   const [width, setWidth] = useState<number>(0);
   const segmentWidthOf = (trackWidth: number): number =>
     options.length > 0 ? Math.max(0, trackWidth - inset * 2) / options.length : 0;

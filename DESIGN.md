@@ -85,7 +85,7 @@ Where each area of the design lives. A frame's comment can name another target o
 | Area | Code |
 | --- | --- |
 | `Onboarding` | `app/login.tsx` → `src/components/onboarding/`: `WelcomeScreen` (Welcome), `ConsentFlow` → `ConsentScreen`, `ConsentFooter`, `PromiseCard` (Consent and sign-in). The launch frame is the native launch screen (`expo-splash-screen` in `app.json`, the page colour only) and `LaunchOutline`, which fills in over it. |
-| `Home` | `app/c/[chatId].tsx` → `ChatHome` on `ChatScreen` with an empty chat: `EmptyState`, `Composer` (`ComposerView`, `AttachPanel`, `AttachmentStrip`); the photo viewer is `PhotoViewer`, mounted through `ChatPhotoViewer` by `ChatHome`. `app/c/index.tsx` only creates the chat and replaces itself with it. |
+| `Home` | `app/c/[chatId].tsx` → `ChatHome` on `ChatScreen` with an empty chat: `EmptyState`, `Composer` (`ComposerView`, `AttachPanel`, `AttachmentStrip`); the photo viewer is `PhotoViewer`, presented by `ChatOverlays` (mounted by `app/_layout.tsx`). `app/c/index.tsx` only creates the chat and replaces itself with it. |
 | `Conversation` | `app/c/[chatId].tsx` → `ChatHome` on `ChatScreen`: `MessageList`, `UserMessage`, `AssistantMessage`, `Composer` |
 | `Model` | `src/components/models/ModelPickerSheet.tsx` |
 | `Chats`, `Sidebar` | `src/components/chat/ChatHistoryPanel.tsx` (→ `ChatHistoryView`) as the sidebar of `AppShell` in `app/c/_layout.tsx` (a drawer on compact width, a tiled sidebar on regular width) |

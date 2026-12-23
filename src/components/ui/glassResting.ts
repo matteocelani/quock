@@ -1,5 +1,5 @@
-// GlassOrb's material at rest as a plain style, for a surface that paints before ThemeProvider (the launch outline) and
-// so cannot render GlassOrb, yet must draw what GlassOrb would on this platform.
+// A plain-style stand-in for GlassOrb at rest, for a surface that paints before ThemeProvider (the launch outline): the
+// recipe's tint and ring on every iOS, 26+ included where GlassOrb draws the system glass, and the solid orb on Android.
 
 import type { ViewStyle } from "react-native";
 import { isIOS } from "@/lib/device/platform";

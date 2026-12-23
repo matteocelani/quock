@@ -125,13 +125,13 @@ export function ChatSearchResults({ results, now, onSelect }: ChatSearchResultsP
       >
         {results.titles.length > 0 ? <ChatSectionLabel label="Titles" isFirst /> : null}
         {results.titles.map((hit) => (
-          <ChatSearchRow key={hit.chat.id} hit={hit} now={now} onTap={onSelect} />
+          <ChatSearchRow key={hit.chat.id} hit={hit} now={now} onPress={onSelect} />
         ))}
         {results.messages.length > 0 ? (
           <ChatSectionLabel label="In Messages" isFirst={results.titles.length === 0} />
         ) : null}
         {results.messages.map((hit) => (
-          <ChatSearchRow key={hit.chat.id} hit={hit} now={now} onTap={onSelect} />
+          <ChatSearchRow key={hit.chat.id} hit={hit} now={now} onPress={onSelect} />
         ))}
       </ScrollView>
     </DrawerScroll>

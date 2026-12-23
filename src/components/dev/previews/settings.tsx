@@ -1,4 +1,5 @@
-// Dev only: every Settings frame, mounted from the real pages with stand-in data (no network, no database reads or writes).
+// Dev only: every Settings frame, mounted from the real pages with stand-in samples; the pages' own queries still read
+// the local database, and the frames' prefs are written to the settings store and restored on unmount.
 
 import React, { useLayoutEffect, useState } from "react";
 import { AboutView } from "@/components/settings/AboutView";
@@ -12,12 +13,17 @@ import { TextActionEditPage } from "@/components/settings/TextActionEditPage";
 import { TextActionsView } from "@/components/settings/TextActionsView";
 import type { DbMemoryFact } from "@/lib/db/types";
 import { useSettingsStore, type SettingsPrefs } from "@/lib/stores/settings.store";
+import type { AnchorRect } from "@/lib/types/geometry";
 import { asFactId } from "@/lib/types/ids";
 
 const KIB = 1024;
 // The theme menu frame is scrolled past the profile header (its 164pt block and the 22pt gap under it).
 const THEME_FRAME_SCROLL = 186;
 const CONSENT_AT = new Date(2026, 2, 14, 12).getTime();
+// Where the Theme row sits in the design frame, for its menu (the frame grows the menu 13pt below its top).
+const SAMPLE_THEME_ANCHOR: AnchorRect = { top: 548, bottom: 600, left: 16, width: 370 };
+const SAMPLE_FACT_ANCHOR: AnchorRect = { top: 392, bottom: 440, left: 16, width: 370 };
+const SAMPLE_EDITED_FACT = "Prefers short answers, with bullets";
 const CUSTOM_DEEP_DIVE =
   "Go deeper on this: walk me through the reasoning, give two examples, then list the caveats:";
 
@@ -96,13 +102,13 @@ function EditDeepDive(): React.ReactElement {
 export const previews: Record<string, () => React.ReactElement> = {
   "Settings · top": () => <Root />,
   "Settings · bottom": () => <Root sample={{ isAtEnd: true }} />,
-  "Settings · theme menu": () => <Root sample={{ overlay: "theme", scrollY: THEME_FRAME_SCROLL }} />,
+  "Settings · theme menu": () => <Root sample={{ overlay: "theme", scrollY: THEME_FRAME_SCROLL, themeAnchor: SAMPLE_THEME_ANCHOR }} />,
   "Settings · account": () => <AccountPage sample={ROOT} />,
   "Settings · text actions": () => <TextActions />,
   "Settings · edit deep dive": () => <EditDeepDive />,
   "Settings · memory": () => <Memory />,
-  "Settings · memory fact menu": () => <Memory sample={{ overlay: "fact-menu" }} />,
-  "Settings · edit fact": () => <Memory sample={{ overlay: "edit-fact" }} />,
+  "Settings · memory fact menu": () => <Memory sample={{ overlay: "fact-menu", factAnchor: SAMPLE_FACT_ANCHOR }} />,
+  "Settings · edit fact": () => <Memory sample={{ overlay: "edit-fact", draft: SAMPLE_EDITED_FACT }} />,
   "Settings · forget all": () => <Memory sample={{ overlay: "forget-all" }} />,
   "Settings · AI data": () => <AiData />,
   "Settings · AI data bottom": () => <AiData sample={{ isAtEnd: true }} />,

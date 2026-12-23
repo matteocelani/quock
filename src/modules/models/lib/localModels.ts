@@ -1,7 +1,9 @@
 // Pure helpers behind the picker's Local tab: families of sizes, download wording and error kinds.
 
+import { BYTES_PER_GB, BYTES_PER_MB } from "@/lib/constants/magic-numbers";
 import { deviceNoun } from "@/lib/device/idiom";
 import { normalizeModelName } from "@/modules/models/api/models";
+import { GB_DISPLAY_MIN_BYTES, INSTALL_RATIO } from "@/modules/models/constants";
 
 export interface ModelNameParts {
   family: string;
@@ -48,13 +50,10 @@ export function groupLocalModels(
   }));
 }
 
-const GB = 1024 ** 3;
-const MB = 1024 ** 2;
-const GB_DISPLAY_MIN_BYTES = GB / 10;
 // One decimal in GB down to a tenth of one, as the design writes model sizes ("3.9 GB", "0.7 GB"); MB below that.
 export function formatModelBytes(bytes: number): string {
-  if (bytes >= GB_DISPLAY_MIN_BYTES) return `${(bytes / GB).toFixed(1)} GB`;
-  return `${Math.max(1, Math.round(bytes / MB))} MB`;
+  if (bytes >= GB_DISPLAY_MIN_BYTES) return `${(bytes / BYTES_PER_GB).toFixed(1)} GB`;
+  return `${Math.max(1, Math.round(bytes / BYTES_PER_MB))} MB`;
 }
 
 export type DownloadErrorKind = "storage" | "damaged" | "other";
@@ -81,8 +80,6 @@ export function formatProgressBytes(completed: number, total: number): string {
   return done.endsWith(` ${unit ?? ""}`) ? `${done.split(" ")[0]} of ${all}` : `${done} of ${all}`;
 }
 
-// Quock compacts an Apple build to about 40% of its download at install; Android runs the GGUF as published.
-export const INSTALL_RATIO = 0.4;
 export function installedSizeEstimate(downloadBytes: number, isCompacted: boolean): number {
   return isCompacted ? Math.round(downloadBytes * INSTALL_RATIO) : downloadBytes;
 }

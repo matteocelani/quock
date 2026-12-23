@@ -1,6 +1,8 @@
 // Dev only: the small drawn photos the frames use, as SVG data URIs, so previews show real image tiles without assets.
 
+import type { ReactElement } from "react";
 import type { DesignColors as ThemeColors } from "@/lib/design/tokens";
+import { useThemeColors } from "@/lib/theme/ThemeContext";
 
 function uri(svg: string): string {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
@@ -34,4 +36,33 @@ export function whiteboardArt(c: ThemeColors): string {
   return uri(
     `<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72"><rect width="72" height="72" fill="${c.gray4}"/><rect x="6" y="9" width="56" height="42" rx="3" fill="${c.card}"/><rect x="13" y="17" width="28" height="3" rx="1.5" fill="${c.blue}"/><rect x="13" y="26" width="20" height="3" rx="1.5" fill="${c.red}"/><rect x="13" y="35" width="34" height="3" rx="1.5" fill="${c.blue}"/><rect x="4" y="53" width="60" height="3" rx="1.5" fill="${c.gray2}"/></svg>`,
   );
+}
+
+export interface PreviewArt {
+  lake: string;
+  receipt: string;
+  receiptFill: string;
+  espresso: string;
+  livingRoom: string;
+  whiteboard: string;
+}
+
+export function useArt(): PreviewArt {
+  const c = useThemeColors();
+  return {
+    lake: lakeArt(c),
+    receipt: receiptArt(c, c.gray4),
+    receiptFill: receiptArt(c, c.gray3),
+    espresso: espressoArt(c),
+    livingRoom: livingRoomArt(c),
+    whiteboard: whiteboardArt(c),
+  };
+}
+
+interface WithArtProps {
+  render: (art: PreviewArt) => ReactElement;
+}
+
+export function WithArt({ render }: WithArtProps): ReactElement {
+  return render(useArt());
 }

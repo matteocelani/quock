@@ -21,7 +21,6 @@
     "src/components/chat/AssistantMessage.tsx": 385,
     "src/components/chat/markdown/Markdown.tsx": 581,
     "src/components/chat/MessageList.tsx": 333,
-    "src/components/chat/ThinkingBlock.tsx": 353,
     "src/lib/db/chatRepository.ts": 434,
     "src/lib/db/messageRepository.ts": 370,
     "src/lib/db/schema.ts": 377,

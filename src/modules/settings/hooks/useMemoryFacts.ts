@@ -118,7 +118,7 @@ export function useMemoryFacts(seed?: DbMemoryFact[]): UseMemoryFactsResult {
     async (fact: DbMemoryFact | null, text: string): Promise<boolean> => {
       const verdict = checkTypedFact(text, facts, fact?.id);
       if (!verdict.isValid) {
-        toast(factRefusedToast(verdict.message));
+        toast(factRefusedToast(verdict.reason));
         return false;
       }
       try {

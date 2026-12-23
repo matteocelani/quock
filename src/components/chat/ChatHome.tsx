@@ -24,7 +24,8 @@ import { useGetBranchParent } from "@/modules/chat/hooks/useGetBranchParent";
 import { isChatNotFoundError, useChat } from "@/modules/chat/hooks/useChat";
 import { useConversationActions } from "@/modules/chat/hooks/useConversationActions";
 import { useGetMessageExtras } from "@/modules/chat/hooks/useGetMessageExtras";
-import { useSelectVersion } from "@/modules/chat/hooks/useSelectVersion";
+import { useTrackOpenChat } from "@/modules/chat/hooks/useTrackOpenChat";
+import { useUpdateMessageVersion } from "@/modules/chat/hooks/useUpdateMessageVersion";
 import { homeHeroRoom } from "@/modules/chat/lib/homeHeroRoom";
 import { laterTurnsCopy } from "@/modules/chat/lib/laterTurnsCopy";
 import type { SearchHitTarget } from "@/modules/chat/types";
@@ -37,9 +38,12 @@ export interface ChatHomeProps {
   shouldOpenAtStart?: boolean;
   // Text already in the composer when the screen mounts.
   initialText?: string;
+  // Marks the chat as this window's open one and clears its dot; only the route sets it, so dev previews write nothing.
+  shouldTrackOpen?: boolean;
 }
 
-export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initialText }: ChatHomeProps): React.ReactElement {
+export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initialText, shouldTrackOpen = false }: ChatHomeProps): React.ReactElement {
+  useTrackOpenChat(chatId, shouldTrackOpen);
   const router = useRouter();
   const isAttachOpen = useOverlayStore((s) => s.open?.kind === "attach");
   const closeOverlay = useOverlayStore((s) => s.close);
@@ -95,7 +99,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
     }),
     [canWebSearch, closeExcerptIf, deepDive, isForking, isStreaming, webSearch],
   );
-  const selectVersion = useSelectVersion(chatId);
+  const selectVersion = useUpdateMessageVersion(chatId);
   const branchParent = useGetBranchParent(chatId, data?.chat.parentChatId ?? null);
   const handleOpenParent = useCallback(
     (parentId: ChatId): void => {

@@ -6,7 +6,7 @@ import { WindowStoresContext } from "@/lib/contexts/WindowStoresContext";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { createWindowStores } from "@/lib/stores/windowStores";
 import { asChatId, type ChatId } from "@/lib/types/ids";
-import { useMarkReplyUnread } from "@/modules/chat/hooks/useMarkReplyUnread";
+import { useUpdateReplyUnread } from "@/modules/chat/hooks/useUpdateReplyUnread";
 
 const mockSetUnread = jest.fn<(id: ChatId, isUnread: boolean) => Promise<void>>();
 
@@ -32,11 +32,11 @@ function setup(activeChatId: ChatId | null): {
       { client: queryClient },
       React.createElement(WindowStoresContext.Provider, { value: stores }, children),
     );
-  const { result } = renderHook(() => useMarkReplyUnread(), { wrapper });
+  const { result } = renderHook(() => useUpdateReplyUnread(), { wrapper });
   return { markUnread: result.current, queryClient, setActive: stores.shell.getState().setActiveChat };
 }
 
-describe("useMarkReplyUnread", () => {
+describe("useUpdateReplyUnread", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockSetUnread.mockResolvedValue(undefined);

@@ -8,7 +8,7 @@ import { useShellStoreApi } from "@/lib/stores/shell.store";
 import type { ChatId } from "@/lib/types/ids";
 
 // The open chat is read when the reply lands, not when it was sent: the person may have moved on meanwhile.
-export function useMarkReplyUnread(): (chatId: ChatId) => Promise<void> {
+export function useUpdateReplyUnread(): (chatId: ChatId) => Promise<void> {
   const { chats } = useDb();
   const queryClient = useQueryClient();
   const shell = useShellStoreApi();

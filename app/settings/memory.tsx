@@ -1,5 +1,3 @@
-// Memory page.
-
 import React from "react";
 import { MemoryView } from "@/components/settings/MemoryView";
 

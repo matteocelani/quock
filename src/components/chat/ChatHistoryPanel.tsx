@@ -10,7 +10,7 @@ import { toAsyncStatus } from "@/lib/hooks/asyncStatus";
 import { useIsSidebarShown } from "@/lib/stores/shell.store";
 import { useChatActions } from "@/modules/chat/hooks/useChatActions";
 import { useChatCommands } from "@/modules/chat/hooks/useChatCommands";
-import { useSweepEmptyChats } from "@/modules/chat/hooks/useSweepEmptyChats";
+import { useDeleteEmptyChats } from "@/modules/chat/hooks/useDeleteEmptyChats";
 import type { ChatId } from "@/lib/types/ids";
 import type { SearchHitTarget } from "@/modules/chat/types";
 
@@ -38,7 +38,7 @@ export function ChatHistoryPanel({
   const { refetch: refetchChats } = chatsQuery;
   // Keyed on the panel being on screen, not on the drawer flag: a tiled sidebar never opens, yet it must still sweep.
   const isPanelShown = useIsSidebarShown();
-  useSweepEmptyChats(isPanelShown, currentChatId);
+  useDeleteEmptyChats(isPanelShown, currentChatId);
   const handleSelect = useCallback(
     (id: ChatId, hit?: SearchHitTarget): void => {
       onSelectChat(id, hit);

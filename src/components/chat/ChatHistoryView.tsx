@@ -109,11 +109,11 @@ export function ChatHistoryView({
   const { height: keyboardOffset } = useReanimatedKeyboardAnimation();
   const keyboardPadStyle = useAnimatedStyle(() => ({ paddingBottom: -keyboardOffset.value }));
   // The list fades in over the placeholder once, when the first read lands; later remounts (leaving search) just appear.
-  const wasLoadingRef = useRef<boolean>(status === "loading");
-  const shouldFadeIn = wasLoadingRef.current && status === "ready";
+  const isFirstReadPendingRef = useRef<boolean>(status === "loading");
+  const shouldFadeIn = isFirstReadPendingRef.current && status === "ready";
   useEffect(() => {
-    if (status === "loading") wasLoadingRef.current = true;
-    else if (status === "ready") wasLoadingRef.current = false;
+    if (status === "loading") isFirstReadPendingRef.current = true;
+    else if (status === "ready") isFirstReadPendingRef.current = false;
   }, [status]);
   // Defense-in-depth: skip rows with empty title AND excerpt even before deleteEmpty runs.
   const nonEmpty = useMemo<ChatSummary[]>(

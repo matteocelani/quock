@@ -7,7 +7,7 @@ import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useToastStore } from "@/lib/stores/toast.store";
 import { createWindowStores } from "@/lib/stores/windowStores";
 import { asChatId, type ChatId } from "@/lib/types/ids";
-import { usePinModelToActiveChat } from "@/modules/chat/hooks/usePinModelToActiveChat";
+import { useUpdateActiveChatModel } from "@/modules/chat/hooks/useUpdateActiveChatModel";
 
 const mockSetModel = jest.fn<(id: ChatId, model: string) => Promise<void>>();
 
@@ -29,7 +29,7 @@ function setup(activeChatId: ChatId | null): { pin: (model: string) => void; que
       { client: queryClient },
       React.createElement(WindowStoresContext.Provider, { value: stores }, children),
     );
-  const { result } = renderHook(() => usePinModelToActiveChat(), { wrapper });
+  const { result } = renderHook(() => useUpdateActiveChatModel(), { wrapper });
   return { pin: result.current, queryClient };
 }
 
@@ -40,7 +40,7 @@ async function flush(): Promise<void> {
   });
 }
 
-describe("usePinModelToActiveChat", () => {
+describe("useUpdateActiveChatModel", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockSetModel.mockResolvedValue(undefined);

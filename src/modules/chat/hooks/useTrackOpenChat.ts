@@ -8,11 +8,12 @@ import { queryKeys } from "@/lib/hooks/queryKeys";
 import type { ChatId } from "@/lib/types/ids";
 import { useShellStore } from "@/lib/stores/shell.store";
 
-export function useTrackOpenChat(chatId: ChatId): void {
+export function useTrackOpenChat(chatId: ChatId, isEnabled = true): void {
   const { chats } = useDb();
   const queryClient = useQueryClient();
   const setActiveChat = useShellStore((s) => s.setActiveChat);
   useEffect(() => {
+    if (!isEnabled) return undefined;
     setActiveChat(chatId);
     // A list already in the cache that shows no dot has nothing to clear; a cold cache writes to be sure.
     const cached = queryClient
@@ -27,5 +28,5 @@ export function useTrackOpenChat(chatId: ChatId): void {
         });
     }
     return (): void => setActiveChat(null);
-  }, [chatId, chats, queryClient, setActiveChat]);
+  }, [chatId, chats, isEnabled, queryClient, setActiveChat]);
 }

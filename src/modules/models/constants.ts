@@ -1,5 +1,7 @@
 // Models module constants — model picker timing, cloud-models cache lifetime, and capability detection.
 
+import { BYTES_PER_GB } from "@/lib/constants/magic-numbers";
+
 // Delay before closing the picker after a selection so the radio animation is visible.
 export const SHEET_CLOSE_DELAY_MS = 220;
 export const CLOUD_MODELS_STALE_TIME_MS = 60 * 60 * 1000;
@@ -27,3 +29,7 @@ export const ON_DEVICE_CATALOG_STALE_TIME_MS = 60 * 60 * 1000;
 // own churn), checked this often while the picker is open.
 export const STORAGE_RETRY_MIN_GROWTH_BYTES = 100 * 1024 * 1024;
 export const STORAGE_RETRY_POLL_MS = 5000;
+// Quock compacts an Apple build to about 40% of its download at install; Android runs the GGUF as published.
+export const INSTALL_RATIO = 0.4;
+// The smallest model size `formatModelBytes` still writes in GB.
+export const GB_DISPLAY_MIN_BYTES = BYTES_PER_GB / 10;

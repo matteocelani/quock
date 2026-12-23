@@ -29,7 +29,7 @@ import {
 } from "@/lib/hooks/toastCatalog";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
-import { useMarkReplyUnread } from "@/modules/chat/hooks/useMarkReplyUnread";
+import { useUpdateReplyUnread } from "@/modules/chat/hooks/useUpdateReplyUnread";
 import { runStream, type StreamSeed } from "@/modules/chat/lib/streamPipeline";
 import { bumpSidebar, gateVisionAttachments, locateAssistantTurn, patchChatCache, pruneAttachmentMap, recordTextTrim, toWireHistory, withContinueInstruction } from "@/modules/chat/lib/sendHelpers";
 import { describePickFailures, noTextReadNotice, ocrTextNotStoredNotice, pageCutNotice, topNotice, type PageCutCause, type PickFailure, type SendNotice } from "@/modules/chat/lib/sendNotices";
@@ -116,7 +116,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
     s.streamingChatIds.has(chatId),
   );
   const queryClient = useQueryClient();
-  const markReplyUnread = useMarkReplyUnread();
+  const markReplyUnread = useUpdateReplyUnread();
   const toast = useToast();
   const autoTitle = useAutoTitleChat();
   // Tracking the active controller keeps `abort` working even if the streaming map updates after capture.

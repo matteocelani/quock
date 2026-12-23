@@ -241,7 +241,7 @@ function UserMessageImpl({
             <MessageAction
               icon={Pencil}
               label="Edit message"
-              isOff={isChatBusy}
+              isDisabled={isChatBusy}
               onPress={handleStartEdit}
               testID="user-message-edit"
             />

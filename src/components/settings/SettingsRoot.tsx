@@ -59,8 +59,6 @@ const THEME_LABELS: Record<ThemeMode, string> = {
 const ANSWER_NOTIFICATION_FOOTNOTE = "Get notified when a reply finishes while Quock is in the background.";
 const NO_ANCHOR: AnchorRect = { top: 0, bottom: 0, left: 0, width: 0 };
 const PROFILE_PAD_TOP = space[6];
-// Where the Theme row sits in the design frame, for the menu of a sample (the frame grows the menu 13pt below its top).
-const SAMPLE_THEME_ANCHOR: AnchorRect = { top: 548, bottom: 600, left: 16, width: 370 };
 
 export interface SettingsRootProps {
   sample?: SettingsSample;
@@ -90,7 +88,7 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
     useClearChats();
   const themeRowRef = useRef<View>(null);
   const [themeAnchor, setThemeAnchor] = useState<AnchorRect | null>(
-    sample?.overlay === "theme" ? SAMPLE_THEME_ANCHOR : null,
+    sample?.overlay === "theme" ? (sample.themeAnchor ?? null) : null,
   );
   const pageRef = useRef<View>(null);
   // Measured against the page the menu is laid out in, so Android's viewport offset cancels out.

@@ -15,6 +15,7 @@ import { PREVIEW_PROFILE } from "@/components/dev/previews/previewProfile";
 import { SizeChip } from "@/components/models/FamilyCard";
 import { SettingsRoot } from "@/components/settings/SettingsRoot";
 import { NetworkError } from "@/lib/api/errors";
+import { MS_PER_SECOND } from "@/lib/constants/magic-numbers";
 import { componentLayout } from "@/lib/design/tokens";
 import { APPLE_INTELLIGENCE_LABEL, APPLE_INTELLIGENCE_MODEL, type AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
 import { useOverlayStoreApi } from "@/lib/stores/overlay.store";
@@ -97,7 +98,7 @@ function runningDownload(): OnDeviceDownload {
   const total = 10.2 * GB;
   const completed = 4.3 * GB;
   const perSecond = (total - completed) / DOWNLOAD_REMAINING_S;
-  return { completed, total, hasFailed: false, isPaused: false, startedAt: now - DOWNLOAD_ELAPSED_S * 1000, startCompleted: completed - perSecond * DOWNLOAD_ELAPSED_S };
+  return { completed, total, hasFailed: false, isPaused: false, startedAt: now - DOWNLOAD_ELAPSED_S * MS_PER_SECOND, startCompleted: completed - perSecond * DOWNLOAD_ELAPSED_S };
 }
 function stoppedDownload(overrides: Partial<OnDeviceDownload> = {}): OnDeviceDownload {
   return { ...runningDownload(), hasFailed: true, ...overrides };

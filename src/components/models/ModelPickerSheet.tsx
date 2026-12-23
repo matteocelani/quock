@@ -4,7 +4,7 @@
 import React from "react";
 import { ModelPickerView } from "@/components/models/ModelPickerView";
 import type { ChatId } from "@/lib/types/ids";
-import { usePinModelToActiveChat } from "@/modules/chat/hooks/usePinModelToActiveChat";
+import { useUpdateActiveChatModel } from "@/modules/chat/hooks/useUpdateActiveChatModel";
 import { useModelPicker } from "@/modules/models/hooks/useModelPicker";
 
 export interface ModelPickerSheetProps {
@@ -16,7 +16,7 @@ export interface ModelPickerSheetProps {
 }
 
 export function ModelPickerSheet({ isOpen, onClose, chatId }: ModelPickerSheetProps): React.ReactElement {
-  const onUseReadyModel = usePinModelToActiveChat();
+  const onUseReadyModel = useUpdateActiveChatModel();
   const picker = useModelPicker({ chatId, isOpen, onClose, onUseReadyModel });
   return <ModelPickerView isOpen={isOpen} onClose={onClose} {...picker} />;
 }

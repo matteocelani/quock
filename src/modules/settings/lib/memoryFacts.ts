@@ -2,6 +2,7 @@
 
 import { MEMORY_FACT_MAX_CHARS } from "@/lib/constants/magic-numbers";
 import type { DbMemoryFact } from "@/lib/db/types";
+import type { FactRefusal } from "@/lib/hooks/toastCatalog";
 import {
   cleanFact,
   isSecretLike,
@@ -11,14 +12,7 @@ import type { FactId } from "@/lib/types/ids";
 
 export type FactVerdict =
   | { isValid: true; text: string }
-  | { isValid: false; message: string };
-
-export const FACT_MESSAGES = {
-  empty: "Type a fact first.",
-  tooLong: `Facts can be up to ${MEMORY_FACT_MAX_CHARS} characters.`,
-  secret: "That looks like a number or a key, so it isn't saved.",
-  duplicate: "That fact is already remembered.",
-} as const;
+  | { isValid: false; reason: FactRefusal };
 
 // `ignoreId` is the fact being edited, so saving it unchanged is not a duplicate of itself.
 export function checkTypedFact(
@@ -27,14 +21,14 @@ export function checkTypedFact(
   ignoreId?: FactId,
 ): FactVerdict {
   const text = cleanFact(raw);
-  if (text.length === 0) return { isValid: false, message: FACT_MESSAGES.empty };
+  if (text.length === 0) return { isValid: false, reason: "empty" };
   if (Array.from(text).length > MEMORY_FACT_MAX_CHARS) {
-    return { isValid: false, message: FACT_MESSAGES.tooLong };
+    return { isValid: false, reason: "tooLong" };
   }
-  if (isSecretLike(text)) return { isValid: false, message: FACT_MESSAGES.secret };
+  if (isSecretLike(text)) return { isValid: false, reason: "secret" };
   const key = normalizeFactKey(text);
   const twin = existing.find((f) => f.id !== ignoreId && normalizeFactKey(f.content) === key);
-  if (twin) return { isValid: false, message: FACT_MESSAGES.duplicate };
+  if (twin) return { isValid: false, reason: "duplicate" };
   return { isValid: true, text };
 }
 

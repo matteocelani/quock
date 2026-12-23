@@ -28,12 +28,12 @@ import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { ON_DEVICE_CATALOG } from "@/lib/onDevice/catalog";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
+import { INSTALL_RATIO } from "@/modules/models/constants";
 import { chipPercent } from "@/modules/models/lib/downloadStatus";
 import { IS_COMPACTED } from "@/modules/models/lib/modelPicker";
 import {
   formatModelBytes,
   groupLocalModels,
-  INSTALL_RATIO,
   splitModelName,
 } from "@/modules/models/lib/localModels";
 

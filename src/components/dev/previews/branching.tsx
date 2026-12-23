@@ -25,7 +25,7 @@ interface TurnSpec {
   content: string;
   versionIndex?: number;
   versionCount?: number;
-  webSearchFailed?: boolean;
+  hasWebSearchFailed?: boolean;
 }
 
 function chatOf(id: ChatId, parentChatId: ChatId | null): DbChat {
@@ -58,7 +58,7 @@ function messageOf(chatId: ChatId, id: number, spec: TurnSpec): DbMessage {
     thinkingTimeEnd: null,
     status: "complete",
     errorCode: null,
-    webSearchFailed: spec.webSearchFailed ?? false,
+    webSearchFailed: spec.hasWebSearchFailed ?? false,
     sentWithThink: false,
     sentWithWebSearch: isUser,
     // The frames draw a search that ran, so the user row carries the mark the app reads for one.
@@ -211,7 +211,7 @@ export const previews: Record<string, () => React.ReactElement> = {
           role: "assistant",
           content:
             "**Mount Elbrus** in the Caucasus, at 5,642 m. If you only count the Alps, it’s **Mont Blanc** at about 4,806 m.",
-          webSearchFailed: true,
+          hasWebSearchFailed: true,
         },
       ]}
     >

@@ -1,7 +1,6 @@
 import type { DbMemoryFact } from "@/lib/db/types";
 import { asFactId } from "@/lib/types/ids";
 import {
-  FACT_MESSAGES,
   checkTypedFact,
   withInsertedFact,
   withReplacedFact,
@@ -51,13 +50,13 @@ describe("checkTypedFact", () => {
   });
 
   it("refuses an empty fact", () => {
-    expect(checkTypedFact("   ", facts)).toEqual({ isValid: false, message: FACT_MESSAGES.empty });
+    expect(checkTypedFact("   ", facts)).toEqual({ isValid: false, reason: "empty" });
   });
 
   it("refuses one over the character limit", () => {
     expect(checkTypedFact("x ".repeat(150), facts)).toEqual({
       isValid: false,
-      message: FACT_MESSAGES.tooLong,
+      reason: "tooLong",
     });
   });
 
@@ -67,7 +66,7 @@ describe("checkTypedFact", () => {
   });
 
   it("refuses a twin written with other case or a closing stop", () => {
-    expect(checkTypedFact("A.", facts)).toEqual({ isValid: false, message: FACT_MESSAGES.duplicate });
+    expect(checkTypedFact("A.", facts)).toEqual({ isValid: false, reason: "duplicate" });
   });
 
   it("lets a fact be saved unchanged by ignoring itself", () => {

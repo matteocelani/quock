@@ -107,7 +107,7 @@ export function CloudRow({ entry, isSelected, isFirst, query = "", onPress }: Cl
           {formatContext(entry.context)}
         </Text>
       ) : null}
-      {entry.usage !== null ? <UsageMeter tier={entry.usage} size={isLarge ? "accessibility" : "regular"} /> : null}
+      {entry.usage !== null ? <UsageMeter tier={entry.usage} /> : null}
     </HStack>
   );
   const name = (

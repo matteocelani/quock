@@ -5,9 +5,10 @@ import { View } from "react-native";
 import { HStack } from "@/components/ui/HStack";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout } from "@/lib/design/tokens";
+import { useTextScale } from "@/lib/device/textScale";
 import { usageLabel, type UsageTier } from "@/modules/models/lib/catalog";
 
-export type UsageMeterSize = "regular" | "large" | "accessibility";
+export type UsageMeterSize = "sm" | "md";
 
 const METERS = componentLayout.modelPicker.usageMeter;
 
@@ -16,9 +17,11 @@ export interface UsageMeterProps {
   size?: UsageMeterSize;
 }
 
-export function UsageMeter({ tier, size = "regular" }: UsageMeterProps): React.ReactElement {
+export function UsageMeter({ tier, size = "sm" }: UsageMeterProps): React.ReactElement {
   const colors = useThemeColors();
-  const meter = METERS[size];
+  const { isLarge } = useTextScale();
+  const base = METERS[size];
+  const meter = isLarge && "ax" in base ? { ...base, ...base.ax } : base;
   return (
     <HStack
       align="end"

@@ -1,5 +1,3 @@
-// AI data sharing page.
-
 import React from "react";
 import { AiDataView } from "@/components/settings/AiDataView";
 

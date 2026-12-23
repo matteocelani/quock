@@ -21,6 +21,7 @@ import { componentLayout } from "@/lib/design/tokens";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import type { AnchorRect } from "@/lib/types/geometry";
 import type { DbMemoryFact } from "@/lib/db/types";
+import type { FactId } from "@/lib/types/ids";
 import { MEMORY_MAX_FACTS } from "@/lib/constants/magic-numbers";
 import { useMemoryFacts } from "@/modules/settings/hooks/useMemoryFacts";
 import { formatFactCount } from "@/modules/settings/lib/settingsSummary";
@@ -38,9 +39,6 @@ interface EditorTarget {
   fact: DbMemoryFact | null;
 }
 
-const SAMPLE_FACT_ANCHOR: AnchorRect = { top: 392, bottom: 440, left: 16, width: 370 };
-const SAMPLE_EDITED_FACT = "Prefers short answers, with bullets";
-
 export interface MemoryViewProps {
   sample?: SettingsSample;
 }
@@ -51,16 +49,16 @@ export function MemoryView({ sample }: MemoryViewProps): React.ReactElement {
   const setMemoryEnabled = useSettingsStore((s) => s.setMemoryEnabled);
   const memory = useMemoryFacts(sample?.facts);
   const { facts, isFull, save } = memory;
-  const rowRefs = useRef<Map<number, View>>(new Map());
+  const rowRefs = useRef<Map<FactId, View>>(new Map());
   const [menu, setMenu] = useState<MenuTarget | null>(() =>
-    sample?.overlay === "fact-menu" && sample.facts?.[2]
-      ? { fact: sample.facts[2], anchor: SAMPLE_FACT_ANCHOR }
+    sample?.overlay === "fact-menu" && sample.facts?.[2] && sample.factAnchor
+      ? { fact: sample.facts[2], anchor: sample.factAnchor }
       : null,
   );
   const [editor, setEditor] = useState<EditorTarget | null>(() =>
     sample?.overlay === "edit-fact" ? { fact: sample.facts?.[2] ?? null } : null,
   );
-  const [draft, setDraft] = useState<string>(sample?.overlay === "edit-fact" ? SAMPLE_EDITED_FACT : "");
+  const [draft, setDraft] = useState<string>(sample?.draft ?? "");
   const pageRef = useRef<View>(null);
   // Measured against the page the menu is laid out in, so Android's viewport offset cancels out.
   const openMenu = useCallback((fact: DbMemoryFact): void => {

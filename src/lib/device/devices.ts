@@ -9,11 +9,16 @@ export interface DeviceFrame {
 // Duo rail, fold, status bars and the Mac title bar are MEASURE placeholders in the frames.
 const DUO_RAIL = 64;
 const DUO_FOLD = 41;
-const IPHONE_INSETS = { top: 62, right: 0, bottom: 34, left: 0 };
-const IPAD_INSETS = { top: 24, right: 0, bottom: 20, left: 0 };
-const DUO_LANDSCAPE_INSETS = { top: 16, right: 0, bottom: 20, left: 0 };
-const DUO_PORTRAIT_INSETS = { top: 30, right: 0, bottom: 20, left: 0 };
-const MAC_INSETS = { top: 52, right: 0, bottom: 0, left: 0 };
+const IPHONE_INSETS = { top: 62, right: 0, bottom: 34, left: 0 } as const;
+const IPAD_INSETS = { top: 24, right: 0, bottom: 20, left: 0 } as const;
+const DUO_LANDSCAPE_INSETS = {
+  top: 16,
+  right: 0,
+  bottom: 20,
+  left: 0,
+} as const;
+const DUO_PORTRAIT_INSETS = { top: 30, right: 0, bottom: 20, left: 0 } as const;
+const MAC_INSETS = { top: 52, right: 0, bottom: 0, left: 0 } as const;
 
 const FLAT = { kind: "flat", fold: null } as const;
 const BASE = {

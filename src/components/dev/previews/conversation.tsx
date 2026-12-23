@@ -1,7 +1,6 @@
 // Dev only: the reply frames of 20-conversation, on the real ChatHome fed from a seeded cache (no network, no DB writes).
 
-import { useQueryClient } from "@tanstack/react-query";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AssistantMessage } from "@/components/chat/AssistantMessage";
@@ -10,110 +9,33 @@ import { Composer } from "@/components/chat/Composer";
 import { usePreviewFlag } from "@/components/dev/usePreviewFlag";
 import { SourcesSheet } from "@/components/chat/SourcesSheet";
 import { UserMessage } from "@/components/chat/UserMessage";
-import { seedChat } from "@/components/dev/previews/chatSeed";
+import {
+  extrasOf,
+  messageOf,
+  NOW,
+  useSeed,
+  type SeededProps,
+  type TurnSpec,
+} from "@/components/dev/previews/chatSeed";
 import { SelectionActionsProvider } from "@/components/chat/SelectionActionsContext";
 import { ChatHeader } from "@/components/chat/ChatHeader";
 import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import type {
-  DbChat,
   DbMemoryChange,
-  DbMessage,
   DbMessageSource,
   MessageErrorCode,
-  MessageRole,
-  MessageStatus,
 } from "@/lib/db/types";
 import { componentLayout } from "@/lib/design/tokens";
 import {
-  asChatId,
   asMemoryChangeId,
   asMessageId,
-  type ChatId,
   type MessageId,
 } from "@/lib/types/ids";
-import type { UseChatData } from "@/modules/chat/hooks/useChat";
-import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import { COMPLETION_CAPABILITY, THINKING_CAPABILITY } from "@/modules/models/constants";
-import { useOnDevicePreparingStore } from "@/modules/models/stores/onDevicePreparing.store";
 
-const NOW = 1_800_000_000_000;
 // Room under the hand-laid rows so the last one scrolls clear of the composer drawn over them.
 const OPEN_THINKING_BOTTOM_PAD = 220;
 const noop = (): void => undefined;
-
-interface TurnSpec {
-  role: MessageRole;
-  content: string;
-  status?: MessageStatus;
-  errorCode?: MessageErrorCode;
-  model?: string;
-  thinking?: string;
-  thinkingSeconds?: number;
-  sentWithWebSearch?: boolean;
-  sentWithThink?: boolean;
-  versionIndex?: number;
-  versionCount?: number;
-}
-
-function messageOf(chatId: ChatId, id: number, spec: TurnSpec): DbMessage {
-  const isUser = spec.role === "user";
-  return {
-    id: asMessageId(id),
-    chatId,
-    role: spec.role,
-    content: spec.content,
-    thinking: spec.thinking ?? null,
-    model: isUser ? null : (spec.model ?? "glm-5.3"),
-    createdAt: NOW + id,
-    updatedAt: NOW + id,
-    thinkingTimeStart: spec.thinking !== undefined ? NOW : null,
-    thinkingTimeEnd:
-      spec.thinking !== undefined && spec.thinkingSeconds !== undefined
-        ? NOW + spec.thinkingSeconds * 1000
-        : null,
-    status: spec.status ?? "complete",
-    errorCode: spec.errorCode ?? null,
-    webSearchFailed: false,
-    sentWithThink: spec.sentWithThink ?? false,
-    sentWithWebSearch: spec.sentWithWebSearch ?? false,
-    // The frames draw a search that ran, so the user row carries the mark the app reads for one.
-    hasReadWeb: spec.sentWithWebSearch ?? false,
-    versionIndex: spec.versionIndex ?? 0,
-    versionCount: spec.versionCount ?? 1,
-  };
-}
-
-function chatOf(id: ChatId, model: string | null): DbChat {
-  return {
-    id,
-    title: "Preview",
-    createdAt: NOW,
-    updatedAt: NOW,
-    syncedAt: null,
-    model,
-    thinkEnabled: false,
-    webSearchEnabled: true,
-    parentChatId: null,
-    parentMessageId: null,
-  };
-}
-
-function extrasOf(partial: Partial<MessageExtras>): MessageExtras {
-  return {
-    sources: [],
-    memoryChanges: [],
-    errorResetAt: null,
-    stepStarts: [],
-    ...partial,
-  };
-}
-
-interface LiveSpec {
-  isStreaming?: boolean;
-  isReasoning?: boolean;
-  tool?: { name: string; query: string };
-  preparing?: string;
-}
 
 interface ChildrenProps {
   children: React.ReactNode;
@@ -128,69 +50,6 @@ function OnDevicePhone({ children }: ChildrenProps): React.ReactElement {
 function ScrolledUp({ children }: ChildrenProps): React.ReactElement {
   usePreviewFlag("shouldOfferJump", true);
   return <>{children}</>;
-}
-
-interface SeededProps {
-  name: string;
-  turns: readonly TurnSpec[];
-  model?: string | null;
-  extras?: ReadonlyMap<MessageId, MessageExtras>;
-  live?: LiveSpec;
-  // The composer's Thinking pill, which shows only while it is on.
-  isThinkingOn?: boolean;
-  isSearchOn?: boolean;
-  // What an on-device model can do (a cloud one can search and think).
-  capabilities?: readonly string[];
-  draft?: string;
-  // Lands on the latest turn, as a chat opens, instead of the first one most frames draw.
-  isAtEnd?: boolean;
-  children?: React.ReactNode;
-}
-
-// Seeds the caches and the live stores before the first render so the real screen never reads the database.
-function useSeed({ name, turns, model = "glm-5.3", extras, live, isThinkingOn = false, isSearchOn = true, capabilities }: SeededProps): ChatId {
-  const queryClient = useQueryClient();
-  const chatId = asChatId(`preview-${name}`);
-  useState(() => {
-    const data: UseChatData = {
-      chat: chatOf(chatId, model),
-      messages: turns.map((spec, i) => messageOf(chatId, i + 1, spec)),
-      attachmentsByMessage: new Map(),
-    };
-    seedChat(queryClient, {
-      chatId,
-      data,
-      model,
-      isThinkingOn,
-      isSearchOn,
-      ...(extras !== undefined ? { extras } : {}),
-      ...(capabilities !== undefined ? { capabilities } : {}),
-    });
-    return null;
-  });
-  const liveRef = useRef(live);
-  useEffect(() => {
-    const spec = liveRef.current;
-    const store = useStreamingStore.getState();
-    if (spec?.isStreaming === true) store.startStream(chatId, new AbortController());
-    if (spec?.isReasoning === true) store.setReasoning(chatId, true);
-    if (spec?.tool !== undefined) store.setToolActivity(chatId, spec.tool);
-    const preparing = spec?.preparing;
-    // The composer warms the model on mount and clears the flag when that settles, so the frame's state is held.
-    const unsubscribe =
-      preparing === undefined
-        ? undefined
-        : useOnDevicePreparingStore.subscribe((state) => {
-            if (state.model === null) state.setModel(preparing);
-          });
-    if (preparing !== undefined) useOnDevicePreparingStore.getState().setModel(preparing);
-    return (): void => {
-      unsubscribe?.();
-      useStreamingStore.getState().endStream(chatId);
-      useOnDevicePreparingStore.getState().setModel(null);
-    };
-  }, [chatId]);
-  return chatId;
 }
 
 function Seeded(props: SeededProps): React.ReactElement {

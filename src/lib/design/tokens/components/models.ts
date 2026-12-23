@@ -18,21 +18,21 @@ export const modelPicker = {
   // Aligns the usage meters down the list.
   contextMinWidth: 26,
   usageMeter: {
-    regular: {
+    sm: {
       width: 3,
       // drawn off the space scale
       gap: 1.5,
       radius: 1,
       heights: [5, 7, 9, 11],
+      ax: {
+        width: 5,
+        // drawn off the space scale
+        gap: 3,
+        radius: 1.5,
+        heights: [9, 13, 17, 21],
+      },
     },
-    large: { width: 4, gap: 2, radius: 1.5, heights: [7, 10, 13, 16] },
-    accessibility: {
-      width: 5,
-      // drawn off the space scale
-      gap: 3,
-      radius: 1.5,
-      heights: [9, 13, 17, 21],
-    },
+    md: { width: 4, gap: 2, radius: 1.5, heights: [7, 10, 13, 16] },
   },
   listPadBottom: 40,
   // The sheet's top edge sits this far below the display's (112 in the 874pt frame), whatever the phone's height.

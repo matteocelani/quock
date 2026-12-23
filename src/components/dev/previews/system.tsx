@@ -73,16 +73,14 @@ interface StackPlateProps {
   opacity: number;
 }
 
-// The older notifications of the same chat, peeking under the newest one.
+// The older notifications of the same chat, peeking under the newest one. Plain plates, not glass: they are dimmed,
+// and the system glass may not draw under a see-through ancestor.
 function StackPlate({ top, inset, opacity }: StackPlateProps): React.ReactElement {
   return (
-    <GlassOrb
-      variant="regular"
-      borderRadius={24}
-      style={{ position: "absolute", top, left: inset, right: inset, opacity, boxShadow: NOTIFICATION_RING }}
-    >
-      <View style={{ height: 76 }} />
-    </GlassOrb>
+    <View
+      className="bg-card"
+      style={{ position: "absolute", top, left: inset, right: inset, height: 76, borderRadius: 24, opacity, boxShadow: NOTIFICATION_RING }}
+    />
   );
 }
 

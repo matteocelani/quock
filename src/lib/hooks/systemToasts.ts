@@ -1,4 +1,4 @@
-// Toasts about the system around Quock: a permission, a link, Mail, the notification ask.
+// Toasts about the system around Quock: a permission, a link, Mail, the clipboard, the share sheet, the notification ask.
 
 import * as Clipboard from "expo-clipboard";
 import { Linking } from "react-native";
@@ -68,6 +68,34 @@ export function linkFailedToast(url: string): ToastOptions {
     tone: "error",
     action: copyAction("Copy Link", url),
   };
+}
+
+const CLIPBOARD_UNAVAILABLE = "The clipboard isn't available right now.";
+const SHARE_SHEET_UNAVAILABLE = "The share sheet isn't available right now.";
+
+// A copy or share the system refused: nothing left the device, so Try Again runs the same action once more.
+function systemFailedToast(title: string, description: string, onTryAgain: () => void): ToastOptions {
+  return { title, description, tone: "error", action: tryAgainAction(onTryAgain) };
+}
+
+export function photoShareFailedToast(onTryAgain: () => void): ToastOptions {
+  return systemFailedToast("Couldn't share the photo.", SHARE_SHEET_UNAVAILABLE, onTryAgain);
+}
+
+export function linkCopyFailedToast(onTryAgain: () => void): ToastOptions {
+  return systemFailedToast("Couldn't copy the link.", CLIPBOARD_UNAVAILABLE, onTryAgain);
+}
+
+export function linkShareFailedToast(onTryAgain: () => void): ToastOptions {
+  return systemFailedToast("Couldn't share the link.", SHARE_SHEET_UNAVAILABLE, onTryAgain);
+}
+
+export function messageCopyFailedToast(onTryAgain: () => void): ToastOptions {
+  return systemFailedToast("Couldn't copy the message.", CLIPBOARD_UNAVAILABLE, onTryAgain);
+}
+
+export function messageShareFailedToast(onTryAgain: () => void): ToastOptions {
+  return systemFailedToast("Couldn't share the message.", SHARE_SHEET_UNAVAILABLE, onTryAgain);
 }
 
 // Mail has no account to send from: the address goes in the body and on the clipboard.

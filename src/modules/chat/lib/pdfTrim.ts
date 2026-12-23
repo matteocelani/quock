@@ -14,7 +14,8 @@ export function pdfTrimOf(textContent: string | null): PdfTrim | null {
   let parsed: unknown;
   try {
     parsed = JSON.parse(textContent);
-  } catch {
+  } catch (err) {
+    console.warn("pdfTrimOf: unreadable stored text", err);
     return null;
   }
   if (typeof parsed !== "object" || parsed === null) return null;

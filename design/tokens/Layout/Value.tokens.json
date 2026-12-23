@@ -264,7 +264,7 @@
         "$value": 26
       },
       "usageMeter": {
-        "regular": {
+        "sm": {
           "width": {
             "$type": "number",
             "$value": 3
@@ -276,9 +276,23 @@
           "radius": {
             "$type": "number",
             "$value": 1
+          },
+          "ax": {
+            "width": {
+              "$type": "number",
+              "$value": 5
+            },
+            "gap": {
+              "$type": "number",
+              "$value": 3
+            },
+            "radius": {
+              "$type": "number",
+              "$value": 1.5
+            }
           }
         },
-        "large": {
+        "md": {
           "width": {
             "$type": "number",
             "$value": 4
@@ -286,20 +300,6 @@
           "gap": {
             "$type": "number",
             "$value": 2
-          },
-          "radius": {
-            "$type": "number",
-            "$value": 1.5
-          }
-        },
-        "accessibility": {
-          "width": {
-            "$type": "number",
-            "$value": 5
-          },
-          "gap": {
-            "$type": "number",
-            "$value": 3
           },
           "radius": {
             "$type": "number",

@@ -5,6 +5,7 @@
 import type { ToastOptions } from "@/lib/stores/toast.store";
 import type { ToastAction } from "@/lib/types/toast";
 import { deviceNoun } from "@/lib/device/idiom";
+import { MEMORY_FACT_MAX_CHARS } from "@/lib/constants/magic-numbers";
 
 export function signOutFailedToast(onRetry: () => void): ToastOptions {
   return {
@@ -260,9 +261,18 @@ export function cancelDownloadFailedToast(model: string, onTryAgain: () => void)
   return { title: `Couldn't cancel ${model}.`, description: "Try again in a moment.", tone: "error", action: tryAgainAction(onTryAgain) };
 }
 
-// A typed fact refused by checkTypedFact; FACT_MESSAGES in settings/lib/memoryFacts words it.
-export function factRefusedToast(message: string): ToastOptions {
-  return { title: message, tone: "warning" };
+// Why checkTypedFact (settings/lib/memoryFacts) refused a typed fact.
+export type FactRefusal = "empty" | "tooLong" | "secret" | "duplicate";
+
+const FACT_REFUSALS: Record<FactRefusal, string> = {
+  empty: "Type a fact first.",
+  tooLong: `Facts can be up to ${MEMORY_FACT_MAX_CHARS} characters.`,
+  secret: "That looks like a number or a key, so it isn't saved.",
+  duplicate: "That fact is already remembered.",
+};
+
+export function factRefusedToast(reason: FactRefusal): ToastOptions {
+  return { title: FACT_REFUSALS[reason], tone: "warning" };
 }
 
 // The AI-data reset that failed before consent was cleared; Try Again reruns it.

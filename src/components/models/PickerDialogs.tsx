@@ -11,6 +11,8 @@ import { deviceNoun } from "@/lib/device/idiom";
 import type { PickerDialog } from "@/modules/models/lib/modelPicker";
 import { formatModelBytes, installedSizeEstimate, splitModelName } from "@/modules/models/lib/localModels";
 
+const CANCEL_TITLE_LINES = 3;
+
 interface PickerDialogsProps {
   dialog: PickerDialog | null;
   onConfirm: () => void;
@@ -48,7 +50,7 @@ export function PickerDialogs({ dialog, onConfirm, onDismiss }: PickerDialogsPro
         cancelLabel="Keep Downloading"
         tone="destructive"
         actionLayout="stacked"
-        titleLines={3}
+        titleLines={CANCEL_TITLE_LINES}
         onConfirm={onConfirm}
         onCancel={onDismiss}
         testID="model-cancel-download-confirm"
