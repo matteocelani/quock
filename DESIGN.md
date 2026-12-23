@@ -36,7 +36,8 @@ beats a custom one. Restraint over decoration.
   device build; Android keeps the old excerpt menu. Undo toast instead of delete alerts. One toast shape, below the header, on thick glass.
 - Toasts: `65-toasts.html` is the catalogue for glyph, size, padding, copy and action; the 60/70 frames that differ are
   older drafts. Success takes `circle-check` (as the 60/70 frames and the device pages draw it), at the catalogue's 20pt
-  and the other tones' stroke. Every string lives in `src/lib/hooks/toastCatalog.ts`.
+  and the other tones' stroke. Strings live in `src/lib/hooks/toastCatalog.ts`, system toasts in `systemToasts.ts`, a
+  send's notices in `src/modules/chat/lib/sendNotices.ts`.
 - On an empty new chat More holds Rename… alone (nothing to share, pin or delete); on a page with no chat (an unknown
   link) More is dimmed while New chat stays live.
 - Sheets: × on the leading edge. Model picker = sheet on compact width, centred modal on regular width.

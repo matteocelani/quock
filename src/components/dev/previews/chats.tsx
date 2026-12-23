@@ -13,6 +13,7 @@ import { StateView } from "@/components/patterns/StateView";
 import type { ChatSummary, DbChat, DbMessage, MessageSearchHit } from "@/lib/db/types";
 import type { AsyncStatus } from "@/lib/hooks/asyncStatus";
 import { queryKeys } from "@/lib/hooks/queryKeys";
+import { chatDeletedToast } from "@/lib/hooks/toastCatalog";
 import { asChatId, asMessageId, type ChatId } from "@/lib/types/ids";
 import { useToastStore } from "@/lib/stores/toast.store";
 import { useShellStoreApi } from "@/lib/stores/shell.store";
@@ -216,7 +217,7 @@ function DrawerFrame({
     // The answering dots follow a stream that is running, so the preview starts one for the rice chat.
     useStreamingStore.getState().startStream(RICE, controller.current);
     if (hasToast) {
-      useToastStore.getState().show({ title: "Chat deleted", tone: "success", duration: HOLD_MS, action: { label: "Undo", onPress: noop } });
+      useToastStore.getState().show({ ...chatDeletedToast(noop), duration: HOLD_MS });
     }
     return (): void => useStreamingStore.getState().endStream(RICE);
   }, [hasToast]);

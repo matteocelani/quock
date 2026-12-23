@@ -12,7 +12,6 @@
 
 import React from "react";
 import { isIOS } from "@/lib/device/platform";
-import { useDevice } from "@/lib/device/DeviceProvider";
 import type { CloudModel } from "@/modules/models/api/models";
 import type { PickerDialog, PickerPage, PickerTab } from "@/modules/models/lib/modelPicker";
 import { ChipMenu, useChipMenu, type ChipMenuState } from "@/components/models/ChipMenu";
@@ -30,7 +29,7 @@ import { StateView } from "@/components/patterns/StateView";
 import { Sheet } from "@/components/layout/Sheet";
 import { SheetPage } from "@/components/layout/SheetPage";
 import { SearchInput } from "@/components/ui/SearchInput";
-import { componentLayout, sheetPrimitive } from "@/lib/design/tokens";
+import { componentLayout } from "@/lib/design/tokens";
 import { useTextScale } from "@/lib/device/textScale";
 import type { AsyncStatus } from "@/lib/hooks/asyncStatus";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -111,13 +110,10 @@ export interface ModelPickerViewProps {
 }
 
 const MP = componentLayout.modelPicker;
-// Sheet detents are percents of the sheet region.
-const PERCENT = 100;
 
 export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement {
   const { page, tab, query, isDefaultMode, isOnDeviceEnabled, activeName, confirmingName, cloud, local, dialog } = props;
   const colors = useThemeColors();
-  const { insets, regions } = useDevice();
   const m = useSheetMetrics();
   const { isLarge } = useTextScale();
   const chipMenu = useChipMenu();
@@ -253,7 +249,6 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
     <Sheet
       isOpen={props.isOpen}
       onClose={props.onClose}
-      snapPoints={[((regions.sheet.height - MP.sheetTopGap - sheetPrimitive.insetMargin) / regions.sheet.height) * PERCENT]}
       kind="picker"
       hasBottomInset={false}
       isScrimBlurred={false}
@@ -279,8 +274,9 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
             {isLarge ? null : controls}
           </>
         }
-        contentStyle={{ paddingBottom: isCentredState ? insets.bottom : MP.listPadBottom, gap: m.listGap }}
+        contentStyle={{ paddingBottom: MP.listPadBottom, gap: m.listGap }}
         contentClassName="grow"
+        isBottomInsetPadded={isCentredState}
         fadeColor={colors.surfaceRaised}
         {...(props.startsScrolled !== undefined ? { startsScrolled: props.startsScrolled } : {})}
         testID="model-scroll"

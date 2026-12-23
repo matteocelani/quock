@@ -6,7 +6,6 @@ import { Keyboard, ScrollView, View } from "react-native";
 import { Pressable } from "@/components/ui/Pressable";
 import { Text, type TextVariant } from "@/components/ui/Text";
 import type { Tone } from "@/components/ui/vocabulary";
-import { useDevice } from "@/lib/device/DeviceProvider";
 import { boxShadow, componentLayout } from "@/lib/design/tokens";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 
@@ -78,9 +77,7 @@ export function ActionSheet({
   cancelTestID,
 }: ActionSheetProps): React.ReactElement {
   const { resolved } = useTheme();
-  const { insets, window } = useDevice();
   const recipe = A[size];
-  const bottom = Math.max(insets.bottom, A.bottomInset);
   const cardStyle = {
     borderRadius: recipe.radius,
     boxShadow: size === "lg" ? boxShadow.actionSheet : boxShadow.sheet[resolved],
@@ -91,8 +88,9 @@ export function ActionSheet({
   }, []);
   return (
     <View
-      // At accessibility sizes the choices can outgrow the display: they scroll under the status bar, Cancel stays put.
-      style={{ marginHorizontal: A.sideInset, marginBottom: bottom, maxHeight: window.height - insets.top - bottom, gap: A.gap }}
+      // Shrinks inside the presenter's height cap, so the choices scroll and Cancel stays put.
+      className="shrink"
+      style={{ gap: A.gap }}
       accessibilityViewIsModal
       testID={testID}
     >

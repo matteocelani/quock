@@ -18,6 +18,8 @@ import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { withAlpha } from "@/lib/design/color";
 import { componentLayout, timingsNamed } from "@/lib/design/tokens";
 import { highlightCode } from "@/lib/markdown/highlight";
+import { copyFailedToast } from "@/lib/hooks/toastCatalog";
+import { useToast } from "@/lib/hooks/useToast";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
@@ -39,6 +41,7 @@ export function CodeBlock({
   testID,
 }: CodeBlockProps): React.ReactElement {
   const colors = useThemeColors();
+  const toast = useToast();
   // The glyph grows with the label beside it, as the AX3 frame draws it.
   const { fontScale, isLarge: isLargeText } = useTextScale();
   const copyIcon = CODE.copyIcon * fontScale;
@@ -56,7 +59,7 @@ export function CodeBlock({
     () => highlightCode(children, lang ?? "plain"),
     [children, lang],
   );
-  const handleCopy = useCallback(async (): Promise<void> => {
+  const handleCopy = useCallback(async function copy(): Promise<void> {
     try {
       await Clipboard.setStringAsync(children);
       setDidCopy(true);
@@ -69,8 +72,9 @@ export function CodeBlock({
       }, timingsNamed.copyFeedback);
     } catch (err: unknown) {
       console.warn("CodeBlock: clipboard write failed", err);
+      toast(copyFailedToast((): void => { void copy(); }));
     }
-  }, [children]);
+  }, [children, toast]);
   return (
     <View
       testID={testID}

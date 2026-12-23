@@ -23,6 +23,14 @@ export interface IntakeRegion {
 // ⌘N, ⌘F, and Esc or ⌘. (70-system behaviour spec).
 export type KeyCommand = "newChat" | "searchChats" | "stopReply";
 
+interface DropHoverEvent {
+  isOver: boolean;
+}
+
+interface KeyCommandEvent {
+  command: KeyCommand;
+}
+
 interface Subscription {
   remove: () => void;
 }
@@ -34,8 +42,8 @@ interface ComposerIntakeModule {
   // The composer's frame in window coordinates: a drag counts as over it inside this rectangle.
   setDropRegion: (x: number, y: number, width: number, height: number) => void;
   addListener(event: "onPasteImage" | "onDropImage", listener: (image: IntakeImage) => void): Subscription;
-  addListener(event: "onDropHover", listener: (hover: { isOver: boolean }) => void): Subscription;
-  addListener(event: "onKeyCommand", listener: (event: { command: KeyCommand }) => void): Subscription;
+  addListener(event: "onDropHover", listener: (hover: DropHoverEvent) => void): Subscription;
+  addListener(event: "onKeyCommand", listener: (event: KeyCommandEvent) => void): Subscription;
 }
 
 const native = requireOptionalNativeModule<ComposerIntakeModule>("ComposerIntake");

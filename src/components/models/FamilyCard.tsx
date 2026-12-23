@@ -71,12 +71,12 @@ export function FamilyCard({ family, count, children }: FamilyCardProps): React.
 }
 
 // What a chip is doing, which decides its colours and what sits beside the label.
-export type ChipTone = "plain" | "selected" | "preparing" | "downloading" | "stopped" | "storage" | "damaged" | "installed" | "offer" | "unfit";
+export type ChipState = "plain" | "selected" | "preparing" | "downloading" | "stopped" | "storage" | "damaged" | "installed" | "offer" | "unfit";
 
 export interface SizeChipProps {
   label: string;
-  tone: ChipTone;
-  // The size on disk ("1.6 GB"), or what is left to say for the tone.
+  state: ChipState;
+  // The size on disk ("1.6 GB"), or what is left to say for the state.
   bytesLabel?: string;
   percent?: number;
   // An icon after the label: a warning, a check, an arrow.
@@ -92,8 +92,8 @@ export interface SizeChipProps {
 }
 
 // What VoiceOver says for a chip: its size, then what it is doing.
-function spokenChip(label: string, tone: ChipTone, bytesLabel: string | undefined, percent: number): string {
-  const state: Partial<Record<ChipTone, string>> = {
+function spokenChip(label: string, state: ChipState, bytesLabel: string | undefined, percent: number): string {
+  const words: Partial<Record<ChipState, string>> = {
     selected: "in use",
     preparing: "preparing",
     downloading: `downloading, ${percent}%`,
@@ -104,12 +104,12 @@ function spokenChip(label: string, tone: ChipTone, bytesLabel: string | undefine
     offer: "download",
     unfit: "too large for this device",
   };
-  return [label, bytesLabel, state[tone]].filter((part) => part !== undefined && part !== "").join(", ");
+  return [label, bytesLabel, words[state]].filter((part) => part !== undefined && part !== "").join(", ");
 }
 
 export function SizeChip({
   label,
-  tone,
+  state,
   bytesLabel,
   percent = 0,
   trailing,
@@ -123,10 +123,10 @@ export function SizeChip({
   const anchor = useAnchorRef();
   const m = useSheetMetrics();
   const MP = componentLayout.modelPicker;
-  const isOn = tone === "selected" || tone === "preparing";
-  const ink = isOn ? colors.primaryForeground : tone === "unfit" ? colors.labelTertiary : colors.foreground;
+  const isOn = state === "selected" || state === "preparing";
+  const ink = isOn ? colors.primaryForeground : state === "unfit" ? colors.labelTertiary : colors.foreground;
   const metaInk = isOn ? colors.primaryForeground : colors.labelSecondary;
-  const isProgress = tone === "downloading" || tone === "stopped";
+  const isProgress = state === "downloading" || state === "stopped";
   const chip = (
     <HStack
       ref={anchor}
@@ -135,13 +135,13 @@ export function SizeChip({
       style={{
         minHeight: m.chipHeight + (isLifted ? MP.liftedChip.grow : 0),
         paddingHorizontal: m.chipPadX + (isLifted ? MP.liftedChip.padGrow : 0),
-        backgroundColor: isLifted ? colors.surfaceRaisedTile : isOn ? colors.primary : tone === "unfit" ? "transparent" : colors.fillTertiary,
+        backgroundColor: isLifted ? colors.surfaceRaisedTile : isOn ? colors.primary : state === "unfit" ? "transparent" : colors.fillTertiary,
         ...(isLifted ? { boxShadow: boxShadow.liftedChip } : {}),
-        ...(isLifted || tone === "unfit" ? { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.separator } : {}),
+        ...(isLifted || state === "unfit" ? { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.separator } : {}),
       }}
     >
-      {tone === "selected" ? <Icon icon={Check} size={m.chipGlyph} color={ink} stroke="heavy" /> : null}
-      {tone === "preparing" ? <Spinner size={m.chipGlyph} color={ink} /> : null}
+      {state === "selected" ? <Icon icon={Check} size={m.chipGlyph} color={ink} stroke="heavy" /> : null}
+      {state === "preparing" ? <Spinner size={m.chipGlyph} color={ink} /> : null}
       <Text variant="footnote" weight="semibold" style={{ color: ink }}>
         {label}
       </Text>
@@ -152,16 +152,16 @@ export function SizeChip({
             style={{ width: m.chipProgressWidth, height: m.chipProgressHeight, marginHorizontal: MP.chipProgressMargin }}
           >
             <View
-              className={tone === "stopped" ? "bg-label-tertiary" : "bg-primary"}
+              className={state === "stopped" ? "bg-label-tertiary" : "bg-primary"}
               style={{ width: `${percent}%`, height: m.chipProgressHeight }}
             />
           </View>
-          <Text variant="footnote" weight="medium" tone={tone === "stopped" ? "muted" : "accent"}>
+          <Text variant="footnote" weight="medium" tone={state === "stopped" ? "muted" : "accent"}>
             {percent}%
           </Text>
         </>
       ) : null}
-      {tone === "offer" ? (
+      {state === "offer" ? (
         <Text variant="footnote" weight="medium" tone="accent">
           {bytesLabel}
         </Text>
@@ -174,7 +174,7 @@ export function SizeChip({
     </HStack>
   );
   if (isLifted) return chip;
-  const spoken = spokenChip(label, tone, bytesLabel, percent);
+  const spoken = spokenChip(label, state, bytesLabel, percent);
   // A chip nothing can be done with (installed, in the library) is plain information: drawn as is, not dimmed.
   if (onPress === undefined && onLongPress === undefined) {
     return (
@@ -188,7 +188,7 @@ export function SizeChip({
       onPress={onPress}
       onLongPress={onLongPress ? (): void => onLongPress(anchor) : undefined}
       accessibilityLabel={spoken}
-      accessibilityState={{ selected: tone === "selected" }}
+      accessibilityState={{ selected: state === "selected" }}
       testID={testID}
     >
       {chip}
@@ -201,7 +201,7 @@ export function SizeChip({
       accessible
       accessibilityRole="button"
       accessibilityLabel={spoken}
-      accessibilityState={{ selected: tone === "selected" }}
+      accessibilityState={{ selected: state === "selected" }}
       accessibilityActions={[{ name: "activate" }, ...actions.map((item, index) => ({ name: `menu-${index}`, label: item.label }))]}
       onAccessibilityAction={(event): void => {
         const name = event.nativeEvent.actionName;

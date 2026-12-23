@@ -5,7 +5,7 @@
 // design: 30-model.html#Model · remove · confirm
 // design: 30-model.html#Model · cancel download confirm
 
-import React from "react";
+import React, { useRef } from "react";
 import { ConfirmDialog } from "@/components/patterns/ConfirmDialog";
 import { deviceNoun } from "@/lib/device/idiom";
 import type { PickerDialog } from "@/modules/models/lib/modelPicker";
@@ -19,18 +19,33 @@ interface PickerDialogsProps {
   onDismiss: () => void;
 }
 
+type DialogOf<K extends PickerDialog["kind"]> = Extract<PickerDialog, { kind: K }>;
+
 export function PickerDialogs({ dialog, onConfirm, onDismiss }: PickerDialogsProps): React.ReactElement {
   const shortName = (model: string): string => {
     const { family, tag } = splitModelName(model);
     return tag ? `${family}:${tag}` : family;
   };
-  if (dialog?.kind === "remove") {
-    return (
+  // Each alert stays mounted and keeps its last words, so closing it fades them out instead of blanking at once.
+  const removeRef = useRef<DialogOf<"remove"> | null>(null);
+  const cancelRef = useRef<DialogOf<"cancel"> | null>(null);
+  const downloadRef = useRef<DialogOf<"download"> | null>(null);
+  if (dialog?.kind === "remove") removeRef.current = dialog;
+  if (dialog?.kind === "cancel") cancelRef.current = dialog;
+  if (dialog?.kind === "download") downloadRef.current = dialog;
+  const removeModels = removeRef.current?.models ?? [];
+  const cancelling = cancelRef.current;
+  const downloading = downloadRef.current;
+  const installed = downloading?.isCompacted
+    ? `, about ${formatModelBytes(installedSizeEstimate(downloading.entry.bytes, true))} once installed`
+    : "";
+  return (
+    <>
       <ConfirmDialog
-        isOpen
-        title={`Remove ${dialog.models.map((m) => shortName(m.name)).join(" and ")}?`}
-        message={`Frees ${formatModelBytes(dialog.models.reduce((sum, m) => sum + (m.bytes ?? 0), 0))} on this ${deviceNoun()}. You can download ${
-          dialog.models.length > 1 ? "them" : "it"
+        isOpen={dialog?.kind === "remove"}
+        title={`Remove ${removeModels.map((m) => shortName(m.name)).join(" and ")}?`}
+        message={`Frees ${formatModelBytes(removeModels.reduce((sum, m) => sum + (m.bytes ?? 0), 0))} on this ${deviceNoun()}. You can download ${
+          removeModels.length > 1 ? "them" : "it"
         } again at any time.`}
         confirmLabel="Remove"
         tone="destructive"
@@ -38,14 +53,10 @@ export function PickerDialogs({ dialog, onConfirm, onDismiss }: PickerDialogsPro
         onCancel={onDismiss}
         testID="model-remove-confirm"
       />
-    );
-  }
-  if (dialog?.kind === "cancel") {
-    return (
       <ConfirmDialog
-        isOpen
-        title={`Delete the ${formatModelBytes(dialog.completedBytes)} downloaded so far?`}
-        message={`${shortName(dialog.model)} stops downloading. You can download it again at any time.`}
+        isOpen={dialog?.kind === "cancel"}
+        title={`Delete the ${formatModelBytes(cancelling?.completedBytes ?? 0)} downloaded so far?`}
+        message={`${shortName(cancelling?.model ?? "")} stops downloading. You can download it again at any time.`}
         confirmLabel="Delete"
         cancelLabel="Keep Downloading"
         tone="destructive"
@@ -55,23 +66,15 @@ export function PickerDialogs({ dialog, onConfirm, onDismiss }: PickerDialogsPro
         onCancel={onDismiss}
         testID="model-cancel-download-confirm"
       />
-    );
-  }
-  if (dialog?.kind === "download") {
-    const installed = dialog.isCompacted
-      ? `, about ${formatModelBytes(installedSizeEstimate(dialog.entry.bytes, true))} once installed`
-      : "";
-    return (
       <ConfirmDialog
-        isOpen
-        title={`Download ${shortName(dialog.entry.model)}?`}
-        message={`${formatModelBytes(dialog.entry.bytes)} download${installed}. Wi‑Fi is recommended.`}
+        isOpen={dialog?.kind === "download"}
+        title={`Download ${shortName(downloading?.entry.model ?? "")}?`}
+        message={`${formatModelBytes(downloading?.entry.bytes ?? 0)} download${installed}. Wi‑Fi is recommended.`}
         confirmLabel="Download"
         onConfirm={onConfirm}
         onCancel={onDismiss}
         testID="model-download-confirm"
       />
-    );
-  }
-  return <></>;
+    </>
+  );
 }

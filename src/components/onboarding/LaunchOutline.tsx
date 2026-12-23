@@ -26,7 +26,9 @@ export function LaunchOutline({
 }: LaunchOutlineProps): React.ReactElement {
   const colors = useResolvedThemeColors();
   const mode = useResolvedTheme();
-  const { insets } = useDevice();
+  const { regions, window } = useDevice();
+  // The same regions ChatScreen places Home by, so the outline hands off to Home without a jump.
+  const composerBottom = window.height - (regions.composer.y + regions.composer.height);
   // The header outline is the resting glass orb with no blur (nothing scrolls under it yet); this paints before
   // ThemeProvider, so GlassOrb itself cannot.
   const shape = glassRestingStyle(mode);
@@ -41,7 +43,7 @@ export function LaunchOutline({
       <View
         className="absolute flex-row items-center justify-between"
         style={{
-          top: insets.top,
+          top: regions.reading.y + HEADER.topGap,
           left: HEADER.sidePad,
           right: HEADER.sidePad,
         }}
@@ -89,7 +91,7 @@ export function LaunchOutline({
           {
             left: CARD.sidePad,
             right: CARD.sidePad,
-            bottom: insets.bottom + OUTLINE.cardBottomGap,
+            bottom: composerBottom + OUTLINE.cardBottomGap,
             height: OUTLINE.cardHeight,
             borderRadius: CARD.radius,
           },

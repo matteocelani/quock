@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/chat/EmptyState";
 import { ComposerView } from "@/components/chat/ComposerView";
 import { LaunchOutline } from "@/components/onboarding/LaunchOutline";
 import { FloatingHeaderView } from "@/components/layout/FloatingHeader";
+import { cloudList } from "@/components/dev/previews/model";
 import { ModelPickerView } from "@/components/models/ModelPickerView";
 import { ConsentScreen, type ConsentScreenProps } from "@/components/onboarding/ConsentScreen";
 import { WelcomeScreen } from "@/components/onboarding/WelcomeScreen";
@@ -16,8 +17,6 @@ import { Spinner } from "@/components/ui/Spinner";
 import { componentLayout, iconSize } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { SIGN_IN_FAILED_DEFAULT } from "@/modules/auth/lib/signInError";
-import { mergeCloudModels, type CloudModel } from "@/modules/models/api/models";
-import { buildCloudList } from "@/modules/models/lib/cloudList";
 import { homeHeroRoom } from "@/modules/chat/lib/homeHeroRoom";
 
 const noop = (): void => undefined;
@@ -52,63 +51,8 @@ function Checking(): React.ReactElement {
   );
 }
 
-// The cloud list of Model · first run: the /api/tags names (vision flag) behind the model sheet's Cloud 24.
-const TAGS: readonly (readonly [string, boolean])[] = [
-  ["deepseek-v4.1-flash:1017", true],
-  ["glm-5.2", false],
-  ["gemma4:31b", true],
-  ["nemotron-3-super", false],
-  ["beam", false],
-  ["kimi-k2.7-code", true],
-  ["inkling-2-small", true],
-  ["glm-5.3-flash", true],
-  ["minimax-m3.1-flash", true],
-  ["mimo-v2.6-flash", true],
-  ["kimi-k2.6", true],
-  ["kimi-k3.1-pro", true],
-  ["minimax-m3", true],
-  ["gpt-oss:120b", false],
-  ["muse-spark-open", true],
-  ["nemotron-3-ultra", false],
-  ["deepseek-v4.1-flash", true],
-  ["glm-5.3", false],
-  ["gpt-oss:20b", false],
-  ["mistral-large-4", true],
-  ["mimo-v2.6-pro", true],
-  ["kimi-k3", true],
-  ["hy4", true],
-  ["deepseek-v4-pro:0813", false],
-];
-const RECOMMENDED: CloudModel[] = [
-  "glm-5.3-flash",
-  "kimi-k3.1-pro",
-  "deepseek-v4.1-flash",
-].map((name) => ({
-  name: `${name}:cloud`,
-  requiredPlan: "pro",
-}));
-const CLOUD_LIST = buildCloudList({
-  models: mergeCloudModels(
-    RECOMMENDED,
-    TAGS.map(([name]) => name),
-  ),
-  details: new Map(
-    TAGS.map(([name, hasVision]) => [
-      name,
-      {
-        capabilities: [
-          "completion",
-          "tools",
-          "thinking",
-          ...(hasVision ? ["vision"] : []),
-        ],
-        contextLength: name === "minimax-m3.1-flash" ? 1_000_000 : null,
-      },
-    ]),
-  ),
-  filters: [],
-  query: "",
-});
+// The cloud list of Model · first run: the model sheet's own catalogue, unfiltered, nothing in use.
+const CLOUD_LIST = cloudList();
 
 // The model sheet as it first opens: nothing chosen yet, nothing downloaded, Cloud selected.
 function FirstRunPicker(): React.ReactElement {

@@ -48,7 +48,8 @@ export function sourcesFromToolResult(
   let parsed: unknown;
   try {
     parsed = JSON.parse(resultJson);
-  } catch {
+  } catch (err) {
+    console.warn("sourcesFromToolResult: unparseable tool result", err);
     return [];
   }
   if (toolName === "web_search" && Array.isArray(parsed)) {

@@ -1,5 +1,5 @@
-import { sheetGeometry } from "@/components/layout/sheetGeometry";
-import { sheetPrimitive } from "@/lib/design/tokens";
+import { pickerSnapPoint, sheetGeometry } from "@/components/layout/sheetGeometry";
+import { componentLayout, sheetPrimitive } from "@/lib/design/tokens";
 import { DEVICES } from "@/lib/device/devices";
 import { resolveLayout } from "@/lib/device/resolveLayout";
 
@@ -18,6 +18,13 @@ describe("sheetGeometry", () => {
     const { detents, offscreen } = sheetGeometry(regions.sheet, [TALLEST_SNAP]);
     expect(detents[0]).toBeCloseTo(756.01);
     expect(offscreen).toBe(874);
+  });
+
+  it("tops the picker out its gap below the region's top", () => {
+    const { regions } = resolveLayout(DEVICES[0].input);
+    const { detents } = sheetGeometry(regions.sheet, [pickerSnapPoint(regions.sheet)]);
+    const gap = componentLayout.modelPicker.sheetTopGap + sheetPrimitive.insetMargin;
+    expect(detents[0]).toBeCloseTo(regions.sheet.height - gap);
   });
 
   it.each(DEVICES.map((device) => [device.name, device.input] as const))(

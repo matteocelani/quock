@@ -14,6 +14,7 @@ import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
 import { Stack } from "@/components/ui/Stack";
 import { componentLayout, sheetPrimitive } from "@/lib/design/tokens";
 import type { SpaceStep } from "@/lib/design/tokens/foundation";
+import { useDevice } from "@/lib/device/DeviceProvider";
 
 // The body has to travel this far before the top fade shows, so a list at rest keeps its first row crisp.
 const TOP_FADE_SCROLL = 4;
@@ -29,6 +30,8 @@ export interface SheetPageProps {
   contentStyle?: StyleProp<ViewStyle>;
   // Classes for the same body, such as `grow` for a state centred in the room left.
   contentClassName?: string;
+  // A centred state sits in the room above the home indicator: the body's bottom pads by the inset instead.
+  isBottomInsetPadded?: boolean;
   // The card's colour the body fades into at its edges; no fades when absent.
   fadeColor?: string;
   // Previews only: opens scrolled to the end, or this far.
@@ -42,10 +45,12 @@ export function SheetPage({
   gap,
   contentStyle,
   contentClassName,
+  isBottomInsetPadded = false,
   fadeColor,
   startsScrolled,
   testID,
 }: SheetPageProps): React.ReactElement {
+  const { insets } = useDevice();
   const insetX = componentLayout.listSection.insetX;
   const scrollRef = useRef<ScrollView>(null);
   const [isScrolled, setIsScrolled] = useState<boolean>(startsScrolled !== undefined);
@@ -64,7 +69,11 @@ export function SheetPage({
           onContentSizeChange={(): void => {
             if (startsScrolled === "end") scrollRef.current?.scrollToEnd({ animated: false });
           }}
-          contentContainerStyle={[{ paddingHorizontal: insetX }, contentStyle]}
+          contentContainerStyle={[
+            { paddingHorizontal: insetX },
+            contentStyle,
+            isBottomInsetPadded ? { paddingBottom: insets.bottom } : null,
+          ]}
           {...(contentClassName !== undefined ? { contentContainerClassName: contentClassName } : {})}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"

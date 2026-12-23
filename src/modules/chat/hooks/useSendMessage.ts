@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import type { WireChatMessage } from "@/modules/chat/api/chat";
-import type { UiAttachment } from "@/modules/chat/types";
+import type { FailedSendRestore, UiAttachment } from "@/modules/chat/types";
 import { useApi } from "@/lib/contexts/ApiContext";
 import { useDb } from "@/lib/contexts/DbContext";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
@@ -49,7 +49,7 @@ import {
 import { serializePdfText } from "@/modules/chat/lib/attachmentText";
 import { ocrPages } from "@/modules/chat/lib/pdfOcr";
 import { materializeImageAttachment } from "@/modules/chat/lib/imageUpload";
-import { useAutoTitleChat } from "@/modules/chat/hooks/useAutoTitleChat";
+import { useUpdateChatAutoTitle } from "@/modules/chat/hooks/useUpdateChatAutoTitle";
 import {
   ATTACHMENT_MAX_TOTAL_BYTES,
   PDF_OCR_MAX_PAGES,
@@ -118,7 +118,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
   const queryClient = useQueryClient();
   const markReplyUnread = useUpdateReplyUnread();
   const toast = useToast();
-  const autoTitle = useAutoTitleChat();
+  const autoTitle = useUpdateChatAutoTitle();
   // Tracking the active controller keeps `abort` working even if the streaming map updates after capture.
   const controllerRef = React.useRef<AbortController | null>(null);
   // Auto-abort on unmount or chatId change so an in-flight stream cannot leak its reader. Reading `controllerRef.current` in the cleanup is intentional (we want the LATEST controller at unmount, not the one captured when the effect first mounted) — the linter cannot see the cross-file mutation in `runStream` now that the pipeline is a separate module.
@@ -218,7 +218,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       err: unknown,
       // A fresh send that fails before streaming passes it: the turn leaves the thread and its text goes back into
       // the composer, as the toast says. A rewrite of an existing turn keeps a failed reply to retry instead.
-      restore?: { userId: MessageId; text: string; attachments: readonly UiAttachment[] },
+      restore?: FailedSendRestore,
       failure?: ToastOptions,
     ): Promise<void> => {
       console.warn("useSendMessage: failed before the stream started:", err);

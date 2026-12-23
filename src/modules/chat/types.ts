@@ -36,3 +36,10 @@ export interface SearchHitTarget {
   messageId: MessageId;
   query: string;
 }
+
+// A fresh send that failed before streaming: what goes back into the composer.
+export interface FailedSendRestore {
+  userId: MessageId;
+  text: string;
+  attachments: readonly UiAttachment[];
+}

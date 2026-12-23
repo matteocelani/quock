@@ -18,7 +18,7 @@ import Animated, {
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { Presenter } from "@/components/layout/Presenter";
 import { usePresentation } from "@/components/layout/presentation";
-import { sheetGeometry } from "@/components/layout/sheetGeometry";
+import { pickerSnapPoint, sheetGeometry } from "@/components/layout/sheetGeometry";
 import { Backdrop } from "@/components/ui/Backdrop";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { useTheme } from "@/lib/theme/ThemeContext";
@@ -29,7 +29,8 @@ export interface SheetProps {
   isOpen: boolean;
   onClose: () => void;
   // Detents as a share of the display ("50%", 90): the sheet opens at the first and the grabber drags between them.
-  snapPoints: (string | number)[];
+  // A picker derives its own from its top gap.
+  snapPoints?: (string | number)[];
   children: React.ReactNode;
   /** Horizontal padding inside the scrollable content area. Default 0 so list rows go edge-to-edge. */
   contentPaddingHorizontal?: number;
@@ -82,7 +83,7 @@ const FLOATING_RADII = { borderRadius: sheetPrimitive.cornerRadiusTop } as const
 export function Sheet({
   isOpen,
   onClose,
-  snapPoints,
+  snapPoints = [],
   children,
   contentPaddingHorizontal = 0,
   overlays,
@@ -99,7 +100,7 @@ export function Sheet({
   const presentation = usePresentation(kind);
   const modal = presentation.style === "modal" ? presentation : null;
   // Each detent is a card height; a drag resizes the card between them, and past the lowest one it slides away.
-  const { detents, offscreen } = sheetGeometry(regions.sheet, snapPoints);
+  const { detents, offscreen } = sheetGeometry(regions.sheet, kind === "picker" ? [pickerSnapPoint(regions.sheet)] : snapPoints);
   // `translateY` is the rest offset (0=open, offscreen=closed); `dragY` is the live finger offset added during a pan.
   const translateY = useSharedValue<number>(offscreen);
   // Reduce Motion: the card fades in place instead of sliding (70-system behaviour spec), as a centred modal always does.
@@ -107,7 +108,7 @@ export function Sheet({
   const cardOpacity = useSharedValue<number>(1);
   const dragY = useSharedValue<number>(0);
   // Keep the Modal mounted through the slide-down so children don't flicker out before the animation ends.
-  const [mounted, setMounted] = React.useState(isOpen);
+  const [isMounted, setIsMounted] = React.useState<boolean>(isOpen);
   const tallest = Math.max(...detents);
   const lowest = Math.min(...detents);
   const cardHeight = useSharedValue<number>(detents[0]);
@@ -115,7 +116,7 @@ export function Sheet({
   const startHeight = useSharedValue<number>(0);
   // JS bridge for the worklet — Reanimated callbacks can't call React setters directly.
   const setMountedFromWorklet = useCallback((next: boolean): void => {
-    setMounted(next);
+    setIsMounted(next);
   }, []);
   const isPrevOpenRef = React.useRef<boolean>(isOpen);
   useEffect(() => {
@@ -124,7 +125,7 @@ export function Sheet({
     if (isPrevOpenRef.current && !isOpen) Keyboard.dismiss();
     isPrevOpenRef.current = isOpen;
     if (isOpen) {
-      setMounted(true);
+      setIsMounted(true);
       // Reset live drag so the open animation always starts from the true offscreen position, at the first detent.
       dragY.value = 0;
       cardHeight.value = detents[0];
@@ -226,7 +227,7 @@ export function Sheet({
           bottom: isFloating ? Math.max(keyboardHeight, insets.bottom) + sheetPrimitive.insetMargin : sheetPrimitive.insetMargin,
         };
   return (
-    <Presenter isOpen={mounted} onRequestClose={onClose} hasToasts testID={testID}>
+    <Presenter isOpen={isMounted} onRequestClose={onClose} hasToasts testID={testID}>
       <Backdrop isOpen={isOpen} onPress={onClose} accessibilityLabel="Dismiss sheet">
         {/* Faint blur turns the dimmed background into bokeh rather than a flat wash. iOS only — Android's BlurView fallback is too uneven. */}
         {Platform.OS === "ios" && isScrimBlurred ? (

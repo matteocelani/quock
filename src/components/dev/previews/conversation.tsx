@@ -19,6 +19,7 @@ import {
 } from "@/components/dev/previews/chatSeed";
 import { SelectionActionsProvider } from "@/components/chat/SelectionActionsContext";
 import { ChatHeader } from "@/components/chat/ChatHeader";
+import { MS_PER_SECOND } from "@/lib/constants/magic-numbers";
 import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import type {
   DbMemoryChange,
@@ -35,6 +36,8 @@ import { COMPLETION_CAPABILITY, THINKING_CAPABILITY } from "@/modules/models/con
 
 // Room under the hand-laid rows so the last one scrolls clear of the composer drawn over them.
 const OPEN_THINKING_BOTTOM_PAD = 220;
+// When each named reasoning step began, so the open block can time them.
+const STEP_STARTS = [NOW, NOW + 2 * MS_PER_SECOND, NOW + 5 * MS_PER_SECOND];
 const noop = (): void => undefined;
 
 interface ChildrenProps {
@@ -148,9 +151,9 @@ function sourcesFrame(isSheetOpen: boolean): React.ReactElement {
     ],
   ]);
   const turns: TurnSpec[] = [
-    { role: "user", content: KYOTO_USER, sentWithWebSearch: true },
+    { role: "user", content: KYOTO_USER, hasSentWithWebSearch: true },
     { role: "assistant", content: KYOTO_ANSWER },
-    { role: "user", content: "Which of those is quietest early in the morning?", sentWithWebSearch: true },
+    { role: "user", content: "Which of those is quietest early in the morning?", hasSentWithWebSearch: true },
     {
       role: "assistant",
       content:
@@ -187,9 +190,9 @@ function errorFrame(
       model={model}
       extras={map}
       turns={[
-        { role: "user", content: previous.user, sentWithWebSearch: isSearch },
+        { role: "user", content: previous.user, hasSentWithWebSearch: isSearch },
         { role: "assistant", content: previous.reply, model },
-        { role: "user", content: userText, sentWithWebSearch: isSearch },
+        { role: "user", content: userText, hasSentWithWebSearch: isSearch },
         { role: "assistant", content: "", status: "error", errorCode: code, model },
       ]}
     />
@@ -223,7 +226,7 @@ export const previews: Record<string, () => React.ReactElement> = {
       name="complete"
       isThinkingOn
       turns={[
-        { role: "user", content: BAT_USER, sentWithWebSearch: true, sentWithThink: true },
+        { role: "user", content: BAT_USER, hasSentWithWebSearch: true, hasSentWithThink: true },
         { role: "assistant", content: BAT_ANSWER, thinking: "Let x be the ball.", thinkingSeconds: 8 },
       ]}
     />
@@ -240,11 +243,11 @@ export const previews: Record<string, () => React.ReactElement> = {
         ])
       }
       turns={[
-        { role: "user", content: "Keep your answers short from now on. I read them on the train.", sentWithWebSearch: true },
+        { role: "user", content: "Keep your answers short from now on. I read them on the train.", hasSentWithWebSearch: true },
         { role: "assistant", content: "Got it. Short answers from here on." },
-        { role: "user", content: "Also, I’m not vegetarian anymore. I eat fish now.", sentWithWebSearch: true },
+        { role: "user", content: "Also, I’m not vegetarian anymore. I eat fish now.", hasSentWithWebSearch: true },
         { role: "assistant", content: "Noted. I’ll include fish when you ask for recipes." },
-        { role: "user", content: "Dinner idea for tonight?", sentWithWebSearch: true },
+        { role: "user", content: "Dinner idea for tonight?", hasSentWithWebSearch: true },
         { role: "assistant", content: "**Miso-glazed salmon** with rice and greens. About 20 minutes." },
       ]}
     />
@@ -256,11 +259,11 @@ export const previews: Record<string, () => React.ReactElement> = {
       isThinkingOn
       extras={
         new Map<MessageId, MessageExtras>([
-          [asMessageId(2), extrasOf({ stepStarts: [NOW, NOW + 2000, NOW + 5000] })],
+          [asMessageId(2), extrasOf({ stepStarts: STEP_STARTS })],
         ])
       }
       turns={[
-        { role: "user", content: "Is 1,001 a prime number?", sentWithWebSearch: true, sentWithThink: true },
+        { role: "user", content: "Is 1,001 a prime number?", hasSentWithWebSearch: true, hasSentWithThink: true },
         {
           role: "assistant",
           thinking: PRIME_STEPS,
@@ -279,7 +282,7 @@ export const previews: Record<string, () => React.ReactElement> = {
       openStep={null}
       isThinkingOn
       turns={[
-        { role: "user", content: "Should I bring a jacket to Lisbon in late October?", sentWithThink: true },
+        { role: "user", content: "Should I bring a jacket to Lisbon in late October?", hasSentWithThink: true },
         {
           role: "assistant",
           model: "qwen3.5:4b-mlx",
@@ -299,11 +302,11 @@ export const previews: Record<string, () => React.ReactElement> = {
       isThinkingOn
       extras={
         new Map<MessageId, MessageExtras>([
-          [asMessageId(2), extrasOf({ stepStarts: [NOW, NOW + 2000, NOW + 5000] })],
+          [asMessageId(2), extrasOf({ stepStarts: STEP_STARTS })],
         ])
       }
       turns={[
-        { role: "user", content: "How many weekdays are there between March 3 and April 18, 2027?", sentWithWebSearch: true, sentWithThink: true },
+        { role: "user", content: "How many weekdays are there between March 3 and April 18, 2027?", hasSentWithWebSearch: true, hasSentWithThink: true },
         {
           role: "assistant",
           status: "streaming",
@@ -321,13 +324,13 @@ export const previews: Record<string, () => React.ReactElement> = {
       isThinkingOn
       extras={new Map<MessageId, MessageExtras>([[asMessageId(2), extrasOf({ sources: KYOTO_SOURCES })]])}
       turns={[
-        { role: "user", content: KYOTO_USER, sentWithWebSearch: true },
+        { role: "user", content: KYOTO_USER, hasSentWithWebSearch: true },
         {
           role: "assistant",
           content:
             "Usually **late March to early April**. This year's forecast puts full bloom between March 28 and April 6.\n\nShady spots like the Philosopher's Path and Maruyama Park tend to peak a few days later than the city center, so they're a good bet if you arrive late.",
         },
-        { role: "user", content: "Plan a 3-day trip to Kyoto in early April on a moderate budget.", sentWithWebSearch: true, sentWithThink: true },
+        { role: "user", content: "Plan a 3-day trip to Kyoto in early April on a moderate budget.", hasSentWithWebSearch: true, hasSentWithThink: true },
         { role: "assistant", content: "", status: "pending" },
       ]}
     />
@@ -338,7 +341,7 @@ export const previews: Record<string, () => React.ReactElement> = {
       live={{ isStreaming: true, tool: { name: "web_search", query: "Philosopher's Path hours" } }}
       isThinkingOn
       turns={[
-        { role: "user", content: "Plan a 3-day trip to Kyoto in early April on a moderate budget.", sentWithWebSearch: true, sentWithThink: true },
+        { role: "user", content: "Plan a 3-day trip to Kyoto in early April on a moderate budget.", hasSentWithWebSearch: true, hasSentWithThink: true },
         {
           role: "assistant",
           status: "streaming",
@@ -355,7 +358,7 @@ export const previews: Record<string, () => React.ReactElement> = {
       name="opening"
       live={{ isStreaming: true, tool: { name: "web_fetch", query: "https://en.wikipedia.org/wiki/Yellow_jersey" } }}
       turns={[
-        { role: "user", content: "Why is the leader of the Tour de France in yellow?", sentWithWebSearch: true },
+        { role: "user", content: "Why is the leader of the Tour de France in yellow?", hasSentWithWebSearch: true },
         {
           role: "assistant",
           status: "streaming",
@@ -385,13 +388,13 @@ export const previews: Record<string, () => React.ReactElement> = {
     <Seeded
       name="interrupted"
       turns={[
-        { role: "user", content: "Give me three words for the smell after rain", sentWithWebSearch: true },
+        { role: "user", content: "Give me three words for the smell after rain", hasSentWithWebSearch: true },
         {
           role: "assistant",
           content:
             "**Petrichor** is the one you're after. Close cousins: *earthy*, *mineral* and *green*.",
         },
-        { role: "user", content: "Now describe autumn rain in a few lines", sentWithWebSearch: true },
+        { role: "user", content: "Now describe autumn rain in a few lines", hasSentWithWebSearch: true },
         {
           role: "assistant",
           status: "interrupted",
@@ -406,13 +409,13 @@ export const previews: Record<string, () => React.ReactElement> = {
       name="interrupted-retry"
       isThinkingOn
       turns={[
-        { role: "user", content: "What’s the fastest way to get from Rome to Florence?", sentWithWebSearch: true },
+        { role: "user", content: "What’s the fastest way to get from Rome to Florence?", hasSentWithWebSearch: true },
         {
           role: "assistant",
           content:
             "The **Frecciarossa** high-speed train: about **1h 35m** from Roma Termini to Firenze Santa Maria Novella, with trains every 15 to 30 minutes.",
         },
-        { role: "user", content: "And how much does it cost if I book a week ahead?", sentWithWebSearch: true, sentWithThink: true },
+        { role: "user", content: "And how much does it cost if I book a week ahead?", hasSentWithWebSearch: true, hasSentWithThink: true },
         { role: "assistant", status: "interrupted", content: "", thinking: "Fares vary by day.", thinkingSeconds: 3 },
       ]}
     />
@@ -494,7 +497,7 @@ export const previews: Record<string, () => React.ReactElement> = {
       model={null}
       draft="And in September?"
       turns={[
-        { role: "user", content: "Is it worth visiting the Dolomites in June?", sentWithWebSearch: true },
+        { role: "user", content: "Is it worth visiting the Dolomites in June?", hasSentWithWebSearch: true },
         {
           role: "assistant",
           model: "glm-5.3",

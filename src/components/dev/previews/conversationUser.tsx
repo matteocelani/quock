@@ -7,7 +7,7 @@ import { View } from "react-native";
 import { ChatHeader } from "@/components/chat/ChatHeader";
 import { ChatHome } from "@/components/chat/ChatHome";
 import { LaterTurnsSheet } from "@/components/chat/LaterTurnsSheet";
-import { pin } from "@/components/dev/previews/chatSeed";
+import { chatOf, messageOf, pin, type TurnSpec } from "@/components/dev/previews/chatSeed";
 import { WithArt } from "@/components/dev/previews/home-art";
 import { MS_PER_SECOND } from "@/lib/constants/magic-numbers";
 import type { DbAttachment, DbChat, DbMessage } from "@/lib/db/types";
@@ -20,32 +20,9 @@ import type { CloudModel } from "@/modules/models/api/models";
 
 const noop = (): void => undefined;
 
-const CHAT = asChatId("preview-chat");
 const MODEL = "glm-5.3";
-const SEED_NOW = 1_800_000_000_000;
 const MESSAGE_AGE_MS = 10 * 60 * MS_PER_SECOND;
 const OVERLAY_DELAY_MS = 1200;
-const message = (id: number, content: string, over: Partial<DbMessage> = {}): DbMessage => ({
-  id: asMessageId(id),
-  chatId: CHAT,
-  role: "user",
-  content,
-  thinking: null,
-  model: null,
-  createdAt: Date.now() - MESSAGE_AGE_MS,
-  updatedAt: Date.now() - MESSAGE_AGE_MS,
-  thinkingTimeStart: null,
-  thinkingTimeEnd: null,
-  status: "complete",
-  errorCode: null,
-  webSearchFailed: false,
-  sentWithThink: false,
-  sentWithWebSearch: false,
-  hasReadWeb: false,
-  versionIndex: 0,
-  versionCount: 1,
-  ...over,
-});
 const dbFile = (id: number, messageId: MessageId, filename: string, mimeType: string, sizeBytes: number, uri: string | null, textContent: string | null): DbAttachment => ({
   id: asAttachmentId(id),
   messageId,
@@ -59,12 +36,7 @@ const dbFile = (id: number, messageId: MessageId, filename: string, mimeType: st
   isTextTrimmed: false,
 });
 
-interface SeedTurn {
-  role: "user" | "assistant";
-  content: string;
-  thinkingSeconds?: number;
-  sentWithWebSearch?: boolean;
-  sentWithThink?: boolean;
+interface SeedTurn extends TurnSpec {
   webSearchFailed?: boolean;
 }
 
@@ -79,20 +51,16 @@ interface SeededChatProps {
 }
 
 function seedRow(chatId: ChatId, id: number, turn: SeedTurn): DbMessage {
-  const isUser = turn.role === "user";
-  const thinkingStart = turn.thinkingSeconds !== undefined ? SEED_NOW : null;
+  const sentAt = Date.now() - MESSAGE_AGE_MS;
   return {
-    ...message(id, turn.content),
-    chatId,
-    role: turn.role,
-    model: isUser ? null : MODEL,
-    thinking: turn.thinkingSeconds !== undefined ? "Reading the request." : null,
-    thinkingTimeStart: thinkingStart,
-    thinkingTimeEnd: thinkingStart === null ? null : thinkingStart + (turn.thinkingSeconds ?? 0) * MS_PER_SECOND,
-    sentWithWebSearch: turn.sentWithWebSearch ?? false,
-    // The frames draw a search that ran, so the user row carries the mark the app reads for one.
-    hasReadWeb: turn.sentWithWebSearch ?? false,
-    sentWithThink: turn.sentWithThink ?? false,
+    ...messageOf(chatId, id, {
+      ...turn,
+      model: MODEL,
+      ...(turn.thinkingSeconds !== undefined ? { thinking: "Reading the request." } : {}),
+    }),
+    // Sent minutes ago, so the user rows skip the just-sent entrance.
+    createdAt: sentAt,
+    updatedAt: sentAt,
     webSearchFailed: turn.webSearchFailed ?? false,
   };
 }
@@ -101,18 +69,7 @@ function SeededChat({ name, turns, isThinkingOn = false, attachments, edit, over
   const queryClient = useQueryClient();
   const chatId = asChatId(`preview-home-${name}`);
   useState(() => {
-    const chat: DbChat = {
-      id: chatId,
-      title: "Preview",
-      createdAt: SEED_NOW,
-      updatedAt: SEED_NOW,
-      syncedAt: null,
-      model: MODEL,
-      thinkEnabled: isThinkingOn,
-      webSearchEnabled: true,
-      parentChatId: null,
-      parentMessageId: null,
-    };
+    const chat: DbChat = { ...chatOf(chatId, MODEL), thinkEnabled: isThinkingOn };
     const data: UseChatData = {
       chat,
       messages: turns.map((turn, i) => seedRow(chatId, i + 1, turn)),
@@ -157,9 +114,9 @@ const RECEIPTS_ANSWER =
 const TIGHTER_ANSWER =
   "Here's a tighter version that gets to your point in three sentences:\n\n> Hi, I'm Alex. I've spent six years shipping mobile apps, from a Lisbon agency to leading a team at a health startup. Here's what took me far too long to learn: to ship fast, slow down at the start.\n\nI cut the thank-you and the team size: both are true, but they delay the hook.";
 const PEAK_TURNS: readonly SeedTurn[] = [
-  { role: "user", content: "Which countries does the Caucasus range cross?", sentWithWebSearch: true },
+  { role: "user", content: "Which countries does the Caucasus range cross?", hasSentWithWebSearch: true },
   { role: "assistant", content: "Russia, Georgia, Azerbaijan and Armenia, with the southern foothills reaching into Turkey and Iran." },
-  { role: "user", content: "What’s the highest Alpine peak?", sentWithWebSearch: true },
+  { role: "user", content: "What’s the highest Alpine peak?", hasSentWithWebSearch: true },
   {
     role: "assistant",
     content: "**Mount Elbrus** in the Caucasus, at 5,642 m. If you only count the Alps, it’s **Mont Blanc** at about 4,806 m.",
@@ -175,7 +132,7 @@ export const previews: Record<string, () => React.ReactElement> = {
           name="attachments-sent"
           isThinkingOn
           turns={[
-            { role: "user", content: "Are both receipts in these invoices?", sentWithWebSearch: true, sentWithThink: true },
+            { role: "user", content: "Are both receipts in these invoices?", hasSentWithWebSearch: true, hasSentWithThink: true },
             { role: "assistant", content: RECEIPTS_ANSWER, thinkingSeconds: 5 },
           ]}
           attachments={(): ReadonlyMap<MessageId, DbAttachment[]> =>
@@ -199,7 +156,7 @@ export const previews: Record<string, () => React.ReactElement> = {
       name="long-message"
       isThinkingOn
       turns={[
-        { role: "user", content: LONG_TEXT, sentWithWebSearch: true, sentWithThink: true },
+        { role: "user", content: LONG_TEXT, hasSentWithWebSearch: true, hasSentWithThink: true },
         { role: "assistant", content: TIGHTER_ANSWER, thinkingSeconds: 9 },
       ]}
     />

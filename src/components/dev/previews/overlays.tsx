@@ -10,10 +10,11 @@ import React, { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ChatActionsMenu } from "@/components/chat/ChatActionsMenu";
 import { ChatHome } from "@/components/chat/ChatHome";
+import { chatOf, extrasOf, messageOf, pin } from "@/components/dev/previews/chatSeed";
 import { usePreviewFlag } from "@/components/dev/usePreviewFlag";
 import { ChatHeader } from "@/components/chat/ChatHeader";
 import { Menu, MenuBar, type MenuSection } from "@/components/patterns/Menu";
-import type { DbAttachment, DbChat, DbMessage, DbMessageSource, MessageRole, MessageStatus } from "@/lib/db/types";
+import type { DbAttachment, DbMessage, DbMessageSource, MessageRole, MessageStatus } from "@/lib/db/types";
 import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useToast } from "@/lib/hooks/useToast";
@@ -26,7 +27,6 @@ import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import type { CloudModel } from "@/modules/models/api/models";
 
-const NOW = 1_800_000_000_000;
 const HOLD_MS = 86_400_000;
 const MODEL = "glm-5.3";
 const noop = (): void => undefined;
@@ -34,7 +34,7 @@ const noop = (): void => undefined;
 export interface Turn {
   role: MessageRole;
   content: string;
-  sentWithWebSearch?: boolean;
+  hasSentWithWebSearch?: boolean;
   status?: MessageStatus;
   sources?: readonly string[];
 }
@@ -50,53 +50,19 @@ const KYOTO_ANSWER =
   "Usually **late March to early April**. The [Japan Meteorological Agency](https://www.jma.go.jp) puts full bloom between March 28 and April 6 this year.\n\nShady spots like the Philosopher’s Path and Maruyama Park tend to peak a few days later than the city center.";
 
 const SCRAPER: readonly Turn[] = [
-  { role: "user", content: SCRAPER_USER, sentWithWebSearch: true },
+  { role: "user", content: SCRAPER_USER, hasSentWithWebSearch: true },
   { role: "assistant", content: SCRAPER_ANSWER },
 ];
 const KYOTO: readonly Turn[] = [
-  { role: "user", content: KYOTO_USER, sentWithWebSearch: true },
+  { role: "user", content: KYOTO_USER, hasSentWithWebSearch: true },
   { role: "assistant", content: KYOTO_ANSWER, sources: ["jma.go.jp", "japan-guide.com", "kyoto.travel", "sakura.weathermap.jp", "kyoto.jp"] },
 ];
 
 export const CLOUD: CloudModel[] = [{ name: MODEL, description: "Z.ai’s best model for coding", isRecommended: true }];
 
-function chatOf(id: ChatId): DbChat {
-  return {
-    id,
-    title: "Preview",
-    createdAt: NOW,
-    updatedAt: NOW,
-    syncedAt: null,
-    model: MODEL,
-    thinkEnabled: false,
-    webSearchEnabled: true,
-    parentChatId: null,
-    parentMessageId: null,
-  };
-}
-
-function messageOf(chatId: ChatId, id: number, turn: Turn): DbMessage {
-  const isUser = turn.role === "user";
-  return {
-    id: asMessageId(id),
-    chatId,
-    role: turn.role,
-    content: turn.content,
-    thinking: null,
-    model: isUser ? null : MODEL,
-    createdAt: NOW + id,
-    updatedAt: NOW + id,
-    thinkingTimeStart: null,
-    thinkingTimeEnd: null,
-    status: turn.status ?? "complete",
-    errorCode: null,
-    webSearchFailed: false,
-    sentWithThink: false,
-    sentWithWebSearch: turn.sentWithWebSearch ?? false,
-    hasReadWeb: (turn.sources?.length ?? 0) > 0,
-    versionIndex: 0,
-    versionCount: 1,
-  };
+// These frames mark a read only on the reply that cites sources, not on every search that was asked for.
+function turnMessageOf(chatId: ChatId, id: number, turn: Turn): DbMessage {
+  return { ...messageOf(chatId, id, { ...turn, model: MODEL }), hasReadWeb: (turn.sources?.length ?? 0) > 0 };
 }
 
 function pdfOf(messageId: MessageId): DbAttachment {
@@ -115,12 +81,12 @@ function pdfOf(messageId: MessageId): DbAttachment {
   };
 }
 
-function extrasOf(turns: readonly Turn[]): Map<MessageId, MessageExtras> {
+function extrasByMessage(turns: readonly Turn[]): Map<MessageId, MessageExtras> {
   const extras = new Map<MessageId, MessageExtras>();
   turns.forEach((turn, i) => {
     if (turn.sources === undefined) return;
     const sources: DbMessageSource[] = turn.sources.map((host) => ({ title: host, url: `https://${host}/` }));
-    extras.set(asMessageId(i + 1), { sources, memoryChanges: [], errorResetAt: null, stepStarts: [] });
+    extras.set(asMessageId(i + 1), extrasOf({ sources }));
   });
   return extras;
 }
@@ -155,16 +121,16 @@ export function ChatFrame({
   const chatId = asChatId(`overlays-${name}`);
   useState(() => {
     const data: UseChatData = {
-      chat: chatOf(chatId),
-      messages: turns.map((turn, i) => messageOf(chatId, i + 1, turn)),
+      chat: chatOf(chatId, MODEL),
+      messages: turns.map((turn, i) => turnMessageOf(chatId, i + 1, turn)),
       attachmentsByMessage: new Map(hasPdf ?[[asMessageId(1), [pdfOf(asMessageId(1))]]] : []),
     };
-    queryClient.setQueryData(queryKeys.chat(chatId), data);
-    queryClient.setQueryData(queryKeys.messageExtras(chatId), extrasOf(turns));
-    queryClient.setQueryData(queryKeys.cloudModels(), CLOUD);
-    queryClient.setQueryData(queryKeys.chatModel(chatId), MODEL);
-    queryClient.setQueryData(queryKeys.modelCapabilities(MODEL), ["completion", "tools"]);
-    queryClient.setQueryData(queryKeys.chatComposerModes(chatId), { thinkEnabled: false, webSearchEnabled: true });
+    pin(queryClient, queryKeys.chat(chatId), data);
+    pin(queryClient, queryKeys.messageExtras(chatId), extrasByMessage(turns));
+    pin(queryClient, queryKeys.cloudModels(), CLOUD);
+    pin(queryClient, queryKeys.chatModel(chatId), MODEL);
+    pin(queryClient, queryKeys.modelCapabilities(MODEL), ["completion", "tools"]);
+    pin(queryClient, queryKeys.chatComposerModes(chatId), { thinkEnabled: false, webSearchEnabled: true });
     return null;
   });
   const controller = useRef<AbortController>(new AbortController());
@@ -205,7 +171,7 @@ const TOAST_SEND_FAILED = sendFailedToast(noop);
 // Stand-ins for what iOS draws. Values are the frames' own (60-overlays.html, 70-system.html).
 const LIFT_SHADOW = "0 10px 30px rgba(0, 0, 0, 0.18)";
 // Over the header and composer, as the system draws it.
-const STAND_IN_LAYER = { ...StyleSheet.absoluteFillObject, zIndex: 60 };
+const STAND_IN_LAYER = { ...StyleSheet.absoluteFillObject, zIndex: 60 } as const;
 
 export function Scrim(): React.ReactElement {
   const colors = useThemeColors();
@@ -231,7 +197,7 @@ const SELECTION_PAGES = {
 // Where "GIL" lands in the reply on this simulator (SF Pro wraps the paragraph as iOS does); measured, not computed.
 // The frame keeps 53pt from the menu's top to the selected line's top.
 const EDIT_MENU_LIFT = 53;
-const GIL_BOX = { left: 145.5, top: 429, width: 24, height: 24 };
+const GIL_BOX = { left: 145.5, top: 429, width: 24, height: 24 } as const;
 
 interface SelectionStandInProps {
   page: keyof typeof SELECTION_PAGES;

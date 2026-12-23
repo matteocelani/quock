@@ -19,7 +19,7 @@ import Trash2 from "lucide-react-native/icons/trash-2";
 import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import WifiOff from "lucide-react-native/icons/wifi-off";
 import type { CloudModel } from "@/modules/models/api/models";
-import { ChipStatus, FamilyCard, SizeChip, StoppedNote, CHIP_INDENT, type ChipTone } from "@/components/models/FamilyCard";
+import { ChipStatus, FamilyCard, SizeChip, StoppedNote, CHIP_INDENT, type ChipState } from "@/components/models/FamilyCard";
 import type { ChipMenuItem, ChipMenuState } from "@/components/models/ChipMenu";
 import { useSheetMetrics } from "@/lib/design/sheetMetrics";
 import { HStack } from "@/components/ui/HStack";
@@ -46,7 +46,7 @@ export interface LocalActions {
   onCancelDownload: (model: string) => void;
   // Whether the platform can pause a download at all; Android's can only be cancelled.
   canPause: boolean;
-  openMenu: (anchor: ViewRef, config: Omit<ChipMenuState, "rect">) => void;
+  openMenu: (anchor: ViewRef, config: Omit<ChipMenuState, "anchor">) => void;
 }
 
 // Previews only: how long the swipe waits for the card's layout before it opens.
@@ -107,22 +107,22 @@ export function LocalFamilyCard(props: LocalFamilyCardProps): React.ReactElement
   const chipFor = (size: LocalSize): React.ReactElement => {
     const download = downloads.get(size.model);
     const stopped = download && (download.hasFailed || download.isPaused) ? describeStoppedDownload(size.model, download) : null;
-    let tone: ChipTone = "plain";
+    let state: ChipState = "plain";
     if (download) {
-      tone = !stopped ? "downloading" : stopped.kind === "storage" ? "storage" : stopped.kind === "damaged" ? "damaged" : "stopped";
-    } else if (size.model === activeName) tone = size.model === preparingName ? "preparing" : "selected";
-    else if (size.model === preparingName) tone = "preparing";
-    const bytesLabel = size.bytes > 0 && tone !== "storage" ? formatModelBytes(size.bytes) : undefined;
+      state = !stopped ? "downloading" : stopped.kind === "storage" ? "storage" : stopped.kind === "damaged" ? "damaged" : "stopped";
+    } else if (size.model === activeName) state = size.model === preparingName ? "preparing" : "selected";
+    else if (size.model === preparingName) state = "preparing";
+    const bytesLabel = size.bytes > 0 && state !== "storage" ? formatModelBytes(size.bytes) : undefined;
     const trailing =
-      tone === "storage" ? (
+      state === "storage" ? (
         <Icon icon={TriangleAlert} size={m.chipGlyph} color={colors.orange} stroke="heavy" />
-      ) : tone === "damaged" ? (
+      ) : state === "damaged" ? (
         <Icon icon={CircleX} size={m.chipGlyph} tone="destructive" stroke="heavy" />
       ) : undefined;
     const chipProps = {
       label: size.label,
-      tone,
-      ...(bytesLabel === undefined || download !== undefined && tone !== "damaged" ? {} : { bytesLabel }),
+      state,
+      ...(bytesLabel === undefined || download !== undefined && state !== "damaged" ? {} : { bytesLabel }),
       percent: download ? chipPercent(download) : 0,
       ...(trailing ? { trailing } : {}),
     };

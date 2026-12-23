@@ -28,7 +28,6 @@ import { TextField } from "@/components/ui/TextField";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { withAlpha } from "@/lib/design/color";
 import { boxShadow, componentLayout, opacity, zLayer } from "@/lib/design/tokens";
 import { COMPOSER_MAX_LINES, COMPOSER_MAX_LINES_LARGE } from "@/modules/chat/constants";
 import type { ComposerViewProps } from "@/components/chat/composerViewProps";
@@ -159,7 +158,7 @@ export function ComposerView({
             borderWidth,
             borderColor: isDropTarget ? colors.primary : colors.separator,
             boxShadow: isDropTarget
-              ? `0 0 0 ${CARD.dropRing}px ${withAlpha(colors.primary, opacity.dropHalo)}, ${boxShadow.composerCard}`
+              ? `${boxShadow.dropHalo(colors.primary, CARD.dropRing)}, ${boxShadow.composerCard}`
               : boxShadow.composerCard,
             paddingTop: padTop - inset,
             paddingRight: CARD.padRight - inset,
@@ -236,7 +235,8 @@ export function ComposerView({
               accessibilityLabel={isAttachOpen ? "Close attach panel" : "Attach"}
               testID="composer-attach"
             />
-            {/* Search shows only for a model that supports tools, and Thinking appears next to it once it is switched on; each is remembered per chat. */}
+            {/* Search shows for a model that supports tools, and while no model is chosen so its state is kept; Thinking
+                appears next to it once switched on; each is remembered per chat. */}
             {/* design: 10-home.html#Home · search off */}
             {/* design: 10-home.html#Home · local model */}
             {hasWebSearch ? (

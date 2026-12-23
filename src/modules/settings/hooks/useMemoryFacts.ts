@@ -7,6 +7,7 @@ import { useDb } from "@/lib/contexts/DbContext";
 import { useToast } from "@/lib/hooks/useToast";
 import {
   factChangeFailedToast,
+  factCopyFailedToast,
   factForgottenToast,
   factRefusedToast,
   factsLoadFailedToast,
@@ -62,11 +63,18 @@ export function useMemoryFacts(seed?: DbMemoryFact[]): UseMemoryFactsResult {
       isCurrent = false;
     };
   }, [memory, seed, toast]);
-  const copyFact = useCallback((fact: DbMemoryFact): void => {
-    Clipboard.setStringAsync(fact.content).catch((err: unknown) => {
-      console.warn("useMemoryFacts: copy failed", err);
-    });
-  }, []);
+  const copyFact = useCallback(
+    (fact: DbMemoryFact): void => {
+      const copy = (): void => {
+        Clipboard.setStringAsync(fact.content).catch((err: unknown) => {
+          console.warn("useMemoryFacts: copy failed", err);
+          toast(factCopyFailedToast(copy));
+        });
+      };
+      copy();
+    },
+    [toast],
+  );
   // Acts at once; Undo puts the fact back under its old id, so it returns to its place in the list.
   const forget = useCallback(
     (fact: DbMemoryFact): void => {

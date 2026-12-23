@@ -56,7 +56,8 @@ function RecipeGlassOrb({
 }: GlassOrbProps): React.ReactElement {
   const { resolved } = useTheme();
   const themeColors = useThemeColors();
-  const resolvedTint = tintColor ?? componentLayout.glassOrb.tint[resolved][variant];
+  const resolvedTint =
+    tintColor ?? componentLayout.glassOrb.tint[resolved][variant];
   const isIOS = isOnIOS();
   // iOS draws the glass ring + ambient lift via Fabric boxShadow on this unclipped wrapper (outset shadows escape the inner overflow-hidden). Android falls back to the solid recipe — dimezis blur + boxShadow insets misrender there, and elevation needs an opaque base + radius (a transparent view casts nothing).
   const glassRecipe =

@@ -178,7 +178,7 @@ export const previews: Record<string, () => React.ReactElement> = {
       threadOffset={EXCERPT_OFFSET}
       turns={[
         { role: "assistant", content: SCRAPER_ANSWER },
-        { role: "user", content: DEEP_DIVE, sentWithWebSearch: true },
+        { role: "user", content: DEEP_DIVE, hasSentWithWebSearch: true },
         { role: "assistant", content: "", status: "pending" },
       ]}
     />

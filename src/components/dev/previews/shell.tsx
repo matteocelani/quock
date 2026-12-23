@@ -6,12 +6,13 @@ import { ChatHistoryView } from "@/components/chat/ChatHistoryView";
 import { previews as conversationPreviews } from "@/components/dev/previews/conversation";
 import { previews as homePreviews } from "@/components/dev/previews/home";
 import { AppShell } from "@/components/layout/AppShell";
+import { MS_PER_SECOND, SECONDS_PER_MINUTE } from "@/lib/constants/magic-numbers";
 import type { ChatSummary } from "@/lib/db/types";
 import { useShellStoreApi } from "@/lib/stores/shell.store";
 import { asChatId, type ChatId } from "@/lib/types/ids";
+import { MS_PER_DAY } from "@/modules/chat/constants";
 
-const DAY = 24 * 60 * 60 * 1000;
-const MINUTE = 60 * 1000;
+const MINUTE = SECONDS_PER_MINUTE * MS_PER_SECOND;
 const NOW = Date.now();
 const OPEN = asChatId("preview-complete");
 
@@ -20,7 +21,7 @@ function chat(id: string, title: string, ageDays: number, isPinned = false): Cha
     id: asChatId(id),
     title,
     excerpt: title,
-    updatedAt: NOW - ageDays * DAY - MINUTE,
+    updatedAt: NOW - ageDays * MS_PER_DAY - MINUTE,
     sizeBytes: 0,
     isPinned,
     isUnread: false,

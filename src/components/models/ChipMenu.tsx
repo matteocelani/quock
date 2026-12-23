@@ -10,6 +10,8 @@ import { type LucideIcon } from "lucide-react-native";
 import { MenuLayer } from "@/components/layout/MenuLayer";
 import type { MenuAction } from "@/components/patterns/Menu";
 import { componentLayout } from "@/lib/design/tokens";
+import { anchorRelativeTo } from "@/lib/geometry/anchorRect";
+import type { AnchorRect } from "@/lib/types/geometry";
 
 type ViewRef = React.RefObject<React.ElementRef<typeof View> | null>;
 
@@ -18,7 +20,7 @@ export interface ChipMenuItem extends Pick<MenuAction, "label" | "onPress" | "to
 }
 
 export interface ChipMenuState {
-  rect: { x: number; y: number; width: number; height: number };
+  anchor: AnchorRect;
   title: string;
   items: readonly ChipMenuItem[];
   // The chip again, drawn lifted (a raised tile with a shadow), exactly where it was.
@@ -32,20 +34,20 @@ interface ChipMenuProps {
   originRef: ViewRef;
 }
 export function ChipMenu({ menu, onDismiss, originRef }: ChipMenuProps): React.ReactElement | null {
-  const rect = menu?.rect ?? { x: 0, y: 0, width: 0, height: 0 };
+  const anchor = menu?.anchor ?? { top: 0, bottom: 0, left: 0, width: 0 };
   const items = menu?.items ?? [];
   return (
     <>
       <View ref={originRef} collapsable={false} pointerEvents="none" className="absolute inset-0" />
       <MenuLayer
         isOpen={menu !== null}
-        anchor={{ top: rect.y, bottom: rect.y + rect.height, left: rect.x, width: rect.width }}
+        anchor={anchor}
         // MenuLayer keeps it off the trailing side.
-        edge={{ left: Math.max(componentLayout.menu.sideInset, rect.x) }}
+        edge={{ left: Math.max(componentLayout.menu.sideInset, anchor.left) }}
         backdrop="dimOverSheet"
         preview={
           menu === null ? undefined : (
-            <View style={{ position: "absolute", left: rect.x, top: rect.y }}>{menu.chip}</View>
+            <View style={{ position: "absolute", left: anchor.left, top: anchor.top }}>{menu.chip}</View>
           )
         }
         title={menu?.title}
@@ -63,7 +65,7 @@ export function ChipMenu({ menu, onDismiss, originRef }: ChipMenuProps): React.R
 // A chip that can open the menu: it measures itself where it is on the display when the long press lands.
 export interface UseChipMenuResult {
   menu: ChipMenuState | null;
-  open: (anchor: ViewRef, config: Omit<ChipMenuState, "rect">) => void;
+  open: (anchor: ViewRef, config: Omit<ChipMenuState, "anchor">) => void;
   close: () => void;
   originRef: ViewRef;
 }
@@ -76,7 +78,7 @@ export function useChipMenu(): UseChipMenuResult {
       const origin = originRef.current;
       if (!origin) return;
       origin.measureInWindow((originX, originY) => {
-        setMenu({ ...config, rect: { x: x - originX, y: y - originY, width, height } });
+        setMenu({ ...config, anchor: anchorRelativeTo({ x, y, width, height }, { x: originX, y: originY }) });
       });
     });
   }, [originRef]);

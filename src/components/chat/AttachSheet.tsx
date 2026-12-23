@@ -1,4 +1,5 @@
-// The panel that opens above the composer: Camera, Photos and Files, and the Thinking switch for models that reason.
+// The panel that opens above the composer: Camera, Photos and Files, and the Thinking switch (dimmed, with its reason,
+// for a model that cannot reason).
 
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";

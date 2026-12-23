@@ -15,7 +15,7 @@ import { PREVIEW_PROFILE } from "@/components/dev/previews/previewProfile";
 import { SizeChip } from "@/components/models/FamilyCard";
 import { SettingsRoot } from "@/components/settings/SettingsRoot";
 import { NetworkError } from "@/lib/api/errors";
-import { MS_PER_SECOND } from "@/lib/constants/magic-numbers";
+import { BYTES_PER_GB, MS_PER_SECOND } from "@/lib/constants/magic-numbers";
 import { componentLayout } from "@/lib/design/tokens";
 import { APPLE_INTELLIGENCE_LABEL, APPLE_INTELLIGENCE_MODEL, type AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
 import { useOverlayStoreApi } from "@/lib/stores/overlay.store";
@@ -30,7 +30,6 @@ import { buildCloudList, type CloudFilter } from "@/modules/models/lib/cloudList
 import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 
-const GB = 1024 ** 3;
 const SHEET_OPEN_DELAY_MS = 600;
 const DOWNLOAD_ELAPSED_S = 120;
 const DOWNLOAD_REMAINING_S = 170;
@@ -78,10 +77,9 @@ const DETAILS = new Map(
     },
   ]),
 );
-const cloudList = (filters: readonly CloudFilter[] = [], query = "", inUseName?: string): ReturnType<typeof buildCloudList> =>
+export const cloudList = (filters: readonly CloudFilter[] = [], query = "", inUseName?: string): ReturnType<typeof buildCloudList> =>
   buildCloudList({ models: CLOUD_MODELS, details: DETAILS, filters, query, inUseName });
 
-export const GB_BYTES = GB;
 export const QWEN_08 = "qwen3.5:0.8b-mlx-bf16";
 export const QWEN_2 = "qwen3.5:2b-mlx-bf16";
 export const GEMMA_E2B = "gemma4:e2b-mlx-bf16";
@@ -90,13 +88,13 @@ const GEMMA_E4B = "gemma4:e4b-mlx-bf16";
 export function local(name: string, bytes: number): CloudModel {
   return { name, isOnDevice: true, bytes };
 }
-export const QWENS = [local(QWEN_08, 0.7 * GB), local(QWEN_2, 1.6 * GB)];
+export const QWENS = [local(QWEN_08, 0.7 * BYTES_PER_GB), local(QWEN_2, 1.6 * BYTES_PER_GB)];
 
 // A pull 42% done at the design's pace: a little under three minutes left, so it reads "about 3 min".
 function runningDownload(): OnDeviceDownload {
   const now = Date.now();
-  const total = 10.2 * GB;
-  const completed = 4.3 * GB;
+  const total = 10.2 * BYTES_PER_GB;
+  const completed = 4.3 * BYTES_PER_GB;
   const perSecond = (total - completed) / DOWNLOAD_REMAINING_S;
   return { completed, total, hasFailed: false, isPaused: false, startedAt: now - DOWNLOAD_ELAPSED_S * MS_PER_SECOND, startCompleted: completed - perSecond * DOWNLOAD_ELAPSED_S };
 }
@@ -191,10 +189,10 @@ interface Options {
 }
 
 const LIBRARY_CATALOG: OnDeviceModelInfo[] = [
-  { model: QWEN_08, bytes: 1.6 * GB, capabilities: ["completion", "thinking"] },
-  { model: QWEN_2, bytes: 4 * GB, capabilities: ["completion", "thinking"] },
-  { model: GEMMA_E2B, bytes: 10.2 * GB, capabilities: ["completion"] },
-  { model: GEMMA_E4B, bytes: 15.9 * GB, capabilities: ["completion"] },
+  { model: QWEN_08, bytes: 1.6 * BYTES_PER_GB, capabilities: ["completion", "thinking"] },
+  { model: QWEN_2, bytes: 4 * BYTES_PER_GB, capabilities: ["completion", "thinking"] },
+  { model: GEMMA_E2B, bytes: 10.2 * BYTES_PER_GB, capabilities: ["completion"] },
+  { model: GEMMA_E4B, bytes: 15.9 * BYTES_PER_GB, capabilities: ["completion"] },
 ];
 
 export function screen(options: Options = {}): React.ReactElement {
@@ -241,7 +239,7 @@ export function screen(options: Options = {}): React.ReactElement {
               downloads,
               preparingName: options.preparingName ?? null,
               removedName: options.removedName ?? null,
-              freeBytes: options.freeBytes ?? 41.2 * GB,
+              freeBytes: options.freeBytes ?? 41.2 * BYTES_PER_GB,
               appleState: options.appleState ?? "available",
               actions: {
                 onUse: noop,
@@ -274,9 +272,9 @@ export function localScreen(options: Options = {}): React.ReactElement {
 }
 
 const SIZE_MENU: ChipMenuState = {
-  rect: { x: 82, y: 448, width: 96, height: 32 },
+  anchor: { top: 448, bottom: 480, left: 82, width: 96 },
   title: "qwen3.5:0.8b · 0.7 GB",
-  chip: <SizeChip isLifted label="0.8b" tone="plain" bytesLabel="0.7 GB" />,
+  chip: <SizeChip isLifted label="0.8b" state="plain" bytesLabel="0.7 GB" />,
   items: [
     { label: "Use", icon: CircleCheck, onPress: noop },
     { label: "Set as Default", icon: Star, onPress: noop },
@@ -284,9 +282,9 @@ const SIZE_MENU: ChipMenuState = {
   ],
 };
 const DOWNLOAD_MENU: ChipMenuState = {
-  rect: { x: 82, y: 565, width: 96, height: 32 },
+  anchor: { top: 565, bottom: 597, left: 82, width: 96 },
   title: "gemma4:e2b · 4.3 of 10.2 GB",
-  chip: <SizeChip isLifted label="e2b" tone="downloading" percent={42} />,
+  chip: <SizeChip isLifted label="e2b" state="downloading" percent={42} />,
   items: [
     { label: "Pause Download", icon: Pause, onPress: noop },
     { label: "Cancel Download…", icon: CircleX, tone: "destructive", onPress: noop },
@@ -294,13 +292,13 @@ const DOWNLOAD_MENU: ChipMenuState = {
 };
 
 // The remove frames show Gemma fully installed, so the card holds one model and swipes.
-const GEMMA_INSTALLED = [...QWENS, local(GEMMA_E2B, 3.9 * GB)];
+const GEMMA_INSTALLED = [...QWENS, local(GEMMA_E2B, 3.9 * BYTES_PER_GB)];
 
 export const previews: Record<string, () => React.ReactElement> = {
   "Model · cloud": () => screen(),
   "Model · cloud · scrolled": () => screen({ startsScrolled: 1231 }),
   "Model · cloud · searching": () =>
-    screen({ query: "gemma", installed: [local(GEMMA_E2B, 3.9 * GB)], downloads: [], shouldFocusSearch: true }),
+    screen({ query: "gemma", installed: [local(GEMMA_E2B, 3.9 * BYTES_PER_GB)], downloads: [], shouldFocusSearch: true }),
   "Model · cloud · filtered": () => screen({ filters: ["vision", "usage"] }),
   "Model · local": () => localScreen(),
   "Model · local · size menu": () => localScreen({ menu: SIZE_MENU }),
@@ -311,35 +309,35 @@ export const previews: Record<string, () => React.ReactElement> = {
   "Model · download confirm": () =>
     localScreen({
       page: "library",
-      dialog: { kind: "download", entry: { model: GEMMA_E4B, bytes: 15.9 * GB, capabilities: ["completion"] }, isCompacted: true },
+      dialog: { kind: "download", entry: { model: GEMMA_E4B, bytes: 15.9 * BYTES_PER_GB, capabilities: ["completion"] }, isCompacted: true },
     }),
   "Model · remove · swipe": () =>
-    localScreen({ installed: GEMMA_INSTALLED, downloads: [], openSwipeFor: "gemma4", freeBytes: 37.3 * GB }),
+    localScreen({ installed: GEMMA_INSTALLED, downloads: [], openSwipeFor: "gemma4", freeBytes: 37.3 * BYTES_PER_GB }),
   "Model · remove · confirm": () =>
     localScreen({
       installed: GEMMA_INSTALLED,
       downloads: [],
       openSwipeFor: "gemma4",
-      freeBytes: 37.3 * GB,
-      dialog: { kind: "remove", models: [local(GEMMA_E2B, 3.9 * GB)] },
+      freeBytes: 37.3 * BYTES_PER_GB,
+      dialog: { kind: "remove", models: [local(GEMMA_E2B, 3.9 * BYTES_PER_GB)] },
     }),
   "Model · cancel download confirm": () =>
-    localScreen({ dialog: { kind: "cancel", model: GEMMA_E2B, completedBytes: 4.3 * GB } }),
+    localScreen({ dialog: { kind: "cancel", model: GEMMA_E2B, completedBytes: 4.3 * BYTES_PER_GB } }),
   "Model · in use removed": () =>
     localScreen({
       activeName: undefined,
       behind: { model: null },
-      freeBytes: 38.9 * GB,
+      freeBytes: 38.9 * BYTES_PER_GB,
       removedName: QWEN_2,
-      installed: [local(QWEN_08, 0.7 * GB), local(GEMMA_E2B, 3.9 * GB)],
+      installed: [local(QWEN_08, 0.7 * BYTES_PER_GB), local(GEMMA_E2B, 3.9 * BYTES_PER_GB)],
       downloads: [],
     }),
   "Model · preparing": () =>
     localScreen({
       preparingName: QWEN_2,
-      installed: [...QWENS, local(GEMMA_E2B, 3.9 * GB)],
+      installed: [...QWENS, local(GEMMA_E2B, 3.9 * BYTES_PER_GB)],
       downloads: [],
-      freeBytes: 37.3 * GB,
+      freeBytes: 37.3 * BYTES_PER_GB,
     }),
   "Model · download stopped": () => localScreen({ downloads: [[GEMMA_E2B, stoppedDownload()]] }),
   "Model · loading": () => screen({ status: "loading", behind: { model: null } }),
@@ -348,13 +346,13 @@ export const previews: Record<string, () => React.ReactElement> = {
   "Model · default model": () => screen({ isDefaultMode: true, activeName: "glm-5.2", behind: "settings" }),
   "Model · not enough storage": () =>
     localScreen({
-      freeBytes: 1.1 * GB,
+      freeBytes: 1.1 * BYTES_PER_GB,
       downloads: [
         [
           GEMMA_E2B,
           stoppedDownload({
             completed: 0,
-            total: 4.2 * GB,
+            total: 4.2 * BYTES_PER_GB,
             errorMessage: "This model needs 4.2 GB of free storage and 1.1 GB is available.",
           }),
         ],
@@ -362,13 +360,13 @@ export const previews: Record<string, () => React.ReactElement> = {
     }),
   "Model · files damaged": () =>
     localScreen({
-      freeBytes: 37.3 * GB,
+      freeBytes: 37.3 * BYTES_PER_GB,
       downloads: [
         [
           GEMMA_E2B,
           stoppedDownload({
-            completed: 3.9 * GB,
-            total: 3.9 * GB,
+            completed: 3.9 * BYTES_PER_GB,
+            total: 3.9 * BYTES_PER_GB,
             errorMessage: "The files of gemma4:e2b are damaged. Remove the model and download it again.",
           }),
         ],

@@ -2,16 +2,17 @@
 // and 2b and Gemma e2b downloaded, 37.3 GB free.
 
 import React from "react";
-import { GB_BYTES, GEMMA_E2B, QWEN_2, QWENS, local, localScreen } from "@/components/dev/previews/model";
+import { GEMMA_E2B, QWEN_2, QWENS, local, localScreen } from "@/components/dev/previews/model";
+import { BYTES_PER_GB } from "@/lib/constants/magic-numbers";
 import { APPLE_INTELLIGENCE_MODEL, type AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
 
 function frame(appleState: AppleIntelligenceState, isSelected: boolean): React.ReactElement {
   return localScreen({
     appleState,
     activeName: isSelected ? APPLE_INTELLIGENCE_MODEL : QWEN_2,
-    installed: [...QWENS, local(GEMMA_E2B, 3.9 * GB_BYTES)],
+    installed: [...QWENS, local(GEMMA_E2B, 3.9 * BYTES_PER_GB)],
     downloads: [],
-    freeBytes: 37.3 * GB_BYTES,
+    freeBytes: 37.3 * BYTES_PER_GB,
   });
 }
 

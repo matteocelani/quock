@@ -50,6 +50,11 @@ interface BusyExceptions {
   isStreamAllowed?: boolean;
 }
 
+interface ExcerptAgain {
+  deepDive: (excerpt: string) => void;
+  webSearch: (excerpt: string) => void;
+}
+
 export interface UseConversationActionsArgs {
   chatId: ChatId;
   messages: readonly DbMessage[];
@@ -184,7 +189,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
     [abort, editAndResend, isBusy, isStreaming, stopEdit, toast],
   );
   // Try Again on a failed excerpt turn sends the same one; set once the callbacks exist.
-  const excerptAgainRef = useRef<{ deepDive: (excerpt: string) => void; webSearch: (excerpt: string) => void }>({
+  const excerptAgainRef = useRef<ExcerptAgain>({
     deepDive: () => undefined,
     webSearch: () => undefined,
   });

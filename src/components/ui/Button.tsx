@@ -108,21 +108,13 @@ export function Button({
   const handlePressIn = (): void => {
     if (!hasPressTint) return;
     setDidMountPress(true);
-    tintOpacity.value = withTiming(opacity.pressTintMax, {
-      duration: timingsNamed.press,
-      easing: springEasing,
-    });
+    tintOpacity.value = withTiming(opacity.pressTintMax, { duration: timingsNamed.press, easing: springEasing });
   };
   const handlePressOut = (): void => {
     if (!hasPressTint) return;
-    tintOpacity.value = withTiming(0, {
-      duration: baseAnimationDurationMs,
-      easing: springEasing,
-    });
+    tintOpacity.value = withTiming(0, { duration: baseAnimationDurationMs, easing: springEasing });
   };
-  const tintStyle = useAnimatedStyle(() => ({
-    opacity: tintOpacity.value,
-  }));
+  const tintStyle = useAnimatedStyle(() => ({ opacity: tintOpacity.value }));
   // A long label at accessibility sizes wraps; a full pill around several lines turns into a blob, so the corner
   // stops at half the AX floor (the frames keep a one-line label a full pill).
   const [isMultiLine, setIsMultiLine] = useState<boolean>(false);

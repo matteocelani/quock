@@ -146,7 +146,7 @@ export const OnDeviceLibrary = React.memo(function OnDeviceLibrary({
                       <SizeChip
                         key={s.model}
                         label={s.label}
-                        tone={isRunning ? "downloading" : download ? "stopped" : isInstalled ? "installed" : "offer"}
+                        state={isRunning ? "downloading" : download ? "stopped" : isInstalled ? "installed" : "offer"}
                         percent={download ? chipPercent(download) : 0}
                         {...(!isInstalled && !download ? { bytesLabel: formatModelBytes(s.bytes) } : {})}
                         trailing={
@@ -169,7 +169,7 @@ export const OnDeviceLibrary = React.memo(function OnDeviceLibrary({
                     );
                   })}
                   {/* TODO(redesign): the native catalogue drops these sizes, so they come without their size and can't be offered. */}
-                  {isFitsOnly ? null : hidden.map((tag) => <SizeChip key={tag} label={tag} tone="unfit" testID={`model-unfit-${tag}`} />)}
+                  {isFitsOnly ? null : hidden.map((tag) => <SizeChip key={tag} label={tag} state="unfit" testID={`model-unfit-${tag}`} />)}
                 </HStack>
                 {isFitsOnly && hidden.length > 0 ? <ChipStatus text={hiddenLine(hidden)} /> : null}
               </FamilyCard>

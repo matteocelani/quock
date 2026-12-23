@@ -1,7 +1,7 @@
 // Single- or multi-line input. Multi-line grows to `maxLines`, then RN's internal scroll kicks in.
 
 import clsx from "clsx";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useImperativeHandle, useRef, useState } from "react";
 import {
   StyleSheet,
   TextInput,
@@ -23,7 +23,14 @@ import { componentLayout, size, timingsNamed } from "@/lib/design/tokens";
 // Horizontal padding inside the single-line input box, matching the px-3 class on the multi-line baseClass so both modes feel identical.
 const SINGLE_LINE_PADDING_X = 12;
 
+export interface TextFieldHandle {
+  // A controlled value set to "" does not always reach the native field on Fabric iOS; clear() empties the field itself.
+  clear: () => void;
+  focus: () => void;
+}
+
 export interface TextFieldProps {
+  ref?: React.Ref<TextFieldHandle>;
   value: string;
   onChangeText: (v: string) => void;
   placeholder?: string;
@@ -44,7 +51,7 @@ export interface TextFieldProps {
   className?: string;
   /** Override the multi-line wrapper's classes (rounded-lg surface, border, padding). */
   containerClassName?: string;
-  /** Extra style on the field wrapper — for exact-pt geometry from tokens (e.g. the alert field). */
+  /** Extra style on the field wrapper — for exact-pt geometry from tokens. */
   containerStyle?: StyleProp<ViewStyle>;
   /** Style passed through to the underlying TextInput; lets callers tune typography. */
   inputStyle?: StyleProp<TextStyle>;
@@ -52,11 +59,15 @@ export interface TextFieldProps {
   accessibilityLabel?: string;
   /** Each increase focuses the multi-line input, e.g. when an edit drops its text into the composer. */
   focusSignal?: number;
-  /** Return sends instead of adding a line (multi-line only), as a chat composer does. */
+  /** Return sends instead of adding a line, as a chat composer does; on one line the key reads Done. */
   onSubmit?: () => void;
+  autoFocus?: boolean;
+  /** Single-line only: false drops the capsule, its focus ring and padding, for a caller that draws the surface. */
+  hasSurface?: boolean;
 }
 
 export function TextField({
+  ref,
   value,
   onChangeText,
   placeholder,
@@ -80,12 +91,22 @@ export function TextField({
   accessibilityLabel,
   focusSignal = 0,
   onSubmit,
+  autoFocus,
+  hasSurface = true,
 }: TextFieldProps): React.ReactElement {
   const colors = useThemeColors();
   const isEditable = !isDisabled;
-  const multilineRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInput>(null);
+  useImperativeHandle(
+    ref,
+    () => ({
+      clear: (): void => inputRef.current?.clear(),
+      focus: (): void => inputRef.current?.focus(),
+    }),
+    [],
+  );
   useEffect(() => {
-    if (focusSignal > 0) multilineRef.current?.focus();
+    if (focusSignal > 0) inputRef.current?.focus();
   }, [focusSignal]);
   const [isFocused, setIsFocused] = useState<boolean>(false);
   // 0..1 drives the hairline→primary border crossfade on focus.
@@ -115,6 +136,52 @@ export function TextField({
   const baseClass =
     "bg-card rounded-lg text-foreground font-sans text-body px-3";
   if (!isMultiline) {
+    const singleLineInput = (
+      <TextInput
+        ref={inputRef}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor={colors.labelTertiary}
+        {...(maxLength !== undefined ? { maxLength } : {})}
+        autoCapitalize={autoCapitalize}
+        autoComplete={autoComplete}
+        keyboardType={keyboardType}
+        autoFocus={autoFocus}
+        editable={isEditable}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
+        multiline={false}
+        numberOfLines={1}
+        // Belt-and-braces against any internal RN path that might toggle the text view to lay out as a multi-line measurer.
+        scrollEnabled
+        cursorColor={colors.primary}
+        selectionColor={colors.primary}
+        {...(onSubmit !== undefined
+          ? { returnKeyType: "done" as const, enablesReturnKeyAutomatically: true, onSubmitEditing: onSubmit }
+          : {})}
+        testID={testID}
+        accessibilityLabel={accessibilityLabel}
+        className={clsx(
+          "text-foreground font-sans text-body",
+          hasSurface && "px-3",
+          className,
+        )}
+        style={
+          hasSurface
+            ? [
+                {
+                  flex: 1,
+                  width: "100%",
+                  paddingHorizontal: SINGLE_LINE_PADDING_X,
+                },
+                inputStyle,
+              ]
+            : inputStyle
+        }
+      />
+    );
+    if (!hasSurface) return singleLineInput;
     return (
       // iOS 27 grouped text field: capsule on the translucent system fill; the hairline rest-border is near-invisible on the wash and the focus crossfade paints the primary ring.
       <Animated.View
@@ -132,36 +199,7 @@ export function TextField({
           containerStyle,
         ]}
       >
-        <TextInput
-          value={value}
-          onChangeText={onChangeText}
-          placeholder={placeholder}
-          placeholderTextColor={colors.labelTertiary}
-          autoCapitalize={autoCapitalize}
-          autoComplete={autoComplete}
-          keyboardType={keyboardType}
-          editable={isEditable}
-          onFocus={handleFocus}
-          onBlur={handleBlur}
-          multiline={false}
-          numberOfLines={1}
-          // Belt-and-braces against any internal RN path that might toggle the text view to lay out as a multi-line measurer.
-          scrollEnabled
-          testID={testID}
-          accessibilityLabel={accessibilityLabel}
-          className={clsx(
-            "text-foreground font-sans text-body px-3",
-            className,
-          )}
-          style={[
-            {
-              flex: 1,
-              width: "100%",
-              paddingHorizontal: SINGLE_LINE_PADDING_X,
-            },
-            inputStyle,
-          ]}
-        />
+        {singleLineInput}
       </Animated.View>
     );
   }
@@ -197,7 +235,7 @@ export function TextField({
       }
     >
       <TextInput
-        ref={multilineRef}
+        ref={inputRef}
         value={value}
         onChangeText={onChangeText}
         {...(maxLength !== undefined ? { maxLength } : {})}
@@ -205,6 +243,7 @@ export function TextField({
         autoCapitalize={autoCapitalize}
         autoComplete={autoComplete}
         keyboardType={keyboardType}
+        autoFocus={autoFocus}
         editable={isEditable}
         onFocus={handleFocus}
         onBlur={handleBlur}

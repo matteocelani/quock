@@ -1,3 +1,4 @@
+import { componentLayout, sheetPrimitive } from "@/lib/design/tokens";
 import type { Rect } from "@/lib/device/types";
 
 export interface SheetGeometry {
@@ -8,6 +9,8 @@ export interface SheetGeometry {
 }
 
 const FALLBACK_DETENT = 60;
+// Detents are percents of the sheet region.
+const PERCENT = 100;
 
 function resolvePercent(snap: string | number): number {
   if (typeof snap === "number") return snap;
@@ -23,4 +26,9 @@ export function sheetGeometry(region: Rect, snapPoints: readonly (string | numbe
     detents: percents.map((percent) => (percent / 100) * region.height),
     offscreen: region.height,
   };
+}
+
+// The model picker's one detent: its card tops out a fixed gap below the region's top, whatever the display.
+export function pickerSnapPoint(region: Rect): number {
+  return ((region.height - componentLayout.modelPicker.sheetTopGap - sheetPrimitive.insetMargin) / region.height) * PERCENT;
 }

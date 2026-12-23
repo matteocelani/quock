@@ -25,7 +25,7 @@ export interface AutoTitleChat {
 }
 
 // Both are best-effort and silent: the title is cosmetic, so a failure never fails the send.
-export function useAutoTitleChat(): AutoTitleChat {
+export function useUpdateChatAutoTitle(): AutoTitleChat {
   const { client } = useApi();
   const { chats, messages } = useDb();
   const queryClient = useQueryClient();
@@ -42,7 +42,7 @@ export function useAutoTitleChat(): AutoTitleChat {
           await chats.rename(chatId, placeholder);
         }
       } catch (err) {
-        console.warn("useAutoTitleChat: placeholder title failed", err);
+        console.warn("useUpdateChatAutoTitle: placeholder title failed", err);
       }
     },
     [chats],
@@ -80,7 +80,7 @@ export function useAutoTitleChat(): AutoTitleChat {
         );
         await queryClient.invalidateQueries({ queryKey: queryKeys.chats() });
       } catch (err) {
-        console.warn("useAutoTitleChat: title generation failed", err);
+        console.warn("useUpdateChatAutoTitle: title generation failed", err);
       }
     },
     [chats, client, messages, queryClient],

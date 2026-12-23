@@ -68,7 +68,7 @@ const FRAME_PREFS = {
   deepDiveInstruction: CUSTOM_DEEP_DIVE,
   webSearchInstruction: null,
   isOnDeviceOnly: false,
-};
+} as const;
 
 interface SampleProps {
   sample?: Partial<SettingsSample>;

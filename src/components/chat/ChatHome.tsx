@@ -89,7 +89,6 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
     },
     [closeOverlay],
   );
-  // The native edit menu on a selected passage.
   const selectionActions = useMemo<SelectionActions>(
     () => ({
       canWebSearch,

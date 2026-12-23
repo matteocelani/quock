@@ -11,13 +11,14 @@ import { previews as settingsPreviews } from "@/components/dev/previews/settings
 import { ToastCapsule } from "@/components/patterns/Toast";
 import { AppShell } from "@/components/layout/AppShell";
 import { Stack } from "@/components/ui/Stack";
+import { MS_PER_SECOND, SECONDS_PER_MINUTE } from "@/lib/constants/magic-numbers";
 import type { ChatSummary } from "@/lib/db/types";
 import { attachLimitToast, branchFailedToast, branchReadyElsewhereToast, branchReadyToast, chatChangeFailedToast, chatDeletedToast, continueFailedToast, copyFailedToast, documentTrimmedToast, editFailedToast, modelReadyToast, notifyFailedToast, partialAttachToast, removeModelFailedToast, retryFailedToast, sendFailedToast, sessionExpiredToast, signOutFailedToast } from "@/lib/hooks/toastCatalog";
 import { cameraDeniedToast, linkFailedToast, noMailAccountToast, notificationsDeniedToast } from "@/lib/hooks/systemToasts";
 import type { ToastOptions } from "@/lib/stores/toast.store";
 import { useShellStoreApi } from "@/lib/stores/shell.store";
 import { asChatId } from "@/lib/types/ids";
-import { ATTACHMENT_SELECTION_LIMIT } from "@/modules/chat/constants";
+import { ATTACHMENT_SELECTION_LIMIT, MS_PER_DAY } from "@/modules/chat/constants";
 import { describePickFailures, noTextReadNotice, ocrTextNotStoredNotice, pageCutNotice, type PickFailure } from "@/modules/chat/lib/sendNotices";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 
@@ -53,8 +54,7 @@ export function WithToast({ base, options }: WithToastProps): React.ReactElement
   );
 }
 
-const DAY = 86_400_000;
-const MINUTE = 60_000;
+const MINUTE = SECONDS_PER_MINUTE * MS_PER_SECOND;
 const OPEN_CHAT = asChatId("drawer-kyoto");
 const ANSWERING_CHAT = asChatId("drawer-rice");
 const DRAWER_CHATS: readonly [string, number, Partial<ChatSummary>?][] = [
@@ -84,7 +84,7 @@ function drawerChats(): ChatSummary[] {
     id: i === 2 ? OPEN_CHAT : i === 3 ? ANSWERING_CHAT : asChatId(`drawer-${i}`),
     title,
     excerpt: title,
-    updatedAt: now - ageDays * DAY - (i + 1) * MINUTE,
+    updatedAt: now - ageDays * MS_PER_DAY - (i + 1) * MINUTE,
     sizeBytes: 0,
     isPinned: false,
     isUnread: false,
@@ -93,7 +93,7 @@ function drawerChats(): ChatSummary[] {
   }));
 }
 
-// Delete Chat from the drawer: the open drawer over Home, and the Undo toast spanning the drawer (the UI store says it
+// Delete Chat from the drawer: the open drawer over Home, and the Undo toast spanning the drawer (the shell store says it
 // is open, which is what the viewport reads).
 function DrawerToastFrame(): React.ReactElement {
   const controller = useRef<AbortController>(new AbortController());

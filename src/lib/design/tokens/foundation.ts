@@ -1,3 +1,5 @@
+import { withAlpha } from "@/lib/design/color";
+
 // Apple's standard spring/easing curve, exported as a 4-tuple for Reanimated.
 export type CubicBezier = readonly [number, number, number, number];
 export const spring: CubicBezier = [0.32, 0.72, 0, 1] as const;
@@ -207,6 +209,9 @@ export const boxShadow = {
   },
   control: "0 2px 6px rgba(0,0,0,0.08)",
   composerCard: "0 6px 24px rgba(0,0,0,0.08)",
+  // A drop target's halo takes the accent of the theme, so the recipe is built at the call site; the ring width stays
+  // with the component that draws it.
+  dropHalo: (accent: string, ring: number): string => `0 0 0 ${ring}px ${withAlpha(accent, opacity.dropHalo)}`,
   attachStrip: "0 8px 24px rgba(0,0,0,0.1)",
   attachRemove: "0 0 0 0.5px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.14)",
   actionSheet: "0 8px 32px rgba(0,0,0,0.18)",

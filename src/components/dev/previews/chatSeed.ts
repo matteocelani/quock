@@ -80,8 +80,8 @@ export interface TurnSpec {
   model?: string;
   thinking?: string;
   thinkingSeconds?: number;
-  sentWithWebSearch?: boolean;
-  sentWithThink?: boolean;
+  hasSentWithWebSearch?: boolean;
+  hasSentWithThink?: boolean;
   versionIndex?: number;
   versionCount?: number;
 }
@@ -105,10 +105,10 @@ export function messageOf(chatId: ChatId, id: number, spec: TurnSpec): DbMessage
     status: spec.status ?? "complete",
     errorCode: spec.errorCode ?? null,
     webSearchFailed: false,
-    sentWithThink: spec.sentWithThink ?? false,
-    sentWithWebSearch: spec.sentWithWebSearch ?? false,
+    sentWithThink: spec.hasSentWithThink ?? false,
+    sentWithWebSearch: spec.hasSentWithWebSearch ?? false,
     // The frames draw a search that ran, so the user row carries the mark the app reads for one.
-    hasReadWeb: spec.sentWithWebSearch ?? false,
+    hasReadWeb: spec.hasSentWithWebSearch ?? false,
     versionIndex: spec.versionIndex ?? 0,
     versionCount: spec.versionCount ?? 1,
   };

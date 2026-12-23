@@ -149,7 +149,7 @@ export function nothingToShareToast(): ToastOptions {
   return { title: "Nothing to share yet", description: "This chat has no text to share.", tone: "info" };
 }
 
-// Any 401 signs out on this iPhone and lands on Welcome; the warning says why.
+// Any 401 signs out on this device and lands on Welcome; the warning says why.
 export function sessionExpiredToast(): ToastOptions {
   return { title: "Session expired", description: "Sign in again to use cloud models.", tone: "warning" };
 }
@@ -171,6 +171,15 @@ export function continueFailedToast(onTryAgain: () => void): ToastOptions {
 export function copyFailedToast(onTryAgain: () => void): ToastOptions {
   return {
     title: "Couldn't copy the reply.",
+    description: "The clipboard isn't available right now.",
+    tone: "error",
+    action: tryAgainAction(onTryAgain),
+  };
+}
+
+export function factCopyFailedToast(onTryAgain: () => void): ToastOptions {
+  return {
+    title: "Couldn't copy the fact.",
     description: "The clipboard isn't available right now.",
     tone: "error",
     action: tryAgainAction(onTryAgain),

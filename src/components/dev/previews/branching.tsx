@@ -8,6 +8,7 @@ import { seedChat } from "@/components/dev/previews/chatSeed";
 import { ChatHeader } from "@/components/chat/ChatHeader";
 import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import type { DbChat, DbMessage, DbMessageSource, MessageRole } from "@/lib/db/types";
+import { branchReadyToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
 import { asChatId, asMessageId, type ChatId, type MessageId } from "@/lib/types/ids";
 import type { BranchParent } from "@/modules/chat/hooks/useGetBranchParent";
@@ -124,13 +125,7 @@ const KYOTO_ANSWER =
 function BranchToast(): null {
   const toast = useToast();
   useEffect(() => {
-    toast({
-      title: "Branch ready",
-      description: "Branch – Cherry blossoms in Kyoto",
-      tone: "success",
-      action: { label: "Open Original", onPress: (): void => undefined },
-      duration: TOAST_HOLD_MS,
-    });
+    toast({ ...branchReadyToast("Branch – Cherry blossoms in Kyoto", noop), duration: TOAST_HOLD_MS });
   }, [toast]);
   return null;
 }

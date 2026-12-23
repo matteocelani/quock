@@ -323,16 +323,16 @@ function ButtonsAndControls(): React.ReactElement {
       </Group>
       <Group title="Chips">
         <Item note="q-chip · downloaded">
-          <SizeChip label="0.8b" tone="plain" bytesLabel="0.7 GB" />
+          <SizeChip label="0.8b" state="plain" bytesLabel="0.7 GB" />
         </Item>
         <Item note="q-chip-on · in use">
-          <SizeChip label="2b" tone="selected" bytesLabel="1.6 GB" />
+          <SizeChip label="2b" state="selected" bytesLabel="1.6 GB" />
         </Item>
         <Item note="downloading">
-          <SizeChip label="e2b" tone="downloading" percent={42} />
+          <SizeChip label="e2b" state="downloading" percent={42} />
         </Item>
         <Item note="to download">
-          <SizeChip label="4b" tone="offer" bytesLabel="3.4 GB" />
+          <SizeChip label="4b" state="offer" bytesLabel="3.4 GB" />
         </Item>
       </Group>
     </Board>
@@ -409,9 +409,9 @@ function Models(): React.ReactElement {
           <View style={{ paddingHorizontal: 14 }}>
             <FamilyCard family="qwen3.5" count={2}>
               <View className="flex-row flex-wrap" style={{ gap: 6 }}>
-                <SizeChip label="0.8b" tone="plain" bytesLabel="0.7 GB" />
-                <SizeChip label="2b" tone="selected" bytesLabel="1.6 GB" />
-                <SizeChip label="9b" tone="downloading" percent={42} />
+                <SizeChip label="0.8b" state="plain" bytesLabel="0.7 GB" />
+                <SizeChip label="2b" state="selected" bytesLabel="1.6 GB" />
+                <SizeChip label="9b" state="downloading" percent={42} />
               </View>
             </FamilyCard>
           </View>

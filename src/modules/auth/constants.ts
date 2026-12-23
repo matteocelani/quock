@@ -3,7 +3,7 @@
 // Consent's "Opening sign-in…" is held at least this long so it never flickers.
 export const LOGIN_MIN_LOADING_MS = 1500;
 
-// Welcome: the headline rises 80ms after the tile and the button 80ms after that, each 8pt over a 320ms fade; the bear starts at 0.85.
+// Welcome's stagger: the tile lands first, then the headline, then the button, so the eye follows the reading order.
 export const LOGIN_STAGGER_TITLE_DELAY_MS = 80;
 export const LOGIN_STAGGER_BUTTON_DELAY_MS = 160;
 export const LOGIN_ELEMENT_FADE_MS = 320;

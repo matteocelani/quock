@@ -4,10 +4,16 @@ import * as Application from "expo-application";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback } from "react";
 import { Linking, Share } from "react-native";
-import { LEGAL_URLS } from "@/lib/api/config";
+import { LEGAL_URLS, QUOCK_REPO_URL } from "@/lib/api/config";
 import { useToast } from "@/lib/hooks/useToast";
-import { linkFailedToast } from "@/lib/hooks/systemToasts";
-import { QUOCK_LINKS } from "@/modules/settings/constants";
+import { linkFailedToast, linkShareFailedToast } from "@/lib/hooks/systemToasts";
+
+// Quock's own public surfaces for the About page: the store listing (share and review) and the source repository.
+const QUOCK_LINKS = {
+  appStore: "https://apps.apple.com/app/quock/id6785608333",
+  appStoreReview: "itms-apps://apps.apple.com/app/id6785608333?action=write-review",
+  repo: QUOCK_REPO_URL,
+} as const;
 
 export interface UseAboutResult {
   openPrivacy: () => void;
@@ -50,10 +56,14 @@ export function useAbout(): UseAboutResult {
     });
   }, [toast]);
   const share = useCallback((): void => {
-    Share.share({ message: QUOCK_LINKS.appStore }).catch((err: unknown) => {
-      console.warn("useAbout: share failed", err);
-    });
-  }, []);
+    const run = (): void => {
+      Share.share({ message: QUOCK_LINKS.appStore }).catch((err: unknown) => {
+        console.warn("useAbout: share failed", err);
+        toast(linkShareFailedToast(run));
+      });
+    };
+    run();
+  }, [toast]);
   const versionLabel = `${Application.nativeApplicationVersion ?? "?"} (${Application.nativeBuildVersion ?? "?"})`;
   return { openPrivacy, openTerms, openSupport, openRepo, rate, share, versionLabel };
 }
