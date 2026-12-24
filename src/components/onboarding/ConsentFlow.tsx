@@ -8,11 +8,11 @@ import { ConsentScreen } from "@/components/onboarding/ConsentScreen";
 import { LEGAL_URLS, OLLAMA_LINKS } from "@/lib/api/config";
 import { linkFailedToast } from "@/lib/hooks/systemToasts";
 import { useToast } from "@/lib/hooks/useToast";
-import { isOnDeviceSupported } from "@/lib/onDevice/onDeviceLLM";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { useAuthContext } from "@/modules/auth/context/AuthContext";
 import { useConsentSignIn } from "@/modules/auth/hooks/useConsentSignIn";
 import { useListInstalledOnDeviceModels } from "@/modules/models/hooks/useOnDeviceModels";
+import { useOnDeviceSupport } from "@/modules/models/hooks/useOnDeviceSupport";
 
 export function ConsentFlow(): React.ReactElement {
   const router = useRouter();
@@ -35,7 +35,9 @@ export function ConsentFlow(): React.ReactElement {
   const setMemoryEnabled = useSettingsStore((s) => s.setMemoryEnabled);
   const setOnDeviceOnly = useSettingsStore((s) => s.setOnDeviceOnly);
   const { data: installedModels } = useListInstalledOnDeviceModels();
-  const hasInstalledModel = (installedModels ?? []).length > 0;
+  const { canDownload, hasLocalModels, canUseLocalModel } = useOnDeviceSupport();
+  // Usable with nothing to download means Apple Intelligence is the one local model, and it is ready.
+  const hasReadyModel = (installedModels ?? []).length > 0 || (!canDownload && canUseLocalModel);
   // Memory is a choice made here, so it starts off for someone who has not chosen yet.
   const [isMemoryOn, setMemoryOn] = React.useState<boolean>(hasEverConsented ? isStoredMemoryEnabled : false);
   const isOpening = phase === "opening";
@@ -51,15 +53,15 @@ export function ConsentFlow(): React.ReactElement {
     if (isOpening) return;
     setMemoryEnabled(isMemoryOn);
     setOnDeviceOnly(true);
-    // A first run has no model on this phone yet: the chat it lands on opens the picker on Local, so one can be downloaded.
-    router.replace(hasInstalledModel ? "/c" : { pathname: "/c", params: { picker: "local" } });
-  }, [hasInstalledModel, isMemoryOn, isOpening, router, setMemoryEnabled, setOnDeviceOnly]);
+    // With no model ready yet, the chat it lands on opens the picker on Local, to download one or turn one on.
+    router.replace(hasReadyModel ? "/c" : { pathname: "/c", params: { picker: "local" } });
+  }, [hasReadyModel, isMemoryOn, isOpening, router, setMemoryEnabled, setOnDeviceOnly]);
   return (
     <ConsentScreen
       isOpening={isOpening}
       errorMessage={errorMessage}
       isSignedIn={isSignedIn}
-      canUseOnDevice={isOnDeviceSupported() || __DEV__}
+      canUseOnDevice={hasLocalModels || __DEV__}
       isMemoryOn={isMemoryOn}
       onMemoryChange={setMemoryOn}
       onAgree={handleAgree}

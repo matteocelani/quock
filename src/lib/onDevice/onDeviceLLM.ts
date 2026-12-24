@@ -91,6 +91,7 @@ export function isOnDeviceModelName(name: string): boolean {
   );
 }
 
+// This engine alone, for what is downloaded; whether any local model can run here is `useOnDeviceSupport`'s answer.
 export function isOnDeviceSupported(): boolean {
   return native?.isSupported() ?? false;
 }

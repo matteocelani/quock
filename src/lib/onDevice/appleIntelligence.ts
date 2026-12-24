@@ -1,5 +1,5 @@
 // Apple Intelligence: the system model on iPhone 15 Pro and later (iOS 26+), through the local AppleIntelligence module.
-// The module is optional, so Android, the simulator and Jest read "notEligible" and every call no-ops.
+// The module is optional, so Android and Jest read "notEligible" and every call no-ops.
 
 import { requireOptionalNativeModule } from "expo";
 import { isIOS } from "@/lib/device/platform";

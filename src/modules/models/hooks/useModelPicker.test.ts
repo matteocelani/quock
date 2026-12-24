@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react-native";
 import React from "react";
 import { WindowStoresContext, type WindowStores } from "@/lib/contexts/WindowStoresContext";
+import type { AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
 import type { ToastOptions } from "@/lib/stores/toast.store";
 import { createWindowStores } from "@/lib/stores/windowStores";
 import { asChatId } from "@/lib/types/ids";
@@ -18,11 +19,16 @@ const mockSetDefault = jest.fn<void, [CloudModel]>();
 const mockSetForChat = jest.fn<void, [CloudModel]>();
 const mockSelection = jest.fn<void, []>();
 let mockChatModel: CloudModel | null = CLOUD;
+let mockIsEngineSupported = true;
+let mockAppleState: AppleIntelligenceState = "notEligible";
+// What each download-engine read was last told: whether to run at all.
+const mockCatalogEnabled = jest.fn<void, [boolean]>();
+const mockFreeDiskEnabled = jest.fn<void, [boolean]>();
 // The latest callback the picker handed the download hook, as a finished download would call it.
 let mockOnReady: ((ready: OnDeviceModelReady) => void) | undefined;
 
 jest.mock("@/lib/onDevice/onDeviceLLM", () => ({
-  isOnDeviceSupported: (): boolean => true,
+  isOnDeviceSupported: (): boolean => mockIsEngineSupported,
   canPauseOnDevicePull: (): boolean => true,
 }));
 jest.mock("@/lib/hooks/useToast", () => ({
@@ -33,7 +39,7 @@ jest.mock("@/lib/hooks/useHaptics", () => ({
 }));
 jest.mock("@/modules/auth/hooks/useAuth", () => ({ useAuth: (): object => ({ isAuthenticated: true }) }));
 jest.mock("@/modules/auth/hooks/useStartSignIn", () => ({ useStartSignIn: (): (() => void) => () => undefined }));
-jest.mock("@/modules/models/hooks/useAppleIntelligence", () => ({ useAppleIntelligence: (): string => "unavailable" }));
+jest.mock("@/modules/models/hooks/useAppleIntelligence", () => ({ useAppleIntelligence: (): AppleIntelligenceState => mockAppleState }));
 jest.mock("@/modules/models/hooks/useAvailableModels", () => ({
   useAvailableModels: (): object => ({ data: [CLOUD, LOCAL] }),
 }));
@@ -47,10 +53,18 @@ jest.mock("@/modules/models/hooks/useCreateOnDeviceModel", () => ({
   },
 }));
 jest.mock("@/modules/models/hooks/useDeleteOnDeviceModel", () => ({ useDeleteOnDeviceModel: (): object => ({ remove: jest.fn() }) }));
-jest.mock("@/modules/models/hooks/useFreeDiskSpace", () => ({ useFreeDiskSpace: (): null => null }));
+jest.mock("@/modules/models/hooks/useFreeDiskSpace", () => ({
+  useFreeDiskSpace: (isEnabled: boolean): null => {
+    mockFreeDiskEnabled(isEnabled);
+    return null;
+  },
+}));
 jest.mock("@/modules/models/hooks/useListPickerModelDetails", () => ({ useListPickerModelDetails: (): Map<string, never> => new Map<string, never>() }));
 jest.mock("@/modules/models/hooks/useOnDeviceModels", () => ({
-  useListOnDeviceCatalog: (): object => ({ data: [], isLoading: false }),
+  useListOnDeviceCatalog: (isEnabled: boolean): object => {
+    mockCatalogEnabled(isEnabled);
+    return { data: [], isLoading: false };
+  },
 }));
 jest.mock("@/modules/models/hooks/useRetryWhenSpaceFrees", () => ({ useRetryWhenSpaceFrees: (): Set<string> => new Set() }));
 jest.mock("@/modules/models/hooks/useSelectedModel", () => ({
@@ -92,6 +106,8 @@ describe("useModelPicker", () => {
     jest.clearAllMocks();
     jest.useFakeTimers();
     mockChatModel = CLOUD;
+    mockIsEngineSupported = true;
+    mockAppleState = "notEligible";
   });
   afterEach(() => {
     jest.useRealTimers();
@@ -141,6 +157,28 @@ describe("useModelPicker", () => {
       close(env);
       open(env, "current");
       expect(env.result.current.tab).toBe("local");
+    });
+  });
+
+  describe("what this device can run", () => {
+    it.each([
+      // The download engine alone keeps everything on, whatever Apple Intelligence says.
+      [true, "notEligible", { isOnDeviceEnabled: true, isLibraryEnabled: true, canUseLocalModel: true, tab: "local" }],
+      [true, "available", { isOnDeviceEnabled: true, isLibraryEnabled: true, canUseLocalModel: true, tab: "local" }],
+      [false, "available", { isOnDeviceEnabled: true, isLibraryEnabled: false, canUseLocalModel: true, tab: "local" }],
+      [false, "off", { isOnDeviceEnabled: true, isLibraryEnabled: false, canUseLocalModel: false, tab: "local" }],
+      [false, "preparing", { isOnDeviceEnabled: true, isLibraryEnabled: false, canUseLocalModel: false, tab: "local" }],
+      [false, "notEligible", { isOnDeviceEnabled: false, isLibraryEnabled: false, canUseLocalModel: false, tab: "cloud" }],
+    ] as const)("engine %s, Apple Intelligence %s", (isEngineSupported, appleState, expected) => {
+      mockIsEngineSupported = isEngineSupported;
+      mockAppleState = appleState;
+      const env = setup();
+      open(env, "current", "local");
+      expect(env.result.current).toMatchObject(expected);
+      expect(env.result.current.local.appleState).toBe(appleState);
+      act(() => env.result.current.onPageChange("library"));
+      expect(mockCatalogEnabled).toHaveBeenLastCalledWith(isEngineSupported);
+      expect(mockFreeDiskEnabled).toHaveBeenLastCalledWith(isEngineSupported);
     });
   });
 

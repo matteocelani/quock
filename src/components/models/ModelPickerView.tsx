@@ -97,6 +97,9 @@ export interface ModelPickerViewProps {
   onLibraryQueryChange: (query: string) => void;
   // False where the phone cannot run models itself: the sheet is then the cloud list alone.
   isOnDeviceEnabled: boolean;
+  // False where nothing can be downloaded, so nothing leads to the library.
+  isLibraryEnabled: boolean;
+  canUseLocalModel: boolean;
   activeName: string | undefined;
   // The model just picked, kept selected while the sheet closes (checked on a local row).
   confirmingName: string | null;
@@ -118,7 +121,7 @@ export interface ModelPickerViewProps {
 const MP = componentLayout.modelPicker;
 
 export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement {
-  const { page, tab, query, isDefaultMode, isOnDeviceEnabled, activeName, confirmingName, cloud, local, dialog } = props;
+  const { page, tab, query, isDefaultMode, isOnDeviceEnabled, isLibraryEnabled, activeName, confirmingName, cloud, local, dialog } = props;
   const colors = useThemeColors();
   const m = useSheetMetrics();
   const { isLarge } = useTextScale();
@@ -150,7 +153,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
     props.onPageChange("library");
   };
 
-  const onUseLocal = isOnDeviceEnabled ? (): void => props.onTabChange("local") : null;
+  const onUseLocal = props.canUseLocalModel ? (): void => props.onTabChange("local") : null;
 
   const cloudBody = !cloud.isSignedIn ? (
     <StateView layout="sheet" {...signedOutState(cloud.onSignIn)} />
@@ -192,7 +195,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
       appleState={local.appleState}
       filterLabels={filterLabels}
       onReset={resetAll}
-      onSearchLibrary={(): void => openLibrary(needle)}
+      onSearchLibrary={isLibraryEnabled ? (): void => openLibrary(needle) : null}
     />
   );
 
@@ -204,7 +207,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
       {...(props.openSwipeFor ? { openSwipeFor: props.openSwipeFor } : {})}
       activeName={activeName ?? confirmingName ?? undefined}
       isDefaultMode={isDefaultMode}
-      onOpenLibrary={(): void => openLibrary("")}
+      onOpenLibrary={isLibraryEnabled ? (): void => openLibrary("") : null}
     />
   );
 

@@ -34,7 +34,8 @@ export interface LocalModelsProps extends LocalActions {
   retryable?: ReadonlySet<string>;
   isDefaultMode: boolean;
   appleState: AppleIntelligenceState;
-  onOpenLibrary: () => void;
+  // Null where nothing can be downloaded.
+  onOpenLibrary: (() => void) | null;
   openSwipeFor?: string;
 }
 
@@ -51,7 +52,8 @@ export function LocalModels(props: LocalModelsProps): React.ReactElement {
   const byName = useMemo(() => new Map(entries.map((m) => [m.name, m])), [entries]);
   const families = useMemo(() => groupLocalModels(entries), [entries]);
   const resolve = (name: string): CloudModel => byName.get(name) ?? { name, isOnDevice: true };
-  const removed = removedName ? splitModelName(removedName) : null;
+  // Apple Intelligence is never removed: its card below says why it cannot answer.
+  const removed = removedName && !isAppleIntelligenceModel(removedName) ? splitModelName(removedName) : null;
   const m = useSheetMetrics();
   return (
     <Stack gap={m.listGap}>
@@ -93,7 +95,9 @@ export function LocalModels(props: LocalModelsProps): React.ReactElement {
           </Stack>
         </Section>
       ) : null}
-      <LibraryLinkCard title="Get more models" subtitle="Free, private, work offline" onPress={onOpenLibrary} testID="model-get-more" />
+      {onOpenLibrary !== null ? (
+        <LibraryLinkCard title="Get more models" subtitle="Free, private, work offline" onPress={onOpenLibrary} testID="model-get-more" />
+      ) : null}
     </Stack>
   );
 }

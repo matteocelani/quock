@@ -6,14 +6,13 @@ import { toAsyncStatus } from "@/lib/hooks/asyncStatus";
 import { modelReadyToast } from "@/lib/hooks/toastCatalog";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useToast } from "@/lib/hooks/useToast";
-import { canPauseOnDevicePull, isOnDeviceSupported, type OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
+import { canPauseOnDevicePull, type OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
 import { useOverlayStore, useOverlayStoreApi } from "@/lib/stores/overlay.store";
 import { timingsNamed } from "@/lib/design/tokens";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { useStartSignIn } from "@/modules/auth/hooks/useStartSignIn";
 import type { CloudModel } from "@/modules/models/api/models";
 import { SHEET_CLOSE_DELAY_MS } from "@/modules/models/constants";
-import { useAppleIntelligence } from "@/modules/models/hooks/useAppleIntelligence";
 import { useAvailableModels } from "@/modules/models/hooks/useAvailableModels";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { useCloudModels } from "@/modules/models/hooks/useCloudModels";
@@ -22,6 +21,7 @@ import { useDeleteOnDeviceModel } from "@/modules/models/hooks/useDeleteOnDevice
 import { useFreeDiskSpace } from "@/modules/models/hooks/useFreeDiskSpace";
 import { useListPickerModelDetails } from "@/modules/models/hooks/useListPickerModelDetails";
 import { useListOnDeviceCatalog } from "@/modules/models/hooks/useOnDeviceModels";
+import { useOnDeviceSupport } from "@/modules/models/hooks/useOnDeviceSupport";
 import { useRetryWhenSpaceFrees } from "@/modules/models/hooks/useRetryWhenSpaceFrees";
 import { useSelectedModel } from "@/modules/models/hooks/useSelectedModel";
 import { buildCloudList, type CloudFilter } from "@/modules/models/lib/cloudList";
@@ -52,8 +52,9 @@ export function useModelPicker({ chatId, isOpen, onClose, onUseReadyModel }: Use
   const cloudQuery = useCloudModels();
   const { isAuthenticated } = useAuth();
   const startSignIn = useStartSignIn();
-  const isOnDeviceEnabled = isOpen && isOnDeviceSupported();
-  const appleState = useAppleIntelligence();
+  const { appleState, canDownload, hasLocalModels, canUseLocalModel } = useOnDeviceSupport();
+  const isOnDeviceEnabled = isOpen && hasLocalModels;
+  const isLibraryEnabled = isOpen && canDownload;
   const toast = useToast();
   const overlay = useOverlayStoreApi();
   const announceReady = useCallback(
@@ -113,8 +114,8 @@ export function useModelPicker({ chatId, isOpen, onClose, onUseReadyModel }: Use
     () => buildCloudList({ models: cloudModels, details, filters, query, inUseName }),
     [cloudModels, details, filters, query, inUseName],
   );
-  const catalogQuery = useListOnDeviceCatalog(isOnDeviceEnabled && page === "library");
-  const freeBytes = useFreeDiskSpace(isOnDeviceEnabled, `${localModels.length}:${downloads.size}`);
+  const catalogQuery = useListOnDeviceCatalog(isLibraryEnabled && page === "library");
+  const freeBytes = useFreeDiskSpace(isLibraryEnabled, `${localModels.length}:${downloads.size}`);
   const resume = useCallback(
     (model: string): void => {
       if (resumeKind(downloads.get(model)) === "redownload") redownload(model);
@@ -122,7 +123,7 @@ export function useModelPicker({ chatId, isOpen, onClose, onUseReadyModel }: Use
     },
     [downloads, pull, redownload],
   );
-  const retryable = useRetryWhenSpaceFrees(isOnDeviceEnabled, downloads, pull);
+  const retryable = useRetryWhenSpaceFrees(isLibraryEnabled, downloads, pull);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -182,6 +183,8 @@ export function useModelPicker({ chatId, isOpen, onClose, onUseReadyModel }: Use
     libraryQuery,
     onLibraryQueryChange: setLibraryQuery,
     isOnDeviceEnabled,
+    isLibraryEnabled,
+    canUseLocalModel: isOpen && canUseLocalModel,
     activeName: activeModel?.name,
     confirmingName,
     cloud: {
