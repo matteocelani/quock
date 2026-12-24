@@ -676,12 +676,9 @@ final class InstallOptimizerTests: XCTestCase {
     XCTAssertEqual(InstallOptimizer.estimatedBytes(of: layers, isFullPrecision: false), 825 + 1600 + 160 + 10)
   }
 
-  func testFileTypeDecidesFullPrecision() {
-    XCTAssertTrue(InstallOptimizer.isFullPrecision(fileType: ""))
-    XCTAssertTrue(InstallOptimizer.isFullPrecision(fileType: nil))
-    XCTAssertTrue(InstallOptimizer.isFullPrecision(fileType: "BF16"))
-    XCTAssertFalse(InstallOptimizer.isFullPrecision(fileType: "mxfp8"))
-    XCTAssertFalse(InstallOptimizer.isFullPrecision(fileType: "Q4_K_M"))
+  func testAHeadOllamaQuantizedDoesNotShrinkAgain() {
+    XCTAssertEqual(
+      InstallOptimizer.estimatedBytes(of: layers, isFullPrecision: false, isHeadQuantized: true), 1600 + 1600 + 160 + 10)
   }
 
   func testLinearWeightsExcludeNormsEmbeddingsAndRecurrenceParameters() {
@@ -993,6 +990,8 @@ final class BuildInspectorTests: XCTestCase {
       XCTAssertTrue(reason.contains(fragment), reason, file: file, line: line)
     }
     XCTAssertFalse(FileManager.default.fileExists(atPath: directory.path), "leftovers must go", file: file, line: line)
+    let offered = try await OllamaCatalog.fetch(models: [ref.display])
+    XCTAssertTrue(offered.isEmpty, "the catalogue must agree with the pull", file: file, line: line)
   }
 
   func testAFullPrecisionBuildPasses() async throws {
@@ -1107,6 +1106,38 @@ final class BuildInspectorTests: XCTestCase {
 
   func testWeightsWithAGlobalScaleAreRefused() async throws {
     try await assertRefused(try await publish("scaled:latest", quantType: "nvfp4", hasGlobalScale: true), because: "format")
+  }
+
+  func testNoAnswerFromTheRegistryIsAnError() async throws {
+    let ref = try await publish("reachable:latest")
+    for mode in [FakeRegistry.Mode.offline, .failing(503)] {
+      FakeRegistry.mode = mode
+      do {
+        _ = try await OllamaCatalog.fetch(models: [ref.display])
+        XCTFail("an empty list would read as \"no models\"")
+      } catch {}
+    }
+  }
+
+  func testAModelThatIsGoneIsLeftOutQuietly() async throws {
+    let entries = try await OllamaCatalog.fetch(models: ["vanished:latest"])
+    XCTAssertTrue(entries.isEmpty)
+  }
+
+  func testAnswersInHandSurviveAnotherLookupsFailure() async throws {
+    let entries = try await OllamaCatalog.fetch(models: ["a:1", "b:1", "c:1"]) { ref in
+      if ref.name == "a" { throw URLError(.timedOut) }
+      if ref.name == "b" { throw OllamaRegistryError.http(404, "b") }
+      return CatalogEntry(model: ref.display, bytes: 1, capabilities: [])
+    }
+    XCTAssertEqual(entries.map(\.model), ["c:1"])
+  }
+
+  func testAFullPrecisionEntryAsksForNoTensor() async throws {
+    let ref = try await publish("offered:latest")
+    let entries = try await OllamaCatalog.fetch(models: [ref.display])
+    XCTAssertEqual(entries.first?.capabilities, ["completion", "thinking"])
+    XCTAssertEqual(FakeRegistry.tensorsAsked, 0, "sizes alone settle a full-precision build")
   }
 
   func testAQuantizedBuildCostsOneHeaderPerKindOfTensor() async throws {

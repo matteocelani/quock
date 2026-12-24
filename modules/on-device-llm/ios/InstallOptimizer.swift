@@ -10,13 +10,6 @@ enum InstallOptimizer {
   static let bodyGroupSize = 64
   static let installCacheLimit = 64 << 20
 
-  private static let fullPrecisionFileTypes: Set<String> = ["", "bf16", "f16", "fp16", "f32"]
-
-  // Ollama's config blob names a build's weight format; full-precision builds leave it empty.
-  static func isFullPrecision(fileType: String?) -> Bool {
-    fullPrecisionFileTypes.contains((fileType ?? "").lowercased())
-  }
-
   // What an install has finished so far, kept on disk: a process killed mid-install (the user closes the app, iOS
   // reclaims it) resumes from here instead of downloading 9 GB again or quantizing a finished file a second time.
   struct State: Codable {
@@ -108,11 +101,11 @@ enum InstallOptimizer {
 
   // The bytes the model will hold in memory once optimized, from the manifest alone: decides before downloading
   // whether it can run on this phone. A per-layer embedding table stays on flash and counts for nothing here.
-  static func estimatedBytes(of layers: [OllamaLayer], isFullPrecision: Bool) -> Int64 {
+  static func estimatedBytes(of layers: [OllamaLayer], isFullPrecision: Bool, isHeadQuantized: Bool = false) -> Int64 {
     layers.reduce(Int64(0)) { total, layer in
       let name = layer.name ?? ""
       if name.hasSuffix("embed_tokens_per_layer.weight") { return total }
-      if name.hasSuffix(HeadQuantizer.embeddingSuffix) {
+      if name.hasSuffix(HeadQuantizer.embeddingSuffix), !isHeadQuantized {
         return total + scaled(layer.size, bits: headBits, groupSize: headGroupSize)
       }
       if isFullPrecision, BodyQuantizer.isLinearWeight(name) {
