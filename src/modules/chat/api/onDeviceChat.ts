@@ -21,6 +21,7 @@ import {
   subscribeOnDeviceGeneration,
   type OnDeviceTurn,
 } from "@/lib/onDevice/onDeviceLLM";
+import { createWholeWords } from "@/modules/chat/lib/wholeWords";
 
 export interface OnDeviceSendOptions {
   messages: WireChatMessage[];
@@ -82,12 +83,17 @@ export async function* sendOnDeviceChatMessage(
   const subscribe = isApple
     ? subscribeAppleIntelligenceGeneration
     : subscribeOnDeviceGeneration;
+  // Apple's model never opens with a space, so a reply stopped on a bare word had its next word glued on by Continue.
+  const words = isApple ? createWholeWords() : null;
   const subscription = subscribe(requestId, (event) => {
     received += 1;
     queue.push(
       event.kind === "thinking"
         ? new ChatEvent({ eventName: "thinking", thinking: event.text })
-        : new ChatEvent({ eventName: "chat", content: event.text }),
+        : new ChatEvent({
+            eventName: "chat",
+            content: words?.push(event.text) ?? event.text,
+          }),
     );
     notify();
   });
@@ -160,6 +166,10 @@ export async function* sendOnDeviceChatMessage(
     // A reply stopped because the app left the foreground, or memory or the context ran out, keeps what it wrote and
     // ends interrupted, so it can be continued, exactly like one the user stopped.
     if (opts.signal?.aborted || isCutShort) throw abortError();
+    // Only a finished reply shows its last word: a stopped one drops it unseen, and the continuation writes it whole.
+    const lastWord = words?.flush() ?? "";
+    if (lastWord !== "")
+      yield new ChatEvent({ eventName: "chat", content: lastWord });
   } finally {
     // The consumer left early without an abort: stop the native run instead of leaving it holding the GPU and memory.
     if (expected === null && failure === null) cancel();
