@@ -160,7 +160,8 @@ interface SearchResultsProps {
   appleState: AppleIntelligenceState;
   filterLabels: readonly string[];
   onReset: () => void;
-  onSearchLibrary: () => void;
+  // Null where nothing can be downloaded.
+  onSearchLibrary: (() => void) | null;
 }
 export function SearchResults({
   needle,
@@ -176,15 +177,16 @@ export function SearchResults({
   onSearchLibrary,
 }: SearchResultsProps): React.ReactElement {
   const m = useSheetMetrics();
-  const libraryLink = (
-    <LibraryLinkCard
-      size="sm"
-      title="Search the Ollama library"
-      subtitle={`Find “${needle}” models to download`}
-      onPress={onSearchLibrary}
-      testID="model-search-library"
-    />
-  );
+  const libraryLink =
+    onSearchLibrary !== null ? (
+      <LibraryLinkCard
+        size="sm"
+        title="Search the Ollama library"
+        subtitle={`Find “${needle}” models to download`}
+        onPress={onSearchLibrary}
+        testID="model-search-library"
+      />
+    ) : null;
   if (localMatches.length === 0 && cloudMatches.length === 0 && cloudInUse === null && !hasAppleMatch) {
     return (
       <>

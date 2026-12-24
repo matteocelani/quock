@@ -34,7 +34,8 @@ export interface LocalModelsProps extends LocalActions {
   retryable?: ReadonlySet<string>;
   isDefaultMode: boolean;
   appleState: AppleIntelligenceState;
-  onOpenLibrary: () => void;
+  // Null where nothing can be downloaded.
+  onOpenLibrary: (() => void) | null;
   openSwipeFor?: string;
 }
 
@@ -93,7 +94,9 @@ export function LocalModels(props: LocalModelsProps): React.ReactElement {
           </Stack>
         </Section>
       ) : null}
-      <LibraryLinkCard title="Get more models" subtitle="Free, private, work offline" onPress={onOpenLibrary} testID="model-get-more" />
+      {onOpenLibrary !== null ? (
+        <LibraryLinkCard title="Get more models" subtitle="Free, private, work offline" onPress={onOpenLibrary} testID="model-get-more" />
+      ) : null}
     </Stack>
   );
 }
