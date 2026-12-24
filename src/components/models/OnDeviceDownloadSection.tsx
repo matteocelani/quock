@@ -5,6 +5,7 @@
 
 import ArrowDown from "lucide-react-native/icons/arrow-down";
 import Check from "lucide-react-native/icons/check";
+import CircleX from "lucide-react-native/icons/circle-x";
 import CloudAlert from "lucide-react-native/icons/cloud-alert";
 import HardDrive from "lucide-react-native/icons/hard-drive";
 import Lock from "lucide-react-native/icons/lock";
@@ -29,7 +30,7 @@ import { ON_DEVICE_CATALOG } from "@/lib/onDevice/catalog";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
 import { INSTALL_RATIO } from "@/modules/models/constants";
-import { chipPercent } from "@/modules/models/lib/downloadStatus";
+import { chipPercent, isUnsupported } from "@/modules/models/lib/downloadStatus";
 import { IS_COMPACTED } from "@/modules/models/lib/modelPicker";
 import {
   formatModelBytes,
@@ -141,23 +142,26 @@ export const OnDeviceLibrary = React.memo(function OnDeviceLibrary({
                     const entry = byName.get(s.model);
                     const download = downloads.get(s.model);
                     const isInstalled = installedNames.has(s.model);
+                    const isRefused = download !== undefined && isUnsupported(download);
                     const isRunning = download !== undefined && !download.hasFailed && !download.isPaused;
                     return (
                       <SizeChip
                         key={s.model}
                         label={s.label}
-                        state={isRunning ? "downloading" : download ? "stopped" : isInstalled ? "installed" : "offer"}
+                        state={isRunning ? "downloading" : isRefused ? "unsupported" : download ? "stopped" : isInstalled ? "installed" : "offer"}
                         percent={download ? chipPercent(download) : 0}
                         {...(!isInstalled && !download ? { bytesLabel: formatModelBytes(s.bytes) } : {})}
                         trailing={
                           isInstalled ? (
                             <Icon icon={Check} size={m.noteGlyph} color={colors.toggleOn} stroke="strong" />
+                          ) : isRefused ? (
+                            <Icon icon={CircleX} size={m.chipGlyph} tone="destructive" stroke="heavy" />
                           ) : !download ? (
                             <Icon icon={ArrowDown} size={m.chipGlyph} tone="accent" stroke="max" />
                           ) : undefined
                         }
                         onPress={
-                          isInstalled || isRunning
+                          isInstalled || isRunning || isRefused
                             ? undefined
                             : (): void => {
                                 if (download) onResume(s.model);

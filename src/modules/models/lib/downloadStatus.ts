@@ -41,7 +41,8 @@ export type StoppedKind = DownloadErrorKind | "paused";
 export interface StoppedDownload {
   kind: StoppedKind;
   text: string;
-  actionLabel: string;
+  // Missing when nothing the user does can help.
+  actionLabel?: string;
 }
 
 function shortName(model: string): string {
@@ -61,6 +62,7 @@ export function describeStoppedDownload(model: string, download: OnDeviceDownloa
     };
   }
   const kind = classifyDownloadError(download.errorMessage);
+  if (kind === "unsupported") return { kind, text: `Quock can’t run ${shortName(model)} yet.` };
   if (kind === "storage") {
     return {
       kind,
@@ -94,6 +96,11 @@ export function isStoppedForStorage(download: OnDeviceDownload): boolean {
 
 export function isDamaged(download: OnDeviceDownload): boolean {
   return download.hasFailed && classifyDownloadError(download.errorMessage) === "damaged";
+}
+
+// A build the engine refused: pulling it again only ends in the same refusal.
+export function isUnsupported(download: OnDeviceDownload): boolean {
+  return download.hasFailed && classifyDownloadError(download.errorMessage) === "unsupported";
 }
 
 // Whether the free space grew enough since `baseline` to be worth trying again.
