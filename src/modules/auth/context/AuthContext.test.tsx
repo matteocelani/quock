@@ -108,4 +108,11 @@ describe("AuthProvider and the cloud client", () => {
     await act(async () => void (await auth.current.refresh()));
     await sendLate();
   });
+
+  it("sends nothing when the account check could not answer", async () => {
+    const auth = await signedIn();
+    meStatus = 500;
+    await act(async () => void (await auth.current.refresh()));
+    await sendLate();
+  });
 });
