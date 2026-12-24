@@ -1,5 +1,5 @@
 // What this device can do with local models. Two runtimes answer that, each with its own check: the download engine
-// (`isOnDeviceSupported`: MLX or llama.cpp) and Apple Intelligence, which can run where the engine cannot.
+// (`isOnDeviceSupported`: MLX or llama.cpp) and Apple Intelligence, which also runs in the iOS simulator, where MLX cannot.
 
 import type { AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
 import { isOnDeviceSupported } from "@/lib/onDevice/onDeviceLLM";

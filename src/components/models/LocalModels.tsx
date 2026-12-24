@@ -52,7 +52,8 @@ export function LocalModels(props: LocalModelsProps): React.ReactElement {
   const byName = useMemo(() => new Map(entries.map((m) => [m.name, m])), [entries]);
   const families = useMemo(() => groupLocalModels(entries), [entries]);
   const resolve = (name: string): CloudModel => byName.get(name) ?? { name, isOnDevice: true };
-  const removed = removedName ? splitModelName(removedName) : null;
+  // Apple Intelligence is never removed: its card below says why it cannot answer.
+  const removed = removedName && !isAppleIntelligenceModel(removedName) ? splitModelName(removedName) : null;
   const m = useSheetMetrics();
   return (
     <Stack gap={m.listGap}>

@@ -22,7 +22,7 @@ import { deviceNoun } from "@/lib/device/idiom";
 
 const MP = componentLayout.modelPicker;
 
-// `onUseLocal` is null where this phone cannot run models: the states then leave out what still works here.
+// `onUseLocal` is null where no local model can answer or be downloaded: the states then leave out what still works here.
 type UseLocal = (() => void) | null;
 
 function localAction(onUseLocal: UseLocal, variant: StateAction["variant"]): StateAction[] {

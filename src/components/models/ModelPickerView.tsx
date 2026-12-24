@@ -97,7 +97,7 @@ export interface ModelPickerViewProps {
   onLibraryQueryChange: (query: string) => void;
   // False where the phone cannot run models itself: the sheet is then the cloud list alone.
   isOnDeviceEnabled: boolean;
-  // False where only Apple Intelligence runs: nothing can be downloaded, so nothing leads to the library.
+  // False where nothing can be downloaded, so nothing leads to the library.
   isLibraryEnabled: boolean;
   canUseLocalModel: boolean;
   activeName: string | undefined;
