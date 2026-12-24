@@ -1,0 +1,208 @@
+// One Consent promise: a tinted icon, a title, one plain sentence and, when there is more to say, a Details row that
+// opens the full sentence inline. Memory carries its switch instead. At AX sizes the icon moves above the text.
+
+import React from "react";
+import { View } from "react-native";
+import Animated, {
+  FadeIn,
+  FadeOut,
+  LinearTransition,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import ArrowUpRight from "lucide-react-native/icons/arrow-up-right";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
+import { type LucideIcon } from "lucide-react-native";
+import { HStack } from "@/components/ui/HStack";
+import { Icon } from "@/components/ui/Icon";
+import { Link } from "@/components/ui/Link";
+import { Pressable } from "@/components/ui/Pressable";
+import { Stack } from "@/components/ui/Stack";
+import { Text } from "@/components/ui/Text";
+import { withAlpha } from "@/lib/design/color";
+import { springEasing } from "@/lib/design/motion";
+import { componentLayout, opacity, timingsNamed } from "@/lib/design/tokens";
+import type { ConsentScale } from "@/components/onboarding/useConsentScale";
+import type { PromiseDetails } from "@/components/onboarding/consentCopy";
+import { useThemeColors } from "@/lib/theme/ThemeContext";
+
+const L = componentLayout.consent;
+const AX = L.ax;
+
+export interface PromiseCardProps {
+  icon: LucideIcon;
+  tint: string;
+  title: string;
+  summary: string;
+  scale: ConsentScale;
+  details?: PromiseDetails;
+  isOpen?: boolean;
+  onToggle?: () => void;
+  onOpenLink?: () => void;
+  // Memory's switch, beside the title.
+  trailing?: React.ReactNode;
+  testID?: string;
+}
+
+// design: 05-onboarding.html#Onboarding · AI consent, details open
+export function PromiseCard({
+  icon,
+  tint,
+  title,
+  summary,
+  scale,
+  details,
+  isOpen = false,
+  onToggle,
+  onOpenLink,
+  trailing,
+  testID,
+}: PromiseCardProps): React.ReactElement {
+  const colors = useThemeColors();
+  const isReduced = useReducedMotion();
+  const turn = useSharedValue(isOpen ? 1 : 0);
+  React.useEffect(() => {
+    turn.value = withTiming(isOpen ? 1 : 0, {
+      duration: isReduced ? 0 : timingsNamed.focus,
+      easing: springEasing,
+    });
+  }, [isOpen, isReduced, turn]);
+  const chevronStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${turn.value * 90}deg` }],
+  }));
+  const isStacked = scale.isStacked;
+  const box = isStacked ? scale.px(AX.iconBox) : L.iconBox;
+  const glyph = isStacked ? scale.px(AX.iconGlyph) : "2xl";
+  const iconView = (
+    <View
+      className="items-center justify-center"
+      style={{
+        width: box,
+        height: box,
+        borderRadius: isStacked ? scale.px(AX.iconRadius) : L.iconRadius,
+        backgroundColor: withAlpha(tint, opacity.promiseWash),
+      }}
+    >
+      <Icon icon={icon} size={glyph} color={tint} />
+    </View>
+  );
+  const titleView = (
+    <Text
+      variant="headline"
+      cap={isStacked ? "fixed" : undefined}
+      className="flex-1"
+      style={[
+        scale.fit(AX.title),
+        trailing !== undefined && !isStacked ? { paddingTop: L.titleSwitchPad } : null,
+      ]}
+    >
+      {title}
+    </Text>
+  );
+  const summaryView = (
+    <Text variant="subhead" tone="muted" cap={isStacked ? "fixed" : undefined} style={scale.fit(AX.summary)}>
+      {summary}
+    </Text>
+  );
+  const detailsRow =
+    details !== undefined ? (
+      <Pressable
+        onPress={onToggle}
+        accessibilityLabel={`Details, ${title}`}
+        accessibilityState={{ expanded: isOpen }}
+        className="self-start"
+        testID={testID !== undefined ? `${testID}-details` : undefined}
+      >
+        <HStack style={{ gap: isStacked ? AX.detailsGap : L.detailsGap, marginTop: isStacked ? 0 : L.detailsTop }}>
+          <Text variant="footnote" weight="semibold" cap={isStacked ? "fixed" : undefined} style={scale.fit(AX.details)}>
+            Details
+          </Text>
+          <Animated.View style={chevronStyle}>
+            <Icon icon={ChevronRight} size={isStacked ? scale.px(AX.chevron) : "sm"} stroke="max" tone="muted" />
+          </Animated.View>
+        </HStack>
+      </Pressable>
+    ) : null;
+  const panel =
+    details !== undefined && isOpen ? (
+      // The card's own layout transition moves its clipped bottom edge, so the panel is uncovered rather than faded in.
+      <Animated.View
+        entering={isReduced ? FadeIn.duration(timingsNamed.focus) : undefined}
+        exiting={FadeOut.duration(timingsNamed.focus)}
+        className="bg-background"
+        style={{
+          marginHorizontal: L.panelMargin,
+          marginBottom: L.panelMargin,
+          padding: L.panelPad,
+          borderRadius: L.panelRadius,
+          gap: L.panelGap,
+        }}
+        testID={testID !== undefined ? `${testID}-panel` : undefined}
+      >
+        <Text variant="subhead" cap={isStacked ? "fixed" : undefined} style={scale.fit(AX.summary)}>
+          {details.body}
+        </Text>
+        {details.link !== undefined && onOpenLink !== undefined ? (
+          <Link
+            variant="subhead"
+            icon={ArrowUpRight}
+            iconSize={isStacked ? scale.px(AX.chevron) : undefined}
+            cap={isStacked ? "fixed" : undefined}
+            textStyle={scale.fit(AX.summary)}
+            accessibilityRole="link"
+            onPress={onOpenLink}
+          >
+            {details.link.label}
+          </Link>
+        ) : null}
+      </Animated.View>
+    ) : null;
+  return (
+    <Animated.View
+      layout={isReduced ? undefined : LinearTransition.duration(timingsNamed.sheetSlide)}
+      className="bg-card overflow-hidden"
+      style={{
+        borderRadius: L.cardRadius,
+        borderWidth: componentLayout.listSection.stroke,
+        borderColor: colors.separator,
+      }}
+      testID={testID}
+    >
+      {isStacked ? (
+        <View style={{ padding: scale.px(AX.cardPad), gap: scale.px(AX.cardGap) }}>
+          {iconView}
+          <HStack align="start" gap={10}>
+            {titleView}
+            {trailing}
+          </HStack>
+          {summaryView}
+          {detailsRow}
+        </View>
+      ) : (
+        <HStack
+          align="start"
+          gap={14}
+          style={{
+            paddingTop: L.cardPadY,
+            paddingBottom: L.cardPadBottom,
+            paddingLeft: L.cardPadLeft,
+            paddingRight: L.cardPadRight,
+          }}
+        >
+          {iconView}
+          <Stack gap={2} className="flex-1">
+            <HStack align="start" gap={10}>
+              {titleView}
+              {trailing}
+            </HStack>
+            {summaryView}
+            {detailsRow}
+          </Stack>
+        </HStack>
+      )}
+      {panel}
+    </Animated.View>
+  );
+}

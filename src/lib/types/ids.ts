@@ -10,6 +10,8 @@ export type AttachmentId = number & { readonly __brand: "AttachmentId" };
 
 export type FactId = number & { readonly __brand: "FactId" };
 
+export type MemoryChangeId = number & { readonly __brand: "MemoryChangeId" };
+
 export function asChatId(value: string): ChatId {
   return value as ChatId;
 }
@@ -24,6 +26,10 @@ export function asAttachmentId(value: number): AttachmentId {
 
 export function asFactId(value: number): FactId {
   return value as FactId;
+}
+
+export function asMemoryChangeId(value: number): MemoryChangeId {
+  return value as MemoryChangeId;
 }
 // Uses expo-crypto so UUID generation works identically on iOS, Android and web.
 export function newChatId(): ChatId {

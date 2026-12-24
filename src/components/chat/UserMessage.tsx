@@ -1,15 +1,15 @@
-// User-authored row: optional attachment chips above a right-aligned bubble, with copy and edit actions below. Editing drops into an inline TextField (Cancel/Save) that re-runs the conversation from the edited turn.
+// User-authored row: optional attachment tiles above a right-aligned bubble, with copy and edit actions below. Edit hands the text to the composer; the bubble wears a ring while it is being edited.
 
-import Brain from "lucide-react-native/icons/brain";
 import Check from "lucide-react-native/icons/check";
 import Copy from "lucide-react-native/icons/copy";
-import Globe from "lucide-react-native/icons/globe";
 import Pencil from "lucide-react-native/icons/pencil";
 import * as Clipboard from "expo-clipboard";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, View, type NativeSyntheticEvent, type TextLayoutEventData } from "react-native";
 import Animated, {
+  ReduceMotion,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withSpring,
   withTiming,
@@ -17,15 +17,20 @@ import Animated, {
 import type { DbAttachment, DbMessage } from "@/lib/db/types";
 import { bytesToBase64 } from "@/lib/encoding/base64";
 import { AttachmentChip } from "@/components/chat/AttachmentChip";
-import { Button } from "@/components/ui/Button";
+import { pdfTrimOf } from "@/modules/chat/lib/pdfTrim";
 import { MessageBubble } from "@/components/chat/MessageBubble";
-import { Pressable } from "@/components/ui/Pressable";
-import { TextField } from "@/components/ui/TextField";
+import { HStack } from "@/components/ui/HStack";
+import { Link } from "@/components/ui/Link";
+import { Text } from "@/components/ui/Text";
+import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
+import { useOverlayStore } from "@/lib/stores/overlay.store";
+import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import { surfaceSpring } from "@/lib/design/motion";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { iconSize, strokeWidth, timingsNamed } from "@/lib/design/tokens";
+import { useTextScale } from "@/lib/device/textScale";
+import { componentLayout, timingsNamed } from "@/lib/design/tokens";
+import { MessageAction } from "@/components/chat/ReplyActions";
 import type { MessageId } from "@/lib/types/ids";
-import { USER_MESSAGE_EDIT_MAX_LINES, USER_MESSAGE_ENTER_FADE_MS, USER_MESSAGE_ENTER_TRANSLATE_Y, USER_MESSAGE_FRESH_WINDOW_MS } from "@/modules/chat/constants";
+import { USER_MESSAGE_COLLAPSED_LINES, USER_MESSAGE_FOLD_MIN_CHARS, USER_MESSAGE_ENTER_FADE_MS, USER_MESSAGE_ENTER_TRANSLATE_Y, USER_MESSAGE_FRESH_WINDOW_MS } from "@/modules/chat/constants";
 
 // Fallback for pre-migration rows: re-encode the blob as a base64 data URI so expo-image can render the thumbnail.
 function bytesToDataUri(bytes: Uint8Array, mime: string | null): string {
@@ -36,14 +41,20 @@ export interface UserMessageProps {
   message: DbMessage;
   attachments?: DbAttachment[];
   onEdit?: (userMessageId: MessageId, newContent: string) => void;
+  // A web tool ran for this turn's reply; without it the row's own mark (set by the migration on older turns) stands.
+  hasReadWeb?: boolean;
+}
+
+interface PersistedAttachmentChipProps {
+  attachment: DbAttachment;
+  onOpen: (uri: string) => void;
 }
 
 // Sub-component so `useMemo` can host the data-URI fallback per chip mount.
 function PersistedAttachmentChip({
   attachment,
-}: {
-  attachment: DbAttachment;
-}): React.ReactElement {
+  onOpen,
+}: PersistedAttachmentChipProps): React.ReactElement {
   const isImage = attachment.mimeType?.startsWith("image/") === true;
   const resolvedUri = useMemo<string | undefined>(() => {
     if (!isImage) return undefined;
@@ -53,17 +64,28 @@ function PersistedAttachmentChip({
   const props: React.ComponentProps<typeof AttachmentChip> = {
     filename: attachment.filename,
     isImage,
+    sizeBytes: attachment.sizeBytes,
   };
-  if (resolvedUri !== undefined) props.uri = resolvedUri;
+  if (resolvedUri !== undefined) {
+    props.uri = resolvedUri;
+    props.onOpen = (): void => onOpen(resolvedUri);
+  }
+  // A scan read only up to the page cap keeps its tag for good, and so does a document the text budget cut.
+  props.trim = pdfTrimOf(attachment.textContent);
+  props.isTextTrimmed = attachment.isTextTrimmed;
   return <AttachmentChip {...props} />;
 }
 
+// design: 20-conversation.html#Conversation · long message
 function UserMessageImpl({
   message,
   attachments,
   onEdit,
+  hasReadWeb = message.hasReadWeb,
 }: UserMessageProps): React.ReactElement {
-  const colors = useThemeColors();
+  const { isLarge } = useTextScale();
+  // Search is on by default, so the line names a search only when one ran.
+  const hasSearched = message.sentWithWebSearch && hasReadWeb;
   // Pages the app rendered from a PDF are hidden here: you attached one document, you see one document. They still
   // travel to the model, which is where they earn their keep.
   const picked = useMemo(
@@ -71,29 +93,44 @@ function UserMessageImpl({
     [attachments],
   );
   const hasAttachments = picked.length > 0;
-  const [isEditing, setIsEditing] = useState<boolean>(false);
-  const [draft, setDraft] = useState<string>(message.content);
+  // A tapped photo opens in the viewer the chat screen holds.
+  const openPhoto = useOverlayStore((st) => st.openPhoto);
+  const isEditing = useEditMessageStore((st) => st.editing?.messageId === message.id);
+  const startEdit = useEditMessageStore((st) => st.startEdit);
+  // Edit rewrites the turns a running reply is still writing, so its icon rests at the unavailable tier until it lands.
+  const isChatBusy = useStreamingStore((s) => s.streamingChatIds.has(message.chatId));
+  // A long message folds to its first lines, judged by the lines it really takes; the fold is per row, never persisted.
+  const canFold =
+    message.content.length > USER_MESSAGE_FOLD_MIN_CHARS || message.content.split("\n").length > USER_MESSAGE_COLLAPSED_LINES;
+  const [lineCount, setLineCount] = useState<number>(0);
+  const handleMeasure = useCallback((e: NativeSyntheticEvent<TextLayoutEventData>): void => {
+    setLineCount(e.nativeEvent.lines.length);
+  }, []);
+  const isLong = canFold && lineCount > USER_MESSAGE_COLLAPSED_LINES;
+  const [isExpanded, setIsExpanded] = useState<boolean>(false);
+  const isFolded = isLong && !isExpanded;
   // Gate the entrance to the just-sent turn so recycled cells don't re-fire when scrolling.
   const isFresh = Date.now() - message.createdAt < USER_MESSAGE_FRESH_WINDOW_MS;
   const didAnimateRef = useRef<boolean>(!isFresh);
+  // Reduce Motion: the sent turn fades in where it lands, without rising.
+  const isReduced = useReducedMotion();
   const translateY = useSharedValue<number>(
-    didAnimateRef.current ? 0 : USER_MESSAGE_ENTER_TRANSLATE_Y,
+    didAnimateRef.current || isReduced ? 0 : USER_MESSAGE_ENTER_TRANSLATE_Y,
   );
   const opacity = useSharedValue<number>(didAnimateRef.current ? 1 : 0);
   useEffect(() => {
     if (didAnimateRef.current) return;
     didAnimateRef.current = true;
     translateY.value = withSpring(0, surfaceSpring);
-    opacity.value = withTiming(1, { duration: USER_MESSAGE_ENTER_FADE_MS });
+    opacity.value = withTiming(1, { duration: USER_MESSAGE_ENTER_FADE_MS, reduceMotion: ReduceMotion.Never });
   }, [opacity, translateY]);
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
     transform: [{ translateY: translateY.value }],
   }));
   const handleStartEdit = useCallback((): void => {
-    setDraft(message.content);
-    setIsEditing(true);
-  }, [message.content]);
+    startEdit({ chatId: message.chatId, messageId: message.id, content: message.content });
+  }, [message.chatId, message.content, message.id, startEdit]);
   // Bubble text isn't selectable, so a one-tap copy saves the edit-then-copy detour.
   const [isCopied, setIsCopied] = useState<boolean>(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -115,65 +152,13 @@ function UserMessageImpl({
       console.warn("UserMessage: clipboard write failed", err);
     }
   }, [message.content]);
-  const handleCancelEdit = useCallback((): void => {
-    setIsEditing(false);
-    setDraft(message.content);
-  }, [message.content]);
-  const handleSaveEdit = useCallback((): void => {
-    const trimmed = draft.trim();
-    if (trimmed.length === 0 || trimmed === message.content) {
-      setIsEditing(false);
-      return;
-    }
-    setIsEditing(false);
-    onEdit?.(message.id, trimmed);
-  }, [draft, message.content, message.id, onEdit]);
-  const isDirty = draft.trim() !== message.content && draft.trim().length > 0;
-  if (isEditing) {
-    return (
-      <Animated.View style={animatedStyle}>
-        {hasAttachments ? (
-          <ScrollView
-            key={String(message.id)}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerClassName="grow justify-end px-4 pt-2 gap-2"
-          >
-            {picked.map((a) => (
-              <PersistedAttachmentChip key={String(a.id)} attachment={a} />
-            ))}
-          </ScrollView>
-        ) : null}
-        <View className="px-4 py-2">
-          <TextField
-            value={draft}
-            onChangeText={setDraft}
-            multiline
-            maxLines={USER_MESSAGE_EDIT_MAX_LINES}
-            autoCapitalize="sentences"
-            testID="user-message-edit-input"
-            containerClassName="bg-card border border-border rounded-3xl px-3 py-1"
-          />
-          <View className="flex-row justify-end gap-2 mt-2">
-            <Button variant="secondary" size="sm" onPress={handleCancelEdit}>
-              Cancel
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onPress={handleSaveEdit}
-              disabled={!isDirty}
-              testID="user-message-edit-save"
-            >
-              Save
-            </Button>
-          </View>
-        </View>
-      </Animated.View>
-    );
-  }
+  const bubbleMenu = useMemo(
+    () => ({ content: message.content, ...(onEdit !== undefined ? { onEdit: handleStartEdit } : {}) }),
+    [message.content, onEdit, handleStartEdit],
+  );
   return (
-    <Animated.View style={animatedStyle}>
+    <Animated.View style={[{ paddingBottom: componentLayout.thread.turnGap }, animatedStyle]}>
+      {/* design: 20-conversation.html#Conversation · attachments sent */}
       {hasAttachments ? (
         /* One scrolling band instead of a wrap, which turned six attachments into a ragged staircase. Its gutter is the
            bubble's own `px-4`, and it is keyed by message so a recycled row cannot inherit another's scroll offset. */
@@ -181,83 +166,89 @@ function UserMessageImpl({
           key={String(message.id)}
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerClassName="grow justify-end px-4 pt-2 gap-2"
+          contentContainerClassName="grow justify-end px-4 gap-2"
+          contentContainerStyle={{ paddingBottom: componentLayout.thread.attachmentsGap }}
         >
           {picked.map((a) => (
-            <PersistedAttachmentChip key={String(a.id)} attachment={a} />
+            <PersistedAttachmentChip
+              key={String(a.id)}
+              attachment={a}
+              onOpen={(uri: string): void => openPhoto({ uri, filename: a.filename, sentAt: message.createdAt })}
+            />
           ))}
         </ScrollView>
       ) : null}
-      <MessageBubble role="user">
-        <Text className="font-sans text-body text-primary-foreground">
-          {message.content}
-        </Text>
-      </MessageBubble>
-      <View className="px-4 -mt-3 mb-2 flex-row justify-end items-center">
-        {message.sentWithWebSearch || message.sentWithThink ? (
-          // Read-only indicators of the modes this prompt was sent with — same size/weight as the copy/edit
-          // actions so they read clearly. Non-interactive, purely informational.
-          <View
-            className="flex-row items-center gap-1.5 mr-1.5"
-            accessibilityLabel={`Sent with ${[
-              message.sentWithWebSearch ? "web search" : null,
-              message.sentWithThink ? "thinking" : null,
-            ]
-              .filter(Boolean)
-              .join(" and ")}`}
+      <MessageBubble role="user" isEditing={isEditing} menu={bubbleMenu}>
+        <View>
+          {canFold ? (
+            // An unseen copy at the bubble's width counts the lines, so the cut lands only where text is really hidden.
+            <Text
+              className="absolute left-0 right-0 top-0 opacity-0"
+              onTextLayout={handleMeasure}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              pointerEvents="none"
+            >
+              {message.content}
+            </Text>
+          ) : null}
+          <Text
+            numberOfLines={isFolded ? USER_MESSAGE_COLLAPSED_LINES : undefined}
           >
-            {message.sentWithWebSearch ? (
-              <Globe
-                size={iconSize.sm}
-                color={colors.mutedForeground}
-                strokeWidth={strokeWidth.bold}
-              />
-            ) : null}
-            {message.sentWithThink ? (
-              <Brain
-                size={iconSize.sm}
-                color={colors.mutedForeground}
-                strokeWidth={strokeWidth.bold}
-              />
-            ) : null}
+            {message.content}
+          </Text>
+        </View>
+        {isLong ? (
+          <View style={{ marginTop: componentLayout.thread.showMoreGap }}>
+            <Link variant="subhead" onPress={() => setIsExpanded((v) => !v)}>
+              {isExpanded ? "Show less" : "Show more"}
+            </Link>
           </View>
         ) : null}
-        <Pressable
-          onPress={() => {
-            void handleCopy();
-          }}
-          accessibilityLabel="Copy message"
-          haptic={false}
-          className="p-2"
-        >
-          {isCopied ? (
-            <Check
-              size={iconSize.sm}
-              color={colors.mutedForeground}
-              strokeWidth={strokeWidth.bold}
-            />
-          ) : (
-            <Copy
-              size={iconSize.sm}
-              color={colors.mutedForeground}
-              strokeWidth={strokeWidth.bold}
-            />
-          )}
-        </Pressable>
-        {onEdit !== undefined ? (
-          <Pressable
-            onPress={handleStartEdit}
-            accessibilityLabel="Edit message"
-            testID="user-message-edit"
-            className="p-2"
+      </MessageBubble>
+      <View
+        className="px-4 flex-row flex-wrap justify-end items-center"
+        style={{ marginTop: componentLayout.thread.userActionsGap }}
+      >
+        {hasSearched || message.sentWithThink ? (
+          // Information is plain text, never an icon: an icon in this row always means tap.
+          <Text
+            variant="caption1"
+            tone="muted"
+            style={{ marginRight: componentLayout.messageActions.labelGap }}
           >
-            <Pencil
-              size={iconSize.sm}
-              color={colors.mutedForeground}
-              strokeWidth={strokeWidth.bold}
-            />
-          </Pressable>
+            {[
+              hasSearched ? "Web search" : null,
+              message.sentWithThink ? "Thinking" : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </Text>
         ) : null}
+        {/* The trailing glyph meets the bubble's edge, as the reply's first glyph meets its text. */}
+        <HStack
+          gap={isLarge ? componentLayout.messageActions.ax.gap : componentLayout.messageActions.gap}
+          style={{ marginRight: componentLayout.messageActions.pull }}
+        >
+          <MessageAction
+            icon={isCopied ? Check : Copy}
+            label={isCopied ? "Copied" : "Copy message"}
+            isOn={isCopied}
+            onPress={(): void => {
+              void handleCopy();
+            }}
+            testID="user-message-copy"
+          />
+          {onEdit !== undefined ? (
+            <MessageAction
+              icon={Pencil}
+              label="Edit message"
+              isDisabled={isChatBusy}
+              onPress={handleStartEdit}
+              testID="user-message-edit"
+            />
+          ) : null}
+        </HStack>
       </View>
     </Animated.View>
   );

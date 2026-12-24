@@ -1,21 +1,34 @@
-// Chat home route: reads the dynamic segment, brands it as a `ChatId`, and renders <ChatHome>.
+// Chat home route: reads the dynamic segment, brands it as a `ChatId`, and renders <ChatHome>; a search hit adds the message to open.
 
-import { useLocalSearchParams } from "expo-router";
-import React from "react";
-import { Text, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import React, { useEffect } from "react";
 import { ChatHome } from "@/components/chat/ChatHome";
-import { asChatId } from "@/lib/types/ids";
+import { chatUnavailableState } from "@/components/chat/chatStates";
+import { NoticeScreen } from "@/components/layout/NoticeScreen";
+import { useOverlayStore } from "@/lib/stores/overlay.store";
+import { asChatId, asMessageId } from "@/lib/types/ids";
+import type { SearchHitTarget } from "@/modules/chat/types";
+
+// A message without a term is a tapped answer notification: the chat opens at that reply and marks nothing.
+function parseHit(messageId: string | undefined, q: string | undefined): SearchHitTarget | undefined {
+  const id = Number(messageId);
+  if (!Number.isInteger(id) || id <= 0) return undefined;
+  return { messageId: asMessageId(id), query: q ?? "" };
+}
 
 export default function ChatRoute(): React.ReactElement {
-  const { chatId } = useLocalSearchParams<{ chatId: string }>();
+  const router = useRouter();
+  const { chatId, messageId, q, picker } = useLocalSearchParams<{ chatId: string; messageId?: string; q?: string; picker?: string }>();
+  const openModelPicker = useOverlayStore((s) => s.openModelPicker);
+  // The on-device first run lands here asking for the picker on Local: it opens once, then the param is dropped.
+  useEffect(() => {
+    if (picker !== "local") return;
+    openModelPicker("default", "local");
+    router.setParams({ picker: undefined });
+  }, [openModelPicker, picker, router]);
   if (chatId === undefined || chatId === "") {
-    return (
-      <View className="flex-1 items-center justify-center bg-background">
-        <Text className="font-sans text-body text-muted-foreground">
-          Invalid chat id
-        </Text>
-      </View>
-    );
+    return <NoticeScreen {...chatUnavailableState((): void => router.replace("/c"))} />;
   }
-  return <ChatHome chatId={asChatId(chatId)} />;
+  const hit = parseHit(messageId, q);
+  return <ChatHome chatId={asChatId(chatId)} shouldTrackOpen {...(hit !== undefined ? { highlight: hit } : {})} />;
 }

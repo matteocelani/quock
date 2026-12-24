@@ -14,7 +14,13 @@ import {
   EXCERPT_LENGTH,
   WEB_SEARCH_DEFAULT_ON,
 } from "@/lib/constants/magic-numbers";
-import type { ChatSummary, DbChat } from "@/lib/db/types";
+import { containsPattern } from "@/lib/db/likePattern";
+import {
+  LOCAL_ACCOUNT_ID,
+  type ChatSummary,
+  type DbChat,
+  type MessageSearchHit,
+} from "@/lib/db/types";
 
 interface ChatRow {
   id: string;
@@ -25,6 +31,14 @@ interface ChatRow {
   model: string | null;
   think_enabled: number;
   web_search_enabled: number;
+  parent_chat_id: string | null;
+  parent_message_id: number | null;
+}
+
+interface MessageHitRow {
+  chat_id: string;
+  message_id: number;
+  content: string;
 }
 
 interface IdRow {
@@ -43,6 +57,8 @@ interface ChatSummaryRow {
   excerpt: string | null;
   size_bytes: number | null;
   pinned: number;
+  unread: number;
+  parent_chat_id: string | null;
 }
 
 function rowToChat(row: ChatRow): DbChat {
@@ -55,6 +71,9 @@ function rowToChat(row: ChatRow): DbChat {
     model: row.model,
     thinkEnabled: row.think_enabled === 1,
     webSearchEnabled: row.web_search_enabled === 1,
+    parentChatId: row.parent_chat_id === null ? null : asChatId(row.parent_chat_id),
+    parentMessageId:
+      row.parent_message_id === null ? null : asMessageId(row.parent_message_id),
   };
 }
 
@@ -75,6 +94,8 @@ export class ChatRepository {
         c.title       AS title,
         c.updated_at  AS updated_at,
         c.pinned      AS pinned,
+        c.unread      AS unread,
+        c.parent_chat_id AS parent_chat_id,
         (
           SELECT m.content
           FROM messages m
@@ -108,6 +129,38 @@ export class ChatRepository {
       excerpt: (row.excerpt ?? "").slice(0, EXCERPT_LENGTH),
       sizeBytes: row.size_bytes ?? 0,
       isPinned: row.pinned === 1,
+      isUnread: row.unread === 1,
+      parentChatId:
+        row.parent_chat_id === null ? null : asChatId(row.parent_chat_id),
+    }));
+  }
+  // The newest matching user or assistant message of each chat (one row per chat), newest chat first. LIKE is a scan, which a phone's worth of chats absorbs; no index or extra table to keep in step with edits.
+  async searchMessages(term: string, limit: number): Promise<MessageSearchHit[]> {
+    const pattern = containsPattern(term);
+    const rows = await this.db.getAllAsync<MessageHitRow>(
+      `
+      SELECT m.chat_id AS chat_id, m.id AS message_id, m.content AS content
+      FROM messages m
+      JOIN chats c ON c.id = m.chat_id
+      WHERE c.user_id = ?
+        AND m.role IN ('user', 'assistant')
+        AND m.content LIKE ? ESCAPE '\\'
+        AND m.id = (
+          SELECT MAX(m2.id)
+          FROM messages m2
+          WHERE m2.chat_id = m.chat_id
+            AND m2.role IN ('user', 'assistant')
+            AND m2.content LIKE ? ESCAPE '\\'
+        )
+      ORDER BY c.updated_at DESC
+      LIMIT ?
+      `,
+      [this.getUserId(), pattern, pattern, limit],
+    );
+    return rows.map((row) => ({
+      chatId: asChatId(row.chat_id),
+      messageId: asMessageId(row.message_id),
+      content: row.content,
     }));
   }
   // Aggregates total bytes across all chats — used by the "Clear all chats" confirm dialog so the user sees how much storage they will free. A single scan, no per-chat round-trip.
@@ -168,7 +221,7 @@ export class ChatRepository {
   async get(id: ChatId): Promise<DbChat | null> {
     const userId = this.getUserId();
     const row = await this.db.getFirstAsync<ChatRow>(
-      "SELECT id, title, created_at, updated_at, synced_at, model, think_enabled, web_search_enabled FROM chats WHERE id = ? AND user_id = ?",
+      "SELECT id, title, created_at, updated_at, synced_at, model, think_enabled, web_search_enabled, parent_chat_id, parent_message_id FROM chats WHERE id = ? AND user_id = ?",
       [id, userId],
     );
     return row ? rowToChat(row) : null;
@@ -193,6 +246,8 @@ export class ChatRepository {
       model: null,
       thinkEnabled: false,
       webSearchEnabled: true,
+      parentChatId: null,
+      parentMessageId: null,
     };
   }
   // The source's turns up to `upToMessageId`, with its model and toggles, as plain statements: a shared BEGIN lets other
@@ -206,8 +261,8 @@ export class ChatRepository {
     const now = Date.now();
     const userId = this.getUserId();
     const created = await this.db.runAsync(
-      "INSERT INTO chats (id, user_id, title, created_at, updated_at, synced_at, model, think_enabled, web_search_enabled) SELECT ?, ?, ?, ?, ?, NULL, model, think_enabled, web_search_enabled FROM chats WHERE id = ? AND user_id = ?",
-      [id, FORK_IN_PROGRESS_USER, title, now, now, sourceId, userId],
+      "INSERT INTO chats (id, user_id, title, created_at, updated_at, synced_at, model, think_enabled, web_search_enabled, parent_chat_id, parent_message_id) SELECT ?, ?, ?, ?, ?, NULL, model, think_enabled, web_search_enabled, id, ? FROM chats WHERE id = ? AND user_id = ?",
+      [id, FORK_IN_PROGRESS_USER, title, now, now, upToMessageId, sourceId, userId],
     );
     if (created.changes === 0) {
       throw new Error("ChatRepository.fork: source chat not found");
@@ -259,7 +314,7 @@ export class ChatRepository {
       );
       for (const attachment of sourceAttachments) {
         const copiedAttachment = await this.db.runAsync(
-          "INSERT INTO attachments (message_id, filename, mime_type, data, uri, size_bytes, text_content, derived_from) SELECT ?, filename, mime_type, data, uri, size_bytes, text_content, derived_from FROM attachments WHERE id = ?",
+          "INSERT INTO attachments (message_id, filename, mime_type, data, uri, size_bytes, text_content, derived_from, text_trimmed) SELECT ?, filename, mime_type, data, uri, size_bytes, text_content, derived_from, text_trimmed FROM attachments WHERE id = ?",
           [copiedMessageId, attachment.id],
         );
         if (copiedAttachment.changes !== 1) {
@@ -322,6 +377,13 @@ export class ChatRepository {
       id,
     ]);
   }
+  // Like pinning, no updated_at bump: reading a chat is not activity, so it never reorders the list.
+  async setUnread(id: ChatId, isUnread: boolean): Promise<void> {
+    await this.db.runAsync("UPDATE chats SET unread = ? WHERE id = ?", [
+      isUnread ? 1 : 0,
+      id,
+    ]);
+  }
   async rename(id: ChatId, title: string): Promise<void> {
     const now = Date.now();
     await this.db.runAsync(
@@ -338,18 +400,27 @@ export class ChatRepository {
     await this.db.runAsync("DELETE FROM chats WHERE id = ?", [id]);
   }
   // Removes chats that never received a single message. `keepId` excludes the user's currently-open chat so we don't delete the row the Composer is about to append messages to (FK violation).
+  // A chat named before its first message (More › Rename… on an empty chat) was kept on purpose, so it stays.
   async deleteEmpty(keepId?: ChatId): Promise<number> {
     const userId = this.getUserId();
     if (keepId !== undefined) {
       const result = await this.db.runAsync(
-        "DELETE FROM chats WHERE user_id = ? AND id != ? AND NOT EXISTS (SELECT 1 FROM messages WHERE chat_id = chats.id)",
+        "DELETE FROM chats WHERE user_id = ? AND id != ? AND title = '' AND NOT EXISTS (SELECT 1 FROM messages WHERE chat_id = chats.id)",
         [userId, keepId],
       );
       return result.changes;
     }
     const result = await this.db.runAsync(
-      "DELETE FROM chats WHERE user_id = ? AND NOT EXISTS (SELECT 1 FROM messages WHERE chat_id = chats.id)",
+      "DELETE FROM chats WHERE user_id = ? AND title = '' AND NOT EXISTS (SELECT 1 FROM messages WHERE chat_id = chats.id)",
       [userId],
+    );
+    return result.changes;
+  }
+  // Signing in after a local session: the chats made without an account become the account's, so none is left behind.
+  async adoptLocal(accountId: string): Promise<number> {
+    const result = await this.db.runAsync(
+      "UPDATE chats SET user_id = ? WHERE user_id = ?",
+      [accountId, LOCAL_ACCOUNT_ID],
     );
     return result.changes;
   }

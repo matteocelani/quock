@@ -1,5 +1,10 @@
 // Chat module constants — values used only within the chat feature (list, composer, streaming, attachments).
 
+export const WIDE_ORDERED_MARKER_FROM = 10;
+
+// Clock unit for the chat's day stamps.
+export const MS_PER_DAY = 86_400_000;
+
 // Message list: bottom inset clears the absolute composer.
 export const DEFAULT_BOTTOM_INSET = 96;
 export const LIST_DRAW_DISTANCE = 400;
@@ -26,9 +31,6 @@ export const ATTACHMENT_SELECTION_LIMIT = 8;
 // Downscale captured/picked photos before upload: full-resolution images stall the cloud vision model regardless of byte size. 2048px long edge + JPEG recompress keeps detail while staying within model limits.
 export const IMAGE_MAX_UPLOAD_DIMENSION = 2048;
 export const IMAGE_UPLOAD_COMPRESS = 0.8;
-// Wait out the attach sheet's native Modal dismiss before presenting the OS picker; must exceed sheetCloseTail (350)
-// or presenting over the still-dismissing Fabric Modal throws "already presenting" and deadlocks the main thread.
-export const ATTACH_PICKER_PRESENT_DELAY_MS = 450;
 // Text documents (txt/md/csv/json/code) are folded into the message as plain text — cap per-file and
 // per-turn characters so a large file can't blow the model context or stall the request.
 export const DOCUMENT_TEXT_MAX_CHARS = 100_000;
@@ -60,22 +62,18 @@ export const STREAM_REVEAL_MAX_LAG_MS = 350;
 // long enough that the gaps between ordinary tokens never trip it.
 export const STREAM_SILENCE_MS = 600;
 
-// Composer: send/stop icon cross-fade window and visible-rows cap (8 = Telegram-style sweet spot) before the TextField starts scrolling internally. Line height lives in componentLayout.composer.inputLineHeight — one home.
-export const COMPOSER_SEND_MORPH_DURATION_MS = 200;
+// Composer: visible-rows cap before the TextField starts scrolling internally. Line height lives in componentLayout.composer.inputLineHeight — one home.
 export const COMPOSER_MAX_LINES = 8;
+// At accessibility sizes fewer rows, so the strip and the + panel above the card still fit under the header.
+export const COMPOSER_MAX_LINES_LARGE = 3;
+// How long the keyboard takes to finish moving the composer card.
+export const COMPOSER_KEYBOARD_SETTLE_MS = 400;
 
-// Sheet snap points owned by the chat feature.
-export const ATTACH_SHEET_SNAP = "25%" as const;
-// Taller snap when the model exposes tool toggles (web search, thinking) so the Tools section clears the safe area — 37% covers the sheet card's internal home-indicator padding on 812-874pt devices (33% left the second tool row ~15pt inside the safe-area band).
-export const ATTACH_SHEET_SNAP_WITH_TOOLS = "37%" as const;
 // Web search: results per query (Ollama default 5, max 10).
 export const WEB_SEARCH_MAX_RESULTS = 5;
 // One ceiling for every agentic tool round (web and memory share the loop); one over the old web-only 4 so a memory call
 // never costs web search a round.
 export const TOOL_MAX_ROUNDS = 5;
-export const CHAT_HISTORY_SHEET_SNAP = "75%" as const;
-// Select-text sheet: tall so a long reply is comfortable to read and select.
-export const SELECT_TEXT_SHEET_SNAP = "85%" as const;
 
 // Streaming + cache throttles: coalesce React patches to ~60Hz and disk writes to 200ms.
 export const REACT_FLUSH_MS = 16;
@@ -86,12 +84,20 @@ export const CHATS_STALE_TIME_MS = 30 * 1000;
 export const USER_MESSAGE_ENTER_TRANSLATE_Y = 8;
 export const USER_MESSAGE_ENTER_FADE_MS = 200;
 export const USER_MESSAGE_FRESH_WINDOW_MS = 1500;
+// The dev preview waits for the thread to settle before it opens the message menu.
+export const USER_MESSAGE_MENU_PREVIEW_OPEN_DELAY_MS = 600;
 
-// Inline editor visible-rows cap for editing a user message — large enough for a paragraph, capped so a long message does not push surrounding chat off-screen.
-export const USER_MESSAGE_EDIT_MAX_LINES = 6;
+// The frame's folded bubble shows eleven lines above Show more.
+export const USER_MESSAGE_COLLAPSED_LINES = 11;
+// Shorter than this (and on fewer lines) a sent message can't pass eleven lines even at the largest text size, so it is never measured.
+export const USER_MESSAGE_FOLD_MIN_CHARS = 64;
 
 // First-message preview used to auto-title a brand-new chat in the sidebar list.
 export const CHAT_AUTO_TITLE_MAX_CHARS = 60;
+// A generated title longer than this is cut at a word boundary; the prompt asks for three to six words.
+export const CHAT_GENERATED_TITLE_MAX_CHARS = 48;
+// How much of the first message and of the first reply the title request carries: enough for the topic, no more.
+export const CHAT_TITLE_SOURCE_MAX_CHARS = 1000;
 
 // Excerpt spotlight rim: one lap of the edge light. Slow enough to read as drift, and long enough that a menu open for
 // two or three seconds never shows the light repeat.
@@ -101,16 +107,22 @@ export const EXCERPT_GLOW_LAP_MS = 3200;
 // the 60s URLSession applies on iOS: whichever fires first owns the error, and the platform's arrives unclassifiable.
 export const STREAM_READ_DEADLINE_MS = 45_000;
 
-// Memory: every fact rides on every message, so the cap is a prompt budget (~1.3k tokens typical, ~3.5k worst case
-// when full), not a storage one; the oldest fact makes room for a new one.
-export const MEMORY_MAX_FACTS = 50;
-// Code points; a longer fact is rejected back to the model, never truncated. One plain sentence even in Italian or German.
-export const MEMORY_FACT_MAX_CHARS = 200;
 // Successful remember_fact calls per reply; forget is not counted so "forget everything about me" works in one go.
 export const MEMORY_MAX_SAVES_PER_TURN = 2;
-// A digit run or an unbroken token this long reads as a card number or a key, so the fact is refused, not saved.
-export const MEMORY_SECRET_MIN_DIGITS = 12;
-export const MEMORY_SECRET_MIN_TOKEN_CHARS = 32;
 // Reply cap for a model running on the phone: long enough for a full answer, short enough that a runaway generation
 // cannot hold the GPU (and the battery) for minutes.
 export const ON_DEVICE_MAX_TOKENS = 2048;
+
+// The Sources sheet opens at the medium detent.
+export const SOURCES_SHEET_SNAP = "49.4%" as const;
+// The large detent the grabber pulls it up to: the model sheet's height, the tallest a sheet stands here.
+export const SOURCES_SHEET_SNAP_LARGE = "86.5%" as const;
+// How long a Copy chip reads as a check before settling back.
+export const COPIED_CONFIRM_MS = 1500;
+// Drawer search: wait for a pause in typing before scanning message text, and cap how many chats one scan returns.
+export const SEARCH_DEBOUNCE_MS = 200;
+export const MESSAGE_SEARCH_LIMIT = 50;
+// How long the soft highlight on an opened search hit stays before it fades.
+export const SEARCH_HIT_HIGHLIGHT_HOLD_MS = 1600;
+// Retries for a chat read that failed for a reason other than the row being gone (TanStack's own default).
+export const CHAT_LOAD_RETRY_COUNT = 3;

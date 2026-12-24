@@ -1,7 +1,7 @@
 // Builds the `${baseURL}/connect?...` URL the Ollama account site expects in order to bind a device's Ed25519 public key. Mirrors `app/auth/connect.go#BuildConnectURL` byte-for-byte so the server validates identically.
 
 import { bytesToBase64Url } from "@/lib/encoding/base64";
-import { getSshAuthorizedKeyLine } from "@/modules/auth/lib/keypair";
+import { getSshAuthorizedKeyLine } from "@/lib/crypto/keypair";
 
 export function buildConnectUrl(
   baseUrl: string,

@@ -53,7 +53,8 @@
   flex-direction: row;
   gap: 7px;
   padding: 0 14px 0 16px;
-  max-width: 190px;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .q-pill-icon {
   color: var(--q-label-2);
@@ -540,7 +541,7 @@
   right: 16px;
   min-height: 56px;
   border-radius: 999px;
-  background: var(--color-component-glass-orb-tint-regular);
+  background: var(--color-component-glass-orb-tint-thick);
   box-shadow:
     0 0 0 0.5px #ebebeb,
     0 8px 24px rgba(0, 0, 0, 0.12);
@@ -847,13 +848,24 @@
 .q-filter-chip .q-meter-on {
   background: var(--q-label-2);
 }
-/* Filter chips scroll sideways; the row bleeds to the sheet edge. */
+/* The three filters share the row in equal thirds and never scroll: a label only, centred (the count is the "N of M"
+   line once one is on), always in the same order, so nothing moves when one turns on. */
 .q-filter-row {
   flex-direction: row;
-  gap: 8px;
-  margin: 0 -16px;
-  padding: 0 16px;
-  overflow: hidden;
+}
+.q-filter-row > div {
+  flex: 1;
+}
+/* A level under the 40pt search: shorter and smaller, so the search reads first and the filters as its refinement. */
+.q-filter-row .q-filter-chip {
+  flex: 1;
+  min-width: 0;
+  justify-content: center;
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
 }
 .q-filter-chip {
   display: flex;
@@ -915,13 +927,17 @@
 }
 
 /* Header: leading slot and trailing capsule share one width, so the model pill is always centred. */
+/* The slots match the capsule so the pill stays centred; a name too long for that gives way into the slots (one line, always). */
 .q-header-slot {
   flex-direction: row;
   width: 88.5px;
+  min-width: 44px;
+  flex-shrink: 1;
 }
 .q-header-actions {
   flex-direction: row;
   width: 88.5px;
+  flex-shrink: 0;
 }
 .q-header-action {
   width: 44px;

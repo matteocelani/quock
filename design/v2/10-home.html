@@ -4,10 +4,10 @@
     <title>Home</title>
   </head>
   <body>
-    <!-- Home is an empty new chat. Header (global rule 1): Chats orb, the Model pill centred, one glass capsule with More and New chat; New chat is dimmed because this chat is already new. Web search is on by default: the Search pill is a real toggle (on: accent tint, filled globe). Under the composer, on Home only, the one-line disclaimer in footnote secondary. -->
+    <!-- Home is an empty new chat. Header (global rule 1): Chats orb, the Model pill centred, and, until the first message is sent (typing or attaching included), one glass orb holding the account's avatar in place of More and New chat, which have nothing to act on in a chat that has not started. Web search is on by default: the Search pill is a real toggle (on: accent tint, filled globe). Under the composer, on Home only, the one-line disclaimer in footnote secondary. -->
     <section class="screen q" id="Home · empty">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" icon="cloud" new-chat="dim"></kit-header>
+      <kit-header model="glm-5.3" icon="cloud" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -27,7 +27,7 @@
     <!-- The greeting follows the time of day (morning, afternoon, evening); nothing else moves. -->
     <section class="screen q" id="Home · evening">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" icon="cloud" new-chat="dim"></kit-header>
+      <kit-header model="glm-5.3" icon="cloud" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -47,7 +47,7 @@
     <!-- Field focused, nothing typed: the hero shrinks and re-centres in the space left, the composer rides 8pt above the keyboard (the disclaimer stays behind with it), send stays off. Drag the page down or tap the empty canvas to dismiss the keyboard. -->
     <section class="screen q" id="Home · keyboard">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" icon="cloud" new-chat="dim"></kit-header>
+      <kit-header model="glm-5.3" icon="cloud" actions="profile"></kit-header>
       <div class="q-hero" id="Hero · compact" style="top: 206px; gap: 14px">
         <div class="q-tile q-tile-sm" id="Bear"><i data-asset="Quock" data-size="34"></i></div>
         <div class="items-center" style="gap: 2px">
@@ -76,10 +76,10 @@
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- The field grows line by line upward; the hero holds its place while it still fits. Send turns dark as soon as there is text. Return sends; Shift-Return adds a line on a hardware keyboard. -->
+    <!-- The field grows line by line upward; the hero holds its place while it still fits. Send turns dark as soon as there is text; the header keeps its profile orb, since the chat only starts when the message is sent. Return sends; Shift-Return adds a line on a hardware keyboard. -->
     <section class="screen q" id="Home · typing">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" icon="cloud" new-chat="dim"></kit-header>
+      <kit-header model="glm-5.3" icon="cloud" actions="profile"></kit-header>
       <div class="q-hero" id="Hero · compact" style="top: 206px; gap: 14px">
         <div class="q-tile q-tile-sm" id="Bear"><i data-asset="Quock" data-size="34"></i></div>
         <div class="items-center" style="gap: 2px">
@@ -108,10 +108,10 @@
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- At 8 lines the field stops growing and scrolls inside (COMPOSER_MAX_LINES). The hero no longer fits above it, so it fades out. -->
+    <!-- At 8 lines (3 at accessibility sizes) the field stops growing and scrolls inside (COMPOSER_MAX_LINES, COMPOSER_MAX_LINES_LARGE). The hero no longer fits above it, so it fades out. -->
     <section class="screen q" id="Home · typing long">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" icon="cloud" new-chat="dim"></kit-header>
+      <kit-header model="glm-5.3" icon="cloud" actions="profile"></kit-header>
       <div class="q-composer" id="Composer" style="bottom: 344px">
         <div id="Text · 8 lines, scrolls" style="height: 176px; overflow: hidden"><div style="position: absolute; left: 0; right: 0; top: -66px"><div id="Text"><span class="text-body text-foreground">Help me rewrite this note to the team so</span><span class="text-body text-foreground">it sounds warmer but stays clear. Here</span><span class="text-body text-foreground">it is: starting Monday the weekly sync</span><span class="text-body text-foreground">moves from Tuesday to Thursday at 10:00,</span><span class="text-body text-foreground">because half of us are on calls with the</span><span class="text-body text-foreground">Lisbon office on Tuesdays. The agenda</span><span class="text-body text-foreground">doc stays the same, so please add your</span><span class="text-body text-foreground">updates by Wednesday evening. If the</span><span class="text-body text-foreground">new slot doesn’t work for you, tell me</span><span class="text-body text-foreground">this week and we’ll find another one.</span><div class="flex-row items-center" style="gap: 1px"><span class="text-body text-foreground">Keep it under 120 words.</span><div id="Caret" style="width: 2px; height: 22px; border-radius: 1px; background: var(--q-accent)"></div></div></div></div><div id="Scroll indicator" style="position: absolute; right: 0; top: 54px; width: 3px; height: 120px; border-radius: 999px; background: var(--color-gray3)"></div></div>
         <div class="q-composer-bar"><div class="q-icon-btn" id="Add"><i data-lucide="plus" data-size="22" data-stroke="2"></i></div><kit-toggle name="Search" state="on"></kit-toggle><div class="flex-1"></div><div class="q-send" id="Send"><i data-lucide="arrow-up" data-size="20" data-stroke="2.4"></i></div></div>
@@ -136,7 +136,7 @@
     <!-- + turns into × in place and the panel grows above the composer (12pt margins, 420pt cap). Light: the source tiles and the tools card sit on fill-tertiary so they read on the glass. Web search lives in the composer now (its pill is the toggle), so the panel only carries Thinking; turning it on adds a Thinking pill next to Search, in the same on style. -->
     <section class="screen q" id="Home · attach panel">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" icon="cloud" new-chat="dim"></kit-header>
+      <kit-header model="glm-5.3" icon="cloud" actions="profile"></kit-header>
       <div class="q-hero" id="Hero · compact" style="top: 232px; gap: 14px">
         <div class="q-tile q-tile-sm" id="Bear"><i data-asset="Quock" data-size="34"></i></div>
         <div class="items-center" style="gap: 2px">
@@ -159,7 +159,7 @@
     <!-- Search tapped off: the pill stays where it is in its off style (no tint, outline globe, secondary label), so turning it back on is one tap. Only this chat; the next new chat starts with Search on. VoiceOver reads it as a toggle: “Web search, on/off”. -->
     <section class="screen q" id="Home · search off">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" icon="cloud" new-chat="dim"></kit-header>
+      <kit-header model="glm-5.3" icon="cloud" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -179,7 +179,7 @@
     <!-- Attachments float in a strip above the composer, always the composer’s width (12pt margins, 420pt cap on wide screens). In Dark it takes the composer’s own surface, never a brighter glass. Each photo carries a 28pt remove × in its corner (44pt hit area), a file carries it at the end of its row. A photo still being prepared shows a ring (tap the ring to cancel, so it carries no ×). A photo or image pasted into the field, or dropped on the composer, lands here too. -->
     <section class="screen q" id="Home · attachments">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" icon="cloud" new-chat="dim"></kit-header>
+      <kit-header model="glm-5.3" icon="cloud" actions="profile"></kit-header>
       <kit-aura top="170"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 278px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -200,7 +200,7 @@
     <!-- gpt-oss:120b can’t see images and the deck is over 20 MB. Errors stay in label colours: red only on the tile’s border and a small alert badge, and one short reason under each bad item. The strip keeps the composer’s width. Send stays off until they’re removed or the model changes. -->
     <section class="screen q" id="Home · attachment invalid">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="gpt-oss:120b" icon="cloud" new-chat="dim"></kit-header>
+      <kit-header model="gpt-oss:120b" icon="cloud" actions="profile"></kit-header>
       <kit-aura top="152"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 260px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -221,7 +221,7 @@
     <!-- Each item is under 20 MB but together they pass the 20 MB a message carries, so no single item is marked: only the strip’s reason line speaks, label text with a red icon. Send stays off until something is removed. -->
     <section class="screen q" id="Home · attachments too large">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" icon="cloud" new-chat="dim"></kit-header>
+      <kit-header model="glm-5.3" icon="cloud" actions="profile"></kit-header>
       <kit-aura top="166"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 274px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -242,7 +242,7 @@
     <!-- A file Quock can’t read (here a CAD drawing) is marked like any bad item, with its reason under it. The photo next to it is fine and stays as it is. Send stays off until the file is removed. -->
     <section class="screen q" id="Home · unsupported file">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" icon="cloud" new-chat="dim"></kit-header>
+      <kit-header model="glm-5.3" icon="cloud" actions="profile"></kit-header>
       <kit-aura top="152"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 260px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -263,7 +263,7 @@
     <!-- Eight attachments, the most a message carries: the strip scrolls sideways at the composer’s width and the panel opens above it, its sources dimmed with the reason in secondary text. ministral-3:14b has no thinking, so the row stays visible but disabled with its reason instead of vanishing. -->
     <section class="screen q" id="Home · attach limits">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="ministral-3:14b" icon="cloud" new-chat="dim"></kit-header>
+      <kit-header model="ministral-3:14b" icon="cloud" actions="profile"></kit-header>
       <div class="q-hero" id="Hero · compact" style="top: 150px; gap: 14px">
         <div class="q-tile q-tile-sm" id="Bear"><i data-asset="Quock" data-size="34"></i></div>
         <div class="items-center" style="gap: 2px">
@@ -287,7 +287,7 @@
     <!-- An image dragged in from another app (or Photos in Slide Over) over the composer: the whole composer is the drop target, outlined in accent with “Drop to attach”; the lifted photo carries the system’s green + badge. Dropping adds it to the attachment strip. Pasting does the same: Paste in the field’s edit menu (or ⌘V) adds a copied image as an attachment and pastes text as text. -->
     <section class="screen q" id="Home · drop image">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" icon="cloud" new-chat="dim"></kit-header>
+      <kit-header model="glm-5.3" icon="cloud" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -317,7 +317,7 @@
     <!-- An on-device model: the pill swaps the cloud for a phone, and there is no Search pill (on-device models don’t use tools). The pill keeps the centre; a longer name is cut by hand at the 190pt cap. -->
     <section class="screen q" id="Home · local model">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:0.8b" icon="smartphone" new-chat="dim"></kit-header>
+      <kit-header model="qwen3.5:0.8b" icon="smartphone" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -340,7 +340,7 @@
       <div class="q-header" id="Header">
         <div class="flex-row" id="Leading" style="width: 88.5px"><div class="q-orb" id="Chats"><i data-lucide="panel-left" data-size="22" data-stroke="2"></i></div></div>
         <div id="Model · pulsing"><div id="Pulse ring" style="position: absolute; top: -5px; right: -5px; bottom: -5px; left: -5px; border-radius: 999px; border: 2px solid var(--q-accent); opacity: 0.28"></div><div class="q-pill" id="Model" style="max-width: 190px"><div class="q-pill-icon"><i data-lucide="circle-dashed" data-size="18" data-stroke="2"></i></div><span class="text-callout font-medium">Select model</span><div class="q-pill-chevron"><i data-lucide="chevron-down" data-size="18" data-stroke="2"></i></div></div></div>
-        <div class="q-orb flex-row" id="More · New chat" style="width: 88.5px"><div class="items-center justify-center" id="More" style="width: 44px; height: 44px"><i data-lucide="ellipsis" data-size="22" data-stroke="2"></i></div><div id="Divider" style="width: 0.5px; height: 20px; background: var(--q-sep)"></div><div class="items-center justify-center" id="New chat · dimmed" style="width: 44px; height: 44px; opacity: 0.4"><i data-lucide="square-pen" data-size="20" data-stroke="2"></i></div></div>
+        <div class="q-header-slot" id="Trailing" style="justify-content: flex-end"><div class="q-orb" id="Profile · opens Settings"><span class="q-avatar" id="Avatar" style="width: 36px; height: 36px; font-size: 14px; line-height: 17px">AM</span></div></div>
       </div>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
@@ -359,10 +359,10 @@
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- Right after Agree &amp; Sign In, before the account has a name: a quiet welcome instead of the greeting. The header is the same as every Home (no profile orb any more: Settings opens from the drawer’s profile row). -->
+    <!-- Right after Agree &amp; Sign In, before the account has a name: a quiet welcome instead of the greeting. The header is the same as every Home, its profile orb drawing the person glyph until the account has a name. -->
     <section class="screen q" id="Home · first run">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" icon="cloud" new-chat="dim"></kit-header>
+      <kit-header model="glm-5.3" icon="cloud" actions="profile" avatar="glyph"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>

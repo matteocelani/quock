@@ -1,17 +1,12 @@
-// Contextual menu for a long-pressed reply unit — Deep dive / Web search on that excerpt. RN cannot extend iOS's own
-// selection menu, so the platter is <GlassToolbar> and this file owns anchoring, the dim behind it, and the transitions.
+// Contextual menu for a long-pressed reply unit — Deep Dive / Search the Web on that excerpt, where the native selection
+// is missing (Android, Jest). The platter is <MenuBar>; this file owns anchoring, the dim behind it, and the transitions.
 
 import { BlurView } from "expo-blur";
 import MaskedView from "@react-native-masked-view/masked-view";
-import Globe from "lucide-react-native/icons/globe";
-import Sparkles from "lucide-react-native/icons/sparkles";
 import React, { useCallback, useMemo } from "react";
 import {
   BackHandler,
-  Platform,
-  Pressable as RNPressable,
   StyleSheet,
-  useWindowDimensions,
   View,
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -23,12 +18,9 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import {
-  GlassToolbar,
-  GLASS_TOOLBAR_HEIGHT,
-  type GlassToolbarAction,
-} from "@/components/ui/GlassToolbar";
+import { MENU_BAR_HEIGHT, MenuBar, type MenuBarAction } from "@/components/patterns/Menu";
 import { SpotlightGlow } from "@/components/chat/SpotlightGlow";
+import { Backdrop } from "@/components/ui/Backdrop";
 import type { SpotlightRect } from "@/lib/types/geometry";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
@@ -40,10 +32,12 @@ import {
   timings,
   zLayer,
 } from "@/lib/design/tokens";
-import { useUIStore } from "@/lib/stores/ui.store";
+import { useDevice } from "@/lib/device/DeviceProvider";
+import { isIOS } from "@/lib/device/platform";
+import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { excerptMenuTop } from "@/modules/chat/lib/excerptMenuPlacement";
 
-const TOOLBAR = componentLayout.glassToolbar;
+const TOOLBAR = componentLayout.glassBar;
 const SPOTLIGHT = componentLayout.excerptMenu;
 // The platter shares the gutter the floating header orbs keep off the display edge.
 const SIDE_GUTTER = componentLayout.floatingHeader.sidePad;
@@ -92,15 +86,18 @@ export const ExcerptMenu = React.memo(function ExcerptMenu({
   const haptics = useHaptics();
   const hapticsRef = React.useRef(haptics);
   hapticsRef.current = haptics;
-  const { height: screenHeight, width: screenWidth } = useWindowDimensions();
-  const isOpen = useUIStore((s) => s.excerptMenuOpen);
-  const unitKey = useUIStore((s) => s.excerptMenuKey);
-  const anchor = useUIStore((s) => s.excerptMenuAnchor);
-  const close = useUIStore((s) => s.closeExcerptMenu);
+  const { display } = useDevice().regions;
+  const screenHeight = display.height;
+  const screenWidth = display.width;
+  const isOpen = useOverlayStore((s) => s.open?.kind === "excerpt");
+  const unitKey = useOverlayStore((s) => s.excerpt.key);
+  const anchor = useOverlayStore((s) => s.excerpt.anchor);
+  const closeOverlay = useOverlayStore((s) => s.close);
+  const close = useCallback((): void => closeOverlay("excerpt"), [closeOverlay]);
   // Kept mounted through the exit animation, as <Sheet> does — unmounting on the flag alone would cut it off mid-fade.
   const [mounted, setMounted] = React.useState(isOpen);
   const progress = useSharedValue(0);
-  const clearHighlight = useUIStore((s) => s.clearExcerptHighlight);
+  const clearHighlight = useOverlayStore((s) => s.clearExcerptHighlight);
   // Held until the exit finishes: clearing on the flag left the rim and the undimmed hole over untinted text.
   const releaseMount = useCallback((): void => {
     setMounted(false);
@@ -142,7 +139,6 @@ export const ExcerptMenu = React.memo(function ExcerptMenu({
       sub.remove();
     };
   }, [isOpen, close]);
-  const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
   const toolbarStyle = useAnimatedStyle(() => ({
     opacity: progress.value,
     transform: [
@@ -153,21 +149,19 @@ export const ExcerptMenu = React.memo(function ExcerptMenu({
       },
     ],
   }));
-  const actions = useMemo<GlassToolbarAction[]>(
+  const actions = useMemo<MenuBarAction[]>(
     () => [
       {
-        icon: Sparkles,
-        label: "Deep dive",
+        label: "Deep Dive",
         onPress: (): void => onDeepDive(unitKey),
-        accessibilityLabel: "Deep dive on this",
+        accessibilityLabel: "Deep Dive on this",
       },
       ...(canWebSearch
         ? [
             {
-              icon: Globe,
-              label: "Web search",
+              label: "Search the Web",
               onPress: (): void => onWebSearch(unitKey),
-              accessibilityLabel: "Web search on this",
+              accessibilityLabel: "Search the Web for this",
             },
           ]
         : []),
@@ -201,7 +195,7 @@ export const ExcerptMenu = React.memo(function ExcerptMenu({
         topInset,
         bottomInset,
         screenHeight,
-        barHeight: GLASS_TOOLBAR_HEIGHT,
+        barHeight: MENU_BAR_HEIGHT,
         gap: TOOLBAR.anchorGap,
       }),
       // Centred on the display rather than leading-aligned to the block: the kit anchors to the content, but a centred
@@ -220,50 +214,37 @@ export const ExcerptMenu = React.memo(function ExcerptMenu({
     >
       {/* Kit ships a "Context Menu - Dimming Overlay", and iOS lifts the pressed content above it — so the dim and its
           blur stop at the excerpt, which stays sharp and unshaded. The whole surface is the dismiss target. */}
-      <RNPressable
-        style={StyleSheet.absoluteFill}
-        accessibilityRole="button"
-        accessibilityLabel="Dismiss"
-        onPress={close}
-      />
-      {Platform.OS === "ios" ? (
-        <MaskedView
-          pointerEvents="none"
-          style={StyleSheet.absoluteFill}
-          maskElement={
-            <Svg width={screenWidth} height={screenHeight}>
-              <Path d={dimMask} fill={maskPaint.opaque} fillRule="evenodd" />
-            </Svg>
-          }
-        >
-          <Animated.View
-            style={[
-              StyleSheet.absoluteFill,
-              { backgroundColor: colors.scrimExcerpt },
-              scrimStyle,
-            ]}
+      <Backdrop variant="clear" progress={progress} onPress={close} accessibilityLabel="Dismiss">
+        {isIOS() ? (
+          <MaskedView
+            pointerEvents="none"
+            style={StyleSheet.absoluteFill}
+            maskElement={
+              <Svg width={screenWidth} height={screenHeight}>
+                <Path d={dimMask} fill={maskPaint.opaque} fillRule="evenodd" />
+              </Svg>
+            }
           >
-            {/* iOS only, as the sheet scrim does — Android's blur fallback is too uneven to dim with. */}
-            <BlurView
-              tint={resolved === "dark" ? "dark" : "light"}
-              intensity={SPOTLIGHT.dimBlurIntensity}
-              style={StyleSheet.absoluteFill}
-              pointerEvents="none"
-            />
-          </Animated.View>
-        </MaskedView>
-      ) : (
-        // Android has no blur here, so the dim is one filled path with the cutout punched out — a masked view would
-        // allocate a screen-sized bitmap every frame to achieve the same flat colour.
-        <Animated.View
-          pointerEvents="none"
-          style={[StyleSheet.absoluteFill, scrimStyle]}
-        >
-          <Svg width={screenWidth} height={screenHeight}>
-            <Path d={dimMask} fill={colors.scrim} fillRule="evenodd" />
-          </Svg>
-        </Animated.View>
-      )}
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrimExcerpt }]}>
+              {/* iOS only, as the sheet scrim does — Android's blur fallback is too uneven to dim with. */}
+              <BlurView
+                tint={resolved === "dark" ? "dark" : "light"}
+                intensity={SPOTLIGHT.dimBlurIntensity}
+                style={StyleSheet.absoluteFill}
+                pointerEvents="none"
+              />
+            </View>
+          </MaskedView>
+        ) : (
+          // Android has no blur here, so the dim is one filled path with the cutout punched out — a masked view would
+          // allocate a screen-sized bitmap every frame to achieve the same flat colour.
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <Svg width={screenWidth} height={screenHeight}>
+              <Path d={dimMask} fill={colors.scrim} fillRule="evenodd" />
+            </Svg>
+          </View>
+        )}
+      </Backdrop>
       <SpotlightGlow rect={spotlightRect} progress={progress} />
       <Animated.View
         pointerEvents="box-none"
@@ -279,7 +260,7 @@ export const ExcerptMenu = React.memo(function ExcerptMenu({
         ]}
       >
         <View style={{ maxWidth: position.maxWidth }}>
-          <GlassToolbar actions={actions} />
+          <MenuBar actions={actions} />
         </View>
       </Animated.View>
     </View>

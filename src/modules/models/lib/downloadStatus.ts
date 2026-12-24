@@ -1,0 +1,113 @@
+// The words under a download: how far it is, how long it has left, and why it stopped. Pure, so the copy can be tested.
+
+import { MS_PER_SECOND, SECONDS_PER_MINUTE } from "@/lib/constants/magic-numbers";
+import { deviceNoun } from "@/lib/device/idiom";
+import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
+import {
+  classifyDownloadError,
+  downloadPercent,
+  formatModelBytes,
+  formatProgressBytes,
+  splitModelName,
+  type DownloadErrorKind,
+} from "@/modules/models/lib/localModels";
+
+// Under this many seconds of data a rate is a guess, and a wrong "about 1 min" is worse than none.
+const MIN_SECONDS_FOR_ESTIMATE = 4;
+const MINUTES_PER_HOUR = 60;
+
+// "about 3 min", "about 2 hr"; null until there is enough to go on.
+export function estimateTimeLeft(download: OnDeviceDownload, now: number): string | null {
+  const seconds = (now - download.startedAt) / MS_PER_SECOND;
+  const received = download.completed - download.startCompleted;
+  if (seconds < MIN_SECONDS_FOR_ESTIMATE || received <= 0 || download.total <= download.completed) return null;
+  const secondsLeft = (download.total - download.completed) / (received / seconds);
+  const minutes = Math.ceil(secondsLeft / SECONDS_PER_MINUTE);
+  if (minutes < 1) return null;
+  if (minutes < MINUTES_PER_HOUR) return `about ${minutes} min`;
+  return `about ${Math.round(minutes / MINUTES_PER_HOUR)} hr`;
+}
+
+export function downloadingLine(download: OnDeviceDownload, now: number): string {
+  if (download.total <= 0) return "Starting download…";
+  const parts = ["Downloading", formatProgressBytes(download.completed, download.total)];
+  const left = estimateTimeLeft(download, now);
+  if (left !== null) parts.push(left);
+  return parts.join(" · ");
+}
+
+export type StoppedKind = DownloadErrorKind | "paused";
+
+export interface StoppedDownload {
+  kind: StoppedKind;
+  text: string;
+  actionLabel: string;
+}
+
+function shortName(model: string): string {
+  const { family, tag } = splitModelName(model);
+  return tag ? `${family}:${tag}` : family;
+}
+
+// What a stopped download says and offers. The native store words its own failures; the picker words them again in the
+// design's register, keeping only the numbers.
+export function describeStoppedDownload(model: string, download: OnDeviceDownload): StoppedDownload {
+  const progress = download.total > 0 ? formatProgressBytes(download.completed, download.total) : null;
+  if (download.isPaused) {
+    return {
+      kind: "paused",
+      text: progress ? `Download paused at ${progress}.` : "Download paused.",
+      actionLabel: "Resume",
+    };
+  }
+  const kind = classifyDownloadError(download.errorMessage);
+  if (kind === "storage") {
+    return {
+      kind,
+      text: storageLine(download.errorMessage),
+      actionLabel: `Open ${deviceNoun()} Storage`,
+    };
+  }
+  if (kind === "damaged") {
+    return { kind, text: `The files of ${shortName(model)} are damaged.`, actionLabel: "Download Again" };
+  }
+  return {
+    kind,
+    text: progress ? `Connection lost at ${progress}.` : "Connection lost.",
+    actionLabel: "Resume",
+  };
+}
+
+// The note keeps to one line, so the native sentence is said in the design's words: iOS writes "This model needs 4.2 GB of
+// free storage and 1.1 GB is available.", Android "Not enough storage: 900 MB needed, 100 MB free.".
+const IOS_STORAGE = /needs (.+?) of free storage and (.+?) is available/i;
+const ANDROID_STORAGE = /not enough storage: (.+?) needed, (.+?) free/i;
+function storageLine(message: string | undefined): string {
+  const match = message?.match(IOS_STORAGE) ?? message?.match(ANDROID_STORAGE);
+  return match ? `Needs ${match[1]} of storage. ${match[2]} is free.` : "Not enough free storage.";
+}
+
+// A download that stopped because the phone had no room for it: the one kind that free space alone can unblock.
+export function isStoppedForStorage(download: OnDeviceDownload): boolean {
+  return download.hasFailed && classifyDownloadError(download.errorMessage) === "storage";
+}
+
+export function isDamaged(download: OnDeviceDownload): boolean {
+  return download.hasFailed && classifyDownloadError(download.errorMessage) === "damaged";
+}
+
+// Whether the free space grew enough since `baseline` to be worth trying again.
+export function hasSpaceGrown(baseline: number, current: number, minGrowth: number): boolean {
+  return current - baseline >= minGrowth;
+}
+
+export function chipPercent(download: OnDeviceDownload): number {
+  return downloadPercent(download.completed, download.total);
+}
+
+// "4.3 of 10.2 GB" in the context menu's title.
+export function menuTitle(model: string, download: OnDeviceDownload | undefined, bytes: number): string {
+  const detail =
+    download && download.total > 0 ? formatProgressBytes(download.completed, download.total) : formatModelBytes(bytes);
+  return `${shortName(model)} · ${detail}`;
+}

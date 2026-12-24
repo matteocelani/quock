@@ -1,10 +1,10 @@
 // Two-tier capability detection: hit `/api/show` first via TanStack Query and trust the server's `capabilities[]` when it answers, fall back to the name-based heuristic in `inferCapabilities` when the endpoint 404s, errors, or hasn't landed yet. The name fallback keeps the chip working in offline / stale-build / pre-auth states.
 
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import React from "react";
 import { useApi } from "@/lib/contexts/ApiContext";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
-import { fetchModelCapabilities } from "@/modules/models/api/models";
+import { fetchModelDetails, type ModelDetails } from "@/modules/models/api/models";
 import { inferCapabilities } from "@/modules/models/lib/inferCapabilities";
 import { useListInstalledOnDeviceModels } from "@/modules/models/hooks/useOnDeviceModels";
 import {
@@ -34,17 +34,20 @@ function onDeviceCapabilities(
   );
 }
 
+function selectCapabilities(details: ModelDetails): readonly string[] {
+  return details.capabilities;
+}
+
 // Tries `/api/show`; returns null when the cloud doesn't expose the endpoint so the consumer can fall through to the heuristic without treating it as an error.
-function useApiCapabilities(modelName: string | undefined): string[] | null {
+// Shares the picker's `modelDetails` entry, so one model costs one `/api/show` and one cache shape.
+function useApiCapabilities(modelName: string | undefined): readonly string[] | null {
   const { client } = useApi();
   const { user } = useAuth();
   const isAuthenticated = user !== null;
-  const query = useQuery<string[], Error>({
-    queryKey: queryKeys.modelCapabilities(modelName ?? null),
-    queryFn: () => {
-      if (!modelName) return Promise.resolve<string[]>([]);
-      return fetchModelCapabilities(client, modelName);
-    },
+  const query = useQuery<ModelDetails, Error, readonly string[]>({
+    queryKey: queryKeys.modelDetails(modelName ?? ""),
+    queryFn: () => fetchModelDetails(client, modelName ?? ""),
+    select: selectCapabilities,
     // Only run when both the model is set and the user is signed in (the endpoint requires auth).
     enabled:
       Boolean(modelName) &&
@@ -71,42 +74,6 @@ export function useModelCapabilities(
     if (apiCapabilities !== null) return apiCapabilities;
     return inferCapabilities(modelName);
   }, [apiCapabilities, installed, modelName]);
-}
-
-// Capabilities for a whole list, so a filter hides rows by the same answers those rows show — filtering on the name
-// heuristic while the rows show `/api/show` contradicts itself in plain sight. Shares their cache: no extra request.
-export function useListModelCapabilities(
-  names: readonly string[],
-): ReadonlyMap<string, readonly string[]> {
-  const { client } = useApi();
-  const { user } = useAuth();
-  const isAuthenticated = user !== null;
-  const { data: installed } = useListInstalledOnDeviceModels();
-  return useQueries({
-    queries: names.map((name) => ({
-      queryKey: queryKeys.modelCapabilities(name),
-      queryFn: (): Promise<string[]> => fetchModelCapabilities(client, name),
-      enabled: isAuthenticated && !isOnDeviceModelName(name),
-      staleTime: MODEL_CAPABILITIES_STALE_TIME_MS,
-      retry: MODEL_CAPABILITIES_RETRY,
-    })),
-    // `combine` keeps the returned map stable across renders; building it in a `useMemo` here could not list `results`
-    // as a dependency without lying about it.
-    combine: (results): ReadonlyMap<string, readonly string[]> => {
-      const byName = new Map<string, readonly string[]>();
-      names.forEach((name, index) => {
-        if (isOnDeviceModelName(name)) {
-          byName.set(name, onDeviceCapabilities(name, installed));
-          return;
-        }
-        const query = results[index];
-        const served =
-          query !== undefined && !query.isError ? query.data : undefined;
-        byName.set(name, served ?? inferCapabilities(name));
-      });
-      return byName;
-    },
-  });
 }
 
 export function useHasVisionCapability(

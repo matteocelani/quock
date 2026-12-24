@@ -1,156 +1,187 @@
-// The picker's "Download to this device" section: Ollama's MLX builds this phone can hold, minus the ones already on it.
+// "Get More Models": the Ollama builds this phone can hold, one card per family with a chip per size. A build already
+// on the phone is checked; one on its way shows its progress.
 
-import Download from "lucide-react-native/icons/download";
+// design: 30-model.html#Model · local · get more models
+
+import ArrowDown from "lucide-react-native/icons/arrow-down";
+import Check from "lucide-react-native/icons/check";
+import CloudAlert from "lucide-react-native/icons/cloud-alert";
+import HardDrive from "lucide-react-native/icons/hard-drive";
+import Lock from "lucide-react-native/icons/lock";
+import RotateCw from "lucide-react-native/icons/rotate-cw";
+import WifiOff from "lucide-react-native/icons/wifi-off";
 import React, { useMemo } from "react";
-import type { CloudModel } from "@/modules/models/api/models";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { ListRow } from "@/components/ui/ListRow";
-import { Section } from "@/components/ui/Section";
+import { type LucideIcon } from "lucide-react-native";
+import { CHIP_INDENT, ChipStatus, FamilyCard, SizeChip } from "@/components/models/FamilyCard";
+import { useSheetMetrics } from "@/lib/design/sheetMetrics";
+import { AsyncContent } from "@/components/patterns/AsyncContent";
+import { Row } from "@/components/patterns/Row";
+import { Section } from "@/components/patterns/Section";
+import { HStack } from "@/components/ui/HStack";
+import { Icon } from "@/components/ui/Icon";
+import { Stack } from "@/components/ui/Stack";
+import { componentLayout } from "@/lib/design/tokens";
+import { currentIdiom, deviceNoun } from "@/lib/device/idiom";
+import { isIOS } from "@/lib/device/platform";
+import { toAsyncStatus } from "@/lib/hooks/asyncStatus";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { iconSize, strokeWidth } from "@/lib/design/tokens";
-import { formatModelName } from "@/modules/models/lib/formatModelName";
-import { formatBytes } from "@/modules/chat/lib/formatBytes";
-import { useListOnDeviceCatalog } from "@/modules/models/hooks/useOnDeviceModels";
-import { useCreateOnDeviceModel } from "@/modules/models/hooks/useCreateOnDeviceModel";
-import {
-  useOnDeviceDownloadsStore,
-  type OnDeviceDownload,
-} from "@/modules/models/stores/onDeviceDownloads.store";
+import { ON_DEVICE_CATALOG } from "@/lib/onDevice/catalog";
+import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
+import { INSTALL_RATIO } from "@/modules/models/constants";
+import { chipPercent } from "@/modules/models/lib/downloadStatus";
+import { IS_COMPACTED } from "@/modules/models/lib/modelPicker";
+import {
+  formatModelBytes,
+  groupLocalModels,
+  splitModelName,
+} from "@/modules/models/lib/localModels";
 
-interface DownloadRowProps {
-  entry: OnDeviceModelInfo;
-  download: OnDeviceDownload | undefined;
-  shouldShowDivider: boolean;
-  onPress: () => void;
+const MP = componentLayout.modelPicker;
+
+interface HowItWorksRow {
+  icon: LucideIcon;
+  title: string;
+  text: string;
 }
 
-function downloadSubtitle(
-  entry: OnDeviceModelInfo,
-  download: OnDeviceDownload | undefined,
-): string {
-  if (!download) return `Download · ${formatBytes(entry.bytes)}`;
-  if (download.hasFailed) return "Download stopped · Tap to resume";
-  if (download.total <= 0) return "Starting download…";
-  const percent = Math.floor((download.completed / download.total) * 100);
-  return `Downloading · ${percent}% of ${formatBytes(download.total)}`;
+const HOW_IT_WORKS = [
+  { icon: Lock, title: "Private", text: `Runs on this ${deviceNoun()}. Nothing is sent.` },
+  { icon: WifiOff, title: "Works offline", text: "No connection or account needed." },
+  {
+    icon: HardDrive,
+    title: "Smaller once installed",
+    text: `Quock compacts each model to about ${Math.round(INSTALL_RATIO * 100)}%.`,
+  },
+] as const satisfies readonly HowItWorksRow[];
+
+// The curated sizes the phone left out of the list, per family: they need more memory than it has.
+function hiddenSizes(family: string, shown: readonly string[]): string[] {
+  return ON_DEVICE_CATALOG.map(splitModelName)
+    .filter((m) => m.family === family && !shown.includes(m.tag))
+    .map((m) => m.tag);
 }
 
-// A model Ollama offers as an MLX build that is not on the phone yet; a tap downloads it in place.
-function DownloadRow({
-  entry,
-  download,
-  shouldShowDivider,
-  onPress,
-}: DownloadRowProps): React.ReactElement {
-  const colors = useThemeColors();
-  return (
-    <ListRow
-      leading={
-        <Download
-          size={iconSize.md}
-          color={colors.mutedForeground}
-          strokeWidth={strokeWidth.bold}
-        />
-      }
-      label={formatModelName(entry.model)}
-      subtitle={downloadSubtitle(entry, download)}
-      onPress={onPress}
-      showDivider={shouldShowDivider}
-      testID={`model-download-${entry.model.replace(/:/g, "-")}`}
-    />
-  );
+// "4b is hidden: it needs an iPad or a Mac." An iPhone names the bigger devices; anything else says why.
+function hiddenLine(hidden: readonly string[]): string {
+  const isMany = hidden.length > 1;
+  const needs =
+    isIOS() && currentIdiom() === "phone"
+      ? `an ${deviceNoun("pad")} or a ${deviceNoun("mac")}`
+      : `more memory than this ${deviceNoun()} has`;
+  return `${hidden.join(", ")} ${isMany ? "are" : "is"} hidden: ${isMany ? "they need" : "it needs"} ${needs}.`;
 }
 
-export interface OnDeviceDownloadSectionProps {
-  // Fetches the catalogue only while true: a few registry requests per curated model.
-  isEnabled: boolean;
-  // The picker's list, to leave out what is already on the phone.
-  models: readonly CloudModel[];
+export interface OnDeviceLibraryProps {
+  // What the registry says this phone can hold (a few requests per curated model; the sheet fetches them).
+  catalog: readonly OnDeviceModelInfo[];
+  isLoading: boolean;
+  // A failed read shows its own state with Try Again, never an empty list.
+  error: unknown;
+  onRetry: () => void;
+  installedNames: ReadonlySet<string>;
+  downloads: ReadonlyMap<string, OnDeviceDownload>;
   query: string;
-  activeFilters: readonly string[];
+  // On: the sizes this device can't run stay out, with a line under the family saying which. Off: they show, dimmed.
+  isFitsOnly: boolean;
   // A fresh download asks first (App Review 4.2.3); the sheet owns the dialog.
   onRequestDownload: (entry: OnDeviceModelInfo) => void;
+  onResume: (model: string) => void;
 }
 
-export const OnDeviceDownloadSection = React.memo(
-  function OnDeviceDownloadSection({
-    isEnabled,
-    models,
-    query,
-    activeFilters,
-    onRequestDownload,
-  }: OnDeviceDownloadSectionProps): React.ReactElement | null {
-    const catalogQuery = useListOnDeviceCatalog(isEnabled);
-    const downloads = useOnDeviceDownloadsStore((s) => s.downloads);
-    const { pull } = useCreateOnDeviceModel();
-    const downloadable = useMemo(() => {
-      const installed = new Set(
-        models.filter((m) => m.isOnDevice === true).map((m) => m.name),
-      );
-      const needle = query.trim().toLowerCase();
-      return (catalogQuery.data ?? []).filter(
-        (entry) =>
-          !installed.has(entry.model) &&
-          (!needle || entry.model.toLowerCase().includes(needle)) &&
-          activeFilters.every((key) => entry.capabilities.includes(key)),
-      );
-    }, [catalogQuery.data, models, query, activeFilters]);
-    if (downloadable.length === 0) return null;
-    return (
-      <Section label="Download to this device" className="mt-6">
-        {downloadable.map((entry, index) => (
-          <DownloadRow
-            key={entry.model}
-            entry={entry}
-            download={downloads.get(entry.model)}
-            shouldShowDivider={index < downloadable.length - 1}
-            onPress={(): void => {
-              const current = downloads.get(entry.model);
-              if (current && !current.hasFailed) return;
-              // A resume after a failure was already confirmed once; only a fresh download asks.
-              if (current?.hasFailed) {
-                pull(entry.model);
-                return;
-              }
-              onRequestDownload(entry);
-            }}
-          />
+export const OnDeviceLibrary = React.memo(function OnDeviceLibrary({
+  catalog,
+  isLoading,
+  error,
+  onRetry,
+  installedNames,
+  downloads,
+  query,
+  isFitsOnly,
+  onRequestDownload,
+  onResume,
+}: OnDeviceLibraryProps): React.ReactElement {
+  const colors = useThemeColors();
+  const m = useSheetMetrics();
+  const entries = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return catalog.filter((e) => !needle || e.model.toLowerCase().includes(needle));
+  }, [catalog, query]);
+  const byName = useMemo(() => new Map(entries.map((e) => [e.model, e])), [entries]);
+  const families = useMemo(() => groupLocalModels(entries.map((e) => ({ name: e.model, bytes: e.bytes }))), [entries]);
+  return (
+    <Stack gap={MP.libraryGap}>
+      <Stack gap={MP.familyCard.gap}>
+        <AsyncContent
+          status={toAsyncStatus({ isLoading, isError: error != null }, catalog.length > 0)}
+          data={families}
+          error={error}
+          retry={onRetry}
+          layout="inline"
+          loading="spinner"
+          failed={(_error, retry) => ({
+            icon: CloudAlert,
+            title: "Couldn’t load models",
+            message: "The Ollama library couldn’t be reached this time.",
+            actions: [{ label: "Try Again", icon: RotateCw, onPress: retry, variant: "primary", testID: "model-library-retry" }],
+            testID: "model-library-error",
+          })}
+          empty={{
+            message: query.trim() ? "No downloadable model matches your search." : "No models are available to download right now.",
+            testID: "model-library-empty",
+          }}
+          isEmpty={(list) => list.length === 0}
+        >
+          {(list) => list.map((f) => {
+            const hidden = hiddenSizes(f.family, f.sizes.map((s) => s.label));
+            return (
+              <FamilyCard key={f.family} family={f.family} count={f.sizes.length + (isFitsOnly ? 0 : hidden.length)}>
+                <HStack isWrapping align="stretch" gap={MP.chipGap} style={{ paddingLeft: CHIP_INDENT }}>
+                  {f.sizes.map((s) => {
+                    const entry = byName.get(s.model);
+                    const download = downloads.get(s.model);
+                    const isInstalled = installedNames.has(s.model);
+                    const isRunning = download !== undefined && !download.hasFailed && !download.isPaused;
+                    return (
+                      <SizeChip
+                        key={s.model}
+                        label={s.label}
+                        state={isRunning ? "downloading" : download ? "stopped" : isInstalled ? "installed" : "offer"}
+                        percent={download ? chipPercent(download) : 0}
+                        {...(!isInstalled && !download ? { bytesLabel: formatModelBytes(s.bytes) } : {})}
+                        trailing={
+                          isInstalled ? (
+                            <Icon icon={Check} size={m.noteGlyph} color={colors.toggleOn} stroke="strong" />
+                          ) : !download ? (
+                            <Icon icon={ArrowDown} size={m.chipGlyph} tone="accent" stroke="max" />
+                          ) : undefined
+                        }
+                        onPress={
+                          isInstalled || isRunning
+                            ? undefined
+                            : (): void => {
+                                if (download) onResume(s.model);
+                                else if (entry) onRequestDownload(entry);
+                              }
+                        }
+                        testID={`model-download-${s.label}`}
+                      />
+                    );
+                  })}
+                  {/* TODO(redesign): the native catalogue drops these sizes, so they come without their size and can't be offered. */}
+                  {isFitsOnly ? null : hidden.map((tag) => <SizeChip key={tag} label={tag} state="unfit" testID={`model-unfit-${tag}`} />)}
+                </HStack>
+                {isFitsOnly && hidden.length > 0 ? <ChipStatus text={hiddenLine(hidden)} /> : null}
+              </FamilyCard>
+            );
+          })}
+        </AsyncContent>
+      </Stack>
+      <Section isRaised testID="model-how-it-works">
+        {HOW_IT_WORKS.filter((row) => IS_COMPACTED || row.icon !== HardDrive).map((row) => (
+          <Row key={row.title} preset="fact" icon={row.icon} label={row.title} subtitle={row.text} />
         ))}
       </Section>
-    );
-  },
-);
-
-export interface OnDeviceDownloadConfirmProps {
-  pending: OnDeviceModelInfo | null;
-  onDone: () => void;
-}
-
-// Renders in the sheet's `overlays` slot so it centres against the full display.
-export const OnDeviceDownloadConfirm = React.memo(
-  function OnDeviceDownloadConfirm({
-    pending,
-    onDone,
-  }: OnDeviceDownloadConfirmProps): React.ReactElement {
-    const { pull } = useCreateOnDeviceModel();
-    return (
-      <ConfirmDialog
-        visible={pending !== null}
-        title={`Download ${pending ? formatModelName(pending.model) : ""}?`}
-        message={
-          pending
-            ? `${formatBytes(pending.bytes)} will be downloaded from Ollama and stored on this device. Wi-Fi is recommended.`
-            : undefined
-        }
-        confirmLabel="Download"
-        onConfirm={(): void => {
-          if (pending) pull(pending.model);
-          onDone();
-        }}
-        onCancel={onDone}
-        testID="model-download-confirm"
-      />
-    );
-  },
-);
+    </Stack>
+  );
+});

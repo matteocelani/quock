@@ -2,20 +2,16 @@
 // React-free and module-level so the four paths share one implementation each and can be unit-tested without the hook.
 
 import type { QueryClient } from "@tanstack/react-query";
+import type { AttachmentRepository } from "@/lib/db/attachmentRepository";
 import type { ChatRepository } from "@/lib/db/chatRepository";
 import type { DbAttachment, DbMessage } from "@/lib/db/types";
 import { queryKeys } from "@/lib/hooks/queryKeys";
-import type { ToastTone } from "@/lib/stores/toast.store";
-import type { ChatId, MessageId } from "@/lib/types/ids";
+import type { AttachmentId, ChatId, MessageId } from "@/lib/types/ids";
 import type { WireChatMessage } from "@/modules/chat/api/chat";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import { attachmentTextBlocks } from "@/modules/chat/lib/attachmentText";
 import { encodeAttachmentBase64 } from "@/modules/chat/lib/attachmentBase64";
-import {
-  ATTACHMENT_REPLAY_MAX_BYTES,
-  PDF_OCR_MAX_PAGES,
-  TOAST_MAX_NAMED_FILES,
-} from "@/modules/chat/constants";
+import { ATTACHMENT_REPLAY_MAX_BYTES } from "@/modules/chat/constants";
 import {
   allocateBlocks,
   foldBlocks,
@@ -36,94 +32,8 @@ export interface WireHistory {
   messages: WireChatMessage[];
   // Set when the budget forced a document to be cut, so the caller can say so instead of shipping a silent gap.
   isTruncated: boolean;
-}
-
-// Three unrelated reasons a scan can lose pages, kept apart because one toast claiming the wrong one is worse than no
-// toast: the page cap is a design limit, the byte budget depends on the rest of the message, an error is a bug.
-export type PageCutCause = "pages" | "bytes" | "error";
-
-// Kept short on purpose: the toast body is clamped to two lines, so a long sentence would clip the one after it.
-const CUT_REASONS: readonly (readonly [PageCutCause, string])[] = [
-  ["pages", `Only the first ${PDF_OCR_MAX_PAGES} pages of a scan are read.`],
-  ["bytes", "Some pages were too large to send."],
-  ["error", "Some pages could not be prepared."],
-];
-
-// One sentence per cause that actually happened, in the order above. Two documents in one turn can cut for two reasons.
-export function describePageCuts(causes: ReadonlySet<PageCutCause>): string {
-  return CUT_REASONS.filter(([cause]) => causes.has(cause))
-    .map(([, text]) => text)
-    .join(" ");
-}
-
-export interface SendNotice {
-  title: string;
-  description?: string;
-  tone?: ToastTone;
-}
-
-const TONE_RANK: Record<ToastTone, number> = {
-  error: 3,
-  warning: 2,
-  success: 1,
-  info: 0,
-};
-
-// Why a picked file never made it into the turn. `write` is the row itself failing, which costs the attachment entirely.
-export type PickFailureReason = "password" | "unreadable" | "write";
-
-export interface PickFailure {
-  filename: string;
-  reason: PickFailureReason;
-}
-
-const PICK_FAILURE_TEXT: Record<PickFailureReason, string> = {
-  password: "Quock can't read a locked PDF.",
-  unreadable: "The file is damaged, or it is not really a PDF.",
-  // Says nothing about the message itself: whatever stopped the row from being written usually stops the send too.
-  write: "It couldn't be saved with the message.",
-};
-
-// One notice for every file that did not make it, because the store keeps only the last: two damaged documents in one
-// send used to bury each other, and the first was never named while the model got an empty placeholder for it.
-export function describePickFailures(
-  failures: readonly PickFailure[],
-): SendNotice | null {
-  if (failures.length === 0) return null;
-  if (failures.length === 1) {
-    const only = failures[0];
-    return {
-      title:
-        only.reason === "password"
-          ? `${only.filename} is password protected`
-          : `${only.filename} couldn't be used`,
-      description: PICK_FAILURE_TEXT[only.reason],
-      tone: "error",
-    };
-  }
-  // Only the first names: the toast body is two lines, and eight joined filenames would clip away the very part that
-  // makes it actionable. The count in the title always survives.
-  const named = failures
-    .slice(0, TOAST_MAX_NAMED_FILES)
-    .map((f) => f.filename)
-    .join(", ");
-  const rest = failures.length - TOAST_MAX_NAMED_FILES;
-  return {
-    title: `${failures.length} attachments couldn't be used`,
-    description: rest > 0 ? `${named} and ${rest} more` : named,
-    tone: "error",
-  };
-}
-
-// The toast store is latest-wins, so a send with more than one thing to say leaves only the last notice on screen — and
-// the gravest (a document that could not be read at all) is the first to fire. Say the worst one instead of the newest.
-export function topNotice(notices: readonly SendNotice[]): SendNotice | null {
-  let top: SendNotice | null = null;
-  for (const notice of notices) {
-    const rank = TONE_RANK[notice.tone ?? "info"];
-    if (top === null || rank > TONE_RANK[top.tone ?? "info"]) top = notice;
-  }
-  return top;
+  // The attachments that cut, for their lasting "Trimmed" tag.
+  trimmedAttachmentIds: AttachmentId[];
 }
 
 // Named by count, not by file: the note stands for pictures the turn had and the model will not get.
@@ -206,6 +116,7 @@ export function toWireHistory(
       return images.length > 0 ? { ...wire, images } : wire;
     }),
     isTruncated: allocated.isTruncated,
+    trimmedAttachmentIds: allocated.trimmedAttachmentIds,
   };
 }
 
@@ -276,6 +187,36 @@ export async function patchChatCache(
     chat,
     messages: updatedMessages,
     attachmentsByMessage,
+  });
+}
+
+// Records the allocator's cut on each row and on the cached tiles, so the "Trimmed" tag lands with the toast and
+// outlives it. The tag is cosmetic: a failed write is logged, never a failed send.
+export async function recordTextTrim(
+  attachments: Pick<AttachmentRepository, "markTextTrimmed">,
+  queryClient: QueryClient,
+  chatId: ChatId,
+  ids: readonly AttachmentId[],
+): Promise<void> {
+  if (ids.length === 0) return;
+  try {
+    await attachments.markTextTrimmed(ids);
+  } catch (err) {
+    console.warn("recordTextTrim: could not store the trim", err);
+    return;
+  }
+  const trimmed = new Set(ids);
+  queryClient.setQueryData<UseChatData>(queryKeys.chat(chatId), (prev) => {
+    if (prev === undefined) return prev;
+    const byMessage = new Map(
+      [...prev.attachmentsByMessage].map(([messageId, rows]) => [
+        messageId,
+        rows.some((a) => trimmed.has(a.id))
+          ? rows.map((a) => (trimmed.has(a.id) ? { ...a, isTextTrimmed: true } : a))
+          : rows,
+      ]),
+    );
+    return { ...prev, attachmentsByMessage: byMessage };
   });
 }
 

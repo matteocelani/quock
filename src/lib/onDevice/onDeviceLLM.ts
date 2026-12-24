@@ -2,6 +2,7 @@
 // The native module is optional, so the simulator and Jest see `isOnDeviceSupported() === false` and calls no-op.
 
 import { requireOptionalNativeModule } from "expo";
+import { isAppleIntelligenceModel } from "@/lib/onDevice/appleIntelligence";
 import {
   ON_DEVICE_CATALOG,
   ON_DEVICE_CATALOG_ANDROID,
@@ -52,6 +53,10 @@ interface OnDeviceLLMModule {
   catalog: (models: readonly string[]) => Promise<OnDeviceModelInfo[]>;
   pull: (model: string) => Promise<{ model: string; bytes: number }>;
   remove: (model: string) => Promise<void>;
+  // Added after the first builds: an older native build has neither, and the calls below say so rather than throw.
+  supportsPause?: () => boolean;
+  pausePull?: (model: string) => Promise<void>;
+  cancelPull?: (model: string) => Promise<void>;
   prepare: (model: string) => Promise<boolean>;
   generate: (
     requestId: string,
@@ -80,6 +85,7 @@ const ANDROID_BUILDS: ReadonlySet<string> = new Set(ON_DEVICE_CATALOG_ANDROID);
 
 export function isOnDeviceModelName(name: string): boolean {
   return (
+    isAppleIntelligenceModel(name) ||
     ON_DEVICE_TAG.test(name) ||
     (ON_DEVICE_CATALOG === ON_DEVICE_CATALOG_ANDROID && ANDROID_BUILDS.has(name))
   );
@@ -113,6 +119,23 @@ export async function pullOnDeviceModel(
   } finally {
     subscription.remove();
   }
+}
+
+// Whether a download can be paused and carried on later; the Android download service can only be cancelled.
+export function canPauseOnDevicePull(): boolean {
+  return native?.supportsPause?.() ?? false;
+}
+
+// Stops the transfer and keeps the files already verified; pulling the same model again carries on from them.
+export async function pauseOnDevicePull(model: string): Promise<void> {
+  await native?.pausePull?.(model);
+}
+
+// Stops the transfer and deletes what it downloaded. Without native support it falls back to a removal, which does
+// the same thing.
+export async function cancelOnDevicePull(model: string): Promise<void> {
+  if (native?.cancelPull) await native.cancelPull(model);
+  else await native?.remove(model);
 }
 
 // Loads an installed model and runs it once, so the next message skips the load and GPU kernel setup.

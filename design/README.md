@@ -17,7 +17,9 @@ Everything here is public and free to open. The design file is a standard `.fig`
 | `assets/providers/`         | Model provider logos (MIT, lobe-icons), shown only to identify each provider's models. No Ollama mark.                                                                                                                                                                                                                        |
 | `scripts/build.cjs`         | Rebuilds `quock.fig` from `v2/` and the tokens.                                                                                                                                                                                                                                                                               |
 | `scripts/catalogue.cjs`     | Regenerates `SCREENS.md` from the frames' comments; `--check` is the CI gate.                                                                                                                                                                                                                                                  |
-| `scripts/export-tokens.cjs` | Regenerates `tokens/` from the code and, with `--import`, loads them into `quock.fig`.                                                                                                                                                                                                                                        |
+| `scripts/export-tokens.cjs` | Regenerates `tokens/` from the code; `--check` is the CI gate and `--import` loads them into `quock.fig`.                                                                                                                                                                                                                                        |
+| `scripts/check-tokens.cjs`  | Fails on a token in `src/lib/design/tokens/` that nothing reads; a CI gate. |
+| `scripts/load-tokens.cjs`   | Loads the app's TypeScript token modules for the other scripts, so the design reads the values the app renders. |
 
 ## Pages in `quock.fig`
 
@@ -66,6 +68,7 @@ The build rewrites the whole `quock.fig`, so edits made in the app are lost on t
 | `<kit-status-bar>` · `<kit-home-indicator>`                                  | iPhone status bar and home indicator                              |
 | `<kit-header model="glm-5.3" icon="cloud">`                                  | Chats orb · model pill · More / New chat capsule                  |
 | …`asset="providers/zai"` · `new-chat="dim"` · `state="select"` · `style="…"` | provider mark · dimmed New chat · "Select model" · position       |
+| …`actions="profile"` · `avatar="glyph"`                                       | the profile orb in place of the capsule (new chat, until the first message is sent) · no name yet |
 | `<kit-toggle name="Search" state="on">`                                      | the composer's Search / Thinking toggle (`state="off"` too)       |
 | `<kit-aura top="192">`                                                       | the Aqua aura behind the bear                                     |
 | `<i data-lucide="copy" data-size="18">` · `<i data-asset="providers/zai">`   | a Lucide icon · an SVG from `src/assets/icons` or `design/assets` |
@@ -105,7 +108,7 @@ The variables in `quock.fig` carry the code's names, so a value picked in the de
 | Color (Light, Dark) | Tailwind color classes (a redesign token gets its class on first use) | `label-secondary` → `text-label-secondary`    |
 | Spacing             | Tailwind spacing keys (a `.` is written `_`), at NativeWind's 14px rem | `4` = 14pt → `p-4`, `4_5` = 18pt → `p-4.5`    |
 | Radius              | Tailwind radius keys, at 14px rem                                      | `2xl` = 14pt → `rounded-2xl`                  |
-| Layout              | Paths in `src/lib/design/tokens.ts`                                    | `sheetPrimitive/cornerRadiusTop` = 34         |
+| Layout              | Paths in `src/lib/design/tokens/`                                    | `sheetPrimitive/cornerRadiusTop` = 34         |
 | Typography          | The iOS 27 type ramp in `tailwind.config.js`                           | `body/emphasized` → `text-body font-semibold` |
 
 To bring the file up to date after a design value changes in code:

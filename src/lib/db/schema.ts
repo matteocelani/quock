@@ -110,6 +110,79 @@ const ADD_CHAT_PINNED = `
   ALTER TABLE chats ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0;
 `;
 
+// What a reply carries beside its text: the pages a web search read, the facts it saved or forgot, and two small
+// facts about its run (when a usage limit lifts, when each reasoning step began). Id 40 leaves room for parallel work.
+const ADD_MESSAGE_EXTRAS = `
+  CREATE TABLE IF NOT EXISTS message_sources (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    message_id INTEGER NOT NULL,
+    position INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    url TEXT NOT NULL,
+    FOREIGN KEY (message_id) REFERENCES messages(id) ON DELETE CASCADE
+  );
+  CREATE INDEX IF NOT EXISTS idx_message_sources_message ON message_sources(message_id, position);
+  CREATE TABLE IF NOT EXISTS message_memory_changes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    message_id INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    fact_id INTEGER,
+    content TEXT NOT NULL,
+    is_undone INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (message_id) REFERENCES messages(id) ON DELETE CASCADE
+  );
+  CREATE INDEX IF NOT EXISTS idx_message_memory_changes_message ON message_memory_changes(message_id);
+  CREATE TABLE IF NOT EXISTS message_extras (
+    message_id INTEGER PRIMARY KEY,
+    error_reset_at INTEGER,
+    step_starts TEXT,
+    FOREIGN KEY (message_id) REFERENCES messages(id) ON DELETE CASCADE
+  );
+`;
+
+// A retried reply's other versions park here; the `messages` row holds the one on screen, which the next request replays.
+// Numbered 30 so a parallel branch's migrations 22+ cannot collide with it; ids only need to ascend.
+const ADD_MESSAGE_VERSIONS = `
+  ALTER TABLE messages ADD COLUMN version_index INTEGER NOT NULL DEFAULT 0;
+  CREATE TABLE IF NOT EXISTS message_versions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    message_id INTEGER NOT NULL,
+    ordinal INTEGER NOT NULL,
+    content TEXT NOT NULL,
+    thinking TEXT,
+    model TEXT,
+    thinking_time_start INTEGER,
+    thinking_time_end INTEGER,
+    status TEXT NOT NULL DEFAULT 'complete',
+    error_code TEXT,
+    web_search_failed INTEGER NOT NULL DEFAULT 0,
+    read_web INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    FOREIGN KEY (message_id) REFERENCES messages(id) ON DELETE CASCADE
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_message_versions_slot
+    ON message_versions(message_id, ordinal);
+`;
+
+// A branch remembers where it came from so its thread can open the original. Plain columns, no foreign key: the parent
+// may be deleted later, and the branch must outlive it (its banner just hides).
+const ADD_CHAT_PARENT = `
+  ALTER TABLE chats ADD COLUMN parent_chat_id TEXT;
+  ALTER TABLE chats ADD COLUMN parent_message_id INTEGER;
+`;
+
+// A finished reply the person has not seen yet: set when an assistant turn completes while the chat is not the open one, cleared when it is opened.
+// Numbered 32, after the branching migrations.
+const ADD_CHAT_UNREAD = `
+  ALTER TABLE chats ADD COLUMN unread INTEGER NOT NULL DEFAULT 0;
+`;
+
+// Set once the character budget cut a document's text on the wire, so its sent tile keeps a lasting "Trimmed" tag.
+// Nullable on purpose: rows sent before it never recorded a trim, and NULL reads as "not trimmed".
+const ADD_ATTACHMENT_TEXT_TRIMMED = `
+  ALTER TABLE attachments ADD COLUMN text_trimmed INTEGER;
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   { id: 1, up: INITIAL_SCHEMA },
   { id: 2, up: ADD_MESSAGE_STATUS },
@@ -124,6 +197,11 @@ export const MIGRATIONS: readonly Migration[] = [
   { id: 19, up: ADD_MEMORY_FACTS },
   { id: 20, up: ADD_MESSAGE_READ_WEB },
   { id: 21, up: ADD_CHAT_PINNED },
+  { id: 30, up: ADD_MESSAGE_VERSIONS },
+  { id: 31, up: ADD_CHAT_PARENT },
+  { id: 32, up: ADD_CHAT_UNREAD },
+  { id: 40, up: ADD_MESSAGE_EXTRAS },
+  { id: 41, up: ADD_ATTACHMENT_TEXT_TRIMMED },
 ];
 export const CURRENT_VERSION: number =
   MIGRATIONS.length > 0

@@ -6,11 +6,12 @@
   <body>
     <!-- Cloud tab, built only from what Ollama Cloud returns: /api/tags (names, dates, capabilities), the recommendations
          (3 suggested models with the Pro plan), /api/show (context). One large detent; × leading, title centred. Search
-         covers both lists; the filter chips sit under it; In use on top; then Ollama's 3 suggestions and every other model in
+         covers both lists; the filter chips sit under it; the model in use as one row of its own on top (never repeated below,
+         so nothing moves and no row keeps a check column); then Ollama's 3 suggestions and More models, every other model in
          ollama.com's Popular order. Line 2 (plain words) and the usage meter come from a file bundled in the app. -->
     <section class="screen q" id="Model · cloud">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" asset="providers/zai"></kit-header>
+      <kit-header model="glm-5.3" asset="providers/zai" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -33,17 +34,12 @@
         <div class="q-sheet-head" id="Sheet head"><div class="q-circle" id="Close"><i data-lucide="x" data-size="18" data-stroke="2.2"></i></div><span class="text-headline font-semibold" id="Title">Model</span><div id="Balance" style="width: 32px; height: 32px"></div></div>
         <div class="q-seg" id="Local | Cloud"><div class="q-seg-item" id="Local"><span>Local</span><span class="text-label-secondary">3</span></div><div class="q-seg-item q-seg-on" id="Cloud"><span>Cloud</span><span class="text-label-secondary">24</span></div></div>
         <div class="q-search" id="Search" style="padding-right: 10px"><i data-lucide="search" data-size="18" data-stroke="2"></i><span class="q-search-text">Search models</span></div>
-        <div class="q-filter-row" id="Filters"><div class="flex-row" style="gap: 8px"><span class="q-filter-chip" id="Sees images"><i data-lucide="eye" data-size="15" data-stroke="2.2"></i><span>Sees images</span><span class="q-filter-count">16</span></span><span class="q-filter-chip" id="1M context"><i data-lucide="ruler" data-size="15" data-stroke="2.2"></i><span>1M context</span><span class="q-filter-count">16</span></span><span class="q-filter-chip" id="Lower usage"><div class="q-meter" style="gap: 1.5px"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar"></div><div class="q-meter-bar"></div></div><span>Lower usage</span><span class="q-filter-count">11</span></span></div></div>
-        <div class="q-card" id="In use" style="padding: 16px; gap: 12px">
-          <div class="flex-row items-center" style="gap: 14px">
-            <div class="q-logo q-logo-xl" id="Logo · Z.ai"><i data-asset="providers/zai" data-size="28"></i></div>
-            <div class="flex-1" style="gap: 2px">
-              <span class="text-caption-1 font-semibold text-label-secondary" style="letter-spacing: 0.3px">IN USE · Z.AI</span>
-              <span class="text-title-2 font-bold" style="letter-spacing: -0.4px">glm-5.3</span>
-            </div>
+        <div class="q-filter-row" id="Filters"><div class="flex-row" style="gap: 8px"><span class="q-filter-chip" id="Sees images"><span>Sees images</span></span><span class="q-filter-chip" id="1M context"><span>1M context</span></span><span class="q-filter-chip" id="Lower usage"><span>Lower usage</span></span></div></div>
+        <div id="In use group" style="gap: 8px">
+          <div class="q-section"><span>In use</span></div>
+          <div class="q-card" id="In use">
+            <div class="q-model-row" id="glm-5.3"><div class="q-logo" id="Logo · Z.ai"><i data-asset="providers/zai" data-size="18"></i></div><div class="q-model-main"><div class="q-row-body" style="gap: 2px"><div class="q-model-line"><div class="flex-row items-center flex-1" style="gap: 6px"><div class="flex-row"><span class="q-model-name">glm-5.3</span></div></div><div class="q-model-meta" id="Facts"><div class="q-model-eye" id="Sees images"></div><span class="q-model-ctx" style="color: var(--q-label-2)">1M</span><div class="q-meter" id="Usage · High"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div></div></div></div><span class="q-row-sub" id="Description">Z.ai’s best model for coding</span></div></div></div>
           </div>
-          <span class="text-subhead text-label-secondary" id="Description">Z.ai’s most capable model, strong at coding and at long tasks that take many steps.</span>
-          <div class="q-chips" id="Capabilities" style="margin-top: 2px"><span class="q-chip"><i data-lucide="brain" data-size="14" data-stroke="2.2"></i><span>Thinking</span></span><span class="q-chip"><i data-lucide="ruler" data-size="14" data-stroke="2.2"></i><span>1M context</span></span><span class="q-chip" id="Usage"><div class="q-meter" id="Usage · High"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div></div><span>High usage</span></span></div>
         </div>
         <div id="Suggested group" style="gap: 8px">
           <div class="q-section"><span>Suggested by Ollama</span></div>
@@ -53,12 +49,13 @@
             <div class="q-model-row" id="deepseek-v4.1-flash"><div class="q-logo" id="Logo · DeepSeek"><i data-asset="providers/deepseek-color" data-size="18"></i></div><div class="q-model-main"><div class="q-row-body" style="gap: 2px"><div class="q-model-line"><div class="flex-row items-center flex-1" style="gap: 6px"><div class="flex-row"><span class="q-model-name">deepseek-v4.1-flash</span></div><div class="q-tag q-tag-outline" id="Pro"><span>Pro</span></div></div><div class="q-model-meta" id="Facts"><div class="q-model-eye" id="Sees images"><i data-lucide="eye" data-size="15" data-stroke="2"></i></div><span class="q-model-ctx" style="color: var(--q-label-2)">1M</span><div class="q-meter" id="Usage · Medium"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div></div></div></div><span class="q-row-sub" id="Description">Fast at coding and using tools</span></div></div></div>
           </div>
         </div>
-        <div id="Popular group" style="gap: 8px">
-          <div class="q-section"><span>Popular on Ollama</span></div>
-          <div class="q-card" id="Popular">
+        <div id="More models group" style="gap: 8px">
+          <div class="q-section"><span>More models</span></div>
+          <div class="q-card" id="More models">
             <div class="q-model-row" id="deepseek-v4.1-flash:1017"><div class="q-logo" id="Logo · DeepSeek"><i data-asset="providers/deepseek-color" data-size="18"></i></div><div class="q-model-main"><div class="q-row-body" style="gap: 2px"><div class="q-model-line"><div class="flex-row items-center flex-1" style="gap: 6px"><div class="flex-row"><span class="q-model-name">deepseek-v4.1-flash</span></div><div class="q-tag" id="Tag 1017"><span>1017</span></div></div><div class="q-model-meta" id="Facts"><div class="q-model-eye" id="Sees images"><i data-lucide="eye" data-size="15" data-stroke="2"></i></div><span class="q-model-ctx" style="color: var(--q-label-2)">1M</span><div class="q-meter" id="Usage · Medium"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div></div></div></div><span class="q-row-sub" id="Description">A faster, more capable build</span></div></div></div>
-            <div class="q-model-row" id="glm-5.3"><div class="q-logo" id="Logo · Z.ai"><i data-asset="providers/zai" data-size="18"></i></div><div class="q-model-main"><div class="q-row-body" style="gap: 2px"><div class="q-model-line"><div class="flex-row items-center flex-1" style="gap: 6px"><div class="flex-row"><span class="q-model-name">glm-5.3</span></div></div><div class="q-model-meta" id="Facts"><div class="q-model-eye" id="Sees images"></div><span class="q-model-ctx" style="color: var(--q-label-2)">1M</span><div class="q-meter" id="Usage · High"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div></div><div class="q-model-check" id="Check"><i data-lucide="check" data-size="18" data-stroke="2.6"></i></div></div></div><span class="q-row-sub" id="Description">Z.ai’s best model for coding</span></div></div></div>
             <div class="q-model-row" id="inkling-2-small"><div class="q-logo q-logo-mono" id="Logo · Thinking Machines Lab"><span>TM</span></div><div class="q-model-main"><div class="q-row-body" style="gap: 2px"><div class="q-model-line"><div class="flex-row items-center flex-1" style="gap: 6px"><div class="flex-row"><span class="q-model-name">inkling-2-small</span></div></div><div class="q-model-meta" id="Facts"><div class="q-model-eye" id="Sees images"><i data-lucide="eye" data-size="15" data-stroke="2"></i></div><span class="q-model-ctx" style="color: var(--q-label-2)">1M</span><div class="q-meter" id="Usage · Medium"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div></div></div></div><span class="q-row-sub" id="Description">Built for coding and research</span></div></div></div>
+            <div class="q-model-row" id="mimo-v2.6-pro"><div class="q-logo" id="Logo · Xiaomi MiMo"><i data-asset="providers/xiaomimimo" data-size="18"></i></div><div class="q-model-main"><div class="q-row-body" style="gap: 2px"><div class="q-model-line"><div class="flex-row items-center flex-1" style="gap: 6px"><div class="flex-row"><span class="q-model-name">mimo-v2.6-pro</span></div></div><div class="q-model-meta" id="Facts"><div class="q-model-eye" id="Sees images"><i data-lucide="eye" data-size="15" data-stroke="2"></i></div><span class="q-model-ctx" style="color: var(--q-label-2)">1M</span><div class="q-meter" id="Usage · High"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div></div></div></div><span class="q-row-sub" id="Description">Xiaomi’s most capable model</span></div></div></div>
+            <div class="q-model-row" id="gemma4:31b"><div class="q-logo" id="Logo · Google"><i data-asset="providers/gemma-color" data-size="18"></i></div><div class="q-model-main"><div class="q-row-body" style="gap: 2px"><div class="q-model-line"><div class="flex-row items-center flex-1" style="gap: 6px"><div class="flex-row"><span class="q-model-name">gemma4</span></div><div class="q-tag" id="Tag 31b"><span>31b</span></div></div><div class="q-model-meta" id="Facts"><div class="q-model-eye" id="Sees images"><i data-lucide="eye" data-size="15" data-stroke="2"></i></div><span class="q-model-ctx" style="color: var(--q-label-2)">256K</span><div class="q-meter" id="Usage · Low"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div></div></div></div><span class="q-row-sub" id="Description">Google’s open model, strong for its size</span></div></div></div>
           </div>
         </div>
         <div id="Bottom fade" style="position: absolute; left: 0; right: 0; bottom: 0px; height: 56px"><div style="height: 7px; background: var(--q-bg); opacity: 0.12"></div><div style="height: 7px; background: var(--q-bg); opacity: 0.25"></div><div style="height: 7px; background: var(--q-bg); opacity: 0.38"></div><div style="height: 7px; background: var(--q-bg); opacity: 0.5"></div><div style="height: 7px; background: var(--q-bg); opacity: 0.62"></div><div style="height: 7px; background: var(--q-bg); opacity: 0.75"></div><div style="height: 7px; background: var(--q-bg); opacity: 0.88"></div><div style="height: 7px; background: var(--q-bg); opacity: 1"></div></div>
@@ -66,10 +63,10 @@
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- Cloud tab scrolled into the Popular list: the In use card and the suggestions have scrolled away, while ×, the title, Local | Cloud, search and the filter chips stay pinned at the top of the sheet. Rows clip under the filter row and fade out at the sheet’s bottom edge. -->
+    <!-- Cloud tab scrolled into More models: the In use row and the suggestions have scrolled away, while ×, the title, Local | Cloud, search and the filter chips stay pinned at the top of the sheet. Rows clip under the filter row and fade out at the sheet’s bottom edge. -->
     <section class="screen q" id="Model · cloud · scrolled">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" asset="providers/zai"></kit-header>
+      <kit-header model="glm-5.3" asset="providers/zai" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -92,10 +89,10 @@
         <div class="q-sheet-head" id="Sheet head"><div class="q-circle" id="Close"><i data-lucide="x" data-size="18" data-stroke="2.2"></i></div><span class="text-headline font-semibold" id="Title">Model</span><div id="Balance" style="width: 32px; height: 32px"></div></div>
         <div class="q-seg" id="Local | Cloud"><div class="q-seg-item" id="Local"><span>Local</span><span class="text-label-secondary">3</span></div><div class="q-seg-item q-seg-on" id="Cloud"><span>Cloud</span><span class="text-label-secondary">24</span></div></div>
         <div class="q-search" id="Search" style="padding-right: 10px"><i data-lucide="search" data-size="18" data-stroke="2"></i><span class="q-search-text">Search models</span></div>
-        <div class="q-filter-row" id="Filters"><div class="flex-row" style="gap: 8px"><span class="q-filter-chip" id="Sees images"><i data-lucide="eye" data-size="15" data-stroke="2.2"></i><span>Sees images</span><span class="q-filter-count">16</span></span><span class="q-filter-chip" id="1M context"><i data-lucide="ruler" data-size="15" data-stroke="2.2"></i><span>1M context</span><span class="q-filter-count">16</span></span><span class="q-filter-chip" id="Lower usage"><div class="q-meter" style="gap: 1.5px"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar"></div><div class="q-meter-bar"></div></div><span>Lower usage</span><span class="q-filter-count">11</span></span></div></div>
+        <div class="q-filter-row" id="Filters"><div class="flex-row" style="gap: 8px"><span class="q-filter-chip" id="Sees images"><span>Sees images</span></span><span class="q-filter-chip" id="1M context"><span>1M context</span></span><span class="q-filter-chip" id="Lower usage"><span>Lower usage</span></span></div></div>
         <div class="flex-1" id="List" style="overflow: hidden; margin: 0 -16px; padding: 0 16px">
           <div style="gap: 14px; margin-top: -84px; padding-bottom: 40px">
-          <div class="q-card" id="Popular">
+          <div class="q-card" id="More models">
             <div class="q-model-row" id="mimo-v2.6-pro"><div class="q-logo" id="Logo · Xiaomi MiMo"><i data-asset="providers/xiaomimimo" data-size="18"></i></div><div class="q-model-main"><div class="q-row-body" style="gap: 2px"><div class="q-model-line"><div class="flex-row items-center flex-1" style="gap: 6px"><div class="flex-row"><span class="q-model-name">mimo-v2.6-pro</span></div></div><div class="q-model-meta" id="Facts"><div class="q-model-eye" id="Sees images"><i data-lucide="eye" data-size="15" data-stroke="2"></i></div><span class="q-model-ctx" style="color: var(--q-label-2)">1M</span><div class="q-meter" id="Usage · High"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div></div></div></div><span class="q-row-sub" id="Description">Xiaomi’s most capable model</span></div></div></div>
             <div class="q-model-row" id="gemma4:31b"><div class="q-logo" id="Logo · Google"><i data-asset="providers/gemma-color" data-size="18"></i></div><div class="q-model-main"><div class="q-row-body" style="gap: 2px"><div class="q-model-line"><div class="flex-row items-center flex-1" style="gap: 6px"><div class="flex-row"><span class="q-model-name">gemma4</span></div><div class="q-tag" id="Tag 31b"><span>31b</span></div></div><div class="q-model-meta" id="Facts"><div class="q-model-eye" id="Sees images"><i data-lucide="eye" data-size="15" data-stroke="2"></i></div><span class="q-model-ctx" style="color: var(--q-label-2)">256K</span><div class="q-meter" id="Usage · Low"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div></div></div></div><span class="q-row-sub" id="Description">Google’s open model, strong for its size</span></div></div></div>
             <div class="q-model-row" id="nemotron-3-super"><div class="q-logo" id="Logo · NVIDIA"><i data-asset="providers/nvidia-color" data-size="18"></i></div><div class="q-model-main"><div class="q-row-body" style="gap: 2px"><div class="q-model-line"><div class="flex-row items-center flex-1" style="gap: 6px"><div class="flex-row"><span class="q-model-name">nemotron-3-super</span></div></div><div class="q-model-meta" id="Facts"><div class="q-model-eye" id="Sees images"></div><span class="q-model-ctx" style="color: var(--q-label-2)">256K</span><div class="q-meter" id="Usage · Medium"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div></div></div></div><span class="q-row-sub" id="Description">NVIDIA’s efficient reasoning model</span></div></div></div>
@@ -116,10 +113,11 @@
     </section>
 
     <!-- Search covers both lists: results grouped On this iPhone / Ollama Cloud (the Local | Cloud control steps aside
-         while there is a query), then the same words in the Ollama library, which opens Get More Models. -->
+         while there is a query), then the same words in the Ollama library, which opens Get More Models. The model in use, when it
+         matches, leads the results as its own In use row, never with a check. -->
     <section class="screen q" id="Model · cloud · searching">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" asset="providers/zai"></kit-header>
+      <kit-header model="glm-5.3" asset="providers/zai" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -141,7 +139,7 @@
       <div class="q-sheet" id="Model sheet" style="top: 112px; padding-top: 14px; padding-bottom: 0px">
         <div class="q-sheet-head" id="Sheet head"><div class="q-circle" id="Close"><i data-lucide="x" data-size="18" data-stroke="2.2"></i></div><span class="text-headline font-semibold" id="Title">Model</span><div id="Balance" style="width: 32px; height: 32px"></div></div>
         <div class="q-search" id="Search" style="padding-right: 10px"><i data-lucide="search" data-size="18" data-stroke="2"></i><span class="q-search-text text-foreground">gemma</span><div class="q-chevron" id="Clear"><i data-lucide="circle-x" data-size="18" data-stroke="2"></i></div></div>
-        <div class="q-filter-row" id="Filters"><div class="flex-row" style="gap: 8px"><span class="q-filter-chip" id="Sees images"><i data-lucide="eye" data-size="15" data-stroke="2.2"></i><span>Sees images</span><span class="q-filter-count">16</span></span><span class="q-filter-chip" id="1M context"><i data-lucide="ruler" data-size="15" data-stroke="2.2"></i><span>1M context</span><span class="q-filter-count">16</span></span><span class="q-filter-chip" id="Lower usage"><div class="q-meter" style="gap: 1.5px"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar"></div><div class="q-meter-bar"></div></div><span>Lower usage</span><span class="q-filter-count">11</span></span></div></div>
+        <div class="q-filter-row" id="Filters"><div class="flex-row" style="gap: 8px"><span class="q-filter-chip" id="Sees images"><span>Sees images</span></span><span class="q-filter-chip" id="1M context"><span>1M context</span></span><span class="q-filter-chip" id="Lower usage"><span>Lower usage</span></span></div></div>
         <div id="On this iPhone group" style="gap: 8px">
           <div class="q-section"><span>On this iPhone</span></div>
           <div class="q-card" id="On this iPhone">
@@ -171,11 +169,11 @@
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- Two chips on: they move to the leading edge. Lower usage = the two lower steps of the meter (Low, Medium). The In
-         use card steps aside; the count line says how many are left and clears both chips at once. -->
+    <!-- Two chips on: they stay in their thirds and turn accent, so nothing moves. Lower usage = the two lower steps of the meter (Low, Medium). The In
+         use row stays while the model in use matches and goes when it doesn't (here it doesn't); no row ever shows a check; the count line says how many are left and clears both chips at once. -->
     <section class="screen q" id="Model · cloud · filtered">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" asset="providers/zai"></kit-header>
+      <kit-header model="glm-5.3" asset="providers/zai" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -198,7 +196,7 @@
         <div class="q-sheet-head" id="Sheet head"><div class="q-circle" id="Close"><i data-lucide="x" data-size="18" data-stroke="2.2"></i></div><span class="text-headline font-semibold" id="Title">Model</span><div id="Balance" style="width: 32px; height: 32px"></div></div>
         <div class="q-seg" id="Local | Cloud"><div class="q-seg-item" id="Local"><span>Local</span><span class="text-label-secondary">3</span></div><div class="q-seg-item q-seg-on" id="Cloud"><span>Cloud</span><span class="text-label-secondary">24</span></div></div>
         <div class="q-search" id="Search" style="padding-right: 10px"><i data-lucide="search" data-size="18" data-stroke="2"></i><span class="q-search-text">Search models</span></div>
-        <div class="q-filter-row" id="Filters"><div class="flex-row" style="gap: 8px"><span class="q-filter-chip q-filter-chip-on" id="Sees images"><i data-lucide="check" data-size="15" data-stroke="2.6"></i><span>Sees images</span><span class="q-filter-count">16</span></span><span class="q-filter-chip q-filter-chip-on" id="Lower usage"><i data-lucide="check" data-size="15" data-stroke="2.6"></i><span>Lower usage</span><span class="q-filter-count">11</span></span><span class="q-filter-chip" id="1M context"><i data-lucide="ruler" data-size="15" data-stroke="2.2"></i><span>1M context</span><span class="q-filter-count">16</span></span></div></div>
+        <div class="q-filter-row" id="Filters"><div class="flex-row" style="gap: 8px"><span class="q-filter-chip q-filter-chip-on" id="Sees images"><span>Sees images</span></span><span class="q-filter-chip" id="1M context"><span>1M context</span></span><span class="q-filter-chip q-filter-chip-on" id="Lower usage"><span>Lower usage</span></span></div></div>
         <div class="flex-row items-center" id="Filter summary" style="padding: 0 16px; margin: -4px 0 -2px; gap: 4px"><span class="text-footnote text-label-secondary">7 of 24 models ·</span><span class="text-footnote q-link">Clear</span></div>
         <div id="Suggested group" style="gap: 8px">
           <div class="q-section"><span>Suggested by Ollama</span></div>
@@ -207,9 +205,9 @@
             <div class="q-model-row" id="deepseek-v4.1-flash"><div class="q-logo" id="Logo · DeepSeek"><i data-asset="providers/deepseek-color" data-size="18"></i></div><div class="q-model-main"><div class="q-row-body" style="gap: 2px"><div class="q-model-line"><div class="flex-row items-center flex-1" style="gap: 6px"><div class="flex-row"><span class="q-model-name">deepseek-v4.1-flash</span></div><div class="q-tag q-tag-outline" id="Pro"><span>Pro</span></div></div><div class="q-model-meta" id="Facts"><div class="q-model-eye" id="Sees images"><i data-lucide="eye" data-size="15" data-stroke="2"></i></div><span class="q-model-ctx" style="color: var(--q-label-2)">1M</span><div class="q-meter" id="Usage · Medium"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div></div></div></div><span class="q-row-sub" id="Description">Fast at coding and using tools</span></div></div></div>
           </div>
         </div>
-        <div id="Popular group" style="gap: 8px">
-          <div class="q-section"><span>Popular on Ollama</span></div>
-          <div class="q-card" id="Popular">
+        <div id="More models group" style="gap: 8px">
+          <div class="q-section"><span>More models</span></div>
+          <div class="q-card" id="More models">
             <div class="q-model-row" id="deepseek-v4.1-flash:1017"><div class="q-logo" id="Logo · DeepSeek"><i data-asset="providers/deepseek-color" data-size="18"></i></div><div class="q-model-main"><div class="q-row-body" style="gap: 2px"><div class="q-model-line"><div class="flex-row items-center flex-1" style="gap: 6px"><div class="flex-row"><span class="q-model-name">deepseek-v4.1-flash</span></div><div class="q-tag" id="Tag 1017"><span>1017</span></div></div><div class="q-model-meta" id="Facts"><div class="q-model-eye" id="Sees images"><i data-lucide="eye" data-size="15" data-stroke="2"></i></div><span class="q-model-ctx" style="color: var(--q-label-2)">1M</span><div class="q-meter" id="Usage · Medium"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div></div></div></div><span class="q-row-sub" id="Description">A faster, more capable build</span></div></div></div>
             <div class="q-model-row" id="inkling-2-small"><div class="q-logo q-logo-mono" id="Logo · Thinking Machines Lab"><span>TM</span></div><div class="q-model-main"><div class="q-row-body" style="gap: 2px"><div class="q-model-line"><div class="flex-row items-center flex-1" style="gap: 6px"><div class="flex-row"><span class="q-model-name">inkling-2-small</span></div></div><div class="q-model-meta" id="Facts"><div class="q-model-eye" id="Sees images"><i data-lucide="eye" data-size="15" data-stroke="2"></i></div><span class="q-model-ctx" style="color: var(--q-label-2)">1M</span><div class="q-meter" id="Usage · Medium"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div></div></div></div><span class="q-row-sub" id="Description">Built for coding and research</span></div></div></div>
             <div class="q-model-row" id="minimax-m3.1-flash"><div class="q-logo" id="Logo · MiniMax"><i data-asset="providers/minimax-color" data-size="18"></i></div><div class="q-model-main"><div class="q-row-body" style="gap: 2px"><div class="q-model-line"><div class="flex-row items-center flex-1" style="gap: 6px"><div class="flex-row"><span class="q-model-name">minimax-m3.1-flash</span></div></div><div class="q-model-meta" id="Facts"><div class="q-model-eye" id="Sees images"><i data-lucide="eye" data-size="15" data-stroke="2"></i></div><span class="q-model-ctx" style="color: var(--q-label-2)">1M</span><div class="q-meter" id="Usage · Medium"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div></div></div></div><span class="q-row-sub" id="Description">Fast model for coding and long tasks</span></div></div></div>
@@ -226,7 +224,7 @@
          chip has a context menu (and a swipe shortcut on the card); no instructional captions. -->
     <section class="screen q" id="Model · local">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -294,7 +292,7 @@
     <!-- Long-press on a size chip: Use · Set as Default · Remove “0.8b”… (red, after a gap; it opens the Remove alert). -->
     <section class="screen q" id="Model · local · size menu">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -366,7 +364,7 @@
     <!-- Long-press on a downloading chip: Pause Download, then Cancel Download… (red) which asks before deleting. -->
     <section class="screen q" id="Model · local · download menu">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -438,7 +436,7 @@
     <!-- Get More Models, pushed from the Get more models card on the Local tab: a back chevron replaces ×, search covers the Ollama library, and the “Fits this iPhone” chip (free space beside it) hides sizes this device can’t run, with one line under the family saying which. Each size chip shows a green check when installed, a progress bar while downloading, or its size and a download arrow; a How it works card closes the page. -->
     <section class="screen q" id="Model · local · get more models">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -492,10 +490,10 @@
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- The picker before any model has been chosen: the header pill reads “Select model”, there is no In use card, and the Cloud tab opens straight on Suggested by Ollama and Popular on Ollama with nothing checked. -->
+    <!-- The picker before any model has been chosen: the header pill reads “Select model”, there is no In use row, and the Cloud tab opens straight on Suggested by Ollama and More models with nothing checked. -->
     <section class="screen q" id="Model · first run">
       <kit-status-bar></kit-status-bar>
-      <kit-header state="select"></kit-header>
+      <kit-header state="select" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -518,7 +516,7 @@
         <div class="q-sheet-head" id="Sheet head"><div class="q-circle" id="Close"><i data-lucide="x" data-size="18" data-stroke="2.2"></i></div><span class="text-headline font-semibold" id="Title">Model</span><div id="Balance" style="width: 32px; height: 32px"></div></div>
         <div class="q-seg" id="Local | Cloud"><div class="q-seg-item" id="Local"><span>Local</span><span class="text-label-secondary">1</span></div><div class="q-seg-item q-seg-on" id="Cloud"><span>Cloud</span><span class="text-label-secondary">24</span></div></div>
         <div class="q-search" id="Search" style="padding-right: 10px"><i data-lucide="search" data-size="18" data-stroke="2"></i><span class="q-search-text">Search models</span></div>
-        <div class="q-filter-row" id="Filters"><div class="flex-row" style="gap: 8px"><span class="q-filter-chip" id="Sees images"><i data-lucide="eye" data-size="15" data-stroke="2.2"></i><span>Sees images</span><span class="q-filter-count">16</span></span><span class="q-filter-chip" id="1M context"><i data-lucide="ruler" data-size="15" data-stroke="2.2"></i><span>1M context</span><span class="q-filter-count">16</span></span><span class="q-filter-chip" id="Lower usage"><div class="q-meter" style="gap: 1.5px"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar"></div><div class="q-meter-bar"></div></div><span>Lower usage</span><span class="q-filter-count">11</span></span></div></div>
+        <div class="q-filter-row" id="Filters"><div class="flex-row" style="gap: 8px"><span class="q-filter-chip" id="Sees images"><span>Sees images</span></span><span class="q-filter-chip" id="1M context"><span>1M context</span></span><span class="q-filter-chip" id="Lower usage"><span>Lower usage</span></span></div></div>
         <div id="Suggested group" style="gap: 8px">
           <div class="q-section"><span>Suggested by Ollama</span></div>
           <div class="q-card" id="Suggested">
@@ -527,9 +525,9 @@
             <div class="q-model-row" id="deepseek-v4.1-flash"><div class="q-logo" id="Logo · DeepSeek"><i data-asset="providers/deepseek-color" data-size="18"></i></div><div class="q-model-main"><div class="q-row-body" style="gap: 2px"><div class="q-model-line"><div class="flex-row items-center flex-1" style="gap: 6px"><div class="flex-row"><span class="q-model-name">deepseek-v4.1-flash</span></div><div class="q-tag q-tag-outline" id="Pro"><span>Pro</span></div></div><div class="q-model-meta" id="Facts"><div class="q-model-eye" id="Sees images"><i data-lucide="eye" data-size="15" data-stroke="2"></i></div><span class="q-model-ctx" style="color: var(--q-label-2)">1M</span><div class="q-meter" id="Usage · Medium"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div></div></div></div><span class="q-row-sub" id="Description">Fast at coding and using tools</span></div></div></div>
           </div>
         </div>
-        <div id="Popular group" style="gap: 8px">
-          <div class="q-section"><span>Popular on Ollama</span></div>
-          <div class="q-card" id="Popular">
+        <div id="More models group" style="gap: 8px">
+          <div class="q-section"><span>More models</span></div>
+          <div class="q-card" id="More models">
             <div class="q-model-row" id="deepseek-v4.1-flash:1017"><div class="q-logo" id="Logo · DeepSeek"><i data-asset="providers/deepseek-color" data-size="18"></i></div><div class="q-model-main"><div class="q-row-body" style="gap: 2px"><div class="q-model-line"><div class="flex-row items-center flex-1" style="gap: 6px"><div class="flex-row"><span class="q-model-name">deepseek-v4.1-flash</span></div><div class="q-tag" id="Tag 1017"><span>1017</span></div></div><div class="q-model-meta" id="Facts"><div class="q-model-eye" id="Sees images"><i data-lucide="eye" data-size="15" data-stroke="2"></i></div><span class="q-model-ctx" style="color: var(--q-label-2)">1M</span><div class="q-meter" id="Usage · Medium"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div></div></div></div><span class="q-row-sub" id="Description">A faster, more capable build</span></div></div></div>
             <div class="q-model-row" id="glm-5.3"><div class="q-logo" id="Logo · Z.ai"><i data-asset="providers/zai" data-size="18"></i></div><div class="q-model-main"><div class="q-row-body" style="gap: 2px"><div class="q-model-line"><div class="flex-row items-center flex-1" style="gap: 6px"><div class="flex-row"><span class="q-model-name">glm-5.3</span></div></div><div class="q-model-meta" id="Facts"><div class="q-model-eye" id="Sees images"></div><span class="q-model-ctx" style="color: var(--q-label-2)">1M</span><div class="q-meter" id="Usage · High"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div></div></div></div><span class="q-row-sub" id="Description">Z.ai’s best model for coding</span></div></div></div>
             <div class="q-model-row" id="inkling-2-small"><div class="q-logo q-logo-mono" id="Logo · Thinking Machines Lab"><span>TM</span></div><div class="q-model-main"><div class="q-row-body" style="gap: 2px"><div class="q-model-line"><div class="flex-row items-center flex-1" style="gap: 6px"><div class="flex-row"><span class="q-model-name">inkling-2-small</span></div></div><div class="q-model-meta" id="Facts"><div class="q-model-eye" id="Sees images"><i data-lucide="eye" data-size="15" data-stroke="2"></i></div><span class="q-model-ctx" style="color: var(--q-label-2)">1M</span><div class="q-meter" id="Usage · Medium"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div></div></div></div><span class="q-row-sub" id="Description">Built for coding and research</span></div></div></div>
@@ -544,7 +542,7 @@
     <!-- Cloud tab with no connection: the filters and the list give way to a centred message, “You’re offline”, which says models on this iPhone still work. The primary action is Use a Model on This iPhone; Try Again is secondary. -->
     <section class="screen q" id="Model · offline">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" asset="providers/zai"></kit-header>
+      <kit-header model="glm-5.3" asset="providers/zai" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -582,7 +580,7 @@
     <!-- A search with no result in either list (“llama”): the Local | Cloud control steps aside while there is a query, and a centred message offers Show All Models, then a card that searches the Ollama library for the same words. The keyboard stays up. -->
     <section class="screen q" id="Model · no matches">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" asset="providers/zai"></kit-header>
+      <kit-header model="glm-5.3" asset="providers/zai" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -604,7 +602,7 @@
       <div class="q-sheet" id="Model sheet" style="top: 112px; padding-top: 14px; padding-bottom: 0px">
         <div class="q-sheet-head" id="Sheet head"><div class="q-circle" id="Close"><i data-lucide="x" data-size="18" data-stroke="2.2"></i></div><span class="text-headline font-semibold" id="Title">Model</span><div id="Balance" style="width: 32px; height: 32px"></div></div>
         <div class="q-search" id="Search" style="padding-right: 10px"><i data-lucide="search" data-size="18" data-stroke="2"></i><span class="q-search-text text-foreground">llama</span><div class="q-chevron" id="Clear"><i data-lucide="circle-x" data-size="18" data-stroke="2"></i></div></div>
-        <div class="q-filter-row" id="Filters"><div class="flex-row" style="gap: 8px"><span class="q-filter-chip" id="Sees images"><i data-lucide="eye" data-size="15" data-stroke="2.2"></i><span>Sees images</span><span class="q-filter-count">16</span></span><span class="q-filter-chip" id="1M context"><i data-lucide="ruler" data-size="15" data-stroke="2.2"></i><span>1M context</span><span class="q-filter-count">16</span></span><span class="q-filter-chip" id="Lower usage"><div class="q-meter" style="gap: 1.5px"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar"></div><div class="q-meter-bar"></div></div><span>Lower usage</span><span class="q-filter-count">11</span></span></div></div>
+        <div class="q-filter-row" id="Filters"><div class="flex-row" style="gap: 8px"><span class="q-filter-chip" id="Sees images"><span>Sees images</span></span><span class="q-filter-chip" id="1M context"><span>1M context</span></span><span class="q-filter-chip" id="Lower usage"><span>Lower usage</span></span></div></div>
         <div class="items-center" id="No matches" style="padding: 22px 20px 6px; gap: 6px">
           <span class="text-headline font-semibold text-center">No models match</span>
           <span class="text-subhead text-label-secondary text-center">Nothing on this iPhone or on Ollama Cloud<br>is named “llama”.</span>
@@ -630,7 +628,7 @@
     <!-- Before a download starts (gemma4:e4b from Get More Models), a plain alert gives the download size, the size once installed and a Wi‑Fi hint. Cancel and Download side by side, Download primary. -->
     <section class="screen q" id="Model · download confirm">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -694,7 +692,7 @@
     <!-- Swipe left on a card: a shortcut for Remove (the same action lives in the chip's context menu). -->
     <section class="screen q" id="Model · remove · swipe">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -764,7 +762,7 @@
     <!-- Remove asks first: the alert names the model, the space it frees and that it can be downloaded again, with Cancel and a red Remove. Behind it, the Google card is still swiped open on its Remove action. -->
     <section class="screen q" id="Model · remove · confirm">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -841,7 +839,7 @@
     <!-- From Cancel Download… in the chip menu. Stacked buttons: “Keep Downloading” doesn't fit beside “Delete”. -->
     <section class="screen q" id="Model · cancel download confirm">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -916,7 +914,7 @@
     <!-- The model in use was removed: the pill reads “Select model”, nothing is checked, one quiet line says why. -->
     <section class="screen q" id="Model · in use removed">
       <kit-status-bar></kit-status-bar>
-      <kit-header state="select"></kit-header>
+      <kit-header state="select" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -985,7 +983,7 @@
     <!-- A local model picked for the first time: the chip spins and one line says what is happening (no fake progress). -->
     <section class="screen q" id="Model · preparing">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1050,10 +1048,10 @@
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- Apple Intelligence picked on the Local tab: its card carries the check, no size chip is selected, and the header pill reads “Apple Intelligence” with the sparkles glyph. It has no sizes and nothing to download. -->
+    <!-- Apple Intelligence picked on the Local tab: its card carries the check, no size chip is selected, and the header pill reads “Apple Intelligence” on one line with the sparkles glyph (the pill never wraps). It has no sizes and nothing to download. -->
     <section class="screen q" id="Model · Apple Intelligence selected">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="Apple Intelligence" icon="sparkles"></kit-header>
+      <kit-header model="Apple Intelligence" icon="sparkles" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1120,7 +1118,7 @@
     <!-- Apple Intelligence supported but turned off: the card stays, its name in secondary text and its glyph in tertiary, with a “Turn On in Settings” link (arrow up-right) in place of the subtitle. Nothing is checked on it. -->
     <section class="screen q" id="Model · Apple Intelligence off">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1187,7 +1185,7 @@
     <!-- An iPhone without Apple Intelligence: the card stays, dimmed, and says so; it can't be picked. -->
     <section class="screen q" id="Model · Apple Intelligence not available">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1254,7 +1252,7 @@
     <!-- Apple Intelligence just turned on and iOS is still downloading its model: it can be picked when ready. -->
     <section class="screen q" id="Model · Apple Intelligence getting ready">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1318,10 +1316,10 @@
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- A download that lost its connection: the chip keeps its 42% with the progress bar turned grey, one line says what happened and how far it got (4.3 of 10.2 GB), and a Resume button sits under it. The other models are untouched. -->
+    <!-- A download that lost its connection: the chip keeps its 42% with the progress bar turned grey, one line says what happened and how far it got (4.3 of 10.2 GB), with a Resume link under it, so the card stays close to the others' height. The other models are untouched. -->
     <section class="screen q" id="Model · download stopped">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1371,9 +1369,9 @@
               </div>
             </div>
             <div class="q-chips" id="Models" style="padding-left: 48px"><span class="q-chip" id="e2b"><span>e2b</span><div class="q-progress" id="Progress" style="width: 34px; margin: 0 2px"><div class="q-progress-fill" style="width: 14px; background: var(--q-label-3)"></div></div><span class="font-medium text-label-secondary">42%</span></span></div>
-            <div id="Stopped" style="padding-left: 50px; gap: 10px">
-              <div class="flex-row" style="gap: 6px"><div style="color: var(--q-label-2); padding-top: 1px"><i data-lucide="wifi-off" data-size="14" data-stroke="2.2"></i></div><span class="flex-1 text-footnote text-label-secondary">Download stopped. The connection was lost at 4.3 of 10.2 GB.</span></div>
-              <div class="flex-row" id="Actions"><span class="q-btn q-btn-sm q-btn-primary" id="Resume"><i data-lucide="rotate-cw" data-size="15" data-stroke="2.3"></i><span>Resume</span></span></div>
+            <div id="Stopped" style="padding-left: 50px; gap: 2px">
+              <div class="flex-row" style="gap: 6px"><div style="color: var(--q-label-2); padding-top: 1px"><i data-lucide="wifi-off" data-size="14" data-stroke="2.2"></i></div><span class="flex-1 text-footnote text-label-secondary">Connection lost at 4.3 of 10.2 GB.</span></div>
+              <span class="text-footnote q-link" id="Resume" style="padding-left: 20px">Resume</span>
             </div>
           </div>
           </div>
@@ -1392,7 +1390,7 @@
     <!-- The picker opened while the catalogue is still loading: the Cloud tab shows “Loading models…” over skeleton rows in the list’s rhythm, and Cloud has no count yet. The header pill reads “Select model” because there is nothing to send to until the list arrives. -->
     <section class="screen q" id="Model · loading">
       <kit-status-bar></kit-status-bar>
-      <kit-header state="select"></kit-header>
+      <kit-header state="select" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1434,7 +1432,7 @@
     <!-- The catalogue request failed: a calm centred message, “Couldn’t load models”, says Ollama couldn’t be reached and that models on this iPhone still work. Try Again is primary here (unlike offline), Use a Model on This iPhone is secondary; Cloud shows no count. -->
     <section class="screen q" id="Model · could not load">
       <kit-status-bar></kit-status-bar>
-      <kit-header state="select"></kit-header>
+      <kit-header state="select" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1472,7 +1470,7 @@
     <!-- Ollama returned no cloud models for this account: Cloud reads 0 and a centred message says so, adding that models on this iPhone still work. One action, Use a Model on This iPhone, and no Try Again. -->
     <section class="screen q" id="Model · no cloud models">
       <kit-status-bar></kit-status-bar>
-      <kit-header state="select"></kit-header>
+      <kit-header state="select" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1508,7 +1506,7 @@
     </section>
 
     <!-- Default Model (from Settings › Default model, and from the header pill while the drawer is open): writes the
-         global default. Same list; the top card says DEFAULT. -->
+         global default. Same list; the row on top says Default. -->
     <section class="screen q" id="Model · default model">
       <kit-status-bar></kit-status-bar>
       <div class="q-page" id="Content"><div class="items-center" id="Profile" style="gap: 12px; padding-top: 6px"><div class="items-center justify-center" id="Avatar" style="width: 88px; height: 88px; border-radius: 999px; background: var(--q-surface); border: 0.5px solid var(--q-sep); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.07)"><span class="text-title-1 font-semibold text-foreground">AM</span></div><div class="items-center" style="gap: 2px"><span class="text-title-1 font-bold text-foreground" id="Name">Alex Morgan</span><span class="text-body text-label-secondary" id="Email">alex@example.com</span></div></div></div>
@@ -1518,17 +1516,12 @@
         <div id="Sheet head group" style="gap: 2px"><div class="q-sheet-head" id="Sheet head"><div class="q-circle" id="Close"><i data-lucide="x" data-size="18" data-stroke="2.2"></i></div><span class="text-headline font-semibold" id="Title">Default Model</span><div id="Balance" style="width: 32px; height: 32px"></div></div><span class="text-footnote text-label-secondary text-center" id="Explanation" style="margin-top: -4px">Used for new chats. Open chats keep their model.</span></div>
         <div class="q-seg" id="Local | Cloud"><div class="q-seg-item" id="Local"><span>Local</span><span class="text-label-secondary">3</span></div><div class="q-seg-item q-seg-on" id="Cloud"><span>Cloud</span><span class="text-label-secondary">24</span></div></div>
         <div class="q-search" id="Search" style="padding-right: 10px"><i data-lucide="search" data-size="18" data-stroke="2"></i><span class="q-search-text">Search models</span></div>
-        <div class="q-filter-row" id="Filters"><div class="flex-row" style="gap: 8px"><span class="q-filter-chip" id="Sees images"><i data-lucide="eye" data-size="15" data-stroke="2.2"></i><span>Sees images</span><span class="q-filter-count">16</span></span><span class="q-filter-chip" id="1M context"><i data-lucide="ruler" data-size="15" data-stroke="2.2"></i><span>1M context</span><span class="q-filter-count">16</span></span><span class="q-filter-chip" id="Lower usage"><div class="q-meter" style="gap: 1.5px"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar"></div><div class="q-meter-bar"></div></div><span>Lower usage</span><span class="q-filter-count">11</span></span></div></div>
-        <div class="q-card" id="Default" style="padding: 16px; gap: 12px">
-          <div class="flex-row items-center" style="gap: 14px">
-            <div class="q-logo q-logo-xl" id="Logo · Z.ai"><i data-asset="providers/zai" data-size="28"></i></div>
-            <div class="flex-1" style="gap: 2px">
-              <span class="text-caption-1 font-semibold text-label-secondary" style="letter-spacing: 0.3px">DEFAULT · Z.AI</span>
-              <span class="text-title-2 font-bold" style="letter-spacing: -0.4px">glm-5.2</span>
-            </div>
+        <div class="q-filter-row" id="Filters"><div class="flex-row" style="gap: 8px"><span class="q-filter-chip" id="Sees images"><span>Sees images</span></span><span class="q-filter-chip" id="1M context"><span>1M context</span></span><span class="q-filter-chip" id="Lower usage"><span>Lower usage</span></span></div></div>
+        <div id="Default group" style="gap: 8px">
+          <div class="q-section"><span>Default</span></div>
+          <div class="q-card" id="Default">
+            <div class="q-model-row" id="glm-5.2"><div class="q-logo" id="Logo · Z.ai"><i data-asset="providers/zai" data-size="18"></i></div><div class="q-model-main"><div class="q-row-body" style="gap: 2px"><div class="q-model-line"><div class="flex-row items-center flex-1" style="gap: 6px"><div class="flex-row"><span class="q-model-name">glm-5.2</span></div></div><div class="q-model-meta" id="Facts"><div class="q-model-eye" id="Sees images"></div><span class="q-model-ctx" style="color: var(--q-label-2)">1M</span><div class="q-meter" id="Usage · High"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div></div></div></div><span class="q-row-sub" id="Description">Z.ai’s previous flagship</span></div></div></div>
           </div>
-          <span class="text-subhead text-label-secondary" id="Description">Z.ai’s previous flagship, built for long tasks that take many steps.</span>
-          <div class="q-chips" id="Capabilities" style="margin-top: 2px"><span class="q-chip"><i data-lucide="brain" data-size="14" data-stroke="2.2"></i><span>Thinking</span></span><span class="q-chip"><i data-lucide="ruler" data-size="14" data-stroke="2.2"></i><span>1M context</span></span><span class="q-chip" id="Usage"><div class="q-meter" id="Usage · High"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div></div><span>High usage</span></span></div>
         </div>
         <div id="Suggested group" style="gap: 8px">
           <div class="q-section"><span>Suggested by Ollama</span></div>
@@ -1538,9 +1531,9 @@
             <div class="q-model-row" id="deepseek-v4.1-flash"><div class="q-logo" id="Logo · DeepSeek"><i data-asset="providers/deepseek-color" data-size="18"></i></div><div class="q-model-main"><div class="q-row-body" style="gap: 2px"><div class="q-model-line"><div class="flex-row items-center flex-1" style="gap: 6px"><div class="flex-row"><span class="q-model-name">deepseek-v4.1-flash</span></div><div class="q-tag q-tag-outline" id="Pro"><span>Pro</span></div></div><div class="q-model-meta" id="Facts"><div class="q-model-eye" id="Sees images"><i data-lucide="eye" data-size="15" data-stroke="2"></i></div><span class="q-model-ctx" style="color: var(--q-label-2)">1M</span><div class="q-meter" id="Usage · Medium"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div></div></div></div><span class="q-row-sub" id="Description">Fast at coding and using tools</span></div></div></div>
           </div>
         </div>
-        <div id="Popular group" style="gap: 8px">
-          <div class="q-section"><span>Popular on Ollama</span></div>
-          <div class="q-card" id="Popular">
+        <div id="More models group" style="gap: 8px">
+          <div class="q-section"><span>More models</span></div>
+          <div class="q-card" id="More models">
             <div class="q-model-row" id="deepseek-v4.1-flash:1017"><div class="q-logo" id="Logo · DeepSeek"><i data-asset="providers/deepseek-color" data-size="18"></i></div><div class="q-model-main"><div class="q-row-body" style="gap: 2px"><div class="q-model-line"><div class="flex-row items-center flex-1" style="gap: 6px"><div class="flex-row"><span class="q-model-name">deepseek-v4.1-flash</span></div><div class="q-tag" id="Tag 1017"><span>1017</span></div></div><div class="q-model-meta" id="Facts"><div class="q-model-eye" id="Sees images"><i data-lucide="eye" data-size="15" data-stroke="2"></i></div><span class="q-model-ctx" style="color: var(--q-label-2)">1M</span><div class="q-meter" id="Usage · Medium"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div></div></div></div><span class="q-row-sub" id="Description">A faster, more capable build</span></div></div></div>
             <div class="q-model-row" id="glm-5.3"><div class="q-logo" id="Logo · Z.ai"><i data-asset="providers/zai" data-size="18"></i></div><div class="q-model-main"><div class="q-row-body" style="gap: 2px"><div class="q-model-line"><div class="flex-row items-center flex-1" style="gap: 6px"><div class="flex-row"><span class="q-model-name">glm-5.3</span></div></div><div class="q-model-meta" id="Facts"><div class="q-model-eye" id="Sees images"></div><span class="q-model-ctx" style="color: var(--q-label-2)">1M</span><div class="q-meter" id="Usage · High"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div></div></div></div><span class="q-row-sub" id="Description">Z.ai’s best model for coding</span></div></div></div>
             <div class="q-model-row" id="inkling-2-small"><div class="q-logo q-logo-mono" id="Logo · Thinking Machines Lab"><span>TM</span></div><div class="q-model-main"><div class="q-row-body" style="gap: 2px"><div class="q-model-line"><div class="flex-row items-center flex-1" style="gap: 6px"><div class="flex-row"><span class="q-model-name">inkling-2-small</span></div></div><div class="q-model-meta" id="Facts"><div class="q-model-eye" id="Sees images"><i data-lucide="eye" data-size="15" data-stroke="2"></i></div><span class="q-model-ctx" style="color: var(--q-label-2)">1M</span><div class="q-meter" id="Usage · Medium"><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar q-meter-on"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div><div class="q-meter-bar" style="background: var(--q-label-3)"></div></div></div></div><span class="q-row-sub" id="Description">Built for coding and research</span></div></div></div>
@@ -1551,11 +1544,11 @@
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- LocalModelStore .insufficientStorage (string from the code). One way out: iPhone Storage. Quock retries by itself
-         when the free space changes (only then a Try Again appears); removing a model here stays in each chip's menu. -->
+    <!-- LocalModelStore .insufficientStorage (string from the code). One way out, a link under the line: iPhone Storage.
+         Quock retries by itself when the free space changes (only then a Try Again link joins it); removing a model here stays in each chip's menu. -->
     <section class="screen q" id="Model · not enough storage">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1605,9 +1598,9 @@
               </div>
             </div>
             <div class="q-chips" id="Models" style="padding-left: 48px"><span class="q-chip" id="e2b"><span>e2b</span><div style="color: var(--color-orange)"><i data-lucide="triangle-alert" data-size="13" data-stroke="2.6"></i></div></span></div>
-            <div id="Not enough storage" style="padding-left: 50px; gap: 10px">
-              <div class="flex-row" style="gap: 6px"><div style="color: var(--color-orange); padding-top: 1px"><i data-lucide="triangle-alert" data-size="14" data-stroke="2.2"></i></div><span class="flex-1 text-footnote text-label-secondary">This model needs 4.2 GB of free storage and 1.1 GB is available.</span></div>
-              <div class="flex-row" id="Actions"><span class="q-btn q-btn-sm q-btn-primary" id="Open iPhone Storage"><i data-lucide="hard-drive" data-size="15" data-stroke="2.3"></i><span>Open iPhone Storage</span></span></div>
+            <div id="Not enough storage" style="padding-left: 50px; gap: 2px">
+              <div class="flex-row" style="gap: 6px"><div style="color: var(--color-orange); padding-top: 1px"><i data-lucide="triangle-alert" data-size="14" data-stroke="2.2"></i></div><span class="flex-1 text-footnote text-label-secondary">Needs 4.2 GB of storage. 1.1 GB is free.</span></div>
+              <span class="text-footnote q-link" id="Open iPhone Storage" style="padding-left: 20px">Open iPhone Storage</span>
             </div>
           </div>
           </div>
@@ -1623,10 +1616,10 @@
       <kit-home-indicator></kit-home-indicator>
     </section>
 
-    <!-- LocalModelStore .corrupted. One action: Download Again (removes the damaged files and downloads them again). -->
+    <!-- LocalModelStore .corrupted. One action, a link under the line: Download Again (removes the damaged files and downloads them again). -->
     <section class="screen q" id="Model · files damaged">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="qwen3.5:2b" asset="providers/qwen"></kit-header>
+      <kit-header model="qwen3.5:2b" asset="providers/qwen" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1676,9 +1669,9 @@
               </div>
             </div>
             <div class="q-chips" id="Models" style="padding-left: 48px"><span class="q-chip" id="e2b"><span>e2b</span><span class="font-medium text-label-secondary">3.9 GB</span><div style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="13" data-stroke="2.6"></i></div></span></div>
-            <div id="Files damaged" style="padding-left: 50px; gap: 10px">
-              <div class="flex-row" style="gap: 6px"><div style="color: var(--q-danger); padding-top: 1px"><i data-lucide="circle-x" data-size="14" data-stroke="2.2"></i></div><span class="flex-1 text-footnote text-label-secondary">The files of gemma4:e2b are damaged. Download the model again to use it.</span></div>
-              <div class="flex-row" id="Actions"><span class="q-btn q-btn-sm q-btn-primary" id="Download Again"><i data-lucide="rotate-cw" data-size="15" data-stroke="2.3"></i><span>Download Again</span></span></div>
+            <div id="Files damaged" style="padding-left: 50px; gap: 2px">
+              <div class="flex-row" style="gap: 6px"><div style="color: var(--q-danger); padding-top: 1px"><i data-lucide="circle-x" data-size="14" data-stroke="2.2"></i></div><span class="flex-1 text-footnote text-label-secondary">The files of gemma4:e2b are damaged.</span></div>
+              <span class="text-footnote q-link" id="Download Again" style="padding-left: 20px">Download Again</span>
             </div>
           </div>
           </div>
@@ -1699,7 +1692,7 @@
          (“Sees images”, context, meter), then a 2-line description. Capability chips wrap. -->
     <section class="screen q" id="Model · cloud · AX3">
       <kit-status-bar></kit-status-bar>
-      <kit-header model="glm-5.3" asset="providers/zai"></kit-header>
+      <kit-header model="glm-5.3" asset="providers/zai" actions="profile"></kit-header>
       <kit-aura top="192"></kit-aura>
       <div class="q-hero" id="Hero" style="top: 300px">
         <div class="q-tile" id="Bear"><i data-asset="Quock" data-size="48"></i></div>
@@ -1721,19 +1714,11 @@
       <div class="q-sheet" id="Model sheet" style="top: 112px; padding-top: 14px; padding-bottom: 0px">
         <div class="q-sheet-head" id="Sheet head" style="min-height: 44px"><div class="q-circle" id="Close" style="width: 44px; height: 44px"><i data-lucide="x" data-size="22" data-stroke="2.2"></i></div><span class="font-semibold" id="Title" style="font-size: 28px; line-height: 34px">Model</span><div id="Balance" style="width: 44px; height: 44px"></div></div>
         <div class="flex-1" id="List" style="overflow: hidden; margin: 0 -16px; padding: 0 16px">
-          <div style="gap: 16px; margin-top: -410px; padding-bottom: 40px">
+          <div style="gap: 16px; margin-top: -196px; padding-bottom: 40px">
           <div class="q-seg" id="Local | Cloud" style="height: 52px; padding: 4px"><div class="q-seg-item" id="Local" style="font-size: 24px"><span>Local</span><span class="text-label-secondary">3</span></div><div class="q-seg-item q-seg-on" id="Cloud" style="font-size: 24px"><span>Cloud</span><span class="text-label-secondary">24</span></div></div>
           <div class="q-search" id="Search" style="height: 56px; padding: 0 16px; gap: 10px"><i data-lucide="search" data-size="26" data-stroke="2"></i><span class="q-search-text" style="font-size: 31px; line-height: 38px">Search models</span></div>
-          <div class="q-filter-row" id="Filters"><div class="flex-row" style="gap: 10px"><span class="q-filter-chip" id="Sees images" style="height: 48px; padding: 0 18px; gap: 8px"><i data-lucide="eye" data-size="24" data-stroke="2.2"></i><span style="font-size: 27px; line-height: 34px">Sees images</span><span class="q-filter-count" style="font-size: 27px; line-height: 34px">16</span></span><span class="q-filter-chip" id="1M context" style="height: 48px; padding: 0 18px; gap: 8px"><i data-lucide="ruler" data-size="24" data-stroke="2.2"></i><span style="font-size: 27px; line-height: 34px">1M context</span></span></div></div>
-          <div class="q-card" id="In use" style="padding: 18px; gap: 14px">
-            <div class="q-logo q-logo-xl" id="Logo · Z.ai"><i data-asset="providers/zai" data-size="30"></i></div>
-            <div style="gap: 2px">
-              <span class="font-semibold text-label-secondary" style="font-size: 22px; line-height: 28px; letter-spacing: 0.3px">IN USE · Z.AI</span>
-              <span class="font-bold" style="font-size: 40px; line-height: 46px; letter-spacing: -0.4px">glm-5.3</span>
-            </div>
-            <span class="text-label-secondary" id="Description" style="font-size: 27px; line-height: 34px">Z.ai’s most capable model, strong at coding and at long tasks that take many steps.</span>
-            <div class="q-chips" id="Capabilities" style="gap: 8px; flex-wrap: wrap"><span class="q-chip" style="height: 44px; padding: 0 16px; gap: 8px"><i data-lucide="brain" data-size="22" data-stroke="2.2"></i><span style="font-size: 22px; line-height: 28px">Thinking</span></span><span class="q-chip" style="height: 44px; padding: 0 16px; gap: 8px"><i data-lucide="ruler" data-size="22" data-stroke="2.2"></i><span style="font-size: 22px; line-height: 28px">1M context</span></span><span class="q-chip" id="Usage" style="height: 44px; padding: 0 16px; gap: 8px"><div class="q-meter" id="Usage · High" style="gap: 2px"><div class="q-meter-bar q-meter-on" style="width: 4px; height: 7px; border-radius: 1.5px"></div><div class="q-meter-bar q-meter-on" style="width: 4px; height: 10px; border-radius: 1.5px"></div><div class="q-meter-bar q-meter-on" style="width: 4px; height: 13px; border-radius: 1.5px"></div><div class="q-meter-bar" style="width: 4px; height: 16px; border-radius: 1.5px; background: var(--q-label-3)"></div></div><span style="font-size: 22px; line-height: 28px">High usage</span></span></div>
-          </div>
+          <div class="q-filter-row" id="Filters"><div class="flex-row" style="gap: 10px"><span class="q-filter-chip" id="Sees images" style="height: auto; min-height: 48px; padding: 7px 8px"><span style="font-size: 19px; line-height: 24px; text-align: center">Sees images</span></span><span class="q-filter-chip" id="1M context" style="height: auto; min-height: 48px; padding: 7px 8px"><span style="font-size: 19px; line-height: 24px; text-align: center">1M context</span></span><span class="q-filter-chip" id="Lower usage" style="height: auto; min-height: 48px; padding: 7px 8px"><span style="font-size: 19px; line-height: 24px; text-align: center">Lower usage</span></span></div></div>
+          <div id="In use group" style="gap: 10px"><div class="q-section" style="font-size: 24px; line-height: 30px"><span>In use</span></div><div class="q-card" id="In use"><div class="q-model-row" id="glm-5.3" style="align-items: flex-start; gap: 14px"><div class="q-logo" id="Logo · Z.ai" style="width: 46px; height: 46px; border-radius: 13px; margin-top: 16px"><i data-asset="providers/zai" data-size="28"></i></div><div class="q-model-main" style="padding: 14px 14px 16px 0; align-items: flex-start"><div class="q-row-body" style="gap: 4px"><div class="flex-row items-center" style="gap: 8px; flex-wrap: wrap"><span class="q-model-name" style="font-size: 31px; line-height: 38px; letter-spacing: 0">glm-5.3</span></div><div class="flex-row items-center text-label-secondary" id="Facts" style="gap: 16px; flex-wrap: wrap"><span style="font-size: 24px; line-height: 30px">1M</span><div class="q-meter" id="Usage · High" style="gap: 3px"><div class="q-meter-bar q-meter-on" style="width: 5px; height: 9px; border-radius: 1.5px"></div><div class="q-meter-bar q-meter-on" style="width: 5px; height: 13px; border-radius: 1.5px"></div><div class="q-meter-bar q-meter-on" style="width: 5px; height: 17px; border-radius: 1.5px"></div><div class="q-meter-bar" style="width: 5px; height: 21px; border-radius: 1.5px; background: var(--q-label-3)"></div></div></div><span class="q-row-sub" id="Description" style="font-size: 24px; line-height: 30px">Z.ai’s best model for coding</span></div></div></div></div></div>
           <div id="Suggested group" style="gap: 10px"><div class="q-section" style="font-size: 24px; line-height: 30px"><span>Suggested by Ollama</span></div><div class="q-card" id="Suggested"><div class="q-model-row" id="glm-5.3-flash" style="align-items: flex-start; gap: 14px"><div class="q-logo" id="Logo · Z.ai" style="width: 46px; height: 46px; border-radius: 13px; margin-top: 16px"><i data-asset="providers/zai" data-size="28"></i></div><div class="q-model-main" style="padding: 14px 14px 16px 0; align-items: flex-start"><div class="q-row-body" style="gap: 4px"><div class="flex-row items-center" style="gap: 8px; flex-wrap: wrap"><span class="q-model-name" style="font-size: 31px; line-height: 38px; letter-spacing: 0">glm-5.3-flash</span><div class="q-tag q-tag-outline" id="Pro" style="height: 34px; padding: 0 9px; border-radius: 9px"><span style="font-size: 22px; line-height: 28px">Pro</span></div></div><div class="flex-row items-center text-label-secondary" id="Facts" style="gap: 16px; flex-wrap: wrap"><div class="flex-row items-center" id="Sees images" style="gap: 6px"><i data-lucide="eye" data-size="24" data-stroke="2"></i><span style="font-size: 24px; line-height: 30px">Sees images</span></div><span style="font-size: 24px; line-height: 30px">1M</span><div class="q-meter" id="Usage · Medium" style="gap: 3px"><div class="q-meter-bar q-meter-on" style="width: 5px; height: 9px; border-radius: 1.5px"></div><div class="q-meter-bar q-meter-on" style="width: 5px; height: 13px; border-radius: 1.5px"></div><div class="q-meter-bar" style="width: 5px; height: 17px; border-radius: 1.5px; background: var(--q-label-3)"></div><div class="q-meter-bar" style="width: 5px; height: 21px; border-radius: 1.5px; background: var(--q-label-3)"></div></div></div><span class="q-row-sub" id="Description" style="font-size: 24px; line-height: 30px">Fast coding and multi-step tasks</span></div></div></div><div class="q-model-row" id="kimi-k3.1-pro" style="align-items: flex-start; gap: 14px"><div class="q-logo" id="Logo · Moonshot AI" style="width: 46px; height: 46px; border-radius: 13px; margin-top: 16px"><i data-asset="providers/kimi-color" data-size="28"></i></div><div class="q-model-main" style="padding: 14px 14px 16px 0; align-items: flex-start"><div class="q-row-body" style="gap: 4px"><div class="flex-row items-center" style="gap: 8px; flex-wrap: wrap"><span class="q-model-name" style="font-size: 31px; line-height: 38px; letter-spacing: 0">kimi-k3.1-pro</span><div class="q-tag q-tag-outline" id="Pro" style="height: 34px; padding: 0 9px; border-radius: 9px"><span style="font-size: 22px; line-height: 28px">Pro</span></div></div><div class="flex-row items-center text-label-secondary" id="Facts" style="gap: 16px; flex-wrap: wrap"><div class="flex-row items-center" id="Sees images" style="gap: 6px"><i data-lucide="eye" data-size="24" data-stroke="2"></i><span style="font-size: 24px; line-height: 30px">Sees images</span></div><span style="font-size: 24px; line-height: 30px">1M</span><div class="q-meter" id="Usage · Extra High" style="gap: 3px"><div class="q-meter-bar q-meter-on" style="width: 5px; height: 9px; border-radius: 1.5px"></div><div class="q-meter-bar q-meter-on" style="width: 5px; height: 13px; border-radius: 1.5px"></div><div class="q-meter-bar q-meter-on" style="width: 5px; height: 17px; border-radius: 1.5px"></div><div class="q-meter-bar q-meter-on" style="width: 5px; height: 21px; border-radius: 1.5px"></div></div></div><span class="q-row-sub" id="Description" style="font-size: 24px; line-height: 30px">Long, multi-step work with tools</span></div></div></div></div></div>
           </div>
           <div id="Top fade" style="position: absolute; left: 0; right: 0; top: 0px; height: 28px"><div style="height: 3.5px; background: var(--q-bg); opacity: 1"></div><div style="height: 3.5px; background: var(--q-bg); opacity: 0.88"></div><div style="height: 3.5px; background: var(--q-bg); opacity: 0.75"></div><div style="height: 3.5px; background: var(--q-bg); opacity: 0.62"></div><div style="height: 3.5px; background: var(--q-bg); opacity: 0.5"></div><div style="height: 3.5px; background: var(--q-bg); opacity: 0.38"></div><div style="height: 3.5px; background: var(--q-bg); opacity: 0.25"></div><div style="height: 3.5px; background: var(--q-bg); opacity: 0.12"></div></div>

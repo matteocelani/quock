@@ -1,7 +1,7 @@
-// Rotating arc loading indicator (SVG + Reanimated on the UI thread).
+// The design's spinner: Lucide's loader-circle arc (stroke 2.2, no track), turning on the UI thread.
 
 import React, { useEffect } from "react";
-import Svg, { Circle } from "react-native-svg";
+import Svg, { Path } from "react-native-svg";
 import Animated, {
   Easing,
   cancelAnimation,
@@ -11,7 +11,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { size as sizeTokens, timingsNamed } from "@/lib/design/tokens";
+import { size as sizeTokens, strokeWidth, timingsNamed } from "@/lib/design/tokens";
 
 export interface SpinnerProps {
   size?: number;
@@ -43,8 +43,6 @@ export function Spinner({
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ rotate: `${progress.value * 360}deg` }],
   }));
-  // Arc dash leaves ~3/4 of the circumference visible; rotation animates the gap.
-  const stroke = Math.max(1.5, size / 9);
   return (
     <Animated.View
       testID={testID}
@@ -53,15 +51,13 @@ export function Spinner({
       style={[{ width: size, height: size }, animatedStyle]}
     >
       <Svg width={size} height={size} viewBox="0 0 24 24">
-        <Circle
-          cx={12}
-          cy={12}
-          r={9}
+        <Path
+          d="M21 12a9 9 0 1 1-6.219-8.56"
           stroke={resolvedColor}
-          strokeWidth={stroke}
+          strokeWidth={strokeWidth.heavy}
           strokeLinecap="round"
+          strokeLinejoin="round"
           fill="none"
-          strokeDasharray="42 60"
         />
       </Svg>
     </Animated.View>

@@ -1,0 +1,48 @@
+import { radius, size } from "@/lib/design/tokens/foundation";
+
+// Gesture thresholds lose to a vertical scroll and to a row's own swipe.
+export const drawer = {
+  profileGap: 12,
+  profileTextGap: 1,
+  listBottomPad: 16,
+  titleGap: 10,
+  rowInset: 8,
+  rowRadius: 14,
+  rowMinHeight: size.hitTargetMin,
+  rowPadX: 14,
+  rowGap: 10,
+  widthRatio: 0.75,
+  panelRadius: radius.sheet,
+  edgeWidth: 28,
+  activateX: 12,
+  failY: 12,
+  openThreshold: 0.5,
+  flingVelocity: 600,
+  sectionInsetX: 22,
+  sectionTopFirst: 6,
+  sectionTop: 18,
+  sectionBottom: 6,
+  titleTracking: -0.4,
+  headerGap: 12,
+  headerPadBottom: 8,
+  unreadDot: 9,
+  answeringDot: 6,
+  // drawn off the space scale
+  answeringGap: 3,
+  answeringMid: 0.6,
+  answeringDim: 0.3,
+  // Preserves the list's 44pt rhythm around a two-line message hit.
+  searchRowPadY: 9,
+  searchLineGap: 2,
+  searchDateGap: 8,
+  profileRowHeight: 56,
+  profileRadius: 16,
+  profileInset: 8,
+  profilePadLeft: 8,
+  profilePadRight: 12,
+  previewMinHeight: 48,
+  fullSwipeRatio: 0.6,
+  swipeActionWidth: 74,
+  swipeActionGap: 6,
+} as const;
+

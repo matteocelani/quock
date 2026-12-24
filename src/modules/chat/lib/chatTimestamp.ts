@@ -1,12 +1,14 @@
 // Hand-rolled relative timestamp + bucketing helpers for the chat history sheet. Hermes on iOS ships a stripped Intl (no `RelativeTimeFormat` / `DateTimeFormat`), so we cannot lean on `new Intl.RelativeTimeFormat(...).format(...)`. Cadence mirrors iOS Messages: minutes/hours today → "Yesterday" yesterday → weekday this week → month-day older.
 
-import type { ChatSummary } from "@/lib/db/types";
+import type { ChatSummary, MessageSearchHit } from "@/lib/db/types";
+import type { ChatId, MessageId } from "@/lib/types/ids";
+import { MS_PER_DAY } from "@/modules/chat/constants";
 
 export type BucketLabel =
   | "Pinned"
   | "Today"
   | "Yesterday"
-  | "This week"
+  | "Previous 7 days"
   | "Older";
 
 export interface Bucket {
@@ -18,12 +20,11 @@ const BUCKET_ORDER: readonly BucketLabel[] = [
   "Pinned",
   "Today",
   "Yesterday",
-  "This week",
+  "Previous 7 days",
   "Older",
 ] as const;
 const MS_PER_MINUTE = 60 * 1000;
 const MS_PER_HOUR = 60 * MS_PER_MINUTE;
-const MS_PER_DAY = 24 * MS_PER_HOUR;
 const DAYS_IN_WEEK = 7;
 // Beyond this many days the absolute month-day form is more readable than "Xd ago".
 const RELATIVE_DAY_CUTOFF = 6;
@@ -78,7 +79,7 @@ function bucketFor(updatedAt: number, now: Date): BucketLabel {
   const startOfWeek = startOfToday - DAYS_IN_WEEK * MS_PER_DAY;
   if (updatedAt >= startOfToday) return "Today";
   if (updatedAt >= startOfYesterday) return "Yesterday";
-  if (updatedAt >= startOfWeek) return "This week";
+  if (updatedAt >= startOfWeek) return "Previous 7 days";
   return "Older";
 }
 
@@ -97,4 +98,101 @@ export function groupChats(chats: ChatSummary[]): Bucket[] {
     label,
     rows: map.get(label) ?? [],
   }));
+}
+
+const WEEKDAY_NAMES_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+// A snippet leads in with the one word before the hit and runs on for about three words after it, as drawn.
+const SNIPPET_LEAD_MAX_CHARS = 12;
+const SNIPPET_TAIL_CHARS = 19;
+
+// Date in a search result: Yesterday, a weekday inside the week, month-day beyond.
+export function formatSearchDate(updatedAt: number, now: Date): string {
+  const days = Math.floor(
+    (startOfLocalDay(now) - startOfLocalDay(new Date(updatedAt))) / MS_PER_DAY,
+  );
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  const date = new Date(updatedAt);
+  if (days <= RELATIVE_DAY_CUTOFF) return WEEKDAY_NAMES_SHORT[date.getDay()];
+  return `${MONTH_NAMES_SHORT[date.getMonth()]} ${date.getDate()}`;
+}
+
+export interface TextParts {
+  before: string;
+  match: string;
+  after: string;
+}
+
+// Splits at the first case-insensitive hit; null when the text does not contain the query.
+export function splitAtMatch(text: string, query: string): TextParts | null {
+  const needle = query.trim().toLowerCase();
+  if (needle.length === 0) return null;
+  const index = text.toLowerCase().indexOf(needle);
+  if (index < 0) return null;
+  return {
+    before: text.slice(0, index),
+    match: text.slice(index, index + needle.length),
+    after: text.slice(index + needle.length),
+  };
+}
+
+// The word right before the hit (its tail when the word is long), with an ellipsis when anything earlier was cut.
+function leadIn(before: string): string {
+  const wordStart = before.trimEnd().lastIndexOf(" ") + 1;
+  const word = before.slice(wordStart);
+  if (word.length > SNIPPET_LEAD_MAX_CHARS) return `…${word.slice(-SNIPPET_LEAD_MAX_CHARS)}`;
+  return wordStart > 0 ? `…${word}` : word;
+}
+
+// The text after the hit up to a word boundary, with an ellipsis when it was cut.
+function tailOut(after: string): string {
+  if (after.length <= SNIPPET_TAIL_CHARS) return after;
+  const cut = after.slice(0, SNIPPET_TAIL_CHARS + 1);
+  const wordEnd = cut.lastIndexOf(" ");
+  return `${wordEnd > 0 ? cut.slice(0, wordEnd) : cut.slice(0, SNIPPET_TAIL_CHARS)}…`;
+}
+
+// A one-line excerpt around the hit, trimmed with an ellipsis on each side that was cut.
+export function snippetAround(text: string, query: string): TextParts | null {
+  const parts = splitAtMatch(text.replace(/\s+/g, " ").trim(), query);
+  if (parts === null) return null;
+  return { before: leadIn(parts.before), match: parts.match, after: tailOut(parts.after) };
+}
+
+export interface SearchHit {
+  chat: ChatSummary;
+  title: TextParts | null;
+  snippet: TextParts | null;
+  // The message a snippet came from, so opening the hit can scroll to it.
+  messageId: MessageId | null;
+}
+export interface SearchResults {
+  titles: SearchHit[];
+  messages: SearchHit[];
+}
+
+// Title matches first; a chat whose title misses but whose messages hit lands under "In Messages" with the matching line.
+export function searchChats(
+  chats: ChatSummary[],
+  query: string,
+  messageHits: readonly MessageSearchHit[],
+): SearchResults {
+  const titles: SearchHit[] = [];
+  const titledIds = new Set<ChatId>();
+  for (const chat of chats) {
+    const title = splitAtMatch(chat.title, query);
+    if (title === null) continue;
+    titles.push({ chat, title, snippet: null, messageId: null });
+    titledIds.add(chat.id);
+  }
+  const byId = new Map(chats.map((chat) => [chat.id, chat]));
+  const messages: SearchHit[] = [];
+  for (const hit of messageHits) {
+    const chat = byId.get(hit.chatId);
+    if (chat === undefined || titledIds.has(chat.id)) continue;
+    const snippet = snippetAround(hit.content, query);
+    if (snippet === null) continue;
+    messages.push({ chat, title: null, snippet, messageId: hit.messageId });
+  }
+  return { titles, messages };
 }

@@ -5,7 +5,6 @@ import { CloudAPIError } from "@/lib/api/errors";
 import type { MessageRepository } from "@/lib/db/messageRepository";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useSettingsStore } from "@/lib/stores/settings.store";
-import type { UseHapticsResult } from "@/lib/hooks/useHaptics";
 import type { DbMemoryFact } from "@/lib/db/types";
 import { asChatId, asFactId, asMessageId, type FactId } from "@/lib/types/ids";
 import {
@@ -117,8 +116,6 @@ function makeCtx() {
   const setToolActivity = jest.fn();
   const setReasoning = jest.fn();
   const endStream = jest.fn();
-  const light = jest.fn();
-
   const ctx: RunStreamContext = {
     client: {} as ApiClient,
     chatId: CHAT_ID,
@@ -126,10 +123,8 @@ function makeCtx() {
     queryClient,
     startStream: jest.fn(),
     endStream,
-    updateProgress: jest.fn(),
     setToolActivity,
     setReasoning,
-    haptics: { light } as unknown as UseHapticsResult,
     controllerRef: { current: null as AbortController | null },
   };
 
@@ -140,7 +135,6 @@ function makeCtx() {
     setToolActivity,
     setReasoning,
     endStream,
-    light,
   };
 }
 
@@ -240,7 +234,7 @@ describe("runStream tool-round loop", () => {
 
   it("streams a single turn and completes when the model asks for no tools", async () => {
     scriptTurns([[chatEvent("Hello")]]);
-    const { ctx, queryClient, light } = makeCtx();
+    const { ctx, queryClient } = makeCtx();
 
     await run(ctx);
 
@@ -248,7 +242,6 @@ describe("runStream tool-round loop", () => {
     expect(mockExecuteTool).not.toHaveBeenCalled();
     expect(tailMessage(queryClient).content).toBe("Hello");
     expect(tailMessage(queryClient).status).toBe("complete");
-    expect(light).toHaveBeenCalled();
   });
 
   it("runs the requested tool, feeds its result back, and re-streams the answer", async () => {
@@ -289,20 +282,166 @@ describe("runStream tool-round loop", () => {
     );
   });
 
-  it("stops re-streaming once the round cap trips", async () => {
-    // Every turn asks for another tool, so only the cap can end the loop.
+  it("does not complete when the model requests tools in the final tool-free round", async () => {
     mockSendChat.mockImplementation(async function* () {
       yield chatEvent("looping");
       yield toolCallsEvent([wsCall("again")]);
     });
     mockExecuteTool.mockResolvedValue("[]");
-    const { ctx } = makeCtx();
+    const { ctx, queryClient } = makeCtx();
+
+    await expect(run(ctx)).rejects.toThrow("kept requesting tools");
+
+    expect(mockSendChat).toHaveBeenCalledTimes(TOOL_MAX_ROUNDS + 1);
+    expect(mockExecuteTool).toHaveBeenCalledTimes(TOOL_MAX_ROUNDS);
+    expect(mockSendChat.mock.calls[TOOL_MAX_ROUNDS]?.[1].tools).toBeUndefined();
+    expect(tailMessage(queryClient).status).toBe("error");
+  });
+
+  it("asks for a final answer without tools once the round cap trips", async () => {
+    mockSendChat.mockImplementation(async function* (_client, options) {
+      if (options.tools === undefined) {
+        yield chatEvent("The pass is open today.");
+        return;
+      }
+      yield toolCallsEvent([wsCall("Passo Campo Imperatore opening status")]);
+    });
+    mockExecuteTool.mockResolvedValue("[]");
+    const { ctx, queryClient } = makeCtx();
 
     await run(ctx);
 
-    // One final stream that still asked for tools but tripped the cap, hence cap + 1 streams / cap executions.
     expect(mockSendChat).toHaveBeenCalledTimes(TOOL_MAX_ROUNDS + 1);
     expect(mockExecuteTool).toHaveBeenCalledTimes(TOOL_MAX_ROUNDS);
+    expect(mockSendChat.mock.calls[TOOL_MAX_ROUNDS]?.[1].tools).toBeUndefined();
+    expect(tailMessage(queryClient)).toMatchObject({
+      content: "The pass is open today.",
+      status: "complete",
+    });
+  });
+
+  it("does not complete an empty answer after a web search", async () => {
+    scriptTurns([[toolCallsEvent([wsCall("current conditions")])], []]);
+    mockExecuteTool.mockResolvedValue("[]");
+    const { ctx, queryClient } = makeCtx();
+
+    await expect(run(ctx)).rejects.toThrow("empty response");
+
+    expect(tailMessage(queryClient)).toMatchObject({
+      content: "",
+      status: "error",
+    });
+  });
+
+  it("does not mistake pre-search narration for a final answer", async () => {
+    const narration = "I’ll check the latest information.";
+    scriptTurns([
+      [chatEvent(narration), toolCallsEvent([wsCall("current conditions")])],
+      [thinkingEvent("The results are ready.")],
+    ]);
+    mockExecuteTool.mockResolvedValue(
+      JSON.stringify([
+        { title: "Conditions", url: "https://example.com/conditions" },
+      ]),
+    );
+    const onReplyFinished = jest.fn();
+    const { ctx, queryClient } = makeCtx();
+    ctx.onReplyFinished = onReplyFinished;
+
+    await expect(run(ctx)).rejects.toThrow("empty response");
+
+    expect(tailMessage(queryClient)).toMatchObject({
+      content: narration,
+      thinking: "The results are ready.",
+      status: "error",
+    });
+    expect(onReplyFinished).not.toHaveBeenCalled();
+  });
+
+  it("does not complete text captured by an unclosed thought from the search round", async () => {
+    scriptTurns([
+      [
+        chatEvent("<think>still reasoning"),
+        toolCallsEvent([wsCall("current conditions")]),
+      ],
+      [chatEvent("The answer")],
+    ]);
+    mockExecuteTool.mockResolvedValue("[]");
+    const { ctx, queryClient } = makeCtx();
+
+    await expect(run(ctx)).rejects.toThrow("empty response");
+
+    expect(tailMessage(queryClient)).toMatchObject({
+      content: "",
+      status: "error",
+    });
+  });
+
+  it("does not complete a partial think tag that leaves only whitespace", async () => {
+    scriptTurns([
+      [
+        chatEvent("<think></think>"),
+        toolCallsEvent([wsCall("current conditions")]),
+      ],
+      [chatEvent("\n<thi")],
+    ]);
+    mockExecuteTool.mockResolvedValue("[]");
+    const { ctx, queryClient } = makeCtx();
+
+    await expect(run(ctx)).rejects.toThrow("empty response");
+
+    expect(tailMessage(queryClient)).toMatchObject({
+      content: "\n",
+      status: "error",
+    });
+  });
+
+  it("does not complete a final round containing only a partial think tag", async () => {
+    scriptTurns([
+      [chatEvent("Checking"), toolCallsEvent([wsCall("q")])],
+      [chatEvent("<thi")],
+    ]);
+    mockExecuteTool.mockResolvedValue("[]");
+    const { ctx, queryClient } = makeCtx();
+
+    await expect(run(ctx)).rejects.toThrow("empty response");
+
+    expect(tailMessage(queryClient).status).toBe("error");
+  });
+
+  it("completes when the final round closes an inherited thought and answers", async () => {
+    scriptTurns([
+      [
+        chatEvent("<think>reasoning"),
+        toolCallsEvent([wsCall("current conditions")]),
+      ],
+      [chatEvent("</think>The answer")],
+    ]);
+    mockExecuteTool.mockResolvedValue("[]");
+    const { ctx, queryClient } = makeCtx();
+
+    await run(ctx);
+
+    expect(tailMessage(queryClient)).toMatchObject({
+      content: "The answer",
+      status: "complete",
+    });
+  });
+
+  it("completes a repeated answer after a bare close", async () => {
+    scriptTurns([
+      [chatEvent("Yes"), toolCallsEvent([wsCall("current conditions")])],
+      [chatEvent("</think>Yes")],
+    ]);
+    mockExecuteTool.mockResolvedValue("[]");
+    const { ctx, queryClient } = makeCtx();
+
+    await run(ctx);
+
+    expect(tailMessage(queryClient)).toMatchObject({
+      content: "Yes",
+      status: "complete",
+    });
   });
 
   it("flags webSearchFailed when a tool throws but still completes the answer", async () => {
@@ -457,6 +596,40 @@ describe("runStream tool-round loop", () => {
     ).toEqual(["Nice to meet you, Matteo!", "Got it."]);
   });
 
+  it("does not replay an inherited open thought as assistant content", async () => {
+    scriptTurns([
+      [chatEvent("<think>first"), toolCallsEvent([wsCall("a")])],
+      [chatEvent("second"), toolCallsEvent([wsCall("b")])],
+      [chatEvent("</think>Answer")],
+    ]);
+    mockExecuteTool.mockResolvedValue("[]");
+    const { ctx } = makeCtx();
+
+    await run(ctx);
+
+    const assistants = mockSendChat.mock.calls[2][1].messages.filter(
+      (message) => message.role === "assistant",
+    );
+    expect(assistants.map((message) => message.content)).toEqual(["", ""]);
+  });
+
+  it("does not start another round after aborting during the last tool", async () => {
+    const { ctx, queryClient } = makeCtx();
+    scriptTurns([
+      [toolCallsEvent([wsCall("q")])],
+      [chatEvent("late")],
+    ]);
+    mockExecuteTool.mockImplementation(async () => {
+      ctx.controllerRef.current?.abort();
+      return "[]";
+    });
+
+    await run(ctx);
+
+    expect(tailMessage(queryClient).status).toBe("interrupted");
+    expect(mockSendChat).toHaveBeenCalledTimes(1);
+  });
+
   it("does not open a paragraph for a round when nothing visible came before it", async () => {
     scriptTurns([
       [toolCallsEvent([rememberCall("Likes tea")])],
@@ -516,7 +689,7 @@ describe("runStream tool-round loop", () => {
     scriptTurns([[chatEvent("<think>still going")]]);
     const { ctx, setReasoning } = makeCtx();
 
-    await run(ctx);
+    await expect(run(ctx)).rejects.toThrow("empty response");
 
     expect(setReasoning).toHaveBeenLastCalledWith(CHAT_ID, true);
   });
@@ -557,7 +730,7 @@ describe("runStream tool-round loop", () => {
     scriptTurns([[thinkingEvent("weighing options")]]);
     const { ctx, setReasoning } = makeCtx();
 
-    await run(ctx);
+    await expect(run(ctx)).rejects.toThrow("empty response");
 
     expect(setReasoning).toHaveBeenLastCalledWith(CHAT_ID, true);
   });
@@ -631,6 +804,22 @@ describe("runStream when the app leaves the foreground", () => {
     expect(update).toHaveBeenLastCalledWith(
       ASSISTANT_ID,
       expect.objectContaining({ status: "error", errorCode: "network" }),
+    );
+  });
+
+  // A Reply typed on a banner starts its stream with Quock already away; a suspension then is not a failed reply.
+  it("counts a stream started in the background as away from the start", async () => {
+    setAppState("background");
+    mockSendChat.mockImplementation(async function* () {
+      yield chatEvent("Half an ans");
+      throw new TypeError("Network request failed");
+    });
+    const { ctx, update } = makeCtx();
+
+    await run(ctx);
+    expect(update).toHaveBeenLastCalledWith(
+      ASSISTANT_ID,
+      expect.objectContaining({ status: "interrupted", errorCode: null }),
     );
   });
 
@@ -743,10 +932,21 @@ describe("runStream when the app leaves the foreground", () => {
 
       await run(ctx);
 
-      expect(mockNotify).toHaveBeenCalledWith(CHAT_ID);
+      expect(mockNotify).toHaveBeenCalledWith(CHAT_ID, ASSISTANT_ID, undefined, "Done while away.");
       expect(mockNotify.mock.invocationCallOrder[0]).toBeLessThan(
         mockRelease.mock.invocationCallOrder[0] ?? 0,
       );
+    });
+
+    // A banner's Reply runs with its chat never opened, so only the drawer's list knows the title.
+    it("takes the title from the chat list when the chat itself is not loaded", async () => {
+      const { ctx } = makeCtx();
+      ctx.queryClient.removeQueries({ queryKey: queryKeys.chat(CHAT_ID) });
+      ctx.queryClient.setQueryData(queryKeys.chats(), [{ id: CHAT_ID, title: "Cherry blossoms in Kyoto" }]);
+
+      await run(ctx);
+
+      expect(mockNotify).toHaveBeenCalledWith(CHAT_ID, ASSISTANT_ID, "Cherry blossoms in Kyoto", "Done while away.");
     });
 
     it("stays quiet while the switch is off", async () => {
@@ -914,6 +1114,18 @@ describe("runStream continuation", () => {
     expect(tailMessage(queryClient).content).toBe(
       "1. Rome\n2. Milan\n3. Turin",
     );
+  });
+
+  it("joins the cut word when continuation only closes the saved thought", async () => {
+    scriptTurns([[chatEvent("</think>\n\nan\n3. Turin")]]);
+    const { ctx, queryClient } = makeCtx();
+
+    await runSeeded(ctx);
+
+    expect(tailMessage(queryClient)).toMatchObject({
+      content: "1. Rome\n2. Milan\n3. Turin",
+      status: "complete",
+    });
   });
 
   it("keeps a real space after inline reasoning", async () => {

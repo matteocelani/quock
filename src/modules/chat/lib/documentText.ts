@@ -1,6 +1,7 @@
 // The cloud `/api/chat` has no document slot (only content + images), so a text attachment is read as UTF-8 on-device
 // and folded into the message. A PDF goes through a native extractor (pdfDocument); Office formats need their own.
 
+import type { AttachmentId } from "@/lib/types/ids";
 import {
   DOCUMENT_BINARY_REPLACEMENT_RATIO,
   DOCUMENT_BINARY_SNIFF_CHARS,
@@ -109,6 +110,8 @@ export interface TextDocInput {
 export interface TextBlockInput {
   filename: string;
   text: string;
+  // The stored attachment the text came from, so a cut can be recorded on its row.
+  attachmentId?: AttachmentId;
 }
 
 // Decodes byte documents and drops the ones that turn out to be binary, so they can share one fold with text that
@@ -123,6 +126,8 @@ export function textDocBlocks(docs: TextDocInput[]): TextBlockInput[] {
 export interface BlockAllocation {
   groups: TextBlockInput[][];
   isTruncated: boolean;
+  // The attachments whose text was cut or left out, once each, so their sent tiles can say so.
+  trimmedAttachmentIds: AttachmentId[];
 }
 
 // Allocates the character budget across the conversation NEWEST FIRST, so the document just attached arrives whole and
@@ -133,13 +138,17 @@ export function allocateBlocks(
   const out: TextBlockInput[][] = groups.map(() => []);
   let remaining = DOCUMENT_TEXT_TOTAL_MAX_CHARS;
   let isTruncated = false;
+  const trimmed = new Set<AttachmentId>();
   for (let g = groups.length - 1; g >= 0; g -= 1) {
     const kept: TextBlockInput[] = [];
     let omitted = 0;
     for (const block of groups[g]) {
       const budget = Math.min(DOCUMENT_TEXT_MAX_CHARS, remaining);
       const text = block.text.slice(0, budget);
-      if (text.length < block.text.length) isTruncated = true;
+      if (text.length < block.text.length) {
+        isTruncated = true;
+        if (block.attachmentId !== undefined) trimmed.add(block.attachmentId);
+      }
       if (text.length === 0) {
         if (block.text.length > 0) omitted += 1;
         continue;
@@ -162,7 +171,7 @@ export function allocateBlocks(
     }
     out[g] = kept;
   }
-  return { groups: out, isTruncated };
+  return { groups: out, isTruncated, trimmedAttachmentIds: [...trimmed] };
 }
 
 // Frames already-allocated blocks onto a message's text. Capping lives in allocateBlocks, so this never drops anything.

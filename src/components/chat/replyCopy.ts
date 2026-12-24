@@ -1,0 +1,143 @@
+// Pure copy for the assistant row: failure notices, live tool status and the thinking pill label.
+
+import { MS_PER_SECOND, SECONDS_PER_MINUTE } from "@/lib/constants/magic-numbers";
+import type { MessageErrorCode } from "@/lib/db/types";
+import { siteOf } from "@/modules/chat/lib/sources";
+
+export type ReplyNoticeIcon =
+  | "wifi-off"
+  | "gauge"
+  | "circle-alert"
+  | "hourglass"
+  | "message-square-warning"
+  | "ban";
+
+// What a failure card offers as its way out; the row maps each kind to a handler.
+export type ReplyNoticeAction =
+  | "tryAgain"
+  | "branch"
+  | "newChat"
+  | "editMessage"
+  | "useOnDevice";
+
+export interface ReplyNoticeCopy {
+  icon: ReplyNoticeIcon;
+  title: string;
+  detail: string;
+  actions: readonly ReplyNoticeAction[];
+}
+
+export interface ReplyNoticeContext {
+  // The model that failed, named in the too-long and declined cards.
+  model?: string | null;
+  // Epoch ms a usage limit lifts, when the API said so.
+  resetAt?: number | null;
+  // Every on-device failure reads as the plain unexpected card, since none of the cloud causes apply.
+  isOnDevice?: boolean;
+  // The usage limit offers a local model only where the phone can run one.
+  canUseOnDevice?: boolean;
+}
+
+// design: 20-conversation.html#Conversation · unexpected error
+const UNEXPECTED: ReplyNoticeCopy = {
+  icon: "circle-alert",
+  title: "Couldn’t finish this reply.",
+  detail: "Try again, or switch to another model.",
+  actions: ["tryAgain"],
+};
+
+// "6:00 PM" in the reader's own clock and format.
+export function formatResetTime(resetAt: number): string {
+  return new Intl.DateTimeFormat(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(resetAt));
+}
+
+// Worded so the user can tell whose side the failure is on; only the glyph is red, the text stays in label colours.
+export function getReplyNotice(
+  code: MessageErrorCode | null,
+  context: ReplyNoticeContext = {},
+): ReplyNoticeCopy {
+  const { model = null, resetAt = null, isOnDevice = false } = context;
+  if (isOnDevice) return UNEXPECTED;
+  const name = model !== null && model.length > 0 ? model : "this model";
+  switch (code) {
+    // design: 20-conversation.html#Conversation · error
+    case "network":
+      return {
+        icon: "wifi-off",
+        title: "Couldn’t connect to Ollama.",
+        detail: "Check your connection and try again.",
+        actions: ["tryAgain"],
+      };
+    // design: 20-conversation.html#Conversation · usage limit
+    case "subscription":
+      return {
+        icon: "gauge",
+        title: "Ollama usage limit reached.",
+        detail:
+          resetAt !== null
+            ? `Resets at ${formatResetTime(resetAt)}.`
+            : "Try again later.",
+        actions:
+          context.canUseOnDevice === false
+            ? ["tryAgain"]
+            : ["useOnDevice", "tryAgain"],
+      };
+    // design: 20-conversation.html#Conversation · error rate limit
+    case "rateLimited":
+      return {
+        icon: "hourglass",
+        title: "Too many requests.",
+        detail: "Try again in a moment.",
+        actions: ["tryAgain"],
+      };
+    // design: 20-conversation.html#Conversation · error too long
+    case "tooLong":
+      return {
+        icon: "message-square-warning",
+        title: `This chat is too long for ${name}.`,
+        detail: "Branch from an earlier reply, or start a new chat.",
+        actions: ["branch", "newChat"],
+      };
+    // design: 20-conversation.html#Conversation · error declined
+    case "declined":
+      return {
+        icon: "ban",
+        title: `${name} declined this request.`,
+        detail: "Try rephrasing.",
+        actions: ["editMessage"],
+      };
+    default:
+      return UNEXPECTED;
+  }
+}
+
+export interface ToolStatusLine {
+  label: string;
+  target: string;
+}
+
+// web_fetch carries the page URL in `query`; the design names only its site.
+export function toolStatusLine(name: string, query: string): ToolStatusLine {
+  if (name === "web_fetch") {
+    return { label: "Opening", target: `${siteOf(query)}…` };
+  }
+  return { label: "Searching the web for", target: `${query}…` };
+}
+
+// "Thought for 8s" / "Thought for 1m 5s"; without a measured span the label falls back to a plain "Thought".
+export function thoughtLabel(
+  startMs: number | null,
+  endMs: number | null,
+): string {
+  if (startMs === null || endMs === null || endMs < startMs) return "Thought";
+  const total = Math.max(1, Math.round((endMs - startMs) / MS_PER_SECOND));
+  if (total < SECONDS_PER_MINUTE) return `Thought for ${total}s`;
+  const minutes = Math.floor(total / SECONDS_PER_MINUTE);
+  const seconds = total % SECONDS_PER_MINUTE;
+  return seconds === 0
+    ? `Thought for ${minutes}m`
+    : `Thought for ${minutes}m ${seconds}s`;
+}

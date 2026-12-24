@@ -1,0 +1,41 @@
+import { componentLayout } from "@/lib/design/tokens";
+import { composerKeyboardLift } from "@/lib/device/keyboardLift";
+
+export interface HeroRoom {
+  // Offsets from the screen's top and bottom edges: header bottom down to the composer stack as it rests with a one-line field.
+  top: number;
+  bottom: number;
+  // Where the stack really starts (from the bottom edge): the hero fades out once it would reach under it.
+  visibleBottom: number;
+  // The share of the free room above the hero: half centres it, less leans it toward the header.
+  topShare: number;
+}
+
+export interface HomeHeroRoomInput {
+  // The header's bottom edge, from the top of the screen.
+  top: number;
+  // The composer's measured height: hint, panel, strip, card, disclaimer and its bottom pad.
+  composerHeight: number;
+  // How far the field has grown past one line.
+  fieldGrowth: number;
+  // 0 while the keyboard is down.
+  keyboardHeight: number;
+  safeBottom: number;
+  // The attach panel is open over an attachment strip: the hero leans toward the header, clear of the stacked layers.
+  isCrowded?: boolean;
+}
+
+// The room the Home hero centres in, measured to where the composer stack starts.
+export function homeHeroRoom({
+  top,
+  composerHeight,
+  fieldGrowth,
+  keyboardHeight,
+  safeBottom,
+  isCrowded = false,
+}: HomeHeroRoomInput): HeroRoom {
+  const visibleBottom = composerHeight + composerKeyboardLift(keyboardHeight, safeBottom);
+  const layout = componentLayout.emptyState;
+  const topShare = isCrowded ? layout.crowdedTopShare : layout.centredTopShare;
+  return { top, bottom: visibleBottom - fieldGrowth, visibleBottom, topShare };
+}

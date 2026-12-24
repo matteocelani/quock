@@ -1,8 +1,12 @@
-import type { ChatSummary } from "@/lib/db/types";
-import { asChatId } from "@/lib/types/ids";
+import type { ChatSummary, MessageSearchHit } from "@/lib/db/types";
+import { asChatId, asMessageId } from "@/lib/types/ids";
 import {
   formatRelativeTimestamp,
+  formatSearchDate,
   groupChats,
+  searchChats,
+  snippetAround,
+  splitAtMatch,
 } from "@/modules/chat/lib/chatTimestamp";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -80,5 +84,77 @@ describe("groupChats", () => {
     expect(buckets.map((b) => b.label)).toEqual(["Pinned", "Today"]);
     expect(buckets[0].rows).toEqual([pinnedNew, pinnedOld]);
     expect(buckets[1].rows).toEqual([today]);
+  });
+});
+
+describe("formatSearchDate", () => {
+  const now = new Date(2026, 2, 10, 12, 0);
+  it("names today and yesterday, then a weekday, then month-day", () => {
+    expect(formatSearchDate(now.getTime(), now)).toBe("Today");
+    expect(formatSearchDate(new Date(2026, 2, 9, 9).getTime(), now)).toBe("Yesterday");
+    expect(formatSearchDate(new Date(2026, 2, 8, 9).getTime(), now)).toBe("Sun");
+    expect(formatSearchDate(new Date(2026, 1, 12, 9).getTime(), now)).toBe("Feb 12");
+  });
+});
+
+describe("text matching", () => {
+  it("splits at the first case-insensitive hit", () => {
+    expect(splitAtMatch("Regex to validate", "regex")).toEqual({
+      before: "",
+      match: "Regex",
+      after: " to validate",
+    });
+    expect(splitAtMatch("Regex", "  ")).toBeNull();
+    expect(splitAtMatch("Regex", "zzz")).toBeNull();
+  });
+
+  it("trims a long excerpt around the hit with ellipses", () => {
+    const text = `${"a".repeat(60)} regex ${"b".repeat(60)}`;
+    const parts = snippetAround(text, "regex");
+    expect(parts?.match).toBe("regex");
+    expect(parts?.before.startsWith("…")).toBe(true);
+    expect(parts?.after.endsWith("…")).toBe(true);
+  });
+
+  it("leads in with one word and cuts the tail at a word boundary", () => {
+    expect(snippetAround("Anchor it, then this regex finds every date in that format.", "regex")).toEqual({
+      before: "…this ",
+      match: "regex",
+      after: " finds every date…",
+    });
+    expect(snippetAround("A regex here", "regex")).toEqual({ before: "A ", match: "regex", after: " here" });
+  });
+});
+
+describe("searchChats", () => {
+  const hit = (chat: ChatSummary, content: string, messageId = 7): MessageSearchHit => ({
+    chatId: chat.id,
+    messageId: asMessageId(messageId),
+    content,
+  });
+  it("puts title hits first and message hits under messages", () => {
+    const byTitle = { ...summary("t", 1), title: "Regex tips" };
+    const byMessage = { ...summary("e", 2), title: "Logs" };
+    const none = { ...summary("n", 3), title: "Other" };
+    const result = searchChats(
+      [byMessage, byTitle, none],
+      "regex",
+      [hit(byMessage, "use a regex here", 9)],
+    );
+    expect(result.titles.map((h) => h.chat.id)).toEqual([byTitle.id]);
+    expect(result.messages.map((h) => h.chat.id)).toEqual([byMessage.id]);
+    expect(result.messages[0].messageId).toBe(9);
+    expect(result.messages[0].snippet?.match).toBe("regex");
+  });
+
+  it("lists a chat once, under its title, and drops hits for chats not in the list", () => {
+    const both = { ...summary("b", 1), title: "Regex" };
+    const hidden = summary("h", 2);
+    const result = searchChats([both], "regex", [
+      hit(both, "a regex"),
+      hit(hidden, "a regex"),
+    ]);
+    expect(result.titles).toHaveLength(1);
+    expect(result.messages).toHaveLength(0);
   });
 });

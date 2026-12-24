@@ -1,7 +1,7 @@
-// Models module constants — model picker layout, cloud-models cache lifetime, and capability detection.
+// Models module constants — model picker timing, cloud-models cache lifetime, and capability detection.
 
-// 75% snap matches Settings — room for filter pills + list while keeping the screen behind visible.
-export const MODEL_PICKER_SHEET_SNAP = "75%" as const;
+import { BYTES_PER_GB } from "@/lib/constants/magic-numbers";
+
 // Delay before closing the picker after a selection so the radio animation is visible.
 export const SHEET_CLOSE_DELAY_MS = 220;
 export const CLOUD_MODELS_STALE_TIME_MS = 60 * 60 * 1000;
@@ -25,3 +25,11 @@ export const DEFAULT_MODEL_PRIORITY: readonly string[] = [
 ];
 // Ollama's MLX catalogue changes with new releases, not within a session.
 export const ON_DEVICE_CATALOG_STALE_TIME_MS = 60 * 60 * 1000;
+// A download stopped for want of storage is tried again once the free space grows by this much (less is the system's
+// own churn), checked this often while the picker is open.
+export const STORAGE_RETRY_MIN_GROWTH_BYTES = 100 * 1024 * 1024;
+export const STORAGE_RETRY_POLL_MS = 5000;
+// Quock compacts an Apple build to about 40% of its download at install; Android runs the GGUF as published.
+export const INSTALL_RATIO = 0.4;
+// The smallest model size `formatModelBytes` still writes in GB.
+export const GB_DISPLAY_MIN_BYTES = BYTES_PER_GB / 10;

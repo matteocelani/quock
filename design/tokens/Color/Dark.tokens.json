@@ -912,8 +912,8 @@
     }
   },
   "component": {
-    "glass-toolbar": {
-      "tint": {
+    "attach-strip": {
+      "remove-fill": {
         "$type": "color",
         "$value": {
           "colorSpace": "srgb",
@@ -922,8 +922,38 @@
             0.22745098039215686,
             0.23529411764705882
           ],
-          "alpha": 0.7,
+          "alpha": 0.85,
           "hex": "#3A3A3C"
+        }
+      }
+    },
+    "menu": {
+      "backdrop-tint": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.22745098039215686,
+            0.22745098039215686,
+            0.23529411764705882
+          ],
+          "alpha": 0.65,
+          "hex": "#3A3A3C"
+        }
+      }
+    },
+    "glass-bar": {
+      "tint": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0,
+            0,
+            0
+          ],
+          "alpha": 0.7,
+          "hex": "#000000"
         }
       }
     },
@@ -967,6 +997,19 @@
             "alpha": 1,
             "hex": "#3A3A3C"
           }
+        }
+      },
+      "system-thick-tint": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.22745098039215686,
+            0.22745098039215686,
+            0.23529411764705882
+          ],
+          "alpha": 0.8,
+          "hex": "#3A3A3C"
         }
       }
     }

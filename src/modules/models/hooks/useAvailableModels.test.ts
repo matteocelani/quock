@@ -86,3 +86,15 @@ describe("isCloudChoiceUnavailable", () => {
     expect(isCloudChoiceUnavailable("retired-model", merged)).toBe(false);
   });
 });
+
+describe("Apple Intelligence in the model list", () => {
+  it("joins the model list only while it can answer", () => {
+    const cloud = { data: [{ name: "glm-5.2" }], isLoading: false, isError: false };
+    const names = (apple: Parameters<typeof mergeAvailableModels>[2]): string[] | undefined =>
+      mergeAvailableModels(cloud, [], apple).data?.map((m) => m.name);
+    expect(names("available")).toEqual(["glm-5.2", "apple-intelligence"]);
+    expect(names("off")).toEqual(["glm-5.2"]);
+    expect(names("preparing")).toEqual(["glm-5.2"]);
+    expect(names("notEligible")).toEqual(["glm-5.2"]);
+  });
+});

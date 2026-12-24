@@ -1,13 +1,13 @@
-// Liquid Glass pill orb — BlurView + layered tint + specular ring/highlights + press feedback. Glass lives ONLY on floating controls over content (AGENTS.md §Surface primitives); solid surfaces never adopt it.
+// Liquid Glass pill orb. Glass lives ONLY on floating controls over content (AGENTS.md §Surface primitives); solid surfaces never adopt it.
+// Where the OS has the material (iOS 26+) it draws it (SystemGlassOrb); below that and on Android, the recipe here: BlurView + tint + specular ring/highlights + press feedback.
 
 import { BlurView } from "expo-blur";
-import React, { useCallback } from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import {
-  Platform,
   Pressable as RNPressable,
   StyleSheet,
   View,
-  type AccessibilityRole,
+  type GestureResponderEvent,
   type ViewStyle,
 } from "react-native";
 import Animated, {
@@ -15,87 +15,96 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
+import type { GlassOrbProps } from "@/components/ui/glassOrbProps";
+import { SystemGlassOrb } from "@/components/ui/SystemGlassOrb";
+import { isIOS as isOnIOS } from "@/lib/device/platform";
+import { isNativeGlassSupported } from "@/lib/native/NativeGlass";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
-import { pressSpring } from "@/lib/design/motion";
-import { boxShadow, componentLayout, motion, opacity, shadow } from "@/lib/design/tokens";
+import { glassPressSpring } from "@/lib/design/motion";
+import { useGlassPull } from "@/components/ui/useGlassPull";
+import { solidOrbStyle } from "@/components/ui/glassResting";
+import {
+  boxShadow,
+  componentLayout,
+  opacity,
+} from "@/lib/design/tokens";
 
-export type GlassVariant = "clear" | "regular" | "thick";
-
-export interface GlassOrbProps {
-  children?: React.ReactNode;
-  variant?: GlassVariant;
-  /** `contained` shortens the ambient lift so the orb can sit inside a list row without shadowing its neighbours. */
-  lift?: "floating" | "contained";
-  /** Adds the press-down feedback (scale + brightness boost). Default false. */
-  interactive?: boolean;
-  /** Suppresses the press handler + dims children + flags accessibility. */
-  disabled?: boolean;
-  /** Override the resolved tint with an accent (e.g. send-button blue, destructive red). */
-  tintColor?: string;
-  /** Corner radius applied to the wrapper. Pill orbs use 999. */
-  borderRadius?: number;
-  className?: string;
-  style?: ViewStyle;
-  onPress?: () => void;
-  accessibilityLabel?: string;
-  accessibilityRole?: AccessibilityRole;
-  testID?: string;
+export function GlassOrb(props: GlassOrbProps): React.ReactElement | null {
+  return isNativeGlassSupported ? (
+    <SystemGlassOrb {...props} />
+  ) : (
+    <RecipeGlassOrb {...props} />
+  );
 }
 
-export function GlassOrb({
+function RecipeGlassOrb({
   children,
   variant = "regular",
   lift = "floating",
-  interactive = false,
-  disabled = false,
+  isInteractive = false,
+  isDisabled = false,
   tintColor,
-  borderRadius = 999,
+  borderRadius = componentLayout.glassOrb.pillRadius,
   className,
   style,
   onPress,
   accessibilityLabel,
   accessibilityRole,
+  accessibilityShowsLargeContentViewer,
+  accessibilityLargeContentTitle,
   testID,
 }: GlassOrbProps): React.ReactElement {
   const { resolved } = useTheme();
   const themeColors = useThemeColors();
   const resolvedTint = tintColor ?? componentLayout.glassOrb.tint[resolved][variant];
-  const isIOS = Platform.OS === "ios";
+  const isIOS = isOnIOS();
   // iOS draws the glass ring + ambient lift via Fabric boxShadow on this unclipped wrapper (outset shadows escape the inner overflow-hidden). Android falls back to the solid recipe — dimezis blur + boxShadow insets misrender there, and elevation needs an opaque base + radius (a transparent view casts nothing).
   const glassRecipe =
     lift === "contained" ? boxShadow.glassContained : boxShadow.glass;
   const shadowStyle: ViewStyle = isIOS
     ? { borderRadius, boxShadow: glassRecipe[resolved].ring }
-    : {
-        shadowColor: themeColors.shadow,
-        shadowOpacity: shadow.orb.opacity,
-        shadowRadius: shadow.orb.radius,
-        shadowOffset: { width: 0, height: shadow.orb.offsetY },
-        elevation: shadow.orb.elevation,
-        backgroundColor: themeColors.card,
-        borderRadius,
-      };
-  // Press feedback driven by one shared value so brightness boost + scale stay in sync.
+    : { ...solidOrbStyle(themeColors), borderRadius };
+  // Press feedback driven by one shared value so brightness boost + swell stay in sync. The glass grows under the finger,
+  // as the system glass does, and a drag pulls it after the finger.
   const pressed = useSharedValue(0);
+  const glass = useGlassPull(isInteractive && !isDisabled);
   const handlePressIn = useCallback((): void => {
-    pressed.value = withSpring(1, pressSpring);
+    pressed.value = withSpring(1, glassPressSpring);
   }, [pressed]);
   const handlePressOut = useCallback((): void => {
-    pressed.value = withSpring(0, pressSpring);
+    pressed.value = withSpring(0, glassPressSpring);
   }, [pressed]);
-  const scaleStyle = useAnimatedStyle(() => ({
-    transform: [
-      { scale: 1 - pressed.value * (1 - motion.scalePressDefault) },
-    ],
-  }));
+  const { held, pullX, pullY, stretchX, stretchY, pressScale } = glass;
+  const scaleStyle = useAnimatedStyle(() => {
+    const swell =
+      1 + Math.max(pressed.value, held.value) * (pressScale.value - 1);
+    return {
+      transform: [
+        { translateX: pullX.value },
+        { translateY: pullY.value },
+        { scaleX: swell * stretchX.value },
+        { scaleY: swell * stretchY.value },
+      ],
+    };
+  });
+  // A glass holding its own buttons is lit by the fingers that started on it, which no press of its own tracks. Its own
+  // value, so the light never swells the glass.
+  const lit = useSharedValue(0);
+  const fingers = useRef<ReadonlySet<string>>(new Set());
+  // Its own end may never arrive once the glass stops answering, so the light goes out then.
+  useEffect(() => {
+    if (isInteractive && !isDisabled) return;
+    fingers.current = new Set();
+    lit.value = withSpring(0, glassPressSpring);
+  }, [isInteractive, isDisabled, lit]);
   const brightnessStyle = useAnimatedStyle(() => ({
-    opacity: pressed.value * opacity.pressBrightnessBoost,
+    opacity: Math.max(pressed.value, lit.value) * opacity.pressBrightnessBoost,
   }));
   const wrapperStyle: ViewStyle = {
     borderRadius,
     overflow: "hidden",
   };
-  const dimStyle: ViewStyle = disabled ? { opacity: opacity.disabled } : {};
+  const dimStyle: ViewStyle = isDisabled ? { opacity: opacity.disabledIcon } : {};
   // Blur + tint + optional press-brightness; pointer-events none so taps reach the wrapper Pressable.
   const stack = (
     <>
@@ -121,7 +130,7 @@ export function GlassOrb({
           ]}
         />
       ) : null}
-      {interactive ? (
+      {isInteractive ? (
         <Animated.View
           pointerEvents="none"
           className="bg-white"
@@ -130,21 +139,29 @@ export function GlassOrb({
       ) : null}
     </>
   );
-  if (interactive && onPress !== undefined) {
+  if (isInteractive && onPress !== undefined) {
     return (
       // dimStyle and className both belong on the OUTER wrapper: the disabled fade has to cover the Android opaque base
       // + shadow that live here, and a caller's `flex-1` would flatten the orb to zero height on the inner column node.
       <Animated.View
+        ref={glass.ref}
+        onLayout={glass.onLayout}
+        onTouchStart={glass.onTouchStart}
+        onTouchMove={glass.onTouchMove}
+        onTouchEnd={glass.onTouchEnd}
+        onTouchCancel={glass.onTouchCancel}
         style={[shadowStyle, scaleStyle, dimStyle, style]}
         className={className}
       >
         <RNPressable
-          onPress={disabled ? undefined : onPress}
-          onPressIn={disabled ? undefined : handlePressIn}
-          onPressOut={disabled ? undefined : handlePressOut}
+          onPress={isDisabled ? undefined : onPress}
+          onPressIn={isDisabled ? undefined : handlePressIn}
+          onPressOut={isDisabled ? undefined : handlePressOut}
           accessibilityRole={accessibilityRole ?? "button"}
           accessibilityLabel={accessibilityLabel}
-          accessibilityState={{ disabled }}
+          accessibilityState={{ disabled: isDisabled }}
+          accessibilityShowsLargeContentViewer={accessibilityShowsLargeContentViewer}
+          accessibilityLargeContentTitle={accessibilityLargeContentTitle}
           testID={testID}
           style={wrapperStyle}
         >
@@ -154,20 +171,60 @@ export function GlassOrb({
       </Animated.View>
     );
   }
+  // A glass holding its own buttons (the header capsule) has no onPress: it swells from the touches they take, as the system glass does.
+  const holdProps = isInteractive
+    ? {
+        ref: glass.ref,
+        onLayout: glass.onLayout,
+        onTouchStart: (e: GestureResponderEvent): void => {
+          glass.onTouchStart(e);
+          if (isDisabled) return;
+          const started = e.nativeEvent.changedTouches.map((t) =>
+            String(t.identifier),
+          );
+          fingers.current = new Set([...fingers.current, ...started]);
+          lit.value = withSpring(1, glassPressSpring);
+        },
+        onTouchMove: glass.onTouchMove,
+        onTouchEnd: (e: GestureResponderEvent): void => {
+          glass.onTouchEnd(e);
+          // Only fingers still on the screen count: one that started with it elsewhere ends where this glass never hears.
+          const ended = new Set(
+            e.nativeEvent.changedTouches.map((t) => String(t.identifier)),
+          );
+          const down = new Set(
+            e.nativeEvent.touches.map((t) => String(t.identifier)),
+          );
+          fingers.current = new Set(
+            [...fingers.current].filter((id) => !ended.has(id) && down.has(id)),
+          );
+          if (fingers.current.size === 0)
+            lit.value = withSpring(0, glassPressSpring);
+        },
+        onTouchCancel: (): void => {
+          glass.onTouchCancel();
+          fingers.current = new Set();
+          lit.value = withSpring(0, glassPressSpring);
+        },
+      }
+    : {};
   return (
     // Same two-view split as the interactive branch: the outset glass ring dies under overflow:hidden on Fabric, so the clip lives one level in.
-    <View
-      style={[shadowStyle, dimStyle, style]}
+    <Animated.View
+      {...holdProps}
+      style={[shadowStyle, isInteractive ? scaleStyle : null, dimStyle, style]}
       className={className}
       testID={testID}
       accessibilityLabel={accessibilityLabel}
       accessibilityRole={accessibilityRole}
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled: isDisabled }}
+      accessibilityShowsLargeContentViewer={accessibilityShowsLargeContentViewer}
+      accessibilityLargeContentTitle={accessibilityLargeContentTitle}
     >
       <View style={wrapperStyle}>
         {stack}
         {children}
       </View>
-    </View>
+    </Animated.View>
   );
 }

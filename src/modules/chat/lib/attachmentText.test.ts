@@ -17,6 +17,7 @@ function row(over: Partial<DbAttachment>): DbAttachment {
     sizeBytes: 0,
     textContent: null,
     derivedFrom: null,
+    isTextTrimmed: false,
     ...over,
   };
 }
@@ -37,8 +38,8 @@ describe("attachmentTextBlocks", () => {
       true,
     );
     expect(blocks).toEqual([
-      { filename: "invoices.pdf, page 1", text: "cover" },
-      { filename: "invoices.pdf, page 2", text: "totals" },
+      { filename: "invoices.pdf, page 1", text: "cover", attachmentId: asAttachmentId(1) },
+      { filename: "invoices.pdf, page 2", text: "totals", attachmentId: asAttachmentId(1) },
     ]);
   });
 
@@ -76,7 +77,7 @@ describe("attachmentTextBlocks", () => {
       }),
       false,
     );
-    expect(blocks).toEqual([{ filename: "notes.txt", text: "hello" }]);
+    expect(blocks).toEqual([{ filename: "notes.txt", text: "hello", attachmentId: asAttachmentId(1) }]);
   });
 
   it("contributes nothing for an image", () => {

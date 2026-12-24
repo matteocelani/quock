@@ -20,6 +20,7 @@ interface AttachmentRow {
   size_bytes: number;
   text_content: string | null;
   derived_from: number | null;
+  text_trimmed: number | null;
 }
 
 function rowToAttachment(row: AttachmentRow): DbAttachment {
@@ -34,12 +35,14 @@ function rowToAttachment(row: AttachmentRow): DbAttachment {
     textContent: row.text_content,
     derivedFrom:
       row.derived_from === null ? null : asAttachmentId(row.derived_from),
+    isTextTrimmed: row.text_trimmed === 1,
   };
 }
-// Add input lets callers omit `uri`, `sizeBytes` and `textContent`; sizeBytes defaults to `data.byteLength`.
+// Add input lets callers omit `uri`, `sizeBytes` and `textContent`; sizeBytes defaults to `data.byteLength`. A trim is
+// only known once the wire is built, so a new row is never trimmed (see `markTextTrimmed`).
 export type AttachmentAddInput = Omit<
   DbAttachment,
-  "id" | "uri" | "sizeBytes" | "textContent" | "derivedFrom"
+  "id" | "uri" | "sizeBytes" | "textContent" | "derivedFrom" | "isTextTrimmed"
 > &
   Partial<
     Pick<DbAttachment, "uri" | "sizeBytes" | "textContent" | "derivedFrom">
@@ -63,7 +66,7 @@ export class AttachmentRepository {
   async listByMessage(messageId: MessageId): Promise<DbAttachment[]> {
     const rows = await this.db.getAllAsync<AttachmentRow>(
       `
-      SELECT id, message_id, filename, mime_type, data, uri, size_bytes, text_content, derived_from
+      SELECT id, message_id, filename, mime_type, data, uri, size_bytes, text_content, derived_from, text_trimmed
       FROM attachments
       WHERE message_id = ?
       ORDER BY id ASC
@@ -79,7 +82,7 @@ export class AttachmentRepository {
   ): Promise<Map<MessageId, DbAttachment[]>> {
     const rows = await this.db.getAllAsync<AttachmentRow>(
       `
-      SELECT a.id, a.message_id, a.filename, a.mime_type, a.data, a.uri, a.size_bytes, a.text_content, a.derived_from
+      SELECT a.id, a.message_id, a.filename, a.mime_type, a.data, a.uri, a.size_bytes, a.text_content, a.derived_from, a.text_trimmed
       FROM attachments a
       JOIN messages m ON m.id = a.message_id
       WHERE m.chat_id = ? AND m.role = 'user' AND a.derived_from IS NULL
@@ -97,7 +100,7 @@ export class AttachmentRepository {
   ): Promise<DbAttachment[]> {
     const rows = await this.db.getAllAsync<AttachmentRow>(
       `
-      SELECT a.id, a.message_id, a.filename, a.mime_type, a.uri, a.size_bytes, a.text_content, a.derived_from,
+      SELECT a.id, a.message_id, a.filename, a.mime_type, a.uri, a.size_bytes, a.text_content, a.derived_from, a.text_trimmed,
              CASE
                WHEN a.text_content IS NOT NULL THEN x''
                WHEN ? = 0 AND a.mime_type LIKE 'image/%' THEN x''
@@ -140,6 +143,7 @@ export class AttachmentRepository {
       sizeBytes,
       textContent,
       derivedFrom,
+      isTextTrimmed: false,
     };
   }
   // The OCR of a scan lands after the row exists (it needs the rendered pages), so its text is written back here
@@ -148,6 +152,14 @@ export class AttachmentRepository {
     await this.db.runAsync(
       "UPDATE attachments SET text_content = ? WHERE id = ?",
       [textContent, id],
+    );
+  }
+  // Never cleared: once a document went out cut, the turn that carried it stays cut, whatever later turns send.
+  async markTextTrimmed(ids: readonly AttachmentId[]): Promise<void> {
+    if (ids.length === 0) return;
+    await this.db.runAsync(
+      `UPDATE attachments SET text_trimmed = 1 WHERE id IN (${ids.map(() => "?").join(", ")})`,
+      [...ids],
     );
   }
   async delete(id: AttachmentId): Promise<void> {

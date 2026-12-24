@@ -1,34 +1,33 @@
-// Entry route — redirects to /c (authed) or /login; spinner is a fallback while the native splash is still up.
+// Entry route. The launch screen (Home's outline, no logo) stays while the sign-in check runs, with a spinner only if it
+// runs past 250ms; then Home when signed in or on-device only, Welcome when signed out.
 
 import { Redirect } from "expo-router";
 import React from "react";
-import { View } from "react-native";
-import { Spinner } from "@/components/ui/Spinner";
-import { timingsNamed } from "@/lib/design/tokens";
+import { LaunchOutline } from "@/components/layout/LaunchOutline";
+import { DeferredSpinner } from "@/components/patterns/DeferredSpinner";
+import { hasCurrentAiConsent, useSettingsStore } from "@/lib/stores/settings.store";
 import { useAuthContext } from "@/modules/auth/context/AuthContext";
+import { resolveAuthRoute } from "@/modules/auth/lib/authRoute";
 
+// design: 70-system.html#System · checking sign-in
 export default function Index(): React.ReactElement {
   const { status } = useAuthContext();
-  const [shouldShowSpinner, setShouldShowSpinner] = React.useState(false);
-  React.useEffect(() => {
-    if (status !== "checking") {
-      setShouldShowSpinner(false);
-      return;
-    }
-    const timer = setTimeout(() => {
-      setShouldShowSpinner(true);
-    }, timingsNamed.routeSpinnerDefer);
-    return () => clearTimeout(timer);
-  }, [status]);
+  const hasConsent = useSettingsStore(hasCurrentAiConsent);
+  const isOnDeviceOnly = useSettingsStore((s) => s.isOnDeviceOnly);
   if (status === "checking") {
     return (
-      <View className="flex-1 items-center justify-center bg-background">
-        {shouldShowSpinner ? <Spinner /> : null}
-      </View>
+      <LaunchOutline>
+        <DeferredSpinner />
+      </LaunchOutline>
     );
   }
-  if (status === "authenticated") {
-    return <Redirect href="/c" />;
-  }
-  return <Redirect href="/login" />;
+  // Consent again (new wording) is the guard's call once Home mounts, so this only chooses between the two doors.
+  const target = resolveAuthRoute({
+    status,
+    isOnLogin: false,
+    hasConsent,
+    isOnDeviceOnly,
+    isOnboardingStarted: false,
+  });
+  return <Redirect href={target === "stay" ? "/c" : target} />;
 }

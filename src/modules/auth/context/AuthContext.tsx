@@ -1,21 +1,27 @@
-// Auth state slice: the device's Ed25519 keypair is the durable identity (kept in SecureStore by `@/modules/auth/lib/keypair`), so this provider only tracks the resolved `User` and a checking/authenticated/unauthenticated status machine. The connect-URL handshake lives in `useSignIn` to keep this provider passive.
+// Auth state slice: the device's Ed25519 keypair is the durable identity (kept in SecureStore by `@/lib/crypto/keypair`), so this provider only tracks the resolved `User` and a checking/authenticated/unauthenticated status machine. The connect-URL handshake lives in `useSignIn` to keep this provider passive.
 
 import { useQueryClient } from "@tanstack/react-query";
 import * as SecureStore from "expo-secure-store";
 import React from "react";
 import { User } from "@/gotypes";
 import { fetchCurrentUser, signOut as apiSignOut } from "@/modules/auth/api/auth";
-import { KEYPAIR_SEED_STORE_KEY } from "@/modules/auth/constants";
+import { KEYPAIR_SEED_STORE_KEY } from "@/lib/constants/magic-numbers";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useToast } from "@/lib/hooks/useToast";
+import { sessionExpiredToast } from "@/lib/hooks/toastCatalog";
 import { useApi } from "@/lib/contexts/ApiContext";
 
 export type AuthStatus = "checking" | "authenticated" | "unauthenticated";
+export interface ProbeResult {
+  isSignedIn: boolean;
+  // Set when the probe could not answer at all (offline, a server error); a plain "not signed in" is not a failure.
+  failure: Error | null;
+}
 export interface AuthContextValue {
   user: User | null;
   status: AuthStatus;
   // Re-runs the `/api/me` probe; useful after the connect-URL browser closes.
-  refresh: () => Promise<void>;
+  refresh: () => Promise<ProbeResult>;
   signOut: () => Promise<void>;
 }
 
@@ -35,25 +41,27 @@ export function AuthProvider({
   const [user, setUser] = React.useState<User | null>(null);
   const [status, setStatus] = React.useState<AuthStatus>("checking");
   // The signed `/api/me` probe is the single source of truth for auth state.
-  const probeUser = React.useCallback(async (): Promise<void> => {
+  const probeUser = React.useCallback(async (): Promise<ProbeResult> => {
     setStatus("checking");
     try {
       const fetched = await fetchCurrentUser(client);
       if (fetched !== null) {
+        // Info, not warn: the happy path at every launch must not raise LogBox over the composer.
         if (__DEV__)
-          console.warn(
+          console.info(
             `[AUTH] probeUser: /api/me returned user id=${fetched.id} → authenticated`,
           );
         setUser(fetched);
         setStatus("authenticated");
-      } else {
-        if (__DEV__)
-          console.warn(
-            "[AUTH] probeUser: /api/me returned null (401) → unauthenticated",
-          );
-        setUser(null);
-        setStatus("unauthenticated");
+        return { isSignedIn: true, failure: null };
       }
+      if (__DEV__)
+        console.warn(
+          "[AUTH] probeUser: /api/me returned null (401) → unauthenticated",
+        );
+      setUser(null);
+      setStatus("unauthenticated");
+      return { isSignedIn: false, failure: null };
     } catch (err) {
       if (__DEV__)
         console.warn(
@@ -62,6 +70,10 @@ export function AuthProvider({
       console.error("AuthContext probeUser failed:", err);
       setUser(null);
       setStatus("unauthenticated");
+      return {
+        isSignedIn: false,
+        failure: err instanceof Error ? err : new Error(String(err), { cause: err }),
+      };
     }
   }, [client]);
   // Bootstrap on mount — the keypair already exists (or will be created on first signed request), and `/api/me` tells us whether the server has bound it to a user yet.
@@ -105,10 +117,7 @@ export function AuthProvider({
   React.useEffect(() => {
     const handler = (_signinUrl?: string): void => {
       clearLocalAuth();
-      showToast({
-        title: "Session expired. Sign in again.",
-        tone: "warning",
-      });
+      showToast(sessionExpiredToast());
     };
     return setOnAuthExpired(handler);
   }, [setOnAuthExpired, clearLocalAuth, showToast]);

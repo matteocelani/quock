@@ -10,6 +10,7 @@ import {
   DOCUMENT_TEXT_MAX_CHARS,
   DOCUMENT_TEXT_TOTAL_MAX_CHARS,
 } from "@/modules/chat/constants";
+import { asAttachmentId } from "@/lib/types/ids";
 
 const bytes = (s: string): Uint8Array => new TextEncoder().encode(s);
 
@@ -111,6 +112,27 @@ describe("allocateBlocks", () => {
     const alloc = allocateBlocks(groups);
     expect(alloc.groups[0][0].filename).toBe("1 document part");
     expect(alloc.groups[0][0].text).toContain("omitted");
+  });
+
+  // The tile's "Trimmed" tag is read from this: a cut or omitted attachment once, a whole one never.
+  it("names each attachment it cut or left out, once", () => {
+    const long = "x".repeat(DOCUMENT_TEXT_MAX_CHARS);
+    const cut = asAttachmentId(1);
+    const omitted = asAttachmentId(2);
+    const whole = asAttachmentId(3);
+    const alloc = allocateBlocks([
+      [{ filename: "old.pdf, page 1", text: long, attachmentId: omitted }],
+      [
+        { filename: "lease.pdf, page 1", text: long, attachmentId: cut },
+        { filename: "lease.pdf, page 2", text: long, attachmentId: cut },
+      ],
+      [
+        { filename: "note.txt", text: long.slice(1), attachmentId: whole },
+        { filename: "pasted", text: "x" },
+      ],
+    ]);
+    expect(alloc.isTruncated).toBe(true);
+    expect([...alloc.trimmedAttachmentIds].sort()).toEqual([cut, omitted]);
   });
 
   // Newest first is the whole point: the document just attached must arrive whole, and an older one yields.

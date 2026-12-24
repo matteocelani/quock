@@ -1,7 +1,7 @@
 import type { ApiClient } from "@/lib/api/client";
+import { MEMORY_MAX_FACTS } from "@/lib/constants/magic-numbers";
 import type { DbMemoryFact } from "@/lib/db/types";
 import { asFactId, type FactId } from "@/lib/types/ids";
-import { MEMORY_MAX_FACTS } from "@/modules/chat/constants";
 import {
   MEMORY_REPLIES,
   type MemoryTurnState,
@@ -162,7 +162,11 @@ describe("executeMemoryCall", () => {
     );
 
     expect(add).toHaveBeenCalledWith("Likes tea", MEMORY_MAX_FACTS);
-    expect(out).toEqual({ result: "Saved as id 2.", hasSaved: true });
+    expect(out).toEqual({
+      result: "Saved as id 2.",
+      hasSaved: true,
+      changes: [{ kind: "saved", factId: asFactId(2), content: "Likes tea" }],
+    });
   });
 
   it("never writes a duplicate", async () => {
@@ -192,6 +196,9 @@ describe("executeMemoryCall", () => {
     expect(out.result).toBe(
       "Removed id 1. Not removed: there is no fact with id 99.",
     );
+    expect(out.changes).toEqual([
+      { kind: "forgot", factId: null, content: "Likes tea" },
+    ]);
   });
 
   it("refuses a read-only forget once, not once per id", async () => {
@@ -221,6 +228,7 @@ describe("executeMemoryCall", () => {
     expect(out).toEqual({
       result: MEMORY_REPLIES.unavailable,
       hasSaved: false,
+      changes: [],
     });
     warnSpy.mockRestore();
   });

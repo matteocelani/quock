@@ -7,12 +7,14 @@ import { ChatRepository } from "@/lib/db/chatRepository";
 import { openDb } from "@/lib/db/client";
 import { MessageRepository } from "@/lib/db/messageRepository";
 import { MemoryRepository } from "@/lib/db/memoryRepository";
+import { MessageExtrasRepository } from "@/lib/db/messageExtrasRepository";
 
 export interface DbContextValue {
   chats: ChatRepository;
   messages: MessageRepository;
   attachments: AttachmentRepository;
   memory: MemoryRepository;
+  extras: MessageExtrasRepository;
 }
 
 interface DbContextState {
@@ -27,7 +29,8 @@ export interface DbProviderProps {
   // Fallback rendered while the database is opening; defaults to null so the app shell owns the spinner.
   fallback?: React.ReactNode;
   // Optional error renderer; defaults to null so consumers can rethrow via `useDb()` instead.
-  errorFallback?: (error: Error) => React.ReactNode;
+  // `retry` opens the database again.
+  errorFallback?: (error: Error, retry: () => void) => React.ReactNode;
   // Signed-in Ollama account id ("" when signed out); scopes every chat query so one device's accounts never see each other's local chats.
   userId: string;
 }
@@ -41,6 +44,7 @@ function buildRepositories(
     messages: new MessageRepository(db),
     attachments: new AttachmentRepository(db),
     memory: new MemoryRepository(db, getUserId),
+    extras: new MessageExtrasRepository(db),
   };
 }
 
@@ -53,6 +57,11 @@ export function DbProvider({
   // Repositories read this live via the getter passed to buildRepositories, so a sign-in/out updates query scoping without rebuilding the connection.
   const userIdRef = React.useRef(userId);
   userIdRef.current = userId;
+  const [attempt, setAttempt] = React.useState<number>(0);
+  const retry = React.useCallback((): void => {
+    setState({ status: "idle", value: null, error: null });
+    setAttempt((n) => n + 1);
+  }, []);
   const [state, setState] = React.useState<DbContextState>({
     status: "idle",
     value: null,
@@ -93,10 +102,10 @@ export function DbProvider({
     return () => {
       isCancelled = true;
     };
-  }, []);
+  }, [attempt]);
   if (state.status === "error" && state.error) {
     if (errorFallback) {
-      return <>{errorFallback(state.error)}</>;
+      return <>{errorFallback(state.error, retry)}</>;
     }
     return <>{fallback}</>;
   }

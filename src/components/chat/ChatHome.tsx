@@ -1,409 +1,235 @@
-// Top-level chat screen — stitches header, MessageList, empty state, and Composer.
+// The conversation screen: the chat's turns, Home when it has none, and the composer, wired into ChatScreen's slots.
 
-import { useRouter } from "expo-router";
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Text, View } from "react-native";
-import { useKeyboardState } from "react-native-keyboard-controller";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AttachSheet } from "@/components/chat/AttachSheet";
-import { Spinner } from "@/components/ui/Spinner";
-import { componentLayout } from "@/lib/design/tokens";
-import {
-  ATTACHMENT_SELECTION_LIMIT,
-  DEFAULT_BOTTOM_INSET,
-} from "@/modules/chat/constants";
-import { isChatNotFoundError, useChat } from "@/modules/chat/hooks/useChat";
-import { useCreateFork } from "@/modules/chat/hooks/useCreateFork";
-import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
-import { useSendMessage } from "@/modules/chat/hooks/useSendMessage";
-import { useToast } from "@/lib/hooks/useToast";
-import { useUIStore } from "@/lib/stores/ui.store";
-import type { ChatId, MessageId } from "@/lib/types/ids";
+import { useFocusEffect, useRouter } from "expo-router";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ScrollView, type View } from "react-native";
+import { BranchBanner } from "@/components/chat/BranchBanner";
+import { chatFailedState, chatUnavailableState } from "@/components/chat/chatStates";
 import { Composer } from "@/components/chat/Composer";
 import { EmptyState } from "@/components/chat/EmptyState";
-import {
-  MessageList,
-  type MessageListHandle,
-} from "@/components/chat/MessageList";
-import type { UiAttachment } from "@/modules/chat/types";
-import { SelectTextSheet } from "@/components/chat/SelectTextSheet";
 import { ExcerptMenu } from "@/components/chat/ExcerptMenu";
-import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
-import { useChatModel } from "@/modules/models/hooks/useChatModel";
-import { useHasToolsCapability } from "@/modules/models/hooks/useModelCapabilities";
-import {
-  DEFAULT_DEEP_DIVE_INSTRUCTION,
-  DEFAULT_WEB_SEARCH_INSTRUCTION,
-  excerptPrompt,
-} from "@/modules/chat/lib/selectionPrompts";
-import { resolveExcerpt } from "@/modules/chat/lib/excerptSelection";
-import { useSettingsStore } from "@/lib/stores/settings.store";
+import { LaterTurnsSheet } from "@/components/chat/LaterTurnsSheet";
+import { MessageList, type MessageListHandle } from "@/components/chat/MessageList";
+import { SelectionActionsProvider, type SelectionActions } from "@/components/chat/SelectionActionsContext";
+import { useReplyAnnouncements } from "@/components/chat/useReplyAnnouncements";
+import { ChatScreen, type ChatComposerState, type ChatScreenGeometry } from "@/components/layout/ChatScreen";
+import { AsyncContent } from "@/components/patterns/AsyncContent";
+import { componentLayout } from "@/lib/design/tokens";
+import { toAsyncStatus } from "@/lib/hooks/asyncStatus";
+import { useCloseChatOverlaysOnLeave, useOverlayStore } from "@/lib/stores/overlay.store";
+import type { ChatId } from "@/lib/types/ids";
+import { DEFAULT_BOTTOM_INSET } from "@/modules/chat/constants";
+import { useAttachmentDraft } from "@/modules/chat/hooks/useAttachmentDraft";
+import { useGetBranchParent } from "@/modules/chat/hooks/useGetBranchParent";
+import { isChatNotFoundError, useChat } from "@/modules/chat/hooks/useChat";
+import { useConversationActions } from "@/modules/chat/hooks/useConversationActions";
+import { useGetMessageExtras } from "@/modules/chat/hooks/useGetMessageExtras";
+import { useTrackOpenChat } from "@/modules/chat/hooks/useTrackOpenChat";
+import { useUpdateMessageVersion } from "@/modules/chat/hooks/useUpdateMessageVersion";
+import { homeHeroRoom } from "@/modules/chat/lib/homeHeroRoom";
+import { laterTurnsCopy } from "@/modules/chat/lib/laterTurnsCopy";
+import type { SearchHitTarget } from "@/modules/chat/types";
 
 export interface ChatHomeProps {
   chatId: ChatId;
+  // A message a search hit opened, to scroll to and mark.
+  highlight?: SearchHitTarget;
+  // Opens on the first turn instead of the latest (dev previews draw a thread from its top, as the design frames do).
+  shouldOpenAtStart?: boolean;
+  // Text already in the composer when the screen mounts.
+  initialText?: string;
+  // Marks the chat as this window's open one and clears its dot; only the route sets it, so dev previews write nothing.
+  shouldTrackOpen?: boolean;
 }
 
-export function ChatHome({ chatId }: ChatHomeProps): React.ReactElement {
+export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initialText, shouldTrackOpen = false }: ChatHomeProps): React.ReactElement {
+  useTrackOpenChat(chatId, shouldTrackOpen);
   const router = useRouter();
-  const insets = useSafeAreaInsets();
-  // MessageList topInset = safe-area + floating header height; content scrolls UNDER the orbs.
-  const listTopInset = insets.top + componentLayout.floatingHeader.height;
-  // Reserve list bottom space for the composer plus, when open, the keyboard — as real content padding so FlashList's scrollToEnd lands the tail above both (its v2 scrollToEnd ignores the native keyboard inset).
-  const isKeyboardVisible = useKeyboardState((s) => s.isVisible);
-  const keyboardHeight = useKeyboardState((s) => s.height);
-  // Measured composer height so the list inset tracks the bar as it grows (attachment/chip rows); seeded with
-  // the static default for the first paint before onLayout reports the real size.
-  const [composerHeight, setComposerHeight] =
-    useState<number>(DEFAULT_BOTTOM_INSET);
-  const listBottomInset = isKeyboardVisible
-    ? composerHeight + keyboardHeight
-    : composerHeight;
-  // Sheet visibility comes from the UI store; individual selectors so each sheet only re-renders when its own flag flips.
-  const attachOpen = useUIStore((s) => s.attachOpen);
-  const closeAttach = useUIStore((s) => s.closeAttach);
-  const openAttach = useUIStore((s) => s.openAttach);
-  const selectTextOpen = useUIStore((s) => s.selectTextOpen);
-  const selectTextMessageId = useUIStore((s) => s.selectTextMessageId);
-  const closeSelectText = useUIStore((s) => s.closeSelectText);
-  const closeExcerptMenu = useUIStore((s) => s.closeExcerptMenu);
+  const isAttachOpen = useOverlayStore((s) => s.open?.kind === "attach");
+  const closeOverlay = useOverlayStore((s) => s.close);
+  useCloseChatOverlaysOnLeave(chatId);
   // Attachment draft lives here because it is composer-scoped, not navigation state.
-  const [attachments, setAttachments] = useState<UiAttachment[]>([]);
+  const { attachments, add: handleAttachResult, remove: handleRemoveAttachment, clear: handleClearAttachments } = useAttachmentDraft();
   // Scroll-to-latest button lives in the composer (rides its keyboard lift); the list reports visibility here and is driven via ref.
   const [isScrolledUp, setIsScrolledUp] = useState(false);
   const messageListRef = useRef<MessageListHandle>(null);
   // The excerpt overlay draws inside this root, so reply rows measure their long-press anchor against it.
   const rootRef = useRef<View | null>(null);
-  const { data, isLoading, isError, error } = useChat(chatId);
+  const chatQuery = useChat(chatId);
+  const { data, isLoading, isError, error } = chatQuery;
+  const extrasByMessage = useGetMessageExtras(chatId);
+  const handleNewChat = useCallback((): void => {
+    router.replace("/c");
+  }, [router]);
   // A deleted chat (clear-all wipes the cache, or the current chat is removed from history) makes useChat throw
   // "not found"; route to a fresh chat instead of dead-ending on the error screen. Genuine DB errors still show.
   const chatGone = isError && isChatNotFoundError(error);
+  // A chat that never loaded here (a stale link, another device's chat) gets the notice; one that vanished under an open screen still redirects.
+  const hasLoadedChatRef = useRef<boolean>(false);
   useEffect(() => {
-    if (chatGone) router.replace("/c");
-  }, [chatGone, router]);
-  const isStreaming = useIsStreaming(chatId);
-  const { regenerate, retry, continueTurn, editAndResend, abort, send } =
-    useSendMessage(chatId);
-  const { model } = useChatModel(chatId);
-  const canWebSearch = useHasToolsCapability(model?.name);
-  const { webSearchEnabled } = useChatComposerModes(chatId);
-  // Null means the user never reworded it, so the shipped default applies.
-  const deepDiveInstruction = useSettingsStore((s) => s.deepDiveInstruction);
-  const webSearchInstruction = useSettingsStore((s) => s.webSearchInstruction);
-  const toast = useToast();
-  // A ref, not the mutation's isPending: that flips a render later, so a double-fired tap would still copy twice. Also
-  // read by regenerate, retry and edit, which rewrite rows the copy may not have reached yet.
-  const isForkingRef = useRef<boolean>(false);
-  const toastForking = useCallback((): void => {
-    toast({ title: "Forking", description: "Wait for the fork to finish." });
-  }, [toast]);
-  // The chat this screen still shows, null once it unmounts: a fork that lands after the user moved on must not yank them.
-  const activeChatIdRef = useRef<ChatId | null>(chatId);
-  useEffect(() => {
-    activeChatIdRef.current = chatId;
-    return () => {
-      activeChatIdRef.current = null;
-    };
+    hasLoadedChatRef.current = false;
   }, [chatId]);
-  // A ref, not isStreaming: that turns true only after several awaits, so a double-fired Continue would start two
-  // streams. Regenerate and retry read it too, since they rewrite the very row a starting continuation is resuming.
-  const isContinuingRef = useRef<boolean>(false);
-  const handleRegenerate = useCallback(
-    (assistantMessageId: MessageId): void => {
-      if (isForkingRef.current) {
-        toastForking();
-        return;
-      }
-      if (isStreaming || isContinuingRef.current) {
-        toast({
-          title: "Already streaming",
-          description: "Stop the current response before regenerating.",
-        });
-        return;
-      }
-      void regenerate(assistantMessageId).catch((err: unknown) => {
-        console.error("ChatHome: regenerate failed", err);
-        toast({ title: "Regenerate failed", tone: "error" });
-      });
-    },
-    [isStreaming, regenerate, toast, toastForking],
+  useEffect(() => {
+    if (data !== undefined) hasLoadedChatRef.current = true;
+  }, [data]);
+  const isUnavailable = chatGone && !hasLoadedChatRef.current;
+  // On focus only: a chat cleared from Settings redirects when the user comes back, not by yanking them out of Settings.
+  useFocusEffect(
+    useCallback(() => {
+      if (chatGone && hasLoadedChatRef.current) router.replace("/c");
+    }, [chatGone, router]),
   );
-  const handleRetry = useCallback(
-    (assistantMessageId: MessageId): void => {
-      if (isForkingRef.current) {
-        toastForking();
-        return;
-      }
-      if (isStreaming || isContinuingRef.current) {
-        toast({
-          title: "Already streaming",
-          description: "Stop the current response before retrying.",
-        });
-        return;
-      }
-      void retry(assistantMessageId).catch((err: unknown) => {
-        console.error("ChatHome: retry failed", err);
-        toast({ title: "Retry failed", tone: "error" });
-      });
-    },
-    [isStreaming, retry, toast, toastForking],
-  );
-  const { mutateAsync: createFork } = useCreateFork();
-  // Refused like regenerate, so a fork never starts from a reply that is still being written beside it.
-  const handleFork = useCallback(
-    (assistantMessageId: MessageId): void => {
-      if (isForkingRef.current) return;
-      if (isStreaming) {
-        toast({
-          title: "Already streaming",
-          description: "Stop the current response before forking.",
-        });
-        return;
-      }
-      isForkingRef.current = true;
-      createFork({ sourceId: chatId, upToMessageId: assistantMessageId })
-        .then((forkId) => {
-          if (activeChatIdRef.current === chatId) {
-            router.replace(`/c/${forkId}`);
-          } else {
-            toast({
-              title: "Fork ready",
-              description: "It's at the top of your chats.",
-            });
-          }
-        })
-        .catch((err: unknown) => {
-          console.warn("ChatHome: fork failed", err);
-          toast({ title: "Fork failed", tone: "error" });
-        })
-        .finally(() => {
-          isForkingRef.current = false;
-        });
-    },
-    [chatId, createFork, isStreaming, router, toast],
-  );
-  const handleContinue = useCallback(
-    (assistantMessageId: MessageId): void => {
-      if (isContinuingRef.current) return;
-      if (isForkingRef.current) {
-        toastForking();
-        return;
-      }
-      if (isStreaming || isContinuingRef.current) {
-        toast({
-          title: "Already streaming",
-          description: "Stop the current response before continuing.",
-        });
-        return;
-      }
-      isContinuingRef.current = true;
-      continueTurn(assistantMessageId)
-        .catch((err: unknown) => {
-          console.warn("ChatHome: continue failed", err);
-          toast({ title: "Continue failed", tone: "error" });
-        })
-        .finally(() => {
-          isContinuingRef.current = false;
-        });
-    },
-    [continueTurn, isStreaming, toast, toastForking],
-  );
-  const handleEdit = useCallback(
-    (userMessageId: MessageId, newContent: string): void => {
-      if (isForkingRef.current) {
-        toastForking();
-        return;
-      }
-      // A starting Continue is not abortable yet (no stream registered), and the edit would delete the row it resumes.
-      if (isContinuingRef.current) {
-        toast({
-          title: "Already streaming",
-          description: "Wait for the response to start before editing.",
-        });
-        return;
-      }
-      // Editing mid-stream means "abandon this answer and re-ask": abort the in-flight stream, then resend. The
-      // pipeline's teardown is ownership-gated, so the aborted stream can't tear down the fresh one that replaces it.
-      if (isStreaming) {
-        abort();
-      }
-      void editAndResend(userMessageId, newContent).catch((err: unknown) => {
-        console.warn("ChatHome: editAndResend failed", err);
-        toast({ title: "Edit failed", tone: "error" });
-      });
-    },
-    [abort, editAndResend, isStreaming, toast, toastForking],
-  );
-  // Both actions resolve the same way, and an unresolvable key means the renderer and the cache disagree — worth a log,
-  // not just a toast, since the key was emitted from this very array a frame earlier.
-  const resolveOrToast = useCallback(
-    (unitKey: string): string | null => {
-      const excerpt = resolveExcerpt(data?.messages ?? [], unitKey);
-      if (excerpt.length > 0) return excerpt;
-      console.warn("ChatHome: no excerpt text for", unitKey);
-      toast({ title: "Couldn't read that part", tone: "error" });
-      return null;
-    },
-    [data?.messages, toast],
-  );
-  const handleDeepDive = useCallback(
-    (unitKey: string): void => {
-      // Guard before closing, or a refusal costs the user the selection. Sending mid-stream would also overwrite the
-      // chat's single AbortController and orphan the running stream — the same guard regenerate and retry use.
-      if (isStreaming || isContinuingRef.current) {
-        toast({
-          title: "Already streaming",
-          description: "Stop the current response before asking for more.",
-        });
-        return;
-      }
-      const excerpt = resolveOrToast(unitKey);
-      if (excerpt === null) return;
-      closeExcerptMenu();
-      void send({
-        text: excerptPrompt(
-          deepDiveInstruction ?? DEFAULT_DEEP_DIVE_INSTRUCTION,
-          excerpt,
-        ),
-        // `send` grants tools off this flag only, so omitting it made deep dive the one path that ignored the globe.
-        webSearch: webSearchEnabled,
-      }).catch((err: unknown) => {
-        console.warn("ChatHome: deep dive failed", err);
-        toast({ title: "Couldn't send", tone: "error" });
-      });
-    },
-    [
-      closeExcerptMenu,
-      deepDiveInstruction,
-      isStreaming,
-      resolveOrToast,
-      send,
-      toast,
-      webSearchEnabled,
-    ],
-  );
-  const handleWebSearch = useCallback(
-    (unitKey: string): void => {
-      if (isStreaming || isContinuingRef.current) {
-        toast({
-          title: "Already streaming",
-          description: "Stop the current response before asking for more.",
-        });
-        return;
-      }
-      const excerpt = resolveOrToast(unitKey);
-      if (excerpt === null) return;
-      closeExcerptMenu();
-      void send({
-        text: excerptPrompt(
-          webSearchInstruction ?? DEFAULT_WEB_SEARCH_INSTRUCTION,
-          excerpt,
-        ),
-        webSearch: true,
-      }).catch((err: unknown) => {
-        console.warn("ChatHome: web search failed", err);
-        toast({ title: "Couldn't send", tone: "error" });
-      });
-    },
-    [
-      closeExcerptMenu,
-      isStreaming,
-      resolveOrToast,
-      send,
-      toast,
-      webSearchInstruction,
-    ],
-  );
-  const handleAttachResult = useCallback((file: UiAttachment) => {
-    // Last-line guard: never exceed the cap even if a picker over-delivers or a sheet gate is bypassed.
-    setAttachments((prev) =>
-      prev.length >= ATTACHMENT_SELECTION_LIMIT ? prev : [...prev, file],
-    );
-  }, []);
-  // Remove by STABLE id, not array index: RN 0.83 Pressable can double-fire a tap and a stale closed-over index
-  // would drop the WRONG chip. Filtering by id is idempotent, so a double-tap is a harmless no-op.
-  const handleRemoveAttachment = useCallback((id: string) => {
-    setAttachments((prev) => prev.filter((a) => a.id !== id));
-  }, []);
-  const handleClearAttachments = useCallback(() => setAttachments([]), []);
   const messages = data?.messages ?? [];
-  // Resolve the select-text body from the loaded chat cache — never mirror server data into the UI store.
-  const selectTextContent =
-    messages.find((m) => m.id === selectTextMessageId)?.content ?? "";
-  // A failed load that ISN'T a deletion (corrupt row, DB error) reads as an error, not a blank "new chat".
-  const showError = isError && !chatGone && messages.length === 0;
+  const actions = useConversationActions({ chatId, messages });
+  const { isStreaming, isForking, canWebSearch, rewrite, deepDive, webSearch, deepDiveUnit, webSearchUnit } = actions;
+  // A refused send leaves the excerpt menu up; one that went closes it.
+  const closeExcerptIf = useCallback(
+    (isSent: boolean): void => {
+      if (isSent) closeOverlay("excerpt");
+    },
+    [closeOverlay],
+  );
+  const selectionActions = useMemo<SelectionActions>(
+    () => ({
+      canWebSearch,
+      isDisabled: isStreaming || isForking,
+      onDeepDive: (text: string): void => closeExcerptIf(deepDive(text)),
+      onWebSearch: (text: string): void => closeExcerptIf(webSearch(text)),
+    }),
+    [canWebSearch, closeExcerptIf, deepDive, isForking, isStreaming, webSearch],
+  );
+  const selectVersion = useUpdateMessageVersion(chatId);
+  const branchParent = useGetBranchParent(chatId, data?.chat.parentChatId ?? null);
+  const handleOpenParent = useCallback(
+    (parentId: ChatId): void => {
+      router.replace(`/c/${parentId}`);
+    },
+    [router],
+  );
+  const lastMessage = messages.at(-1);
+  useReplyAnnouncements(chatId, lastMessage, lastMessage === undefined ? null : (extrasByMessage?.get(lastMessage.id)?.errorResetAt ?? null));
   // Hold the spinner while redirecting away from a deleted chat so the error/empty states never flash.
-  const showLoading = (isLoading || chatGone) && messages.length === 0;
-  const showEmpty = !showLoading && !showError && messages.length === 0;
+  const status = toAsyncStatus({ isLoading: isLoading || (chatGone && !isUnavailable), isError }, messages.length > 0);
+  // A failed load that ISN'T a deletion (corrupt row, DB error) reads as an error, not a blank "new chat".
+  const shouldShowError = status === "error" && !chatGone;
+  const shouldShowUnavailable = status === "error" && chatGone;
+  const shouldShowEmpty = status === "ready" && messages.length === 0;
+  // A chat that failed to load keeps its composer in place but dimmed and inert, so nothing is sent into it; one that
+  // is not there at all has nothing to write into, so the notice stands alone.
+  const composerState: ChatComposerState = shouldShowError ? "inert" : shouldShowUnavailable ? "hidden" : "live";
+  const renderThread = (geometry: ChatScreenGeometry, banner: React.ReactElement | undefined): React.ReactNode => (
+    // design: 70-system.html#System · chat loading
+    <AsyncContent
+      status={status}
+      data={messages}
+      layout="screen"
+      loading="spinner"
+      retry={(): void => void chatQuery.refetch()}
+      failed={(_error, retry) => (chatGone ? chatUnavailableState(handleNewChat) : chatFailedState(retry, handleNewChat))}
+      // A failed chat keeps its dimmed composer in view; an unavailable one stands alone.
+      bottomInset={chatGone ? 0 : componentLayout.stateView.screen.composerRoom}
+    >
+      {(turns) => turns.length === 0 ? (
+        // The empty canvas scrolls only to hand the keyboard back: a drag down takes it away with the finger, as iOS
+        // does, and a tap outside the field puts it away too.
+        <ScrollView
+          className="flex-1"
+          contentContainerClassName="flex-grow"
+          keyboardDismissMode="interactive"
+          contentInsetAdjustmentBehavior="never"
+          alwaysBounceVertical
+          showsVerticalScrollIndicator={false}
+          testID="home-canvas"
+        >
+          {/* design: 10-home.html#Home · keyboard */}
+          <EmptyState
+            isCompact={geometry.isKeyboardVisible || isAttachOpen}
+            // On Home the hero centres between the header and the composer stack; it shrinks with the keyboard or the attach panel up.
+            room={homeHeroRoom({
+              top: geometry.orbBottom,
+              composerHeight: geometry.composerHeight,
+              fieldGrowth: geometry.fieldGrowth,
+              keyboardHeight: geometry.keyboardHeight,
+              safeBottom: geometry.safeBottom,
+              isCrowded: isAttachOpen && attachments.length > 0,
+            })}
+          />
+        </ScrollView>
+      ) : (
+        <MessageList
+          ref={messageListRef}
+          anchorSpace={rootRef}
+          messages={messages}
+          isStreaming={isStreaming}
+          topInset={geometry.threadTop}
+          bottomInset={geometry.bottomInset}
+          onScrolledUpChange={setIsScrolledUp}
+          onRegenerate={rewrite.requestRetry}
+          onRetry={rewrite.requestRetry}
+          onSelectVersion={selectVersion}
+          header={banner}
+          onFork={actions.fork}
+          onContinue={actions.continueTurn}
+          onEdit={rewrite.requestEdit}
+          attachmentsByMessage={data?.attachmentsByMessage}
+          extrasByMessage={extrasByMessage}
+          onNewChat={handleNewChat}
+          shouldOpenAtStart={shouldOpenAtStart}
+          {...(highlight !== undefined ? { highlight } : {})}
+        />
+      )}
+    </AsyncContent>
+  );
   return (
-    <View ref={rootRef} className="flex-1 bg-background">
-      {/* Body fills the screen edge-to-edge; the FloatingHeader orbs float on top, and the list's top inset pushes the first message clear of them so content scrolls under the orbs (Apple HIG topmost-layer pattern). */}
-      <View className="flex-1 bg-background">
-        {showLoading ? (
-          <View className="flex-1 items-center justify-center">
-            <Spinner />
-          </View>
-        ) : showError ? (
-          <View
-            className="flex-1 items-center justify-center px-8"
-            style={{ paddingTop: listTopInset }}
-          >
-            <Text className="font-sans text-body text-muted-foreground text-center">
-              Couldn&apos;t load this chat.
-            </Text>
-          </View>
-        ) : showEmpty ? (
-          <View className="flex-1 pb-25" style={{ paddingTop: listTopInset }}>
-            <EmptyState />
-          </View>
-        ) : (
-          <MessageList
-            ref={messageListRef}
-            anchorSpace={rootRef}
-            messages={messages}
-            isStreaming={isStreaming}
-            topInset={listTopInset}
-            bottomInset={listBottomInset}
-            onScrolledUpChange={setIsScrolledUp}
-            onRegenerate={handleRegenerate}
-            onRetry={handleRetry}
-            onFork={handleFork}
-            onContinue={handleContinue}
-            onEdit={handleEdit}
-            attachmentsByMessage={data?.attachmentsByMessage}
+    <SelectionActionsProvider value={selectionActions}>
+      <ChatScreen
+        rootRef={rootRef}
+        initialComposerHeight={DEFAULT_BOTTOM_INSET}
+        composerState={composerState}
+        banner={
+          branchParent === null ? undefined : (
+            <BranchBanner parentId={branchParent.id} parentTitle={branchParent.title} onOpenParent={handleOpenParent} />
+          )
+        }
+        thread={renderThread}
+        composer={(report) => (
+          <Composer
+            chatId={chatId}
+            attachments={attachments}
+            onAttach={handleAttachResult}
+            onEditSend={rewrite.requestEdit}
+            shouldShowDisclaimer={shouldShowEmpty}
+            onRemoveAttachment={handleRemoveAttachment}
+            onClearAttachments={handleClearAttachments}
+            onHeightChange={report.onHeightChange}
+            onFieldGrowthChange={report.onFieldGrowthChange}
+            isDisabled={report.isInert}
+            isJumpToLatestVisible={isScrolledUp}
+            onJumpToLatest={() => messageListRef.current?.scrollToLatest()}
+            {...(initialText !== undefined ? { initialText } : {})}
           />
         )}
-      </View>
-      <Composer
-        chatId={chatId}
-        attachments={attachments}
-        onRemoveAttachment={handleRemoveAttachment}
-        onClearAttachments={handleClearAttachments}
-        onHeightChange={setComposerHeight}
-        isJumpToLatestVisible={isScrolledUp}
-        onJumpToLatest={() => messageListRef.current?.scrollToLatest()}
+        // Sheets render unconditionally so their mount cost is paid once at screen-mount rather than on first open.
+        overlays={(geometry) => (
+          <>
+            {/* design: 20-conversation.html#Conversation · send edit of older message */}
+            <LaterTurnsSheet
+              isOpen={rewrite.kind !== null}
+              copy={laterTurnsCopy(rewrite.kind ?? "retry")}
+              onDeleteLater={rewrite.confirmDeleteLater}
+              onBranch={rewrite.confirmBranch}
+              onCancel={rewrite.cancel}
+            />
+            <ExcerptMenu
+              canWebSearch={canWebSearch}
+              topInset={geometry.headerBottom}
+              bottomInset={geometry.bottomInset}
+              onDeepDive={(unitKey: string): void => closeExcerptIf(deepDiveUnit(unitKey))}
+              onWebSearch={(unitKey: string): void => closeExcerptIf(webSearchUnit(unitKey))}
+            />
+          </>
+        )}
       />
-      {/* Sheets render unconditionally so their mount cost is paid once at
-          screen-mount rather than on first open. */}
-      <AttachSheet
-        visible={attachOpen}
-        onClose={closeAttach}
-        onReopen={openAttach}
-        onAttach={handleAttachResult}
-        currentCount={attachments.length}
-        chatId={chatId}
-      />
-      <SelectTextSheet
-        visible={selectTextOpen}
-        content={selectTextContent}
-        onClose={closeSelectText}
-      />
-      <ExcerptMenu
-        canWebSearch={canWebSearch}
-        topInset={listTopInset}
-        bottomInset={listBottomInset}
-        onDeepDive={handleDeepDive}
-        onWebSearch={handleWebSearch}
-      />
-    </View>
+    </SelectionActionsProvider>
   );
 }

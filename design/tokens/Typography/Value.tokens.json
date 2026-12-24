@@ -203,6 +203,40 @@
       }
     }
   },
+  "reply": {
+    "regular": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "SF Pro",
+        "fontSize": {
+          "value": 17,
+          "unit": "px"
+        },
+        "lineHeight": 1.411764705882353,
+        "letterSpacing": {
+          "value": -0.43,
+          "unit": "px"
+        },
+        "fontWeight": 400
+      }
+    },
+    "emphasized": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "SF Pro",
+        "fontSize": {
+          "value": 17,
+          "unit": "px"
+        },
+        "lineHeight": 1.411764705882353,
+        "letterSpacing": {
+          "value": -0.43,
+          "unit": "px"
+        },
+        "fontWeight": 600
+      }
+    }
+  },
   "callout": {
     "regular": {
       "$type": "typography",

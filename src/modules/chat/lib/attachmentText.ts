@@ -73,6 +73,11 @@ export function attachmentTextBlocks(
   row: DbAttachment,
   hasPages: boolean,
 ): TextBlockInput[] {
+  // Each block names its row, so the allocator can say which attachment it cut.
+  return blocksOf(row, hasPages).map((block) => ({ ...block, attachmentId: row.id }));
+}
+
+function blocksOf(row: DbAttachment, hasPages: boolean): TextBlockInput[] {
   if (row.textContent !== null) {
     const result = parsePdfText(row.textContent, row.filename);
     // Returning nothing would let the model answer about a document it never received. Said out loud instead, which is

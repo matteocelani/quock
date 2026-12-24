@@ -1,6 +1,17 @@
-import { groupByMessageId } from "@/lib/db/attachmentRepository";
+import type { SQLiteDatabase } from "expo-sqlite";
+import { AttachmentRepository, groupByMessageId } from "@/lib/db/attachmentRepository";
+import { ChatRepository } from "@/lib/db/chatRepository";
+import { MessageRepository } from "@/lib/db/messageRepository";
+import { migrate, MIGRATIONS } from "@/lib/db/schema";
+import { openTestDb } from "@/lib/db/testSqlite";
 import type { DbAttachment } from "@/lib/db/types";
-import { asAttachmentId, asMessageId } from "@/lib/types/ids";
+import {
+  asAttachmentId,
+  asMessageId,
+  type AttachmentId,
+  type ChatId,
+  type MessageId,
+} from "@/lib/types/ids";
 
 function att(id: number, messageId: number): DbAttachment {
   return {
@@ -13,6 +24,7 @@ function att(id: number, messageId: number): DbAttachment {
     sizeBytes: 1,
     textContent: null,
     derivedFrom: null,
+    isTextTrimmed: false,
   };
 }
 
@@ -35,5 +47,89 @@ describe("groupByMessageId", () => {
 
   it("returns an empty map for no rows", () => {
     expect(groupByMessageId([]).size).toBe(0);
+  });
+});
+
+describe("text trim (migration 41)", () => {
+  let db: SQLiteDatabase;
+  let chats: ChatRepository;
+  let messages: MessageRepository;
+  let attachments: AttachmentRepository;
+  let chatId: ChatId;
+
+  async function userTurn(): Promise<MessageId> {
+    const row = await messages.append({
+      chatId,
+      role: "user",
+      content: "What does leaving early cost?",
+      thinking: null,
+      model: null,
+      thinkingTimeStart: null,
+      thinkingTimeEnd: null,
+    });
+    return row.id;
+  }
+
+  async function addPdf(messageId: MessageId): Promise<AttachmentId> {
+    const row = await attachments.add({
+      messageId,
+      filename: "lease-2026.pdf",
+      mimeType: "application/pdf",
+      data: new Uint8Array([1]),
+      textContent: JSON.stringify({ pageCount: 1, pages: [{ page: 1, text: "Clause 9" }] }),
+    });
+    return row.id;
+  }
+
+  beforeEach(async () => {
+    db = await openTestDb();
+    chats = new ChatRepository(db, () => "u1");
+    messages = new MessageRepository(db);
+    attachments = new AttachmentRepository(db);
+    chatId = (await chats.create("Lease")).id;
+  });
+
+  it("adds a nullable column, so rows written before it read as not trimmed", async () => {
+    const messageId = await userTurn();
+    // Back to the schema before 41, with a row written under it.
+    await db.execAsync("ALTER TABLE attachments DROP COLUMN text_trimmed;");
+    await db.execAsync("PRAGMA user_version = 40;");
+    await db.runAsync(
+      "INSERT INTO attachments (message_id, filename, mime_type, data) VALUES (?, ?, ?, ?)",
+      [messageId, "old.pdf", "application/pdf", new Uint8Array([1])],
+    );
+    await migrate(db);
+    const columns = await db.getAllAsync<{ name: string; notnull: number; dflt_value: string | null }>(
+      "PRAGMA table_info(attachments);",
+    );
+    expect(columns.find((c) => c.name === "text_trimmed")).toMatchObject({ notnull: 0, dflt_value: null });
+    const [old] = await attachments.listByMessage(messageId);
+    expect(old).toMatchObject({ filename: "old.pdf", isTextTrimmed: false });
+    expect(await db.getFirstAsync<{ user_version: number }>("PRAGMA user_version")).toEqual({ user_version: 41 });
+  });
+
+  it("is additive: it neither drops nor deletes", () => {
+    const last = MIGRATIONS[MIGRATIONS.length - 1];
+    expect(last.id).toBe(41);
+    expect(last.up).not.toMatch(/\b(DROP|DELETE)\b/i);
+  });
+
+  it("marks only the rows it is given, and a fork keeps the mark", async () => {
+    const messageId = await userTurn();
+    const cut = await addPdf(messageId);
+    const whole = await addPdf(messageId);
+    expect((await attachments.listByMessage(messageId)).map((a) => a.isTextTrimmed)).toEqual([false, false]);
+    await attachments.markTextTrimmed([cut]);
+    await attachments.markTextTrimmed([]);
+    const rows = await attachments.listByMessage(messageId);
+    expect(rows.map((a) => [a.id, a.isTextTrimmed])).toEqual([
+      [cut, true],
+      [whole, false],
+    ]);
+    const ui = await attachments.listByChatForUi(chatId);
+    expect(ui.get(messageId)?.map((a) => a.isTextTrimmed)).toEqual([true, false]);
+    const forkId = await chats.fork(chatId, messageId, "Branch – Lease");
+    const forked = await attachments.listByChatForWire(forkId, false);
+    expect(forked.map((a) => a.isTextTrimmed)).toEqual([true, false]);
   });
 });

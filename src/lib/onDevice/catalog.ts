@@ -1,7 +1,7 @@
 // Curated Ollama builds per platform engine, one per family and size, each measured first.
 // Existence is verified live against the registry; a build is offered only when the device can hold it.
 
-import { Platform } from "react-native";
+import { isAndroid } from "@/lib/device/platform";
 
 // MLX builds for Apple devices. Full-precision on purpose: the app quantizes them at install to 6-bit with an 8-bit
 // head, which beat Ollama's mxfp8 builds on speed, memory and accuracy.
@@ -25,6 +25,6 @@ export const ON_DEVICE_CATALOG_ANDROID = [
 ] as const;
 
 export const ON_DEVICE_CATALOG: readonly string[] =
-  Platform.OS === "android"
+  isAndroid()
     ? ON_DEVICE_CATALOG_ANDROID
     : ON_DEVICE_CATALOG_APPLE;

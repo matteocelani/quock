@@ -1,5 +1,5 @@
 // Orchestrates the Settings "Clear all chats" flow: chooser open state, the per-account vs device-wide wipe, and
-// the result toast. Extracted from SettingsView so the view stays under the size budget; composes the chat hooks.
+// the failure toast. Composes the chat hooks for SettingsRoot.
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useChats } from "@/modules/chat/hooks/useChats";
@@ -8,6 +8,7 @@ import {
   useDeleteDeviceData,
   useGetDeviceStorageBytes,
 } from "@/modules/chat/hooks/useDeviceStorage";
+import { clearChatsFailedToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
 
 export interface UseClearChatsResult {
@@ -41,23 +42,25 @@ export function useClearChats(): UseClearChatsResult {
     setIsChooserOpen(false);
   }, []);
   // clearAll/clearDeviceData (react-query mutations) + toast get a fresh identity each render. Behind refs so the
-  // chooser node published to AccountSheet keeps a stable identity — otherwise the publish effect loops forever.
+  // chooser callbacks keep a stable identity across renders.
   const clearAllRef = useRef(clearAll);
   const clearDeviceDataRef = useRef(clearDeviceData);
   const toastRef = useRef(toast);
   clearAllRef.current = clearAll;
   clearDeviceDataRef.current = clearDeviceData;
   toastRef.current = toast;
+  // Try Again re-runs the choice that failed; set below, once both callbacks exist.
+  const retryClearMineRef = useRef<() => void>(() => undefined);
+  const retryClearDeviceRef = useRef<() => void>(() => undefined);
   // The chooser IS the confirmation, so a choice deletes straight away — no second dialog.
   const clearMine = useCallback((): void => {
     setIsChooserOpen(false);
     void (async (): Promise<void> => {
       try {
         await clearAllRef.current();
-        toastRef.current({ title: "My chats cleared", tone: "success" });
       } catch (err) {
         console.warn("useClearChats: failed to clear chats", err);
-        toastRef.current({ title: "Could not clear chats", tone: "error" });
+        toastRef.current(clearChatsFailedToast(() => retryClearMineRef.current()));
       }
     })();
   }, []);
@@ -66,16 +69,14 @@ export function useClearChats(): UseClearChatsResult {
     void (async (): Promise<void> => {
       try {
         await clearDeviceDataRef.current();
-        toastRef.current({
-          title: "All chats cleared on this device",
-          tone: "success",
-        });
       } catch (err) {
         console.warn("useClearChats: failed to clear device data", err);
-        toastRef.current({ title: "Could not clear chats", tone: "error" });
+        toastRef.current(clearChatsFailedToast(() => retryClearDeviceRef.current()));
       }
     })();
   }, []);
+  retryClearMineRef.current = clearMine;
+  retryClearDeviceRef.current = clearDevice;
   return useMemo<UseClearChatsResult>(
     () => ({
       isChooserOpen,

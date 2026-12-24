@@ -11,6 +11,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { STREAMING_CURSOR_DURATION_MS, STREAMING_CURSOR_MIN_OPACITY } from "@/modules/chat/constants";
 
+// design: 20-conversation.html#Conversation · streaming
 export function StreamingCursor(): React.ReactElement {
   const opacity = useSharedValue(1);
   useEffect(() => {
@@ -33,7 +34,7 @@ export function StreamingCursor(): React.ReactElement {
   // a11y: the cursor is purely decorative; hide it from screen readers.
   return (
     <Animated.View
-      className="w-0.5 h-3 bg-muted-foreground ml-0.5"
+      className="w-0.5 h-4.5 rounded-full bg-foreground ml-0.5"
       style={animatedStyle}
       accessibilityElementsHidden
       importantForAccessibility="no"

@@ -1,0 +1,68 @@
+// Pure rules behind the model picker: which tab it opens on, what a dialog's confirm does, how a stopped download
+// resumes. `useModelPicker` wires them to the hooks and stores.
+
+import { isAndroid } from "@/lib/device/platform";
+import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
+import type { ModelPickerTab } from "@/lib/stores/overlay.store";
+import type { CloudModel } from "@/modules/models/api/models";
+import type { CloudFilter } from "@/modules/models/lib/cloudList";
+import { isDamaged } from "@/modules/models/lib/downloadStatus";
+import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
+
+export type PickerTab = "local" | "cloud";
+export type PickerPage = "list" | "library";
+
+export type PickerDialog =
+  // One model from its chip's menu, or every size a card holds from its swipe.
+  | { kind: "remove"; models: readonly CloudModel[] }
+  | { kind: "cancel"; model: string; completedBytes: number }
+  | { kind: "download"; entry: OnDeviceModelInfo; isCompacted: boolean };
+
+// Apple builds are compacted at install (see `installedSizeEstimate`); Android runs its GGUF as published.
+export const IS_COMPACTED = !isAndroid();
+
+export interface PartitionedModels {
+  cloud: CloudModel[];
+  local: CloudModel[];
+}
+export function partitionModels(models: readonly CloudModel[]): PartitionedModels {
+  return {
+    cloud: models.filter((m) => m.isOnDevice !== true),
+    local: models.filter((m) => m.isOnDevice === true),
+  };
+}
+
+export interface OpeningTabInput {
+  requested: ModelPickerTab;
+  isActiveOnDevice: boolean;
+  hasRemovedModel: boolean;
+  isOnDeviceEnabled: boolean;
+}
+// The tab the current model lives on, so "in use" is in view; a request for Local falls back where Local can't show.
+export function openingTab({ requested, isActiveOnDevice, hasRemovedModel, isOnDeviceEnabled }: OpeningTabInput): PickerTab {
+  const asked = requested === "local" && !isOnDeviceEnabled ? null : requested;
+  if (asked !== null) return asked;
+  return (isActiveOnDevice || hasRemovedModel) && isOnDeviceEnabled ? "local" : "cloud";
+}
+
+// Independent toggles rather than one selection: asking for a model that sees and is cheap is a real request.
+export function toggleFilter(filters: readonly CloudFilter[], filter: CloudFilter): readonly CloudFilter[] {
+  return filters.includes(filter) ? filters.filter((f) => f !== filter) : [...filters, filter];
+}
+
+// Damaged files are deleted before the model comes down again; anything else carries on from what it has.
+export function resumeKind(download: OnDeviceDownload | undefined): "redownload" | "pull" {
+  return download !== undefined && isDamaged(download) ? "redownload" : "pull";
+}
+
+export interface DialogStep {
+  op: "remove" | "cancel" | "pull";
+  model: string;
+}
+// What confirming a dialog does, one step per model.
+export function confirmSteps(dialog: PickerDialog | null): readonly DialogStep[] {
+  if (dialog === null) return [];
+  if (dialog.kind === "remove") return dialog.models.map((m) => ({ op: "remove", model: m.name }));
+  if (dialog.kind === "cancel") return [{ op: "cancel", model: dialog.model }];
+  return [{ op: "pull", model: dialog.entry.model }];
+}

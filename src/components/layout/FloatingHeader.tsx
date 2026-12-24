@@ -1,66 +1,155 @@
-// Three floating orbs (hamburger / model picker / avatar) over the chat content — iOS 26 topmost-layer pattern.
+// Three floating orbs (chats / model picker / More + New chat, or the profile orb on an empty chat) over the chat content
+// — iOS 26 topmost-layer pattern.
 
-import React, { useCallback } from "react";
-import { Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import React, { useCallback, useEffect, useState } from "react";
+import { View, type LayoutChangeEvent } from "react-native";
+import Animated, {
+  cancelAnimation,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
-import Menu from "lucide-react-native/icons/menu";
-import X from "lucide-react-native/icons/x";
-import type { SharedValue } from "react-native-reanimated";
-import { Avatar } from "@/components/ui/Avatar";
+import CircleDashed from "lucide-react-native/icons/circle-dashed";
+import Cloud from "lucide-react-native/icons/cloud";
+import PanelLeft from "lucide-react-native/icons/panel-left";
+import Smartphone from "lucide-react-native/icons/smartphone";
+import Sparkles from "lucide-react-native/icons/sparkles";
+import { OrbButton } from "@/components/patterns/OrbButton";
 import { GlassOrb } from "@/components/ui/GlassOrb";
-import { ScrollEdgeBlur } from "@/components/ui/ScrollEdgeBlur";
-import { IconSwap } from "@/components/ui/IconSwap";
+import { HStack } from "@/components/ui/HStack";
+import { Icon } from "@/components/ui/Icon";
+import { Text } from "@/components/ui/Text";
+import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { componentLayout, iconSize, size, strokeWidth, zLayer } from "@/lib/design/tokens";
-import { useAuth } from "@/modules/auth/hooks/useAuth";
-import { formatModelName } from "@/modules/models/lib/formatModelName";
-import { useChatModel } from "@/modules/models/hooks/useChatModel";
-import { useUIStore } from "@/lib/stores/ui.store";
-import type { ChatId } from "@/lib/types/ids";
+import { breatheEasing } from "@/lib/design/motion";
+import { componentLayout, zLayer } from "@/lib/design/tokens";
+import { useDevice } from "@/lib/device/DeviceProvider";
+import {
+  HeaderActions,
+  type HeaderMoreMenu,
+  type HeaderProfile,
+} from "@/components/layout/HeaderActions";
+import { isNativeContextMenuSupported } from "@/lib/native/NativeContextMenu";
 
-export interface FloatingHeaderProps {
-  // The drawer's own 0 → 1, read (never written) so the menu glyph crosses to the close glyph in step with the page —
-  // including mid-drag, when no state has flipped yet.
-  drawerProgress: SharedValue<number>;
-  // The open chat, or null while one is being created: the orbs outlive the screen under them, so the badge falls back
-  // to the global default — which is the model that chat is about to be born with anyway.
-  chatId: ChatId | null;
+const HEADER = componentLayout.floatingHeader;
+
+export interface HeaderCapsuleAnchor {
+  top: number;
+  bottom: number;
+  sidePad: number;
 }
 
-export function FloatingHeader({
-  chatId,
-  drawerProgress,
-}: FloatingHeaderProps): React.ReactElement {
+// Where the orb row sits, shared with the menus anchored under it so they never drift from the drawn header.
+export function headerCapsuleAnchor(insetTop: number): HeaderCapsuleAnchor {
+  const top = insetTop + HEADER.topGap;
+  return { top, bottom: top + HEADER.orbHeight, sidePad: HEADER.sidePad };
+}
+
+// The soft accent ring around "Select model": it breathes, and holds still with Reduce Motion. The view drops it while
+// the picker is open (the Model frames draw none).
+function PulseRing(): React.ReactElement {
+  const isReduced = useReducedMotion();
+  const level = useSharedValue<number>(HEADER.pulseRest);
+  useEffect(() => {
+    if (isReduced) {
+      cancelAnimation(level);
+      level.value = HEADER.pulseRest;
+      return;
+    }
+    level.value = withRepeat(
+      withSequence(
+        withTiming(HEADER.pulsePeak, { duration: HEADER.pulseDuration, easing: breatheEasing }),
+        withTiming(HEADER.pulseRest, { duration: HEADER.pulseDuration, easing: breatheEasing }),
+      ),
+      -1,
+      false,
+    );
+    return () => cancelAnimation(level);
+  }, [isReduced, level]);
+  const style = useAnimatedStyle(() => ({ opacity: level.value }));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      className="absolute rounded-full border-primary"
+      style={[
+        {
+          top: -HEADER.pulseInset,
+          right: -HEADER.pulseInset,
+          bottom: -HEADER.pulseInset,
+          left: -HEADER.pulseInset,
+          borderWidth: HEADER.pulseWidth,
+        },
+        style,
+      ]}
+    />
+  );
+}
+
+export interface FloatingHeaderViewProps {
+  // The model's display name, or null when there is nothing to send to: the pill then reads "Select model".
+  modelName: string | null;
+  isOnDevice: boolean;
+  // Apple Intelligence takes its sparkles in place of the on-device glyph (72 spec).
+  isAppleIntelligence?: boolean;
+  // This chat is empty (Home): New chat is dimmed, since the chat you are in is already new, and More has nothing to act on.
+  isNewChat: boolean;
+  // No chat to act on yet (one is being created).
+  isChatPending: boolean;
+  // A page with no chat under it (an unknown link): More has nothing to hold, while New chat stays live.
+  hasNoChat?: boolean;
+  // The picker is up: "Select model" stops calling for it, as the model sheet frames draw the pill with no ring.
+  isPickerOpen?: boolean;
+  // The account behind the profile orb, which stands in for More | New chat until the chat's first message is sent, a
+  // draft included, and opens Settings, as the drawer's profile row does. Without it the capsule always shows.
+  profile?: HeaderProfile;
+  onOpenChats: () => void;
+  onOpenModelPicker: () => void;
+  onMore: () => void;
+  // Where the system menu is built (iOS), More opens it instead, and a pick calls `onItemPress` with the item's id; on
+  // iOS 26 it unfolds out of the button as one glass. Elsewhere More calls `onMore`.
+  moreMenu?: HeaderMoreMenu;
+  onNewChat: () => void;
+}
+
+// design: 00-components.html#Components · Header
+export function FloatingHeaderView({
+  modelName,
+  isOnDevice,
+  isAppleIntelligence = false,
+  isNewChat,
+  isChatPending,
+  hasNoChat = false,
+  isPickerOpen = false,
+  profile,
+  onOpenChats,
+  onOpenModelPicker,
+  onMore,
+  moreMenu,
+  onNewChat,
+}: FloatingHeaderViewProps): React.ReactElement {
   const colors = useThemeColors();
-  const insets = useSafeAreaInsets();
+  const { insets, bar } = useDevice();
   // Cover top edge → bottom of orbs so the gradient's 0% mark lands exactly on the orb seam. insets.top adapts per device; the orb sums come from the design system.
-  const headerBlurHeight =
-    insets.top +
-    componentLayout.floatingHeader.topGap +
-    componentLayout.floatingHeader.orbHeight;
-  const { user } = useAuth();
-  const openChatHistory = useUIStore((s) => s.openChatHistory);
-  const closeChatHistory = useUIStore((s) => s.closeChatHistory);
-  // The orbs stay put while the screen slides out from under them, so this one has to say which way it now points.
-  const isDrawerOpen = useUIStore((s) => s.chatHistoryOpen);
-  // On the chats page the badge must read the DEFAULT, not the pin of the conversation hidden behind the panel: that
-  // chat is pinned from its first send, so it would keep naming its own model while the picker changed a different one.
-  const { model } = useChatModel(isDrawerOpen ? null : chatId);
-  const openModelPicker = useUIStore((s) => s.openModelPicker);
-  const openModelPickerAsDefault = useUIStore((s) => s.openModelPickerAsDefault);
-  const openAccount = useUIStore((s) => s.openAccount);
-  const modelName = model ? formatModelName(model.name) : "Select model";
-  const onHamburger = useCallback(
-    () => (isDrawerOpen ? closeChatHistory() : openChatHistory()),
-    [isDrawerOpen, closeChatHistory, openChatHistory],
-  );
-  // On the chats page there is no conversation to pin a model to, so the pick moves the default instead.
-  const onModel = useCallback(
-    () => (isDrawerOpen ? openModelPickerAsDefault() : openModelPicker()),
-    [isDrawerOpen, openModelPickerAsDefault, openModelPicker],
-  );
-  const onAccount = useCallback(() => openAccount(), [openAccount]);
+  const capsule = headerCapsuleAnchor(insets.top);
+  const headerBlurHeight = capsule.bottom;
+  const orbHeight = HEADER.orbHeight;
+  const isSelect = modelName === null;
+  // The name never wraps. The pill stays centred while it fits; a longer one takes the leading slot down to the Chats
+  // orb (the trailing control never gives way), and only past that room is it cut.
+  const [rowWidth, setRowWidth] = useState<number>(0);
+  const handleRowLayout = useCallback((e: LayoutChangeEvent): void => setRowWidth(e.nativeEvent.layout.width), []);
+  const leadingMinWidth = bar.leading === "none" ? 0 : orbHeight;
+  const pillMaxWidth = rowWidth > 0 ? rowWidth - leadingMinWidth - HEADER.actionsWidth : undefined;
+  const isNewChatOff = isChatPending || isNewChat;
+  // The chat starts with its first message, not its first keystroke, and the rule holds beside a tiled sidebar too.
+  const isProfileShown = profile !== undefined && isNewChat;
+  const isMoreOff = isChatPending || hasNoChat || isNewChat;
+  const systemMore =
+    isNativeContextMenuSupported && !isMoreOff ? moreMenu : undefined;
   return (
     <View
       // `box-none` lets taps fall through to the MessageList wherever an orb isn't covering the screen.
@@ -70,105 +159,66 @@ export function FloatingHeader({
         top: 0,
         left: 0,
         right: 0,
-        paddingTop: insets.top + componentLayout.floatingHeader.topGap,
-        paddingLeft: componentLayout.floatingHeader.sidePad,
-        paddingRight: componentLayout.floatingHeader.sidePad,
+        paddingTop: capsule.top,
+        paddingLeft: capsule.sidePad,
+        paddingRight: capsule.sidePad,
         zIndex: zLayer.header,
       }}
     >
-      {/* Sits INSIDE the safe-area-top + the orb row's topGap: total blur at the screen edge, gone exactly at the orb seam. */}
+      {/* Sits INSIDE the safe-area-top + the orb row's topGap: total blur at the screen edge, gone exactly at the orb seam.
+          The wash is solid under the status bar, as the frames hide the thread there, and fades across the orb row. */}
       <ScrollEdgeBlur
         edge="top"
         height={headerBlurHeight}
         intensity={componentLayout.scrollEdgeBlur.intensity}
+        fade={{ color: colors.background, height: insets.top + HEADER.height, solid: insets.top }}
       />
-      <View className="flex-row items-center justify-between">
-        <GlassOrb
-          variant="regular"
-          interactive
-          onPress={onHamburger}
-          borderRadius={999}
-          accessibilityLabel={isDrawerOpen ? "Close chats" : "Open chats"}
-          testID="header-menu"
-        >
-          {/* Exact 44pt orb boxes from the token — w-11/h-11 render 38.5px under the 14px rem, under-shooting the HIG tap target and the blur-seam math. */}
-          <View
-            className="items-center justify-center"
-            style={{
-              width: componentLayout.floatingHeader.orbHeight,
-              height: componentLayout.floatingHeader.orbHeight,
-            }}
+      <HStack justify="between" onLayout={handleRowLayout}>
+        <View className="shrink items-start" style={{ width: HEADER.actionsWidth, minWidth: leadingMinWidth }}>
+          {/* The leading slot stays empty while a tiled sidebar shows the chats beside the page. */}
+          {bar.leading === "none" ? null : (
+            <OrbButton icon={PanelLeft} onPress={onOpenChats} accessibilityLabel="Open chats" testID="header-menu" />
+          )}
+        </View>
+        <View>
+          {/* design: 20-conversation.html#Conversation · no model */}
+          {/* design: 30-model.html#Model · first run */}
+          {isSelect && !isPickerOpen ? <PulseRing /> : null}
+          <GlassOrb
+            variant="regular"
+            isInteractive
+            onPress={onOpenModelPicker}
+            accessibilityLabel={modelName === null ? "Select model" : `Model, ${modelName}`}
+            testID="header-model"
           >
-            <IconSwap
-              progress={drawerProgress}
-              size={iconSize.xl}
-              first={
-                <Menu
-                  size={iconSize.xl}
-                  color={colors.foreground}
-                  strokeWidth={strokeWidth.regular}
-                />
-              }
-              second={
-                <X
-                  size={iconSize.xl}
-                  color={colors.foreground}
-                  strokeWidth={strokeWidth.regular}
-                />
-              }
-            />
-          </View>
-        </GlassOrb>
-        <GlassOrb
-          variant="regular"
-          interactive
-          onPress={onModel}
-          borderRadius={999}
-          accessibilityLabel="Choose a model"
-          testID="header-model"
-        >
-          <View
-            className="flex-row items-center px-4"
-            style={{ height: componentLayout.floatingHeader.orbHeight }}
-          >
-            <Text
-              className="font-mono text-footnote text-foreground font-medium"
-              numberOfLines={1}
+            <HStack
+              style={{
+                height: orbHeight,
+                maxWidth: pillMaxWidth,
+                gap: HEADER.pill.gap,
+                paddingLeft: HEADER.pill.padLeft,
+                paddingRight: HEADER.pill.padRight,
+              }}
             >
-              {modelName}
-            </Text>
-            <View className="ml-1">
-              <ChevronDown
-                size={iconSize.md}
-                color={colors.mutedForeground}
-                strokeWidth={strokeWidth.bold}
-              />
-            </View>
-          </View>
-        </GlassOrb>
-        <GlassOrb
-          variant="regular"
-          interactive
-          onPress={onAccount}
-          borderRadius={999}
-          accessibilityLabel="Open account"
-          testID="header-account"
-        >
-          <View
-            className="items-center justify-center"
-            style={{
-              width: componentLayout.floatingHeader.orbHeight,
-              height: componentLayout.floatingHeader.orbHeight,
-            }}
-          >
-            <Avatar
-              size={size.avatarHeader}
-              uri={user?.avatarurl}
-              name={user?.name}
-            />
-          </View>
-        </GlassOrb>
-      </View>
+              <Icon icon={isSelect ? CircleDashed : isAppleIntelligence ? Sparkles : isOnDevice ? Smartphone : Cloud} size="lg" tone="muted" />
+              {/* A bar keeps its size at every text size (HIG); the label is the bar's, not the page's. */}
+              <Text variant="callout" weight="medium" cap="fixed" className="shrink" numberOfLines={1}>
+                {modelName ?? "Select model"}
+              </Text>
+              <Icon icon={ChevronDown} size="lg" color={colors.labelTertiary} />
+            </HStack>
+          </GlassOrb>
+        </View>
+        <HeaderActions
+          isProfileShown={isProfileShown}
+          profile={profile}
+          isMoreOff={isMoreOff}
+          isNewChatOff={isNewChatOff}
+          systemMore={systemMore}
+          onMore={onMore}
+          onNewChat={onNewChat}
+        />
+      </HStack>
     </View>
   );
 }

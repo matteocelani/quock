@@ -60,6 +60,7 @@ const appleDark = {
 
 // iOS 27 label ramp — secondary/tertiary/quaternary are translucent so text blends with whatever surface it sits on (HIG label colors).
 const labelLight = {
+  // iOS's own black, not an ink here: primary text takes `foreground` (#1C1C1E), the design's --q-label.
   label: "#000000",
   labelSecondary: "rgba(60,60,67,0.6)",
   labelTertiary: "rgba(60,60,67,0.3)",

@@ -1,14 +1,15 @@
 // Save gate for the memory tools. Pure so Jest covers what SQLite cannot, and enforced in code rather than by prompt:
 // a model told not to save from web pages still can, so the reply's provenance decides, not the model's judgement.
 
+import { MEMORY_FACT_MAX_CHARS } from "@/lib/constants/magic-numbers";
 import type { DbMemoryFact, DbMessage } from "@/lib/db/types";
-import { asFactId, type FactId } from "@/lib/types/ids";
 import {
-  MEMORY_FACT_MAX_CHARS,
-  MEMORY_MAX_SAVES_PER_TURN,
-  MEMORY_SECRET_MIN_DIGITS,
-  MEMORY_SECRET_MIN_TOKEN_CHARS,
-} from "@/modules/chat/constants";
+  cleanFact,
+  isSecretLike,
+  normalizeFactKey,
+} from "@/lib/memory/factRules";
+import { asFactId, type FactId } from "@/lib/types/ids";
+import { MEMORY_MAX_SAVES_PER_TURN } from "@/modules/chat/constants";
 
 // Provenance of the reply being written; any text the user did not type makes memory read-only for the rest of it.
 export interface MemoryTurnState {
@@ -26,11 +27,6 @@ export type RememberVerdict =
 export type ForgetVerdict =
   | { isAccepted: true; id: FactId }
   | { isAccepted: false; reply: string };
-
-// A long digit run or an unbroken token reads as a card number or a key, which would replay to the cloud on every send.
-const SECRET_PATTERN = new RegExp(
-  `\\d{${MEMORY_SECRET_MIN_DIGITS},}|[A-Za-z0-9_+=-]{${MEMORY_SECRET_MIN_TOKEN_CHARS},}`,
-);
 
 // Tool results are the model's only feedback, so each reply says whether a retry can succeed.
 export const MEMORY_REPLIES = {
@@ -56,19 +52,6 @@ export const MEMORY_REPLIES = {
   removed: (id: FactId): string => `Removed id ${id}.`,
   unavailable: "Memory is unavailable right now; continue without it.",
 } as const;
-
-// Stored form: one line, outer whitespace dropped. Collapsing whitespace keeps the JSON block tidy and is not truncation.
-export function cleanFact(raw: string): string {
-  return raw.replace(/\s+/g, " ").trim();
-}
-
-// Comparison key only, never stored: width, case, spacing and a closing full stop must not make a second copy.
-export function normalizeFactKey(text: string): string {
-  return cleanFact(text.normalize("NFKC").toLowerCase()).replace(
-    /[\s.!…。！]+$/u,
-    "",
-  );
-}
 
 // Chat-level, because toWireHistory replays every earlier turn: a document, or an answer written from a web page, keeps
 // steering the model in every later reply. Web search merely switched on reads nothing, so it never counts on its own.
@@ -104,7 +87,7 @@ export function checkRemember(
   if (length > MEMORY_FACT_MAX_CHARS) {
     return { isAccepted: false, reply: MEMORY_REPLIES.tooLong(length) };
   }
-  if (SECRET_PATTERN.test(text)) {
+  if (isSecretLike(text)) {
     return { isAccepted: false, reply: MEMORY_REPLIES.secret };
   }
   const key = normalizeFactKey(text);
