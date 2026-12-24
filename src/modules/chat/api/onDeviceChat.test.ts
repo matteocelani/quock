@@ -1,4 +1,5 @@
 import type { GenerateEvent, OnDeviceStats } from "@/lib/onDevice/onDeviceLLM";
+import { ContextTooLongError } from "@/lib/api/errors";
 import {
   sendOnDeviceChatMessage,
   toOnDeviceTurns,
@@ -92,6 +93,55 @@ describe("sendOnDeviceChatMessage", () => {
       }),
     );
     expect(result.events).toHaveLength(1);
+    expect(result.error).toEqual(
+      expect.objectContaining({ name: "AbortError" }),
+    );
+  });
+
+  it("keeps what was written when the context fills up mid-reply", async () => {
+    mockGenerate = (requestId): Promise<OnDeviceStats> => {
+      emit({ requestId, kind: "content", text: "A part" });
+      return Promise.resolve(stats(1, "contextFull"));
+    };
+    const result = await collect(
+      sendOnDeviceChatMessage({
+        messages: [{ role: "user", content: "hi" }],
+        model: "qwen3.5:0.8b-mlx",
+      }),
+    );
+    expect(result.events).toEqual([
+      expect.objectContaining({ eventName: "chat", content: "A part" }),
+    ]);
+    expect(result.error).toEqual(
+      expect.objectContaining({ name: "AbortError" }),
+    );
+  });
+
+  it("reports a message that does not fit the context as too long", async () => {
+    mockGenerate = (): Promise<OnDeviceStats> =>
+      Promise.resolve(stats(0, "contextFull"));
+    const result = await collect(
+      sendOnDeviceChatMessage({
+        messages: [{ role: "user", content: "hi" }],
+        model: "qwen3.5:0.8b-mlx",
+      }),
+    );
+    expect(result.error).toBeInstanceOf(ContextTooLongError);
+  });
+
+  it("ends a stopped reply as an abort even when the context was full", async () => {
+    const controller = new AbortController();
+    mockGenerate = (): Promise<OnDeviceStats> => {
+      controller.abort();
+      return Promise.resolve(stats(0, "contextFull"));
+    };
+    const result = await collect(
+      sendOnDeviceChatMessage({
+        messages: [{ role: "user", content: "hi" }],
+        model: "qwen3.5:0.8b-mlx",
+        signal: controller.signal,
+      }),
+    );
     expect(result.error).toEqual(
       expect.objectContaining({ name: "AbortError" }),
     );

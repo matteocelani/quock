@@ -31,10 +31,22 @@ describe("getReplyNotice", () => {
       getReplyNotice("subscription", { canUseOnDevice: false }).actions,
     ).toEqual(["tryAgain"]);
   });
-  it("shows the unexpected card for every on-device failure", () => {
-    expect(getReplyNotice("network", { isOnDevice: true })).toEqual(
-      getReplyNotice("unknown"),
+  it("shows the unexpected card for an on-device failure a retry can fix", () => {
+    for (const code of ["network", "unknown", "declined", null] as const) {
+      expect(getReplyNotice(code, { isOnDevice: true })).toEqual(
+        getReplyNotice("unknown"),
+      );
+    }
+  });
+  it("offers to shorten a message that is too long for the device, not a new chat", () => {
+    const copy = getReplyNotice("tooLong", {
+      model: "apple-intelligence",
+      isOnDevice: true,
+    });
+    expect(copy.title).toBe(
+      "This message is too long for Apple Intelligence.",
     );
+    expect(copy.actions).toEqual(["editMessage"]);
   });
 });
 

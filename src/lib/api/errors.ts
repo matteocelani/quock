@@ -62,6 +62,18 @@ export class AuthRequiredError extends Error {
     Object.setPrototypeOf(this, AuthRequiredError.prototype);
   }
 }
+// The on-device model wrote nothing because the last message alone fills its context window.
+export class ContextTooLongError extends Error {
+  constructor() {
+    super("The message does not fit the model's context window");
+    this.name = "ContextTooLongError";
+    Object.setPrototypeOf(this, ContextTooLongError.prototype);
+  }
+}
+// The other side did answer, and said no: the cloud with a status, or the on-device model with a full context.
+export function isRefusal(err: unknown): boolean {
+  return CloudAPIError.isCloudAPIError(err) || err instanceof ContextTooLongError;
+}
 const TOO_LONG_HINTS = [
   "context length",
   "context window",
@@ -118,6 +130,7 @@ export function deriveMessageErrorCode(err: unknown): MessageErrorCode {
     return codeFromText(err.message) ?? "cloud";
   }
   if (err instanceof NetworkError) return "network";
+  if (err instanceof ContextTooLongError) return "tooLong";
   if (err instanceof Error) {
     const name = err.name.toLowerCase();
     if (name.includes("network") || name.includes("typeerror")) return "network";
