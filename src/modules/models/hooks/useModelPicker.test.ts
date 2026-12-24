@@ -53,6 +53,12 @@ jest.mock("@/modules/models/hooks/useOnDeviceModels", () => ({
   useListOnDeviceCatalog: (): object => ({ data: [], isLoading: false }),
 }));
 jest.mock("@/modules/models/hooks/useRetryWhenSpaceFrees", () => ({ useRetryWhenSpaceFrees: (): Set<string> => new Set() }));
+jest.mock("@/modules/models/hooks/useStartOnDeviceDownload", () => ({
+  useStartOnDeviceDownload: (): object => ({
+    start: jest.fn(),
+    checkingModel: null,
+  }),
+}));
 jest.mock("@/modules/models/hooks/useSelectedModel", () => ({
   useSelectedModel: (): object => ({ model: CLOUD, setModel: mockSetDefault }),
 }));

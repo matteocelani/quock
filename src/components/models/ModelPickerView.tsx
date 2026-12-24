@@ -10,7 +10,7 @@
 // design: 30-model.html#Model · default model
 // design: 30-model.html#Model · cloud · AX3
 
-import React from "react";
+import React, { useMemo } from "react";
 import { isIOS } from "@/lib/device/platform";
 import type { CloudModel } from "@/modules/models/api/models";
 import type { PickerDialog, PickerPage, PickerTab } from "@/modules/models/lib/modelPicker";
@@ -18,9 +18,9 @@ import { ChipMenu, useChipMenu, type ChipMenuState } from "@/components/models/C
 import { filterLabel } from "@/components/models/FilterChips";
 import type { LocalActions } from "@/components/models/LocalFamilyCard";
 import { LocalModels } from "@/components/models/LocalModels";
-import { LibraryFilters, PickerControls, PickerHeader } from "@/components/models/ModelPickerChrome";
+import { PickerControls, PickerHeader } from "@/components/models/ModelPickerChrome";
 import { CloudResults, SearchResults, type PickTarget } from "@/components/models/ModelPickerResults";
-import { OnDeviceLibrary } from "@/components/models/OnDeviceDownloadSection";
+import { OnDeviceLibrary, type PickerLibraryProps } from "@/components/models/OnDeviceDownloadSection";
 import { cloudFailedState, noCloudModelsState, signedOutState } from "@/components/models/PickerStates";
 import { PickerDialogs } from "@/components/models/PickerDialogs";
 import { useSheetMetrics } from "@/lib/design/sheetMetrics";
@@ -37,7 +37,6 @@ import {
   APPLE_INTELLIGENCE_MODEL,
   type AppleIntelligenceState,
 } from "@/lib/onDevice/appleIntelligence";
-import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
 import {
   filterCounts,
   isQueryMatch,
@@ -69,18 +68,6 @@ export interface PickerLocalProps {
   retryable?: ReadonlySet<string>;
   appleState: AppleIntelligenceState;
   actions: Omit<LocalActions, "openMenu">;
-}
-
-export interface PickerLibraryProps {
-  catalog: readonly OnDeviceModelInfo[];
-  isLoading: boolean;
-  error: unknown;
-  onRetry: () => void;
-  onRequestDownload: (entry: OnDeviceModelInfo) => void;
-  onResume: (model: string) => void;
-  // "Fits this iPhone": on (the default), the sizes this device can't run are left out with a line saying which.
-  isFitsOnly?: boolean;
-  onToggleFits?: () => void;
 }
 
 export interface ModelPickerViewProps {
@@ -123,6 +110,10 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
   const m = useSheetMetrics();
   const { isLarge } = useTextScale();
   const chipMenu = useChipMenu();
+  const installedNames = useMemo(
+    () => new Set(local.installed.map((i) => i.name)),
+    [local.installed],
+  );
   const isLibrary = page === "library";
   const needle = query.trim();
   // A query steps the tabs aside: it searches this phone and the cloud together.
@@ -208,28 +199,9 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
     />
   );
 
-  const isFitsOnly = props.library.isFitsOnly ?? true;
-  const libraryBody = (
-    <>
-      <LibraryFilters isFitsOnly={isFitsOnly} onToggleFits={(): void => props.library.onToggleFits?.()} freeBytes={local.freeBytes} />
-      <OnDeviceLibrary
-        catalog={props.library.catalog}
-        isLoading={props.library.isLoading}
-        error={props.library.error}
-        onRetry={props.library.onRetry}
-        installedNames={new Set(local.installed.map((i) => i.name))}
-        downloads={local.downloads}
-        query={props.libraryQuery}
-        isFitsOnly={isFitsOnly}
-        onRequestDownload={props.library.onRequestDownload}
-        onResume={props.library.onResume}
-      />
-    </>
-  );
-
   // A state (offline, could not load, no models) sits centred in the room above the home indicator.
   const isCentredState = !isLibrary && !isSearching && isCloudShown && isCloudBlocked && cloud.status !== "loading";
-  const body = isLibrary ? libraryBody : isSearching ? searchBody : isCloudShown ? cloudBody : localBody;
+  const body = isSearching ? searchBody : isCloudShown ? cloudBody : localBody;
 
   const controls = isLibrary ? (
     <SearchInput value={props.libraryQuery} onChangeText={props.onLibraryQueryChange} placeholder="Search the Ollama library" testID="model-library-search" />
@@ -251,6 +223,19 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
     />
   );
 
+  const header = (
+    <>
+      <PickerHeader
+        title={title}
+        isLibrary={isLibrary}
+        isDefaultMode={isDefaultMode}
+        onBack={(): void => props.onPageChange("list")}
+        onClose={props.onClose}
+      />
+      {isLarge ? null : controls}
+    </>
+  );
+
   return (
     <Sheet
       isOpen={props.isOpen}
@@ -265,31 +250,34 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
         </>
       }
     >
-      {/* The list fades into the sheet at its edges, in place of a hard cut. */}
-      <SheetPage
-        gap={m.listGap}
-        header={
-          <>
-            <PickerHeader
-              title={title}
-              isLibrary={isLibrary}
-              isDefaultMode={isDefaultMode}
-              onBack={(): void => props.onPageChange("list")}
-              onClose={props.onClose}
-            />
-            {isLarge ? null : controls}
-          </>
-        }
-        contentStyle={{ paddingBottom: MP.listPadBottom, gap: m.listGap }}
-        contentClassName="grow"
-        isBottomInsetPadded={isCentredState}
-        fadeColor={colors.surfaceRaised}
-        {...(props.startsScrolled !== undefined ? { startsScrolled: props.startsScrolled } : {})}
-        testID="model-scroll"
-      >
-        {isLarge ? controls : null}
-        {body}
-      </SheetPage>
+      {isLibrary ? (
+        <OnDeviceLibrary
+          {...props.library}
+          header={header}
+          scrolledControls={isLarge ? controls : null}
+          query={props.libraryQuery}
+          freeBytes={local.freeBytes}
+          installedNames={installedNames}
+          downloads={local.downloads}
+        />
+      ) : (
+        // The list fades into the sheet at its edges, in place of a hard cut.
+        <SheetPage
+          gap={m.listGap}
+          header={header}
+          contentStyle={{ paddingBottom: MP.listPadBottom, gap: m.listGap }}
+          contentClassName="grow"
+          isBottomInsetPadded={isCentredState}
+          fadeColor={colors.surfaceRaised}
+          {...(props.startsScrolled !== undefined
+            ? { startsScrolled: props.startsScrolled }
+            : {})}
+          testID="model-scroll"
+        >
+          {isLarge ? controls : null}
+          {body}
+        </SheetPage>
+      )}
     </Sheet>
   );
 }
