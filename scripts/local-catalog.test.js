@@ -1,0 +1,327 @@
+/** @jest-environment node */
+/* global jest, describe, it, expect, beforeEach, afterEach */
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const {
+  curatedBuilds,
+  onlyModels,
+  refreshFile,
+} = require("./local-catalog.cjs");
+const {
+  buildFacts,
+  parseLibraryPage,
+  sampleTensors,
+} = require("./local-catalog-sources.cjs");
+
+const ROOT = path.resolve(module.path, "..");
+const BUNDLED = path.join(ROOT, "src/modules/models/data/local-catalog.json");
+const CURATED = curatedBuilds(
+  fs.readFileSync(path.join(ROOT, "src/lib/onDevice/catalog.ts"), "utf8"),
+);
+const TODAY = "2027-01-01";
+const HTML = "<!DOCTYPE html><title>Ollama</title>";
+
+let folder;
+let file;
+let good;
+let last;
+beforeEach(() => {
+  folder = fs.mkdtempSync(path.join(os.tmpdir(), "local-catalog-"));
+  file = path.join(folder, "local-catalog.json");
+  fs.copyFileSync(BUNDLED, file);
+  good = fs.readFileSync(file, "utf8");
+  last = JSON.parse(good);
+});
+afterEach(() => fs.rmSync(folder, { recursive: true }));
+
+// The sitemap Ollama would serve for these models, each at its own date.
+function sitemap(models) {
+  const urls = Object.entries(models).map(
+    ([name, { u }]) =>
+      `<url><loc>https://ollama.com/library/${name}</loc><lastmod>${u}</lastmod></url>`,
+  );
+  return `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join("")}</urlset>`;
+}
+const without = (models, gone) =>
+  Object.fromEntries(Object.entries(models).filter(([name]) => !gone(name)));
+const allMoved = (models) =>
+  Object.fromEntries(
+    Object.entries(models).map(([name, m]) => [name, { ...m, u: TODAY }]),
+  );
+
+// One model as the library page draws it.
+const pageItem = (name, badge) =>
+  `<li  class="x"><a href="/library/${name}"><span class="y">${badge}</span><span >1.5M</span> <span class="hidden sm:flex">&nbsp;Pulls</span></a></li>`;
+
+// Sources that answer from the last good file, with one part of them broken by the test.
+function run(broken = {}, options = {}) {
+  const warnings = [];
+  const inspect = async (name, tag) =>
+    last.models[name].b.find((b) => b.tag === tag) ?? null;
+  const tagsOf = (name) => {
+    const { b = [], cloud } = last.models[name];
+    return [...b.map((x) => x.tag), "gguf", ...(cloud ? ["cloud"] : [])];
+  };
+  return refreshFile(file, {
+    sources: {
+      sitemap: async () => sitemap(last.models),
+      library: async () => HTML,
+      tags: async (name) => JSON.stringify({ tags: tagsOf(name) }),
+      inspect,
+      ...broken,
+    },
+    curated: CURATED,
+    today: TODAY,
+    warn: (line) => warnings.push(line),
+    ...options,
+  }).then((result) => ({ ...result, warnings }));
+}
+
+describe("a refresh that looks damaged is refused, the last good file untouched", () => {
+  const moved = () => ({ sitemap: async () => sitemap(allMoved(last.models)) });
+  const inspecting = (change) => () => ({
+    ...moved(),
+    inspect: async (name, tag) => {
+      const build = last.models[name].b.find((b) => b.tag === tag);
+      return build ? change(build) : null;
+    },
+  });
+  const names = () => Object.keys(last.models);
+  it.each([
+    ["the sitemap is a web page", () => ({ sitemap: async () => HTML })],
+    [
+      "the sitemap lists no models",
+      () => ({ sitemap: async () => sitemap({}) }),
+    ],
+    [
+      "the sitemap is cut in half",
+      () => ({
+        sitemap: async () =>
+          sitemap(without(last.models, (n) => names().indexOf(n) % 2 === 0)),
+      }),
+    ],
+    [
+      "fifteen models vanish",
+      () => ({
+        sitemap: async () =>
+          sitemap(without(last.models, (n) => names().indexOf(n) < 15)),
+      }),
+    ],
+    [
+      "a family everyone knows vanishes",
+      () => ({
+        sitemap: async () =>
+          sitemap(without(last.models, (n) => n === "llama3.2")),
+      }),
+    ],
+    [
+      "the tags answer with a web page",
+      () => ({ ...moved(), tags: async () => HTML }),
+    ],
+    [
+      "every MLX build is gone",
+      () => ({ ...moved(), inspect: async () => null }),
+    ],
+    ["a size reads zero", inspecting((b) => ({ ...b, d: 0 }))],
+    [
+      "the same digest has a new size",
+      inspecting((b) => ({ ...b, d: b.d + 1 })),
+    ],
+    [
+      "a field is renamed",
+      inspecting(({ a, ...b }) => ({ ...b, architecture: a })),
+    ],
+  ])("when %s", async (_case, broken) => {
+    await expect(run(broken())).rejects.toThrow();
+    expect(fs.readFileSync(file, "utf8")).toBe(good);
+    expect(fs.readdirSync(folder)).toEqual(["local-catalog.json"]);
+  });
+
+  it("when a build the app offers is gone", async () => {
+    await expect(
+      run({}, { curated: [...CURATED, "qwen3.5:not-a-build"] }),
+    ).rejects.toThrow("which the app offers, is gone");
+    expect(fs.readFileSync(file, "utf8")).toBe(good);
+  });
+});
+
+describe("a refresh that is fine is written", () => {
+  it("with nothing moved, asks about no model and keeps every record", async () => {
+    const tags = jest.fn();
+    const { reread, warnings } = await run({ tags });
+    expect(reread).toBe(0);
+    expect(tags).not.toHaveBeenCalled();
+    expect(JSON.parse(fs.readFileSync(file, "utf8"))).toEqual({
+      ...last,
+      generatedAt: TODAY,
+    });
+    expect(warnings).toHaveLength(1);
+  });
+
+  it("with a badge the library page no longer shows", async () => {
+    const flagged = Object.keys(last.models).find((n) => last.models[n].n);
+    const page = Object.keys(last.models)
+      .map((name) => pageItem(name, "tools"))
+      .join("");
+    const { next } = await run({ library: async () => page });
+    expect(next.models[flagged].p).toBe(1500000);
+    expect(next.models[flagged].n).toBeUndefined();
+  });
+
+  it("with a new size for a build whose first record lacks its linear layers", async () => {
+    const isIncomplete = (b) => b.h !== undefined && b.l === undefined;
+    const [name] = Object.entries(last.models).find(([, m]) =>
+      m.b?.some(isIncomplete),
+    );
+    const old = last.models[name].b.find(isIncomplete);
+    await run({
+      sitemap: async () => sitemap({ ...last.models, [name]: { u: TODAY } }),
+      inspect: async (model, tag) => {
+        const build = last.models[model].b.find((b) => b.tag === tag) ?? null;
+        return tag === old.tag ? { ...build, d: old.d - 1, l: 1 } : build;
+      },
+    });
+    const { models } = JSON.parse(fs.readFileSync(file, "utf8"));
+    expect(models[name].b).toContainEqual({ ...old, d: old.d - 1, l: 1 });
+  });
+
+  it("with a few models removed", async () => {
+    const gone = Object.keys(last.models)
+      .filter(
+        (n) =>
+          last.models[n].b?.length === 0 && n !== "llama3.2" && n !== "gemma3",
+      )
+      .slice(0, 5);
+    await run({
+      sitemap: async () =>
+        sitemap(without(last.models, (n) => gone.includes(n))),
+    });
+    const { models } = JSON.parse(fs.readFileSync(file, "utf8"));
+    expect(Object.keys(models)).toHaveLength(
+      Object.keys(last.models).length - 5,
+    );
+  });
+
+  it("with one model unreadable, whose old record stays", async () => {
+    const sites = { ...last.models, "qwen3.5": { u: TODAY } };
+    const { warnings } = await run({
+      sitemap: async () => sitemap(sites),
+      tags: async () => HTML,
+    });
+    const { models } = JSON.parse(fs.readFileSync(file, "utf8"));
+    expect(models["qwen3.5"]).toEqual(last.models["qwen3.5"]);
+    expect(warnings.join()).toContain("old record kept, qwen3.5");
+  });
+});
+
+describe("the facts of one build", () => {
+  const TENSOR = "application/vnd.ollama.image.tensor";
+  const tensor = (name, size) => ({ mediaType: TENSOR, name, size });
+  const UP = "model.layers.0.mlp.up_proj.weight";
+  const LAYERS = [
+    tensor("model.layers.0.input_layernorm.weight", 3),
+    tensor(UP, 1000),
+    tensor("model.layers.1.mlp.up_proj.weight", 1001),
+    tensor("model.layers.1.mlp.down_proj.weight", 1000),
+    tensor("model.embed_tokens.weight", 400),
+    tensor("vision_tower.block.weight", 900),
+  ];
+  const quantized = (name, meta, extra = {}) => ({
+    __metadata__: meta,
+    [name]: { dtype: "U32", shape: [8, 64] },
+    [`${name}.scale`]: { dtype: "BF16", shape: [8, 8] },
+    ...extra,
+  });
+  const facts = (headers) =>
+    buildFacts({
+      tag: "1b",
+      digest: "0123456789abcdef0123",
+      layers: LAYERS,
+      config: { model_type: "qwen3_5" },
+      tokenizer: { chat_template: "{{ messages }}" },
+      blob: { capabilities: ["completion"] },
+      headers,
+    });
+  const plain = { [UP]: { dtype: "BF16", shape: [8, 64] } };
+
+  it("count only the tensors the engine downloads", () => {
+    expect(facts([plain])).toEqual({
+      tag: "1b",
+      h: "0123456789abcdef",
+      d: 3404,
+      e: 400,
+      l: 3001,
+      a: "qwen3_5",
+      q: null,
+      t: true,
+      c: ["completion"],
+    });
+  });
+
+  it("come from one tensor of every kind that can be quantized", () => {
+    expect(sampleTensors(LAYERS).map((l) => l.name)).toEqual([
+      UP,
+      "model.layers.1.mlp.down_proj.weight",
+      "model.embed_tokens.weight",
+    ]);
+  });
+
+  it("call a build quantized as soon as one kind is", () => {
+    const nvfp4 = quantized(UP, { quant_type: "nvfp4" });
+    expect(facts([plain, nvfp4])).toMatchObject({
+      q: ["nvfp4", null],
+      gs: false,
+    });
+    const scaled = quantized(
+      UP,
+      { quant_type: "nvfp4" },
+      { [`${UP}.global_scale`]: { dtype: "F32", shape: [] } },
+    );
+    expect(facts([nvfp4, scaled])).toMatchObject({ gs: true });
+  });
+
+  it("work out a group size the build leaves out, and tell a quantized embedding", () => {
+    const head = quantized("model.embed_tokens.weight", { quant_type: "int4" });
+    expect(facts([head])).toMatchObject({ q: ["int4", 64], hq: true });
+    expect(facts([head, quantized(UP, {})]).q[0]).toBeNull();
+    const vague = quantized(UP, { quant_type: "affine" });
+    expect(facts([vague]).q).toEqual(["affine", null]);
+  });
+});
+
+it("takes pulls and what does not chat from the library page", () => {
+  const page = pageItem("bge-m3", "embedding") + pageItem("llama3.2", "tools");
+  expect(Object.fromEntries(parseLibraryPage(page))).toEqual({
+    "bge-m3": { p: 1500000, n: true },
+    "llama3.2": { p: 1500000 },
+  });
+});
+
+it("refuses --only without names, which would read every model", () => {
+  expect(onlyModels(["node", "script"])).toEqual([]);
+  expect(onlyModels(["node", "script", "--only", "a,b"])).toEqual(["a", "b"]);
+  expect(() => onlyModels(["node", "script", "--only"])).toThrow("--only");
+  expect(() => onlyModels(["node", "script", "--only", ","])).toThrow("--only");
+  expect(() => onlyModels(["node", "script", "--only=a"])).toThrow("--only");
+});
+
+it("skips and counts tensors by the same lists as the engine", () => {
+  const listIn = (file, name) => {
+    const source = fs.readFileSync(path.join(ROOT, file), "utf8");
+    const list =
+      new RegExp(`${name} = \\[([^\\]]*)\\]`).exec(source)?.[1] ?? "";
+    return [...list.matchAll(/"([^"]+)"/g)].map((m) => m[1]).sort();
+  };
+  const ENGINE = "modules/on-device-llm/ios";
+  const SCRIPT = "scripts/local-catalog-sources.cjs";
+  const skipped = listIn(
+    `${ENGINE}/OllamaRegistry.swift`,
+    "skippedTensorPrefixes",
+  );
+  const notLinear = listIn(`${ENGINE}/BodyQuantizer.swift`, "skippedFragments");
+  expect(skipped).not.toHaveLength(0);
+  expect(notLinear).not.toHaveLength(0);
+  expect(listIn(SCRIPT, "SKIPPED_PREFIXES")).toEqual(skipped);
+  expect(listIn(SCRIPT, "NOT_LINEAR")).toEqual(notLinear);
+});
