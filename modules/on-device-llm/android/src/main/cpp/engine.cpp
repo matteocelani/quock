@@ -288,7 +288,7 @@ Stats Engine::generate(const std::vector<Turn> &turns, int think, int maxTokens,
     if (!decode(prompt, at, boundary, false)) {
       cached_.clear();
       llama_memory_clear(llama_get_memory(ctx_), true);
-      stats.stopReason = cancelled_.load() ? "cancelled" : "contextFull";
+      stats.stopReason = cancelled_.load() ? "cancelled" : "failed";
       return stats;
     }
     snapshotPrompt(std::vector<int32_t>(prompt.begin(), prompt.begin() + boundary));
@@ -297,7 +297,7 @@ Stats Engine::generate(const std::vector<Turn> &turns, int think, int maxTokens,
   if (!decode(prompt, at, prompt.size(), true)) {
     cached_.clear();
     llama_memory_clear(llama_get_memory(ctx_), true);
-    stats.stopReason = cancelled_.load() ? "cancelled" : "contextFull";
+    stats.stopReason = cancelled_.load() ? "cancelled" : "failed";
     return stats;
   }
   cached_ = std::vector<int32_t>(prompt.begin(), prompt.end());

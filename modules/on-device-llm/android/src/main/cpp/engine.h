@@ -29,7 +29,7 @@ struct Stats {
   double promptSeconds = 0;
   double generateSeconds = 0;
   double firstTokenSeconds = 0;
-  // "complete", "length", "cancelled", or "contextFull".
+  // "complete", "length", "cancelled", "contextFull", or "failed" when the prompt could not be run at all.
   std::string stopReason = "complete";
 };
 

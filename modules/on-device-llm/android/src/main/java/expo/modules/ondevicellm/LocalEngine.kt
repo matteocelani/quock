@@ -82,7 +82,14 @@ internal class LocalEngine(private val context: Context, private val store: Mode
           onEvent(if (thinking) LocalEvent.Thinking(text) else LocalEvent.Content(text))
           true
         }
-        LocalStats(result, if (lowMemory) "lowMemory" else "complete", engine.modelBytes + DeviceMemory.KV_ALLOWANCE_BYTES)
+        if (result.stopReason == "failed") throw IllegalStateException("The model could not read the prompt.")
+        // A cancelled reply and one at its token cap end as complete, as they do on iOS.
+        val stopReason = when {
+          lowMemory -> "lowMemory"
+          result.stopReason == "contextFull" -> "contextFull"
+          else -> "complete"
+        }
+        LocalStats(result, stopReason, engine.modelBytes + DeviceMemory.KV_ALLOWANCE_BYTES)
       } finally {
         running.remove(requestId)
       }
