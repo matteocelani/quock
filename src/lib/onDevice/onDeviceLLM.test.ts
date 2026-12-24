@@ -23,6 +23,92 @@ describe("isOnDeviceModelName", () => {
   });
 });
 
+describe("isOnDeviceModelName for a model this phone has held", () => {
+  const disk = new Map<string, string>();
+  const native = {
+    listInstalled: jest.fn<{ model: string }[], []>(),
+    pull: jest.fn(async () => undefined),
+    remove: jest.fn(async () => undefined),
+    addListener: (): { remove: () => void } => ({ remove: () => undefined }),
+  };
+
+  // A fresh module registry over the same MMKV contents, which is what a relaunch is.
+  function launch(
+    installed: string[],
+  ): typeof import("@/lib/onDevice/onDeviceLLM") {
+    native.listInstalled.mockReturnValue(installed.map((model) => ({ model })));
+    jest.resetModules();
+    jest.doMock("expo", () => ({
+      requireOptionalNativeModule: (name: string): unknown =>
+        name === "OnDeviceLLM" ? native : null,
+    }));
+    jest.doMock("@/lib/stores/mmkv-storage", () => ({
+      mmkvStorage: {
+        getItem: (key: string): string | null => disk.get(key) ?? null,
+        setItem: (key: string, value: string): void =>
+          void disk.set(key, value),
+        removeItem: (key: string): void => void disk.delete(key),
+      },
+    }));
+    return jest.requireActual("@/lib/onDevice/onDeviceLLM");
+  }
+
+  beforeEach(() => {
+    disk.clear();
+    native.listInstalled.mockReset();
+  });
+
+  afterEach(() => {
+    jest.dontMock("expo");
+    jest.dontMock("@/lib/stores/mmkv-storage");
+    jest.resetModules();
+  });
+
+  it("knows any installed tag from the first call after launch, and reads the disk once", () => {
+    const llm = launch(["qwen3.5:0.8b", "qwen3.5:0.8b-nvfp4"]);
+    expect(llm.isOnDeviceModelName("qwen3.5:0.8b")).toBe(true);
+    expect(llm.isOnDeviceModelName("qwen3.5:0.8b-nvfp4")).toBe(true);
+    expect(llm.isOnDeviceModelName("glm-5.2")).toBe(false);
+    expect(llm.isOnDeviceModelName("gpt-oss:20b")).toBe(false);
+    expect(native.listInstalled).toHaveBeenCalledTimes(1);
+  });
+
+  it("knows a model as soon as its download lands", async () => {
+    const llm = launch([]);
+    expect(llm.isOnDeviceModelName("qwen3.5:0.8b")).toBe(false);
+    await llm.pullOnDeviceModel("qwen3.5:0.8b", () => undefined);
+    expect(llm.isOnDeviceModelName("qwen3.5:0.8b")).toBe(true);
+  });
+
+  it("still knows a removed model, in this launch and the next", async () => {
+    const before = launch(["qwen3.5:0.8b"]);
+    expect(before.isOnDeviceModelName("qwen3.5:0.8b")).toBe(true);
+    await before.removeOnDeviceModel("qwen3.5:0.8b");
+    expect(before.isOnDeviceModelName("qwen3.5:0.8b")).toBe(true);
+    expect(launch([]).isOnDeviceModelName("qwen3.5:0.8b")).toBe(true);
+  });
+
+  it("takes a name on both sides as local, and its cloud spelling as cloud", () => {
+    const llm = launch(["gpt-oss:20b"]);
+    expect(llm.isOnDeviceModelName("gpt-oss:20b")).toBe(true);
+    expect(llm.isOnDeviceModelName("gpt-oss:20b-cloud")).toBe(false);
+    expect(llm.isOnDeviceModelName("gpt-oss:120b")).toBe(false);
+  });
+
+  it("asks the disk again after a failed read", () => {
+    const warn = jest
+      .spyOn(console, "warn")
+      .mockImplementation(() => undefined);
+    const llm = launch(["qwen3.5:0.8b"]);
+    native.listInstalled.mockImplementationOnce(() => {
+      throw new Error("disk");
+    });
+    expect(llm.isOnDeviceModelName("qwen3.5:0.8b")).toBe(false);
+    expect(llm.isOnDeviceModelName("qwen3.5:0.8b")).toBe(true);
+    warn.mockRestore();
+  });
+});
+
 describe("prepareOnDeviceModel", () => {
   it("resolves false where the native module is absent", async () => {
     await expect(prepareOnDeviceModel("qwen3.5:2b-mlx-bf16")).resolves.toBe(

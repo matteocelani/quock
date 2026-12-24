@@ -96,7 +96,7 @@ function warnTryAgain(err: unknown): void {
 export function useSendMessage(chatId: ChatId): UseSendMessageResult {
   const { client } = useApi();
   const { chats, messages, attachments, memory, extras } = useDb();
-  const { model } = useChatModel(chatId);
+  const { sendModel: model } = useChatModel(chatId);
   const hasVision = useHasVisionCapability(model?.name);
   const hasTools = useHasToolsCapability(model?.name);
   const hasConfirmedTools = useHasConfirmedToolsCapability(model?.name);

@@ -51,6 +51,7 @@ export function AuthProvider({
           console.info(
             `[AUTH] probeUser: /api/me returned user id=${fetched.id} → authenticated`,
           );
+        client.setSignedOut(false);
         setUser(fetched);
         setStatus("authenticated");
         return { isSignedIn: true, failure: null };
@@ -59,6 +60,7 @@ export function AuthProvider({
         console.warn(
           "[AUTH] probeUser: /api/me returned null (401) → unauthenticated",
         );
+      client.setSignedOut(true);
       setUser(null);
       setStatus("unauthenticated");
       return { isSignedIn: false, failure: null };
@@ -68,6 +70,7 @@ export function AuthProvider({
           `[AUTH] probeUser: threw ${err instanceof Error ? err.constructor.name : "Unknown"}: ${err instanceof Error ? err.message : String(err)} → unauthenticated`,
         );
       console.error("AuthContext probeUser failed:", err);
+      client.setSignedOut(true);
       setUser(null);
       setStatus("unauthenticated");
       return {
@@ -91,6 +94,7 @@ export function AuthProvider({
   }, [probeUser]);
   // Drop the in-memory keypair cache on sign-out; without it the ApiClient keeps signing with the wiped key and the next sign-in re-auths the same account (only a full restart cleared it).
   const signOut = React.useCallback(async (): Promise<void> => {
+    client.setSignedOut(true);
     try {
       await apiSignOut(client);
     } catch (err) {
@@ -109,10 +113,11 @@ export function AuthProvider({
   }, [client, queryClient, resetKeypairCache]);
   // Local-only sign-out for the 401 bridge: the server already rejected the device key, so no revoke call.
   const clearLocalAuth = React.useCallback((): void => {
+    client.setSignedOut(true);
     setUser(null);
     setStatus("unauthenticated");
     queryClient.removeQueries({ queryKey: queryKeys.user() });
-  }, [queryClient]);
+  }, [client, queryClient]);
   // Bridge ApiClient's 401 callback into local sign-out plus a user-facing toast.
   React.useEffect(() => {
     const handler = (_signinUrl?: string): void => {

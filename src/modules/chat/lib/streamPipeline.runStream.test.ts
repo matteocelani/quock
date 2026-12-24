@@ -4,6 +4,7 @@ import type { ApiClient } from "@/lib/api/client";
 import { CloudAPIError } from "@/lib/api/errors";
 import type { MessageRepository } from "@/lib/db/messageRepository";
 import { queryKeys } from "@/lib/hooks/queryKeys";
+import { useLocalModelNamesStore } from "@/lib/stores/localModelNames.store";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import type { DbMemoryFact } from "@/lib/db/types";
 import { asChatId, asFactId, asMessageId, type FactId } from "@/lib/types/ids";
@@ -217,6 +218,30 @@ function toolResults(): string[] {
   const last = calls[calls.length - 1][1].messages;
   return last.filter((m) => m.role === "tool").map((m) => m.content);
 }
+
+describe("runStream engine choice", () => {
+  beforeEach(() => mockSendChat.mockClear());
+  afterEach(() => useLocalModelNamesStore.setState({ names: [] }));
+
+  it("fails a turn for a model removed from the phone and never sends it to the cloud", async () => {
+    const warn = jest
+      .spyOn(console, "warn")
+      .mockImplementation(() => undefined);
+    useLocalModelNamesStore.setState({ names: ["qwen3.5:0.8b"] });
+    const { ctx, queryClient } = makeCtx();
+    await runStream(
+      ctx,
+      "qwen3.5:0.8b",
+      ASSISTANT_ID,
+      USER_MESSAGES,
+      undefined,
+      undefined,
+    ).catch(() => undefined);
+    expect(mockSendChat).not.toHaveBeenCalled();
+    expect(tailMessage(queryClient).status).toBe("error");
+    warn.mockRestore();
+  });
+});
 
 describe("runStream tool-round loop", () => {
   let warnSpy: jest.SpyInstance;

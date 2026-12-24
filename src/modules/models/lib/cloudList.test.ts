@@ -1,3 +1,4 @@
+import { useLocalModelNamesStore } from "@/lib/stores/localModelNames.store";
 import type { CloudModel } from "@/modules/models/api/models";
 import {
   buildCloudList,
@@ -76,6 +77,25 @@ describe("buildCloudList", () => {
   it("finds the model in use under the name the chat stored", () => {
     expect(buildCloudList({ ...base, inUseName: "glm-5.3-flash" }).inUse?.model.name).toBe("glm-5.3-flash:cloud");
     expect(buildCloudList({ ...base, inUseName: "glm-5.3-flash" }).suggested).toEqual([]);
+  });
+
+  it("leaves the cloud twin of a local model in use an ordinary row", () => {
+    useLocalModelNamesStore.setState({ names: ["gpt-oss:20b"] });
+    const twin: CloudModel = { name: "gpt-oss:20b-cloud" };
+    const list = buildCloudList({
+      ...base,
+      models: [twin],
+      inUseName: "gpt-oss:20b",
+    });
+    const picked = buildCloudList({
+      ...base,
+      models: [twin],
+      inUseName: twin.name,
+    });
+    useLocalModelNamesStore.setState({ names: [] });
+    expect(list.inUse).toBeNull();
+    expect(list.more.map((e) => e.model.name)).toEqual([twin.name]);
+    expect(picked.inUse?.model.name).toBe(twin.name);
   });
 
   it("keeps the row in use through a filter or a search it matches, never back in a list", () => {

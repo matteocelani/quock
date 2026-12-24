@@ -2,6 +2,7 @@ import {
   isCloudChoiceUnavailable,
   mergeAvailableModels,
 } from "@/modules/models/hooks/useAvailableModels";
+import { useLocalModelNamesStore } from "@/lib/stores/localModelNames.store";
 import type { CloudModel } from "@/modules/models/api/models";
 import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
 
@@ -40,6 +41,20 @@ describe("mergeAvailableModels", () => {
       "qwen3.5:2b-mlx-bf16",
     ]);
     expect(result.data?.[2]?.isOnDevice).toBe(true);
+  });
+
+  it("gives the cloud's twin of a downloaded model the cloud's own spelling", () => {
+    useLocalModelNamesStore.setState({ names: ["gemma4:31b"] });
+    const result = mergeAvailableModels(
+      { data: CLOUD, isLoading: false, isError: false },
+      [{ model: "gemma4:31b", bytes: 1, capabilities: [] }],
+    );
+    useLocalModelNamesStore.setState({ names: [] });
+    expect(result.data).toEqual([
+      { name: "glm-5.2" },
+      { name: "gemma4:31b-cloud" },
+      { name: "gemma4:31b", isOnDevice: true, bytes: 1 },
+    ]);
   });
 
   it("still offers the local models when the cloud list cannot load", () => {

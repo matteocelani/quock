@@ -1,11 +1,10 @@
 // Resolves the user's persisted default-model preference against the live cloud-models catalogue. The chosen model NAME lives in `useSettingsStore`; this hook turns that name into a `CloudModel` object on each render. With nothing persisted, see `pickDefault`: the cloud's own top recommendation wins, and `DEFAULT_MODEL_PRIORITY` only decides when the recommendations carry nothing cloud-side.
 
 import React from "react";
+import type { CloudModel } from "@/modules/models/api/models";
+import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
 import {
-  normalizeModelName,
-  type CloudModel,
-} from "@/modules/models/api/models";
-import {
+  findAvailableModel,
   isCloudChoiceUnavailable,
   useAvailableModels,
 } from "@/modules/models/hooks/useAvailableModels";
@@ -49,15 +48,15 @@ export function useSelectedModel(): UseSelectedModelResult {
       return null;
     }
     if (storedName) {
-      // Matched on the bare name: a default saved before the catalogue became the source is stored as `glm-5.2:cloud`
-      // while the catalogue offers `glm-5.2`, and an exact match would quietly reset the user's choice to the priority.
-      const storedKey = normalizeModelName(storedName);
-      const match = cloudModels.find(
-        (m) => normalizeModelName(m.name) === storedKey,
-      );
+      const match = findAvailableModel(storedName, cloudModels);
       if (match) return match;
-      // Signed out, a stored cloud pick is simply gone, so the local default below applies.
-      if (isAuthenticated && isCloudChoiceUnavailable(storedName, cloudModels)) {
+      // A local default that was removed, or is not listed yet, leaves the choice to the user: a cloud default would
+      // take messages meant for the phone. Signed out, a stored pick is simply gone, so the local default below applies.
+      if (
+        isAuthenticated &&
+        (isOnDeviceModelName(storedName) ||
+          isCloudChoiceUnavailable(storedName, cloudModels))
+      ) {
         return null;
       }
       // Stored model is no longer offered; fall through to the priority default.

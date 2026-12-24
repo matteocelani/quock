@@ -1,4 +1,5 @@
 import { fetch as expoFetch } from "expo/fetch";
+import { API_ROUTES } from "@/lib/api/config";
 import type { Keypair } from "@/lib/crypto/keypair";
 import { signRequest } from "@/lib/crypto/sign";
 import {
@@ -23,6 +24,11 @@ interface CloudErrorBody {
   signin_url?: string;
 }
 
+// What still works with no account: asking who is signed in, and telling the server about a sign-out.
+const SIGNED_OUT_ROUTES: ReadonlySet<string> = new Set([
+  API_ROUTES.me,
+  API_ROUTES.signout,
+]);
 const RETRYABLE_HTTP_METHODS_WITH_BODY: ReadonlySet<string> = new Set([
   "POST",
   "PUT",
@@ -36,17 +42,30 @@ export class ApiClient {
   private readonly baseUrl: string;
   private readonly getKeypair: ApiClientOptions["getKeypair"];
   private readonly onAuthExpired?: ApiClientOptions["onAuthExpired"];
+  private isSignedOut = false;
   constructor(opts: ApiClientOptions) {
     // Strip any trailing slash so concatenation with `/api/...` is clean.
     this.baseUrl = opts.baseUrl.replace(/\/$/, "");
     this.getKeypair = opts.getKeypair;
     this.onAuthExpired = opts.onAuthExpired;
   }
+  // The server's 401 comes after the request body has left the phone, so once signed out nothing else is sent at all,
+  // not even by a reply, a title or a web search that began before.
+  setSignedOut(isSignedOut: boolean): void {
+    this.isSignedOut = isSignedOut;
+  }
   // Returns the raw Response on 2xx; throws a typed error otherwise.
   async fetch(path: string, init: RequestInit = {}): Promise<Response> {
     const method = (init.method ?? "GET").toUpperCase();
     const { url, authorization } = await this.signOrFallback(method, path);
     const headers = this.buildHeaders(init, authorization);
+    if (
+      this.isSignedOut &&
+      path.startsWith("/") &&
+      !SIGNED_OUT_ROUTES.has(path)
+    ) {
+      throw new AuthRequiredError();
+    }
 
     let response: Response;
     try {

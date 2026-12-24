@@ -81,7 +81,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
   const toast = useToast();
   const isStreaming = useIsStreaming(chatId);
   const { retry, continueTurn, editAndResend, abort, send } = useSendMessage(chatId);
-  const { model } = useChatModel(chatId);
+  const { model, sendModel, removedName } = useChatModel(chatId);
   const canWebSearch = useHasToolsCapability(model?.name);
   const { webSearchEnabled } = useChatComposerModes(chatId);
   // Null means the user never reworded it, so the shipped default applies.
@@ -256,14 +256,20 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
     if (isStarted && rewriteKind === "edit") stopEdit();
     return isStarted;
   }, [confirmChoiceBranch, rewriteKind, stopEdit]);
-  // A branch made by "Retry/Send in a Branch" arrives holding the prompt to send; do it once the turns are loaded.
+  // A branch made by "Retry/Send in a Branch" arrives holding the prompt to send; do it once the turns and
+  // the branch's own model are there. With none (it was removed, say) the prompt waits instead of being used up.
   const lastMessage = messages.at(-1);
+  const lostLocalModelRef = useRef<ChatId | null>(null);
   useEffect(() => {
+    if (removedName !== null) lostLocalModelRef.current = chatId;
+    if (sendModel === null) return;
     if (lastMessage === undefined || lastMessage.role !== "user") return;
     const resume = takeBranchResume(chatId);
     if (resume === null) return;
+    // A cloud model picked in place of the removed local one: picking it is not sending the chat to it.
+    if (lostLocalModelRef.current === chatId && !sendModel.isOnDevice) return;
     runEdit(lastMessage.id, resume.content);
-  }, [chatId, lastMessage, runEdit, takeBranchResume]);
+  }, [chatId, lastMessage, removedName, runEdit, sendModel, takeBranchResume]);
   return {
     isStreaming,
     isForking,
