@@ -47,7 +47,7 @@ enum BodyQuantizer {
       .filter { $0.pathExtension == "safetensors" && !$0.lastPathComponent.hasPrefix(".") }
     for file in files where !skipping.contains(file.lastPathComponent) {
       try autoreleasepool {
-        let arrays = try loadArrays(url: file, stream: .cpu)
+        let (arrays, metadata) = try loadArraysAndMetadata(url: file, stream: .cpu)
         // A file may hold one tensor (Ollama's layout) or several: every linear weight is converted and everything
         // else is carried over unchanged, so nothing sharing a file with a weight is ever dropped.
         var output = arrays
@@ -61,31 +61,44 @@ enum BodyQuantizer {
           let bits = plan.bits(forModule: module)
           let dense: MLXArray
           if let scales = arrays[base + ".scales"] {
-            // Already quantized by Ollama: undo it with the format it was written in, then quantize again.
-            guard let source = existing[module] as? [String: Any] ?? existingDefault(existing) else { continue }
-            let mode = QuantizationMode(rawValue: source["mode"] as? String ?? "affine") ?? .affine
-            dense = dequantized(
-              weight, scales: scales, biases: arrays[base + ".biases"],
-              groupSize: source["group_size"] as? Int, bits: source["bits"] as? Int, mode: mode, stream: .cpu
-            ).asType(.bfloat16)
+            // This pass's own output, from a run killed between replacing the file and recording it: nothing to redo.
+            let target = WeightFormat(groupSize: plan.groupSize, bits: bits, mode: "affine")
+            if metadata["quant_type"] == nil, arrays[base + ".biases"] != nil,
+              target.matches(weight: weight.shape, scales: scales.shape)
+            {
+              perLayer[module] = target.configEntry
+              continue
+            }
+            // Already quantized by Ollama: undo it with the format it was written in, then quantize again. The file's
+            // own word comes first, since a build's config.json can name one format for a mix of two.
+            guard arrays[weightKey + ".global_scale"] == nil,
+              let source = WeightFormat(metadata: metadata, weight: weight.shape, scales: scales.shape)
+                ?? (existing[module] as? [String: Any] ?? existingDefault(existing)).flatMap(WeightFormat.init(configEntry:)),
+              source.matches(weight: weight.shape, scales: scales.shape),
+              let mode = QuantizationMode(rawValue: source.mode)
+            else { throw OllamaRegistryError.unreadableWeights(base) }
+            dense = try withError {
+              dequantized(
+                weight, scales: scales, biases: arrays[base + ".biases"],
+                groupSize: source.groupSize, bits: source.bits, mode: mode, stream: .cpu
+              ).asType(.bfloat16, stream: .cpu)
+            }
           } else {
+            guard HeadQuantizer.floatTypes.contains(weight.dtype) else { throw OllamaRegistryError.unreadableWeights(base) }
             dense = weight
           }
-          guard dense.dim(-1) % plan.groupSize == 0 else { continue }
+          guard dense.size > 0, dense.dim(-1) % plan.groupSize == 0 else { continue }
           let (packed, scales, biases) = quantized(
             dense, groupSize: plan.groupSize, bits: bits, mode: .affine, stream: .cpu)
           output[weightKey] = packed
           output[base + ".scales"] = scales
           output[base + ".biases"] = biases
-          eval([packed, scales] + (biases.map { [$0] } ?? []))
+          try checkedEval([packed, scales] + (biases.map { [$0] } ?? []))
           converted += 1
           perLayer[module] = ["group_size": plan.groupSize, "bits": bits, "mode": "affine"]
         }
         guard converted > 0 else { return }
-        eval(Array(output.values))
-        let temporary = file.deletingLastPathComponent().appending(path: ".body-\(file.lastPathComponent)")
-        try save(arrays: output, url: temporary, stream: .cpu)
-        _ = try FileManager.default.replaceItemAt(file, withItemAt: temporary)
+        try InstallOptimizer.replace(file, with: output)
         before += arrays.values.reduce(0) { $0 + $1.nbytes }
         after += output.values.reduce(0) { $0 + $1.nbytes }
         tensors += converted

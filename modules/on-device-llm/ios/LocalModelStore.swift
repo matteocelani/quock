@@ -303,17 +303,17 @@ enum LocalModelStore {
     return result
   }
 
-  private static func patchConfiguration(in directory: URL) throws {
+  static func patchConfiguration(in directory: URL) throws {
     let url = directory.appending(path: "config.json")
     let data = try Data(contentsOf: url)
     guard var config = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
       throw OllamaRegistryError.malformedTensor("config.json")
     }
-    if config["quantization"] == nil, let quantization = try OllamaRegistry.quantization(ofTensorsIn: directory) {
-      config["quantization"] = quantization
-      try JSONSerialization.data(withJSONObject: config, options: [.prettyPrinted, .sortedKeys])
-        .write(to: url, options: .atomic)
-    }
+    // Both entries are the installer's to write: one names the weights' format, the other a file to read rows from.
+    config["quantization"] = try OllamaRegistry.quantization(ofTensorsIn: directory)
+    config[FlashEmbeddings.configKey] = nil
+    try JSONSerialization.data(withJSONObject: config, options: [.prettyPrinted, .sortedKeys])
+      .write(to: url, options: .atomic)
   }
 }
 

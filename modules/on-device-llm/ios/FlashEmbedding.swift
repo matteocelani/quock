@@ -146,9 +146,8 @@ enum FlashEmbeddings {
   private static func readHeader(_ url: URL) throws -> ([String: Any], Int) {
     let handle = try FileHandle(forReadingFrom: url)
     defer { try? handle.close() }
-    guard let lengthData = try handle.read(upToCount: 8), lengthData.count == 8 else { return ([:], 0) }
-    let length = Int(lengthData.withUnsafeBytes { $0.loadUnaligned(as: UInt64.self) }.littleEndian)
-    guard length < 64 << 20, let data = try handle.read(upToCount: length),
+    guard let lengthData = try handle.read(upToCount: 8), let length = TensorHeader.jsonLength(lengthData),
+      let data = try handle.read(upToCount: length),
       let header = try JSONSerialization.jsonObject(with: data) as? [String: Any]
     else { return ([:], 0) }
     return (header, length)

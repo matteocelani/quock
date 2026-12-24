@@ -58,6 +58,12 @@ enum InstallOptimizer {
   // Returns the bytes left on flash (read per token, never resident). Each finished step is recorded in `state`.
   @discardableResult
   static func optimize(directory: URL, isFullPrecision: Bool, state: inout State) throws -> Int64 {
+    // MLX answers a tensor it cannot handle by ending the process unless a scope catches it, and these files come from
+    // the network: a bad one must fail its install, not the app.
+    try withError { try runSteps(directory: directory, isFullPrecision: isFullPrecision, state: &state) }
+  }
+
+  private static func runSteps(directory: URL, isFullPrecision: Bool, state: inout State) throws -> Int64 {
     // Each tensor is quantized and written once, so recycled buffers buy nothing; uncapped, MLX's cache kept 1.8 GB
     // after a 2B install on the iPhone, close to the app's limit for a larger model and held until the next load.
     let previousLimit = Memory.cacheLimit
@@ -89,6 +95,15 @@ enum InstallOptimizer {
       state.save(in: directory)
     }
     return state.flashBytes
+  }
+
+  // Plain `eval` leaves a failure to the scope around the whole install and MLX marks the arrays computed anyway, so
+  // garbage would replace a good file. Arrays must be made on the CPU stream: a failed read is not reported to the GPU's.
+  static func replace(_ file: URL, with arrays: [String: MLXArray]) throws {
+    try checkedEval(Array(arrays.values))
+    let temporary = file.deletingLastPathComponent().appending(path: ".rewritten-\(file.lastPathComponent)")
+    try save(arrays: arrays, url: temporary, stream: .cpu)
+    _ = try FileManager.default.replaceItemAt(file, withItemAt: temporary)
   }
 
   // The bytes the model will hold in memory once optimized, from the manifest alone: decides before downloading

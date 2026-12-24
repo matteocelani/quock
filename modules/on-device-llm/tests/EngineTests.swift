@@ -97,6 +97,11 @@ final class TensorHeaderTests: XCTestCase {
     XCTAssertEqual(headerLength % 8, 0, "safetensors keeps the data section 8-byte aligned")
     XCTAssertEqual([UInt8](data), weight + scale, "only the header may change")
   }
+
+  func testRenamesTheBiasOfAnAffineWeight() {
+    XCTAssertEqual(TensorHeader.loaderKey(for: "a.up_proj.weight.bias"), "a.up_proj.biases")
+    XCTAssertEqual(TensorHeader.loaderKey(for: "a.up_proj.bias"), "a.up_proj.bias", "a layer's own bias keeps its name")
+  }
 }
 
 final class QuantizationConfigTests: XCTestCase {
@@ -124,6 +129,81 @@ final class QuantizationConfigTests: XCTestCase {
     XCTAssertEqual(outlier["mode"] as? String, "nvfp4")
     XCTAssertEqual(outlier["bits"] as? Int, 4)
     XCTAssertNil(config["language_model.model.layers.0.mlp.up_proj"], "tensors matching the default need no entry")
+  }
+
+  func testAMissingGroupSizeIsReadFromTheFormat() throws {
+    let dir = try temporaryDirectory()
+    try writeSafetensors(
+      dir.appending(path: "model-0.safetensors"),
+      tensors: [("a.weight", "U32", [1, 8], .init(repeating: 0, count: 32)), ("a.scales", "U8", [1, 1], [0])],
+      metadata: ["quant_type": "mxfp8"])
+    try writeSafetensors(
+      dir.appending(path: "model-1.safetensors"),
+      tensors: [("b.weight", "U32", [1, 8], .init(repeating: 0, count: 32)), ("b.scales", "U8", [1, 4], [0, 0, 0, 0])],
+      metadata: ["quant_type": "nvfp4"])
+    let config = try XCTUnwrap(try OllamaRegistry.quantization(ofTensorsIn: dir), "a quantized build, not a full-precision one")
+    let entries = [config, config["a"], config["b"]].compactMap { $0 as? [String: Any] }
+    let groups = Dictionary(uniqueKeysWithValues: entries.map { ($0["mode"] as! String, $0["group_size"] as! Int) })
+    XCTAssertEqual(groups, ["mxfp8": 32, "nvfp4": 16])
+  }
+
+  func testAHeaderNoRealTensorHasIsRefused() throws {
+    func header(_ shape: [Int], _ offsets: [Int] = [0, 8]) throws -> TensorHeader {
+      let entry: [String: Any] = ["dtype": "BF16", "shape": shape, "data_offsets": offsets]
+      return try TensorHeader(json: try JSONSerialization.data(withJSONObject: ["a.weight": entry]), name: "a")
+    }
+    XCTAssertNoThrow(try header([Int(Int32.max), 1]))
+    for shape in [[Int(Int32.max) + 1, 1], [Int.max, Int.max], [-1, 4], [Int](repeating: 1, count: 9)] {
+      XCTAssertThrowsError(try header(shape), "\(shape)")
+    }
+    for offsets in [[-1, 8], [8, 0], [0, Int.max], [0]] { XCTAssertThrowsError(try header([4], offsets), "\(offsets)") }
+  }
+
+  func testAConfigEntryOutsideTheKnownFormatsIsRefused() {
+    XCTAssertNotNil(WeightFormat(configEntry: ["group_size": 64, "bits": 6]))
+    XCTAssertNotNil(WeightFormat(configEntry: ["mode": "mxfp8", "bits": 8]))
+    for (group, bits) in [(Int.max, 4), (64, Int.max), (-64, 4), (64, 0), (0, 4)] {
+      XCTAssertNil(WeightFormat(configEntry: ["group_size": group, "bits": bits]))
+    }
+    XCTAssertNil(WeightFormat(configEntry: ["mode": "mxfp8", "group_size": 64]))
+  }
+
+  func testAMatrixOfIntegersIsNotTakenForPlainWeights() throws {
+    for dtype in ["I8", "I16", "I32", "F64"] {
+      XCTAssertThrowsError(try TensorHeader(tensors: ["a.weight": .init(dtype: dtype, shape: [4, 64])]).weightFormats())
+    }
+    XCTAssertTrue(try TensorHeader(tensors: ["a.weight": .init(dtype: "BF16", shape: [4, 64])]).weightFormats().isEmpty)
+  }
+
+  func testAnInstallDropsTheEntriesOnlyTheAppMayWrite() throws {
+    let dir = try temporaryDirectory()
+    try writeSafetensors(dir.appending(path: "model-0.safetensors"), tensors: [("w.weight", "BF16", [1, 2], [0, 0, 0, 0])])
+    let row = ["file": "../secret", "offset": 0, "rows": Int.max, "dims": Int.max] as [String: Any]
+    try writeConfig(
+      dir, ["model_type": "gemma4", "quantization": ["group_size": Int.max, "bits": 1], FlashEmbeddings.configKey: row])
+    try LocalModelStore.patchConfiguration(in: dir)
+    XCTAssertEqual(try readConfig(dir).keys.sorted(), ["model_type"])
+  }
+
+  func testShapesSettleWhatTheMetadataLeavesOut() {
+    // 512 columns: 4 bits pack into 64 words, 8 bits into 128; one scale per 64 columns makes 8.
+    XCTAssertEqual(
+      WeightFormat(metadata: ["quant_type": "int4"], weight: [2, 64], scales: [2, 8]),
+      WeightFormat(groupSize: 64, bits: 4, mode: "affine"))
+    XCTAssertEqual(
+      WeightFormat(metadata: ["quant_type": "int8", "group_size": "64"], weight: [2, 128], scales: [2, 8]),
+      WeightFormat(groupSize: 64, bits: 8, mode: "affine"))
+    XCTAssertEqual(
+      WeightFormat(metadata: ["quant_type": "affine", "group_size": "64"], weight: [2, 64], scales: [2, 8]),
+      WeightFormat(groupSize: 64, bits: 4, mode: "affine"))
+  }
+
+  func testAFormatTheShapesContradictIsNotGuessed() {
+    XCTAssertNil(WeightFormat(metadata: ["quant_type": "mxfp8"], weight: [512, 256], scales: [512, 128]))
+    XCTAssertNil(WeightFormat(metadata: ["quant_type": "nvfp4", "group_size": "64"], weight: [2, 64], scales: [2, 8]))
+    XCTAssertNil(WeightFormat(metadata: ["quant_type": "affine"], weight: [2, 64], scales: [2, 8]))
+    XCTAssertNil(WeightFormat(metadata: ["quant_type": "ternary"], weight: [2, 64], scales: [2, 8]))
+    XCTAssertNil(WeightFormat(metadata: [:], weight: [2, 64], scales: [2, 8]))
   }
 
   func testReturnsNilForUnquantizedBuilds() throws {
@@ -232,6 +312,123 @@ final class BodyQuantizerTests: XCTestCase {
     XCTAssertNotNil(arrays[up.replacingOccurrences(of: ".weight", with: ".scales")])
     XCTAssertNotNil(arrays[down.replacingOccurrences(of: ".weight", with: ".scales")])
     XCTAssertEqual(try XCTUnwrap(arrays[norm]).dtype, .bfloat16, "the norm sharing the file is carried unchanged")
+  }
+
+  // One format named for a build that mixes two, and no group size: what made MLX abort the process at install.
+  func testAMixedBuildIsUndoneWithEachFilesOwnFormat() throws {
+    let dir = try temporaryDirectory()
+    try writeConfig(dir, ["quantization": ["bits": 8, "mode": "mxfp8"]])
+    let modes: [(String, QuantizationMode, Int, Int)] = [("up_proj", .mxfp8, 32, 8), ("down_proj", .nvfp4, 16, 4)]
+    var originals: [String: MLXArray] = [:]
+    for (name, mode, group, bits) in modes {
+      let base = "model.language_model.layers.0.mlp.\(name)"
+      let weight = MLXRandom.normal([64, 256]).asType(.bfloat16)
+      let (packed, scales, _) = quantized(weight, groupSize: group, bits: bits, mode: mode)
+      originals[name] = dequantized(packed, scales: scales, biases: nil, groupSize: group, bits: bits, mode: mode)
+      try save(
+        arrays: [base + ".weight": packed, base + ".scales": scales], metadata: ["quant_type": mode.rawValue],
+        url: dir.appending(path: "model-\(name).safetensors"))
+    }
+    // As an earlier version left it: marked full precision, with none of the files converted yet.
+    var state = InstallOptimizer.State.begin(in: dir, isFullPrecision: true)
+    _ = try InstallOptimizer.optimize(directory: dir, isFullPrecision: true, state: &state)
+    for (name, _, _, _) in modes {
+      let base = "model.language_model.layers.0.mlp.\(name)"
+      let arrays = try loadArrays(url: dir.appending(path: "model-\(name).safetensors"))
+      let restored = dequantized(
+        try XCTUnwrap(arrays[base + ".weight"]), scales: try XCTUnwrap(arrays[base + ".scales"]),
+        biases: arrays[base + ".biases"], groupSize: InstallOptimizer.bodyGroupSize, bits: InstallOptimizer.bodyBits)
+      let error = abs(restored.asType(.float32) - originals[name]!.asType(.float32)).max().item(Float.self)
+      XCTAssertLessThan(error, 0.15, name)
+    }
+  }
+
+  func testWeightsInAnUnreadableFormatFailTheInstallInsteadOfTheProcess() throws {
+    let dir = try temporaryDirectory()
+    try writeConfig(dir, ["quantization": ["bits": 8, "mode": "mxfp8"]])
+    let base = "model.language_model.layers.0.mlp.up_proj"
+    let (packed, scales, _) = quantized(MLXRandom.normal([64, 256]), groupSize: 16, bits: 4, mode: .nvfp4)
+    try save(arrays: [base + ".weight": packed, base + ".scales": scales], url: dir.appending(path: "model-1.safetensors"))
+    XCTAssertThrowsError(try InstallOptimizer.optimize(directory: dir, isFullPrecision: true))
+  }
+
+  // Metadata, weight and scales agree, so only MLX itself can object: unscoped, its objection ends the process.
+  func testAnErrorInsideMLXFailsTheInstallInsteadOfTheProcess() throws {
+    let dir = try temporaryDirectory()
+    try writeConfig(dir, ["model_type": "qwen3_5"])
+    let base = "model.language_model.layers.0.mlp.up_proj"
+    let (packed, scales, _) = quantized(MLXRandom.normal([64, 256]), groupSize: 64, bits: 4)
+    try save(
+      arrays: [base + ".weight": packed, base + ".scales": scales, base + ".biases": MLXArray.zeros([64, 3])],
+      metadata: ["quant_type": "int4", "group_size": "64"], url: dir.appending(path: "model-1.safetensors"))
+    XCTAssertThrowsError(try InstallOptimizer.optimize(directory: dir, isFullPrecision: true))
+  }
+
+  // Raised by a step with no scope of its own, so only the one around the whole install stands before the process.
+  func testAnErrorOutsideTheQuantizersFailsTheInstallToo() throws {
+    let dir = try temporaryDirectory()
+    try writeConfig(dir, ["model_type": "gemma4"])
+    try writeSafetensors(
+      dir.appending(path: "model-1.safetensors"), tensors: [("embed_tokens_per_layer.weight", "BF16", [2, -4], [0, 0])])
+    // The head step would refuse the header before the table's step meets it.
+    var state = InstallOptimizer.State(isFullPrecision: false, headDone: true)
+    XCTAssertThrowsError(try InstallOptimizer.optimize(directory: dir, isFullPrecision: false, state: &state)) {
+      XCTAssertTrue("\($0)".contains("Negative dimensions"), "\($0)")
+    }
+  }
+
+  // Asked to quantize integers MLX answers with nothing, and reading that answer is a trap no error scope catches.
+  func testIntegerWeightsFailTheInstallAndLeaveTheFileAlone() throws {
+    for type in [DType.int8, .int16, .int32] {
+      let dir = try temporaryDirectory()
+      try writeConfig(dir, ["model_type": "qwen3_5"])
+      let file = dir.appending(path: "model-1.safetensors")
+      try save(arrays: ["model.language_model.layers.0.mlp.up_proj.weight": MLXArray.ones([64, 256], dtype: type)], url: file)
+      let before = try Data(contentsOf: file)
+      XCTAssertThrowsError(try InstallOptimizer.optimize(directory: dir, isFullPrecision: true), "\(type)")
+      XCTAssertEqual(try Data(contentsOf: file), before)
+      XCTAssertNotEqual(InstallOptimizer.State.load(in: dir)?.bodyDone, ["model-1.safetensors"])
+    }
+  }
+
+  // The read fails only when the arrays are computed, inside the scope that wraps a whole install.
+  func testAFailedComputationNeverReplacesTheGoodFile() throws {
+    let dir = try temporaryDirectory()
+    let source = dir.appending(path: "source.safetensors")
+    let good = dir.appending(path: "good.safetensors")
+    try save(arrays: ["w": MLXArray.ones([1024, 256])], url: source)
+    try save(arrays: ["w": MLXArray.ones([4, 4])], url: good)
+    let before = try Data(contentsOf: good)
+    let arrays = try loadArrays(url: source, stream: .cpu)
+    let handle = try FileHandle(forWritingTo: source)
+    try handle.truncate(atOffset: 512)
+    try handle.close()
+    var wentOn = false
+    XCTAssertThrowsError(
+      try withError {
+        try InstallOptimizer.replace(good, with: arrays.mapValues { $0.asType(.bfloat16, stream: .cpu) })
+        wentOn = true
+      })
+    XCTAssertFalse(wentOn, "the caller would record the file as done")
+    XCTAssertEqual(try Data(contentsOf: good), before)
+    try InstallOptimizer.replace(good, with: ["w": MLXArray.zeros([2, 2], stream: .cpu)])
+    XCTAssertEqual(try loadArrays(url: good)["w"]?.shape, [2, 2], "one failure must not spoil the next install")
+  }
+
+  // Killed after a file was replaced and before that was written down: the file is already in its final form.
+  func testAConvertedFileThatWasNotRecordedIsKept() throws {
+    let dir = try temporaryDirectory()
+    try writeConfig(dir, ["model_type": "qwen3_5"])
+    let file = dir.appending(path: "model-1.safetensors")
+    try save(
+      arrays: ["model.language_model.layers.0.mlp.up_proj.weight": MLXRandom.normal([64, 256]).asType(.bfloat16)], url: file)
+    let plan = BodyQuantizer.Plan(bits: 6, groupSize: 64, sensitive: [], sensitiveBits: 6)
+    _ = try BodyQuantizer.quantize(directory: dir, plan: plan)
+    try writeConfig(dir, ["model_type": "qwen3_5"])
+    let before = try Data(contentsOf: file)
+    _ = try BodyQuantizer.quantize(directory: dir, plan: plan)
+    XCTAssertEqual(try Data(contentsOf: file), before)
+    XCTAssertEqual((try readConfig(dir)["quantization"] as? [String: Any])?["bits"] as? Int, 6)
   }
 
   func testFilesNamedAsDoneAreSkippedAndReported() throws {

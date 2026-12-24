@@ -12,6 +12,7 @@ enum HeadQuantizer {
   }
 
   static let embeddingSuffix = "embed_tokens.weight"
+  static let floatTypes: Set<DType> = [.bfloat16, .float16, .float32]
   // Returns nil when the build has no full-precision embedding to quantize (already quantized, or none found).
   static func quantizeEmbedding(in directory: URL, bits: Int, groupSize: Int) throws -> Outcome? {
     for file in try safetensorFiles(in: directory) {
@@ -22,7 +23,9 @@ enum HeadQuantizer {
 
       // CPU stream: this runs right after a download, possibly in the background, where iOS forbids GPU work.
       let arrays = try loadArrays(url: file, stream: .cpu)
-      guard let weight = arrays[key], [DType.bfloat16, .float16, .float32].contains(weight.dtype) else { return nil }
+      guard let weight = arrays[key], floatTypes.contains(weight.dtype),
+        weight.ndim == 2, weight.size > 0, weight.dim(-1) % groupSize == 0
+      else { return nil }
       let (packed, scales, biases) = quantized(
         weight, groupSize: groupSize, bits: bits, mode: .affine, stream: .cpu)
       // Whatever else shares the file is carried over unchanged.
@@ -30,13 +33,9 @@ enum HeadQuantizer {
       output[key] = packed
       output[base + ".scales"] = scales
       output[base + ".biases"] = biases
-      eval(Array(output.values))
-
-      let temporary = file.deletingLastPathComponent().appending(path: ".requantized-\(file.lastPathComponent)")
-      try save(arrays: output, url: temporary, stream: .cpu)
+      try InstallOptimizer.replace(file, with: output)
       let before = weight.nbytes
       let after = packed.nbytes + scales.nbytes + (biases?.nbytes ?? 0)
-      _ = try FileManager.default.replaceItemAt(file, withItemAt: temporary)
 
       let modulePath = Self.modulePath(forCheckpointKey: base)
       try addLayerQuantization(
