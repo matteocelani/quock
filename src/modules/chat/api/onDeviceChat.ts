@@ -121,6 +121,7 @@ export async function* sendOnDeviceChatMessage(
         // tokens (35 s on an iPhone 16 Pro Max) over 17 × 23 without reaching an answer.
         opts.think === true,
         ON_DEVICE_MAX_TOKENS,
+        keptTurns(opts.messages),
       );
   run.then(
     (stats) => {

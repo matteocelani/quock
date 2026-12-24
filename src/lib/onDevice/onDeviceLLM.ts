@@ -47,6 +47,12 @@ interface Subscription {
   remove: () => void;
 }
 
+// The mark travels inside the message, as a string: a sixth argument or another type would make iOS and older builds
+// refuse the call, while a key they do not know is ignored.
+interface NativeTurn extends OnDeviceTurn {
+  kept?: "true";
+}
+
 interface OnDeviceLLMModule {
   isSupported: () => boolean;
   listInstalled: () => OnDeviceModelInfo[];
@@ -61,7 +67,7 @@ interface OnDeviceLLMModule {
   generate: (
     requestId: string,
     model: string,
-    messages: OnDeviceTurn[],
+    messages: NativeTurn[],
     think: boolean | null,
     maxTokens: number,
   ) => Promise<OnDeviceStats>;
@@ -167,9 +173,16 @@ export async function generateOnDevice(
   messages: OnDeviceTurn[],
   think: boolean | undefined,
   maxTokens: number,
+  // How many of the last turns are never dropped to fit the model's window.
+  keptTurns: number,
 ): Promise<OnDeviceStats> {
   if (!native) throw new Error("On-device models are not available here");
-  return native.generate(requestId, model, messages, think ?? null, maxTokens);
+  const firstKept = messages.length - keptTurns;
+  const turns = messages.map(
+    (turn, index): NativeTurn =>
+      index >= firstKept ? { ...turn, kept: "true" } : turn,
+  );
+  return native.generate(requestId, model, turns, think ?? null, maxTokens);
 }
 
 export async function cancelOnDeviceGeneration(
