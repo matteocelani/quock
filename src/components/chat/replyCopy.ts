@@ -104,13 +104,14 @@ export function getReplyNotice(
       };
     // design: 20-conversation.html#Conversation · error too long
     case "tooLong":
-      // Older turns already made way on the device, so only the last message is too long and a new chat cannot help.
+      // Older turns already made way on the device, so a new chat cannot help. A document in the message cannot be edited
+      // out of it, so Try Again stays for the model picked instead.
       if (isOnDevice) {
         return {
           icon: "message-square-warning",
           title: `This message is too long for ${name}.`,
-          detail: "Shorten it, or switch to another model.",
-          actions: ["editMessage"],
+          detail: "Shorten it, or switch to another model and try again.",
+          actions: ["editMessage", "tryAgain"],
         };
       }
       return {

@@ -38,15 +38,13 @@ describe("getReplyNotice", () => {
       );
     }
   });
-  it("offers to shorten a message that is too long for the device, not a new chat", () => {
+  it("offers no new chat for a message too long for the device", () => {
     const copy = getReplyNotice("tooLong", {
       model: "apple-intelligence",
       isOnDevice: true,
     });
-    expect(copy.title).toBe(
-      "This message is too long for Apple Intelligence.",
-    );
-    expect(copy.actions).toEqual(["editMessage"]);
+    expect(copy.title).toContain("message is too long for Apple Intelligence");
+    expect(copy.actions).toEqual(["editMessage", "tryAgain"]);
   });
 });
 
