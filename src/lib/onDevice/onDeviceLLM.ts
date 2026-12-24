@@ -7,6 +7,7 @@ import {
   ON_DEVICE_CATALOG,
   ON_DEVICE_CATALOG_ANDROID,
 } from "@/lib/onDevice/catalog";
+import { useLocalModelNamesStore } from "@/lib/stores/localModelNames.store";
 
 export interface OnDeviceModelInfo {
   model: string;
@@ -78,16 +79,35 @@ interface OnDeviceLLMModule {
 
 const native = requireOptionalNativeModule<OnDeviceLLMModule>("OnDeviceLLM");
 
-// The cloud never serves a `-mlx` tag, so it alone marks a stored name as on-device before the installed list loads.
+// The cloud never serves a `-mlx` tag, so it marks a name as on-device even on a phone that never held that model.
 // GGUF builds carry no such tag, so on Android the curated list names them.
 const ON_DEVICE_TAG = /:[^:]*-mlx(-bf16)?$/;
 const ANDROID_BUILDS: ReadonlySet<string> = new Set(ON_DEVICE_CATALOG_ANDROID);
 
+let hasReadInstalled = false;
+
+// Any other tag is local once this phone has held it. The disk is read once per launch, for models downloaded before
+// names were kept; every later download is remembered as it lands, so a render costs no native call.
+function hasBeenInstalled(name: string): boolean {
+  if (!hasReadInstalled) {
+    try {
+      listInstalledOnDeviceModels();
+      hasReadInstalled = true;
+    } catch (err) {
+      console.warn("[on-device] could not list the installed models:", err);
+    }
+  }
+  return useLocalModelNamesStore.getState().names.includes(name);
+}
+
+// Decides phone or cloud from a name alone. A bare name on both sides is local, even in a chat that picked the cloud
+// one before the download: only picks made since then store the twin's `-cloud` spelling (`mergeAvailableModels`).
 export function isOnDeviceModelName(name: string): boolean {
   return (
     isAppleIntelligenceModel(name) ||
     ON_DEVICE_TAG.test(name) ||
-    (ON_DEVICE_CATALOG === ON_DEVICE_CATALOG_ANDROID && ANDROID_BUILDS.has(name))
+    (ON_DEVICE_CATALOG === ON_DEVICE_CATALOG_ANDROID && ANDROID_BUILDS.has(name)) ||
+    hasBeenInstalled(name)
   );
 }
 
@@ -96,7 +116,9 @@ export function isOnDeviceSupported(): boolean {
 }
 
 export function listInstalledOnDeviceModels(): OnDeviceModelInfo[] {
-  return native?.listInstalled() ?? [];
+  const installed = native?.listInstalled() ?? [];
+  useLocalModelNamesStore.getState().remember(installed.map((m) => m.model));
+  return installed;
 }
 
 // Checks a curated list of Ollama tags against the registry and keeps the ones this phone can hold and run.
@@ -116,6 +138,7 @@ export async function pullOnDeviceModel(
   });
   try {
     await native.pull(model);
+    useLocalModelNamesStore.getState().remember([model]);
   } finally {
     subscription.remove();
   }

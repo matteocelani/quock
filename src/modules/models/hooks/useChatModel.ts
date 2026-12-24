@@ -2,11 +2,9 @@
 
 import React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { CloudModel } from "@/modules/models/api/models";
 import {
-  normalizeModelName,
-  type CloudModel,
-} from "@/modules/models/api/models";
-import {
+  findAvailableModel,
   isCloudChoiceUnavailable,
   useAvailableModels,
 } from "@/modules/models/hooks/useAvailableModels";
@@ -21,6 +19,9 @@ const NO_CHAT = asChatId("");
 
 export interface UseChatModelResult {
   model: CloudModel | null;
+  // What a send may use: `model` once it is this chat's own, null before that. Until the pin is read, `model` is the
+  // default, which may be a cloud one for a local chat.
+  sendModel: CloudModel | null;
   // The on-device model this chat is pinned to once it was removed from the phone; null otherwise.
   removedName: string | null;
   // False until the chat's pin is read and, when there is one, the models it names are listed: a send before that
@@ -51,12 +52,7 @@ export function useChatModel(chatId: ChatId | null): UseChatModelResult {
   });
   const pinnedModel = React.useMemo<CloudModel | null>(() => {
     if (!pinnedName || !cloudModels) return null;
-    // Compared on the bare name: chats pinned before the catalogue became the source hold `glm-5.2:cloud`, while the
-    // catalogue calls the same model `glm-5.2`. An exact match would drop those pins back to the default silently.
-    const pinnedKey = normalizeModelName(pinnedName);
-    return (
-      cloudModels.find((m) => normalizeModelName(m.name) === pinnedKey) ?? null
-    );
+    return findAvailableModel(pinnedName, cloudModels);
   }, [cloudModels, pinnedName]);
   const setForCurrentChat = React.useCallback(
     (model: CloudModel): void => {
@@ -87,13 +83,15 @@ export function useChatModel(chatId: ChatId | null): UseChatModelResult {
       ? pinnedName
       : null;
   const isResolved = chatId !== null && pinnedName !== undefined && (pinnedName === null || cloudModels !== undefined);
+  const model = pinnedModel ?? (isPinHeldBack ? null : defaultModel);
   return React.useMemo<UseChatModelResult>(
     () => ({
-      model: pinnedModel ?? (isPinHeldBack ? null : defaultModel),
+      model,
+      sendModel: isResolved ? model : null,
       removedName,
       isResolved,
       setForCurrentChat,
     }),
-    [pinnedModel, isPinHeldBack, removedName, isResolved, defaultModel, setForCurrentChat],
+    [model, removedName, isResolved, setForCurrentChat],
   );
 }

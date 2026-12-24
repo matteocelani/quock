@@ -2,7 +2,11 @@
 // ones still resolve offline, when the cloud list cannot load at all.
 
 import React from "react";
-import type { CloudModel } from "@/modules/models/api/models";
+import {
+  normalizeModelName,
+  toCloudSpelling,
+  type CloudModel,
+} from "@/modules/models/api/models";
 import { useCloudModels } from "@/modules/models/hooks/useCloudModels";
 import {
   isOnDeviceModelName,
@@ -39,7 +43,11 @@ export function mergeAvailableModels(
   }));
   // Apple Intelligence leads the local models, as the picker draws it, and only while it can answer.
   if (canPickAppleIntelligence(apple)) local.unshift(APPLE_INTELLIGENCE_CLOUD_MODEL);
-  const data = [...(cloud.data ?? []), ...local];
+  // A bare name the phone has held means the local model, so the cloud's twin goes by the spelling only the cloud uses.
+  const served = (cloud.data ?? []).map((m) =>
+    isOnDeviceModelName(m.name) ? { ...m, name: toCloudSpelling(m.name) } : m,
+  );
+  const data = [...served, ...local];
   if (data.length === 0) {
     return {
       data: undefined,
@@ -48,6 +56,23 @@ export function mergeAvailableModels(
     };
   }
   return { data, isLoading: false, isError: false };
+}
+
+// The listed model a stored name means. Compared on the bare name, since chats pinned before the catalogue became the
+// source hold `glm-5.2:cloud` for its `glm-5.2`, but only on the name's own side: the other side is another model.
+export function findAvailableModel(
+  name: string,
+  models: readonly CloudModel[],
+): CloudModel | null {
+  const key = normalizeModelName(name);
+  const isLocal = isOnDeviceModelName(name);
+  return (
+    models.find(
+      (m) =>
+        (m.isOnDevice === true) === isLocal &&
+        normalizeModelName(m.name) === key,
+    ) ?? null
+  );
 }
 
 // A cloud model the user chose cannot be resolved while only local models are listed (paused offline query, failed
