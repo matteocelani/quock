@@ -1,0 +1,121 @@
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import React from "react";
+import { LibraryFamilyCard } from "@/components/models/LibraryFamilyCard";
+import {
+  UnavailableModelRow,
+  unavailableRows,
+} from "@/components/models/UnavailableModelRow";
+import type { LibrarySize } from "@/modules/models/lib/localLibrary";
+import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
+
+jest.mock("lucide-react-native/icons/arrow-down", () => (): null => null);
+jest.mock("lucide-react-native/icons/arrow-up-right", () => (): null => null);
+jest.mock("lucide-react-native/icons/check", () => (): null => null);
+jest.mock("lucide-react-native/icons/chevron-right", () => (): null => null);
+jest.mock("lucide-react-native/icons/chevrons-up-down", () => (): null => null);
+jest.mock("lucide-react-native/icons/circle-x", () => (): null => null);
+// The chip's long-press menu brings the sheet's whole overlay stack, which these tests never open.
+jest.mock("@/components/models/ChipMenu", () => ({
+  useAnchorRef: (): { current: null } => ({ current: null }),
+}));
+jest.mock("@/components/models/ProviderLogo", () => ({
+  ProviderLogo: "ProviderLogo",
+}));
+jest.mock("@/lib/theme/ThemeContext", () => ({
+  useThemeColors: (): Record<string, string> =>
+    new Proxy({}, { get: (): string => "#000000" }),
+}));
+jest.mock("@/lib/device/textScale", () => ({
+  useTextScale: (): { isLarge: boolean } => ({ isLarge: false }),
+}));
+jest.mock("@/lib/hooks/useHaptics", () => ({
+  useHaptics: (): Record<string, () => void> => ({
+    light: jest.fn(),
+    medium: jest.fn(),
+  }),
+}));
+
+describe("a model that cannot be downloaded", () => {
+  it("is one row read with its reason, dimmed and not a button", () => {
+    const [item] = unavailableRows([{ family: "llama3.2", reason: "noBuild" }]);
+    if (item === undefined) throw new Error("Expected a row");
+    render(<UnavailableModelRow item={item} />);
+    const row = screen.getByTestId("model-unavailable-llama3.2");
+    expect(row.props).toMatchObject({
+      accessible: true,
+      accessibilityState: { disabled: true },
+      accessibilityLabel: expect.stringMatching(
+        /^llama3\.2, No \w+ version yet$/,
+      ),
+    });
+    expect(row.props.accessibilityRole).toBeUndefined();
+    expect(row.props.onClick).toBeUndefined();
+  });
+});
+
+describe("a family that can be downloaded", () => {
+  const onRequestDownload = jest.fn<void, [LibrarySize]>();
+  const fits: LibrarySize = {
+    model: "qwen3.5:2b-mlx-bf16",
+    label: "2b",
+    bytes: 4e9,
+    isFit: true,
+  };
+  const tooBig: LibrarySize = {
+    model: "qwen3.5:4b-mlx-bf16",
+    label: "4b",
+    bytes: 9e9,
+    isFit: false,
+  };
+  const onResume = jest.fn<void, [string]>();
+  const card = (
+    checkingModel: string | null,
+    downloads: ReadonlyMap<string, OnDeviceDownload> = new Map(),
+  ): React.ReactElement => (
+    <LibraryFamilyCard
+      card={{ family: "qwen3.5", sizes: [fits, tooBig], hidden: [] }}
+      installedNames={new Set()}
+      downloads={downloads}
+      checkingModel={checkingModel}
+      onRequestDownload={onRequestDownload}
+      onResume={onResume}
+    />
+  );
+  beforeEach(() => onRequestDownload.mockClear());
+
+  it("asks for the size that fits; the one too big shows its size and does nothing", () => {
+    render(card(null));
+    fireEvent.press(screen.getByTestId("model-download-2b"));
+    expect(onRequestDownload).toHaveBeenCalledWith(fits);
+    const unfit = screen.getByTestId("model-unfit-4b");
+    fireEvent.press(unfit);
+    expect(onRequestDownload).toHaveBeenCalledTimes(1);
+    expect(unfit.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(unfit.props.accessibilityLabel).toMatch(
+      /^4b, [\d.]+ GB, too big for this/,
+    );
+  });
+
+  it("cannot be tapped twice while its build is being checked", () => {
+    render(card(fits.model));
+    fireEvent.press(screen.getByTestId("model-download-2b"));
+    expect(onRequestDownload).not.toHaveBeenCalled();
+  });
+
+  it("offers no retry for a build the engine refused", () => {
+    const refused: OnDeviceDownload = {
+      completed: 1,
+      total: 2,
+      hasFailed: true,
+      isPaused: false,
+      startedAt: 0,
+      startCompleted: 0,
+      errorMessage: `${fits.model} cannot run on this device: its weights are in a format the app cannot read.`,
+    };
+    render(card(null, new Map([[fits.model, refused]])));
+    const chip = screen.getByTestId("model-download-2b");
+    fireEvent.press(chip);
+    expect(onResume).not.toHaveBeenCalled();
+    expect(chip.props.accessibilityLabel).toBe("2b, can't run on this device");
+  });
+});
