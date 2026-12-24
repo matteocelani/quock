@@ -69,7 +69,8 @@ export async function* sendOnDeviceChatMessage(
   let received = 0;
   let expected: number | null = null;
   let isCutShort = false;
-  let isTooLong = false;
+  let isContextFull = false;
+  let hasWritten = false;
   let failure: unknown = null;
   let wake: (() => void) | null = null;
   const notify = (): void => {
@@ -87,13 +88,15 @@ export async function* sendOnDeviceChatMessage(
   const words = isApple ? createWholeWords() : null;
   const subscription = subscribe(requestId, (event) => {
     received += 1;
+    const isThinking = event.kind === "thinking";
+    const text = isThinking
+      ? event.text
+      : (words?.push(event.text) ?? event.text);
+    if (text !== "") hasWritten = true;
     queue.push(
-      event.kind === "thinking"
-        ? new ChatEvent({ eventName: "thinking", thinking: event.text })
-        : new ChatEvent({
-            eventName: "chat",
-            content: words?.push(event.text) ?? event.text,
-          }),
+      isThinking
+        ? new ChatEvent({ eventName: "thinking", thinking: text })
+        : new ChatEvent({ eventName: "chat", content: text }),
     );
     notify();
   });
@@ -132,7 +135,7 @@ export async function* sendOnDeviceChatMessage(
     (stats) => {
       expected = stats.events;
       isCutShort = stats.stopReason !== "complete";
-      isTooLong = stats.stopReason === "contextFull" && stats.events === 0;
+      isContextFull = stats.stopReason === "contextFull";
       notify();
     },
     (err: unknown) => {
@@ -160,8 +163,9 @@ export async function* sendOnDeviceChatMessage(
         wake = resolve;
       });
     }
-    // Trying again cannot make the message fit, so it is told apart from a reply that was only cut short.
-    if (isTooLong && opts.signal?.aborted !== true)
+    // Trying again cannot make the message fit, so it is told apart from a reply that was only cut short. Judged by
+    // what was written, not by events: one held-back word is an event that wrote nothing.
+    if (isContextFull && !hasWritten && opts.signal?.aborted !== true)
       throw new ContextTooLongError();
     // A reply stopped because the app left the foreground, or memory or the context ran out, keeps what it wrote and
     // ends interrupted, so it can be continued, exactly like one the user stopped.

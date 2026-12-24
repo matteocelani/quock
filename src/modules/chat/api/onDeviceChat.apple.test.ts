@@ -1,3 +1,4 @@
+import { ContextTooLongError } from "@/lib/api/errors";
 import type { GenerateEvent, OnDeviceStats } from "@/lib/onDevice/onDeviceLLM";
 import { sendOnDeviceChatMessage } from "@/modules/chat/api/onDeviceChat";
 
@@ -86,6 +87,13 @@ describe("sendOnDeviceChatMessage with Apple Intelligence", () => {
     const { text, error } = await read();
     expect(text).toBe("Il mare si ");
     expect(error).toEqual(expect.objectContaining({ name: "AbortError" }));
+  });
+
+  it("calls a message too long when there was room for less than a word", async () => {
+    mockGenerate = reply(["Hel"], "contextFull");
+    const { text, error } = await read();
+    expect(text).toBe("");
+    expect(error).toBeInstanceOf(ContextTooLongError);
   });
 
   it("writes every word of a finished reply", async () => {
