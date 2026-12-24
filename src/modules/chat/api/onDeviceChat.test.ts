@@ -4,10 +4,13 @@ import {
   sendOnDeviceChatMessage,
   toOnDeviceTurns,
 } from "@/modules/chat/api/onDeviceChat";
+import type { WireChatMessage } from "@/modules/chat/api/chat";
+import { withContinueInstruction } from "@/modules/chat/lib/sendHelpers";
 
 type Listener = (event: GenerateEvent) => void;
 const listeners: Listener[] = [];
 let mockGenerate: (requestId: string) => Promise<OnDeviceStats>;
+const mockAppleKeptTurns = jest.fn<void, [number]>();
 
 jest.mock("@/lib/onDevice/onDeviceLLM", () => ({
   subscribeOnDeviceGeneration: (
@@ -27,6 +30,23 @@ jest.mock("@/lib/onDevice/onDeviceLLM", () => ({
   generateOnDevice: (requestId: string): Promise<OnDeviceStats> =>
     mockGenerate(requestId),
   cancelOnDeviceGeneration: (): Promise<void> => Promise.resolve(),
+}));
+
+jest.mock("@/lib/onDevice/appleIntelligence", () => ({
+  isAppleIntelligenceModel: (name: string): boolean =>
+    name === "apple-intelligence",
+  subscribeAppleIntelligenceGeneration: (): { remove: () => void } => ({
+    remove: (): void => undefined,
+  }),
+  generateAppleIntelligence: (
+    requestId: string,
+    _messages: unknown,
+    keptTurns: number,
+  ): Promise<OnDeviceStats> => {
+    mockAppleKeptTurns(keptTurns);
+    return mockGenerate(requestId);
+  },
+  cancelAppleIntelligenceGeneration: (): Promise<void> => Promise.resolve(),
 }));
 
 function emit(event: GenerateEvent): void {
@@ -127,6 +147,24 @@ describe("sendOnDeviceChatMessage", () => {
       }),
     );
     expect(result.error).toBeInstanceOf(ContextTooLongError);
+  });
+
+  it("keeps a continued question and its half answer, and only the last message otherwise", async () => {
+    mockGenerate = (): Promise<OnDeviceStats> =>
+      Promise.resolve(stats(0, "contextFull"));
+    const turn: WireChatMessage[] = [
+      { role: "user", content: "Translate this" },
+      { role: "assistant", content: "Half an" },
+    ];
+    for (const messages of [
+      withContinueInstruction(turn),
+      [...turn, { role: "user" as const, content: "Say hi" }],
+    ]) {
+      await collect(
+        sendOnDeviceChatMessage({ messages, model: "apple-intelligence" }),
+      );
+    }
+    expect(mockAppleKeptTurns.mock.calls).toEqual([[3], [1]]);
   });
 
   it("ends a stopped reply as an abort even when the context was full", async () => {

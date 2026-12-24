@@ -4,7 +4,11 @@
 import { ChatEvent } from "@/gotypes";
 import { ContextTooLongError } from "@/lib/api/errors";
 import type { ChatEventUnion, WireChatMessage } from "@/modules/chat/api/chat";
-import { ON_DEVICE_MAX_TOKENS } from "@/modules/chat/constants";
+import {
+  CONTINUATION_TURNS,
+  ON_DEVICE_MAX_TOKENS,
+} from "@/modules/chat/constants";
+import { CONTINUE_INSTRUCTION } from "@/modules/chat/lib/sendHelpers";
 import {
   cancelAppleIntelligenceGeneration,
   generateAppleIntelligence,
@@ -39,6 +43,13 @@ export function toOnDeviceTurns(
     )
     .filter((m) => m.content.length > 0)
     .map((m) => ({ role: m.role, content: m.content }));
+}
+
+// Without its question and half answer, a continuation would invent the rest and write it onto the saved reply.
+function keptTurns(messages: readonly WireChatMessage[]): number {
+  return messages.at(-1)?.content === CONTINUE_INSTRUCTION
+    ? CONTINUATION_TURNS
+    : 1;
 }
 
 function abortError(): Error {
@@ -99,6 +110,7 @@ export async function* sendOnDeviceChatMessage(
     ? generateAppleIntelligence(
         requestId,
         toOnDeviceTurns(opts.messages),
+        keptTurns(opts.messages),
         ON_DEVICE_MAX_TOKENS,
       )
     : generateOnDevice(

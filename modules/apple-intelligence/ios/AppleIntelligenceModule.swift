@@ -57,14 +57,16 @@ public class AppleIntelligenceModule: Module {
     }
 
     AsyncFunction("generate") {
-      [weak self] (requestId: String, messages: [[String: String]], maxTokens: Int) -> [String: Any] in
+      [weak self] (requestId: String, messages: [[String: String]], keptTurns: Int, maxTokens: Int) -> [String: Any] in
       guard let self else { return [:] }
       let counter = AppleEventCounter()
       let started = Date()
       let task = Task<AppleReply, Error> {
         #if canImport(FoundationModels)
           if #available(iOS 26.0, *) {
-            return try await AppleChat.stream(messages: messages, maxTokens: maxTokens) { [weak self] text in
+            return try await AppleChat.stream(
+              messages: messages, keeping: keptTurns, maxTokens: maxTokens
+            ) { [weak self] text in
               counter.increment()
               self?.sendEvent(
                 "onGenerateEvent", ["requestId": requestId, "kind": "content", "text": text])
@@ -101,7 +103,7 @@ enum AppleIntelligenceError: LocalizedError {
 
 struct AppleReply: Sendable {
   let text: String
-  // "complete", or "contextFull" when the window ran out: with no text, the last message alone did not fit.
+  // "complete", or "contextFull" when the window ran out: with no text, the turns that must stay did not fit.
   let stopReason: String
 }
 
@@ -111,7 +113,7 @@ struct AppleReply: Sendable {
     struct Request {
       let instructions: String
       let prompt: String
-      let hasHistory: Bool
+      let droppedTurns: Int
 
       var bytes: Int { instructions.utf8.count + prompt.utf8.count }
     }
@@ -133,15 +135,15 @@ struct AppleReply: Sendable {
       var parts = system
       if !history.isEmpty { parts.append("Conversation so far:\n" + history.joined(separator: "\n")) }
       return Request(
-        instructions: parts.joined(separator: "\n\n"), prompt: prompt, hasHistory: !history.isEmpty)
+        instructions: parts.joined(separator: "\n\n"), prompt: prompt, droppedTurns: dropped)
     }
 
-    // The newest turns that fit the budget. The instructions and the last message always stay, even over it.
-    static func fit(_ messages: [[String: String]], into budget: Int) async -> Request {
+    // The newest turns that fit the budget. The instructions and the turns that must stay do so even over it.
+    static func fit(_ messages: [[String: String]], droppable: Int, into budget: Int) async -> Request {
       let whole = split(messages)
       if await fits(whole, budget) { return whole }
       var tooFew = 0
-      var enough = max(0, messages.filter { $0["role"] != "system" }.count - 1)
+      var enough = droppable
       while enough - tooFew > 1 {
         let middle = (tooFew + enough) / 2
         if await fits(split(messages, droppingOldest: middle), budget) { enough = middle } else { tooFew = middle }
@@ -182,12 +184,14 @@ struct AppleReply: Sendable {
     }
 
     static func stream(
-      messages: [[String: String]], maxTokens: Int, onDelta: @escaping @Sendable (String) -> Void
+      messages: [[String: String]], keeping keptTurns: Int, maxTokens: Int,
+      onDelta: @escaping @Sendable (String) -> Void
     ) async throws -> AppleReply {
+      let droppable = max(0, messages.filter { $0["role"] != "system" }.count - keptTurns)
       let window = contextTokens
       var budget = window - min(maxTokens, window / replyShareOfContext)
       while true {
-        let request = await fit(messages, into: budget)
+        let request = await fit(messages, droppable: droppable, into: budget)
         try Task.checkCancellation()
         // The model takes most of a minute to refuse a pasted book, so one this far over the window is never sent.
         if request.bytes > window * maxBytesPerToken { return AppleReply(text: "", stopReason: "contextFull") }
@@ -211,8 +215,8 @@ struct AppleReply: Sendable {
           }
           return AppleReply(text: sent, stopReason: "complete")
         } catch where isContextFull(error) {
-          // Words already on screen are kept, never written twice; without history there is nothing left to drop.
-          if !sent.isEmpty || !request.hasHistory { return AppleReply(text: sent, stopReason: "contextFull") }
+          // Words already on screen are kept, never written twice; past the droppable turns nothing is left to try.
+          if !sent.isEmpty || request.droppedTurns >= droppable { return AppleReply(text: sent, stopReason: "contextFull") }
           budget = budget * 3 / 4
         }
       }
