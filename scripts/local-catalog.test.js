@@ -306,11 +306,13 @@ it("refuses --only without names, which would read every model", () => {
   expect(() => onlyModels(["node", "script", "--only=a"])).toThrow("--only");
 });
 
-it("skips and counts tensors by the same lists as the engine", () => {
+it("goes by the same lists as the engine", () => {
   const listIn = (file, name) => {
     const source = fs.readFileSync(path.join(ROOT, file), "utf8");
     const list =
-      new RegExp(`${name} = \\[([^\\]]*)\\]`).exec(source)?.[1] ?? "";
+      new RegExp(`${name}(?:: [^=]*)? = (?:new Set\\()?\\[([^\\]]*)\\]`).exec(
+        source,
+      )?.[1] ?? "";
     return [...list.matchAll(/"([^"]+)"/g)].map((m) => m[1]).sort();
   };
   const ENGINE = "modules/on-device-llm/ios";
@@ -320,6 +322,11 @@ it("skips and counts tensors by the same lists as the engine", () => {
     "skippedTensorPrefixes",
   );
   const notLinear = listIn(`${ENGINE}/BodyQuantizer.swift`, "skippedFragments");
+  const families = listIn(`${ENGINE}/ModelFamily.swift`, "families");
+  expect(families).not.toHaveLength(0);
+  expect(listIn("src/lib/onDevice/catalog.ts", "ENGINE_ARCHITECTURES")).toEqual(
+    families,
+  );
   expect(skipped).not.toHaveLength(0);
   expect(notLinear).not.toHaveLength(0);
   expect(listIn(SCRIPT, "SKIPPED_PREFIXES")).toEqual(skipped);
