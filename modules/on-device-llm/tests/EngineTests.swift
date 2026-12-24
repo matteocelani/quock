@@ -1,5 +1,6 @@
 import Foundation
 import MLX
+import MLXLLM
 import MLXLMCommon
 import XCTest
 
@@ -571,6 +572,51 @@ final class AppMemoryTests: XCTestCase {
   }
 }
 
+final class ModelFamilyTests: XCTestCase {
+  // The fields the five shipped builds publish that their constructors read.
+  private let qwen: [String: Any] = [
+    "hidden_size": 1024, "num_hidden_layers": 4, "intermediate_size": 3584, "vocab_size": 248_320, "head_dim": 256,
+    "num_attention_heads": 8, "num_key_value_heads": 2, "linear_num_key_heads": 16, "linear_num_value_heads": 16,
+    "linear_key_head_dim": 128, "linear_value_head_dim": 128, "linear_conv_kernel_dim": 4, "num_experts": NSNull(),
+    "rope_parameters": ["rope_type": "default", "rope_theta": 10_000_000, "partial_rotary_factor": 0.25],
+  ]
+  private let gemma: [String: Any] = [
+    "hidden_size": 1536, "num_hidden_layers": 4, "intermediate_size": 6144, "num_attention_heads": 8, "head_dim": 256,
+    "num_key_value_heads": 1, "num_global_key_value_heads": NSNull(), "num_kv_shared_layers": 2, "rms_norm_eps": 1e-06,
+    "layer_types": ["sliding_attention", "full_attention", "sliding_attention", "full_attention"],
+    "enable_moe_block": false, "vocab_size": 262_144,
+    "rope_parameters": ["full_attention": ["partial_rotary_factor": 0.25, "rope_type": "proportional"]],
+  ]
+
+  private func problem(_ type: String, _ text: [String: Any], _ change: [String: Any] = [:]) -> String? {
+    ModelFamily.problem(in: ["model_type": type, "text_config": text.merging(change) { $1 }])
+  }
+
+  func testTheShippedFamiliesPass() {
+    XCTAssertNil(problem("qwen3_5", qwen))
+    XCTAssertNil(problem("gemma4", gemma))
+    XCTAssertNil(problem("gemma4_unified", gemma, ["num_kv_shared_layers": 0, "hidden_size_per_layer_input": 0]))
+    XCTAssertNil(ModelFamily.problem(in: ["model_type": "gemma4"]), "the constructor's defaults are its own")
+  }
+
+  func testEachGemmaTrapIsNamed() {
+    let faults: [(String, Any)] = [
+      ("rms_norm_eps", 1e-5), ("num_kv_shared_layers", 5), ("num_kv_shared_layers", -1), ("num_hidden_layers", 5),
+      ("sliding_window_pattern", 0), ("sliding_window_pattern", -1), ("enable_moe_block", true), ("hidden_size", Int.max),
+      ("layer_types", ["sliding_attention", "sliding_attention", "sliding_attention", "full_attention"]),
+      ("rope_parameters", ["full_attention": ["partial_rotary_factor": 1e30]]),
+    ]
+    for (field, value) in faults { XCTAssertNotNil(problem("gemma4", gemma, [field: value]), "\(field) \(value)") }
+    XCTAssertNotNil(ModelFamily.problem(in: ["model_type": "gemma4", "vocab_size": -1, "text_config": gemma]))
+  }
+
+  func testTheTextModelIsJudgedByWhatItReads() {
+    // `qwen3_5_text` ignores a nested text_config, so a sound one there must not vouch for the outer values.
+    XCTAssertNotNil(ModelFamily.problem(in: ["model_type": "qwen3_5_text", "num_hidden_layers": -1, "text_config": qwen]))
+    XCTAssertNotNil(ModelFamily.problem(in: ["model_type": "qwen3_5", "text_config": "nested"]))
+  }
+}
+
 final class InstallOptimizerTests: XCTestCase {
   private let layers = [
     OllamaLayer(mediaType: "t", digest: "a", size: 1600, name: "model.language_model.embed_tokens.weight"),
@@ -698,6 +744,28 @@ final class FlashEmbeddingTests: XCTestCase {
     XCTAssertTrue(allClose(rows[0], table[MLXArray([Int32(0), 5, 63, 5])]).item(Bool.self), "bytes must be identical")
   }
 
+  func testBothGemmaTypesReadTheTableFromFlash() async throws {
+    let dir = try temporaryDirectory()
+    let text: [String: Any] = [
+      "hidden_size": 32, "num_hidden_layers": 2, "intermediate_size": 64, "num_attention_heads": 2, "head_dim": 16,
+      "global_head_dim": 16, "num_key_value_heads": 1, "num_kv_shared_layers": 0, "hidden_size_per_layer_input": 16,
+      "vocab_size": 64, "vocab_size_per_layer_input": 64,
+    ]
+    try writeConfig(dir, ["vocab_size": 64, "text_config": text])
+    try save(
+      arrays: ["model.language_model.embed_tokens_per_layer.weight": MLXArray.zeros([64, 32], dtype: .bfloat16)],
+      url: dir.appending(path: "model-1.safetensors"))
+    try FlashEmbeddings.prepare(in: dir)
+    let configData = try Data(contentsOf: dir.appending(path: "config.json"))
+    await FlashEmbeddings.registerIfNeeded()
+    FlashEmbeddings.loadingDirectory = dir
+    defer { FlashEmbeddings.loadingDirectory = nil }
+    for modelType in ["gemma4", "gemma4_unified"] {
+      let model = try await LLMTypeRegistry.shared.createModel(configuration: configData, modelType: modelType)
+      XCTAssertTrue(model.leafModules().flattened().contains { $0.1 is FlashEmbedding }, modelType)
+    }
+  }
+
   func testNonBF16OrAbsentTablesAreLeftAlone() throws {
     let dir = try temporaryDirectory()
     try writeConfig(dir, ["model_type": "qwen3_5"])
@@ -736,5 +804,272 @@ final class PullProgressTests: XCTestCase {
     XCTAssertEqual(reports.values.first, 400)
     XCTAssertEqual(reports.values.last, 1010)
     XCTAssertEqual(reports.values, reports.values.sorted())
+  }
+}
+
+// A registry in memory: `URLSession.shared` asks it instead of the network, and it remembers what was asked.
+private final class FakeRegistry: URLProtocol {
+  enum Mode { case online, offline, failing(Int) }
+  nonisolated(unsafe) static var mode = Mode.online
+  nonisolated(unsafe) static var bodies: [String: Data] = [:]
+  nonisolated(unsafe) private static var rangedRequests = 0
+  private static let lock = NSLock()
+
+  static var tensorsAsked: Int { lock.withLock { rangedRequests } }
+
+  static func reset() {
+    lock.withLock {
+      mode = .online
+      bodies = [:]
+      rangedRequests = 0
+    }
+  }
+
+  static func add(_ data: Data, type: String, name: String?) -> [String: Any] {
+    let digest = OllamaRegistry.sha256(of: data)
+    lock.withLock { bodies["blobs/" + digest] = data }
+    var layer: [String: Any] = ["mediaType": "application/vnd.ollama.image." + type, "digest": digest, "size": data.count]
+    layer["name"] = name
+    return layer
+  }
+
+  override class func canInit(with request: URLRequest) -> Bool { request.url?.host() == OllamaRegistry.host.host() }
+  override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+  override func stopLoading() {}
+
+  override func startLoading() {
+    let path = request.url!.pathComponents.suffix(2).joined(separator: "/")
+    let model = request.url!.pathComponents.dropLast(2).last ?? ""
+    let (mode, body) = Self.lock.withLock { (Self.mode, Self.bodies[path] ?? Self.bodies[model + "/" + path]) }
+    var status = 200
+    var data = body ?? Data()
+    switch mode {
+    case .offline: return client!.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+    case .failing(let code): (status, data) = (code, Data())
+    case .online:
+      if body == nil { status = 404 }
+      if let range = request.value(forHTTPHeaderField: "Range"), let last = range.split(separator: "-").last.flatMap({ Int($0) }) {
+        (status, data) = (206, data.prefix(last + 1))
+      }
+    }
+    if request.value(forHTTPHeaderField: "Range") != nil { Self.lock.withLock { Self.rangedRequests += 1 } }
+    let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
+    client!.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+    client!.urlProtocol(self, didLoad: data)
+    client!.urlProtocolDidFinishLoading(self)
+  }
+}
+
+// Builds of a two-layer qwen3_5_text, published to the registry above with the faults real ones have.
+final class BuildInspectorTests: XCTestCase {
+  private static let config: [String: Any] = [
+    "model_type": "qwen3_5_text", "hidden_size": 256, "intermediate_size": 512, "num_hidden_layers": 2, "vocab_size": 64,
+    "num_attention_heads": 2, "num_key_value_heads": 1, "head_dim": 128, "rms_norm_eps": 1e-6,
+    "layer_types": ["linear_attention", "full_attention"], "full_attention_interval": 2, "tie_word_embeddings": true,
+    "linear_conv_kernel_dim": 4, "linear_key_head_dim": 128, "linear_value_head_dim": 128, "linear_num_key_heads": 2,
+    "linear_num_value_heads": 2, "max_position_embeddings": 1024,
+    "rope_parameters": ["rope_type": "default", "rope_theta": 10000, "partial_rotary_factor": 0.25],
+  ]
+
+  override func setUp() {
+    setenv("QUOCK_LLM_MODELS_DIR", FileManager.default.temporaryDirectory.appending(path: "quock-engine-tests-store").path, 1)
+    FakeRegistry.reset()
+    URLProtocol.registerClass(FakeRegistry.self)
+  }
+
+  override func tearDown() { URLProtocol.unregisterClass(FakeRegistry.self) }
+
+  private func blob(_ tensors: [(String, String, [Int])], metadata: [String: String]? = nil) throws -> Data {
+    let url = try temporaryDirectory().appending(path: "blob")
+    let widths = ["U32": 4, "F32": 4, "BF16": 2, "I16": 2, "U8": 1]
+    try writeSafetensors(
+      url,
+      tensors: tensors.map { ($0.0, $0.1, $0.2, [UInt8](repeating: 0, count: $0.2.reduce(widths[$0.1]!, *))) },
+      metadata: metadata)
+    return try Data(contentsOf: url)
+  }
+
+  // `quantType` packs every linear weight the way Ollama does; `extra` and `dropping` change the list of tensors.
+  private func publish(
+    _ model: String, quantType: String? = nil, hasGlobalScale: Bool = false, template: String? = "{{ messages }}",
+    extra: [String] = [], dropping: String? = nil, fileType: String = "", integers: String? = nil,
+    served: [String: Any] = [:], manifestSize: Int64? = nil
+  ) async throws -> ModelReference {
+    let ref = try ModelReference(model)
+    let configData = try JSONSerialization.data(withJSONObject: Self.config)
+    let servedData = try JSONSerialization.data(withJSONObject: Self.config.merging(served) { $1 })
+    let architecture = try await LLMTypeRegistry.shared.createModel(configuration: configData, modelType: "qwen3_5_text")
+    var layers: [[String: Any]] = [
+      FakeRegistry.add(servedData, type: "json", name: "config.json")
+    ]
+    var tokenizer: [String: Any] = ["tokenizer_class": "Qwen2Tokenizer"]
+    tokenizer["chat_template"] = template
+    layers.append(
+      FakeRegistry.add(try JSONSerialization.data(withJSONObject: tokenizer), type: "json", name: "tokenizer_config.json"))
+    for (name, parameter) in architecture.parameters().flattened() where name != dropping {
+      let shape = parameter.shape
+      let data: Data
+      if let quantType, shape.count == 2, BodyQuantizer.isLinearWeight(name) || name.hasSuffix(HeadQuantizer.embeddingSuffix) {
+        let (bits, group) = quantType == "nvfp4" ? (4, 16) : (8, 32)
+        var parts = [
+          (name, "U32", [shape[0], shape[1] * bits / 32]), (name + ".scale", "U8", [shape[0], shape[1] / group]),
+        ]
+        if hasGlobalScale { parts.append((name + ".global_scale", "F32", [])) }
+        data = try blob(parts, metadata: ["quant_type": quantType])
+      } else {
+        data = try blob([(name, name == integers ? "I16" : "BF16", shape)])
+      }
+      layers.append(FakeRegistry.add(data, type: "tensor", name: name))
+    }
+    for name in extra { layers.append(FakeRegistry.add(try blob([(name, "F32", [4, 4])]), type: "tensor", name: name)) }
+    if let manifestSize { layers[layers.count - 1]["size"] = manifestSize }
+    let blobConfig = FakeRegistry.add(
+      try JSONSerialization.data(withJSONObject: ["file_type": fileType, "capabilities": ["completion", "thinking"]]),
+      type: "config", name: nil)
+    FakeRegistry.bodies["\(ref.name)/manifests/\(ref.tag)"] = try JSONSerialization.data(
+      withJSONObject: ["config": blobConfig, "layers": layers])
+    return ref
+  }
+
+  private func inspect(_ ref: ModelReference) async throws -> BuildInspection {
+    try await BuildInspector.inspect(try await OllamaRegistry.manifest(for: ref), of: ref, trustingSizes: true)
+  }
+
+  private func assertRefused(
+    _ ref: ModelReference, because fragment: String, file: StaticString = #filePath, line: UInt = #line
+  ) async throws {
+    // What an earlier version left half installed.
+    let directory = LocalModelStore.directory(for: ref)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    try Data("x".utf8).write(to: directory.appending(path: "model-00001.safetensors"))
+    InstallOptimizer.State.begin(in: directory, isFullPrecision: true)
+    do {
+      _ = try await LocalModelStore.pull(ref) { _, _ in XCTFail("nothing may be downloaded", file: file, line: line) }
+      XCTFail("installed", file: file, line: line)
+    } catch let error as OllamaRegistryError {
+      guard case .unsupportedBuild(_, let reason) = error else { return XCTFail("\(error)", file: file, line: line) }
+      XCTAssertTrue(reason.contains(fragment), reason, file: file, line: line)
+    }
+    XCTAssertFalse(FileManager.default.fileExists(atPath: directory.path), "leftovers must go", file: file, line: line)
+  }
+
+  func testAFullPrecisionBuildPasses() async throws {
+    let build = try await inspect(try await publish("good:bf16"))
+    XCTAssertTrue(build.isFullPrecision)
+    XCTAssertFalse(build.isHeadQuantized)
+  }
+
+  func testQuantizedTensorsDecideWhateverTheFileTypeSays() async throws {
+    for (index, label) in ["", "bf16"].enumerated() {
+      let ref = try await publish("mislabelled-\(index):latest", quantType: "mxfp8", fileType: label)
+      let build = try await inspect(ref)
+      XCTAssertFalse(build.isFullPrecision)
+      XCTAssertTrue(build.isHeadQuantized)
+    }
+  }
+
+  func testABuildWithoutAChatTemplateIsRefused() async throws {
+    try await assertRefused(try await publish("mute:latest", template: nil), because: "chat template")
+    try await assertRefused(try await publish("blank:latest", template: ""), because: "chat template")
+  }
+
+  func testABuildWithLayersTheArchitectureLacksIsRefused() async throws {
+    try await assertRefused(try await publish("headed:latest", extra: ["kev_head.k.weight"]), because: "kev_head")
+  }
+
+  func testABuildMissingALayerIsRefused() async throws {
+    try await assertRefused(
+      try await publish("short:latest", dropping: "model.layers.1.mlp.up_proj.weight"), because: "layers.1.mlp.up_proj")
+  }
+
+  func testLeftoversOfATagWithNoBuildLeftGo() async throws {
+    let ref = try ModelReference("emptied:latest")
+    FakeRegistry.bodies["emptied/manifests/latest"] = Data(#"{"layers": []}"#.utf8)
+    let directory = LocalModelStore.directory(for: ref)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    do {
+      _ = try await LocalModelStore.pull(ref) { _, _ in }
+      XCTFail("installed")
+    } catch OllamaRegistryError.noMLXBuild {}
+    XCTAssertFalse(FileManager.default.fileExists(atPath: directory.path))
+  }
+
+  // The same size as a full-precision file, so only its header tells: the catalogue may miss it, the pull may not.
+  func testIntegerWeightsAreRefusedBeforeTheDownload() async throws {
+    try await assertRefused(
+      try await publish("integers:latest", integers: "model.layers.0.mlp.up_proj.weight"), because: "format")
+  }
+
+  // Each of these ends the process while the empty model is built or filled, if it gets that far.
+  func testAConfigurationTheConstructorTrapsOnIsRefused() async throws {
+    let faults: [(String, Any)] = [
+      ("num_hidden_layers", -1), ("num_hidden_layers", 1 << 40), ("vocab_size", 0), ("num_attention_heads", 0),
+      ("linear_num_key_heads", 3), ("linear_key_head_dim", 1 << 40), ("num_experts", 4),
+      ("rope_parameters", ["rope_type": "longrope"]), ("rope_parameters", ["partial_rotary_factor": 1e30]),
+    ]
+    for (index, (field, value)) in faults.enumerated() {
+      let ref = try await publish("trap-\(index):latest", served: [field: value])
+      try await assertRefused(ref, because: "configuration")
+    }
+  }
+
+  func testAFamilyWhoseConstructorWasNotReadIsRefused() async throws {
+    for type in ["nemotron_h", "llama", "made_up"] {
+      let ref = try await publish("family-\(type):latest", served: ["model_type": type])
+      try await assertRefused(ref, because: "not supported yet")
+    }
+  }
+
+  func testAWidthThePackedWeightsContradictIsRefused() async throws {
+    try await assertRefused(
+      try await publish("narrow:latest", quantType: "mxfp8", served: ["hidden_size": 250]), because: "layers")
+  }
+
+  func testATensorNameThatBreaksTheLayerListIsRefused() async throws {
+    for (index, name) in ["model.layers.x.mlp.up_proj.weight", "model.layers.99999999999.mlp.up_proj.weight"].enumerated() {
+      try await assertRefused(try await publish("names-\(index):latest", extra: [name]), because: "unknown")
+    }
+  }
+
+  func testAManifestWithAbsurdSizesIsRefused() async throws {
+    for (index, size) in [Int64.max, Int64.min, -1].enumerated() {
+      try await assertRefused(try await publish("sizes-\(index):latest", manifestSize: size), because: "manifest")
+    }
+  }
+
+  // Before the download one file speaks for all of its kind; the others are read once they are on disk.
+  func testEveryDownloadedFileAnswersForItself() async throws {
+    let ref = try await publish("downloaded:latest")
+    let dir = try temporaryDirectory()
+    let manifest = try await OllamaRegistry.manifest(for: ref)
+    let layers = OllamaRegistry.neededLayers(of: manifest)
+    for (index, layer) in layers.enumerated() {
+      let isTensor = layer.mediaType == OllamaRegistry.tensorMediaType
+      try XCTUnwrap(FakeRegistry.bodies["blobs/" + layer.digest])
+        .write(to: dir.appending(path: isTensor ? "model-\(index).safetensors" : layer.name ?? "other"))
+    }
+    try await BuildInspector.check(downloadIn: dir, manifest: manifest, of: ref)
+    let last = try XCTUnwrap(layers.lastIndex { $0.name?.hasSuffix("up_proj.weight") == true })
+    try blob([(try XCTUnwrap(layers[last].name), "I16", [512, 256])]).write(to: dir.appending(path: "model-\(last).safetensors"))
+    do {
+      try await BuildInspector.check(downloadIn: dir, manifest: manifest, of: ref)
+      XCTFail("installed")
+    } catch OllamaRegistryError.unsupportedBuild {}
+    for trustingSizes in [true, false] {
+      do {
+        _ = try await BuildInspector.inspect(manifest, of: ref, trustingSizes: trustingSizes)
+        XCTFail("offered, or fetched, again")
+      } catch OllamaRegistryError.unsupportedBuild {}
+    }
+  }
+
+  func testWeightsWithAGlobalScaleAreRefused() async throws {
+    try await assertRefused(try await publish("scaled:latest", quantType: "nvfp4", hasGlobalScale: true), because: "format")
+  }
+
+  func testAQuantizedBuildCostsOneHeaderPerKindOfTensor() async throws {
+    _ = try await inspect(try await publish("sampled:latest", quantType: "mxfp8"))
+    XCTAssertGreaterThan(FakeRegistry.tensorsAsked, 0)
+    XCTAssertLessThan(FakeRegistry.tensorsAsked, 20)
   }
 }

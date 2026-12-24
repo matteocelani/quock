@@ -74,6 +74,13 @@ struct OllamaManifest: Decodable, Sendable {
 
   var configDigest: String? { config?.digest }
 
+  private static let maxLayers = 100_000
+  // Sizes are summed and scaled before anything is fetched, and Swift traps on overflow.
+  var hasPlausibleSizes: Bool {
+    let layers = (layers ?? []) + (config.map { [$0] } ?? [])
+    return layers.count <= Self.maxLayers && layers.allSatisfy { (0 ... TensorHeader.maxFileBytes).contains($0.size) }
+  }
+
   private enum CodingKeys: String, CodingKey { case mediaType, config, layers, manifests }
 
   struct Child: Decodable, Sendable {
@@ -157,6 +164,9 @@ enum OllamaRegistry {
     let status = (response as? HTTPURLResponse)?.statusCode ?? 0
     guard status == 200 else { throw OllamaRegistryError.http(status, what) }
     var manifest = try JSONDecoder().decode(OllamaManifest.self, from: data)
+    guard manifest.hasPlausibleSizes else {
+      throw OllamaRegistryError.unsupportedBuild(what, reason: "its manifest is not valid")
+    }
     manifest.digest = sha256(of: data)
     return manifest
   }

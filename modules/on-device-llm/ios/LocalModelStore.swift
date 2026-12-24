@@ -80,7 +80,11 @@ enum LocalModelStore {
     progress: @escaping @Sendable (_ completed: Int64, _ total: Int64) -> Void
   ) async throws -> InstalledModel {
     if let installed = installed(ref) { return installed }
-    let manifest = try await OllamaRegistry.manifest(for: ref)
+    let manifest = try await removingRefused(ref) {
+      let manifest = try await OllamaRegistry.manifest(for: ref)
+      _ = try await BuildInspector.inspect(manifest, of: ref, trustingSizes: false)
+      return manifest
+    }
     let layers = OllamaRegistry.neededLayers(of: manifest)
     let capabilities = await capabilities(of: manifest, ref: ref)
     let directory = directory(for: ref)
@@ -155,6 +159,8 @@ enum LocalModelStore {
     let optimizes = ProcessInfo.processInfo.environment["QUOCK_LLM_KEEP_HEAD"] == nil
     var state = optimizes ? InstallOptimizer.State.load(in: directory) : nil
     if state == nil {
+      // Before the download one header spoke for each kind of tensor; now every file answers for itself.
+      try await removingRefused(ref) { try await BuildInspector.check(downloadIn: directory, manifest: manifest, of: ref) }
       // Read before patching: an unquantized build has no quantization to derive.
       let isFullPrecision = try OllamaRegistry.quantization(ofTensorsIn: directory) == nil
       try patchConfiguration(in: directory)
@@ -178,6 +184,19 @@ enum LocalModelStore {
       manifestDigest: manifest.digest, format: mlxFormat, residentBytes: installedBytes - flashBytes)
     try JSONEncoder().encode(model).write(to: directory.appending(path: markerName), options: .atomic)
     return model
+  }
+
+  // A refused build can never finish installing, and nothing in the app lists its gigabytes for removal.
+  private static func removingRefused<T>(_ ref: ModelReference, _ check: () async throws -> T) async throws -> T {
+    do {
+      return try await check()
+    } catch let error as OllamaRegistryError {
+      switch error {
+      case .unsupportedBuild, .noMLXBuild: try? await remove(ref)
+      default: break
+      }
+      throw error
+    }
   }
 
   private static func resumeFile(for layer: OllamaLayer, destination: URL) -> URL {

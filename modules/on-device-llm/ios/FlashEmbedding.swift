@@ -123,24 +123,28 @@ enum FlashEmbeddings {
 
   private static var isRegistered = false
 
-  // Replaces the stock gemma4 creator with one that builds the same model and, when the checkpoint was prepared
+  // Replaces the stock Gemma 4 creators with one that builds the same model and, when the checkpoint was prepared
   // above, swaps the per-layer table for a FlashEmbedding before the weights load.
   static func registerIfNeeded() async {
     guard !isRegistered else { return }
     isRegistered = true
-    await LLMTypeRegistry.shared.registerModelType("gemma4") { data in
-      let configuration = try JSONDecoder().decode(Gemma4Configuration.self, from: data)
-      let model = Gemma4Model(configuration)
-      guard let spec = try JSONDecoder().decode(Envelope.self, from: data).quock_flash_embedding,
-        let directory = loadingDirectory
-      else { return model }
-      let modules = model.leafModules().flattened()
-      guard let path = modules.first(where: { $0.0.hasSuffix("embed_tokens_per_layer") })?.0 else { return model }
-      let flash = try FlashEmbedding(
-        file: directory.appending(path: spec.file), offset: spec.offset, rows: spec.rows, dims: spec.dims)
-      model.update(modules: ModuleChildren.unflattened([(path, flash)]))
-      return model
+    for modelType in ["gemma4", "gemma4_unified"] {
+      await LLMTypeRegistry.shared.registerModelType(modelType) { try makeModel(configData: $0) }
     }
+  }
+
+  private static func makeModel(configData: Data) throws -> any LanguageModel {
+    let configuration = try JSONDecoder().decode(Gemma4Configuration.self, from: configData)
+    let model = Gemma4Model(configuration)
+    guard let spec = try JSONDecoder().decode(Envelope.self, from: configData).quock_flash_embedding,
+      let directory = loadingDirectory
+    else { return model }
+    let modules = model.leafModules().flattened()
+    guard let path = modules.first(where: { $0.0.hasSuffix("embed_tokens_per_layer") })?.0 else { return model }
+    let flash = try FlashEmbedding(
+      file: directory.appending(path: spec.file), offset: spec.offset, rows: spec.rows, dims: spec.dims)
+    model.update(modules: ModuleChildren.unflattened([(path, flash)]))
+    return model
   }
 
   private static func readHeader(_ url: URL) throws -> ([String: Any], Int) {
