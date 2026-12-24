@@ -17,6 +17,12 @@ const LINE_SUMMARIES: Readonly<Record<string, string>> = {
 // the App Store lookup API shows it live, even before its GitHub release exists.
 const RELEASES: readonly Release[] = [
   {
+    version: "0.2.2",
+    date: "2026-12-03",
+    title: "Security and maintenance.",
+    changes: ["Security fixes for app dependencies, with no changes to features or design."],
+  },
+  {
     version: "0.2.1",
     date: "2026-11-06",
     title: "Answers that survive the background.",
