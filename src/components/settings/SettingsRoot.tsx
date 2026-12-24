@@ -32,7 +32,7 @@ import { useTextScale } from "@/lib/device/textScale";
 import { signOutFailedToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
 import { isAnswerNotificationSupported } from "@/lib/notifications/answerNotification";
-import { isOnDeviceSupported } from "@/lib/onDevice/onDeviceLLM";
+import { APPLE_INTELLIGENCE_LABEL } from "@/lib/onDevice/appleIntelligence";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { useTheme, type ThemeMode } from "@/lib/theme/ThemeContext";
@@ -40,6 +40,7 @@ import type { AnchorRect } from "@/lib/types/geometry";
 import { useAuth, useSignOut } from "@/modules/auth/hooks/useAuth";
 import { useStartSignIn } from "@/modules/auth/hooks/useStartSignIn";
 import { useListInstalledOnDeviceModels } from "@/modules/models/hooks/useOnDeviceModels";
+import { useOnDeviceSupport } from "@/modules/models/hooks/useOnDeviceSupport";
 import { useSelectedModel } from "@/modules/models/hooks/useSelectedModel";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
 import { useClearChats } from "@/modules/settings/hooks/useClearChats";
@@ -84,6 +85,7 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
   const openLocalModels = useCallback((): void => openPicker("default", "local"), [openPicker]);
   const selected = useSelectedModel();
   const { data: installedModels } = useListInstalledOnDeviceModels();
+  const { canDownload, hasLocalModels } = useOnDeviceSupport();
   const { isChooserOpen, openChooser, closeChooser, clearMine, clearDevice, totalChatBytes, deviceBytes } =
     useClearChats();
   const themeRowRef = useRef<View>(null);
@@ -127,10 +129,13 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
   const modelLabel = sample?.modelLabel ?? (selected.model ? formatModelName(selected.model.name) : "Not set");
   const onDeviceSummary =
     sample?.onDeviceSummary ??
-    formatOnDeviceSummary(
-      installedModels?.length ?? 0,
-      (installedModels ?? []).reduce((sum, m) => sum + m.bytes, 0),
-    );
+    // Where nothing can be downloaded, "None installed" would read as nothing to use.
+    (canDownload
+      ? formatOnDeviceSummary(
+          installedModels?.length ?? 0,
+          (installedModels ?? []).reduce((sum, m) => sum + m.bytes, 0),
+        )
+      : APPLE_INTELLIGENCE_LABEL);
   const shownChatBytes = sample?.mineBytes ?? totalChatBytes;
   return (
     <SettingsPage
@@ -189,7 +194,7 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
       </Pressable>
       <Section label="Models">
         <Row icon={Sparkles} label="Default model" value={modelLabel} accessory="chevron" onPress={openModelPicker} />
-        {sample !== undefined || isOnDeviceSupported() ? (
+        {sample !== undefined || hasLocalModels ? (
           <Row
             icon={Smartphone}
             label="On-device models"
