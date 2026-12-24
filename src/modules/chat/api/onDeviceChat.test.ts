@@ -1,12 +1,17 @@
 import type { GenerateEvent, OnDeviceStats } from "@/lib/onDevice/onDeviceLLM";
+import { ContextTooLongError } from "@/lib/api/errors";
 import {
   sendOnDeviceChatMessage,
   toOnDeviceTurns,
 } from "@/modules/chat/api/onDeviceChat";
+import type { WireChatMessage } from "@/modules/chat/api/chat";
+import { withContinueInstruction } from "@/modules/chat/lib/sendHelpers";
 
 type Listener = (event: GenerateEvent) => void;
 const listeners: Listener[] = [];
+const mockKeptTurns = jest.fn<void, [number]>();
 let mockGenerate: (requestId: string) => Promise<OnDeviceStats>;
+const mockAppleKeptTurns = jest.fn<void, [number]>();
 
 jest.mock("@/lib/onDevice/onDeviceLLM", () => ({
   subscribeOnDeviceGeneration: (
@@ -23,9 +28,35 @@ jest.mock("@/lib/onDevice/onDeviceLLM", () => ({
       },
     };
   },
-  generateOnDevice: (requestId: string): Promise<OnDeviceStats> =>
-    mockGenerate(requestId),
+  generateOnDevice: (
+    requestId: string,
+    _model: string,
+    _messages: unknown,
+    _think: boolean,
+    _maxTokens: number,
+    keptTurns: number,
+  ): Promise<OnDeviceStats> => {
+    mockKeptTurns(keptTurns);
+    return mockGenerate(requestId);
+  },
   cancelOnDeviceGeneration: (): Promise<void> => Promise.resolve(),
+}));
+
+jest.mock("@/lib/onDevice/appleIntelligence", () => ({
+  isAppleIntelligenceModel: (name: string): boolean =>
+    name === "apple-intelligence",
+  subscribeAppleIntelligenceGeneration: (): { remove: () => void } => ({
+    remove: (): void => undefined,
+  }),
+  generateAppleIntelligence: (
+    requestId: string,
+    _messages: unknown,
+    keptTurns: number,
+  ): Promise<OnDeviceStats> => {
+    mockAppleKeptTurns(keptTurns);
+    return mockGenerate(requestId);
+  },
+  cancelAppleIntelligenceGeneration: (): Promise<void> => Promise.resolve(),
 }));
 
 function emit(event: GenerateEvent): void {
@@ -60,6 +91,21 @@ async function collect(
 }
 
 describe("sendOnDeviceChatMessage", () => {
+  it("holds a continued question and its half answer on a local model", async () => {
+    mockGenerate = (): Promise<OnDeviceStats> =>
+      Promise.resolve(stats(0, "complete"));
+    const turn: WireChatMessage[] = [
+      { role: "user", content: "Translate this" },
+      { role: "assistant", content: "Half an" },
+    ];
+    for (const messages of [withContinueInstruction(turn), turn.slice(0, 1)]) {
+      await collect(
+        sendOnDeviceChatMessage({ messages, model: "qwen3.5:0.8b" }),
+      );
+    }
+    expect(mockKeptTurns.mock.calls).toEqual([[3], [1]]);
+  });
+
   it("waits for tokens that cross the bridge after the reply promise settles", async () => {
     mockGenerate = (requestId): Promise<OnDeviceStats> => {
       emit({ requestId, kind: "thinking", text: "hm" });
@@ -92,6 +138,73 @@ describe("sendOnDeviceChatMessage", () => {
       }),
     );
     expect(result.events).toHaveLength(1);
+    expect(result.error).toEqual(
+      expect.objectContaining({ name: "AbortError" }),
+    );
+  });
+
+  it("keeps what was written when the context fills up mid-reply", async () => {
+    mockGenerate = (requestId): Promise<OnDeviceStats> => {
+      emit({ requestId, kind: "content", text: "A part" });
+      return Promise.resolve(stats(1, "contextFull"));
+    };
+    const result = await collect(
+      sendOnDeviceChatMessage({
+        messages: [{ role: "user", content: "hi" }],
+        model: "qwen3.5:0.8b-mlx",
+      }),
+    );
+    expect(result.events).toEqual([
+      expect.objectContaining({ eventName: "chat", content: "A part" }),
+    ]);
+    expect(result.error).toEqual(
+      expect.objectContaining({ name: "AbortError" }),
+    );
+  });
+
+  it("reports a message that does not fit the context as too long", async () => {
+    mockGenerate = (): Promise<OnDeviceStats> =>
+      Promise.resolve(stats(0, "contextFull"));
+    const result = await collect(
+      sendOnDeviceChatMessage({
+        messages: [{ role: "user", content: "hi" }],
+        model: "qwen3.5:0.8b-mlx",
+      }),
+    );
+    expect(result.error).toBeInstanceOf(ContextTooLongError);
+  });
+
+  it("keeps a continued question and its half answer, and only the last message otherwise", async () => {
+    mockGenerate = (): Promise<OnDeviceStats> =>
+      Promise.resolve(stats(0, "contextFull"));
+    const turn: WireChatMessage[] = [
+      { role: "user", content: "Translate this" },
+      { role: "assistant", content: "Half an" },
+    ];
+    for (const messages of [
+      withContinueInstruction(turn),
+      [...turn, { role: "user" as const, content: "Say hi" }],
+    ]) {
+      await collect(
+        sendOnDeviceChatMessage({ messages, model: "apple-intelligence" }),
+      );
+    }
+    expect(mockAppleKeptTurns.mock.calls).toEqual([[3], [1]]);
+  });
+
+  it("ends a stopped reply as an abort even when the context was full", async () => {
+    const controller = new AbortController();
+    mockGenerate = (): Promise<OnDeviceStats> => {
+      controller.abort();
+      return Promise.resolve(stats(0, "contextFull"));
+    };
+    const result = await collect(
+      sendOnDeviceChatMessage({
+        messages: [{ role: "user", content: "hi" }],
+        model: "qwen3.5:0.8b-mlx",
+        signal: controller.signal,
+      }),
+    );
     expect(result.error).toEqual(
       expect.objectContaining({ name: "AbortError" }),
     );

@@ -39,6 +39,33 @@ describe("pausing and cancelling a download", () => {
   });
 });
 
+describe("generateOnDevice", () => {
+  afterEach(() => {
+    jest.dontMock("expo");
+    jest.resetModules();
+  });
+
+  it("marks the turns to keep inside the messages, in the five arguments every build accepts", async () => {
+    const generate = jest.fn(() => Promise.resolve({}));
+    jest.resetModules();
+    jest.doMock("expo", () => ({
+      requireOptionalNativeModule: (): unknown => ({ generate }),
+    }));
+    const { generateOnDevice } = jest.requireActual<
+      typeof import("@/lib/onDevice/onDeviceLLM")
+    >("@/lib/onDevice/onDeviceLLM");
+    const old = { role: "user" as const, content: "old" };
+    const last = { role: "user" as const, content: "last" };
+    await generateOnDevice("r", "qwen3.5:0.8b", [old, last], false, 10, 1);
+    await generateOnDevice("r", "qwen3.5:0.8b", [last], undefined, 10, 3);
+    const kept = { ...last, kept: "true" };
+    expect(generate.mock.calls).toEqual([
+      ["r", "qwen3.5:0.8b", [old, kept], false, 10],
+      ["r", "qwen3.5:0.8b", [kept], null, 10],
+    ]);
+  });
+});
+
 describe("isOnDeviceModelName on Android", () => {
   afterEach(() => {
     jest.dontMock("react-native");

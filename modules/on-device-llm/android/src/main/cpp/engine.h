@@ -25,11 +25,12 @@ struct Stats {
   int generatedTokens = 0;
   int prefilledTokens = 0;
   int reusedTokens = 0;
+  int droppedTurns = 0;
   double loadSeconds = 0;
   double promptSeconds = 0;
   double generateSeconds = 0;
   double firstTokenSeconds = 0;
-  // "complete", "length", "cancelled", or "contextFull".
+  // "complete", "length", "cancelled", "contextFull", or "failed" when the prompt could not be run at all.
   std::string stopReason = "complete";
 };
 
@@ -47,7 +48,8 @@ class Engine {
   ~Engine();
 
   // Streams text through `onEvent`; returning false from it stops the reply. `think` empty = the model's default.
-  Stats generate(const std::vector<Turn> &turns, int think, int maxTokens,
+  // The oldest turns make way when the chat outgrows the context, never a system one or the last `keptTurns`.
+  Stats generate(const std::vector<Turn> &turns, int think, int keptTurns, int maxTokens,
                  const std::function<bool(EventKind, const std::string &)> &onEvent);
 
   void cancel() { cancelled_.store(true); }
@@ -72,6 +74,10 @@ class Engine {
   std::unique_ptr<Templates> templates_;
   std::vector<int32_t> cached_;
   Snapshot snapshot_;
+  // Where the last long chat was cut: its next message starts at the same turn, so the cached prompt still matches.
+  size_t cutTurns_ = 0;
+  size_t cutTokens_ = 0;
+  size_t cutHead_ = 0;
   std::atomic<bool> cancelled_{false};
   bool supportsThinking_ = false;
   int batchSize_ = 512;
