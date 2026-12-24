@@ -22,6 +22,7 @@ let mockInstalled:
   | { model: string; bytes: number; capabilities: string[] }[]
   | undefined;
 let mockPin: string | null = null;
+let mockIsAuthenticated = true;
 
 jest.mock("@/modules/models/hooks/useCloudModels", () => ({
   useCloudModels: (): object => ({
@@ -34,7 +35,7 @@ jest.mock("@/modules/models/hooks/useOnDeviceModels", () => ({
   useListInstalledOnDeviceModels: (): object => ({ data: mockInstalled }),
 }));
 jest.mock("@/modules/auth/hooks/useAuth", () => ({
-  useAuth: (): object => ({ isAuthenticated: true }),
+  useAuth: (): object => ({ isAuthenticated: mockIsAuthenticated }),
 }));
 const mockDb = {
   chats: { get: async (): Promise<object> => ({ model: mockPin }) },
@@ -70,6 +71,7 @@ describe("useChatModel", () => {
   beforeEach(() => {
     mockCloud = CLOUD;
     mockInstalled = undefined;
+    mockIsAuthenticated = true;
     useLocalModelNamesStore.setState({ names: [] });
     useSettingsStore.setState({ selectedModelName: null });
   });
@@ -138,5 +140,32 @@ describe("useChatModel", () => {
     expect((await chatModel(null)).model).toBeNull();
     useSettingsStore.setState({ selectedModelName: "retired-cloud-model" });
     expect((await chatModel(null)).model?.name).toBe("glm-5.2");
+  });
+
+  // The cloud list stays in the cache after a sign-out, as mockCloud does here.
+  describe("signed out in the same session", () => {
+    beforeEach(() => {
+      mockIsAuthenticated = false;
+    });
+
+    it.each([
+      ["no stored default", null, null],
+      ["a stored cloud default", null, "glm-5.2"],
+      ["a chat pinned to a cloud model", "glm-5.2", null],
+      ["a chat pinned to the cloud twin", "gpt-oss:20b-cloud", null],
+    ])("offers no cloud model with %s", async (_case, pin, stored) => {
+      useSettingsStore.setState({ selectedModelName: stored });
+      const { model, sendModel, removedName } = await chatModel(pin);
+      expect(model).toBeNull();
+      expect(sendModel).toBeNull();
+      expect(removedName).toBeNull();
+    });
+
+    it("gives a new chat the local model, and leaves a cloud chat without one", async () => {
+      installed("qwen3.5:0.8b");
+      useSettingsStore.setState({ selectedModelName: "glm-5.2" });
+      expect((await chatModel(null)).sendModel?.name).toBe("qwen3.5:0.8b");
+      expect((await chatModel("glm-5.2")).sendModel).toBeNull();
+    });
   });
 });

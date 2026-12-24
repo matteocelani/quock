@@ -7,6 +7,7 @@ import {
   toCloudSpelling,
   type CloudModel,
 } from "@/modules/models/api/models";
+import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { useCloudModels } from "@/modules/models/hooks/useCloudModels";
 import {
   isOnDeviceModelName,
@@ -84,12 +85,22 @@ export function isCloudChoiceUnavailable(
   return !isOnDeviceModelName(name) && !models.some((m) => !m.isOnDevice);
 }
 
+// What the cloud offers with no account.
+const NO_CLOUD = { data: undefined, isLoading: false, isError: false };
+
 export function useAvailableModels(): UseAvailableModelsResult {
+  const { isAuthenticated } = useAuth();
   const cloud = useCloudModels();
   const installed = useListInstalledOnDeviceModels();
   const apple = useAppleIntelligence();
   return React.useMemo<UseAvailableModelsResult>(
-    () => mergeAvailableModels(cloud, installed.data, apple),
-    [cloud, installed.data, apple],
+    // Turning a query off keeps its cached list, which after a sign-out would still hand a chat a cloud model.
+    () =>
+      mergeAvailableModels(
+        isAuthenticated ? cloud : NO_CLOUD,
+        installed.data,
+        apple,
+      ),
+    [cloud, installed.data, apple, isAuthenticated],
   );
 }
