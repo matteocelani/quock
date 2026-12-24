@@ -20,6 +20,7 @@ const mockToast = jest.fn<(options: ToastOptions) => void>();
 const mockResolveExcerpt = jest.fn<(messages: unknown, key: string) => string>();
 let mockIsStreaming = false;
 let mockIsWebSearchOn = false;
+let mockSendModel: object | null = { name: "glm-5.3" };
 
 jest.mock("expo-router", () => ({
   useRouter: (): { replace: (href: string) => void } => ({ replace: mockReplace }),
@@ -54,7 +55,10 @@ jest.mock("@/modules/chat/lib/excerptSelection", () => ({
   resolveExcerpt: (messages: unknown, key: string): string => mockResolveExcerpt(messages, key),
 }));
 jest.mock("@/modules/models/hooks/useChatModel", () => ({
-  useChatModel: (): object => ({ model: { name: "glm-5.3" } }),
+  useChatModel: (): object => ({
+    model: { name: "glm-5.3" },
+    sendModel: mockSendModel,
+  }),
 }));
 jest.mock("@/modules/models/hooks/useModelCapabilities", () => ({
   useHasToolsCapability: (): boolean => true,
@@ -135,6 +139,7 @@ describe("useConversationActions", () => {
     jest.spyOn(console, "error").mockImplementation(() => undefined);
     mockIsStreaming = false;
     mockIsWebSearchOn = false;
+    mockSendModel = { name: "glm-5.3" };
     mockSend.mockResolvedValue(undefined);
     mockRetry.mockResolvedValue(undefined);
     mockContinue.mockResolvedValue(undefined);
@@ -275,6 +280,22 @@ describe("useConversationActions", () => {
       expect(mockEditAndResend).toHaveBeenCalledWith(asMessageId(1), "first prompt");
       expect(useBranchResumeStore.getState().pending).toBeNull();
       rerender({ chatId: CHAT, messages: [message(1, "user", "first prompt")] });
+      expect(mockEditAndResend).toHaveBeenCalledTimes(1);
+    });
+
+    it("a resume waits while the branch has no model to send to, and is not used up", () => {
+      mockSendModel = null;
+      useBranchResumeStore.setState({
+        pending: { chatId: CHAT, content: "first prompt" },
+      });
+      const { rerender } = render([message(1, "user", "first prompt")]);
+      expect(mockEditAndResend).not.toHaveBeenCalled();
+      expect(useBranchResumeStore.getState().pending).not.toBeNull();
+      mockSendModel = { name: "qwen3.5:0.8b" };
+      rerender({
+        chatId: CHAT,
+        messages: [message(1, "user", "first prompt")],
+      });
       expect(mockEditAndResend).toHaveBeenCalledTimes(1);
     });
 
