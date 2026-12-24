@@ -138,12 +138,15 @@ export function FloatingHeaderView({
   const headerBlurHeight = capsule.bottom;
   const orbHeight = HEADER.orbHeight;
   const isSelect = modelName === null;
-  // The name never wraps. The pill stays centred while it fits; a longer one takes the leading slot down to the Chats
-  // orb (the trailing control never gives way), and only past that room is it cut.
+  // The name never wraps. The pill stays centred while it fits; a longer one takes the leading slot, up to HEADER.gap
+  // from the Chats orb (the trailing control never gives way), and only past that room is it cut.
   const [rowWidth, setRowWidth] = useState<number>(0);
   const handleRowLayout = useCallback((e: LayoutChangeEvent): void => setRowWidth(e.nativeEvent.layout.width), []);
   const leadingMinWidth = bar.leading === "none" ? 0 : orbHeight;
-  const pillMaxWidth = rowWidth > 0 ? rowWidth - leadingMinWidth - HEADER.actionsWidth : undefined;
+  const pillMaxWidth =
+    rowWidth > 0
+      ? rowWidth - leadingMinWidth - HEADER.actionsWidth - HEADER.gap * 2
+      : undefined;
   const isNewChatOff = isChatPending || isNewChat;
   // The chat starts with its first message, not its first keystroke, and the rule holds beside a tiled sidebar too.
   const isProfileShown = profile !== undefined && isNewChat;
@@ -173,7 +176,7 @@ export function FloatingHeaderView({
         intensity={componentLayout.scrollEdgeBlur.intensity}
         fade={{ color: colors.background, height: insets.top + HEADER.height, solid: insets.top }}
       />
-      <HStack justify="between" onLayout={handleRowLayout}>
+      <HStack justify="between" gap={HEADER.gap} onLayout={handleRowLayout}>
         <View className="shrink items-start" style={{ width: HEADER.actionsWidth, minWidth: leadingMinWidth }}>
           {/* The leading slot stays empty while a tiled sidebar shows the chats beside the page. */}
           {bar.leading === "none" ? null : (
