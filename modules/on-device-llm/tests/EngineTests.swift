@@ -245,6 +245,29 @@ final class HeadQuantizerTests: XCTestCase {
     XCTAssertNil(try HeadQuantizer.quantizeEmbedding(in: dir, bits: 8, groupSize: 128), "a second pass is a no-op")
   }
 
+  // Killed between replacing the file and writing its entry: the loader would then read packed bytes as a plain matrix.
+  func testAHeadWithoutItsEntryGetsItBack() throws {
+    let dir = try temporaryDirectory()
+    let body: [String: Any] = ["quantization": ["group_size": 64, "bits": 6, "mode": "affine"]]
+    try writeConfig(dir, body)
+    let file = dir.appending(path: "model-00001.safetensors")
+    let base = "model.language_model.embed_tokens"
+    try save(arrays: [base + ".weight": MLXRandom.normal([64, 256]).asType(.bfloat16)], url: file)
+    _ = try HeadQuantizer.quantizeEmbedding(in: dir, bits: 8, groupSize: 128)
+    let expected = try readConfig(dir) as NSDictionary
+    let packed = try Data(contentsOf: file)
+
+    try writeConfig(dir, body)
+    _ = try HeadQuantizer.quantizeEmbedding(in: dir, bits: 8, groupSize: 128)
+    XCTAssertEqual(try readConfig(dir) as NSDictionary, expected)
+    XCTAssertEqual(try Data(contentsOf: file), packed)
+
+    // Ollama's own packed head says so in its metadata, and is not this step's to describe.
+    try save(arrays: try loadArrays(url: file), metadata: ["quant_type": "int8"], url: file)
+    try writeConfig(dir, body)
+    XCTAssertNil(try HeadQuantizer.quantizeEmbedding(in: dir, bits: 8, groupSize: 128))
+    XCTAssertEqual(try readConfig(dir) as NSDictionary, body as NSDictionary)
+  }
 
   func testTensorsSharingTheEmbeddingsFileSurviveTheRewrite() throws {
     let dir = try temporaryDirectory()
@@ -614,6 +637,40 @@ final class AppMemoryTests: XCTestCase {
   }
 }
 
+final class PullRegistryTests: XCTestCase {
+  private actor Log {
+    var lines: [String] = []
+    func add(_ line: String) { lines.append(line) }
+  }
+
+  // The first pull ignores its cancellation, as optimizing does; the second is paused while it waits.
+  func testAPullWaitsForTheOneBeforeItAndCanStillBeCancelled() async throws {
+    let (registry, log) = (PullRegistry(), Log())
+    let model = InstalledModel(
+      reference: "m", bytes: 1, installedAt: Date(), capabilities: nil, manifestDigest: nil, format: nil, residentBytes: nil)
+    @Sendable func work(_ name: String) async -> InstalledModel {
+      await log.add(name + " began")
+      await Task.detached { try? await Task.sleep(nanoseconds: 100_000_000) }.value
+      await log.add(name + " ended")
+      return model
+    }
+    let first = await registry.start("m") { await work("first") }
+    while await log.lines.isEmpty { await Task.yield() }
+    await registry.cancel("m")
+    let second = await registry.start("m") { await work("second") }
+    await registry.cancel("m")
+    let third = await registry.start("m") { await work("third") }
+    let fourth = await registry.start("m") { await work("fourth") }
+
+    _ = try await fourth.value
+    _ = try await (first.value, third.value)
+    let result = await second.result
+    XCTAssertThrowsError(try result.get()) { XCTAssertTrue($0 is CancellationError) }
+    let lines = await log.lines
+    XCTAssertEqual(lines, ["first", "third", "fourth"].flatMap { [$0 + " began", $0 + " ended"] })
+  }
+}
+
 final class ModelFamilyTests: XCTestCase {
   // The fields the five shipped builds publish that their constructors read.
   private let qwen: [String: Any] = [
@@ -783,14 +840,86 @@ final class FlashEmbeddingTests: XCTestCase {
     XCTAssertTrue(allClose(rows[0], table[MLXArray([Int32(0), 5, 63, 5])]).item(Bool.self), "bytes must be identical")
   }
 
+  // Killed after the table was moved: before the placeholder, after it, and with an older version's first step undone.
+  func testAMoveCutShortIsFinishedFromTheTableItself() throws {
+    let key = "model.language_model.embed_tokens_per_layer.weight"
+    let whole = try temporaryDirectory()
+    try writeConfig(whole, ["model_type": "gemma4"])
+    try save(arrays: [key: MLXRandom.normal([64, 32]).asType(.bfloat16)], url: whole.appending(path: "model-1.safetensors"))
+    let bytes = try FlashEmbeddings.prepare(in: whole)
+    let expected = try readConfig(whole)[FlashEmbeddings.configKey] as? NSDictionary
+    let rows = try Data(contentsOf: whole.appending(path: FlashEmbeddings.rowsFile))
+    XCTAssertNotNil(expected)
+
+    for (index, kept) in [nil, "model-1.safetensors", FlashEmbeddings.rowsFile].enumerated() {
+      let dir = try temporaryDirectory()
+      try writeConfig(dir, ["model_type": "gemma4"])
+      try rows.write(to: dir.appending(path: FlashEmbeddings.rowsFile))
+      if let kept {
+        try FileManager.default.copyItem(at: whole.appending(path: kept), to: dir.appending(path: "model-1.safetensors"))
+      }
+      XCTAssertEqual(try FlashEmbeddings.prepare(in: dir), bytes, "\(index)")
+      XCTAssertEqual(try readConfig(dir)[FlashEmbeddings.configKey] as? NSDictionary, expected, "\(index)")
+      XCTAssertEqual(try Data(contentsOf: dir.appending(path: FlashEmbeddings.rowsFile)), rows, "\(index)")
+    }
+  }
+
+  private static let gemmaConfig: [String: Any] = [
+    "model_type": "gemma4", "vocab_size": 64,
+    "text_config": [
+      "hidden_size": 128, "num_hidden_layers": 2, "intermediate_size": 128, "num_attention_heads": 2, "head_dim": 64,
+      "global_head_dim": 64, "num_key_value_heads": 1, "num_kv_shared_layers": 0, "hidden_size_per_layer_input": 16,
+      "vocab_size": 64, "vocab_size_per_layer_input": 64, "layer_types": ["sliding_attention", "full_attention"],
+    ] as [String: Any],
+  ]
+
+  // Through the package's own loader, which picks the files itself and insists on every parameter.
+  func testAGemmaKilledWhileItsTableMovedLoadsAndAnswersTheSame() async throws {
+    let source = try temporaryDirectory()
+    try writeConfig(source, Self.gemmaConfig)
+    let stock = Gemma4Model(
+      try JSONDecoder().decode(Gemma4Configuration.self, from: Data(contentsOf: source.appending(path: "config.json"))))
+    var tableFile = ""
+    for (index, (name, parameter)) in stock.parameters().flattened().enumerated() {
+      let file = String(format: "model-%05d.safetensors", index + 1)
+      if name.hasSuffix("embed_tokens_per_layer.weight") { tableFile = file }
+      let values = MLXRandom.normal(parameter.shape, scale: 0.05).asType(.bfloat16)
+      try save(arrays: [name: values], url: source.appending(path: file))
+    }
+    XCTAssertFalse(tableFile.isEmpty)
+
+    func answer(killed: Bool) async throws -> MLXArray {
+      let dir = try temporaryDirectory().appending(path: "model")
+      try FileManager.default.copyItem(at: source, to: dir)
+      var state = InstallOptimizer.State.begin(in: dir, isFullPrecision: true)
+      if killed {
+        try FileManager.default.moveItem(
+          at: dir.appending(path: tableFile), to: dir.appending(path: FlashEmbeddings.rowsFile))
+      }
+      try InstallOptimizer.optimize(directory: dir, isFullPrecision: true, state: &state)
+      let configData = try Data(contentsOf: dir.appending(path: "config.json"))
+      await FlashEmbeddings.registerIfNeeded()
+      FlashEmbeddings.loadingDirectory = dir
+      defer { FlashEmbeddings.loadingDirectory = nil }
+      let model = try await LLMTypeRegistry.shared.createModel(configuration: configData, modelType: "gemma4")
+      try await loadWeights(
+        modelDirectory: dir, model: model,
+        perLayerQuantization: try JSONDecoder().decode(BaseConfiguration.self, from: configData).perLayerQuantization)
+      XCTAssertTrue(model.leafModules().flattened().contains { $0.1 is FlashEmbedding })
+      let logits = model(MLXArray([Int32(3), 41, 7]).reshaped(1, 3), cache: nil).asType(.float32)
+      try checkedEval([logits])
+      return logits
+    }
+    let whole = try await answer(killed: false)
+    let resumed = try await answer(killed: true)
+    XCTAssertEqual(whole.shape, [1, 3, 64])
+    XCTAssertGreaterThan(abs(whole).max().item(Float.self), 0)
+    XCTAssertTrue(arrayEqual(whole, resumed).item(Bool.self))
+  }
+
   func testBothGemmaTypesReadTheTableFromFlash() async throws {
     let dir = try temporaryDirectory()
-    let text: [String: Any] = [
-      "hidden_size": 32, "num_hidden_layers": 2, "intermediate_size": 64, "num_attention_heads": 2, "head_dim": 16,
-      "global_head_dim": 16, "num_key_value_heads": 1, "num_kv_shared_layers": 0, "hidden_size_per_layer_input": 16,
-      "vocab_size": 64, "vocab_size_per_layer_input": 64,
-    ]
-    try writeConfig(dir, ["vocab_size": 64, "text_config": text])
+    try writeConfig(dir, Self.gemmaConfig)
     try save(
       arrays: ["model.language_model.embed_tokens_per_layer.weight": MLXArray.zeros([64, 32], dtype: .bfloat16)],
       url: dir.appending(path: "model-1.safetensors"))
@@ -918,12 +1047,14 @@ final class BuildInspectorTests: XCTestCase {
 
   override func tearDown() { URLProtocol.unregisterClass(FakeRegistry.self) }
 
-  private func blob(_ tensors: [(String, String, [Int])], metadata: [String: String]? = nil) throws -> Data {
+  private func blob(
+    _ tensors: [(String, String, [Int])], metadata: [String: String]? = nil, byte: UInt8 = 0
+  ) throws -> Data {
     let url = try temporaryDirectory().appending(path: "blob")
     let widths = ["U32": 4, "F32": 4, "BF16": 2, "I16": 2, "U8": 1]
     try writeSafetensors(
       url,
-      tensors: tensors.map { ($0.0, $0.1, $0.2, [UInt8](repeating: 0, count: $0.2.reduce(widths[$0.1]!, *))) },
+      tensors: tensors.map { ($0.0, $0.1, $0.2, [UInt8](repeating: byte, count: $0.2.reduce(widths[$0.1]!, *))) },
       metadata: metadata)
     return try Data(contentsOf: url)
   }
@@ -932,7 +1063,7 @@ final class BuildInspectorTests: XCTestCase {
   private func publish(
     _ model: String, quantType: String? = nil, hasGlobalScale: Bool = false, template: String? = "{{ messages }}",
     extra: [String] = [], dropping: String? = nil, fileType: String = "", integers: String? = nil,
-    served: [String: Any] = [:], manifestSize: Int64? = nil
+    filled: String? = nil, served: [String: Any] = [:], manifestSize: Int64? = nil
   ) async throws -> ModelReference {
     let ref = try ModelReference(model)
     let configData = try JSONSerialization.data(withJSONObject: Self.config)
@@ -945,7 +1076,8 @@ final class BuildInspectorTests: XCTestCase {
     tokenizer["chat_template"] = template
     layers.append(
       FakeRegistry.add(try JSONSerialization.data(withJSONObject: tokenizer), type: "json", name: "tokenizer_config.json"))
-    for (name, parameter) in architecture.parameters().flattened() where name != dropping {
+    for (name, parameter) in architecture.parameters().flattened().sorted(by: { $0.0 < $1.0 })
+    where name != dropping {
       let shape = parameter.shape
       let data: Data
       if let quantType, shape.count == 2, BodyQuantizer.isLinearWeight(name) || name.hasSuffix(HeadQuantizer.embeddingSuffix) {
@@ -956,7 +1088,7 @@ final class BuildInspectorTests: XCTestCase {
         if hasGlobalScale { parts.append((name + ".global_scale", "F32", [])) }
         data = try blob(parts, metadata: ["quant_type": quantType])
       } else {
-        data = try blob([(name, name == integers ? "I16" : "BF16", shape)])
+        data = try blob([(name, name == integers ? "I16" : "BF16", shape)], byte: name == filled ? 0x3c : 0)
       }
       layers.append(FakeRegistry.add(data, type: "tensor", name: name))
     }
@@ -1102,6 +1234,155 @@ final class BuildInspectorTests: XCTestCase {
         XCTFail("offered, or fetched, again")
       } catch OllamaRegistryError.unsupportedBuild {}
     }
+  }
+
+  // The files the system's downloads would hand over, so a pull runs whole without a network.
+  private func stage(_ ref: ModelReference, skipping: Int = 0) async throws {
+    try FileManager.default.createDirectory(at: BackgroundDownloads.stagingDirectory, withIntermediateDirectories: true)
+    for layer in OllamaRegistry.neededLayers(of: try await OllamaRegistry.manifest(for: ref)).dropFirst(skipping) {
+      try XCTUnwrap(FakeRegistry.bodies["blobs/" + layer.digest]).write(to: BackgroundDownloads.stagedFile(for: layer.digest))
+    }
+  }
+
+  // By file and by value: MLX writes the tensors of one file in no fixed order, so the bytes differ between runs.
+  private func assertSameInstall(
+    _ ref: ModelReference, _ other: ModelReference, file: StaticString = #filePath, line: UInt = #line
+  ) throws {
+    let (a, b) = (LocalModelStore.directory(for: ref), LocalModelStore.directory(for: other))
+    func names(_ directory: URL) throws -> [String] {
+      try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()
+    }
+    XCTAssertEqual(try names(a), try names(b), file: file, line: line)
+    XCTAssertEqual(try readConfig(a) as NSDictionary, try readConfig(b) as NSDictionary, file: file, line: line)
+    for name in try names(a) where name.hasSuffix(".safetensors") {
+      let (x, y) = (try loadArrays(url: a.appending(path: name)), try loadArrays(url: b.appending(path: name)))
+      XCTAssertEqual(x.keys.sorted(), y.keys.sorted(), name, file: file, line: line)
+      for (key, value) in x {
+        XCTAssertTrue(y[key].map { arrayEqual(value, $0).item(Bool.self) } ?? false, key, file: file, line: line)
+      }
+    }
+  }
+
+  private let changed = "model.layers.1.mlp.up_proj.weight"
+
+  // Killed after optimizing, then the tag moved on: the record of what was done is about the old files.
+  func testATagPublishedAgainDuringAnInstallStartsOver() async throws {
+    let clean = try await publish("clean:latest", filled: changed)
+    try? FileManager.default.removeItem(at: LocalModelStore.directory(for: clean))
+    try await stage(clean)
+    _ = try await LocalModelStore.pull(clean) { _, _ in }
+
+    let old = try await publish("moved:latest")
+    let directory = LocalModelStore.directory(for: old)
+    try? FileManager.default.removeItem(at: directory)
+    let obstacle = directory.appending(path: LocalModelStore.fileHashesName)
+    try FileManager.default.createDirectory(at: obstacle, withIntermediateDirectories: true)
+    try await stage(old)
+    do {
+      _ = try await LocalModelStore.pull(old) { _, _ in }
+      XCTFail("installed")
+    } catch {}
+    XCTAssertNotNil(InstallOptimizer.State.load(in: directory))
+    try FileManager.default.removeItem(at: obstacle)
+
+    let new = try await publish("moved:latest", filled: changed)
+    let files = OllamaRegistry.neededLayers(of: try await OllamaRegistry.manifest(for: new)).map {
+      (BackgroundDownloads.stagedFile(for: $0.digest), FakeRegistry.bodies["blobs/" + $0.digest])
+    }
+    // Handed over as each run begins, since starting over also drops what was on its way.
+    _ = try await LocalModelStore.pull(new) { completed, _ in
+      if completed == 0 { for (file, data) in files { try? data?.write(to: file) } }
+    }
+    try assertSameInstall(new, clean)
+  }
+
+  // Only the missing files are staged, so asking for one already here would fail; a file of an older build goes.
+  func testAnInterruptedDownloadKeepsWhatItHas() async throws {
+    let clean = try await publish("whole:latest")
+    try? FileManager.default.removeItem(at: LocalModelStore.directory(for: clean))
+    try await stage(clean)
+    _ = try await LocalModelStore.pull(clean) { _, _ in }
+
+    let ref = try await publish("partial:latest")
+    let directory = LocalModelStore.directory(for: ref)
+    try? FileManager.default.removeItem(at: directory)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let layers = OllamaRegistry.neededLayers(of: try await OllamaRegistry.manifest(for: ref))
+    let have = 6
+    var tensorIndex = 0
+    for layer in layers.prefix(have) {
+      let isTensor = layer.mediaType == OllamaRegistry.tensorMediaType
+      if isTensor { tensorIndex += 1 }
+      let name = isTensor ? String(format: "model-%05d.safetensors", tensorIndex) : layer.name ?? layer.digest
+      let blob = directory.appending(path: "blob")
+      try XCTUnwrap(FakeRegistry.bodies["blobs/" + layer.digest]).write(to: blob)
+      if isTensor { try OllamaRegistry.rewriteTensorHeader(from: blob, to: directory.appending(path: name)) }
+      else { try FileManager.default.copyItem(at: blob, to: directory.appending(path: name)) }
+      try FileManager.default.removeItem(at: blob)
+      try Data().write(to: directory.appending(path: ".\(name).\(layer.digest.suffix(12))"))
+    }
+    try blob([("model.layers.7.mlp.up_proj.weight", "BF16", [4, 4])])
+      .write(to: directory.appending(path: "model-00999.safetensors"))
+    try await stage(ref, skipping: have)
+    for layer in layers.prefix(have) {
+      try? FileManager.default.removeItem(at: BackgroundDownloads.stagedFile(for: layer.digest))
+    }
+    _ = try await LocalModelStore.pull(ref) { _, _ in }
+    try assertSameInstall(ref, clean)
+  }
+
+  // Pause then Resume at 100%: the paused pull finishes while the new one asks the registry, whether or not it has
+  // cleared its own record yet.
+  func testAnInstallFinishedMeanwhileIsLeftAlone() async throws {
+    for hasRecord in [false, true] {
+      let ref = try await publish("meanwhile:latest")
+      let directory = LocalModelStore.directory(for: ref)
+      try? FileManager.default.removeItem(at: directory)
+      try await stage(ref)
+      _ = try await LocalModelStore.pull(ref) { _, _ in }
+      try Data("rows".utf8).write(to: directory.appending(path: FlashEmbeddings.rowsFile))
+      let names = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+      let marker = directory.appending(path: "quock-installed.json")
+      let aside = try temporaryDirectory().appending(path: "marker")
+      try FileManager.default.moveItem(at: marker, to: aside)
+      if hasRecord { InstallOptimizer.State.begin(in: directory, isFullPrecision: true) }
+      try await stage(ref)
+
+      _ = try await LocalModelStore.pull(ref) { _, _ in try? FileManager.default.copyItem(at: aside, to: marker) }
+      XCTAssertEqual(try Data(contentsOf: marker), try Data(contentsOf: aside), "\(hasRecord)")
+      for name in names {
+        XCTAssertTrue(FileManager.default.fileExists(atPath: directory.appending(path: name).path), "\(hasRecord) \(name)")
+      }
+      XCTAssertEqual(InstallOptimizer.State.load(in: directory) != nil, hasRecord, "nothing was started over")
+    }
+    try FileManager.default.removeItem(at: BackgroundDownloads.stagingDirectory)
+  }
+
+  // Killed while the finished files are hashed: the next pull must carry on from them, not from the registry.
+  func testAnInstallKilledAtTheVeryEndResumesWithoutDownloading() async throws {
+    let ref = try await publish("last-step:latest")
+    let directory = LocalModelStore.directory(for: ref)
+    try? FileManager.default.removeItem(at: directory)
+    try await stage(ref)
+    try FileManager.default.createDirectory(
+      at: directory.appending(path: LocalModelStore.fileHashesName), withIntermediateDirectories: true)
+    func hidden() throws -> [String] {
+      try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0.hasPrefix(".") }.sorted()
+    }
+    do {
+      _ = try await LocalModelStore.pull(ref) { _, _ in }
+      XCTFail("installed")
+    } catch {}
+    let files = OllamaRegistry.neededLayers(of: try await OllamaRegistry.manifest(for: ref)).count
+    XCTAssertEqual(try hidden().count, files)
+    XCTAssertEqual(InstallOptimizer.State.load(in: directory)?.flashDone, true)
+
+    try FileManager.default.removeItem(at: directory.appending(path: LocalModelStore.fileHashesName))
+    _ = try await LocalModelStore.pull(ref) { _, _ in }
+    XCTAssertNotNil(LocalModelStore.installed(ref))
+    XCTAssertNoThrow(try LocalModelStore.verifyFiles(of: ref))
+    XCTAssertEqual(try hidden(), [])
+    XCTAssertNil(InstallOptimizer.State.load(in: directory))
   }
 
   func testWeightsWithAGlobalScaleAreRefused() async throws {

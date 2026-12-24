@@ -68,6 +68,8 @@ enum FlashEmbeddingError: LocalizedError {
 enum FlashEmbeddings {
   static let configKey = "quock_flash_embedding"
   static let rowsFile = "flash-rows.bin"
+  // The loader only reads files whose name starts with "model".
+  private static let placeholderFile = "model-flash-placeholder.safetensors"
   private static let tableSuffix = "embed_tokens_per_layer.weight"
 
   // The model creator only sees config.json and the container path changes across updates, so the config stores a
@@ -78,36 +80,51 @@ enum FlashEmbeddings {
   // the checkpoint, and records where the rows start. Returns the bytes now left on flash.
   @discardableResult
   static func prepare(in directory: URL) throws -> Int64 {
-    // Already prepared (an interrupted install resumes here): the placeholder in the checkpoint must not be mistaken
-    // for the table and moved over the real one.
     let rowsURL = directory.appending(path: rowsFile)
-    if FileManager.default.fileExists(atPath: rowsURL.path) {
-      return Int64((try? rowsURL.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
-    }
+    let configURL = directory.appending(path: "config.json")
     let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
       .filter { $0.pathExtension == "safetensors" && !$0.lastPathComponent.hasPrefix(".") }
-    for file in files {
-      let (header, headerLength) = try readHeader(file)
-      guard let key = header.keys.first(where: { $0.hasSuffix(tableSuffix) }),
-        let entry = header[key] as? [String: Any], entry["dtype"] as? String == "BF16",
-        let shape = entry["shape"] as? [Int], shape.count == 2,
-        let offsets = entry["data_offsets"] as? [Int], offsets.count == 2
-      else { continue }
-      try FileManager.default.moveItem(at: file, to: rowsURL)
-      try save(arrays: [key: MLXArray.zeros([1, shape[1]], dtype: .bfloat16)], url: file)
-
-      let configURL = directory.appending(path: "config.json")
-      guard var config = try JSONSerialization.jsonObject(with: Data(contentsOf: configURL)) as? [String: Any] else {
-        throw OllamaRegistryError.malformedTensor("config.json")
-      }
-      config[configKey] = [
-        "file": rowsFile, "offset": 8 + headerLength + offsets[0], "rows": shape[0], "dims": shape[1],
-      ]
-      try JSONSerialization.data(withJSONObject: config, options: [.prettyPrinted, .sortedKeys])
-        .write(to: configURL, options: .atomic)
-      return Int64((try? rowsURL.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+    // One row is this step's own placeholder, which must not be mistaken for the table and moved over the real one.
+    let found = try files.compactMap { file in try readTable(file).map { (file: file, table: $0) } }
+    let original = found.first { $0.table.rows > 1 }
+    if let original {
+      try? FileManager.default.removeItem(at: rowsURL)
+      try FileManager.default.moveItem(at: original.file, to: rowsURL)
     }
-    return 0
+    // Without an original, a run killed after the move is finished here, from the table it had already put aside.
+    guard FileManager.default.fileExists(atPath: rowsURL.path), let table = try original?.table ?? readTable(rowsURL)
+    else { return 0 }
+    let placeholder = (original ?? found.first)?.file ?? directory.appending(path: placeholderFile)
+    let temporary = directory.appending(path: "." + placeholderFile)
+    try save(
+      arrays: [table.key: MLXArray.zeros([1, table.dims], dtype: .bfloat16, stream: .cpu)], url: temporary, stream: .cpu)
+    try? FileManager.default.removeItem(at: placeholder)
+    try FileManager.default.moveItem(at: temporary, to: placeholder)
+
+    guard var config = try JSONSerialization.jsonObject(with: Data(contentsOf: configURL)) as? [String: Any] else {
+      throw OllamaRegistryError.malformedTensor("config.json")
+    }
+    config[configKey] = ["file": rowsFile, "offset": table.offset, "rows": table.rows, "dims": table.dims]
+    try JSONSerialization.data(withJSONObject: config, options: [.prettyPrinted, .sortedKeys])
+      .write(to: configURL, options: .atomic)
+    return Int64((try? rowsURL.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+  }
+
+  private struct Table {
+    let key: String
+    let rows: Int
+    let dims: Int
+    let offset: Int
+  }
+
+  private static func readTable(_ file: URL) throws -> Table? {
+    let (header, headerLength) = try readHeader(file)
+    guard let key = header.keys.first(where: { $0.hasSuffix(tableSuffix) }),
+      let entry = header[key] as? [String: Any], entry["dtype"] as? String == "BF16",
+      let shape = entry["shape"] as? [Int], shape.count == 2,
+      let offsets = entry["data_offsets"] as? [Int], offsets.count == 2
+    else { return nil }
+    return Table(key: key, rows: shape[0], dims: shape[1], offset: 8 + headerLength + offsets[0])
   }
 
   private struct Spec: Decodable {
