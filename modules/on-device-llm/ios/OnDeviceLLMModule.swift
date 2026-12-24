@@ -57,6 +57,9 @@ public class OnDeviceLLMModule: Module {
       try await OllamaCatalog.fetch(models: models).map(\.dictionary)
     }
 
+    // The most bytes a model may hold in memory here, by the catalogue's own rule: compare its loaded size with this.
+    Function("memoryBudget") { () -> Double in Double(OllamaCatalog.memoryBudget) }
+
     AsyncFunction("pull") { [weak self] (model: String) -> [String: Any] in
       let ref = try ModelReference(model)
       // Leaving the app mid-download keeps the transfer alive for the grace window iOS allows; past it, the next tap

@@ -570,6 +570,48 @@ final class AppMemoryTests: XCTestCase {
     XCTAssertEqual(AppMemory.neededToLoad(bytes: 100), 100 + (1 << 30))
     XCTAssertEqual(AppMemory.neededToLoad(bytes: -5), 1 << 30, "a corrupt negative size must not underflow")
   }
+
+  func testTheLargestLoadIsExactlyWhatLoadingAccepts() {
+    let limit: UInt64 = 3 << 30
+    XCTAssertEqual(AppMemory.neededToLoad(bytes: AppMemory.largestLoad(within: limit)), limit)
+    XCTAssertEqual(AppMemory.largestLoad(within: 5), 0)
+  }
+
+  func testTheBudgetTakesTheTighterOfShareAndFreeMemory() {
+    let gigabyte: UInt64 = 1 << 30
+    let shareOnly = Int64(4 * gigabyte) - Int64(256 << 20)
+    XCTAssertEqual(OllamaCatalog.memoryBudget(physicalMemory: 8 * gigabyte, share: 0.5, freeOnceUnloaded: 100 * gigabyte), shareOnly)
+    XCTAssertEqual(
+      OllamaCatalog.memoryBudget(physicalMemory: 8 * gigabyte, share: 0.5, freeOnceUnloaded: 3 * gigabyte), Int64(2 * gigabyte))
+    XCTAssertEqual(
+      OllamaCatalog.memoryBudget(physicalMemory: 8 * gigabyte, share: 0.5, freeOnceUnloaded: nil), shareOnly,
+      "the simulator has no free memory to read")
+    XCTAssertEqual(OllamaCatalog.memoryBudget(physicalMemory: gigabyte, share: 0.1, freeOnceUnloaded: 5), 0)
+  }
+
+  func testOnlyWhatAnUnloadGivesBackCountsAsFree() {
+    // A 6 GB iPhone: 2.0 GB free, a 1.0 GB model with 0.25 GB of cache, and 0.4 GB of React Native nobody frees.
+    let gigabyte = 1 << 30
+    XCTAssertEqual(
+      AppMemory.freeOnceUnloaded(available: UInt64(2 * gigabyte), modelBytes: gigabyte, cachedBytes: gigabyte / 4),
+      UInt64(3 * gigabyte + gigabyte / 4))
+    XCTAssertEqual(AppMemory.freeOnceUnloaded(available: 5, modelBytes: -1, cachedBytes: 0), 5)
+  }
+
+  func testAModelAlreadyInMemoryDoesNotMoveTheLimit() throws {
+    let slack = UInt64(96 << 20)
+    // The first computation also loads MLX's GPU code, which stays for good.
+    eval(MLXArray.ones([1 << 20], dtype: .uint8) + 1)
+    let limit = try XCTUnwrap(AppMemory.freeOnceUnloaded)
+    let free = AppMemory.available
+    let loaded = MLXArray.ones([512 << 20], dtype: .uint8)
+    eval(loaded)
+    XCTAssertLessThan(AppMemory.available, free - UInt64(384 << 20), "what is free now does move")
+    let after = try XCTUnwrap(AppMemory.freeOnceUnloaded)
+    XCTAssertLessThan(max(after, limit) - min(after, limit), slack)
+    XCTAssertLessThan(after, AppMemory.available + AppMemory.footprint, "the app's own memory is not up for grabs")
+    XCTAssertEqual(loaded.size, 512 << 20)
+  }
 }
 
 final class ModelFamilyTests: XCTestCase {

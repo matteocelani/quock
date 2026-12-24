@@ -28,7 +28,17 @@ enum OllamaCatalog {
   private static let kvAllowanceBytes: Int64 = 256 << 20
   private static let concurrentRequests = 4
 
-  static var memoryBudget: Int64 { Int64(Double(ProcessInfo.processInfo.physicalMemory) * memoryShare) }
+  // The most bytes a model may hold once loaded: this device's share of RAM less the KV cache, and never more than
+  // loading could accept with nothing else resident. A fixed share alone once offered a 2B build that iOS then refused.
+  static var memoryBudget: Int64 {
+    memoryBudget(
+      physicalMemory: ProcessInfo.processInfo.physicalMemory, share: memoryShare, freeOnceUnloaded: AppMemory.freeOnceUnloaded)
+  }
+
+  static func memoryBudget(physicalMemory: UInt64, share: Double, freeOnceUnloaded: UInt64?) -> Int64 {
+    let shared = Int64(Double(physicalMemory) * share) - kvAllowanceBytes
+    return max(0, min(shared, freeOnceUnloaded.map(AppMemory.largestLoad(within:)) ?? shared))
+  }
 
   static func fetch(models: [String]) async throws -> [CatalogEntry] {
     let refs = models.compactMap { try? ModelReference($0) }
@@ -62,12 +72,10 @@ enum OllamaCatalog {
     if let digest = manifest.configDigest {
       blob = try? JSONDecoder().decode(ConfigBlob.self, from: try await OllamaRegistry.blob(digest, of: ref))
     }
-    // Sized as it will be after the install-time optimization, and offered only if it could load right now too: a
-    // fixed share of RAM alone once offered a 2B build that the app's own memory limit then refused.
+    // Sized as it will be after the install-time optimization.
     let loadedBytes = InstallOptimizer.estimatedBytes(
       of: layers, isFullPrecision: InstallOptimizer.isFullPrecision(fileType: blob?.file_type))
-    guard bytes > 0, loadedBytes + kvAllowanceBytes <= memoryBudget,
-      AppMemory.neededToLoad(bytes: loadedBytes) <= AppMemory.available,
+    guard bytes > 0, loadedBytes <= memoryBudget,
       let configLayer = layers.first(where: { $0.name == "config.json" })
     else { return nil }
     let configData = try await OllamaRegistry.blob(configLayer.digest, of: ref)
