@@ -2,7 +2,11 @@ package expo.modules.ondevicellm
 
 import android.content.Context
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.job
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -35,6 +39,42 @@ internal class LocalStats(
   )
 }
 
+// A reply from the moment it is asked for until it ends, so Stop also reaches one that waits its turn or loads its model.
+private class ReplyRequest {
+  @Volatile var model: ModelRef? = null
+  private var waiting: Job? = null
+  private var engine: NativeEngine? = null
+  private var isStopped = false
+
+  // Whoever is still waiting for the engine need not get it just to give it back.
+  @Synchronized fun stop() {
+    isStopped = true
+    engine?.cancel()
+    waiting?.cancel()
+  }
+
+  @Synchronized fun waitIn(job: Job) {
+    waiting = job
+    if (isStopped) job.cancel()
+  }
+
+  // False when it was stopped before its model was ready.
+  @Synchronized fun start(on: NativeEngine): Boolean {
+    waiting = null
+    if (isStopped) return false
+    on.clearCancel()
+    engine = on
+    return true
+  }
+
+  // From here a late Stop must not reach the engine, which may already run the next reply.
+  @Synchronized fun end() {
+    engine = null
+  }
+
+  val wasStopped: Boolean @Synchronized get() = isStopped
+}
+
 internal class InsufficientMemoryException(val needed: Long, val available: Long) :
   Exception("Not enough free memory to run this model (${needed shr 20} MB needed, ${available shr 20} MB free).")
 
@@ -44,7 +84,7 @@ internal class LocalEngine(private val context: Context, private val store: Mode
   private var loaded: Pair<ModelRef, NativeEngine>? = null
   // The model loaded or being loaded, readable without the lock a running reply holds.
   @Volatile private var inUse: ModelRef? = null
-  private val running = ConcurrentHashMap<String, NativeEngine>()
+  private val requests = ConcurrentHashMap<String, ReplyRequest>()
 
   suspend fun prepare(ref: ModelRef): Boolean = lock.withLock {
     if (store.installed(ref) == null) return false
@@ -54,18 +94,17 @@ internal class LocalEngine(private val context: Context, private val store: Mode
 
   suspend fun unload() = lock.withLock { release() }
 
-  // Only when `ref` is the model in use: its reply is stopped first, and another model's is left alone.
+  // Only when `ref` is the model in use: its replies are stopped first, and another model's are left alone.
   suspend fun unload(ref: ModelRef) {
+    requests.values.filter { it.model == ref }.forEach { it.stop() }
     if (inUse != ref) return
-    cancelAll()
     lock.withLock { if (inUse == ref) release() }
   }
 
-  fun cancel(requestId: String) {
-    running[requestId]?.cancel()
-  }
+  // Can arrive before the reply it is for: the two calls reach this class on different threads.
+  fun cancel(requestId: String) = requests.getOrPut(requestId) { ReplyRequest() }.stop()
 
-  fun cancelAll() = running.values.forEach { it.cancel() }
+  fun cancelAll() = requests.values.forEach { it.stop() }
 
   suspend fun generate(
     requestId: String,
@@ -75,10 +114,35 @@ internal class LocalEngine(private val context: Context, private val store: Mode
     maxTokens: Int,
     keptTurns: Int = 1,
     onEvent: (LocalEvent) -> Unit,
-  ): LocalStats = lock.withLock {
+  ): LocalStats {
+    val request = requests.getOrPut(requestId) { ReplyRequest() }
+    request.model = ref
+    return try {
+      coroutineScope {
+        request.waitIn(coroutineContext.job)
+        lock.withLock { reply(request, ref, turns, think, maxTokens, keptTurns, onEvent) }
+      }
+    } catch (error: CancellationException) {
+      if (request.wasStopped) stopped() else throw error
+    } finally {
+      requests.remove(requestId)
+    }
+  }
+
+  private fun stopped() = LocalStats(NativeEngine.Result(0, 0, 0, 0, "cancelled", 0.0, 0.0, 0.0, 0.0), "cancelled", 0)
+
+  private suspend fun reply(
+    request: ReplyRequest,
+    ref: ModelRef,
+    turns: List<LocalTurn>,
+    think: Boolean?,
+    maxTokens: Int,
+    keptTurns: Int,
+    onEvent: (LocalEvent) -> Unit,
+  ): LocalStats =
     withContext(Dispatchers.Default) {
       val engine = engine(ref)
-      running[requestId] = engine
+      if (!request.start(engine)) return@withContext stopped()
       try {
         var lowMemory = false
         val result = engine.generate(
@@ -97,10 +161,9 @@ internal class LocalEngine(private val context: Context, private val store: Mode
         val stopReason = if (lowMemory) "lowMemory" else result.stopReason
         LocalStats(result, stopReason, engine.modelBytes + DeviceMemory.KV_ALLOWANCE_BYTES)
       } finally {
-        running.remove(requestId)
+        request.end()
       }
     }
-  }
 
   private fun engine(ref: ModelRef): NativeEngine {
     loaded?.let { (current, engine) -> if (current == ref) return engine }

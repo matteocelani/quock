@@ -2248,6 +2248,16 @@ final class JobRegistryTests: XCTestCase {
     let stats = try await kept.value
     XCTAssertEqual(stats.stopReason, "complete")
   }
+
+  func testAStopThatArrivesBeforeItsReplyStillCounts() async throws {
+    let registry = JobRegistry()
+    await registry.cancel("1")
+    let tasks = (0 ..< 2).map { _ in Task<LocalStats, Error> { .stopped("complete") } }
+    await registry.add("1", try ModelReference("a:x"), tasks[0])
+    await registry.add("2", try ModelReference("a:x"), tasks[1])
+    XCTAssertTrue(tasks[0].isCancelled)
+    XCTAssertFalse(tasks[1].isCancelled)
+  }
 }
 
 private final class Recorder: @unchecked Sendable {

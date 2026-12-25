@@ -248,7 +248,6 @@ void Engine::restoreTo(const std::vector<int32_t> &prompt, int &reused) {
 
 Stats Engine::generate(const std::vector<Turn> &turns, int think, int keptTurns, int maxTokens,
                        const std::function<bool(EventKind, const std::string &)> &onEvent) {
-  cancelled_.store(false);
   Stats stats;
   stats.loadSeconds = loadSeconds_;
   auto started = Clock::now();
