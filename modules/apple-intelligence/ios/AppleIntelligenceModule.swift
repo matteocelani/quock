@@ -15,6 +15,8 @@ private let replyShareOfContext = 4
 private let estimatedBytesPerToken = 3
 // No real text packs this many bytes in a token, so anything larger is over budget without paying to count it.
 private let maxBytesPerToken = 16
+// A capped reply counted again from its text can come out a few tokens short; the most seen on a real model was 2.
+private let replyCapSlack = 4
 
 // The system language model behind Apple Intelligence (iPhone 15 Pro and later, iOS 26+). The JS side only ever sees
 // four availability words and the same content-event stream the MLX engine emits.
@@ -103,7 +105,8 @@ enum AppleIntelligenceError: LocalizedError {
 
 struct AppleReply: Sendable {
   let text: String
-  // "complete", or "contextFull" when the window ran out: with no text, the turns that must stay did not fit.
+  // "complete", "length" at the reply cap, or "contextFull" when the window ran out: with no text, the turns that must
+  // stay did not fit.
   let stopReason: String
 }
 
@@ -183,6 +186,32 @@ struct AppleReply: Sendable {
       return false
     }
 
+    // What iOS 27 says a reply has used so far, hidden reasoning included; 0 where the system does not say.
+    private static func reportedTokens(_ snapshot: LanguageModelSession.ResponseStream<String>.Snapshot) -> Int {
+      #if compiler(>=6.4)
+        if #available(iOS 27.0, *) { return snapshot.usage.output.totalTokenCount }
+      #endif
+      return 0
+    }
+
+    // A capped reply ends its stream like a finished one, so its tokens are counted. Before iOS 26.4 nothing can tell.
+    private static func isCapped(_ text: String, reported: Int, at maxTokens: Int) async -> Bool {
+      if reported > 0 { return reported >= maxTokens }
+      #if compiler(>=6.3)
+        // A token is at least a byte, so a shorter reply is under the cap without counting it.
+        if #available(iOS 26.4, *), text.utf8.count >= maxTokens - replyCapSlack {
+          let model = SystemLanguageModel.default
+          // The count wraps any text in a few tokens of its own, which an empty prompt gives.
+          if let counted = try? await model.tokenCount(for: Prompt(text)),
+            let wrapper = try? await model.tokenCount(for: Prompt(""))
+          {
+            return counted - wrapper >= maxTokens - replyCapSlack
+          }
+        }
+      #endif
+      return false
+    }
+
     static func stream(
       messages: [[String: String]], keeping keptTurns: Int, maxTokens: Int,
       onDelta: @escaping @Sendable (String) -> Void
@@ -198,6 +227,7 @@ struct AppleReply: Sendable {
         let session = LanguageModelSession(
           model: .default, instructions: request.instructions.isEmpty ? nil : request.instructions)
         var sent = ""
+        var reported = 0
         do {
           // Each snapshot carries the whole reply so far; JS wants only the new words.
           for try await snapshot in session.streamResponse(
@@ -208,8 +238,10 @@ struct AppleReply: Sendable {
             let delta = textAdded(to: sent, in: text)
             if !delta.isEmpty { onDelta(delta) }
             sent = text
+            reported = reportedTokens(snapshot)
           }
-          return AppleReply(text: sent, stopReason: "complete")
+          let isCapped = await Self.isCapped(sent, reported: reported, at: maxTokens)
+          return AppleReply(text: sent, stopReason: isCapped ? "length" : "complete")
         } catch where isContextFull(error) {
           // Words already on screen are kept, never written twice; past the droppable turns nothing is left to try.
           if !sent.isEmpty || request.droppedTurns >= droppable { return AppleReply(text: sent, stopReason: "contextFull") }

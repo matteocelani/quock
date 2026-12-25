@@ -21,9 +21,9 @@ export interface OnDeviceStats {
   loadSeconds: number;
   peakMemoryBytes: number;
   events: number;
-  // "complete", or why the reply was cut short to keep the app alive: it left the foreground (iOS forbids GPU work in
-  // the background), free memory ran low, or the model's context window filled up (Apple Intelligence, Android).
-  stopReason: "complete" | "inactive" | "lowMemory" | "contextFull";
+  // "complete", or why the reply was cut short: the app left the foreground (iOS forbids GPU work there), memory ran
+  // low, the context window filled up (Apple Intelligence, Android), or its length cap was reached (Apple Intelligence).
+  stopReason: "complete" | "inactive" | "lowMemory" | "contextFull" | "length";
 }
 
 export interface OnDeviceTurn {

@@ -89,6 +89,13 @@ describe("sendOnDeviceChatMessage with Apple Intelligence", () => {
     expect(error).toEqual(expect.objectContaining({ name: "AbortError" }));
   });
 
+  it("ends a reply cut at its length cap as an interruption, so Continue appears", async () => {
+    mockGenerate = reply(STORY, "length");
+    const { text, error } = await read();
+    expect(text).toBe("She tried to keep the lights ");
+    expect(error).toEqual(expect.objectContaining({ name: "AbortError" }));
+  });
+
   it("calls a message too long when there was room for less than a word", async () => {
     mockGenerate = reply(["Hel"], "contextFull");
     const { text, error } = await read();
