@@ -546,6 +546,21 @@ final class FileIntegrityTests: XCTestCase {
     XCTAssertThrowsError(try LocalModelStore.verifyFiles(of: ref))
   }
 
+  private func assertCorrupted(_ ref: ModelReference, line: UInt = #line) {
+    XCTAssertThrowsError(try LocalModelStore.verifyFiles(of: ref), line: line) { error in
+      guard case LocalModelStoreError.corrupted = error else { return XCTFail("\(error)", line: line) }
+    }
+  }
+
+  func testAMissingOrUnreadableRecordCountsAsDamage() throws {
+    let (ref, dir) = try installedDirectory()
+    let record = dir.appending(path: LocalModelStore.fileHashesName)
+    try Data("{".utf8).write(to: record)
+    assertCorrupted(ref)
+    try FileManager.default.removeItem(at: record)
+    assertCorrupted(ref)
+  }
+
   func testChunkedDigestIsStableAndCatchesChangesInAnyChunk() throws {
     let dir = FileManager.default.temporaryDirectory.appending(path: "quock-digest-\(UUID().uuidString)")
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

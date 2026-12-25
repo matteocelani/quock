@@ -343,12 +343,12 @@ enum LocalModelStore {
   // Weights sit on disk for months; a file changed or truncated since it was verified must never reach the loader.
   static func verifyFiles(of ref: ModelReference) throws {
     let directory = directory(for: ref)
-    let data = try Data(contentsOf: directory.appending(path: fileHashesName))
-    let expected = try JSONDecoder().decode([String: String].self, from: data)
     let present = try modelFiles(in: directory)
-    guard Set(present.map(\.lastPathComponent)) == Set(expected.keys) else {
-      throw LocalModelStoreError.corrupted(ref.display)
-    }
+    // Without a readable record nothing says the files are whole, and downloading again is the cure for that too.
+    guard let data = try? Data(contentsOf: directory.appending(path: fileHashesName)),
+      let expected = try? JSONDecoder().decode([String: String].self, from: data),
+      Set(present.map(\.lastPathComponent)) == Set(expected.keys)
+    else { throw LocalModelStoreError.corrupted(ref.display) }
     // Installs recorded before FileDigest carry one plain SHA-256 per file.
     let chunked = present.filter { expected[$0.lastPathComponent]?.hasPrefix(FileDigest.prefix) == true }
     for (file, digest) in zip(chunked, try FileDigest.digests(of: chunked))
