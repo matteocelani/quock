@@ -159,14 +159,6 @@ export function chatDeletedToast(onUndo: () => void): ToastOptions {
   return { title: "Chat deleted", tone: "success", action: { label: "Undo", onPress: onUndo } };
 }
 
-// Null when the reply no longer fits the model, which would only refuse it again.
-export function continueFailedToast(onTryAgain: (() => void) | null): ToastOptions {
-  const title = "Couldn't continue this reply.";
-  return onTryAgain === null
-    ? { title, description: "It's too long for this model. Switch to another one to go on.", tone: "error" }
-    : { title, description: "Check your connection, then try again.", tone: "error", action: tryAgainAction(onTryAgain) };
-}
-
 export function copyFailedToast(onTryAgain: () => void): ToastOptions {
   return {
     title: "Couldn't copy the reply.",

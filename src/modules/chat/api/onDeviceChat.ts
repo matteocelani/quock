@@ -2,12 +2,13 @@
 // instead of `/api/chat`, so the pipeline, the message rows and the UI cannot tell which engine answered.
 
 import { ChatEvent } from "@/gotypes";
-import { ContextTooLongError } from "@/lib/api/errors";
+import { ContextTooLongError, OnDeviceModelError } from "@/lib/api/errors";
 import type { ChatEventUnion, WireChatMessage } from "@/modules/chat/api/chat";
 import {
   CONTINUATION_TURNS,
   ON_DEVICE_MAX_TOKENS,
 } from "@/modules/chat/constants";
+import { toOnDeviceError } from "@/modules/chat/lib/onDeviceFailure";
 import { CONTINUE_INSTRUCTION } from "@/modules/chat/lib/sendHelpers";
 import {
   cancelAppleIntelligenceGeneration,
@@ -21,6 +22,7 @@ import {
   subscribeOnDeviceGeneration,
   type OnDeviceTurn,
 } from "@/lib/onDevice/onDeviceLLM";
+import { createWholeWords } from "@/modules/chat/lib/wholeWords";
 
 export interface OnDeviceSendOptions {
   messages: WireChatMessage[];
@@ -68,7 +70,9 @@ export async function* sendOnDeviceChatMessage(
   let received = 0;
   let expected: number | null = null;
   let isCutShort = false;
-  let isTooLong = false;
+  let isContextFull = false;
+  let isLowMemory = false;
+  let hasWritten = false;
   let failure: unknown = null;
   let wake: (() => void) | null = null;
   const notify = (): void => {
@@ -82,12 +86,19 @@ export async function* sendOnDeviceChatMessage(
   const subscribe = isApple
     ? subscribeAppleIntelligenceGeneration
     : subscribeOnDeviceGeneration;
+  // Apple's model never opens with a space, so a reply stopped on a bare word had its next word glued on by Continue.
+  const words = isApple ? createWholeWords() : null;
   const subscription = subscribe(requestId, (event) => {
     received += 1;
+    const isThinking = event.kind === "thinking";
+    const text = isThinking
+      ? event.text
+      : (words?.push(event.text) ?? event.text);
+    if (text !== "") hasWritten = true;
     queue.push(
-      event.kind === "thinking"
-        ? new ChatEvent({ eventName: "thinking", thinking: event.text })
-        : new ChatEvent({ eventName: "chat", content: event.text }),
+      isThinking
+        ? new ChatEvent({ eventName: "thinking", thinking: text })
+        : new ChatEvent({ eventName: "chat", content: text }),
     );
     notify();
   });
@@ -127,7 +138,8 @@ export async function* sendOnDeviceChatMessage(
     (stats) => {
       expected = stats.events;
       isCutShort = stats.stopReason !== "complete";
-      isTooLong = stats.stopReason === "contextFull" && stats.events === 0;
+      isContextFull = stats.stopReason === "contextFull";
+      isLowMemory = stats.stopReason === "lowMemory";
       notify();
     },
     (err: unknown) => {
@@ -146,7 +158,7 @@ export async function* sendOnDeviceChatMessage(
       if (failure !== null) {
         // A cancelled generation can surface as a native error; the user stopped it, so it is an abort, not a fault.
         if (opts.signal?.aborted) throw abortError();
-        throw new Error("The on-device model failed", { cause: failure });
+        throw toOnDeviceError(failure);
       }
       // The promise can settle before its last events cross the bridge; done means every emitted event arrived.
       if (expected !== null && (received >= expected || opts.signal?.aborted))
@@ -155,12 +167,20 @@ export async function* sendOnDeviceChatMessage(
         wake = resolve;
       });
     }
-    // Trying again cannot make the message fit, so it is told apart from a reply that was only cut short.
-    if (isTooLong && opts.signal?.aborted !== true)
+    // Trying again cannot make the message fit, so it is told apart from a reply that was only cut short. Judged by
+    // what was written, not by events: one held-back word is an event that wrote nothing.
+    if (isContextFull && !hasWritten && opts.signal?.aborted !== true)
       throw new ContextTooLongError();
-    // A reply stopped because the app left the foreground, or memory or the context ran out, keeps what it wrote and
-    // ends interrupted, so it can be continued, exactly like one the user stopped.
+    // Memory that ran out before the first word leaves nothing to continue, so the reply says why instead.
+    if (isLowMemory && !hasWritten && opts.signal?.aborted !== true)
+      throw new OnDeviceModelError("lowMemory");
+    // A reply stopped because the app left the foreground, or memory, the context or its length cap ran out, keeps what
+    // it wrote and ends interrupted, so it can be continued, exactly like one the user stopped.
     if (opts.signal?.aborted || isCutShort) throw abortError();
+    // Only a finished reply shows its last word: a stopped one drops it unseen, and the continuation writes it whole.
+    const lastWord = words?.flush() ?? "";
+    if (lastWord !== "")
+      yield new ChatEvent({ eventName: "chat", content: lastWord });
   } finally {
     // The consumer left early without an abort: stop the native run instead of leaving it holding the GPU and memory.
     if (expected === null && failure === null) cancel();

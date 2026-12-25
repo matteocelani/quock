@@ -1,5 +1,8 @@
 // The toasts a send can leave behind, worded once so the hook and the toast catalogue preview say the same thing.
 
+import type { OnDeviceRefusal } from "@/lib/api/errors";
+import { tryAgainAction } from "@/lib/hooks/toastCatalog";
+import type { ToastOptions } from "@/lib/stores/toast.store";
 import type { ToastTone } from "@/lib/types/toast";
 import { PDF_OCR_MAX_PAGES, TOAST_MAX_NAMED_FILES } from "@/modules/chat/constants";
 
@@ -112,4 +115,29 @@ export function topNotice(notices: readonly SendNotice[]): SendNotice | null {
     if (top === null || rank > TONE_RANK[top.tone ?? "info"]) top = notice;
   }
   return top;
+}
+
+const CONTINUE_REFUSED: Record<OnDeviceRefusal, string> = {
+  tooLong: "It's too long for this model. Switch to another one to go on.",
+  declined: "The model declined to go on. Switch to another one.",
+  modelDamaged:
+    "The model's files are damaged. Remove it and download it again.",
+  lowMemory: "Not enough free memory. Close other apps, then try again.",
+};
+
+// `refusal` is why an on-device model said no; only low memory can pass on its own, so the others offer no Try Again.
+export function continueFailedToast(
+  onTryAgain: () => void,
+  refusal: OnDeviceRefusal | null = null,
+): ToastOptions {
+  const hasTryAgain = refusal === null || refusal === "lowMemory";
+  return {
+    title: "Couldn't continue this reply.",
+    description:
+      refusal === null
+        ? "Check your connection, then try again."
+        : CONTINUE_REFUSED[refusal],
+    tone: "error",
+    ...(hasTryAgain ? { action: tryAgainAction(onTryAgain) } : {}),
+  };
 }
