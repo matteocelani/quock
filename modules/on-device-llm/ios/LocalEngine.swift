@@ -109,8 +109,6 @@ actor LocalEngine {
 
   private var container: ModelContainer?
   private var loadedRef: ModelReference?
-  // Models whose files passed their hash check in this process; once is enough until the app restarts.
-  private var verified = Set<ModelReference>()
   // States a next turn can resume from: the prompt up to this turn's reply, and the history including the reply.
   private var snapshots: [PromptSnapshot] = []
   // The idle-time prefill of that history (prefillFollowUp); the next call waits for it instead of racing it.
@@ -170,16 +168,21 @@ actor LocalEngine {
     }
     Memory.cacheLimit = Self.bufferCacheLimit
     let start = Date()
-    if !verified.contains(ref) {
-      try LocalModelStore.verifyFiles(of: ref)
-      verified.insert(ref)
-    }
+    try LocalModelStore.verifyFiles(of: ref)
     await FlashEmbeddings.registerIfNeeded()
     FlashEmbeddings.loadingDirectory = LocalModelStore.directory(for: ref)
     // The text-only factory by name: the generic loader picks whichever factory is linked first, and a multimodal one
     // would claim qwen3.5 (its config carries a vision tower) with a model this engine does not drive.
-    let loaded = try await LLMModelFactory.shared.loadContainer(
-      from: LocalModelStore.directory(for: ref), using: TransformersTokenizerLoader())
+    let loaded: ModelContainer
+    do {
+      loaded = try await LLMModelFactory.shared.loadContainer(
+        from: LocalModelStore.directory(for: ref), using: TransformersTokenizerLoader())
+    } catch {
+      // Files that look unchanged were trusted; when they do not load, damage is told apart from any other failure.
+      LocalModelStore.forgetVerified(ref)
+      try LocalModelStore.verifyFiles(of: ref)
+      throw error
+    }
     container = loaded
     loadedRef = ref
     return (loaded, Date().timeIntervalSince(start))

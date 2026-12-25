@@ -561,6 +561,36 @@ final class FileIntegrityTests: XCTestCase {
     assertCorrupted(ref)
   }
 
+  // Bytes swapped under the same size and date stand for a file that was not read again.
+  func testAVerifiedFileIsReadAgainOnlyOnceItLooksChanged() throws {
+    let (ref, dir) = try installedDirectory()
+    let file = dir.appending(path: "model-00001.safetensors")
+    var date = Date(timeIntervalSince1970: 1_000_000)
+    func overwrite(_ text: String, keepingDate: Bool) throws {
+      if !keepingDate { date.addTimeInterval(1) }
+      try Data(text.utf8).write(to: file)
+      try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: file.path)
+    }
+    try overwrite("weights", keepingDate: true)
+    try LocalModelStore.verifyFiles(of: ref)
+    try overwrite("weightz", keepingDate: true)
+    XCTAssertNoThrow(try LocalModelStore.verifyFiles(of: ref))
+    LocalModelStore.forgetVerified(ref)
+    assertCorrupted(ref)
+    try overwrite("weights", keepingDate: true)
+    try LocalModelStore.verifyFiles(of: ref)
+    try overwrite("weightz", keepingDate: false)
+    assertCorrupted(ref)
+    // A failed check leaves nothing to trust.
+    assertCorrupted(ref)
+    // A changed record of digests is not what the files were checked against.
+    try overwrite("weights", keepingDate: false)
+    try LocalModelStore.verifyFiles(of: ref)
+    try JSONEncoder().encode(["config.json": "0", "model-00001.safetensors": "0"])
+      .write(to: dir.appending(path: LocalModelStore.fileHashesName))
+    assertCorrupted(ref)
+  }
+
   func testChunkedDigestIsStableAndCatchesChangesInAnyChunk() throws {
     let dir = FileManager.default.temporaryDirectory.appending(path: "quock-digest-\(UUID().uuidString)")
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -2438,6 +2468,21 @@ final class LocalEngineTests: XCTestCase {
     ]
     let resumed = try await reply(ref, chat)
     XCTAssertGreaterThanOrEqual(resumed.reusedTokens, first.promptTokens - 1)
+  }
+
+  // Damage the loader trips over, in a file whose size and date still look right.
+  func testAModelThatDoesNotLoadIsCheckedAgain() async throws {
+    let ref = try install("damaged")
+    let config = LocalModelStore.directory(for: ref).appending(path: "config.json")
+    let date = Date(timeIntervalSince1970: 1_000_000)
+    try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: config.path)
+    try LocalModelStore.verifyFiles(of: ref)
+    try Data(repeating: 0, count: try Data(contentsOf: config).count).write(to: config)
+    try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: config.path)
+    do {
+      _ = try await reply(ref)
+      XCTFail("loaded")
+    } catch LocalModelStoreError.corrupted {}
   }
 
   func testAnotherModelWaitsForTheReplyToEnd() async throws {

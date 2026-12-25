@@ -15,8 +15,10 @@ struct InstalledModel: Codable, Sendable {
 
 enum LocalModelStore {
   private static let markerName = "quock-installed.json"
-  // sha256 of every file as written to disk, checked before the weights are first loaded in a session.
+  // sha256 of every file as written to disk, checked before the weights are loaded.
   static let fileHashesName = "quock-files.json"
+  // Size and date of every file when it last matched its digest: hashing Gemma's 6 GB again at each launch takes seconds.
+  static let verifiedName = "quock-verified.json"
   // The digests a pull queued, so removing the model can stop its transfers.
   static let pullRecordName = "quock-pull.json"
   static let mlxFormat = "mlx"
@@ -334,6 +336,25 @@ enum LocalModelStore {
     for marker in markers { try FileManager.default.removeItem(at: marker) }
   }
 
+  private struct VerifiedFile: Codable, Equatable {
+    let bytes: Int
+    let modified: Date
+    let digest: String
+  }
+
+  // Nil for a file whose size or date cannot be read, which then counts as changed.
+  private static func stamp(_ file: URL, digest: String) -> VerifiedFile? {
+    guard let attributes = try? FileManager.default.attributesOfItem(atPath: file.path(percentEncoded: false)),
+      let bytes = attributes[.size] as? Int, let modified = attributes[.modificationDate] as? Date
+    else { return nil }
+    return VerifiedFile(bytes: bytes, modified: modified, digest: digest)
+  }
+
+  // Makes the next load read every file again: damage that leaves size and date alone shows only there.
+  static func forgetVerified(_ ref: ModelReference) {
+    try? FileManager.default.removeItem(at: directory(for: ref).appending(path: verifiedName))
+  }
+
   static func recordFileHashes(in directory: URL) throws {
     let files = try modelFiles(in: directory)
     let hashes = Dictionary(uniqueKeysWithValues: zip(files.map(\.lastPathComponent), try FileDigest.digests(of: files)))
@@ -349,17 +370,31 @@ enum LocalModelStore {
       let expected = try? JSONDecoder().decode([String: String].self, from: data),
       Set(present.map(\.lastPathComponent)) == Set(expected.keys)
     else { throw LocalModelStoreError.corrupted(ref.display) }
+    let record = directory.appending(path: verifiedName)
+    let verified =
+      (try? Data(contentsOf: record)).flatMap { try? JSONDecoder().decode([String: VerifiedFile].self, from: $0) } ?? [:]
+    // Read before hashing, so a file changed meanwhile is hashed again next time.
+    let stamps = Dictionary(uniqueKeysWithValues: present.map { file in
+      (file.lastPathComponent, stamp(file, digest: expected[file.lastPathComponent] ?? ""))
+    })
+    let changed = present.filter { file in
+      let name = file.lastPathComponent
+      return stamps[name].flatMap { $0 }.map { $0 != verified[name] } ?? true
+    }
+    guard !changed.isEmpty else { return }
     // Installs recorded before FileDigest carry one plain SHA-256 per file.
-    let chunked = present.filter { expected[$0.lastPathComponent]?.hasPrefix(FileDigest.prefix) == true }
+    let chunked = changed.filter { expected[$0.lastPathComponent]?.hasPrefix(FileDigest.prefix) == true }
     for (file, digest) in zip(chunked, try FileDigest.digests(of: chunked))
     where digest != expected[file.lastPathComponent] {
       throw LocalModelStoreError.corrupted(ref.display)
     }
-    for file in present where !chunked.contains(file) {
+    for file in changed where !chunked.contains(file) {
       guard try OllamaRegistry.sha256(of: file) == expected[file.lastPathComponent] else {
         throw LocalModelStoreError.corrupted(ref.display)
       }
     }
+    // Best effort: without it the next load only hashes again.
+    try? JSONEncoder().encode(stamps.compactMapValues { $0 }).write(to: record, options: .atomic)
   }
 
   private static func isTransient(_ error: Error) -> Bool {
