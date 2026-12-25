@@ -57,29 +57,32 @@ public class OnDeviceLLMModule: Module {
       try await OllamaCatalog.fetch(models: models).map(\.dictionary)
     }
 
-    AsyncFunction("pull") { [weak self] (model: String) -> [String: Any] in
+    // The most bytes a model may hold in memory here, by the catalogue's own rule: compare its loaded size with this.
+    Function("memoryBudget") { () -> Double in Double(OllamaCatalog.memoryBudget) }
+
+    AsyncFunction("pull") { [weak self, pulls] (model: String) -> [String: Any] in
       let ref = try ModelReference(model)
       // Leaving the app mid-download keeps the transfer alive for the grace window iOS allows; past it, the next tap
       // resumes from the files already verified.
       let grace = await BackgroundGrace.begin(name: "quock.model-pull")
       defer { Task { @MainActor in grace.end() } }
       // A task of its own, so `pausePull` and `cancelPull` can stop it without touching a reply that is running.
-      let task = Task {
+      let task = await pulls.start(ref.display) {
         try await LocalModelStore.pull(ref) { completed, total in
           self?.sendEvent("onPullProgress", ["model": ref.display, "completed": completed, "total": total])
         }
       }
-      await self?.pulls.add(ref.display, task)
-      defer { Task { await self?.pulls.remove(ref.display) } }
       let installed = try await task.value
       return ["model": installed.reference, "bytes": installed.bytes]
     }
 
-    // Pausing keeps every file already verified; the next `pull` carries on from them (file granularity).
+    // Pausing keeps every file and what the unfinished ones had; the next `pull` carries on from there.
     Function("supportsPause") { () -> Bool in true }
 
     AsyncFunction("pausePull") { [weak self] (model: String) in
-      await self?.pulls.cancel(try ModelReference(model).display)
+      let ref = try ModelReference(model)
+      await self?.pulls.cancel(ref.display)
+      await LocalModelStore.pause(ref)
     }
 
     // Cancelling also deletes what was downloaded: the transfers in the system daemon are stopped and the directory goes.
@@ -148,14 +151,6 @@ private actor JobRegistry {
     tasks.values.forEach { $0.cancel() }
     tasks.removeAll()
   }
-}
-
-private actor PullRegistry {
-  private var tasks: [String: Task<InstalledModel, Error>] = [:]
-
-  func add(_ model: String, _ task: Task<InstalledModel, Error>) { tasks[model] = task }
-  func remove(_ model: String) { tasks[model] = nil }
-  func cancel(_ model: String) { tasks.removeValue(forKey: model)?.cancel() }
 }
 
 private final class EventCounter: @unchecked Sendable {

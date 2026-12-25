@@ -1,5 +1,4 @@
 import Foundation
-import MLXLLM
 #if os(iOS)
   import UIKit
 #endif
@@ -28,54 +27,75 @@ enum OllamaCatalog {
   private static let kvAllowanceBytes: Int64 = 256 << 20
   private static let concurrentRequests = 4
 
-  static var memoryBudget: Int64 { Int64(Double(ProcessInfo.processInfo.physicalMemory) * memoryShare) }
+  // The most bytes a model may hold once loaded: this device's share of RAM less the KV cache, and never more than
+  // loading could accept with nothing else resident. A fixed share alone once offered a 2B build that iOS then refused.
+  static var memoryBudget: Int64 {
+    memoryBudget(
+      physicalMemory: ProcessInfo.processInfo.physicalMemory, share: memoryShare, freeOnceUnloaded: AppMemory.freeOnceUnloaded)
+  }
+
+  static func memoryBudget(physicalMemory: UInt64, share: Double, freeOnceUnloaded: UInt64?) -> Int64 {
+    let shared = Int64(Double(physicalMemory) * share) - kvAllowanceBytes
+    return max(0, min(shared, freeOnceUnloaded.map(AppMemory.largestLoad(within:)) ?? shared))
+  }
 
   static func fetch(models: [String]) async throws -> [CatalogEntry] {
+    try await fetch(models: models, entry: entry(for:))
+  }
+
+  // Leaves out what is gone or cannot run here. A lookup that got no answer is an error once it leaves the list empty:
+  // offline would otherwise read as "no models"; with other answers in hand those are still worth showing.
+  static func fetch(
+    models: [String], entry: @escaping @Sendable (ModelReference) async throws -> CatalogEntry?
+  ) async throws -> [CatalogEntry] {
     let refs = models.compactMap { try? ModelReference($0) }
     var entries: [CatalogEntry] = []
-    try await withThrowingTaskGroup(of: CatalogEntry?.self) { group in
+    var failure: Error?
+    await withTaskGroup(of: Result<CatalogEntry?, Error>.self) { group in
       var iterator = refs.makeIterator()
       func enqueue() {
         guard let ref = iterator.next() else { return }
-        group.addTask { try? await entry(for: ref) }
+        group.addTask {
+          do {
+            return .success(try await entry(ref))
+          } catch let error as OllamaRegistryError where error.isDefinitive {
+            return .success(nil)
+          } catch {
+            return .failure(error)
+          }
+        }
       }
       for _ in 0 ..< concurrentRequests { enqueue() }
-      while let result = try await group.next() {
-        if let result { entries.append(result) }
+      while let result = await group.next() {
+        switch result {
+        case .success(let found): if let found { entries.append(found) }
+        case .failure(let error): failure = failure ?? error
+        }
         enqueue()
       }
     }
+    if entries.isEmpty, let failure { throw failure }
     return entries.sorted { $0.bytes < $1.bytes }
   }
 
-  private struct ConfigBlob: Decodable {
-    let capabilities: [String]?
-    let file_type: String?
-  }
-  private struct ModelConfig: Decodable { let model_type: String? }
+  private struct ConfigBlob: Decodable { let capabilities: [String]? }
 
   private static func entry(for ref: ModelReference) async throws -> CatalogEntry? {
     let manifest = try await OllamaRegistry.manifest(for: ref)
     let layers = OllamaRegistry.neededLayers(of: manifest)
     let bytes = layers.reduce(Int64(0)) { $0 + $1.size }
-    var blob: ConfigBlob?
-    if let digest = manifest.configDigest {
-      blob = try? JSONDecoder().decode(ConfigBlob.self, from: try await OllamaRegistry.blob(digest, of: ref))
-    }
-    // Sized as it will be after the install-time optimization, and offered only if it could load right now too: a
-    // fixed share of RAM alone once offered a 2B build that the app's own memory limit then refused.
+    // A build is smallest when all of it is still to be quantized: past the budget even then, no need to look inside.
+    guard bytes > 0, InstallOptimizer.estimatedBytes(of: layers, isFullPrecision: true) <= memoryBudget else { return nil }
+    let build = try await BuildInspector.inspect(manifest, of: ref, trustingSizes: true)
+    // Sized as it will be after the install-time optimization, which depends on what the tensors are.
     let loadedBytes = InstallOptimizer.estimatedBytes(
-      of: layers, isFullPrecision: InstallOptimizer.isFullPrecision(fileType: blob?.file_type))
-    guard bytes > 0, loadedBytes + kvAllowanceBytes <= memoryBudget,
-      AppMemory.neededToLoad(bytes: loadedBytes) <= AppMemory.available,
-      let configLayer = layers.first(where: { $0.name == "config.json" })
-    else { return nil }
-    let configData = try await OllamaRegistry.blob(configLayer.digest, of: ref)
-    guard let modelType = try JSONDecoder().decode(ModelConfig.self, from: configData).model_type,
-      await LLMTypeRegistry.shared.contains(modelType, configuration: configData)
-    else { return nil }
+      of: layers, isFullPrecision: build.isFullPrecision, isHeadQuantized: build.isHeadQuantized)
+    guard loadedBytes <= memoryBudget else { return nil }
     var capabilities = ["completion"]
-    if blob?.capabilities?.contains("thinking") == true { capabilities.append("thinking") }
+    if let digest = manifest.configDigest {
+      let blob = try? JSONDecoder().decode(ConfigBlob.self, from: try await OllamaRegistry.blob(digest, of: ref))
+      if blob?.capabilities?.contains("thinking") == true { capabilities.append("thinking") }
+    }
     return CatalogEntry(model: ref.display, bytes: bytes, capabilities: capabilities)
   }
 }
