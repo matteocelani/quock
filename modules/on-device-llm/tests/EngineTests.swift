@@ -10,6 +10,10 @@ import XCTest
 // Unit tests for the on-device engine. They run on the macOS host (`xcodebuild test`), build every input themselves
 // (synthetic safetensors, configs, model directories) and need no network.
 
+// One a process: two checkouts tested at once would otherwise empty each other's store in the middle of a download.
+private let processStore = FileManager.default.temporaryDirectory
+  .appending(path: "quock-engine-tests-store-\(ProcessInfo.processInfo.processIdentifier)")
+
 private func temporaryDirectory() throws -> URL {
   let url = FileManager.default.temporaryDirectory.appending(path: "quock-engine-tests-\(UUID().uuidString)")
   try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
@@ -509,7 +513,7 @@ final class InstallResumeTests: XCTestCase {
 
 final class FileIntegrityTests: XCTestCase {
   override func setUp() {
-    setenv("QUOCK_LLM_MODELS_DIR", FileManager.default.temporaryDirectory.appending(path: "quock-engine-tests-store").path, 1)
+    setenv("QUOCK_LLM_MODELS_DIR", processStore.path, 1)
   }
 
   private func installedDirectory() throws -> (ModelReference, URL) {
@@ -1426,7 +1430,7 @@ final class BuildInspectorTests: XCTestCase {
   ]
 
   override func setUp() {
-    setenv("QUOCK_LLM_MODELS_DIR", FileManager.default.temporaryDirectory.appending(path: "quock-engine-tests-store").path, 1)
+    setenv("QUOCK_LLM_MODELS_DIR", processStore.path, 1)
     FakeRegistry.reset()
     URLProtocol.registerClass(FakeRegistry.self)
   }
@@ -2248,7 +2252,7 @@ final class LocalEngineTests: XCTestCase {
   private let engine = LocalEngine()
 
   override func setUp() {
-    setenv("QUOCK_LLM_MODELS_DIR", FileManager.default.temporaryDirectory.appending(path: "quock-engine-tests-store").path, 1)
+    setenv("QUOCK_LLM_MODELS_DIR", processStore.path, 1)
     ForegroundGate.shared.set(.active)
   }
 
