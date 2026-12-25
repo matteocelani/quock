@@ -17,16 +17,36 @@ export const MEMORY_EDIT_RULE =
 export const MEMORY_READ_ONLY_RULE =
   "You can read the notes but not change them. Only when the user asks you to remember or forget something, say that you can't change what Quock remembers right now. Answer everything else normally.";
 
-// Escaping "<" keeps a stored fact from closing the tag early; JSON already escapes quotes and newlines.
-function serializeNotes(facts: readonly DbMemoryFact[]): string {
-  const notes = [...facts]
+interface PromptNote {
+  id: number;
+  date: string;
+  fact: string;
+}
+
+function toNotes(facts: readonly DbMemoryFact[]): PromptNote[] {
+  return [...facts]
     .sort((a, b) => a.createdAt - b.createdAt || a.id - b.id)
     .map((f) => ({
       id: f.id,
       date: new Date(f.createdAt).toISOString().slice(0, ISO_DATE_LENGTH),
       fact: f.content,
     }));
+}
+
+// Escaping "<" keeps a stored fact from closing the tag early; JSON already escapes quotes and newlines.
+function serializeNotes(notes: readonly PromptNote[]): string {
   return JSON.stringify(notes).replace(/</g, "\\u003c");
+}
+
+// For a model that needs no ids: small ones drift into talking about JSON instead of answering. One line per note, so a
+// fact with a line break cannot pose as another note, and "<" is escaped only where it could open or close a tag.
+function listNotes(notes: readonly PromptNote[]): string {
+  return notes
+    .map(
+      (n) =>
+        `- ${n.fact.replace(/\s+/g, " ").trim().replace(/<(?=[/a-z])/gi, "&lt;")} (saved ${n.date})`,
+    )
+    .join("\n");
 }
 
 export function buildMemoryMessage(
@@ -34,11 +54,12 @@ export function buildMemoryMessage(
   canEdit: boolean,
 ): WireChatMessage | null {
   if (facts.length === 0) return null;
+  const notes = toNotes(facts);
   const content = [
     MEMORY_FRAMING,
     canEdit ? MEMORY_EDIT_RULE : MEMORY_READ_ONLY_RULE,
     "<user_notes>",
-    serializeNotes(facts),
+    canEdit ? serializeNotes(notes) : listNotes(notes),
     "</user_notes>",
   ].join("\n");
   return { role: "system", content };
