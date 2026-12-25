@@ -13,8 +13,9 @@ export interface OnDeviceDownload {
   errorMessage?: string;
   // Free storage when it stopped for want of it: the space has to grow past this before a retry can work.
   freeBytesAtFailure?: number;
-  // When this run began and how much it already had, which is what the time left is worked out from.
-  startedAt: number;
+  // When this run's first bytes were counted (null before) and how much it already had: the time left is worked out
+  // from these, and what an earlier run or the system fetched meanwhile must not pass for this one's speed.
+  startedAt: number | null;
   startCompleted: number;
 }
 
@@ -50,7 +51,7 @@ export const useOnDeviceDownloadsStore = create<OnDeviceDownloadsState>(
           total: previous?.total ?? 0,
           hasFailed: false,
           isPaused: false,
-          startedAt: Date.now(),
+          startedAt: null,
           startCompleted: completed,
         });
       });
@@ -60,13 +61,17 @@ export const useOnDeviceDownloadsStore = create<OnDeviceDownloadsState>(
         const previous = state.downloads.get(model);
         // A cancelled or paused pull can still report one last event; it must not bring the row back to life.
         if (previous?.isPaused === true) return state;
+        const startedAt = previous?.startedAt ?? null;
+        const isFirstCount = startedAt === null && completed > 0;
         return withEntry(state, model, {
           completed,
           total,
           hasFailed: false,
           isPaused: false,
-          startedAt: previous?.startedAt ?? Date.now(),
-          startCompleted: previous?.startCompleted ?? completed,
+          startedAt: isFirstCount ? Date.now() : startedAt,
+          startCompleted: isFirstCount
+            ? Math.max(completed, previous?.startCompleted ?? 0)
+            : (previous?.startCompleted ?? completed),
         });
       });
     },
@@ -78,7 +83,7 @@ export const useOnDeviceDownloadsStore = create<OnDeviceDownloadsState>(
           total: previous?.total ?? 0,
           hasFailed: true,
           isPaused: false,
-          startedAt: previous?.startedAt ?? Date.now(),
+          startedAt: previous?.startedAt ?? null,
           startCompleted: previous?.startCompleted ?? 0,
           ...(errorMessage === undefined ? {} : { errorMessage }),
           ...(freeBytes === undefined ? {} : { freeBytesAtFailure: freeBytes }),

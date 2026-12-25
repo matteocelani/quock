@@ -2,22 +2,61 @@
 // seconds for the model to load and its GPU kernels to be built. Does nothing for cloud models or one not downloaded.
 
 import { useEffect } from "react";
-import { prepareOnDeviceModel } from "@/lib/onDevice/onDeviceLLM";
+import { AppState } from "react-native";
+import {
+  isAppleIntelligenceModel,
+  prewarmAppleIntelligence,
+} from "@/lib/onDevice/appleIntelligence";
+import {
+  isOnDeviceModelName,
+  prepareOnDeviceModel,
+  subscribeOnDeviceIdle,
+} from "@/lib/onDevice/onDeviceLLM";
 import { useOnDevicePreparingStore } from "@/modules/models/stores/onDevicePreparing.store";
 
 export function usePrepareOnDeviceModel(modelName: string | undefined): void {
   useEffect(() => {
-    if (!modelName) return;
-    const setPreparing = useOnDevicePreparingStore.getState().setModel;
-    setPreparing(modelName);
-    prepareOnDeviceModel(modelName)
-      .catch((err: unknown) => {
+    if (!modelName || !isOnDeviceModelName(modelName)) return;
+    let isDone = false;
+    let isTrying = false;
+    let shouldTryAgain = false;
+    const attempt = async (): Promise<void> => {
+      if (isDone) return;
+      // The reply that kept the engine busy can end while its refusal is still on the way here.
+      if (isTrying) {
+        shouldTryAgain = true;
+        return;
+      }
+      isTrying = true;
+      useOnDevicePreparingStore.getState().setModel(modelName);
+      try {
+        const isReady = isAppleIntelligenceModel(modelName)
+          ? await prewarmAppleIntelligence()
+          : await prepareOnDeviceModel(modelName);
+        if (isReady) isDone = true;
+      } catch (err) {
         // Best effort: a failure here (low memory, say) surfaces again, with its message, when the user sends.
         console.warn("usePrepareOnDeviceModel: prepare failed", err);
-      })
-      .finally(() => {
-        const store = useOnDevicePreparingStore.getState();
-        if (store.model === modelName) store.setModel(null);
-      });
+        isDone = true;
+      }
+      isTrying = false;
+      const store = useOnDevicePreparingStore.getState();
+      if (store.model === modelName) store.setModel(null);
+      if (shouldTryAgain) {
+        shouldTryAgain = false;
+        void attempt();
+      }
+    };
+    // Refused while a reply runs or the app is not active yet, so it is asked again when either changes.
+    const idle = subscribeOnDeviceIdle((): void => void attempt());
+    const appState = AppState.addEventListener("change", (state) => {
+      if (state === "active") void attempt();
+    });
+    void attempt();
+    return (): void => {
+      isDone = true;
+      idle.remove();
+      appState.remove();
+    };
   }, [modelName]);
 }

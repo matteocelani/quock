@@ -15,6 +15,23 @@ import { readFreeBytes } from "@/modules/models/lib/freeDiskSpace";
 import { classifyDownloadError } from "@/modules/models/lib/localModels";
 import { useOnDeviceDownloadsStore } from "@/modules/models/stores/onDeviceDownloads.store";
 
+// The pull each row is about, app-wide like the downloads themselves. An earlier one can go on for a while after a pause
+// or a cancel, and what it says then is not about the row.
+const latestRuns = new Map<string, symbol>();
+
+function isLatestRun(model: string, run: symbol | undefined): boolean {
+  return run !== undefined && latestRuns.get(model) === run;
+}
+
+// Lets go of the running pull; the function returned takes it back, for when it could not be stopped.
+function dropRun(model: string): () => void {
+  const run = latestRuns.get(model);
+  latestRuns.delete(model);
+  return () => {
+    if (run !== undefined && !latestRuns.has(model)) latestRuns.set(model, run);
+  };
+}
+
 export interface OnDeviceModelReady {
   model: string;
   totalBytes: number;
@@ -44,21 +61,31 @@ export function useCreateOnDeviceModel(
   const setFailed = useOnDeviceDownloadsStore((s) => s.setFailed);
   const setPaused = useOnDeviceDownloadsStore((s) => s.setPaused);
   const clear = useOnDeviceDownloadsStore((s) => s.clear);
-  const mutation = useMutation<void, Error, string>({
-    mutationFn: (model: string) =>
-      pullOnDeviceModel(model, (progress) =>
-        setProgress(model, progress.completed, progress.total),
-      ),
-    onMutate: (model) => begin(model),
-    onSuccess: async (_data, model) => {
+  const mutation = useMutation<void, Error, string, symbol>({
+    mutationFn: (model: string) => {
+      const run = latestRuns.get(model);
+      return pullOnDeviceModel(model, (progress) => {
+        if (isLatestRun(model, run)) setProgress(model, progress.completed, progress.total);
+      });
+    },
+    onMutate: (model) => {
+      const run = Symbol(model);
+      latestRuns.set(model, run);
+      begin(model);
+      return run;
+    },
+    onSuccess: async (_data, model, run) => {
+      // Whichever run installed it, the model is there.
       await queryClient.invalidateQueries({
         queryKey: queryKeys.onDeviceInstalled(),
       });
+      if (!isLatestRun(model, run)) return;
       const total = useOnDeviceDownloadsStore.getState().downloads.get(model)?.total ?? 0;
       clear(model);
       onReadyRef.current?.({ model, totalBytes: total });
     },
-    onError: (err, model) => {
+    onError: (err, model, run) => {
+      if (!isLatestRun(model, run)) return;
       const download = useOnDeviceDownloadsStore.getState().downloads.get(model);
       // A pull the user paused or cancelled ends with an error of its own; that is not a failure to report.
       if (download === undefined || download.isPaused) return;
@@ -79,6 +106,7 @@ export function useCreateOnDeviceModel(
       });
     },
     cancel: function cancel(model: string): void {
+      const takeBack = dropRun(model);
       clear(model);
       cancelOnDevicePull(model)
         .then(() =>
@@ -89,10 +117,12 @@ export function useCreateOnDeviceModel(
         )
         .catch((err: unknown) => {
           console.warn("useCreateOnDeviceModel: cancel failed", err);
+          takeBack();
           toastRef.current(cancelDownloadFailedToast(model, () => cancel(model)));
         });
     },
     redownload: (model): void => {
+      dropRun(model);
       clear(model);
       begin(model);
       cancelOnDevicePull(model)

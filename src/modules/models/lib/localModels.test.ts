@@ -38,6 +38,12 @@ describe("classifyDownloadError", () => {
   it("recognises both stores' storage wording", () => {
     expect(classifyDownloadError("This model needs 4.2 GB of free storage and 1.1 GB is available.")).toBe("storage");
     expect(classifyDownloadError("Not enough storage: 900 MB needed, 100 MB free.")).toBe("storage");
+    expect(classifyDownloadError("Not enough storage to finish the download.")).toBe("storage");
+  });
+  it("recognises a build the engine refused, whatever its reason says", () => {
+    expect(classifyDownloadError("kev:latest cannot run on this device: its architecture is not supported yet.")).toBe("unsupported");
+    expect(classifyDownloadError("kev:latest cannot run on this device: its tensors are damaged.")).toBe("unsupported");
+    expect(classifyDownloadError("kev:latest has no build that runs on this device. Pick a tag ending in -mlx.")).toBe("unsupported");
   });
   it("recognises damaged files and falls back to other", () => {
     expect(classifyDownloadError("The files of qwen3.5:2b are damaged. Remove the model and download it again.")).toBe("damaged");

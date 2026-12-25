@@ -12,17 +12,30 @@ enum HeadQuantizer {
   }
 
   static let embeddingSuffix = "embed_tokens.weight"
+  static let floatTypes: Set<DType> = [.bfloat16, .float16, .float32]
   // Returns nil when the build has no full-precision embedding to quantize (already quantized, or none found).
   static func quantizeEmbedding(in directory: URL, bits: Int, groupSize: Int) throws -> Outcome? {
     for file in try safetensorFiles(in: directory) {
-      let keys = try tensorKeys(of: file)
-      guard let key = keys.first(where: { $0.hasSuffix(embeddingSuffix) }) else { continue }
+      let header = try TensorHeader(file: file)
+      guard let (key, stored) = header.tensors.first(where: { $0.key.hasSuffix(embeddingSuffix) }) else { continue }
       let base = String(key.dropLast(".weight".count))
-      if keys.contains(base + ".scales") { return nil }
+      let modulePath = Self.modulePath(forCheckpointKey: base)
+      if let scales = header.tensors[base + ".scales"] {
+        // This step's own output, from a run killed before the config named it: without the entry it cannot load.
+        let target = WeightFormat(groupSize: groupSize, bits: bits, mode: "affine")
+        if header.metadata["quant_type"] == nil, header.tensors[base + ".biases"] != nil,
+          target.matches(weight: stored.shape, scales: scales.shape)
+        {
+          try addLayerQuantization(in: directory, modulePath: modulePath, bits: bits, groupSize: groupSize)
+        }
+        return nil
+      }
 
       // CPU stream: this runs right after a download, possibly in the background, where iOS forbids GPU work.
       let arrays = try loadArrays(url: file, stream: .cpu)
-      guard let weight = arrays[key], [DType.bfloat16, .float16, .float32].contains(weight.dtype) else { return nil }
+      guard let weight = arrays[key], floatTypes.contains(weight.dtype),
+        weight.ndim == 2, weight.size > 0, weight.dim(-1) % groupSize == 0
+      else { return nil }
       let (packed, scales, biases) = quantized(
         weight, groupSize: groupSize, bits: bits, mode: .affine, stream: .cpu)
       // Whatever else shares the file is carried over unchanged.
@@ -30,15 +43,10 @@ enum HeadQuantizer {
       output[key] = packed
       output[base + ".scales"] = scales
       output[base + ".biases"] = biases
-      eval(Array(output.values))
-
-      let temporary = file.deletingLastPathComponent().appending(path: ".requantized-\(file.lastPathComponent)")
-      try save(arrays: output, url: temporary, stream: .cpu)
+      try InstallOptimizer.replace(file, with: output)
       let before = weight.nbytes
       let after = packed.nbytes + scales.nbytes + (biases?.nbytes ?? 0)
-      _ = try FileManager.default.replaceItemAt(file, withItemAt: temporary)
 
-      let modulePath = Self.modulePath(forCheckpointKey: base)
       try addLayerQuantization(
         in: directory, modulePath: modulePath, bits: bits, groupSize: groupSize)
       return Outcome(file: file.lastPathComponent, modulePath: modulePath, bytesBefore: before, bytesAfter: after)
@@ -70,16 +78,5 @@ enum HeadQuantizer {
   private static func safetensorFiles(in directory: URL) throws -> [URL] {
     try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
       .filter { $0.pathExtension == "safetensors" && !$0.lastPathComponent.hasPrefix(".") }
-  }
-
-  private static func tensorKeys(of file: URL) throws -> [String] {
-    let handle = try FileHandle(forReadingFrom: file)
-    defer { try? handle.close() }
-    guard let lengthData = try handle.read(upToCount: 8), lengthData.count == 8 else { return [] }
-    let length = lengthData.withUnsafeBytes { $0.loadUnaligned(as: UInt64.self) }.littleEndian
-    guard length < 64 << 20, let data = try handle.read(upToCount: Int(length)),
-      let header = try JSONSerialization.jsonObject(with: data) as? [String: Any]
-    else { return [] }
-    return header.keys.filter { $0 != "__metadata__" }
   }
 }

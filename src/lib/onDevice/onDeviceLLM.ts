@@ -21,9 +21,9 @@ export interface OnDeviceStats {
   loadSeconds: number;
   peakMemoryBytes: number;
   events: number;
-  // "complete", or why the reply was cut short to keep the app alive: it left the foreground (iOS forbids GPU work in
-  // the background) or free memory ran low.
-  stopReason: "complete" | "inactive" | "lowMemory";
+  // "complete", or why the reply was cut short: it reached its token cap, was cancelled (by Stop, or its model was
+  // removed), went to the background (iOS forbids GPU work there), ran low on memory, or filled the context window.
+  stopReason: "complete" | "length" | "cancelled" | "inactive" | "lowMemory" | "contextFull";
 }
 
 export interface OnDeviceTurn {
@@ -47,6 +47,12 @@ interface Subscription {
   remove: () => void;
 }
 
+// The mark travels inside the message, as a string: a sixth argument or another type would make older builds refuse
+// the call, while a key they do not know is ignored.
+interface NativeTurn extends OnDeviceTurn {
+  kept?: "true";
+}
+
 interface OnDeviceLLMModule {
   isSupported: () => boolean;
   listInstalled: () => OnDeviceModelInfo[];
@@ -61,7 +67,7 @@ interface OnDeviceLLMModule {
   generate: (
     requestId: string,
     model: string,
-    messages: OnDeviceTurn[],
+    messages: NativeTurn[],
     think: boolean | null,
     maxTokens: number,
   ) => Promise<OnDeviceStats>;
@@ -138,13 +144,35 @@ export async function cancelOnDevicePull(model: string): Promise<void> {
   else await native?.remove(model);
 }
 
+let runningReplies = 0;
+const idleListeners = new Set<() => void>();
+
+// Called each time the last local reply (or chat title) ends: a model that could not be prepared meanwhile can be now.
+export function subscribeOnDeviceIdle(listener: () => void): Subscription {
+  idleListeners.add(listener);
+  return { remove: (): void => void idleListeners.delete(listener) };
+}
+
+// One at a time, and only the last one asked for: flipping through models must not load each of them in turn.
+let prepareQueue: Promise<unknown> = Promise.resolve();
+let lastPrepare = 0;
+
 // Loads an installed model and runs it once, so the next message skips the load and GPU kernel setup.
-// Resolves false when nothing was done (unsupported, not installed, app in background, or a reply running).
+// Resolves false when nothing was done (unsupported, not installed, app not active, a reply running, or another model
+// asked for since); asking again once the app is active and idle is up to the caller.
 export async function prepareOnDeviceModel(model: string): Promise<boolean> {
-  if (!native || !isOnDeviceModelName(model)) return false;
-  const isInstalled = native.listInstalled().some((m) => m.model === model);
-  if (!isInstalled) return false;
-  return native.prepare(model);
+  const engine = native;
+  if (!engine || !isOnDeviceModelName(model)) return false;
+  lastPrepare += 1;
+  const turn = lastPrepare;
+  const run = prepareQueue.then(async (): Promise<boolean> => {
+    if (turn !== lastPrepare) return false;
+    const isInstalled = engine.listInstalled().some((m) => m.model === model);
+    return isInstalled ? engine.prepare(model) : false;
+  });
+  // The caller gets the failure; the queue only needs to know the turn is over.
+  prepareQueue = run.catch(() => undefined);
+  return run;
 }
 
 export async function removeOnDeviceModel(model: string): Promise<void> {
@@ -167,9 +195,22 @@ export async function generateOnDevice(
   messages: OnDeviceTurn[],
   think: boolean | undefined,
   maxTokens: number,
+  // How many of the last turns are never dropped to fit the model's window.
+  keptTurns: number,
 ): Promise<OnDeviceStats> {
   if (!native) throw new Error("On-device models are not available here");
-  return native.generate(requestId, model, messages, think ?? null, maxTokens);
+  const firstKept = messages.length - keptTurns;
+  const turns = messages.map(
+    (turn, index): NativeTurn =>
+      index >= firstKept ? { ...turn, kept: "true" } : turn,
+  );
+  runningReplies += 1;
+  try {
+    return await native.generate(requestId, model, turns, think ?? null, maxTokens);
+  } finally {
+    runningReplies -= 1;
+    if (runningReplies === 0) idleListeners.forEach((listener) => listener());
+  }
 }
 
 export async function cancelOnDeviceGeneration(
