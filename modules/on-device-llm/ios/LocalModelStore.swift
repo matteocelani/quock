@@ -36,7 +36,9 @@ enum LocalModelStore {
   private static let concurrentSmallDownloads = 16
   // A phone drops connections all the time (Wi-Fi handoff, sleep, a flaky CDN edge); one lost file must not end a pull.
   private static let downloadAttempts = 4
-  private static let retryBaseDelay: UInt64 = 1_000_000_000
+  nonisolated(unsafe) static var retryBaseDelay: TimeInterval = 1
+  // The registry may ask for more than the delay above, but not leave a download standing for an hour.
+  private static let longestRetryDelay: TimeInterval = 60
   // Room the install needs beyond the download: the optimizer writes each rewritten file next to the original, and
   // the largest (a BF16 embedding table) is under 1 GB.
   static let installScratchBytes: Int64 = 1 << 30
@@ -381,10 +383,12 @@ enum LocalModelStore {
         let isKept = FileManager.default.fileExists(atPath: partial.path)
         // A resume record whose partial file iOS has since purged fails at once: start the file over, at no cost.
         if usedResume, !isKept, !isTransient(error), !(error is CancellationError) { continue }
-        // A large file on a slow link stalls many times in an hour; only attempts that received nothing count.
-        stalledAttempts = received.happened ? 1 : stalledAttempts + 1
+        // A large file on a slow link stalls many times in an hour; only attempts that received nothing count,
+        // or received a damaged file, which could go on for ever.
+        stalledAttempts = received.happened && !isDamaged(error) ? 1 : stalledAttempts + 1
         guard stalledAttempts < downloadAttempts, isTransient(error) else { throw error }
-        try await Task.sleep(nanoseconds: retryBaseDelay << UInt64(stalledAttempts - 1))
+        let backoff = retryBaseDelay * pow(2, Double(stalledAttempts - 1))
+        try await Task.sleep(for: .seconds(max(backoff, min(retryAfter(error), longestRetryDelay))))
       }
     }
   }
@@ -442,17 +446,28 @@ enum LocalModelStore {
     }
   }
 
+  private static func isDamaged(_ error: Error) -> Bool {
+    if case OllamaRegistryError.digestMismatch = error { return true }
+    return false
+  }
+
+  private static func retryAfter(_ error: Error) -> TimeInterval {
+    if case OllamaRegistryError.http(_, _, let seconds?) = error { return seconds }
+    return 0
+  }
+
   private static func isTransient(_ error: Error) -> Bool {
     if let urlError = error as? URLError {
       // Cancelled by the system or for another pull; when this one is, the wait before the next attempt ends it.
       return [
         .networkConnectionLost, .timedOut, .notConnectedToInternet, .cannotConnectToHost, .dnsLookupFailed, .cancelled,
+        // The system's service sat these out by itself; the session for small files reports them, on a change of Wi-Fi.
+        .cannotFindHost, .secureConnectionFailed,
       ].contains(urlError.code)
     }
-    if case OllamaRegistryError.http(let status, _) = error { return status >= 500 || status == 429 }
+    if case OllamaRegistryError.http(let status, _, _) = error { return status >= 500 || status == 429 }
     // A corrupted transfer fails its checksum; fetching it again is the fix.
-    if case OllamaRegistryError.digestMismatch = error { return true }
-    return false
+    return isDamaged(error)
   }
 
   private struct ConfigBlob: Decodable { let capabilities: [String]? }

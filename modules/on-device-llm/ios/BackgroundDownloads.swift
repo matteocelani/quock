@@ -292,6 +292,8 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
     totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64
   ) {
     guard let key = downloadTask.taskDescription else { return }
+    // The text of a refusal is not the file: taken for progress, it had the pull ask again every second for ever.
+    if let status = (downloadTask.response as? HTTPURLResponse)?.statusCode, !(200 ..< 300).contains(status) { return }
     // A small file counts once it is in: stopped before that it starts over, and the count must not go back.
     let isCounted = !Self.id(of: downloadTask, in: session).isQuick
     let onWritten = lock.withLock { () -> ((Int64) -> Void)? in
@@ -311,9 +313,12 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
   func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
     guard let key = downloadTask.taskDescription else { return }
     try? FileManager.default.removeItem(at: Self.partialFile(for: key))
-    let status = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
+    let response = downloadTask.response as? HTTPURLResponse
+    let status = response?.statusCode ?? 0
     guard status == 200 || status == 206 else {
-      finish(key, Self.id(of: downloadTask, in: session), with: .failure(OllamaRegistryError.http(status, key)))
+      let retryAfter = response?.value(forHTTPHeaderField: "Retry-After").flatMap { Int($0) }.map(TimeInterval.init)
+      let refusal = OllamaRegistryError.http(status, key, retryAfter: retryAfter)
+      finish(key, Self.id(of: downloadTask, in: session), with: .failure(refusal))
       return
     }
     let staged = Self.stagedFile(for: key)

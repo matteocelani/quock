@@ -1475,18 +1475,33 @@ private class FakeRegistry: URLProtocol {
 
 // What the session for small files sees of it.
 private final class QuickRegistry: FakeRegistry {
+  enum Failure { case error(URLError.Code), refused(Int, retryAfter: String?), damaged }
   private static let quickLock = NSLock()
-  nonisolated(unsafe) private static var state: (isSilent: Bool, asked: [String]) = (false, [])
+  nonisolated(unsafe) private static var state: (isSilent: Bool, asked: [String], failures: [Failure]) = (false, [], [])
 
   static var asked: [String] { quickLock.withLock { state.asked } }
-  static func start(isSilent: Bool) { quickLock.withLock { state = (isSilent, []) } }
+  // The first requests meet the failures, one each.
+  static func start(isSilent: Bool, failures: [Failure] = []) { quickLock.withLock { state = (isSilent, [], failures) } }
 
   override func startLoading() {
-    let isSilent = Self.quickLock.withLock {
+    let (isSilent, failure) = Self.quickLock.withLock { () -> (Bool, Failure?) in
       Self.state.asked.append(request.url!.lastPathComponent)
-      return Self.state.isSilent
+      return (Self.state.isSilent, Self.state.failures.isEmpty ? nil : Self.state.failures.removeFirst())
     }
-    if !isSilent { super.startLoading() }
+    switch failure {
+    case .error(let code): client!.urlProtocol(self, didFailWithError: URLError(code))
+    case .refused(let status, let retryAfter): answer(status, retryAfter.map { ["Retry-After": $0] })
+    case .damaged: answer(200, nil)
+    case nil: if !isSilent { super.startLoading() }
+    }
+  }
+
+  // With a body long enough to be reported as it arrives, as a proxy's error page is.
+  private func answer(_ status: Int, _ headers: [String: String]?) {
+    let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: headers)!
+    client!.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+    client!.urlProtocol(self, didLoad: Data(count: 200_000))
+    client!.urlProtocolDidFinishLoading(self)
   }
 }
 
@@ -1957,6 +1972,46 @@ final class BuildInspectorTests: XCTestCase {
     _ = await pull.result
     XCTAssertFalse(FileManager.default.fileExists(atPath: LocalModelStore.directory(for: ref).path))
     XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: BackgroundDownloads.stagingDirectory.path), [])
+  }
+
+  // Everything staged but one small file, whose requests fail in turn; the pull is ended after `limit` if it goes on.
+  private func pullOneFile(_ failures: [QuickRegistry.Failure], limit: TimeInterval = 5) async throws -> Result<InstalledModel, Error> {
+    let ref = try await publish("retried:latest")
+    try? FileManager.default.removeItem(at: LocalModelStore.root)
+    try await stage(ref, skipping: 1)
+    LocalModelStore.retryBaseDelay = 0.01
+    defer { LocalModelStore.retryBaseDelay = 1 }
+    QuickRegistry.start(isSilent: false, failures: failures)
+    let pull = Task { try await LocalModelStore.pull(ref) { _, _ in } }
+    let end = Task {
+      try await Task.sleep(for: .seconds(limit))
+      pull.cancel()
+    }
+    defer { end.cancel() }
+    return await pull.result
+  }
+
+  func testASmallFileOutlivesAChangeOfNetwork() async throws {
+    for code in [URLError.cannotFindHost, .secureConnectionFailed, .networkConnectionLost] {
+      let result = try await pullOneFile([.error(code)])
+      XCTAssertNoThrow(try result.get(), "\(code)")
+      XCTAssertEqual(QuickRegistry.asked.count, 2)
+    }
+  }
+
+  func testARegistryThatKeepsRefusingIsNotAskedForEver() async throws {
+    for failure in [QuickRegistry.Failure.refused(429, retryAfter: nil), .refused(503, retryAfter: nil), .damaged] {
+      let result = try await pullOneFile(Array(repeating: failure, count: 1000), limit: 2)
+      XCTAssertThrowsError(try result.get()) { XCTAssertTrue($0 is OllamaRegistryError, "\($0)") }
+      XCTAssertEqual(QuickRegistry.asked.count, 4)
+    }
+  }
+
+  func testTheRegistrySaysWhenToAskAgain() async throws {
+    let began = Date()
+    let result = try await pullOneFile([.refused(429, retryAfter: "1")])
+    XCTAssertNoThrow(try result.get())
+    XCTAssertGreaterThan(Date().timeIntervalSince(began), 1)
   }
 
   // Every file of this build is small. Killed or paused halfway, the next pull asks for the missing ones only.

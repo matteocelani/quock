@@ -3,7 +3,7 @@ import Foundation
 
 enum OllamaRegistryError: LocalizedError {
   case badReference(String)
-  case http(Int, String)
+  case http(Int, String, retryAfter: TimeInterval? = nil)
   case noMLXBuild(String)
   case digestMismatch(String)
   case malformedTensor(String)
@@ -15,7 +15,7 @@ enum OllamaRegistryError: LocalizedError {
   var isDefinitive: Bool {
     switch self {
     case .badReference, .noMLXBuild, .malformedTensor, .unreadableWeights, .unsupportedBuild: true
-    case .http(let status, _): status == 404 || status == 410
+    case .http(let status, _, _): status == 404 || status == 410
     case .digestMismatch: false
     }
   }
@@ -23,7 +23,7 @@ enum OllamaRegistryError: LocalizedError {
   var errorDescription: String? {
     switch self {
     case .badReference(let ref): "\(ref) is not a valid model name."
-    case .http(let status, let what): "The model registry answered \(status) for \(what)."
+    case .http(let status, let what, _): "The model registry answered \(status) for \(what)."
     case .noMLXBuild(let ref): "\(ref) has no build that runs on this device. Pick a tag ending in -mlx."
     case .digestMismatch(let digest): "A downloaded file did not match its checksum (\(digest))."
     case .malformedTensor(let name): "The model file \(name) is not in the expected format."
