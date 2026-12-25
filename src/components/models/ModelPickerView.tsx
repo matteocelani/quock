@@ -13,7 +13,7 @@
 import React, { useMemo } from "react";
 import { isIOS } from "@/lib/device/platform";
 import type { CloudModel } from "@/modules/models/api/models";
-import type { PickerDialog, PickerPage, PickerTab } from "@/modules/models/lib/modelPicker";
+import { localModelCount, type PickerDialog, type PickerPage, type PickerTab } from "@/modules/models/lib/modelPicker";
 import { ChipMenu, useChipMenu, type ChipMenuState } from "@/components/models/ChipMenu";
 import { filterLabel } from "@/components/models/FilterChips";
 import type { LocalActions } from "@/components/models/LocalFamilyCard";
@@ -121,13 +121,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
   const isCloudShown = tab === "cloud" || isSearching || !isOnDeviceEnabled;
   const isCloudBlocked = !cloud.isSignedIn || cloud.status !== "ready" || cloud.list.all.length === 0;
   const title = isLibrary ? "Get More Models" : isDefaultMode ? "Default Model" : "Model";
-  // The models this phone holds or is fetching. Apple Intelligence belongs to iOS: it counts only on a phone that
-  // holds nothing else, so the tab never reads 0 while a model is ready there.
-  const heldCount = new Set([
-    ...local.installed.filter((i) => i.name !== APPLE_INTELLIGENCE_MODEL).map((i) => i.name),
-    ...local.downloads.keys(),
-  ]).size;
-  const localCount = heldCount === 0 && local.appleState === "available" ? 1 : heldCount;
+  const localCount = localModelCount(local.installed, local.appleState === "available");
   // The count shows whenever there is a list to count, even behind a failed refresh.
   const hasNoCount = !cloud.isSignedIn || cloud.status === "loading" || (cloud.status === "error" && cloud.list.all.length === 0);
   const filterLabels = cloud.filters.map(filterLabel);
