@@ -2551,6 +2551,47 @@ final class LocalEngineTests: XCTestCase {
     } catch LocalModelStoreError.corrupted {}
   }
 
+  func testAFailedWeeklyReadKeepsTheModel() async throws {
+    let ref = try install("unreadable")
+    let weights = LocalModelStore.directory(for: ref).appending(path: "model-00001.safetensors").path
+    try LocalModelStore.verifyFiles(of: ref, now: Date() - LocalModelStore.fullCheckSeconds - 1)
+    // Loaded by now, so only the read after the reply meets it.
+    _ = try await reply(ref) { _ in
+      try? FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: weights)
+    }
+    try await Task.sleep(nanoseconds: 500_000_000)
+    try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: weights)
+    let next = try await reply(ref)
+    XCTAssertEqual(next.loadSeconds, 0)
+  }
+
+  func testAReloadDuringTheWeeklyReadDoesNotAskForAnother() async throws {
+    let ref = try install("reloaded")
+    let dir = LocalModelStore.directory(for: ref)
+    // Large enough that the read is still going when the model is loaded again; it takes no room on disk.
+    let filler = dir.appending(path: "filler.bin")
+    XCTAssertTrue(FileManager.default.createFile(atPath: filler.path, contents: nil))
+    defer { try? FileManager.default.removeItem(at: filler) }
+    let handle = try FileHandle(forWritingTo: filler)
+    try handle.truncate(atOffset: 2 << 30)
+    try handle.close()
+    try LocalModelStore.recordFileHashes(in: dir)
+    try LocalModelStore.verifyFiles(of: ref, now: Date() - LocalModelStore.fullCheckSeconds - 1)
+    let record = dir.appending(path: LocalModelStore.verifiedName)
+    let before = try Data(contentsOf: record)
+
+    _ = try await reply(ref, maxTokens: 2)
+    await engine.unload(ref)
+    _ = try await reply(ref, maxTokens: 2)
+    for _ in 0 ..< 200 where try Data(contentsOf: record) == before { try await Task.sleep(nanoseconds: 50_000_000) }
+    let after = try Data(contentsOf: record)
+    XCTAssertNotEqual(after, before)
+    try await Task.sleep(nanoseconds: 100_000_000)
+    _ = try await reply(ref, maxTokens: 2)
+    try await Task.sleep(nanoseconds: 2_000_000_000)
+    XCTAssertEqual(try Data(contentsOf: record), after, "read twice")
+  }
+
   func testAnotherModelWaitsForTheReplyToEnd() async throws {
     let first = try install("first")
     let second = try install("second")

@@ -164,12 +164,24 @@ actor LocalEngine {
     guard let ref = checkDue, fullCheck == nil else { return }
     checkDue = nil
     fullCheck = Task.detached(priority: .utility) {
-      do { try LocalModelStore.verifyFiles(of: ref, inFull: true) } catch { await self.unload(ref) }
-      await self.endFullCheck()
+      var isWhole = false
+      do {
+        try LocalModelStore.verifyFiles(of: ref, inFull: true)
+        isWhole = true
+      } catch LocalModelStoreError.corrupted {
+        await self.unload(ref)
+      } catch {
+        // A read that fails proves nothing: the model stays, and its next load asks for the read again.
+      }
+      await self.endFullCheck(of: ref, isWhole: isWhole)
     }
   }
 
-  private func endFullCheck() { fullCheck = nil }
+  private func endFullCheck(of ref: ModelReference, isWhole: Bool) {
+    fullCheck = nil
+    // Loaded again while its files were read, it asked for the read that has just ended.
+    if isWhole, checkDue == ref { checkDue = nil }
+  }
 
   // Only inside a turn.
   private func load(_ ref: ModelReference) async throws -> (ModelContainer, Double) {
@@ -186,7 +198,7 @@ actor LocalEngine {
     }
     Memory.cacheLimit = Self.bufferCacheLimit
     let start = Date()
-    let isCheckDue = try LocalModelStore.verifyFiles(of: ref)
+    checkDue = try LocalModelStore.verifyFiles(of: ref) ? ref : nil
     await FlashEmbeddings.registerIfNeeded()
     FlashEmbeddings.loadingDirectory = LocalModelStore.directory(for: ref)
     // The text-only factory by name: the generic loader picks whichever factory is linked first, and a multimodal one
@@ -203,7 +215,6 @@ actor LocalEngine {
     }
     container = loaded
     loadedRef = ref
-    checkDue = isCheckDue ? ref : nil
     return (loaded, Date().timeIntervalSince(start))
   }
 
