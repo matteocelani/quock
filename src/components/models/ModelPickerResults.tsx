@@ -45,7 +45,7 @@ function cloudRows(entries: readonly CloudEntry[], highlight: string, target: Pi
       isFirst={index === 0}
       query={highlight}
       isSelected={isActive(entry.model.name, target.activeName, target.confirmingName)}
-      onPress={(): void => target.onPick(entry.model)}
+      onPick={target.onPick}
     />
   ));
 }
@@ -62,7 +62,7 @@ function InUseSection({ entry, isDefaultMode, query, onPick }: InUseSectionProps
   const m = useSheetMetrics();
   return (
     <Section labelGap={m.sectionGap} label={isDefaultMode ? "Default" : "In use"} isRaised hasSeparators={false} testID="model-in-use">
-      {[<CloudRow key={entry.model.name} entry={entry} isFirst isSelected={false} query={query} onPress={(): void => onPick(entry.model)} />]}
+      {[<CloudRow key={entry.model.name} entry={entry} isFirst isSelected={false} query={query} onPick={onPick} />]}
     </Section>
   );
 }
