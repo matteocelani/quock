@@ -10,6 +10,7 @@ import {
   ChipStatus,
   FamilyCard,
   SizeChip,
+  tooBigWords,
   type ChipState,
 } from "@/components/models/FamilyCard";
 import { HStack } from "@/components/ui/HStack";
@@ -41,6 +42,11 @@ function hiddenLine(hidden: readonly string[]): string {
       ? `an ${deviceNoun("pad")} or a ${deviceNoun("mac")}`
       : `more memory than this ${deviceNoun()} has`;
   return `${hidden.join(", ")} ${isMany ? "are" : "is"} hidden: ${isMany ? "they need" : "it needs"} ${needs}.`;
+}
+
+// "4b is too big for this iPhone." The reason its grey chip cannot be tapped, in the words of the rows below.
+function unfitLine(labels: readonly string[]): string {
+  return `${labels.join(", ")} ${labels.length > 1 ? "are" : "is"} ${tooBigWords()}.`;
 }
 
 export interface LibraryChipActions {
@@ -137,6 +143,17 @@ export function LibraryFamilyCard({
   card,
   ...actions
 }: LibraryFamilyCardProps): React.ReactElement {
+  const { installedNames, downloads } = actions;
+  // Android leaves out a size whose check failed too: with no bytes known, too big would be a guess.
+  const unfit = card.sizes
+    .filter(
+      ({ model, bytes, isFit }) =>
+        !isFit &&
+        bytes !== null &&
+        !installedNames.has(model) &&
+        !downloads.has(model),
+    )
+    .map((size) => size.label);
   return (
     <FamilyCard family={card.family} count={card.sizes.length}>
       <HStack
@@ -149,6 +166,7 @@ export function LibraryFamilyCard({
           <LibraryChip key={size.model} size={size} {...actions} />
         ))}
       </HStack>
+      {unfit.length > 0 ? <ChipStatus text={unfitLine(unfit)} /> : null}
       {card.hidden.length > 0 ? (
         <ChipStatus text={hiddenLine(card.hidden)} />
       ) : null}

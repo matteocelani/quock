@@ -71,10 +71,12 @@ describe("a family that can be downloaded", () => {
   const card = (
     checkingModel: string | null,
     downloads: ReadonlyMap<string, OnDeviceDownload> = new Map(),
+    installedNames: ReadonlySet<string> = new Set(),
+    unfit: LibrarySize = tooBig,
   ): React.ReactElement => (
     <LibraryFamilyCard
-      card={{ family: "qwen3.5", sizes: [fits, tooBig], hidden: [] }}
-      installedNames={new Set()}
+      card={{ family: "qwen3.5", sizes: [fits, unfit], hidden: [] }}
+      installedNames={installedNames}
       downloads={downloads}
       checkingModel={checkingModel}
       onRequestDownload={onRequestDownload}
@@ -94,6 +96,34 @@ describe("a family that can be downloaded", () => {
     expect(unfit.props.accessibilityLabel).toMatch(
       /^4b, [\d.]+ GB, too big for this/,
     );
+  });
+
+  it("says on screen why a size is grey, in the words of the rows that cannot run", () => {
+    const [row] = unavailableRows([{ family: "llama4", reason: "tooBig" }]);
+    if (row === undefined) throw new Error("Expected a row");
+    render(<UnavailableModelRow item={row} />);
+    const reason = screen.getByText(/^Too big for this \w+$/).props
+      .children as string;
+    const words = reason.replace("Too", "too");
+    render(card(null));
+    expect(screen.getByText(`4b is ${words}.`)).toBeTruthy();
+    expect(
+      screen.getByTestId("model-unfit-4b").props.accessibilityLabel,
+    ).toContain(words);
+  });
+
+  it("never calls a size too big once it is here or on its way", () => {
+    render(card(null, new Map(), new Set([tooBig.model])));
+    expect(screen.queryByText(/too big/i)).toBeNull();
+  });
+
+  it("never calls a size too big when its check failed and its bytes are unknown", () => {
+    const unknown: LibrarySize = { ...tooBig, bytes: null };
+    render(card(null, new Map(), new Set(), unknown));
+    expect(screen.queryByText(/too big/i)).toBeNull();
+    const chip = screen.getByTestId("model-unfit-4b");
+    expect(chip.props.accessibilityLabel).toBe("4b");
+    expect(chip.props.accessibilityState).toMatchObject({ disabled: true });
   });
 
   it("cannot be tapped twice while its build is being checked", () => {
