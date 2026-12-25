@@ -2210,6 +2210,23 @@ final class IdleTimerHoldTests: XCTestCase {
       XCTAssertEqual(isDisabled, before)
     }
   }
+
+  @MainActor
+  func testAPausedReplyLetsTheScreenLock() {
+    var isDisabled = false
+    let hold = IdleTimerHold(isDisabled: { isDisabled }, setDisabled: { isDisabled = $0 })
+    hold.begin()
+    hold.setActive(false)
+    XCTAssertFalse(isDisabled)
+    // A reply asked for or ended meanwhile changes nothing until the app is back.
+    hold.begin()
+    hold.end()
+    XCTAssertFalse(isDisabled)
+    hold.setActive(true)
+    XCTAssertTrue(isDisabled)
+    hold.end()
+    XCTAssertFalse(isDisabled)
+  }
 }
 
 final class JobRegistryTests: XCTestCase {
@@ -2230,6 +2247,16 @@ final class JobRegistryTests: XCTestCase {
     XCTAssertFalse(kept.isCancelled)
     let stats = try await kept.value
     XCTAssertEqual(stats.stopReason, "complete")
+  }
+
+  func testAStopThatArrivesBeforeItsReplyStillCounts() async throws {
+    let registry = JobRegistry()
+    await registry.cancel("1")
+    let tasks = (0 ..< 2).map { _ in Task<LocalStats, Error> { .stopped("complete") } }
+    await registry.add("1", try ModelReference("a:x"), tasks[0])
+    await registry.add("2", try ModelReference("a:x"), tasks[1])
+    XCTAssertTrue(tasks[0].isCancelled)
+    XCTAssertFalse(tasks[1].isCancelled)
   }
 }
 
@@ -2429,6 +2456,32 @@ final class LocalEngineTests: XCTestCase {
     ForegroundGate.shared.set(.active)
     let finished = try await running.value
     XCTAssertEqual(finished.stopReason, "length")
+  }
+
+  func testAnUnloadDoesNotWaitForTheRepliesQueued() async throws {
+    let ref = try install("deleted")
+    let other = try install("queued")
+    let events = Recorder()
+    let running = Task {
+      try await reply(ref) { _ in if events.add("") == 1 { ForegroundGate.shared.set(.inactive) } }
+    }
+    while events.values.isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
+    let queued = Task { try await reply(other) }
+    try await Task.sleep(nanoseconds: 100_000_000)
+    let done = Recorder()
+    let unload = Task {
+      await engine.unload(ref)
+      done.add("unloaded")
+    }
+    try await Task.sleep(nanoseconds: 100_000_000)
+    running.cancel()
+    try await Task.sleep(nanoseconds: 1_000_000_000)
+    // The queued reply is held until the line after.
+    XCTAssertEqual(done.values, ["unloaded"])
+    ForegroundGate.shared.set(.active)
+    let stats = try await queued.value
+    XCTAssertEqual(stats.stopReason, "length")
+    await unload.value
   }
 
   func testUnloadingAnotherModelLeavesTheReplyAlone() async throws {

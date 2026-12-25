@@ -5,6 +5,7 @@ import Foundation
 
 // Keeps the screen from locking while a reply is written: a locked phone puts the app in the background, where iOS
 // forbids GPU work and the reply ends. Counted, because a title can follow a reply before its hold is given back.
+// Given back while the app is inactive: the reply is paused then, and a phone left under an alert must still lock.
 @MainActor
 final class IdleTimerHold {
   #if canImport(UIKit)
@@ -16,7 +17,9 @@ final class IdleTimerHold {
   private let isDisabled: () -> Bool
   private let setDisabled: (Bool) -> Void
   private var holds = 0
-  private var valueBefore = false
+  private var isActive = true
+  // The value to put back; nil while the timer is not held.
+  private var valueBefore: Bool?
 
   init(isDisabled: @escaping () -> Bool, setDisabled: @escaping (Bool) -> Void) {
     self.isDisabled = isDisabled
@@ -24,16 +27,29 @@ final class IdleTimerHold {
   }
 
   func begin() {
-    if holds == 0 {
-      valueBefore = isDisabled()
-      setDisabled(true)
-    }
     holds += 1
+    update()
   }
 
   func end() {
     guard holds > 0 else { return }
     holds -= 1
-    if holds == 0 { setDisabled(valueBefore) }
+    update()
+  }
+
+  func setActive(_ value: Bool) {
+    isActive = value
+    update()
+  }
+
+  private func update() {
+    if holds > 0, isActive {
+      guard valueBefore == nil else { return }
+      valueBefore = isDisabled()
+      setDisabled(true)
+    } else if let before = valueBefore {
+      valueBefore = nil
+      setDisabled(before)
+    }
   }
 }

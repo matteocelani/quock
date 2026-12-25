@@ -53,6 +53,9 @@ class Engine {
                  const std::function<bool(EventKind, const std::string &)> &onEvent);
 
   void cancel() { cancelled_.store(true); }
+  // Forgets a stop meant for the reply before. The caller's to time: inside `generate` it would also lose one that
+  // arrives just ahead of it.
+  void clearCancel() { cancelled_.store(false); }
   uint64_t modelBytes() const;
   bool supportsThinking() const { return supportsThinking_; }
 
