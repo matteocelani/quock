@@ -121,6 +121,9 @@ actor LocalEngine {
   private var waiting: [(id: UUID, turn: CheckedContinuation<Bool, Never>)] = []
   // The model being loaded, which is not `loadedRef` yet but already has its files open.
   private var loadingRef: ModelReference?
+  // The model whose files are due a full read, and that read while it runs.
+  private var checkDue: ModelReference?
+  private var fullCheck: Task<Void, Never>?
   // Models already run once since they loaded: the first run also builds every GPU kernel it uses.
   private var warmed = Set<ModelReference>()
   // Prompt tokens prefilled per model call before the snapshot point.
@@ -150,8 +153,23 @@ actor LocalEngine {
   }
 
   private func endTurn() {
-    if waiting.isEmpty { isBusy = false } else { waiting.removeFirst().turn.resume(returning: true) }
+    guard waiting.isEmpty else { return waiting.removeFirst().turn.resume(returning: true) }
+    isBusy = false
+    startFullCheck()
   }
+
+  // Once the engine is idle, so neither the load nor the reply it was for waits; one that starts meanwhile keeps the
+  // fast cores. A mismatch lets the model go, and the next load reads its files first and ends in `corrupted`.
+  private func startFullCheck() {
+    guard let ref = checkDue, fullCheck == nil else { return }
+    checkDue = nil
+    fullCheck = Task.detached(priority: .utility) {
+      do { try LocalModelStore.verifyFiles(of: ref, inFull: true) } catch { await self.unload(ref) }
+      await self.endFullCheck()
+    }
+  }
+
+  private func endFullCheck() { fullCheck = nil }
 
   // Only inside a turn.
   private func load(_ ref: ModelReference) async throws -> (ModelContainer, Double) {
@@ -168,7 +186,7 @@ actor LocalEngine {
     }
     Memory.cacheLimit = Self.bufferCacheLimit
     let start = Date()
-    try LocalModelStore.verifyFiles(of: ref)
+    let isCheckDue = try LocalModelStore.verifyFiles(of: ref)
     await FlashEmbeddings.registerIfNeeded()
     FlashEmbeddings.loadingDirectory = LocalModelStore.directory(for: ref)
     // The text-only factory by name: the generic loader picks whichever factory is linked first, and a multimodal one
@@ -178,13 +196,14 @@ actor LocalEngine {
       loaded = try await LLMModelFactory.shared.loadContainer(
         from: LocalModelStore.directory(for: ref), using: TransformersTokenizerLoader())
     } catch {
-      // Files that look unchanged were trusted; when they do not load, damage is told apart from any other failure.
-      LocalModelStore.forgetVerified(ref)
-      try LocalModelStore.verifyFiles(of: ref)
+      // Files that look unchanged were trusted. The loader trips only over a damaged header or config, not over damaged
+      // weights: this tells that damage apart from any other failure, and the weekly read finds the rest.
+      try LocalModelStore.verifyFiles(of: ref, inFull: true)
       throw error
     }
     container = loaded
     loadedRef = ref
+    checkDue = isCheckDue ? ref : nil
     return (loaded, Date().timeIntervalSince(start))
   }
 

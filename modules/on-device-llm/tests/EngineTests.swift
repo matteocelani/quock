@@ -575,7 +575,8 @@ final class FileIntegrityTests: XCTestCase {
     try LocalModelStore.verifyFiles(of: ref)
     try overwrite("weightz", keepingDate: true)
     XCTAssertNoThrow(try LocalModelStore.verifyFiles(of: ref))
-    LocalModelStore.forgetVerified(ref)
+    XCTAssertThrowsError(try LocalModelStore.verifyFiles(of: ref, inFull: true))
+    // Found once, it is not trusted again.
     assertCorrupted(ref)
     try overwrite("weights", keepingDate: true)
     try LocalModelStore.verifyFiles(of: ref)
@@ -589,6 +590,22 @@ final class FileIntegrityTests: XCTestCase {
     try JSONEncoder().encode(["config.json": "0", "model-00001.safetensors": "0"])
       .write(to: dir.appending(path: LocalModelStore.fileHashesName))
     assertCorrupted(ref)
+  }
+
+  func testAFullReadComesDueAWeekAfterTheLast() throws {
+    let (ref, dir) = try installedDirectory()
+    let start = Date()
+    let week = LocalModelStore.fullCheckSeconds
+    XCTAssertFalse(try LocalModelStore.verifyFiles(of: ref, now: start))
+    XCTAssertFalse(try LocalModelStore.verifyFiles(of: ref, now: start + week - 1))
+    XCTAssertTrue(try LocalModelStore.verifyFiles(of: ref, now: start + week + 1))
+    XCTAssertTrue(try LocalModelStore.verifyFiles(of: ref, now: start - week - 1), "a clock set back")
+    // One changed file read again says nothing about the others.
+    try FileManager.default.setAttributes(
+      [.modificationDate: Date(timeIntervalSince1970: 1_000_000)], ofItemAtPath: dir.appending(path: "config.json").path)
+    XCTAssertTrue(try LocalModelStore.verifyFiles(of: ref, now: start + week + 1))
+    XCTAssertFalse(try LocalModelStore.verifyFiles(of: ref, inFull: true, now: start + week + 1))
+    XCTAssertFalse(try LocalModelStore.verifyFiles(of: ref, now: start + week + 2))
   }
 
   func testChunkedDigestIsStableAndCatchesChangesInAnyChunk() throws {
@@ -2509,6 +2526,28 @@ final class LocalEngineTests: XCTestCase {
     do {
       _ = try await reply(ref)
       XCTFail("loaded")
+    } catch LocalModelStoreError.corrupted {}
+  }
+
+  // A damaged weight loads and answers; only the weekly read sees it.
+  func testDamagedWeightsAreFoundByTheWeeklyRead() async throws {
+    let ref = try install("silent")
+    let weights = LocalModelStore.directory(for: ref).appending(path: "model-00001.safetensors")
+    let date = Date(timeIntervalSince1970: 1_000_000)
+    try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: weights.path)
+    try LocalModelStore.verifyFiles(of: ref, now: Date() - LocalModelStore.fullCheckSeconds - 1)
+    var bytes = try Data(contentsOf: weights)
+    bytes[bytes.count - 1] ^= 1
+    try bytes.write(to: weights)
+    try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: weights.path)
+    let stats = try await reply(ref)
+    XCTAssertEqual(stats.stopReason, "length")
+    do {
+      for _ in 0 ..< 50 {
+        _ = try await reply(ref, maxTokens: 2)
+        try await Task.sleep(nanoseconds: 50_000_000)
+      }
+      XCTFail("still trusted")
     } catch LocalModelStoreError.corrupted {}
   }
 
