@@ -145,6 +145,7 @@ export function RowSurface({
       accessible={isAccessible ? true : undefined}
       accessibilityLabel={isAccessible ? accessibilityLabel : undefined}
       accessibilityValue={isAccessible ? accessibilityValue : undefined}
+      accessibilityState={isAccessible ? accessibilityState : undefined}
     >
       {children}
       {separator}

@@ -2,9 +2,11 @@
 // the installed list is refreshed once the files are verified, which is what makes the model selectable.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
+import { AppState } from "react-native";
 import {
   cancelOnDevicePull,
+  listUnfinishedOnDevicePulls,
   pauseOnDevicePull,
   pullOnDeviceModel,
 } from "@/lib/onDevice/onDeviceLLM";
@@ -14,6 +16,26 @@ import { useToast } from "@/lib/hooks/useToast";
 import { readFreeBytes } from "@/modules/models/lib/freeDiskSpace";
 import { classifyDownloadError } from "@/modules/models/lib/localModels";
 import { useOnDeviceDownloadsStore } from "@/modules/models/stores/onDeviceDownloads.store";
+
+// The pull each row is about, app-wide like the downloads themselves. An earlier one can go on for a while after a pause
+// or a cancel, and what it says then is not about the row.
+const latestRuns = new Map<string, symbol>();
+
+function isLatestRun(model: string, run: symbol | undefined): boolean {
+  return run !== undefined && latestRuns.get(model) === run;
+}
+
+// Lets go of the running pull; the function returned takes it back, for when it could not be stopped.
+function dropRun(model: string): () => void {
+  const run = latestRuns.get(model);
+  latestRuns.delete(model);
+  return () => {
+    if (run !== undefined && !latestRuns.has(model)) latestRuns.set(model, run);
+  };
+}
+
+// Once per launch, whichever window asks first.
+let hasRestored = false;
 
 export interface OnDeviceModelReady {
   model: string;
@@ -44,21 +66,32 @@ export function useCreateOnDeviceModel(
   const setFailed = useOnDeviceDownloadsStore((s) => s.setFailed);
   const setPaused = useOnDeviceDownloadsStore((s) => s.setPaused);
   const clear = useOnDeviceDownloadsStore((s) => s.clear);
-  const mutation = useMutation<void, Error, string>({
-    mutationFn: (model: string) =>
-      pullOnDeviceModel(model, (progress) =>
-        setProgress(model, progress.completed, progress.total),
-      ),
-    onMutate: (model) => begin(model),
-    onSuccess: async (_data, model) => {
+  const restore = useOnDeviceDownloadsStore((s) => s.restore);
+  const mutation = useMutation<void, Error, string, symbol>({
+    mutationFn: (model: string) => {
+      const run = latestRuns.get(model);
+      return pullOnDeviceModel(model, (progress) => {
+        if (isLatestRun(model, run)) setProgress(model, progress.completed, progress.total);
+      });
+    },
+    onMutate: (model) => {
+      const run = Symbol(model);
+      latestRuns.set(model, run);
+      begin(model);
+      return run;
+    },
+    onSuccess: async (_data, model, run) => {
+      // Whichever run installed it, the model is there.
       await queryClient.invalidateQueries({
         queryKey: queryKeys.onDeviceInstalled(),
       });
+      if (!isLatestRun(model, run)) return;
       const total = useOnDeviceDownloadsStore.getState().downloads.get(model)?.total ?? 0;
       clear(model);
       onReadyRef.current?.({ model, totalBytes: total });
     },
-    onError: (err, model) => {
+    onError: (err, model, run) => {
+      if (!isLatestRun(model, run)) return;
       const download = useOnDeviceDownloadsStore.getState().downloads.get(model);
       // A pull the user paused or cancelled ends with an error of its own; that is not a failure to report.
       if (download === undefined || download.isPaused) return;
@@ -67,6 +100,32 @@ export function useCreateOnDeviceModel(
       setFailed(model, err.message, classifyDownloadError(err.message) === "storage" ? readFreeBytes() ?? undefined : undefined);
     },
   });
+  const { mutate } = mutation;
+  // What an earlier launch left unfinished is in no list but the native one, and holds gigabytes.
+  useEffect(() => {
+    async function restoreUnfinished(): Promise<void> {
+      if (hasRestored) return;
+      hasRestored = true;
+      for (const { model, completed, total, isActive } of await listUnfinishedOnDevicePulls()) {
+        // Tapped again before the answer came.
+        if (useOnDeviceDownloadsStore.getState().downloads.has(model)) continue;
+        restore(model, completed, total);
+        if (isActive) mutate(model);
+      }
+    }
+    const start = (): void => {
+      restoreUnfinished().catch((err: unknown) => console.warn("useCreateOnDeviceModel: could not list unfinished downloads", err));
+    };
+    // The system may launch the app in the background to hand over files, where installing one would fail: no GPU there.
+    if (AppState.currentState !== "background") {
+      start();
+      return;
+    }
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") start();
+    });
+    return (): void => subscription.remove();
+  }, [mutate, restore]);
   return {
     pull: mutation.mutate,
     pause: function pause(model: string): void {
@@ -79,6 +138,7 @@ export function useCreateOnDeviceModel(
       });
     },
     cancel: function cancel(model: string): void {
+      const takeBack = dropRun(model);
       clear(model);
       cancelOnDevicePull(model)
         .then(() =>
@@ -89,10 +149,12 @@ export function useCreateOnDeviceModel(
         )
         .catch((err: unknown) => {
           console.warn("useCreateOnDeviceModel: cancel failed", err);
+          takeBack();
           toastRef.current(cancelDownloadFailedToast(model, () => cancel(model)));
         });
     },
     redownload: (model): void => {
+      dropRun(model);
       clear(model);
       begin(model);
       cancelOnDevicePull(model)

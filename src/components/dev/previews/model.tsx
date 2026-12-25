@@ -27,7 +27,9 @@ import type { PickerDialog } from "@/modules/models/lib/modelPicker";
 import type { CloudModel } from "@/modules/models/api/models";
 import { mergeCloudModels } from "@/modules/models/api/models";
 import { buildCloudList, type CloudFilter } from "@/modules/models/lib/cloudList";
+import { ON_DEVICE_CATALOG_APPLE } from "@/lib/onDevice/catalog";
 import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
+import { liveLibrary } from "@/modules/models/lib/localLibrary";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 
 const SHEET_OPEN_DELAY_MS = 600;
@@ -188,12 +190,13 @@ interface Options {
   shouldFocusSearch?: boolean;
 }
 
-const LIBRARY_CATALOG: OnDeviceModelInfo[] = [
+const LIBRARY_ENTRIES: OnDeviceModelInfo[] = [
   { model: QWEN_08, bytes: 1.6 * BYTES_PER_GB, capabilities: ["completion", "thinking"] },
   { model: QWEN_2, bytes: 4 * BYTES_PER_GB, capabilities: ["completion", "thinking"] },
   { model: GEMMA_E2B, bytes: 10.2 * BYTES_PER_GB, capabilities: ["completion"] },
   { model: GEMMA_E4B, bytes: 15.9 * BYTES_PER_GB, capabilities: ["completion"] },
 ];
+const LIBRARY_MODELS = liveLibrary(LIBRARY_ENTRIES, ON_DEVICE_CATALOG_APPLE);
 
 export function screen(options: Options = {}): React.ReactElement {
   const filters = options.filters ?? [];
@@ -251,7 +254,17 @@ export function screen(options: Options = {}): React.ReactElement {
                 canPause: true,
               },
             }}
-            library={{ catalog: LIBRARY_CATALOG, isLoading: false, error: null, onRetry: noop, onRequestDownload: noop, onResume: noop, isFitsOnly: true, onToggleFits: noop }}
+            library={{
+              models: LIBRARY_MODELS,
+              isLoading: false,
+              error: null,
+              onRetry: noop,
+              checkingModel: null,
+              onRequestDownload: noop,
+              onResume: noop,
+              isFitsOnly: true,
+              onToggleFits: noop,
+            }}
             {...(options.menu !== undefined ? { menuOverride: options.menu } : {})}
             {...(options.startsScrolled !== undefined ? { startsScrolled: options.startsScrolled } : {})}
             {...(options.openSwipeFor !== undefined ? { openSwipeFor: options.openSwipeFor } : {})}
@@ -309,7 +322,11 @@ export const previews: Record<string, () => React.ReactElement> = {
   "Model · download confirm": () =>
     localScreen({
       page: "library",
-      dialog: { kind: "download", entry: { model: GEMMA_E4B, bytes: 15.9 * BYTES_PER_GB, capabilities: ["completion"] }, isCompacted: true },
+      dialog: {
+        kind: "download",
+        entry: { model: GEMMA_E4B, bytes: 15.9 * BYTES_PER_GB },
+        isCompacted: true,
+      },
     }),
   "Model · remove · swipe": () =>
     localScreen({ installed: GEMMA_INSTALLED, downloads: [], openSwipeFor: "gemma4", freeBytes: 37.3 * BYTES_PER_GB }),

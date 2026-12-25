@@ -26,9 +26,11 @@ interface Subscription {
 
 interface AppleIntelligenceNativeModule {
   availability: () => string;
+  prewarm: () => Promise<boolean>;
   generate: (
     requestId: string,
     messages: OnDeviceTurn[],
+    keptTurns: number,
     maxTokens: number,
   ) => Promise<OnDeviceStats>;
   cancel: (requestId: string) => Promise<void>;
@@ -67,6 +69,11 @@ export function readAppleIntelligenceState(): AppleIntelligenceState {
   }
 }
 
+// Asks iOS to load its model ahead of the first message. False where Apple Intelligence cannot run right now.
+export async function prewarmAppleIntelligence(): Promise<boolean> {
+  return native ? native.prewarm() : false;
+}
+
 export function subscribeAppleIntelligenceGeneration(
   requestId: string,
   listener: (event: GenerateEvent) => void,
@@ -80,10 +87,12 @@ export function subscribeAppleIntelligenceGeneration(
 export async function generateAppleIntelligence(
   requestId: string,
   messages: OnDeviceTurn[],
+  // How many of the last turns are never dropped to fit the model's window.
+  keptTurns: number,
   maxTokens: number,
 ): Promise<OnDeviceStats> {
   if (!native) throw new Error("Apple Intelligence is not available here");
-  return native.generate(requestId, messages, maxTokens);
+  return native.generate(requestId, messages, keptTurns, maxTokens);
 }
 
 export async function cancelAppleIntelligenceGeneration(

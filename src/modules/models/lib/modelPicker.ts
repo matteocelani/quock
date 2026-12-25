@@ -2,6 +2,7 @@
 // resumes. `useModelPicker` wires them to the hooks and stores.
 
 import { isAndroid } from "@/lib/device/platform";
+import { APPLE_INTELLIGENCE_MODEL } from "@/lib/onDevice/appleIntelligence";
 import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
 import type { ModelPickerTab } from "@/lib/stores/overlay.store";
 import type { CloudModel } from "@/modules/models/api/models";
@@ -16,7 +17,11 @@ export type PickerDialog =
   // One model from its chip's menu, or every size a card holds from its swipe.
   | { kind: "remove"; models: readonly CloudModel[] }
   | { kind: "cancel"; model: string; completedBytes: number }
-  | { kind: "download"; entry: OnDeviceModelInfo; isCompacted: boolean };
+  | {
+      kind: "download";
+      entry: Pick<OnDeviceModelInfo, "model" | "bytes">;
+      isCompacted: boolean;
+    };
 
 // Apple builds are compacted at install (see `installedSizeEstimate`); Android runs its GGUF as published.
 export const IS_COMPACTED = !isAndroid();
@@ -30,6 +35,13 @@ export function partitionModels(models: readonly CloudModel[]): PartitionedModel
     cloud: models.filter((m) => m.isOnDevice !== true),
     local: models.filter((m) => m.isOnDevice === true),
   };
+}
+
+// The models this phone holds; one still downloading is not here yet. Apple Intelligence belongs to iOS: it counts only
+// on a phone that holds nothing else, so the tab never reads 0 while a model is ready there.
+export function localModelCount(installed: readonly CloudModel[], isAppleReady: boolean): number {
+  const held = new Set(installed.filter((m) => m.name !== APPLE_INTELLIGENCE_MODEL).map((m) => m.name)).size;
+  return held === 0 && isAppleReady ? 1 : held;
 }
 
 export interface OpeningTabInput {

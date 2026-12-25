@@ -24,8 +24,10 @@ import { useListPickerModelDetails } from "@/modules/models/hooks/useListPickerM
 import { useListOnDeviceCatalog } from "@/modules/models/hooks/useOnDeviceModels";
 import { useRetryWhenSpaceFrees } from "@/modules/models/hooks/useRetryWhenSpaceFrees";
 import { useSelectedModel } from "@/modules/models/hooks/useSelectedModel";
+import { useStartOnDeviceDownload } from "@/modules/models/hooks/useStartOnDeviceDownload";
 import { buildCloudList, type CloudFilter } from "@/modules/models/lib/cloudList";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
+import type { LibraryModel } from "@/modules/models/lib/localLibrary";
 import { formatModelBytes } from "@/modules/models/lib/localModels";
 import {
   IS_COMPACTED,
@@ -41,6 +43,8 @@ import {
 import { useOnDeviceDownloadsStore } from "@/modules/models/stores/onDeviceDownloads.store";
 import { useOnDevicePreparingStore } from "@/modules/models/stores/onDevicePreparing.store";
 import type { UseModelPickerOptions, UseModelPickerResult } from "@/modules/models/types";
+
+const NO_MODELS: readonly LibraryModel[] = [];
 
 // The model in use as it stood when a pick landed (undefined: none was).
 interface HeldInUse {
@@ -160,9 +164,14 @@ export function useModelPicker({ chatId, isOpen, onClose, onUseReadyModel }: Use
   const onRetry = useCallback((): void => {
     void cloudQuery.refetch();
   }, [cloudQuery]);
-  const onRequestDownload = useCallback(
-    (entry: OnDeviceModelInfo): void => setDialog({ kind: "download", entry, isCompacted: IS_COMPACTED }),
+  const onOfferDownload = useCallback(
+    (entry: Pick<OnDeviceModelInfo, "model" | "bytes">): void =>
+      setDialog({ kind: "download", entry, isCompacted: IS_COMPACTED }),
     [],
+  );
+  const { start: onRequestDownload, checkingModel } = useStartOnDeviceDownload(
+    isOpen && page === "library",
+    onOfferDownload,
   );
   const onDialogDismiss = useCallback((): void => setDialog(null), []);
   const onDialogConfirm = useCallback((): void => {
@@ -220,10 +229,11 @@ export function useModelPicker({ chatId, isOpen, onClose, onUseReadyModel }: Use
       },
     },
     library: {
-      catalog: catalogQuery.data ?? [],
+      models: catalogQuery.data ?? NO_MODELS,
       isLoading: catalogQuery.isLoading,
       error: catalogQuery.error,
       onRetry: (): void => void catalogQuery.refetch(),
+      checkingModel,
       onRequestDownload,
       onResume: resume,
       isFitsOnly,
