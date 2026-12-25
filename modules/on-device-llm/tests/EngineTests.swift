@@ -509,8 +509,10 @@ final class InstallResumeTests: XCTestCase {
 
 final class FileIntegrityTests: XCTestCase {
   override func setUp() {
-    setenv("QUOCK_LLM_MODELS_DIR", FileManager.default.temporaryDirectory.appending(path: "quock-engine-tests-store").path, 1)
+    setenv("QUOCK_LLM_MODELS_DIR", storeOfThisRun.path, 1)
   }
+
+  override class func tearDown() { try? FileManager.default.removeItem(at: storeOfThisRun) }
 
   private func installedDirectory() throws -> (ModelReference, URL) {
     let ref = try ModelReference("test/model:\(UUID().uuidString.prefix(8).lowercased())")
@@ -1083,6 +1085,10 @@ private func eventually(_ what: String, _ condition: () async -> Bool, file: Sta
   XCTFail("never happened: " + what, file: file, line: line)
 }
 
+// Two runs at once, from two checkouts, took each other's files.
+private let storeOfThisRun = FileManager.default.temporaryDirectory
+  .appending(path: "quock-engine-tests-store-\(ProcessInfo.processInfo.processIdentifier)")
+
 private final class ByteCounts: @unchecked Sendable {
   private let lock = NSLock()
   private var values: [Int64] = []
@@ -1437,12 +1443,13 @@ final class BuildInspectorTests: XCTestCase {
   ]
 
   override func setUp() {
-    setenv("QUOCK_LLM_MODELS_DIR", FileManager.default.temporaryDirectory.appending(path: "quock-engine-tests-store").path, 1)
+    setenv("QUOCK_LLM_MODELS_DIR", storeOfThisRun.path, 1)
     FakeRegistry.reset()
     URLProtocol.registerClass(FakeRegistry.self)
   }
 
   override func tearDown() { URLProtocol.unregisterClass(FakeRegistry.self) }
+  override class func tearDown() { try? FileManager.default.removeItem(at: storeOfThisRun) }
 
   private func blob(
     _ tensors: [(String, String, [Int])], metadata: [String: String]? = nil, byte: UInt8 = 0
@@ -1776,6 +1783,10 @@ final class BuildInspectorTests: XCTestCase {
     let expected = layers.reduce(Int64(0)) { $0 + $1.size } - big.size + Int64(body.count / 2)
     let task = Task { try await LocalModelStore.pull(ref) { completed, _ in counts.add(completed) } }
     await eventually("half of it is in") { counts.all.last == expected }
+    // Counted from the start, but moved into place one by one: until then a test that looks or stages meets them halfway.
+    await eventually("the others are in place") {
+      (try? FileManager.default.contentsOfDirectory(atPath: BackgroundDownloads.stagingDirectory.path)) == []
+    }
     return (ref, big, body, task)
   }
 
