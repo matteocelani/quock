@@ -12,9 +12,10 @@ export const MEMORY_FRAMING =
 export const MEMORY_EDIT_RULE =
   "When the user corrects a note, contradicts it, or asks you to forget it, call forget_fact with its id, and if a newer statement replaces it, also call remember_fact with the new fact. Confirm a save or a deletion only when the user asked you to remember or forget something.";
 
-// Without this a model that cannot save still answers "I'll remember that", a promise nothing keeps.
+// Without this a model that cannot save still answers "I'll remember that", a promise nothing keeps. The last sentence
+// is for small models on the device, which otherwise turn down requests that have nothing to do with the notes.
 export const MEMORY_READ_ONLY_RULE =
-  "You cannot add or remove notes right now. If the user asks you to remember or forget something, tell them it could not be done.";
+  "You can read the notes but not change them. Only when the user asks you to remember or forget something, say that you can't change what Quock remembers right now. Answer everything else normally.";
 
 // Escaping "<" keeps a stored fact from closing the tag early; JSON already escapes quotes and newlines.
 function serializeNotes(facts: readonly DbMemoryFact[]): string {
