@@ -205,12 +205,8 @@ struct AppleReply: Sendable {
           {
             try Task.checkCancellation()
             let text = snapshot.content
-            if text.hasPrefix(sent) {
-              let delta = String(text.dropFirst(sent.count))
-              if !delta.isEmpty { onDelta(delta) }
-            } else if !text.isEmpty {
-              onDelta(text)
-            }
+            let delta = textAdded(to: sent, in: text)
+            if !delta.isEmpty { onDelta(delta) }
             sent = text
           }
           return AppleReply(text: sent, stopReason: "complete")
