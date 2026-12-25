@@ -33,6 +33,7 @@ final class ForegroundGate: @unchecked Sendable {
     case .inactive: set(.inactive)
     default: set(.background)
     }
+    IdleTimerHold.shared.setActive(isActive)
     let phases: [(Notification.Name, Phase)] = [
       (UIApplication.didBecomeActiveNotification, .active),
       (UIApplication.willResignActiveNotification, .inactive),
@@ -42,6 +43,7 @@ final class ForegroundGate: @unchecked Sendable {
     observers = phases.map { name, phase in
       NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
         self?.set(phase)
+        MainActor.assumeIsolated { IdleTimerHold.shared.setActive(phase == .active) }
       }
     }
     #endif

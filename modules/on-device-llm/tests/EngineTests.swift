@@ -2210,6 +2210,23 @@ final class IdleTimerHoldTests: XCTestCase {
       XCTAssertEqual(isDisabled, before)
     }
   }
+
+  @MainActor
+  func testAPausedReplyLetsTheScreenLock() {
+    var isDisabled = false
+    let hold = IdleTimerHold(isDisabled: { isDisabled }, setDisabled: { isDisabled = $0 })
+    hold.begin()
+    hold.setActive(false)
+    XCTAssertFalse(isDisabled)
+    // A reply asked for or ended meanwhile changes nothing until the app is back.
+    hold.begin()
+    hold.end()
+    XCTAssertFalse(isDisabled)
+    hold.setActive(true)
+    XCTAssertTrue(isDisabled)
+    hold.end()
+    XCTAssertFalse(isDisabled)
+  }
 }
 
 final class JobRegistryTests: XCTestCase {
