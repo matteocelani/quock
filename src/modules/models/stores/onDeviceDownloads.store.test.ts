@@ -1,7 +1,8 @@
-import { estimateTimeLeft } from "@/modules/models/lib/downloadStatus";
+import { downloadingLine, estimateTimeLeft } from "@/modules/models/lib/downloadStatus";
 import { useOnDeviceDownloadsStore } from "@/modules/models/stores/onDeviceDownloads.store";
 
 const MODEL = "qwen3.5:0.8b-mlx-bf16";
+const OTHER = "gemma4:e2b-mlx-bf16";
 const MB = 1_000_000;
 const TOTAL = 1400 * MB;
 
@@ -45,5 +46,85 @@ describe("the time left after a resume", () => {
     wait(10);
     store().setProgress(MODEL, 210 * MB, TOTAL);
     expect(estimate()).toBe("about 20 min");
+  });
+
+  it("leaves out a slow start, and a wait behind another download", () => {
+    store().begin(MODEL);
+    store().setProgress(MODEL, 0, TOTAL);
+    // Seconds of next to nothing, then 8 MB/s.
+    for (let second = 1; second <= 6; second += 1) {
+      wait(1);
+      store().setProgress(MODEL, (second / 6) * MB, TOTAL);
+    }
+    const run = (from: number, seconds: number): void => {
+      for (let second = 1; second <= seconds; second += 1) {
+        wait(1);
+        store().setProgress(MODEL, from + second * 8 * MB, TOTAL);
+      }
+    };
+    run(1 * MB, 12);
+    expect(estimate()).toBe("about 3 min");
+    wait(600);
+    run(97 * MB, 14);
+    expect(estimate()).toBe("about 3 min");
+  });
+});
+
+describe("a download queued behind another", () => {
+  const store = useOnDeviceDownloadsStore.getState;
+  const line = (): string => {
+    const { downloads } = store();
+    const download = downloads.get(MODEL);
+    return download ? downloadingLine(download, Date.now(), downloads.values()) : "";
+  };
+  // Seconds in which the other one gets 5 MB each and this one what it is given; every line it showed, repeats left out.
+  const pass = (
+    seconds: number,
+    bytesPerSecond: number | ((second: number) => number),
+    otherPerSecond = 5 * MB,
+  ): string[] => {
+    const shown: string[] = [];
+    for (let second = 0; second < seconds; second += 1) {
+      jest.setSystemTime(Date.now() + 1000);
+      const count = (model: string): number => store().downloads.get(model)?.completed ?? 0;
+      store().setProgress(OTHER, count(OTHER) + otherPerSecond, 100_000 * MB);
+      const bytes = typeof bytesPerSecond === "number" ? bytesPerSecond : bytesPerSecond(second);
+      store().setProgress(MODEL, count(MODEL) + bytes, 100_000 * MB);
+      const word = line().split(" ")[0] ?? "";
+      if (shown[shown.length - 1] !== word) shown.push(word);
+    }
+    return shown;
+  };
+
+  beforeEach(() => {
+    jest.useFakeTimers({ now: 1_000_000 });
+    store().begin(OTHER);
+    store().begin(MODEL);
+  });
+  afterEach(() => {
+    store().clear(OTHER);
+    store().clear(MODEL);
+    jest.useRealTimers();
+  });
+
+  it("says that it waits, until it really gets going", () => {
+    expect(pass(30, 0.01 * MB)).toEqual(["Downloading", "Waiting"]);
+    expect(line()).toBe("Waiting for another download");
+    expect(pass(30, 8 * MB)).toEqual(["Waiting", "Downloading"]);
+  });
+
+  it("does not flip back and forth at any speed", () => {
+    for (const speed of [0.3, 0.45, 0.5, 0.55, 0.7, 0.9, 1, 1.2]) {
+      store().begin(MODEL);
+      expect(pass(120, speed * MB).length).toBeLessThanOrEqual(2);
+    }
+    store().begin(MODEL);
+    expect(pass(300, (second) => (second % 40 < 20 ? 0.4 : 0.7) * MB)).toEqual(["Downloading", "Waiting"]);
+  });
+
+  it("does not wait for one that is not moving either", () => {
+    expect(pass(30, 0, 0)).toEqual(["Downloading"]);
+    store().setPaused(OTHER);
+    expect(line()).toContain("Downloading");
   });
 });

@@ -33,6 +33,12 @@ describe("estimateTimeLeft", () => {
     expect(estimateTimeLeft(download({ startCompleted: 4.3 * GB }), 600_000)).toBeNull();
     expect(estimateTimeLeft(download({ completed: 10.2 * GB }), 600_000)).toBeNull();
   });
+  it("waits for enough data, not only for time", () => {
+    // Seen on an iPhone: a slow first second made ten gigabytes look like seventeen hours.
+    const slowStart = download({ completed: 1_000_000_000, startCompleted: 999_200_000 });
+    expect(estimateTimeLeft(slowStart, 15_000)).toBeNull();
+    expect(estimateTimeLeft(download({ startCompleted: 4.3 * GB - 100_000_000 }), 6_000)).toBeNull();
+  });
   it("counts only what this run downloaded, so a resumed pull does not look fast", () => {
     expect(estimateTimeLeft(download({ startCompleted: 3.3 * GB }), 600_000)).toBe("about 59 min");
   });

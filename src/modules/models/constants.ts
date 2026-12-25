@@ -29,6 +29,12 @@ export const ON_DEVICE_CATALOG_STALE_TIME_MS = 60 * 60 * 1000;
 // own churn), checked this often while the picker is open.
 export const STORAGE_RETRY_MIN_GROWTH_BYTES = 100 * 1024 * 1024;
 export const STORAGE_RETRY_POLL_MS = 5000;
+// A download is moving while this much of it arrives within this long: one queued behind another gets far less.
+export const PACE_STEP_BYTES = 5_000_000;
+export const PACE_WINDOW_MS = 10_000;
+// The time left is worked out from at least this much of the run: a connection takes seconds to reach its speed.
+export const ESTIMATE_MIN_SECONDS = 10;
+export const ESTIMATE_MIN_BYTES = 10_000_000;
 // Quock compacts an Apple build to about 40% of its download at install; Android runs the GGUF as published.
 export const INSTALL_RATIO = 0.4;
 // What InstallOptimizer.swift leaves of a 16-bit tensor: an 8-bit head in groups of 128 and a 6-bit body in groups of
