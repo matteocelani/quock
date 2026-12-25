@@ -315,8 +315,9 @@ func run() async throws {
     emit("body \(variant.display): \(outcome.tensors) tensors \(outcome.bytesBefore >> 20) MB -> \(outcome.bytesAfter >> 20) MB sensitive=\(sensitive)")
 
   case "chat":
-    // chat <model> [turns] [words]: replays a multi-turn chat the way the app sends it, so runs with
-    // QUOCK_LLM_NO_PREFIX_REUSE can be compared token for token. `words` of padding open every message.
+    // chat <model> [turns] [words] [title|plaintitle]: replays a multi-turn chat the way the app sends it, so runs with
+    // QUOCK_LLM_NO_PREFIX_REUSE can be compared token for token. `words` of padding open every message. A title is
+    // asked for after the first reply, as the app does, beside the chat or (`plaintitle`) as if it were a turn of it.
     let userTurns = [
       "Hi! Can you recommend a science fiction book?", "Why that one? Tell me more about the plot.",
       "Has the author written anything else?", "Summarize everything you have told me so far in one sentence.",
@@ -324,6 +325,7 @@ func run() async throws {
     ]
     let turns = args.first.flatMap(Int.init) ?? userTurns.count
     let words = args.dropFirst().first.flatMap(Int.init) ?? 0
+    let title = args.dropFirst(2).first
     var history: [LocalTurn] = []
     for index in 0 ..< turns {
       let message = userTurns[index % userTurns.count]
@@ -340,6 +342,11 @@ func run() async throws {
         stats.prefilledTokens, stats.reusedTokens, stats.firstTokenSeconds,
         stats.generateSeconds > 0 ? Double(stats.generatedTokens) / stats.generateSeconds : 0,
         stats.peakMemoryBytes >> 20, stats.stopReason))
+      if index == 0, let title {
+        _ = try await LocalEngine.shared.generate(
+          ref, turns: [LocalTurn(role: "user", content: "Write a title of four words for a chat that opens with: " + message)],
+          think: false, maxTokens: 24, isAside: title == "title", temperatureOverride: 0) { _ in }
+      }
       // Between two messages a person reads; the engine uses that time.
       try await Task.sleep(nanoseconds: words > 0 ? 1_500_000_000 : 0)
       emit("ANSWER \(index + 1): \(answer.value.prefix(160).replacingOccurrences(of: "\n", with: " "))")

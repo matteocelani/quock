@@ -27,6 +27,8 @@ export interface OnDeviceSendOptions {
   model: string;
   think?: boolean;
   signal?: AbortSignal;
+  // Not a turn of the chat, so the engine must not take it for the last one.
+  isAside?: boolean;
 }
 
 let requestCounter = 0;
@@ -122,6 +124,7 @@ export async function* sendOnDeviceChatMessage(
         opts.think === true,
         ON_DEVICE_MAX_TOKENS,
         keptTurns(opts.messages),
+        opts.isAside,
       );
   run.then(
     (stats) => {

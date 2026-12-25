@@ -2372,9 +2372,10 @@ final class LocalEngineTests: XCTestCase {
 
   private func reply(
     _ ref: ModelReference, _ turns: [LocalTurn] = [LocalTurn(role: "user", content: "hello there")], maxTokens: Int = 40,
-    onEvent: @escaping @Sendable (LocalEvent) -> Void = { _ in }
+    isAside: Bool = false, onEvent: @escaping @Sendable (LocalEvent) -> Void = { _ in }
   ) async throws -> LocalStats {
-    try await engine.generate(ref, turns: turns, think: false, maxTokens: maxTokens, temperatureOverride: 0, onEvent: onEvent)
+    try await engine.generate(
+      ref, turns: turns, think: false, maxTokens: maxTokens, isAside: isAside, temperatureOverride: 0, onEvent: onEvent)
   }
 
   func testAReplyAtItsTokenCapSaysSo() async throws {
@@ -2466,6 +2467,8 @@ final class LocalEngineTests: XCTestCase {
     let chat = question + [
       LocalTurn(role: "assistant", content: answer.values.joined()), LocalTurn(role: "user", content: "and then"),
     ]
+    // The title asked for after the first reply does not cost the chat its place.
+    _ = try await reply(ref, [LocalTurn(role: "user", content: "name this")], isAside: true)
     let resumed = try await reply(ref, chat)
     XCTAssertGreaterThanOrEqual(resumed.reusedTokens, first.promptTokens - 1)
   }

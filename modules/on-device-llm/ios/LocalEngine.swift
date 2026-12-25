@@ -287,6 +287,8 @@ actor LocalEngine {
     maxTokens: Int,
     // How many of the last turns are never dropped to fit the context.
     keptTurns: Int = 1,
+    // A request beside the chat (its title): it leaves the chat's cached prompt alone, and nothing follows it.
+    isAside: Bool = false,
     // Benchmarks pin sampling (0 = greedy) so two variants of a model can be compared token for token.
     temperatureOverride: Float? = nil,
     onEvent: @escaping @Sendable (LocalEvent) -> Void
@@ -311,9 +313,9 @@ actor LocalEngine {
       topP: temperatureOverride == nil ? (isThinking ? 0.95 : 0.8) : 1.0)
 
     // QUOCK_LLM_NO_PREFIX_REUSE lets the benchmark measure the cold path against the reusing one.
-    let previous = ProcessInfo.processInfo.environment["QUOCK_LLM_NO_PREFIX_REUSE"] == nil ? snapshots : []
-    snapshots = []
-    let previousCut = historyCut
+    let previous = ProcessInfo.processInfo.environment["QUOCK_LLM_NO_PREFIX_REUSE"] == nil && !isAside ? snapshots : []
+    if !isAside { snapshots = [] }
+    let previousCut = isAside ? nil : historyCut
     let (outcome, cut): (TurnOutcome, HistoryCut?) = try await container.perform { [parameters] context in
       var parameters = parameters
       let start = Date()
@@ -355,7 +357,7 @@ actor LocalEngine {
         return stopped(reason)
       }
       let nextSnapshot =
-        Self.hasLostTokens(cache)
+        isAside || Self.hasLostTokens(cache)
         ? nil
         : PromptSnapshot(ref: ref, tokens: Array(promptTokens[..<boundary]), cache: cache.map { $0.copy() })
       // Templates that open the reasoning block themselves leave the model already inside it; without this the
@@ -436,8 +438,12 @@ actor LocalEngine {
       return (
         TurnOutcome(stats: stats, snapshots: nextSnapshot.map { [$0] } ?? [], turns: fit.turns, reply: reply), fit.cut)
     }
-    snapshots = outcome.snapshots
-    historyCut = cut
+    if !isAside {
+      snapshots = outcome.snapshots
+      historyCut = cut
+    } else if outcome.stats.stopReason == "lowMemory" {
+      snapshots = []
+    }
     guard outcome.stats.generatedTokens > 0 else { return outcome.stats }
     warmed.insert(ref)
     // A reply at its token cap is followed by Continue, whose history starts with these same tokens.

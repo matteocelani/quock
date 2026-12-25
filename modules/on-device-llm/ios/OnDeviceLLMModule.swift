@@ -108,12 +108,14 @@ public class OnDeviceLLMModule: Module {
       let turns = messages.map { LocalTurn(role: $0["role"] ?? "user", content: $0["content"] ?? "") }
       // Marked by JS on the turns a long chat must not lose; without the mark only the last one is held.
       let keptTurns = messages.filter { $0["kept"] == "true" }.count
+      let isAside = messages.contains { $0["aside"] == "true" }
       let counter = EventCounter()
       await IdleTimerHold.shared.begin()
       defer { Task { @MainActor in IdleTimerHold.shared.end() } }
       let task = Task {
-        try await LocalEngine.shared.generate(ref, turns: turns, think: think, maxTokens: maxTokens, keptTurns: keptTurns) {
-          [weak self] event in
+        try await LocalEngine.shared.generate(
+          ref, turns: turns, think: think, maxTokens: maxTokens, keptTurns: keptTurns, isAside: isAside
+        ) { [weak self] event in
           counter.increment()
           switch event {
           case .content(let text):

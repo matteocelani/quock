@@ -98,10 +98,12 @@ describe("generateOnDevice", () => {
     const last = { role: "user" as const, content: "last" };
     await generateOnDevice("r", "qwen3.5:0.8b", [old, last], false, 10, 1);
     await generateOnDevice("r", "qwen3.5:0.8b", [last], undefined, 10, 3);
+    await generateOnDevice("r", "qwen3.5:0.8b", [last], false, 10, 1, true);
     const kept = { ...last, kept: "true" };
     expect(generate.mock.calls).toEqual([
       ["r", "qwen3.5:0.8b", [old, kept], false, 10],
       ["r", "qwen3.5:0.8b", [kept], null, 10],
+      ["r", "qwen3.5:0.8b", [{ ...kept, aside: "true" }], false, 10],
     ]);
   });
 });

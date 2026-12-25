@@ -51,6 +51,7 @@ interface Subscription {
 // the call, while a key they do not know is ignored.
 interface NativeTurn extends OnDeviceTurn {
   kept?: "true";
+  aside?: "true";
 }
 
 interface OnDeviceLLMModule {
@@ -197,12 +198,16 @@ export async function generateOnDevice(
   maxTokens: number,
   // How many of the last turns are never dropped to fit the model's window.
   keptTurns: number,
+  // A request beside the chat, like its title: the engine keeps the chat's own prompt ready for its next message.
+  isAside = false,
 ): Promise<OnDeviceStats> {
   if (!native) throw new Error("On-device models are not available here");
   const firstKept = messages.length - keptTurns;
   const turns = messages.map(
     (turn, index): NativeTurn =>
-      index >= firstKept ? { ...turn, kept: "true" } : turn,
+      index >= firstKept
+        ? { ...turn, kept: "true", ...(isAside && { aside: "true" }) }
+        : turn,
   );
   runningReplies += 1;
   try {

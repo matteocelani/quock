@@ -17,7 +17,8 @@ export async function requestChatTitle(
 ): Promise<string> {
   if (isOnDeviceModelName(model)) {
     let text = "";
-    for await (const event of sendOnDeviceChatMessage({ messages, model })) {
+    const reply = sendOnDeviceChatMessage({ messages, model, isAside: true });
+    for await (const event of reply) {
       if (event.eventName === "chat") text += event.content;
     }
     return text;
