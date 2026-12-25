@@ -114,12 +114,18 @@ describe("a download queued behind another", () => {
   });
 
   it("does not flip back and forth at any speed", () => {
-    for (const speed of [0.3, 0.45, 0.5, 0.55, 0.7, 0.9, 1, 1.2]) {
+    for (const speed of [0.03, 0.045, 0.05, 0.055, 0.07, 0.09, 0.1, 0.12]) {
       store().begin(MODEL);
-      expect(pass(120, speed * MB).length).toBeLessThanOrEqual(2);
+      expect(pass(240, speed * MB).length).toBeLessThanOrEqual(2);
     }
     store().begin(MODEL);
-    expect(pass(300, (second) => (second % 40 < 20 ? 0.4 : 0.7) * MB)).toEqual(["Downloading", "Waiting"]);
+    expect(pass(600, (second) => (second % 80 < 40 ? 0.04 : 0.07) * MB)).toEqual(["Downloading", "Waiting"]);
+  });
+
+  it("does not call a slow one waiting, not even after a stall", () => {
+    expect(pass(120, 0.4 * MB)).toEqual(["Downloading"]);
+    expect(pass(60, 0)).toEqual(["Downloading", "Waiting"]);
+    expect(pass(60, 0.4 * MB)).toEqual(["Waiting", "Downloading"]);
   });
 
   it("does not wait for one that is not moving either", () => {
