@@ -1843,6 +1843,12 @@ final class BuildInspectorTests: XCTestCase {
     try body.write(to: BackgroundDownloads.stagedFile(for: layer.digest))
     found = await listed()
     XCTAssertEqual(found, entry(total, of: total, isActive: true))
+    // Unless that already ended with the app: it may be what ended it, and would again at every launch.
+    let directory = LocalModelStore.directory(for: ref)
+    InstallOptimizer.State.begin(in: directory, isFullPrecision: true)
+    found = await listed()
+    XCTAssertEqual(found, entry(total, of: total, isActive: false))
+    InstallOptimizer.State.clear(in: directory)
 
     _ = try await LocalModelStore.pull(ref) { _, _ in }
     found = await listed()

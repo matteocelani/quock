@@ -18,7 +18,7 @@ struct UnfinishedPull: Sendable, Equatable {
   let completed: Int64
   // 0 when the version that began it did not record it.
   let total: Int64
-  // Goes on without being asked: not paused, and either still transferring or all in and only to be installed.
+  // Goes on without being asked: not paused, and either still transferring or all in and not yet being installed.
   let isActive: Bool
 }
 
@@ -132,10 +132,12 @@ enum LocalModelStore {
       let known = sizes.values.compactMap { $0 }
       let total = known.count == sizes.count ? known.reduce(0, +) : 0
       let isPaused = FileManager.default.fileExists(atPath: directory.appending(path: pausedName).path)
+      // An install that ended with the app may have ended the app, and would again at every launch.
+      let isReady = total > 0 && completed == total && InstallOptimizer.State.load(in: directory) == nil
       pulls.append(
         UnfinishedPull(
           reference: ref.display, completed: completed, total: total,
-          isActive: !isPaused && (isTransferring || (total > 0 && completed == total))))
+          isActive: !isPaused && (isTransferring || isReady)))
     }
     return pulls
   }
