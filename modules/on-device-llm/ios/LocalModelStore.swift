@@ -92,8 +92,16 @@ enum LocalModelStore {
       // The system goes on with every file it was handed; one paused at any point, even before this run asked for any,
       // must stop. A pull that failed keeps going: the next one finds the files in.
       if Task.isCancelled { await pause(ref) }
-      throw error
+      throw isDiskFull(error) ? LocalModelStoreError.diskFull : error
     }
+  }
+
+  // The system wraps the reason a write failed in errors of its own.
+  static func isDiskFull(_ error: Error) -> Bool {
+    let error = error as NSError
+    return (error.domain == NSPOSIXErrorDomain && error.code == Int(ENOSPC))
+      || (error.domain == NSCocoaErrorDomain && error.code == NSFileWriteOutOfSpaceError)
+      || error.underlyingErrors.contains(where: isDiskFull)
   }
 
   private static func install(
@@ -170,10 +178,15 @@ enum LocalModelStore {
       return try await install(ref, progress: progress)
     }
 
+    // Half a copy left by an app killed while writing it: the retry replaces it, so its room is there to use.
+    for (_, destination) in jobs { try? FileManager.default.removeItem(at: destination) }
+
     // Checked before the first byte: a full disk would otherwise end the pull halfway with a generic write error.
-    let remaining = jobs.reduce(Int64(0)) { $0 + $1.0.size }
-    if let free = availableDiskBytes(at: directory), free < remaining + installScratchBytes {
-      throw LocalModelStoreError.insufficientSpace(needed: remaining + installScratchBytes, free: free)
+    // What is staged or came in part already has its room, but each file is copied into place before its staged one goes.
+    let remaining = jobs.reduce(Int64(0)) { $0 + max(0, $1.0.size - (held[$1.0.digest] ?? 0)) }
+    let needed = remaining + max(installScratchBytes, jobs.map(\.0.size).max() ?? 0)
+    if let free = availableDiskBytes(at: directory), free < needed {
+      throw LocalModelStoreError.insufficientSpace(needed: needed, free: free)
     }
 
     // Every file is handed to the system at once, so the transfer goes on while the app is suspended or the phone is
@@ -390,12 +403,15 @@ actor PullRegistry {
 enum LocalModelStoreError: LocalizedError {
   case corrupted(String)
   case insufficientSpace(needed: Int64, free: Int64)
+  case diskFull
 
   var errorDescription: String? {
     switch self {
     case .corrupted(let ref): "The files of \(ref) are damaged. Remove the model and download it again."
     case .insufficientSpace(let needed, let free):
       "This model needs \(Self.gigabytes(needed)) of free storage and \(Self.gigabytes(free)) is available."
+    // The app knows the reason by these words.
+    case .diskFull: "Not enough storage to finish the download."
     }
   }
 

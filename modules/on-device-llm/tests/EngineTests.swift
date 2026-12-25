@@ -1362,7 +1362,7 @@ final class BackgroundDownloadsTests: XCTestCase {
 
 // A registry in memory: `URLSession.shared` asks it instead of the network, and it remembers what was asked.
 private final class FakeRegistry: URLProtocol {
-  enum Mode { case online, offline, failing(Int) }
+  enum Mode { case online, offline, failing(Int), error(NSError) }
   nonisolated(unsafe) static var mode = Mode.online
   nonisolated(unsafe) static var bodies: [String: Data] = [:]
   nonisolated(unsafe) private static var rangedRequests = 0
@@ -1399,6 +1399,7 @@ private final class FakeRegistry: URLProtocol {
     switch mode {
     case .offline: return client!.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
     case .failing(let code): (status, data) = (code, Data())
+    case .error(let error): return client!.urlProtocol(self, didFailWithError: error)
     case .online:
       if body == nil { status = 404 }
       if let range = request.value(forHTTPHeaderField: "Range"), let last = range.split(separator: "-").last.flatMap({ Int($0) }) {
@@ -1776,6 +1777,91 @@ final class BuildInspectorTests: XCTestCase {
     _ = try await pull.value
     XCTAssertNotNil(LocalModelStore.installed(ref))
     XCTAssertEqual(server.resumeOffset(of: layer.digest), body.count / 2)
+  }
+
+  // Nearly full, with most of the model in: a resume needs room for the rest only.
+  func testAResumeNeedsRoomForWhatIsMissingOnly() async throws {
+    let server = try BlobServer()
+    defer { server.stop() }
+    let ref = try await publish("roomy:latest")
+    let directory = LocalModelStore.directory(for: ref)
+    try? FileManager.default.removeItem(at: directory)
+    try? FileManager.default.removeItem(at: BackgroundDownloads.stagingDirectory)
+    let key = "roomy/manifests/latest"
+    var manifest = try XCTUnwrap(
+      JSONSerialization.jsonObject(with: try XCTUnwrap(FakeRegistry.bodies[key])) as? [String: Any])
+    var layers = try XCTUnwrap(manifest["layers"] as? [[String: Any]])
+    let index = try XCTUnwrap(layers.firstIndex { $0["name"] as? String == "tokenizer_config.json" })
+    let digest = try XCTUnwrap(layers[index]["digest"] as? String)
+    let free = try XCTUnwrap(LocalModelStore.availableDiskBytes(at: FileManager.default.temporaryDirectory))
+    try await stage(ref)
+    try FileManager.default.removeItem(at: BackgroundDownloads.stagedFile(for: digest))
+    server.serve(Data(), as: digest, limit: -1)
+    await BackgroundDownloads.shared.start([server.request(digest)])
+
+    // One file against most of this disk, as much of it in as its partial says. Its copy needs its whole size again.
+    let (fits, tooLarge) = (free / 10 * 7, free / 10 * 11)
+    for (size, kept, isRefused) in [(fits, fits - 1000, false), (fits, 0, true), (tooLarge, tooLarge, true)] {
+      layers[index]["size"] = size
+      manifest["layers"] = layers
+      FakeRegistry.bodies[key] = try JSONSerialization.data(withJSONObject: manifest)
+      try PropertyListSerialization.data(
+        fromPropertyList: ["bytes": kept, "resumeData": Data()], format: .binary, options: 0
+      ).write(to: BackgroundDownloads.partialFile(for: digest))
+      // An app killed while copying it into place left this.
+      let halfWritten = directory.appending(path: "tokenizer_config.json")
+      try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+      try Data(count: 1000).write(to: halfWritten)
+      let pull = Task { try await LocalModelStore.pull(ref) { _, _ in } }
+      if !isRefused {
+        await eventually("it goes on") {
+          let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+          return names.contains("config.json")
+        }
+        pull.cancel()
+      }
+      do {
+        _ = try await pull.value
+        XCTFail("installed")
+      } catch {
+        if case LocalModelStoreError.insufficientSpace = error { XCTAssertTrue(isRefused) } else { XCTAssertFalse(isRefused) }
+      }
+      XCTAssertFalse(FileManager.default.fileExists(atPath: halfWritten.path))
+      XCTAssertTrue(FileManager.default.fileExists(atPath: directory.appending(path: "config.json").path))
+    }
+    try await LocalModelStore.remove(ref)
+  }
+
+  func testACopyThatFailsHalfwayLeavesNothing() throws {
+    let folder = try temporaryDirectory()
+    let (source, destination) = (folder.appending(path: "source"), folder.appending(path: "destination"))
+    let header = Data(#"{"a":{"dtype":"U8","shape":[4194304],"data_offsets":[0,4194304]}}"#.utf8)
+    var length = UInt64(header.count).littleEndian
+    try (Data(bytes: &length, count: 8) + header + Data(count: 4 << 20)).write(to: source)
+    // The system refuses to write past this size, as it does on a full disk.
+    var limit = rlimit()
+    getrlimit(RLIMIT_FSIZE, &limit)
+    let handler = signal(SIGXFSZ, SIG_IGN)
+    var low = rlimit(rlim_cur: 2 << 20, rlim_max: limit.rlim_max)
+    XCTAssertEqual(setrlimit(RLIMIT_FSIZE, &low), 0)
+    XCTAssertThrowsError(try OllamaRegistry.rewriteTensorHeader(from: source, to: destination))
+    setrlimit(RLIMIT_FSIZE, &limit)
+    signal(SIGXFSZ, handler)
+    XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))
+    try OllamaRegistry.rewriteTensorHeader(from: source, to: destination)
+    XCTAssertTrue(FileManager.default.fileExists(atPath: destination.path))
+  }
+
+  func testADiskThatFillsUpIsReportedAsSuch() async throws {
+    let ref = try await publish("full:latest")
+    let posix = NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC))
+    FakeRegistry.mode = .error(NSError(domain: NSCocoaErrorDomain, code: 512, userInfo: [NSUnderlyingErrorKey: posix]))
+    do {
+      _ = try await LocalModelStore.pull(ref) { _, _ in }
+      XCTFail("installed")
+    } catch LocalModelStoreError.diskFull {}
+    XCTAssertTrue(LocalModelStore.isDiskFull(NSError(domain: NSCocoaErrorDomain, code: NSFileWriteOutOfSpaceError)))
+    XCTAssertFalse(LocalModelStore.isDiskFull(URLError(.networkConnectionLost)))
   }
 
   // Two sizes of a family have the same tokenizer, and Gemma's two over a thousand files.

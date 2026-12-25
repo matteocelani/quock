@@ -276,6 +276,9 @@ enum OllamaRegistry {
     newHeader.append(contentsOf: [UInt8](repeating: 0x20, count: padding))
 
     try? FileManager.default.removeItem(at: destination)
+    // Half a copy would keep the room a retry needs, on a disk that may just have filled up.
+    var isWhole = false
+    defer { if !isWhole { try? FileManager.default.removeItem(at: destination) } }
     FileManager.default.createFile(atPath: destination.path, contents: nil)
     let output = try FileHandle(forWritingTo: destination)
     defer { try? output.close() }
@@ -292,6 +295,7 @@ enum OllamaRegistry {
         try output.write(contentsOf: chunk)
       }
     }
+    isWhole = true
   }
 
   // MLX-format Ollama builds ship the original config.json without a `quantization` entry, or with one that lacks the
