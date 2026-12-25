@@ -1864,6 +1864,41 @@ final class BuildInspectorTests: XCTestCase {
     XCTAssertFalse(LocalModelStore.isDiskFull(URLError(.networkConnectionLost)))
   }
 
+  // Its record is all that names the old build's files: overwritten, they transfer and stay in staging for good.
+  func testWhatOnlyAReplacedBuildNeededGoes() async throws {
+    let server = try BlobServer()
+    defer { server.stop() }
+    let ref = try await publish("republished:latest")
+    let directory = LocalModelStore.directory(for: ref)
+    let paused = LocalModelStore.directory(for: try ModelReference("neighbour:latest"))
+    defer { try? FileManager.default.removeItem(at: paused) }
+    try? FileManager.default.removeItem(at: directory)
+    for (folder, digests) in [
+      (directory, ["old-staged", "old-running", "old-shared-by-one", "old-installed-0123"]),
+      (paused, ["old-shared-by-one", "old-installed-0123"]),
+    ] {
+      try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      try JSONEncoder().encode(digests).write(to: folder.appending(path: LocalModelStore.pullRecordName))
+    }
+    try Data().write(to: paused.appending(path: ".model-00001.safetensors.stalled-0123"))
+    try await stage(ref)
+    for key in ["old-staged", "old-shared-by-one", "old-installed-0123"] { try Data(key.utf8).write(to: BackgroundDownloads.stagedFile(for: key)) }
+    server.serve(Data(count: 300_000), as: "old-running", limit: 100_000)
+    await BackgroundDownloads.shared.start([server.request("old-running")])
+    await eventually("it runs") { server.openKeys == ["old-running"] }
+
+    _ = try await LocalModelStore.pull(ref) { _, _ in }
+    await eventually("the old build's transfer stops") { server.openKeys.isEmpty }
+    let left = try FileManager.default.contentsOfDirectory(atPath: BackgroundDownloads.stagingDirectory.path)
+    XCTAssertEqual(left.filter { $0.hasPrefix("old-") }, ["old-shared-by-one"])
+
+    // The same when a model is removed.
+    try JSONEncoder().encode(["old-shared-by-one"]).write(to: directory.appending(path: LocalModelStore.pullRecordName))
+    try await LocalModelStore.remove(ref)
+    XCTAssertTrue(FileManager.default.fileExists(atPath: BackgroundDownloads.stagedFile(for: "old-shared-by-one").path))
+    try FileManager.default.removeItem(at: BackgroundDownloads.stagedFile(for: "old-shared-by-one"))
+  }
+
   // Two sizes of a family have the same tokenizer, and Gemma's two over a thousand files.
   func testTwoModelsDownloadedAtOnceShareAFile() async throws {
     let server = try BlobServer()

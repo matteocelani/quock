@@ -185,10 +185,7 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
   @discardableResult
   func pause(_ model: String, keys: Set<String>) async -> Set<String> {
     await adoptEarlierTasks()
-    let stopped = lock.withLock { () -> Set<String> in
-      let own = keys.union(pulls[model]?.keys ?? [])
-      return pulls.filter { $0.key != model }.values.reduce(own) { $0.subtracting($1.keys) }
-    }
+    let stopped = lock.withLock { keys.union(pulls[model]?.keys ?? []) }.subtracting(keysOfPulls(otherThan: model))
     await withCheckedContinuation { continuation in
       let id = UUID()
       let tasks = lock.withLock { () -> [URLSessionDownloadTask] in
@@ -220,9 +217,15 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
     stop?.continuation.resume()
   }
 
-  // For a pull abandoned or a model removed: stops its transfers and drops all they had.
-  func cancel(_ model: String, keys: Set<String>) async {
-    for key in await pause(model, keys: keys) {
+  private func keysOfPulls(otherThan model: String) -> Set<String> {
+    lock.withLock { pulls.filter { $0.key != model }.values.reduce(into: []) { $0.formUnion($1.keys) } }
+  }
+
+  // For a pull abandoned or a model removed: stops its transfers and drops all they had, but for the files `sparing`
+  // names and those a pull begun meanwhile needs.
+  func cancel(_ model: String, keys: Set<String>, sparing: Set<String> = []) async {
+    let stopped = await pause(model, keys: keys)
+    for key in stopped.subtracting(sparing).subtracting(keysOfPulls(otherThan: model)) {
       try? FileManager.default.removeItem(at: Self.stagedFile(for: key))
       try? FileManager.default.removeItem(at: Self.partialFile(for: key))
     }

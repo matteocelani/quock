@@ -63,15 +63,34 @@ enum LocalModelStore {
   // for a model that no longer exists, and drops what they staged.
   static func remove(_ ref: ModelReference) async throws {
     let directory = directory(for: ref)
-    await BackgroundDownloads.shared.cancel(ref.display, keys: recordedDigests(of: ref))
+    await BackgroundDownloads.shared.cancel(
+      ref.display, keys: recordedDigests(of: ref), sparing: digestsOfUnfinishedPulls(otherThan: ref))
     if FileManager.default.fileExists(atPath: directory.path) {
       try FileManager.default.removeItem(at: directory)
     }
   }
 
-  private static func recordedDigests(of ref: ModelReference) -> Set<String> {
-    let record = try? Data(contentsOf: directory(for: ref).appending(path: pullRecordName))
+  private static func recordedDigests(of ref: ModelReference) -> Set<String> { recordedDigests(in: directory(for: ref)) }
+
+  private static func recordedDigests(in directory: URL) -> Set<String> {
+    let record = try? Data(contentsOf: directory.appending(path: pullRecordName))
     return Set(record.flatMap { try? JSONDecoder().decode([String].self, from: $0) } ?? [])
+  }
+
+  // Paused, or stopped by a closed app: they will want what is staged for them, but not the files they have.
+  private static func digestsOfUnfinishedPulls(otherThan ref: ModelReference) -> Set<String> {
+    let own = directory(for: ref).standardizedFileURL.path
+    let items = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
+    return items.filter { $0.lastPathComponent == pullRecordName }.map { $0.deletingLastPathComponent() }
+      .filter { directory in
+        directory.standardizedFileURL.path != own
+          && !FileManager.default.fileExists(atPath: directory.appending(path: markerName).path)
+      }
+      .reduce(into: []) { needed, directory in
+        // Done markers end in the digest of the file they are for.
+        let done = Set((try? FileManager.default.contentsOfDirectory(atPath: directory.path))?.map { $0.suffix(12) } ?? [])
+        needed.formUnion(recordedDigests(in: directory).filter { !done.contains($0.suffix(12)) })
+      }
   }
 
   // Also for a pull still busy hashing, which ends only after that: its other transfers stop at once.
@@ -123,6 +142,12 @@ enum LocalModelStore {
     var excluded = root
     try? excluded.setResourceValues(values)
 
+    // Published again since the last run: what only the old build needed is in no list from here on, so it goes now.
+    let replaced = recordedDigests(of: ref).subtracting(layers.map(\.digest))
+    if !replaced.isEmpty {
+      await BackgroundDownloads.shared.cancel(
+        ref.display, keys: replaced, sparing: digestsOfUnfinishedPulls(otherThan: ref))
+    }
     try? JSONEncoder().encode(layers.map(\.digest)).write(to: directory.appending(path: pullRecordName))
     let total = layers.reduce(Int64(0)) { $0 + $1.size }
     let counter = PullProgress(total: total, report: progress)
