@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { act, renderHook } from "@testing-library/react-native";
-import { ContextTooLongError } from "@/lib/api/errors";
+import { ContextTooLongError, OnDeviceModelError } from "@/lib/api/errors";
 import type { DbMessage } from "@/lib/db/types";
 import type { ToastOptions } from "@/lib/stores/toast.store";
 import { asChatId, asMessageId, type ChatId, type MessageId } from "@/lib/types/ids";
@@ -386,6 +386,30 @@ describe("useConversationActions", () => {
       await flush();
       expect(lastToast().description).not.toContain("connection");
       expect(lastToast().action).toBeUndefined();
+    });
+
+    it("says why an on-device model could not go on, and offers Try Again only when it can help", async () => {
+      const { result } = render();
+      for (const [reason, words, hasAction] of [
+        ["modelDamaged", "damaged", false],
+        ["declined", "declined", false],
+        ["lowMemory", "memory", true],
+      ] as const) {
+        mockContinue.mockRejectedValueOnce(new OnDeviceModelError(reason));
+        act(() => result.current.continueTurn(asMessageId(4)));
+        await flush();
+        expect(lastToast().description).toContain(words);
+        expect(lastToast().action !== undefined).toBe(hasAction);
+      }
+    });
+
+    it("leaves an on-device failure with a card of its own out of the toasts", async () => {
+      mockRetry.mockRejectedValueOnce(new OnDeviceModelError("lowMemory"));
+      const { result } = render();
+      act(() => result.current.rewrite.requestRetry(asMessageId(4)));
+      await flush();
+      expect(mockRetry).toHaveBeenCalled();
+      expect(mockToast).not.toHaveBeenCalled();
     });
   });
 

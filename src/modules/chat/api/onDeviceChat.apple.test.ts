@@ -96,6 +96,18 @@ describe("sendOnDeviceChatMessage with Apple Intelligence", () => {
     expect(error).toEqual(expect.objectContaining({ name: "AbortError" }));
   });
 
+  it("tells a safety refusal by its code", async () => {
+    mockGenerate = (): Promise<OnDeviceStats> =>
+      Promise.reject(
+        Object.assign(new Error("in any language"), {
+          code: "ERR_APPLE_INTELLIGENCE_DECLINED",
+        }),
+      );
+    expect((await read()).error).toEqual(
+      expect.objectContaining({ reason: "declined" }),
+    );
+  });
+
   it("calls a message too long when there was room for less than a word", async () => {
     mockGenerate = reply(["Hel"], "contextFull");
     const { text, error } = await read();

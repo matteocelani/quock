@@ -28,6 +28,9 @@ export type MessageErrorCode =
   | "rateLimited"
   | "tooLong"
   | "declined"
+  // On-device only: the model's files no longer match what was downloaded, or it does not fit in free memory.
+  | "modelDamaged"
+  | "lowMemory"
   | "unknown";
 export interface DbChat {
   id: ChatId;

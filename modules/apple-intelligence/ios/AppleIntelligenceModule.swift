@@ -103,6 +103,11 @@ enum AppleIntelligenceError: LocalizedError {
   var errorDescription: String? { "Apple Intelligence is not available on this iPhone" }
 }
 
+// An Expo exception because JS tells it apart by its code, ERR_APPLE_INTELLIGENCE_DECLINED: Apple's text is localized.
+final class AppleIntelligenceDeclinedException: Exception, @unchecked Sendable {
+  override var reason: String { "Apple Intelligence declined this request" }
+}
+
 struct AppleReply: Sendable {
   let text: String
   // "complete", "length" at the reply cap, or "contextFull" when the window ran out: with no text, the turns that must
@@ -186,6 +191,24 @@ struct AppleReply: Sendable {
       return false
     }
 
+    // Apple's safety filter stopped the turn, or the model itself said no: the same words would be refused again.
+    private static func isDeclined(_ error: Error) -> Bool {
+      switch error {
+      case LanguageModelSession.GenerationError.guardrailViolation, LanguageModelSession.GenerationError.refusal:
+        return true
+      default: break
+      }
+      #if compiler(>=6.4)
+        if #available(iOS 27.0, *) {
+          switch error {
+          case LanguageModelError.guardrailViolation, LanguageModelError.refusal: return true
+          default: break
+          }
+        }
+      #endif
+      return false
+    }
+
     // What iOS 27 says a reply has used so far, hidden reasoning included; 0 where the system does not say.
     private static func reportedTokens(_ snapshot: LanguageModelSession.ResponseStream<String>.Snapshot) -> Int {
       #if compiler(>=6.4)
@@ -246,6 +269,8 @@ struct AppleReply: Sendable {
           // Words already on screen are kept, never written twice; past the droppable turns nothing is left to try.
           if !sent.isEmpty || request.droppedTurns >= droppable { return AppleReply(text: sent, stopReason: "contextFull") }
           budget = budget * 3 / 4
+        } catch where isDeclined(error) {
+          throw AppleIntelligenceDeclinedException()
         }
       }
     }

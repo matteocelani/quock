@@ -2,6 +2,7 @@ import {
   CloudAPIError,
   ContextTooLongError,
   NetworkError,
+  OnDeviceModelError,
   deriveMessageErrorCode,
   isRefusal,
   resetAtFromError,
@@ -48,6 +49,14 @@ describe("deriveMessageErrorCode", () => {
         }),
       ),
     ).toBe("unknown");
+  });
+  it("keeps the reason an on-device model gave", () => {
+    for (const reason of ["modelDamaged", "lowMemory", "declined"] as const) {
+      expect(deriveMessageErrorCode(new OnDeviceModelError(reason))).toBe(
+        reason,
+      );
+      expect(isRefusal(new OnDeviceModelError(reason))).toBe(true);
+    }
   });
   it("knows an answer that says no from a stream that died", () => {
     expect(isRefusal(new CloudAPIError(429))).toBe(true);
