@@ -1,6 +1,7 @@
 import { ON_DEVICE_CATALOG_APPLE } from "@/lib/onDevice/catalog";
 import {
   bundledLibrary,
+  installedBytes,
   liveLibrary,
   loadedBytes,
   loadLocalCatalog,
@@ -117,6 +118,31 @@ it("estimates the installed bytes as the engine does", () => {
   expect(
     loadedBytes(build("1b", { ...parts, q: ["mxfp8", 32], hq: true })),
   ).toBe(1600 - 200);
+});
+
+describe("the size once installed", () => {
+  const models = loadLocalCatalog();
+  // In GB. A Gemma keeps its per-layer table on flash as it came, so it shrinks far less.
+  it.each([
+    ["gemma4:e2b-mlx-bf16", 9.3, 6.6],
+    ["gemma4:e4b-mlx-bf16", 15.0, 9.6],
+    ["qwen3.5:0.8b-mlx-bf16", 1.5, 0.7],
+    ["qwen3.5:2b-mlx-bf16", 3.8, 1.6],
+  ])("matches the real install of %s", (model, download, installed) => {
+    const bytes = installedBytes(models, model, download * GB) ?? 0;
+    expect(Math.abs(bytes / GB - installed)).toBeLessThan(0.1);
+  });
+
+  it("is less than the download for every model Quock offers", () => {
+    for (const model of ON_DEVICE_CATALOG_APPLE)
+      expect(installedBytes(models, model, GB)).toBeLessThan(GB);
+  });
+
+  it("is not guessed for a build with no facts", () => {
+    expect(installedBytes(models, "nobody:1b", GB)).toBeNull();
+    const bare = catalog({ m: [build("1b", { l: undefined })] });
+    expect(installedBytes(bare, "m:1b", GB)).toBeNull();
+  });
 });
 
 describe("the models Quock offers", () => {

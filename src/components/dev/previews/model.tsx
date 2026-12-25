@@ -325,7 +325,7 @@ export const previews: Record<string, () => React.ReactElement> = {
       dialog: {
         kind: "download",
         entry: { model: GEMMA_E4B, bytes: 15.9 * BYTES_PER_GB },
-        isCompacted: true,
+        installedBytes: 10.2 * BYTES_PER_GB,
       },
     }),
   "Model · remove · swipe": () =>

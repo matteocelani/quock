@@ -102,6 +102,19 @@ export function loadedBytes({
   );
 }
 
+// What a download of this size takes on disk once installed: what it loads, plus the embedding table that stays on
+// flash as it came. Scaled, since the live size may differ a little from the bundled one; null without the build's parts.
+export function installedBytes(
+  models: LocalCatalogModels,
+  model: string,
+  downloadBytes: number,
+): number | null {
+  const [family = "", tag] = model.split(":");
+  const build = models[family]?.b?.find((b) => b.tag === tag);
+  if (build?.l === undefined) return null;
+  return (downloadBytes * (loadedBytes(build) + (build.fl ?? 0))) / build.d;
+}
+
 // The least the build could hold: a record that lacks a part must not make it look bigger than it is.
 function leastLoadedBytes(build: LocalBuild): number {
   // No digest: nobody opened this build, and its download size may count layers the engine never loads.

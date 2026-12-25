@@ -27,7 +27,11 @@ import { useSelectedModel } from "@/modules/models/hooks/useSelectedModel";
 import { useStartOnDeviceDownload } from "@/modules/models/hooks/useStartOnDeviceDownload";
 import { buildCloudList, type CloudFilter } from "@/modules/models/lib/cloudList";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
-import type { LibraryModel } from "@/modules/models/lib/localLibrary";
+import {
+  installedBytes,
+  loadLocalCatalog,
+  type LibraryModel,
+} from "@/modules/models/lib/localLibrary";
 import { formatModelBytes } from "@/modules/models/lib/localModels";
 import {
   IS_COMPACTED,
@@ -166,7 +170,13 @@ export function useModelPicker({ chatId, isOpen, onClose, onUseReadyModel }: Use
   }, [cloudQuery]);
   const onOfferDownload = useCallback(
     (entry: Pick<OnDeviceModelInfo, "model" | "bytes">): void =>
-      setDialog({ kind: "download", entry, isCompacted: IS_COMPACTED }),
+      setDialog({
+        kind: "download",
+        entry,
+        installedBytes: IS_COMPACTED
+          ? installedBytes(loadLocalCatalog(), entry.model, entry.bytes)
+          : null,
+      }),
     [],
   );
   const { start: onRequestDownload, checkingModel } = useStartOnDeviceDownload(

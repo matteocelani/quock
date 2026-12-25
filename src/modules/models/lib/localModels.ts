@@ -3,7 +3,7 @@
 import { BYTES_PER_GB, BYTES_PER_MB } from "@/lib/constants/magic-numbers";
 import { deviceNoun } from "@/lib/device/idiom";
 import { normalizeModelName } from "@/modules/models/api/models";
-import { GB_DISPLAY_MIN_BYTES, INSTALL_RATIO } from "@/modules/models/constants";
+import { GB_DISPLAY_MIN_BYTES } from "@/modules/models/constants";
 
 export interface ModelNameParts {
   family: string;
@@ -80,10 +80,6 @@ export function formatProgressBytes(completed: number, total: number): string {
   const all = formatModelBytes(total);
   const unit = all.split(" ")[1];
   return done.endsWith(` ${unit ?? ""}`) ? `${done.split(" ")[0]} of ${all}` : `${done} of ${all}`;
-}
-
-export function installedSizeEstimate(downloadBytes: number, isCompacted: boolean): number {
-  return isCompacted ? Math.round(downloadBytes * INSTALL_RATIO) : downloadBytes;
 }
 
 // What the picker says when a search or the filters leave nothing: names the cause, so the user knows what to undo.
