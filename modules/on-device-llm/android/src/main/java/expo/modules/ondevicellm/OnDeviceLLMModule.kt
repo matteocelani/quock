@@ -1,17 +1,21 @@
 package expo.modules.ondevicellm
 
 import android.os.Build
+import android.view.WindowManager
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.job
+import kotlinx.coroutines.withContext
 
 class OnDeviceLLMModule : Module() {
   private val context get() = appContext.reactContext ?: throw CodedException("No application context.")
@@ -19,6 +23,7 @@ class OnDeviceLLMModule : Module() {
   private val engine by lazy { LocalEngine(context, store) }
   // By model: until a pull has its download, only its job can stop it.
   private val pulls = ConcurrentHashMap<String, Job>()
+  private var screenHolds = 0
 
   override fun definition() = ModuleDefinition {
     Name("OnDeviceLLM")
@@ -96,9 +101,8 @@ class OnDeviceLLMModule : Module() {
 
     AsyncFunction("remove") Coroutine { model: String ->
       val ref = ModelRef.parse(model)
-      // A reply in flight holds the model's files open; stop it before they go.
-      engine.cancelAll()
-      engine.unload()
+      // A reply in flight on this model holds its files open; stop it before they go. Another model's goes on.
+      engine.unload(ref)
       store.remove(ref)
     }
 
@@ -109,19 +113,40 @@ class OnDeviceLLMModule : Module() {
     AsyncFunction("generate") Coroutine { requestId: String, model: String, messages: List<Map<String, String>>, think: Boolean?, maxTokens: Int ->
       val ref = ModelRef.parse(model)
       val turns = messages.map { LocalTurn(it["role"] ?: "user", it["content"] ?: "") }
+      // Marked by JS on the turns a long chat must not lose; without the mark only the last one is held.
+      val keptTurns = messages.count { it["kept"] == "true" }
       val events = AtomicInteger(0)
-      val stats = engine.generate(requestId, ref, turns, think, maxTokens) { event ->
-        events.incrementAndGet()
-        val (kind, text) = when (event) {
-          is LocalEvent.Content -> "content" to event.text
-          is LocalEvent.Thinking -> "thinking" to event.text
+      val stats = keepingScreenOn {
+        engine.generate(requestId, ref, turns, think, maxTokens, keptTurns) { event ->
+          events.incrementAndGet()
+          val (kind, text) = when (event) {
+            is LocalEvent.Content -> "content" to event.text
+            is LocalEvent.Thinking -> "thinking" to event.text
+          }
+          sendEvent("onGenerateEvent", mapOf("requestId" to requestId, "kind" to kind, "text" to text))
         }
-        sendEvent("onGenerateEvent", mapOf("requestId" to requestId, "kind" to kind, "text" to text))
       }
       // Events and this promise reach JS on different paths; the count lets the caller wait for the stragglers.
       stats.dictionary(events.get())
     }
 
     AsyncFunction("cancel") { requestId: String -> engine.cancel(requestId) }
+  }
+
+  // The screen stays on while a reply is written, as on iOS. Counted on the main thread, because replies can overlap.
+  private suspend fun <T> keepingScreenOn(block: suspend () -> T): T {
+    setScreenHolds(1)
+    try {
+      return block()
+    } finally {
+      withContext(NonCancellable) { setScreenHolds(-1) }
+    }
+  }
+
+  private suspend fun setScreenHolds(change: Int) = withContext(Dispatchers.Main) {
+    screenHolds += change
+    val window = appContext.currentActivity?.window ?: return@withContext
+    val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+    if (screenHolds > 0) window.addFlags(flag) else window.clearFlags(flag)
   }
 }

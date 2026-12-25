@@ -31,11 +31,78 @@ describe("prepareOnDeviceModel", () => {
   });
 });
 
+describe("preparing beside a running reply", () => {
+  afterEach(() => {
+    jest.dontMock("expo");
+    jest.resetModules();
+  });
+
+  it("loads only the last model asked for and says when the last reply ends", async () => {
+    const finish: (() => void)[] = [];
+    const prepare = jest.fn((_model: string) => Promise.resolve(true));
+    const names = ["a:1-mlx", "b:1-mlx", "c:1-mlx"];
+    jest.resetModules();
+    jest.doMock("expo", () => ({
+      requireOptionalNativeModule: (): unknown => ({
+        listInstalled: () => names.map((model) => ({ model })),
+        prepare,
+        generate: () => new Promise((resolve) => finish.push(() => resolve({}))),
+      }),
+    }));
+    const lib = jest.requireActual<
+      typeof import("@/lib/onDevice/onDeviceLLM")
+    >("@/lib/onDevice/onDeviceLLM");
+    const asked = names.map((name) => lib.prepareOnDeviceModel(name));
+    await expect(Promise.all(asked)).resolves.toEqual([false, false, true]);
+    expect(prepare.mock.calls).toEqual([["c:1-mlx"]]);
+
+    const onIdle = jest.fn();
+    const subscription = lib.subscribeOnDeviceIdle(onIdle);
+    const replies = ["r1", "r2"].map((id) =>
+      lib.generateOnDevice(id, "a:1-mlx", [], false, 1, 1),
+    );
+    finish[0]?.();
+    await replies[0];
+    expect(onIdle).not.toHaveBeenCalled();
+    finish[1]?.();
+    await replies[1];
+    expect(onIdle).toHaveBeenCalledTimes(1);
+    subscription.remove();
+  });
+});
+
 describe("pausing and cancelling a download", () => {
   it("is a no-op where the native module is absent", async () => {
     expect(canPauseOnDevicePull()).toBe(false);
     await expect(pauseOnDevicePull("qwen3.5:2b-mlx-bf16")).resolves.toBeUndefined();
     await expect(cancelOnDevicePull("qwen3.5:2b-mlx-bf16")).resolves.toBeUndefined();
+  });
+});
+
+describe("generateOnDevice", () => {
+  afterEach(() => {
+    jest.dontMock("expo");
+    jest.resetModules();
+  });
+
+  it("marks the turns to keep inside the messages, in the five arguments every build accepts", async () => {
+    const generate = jest.fn(() => Promise.resolve({}));
+    jest.resetModules();
+    jest.doMock("expo", () => ({
+      requireOptionalNativeModule: (): unknown => ({ generate }),
+    }));
+    const { generateOnDevice } = jest.requireActual<
+      typeof import("@/lib/onDevice/onDeviceLLM")
+    >("@/lib/onDevice/onDeviceLLM");
+    const old = { role: "user" as const, content: "old" };
+    const last = { role: "user" as const, content: "last" };
+    await generateOnDevice("r", "qwen3.5:0.8b", [old, last], false, 10, 1);
+    await generateOnDevice("r", "qwen3.5:0.8b", [last], undefined, 10, 3);
+    const kept = { ...last, kept: "true" };
+    expect(generate.mock.calls).toEqual([
+      ["r", "qwen3.5:0.8b", [old, kept], false, 10],
+      ["r", "qwen3.5:0.8b", [kept], null, 10],
+    ]);
   });
 });
 

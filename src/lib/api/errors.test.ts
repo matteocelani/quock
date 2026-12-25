@@ -1,7 +1,10 @@
 import {
   CloudAPIError,
+  ContextTooLongError,
   NetworkError,
+  OnDeviceModelError,
   deriveMessageErrorCode,
+  isRefusal,
   resetAtFromError,
 } from "@/lib/api/errors";
 
@@ -36,6 +39,30 @@ describe("deriveMessageErrorCode", () => {
       "declined",
     );
     expect(deriveMessageErrorCode(new CloudAPIError(500))).toBe("cloud");
+  });
+  it("tells a full on-device context from any other on-device failure", () => {
+    expect(deriveMessageErrorCode(new ContextTooLongError())).toBe("tooLong");
+    expect(
+      deriveMessageErrorCode(
+        new Error("The on-device model failed", {
+          cause: new Error("too long"),
+        }),
+      ),
+    ).toBe("unknown");
+  });
+  it("keeps the reason an on-device model gave", () => {
+    for (const reason of ["modelDamaged", "lowMemory", "declined"] as const) {
+      expect(deriveMessageErrorCode(new OnDeviceModelError(reason))).toBe(
+        reason,
+      );
+      expect(isRefusal(new OnDeviceModelError(reason))).toBe(true);
+    }
+  });
+  it("knows an answer that says no from a stream that died", () => {
+    expect(isRefusal(new CloudAPIError(429))).toBe(true);
+    expect(isRefusal(new ContextTooLongError())).toBe(true);
+    expect(isRefusal(new NetworkError())).toBe(false);
+    expect(isRefusal(new Error("The on-device model failed"))).toBe(false);
   });
   it("keeps network and unknown shapes", () => {
     expect(deriveMessageErrorCode(new NetworkError())).toBe("network");

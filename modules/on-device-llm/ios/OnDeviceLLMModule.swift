@@ -7,25 +7,17 @@ import MLX
 public class OnDeviceLLMModule: Module {
   private let jobs = JobRegistry()
   private let pulls = PullRegistry()
-  private var backgroundObserver: NSObjectProtocol?
 
   public func definition() -> ModuleDefinition {
     Name("OnDeviceLLM")
 
     Events("onPullProgress", "onGenerateEvent")
 
-    // iOS refuses GPU work from a backgrounded app and the failure is fatal inside Metal, so a reply stops at the
-    // last token it finished instead; the cloud path keeps streaming in the background, a local one cannot.
-    OnCreate { [weak self] in
+    // iOS refuses GPU work from a backgrounded app and the failure is fatal inside Metal, so the gate ends a reply at
+    // the last token it finished; the cloud path keeps streaming in the background, a local one cannot.
+    OnCreate {
       MLXFailure.install()
       Task { @MainActor in ForegroundGate.shared.start() }
-      if let self {
-        self.backgroundObserver = NotificationCenter.default.addObserver(
-          forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
-        ) { [jobs = self.jobs] _ in
-          Task { await jobs.cancelAll() }
-        }
-      }
       #if DEBUG || QUOCK_SELFTEST
         if let index = ProcessInfo.processInfo.arguments.firstIndex(of: "-QuockLLMSelfTest") {
           let args = ProcessInfo.processInfo.arguments
@@ -101,9 +93,9 @@ public class OnDeviceLLMModule: Module {
 
     AsyncFunction("remove") { [weak self] (model: String) in
       let ref = try ModelReference(model)
-      // A reply in flight holds the model and its files; stop it before they go.
-      await self?.jobs.cancelAll()
-      await LocalEngine.shared.unload()
+      // A reply in flight on this model holds its files; stop it before they go. Another model's goes on.
+      await self?.jobs.cancel(model: ref)
+      await LocalEngine.shared.unload(ref)
       try await LocalModelStore.remove(ref)
     }
 
@@ -121,9 +113,13 @@ public class OnDeviceLLMModule: Module {
       guard let self else { return [:] }
       let ref = try ModelReference(model)
       let turns = messages.map { LocalTurn(role: $0["role"] ?? "user", content: $0["content"] ?? "") }
+      // Marked by JS on the turns a long chat must not lose; without the mark only the last one is held.
+      let keptTurns = messages.filter { $0["kept"] == "true" }.count
       let counter = EventCounter()
+      await IdleTimerHold.shared.begin()
+      defer { Task { @MainActor in IdleTimerHold.shared.end() } }
       let task = Task {
-        try await LocalEngine.shared.generate(ref, turns: turns, think: think, maxTokens: maxTokens) {
+        try await LocalEngine.shared.generate(ref, turns: turns, think: think, maxTokens: maxTokens, keptTurns: keptTurns) {
           [weak self] event in
           counter.increment()
           switch event {
@@ -134,7 +130,7 @@ public class OnDeviceLLMModule: Module {
           }
         }
       }
-      await self.jobs.add(requestId, task)
+      await self.jobs.add(requestId, ref, task)
       defer { Task { await self.jobs.remove(requestId) } }
       var stats = try await task.value
       // Events and this promise reach JS on different paths; the count lets the caller wait for the stragglers.
@@ -145,18 +141,6 @@ public class OnDeviceLLMModule: Module {
     AsyncFunction("cancel") { [weak self] (requestId: String) in
       await self?.jobs.cancel(requestId)
     }
-  }
-}
-
-private actor JobRegistry {
-  private var tasks: [String: Task<LocalStats, Error>] = [:]
-
-  func add(_ id: String, _ task: Task<LocalStats, Error>) { tasks[id] = task }
-  func remove(_ id: String) { tasks[id] = nil }
-  func cancel(_ id: String) { tasks.removeValue(forKey: id)?.cancel() }
-  func cancelAll() {
-    tasks.values.forEach { $0.cancel() }
-    tasks.removeAll()
   }
 }
 
