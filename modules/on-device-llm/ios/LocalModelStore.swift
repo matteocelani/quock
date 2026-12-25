@@ -496,7 +496,8 @@ final class PullProgress: @unchecked Sendable {
       completed += bytes - previous
     }
     let now = Date()
-    let due = isStarted && (force || now.timeIntervalSince(lastReport) >= Self.interval)
+    // The last bytes are always told: checking and installing the files takes long, and the row says so from there.
+    let due = isStarted && (force || completed == total || now.timeIntervalSince(lastReport) >= Self.interval)
     if due { lastReport = now }
     let value = completed
     lock.unlock()

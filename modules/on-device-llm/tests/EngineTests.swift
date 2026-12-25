@@ -977,6 +977,17 @@ final class PullProgressTests: XCTestCase {
     XCTAssertEqual(reports.values.last, 1010)
     XCTAssertEqual(reports.values, reports.values.sorted())
   }
+
+  func testTheLastBytesAreReportedAtOnce() {
+    let reports = Reports()
+    let layer = OllamaLayer(mediaType: "application/vnd.ollama.image.tensor", digest: "sha256:big", size: 1000, name: nil)
+    let progress = PullProgress(total: 1000) { completed, _ in reports.values.append(completed) }
+    progress.start()
+    progress.received(500, of: layer)
+    progress.received(900, of: layer)
+    progress.received(1000, of: layer)
+    XCTAssertEqual(reports.values, [0, 500, 1000], "hashing it takes long, and nothing would say it is all in")
+  }
 }
 
 // Serves blobs over HTTP on this Mac, to the download session itself: with ranges, and stopping where a test says.

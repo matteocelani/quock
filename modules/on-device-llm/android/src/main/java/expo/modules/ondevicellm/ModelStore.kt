@@ -88,7 +88,11 @@ internal class ModelStore(private val context: Context) {
           partial.delete()
           throw RegistryException("The download failed (${state.reason}). Try again.")
         }
-        is Download.Done -> break
+        is Download.Done -> {
+          // All in: checking gigabytes takes a while, and the row says so from here.
+          onProgress(layer.size, layer.size)
+          break
+        }
       }
       delay(PROGRESS_POLL_MS)
     }

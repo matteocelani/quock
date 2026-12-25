@@ -41,6 +41,8 @@ export function downloadingLine(
   all: Iterable<OnDeviceDownload> = [],
 ): string {
   if (download.total <= 0) return "Starting download…";
+  // Everything is in; the files are being checked and compacted.
+  if (download.completed >= download.total) return "Installing…";
   if (download.pace !== undefined && !isMoving(download.pace, now) && [...all].some((other) => isArriving(other, now))) {
     return "Waiting for another download";
   }

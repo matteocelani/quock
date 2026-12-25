@@ -48,6 +48,10 @@ describe("downloadingLine", () => {
   it("reads the design's line", () => {
     expect(downloadingLine(download(), 600_000)).toBe("Downloading · 4.3 of 10.2 GB · about 14 min");
   });
+  it("says it installs once everything is in", () => {
+    expect(downloadingLine(download({ completed: 10.2 * GB }), 600_000)).toBe("Installing…");
+    expect(downloadingLine(download({ completed: 10.19 * GB }), 600_000)).toContain("Downloading");
+  });
   it("drops the estimate it cannot make", () => {
     expect(downloadingLine(download(), 1_000)).toBe("Downloading · 4.3 of 10.2 GB");
     expect(downloadingLine(download({ total: 0 }), 1_000)).toBe("Starting download…");
