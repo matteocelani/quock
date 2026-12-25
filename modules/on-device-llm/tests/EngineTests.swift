@@ -867,7 +867,7 @@ final class FlashEmbeddingTests: XCTestCase {
     }
   }
 
-  private static let gemmaConfig: [String: Any] = [
+  static let gemmaConfig: [String: Any] = [
     "model_type": "gemma4", "vocab_size": 64,
     "text_config": [
       "hidden_size": 128, "num_hidden_layers": 2, "intermediate_size": 128, "num_attention_heads": 2, "head_dim": 64,
@@ -2354,5 +2354,375 @@ final class BuildInspectorTests: XCTestCase {
     _ = try await inspect(try await publish("sampled:latest", quantType: "mxfp8"))
     XCTAssertGreaterThan(FakeRegistry.tensorsAsked, 0)
     XCTAssertLessThan(FakeRegistry.tensorsAsked, 20)
+  }
+}
+
+private func turns(_ count: Int, words: Int, system: String? = nil) -> [LocalTurn] {
+  (system.map { [LocalTurn(role: "system", content: $0)] } ?? [])
+    + (0 ..< count).map { index in
+      LocalTurn(
+        role: index % 2 == 0 ? "user" : "assistant",
+        content: "\(index) " + Array(repeating: "w", count: words - 1).joined(separator: " "))
+    }
+}
+
+final class ContextFitTests: XCTestCase {
+  // One token a word, numbered by the turn, so a prompt says which turns it holds.
+  private func fit(
+    _ turns: [LocalTurn], keeping kept: Int = 1, context: Int = 1000, maxTokens: Int = 2048, previous: HistoryCut? = nil
+  ) async throws -> ContextFit {
+    try await ContextFit.fit(turns, keeping: kept, contextTokens: context, maxTokens: maxTokens, previous: previous) {
+      $0.flatMap { turn in turn.content.split(separator: " ").map { Int($0) ?? -1 } }
+    }
+  }
+
+  func testAChatThatFitsIsLeftWhole() async throws {
+    let result = try await fit(turns(7, words: 100))
+    XCTAssertEqual(result.turns.count, 7)
+    XCTAssertNil(result.cut)
+    XCTAssertFalse(result.isTooLong)
+  }
+
+  func testTheOldestTurnsGoAndTheSystemTextStays() async throws {
+    let result = try await fit(turns(9, words: 100, system: "-2 memory"))
+    XCTAssertEqual(result.turns.first?.role, "system")
+    XCTAssertEqual(result.turns.dropFirst().first?.role, "user")
+    XCTAssertEqual(result.turns.last?.content.hasPrefix("8 "), true)
+    // Down to half the context, not just under the budget, or every later message would cut again.
+    XCTAssertEqual(result.prompt.count, 302)
+  }
+
+  func testTheNextTurnCutsInTheSamePlace() async throws {
+    let first = try await fit(turns(9, words: 100))
+    let next = try await fit(turns(11, words: 100), previous: first.cut)
+    XCTAssertTrue(next.prompt.starts(with: first.prompt))
+    XCTAssertEqual(next.cut?.droppedTurns, first.cut?.droppedTurns)
+    // Another chat, or this one shorter than when it was cut, is judged anew.
+    let other = turns(9, words: 100).map { LocalTurn(role: $0.role, content: $0.content + " x") }
+    let judged = try await fit(other, previous: first.cut)
+    XCTAssertNotEqual(judged.cut?.head, first.cut?.head)
+  }
+
+  func testAContinuationKeepsItsQuestion() async throws {
+    let chat = turns(5, words: 180)
+    let held = try await fit(chat, keeping: 3)
+    XCTAssertEqual(held.turns.map { $0.content.prefix(1) }, ["2", "3", "4"])
+  }
+
+  func testAMessageThatCannotFitIsTooLongAndKeepsTheCut() async throws {
+    let first = try await fit(turns(9, words: 100))
+    let book = turns(8, words: 100) + turns(1, words: 995)
+    let result = try await fit(book, previous: first.cut)
+    XCTAssertTrue(result.isTooLong)
+    XCTAssertEqual(result.turns.count, 1)
+    XCTAssertEqual(result.cut?.head, first.cut?.head)
+  }
+
+  func testStopEndsTheFitting() async throws {
+    let task = Task {
+      withUnsafeCurrentTask { $0?.cancel() }
+      _ = try await fit(turns(9, words: 100))
+    }
+    do {
+      try await task.value
+      XCTFail("went on")
+    } catch { XCTAssertTrue(error is CancellationError) }
+  }
+}
+
+final class IdleTimerHoldTests: XCTestCase {
+  @MainActor
+  func testTheScreenMayLockAgainOnlyAfterTheLastReply() {
+    for before in [false, true] {
+      var isDisabled = before
+      let hold = IdleTimerHold(isDisabled: { isDisabled }, setDisabled: { isDisabled = $0 })
+      hold.begin()
+      hold.begin()
+      hold.end()
+      XCTAssertTrue(isDisabled)
+      hold.end()
+      XCTAssertEqual(isDisabled, before)
+      hold.end()
+      XCTAssertEqual(isDisabled, before)
+    }
+  }
+
+  @MainActor
+  func testAPausedReplyLetsTheScreenLock() {
+    var isDisabled = false
+    let hold = IdleTimerHold(isDisabled: { isDisabled }, setDisabled: { isDisabled = $0 })
+    hold.begin()
+    hold.setActive(false)
+    XCTAssertFalse(isDisabled)
+    // A reply asked for or ended meanwhile changes nothing until the app is back.
+    hold.begin()
+    hold.end()
+    XCTAssertFalse(isDisabled)
+    hold.setActive(true)
+    XCTAssertTrue(isDisabled)
+    hold.end()
+    XCTAssertFalse(isDisabled)
+  }
+}
+
+final class JobRegistryTests: XCTestCase {
+  func testRemovingAModelStopsItsRepliesOnly() async throws {
+    let registry = JobRegistry()
+    func job(_ id: String, _ model: String) async throws -> Task<LocalStats, Error> {
+      let task = Task<LocalStats, Error> {
+        try await Task.sleep(nanoseconds: 300_000_000)
+        return .stopped("complete")
+      }
+      await registry.add(id, try ModelReference(model), task)
+      return task
+    }
+    let kept = try await job("1", "a:x")
+    let stopped = try await job("2", "b:x")
+    await registry.cancel(model: try ModelReference("b:x"))
+    XCTAssertTrue(stopped.isCancelled)
+    XCTAssertFalse(kept.isCancelled)
+    let stats = try await kept.value
+    XCTAssertEqual(stats.stopReason, "complete")
+  }
+
+  func testAStopThatArrivesBeforeItsReplyStillCounts() async throws {
+    let registry = JobRegistry()
+    await registry.cancel("1")
+    let tasks = (0 ..< 2).map { _ in Task<LocalStats, Error> { .stopped("complete") } }
+    await registry.add("1", try ModelReference("a:x"), tasks[0])
+    await registry.add("2", try ModelReference("a:x"), tasks[1])
+    XCTAssertTrue(tasks[0].isCancelled)
+    XCTAssertFalse(tasks[1].isCancelled)
+  }
+}
+
+private final class Recorder: @unchecked Sendable {
+  private let lock = NSLock()
+  private var stored: [String] = []
+  var values: [String] { lock.withLock { stored } }
+  @discardableResult
+  func add(_ value: String) -> Int {
+    lock.withLock {
+      stored.append(value)
+      return stored.count
+    }
+  }
+}
+
+// The whole engine on a tiny Gemma with random weights and one token a letter: what it says is noise, how it stops is not.
+final class LocalEngineTests: XCTestCase {
+  private static let letters = Array("abcdefghijklmnopqrstuvwxyz").map(String.init)
+  private let engine = LocalEngine()
+
+  override func setUp() {
+    setenv("QUOCK_LLM_MODELS_DIR", storeOfThisRun.path, 1)
+    ForegroundGate.shared.set(.active)
+  }
+
+  override func tearDown() async throws {
+    ForegroundGate.shared.set(.active)
+    await engine.unload()
+  }
+
+  private func install(_ name: String) throws -> ModelReference {
+    let ref = try ModelReference("test/\(name):\(UUID().uuidString.prefix(8).lowercased())")
+    let dir = LocalModelStore.directory(for: ref)
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    try writeConfig(dir, FlashEmbeddingTests.gemmaConfig)
+    let model = Gemma4Model(
+      try JSONDecoder().decode(Gemma4Configuration.self, from: Data(contentsOf: dir.appending(path: "config.json"))))
+    MLXRandom.seed(7)
+    let weights = model.parameters().flattened().map { ($0, MLXRandom.normal($1.shape, scale: 0.05).asType(.bfloat16)) }
+    try save(arrays: Dictionary(uniqueKeysWithValues: weights), url: dir.appending(path: "model-00001.safetensors"))
+
+    let vocabulary = ["<unk>", "<eos>", "<|im_start|>", "\u{0120}"] + Self.letters + (30 ..< 64).map { "<x\($0)>" }
+    let special = vocabulary.enumerated().filter { $1.hasPrefix("<") && !$1.hasPrefix("<x") }.map { id, text in
+      ["id": id, "content": text, "special": true, "lstrip": false, "rstrip": false, "normalized": false,
+        "single_word": false] as [String: Any]
+    }
+    try JSONSerialization.data(withJSONObject: [
+      "version": "1.0", "added_tokens": special,
+      "pre_tokenizer": ["type": "ByteLevel", "add_prefix_space": false, "trim_offsets": true, "use_regex": true],
+      "decoder": ["type": "ByteLevel", "add_prefix_space": false, "trim_offsets": true, "use_regex": true],
+      "model": [
+        "type": "BPE", "unk_token": "<unk>", "merges": [String](),
+        "vocab": Dictionary(uniqueKeysWithValues: vocabulary.enumerated().map { ($1, $0) }),
+      ] as [String: Any],
+    ] as [String: Any]).write(to: dir.appending(path: "tokenizer.json"))
+    try JSONSerialization.data(withJSONObject: [
+      "tokenizer_class": "Qwen2Tokenizer", "eos_token": "<eos>", "unk_token": "<unk>",
+      "chat_template": "{% for m in messages %}<|im_start|>{{ m.role }} {{ m.content }} {% endfor %}<|im_start|>assistant ",
+    ]).write(to: dir.appending(path: "tokenizer_config.json"))
+    try LocalModelStore.recordFileHashes(in: dir)
+    let marker = InstalledModel(
+      reference: ref.display, bytes: 1 << 20, installedAt: Date(), capabilities: nil, manifestDigest: nil, format: nil,
+      residentBytes: nil)
+    try JSONEncoder().encode(marker).write(to: dir.appending(path: "quock-installed.json"))
+    return ref
+  }
+
+  private func reply(
+    _ ref: ModelReference, _ turns: [LocalTurn] = [LocalTurn(role: "user", content: "hello there")], maxTokens: Int = 40,
+    onEvent: @escaping @Sendable (LocalEvent) -> Void = { _ in }
+  ) async throws -> LocalStats {
+    try await engine.generate(ref, turns: turns, think: false, maxTokens: maxTokens, temperatureOverride: 0, onEvent: onEvent)
+  }
+
+  func testAReplyAtItsTokenCapSaysSo() async throws {
+    let stats = try await reply(try install("cap"))
+    XCTAssertEqual(stats.stopReason, "length")
+    XCTAssertEqual(stats.generatedTokens, 40)
+  }
+
+  func testAnInactiveAppHoldsTheReplyAndActiveResumesIt() async throws {
+    let ref = try install("hold")
+    // Long enough that the reply cannot be finished ahead of its reader before the app turns inactive.
+    let whole = Recorder()
+    _ = try await reply(ref, maxTokens: 1000) { if case .content(let text) = $0 { whole.add(text) } }
+    let held = Recorder()
+    let task = Task {
+      try await reply(ref, maxTokens: 1000) {
+        if case .content(let text) = $0, held.add(text) == 5 { ForegroundGate.shared.set(.inactive) }
+      }
+    }
+    try await Task.sleep(nanoseconds: 400_000_000)
+    let count = held.values.count
+    XCTAssertGreaterThanOrEqual(count, 5)
+    XCTAssertLessThan(count, whole.values.count)
+    try await Task.sleep(nanoseconds: 300_000_000)
+    XCTAssertEqual(held.values.count, count)
+    ForegroundGate.shared.set(.active)
+    let stats = try await task.value
+    XCTAssertEqual(stats.stopReason, "length")
+    XCTAssertEqual(held.values.joined(), whole.values.joined())
+  }
+
+  func testTheBackgroundEndsAHeldReply() async throws {
+    let ref = try install("background")
+    let events = Recorder()
+    let task = Task {
+      try await reply(ref, maxTokens: 4000) { _ in if events.add("") == 1 { ForegroundGate.shared.set(.inactive) } }
+    }
+    try await Task.sleep(nanoseconds: 300_000_000)
+    ForegroundGate.shared.set(.background)
+    let stats = try await task.value
+    XCTAssertEqual(stats.stopReason, "inactive")
+    XCTAssertLessThan(stats.generatedTokens, 4000)
+  }
+
+  func testACancelledReplyIsNotComplete() async throws {
+    let ref = try install("cancel")
+    let task = Task {
+      try await reply(ref, maxTokens: 4000) { _ in withUnsafeCurrentTask { $0?.cancel() } }
+    }
+    let stats = try await task.value
+    XCTAssertEqual(stats.stopReason, "cancelled")
+  }
+
+  func testALongPromptStopsBetweenChunks() async throws {
+    let model = Gemma4Model(
+      try JSONDecoder().decode(
+        Gemma4Configuration.self, from: JSONSerialization.data(withJSONObject: FlashEmbeddingTests.gemmaConfig)))
+    let cache = try model.newCache(parameters: nil)
+    var asked = 0
+    let reason = try await LocalEngine.prefill(
+      Array(repeating: 5, count: 3000), from: 0, to: 3000, into: cache, model: model
+    ) {
+      asked += 1
+      return asked == 3 ? "cancelled" : nil
+    }
+    XCTAssertEqual(reason, "cancelled")
+    XCTAssertEqual(cache.map(\.offset).max(), 1024)
+  }
+
+  func testALongChatDropsItsOldestTurnsAndAMessageTooLongIsRefused() async throws {
+    let ref = try install("long")
+    let chat = turns(9, words: 600, system: "notes")
+    let stats = try await reply(ref, chat, maxTokens: 8)
+    XCTAssertGreaterThan(stats.droppedTurns, 0)
+    XCTAssertLessThanOrEqual(stats.promptTokens, 8192)
+    let events = Recorder()
+    let refused = try await reply(ref, turns(1, words: 5000)) { _ in events.add("") }
+    XCTAssertEqual(refused.stopReason, "contextFull")
+    XCTAssertTrue(events.values.isEmpty)
+  }
+
+  func testAnotherModelWaitsForTheReplyToEnd() async throws {
+    let first = try install("first")
+    let second = try install("second")
+    let order = Recorder()
+    let running = Task {
+      try await reply(first) { _ in if order.add("first") == 1 { Thread.sleep(forTimeInterval: 0.5) } }
+    }
+    while order.values.isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
+    let isPrepared = try await engine.prepare(second)
+    XCTAssertFalse(isPrepared)
+    _ = try await reply(second) { _ in order.add("second") }
+    _ = try await running.value
+    XCTAssertEqual(order.values, order.values.sorted())
+    XCTAssertEqual(Set(order.values), ["first", "second"])
+  }
+
+  func testStopEndsTheWaitForAnotherReply() async throws {
+    let ref = try install("queue")
+    let events = Recorder()
+    let running = Task {
+      try await reply(ref) { _ in if events.add("") == 1 { ForegroundGate.shared.set(.inactive) } }
+    }
+    while events.values.isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
+    let waiting = Task { try await reply(ref) }
+    try await Task.sleep(nanoseconds: 100_000_000)
+    waiting.cancel()
+    let stats = try await waiting.value
+    XCTAssertEqual(stats.stopReason, "cancelled")
+    ForegroundGate.shared.set(.active)
+    let finished = try await running.value
+    XCTAssertEqual(finished.stopReason, "length")
+  }
+
+  func testAnUnloadDoesNotWaitForTheRepliesQueued() async throws {
+    let ref = try install("deleted")
+    let other = try install("queued")
+    let events = Recorder()
+    let running = Task {
+      try await reply(ref) { _ in if events.add("") == 1 { ForegroundGate.shared.set(.inactive) } }
+    }
+    while events.values.isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
+    let queued = Task { try await reply(other) }
+    try await Task.sleep(nanoseconds: 100_000_000)
+    let done = Recorder()
+    let unload = Task {
+      await engine.unload(ref)
+      done.add("unloaded")
+    }
+    try await Task.sleep(nanoseconds: 100_000_000)
+    running.cancel()
+    try await Task.sleep(nanoseconds: 1_000_000_000)
+    // The queued reply is held until the line after.
+    XCTAssertEqual(done.values, ["unloaded"])
+    ForegroundGate.shared.set(.active)
+    let stats = try await queued.value
+    XCTAssertEqual(stats.stopReason, "length")
+    await unload.value
+  }
+
+  func testUnloadingAnotherModelLeavesTheReplyAlone() async throws {
+    let ref = try install("kept")
+    let other = try install("other")
+    let events = Recorder()
+    let running = Task {
+      try await reply(ref) { _ in if events.add("") == 1 { ForegroundGate.shared.set(.inactive) } }
+    }
+    while events.values.isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
+    // Would wait for ever if it cared about the reply: that one is held until the line after.
+    await engine.unload(other)
+    ForegroundGate.shared.set(.active)
+    let stats = try await running.value
+    XCTAssertEqual(stats.stopReason, "length")
+    let again = try await reply(ref)
+    XCTAssertEqual(again.loadSeconds, 0)
+    await engine.unload(ref)
+    let reloaded = try await reply(ref)
+    XCTAssertGreaterThan(reloaded.loadSeconds, 0)
   }
 }
