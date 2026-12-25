@@ -63,19 +63,40 @@ enum LocalModelStore {
   // for a model that no longer exists, and drops what they staged.
   static func remove(_ ref: ModelReference) async throws {
     let directory = directory(for: ref)
-    if let data = try? Data(contentsOf: directory.appending(path: pullRecordName)),
-      let digests = try? JSONDecoder().decode([String].self, from: data)
-    {
-      await BackgroundDownloads.shared.cancel(keys: Set(digests))
-    }
+    await BackgroundDownloads.shared.cancel(ref.display, keys: recordedDigests(of: ref))
     if FileManager.default.fileExists(atPath: directory.path) {
       try FileManager.default.removeItem(at: directory)
     }
   }
 
+  private static func recordedDigests(of ref: ModelReference) -> Set<String> {
+    let record = try? Data(contentsOf: directory(for: ref).appending(path: pullRecordName))
+    return Set(record.flatMap { try? JSONDecoder().decode([String].self, from: $0) } ?? [])
+  }
+
+  // Also for a pull still busy hashing, which ends only after that: its other transfers stop at once.
+  static func pause(_ ref: ModelReference) async {
+    await BackgroundDownloads.shared.pause(ref.display, keys: recordedDigests(of: ref))
+  }
+
   // Pulls an MLX build from the Ollama registry into a directory mlx-swift-lm can load as is. Files already on disk
-  // from an interrupted pull are kept, so a retry resumes at file granularity.
+  // from an interrupted pull are kept, and so is what each unfinished one had, so a retry carries on from there.
   static func pull(
+    _ ref: ModelReference,
+    progress: @escaping @Sendable (_ completed: Int64, _ total: Int64) -> Void
+  ) async throws -> InstalledModel {
+    defer { BackgroundDownloads.shared.end(ref.display) }
+    do {
+      return try await install(ref, progress: progress)
+    } catch {
+      // The system goes on with every file it was handed; one paused at any point, even before this run asked for any,
+      // must stop. A pull that failed keeps going: the next one finds the files in.
+      if Task.isCancelled { await pause(ref) }
+      throw error
+    }
+  }
+
+  private static func install(
     _ ref: ModelReference,
     progress: @escaping @Sendable (_ completed: Int64, _ total: Int64) -> Void
   ) async throws -> InstalledModel {
@@ -97,7 +118,11 @@ enum LocalModelStore {
     try? JSONEncoder().encode(layers.map(\.digest)).write(to: directory.appending(path: pullRecordName))
     let total = layers.reduce(Int64(0)) { $0 + $1.size }
     let counter = PullProgress(total: total, report: progress)
-    progress(0, total)
+    let byDigest = Dictionary(layers.map { ($0.digest, $0) }, uniquingKeysWith: { first, _ in first })
+    let held = await BackgroundDownloads.shared.begin(ref.display, keys: Set(byDigest.keys)) { digest, bytes in
+      if let layer = byDigest[digest] { counter.received(bytes, of: layer) }
+    }
+    for (digest, bytes) in held { byDigest[digest].map { counter.received(bytes, of: $0) } }
 
     var jobs: [(OllamaLayer, URL)] = []
     var expected: Set<String> = []
@@ -119,10 +144,15 @@ enum LocalModelStore {
       let done = directory.appending(path: ".\(filename).\(layer.digest.suffix(12))")
       if FileManager.default.fileExists(atPath: done.path) {
         counter.finished(layer)
+        BackgroundDownloads.shared.done(layer.digest, of: ref.display)
       } else {
         jobs.append((layer, destination))
+        // Where versions before this one kept what a stopped transfer had.
+        try? FileManager.default.moveItem(
+          at: URL(fileURLWithPath: done.path + ".resume"), to: BackgroundDownloads.partialFile(for: layer.digest))
       }
     }
+    counter.start()
 
     let isOptimizing = InstallOptimizer.State.load(in: directory) != nil
     // Another pull may have finished meanwhile. It writes the marker before it drops the records read above, so looking
@@ -137,7 +167,7 @@ enum LocalModelStore {
       // Optimizing starts only once every file is in, so the tag was published again since, and that record is about
       // the old files: going on would leave the new ones as downloaded.
       try await remove(ref)
-      return try await pull(ref, progress: progress)
+      return try await install(ref, progress: progress)
     }
 
     // Checked before the first byte: a full disk would otherwise end the pull halfway with a generic write error.
@@ -148,21 +178,19 @@ enum LocalModelStore {
 
     // Every file is handed to the system at once, so the transfer goes on while the app is suspended or the phone is
     // locked; the group below only waits for them and hashes them, a few at a time.
-    await BackgroundDownloads.shared.start(jobs.map { layer, destination in
-      OllamaRegistry.blobRequest(
-        layer, of: ref, resumeData: try? Data(contentsOf: resumeFile(for: layer, destination: destination)))
-    })
+    await BackgroundDownloads.shared.start(jobs.map { OllamaRegistry.blobRequest($0.0, of: ref) })
 
     try await withThrowingTaskGroup(of: Int64.self) { group in
       var iterator = jobs.makeIterator()
       func enqueue() {
         guard let (layer, destination) = iterator.next() else { return }
         group.addTask {
-          try await downloadWithRetry(layer, of: ref, to: destination) { counter.received($0, of: layer) }
+          try await downloadWithRetry(layer, of: ref, to: destination)
           let done = destination.deletingLastPathComponent()
             .appending(path: ".\(destination.lastPathComponent).\(layer.digest.suffix(12))")
           FileManager.default.createFile(atPath: done.path, contents: nil)
           counter.finished(layer)
+          BackgroundDownloads.shared.done(layer.digest, of: ref.display)
           return layer.size
         }
       }
@@ -218,42 +246,23 @@ enum LocalModelStore {
     }
   }
 
-  private static func resumeFile(for layer: OllamaLayer, destination: URL) -> URL {
-    destination.deletingLastPathComponent()
-      .appending(path: ".\(destination.lastPathComponent).\(layer.digest.suffix(12)).resume")
-  }
-
   private static func downloadWithRetry(
-    _ layer: OllamaLayer, of ref: ModelReference, to destination: URL,
-    onWritten: @escaping @Sendable (Int64) -> Void
+    _ layer: OllamaLayer, of ref: ModelReference, to destination: URL
   ) async throws {
-    // Where a dropped transfer stopped, kept on disk so a pull retried later, even after the app was closed,
-    // continues the file instead of starting it over: Gemma 4's per-layer table alone is 4.5 GB.
-    let resumeFile = resumeFile(for: layer, destination: destination)
-    var resumeData = try? Data(contentsOf: resumeFile)
+    // What a dropped transfer had is there for the next attempt, or for a pull retried after the app was closed.
+    let partial = BackgroundDownloads.partialFile(for: layer.digest)
     var stalledAttempts = 0
     while true {
       try Task.checkCancellation()
       let received = AttemptProgress()
-      let usedResume = resumeData != nil
+      let usedResume = FileManager.default.fileExists(atPath: partial.path)
       do {
-        // A resumed task's count already includes the bytes it resumed from.
-        _ = try await OllamaRegistry.download(layer, of: ref, to: destination, resumeData: resumeData) { bytes in
-          received.mark()
-          onWritten(bytes)
-        }
-        try? FileManager.default.removeItem(at: resumeFile)
+        _ = try await OllamaRegistry.download(layer, of: ref, to: destination) { _ in received.mark() }
         return
       } catch {
-        let saved = (error as? URLError)?.downloadTaskResumeData
-        resumeData = saved
-        if let saved {
-          try? saved.write(to: resumeFile, options: .atomic)
-        } else {
-          try? FileManager.default.removeItem(at: resumeFile)
-        }
+        let isKept = FileManager.default.fileExists(atPath: partial.path)
         // A resume record whose partial file iOS has since purged fails at once: start the file over, at no cost.
-        if usedResume, saved == nil, !isTransient(error), !(error is CancellationError) { continue }
+        if usedResume, !isKept, !isTransient(error), !(error is CancellationError) { continue }
         // A large file on a slow link stalls many times in an hour; only attempts that received nothing count.
         stalledAttempts = received.happened ? 1 : stalledAttempts + 1
         guard stalledAttempts < downloadAttempts, isTransient(error) else { throw error }
@@ -317,8 +326,10 @@ enum LocalModelStore {
 
   private static func isTransient(_ error: Error) -> Bool {
     if let urlError = error as? URLError {
-      return [.networkConnectionLost, .timedOut, .notConnectedToInternet, .cannotConnectToHost, .dnsLookupFailed]
-        .contains(urlError.code)
+      // Cancelled by the system or for another pull; when this one is, the wait before the next attempt ends it.
+      return [
+        .networkConnectionLost, .timedOut, .notConnectedToInternet, .cannotConnectToHost, .dnsLookupFailed, .cancelled,
+      ].contains(urlError.code)
     }
     if case OllamaRegistryError.http(let status, _) = error { return status >= 500 || status == 429 }
     // A corrupted transfer fails its checksum; fetching it again is the fix.
@@ -410,12 +421,22 @@ final class PullProgress: @unchecked Sendable {
   private var perLayer: [String: Int64] = [:]
   private var completed: Int64 = 0
   private var lastReport = Date.distantPast
+  private var isStarted = false
   // The UI needs a few updates a second, not one per network buffer.
   private static let interval: TimeInterval = 0.2
 
   init(total: Int64, report: @escaping @Sendable (Int64, Int64) -> Void) {
     self.total = total
     self.report = report
+  }
+
+  // Until here it only counts, so that a resumed pull's first report has all it holds and does not climb from zero.
+  func start() {
+    let value = lock.withLock { () -> Int64 in
+      isStarted = true
+      return completed
+    }
+    report(value, total)
   }
 
   func received(_ written: Int64, of layer: OllamaLayer) {
@@ -434,7 +455,7 @@ final class PullProgress: @unchecked Sendable {
       completed += bytes - previous
     }
     let now = Date()
-    let due = force || now.timeIntervalSince(lastReport) >= Self.interval
+    let due = isStarted && (force || now.timeIntervalSince(lastReport) >= Self.interval)
     if due { lastReport = now }
     let value = completed
     lock.unlock()

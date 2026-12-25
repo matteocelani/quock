@@ -9,7 +9,22 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
   struct Request: Sendable {
     let key: String
     let url: URL
-    let resumeData: Data?
+  }
+
+  // What a stopped transfer had, kept beside the staged files: Gemma 4's per-layer table alone is 4.5 GB.
+  private struct Partial: Codable {
+    let bytes: Int64
+    let resumeData: Data
+  }
+
+  private struct Pull {
+    var keys: Set<String>
+    let onBytes: @Sendable (_ key: String, _ received: Int64) -> Void
+  }
+
+  private struct Stop {
+    var unreported: [Int: String]
+    let continuation: CheckedContinuation<Void, Never>
   }
 
   private struct Waiter {
@@ -22,8 +37,15 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
   private var failures: [String: Error] = [:]
   private var progress: [String: Int64] = [:]
   // Files with a transfer in the daemon; read from it once per launch, then kept up to date here.
-  private var active: Set<String> = []
+  private var active: [String: URLSessionDownloadTask] = [:]
   private var hasAdoptedEarlierTasks = false
+  // Reported before the adoption above: the daemon's list may still name them, and nothing would report them again.
+  private var endedBeforeAdoption: Set<Int> = []
+  // By model. Two models can share a file, and stopping one must not stop the other's.
+  private var pulls: [String: Pull] = [:]
+  private var stops: [UUID: Stop] = [:]
+  // Reports come within a second; past this the transfers are taken for gone, or a resume would wait for ever.
+  var stopTimeout: TimeInterval = 10
   // Handed over by the app delegate when iOS relaunches the app for this session's events; called once they are in.
   private var systemCompletion: (() -> Void)?
 
@@ -46,29 +68,79 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
     stagingDirectory.appending(path: key.replacingOccurrences(of: ":", with: "-"))
   }
 
+  static func partialFile(for key: String) -> URL { stagedFile(for: key).appendingPathExtension("resume") }
+
+  private static func partial(for key: String) -> Partial? {
+    guard let data = try? Data(contentsOf: partialFile(for: key)) else { return nil }
+    // Earlier versions kept the bare resume data, beside the model.
+    return (try? PropertyListDecoder().decode(Partial.self, from: data)) ?? Partial(bytes: 0, resumeData: data)
+  }
+
+  private func adoptEarlierTasks() async {
+    try? FileManager.default.createDirectory(at: Self.stagingDirectory, withIntermediateDirectories: true)
+    guard !lock.withLock({ hasAdoptedEarlierTasks }) else { return }
+    adopt(await session.allTasks)
+  }
+
+  // One being cancelled still has its end, and what it had, to report.
+  func adopt(_ tasks: [URLSessionTask]) {
+    lock.withLock {
+      guard !hasAdoptedEarlierTasks else { return }
+      hasAdoptedEarlierTasks = true
+      for case let task as URLSessionDownloadTask in tasks where task.state != .completed {
+        guard let key = task.taskDescription, !endedBeforeAdoption.contains(task.taskIdentifier) else { continue }
+        active[key] = task
+        progress[key] = max(progress[key] ?? 0, task.countOfBytesReceived)
+      }
+      endedBeforeAdoption = []
+    }
+  }
+
+  // Hands `onBytes` every byte of the model's files from here on, whoever waits for them, and returns what is already
+  // in hand: staged, transferring, or kept from a transfer that stopped.
+  func begin(
+    _ model: String, keys: Set<String>, onBytes: @escaping @Sendable (_ key: String, _ received: Int64) -> Void
+  ) async -> [String: Int64] {
+    await adoptEarlierTasks()
+    let running = lock.withLock { () -> [String: Int64] in
+      pulls[model] = Pull(keys: keys, onBytes: onBytes)
+      return progress
+    }
+    var received: [String: Int64] = [:]
+    for key in keys {
+      received[key] = Self.stagedBytes(for: key) ?? running[key] ?? Self.partial(for: key)?.bytes
+    }
+    return received
+  }
+
+  // The file is in the model's folder: from here on the pull has no say in what happens to another transfer of it.
+  func done(_ key: String, of model: String) { lock.withLock { _ = pulls[model]?.keys.remove(key) } }
+
+  func end(_ model: String) { lock.withLock { pulls[model] = nil } }
+
+  private static func stagedBytes(for key: String) -> Int64? {
+    (try? stagedFile(for: key).resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init)
+  }
+
   // Queues every request that is neither staged already nor transferring in the daemon (from this launch or one
   // before it). Cheap to call again for a single file.
   func start(_ requests: [Request]) async {
-    try? FileManager.default.createDirectory(at: Self.stagingDirectory, withIntermediateDirectories: true)
-    if !lock.withLock({ hasAdoptedEarlierTasks }) {
-      let running = await session.allTasks.filter { $0.state == .running || $0.state == .suspended }
-        .compactMap(\.taskDescription)
-      lock.withLock {
-        active.formUnion(running)
-        hasAdoptedEarlierTasks = true
-      }
-    }
+    await adoptEarlierTasks()
     for request in requests {
-      let isNew = lock.withLock { active.insert(request.key).inserted }
-      guard isNew else { continue }
-      if FileManager.default.fileExists(atPath: Self.stagedFile(for: request.key).path) {
-        lock.withLock { _ = active.remove(request.key) }
-        continue
+      lock.withLock {
+        guard active[request.key] == nil,
+          !FileManager.default.fileExists(atPath: Self.stagedFile(for: request.key).path)
+        else { return }
+        let partial = Self.partial(for: request.key)
+        let task = partial.map { session.downloadTask(withResumeData: $0.resumeData) }
+          ?? session.downloadTask(with: request.url)
+        task.taskDescription = request.key
+        active[request.key] = task
+        progress[request.key] = partial?.bytes
+        // An earlier transfer's failure, a pause above all, is not this one's.
+        failures[request.key] = nil
+        task.resume()
       }
-      let task = request.resumeData.map { session.downloadTask(withResumeData: $0) }
-        ?? session.downloadTask(with: request.url)
-      task.taskDescription = request.key
-      task.resume()
     }
   }
 
@@ -86,20 +158,60 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
           continuation.resume(throwing: failure)
         } else {
           waiters[request.key] = Waiter(continuation: continuation, onWritten: onWritten)
-          let written = progress[request.key]
           lock.unlock()
-          if let written { onWritten(written) }
         }
       }
     } onCancel: {
-      session.getAllTasks { tasks in tasks.filter { $0.taskDescription == request.key }.forEach { $0.cancel() } }
+      lock.withLock { active[request.key] }?.cancel { _ in }
     }
   }
 
-  // Stops every transfer of the given files (a pull abandoned or a model removed) and drops what they staged.
-  func cancel(keys: Set<String>) async {
-    for task in await session.allTasks where task.taskDescription.map(keys.contains) == true { task.cancel() }
-    for key in keys { try? FileManager.default.removeItem(at: Self.stagedFile(for: key)) }
+  // Stops every transfer of the model, waited for or not, and keeps what each had. Returns once all have reported their
+  // end, or `stopTimeout` later: before that, `start` would take them for running. Its files are its own and `keys`.
+  @discardableResult
+  func pause(_ model: String, keys: Set<String>) async -> Set<String> {
+    await adoptEarlierTasks()
+    let stopped = lock.withLock { () -> Set<String> in
+      let own = keys.union(pulls[model]?.keys ?? [])
+      return pulls.filter { $0.key != model }.values.reduce(own) { $0.subtracting($1.keys) }
+    }
+    await withCheckedContinuation { continuation in
+      let id = UUID()
+      let tasks = lock.withLock { () -> [URLSessionDownloadTask] in
+        let running = active.filter { stopped.contains($0.key) }
+        guard !running.isEmpty else { return [] }
+        stops[id] = Stop(
+          unreported: Dictionary(uniqueKeysWithValues: running.map { ($0.value.taskIdentifier, $0.key) }),
+          continuation: continuation)
+        return Array(running.values)
+      }
+      guard !tasks.isEmpty else { return continuation.resume() }
+      // The resume data comes with the error each task ends with.
+      tasks.forEach { $0.cancel { _ in } }
+      DispatchQueue.global().asyncAfter(deadline: .now() + stopTimeout) { self.giveUp(id) }
+    }
+    return stopped
+  }
+
+  // A report that comes after all is still used: what it kept is saved, unless a new transfer of the file is running.
+  private func giveUp(_ id: UUID) {
+    let (stop, left) = lock.withLock { () -> (Stop?, [Waiter]) in
+      let stop = stops.removeValue(forKey: id)
+      let gone = (stop?.unreported ?? [:]).filter { active[$1]?.taskIdentifier == $0 }.values
+      gone.forEach { active[$0] = nil }
+      return (stop, gone.compactMap { waiters.removeValue(forKey: $0) })
+    }
+    // A pull still waiting for one would never end, and the next one waits for that.
+    left.forEach { $0.continuation.resume(throwing: URLError(.cancelled)) }
+    stop?.continuation.resume()
+  }
+
+  // For a pull abandoned or a model removed: stops its transfers and drops all they had.
+  func cancel(_ model: String, keys: Set<String>) async {
+    for key in await pause(model, keys: keys) {
+      try? FileManager.default.removeItem(at: Self.stagedFile(for: key))
+      try? FileManager.default.removeItem(at: Self.partialFile(for: key))
+    }
   }
 
   func handleEvents(completion: @escaping () -> Void) {
@@ -117,29 +229,48 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
       return waiters[key]?.onWritten
     }
     onWritten?(totalBytesWritten)
+    report(key, totalBytesWritten)
+  }
+
+  private func report(_ key: String, _ received: Int64) {
+    let concerned = lock.withLock { pulls.values.filter { $0.keys.contains(key) } }
+    for pull in concerned { pull.onBytes(key, received) }
   }
 
   // The file must leave the system's location before this returns, so it is staged here, under its digest.
   func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
     guard let key = downloadTask.taskDescription else { return }
+    try? FileManager.default.removeItem(at: Self.partialFile(for: key))
     let status = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
     guard status == 200 || status == 206 else {
-      finish(key, with: .failure(OllamaRegistryError.http(status, key)))
+      finish(key, downloadTask, with: .failure(OllamaRegistryError.http(status, key)))
       return
     }
     let staged = Self.stagedFile(for: key)
     do {
       try? FileManager.default.removeItem(at: staged)
       try FileManager.default.moveItem(at: location, to: staged)
-      finish(key, with: .success(staged))
+      if let bytes = Self.stagedBytes(for: key) { report(key, bytes) }
+      finish(key, downloadTask, with: .success(staged))
     } catch {
-      finish(key, with: .failure(error))
+      finish(key, downloadTask, with: .failure(error))
     }
   }
 
   func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
     guard let error, let key = task.taskDescription else { return }
-    finish(key, with: .failure(error))
+    let (isStale, bytes) = lock.withLock {
+      (active[key].map { $0.taskIdentifier != task.taskIdentifier } ?? false, progress[key] ?? task.countOfBytesReceived)
+    }
+    guard !isStale else { return finish(key, task, with: .failure(error)) }
+    let file = Self.partialFile(for: key)
+    if let resumeData = (error as? URLError)?.downloadTaskResumeData {
+      try? PropertyListEncoder().encode(Partial(bytes: bytes, resumeData: resumeData)).write(to: file, options: .atomic)
+    } else if (error as? URLError)?.code != .cancelled {
+      // A transfer stopped before it got going can end with nothing to resume, and what it was resuming still stands.
+      try? FileManager.default.removeItem(at: file)
+    }
+    finish(key, task, with: .failure(error))
   }
 
   func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
@@ -150,13 +281,27 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
     DispatchQueue.main.async { completion?() }
   }
 
-  private func finish(_ key: String, with result: Result<URL, Error>) {
+  private func finish(_ key: String, _ task: URLSessionTask, with result: Result<URL, Error>) {
     lock.lock()
-    progress[key] = nil
-    active.remove(key)
+    if !hasAdoptedEarlierTasks { endedBeforeAdoption.insert(task.taskIdentifier) }
+    for id in stops.keys { stops[id]?.unreported[task.taskIdentifier] = nil }
+    let over = stops.filter { $0.value.unreported.isEmpty }
+    over.keys.forEach { stops[$0] = nil }
+    // Reported late, with a new transfer of the file under way: a failure is no news, a file makes the new one useless.
+    let newer = active[key].flatMap { $0.taskIdentifier == task.taskIdentifier ? nil : $0 }
+    if newer == nil {
+      progress[key] = nil
+      active[key] = nil
+    } else if case .failure = result {
+      lock.unlock()
+      over.values.forEach { $0.continuation.resume() }
+      return
+    }
     let waiter = waiters.removeValue(forKey: key)
     if waiter == nil, case .failure(let error) = result { failures[key] = error }
     lock.unlock()
+    newer?.cancel()
+    over.values.forEach { $0.continuation.resume() }
     switch result {
     case .success(let url): waiter?.continuation.resume(returning: url)
     case .failure(let error): waiter?.continuation.resume(throwing: error)

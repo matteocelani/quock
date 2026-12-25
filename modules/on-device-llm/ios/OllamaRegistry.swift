@@ -201,21 +201,17 @@ enum OllamaRegistry {
   }
 
   // The blob as the background downloader keys it: by digest, so a transfer from an earlier launch is recognised.
-  static func blobRequest(_ layer: OllamaLayer, of ref: ModelReference, resumeData: Data? = nil)
-    -> BackgroundDownloads.Request
-  {
-    .init(
-      key: layer.digest, url: host.appending(path: "v2/\(ref.namespace)/\(ref.name)/blobs/\(layer.digest)"),
-      resumeData: resumeData)
+  static func blobRequest(_ layer: OllamaLayer, of ref: ModelReference) -> BackgroundDownloads.Request {
+    .init(key: layer.digest, url: host.appending(path: "v2/\(ref.namespace)/\(ref.name)/blobs/\(layer.digest)"))
   }
 
   // Returns the sha256 of what was written, since a rewritten tensor no longer matches the registry digest;
-  // the registry redirects to a signed CDN URL that URLSession follows, and `resumeData` continues a transfer.
+  // the registry redirects to a signed CDN URL that URLSession follows.
   static func download(
-    _ layer: OllamaLayer, of ref: ModelReference, to destination: URL, resumeData: Data? = nil,
+    _ layer: OllamaLayer, of ref: ModelReference, to destination: URL,
     onWritten: (@Sendable (Int64) -> Void)? = nil
   ) async throws -> String {
-    let request = blobRequest(layer, of: ref, resumeData: resumeData)
+    let request = blobRequest(layer, of: ref)
     await BackgroundDownloads.shared.start([request])
     let temporary = try await BackgroundDownloads.shared.collect(request, onWritten: onWritten ?? { _ in })
     defer { try? FileManager.default.removeItem(at: temporary) }

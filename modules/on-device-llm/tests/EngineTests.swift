@@ -2,6 +2,7 @@ import Foundation
 import MLX
 import MLXLLM
 import MLXLMCommon
+import Network
 import XCTest
 
 @testable import OnDeviceLLMCore
@@ -963,15 +964,371 @@ final class PullProgressTests: XCTestCase {
     let big = OllamaLayer(mediaType: "application/vnd.ollama.image.tensor", digest: "sha256:big", size: 1000, name: nil)
     let small = OllamaLayer(mediaType: "application/vnd.ollama.image.tensor", digest: "sha256:small", size: 10, name: nil)
     let progress = PullProgress(total: 1010) { completed, _ in reports.values.append(completed) }
+    progress.received(300, of: big)
+    XCTAssertEqual(reports.values, [], "a resumed pull does not climb from zero again")
+    progress.start()
     progress.received(400, of: big)
     // A lost connection restarts the file from zero: nothing new counts until it passes 400 again.
     progress.received(100, of: big)
     progress.finished(small)
     progress.received(1500, of: big)
     progress.finished(big)
-    XCTAssertEqual(reports.values.first, 400)
+    XCTAssertEqual(reports.values.first, 300)
     XCTAssertEqual(reports.values.last, 1010)
     XCTAssertEqual(reports.values, reports.values.sorted())
+  }
+}
+
+// Serves blobs over HTTP on this Mac, to the download session itself: with ranges, and stopping where a test says.
+private final class BlobServer: @unchecked Sendable {
+  private let listener: NWListener
+  private let queue = DispatchQueue(label: "blob-server")
+  private var bodies: [String: Data] = [:]
+  private var limits: [String: Int] = [:]
+  private var open: [ObjectIdentifier: (NWConnection, key: String)] = [:]
+  private var resumedFrom: [String: Int] = [:]
+  private var unanswered: [String: () -> Void] = [:]
+
+  init() throws {
+    let parameters = NWParameters.tcp
+    parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
+    listener = try NWListener(using: parameters)
+    let ready = DispatchSemaphore(value: 0)
+    listener.stateUpdateHandler = { if case .ready = $0 { ready.signal() } }
+    listener.newConnectionHandler = { [weak self] in self?.accept($0) }
+    listener.start(queue: queue)
+    ready.wait()
+  }
+
+  func stop() {
+    queue.sync {
+      listener.cancel()
+      open.values.forEach { $0.0.cancel() }
+    }
+  }
+
+  // `limit` bytes are sent and then nothing more, with the connection left open; -1 does not answer until told again.
+  func serve(_ body: Data, as key: String, limit: Int? = nil) {
+    queue.sync {
+      (bodies[key], limits[key]) = (body, limit)
+      unanswered.removeValue(forKey: key)?()
+    }
+  }
+
+  var openKeys: Set<String> { queue.sync { Set(open.values.map(\.key)) } }
+  func resumeOffset(of key: String) -> Int? { queue.sync { resumedFrom[key] } }
+
+  func request(_ key: String) -> BackgroundDownloads.Request {
+    .init(key: key, url: URL(string: "http://127.0.0.1:\(listener.port!.rawValue)/\(key)")!)
+  }
+
+  private func accept(_ connection: NWConnection) {
+    connection.stateUpdateHandler = { [weak self] state in
+      switch state {
+      case .failed, .cancelled: self?.open[ObjectIdentifier(connection)] = nil
+      default: break
+      }
+    }
+    connection.start(queue: queue)
+    connection.receive(minimumIncompleteLength: 1, maximumLength: 1 << 16) { [weak self] data, _, _, _ in
+      guard let self, let head = data.map({ String(decoding: $0, as: UTF8.self) }) else { return connection.cancel() }
+      let key = String(head.split(separator: " ")[1].dropFirst())
+      open[ObjectIdentifier(connection)] = (connection, key)
+      watch(connection)
+      if limits[key] == -1 {
+        unanswered[key] = { [weak self] in self?.answer(connection, key, head) }
+      } else {
+        answer(connection, key, head)
+      }
+    }
+  }
+
+  private func answer(_ connection: NWConnection, _ key: String, _ head: String) {
+    let (body, limit) = (bodies[key] ?? Data(), limits[key])
+    let range = head.split(separator: "\r\n").first { $0.lowercased().hasPrefix("range: bytes=") }
+    let offset = range.flatMap { Int($0.dropFirst(13).split(separator: "-")[0]) } ?? 0
+    if range != nil { resumedFrom[key] = offset }
+    let status = range == nil ? "200 OK" : "206 Partial Content\r\nContent-Range: bytes \(offset)-\(body.count - 1)/\(body.count)"
+    let header = "HTTP/1.1 \(status)\r\nContent-Length: \(body.count - offset)\r\nAccept-Ranges: bytes\r\nETag: \"\(key.suffix(8))\"\r\nConnection: close\r\n\r\n"
+    let sent = body.dropFirst(offset).prefix(max(0, (limit ?? body.count) - offset))
+    connection.send(content: Data(header.utf8) + sent, completion: .contentProcessed { _ in
+      if limit == nil { connection.send(content: nil, isComplete: true, completion: .contentProcessed { _ in connection.cancel() }) }
+    })
+  }
+
+  // Notices when the client goes away.
+  private func watch(_ connection: NWConnection) {
+    connection.receive(minimumIncompleteLength: 1, maximumLength: 1024) { _, _, isComplete, error in
+      if isComplete || error != nil { connection.cancel() }
+    }
+  }
+}
+
+private func eventually(_ what: String, _ condition: () async -> Bool, file: StaticString = #filePath, line: UInt = #line) async {
+  for _ in 0 ..< 200 {
+    if await condition() { return }
+    try? await Task.sleep(nanoseconds: 25_000_000)
+  }
+  XCTFail("never happened: " + what, file: file, line: line)
+}
+
+private final class ByteCounts: @unchecked Sendable {
+  private let lock = NSLock()
+  private var values: [Int64] = []
+  func add(_ value: Int64) { lock.withLock { values.append(value) } }
+  var all: [Int64] { lock.withLock { values } }
+}
+
+// The same delegate path as on the phone, over the ordinary session a Mac tool gets instead of a background one.
+final class BackgroundDownloadsTests: XCTestCase {
+  private var server: BlobServer!
+  private var downloads: BackgroundDownloads!
+  private let body = Data((0 ..< 300_000).map { UInt8(truncatingIfNeeded: $0) })
+
+  override func setUpWithError() throws {
+    setenv("QUOCK_LLM_MODELS_DIR", try temporaryDirectory().path, 1)
+    server = try BlobServer()
+    downloads = BackgroundDownloads()
+  }
+
+  override func tearDown() {
+    downloads.session.invalidateAndCancel()
+    server.stop()
+  }
+
+  private func exists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
+
+  func testAPauseStopsEveryFileOfItsModelAndNoOther() async throws {
+    for key in ["a1", "a2", "both", "b1"] { server.serve(body, as: key, limit: 100_000) }
+    let received = ByteCounts()
+    _ = await downloads.begin("a", keys: ["a1", "a2", "both"]) { key, bytes in if key == "a2" { received.add(bytes) } }
+    _ = await downloads.begin("b", keys: ["both", "b1"]) { _, _ in }
+    await downloads.start(["a1", "a2", "both", "b1"].map(server.request))
+    await eventually("a file nobody waits for is counted") { received.all.last == 100_000 }
+
+    // The system takes its time to report the ends, and a resume must not find the files still running.
+    downloads.session.delegateQueue.addOperation { Thread.sleep(forTimeInterval: 0.3) }
+    await downloads.pause("a", keys: [])
+    await eventually("only the other model's go on") { self.server.openKeys == ["both", "b1"] }
+    XCTAssertTrue(exists(BackgroundDownloads.partialFile(for: "a2")))
+    XCTAssertFalse(exists(BackgroundDownloads.partialFile(for: "both")))
+    // As a new launch would find it.
+    let relaunched = BackgroundDownloads()
+    let held = await relaunched.begin("a", keys: ["a1", "a2"]) { _, _ in }
+    XCTAssertEqual(held, ["a1": 100_000, "a2": 100_000])
+
+    // Resumed at once: the file goes on from where it was, and the pause is not taken for its failure.
+    server.serve(body, as: "a2")
+    await downloads.start([server.request("a2")])
+    let staged = try await downloads.collect(server.request("a2")) { _ in }
+    XCTAssertEqual(try Data(contentsOf: staged), body)
+    XCTAssertEqual(server.resumeOffset(of: "a2"), 100_000)
+    XCTAssertFalse(exists(BackgroundDownloads.partialFile(for: "a2")))
+
+    // Removed: what it staged and what it kept both go.
+    await downloads.cancel("a", keys: ["a1", "a2"])
+    XCTAssertFalse(exists(BackgroundDownloads.stagedFile(for: "a2")))
+    XCTAssertFalse(exists(BackgroundDownloads.partialFile(for: "a1")))
+    XCTAssertEqual(server.openKeys, ["both", "b1"])
+  }
+
+  // Gemma's table is 4.5 GB: Pause, Resume and Pause again before the connection is up must not cost it.
+  func testPausingAgainBeforeAnythingArrivesKeepsWhatThereWas() async throws {
+    server.serve(body, as: "table", limit: 100_000)
+    let received = ByteCounts()
+    _ = await downloads.begin("m", keys: ["table"]) { received.add($1) }
+    await downloads.start([server.request("table")])
+    await eventually("bytes arrive") { received.all.last == 100_000 }
+    await downloads.pause("m", keys: [])
+
+    server.serve(body, as: "table", limit: -1)
+    await downloads.start([server.request("table")])
+    await eventually("it asks again") { self.server.openKeys == ["table"] }
+    await downloads.pause("m", keys: [])
+    let unstarted = downloads.session.downloadTask(with: server.request("table").url)
+    unstarted.taskDescription = "table"
+    downloads.urlSession(downloads.session, task: unstarted, didCompleteWithError: URLError(.cancelled))
+    let held = await downloads.begin("m", keys: ["table"]) { _, _ in }
+    XCTAssertEqual(held, ["table": 100_000])
+
+    server.serve(body, as: "table")
+    await downloads.start([server.request("table")])
+    let staged = try await downloads.collect(server.request("table")) { _ in }
+    XCTAssertEqual(try Data(contentsOf: staged), body)
+    XCTAssertEqual(server.resumeOffset(of: "table"), 100_000)
+  }
+
+  // The app was closed and the system went on: the transfer is there without this launch having started it.
+  func testAnEarlierLaunchsTransferIsStoppedToo() async throws {
+    server.serve(body, as: "left", limit: 100_000)
+    let task = downloads.session.downloadTask(with: server.request("left").url)
+    task.taskDescription = "left"
+    task.resume()
+    await eventually("it runs") { task.countOfBytesReceived == 100_000 }
+    let held = await downloads.begin("m", keys: ["left"]) { _, _ in }
+    XCTAssertEqual(held, ["left": 100_000])
+    await downloads.pause("m", keys: [])
+    await eventually("it stops") { self.server.openKeys.isEmpty }
+    XCTAssertTrue(exists(BackgroundDownloads.partialFile(for: "left")))
+  }
+
+  private func task(_ key: String) async throws -> URLSessionTask {
+    let tasks = await downloads.session.allTasks
+    return try XCTUnwrap(tasks.first { $0.taskDescription == key && $0.state == .running })
+  }
+
+  private func hold(_ seconds: TimeInterval) {
+    downloads.session.delegateQueue.addOperation { Thread.sleep(forTimeInterval: seconds) }
+  }
+
+  // Finished by the system while the app was closed, and heard of only once the file was asked for again.
+  func testAFileThatArrivesLateEndsTheNewTransferOfIt() async throws {
+    server.serve(body, as: "file", limit: 100_000)
+    let received = ByteCounts()
+    _ = await downloads.begin("m", keys: ["file"]) { received.add($1) }
+    await downloads.start([server.request("file")])
+    await eventually("the new one runs") { received.all.last == 100_000 }
+    server.serve(body, as: "file")
+    let old = downloads.session.downloadTask(with: server.request("file").url)
+    old.taskDescription = "file"
+    old.resume()
+    let staged = try await downloads.collect(server.request("file")) { _ in }
+    XCTAssertEqual(try Data(contentsOf: staged), body)
+    await eventually("nothing transfers it again") { self.server.openKeys.isEmpty }
+    await downloads.pause("m", keys: [])
+    XCTAssertFalse(exists(BackgroundDownloads.partialFile(for: "file")))
+  }
+
+  // Closed right after a pause and opened again: what the transfer had is only known once its end is reported.
+  func testATransferStillBeingStoppedIsKnown() async throws {
+    server.serve(body, as: "file", limit: 100_000)
+    let task = downloads.session.downloadTask(with: server.request("file").url)
+    task.taskDescription = "file"
+    task.resume()
+    await eventually("it runs") { task.countOfBytesReceived == 100_000 }
+    hold(0.5)
+    task.cancel()
+    XCTAssertEqual(task.state, .canceling)
+    downloads.adopt([task])
+    let began = Date()
+    await downloads.pause("m", keys: ["file"])
+    XCTAssertGreaterThan(Date().timeIntervalSince(began), 0.3, "its end is waited for")
+  }
+
+  func testAPauseDoesNotWaitForWhatAnotherPullStartsMeanwhile() async throws {
+    for key in ["one", "two"] { server.serve(body, as: key, limit: 100_000) }
+    _ = await downloads.begin("a", keys: ["one", "two"]) { _, _ in }
+    await downloads.start(["one", "two"].map(server.request))
+    let one = try await task("one")
+    await eventually("both run") { self.server.openKeys == ["one", "two"] }
+    hold(0.6)
+    let pause = Task { await self.downloads.pause("a", keys: []) }
+    try await Task.sleep(nanoseconds: 100_000_000)
+    downloads.urlSession(downloads.session, task: one, didCompleteWithError: URLError(.cancelled))
+    _ = await downloads.begin("b", keys: ["one"]) { _, _ in }
+    await downloads.start([server.request("one")])
+    let began = Date()
+    _ = await pause.value
+    XCTAssertLessThan(Date().timeIntervalSince(began), 3)
+    await eventually("the other's goes on") { self.server.openKeys == ["one"] }
+  }
+
+  // Should the system never report a stop, Resume still works, and a report that comes after all ends nothing new.
+  func testAPauseDoesNotWaitForEver() async throws {
+    server.serve(body, as: "file", limit: 100_000)
+    let received = ByteCounts()
+    _ = await downloads.begin("m", keys: ["file"]) { received.add($1) }
+    await downloads.start([server.request("file")])
+    await eventually("it runs") { received.all.last == 100_000 }
+    downloads.stopTimeout = 0.2
+    hold(1)
+    let began = Date()
+    await downloads.pause("m", keys: [])
+    XCTAssertLessThan(Date().timeIntervalSince(began), 0.9)
+    server.serve(body, as: "file", limit: 200_000)
+    await downloads.start([server.request("file")])
+    let new = await downloads.session.allTasks.max { $0.taskIdentifier < $1.taskIdentifier }
+    await eventually("the new one is heard of") { received.all.last! > 100_000 }
+    // It failed once in over a hundred runs, for a reason not known yet.
+    XCTAssertGreaterThan(
+      received.all.last!, 100_000,
+      "received \(received.all), task \(new?.taskIdentifier ?? -1) in state \(new?.state.rawValue ?? -1) with "
+        + "\(new?.countOfBytesReceived ?? -1) bytes, error \(String(describing: new?.error)), open \(server.openKeys)")
+    XCTAssertEqual(server.openKeys, ["file"])
+    downloads.stopTimeout = 10
+    await downloads.pause("m", keys: [])
+    XCTAssertTrue(exists(BackgroundDownloads.partialFile(for: "file")))
+  }
+
+  func testAPullWaitingForAFileNeverReportedEndsToo() async throws {
+    server.serve(body, as: "file", limit: 100_000)
+    _ = await downloads.begin("m", keys: ["file"]) { _, _ in }
+    await downloads.start([server.request("file")])
+    let wait = Task { try await self.downloads.collect(self.server.request("file")) { _ in } }
+    try await Task.sleep(nanoseconds: 200_000_000)
+    downloads.stopTimeout = 0.2
+    hold(1)
+    let began = Date()
+    await downloads.pause("m", keys: [])
+    let result = await wait.result
+    XCTAssertThrowsError(try result.get()) { XCTAssertEqual(($0 as? URLError)?.code, .cancelled) }
+    XCTAssertLessThan(Date().timeIntervalSince(began), 0.9)
+    // The report that comes after all finds nobody to wake a second time.
+    try await Task.sleep(nanoseconds: 1_000_000_000)
+  }
+
+  // What was there before is not a sign that the link delivers, or one that never does is retried for ever.
+  func testOnlyWhatArrivesCountsAsReceived() async throws {
+    server.serve(body, as: "file", limit: 100_000)
+    let received = ByteCounts()
+    _ = await downloads.begin("m", keys: ["file"]) { received.add($1) }
+    await downloads.start([server.request("file")])
+    await eventually("bytes arrive") { received.all.last == 100_000 }
+    let waited = ByteCounts()
+    let wait = Task { try await self.downloads.collect(self.server.request("file")) { waited.add($0) } }
+    try await Task.sleep(nanoseconds: 200_000_000)
+    wait.cancel()
+    let result = await wait.result
+    XCTAssertThrowsError(try result.get())
+    XCTAssertEqual(waited.all, [])
+  }
+
+  // Over while the system's list was being read, which still has it: taken for running, it would never be asked for again.
+  func testATransferThatJustEndedIsNotTakenForRunning() async throws {
+    server.serve(body, as: "over", limit: 100_000)
+    let task = downloads.session.downloadTask(with: server.request("over").url)
+    task.taskDescription = "over"
+    task.resume()
+    await eventually("it runs") { task.countOfBytesReceived == 100_000 }
+    downloads.urlSession(downloads.session, task: task, didCompleteWithError: URLError(.networkConnectionLost))
+    let held = await downloads.begin("m", keys: ["over"]) { _, _ in }
+    XCTAssertEqual(held, [:])
+
+    // Paused by a launch that was closed before it heard of it: this one keeps what it had, and how much that was.
+    let relaunched = BackgroundDownloads()
+    relaunched.urlSession(
+      relaunched.session, task: task,
+      didCompleteWithError: URLError(.cancelled, userInfo: [NSURLSessionDownloadTaskResumeData: Data([1])]))
+    let kept = await relaunched.begin("m", keys: ["over"]) { _, _ in }
+    XCTAssertEqual(kept, ["over": 100_000])
+  }
+
+  // Closed right after a pause, an app hears of the old transfers' end only when the new ones are already running.
+  func testAnOldTransfersEndIsNotTheNewOnes() async throws {
+    server.serve(body, as: "file", limit: 100_000)
+    await downloads.start([server.request("file")])
+    let old = downloads.session.downloadTask(with: server.request("file").url)
+    old.taskDescription = "file"
+    old.resume()
+    await eventually("both run") { old.countOfBytesReceived == 100_000 }
+    old.cancel { _ in }
+    await eventually("the old one ends") { old.state == .completed }
+    try await Task.sleep(nanoseconds: 200_000_000)
+    XCTAssertFalse(exists(BackgroundDownloads.partialFile(for: "file")), "nor does it speak for what that has")
+    let held = await downloads.begin("m", keys: ["file"]) { _, _ in }
+    XCTAssertEqual(held, ["file": 100_000])
+    await downloads.pause("m", keys: [])
+    await eventually("the new one was still known") { self.server.openKeys.isEmpty }
   }
 }
 
@@ -1356,6 +1713,156 @@ final class BuildInspectorTests: XCTestCase {
       XCTAssertEqual(InstallOptimizer.State.load(in: directory) != nil, hasRecord, "nothing was started over")
     }
     try FileManager.default.removeItem(at: BackgroundDownloads.stagingDirectory)
+  }
+
+  // A pull with one file still to come, half of which the server gives until told otherwise.
+  private func pullStoppedHalfway(
+    _ model: String, _ server: BlobServer
+  ) async throws -> (ref: ModelReference, layer: OllamaLayer, body: Data, task: Task<InstalledModel, Error>) {
+    let ref = try await publish(model)
+    try? FileManager.default.removeItem(at: LocalModelStore.directory(for: ref))
+    try? FileManager.default.removeItem(at: BackgroundDownloads.stagingDirectory)
+    let layers = OllamaRegistry.neededLayers(of: try await OllamaRegistry.manifest(for: ref))
+    let big = try XCTUnwrap(layers.max { $0.size < $1.size })
+    try await stage(ref)
+    try FileManager.default.removeItem(at: BackgroundDownloads.stagedFile(for: big.digest))
+    let body = try XCTUnwrap(FakeRegistry.bodies["blobs/" + big.digest])
+    server.serve(body, as: big.digest, limit: body.count / 2)
+    await BackgroundDownloads.shared.start([server.request(big.digest)])
+    await eventually("half of it arrives") {
+      await BackgroundDownloads.shared.session.allTasks.contains { Int($0.countOfBytesReceived) == body.count / 2 }
+    }
+    let counts = ByteCounts()
+    let expected = layers.reduce(Int64(0)) { $0 + $1.size } - big.size + Int64(body.count / 2)
+    let task = Task { try await LocalModelStore.pull(ref) { completed, _ in counts.add(completed) } }
+    await eventually("half of it is in") { counts.all.last == expected }
+    return (ref, big, body, task)
+  }
+
+  func testATransferCancelledFromElsewhereIsTakenUpAgain() async throws {
+    let server = try BlobServer()
+    defer { server.stop() }
+    let (ref, layer, body, pull) = try await pullStoppedHalfway("cancelled:latest", server)
+    server.serve(body, as: layer.digest)
+    for case let task as URLSessionDownloadTask in await BackgroundDownloads.shared.session.allTasks { task.cancel { _ in } }
+    _ = try await pull.value
+    XCTAssertNotNil(LocalModelStore.installed(ref))
+    XCTAssertEqual(server.resumeOffset(of: layer.digest), body.count / 2)
+  }
+
+  // Pause while a large file is being hashed: the pull itself ends only after that.
+  func testAPauseStopsTheTransfersBeforeThePullEnds() async throws {
+    let server = try BlobServer()
+    defer { server.stop() }
+    let (ref, layer, _, pull) = try await pullStoppedHalfway("hashing:latest", server)
+    await LocalModelStore.pause(ref)
+    XCTAssertTrue(FileManager.default.fileExists(atPath: BackgroundDownloads.partialFile(for: layer.digest).path))
+    await eventually("the server sees it go") { server.openKeys.isEmpty }
+    pull.cancel()
+    let result = await pull.result
+    XCTAssertThrowsError(try result.get())
+  }
+
+  // One model has a shared file in place, the other is still fetching it: pausing that one stops it.
+  func testAFinishedFileIsNotKeptGoingForThePullThatHasIt() async throws {
+    let server = try BlobServer()
+    defer { server.stop() }
+    var (ref, big, _, pull) = try await pullStoppedHalfway("finished:latest", server)
+    let layers = OllamaRegistry.neededLayers(of: try await OllamaRegistry.manifest(for: ref))
+    let shared = try XCTUnwrap(layers.first { $0.digest != big.digest }).digest
+    // Right after it was installed, then in a later run that finds it so.
+    for isLaterRun in [false, true] {
+      if isLaterRun {
+        pull.cancel()
+        _ = await pull.result
+        let counts = ByteCounts()
+        pull = Task { try await LocalModelStore.pull(ref) { completed, _ in counts.add(completed) } }
+        await eventually("it runs again") { !counts.all.isEmpty && server.openKeys == [big.digest] }
+        XCTAssertEqual(counts.all, counts.all.sorted())
+      }
+      await eventually("it is done with the file") {
+        let names = try? FileManager.default.contentsOfDirectory(atPath: LocalModelStore.directory(for: ref).path)
+        return names?.contains { $0.hasSuffix(shared.suffix(12)) } == true
+          && !FileManager.default.fileExists(atPath: BackgroundDownloads.stagedFile(for: shared).path)
+      }
+      server.serve(Data(count: 300_000), as: shared, limit: 100_000)
+      _ = await BackgroundDownloads.shared.begin("other", keys: [shared]) { _, _ in }
+      await BackgroundDownloads.shared.start([server.request(shared)])
+      await eventually("the other model fetches it") { server.openKeys == [big.digest, shared] }
+      await BackgroundDownloads.shared.pause("other", keys: [])
+      BackgroundDownloads.shared.end("other")
+      await eventually("it stops") { server.openKeys == [big.digest] }
+      try? FileManager.default.removeItem(at: BackgroundDownloads.partialFile(for: shared))
+    }
+    pull.cancel()
+    _ = await pull.result
+    // The other tests' models have the same files.
+    try await LocalModelStore.remove(ref)
+  }
+
+  // What the phone showed: paused, resumed, and stuck at 1 MB while hundreds of files arrived that nobody waited for.
+  func testAPausedPullStopsAndCarriesOnFromTheSameCount() async throws {
+    for isPausedByAnOlderVersion in [false, true] { try await pauseAndResume(isPausedByAnOlderVersion) }
+  }
+
+  private func pauseAndResume(_ isPausedByAnOlderVersion: Bool) async throws {
+    let ref = try await publish("paused:latest")
+    try? FileManager.default.removeItem(at: LocalModelStore.directory(for: ref))
+    try? FileManager.default.removeItem(at: BackgroundDownloads.stagingDirectory)
+    let server = try BlobServer()
+    defer { server.stop() }
+    let layers = OllamaRegistry.neededLayers(of: try await OllamaRegistry.manifest(for: ref))
+    let total = layers.reduce(Int64(0)) { $0 + $1.size }
+    // The four files waited for never answer, and the largest of the others comes in part, once the rest is there.
+    let big = try XCTUnwrap(layers.dropFirst(4).max { $0.size < $1.size })
+    let part = 100_000
+    for (index, layer) in layers.enumerated() {
+      let body = try XCTUnwrap(FakeRegistry.bodies["blobs/" + layer.digest])
+      server.serve(body, as: layer.digest, limit: index < 4 || layer.digest == big.digest ? -1 : nil)
+    }
+    // Already on their way when the pull asks, so it takes them as its own and never calls the registry.
+    await BackgroundDownloads.shared.start(layers.map { server.request($0.digest) })
+    let rest = layers.dropFirst(4).filter { $0.digest != big.digest }
+    await eventually("the rest is in") {
+      rest.allSatisfy { FileManager.default.fileExists(atPath: BackgroundDownloads.stagedFile(for: $0.digest).path) }
+    }
+    let before = ByteCounts()
+    let pull = Task { try await LocalModelStore.pull(ref) { completed, _ in before.add(completed) } }
+    let expected = total - layers.prefix(4).reduce(Int64(0)) { $0 + $1.size } - big.size + Int64(part)
+    await eventually("what was in is counted") { before.all.last == expected - Int64(part) }
+    try await Task.sleep(nanoseconds: 300_000_000)
+    server.serve(try XCTUnwrap(FakeRegistry.bodies["blobs/" + big.digest]), as: big.digest, limit: part)
+    await eventually("and what arrives, though nobody waits for it") { before.all.last == expected }
+
+    pull.cancel()
+    let result = await pull.result
+    XCTAssertThrowsError(try result.get())
+    let left = await BackgroundDownloads.shared.session.allTasks.filter { $0.state == .running }
+    XCTAssertEqual(left, [], "the pull ends once nothing transfers")
+    await eventually("the server sees them go") { server.openKeys.isEmpty }
+
+    for layer in layers { server.serve(try XCTUnwrap(FakeRegistry.bodies["blobs/" + layer.digest]), as: layer.digest) }
+    // Only what kept nothing: the rest is the pull's own to resume, at the address its resume data holds.
+    let kept = layers.filter { FileManager.default.fileExists(atPath: BackgroundDownloads.partialFile(for: $0.digest).path) }
+    XCTAssertEqual(kept.map(\.digest), [big.digest])
+    await BackgroundDownloads.shared.start(layers.filter { $0.digest != big.digest }.map { server.request($0.digest) })
+    if isPausedByAnOlderVersion {
+      let partial = BackgroundDownloads.partialFile(for: big.digest)
+      let saved = try PropertyListSerialization.propertyList(from: Data(contentsOf: partial), format: nil) as? [String: Any]
+      let tensors = layers.filter { $0.mediaType.hasSuffix(".tensor") }
+      let index = try XCTUnwrap(tensors.firstIndex { $0.digest == big.digest }) + 1
+      let old = String(format: ".model-%05d.safetensors.", index) + big.digest.suffix(12) + ".resume"
+      try XCTUnwrap(saved?["resumeData"] as? Data).write(to: LocalModelStore.directory(for: ref).appending(path: old))
+      try FileManager.default.removeItem(at: partial)
+    }
+    let after = ByteCounts()
+    _ = try await LocalModelStore.pull(ref) { completed, _ in after.add(completed) }
+    XCTAssertGreaterThanOrEqual(try XCTUnwrap(after.all.first), expected - (isPausedByAnOlderVersion ? Int64(part) : 0))
+    XCTAssertEqual(after.all, after.all.sorted())
+    XCTAssertEqual(after.all.last, total)
+    XCTAssertEqual(server.resumeOffset(of: big.digest), part)
+    XCTAssertNotNil(LocalModelStore.installed(ref))
+    XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: BackgroundDownloads.stagingDirectory.path), [])
   }
 
   // Killed while the finished files are hashed: the next pull must carry on from them, not from the registry.
