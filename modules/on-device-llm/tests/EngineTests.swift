@@ -10,10 +10,6 @@ import XCTest
 // Unit tests for the on-device engine. They run on the macOS host (`xcodebuild test`), build every input themselves
 // (synthetic safetensors, configs, model directories) and need no network.
 
-// One a process: two checkouts tested at once would otherwise empty each other's store in the middle of a download.
-private let processStore = FileManager.default.temporaryDirectory
-  .appending(path: "quock-engine-tests-store-\(ProcessInfo.processInfo.processIdentifier)")
-
 private func temporaryDirectory() throws -> URL {
   let url = FileManager.default.temporaryDirectory.appending(path: "quock-engine-tests-\(UUID().uuidString)")
   try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
@@ -513,8 +509,10 @@ final class InstallResumeTests: XCTestCase {
 
 final class FileIntegrityTests: XCTestCase {
   override func setUp() {
-    setenv("QUOCK_LLM_MODELS_DIR", processStore.path, 1)
+    setenv("QUOCK_LLM_MODELS_DIR", storeOfThisRun.path, 1)
   }
+
+  override class func tearDown() { try? FileManager.default.removeItem(at: storeOfThisRun) }
 
   private func installedDirectory() throws -> (ModelReference, URL) {
     let ref = try ModelReference("test/model:\(UUID().uuidString.prefix(8).lowercased())")
@@ -1043,6 +1041,17 @@ final class PullProgressTests: XCTestCase {
     XCTAssertEqual(reports.values.last, 1010)
     XCTAssertEqual(reports.values, reports.values.sorted())
   }
+
+  func testTheLastBytesAreReportedAtOnce() {
+    let reports = Reports()
+    let layer = OllamaLayer(mediaType: "application/vnd.ollama.image.tensor", digest: "sha256:big", size: 1000, name: nil)
+    let progress = PullProgress(total: 1000) { completed, _ in reports.values.append(completed) }
+    progress.start()
+    progress.received(500, of: layer)
+    progress.received(900, of: layer)
+    progress.received(1000, of: layer)
+    XCTAssertEqual(reports.values, [0, 500, 1000], "hashing it takes long, and nothing would say it is all in")
+  }
 }
 
 // Serves blobs over HTTP on this Mac, to the download session itself: with ranges, and stopping where a test says.
@@ -1084,8 +1093,8 @@ private final class BlobServer: @unchecked Sendable {
   var openKeys: Set<String> { queue.sync { Set(open.values.map(\.key)) } }
   func resumeOffset(of key: String) -> Int? { queue.sync { resumedFrom[key] } }
 
-  func request(_ key: String) -> BackgroundDownloads.Request {
-    .init(key: key, url: URL(string: "http://127.0.0.1:\(listener.port!.rawValue)/\(key)")!)
+  func request(_ key: String, isSmall: Bool = false) -> BackgroundDownloads.Request {
+    .init(key: key, url: URL(string: "http://127.0.0.1:\(listener.port!.rawValue)/\(key)")!, isSmall: isSmall)
   }
 
   private func accept(_ connection: NWConnection) {
@@ -1138,6 +1147,10 @@ private func eventually(_ what: String, _ condition: () async -> Bool, file: Sta
   XCTFail("never happened: " + what, file: file, line: line)
 }
 
+// Two runs at once, from two checkouts, took each other's files.
+private let storeOfThisRun = FileManager.default.temporaryDirectory
+  .appending(path: "quock-engine-tests-store-\(ProcessInfo.processInfo.processIdentifier)")
+
 private final class ByteCounts: @unchecked Sendable {
   private let lock = NSLock()
   private var values: [Int64] = []
@@ -1169,7 +1182,7 @@ final class BackgroundDownloadsTests: XCTestCase {
     let received = ByteCounts()
     _ = await downloads.begin("a", keys: ["a1", "a2", "both"]) { key, bytes in if key == "a2" { received.add(bytes) } }
     _ = await downloads.begin("b", keys: ["both", "b1"]) { _, _ in }
-    await downloads.start(["a1", "a2", "both", "b1"].map(server.request))
+    await downloads.start(["a1", "a2", "both", "b1"].map { server.request($0) })
     await eventually("a file nobody waits for is counted") { received.all.last == 100_000 }
 
     // The system takes its time to report the ends, and a resume must not find the files still running.
@@ -1196,6 +1209,42 @@ final class BackgroundDownloadsTests: XCTestCase {
     XCTAssertFalse(exists(BackgroundDownloads.stagedFile(for: "a2")))
     XCTAssertFalse(exists(BackgroundDownloads.partialFile(for: "a1")))
     XCTAssertEqual(server.openKeys, ["both", "b1"])
+  }
+
+  // Their tasks carry the same numbers: each session counts its own.
+  func testSmallAndLargeFilesArePausedCountedAndCancelledAlike() async throws {
+    for key in ["large", "small"] { server.serve(body, as: key, limit: 100_000) }
+    let (large, small) = (ByteCounts(), ByteCounts())
+    _ = await downloads.begin("m", keys: ["large", "small"]) { key, bytes in (key == "small" ? small : large).add(bytes) }
+    let requests = [server.request("large"), server.request("small", isSmall: true)]
+    await downloads.start(requests)
+    await eventually("the large one arrives") { large.all.last == 100_000 }
+    await eventually("and the small one") { await self.downloads.quickSession.allTasks.first?.countOfBytesReceived == 100_000 }
+    XCTAssertEqual(small.all, [], "a pause drops it, and the count must not go back")
+    let numbers = await (downloads.session.allTasks + downloads.quickSession.allTasks).map(\.taskIdentifier)
+    XCTAssertEqual(numbers.count, 2)
+    XCTAssertEqual(Set(numbers).count, 1)
+
+    let wait = Task { try await self.downloads.collect(requests[1]) { _ in } }
+    await downloads.pause("m", keys: [])
+    await eventually("both stop") { self.server.openKeys.isEmpty }
+    // Only for a pause that missed it, which would wait here for ever.
+    wait.cancel()
+    let result = await wait.result
+    XCTAssertThrowsError(try result.get())
+    XCTAssertTrue(exists(BackgroundDownloads.partialFile(for: "large")))
+    XCTAssertFalse(exists(BackgroundDownloads.partialFile(for: "small")), "too little to go on from")
+    let held = await downloads.held(["large", "small"])
+    XCTAssertEqual(held.received, ["large": 100_000])
+    XCTAssertFalse(held.isTransferring)
+
+    server.serve(body, as: "small")
+    await downloads.start([requests[1]])
+    let staged = try await downloads.collect(requests[1]) { _ in }
+    XCTAssertEqual(try Data(contentsOf: staged), body)
+    XCTAssertEqual(small.all.last, Int64(body.count))
+    await downloads.cancel("m", keys: [])
+    XCTAssertFalse(exists(staged))
   }
 
   // Gemma's table is 4.5 GB: Pause, Resume and Pause again before the connection is up must not cost it.
@@ -1284,7 +1333,7 @@ final class BackgroundDownloadsTests: XCTestCase {
   func testAPauseDoesNotWaitForWhatAnotherPullStartsMeanwhile() async throws {
     for key in ["one", "two"] { server.serve(body, as: key, limit: 100_000) }
     _ = await downloads.begin("a", keys: ["one", "two"]) { _, _ in }
-    await downloads.start(["one", "two"].map(server.request))
+    await downloads.start(["one", "two"].map { server.request($0) })
     let one = try await task("one")
     await eventually("both run") { self.server.openKeys == ["one", "two"] }
     hold(0.6)
@@ -1427,12 +1476,16 @@ final class BackgroundDownloadsTests: XCTestCase {
 }
 
 // A registry in memory: `URLSession.shared` asks it instead of the network, and it remembers what was asked.
-private final class FakeRegistry: URLProtocol {
+private class FakeRegistry: URLProtocol {
   enum Mode { case online, offline, failing(Int), error(NSError) }
   nonisolated(unsafe) static var mode = Mode.online
   nonisolated(unsafe) static var bodies: [String: Data] = [:]
   nonisolated(unsafe) private static var rangedRequests = 0
   private static let lock = NSLock()
+
+  // Asked for and never answered, until the caller gives up.
+  nonisolated(unsafe) static var unanswered: String?
+  nonisolated(unsafe) private(set) static var isWaiting = false
 
   static var tensorsAsked: Int { lock.withLock { rangedRequests } }
 
@@ -1441,6 +1494,7 @@ private final class FakeRegistry: URLProtocol {
       mode = .online
       bodies = [:]
       rangedRequests = 0
+      (unanswered, isWaiting) = (nil, false)
     }
   }
 
@@ -1458,6 +1512,7 @@ private final class FakeRegistry: URLProtocol {
 
   override func startLoading() {
     let path = request.url!.pathComponents.suffix(2).joined(separator: "/")
+    if let unanswered = Self.unanswered, path.hasSuffix(unanswered) { return Self.isWaiting = true }
     let model = request.url!.pathComponents.dropLast(2).last ?? ""
     let (mode, body) = Self.lock.withLock { (Self.mode, Self.bodies[path] ?? Self.bodies[model + "/" + path]) }
     var status = 200
@@ -1480,6 +1535,38 @@ private final class FakeRegistry: URLProtocol {
   }
 }
 
+// What the session for small files sees of it.
+private final class QuickRegistry: FakeRegistry {
+  enum Failure { case error(URLError.Code), refused(Int, retryAfter: String?), damaged }
+  private static let quickLock = NSLock()
+  nonisolated(unsafe) private static var state: (isSilent: Bool, asked: [String], failures: [Failure]) = (false, [], [])
+
+  static var asked: [String] { quickLock.withLock { state.asked } }
+  // The first requests meet the failures, one each.
+  static func start(isSilent: Bool, failures: [Failure] = []) { quickLock.withLock { state = (isSilent, [], failures) } }
+
+  override func startLoading() {
+    let (isSilent, failure) = Self.quickLock.withLock { () -> (Bool, Failure?) in
+      Self.state.asked.append(request.url!.lastPathComponent)
+      return (Self.state.isSilent, Self.state.failures.isEmpty ? nil : Self.state.failures.removeFirst())
+    }
+    switch failure {
+    case .error(let code): client!.urlProtocol(self, didFailWithError: URLError(code))
+    case .refused(let status, let retryAfter): answer(status, retryAfter.map { ["Retry-After": $0] })
+    case .damaged: answer(200, nil)
+    case nil: if !isSilent { super.startLoading() }
+    }
+  }
+
+  // With a body long enough to be reported as it arrives, as a proxy's error page is.
+  private func answer(_ status: Int, _ headers: [String: String]?) {
+    let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: headers)!
+    client!.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+    client!.urlProtocol(self, didLoad: Data(count: 200_000))
+    client!.urlProtocolDidFinishLoading(self)
+  }
+}
+
 // Builds of a two-layer qwen3_5_text, published to the registry above with the faults real ones have.
 final class BuildInspectorTests: XCTestCase {
   private static let config: [String: Any] = [
@@ -1492,12 +1579,16 @@ final class BuildInspectorTests: XCTestCase {
   ]
 
   override func setUp() {
-    setenv("QUOCK_LLM_MODELS_DIR", processStore.path, 1)
+    setenv("QUOCK_LLM_MODELS_DIR", storeOfThisRun.path, 1)
     FakeRegistry.reset()
     URLProtocol.registerClass(FakeRegistry.self)
+    // Before the session is made from it.
+    BackgroundDownloads.shared.quickConfiguration.protocolClasses = [QuickRegistry.self]
+    QuickRegistry.start(isSilent: false)
   }
 
   override func tearDown() { URLProtocol.unregisterClass(FakeRegistry.self) }
+  override class func tearDown() { try? FileManager.default.removeItem(at: storeOfThisRun) }
 
   private func blob(
     _ tensors: [(String, String, [Int])], metadata: [String: String]? = nil, byte: UInt8 = 0
@@ -1831,7 +1922,204 @@ final class BuildInspectorTests: XCTestCase {
     let expected = layers.reduce(Int64(0)) { $0 + $1.size } - big.size + Int64(body.count / 2)
     let task = Task { try await LocalModelStore.pull(ref) { completed, _ in counts.add(completed) } }
     await eventually("half of it is in") { counts.all.last == expected }
+    // Counted from the start, but moved into place one by one: until then a test that looks or stages meets them halfway.
+    await eventually("the others are in place") {
+      (try? FileManager.default.contentsOfDirectory(atPath: BackgroundDownloads.stagingDirectory.path)) == []
+    }
     return (ref, big, body, task)
+  }
+
+  // What a launch finds after the app was closed: the row is gone, the files and the transfers are not.
+  func testAnUnfinishedPullIsListedUntilItIsInstalled() async throws {
+    let server = try BlobServer()
+    defer { server.stop() }
+    let (ref, layer, body, pull) = try await pullStoppedHalfway("listed:latest", server)
+    let total = OllamaRegistry.neededLayers(of: try await OllamaRegistry.manifest(for: ref)).reduce(Int64(0)) { $0 + $1.size }
+    let held = total - layer.size + Int64(body.count / 2)
+    func listed() async -> UnfinishedPull? { await LocalModelStore.unfinished().first { $0.reference == ref.display } }
+    func entry(_ completed: Int64, of total: Int64, isActive: Bool) -> UnfinishedPull {
+      UnfinishedPull(reference: ref.display, completed: completed, total: total, isActive: isActive)
+    }
+    var found = await listed()
+    XCTAssertEqual(found, entry(held, of: total, isActive: true))
+
+    pull.cancel()
+    await LocalModelStore.pause(ref)
+    _ = await pull.result
+    found = await listed()
+    XCTAssertEqual(found, entry(held, of: total, isActive: false))
+
+    // Another model fetches a file they share: that does not take up a download the user paused.
+    server.serve(body, as: layer.digest, limit: body.count / 2)
+    await BackgroundDownloads.shared.start([server.request(layer.digest)])
+    found = await listed()
+    XCTAssertEqual(found?.isActive, false)
+    await BackgroundDownloads.shared.pause("other", keys: [layer.digest])
+
+    // Begun by a version that recorded no sizes.
+    let record = LocalModelStore.directory(for: ref).appending(path: LocalModelStore.pullRecordName)
+    let current = try Data(contentsOf: record)
+    try JSONEncoder().encode(Array(try JSONDecoder().decode([String: Int64].self, from: current).keys)).write(to: record)
+    found = await listed()
+    XCTAssertEqual(found?.total, 0)
+    XCTAssertGreaterThan(try XCTUnwrap(found).completed, layer.size / 2)
+    try current.write(to: record)
+
+    // Resumed, and closed again once everything was in: only the install is left, and it needs nobody.
+    server.serve(body, as: layer.digest, limit: -1)
+    let resumed = Task { try await LocalModelStore.pull(ref) { _, _ in } }
+    await eventually("it runs again") { server.openKeys == [layer.digest] }
+    resumed.cancel()
+    _ = await resumed.result
+    found = await listed()
+    XCTAssertEqual(found?.isActive, true, "a small file stops with the app, so it goes on with the app")
+    let old = try Data(contentsOf: record)
+    try JSONEncoder().encode(["sha256:large-and-gone": 5_000_000]).write(to: record)
+    found = await listed()
+    XCTAssertEqual(found?.isActive, false, "nothing transfers")
+    try old.write(to: record)
+    try body.write(to: BackgroundDownloads.stagedFile(for: layer.digest))
+    found = await listed()
+    XCTAssertEqual(found, entry(total, of: total, isActive: true))
+    // Unless that already ended with the app: it may be what ended it, and would again at every launch.
+    let directory = LocalModelStore.directory(for: ref)
+    InstallOptimizer.State.begin(in: directory, isFullPrecision: true)
+    found = await listed()
+    XCTAssertEqual(found, entry(total, of: total, isActive: false))
+    InstallOptimizer.State.clear(in: directory)
+
+    _ = try await LocalModelStore.pull(ref) { _, _ in }
+    found = await listed()
+    XCTAssertNil(found)
+  }
+
+  func testACancelBeforeTheFirstFileLeavesNothing() async throws {
+    let ref = try await publish("early:latest")
+    let directory = LocalModelStore.directory(for: ref)
+    try? FileManager.default.removeItem(at: directory)
+    let manifest = try await OllamaRegistry.manifest(for: ref)
+    FakeRegistry.unanswered = try XCTUnwrap(manifest.configDigest)
+    let pull = Task { try await LocalModelStore.pull(ref) { _, _ in } }
+    await eventually("it asks for the config") { FakeRegistry.isWaiting }
+    pull.cancel()
+    _ = await pull.result
+    XCTAssertFalse(FileManager.default.fileExists(atPath: directory.path))
+  }
+
+  // The transfers can take seconds to stop, and the app can be closed in them.
+  func testACancelledDownloadIsGoneBeforeItsTransfersStop() async throws {
+    let server = try BlobServer()
+    defer { server.stop() }
+    // Other tests leave downloads that would want the same files.
+    try? FileManager.default.removeItem(at: LocalModelStore.root)
+    let (ref, layer, body, pull) = try await pullStoppedHalfway("closed:latest", server)
+    let staged = BackgroundDownloads.stagedFile(for: layer.digest)
+    try body.write(to: staged)
+    let reports = DispatchSemaphore(value: 0)
+    BackgroundDownloads.shared.session.delegateQueue.addOperation { _ = reports.wait(timeout: .now() + 8) }
+    pull.cancel()
+    let isOver = ByteCounts()
+    let removal = Task {
+      try await LocalModelStore.remove(ref)
+      isOver.add(1)
+    }
+    await eventually("nothing is left to list") {
+      !FileManager.default.fileExists(
+        atPath: LocalModelStore.directory(for: ref).appending(path: LocalModelStore.pullRecordName).path)
+        && !FileManager.default.fileExists(atPath: staged.path)
+    }
+    XCTAssertEqual(isOver.all, [], "the transfer has not stopped yet")
+    reports.signal()
+    try await removal.value
+    _ = await pull.result
+    XCTAssertFalse(FileManager.default.fileExists(atPath: LocalModelStore.directory(for: ref).path))
+    XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: BackgroundDownloads.stagingDirectory.path), [])
+  }
+
+  // Everything staged but one small file, whose requests fail in turn; the pull is ended after `limit` if it goes on.
+  private func pullOneFile(_ failures: [QuickRegistry.Failure], limit: TimeInterval = 5) async throws -> Result<InstalledModel, Error> {
+    let ref = try await publish("retried:latest")
+    try? FileManager.default.removeItem(at: LocalModelStore.root)
+    try await stage(ref, skipping: 1)
+    LocalModelStore.retryBaseDelay = 0.01
+    defer { LocalModelStore.retryBaseDelay = 1 }
+    QuickRegistry.start(isSilent: false, failures: failures)
+    let pull = Task { try await LocalModelStore.pull(ref) { _, _ in } }
+    let end = Task {
+      try await Task.sleep(for: .seconds(limit))
+      pull.cancel()
+    }
+    defer { end.cancel() }
+    return await pull.result
+  }
+
+  func testASmallFileOutlivesAChangeOfNetwork() async throws {
+    for code in [URLError.cannotFindHost, .secureConnectionFailed, .networkConnectionLost] {
+      let result = try await pullOneFile([.error(code)])
+      XCTAssertNoThrow(try result.get(), "\(code)")
+      XCTAssertEqual(QuickRegistry.asked.count, 2)
+    }
+  }
+
+  func testARegistryThatKeepsRefusingIsNotAskedForEver() async throws {
+    for failure in [QuickRegistry.Failure.refused(429, retryAfter: nil), .refused(503, retryAfter: nil), .damaged] {
+      let result = try await pullOneFile(Array(repeating: failure, count: 1000), limit: 2)
+      XCTAssertThrowsError(try result.get()) { XCTAssertTrue($0 is OllamaRegistryError, "\($0)") }
+      XCTAssertEqual(QuickRegistry.asked.count, 4)
+    }
+  }
+
+  func testTheRegistrySaysWhenToAskAgain() async throws {
+    let began = Date()
+    let result = try await pullOneFile([.refused(429, retryAfter: "1")])
+    XCTAssertNoThrow(try result.get())
+    XCTAssertGreaterThan(Date().timeIntervalSince(began), 1)
+  }
+
+  // Every file of this build is small. Killed or paused halfway, the next pull asks for the missing ones only.
+  func testSmallFilesComeManyAtATimeAndAreNotAskedForTwice() async throws {
+    let ref = try await publish("small:latest")
+    try? FileManager.default.removeItem(at: LocalModelStore.directory(for: ref))
+    try? FileManager.default.removeItem(at: BackgroundDownloads.stagingDirectory)
+    let layers = OllamaRegistry.neededLayers(of: try await OllamaRegistry.manifest(for: ref))
+    let total = layers.reduce(Int64(0)) { $0 + $1.size }
+    XCTAssertGreaterThan(layers.count, 20)
+    let shared = BackgroundDownloads.shared
+    func listed() async -> UnfinishedPull? { await LocalModelStore.unfinished().first { $0.reference == ref.display } }
+
+    // Four are in, and the rest hangs.
+    let early = layers.prefix(4)
+    try await stage(ref)
+    for layer in layers.dropFirst(4) { try FileManager.default.removeItem(at: BackgroundDownloads.stagedFile(for: layer.digest)) }
+    QuickRegistry.start(isSilent: true)
+    let held = early.reduce(Int64(0)) { $0 + $1.size }
+    for isPaused in [false, true] {
+      let counts = ByteCounts()
+      let pull = Task { try await LocalModelStore.pull(ref) { completed, _ in counts.add(completed) } }
+      await eventually("sixteen at once") { await shared.quickSession.allTasks.count == 16 }
+      let inDaemon = await shared.session.allTasks.count
+      XCTAssertEqual(inDaemon, 0)
+      XCTAssertEqual(counts.all.last, held)
+      pull.cancel()
+      if isPaused { await LocalModelStore.pause(ref) }
+      _ = await pull.result
+      let left = await shared.quickSession.allTasks.filter { $0.state == .running }.count
+      XCTAssertEqual(left, 0)
+      let found = await listed()
+      XCTAssertEqual(
+        found, UnfinishedPull(reference: ref.display, completed: held, total: total, isActive: !isPaused),
+        "with only small files missing it goes on by itself, unless paused")
+    }
+
+    QuickRegistry.start(isSilent: false)
+    let counts = ByteCounts()
+    _ = try await LocalModelStore.pull(ref) { completed, _ in counts.add(completed) }
+    XCTAssertEqual(counts.all.first, held)
+    XCTAssertEqual(counts.all, counts.all.sorted())
+    XCTAssertEqual(counts.all.last, total)
+    XCTAssertEqual(QuickRegistry.asked.filter { digest in early.contains { $0.digest == digest } }, [])
+    XCTAssertEqual(QuickRegistry.asked.count, layers.count - early.count)
+    XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: BackgroundDownloads.stagingDirectory.path), [])
   }
 
   func testATransferCancelledFromElsewhereIsTakenUpAgain() async throws {
@@ -2061,7 +2349,7 @@ final class BuildInspectorTests: XCTestCase {
     defer { server.stop() }
     let layers = OllamaRegistry.neededLayers(of: try await OllamaRegistry.manifest(for: ref))
     let total = layers.reduce(Int64(0)) { $0 + $1.size }
-    // The four files waited for never answer, and the largest of the others comes in part, once the rest is there.
+    // The first four never answer, and the largest of the others comes in part, once the rest is there.
     let big = try XCTUnwrap(layers.dropFirst(4).max { $0.size < $1.size })
     let part = 100_000
     for (index, layer) in layers.enumerated() {
@@ -2093,7 +2381,10 @@ final class BuildInspectorTests: XCTestCase {
     // Only what kept nothing: the rest is the pull's own to resume, at the address its resume data holds.
     let kept = layers.filter { FileManager.default.fileExists(atPath: BackgroundDownloads.partialFile(for: $0.digest).path) }
     XCTAssertEqual(kept.map(\.digest), [big.digest])
-    await BackgroundDownloads.shared.start(layers.filter { $0.digest != big.digest }.map { server.request($0.digest) })
+    // Nor what the first run put in place meanwhile, which no pull asks for again.
+    let names = try FileManager.default.contentsOfDirectory(atPath: LocalModelStore.directory(for: ref).path)
+    let missing = layers.filter { layer in !names.contains { $0.hasSuffix("." + layer.digest.suffix(12)) } }
+    await BackgroundDownloads.shared.start(missing.filter { $0.digest != big.digest }.map { server.request($0.digest) })
     if isPausedByAnOlderVersion {
       let partial = BackgroundDownloads.partialFile(for: big.digest)
       let saved = try PropertyListSerialization.propertyList(from: Data(contentsOf: partial), format: nil) as? [String: Any]
@@ -2365,7 +2656,7 @@ final class LocalEngineTests: XCTestCase {
   private let engine = LocalEngine()
 
   override func setUp() {
-    setenv("QUOCK_LLM_MODELS_DIR", processStore.path, 1)
+    setenv("QUOCK_LLM_MODELS_DIR", storeOfThisRun.path, 1)
     ForegroundGate.shared.set(.active)
   }
 

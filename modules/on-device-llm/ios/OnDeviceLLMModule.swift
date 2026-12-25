@@ -86,6 +86,13 @@ public class OnDeviceLLMModule: Module {
       await LocalModelStore.pause(ref)
     }
 
+    // What an earlier launch began and did not finish; `pull` carries on from there, `cancelPull` deletes it.
+    AsyncFunction("unfinishedPulls") { () -> [[String: Any]] in
+      await LocalModelStore.unfinished().map {
+        ["model": $0.reference, "completed": $0.completed, "total": $0.total, "isActive": $0.isActive]
+      }
+    }
+
     // Cancelling also deletes what was downloaded: the transfers in the system daemon are stopped and the directory goes.
     AsyncFunction("cancelPull") { [weak self] (model: String) in
       let ref = try ModelReference(model)

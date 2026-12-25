@@ -23,13 +23,23 @@ export const DEFAULT_MODEL_PRIORITY: readonly string[] = [
   "qwen",
   "llama",
 ];
-// Ollama's MLX catalogue changes with new releases, not within a session.
+// Android's curated builds change with new releases, not within a session.
 export const ON_DEVICE_CATALOG_STALE_TIME_MS = 60 * 60 * 1000;
 // A download stopped for want of storage is tried again once the free space grows by this much (less is the system's
 // own churn), checked this often while the picker is open.
 export const STORAGE_RETRY_MIN_GROWTH_BYTES = 100 * 1024 * 1024;
 export const STORAGE_RETRY_POLL_MS = 5000;
+// A download is moving while this much of it arrives within this long, 50 KB/s: one queued behind another gets less.
+export const PACE_STEP_BYTES = 1_000_000;
+export const PACE_WINDOW_MS = 20_000;
+// The time left is worked out from at least this much of the run: a connection takes seconds to reach its speed.
+export const ESTIMATE_MIN_SECONDS = 10;
+export const ESTIMATE_MIN_BYTES = 10_000_000;
 // Quock compacts an Apple build to about 40% of its download at install; Android runs the GGUF as published.
 export const INSTALL_RATIO = 0.4;
+// What InstallOptimizer.swift leaves of a 16-bit tensor: an 8-bit head in groups of 128 and a 6-bit body in groups of
+// 64, each group with 32 bits of scale and bias.
+export const INSTALL_HEAD_RATIO = (8 + 32 / 128) / 16;
+export const INSTALL_BODY_RATIO = (6 + 32 / 64) / 16;
 // The smallest model size `formatModelBytes` still writes in GB.
 export const GB_DISPLAY_MIN_BYTES = BYTES_PER_GB / 10;

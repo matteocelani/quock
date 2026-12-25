@@ -8,12 +8,15 @@ import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -21,6 +24,8 @@ class OnDeviceLLMModule : Module() {
   private val context get() = appContext.reactContext ?: throw CodedException("No application context.")
   private val store by lazy { ModelStore(context) }
   private val engine by lazy { LocalEngine(context, store) }
+  // By model: until a pull has its download, only its job can stop it.
+  private val pulls = ConcurrentHashMap<String, Job>()
   private var screenHolds = 0
   // The system asks for memory back, or lists the app among those to close: a model kept warm goes first.
   private val memoryCallbacks = object : ComponentCallbacks2 {
@@ -87,17 +92,36 @@ class OnDeviceLLMModule : Module() {
 
     AsyncFunction("pull") Coroutine { model: String ->
       val ref = ModelRef.parse(model)
-      val installed = store.pull(ref) { completed, total ->
-        sendEvent("onPullProgress", mapOf("model" to ref.display, "completed" to completed, "total" to total))
+      coroutineScope {
+        val job = coroutineContext.job
+        pulls[ref.display] = job
+        try {
+          val installed = store.pull(ref) { completed, total ->
+            sendEvent("onPullProgress", mapOf("model" to ref.display, "completed" to completed, "total" to total))
+          }
+          mapOf("model" to installed.reference, "bytes" to installed.bytes)
+        } finally {
+          pulls.remove(ref.display, job)
+        }
       }
-      mapOf("model" to installed.reference, "bytes" to installed.bytes)
     }
 
     // The system DownloadManager has no public pause, so Android offers Cancel only; the JS side hides Pause.
     Function("supportsPause") { false }
 
-    // Removing the download from the DownloadManager ends the transfer; the pull in flight then fails as cancelled.
-    AsyncFunction("cancelPull") Coroutine { model: String -> store.remove(ModelRef.parse(model)) }
+    // Always active: the system carries a download on by itself, and there is no pause to respect.
+    AsyncFunction("unfinishedPulls") Coroutine { ->
+      store.unfinished().map {
+        mapOf("model" to it.reference, "completed" to it.completed, "total" to it.total, "isActive" to true)
+      }
+    }
+
+    // The pull first: one still asking for the manifest has no download to remove, and would go on to start it.
+    AsyncFunction("cancelPull") Coroutine { model: String ->
+      val ref = ModelRef.parse(model)
+      pulls[ref.display]?.cancel()
+      store.remove(ref)
+    }
 
     AsyncFunction("remove") Coroutine { model: String ->
       val ref = ModelRef.parse(model)

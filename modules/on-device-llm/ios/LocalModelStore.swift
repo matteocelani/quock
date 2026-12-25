@@ -13,6 +13,16 @@ struct InstalledModel: Codable, Sendable {
   let residentBytes: Int64?
 }
 
+struct UnfinishedPull: Sendable, Equatable {
+  let reference: String
+  let completed: Int64
+  // 0 when the version that began it did not record it.
+  let total: Int64
+  // Goes on without being asked: not paused, and either still transferring, or with nothing but small files missing and
+  // the install not yet begun.
+  let isActive: Bool
+}
+
 enum LocalModelStore {
   private static let markerName = "quock-installed.json"
   // sha256 of every file as written to disk, checked before the weights are loaded.
@@ -22,13 +32,18 @@ enum LocalModelStore {
   // Damage that keeps a file's size and date shows only in a full read, and the loader checks no weight's value: this is
   // the longest such a model gives bad replies. A week keeps the seconds that read takes rare.
   static let fullCheckSeconds: TimeInterval = 7 * 24 * 3600
-  // The digests a pull queued, so removing the model can stop its transfers.
+  // The digests a pull queued, with their sizes, so removing the model can stop its transfers and a launch can list it.
   static let pullRecordName = "quock-pull.json"
+  // There from a pause to the next pull: a launch in between must not take the download up by itself.
+  static let pausedName = "quock-paused"
   static let mlxFormat = "mlx"
   private static let concurrentDownloads = 4
+  private static let concurrentSmallDownloads = 16
   // A phone drops connections all the time (Wi-Fi handoff, sleep, a flaky CDN edge); one lost file must not end a pull.
   private static let downloadAttempts = 4
-  private static let retryBaseDelay: UInt64 = 1_000_000_000
+  nonisolated(unsafe) static var retryBaseDelay: TimeInterval = 1
+  // The registry may ask for more than the delay above, but not leave a download standing for an hour.
+  private static let longestRetryDelay: TimeInterval = 60
   // Room the install needs beyond the download: the optimizer writes each rewritten file next to the original, and
   // the largest (a BF16 embedding table) is under 1 GB.
   static let installScratchBytes: Int64 = 1 << 30
@@ -68,8 +83,13 @@ enum LocalModelStore {
   // for a model that no longer exists, and drops what they staged.
   static func remove(_ ref: ModelReference) async throws {
     let directory = directory(for: ref)
+    let digests = recordedDigests(of: ref)
+    // Before the wait for the transfers to stop, the record above all: an app closed in it would list the download again.
+    try? FileManager.default.removeItem(at: directory.appending(path: pullRecordName))
+    try? FileManager.default.removeItem(at: directory)
     await BackgroundDownloads.shared.cancel(
-      ref.display, keys: recordedDigests(of: ref), sparing: digestsOfUnfinishedPulls(otherThan: ref))
+      ref.display, keys: digests, sparing: digestsOfUnfinishedPulls(otherThan: ref))
+    // A pull being stopped can still have been putting files there.
     if FileManager.default.fileExists(atPath: directory.path) {
       try FileManager.default.removeItem(at: directory)
     }
@@ -77,29 +97,84 @@ enum LocalModelStore {
 
   private static func recordedDigests(of ref: ModelReference) -> Set<String> { recordedDigests(in: directory(for: ref)) }
 
-  private static func recordedDigests(in directory: URL) -> Set<String> {
-    let record = try? Data(contentsOf: directory.appending(path: pullRecordName))
-    return Set(record.flatMap { try? JSONDecoder().decode([String].self, from: $0) } ?? [])
+  private static func recordedDigests(in directory: URL) -> Set<String> { Set(recordedSizes(in: directory).keys) }
+
+  // Versions before this one recorded the digests alone.
+  private static func recordedSizes(in directory: URL) -> [String: Int64?] {
+    guard let record = try? Data(contentsOf: directory.appending(path: pullRecordName)) else { return [:] }
+    if let sizes = try? JSONDecoder().decode([String: Int64].self, from: record) { return sizes }
+    let digests = (try? JSONDecoder().decode([String].self, from: record)) ?? []
+    return Dictionary(digests.map { ($0, nil) }, uniquingKeysWith: { first, _ in first })
+  }
+
+  private static func unfinishedDirectories() -> [URL] {
+    let items = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
+    return items.filter { $0.lastPathComponent == pullRecordName }.map { $0.deletingLastPathComponent() }
+      .filter { !FileManager.default.fileExists(atPath: $0.appending(path: markerName).path) }
+  }
+
+  // The files already in place, by the last 12 characters of the digest, which their done markers end in.
+  private static func doneFiles(in directory: URL) -> [Substring: URL] {
+    let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+    return Dictionary(
+      names.filter { $0.hasPrefix(".") }.map { ($0.suffix(12), directory.appending(path: $0.dropFirst().dropLast(13))) },
+      uniquingKeysWith: { first, _ in first })
+  }
+
+  // Downloads that were begun and did not finish: a closed app forgets them, while their files and transfers stay.
+  static func unfinished() async -> [UnfinishedPull] {
+    var pulls: [UnfinishedPull] = []
+    for directory in unfinishedDirectories() {
+      let path = Array(directory.standardizedFileURL.pathComponents.suffix(3))
+      guard path.count == 3, let ref = try? ModelReference("\(path[0])/\(path[1]):\(path[2])") else { continue }
+      let sizes = recordedSizes(in: directory)
+      let done = doneFiles(in: directory)
+      let (received, isTransferring) = await BackgroundDownloads.shared.held(
+        Set(sizes.keys.filter { done[$0.suffix(12)] == nil }))
+      // Small files stop with the app, so their being missing does not say that the download had.
+      let isNearlyIn = !sizes.isEmpty && sizes.allSatisfy { digest, size in
+        guard done[digest.suffix(12)] == nil else { return true }
+        guard let size else { return false }
+        return size < BackgroundDownloads.smallFileBytes || received[digest] ?? 0 >= size
+      }
+      let completed = sizes.reduce(Int64(0)) { sum, entry in
+        guard let file = done[entry.key.suffix(12)] else {
+          return sum + min(received[entry.key] ?? 0, entry.value ?? .max)
+        }
+        let onDisk = try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize
+        return sum + (entry.value ?? Int64(onDisk ?? 0))
+      }
+      let known = sizes.values.compactMap { $0 }
+      let total = known.count == sizes.count ? known.reduce(0, +) : 0
+      let isPaused = FileManager.default.fileExists(atPath: directory.appending(path: pausedName).path)
+      // An install that ended with the app may have ended the app, and would again at every launch.
+      let isReady = isNearlyIn && InstallOptimizer.State.load(in: directory) == nil
+      pulls.append(
+        UnfinishedPull(
+          reference: ref.display, completed: completed, total: total,
+          isActive: !isPaused && (isTransferring || isReady)))
+    }
+    return pulls
   }
 
   // Paused, or stopped by a closed app: they will want what is staged for them, but not the files they have.
   private static func digestsOfUnfinishedPulls(otherThan ref: ModelReference) -> Set<String> {
     let own = directory(for: ref).standardizedFileURL.path
-    let items = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
-    return items.filter { $0.lastPathComponent == pullRecordName }.map { $0.deletingLastPathComponent() }
-      .filter { directory in
-        directory.standardizedFileURL.path != own
-          && !FileManager.default.fileExists(atPath: directory.appending(path: markerName).path)
-      }
+    return unfinishedDirectories().filter { $0.standardizedFileURL.path != own }
       .reduce(into: []) { needed, directory in
-        // Done markers end in the digest of the file they are for.
-        let done = Set((try? FileManager.default.contentsOfDirectory(atPath: directory.path))?.map { $0.suffix(12) } ?? [])
-        needed.formUnion(recordedDigests(in: directory).filter { !done.contains($0.suffix(12)) })
+        let done = doneFiles(in: directory)
+        needed.formUnion(recordedDigests(in: directory).filter { done[$0.suffix(12)] == nil })
       }
   }
 
   // Also for a pull still busy hashing, which ends only after that: its other transfers stop at once.
   static func pause(_ ref: ModelReference) async {
+    // First: the app can be closed before the transfers have stopped. No file is made where there is no download.
+    FileManager.default.createFile(atPath: directory(for: ref).appending(path: pausedName).path, contents: nil)
+    await stopTransfers(of: ref)
+  }
+
+  private static func stopTransfers(of ref: ModelReference) async {
     await BackgroundDownloads.shared.pause(ref.display, keys: recordedDigests(of: ref))
   }
 
@@ -110,12 +185,13 @@ enum LocalModelStore {
     progress: @escaping @Sendable (_ completed: Int64, _ total: Int64) -> Void
   ) async throws -> InstalledModel {
     defer { BackgroundDownloads.shared.end(ref.display) }
+    try? FileManager.default.removeItem(at: directory(for: ref).appending(path: pausedName))
     do {
       return try await install(ref, progress: progress)
     } catch {
       // The system goes on with every file it was handed; one paused at any point, even before this run asked for any,
       // must stop. A pull that failed keeps going: the next one finds the files in.
-      if Task.isCancelled { await pause(ref) }
+      if Task.isCancelled { await stopTransfers(of: ref) }
       throw isDiskFull(error) ? LocalModelStoreError.diskFull : error
     }
   }
@@ -140,6 +216,8 @@ enum LocalModelStore {
     }
     let layers = OllamaRegistry.neededLayers(of: manifest)
     let capabilities = await capabilities(of: manifest, ref: ref)
+    // A cancel during that request goes unnoticed there, and the folder it removed must not be made again.
+    try Task.checkCancellation()
     let directory = directory(for: ref)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     var values = URLResourceValues()
@@ -153,7 +231,8 @@ enum LocalModelStore {
       await BackgroundDownloads.shared.cancel(
         ref.display, keys: replaced, sparing: digestsOfUnfinishedPulls(otherThan: ref))
     }
-    try? JSONEncoder().encode(layers.map(\.digest)).write(to: directory.appending(path: pullRecordName))
+    let sizes = Dictionary(layers.map { ($0.digest, $0.size) }, uniquingKeysWith: { first, _ in first })
+    try? JSONEncoder().encode(sizes).write(to: directory.appending(path: pullRecordName), options: .atomic)
     let total = layers.reduce(Int64(0)) { $0 + $1.size }
     let counter = PullProgress(total: total, report: progress)
     let byDigest = Dictionary(layers.map { ($0.digest, $0) }, uniquingKeysWith: { first, _ in first })
@@ -219,14 +298,18 @@ enum LocalModelStore {
       throw LocalModelStoreError.insufficientSpace(needed: needed, free: free)
     }
 
-    // Every file is handed to the system at once, so the transfer goes on while the app is suspended or the phone is
-    // locked; the group below only waits for them and hashes them, a few at a time.
-    await BackgroundDownloads.shared.start(jobs.map { OllamaRegistry.blobRequest($0.0, of: ref) })
+    // Every large file is handed to the system at once, so the transfer goes on while the app is suspended or the phone
+    // is locked; the group below only waits for them and hashes them, a few at a time. The largest go first: each needs
+    // its size again for its copy, and there is most room at the start.
+    let large = jobs.filter { $0.0.size >= BackgroundDownloads.smallFileBytes }.sorted { $0.0.size > $1.0.size }
+    await BackgroundDownloads.shared.start(large.map { OllamaRegistry.blobRequest($0.0, of: ref) })
+    // The small ones are asked for as their turn comes, beside the large ones and many at a time.
+    let small = jobs.filter { $0.0.size < BackgroundDownloads.smallFileBytes }
 
-    try await withThrowingTaskGroup(of: Int64.self) { group in
-      var iterator = jobs.makeIterator()
-      func enqueue() {
-        guard let (layer, destination) = iterator.next() else { return }
+    try await withThrowingTaskGroup(of: Int.self) { group in
+      var queues = [large.makeIterator(), small.makeIterator()]
+      func enqueue(_ queue: Int) {
+        guard let (layer, destination) = queues[queue].next() else { return }
         group.addTask {
           try await downloadWithRetry(layer, of: ref, to: destination)
           let done = destination.deletingLastPathComponent()
@@ -234,13 +317,12 @@ enum LocalModelStore {
           FileManager.default.createFile(atPath: done.path, contents: nil)
           counter.finished(layer)
           BackgroundDownloads.shared.done(layer.digest, of: ref.display)
-          return layer.size
+          return queue
         }
       }
-      for _ in 0 ..< concurrentDownloads { enqueue() }
-      while try await group.next() != nil {
-        enqueue()
-      }
+      for _ in 0 ..< concurrentDownloads { enqueue(0) }
+      for _ in 0 ..< concurrentSmallDownloads { enqueue(1) }
+      while let queue = try await group.next() { enqueue(queue) }
     }
 
     // An install state file means patching already ran, so the config and template are done and each step resumes;
@@ -306,10 +388,12 @@ enum LocalModelStore {
         let isKept = FileManager.default.fileExists(atPath: partial.path)
         // A resume record whose partial file iOS has since purged fails at once: start the file over, at no cost.
         if usedResume, !isKept, !isTransient(error), !(error is CancellationError) { continue }
-        // A large file on a slow link stalls many times in an hour; only attempts that received nothing count.
-        stalledAttempts = received.happened ? 1 : stalledAttempts + 1
+        // A large file on a slow link stalls many times in an hour; only attempts that received nothing count,
+        // or received a damaged file, which could go on for ever.
+        stalledAttempts = received.happened && !isDamaged(error) ? 1 : stalledAttempts + 1
         guard stalledAttempts < downloadAttempts, isTransient(error) else { throw error }
-        try await Task.sleep(nanoseconds: retryBaseDelay << UInt64(stalledAttempts - 1))
+        let backoff = retryBaseDelay * pow(2, Double(stalledAttempts - 1))
+        try await Task.sleep(for: .seconds(max(backoff, min(retryAfter(error), longestRetryDelay))))
       }
     }
   }
@@ -413,17 +497,28 @@ enum LocalModelStore {
     return isFullCheckDue
   }
 
+  private static func isDamaged(_ error: Error) -> Bool {
+    if case OllamaRegistryError.digestMismatch = error { return true }
+    return false
+  }
+
+  private static func retryAfter(_ error: Error) -> TimeInterval {
+    if case OllamaRegistryError.http(_, _, let seconds?) = error { return seconds }
+    return 0
+  }
+
   private static func isTransient(_ error: Error) -> Bool {
     if let urlError = error as? URLError {
       // Cancelled by the system or for another pull; when this one is, the wait before the next attempt ends it.
       return [
         .networkConnectionLost, .timedOut, .notConnectedToInternet, .cannotConnectToHost, .dnsLookupFailed, .cancelled,
+        // The system's service sat these out by itself; the session for small files reports them, on a change of Wi-Fi.
+        .cannotFindHost, .secureConnectionFailed,
       ].contains(urlError.code)
     }
-    if case OllamaRegistryError.http(let status, _) = error { return status >= 500 || status == 429 }
+    if case OllamaRegistryError.http(let status, _, _) = error { return status >= 500 || status == 429 }
     // A corrupted transfer fails its checksum; fetching it again is the fix.
-    if case OllamaRegistryError.digestMismatch = error { return true }
-    return false
+    return isDamaged(error)
   }
 
   private struct ConfigBlob: Decodable { let capabilities: [String]? }
@@ -547,7 +642,8 @@ final class PullProgress: @unchecked Sendable {
       completed += bytes - previous
     }
     let now = Date()
-    let due = isStarted && (force || now.timeIntervalSince(lastReport) >= Self.interval)
+    // The last bytes are always told: checking and installing the files takes long, and the row says so from there.
+    let due = isStarted && (force || completed == total || now.timeIntervalSince(lastReport) >= Self.interval)
     if due { lastReport = now }
     let value = completed
     lock.unlock()

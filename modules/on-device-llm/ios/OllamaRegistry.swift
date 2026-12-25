@@ -3,7 +3,7 @@ import Foundation
 
 enum OllamaRegistryError: LocalizedError {
   case badReference(String)
-  case http(Int, String)
+  case http(Int, String, retryAfter: TimeInterval? = nil)
   case noMLXBuild(String)
   case digestMismatch(String)
   case malformedTensor(String)
@@ -15,7 +15,7 @@ enum OllamaRegistryError: LocalizedError {
   var isDefinitive: Bool {
     switch self {
     case .badReference, .noMLXBuild, .malformedTensor, .unreadableWeights, .unsupportedBuild: true
-    case .http(let status, _): status == 404 || status == 410
+    case .http(let status, _, _): status == 404 || status == 410
     case .digestMismatch: false
     }
   }
@@ -23,7 +23,7 @@ enum OllamaRegistryError: LocalizedError {
   var errorDescription: String? {
     switch self {
     case .badReference(let ref): "\(ref) is not a valid model name."
-    case .http(let status, let what): "The model registry answered \(status) for \(what)."
+    case .http(let status, let what, _): "The model registry answered \(status) for \(what)."
     case .noMLXBuild(let ref): "\(ref) has no build that runs on this device. Pick a tag ending in -mlx."
     case .digestMismatch(let digest): "A downloaded file did not match its checksum (\(digest))."
     case .malformedTensor(let name): "The model file \(name) is not in the expected format."
@@ -202,7 +202,9 @@ enum OllamaRegistry {
 
   // The blob as the background downloader keys it: by digest, so a transfer from an earlier launch is recognised.
   static func blobRequest(_ layer: OllamaLayer, of ref: ModelReference) -> BackgroundDownloads.Request {
-    .init(key: layer.digest, url: host.appending(path: "v2/\(ref.namespace)/\(ref.name)/blobs/\(layer.digest)"))
+    .init(
+      key: layer.digest, url: host.appending(path: "v2/\(ref.namespace)/\(ref.name)/blobs/\(layer.digest)"),
+      isSmall: layer.size < BackgroundDownloads.smallFileBytes)
   }
 
   // Returns the sha256 of what was written, since a rewritten tensor no longer matches the registry digest;
