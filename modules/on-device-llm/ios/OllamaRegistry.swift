@@ -202,7 +202,9 @@ enum OllamaRegistry {
 
   // The blob as the background downloader keys it: by digest, so a transfer from an earlier launch is recognised.
   static func blobRequest(_ layer: OllamaLayer, of ref: ModelReference) -> BackgroundDownloads.Request {
-    .init(key: layer.digest, url: host.appending(path: "v2/\(ref.namespace)/\(ref.name)/blobs/\(layer.digest)"))
+    .init(
+      key: layer.digest, url: host.appending(path: "v2/\(ref.namespace)/\(ref.name)/blobs/\(layer.digest)"),
+      isSmall: layer.size < BackgroundDownloads.smallFileBytes)
   }
 
   // Returns the sha256 of what was written, since a rewritten tensor no longer matches the registry digest;

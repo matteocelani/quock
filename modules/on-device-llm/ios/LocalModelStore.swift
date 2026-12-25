@@ -18,7 +18,8 @@ struct UnfinishedPull: Sendable, Equatable {
   let completed: Int64
   // 0 when the version that began it did not record it.
   let total: Int64
-  // Goes on without being asked: not paused, and either still transferring or all in and not yet being installed.
+  // Goes on without being asked: not paused, and either still transferring, or with nothing but small files missing and
+  // the install not yet begun.
   let isActive: Bool
 }
 
@@ -32,6 +33,7 @@ enum LocalModelStore {
   static let pausedName = "quock-paused"
   static let mlxFormat = "mlx"
   private static let concurrentDownloads = 4
+  private static let concurrentSmallDownloads = 16
   // A phone drops connections all the time (Wi-Fi handoff, sleep, a flaky CDN edge); one lost file must not end a pull.
   private static let downloadAttempts = 4
   private static let retryBaseDelay: UInt64 = 1_000_000_000
@@ -122,6 +124,12 @@ enum LocalModelStore {
       let done = doneFiles(in: directory)
       let (received, isTransferring) = await BackgroundDownloads.shared.held(
         Set(sizes.keys.filter { done[$0.suffix(12)] == nil }))
+      // Small files stop with the app, so their being missing does not say that the download had.
+      let isNearlyIn = !sizes.isEmpty && sizes.allSatisfy { digest, size in
+        guard done[digest.suffix(12)] == nil else { return true }
+        guard let size else { return false }
+        return size < BackgroundDownloads.smallFileBytes || received[digest] ?? 0 >= size
+      }
       let completed = sizes.reduce(Int64(0)) { sum, entry in
         guard let file = done[entry.key.suffix(12)] else {
           return sum + min(received[entry.key] ?? 0, entry.value ?? .max)
@@ -133,7 +141,7 @@ enum LocalModelStore {
       let total = known.count == sizes.count ? known.reduce(0, +) : 0
       let isPaused = FileManager.default.fileExists(atPath: directory.appending(path: pausedName).path)
       // An install that ended with the app may have ended the app, and would again at every launch.
-      let isReady = total > 0 && completed == total && InstallOptimizer.State.load(in: directory) == nil
+      let isReady = isNearlyIn && InstallOptimizer.State.load(in: directory) == nil
       pulls.append(
         UnfinishedPull(
           reference: ref.display, completed: completed, total: total,
@@ -283,14 +291,18 @@ enum LocalModelStore {
       throw LocalModelStoreError.insufficientSpace(needed: needed, free: free)
     }
 
-    // Every file is handed to the system at once, so the transfer goes on while the app is suspended or the phone is
-    // locked; the group below only waits for them and hashes them, a few at a time.
-    await BackgroundDownloads.shared.start(jobs.map { OllamaRegistry.blobRequest($0.0, of: ref) })
+    // Every large file is handed to the system at once, so the transfer goes on while the app is suspended or the phone
+    // is locked; the group below only waits for them and hashes them, a few at a time. The largest go first: each needs
+    // its size again for its copy, and there is most room at the start.
+    let large = jobs.filter { $0.0.size >= BackgroundDownloads.smallFileBytes }.sorted { $0.0.size > $1.0.size }
+    await BackgroundDownloads.shared.start(large.map { OllamaRegistry.blobRequest($0.0, of: ref) })
+    // The small ones are asked for as their turn comes, beside the large ones and many at a time.
+    let small = jobs.filter { $0.0.size < BackgroundDownloads.smallFileBytes }
 
-    try await withThrowingTaskGroup(of: Int64.self) { group in
-      var iterator = jobs.makeIterator()
-      func enqueue() {
-        guard let (layer, destination) = iterator.next() else { return }
+    try await withThrowingTaskGroup(of: Int.self) { group in
+      var queues = [large.makeIterator(), small.makeIterator()]
+      func enqueue(_ queue: Int) {
+        guard let (layer, destination) = queues[queue].next() else { return }
         group.addTask {
           try await downloadWithRetry(layer, of: ref, to: destination)
           let done = destination.deletingLastPathComponent()
@@ -298,13 +310,12 @@ enum LocalModelStore {
           FileManager.default.createFile(atPath: done.path, contents: nil)
           counter.finished(layer)
           BackgroundDownloads.shared.done(layer.digest, of: ref.display)
-          return layer.size
+          return queue
         }
       }
-      for _ in 0 ..< concurrentDownloads { enqueue() }
-      while try await group.next() != nil {
-        enqueue()
-      }
+      for _ in 0 ..< concurrentDownloads { enqueue(0) }
+      for _ in 0 ..< concurrentSmallDownloads { enqueue(1) }
+      while let queue = try await group.next() { enqueue(queue) }
     }
 
     // An install state file means patching already ran, so the config and template are done and each step resumes;
