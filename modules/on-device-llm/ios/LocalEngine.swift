@@ -117,11 +117,12 @@ actor LocalEngine {
   private var followUp: Task<Void, Never>?
   // Where the last chat too long for the context was cut.
   private var historyCut: HistoryCut?
-  // Replies in flight: preparing another model meanwhile would hold two in memory.
-  private var activeGenerations = 0
-  // Bumped whenever the loaded model changes or is released. A reply that finishes under a different epoch belongs to
-  // a model that is gone, and must leave nothing behind (a cache of the old model, a prefill holding its weights).
-  private var epoch = 0
+  // Loading, replying and unloading take turns: the actor alone lets a second call in at every await, and a load that
+  // starts while another model answers or loads would hold two in memory.
+  private var isBusy = false
+  private var waiting: [(id: UUID, turn: CheckedContinuation<Bool, Never>)] = []
+  // The model being loaded, which is not `loadedRef` yet but already has its files open.
+  private var loadingRef: ModelReference?
   // Models already run once since they loaded: the first run also builds every GPU kernel it uses.
   private var warmed = Set<ModelReference>()
   // Prompt tokens prefilled per model call before the snapshot point.
@@ -129,16 +130,37 @@ actor LocalEngine {
   // Where each family's assistant turn starts: ChatML (Qwen) and Gemma 4.
   private static let assistantMarkers = ["<|im_start|>assistant", "<|turn>model"]
 
-  func load(_ ref: ModelReference) async throws -> (ModelContainer, Double) {
+  // False when the caller was cancelled while it waited: it then has no turn to give back.
+  private func takeTurn() async -> Bool {
+    guard isBusy else {
+      isBusy = true
+      return true
+    }
+    let id = UUID()
+    return await withTaskCancellationHandler {
+      await withCheckedContinuation { turn in
+        if Task.isCancelled { turn.resume(returning: false) } else { waiting.append((id, turn)) }
+      }
+    } onCancel: {
+      Task { await self.stopWaiting(id) }
+    }
+  }
+
+  private func stopWaiting(_ id: UUID) {
+    guard let index = waiting.firstIndex(where: { $0.id == id }) else { return }
+    waiting.remove(at: index).turn.resume(returning: false)
+  }
+
+  private func endTurn() {
+    if waiting.isEmpty { isBusy = false } else { waiting.removeFirst().turn.resume(returning: true) }
+  }
+
+  // Only inside a turn.
+  private func load(_ ref: ModelReference) async throws -> (ModelContainer, Double) {
     if let container, loadedRef == ref { return (container, 0) }
-    await stopFollowUp()
-    epoch += 1
-    container = nil
-    loadedRef = nil
-    snapshots = []
-    historyCut = nil
-    warmed = []
-    Memory.clearCache()
+    loadingRef = ref
+    defer { loadingRef = nil }
+    await release()
     guard let installed = LocalModelStore.installed(ref) else { throw LocalEngineError.notInstalled(ref.display) }
     // Offering uses a fixed share of RAM; loading checks what is actually free now, which other apps can shrink.
     let needed = AppMemory.neededToLoad(bytes: installed.residentBytes ?? installed.bytes)
@@ -172,10 +194,13 @@ actor LocalEngine {
   }
 
   // Loads the model and runs a throwaway prompt so the first message pays neither load nor GPU kernel setup
-  // (iPhone qwen3.5:2b: 1.2 s load + 1.1 s to first token vs 0.3 s warm). Never call it while a reply is generating.
+  // (iPhone qwen3.5:2b: 1.2 s load + 1.1 s to first token vs 0.3 s warm). False when it did nothing because the engine
+  // is busy or the app is not active: a reply must not wait for a warm-up, so the caller asks again later.
   @discardableResult
   func prepare(_ ref: ModelReference) async throws -> Bool {
-    guard ForegroundGate.shared.isActive, activeGenerations == 0 else { return false }
+    guard ForegroundGate.shared.isActive, !isBusy else { return false }
+    isBusy = true
+    defer { endTurn() }
     if loadedRef == ref, warmed.contains(ref) { return true }
     let (container, _) = try await load(ref)
     guard ForegroundGate.shared.isActive else { return false }
@@ -193,9 +218,16 @@ actor LocalEngine {
     return true
   }
 
-  func unload() async {
+  // With a model, only if that one is loaded or loading. Waits for the reply in flight; whoever cannot cancels it first.
+  func unload(_ ref: ModelReference? = nil) async {
+    guard ref == nil || loadedRef == ref || loadingRef == ref else { return }
+    guard await takeTurn() else { return }
+    defer { endTurn() }
+    if ref == nil || loadedRef == ref { await release() }
+  }
+
+  private func release() async {
     await stopFollowUp()
-    epoch += 1
     container = nil
     loadedRef = nil
     snapshots = []
@@ -249,16 +281,15 @@ actor LocalEngine {
     temperatureOverride: Float? = nil,
     onEvent: @escaping @Sendable (LocalEvent) -> Void
   ) async throws -> LocalStats {
+    guard await takeTurn() else { return .stopped("cancelled") }
+    defer { endTurn() }
     await followUp?.value
     followUp = nil
-    activeGenerations += 1
-    defer { activeGenerations -= 1 }
     // Loading moves the weights to the GPU too, so it waits for the foreground like generation does. Memory is judged
     // by the load itself, once the model before is gone.
     if let reason = await Self.reasonToStop(), reason != "lowMemory" { return .stopped(reason) }
     _ = MLXFailure.take()
     let (container, loadSeconds) = try await load(ref)
-    let startEpoch = epoch
     Memory.peakMemory = 0
     // No preference leaves the model's own template default in charge, exactly as an omitted `think` does on the cloud.
     let templateContext: [String: any Sendable]? = think.map { ["enable_thinking": $0] }
@@ -396,9 +427,6 @@ actor LocalEngine {
       return (
         TurnOutcome(stats: stats, snapshots: nextSnapshot.map { [$0] } ?? [], turns: fit.turns, reply: reply), fit.cut)
     }
-    // The model may have been unloaded or replaced while this reply ran (the call holds the container, so the reply
-    // itself finishes): its cache and warm-up state are then of no use to whatever is loaded now.
-    guard epoch == startEpoch, loadedRef == ref else { return outcome.stats }
     snapshots = outcome.snapshots
     historyCut = cut
     guard outcome.stats.generatedTokens > 0 else { return outcome.stats }
@@ -422,7 +450,6 @@ actor LocalEngine {
     _ ref: ModelReference, _ container: ModelContainer, _ history: [Chat.Message],
     _ templateContext: [String: any Sendable]?, _ base: PromptSnapshot
   ) async {
-    let startEpoch = epoch
     let extended: PromptSnapshot?? = try? await container.perform { context in
       var renderings: [[Int]] = []
       for placeholder in ["?", "Ok."] {
@@ -442,7 +469,7 @@ actor LocalEngine {
     }
     // The extended state covers everything the base one does and more, so it replaces it: keeping both held two copies
     // of a long chat's cache between turns. If the next prompt does not extend it, the next turn simply prefills.
-    if let extended = extended ?? nil, loadedRef == ref, epoch == startEpoch, !Task.isCancelled {
+    if let extended = extended ?? nil, !Task.isCancelled {
       snapshots = [extended]
     }
   }

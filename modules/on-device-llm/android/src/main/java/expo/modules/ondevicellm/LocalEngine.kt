@@ -42,6 +42,8 @@ internal class InsufficientMemoryException(val needed: Long, val available: Long
 internal class LocalEngine(private val context: Context, private val store: ModelStore) {
   private val lock = Mutex()
   private var loaded: Pair<ModelRef, NativeEngine>? = null
+  // The model loaded or being loaded, readable without the lock a running reply holds.
+  @Volatile private var inUse: ModelRef? = null
   private val running = ConcurrentHashMap<String, NativeEngine>()
 
   suspend fun prepare(ref: ModelRef): Boolean = lock.withLock {
@@ -51,6 +53,13 @@ internal class LocalEngine(private val context: Context, private val store: Mode
   }
 
   suspend fun unload() = lock.withLock { release() }
+
+  // Only when `ref` is the model in use: its reply is stopped first, and another model's is left alone.
+  suspend fun unload(ref: ModelRef) {
+    if (inUse != ref) return
+    cancelAll()
+    lock.withLock { if (inUse == ref) release() }
+  }
 
   fun cancel(requestId: String) {
     running[requestId]?.cancel()
@@ -96,6 +105,7 @@ internal class LocalEngine(private val context: Context, private val store: Mode
   private fun engine(ref: ModelRef): NativeEngine {
     loaded?.let { (current, engine) -> if (current == ref) return engine }
     release()
+    inUse = ref
     val weights = store.weights(ref)
     val needed = (store.installed(ref)?.bytes ?: weights.length()) + DeviceMemory.KV_ALLOWANCE_BYTES
     val available = DeviceMemory.availableBytes(context)
@@ -112,5 +122,6 @@ internal class LocalEngine(private val context: Context, private val store: Mode
   private fun release() {
     loaded?.second?.close()
     loaded = null
+    inUse = null
   }
 }

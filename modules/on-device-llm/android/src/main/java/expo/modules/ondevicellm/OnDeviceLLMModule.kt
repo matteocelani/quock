@@ -77,9 +77,8 @@ class OnDeviceLLMModule : Module() {
 
     AsyncFunction("remove") Coroutine { model: String ->
       val ref = ModelRef.parse(model)
-      // A reply in flight holds the model's files open; stop it before they go.
-      engine.cancelAll()
-      engine.unload()
+      // A reply in flight on this model holds its files open; stop it before they go. Another model's goes on.
+      engine.unload(ref)
       store.remove(ref)
     }
 

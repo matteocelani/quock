@@ -86,9 +86,9 @@ public class OnDeviceLLMModule: Module {
 
     AsyncFunction("remove") { [weak self] (model: String) in
       let ref = try ModelReference(model)
-      // A reply in flight holds the model and its files; stop it before they go.
-      await self?.jobs.cancelAll()
-      await LocalEngine.shared.unload()
+      // A reply in flight on this model holds its files; stop it before they go. Another model's goes on.
+      await self?.jobs.cancel(model: ref)
+      await LocalEngine.shared.unload(ref)
       try await LocalModelStore.remove(ref)
     }
 
@@ -123,7 +123,7 @@ public class OnDeviceLLMModule: Module {
           }
         }
       }
-      await self.jobs.add(requestId, task)
+      await self.jobs.add(requestId, ref, task)
       defer { Task { await self.jobs.remove(requestId) } }
       var stats = try await task.value
       // Events and this promise reach JS on different paths; the count lets the caller wait for the stragglers.
@@ -134,18 +134,6 @@ public class OnDeviceLLMModule: Module {
     AsyncFunction("cancel") { [weak self] (requestId: String) in
       await self?.jobs.cancel(requestId)
     }
-  }
-}
-
-private actor JobRegistry {
-  private var tasks: [String: Task<LocalStats, Error>] = [:]
-
-  func add(_ id: String, _ task: Task<LocalStats, Error>) { tasks[id] = task }
-  func remove(_ id: String) { tasks[id] = nil }
-  func cancel(_ id: String) { tasks.removeValue(forKey: id)?.cancel() }
-  func cancelAll() {
-    tasks.values.forEach { $0.cancel() }
-    tasks.removeAll()
   }
 }
 

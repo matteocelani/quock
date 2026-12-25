@@ -2208,6 +2208,27 @@ final class IdleTimerHoldTests: XCTestCase {
   }
 }
 
+final class JobRegistryTests: XCTestCase {
+  func testRemovingAModelStopsItsRepliesOnly() async throws {
+    let registry = JobRegistry()
+    func job(_ id: String, _ model: String) async throws -> Task<LocalStats, Error> {
+      let task = Task<LocalStats, Error> {
+        try await Task.sleep(nanoseconds: 300_000_000)
+        return .stopped("complete")
+      }
+      await registry.add(id, try ModelReference(model), task)
+      return task
+    }
+    let kept = try await job("1", "a:x")
+    let stopped = try await job("2", "b:x")
+    await registry.cancel(model: try ModelReference("b:x"))
+    XCTAssertTrue(stopped.isCancelled)
+    XCTAssertFalse(kept.isCancelled)
+    let stats = try await kept.value
+    XCTAssertEqual(stats.stopReason, "complete")
+  }
+}
+
 private final class Recorder: @unchecked Sendable {
   private let lock = NSLock()
   private var stored: [String] = []
@@ -2357,5 +2378,58 @@ final class LocalEngineTests: XCTestCase {
     let refused = try await reply(ref, turns(1, words: 5000)) { _ in events.add("") }
     XCTAssertEqual(refused.stopReason, "contextFull")
     XCTAssertTrue(events.values.isEmpty)
+  }
+
+  func testAnotherModelWaitsForTheReplyToEnd() async throws {
+    let first = try install("first")
+    let second = try install("second")
+    let order = Recorder()
+    let running = Task {
+      try await reply(first) { _ in if order.add("first") == 1 { Thread.sleep(forTimeInterval: 0.5) } }
+    }
+    while order.values.isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
+    let isPrepared = try await engine.prepare(second)
+    XCTAssertFalse(isPrepared)
+    _ = try await reply(second) { _ in order.add("second") }
+    _ = try await running.value
+    XCTAssertEqual(order.values, order.values.sorted())
+    XCTAssertEqual(Set(order.values), ["first", "second"])
+  }
+
+  func testStopEndsTheWaitForAnotherReply() async throws {
+    let ref = try install("queue")
+    let events = Recorder()
+    let running = Task {
+      try await reply(ref) { _ in if events.add("") == 1 { ForegroundGate.shared.set(.inactive) } }
+    }
+    while events.values.isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
+    let waiting = Task { try await reply(ref) }
+    try await Task.sleep(nanoseconds: 100_000_000)
+    waiting.cancel()
+    let stats = try await waiting.value
+    XCTAssertEqual(stats.stopReason, "cancelled")
+    ForegroundGate.shared.set(.active)
+    let finished = try await running.value
+    XCTAssertEqual(finished.stopReason, "length")
+  }
+
+  func testUnloadingAnotherModelLeavesTheReplyAlone() async throws {
+    let ref = try install("kept")
+    let other = try install("other")
+    let events = Recorder()
+    let running = Task {
+      try await reply(ref) { _ in if events.add("") == 1 { ForegroundGate.shared.set(.inactive) } }
+    }
+    while events.values.isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
+    // Would wait for ever if it cared about the reply: that one is held until the line after.
+    await engine.unload(other)
+    ForegroundGate.shared.set(.active)
+    let stats = try await running.value
+    XCTAssertEqual(stats.stopReason, "length")
+    let again = try await reply(ref)
+    XCTAssertEqual(again.loadSeconds, 0)
+    await engine.unload(ref)
+    let reloaded = try await reply(ref)
+    XCTAssertGreaterThan(reloaded.loadSeconds, 0)
   }
 }
