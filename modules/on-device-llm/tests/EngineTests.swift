@@ -2272,7 +2272,7 @@ final class LocalEngineTests: XCTestCase {
     let weights = model.parameters().flattened().map { ($0, MLXRandom.normal($1.shape, scale: 0.05).asType(.bfloat16)) }
     try save(arrays: Dictionary(uniqueKeysWithValues: weights), url: dir.appending(path: "model-00001.safetensors"))
 
-    let vocabulary = ["<unk>", "<eos>", "<|im_start|>", "\u{0120}"] + Self.letters + (30 ..< 64).map { "<x\($0)>" }
+    let vocabulary = ["<unk>", "<eos>", "<|im_start|>", "\u{0120}", "?"] + Self.letters + (31 ..< 64).map { "<x\($0)>" }
     let special = vocabulary.enumerated().filter { $1.hasPrefix("<") && !$1.hasPrefix("<x") }.map { id, text in
       ["id": id, "content": text, "special": true, "lstrip": false, "rstrip": false, "normalized": false,
         "single_word": false] as [String: Any]
@@ -2382,6 +2382,20 @@ final class LocalEngineTests: XCTestCase {
     let refused = try await reply(ref, turns(1, words: 5000)) { _ in events.add("") }
     XCTAssertEqual(refused.stopReason, "contextFull")
     XCTAssertTrue(events.values.isEmpty)
+  }
+
+  // The tiny Gemma's sliding layer holds 512 tokens, so it has dropped some of either prompt by its end.
+  func testAChatPastTheSlidingWindowIsNotReadAgain() async throws {
+    let ref = try install("window")
+    let answer = Recorder()
+    let question = turns(1, words: 600)
+    let first = try await reply(ref, question) { if case .content(let text) = $0 { answer.add(text) } }
+    XCTAssertGreaterThan(first.promptTokens, 1024)
+    let chat = question + [
+      LocalTurn(role: "assistant", content: answer.values.joined()), LocalTurn(role: "user", content: "and then"),
+    ]
+    let resumed = try await reply(ref, chat)
+    XCTAssertGreaterThanOrEqual(resumed.reusedTokens, first.promptTokens - 1)
   }
 
   func testAnotherModelWaitsForTheReplyToEnd() async throws {

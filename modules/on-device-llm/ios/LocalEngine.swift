@@ -260,6 +260,12 @@ actor LocalEngine {
     return await reasonToStop()
   }
 
+  // A cache that ran past its cap no longer describes the whole prefix, so it is not kept. Gemma's sliding layers drop
+  // tokens by design, and what they hold is all the next token looks at: a chat past that window still resumes.
+  static func hasLostTokens(_ cache: [KVCache]) -> Bool {
+    cache.contains { $0.evictedTokenCount > 0 && ($0.maxSize ?? 0) >= maxKVTokens }
+  }
+
   private static func chat(_ turns: [LocalTurn]) -> [Chat.Message] {
     turns.map { turn in
       switch turn.role {
@@ -344,9 +350,8 @@ actor LocalEngine {
       {
         return stopped(reason)
       }
-      // A cache that already dropped old tokens no longer describes the whole prefix, so it is not kept.
       let nextSnapshot =
-        cache.contains(where: { $0.evictedTokenCount > 0 })
+        Self.hasLostTokens(cache)
         ? nil
         : PromptSnapshot(ref: ref, tokens: Array(promptTokens[..<boundary]), cache: cache.map { $0.copy() })
       // Templates that open the reasoning block themselves leave the model already inside it; without this the
@@ -464,7 +469,7 @@ actor LocalEngine {
       let stopped = try await Self.prefill(
         tokens, from: base.tokens.count, to: tokens.count, into: cache, model: context.model
       ) { ForegroundGate.shared.isActive && !Task.isCancelled ? nil : "inactive" }
-      guard stopped == nil, !cache.contains(where: { $0.evictedTokenCount > 0 }) else { return nil }
+      guard stopped == nil, !Self.hasLostTokens(cache) else { return nil }
       return PromptSnapshot(ref: ref, tokens: tokens, cache: cache)
     }
     // The extended state covers everything the base one does and more, so it replaces it: keeping both held two copies
