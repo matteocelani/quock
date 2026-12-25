@@ -131,7 +131,7 @@ actor LocalEngine {
   private static let assistantMarkers = ["<|im_start|>assistant", "<|turn>model"]
 
   // False when the caller was cancelled while it waited: it then has no turn to give back.
-  private func takeTurn() async -> Bool {
+  private func takeTurn(first: Bool = false) async -> Bool {
     guard isBusy else {
       isBusy = true
       return true
@@ -139,7 +139,7 @@ actor LocalEngine {
     let id = UUID()
     return await withTaskCancellationHandler {
       await withCheckedContinuation { turn in
-        if Task.isCancelled { turn.resume(returning: false) } else { waiting.append((id, turn)) }
+        if Task.isCancelled { turn.resume(returning: false) } else { waiting.insert((id, turn), at: first ? 0 : waiting.count) }
       }
     } onCancel: {
       Task { await self.stopWaiting(id) }
@@ -218,10 +218,11 @@ actor LocalEngine {
     return true
   }
 
-  // With a model, only if that one is loaded or loading. Waits for the reply in flight; whoever cannot cancels it first.
+  // With a model, only if that one is loaded or loading. Waits for the reply in flight (whoever cannot cancels it first)
+  // but not for those queued: a delete must not sit through a whole reply of another model.
   func unload(_ ref: ModelReference? = nil) async {
     guard ref == nil || loadedRef == ref || loadingRef == ref else { return }
-    guard await takeTurn() else { return }
+    guard await takeTurn(first: true) else { return }
     defer { endTurn() }
     if ref == nil || loadedRef == ref { await release() }
   }

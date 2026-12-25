@@ -6,6 +6,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.job
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -94,11 +95,21 @@ internal class LocalEngine(private val context: Context, private val store: Mode
 
   suspend fun unload() = lock.withLock { release() }
 
-  // Only when `ref` is the model in use: its replies are stopped first, and another model's are left alone.
+  // Stops the replies of `ref` and lets it go; another model's are left alone. It does not queue for the lock: a reply
+  // waiting there on another model would run whole first, and by loading that model it does this job itself.
   suspend fun unload(ref: ModelRef) {
     requests.values.filter { it.model == ref }.forEach { it.stop() }
-    if (inUse != ref) return
-    lock.withLock { if (inUse == ref) release() }
+    while (inUse == ref) {
+      if (lock.tryLock()) {
+        try {
+          if (inUse == ref) release()
+        } finally {
+          lock.unlock()
+        }
+      } else {
+        delay(UNLOAD_POLL_MS)
+      }
+    }
   }
 
   // Can arrive before the reply it is for: the two calls reach this class on different threads.
@@ -186,5 +197,10 @@ internal class LocalEngine(private val context: Context, private val store: Mode
     loaded?.second?.close()
     loaded = null
     inUse = null
+  }
+
+  private companion object {
+    // How often a removal looks whether the reply it stopped has ended.
+    const val UNLOAD_POLL_MS = 50L
   }
 }

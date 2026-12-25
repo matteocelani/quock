@@ -2444,6 +2444,32 @@ final class LocalEngineTests: XCTestCase {
     XCTAssertEqual(finished.stopReason, "length")
   }
 
+  func testAnUnloadDoesNotWaitForTheRepliesQueued() async throws {
+    let ref = try install("deleted")
+    let other = try install("queued")
+    let events = Recorder()
+    let running = Task {
+      try await reply(ref) { _ in if events.add("") == 1 { ForegroundGate.shared.set(.inactive) } }
+    }
+    while events.values.isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
+    let queued = Task { try await reply(other) }
+    try await Task.sleep(nanoseconds: 100_000_000)
+    let done = Recorder()
+    let unload = Task {
+      await engine.unload(ref)
+      done.add("unloaded")
+    }
+    try await Task.sleep(nanoseconds: 100_000_000)
+    running.cancel()
+    try await Task.sleep(nanoseconds: 1_000_000_000)
+    // The queued reply is held until the line after.
+    XCTAssertEqual(done.values, ["unloaded"])
+    ForegroundGate.shared.set(.active)
+    let stats = try await queued.value
+    XCTAssertEqual(stats.stopReason, "length")
+    await unload.value
+  }
+
   func testUnloadingAnotherModelLeavesTheReplyAlone() async throws {
     let ref = try install("kept")
     let other = try install("other")
