@@ -1,11 +1,11 @@
 // The model picker hook's contract: what `ModelPickerView` is handed and what opens it.
 
 import type { AsyncStatus } from "@/lib/hooks/asyncStatus";
-import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
 import type { AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
 import type { ChatId } from "@/lib/types/ids";
 import type { CloudModel } from "@/modules/models/api/models";
 import type { CloudFilter, CloudList } from "@/modules/models/lib/cloudList";
+import type { LibraryModel, LibrarySize } from "@/modules/models/lib/localLibrary";
 import type { PickerDialog, PickerPage, PickerTab } from "@/modules/models/lib/modelPicker";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 
@@ -62,11 +62,12 @@ export interface UseModelPickerResult {
     };
   };
   library: {
-    catalog: readonly OnDeviceModelInfo[];
+    models: readonly LibraryModel[];
     isLoading: boolean;
     error: unknown;
     onRetry: () => void;
-    onRequestDownload: (entry: OnDeviceModelInfo) => void;
+    checkingModel: string | null;
+    onRequestDownload: (size: LibrarySize) => void;
     onResume: (model: string) => void;
     isFitsOnly: boolean;
     onToggleFits: () => void;
