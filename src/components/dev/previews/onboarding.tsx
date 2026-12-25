@@ -102,12 +102,15 @@ function FirstRunPicker(): React.ReactElement {
         },
       }}
       library={{
-        catalog: [],
+        models: [],
         isLoading: false,
         error: null,
         onRetry: noop,
+        checkingModel: null,
         onRequestDownload: noop,
         onResume: noop,
+        isFitsOnly: true,
+        onToggleFits: noop,
       }}
       dialog={null}
       onDialogConfirm={noop}
