@@ -66,6 +66,7 @@ class GlassSurfaceView: ExpoView {
     }
     stopWaiting()
     let isFirst = appliedKey.isEmpty
+    if isFirst { hideScrollEdges(in: effectView.contentView) }
     appliedKey = key
     let effect = makeEffect()
     if isFirst {
@@ -76,6 +77,19 @@ class GlassSurfaceView: ExpoView {
       UIView.animate(withDuration: Self.materializeSeconds) { [weak self] in self?.effectView.effect = effect }
     }
     applyCorners()
+  }
+
+  // From iOS 26 a scroll view blurs its own edges. Inside glass that blur spread over the content and stayed (iOS 27).
+  private func hideScrollEdges(in view: UIView) {
+    #if compiler(>=6.2)
+    guard #available(iOS 26.0, *) else { return }
+    if let scroll = view as? UIScrollView {
+      for edge in [scroll.topEdgeEffect, scroll.bottomEdgeEffect, scroll.leftEdgeEffect, scroll.rightEdgeEffect] {
+        edge.isHidden = true
+      }
+    }
+    view.subviews.forEach(hideScrollEdges)
+    #endif
   }
 
   // Seen this frame: no ancestor hidden or at zero opacity, an in-flight opacity animation included.

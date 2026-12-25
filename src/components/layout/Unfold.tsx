@@ -72,9 +72,12 @@ function UnfoldImpl({
   const isOpenRef = useRef<boolean>(isOpen);
   isOpenRef.current = isOpen;
   // The fold's completion lands a frame late on the JS thread: a surface reopened meanwhile must stay.
+  // Forgetting the size makes the next opening start like the first, at no size: from no opacity iOS 27 drew no glass.
   const unmount = useCallback((): void => {
-    if (!isOpenRef.current) setIsMounted(false);
-  }, []);
+    if (isOpenRef.current) return;
+    width.value = 0;
+    setIsMounted(false);
+  }, [width]);
   useEffect(() => {
     if (isOpen) {
       setIsMounted(true);
