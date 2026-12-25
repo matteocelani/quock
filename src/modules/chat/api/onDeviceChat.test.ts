@@ -13,7 +13,7 @@ const mockKeptTurns = jest.fn<void, [number]>();
 let mockGenerate: (requestId: string) => Promise<OnDeviceStats>;
 const mockAppleKeptTurns = jest.fn<void, [number]>();
 
-jest.mock("@/lib/onDevice/onDeviceLLM", () => ({
+jest.mock("@/lib/onDevice/onDeviceEngine", () => ({
   subscribeOnDeviceGeneration: (
     requestId: string,
     listener: Listener,

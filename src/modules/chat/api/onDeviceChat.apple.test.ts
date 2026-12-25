@@ -6,7 +6,7 @@ let mockListener: ((event: GenerateEvent) => void) | null = null;
 let mockGenerate: (requestId: string) => Promise<OnDeviceStats>;
 const mockCancel = jest.fn<void, []>();
 
-jest.mock("@/lib/onDevice/onDeviceLLM", () => ({}));
+jest.mock("@/lib/onDevice/onDeviceEngine", () => ({}));
 jest.mock("@/lib/onDevice/appleIntelligence", () => ({
   isAppleIntelligenceModel: (): boolean => true,
   subscribeAppleIntelligenceGeneration: (

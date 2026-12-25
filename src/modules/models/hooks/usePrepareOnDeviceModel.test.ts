@@ -12,6 +12,8 @@ let mockHolds = 0;
 jest.mock("@/lib/onDevice/onDeviceLLM", () => ({
   isOnDeviceModelName: (name: string): boolean =>
     name.includes("-mlx") || name === "apple-intelligence",
+}));
+jest.mock("@/lib/onDevice/onDeviceEngine", () => ({
   prepareOnDeviceModel: (model: string): Promise<boolean> => mockPrepare(model),
   holdOnDeviceModel: (): { remove: () => void } => {
     mockHolds += 1;

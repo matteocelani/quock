@@ -20,8 +20,8 @@ import {
   cancelOnDeviceGeneration,
   generateOnDevice,
   subscribeOnDeviceGeneration,
-  type OnDeviceTurn,
-} from "@/lib/onDevice/onDeviceLLM";
+} from "@/lib/onDevice/onDeviceEngine";
+import type { OnDeviceTurn } from "@/lib/onDevice/onDeviceLLM";
 import { createWholeWords } from "@/modules/chat/lib/wholeWords";
 
 export interface OnDeviceSendOptions {

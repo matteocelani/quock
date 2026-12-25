@@ -9,10 +9,10 @@ import {
 } from "@/lib/onDevice/appleIntelligence";
 import {
   holdOnDeviceModel,
-  isOnDeviceModelName,
   prepareOnDeviceModel,
   subscribeOnDeviceIdle,
-} from "@/lib/onDevice/onDeviceLLM";
+} from "@/lib/onDevice/onDeviceEngine";
+import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
 import { useOnDevicePreparingStore } from "@/modules/models/stores/onDevicePreparing.store";
 
 export function usePrepareOnDeviceModel(modelName: string | undefined): void {
