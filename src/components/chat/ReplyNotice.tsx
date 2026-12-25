@@ -47,6 +47,7 @@ const ACTION_LABELS: Record<ReplyNoticeAction, string> = {
   branch: "Branch",
   newChat: "New Chat",
   editMessage: "Edit Message",
+  manageModels: "Manage Models",
   useOnDevice: `Use a Model on This ${deviceNoun()}`,
 };
 
