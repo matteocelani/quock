@@ -7,25 +7,17 @@ import MLX
 public class OnDeviceLLMModule: Module {
   private let jobs = JobRegistry()
   private let pulls = PullRegistry()
-  private var backgroundObserver: NSObjectProtocol?
 
   public func definition() -> ModuleDefinition {
     Name("OnDeviceLLM")
 
     Events("onPullProgress", "onGenerateEvent")
 
-    // iOS refuses GPU work from a backgrounded app and the failure is fatal inside Metal, so a reply stops at the
-    // last token it finished instead; the cloud path keeps streaming in the background, a local one cannot.
-    OnCreate { [weak self] in
+    // iOS refuses GPU work from a backgrounded app and the failure is fatal inside Metal, so the gate ends a reply at
+    // the last token it finished; the cloud path keeps streaming in the background, a local one cannot.
+    OnCreate {
       MLXFailure.install()
       Task { @MainActor in ForegroundGate.shared.start() }
-      if let self {
-        self.backgroundObserver = NotificationCenter.default.addObserver(
-          forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
-        ) { [jobs = self.jobs] _ in
-          Task { await jobs.cancelAll() }
-        }
-      }
       #if DEBUG || QUOCK_SELFTEST
         if let index = ProcessInfo.processInfo.arguments.firstIndex(of: "-QuockLLMSelfTest") {
           let args = ProcessInfo.processInfo.arguments
@@ -115,6 +107,8 @@ public class OnDeviceLLMModule: Module {
       let ref = try ModelReference(model)
       let turns = messages.map { LocalTurn(role: $0["role"] ?? "user", content: $0["content"] ?? "") }
       let counter = EventCounter()
+      await IdleTimerHold.shared.begin()
+      defer { Task { @MainActor in IdleTimerHold.shared.end() } }
       let task = Task {
         try await LocalEngine.shared.generate(ref, turns: turns, think: think, maxTokens: maxTokens) {
           [weak self] event in

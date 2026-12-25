@@ -2117,17 +2117,49 @@ final class BuildInspectorTests: XCTestCase {
   }
 }
 
+final class IdleTimerHoldTests: XCTestCase {
+  @MainActor
+  func testTheScreenMayLockAgainOnlyAfterTheLastReply() {
+    for before in [false, true] {
+      var isDisabled = before
+      let hold = IdleTimerHold(isDisabled: { isDisabled }, setDisabled: { isDisabled = $0 })
+      hold.begin()
+      hold.begin()
+      hold.end()
+      XCTAssertTrue(isDisabled)
+      hold.end()
+      XCTAssertEqual(isDisabled, before)
+      hold.end()
+      XCTAssertEqual(isDisabled, before)
+    }
+  }
+}
+
+private final class Recorder: @unchecked Sendable {
+  private let lock = NSLock()
+  private var stored: [String] = []
+  var values: [String] { lock.withLock { stored } }
+  @discardableResult
+  func add(_ value: String) -> Int {
+    lock.withLock {
+      stored.append(value)
+      return stored.count
+    }
+  }
+}
+
 // The whole engine on a tiny Gemma with random weights and one token a letter: what it says is noise, how it stops is not.
 final class LocalEngineTests: XCTestCase {
   private static let letters = Array("abcdefghijklmnopqrstuvwxyz").map(String.init)
   private let engine = LocalEngine()
 
-  override func setUp() async throws {
+  override func setUp() {
     setenv("QUOCK_LLM_MODELS_DIR", FileManager.default.temporaryDirectory.appending(path: "quock-engine-tests-store").path, 1)
-    await ForegroundGate.shared.start()
+    ForegroundGate.shared.set(.active)
   }
 
   override func tearDown() async throws {
+    ForegroundGate.shared.set(.active)
     await engine.unload()
   }
 
@@ -2179,6 +2211,42 @@ final class LocalEngineTests: XCTestCase {
     let stats = try await reply(try install("cap"))
     XCTAssertEqual(stats.stopReason, "length")
     XCTAssertEqual(stats.generatedTokens, 40)
+  }
+
+  func testAnInactiveAppHoldsTheReplyAndActiveResumesIt() async throws {
+    let ref = try install("hold")
+    // Long enough that the reply cannot be finished ahead of its reader before the app turns inactive.
+    let whole = Recorder()
+    _ = try await reply(ref, maxTokens: 1000) { if case .content(let text) = $0 { whole.add(text) } }
+    let held = Recorder()
+    let task = Task {
+      try await reply(ref, maxTokens: 1000) {
+        if case .content(let text) = $0, held.add(text) == 5 { ForegroundGate.shared.set(.inactive) }
+      }
+    }
+    try await Task.sleep(nanoseconds: 400_000_000)
+    let count = held.values.count
+    XCTAssertGreaterThanOrEqual(count, 5)
+    XCTAssertLessThan(count, whole.values.count)
+    try await Task.sleep(nanoseconds: 300_000_000)
+    XCTAssertEqual(held.values.count, count)
+    ForegroundGate.shared.set(.active)
+    let stats = try await task.value
+    XCTAssertEqual(stats.stopReason, "length")
+    XCTAssertEqual(held.values.joined(), whole.values.joined())
+  }
+
+  func testTheBackgroundEndsAHeldReply() async throws {
+    let ref = try install("background")
+    let events = Recorder()
+    let task = Task {
+      try await reply(ref, maxTokens: 4000) { _ in if events.add("") == 1 { ForegroundGate.shared.set(.inactive) } }
+    }
+    try await Task.sleep(nanoseconds: 300_000_000)
+    ForegroundGate.shared.set(.background)
+    let stats = try await task.value
+    XCTAssertEqual(stats.stopReason, "inactive")
+    XCTAssertLessThan(stats.generatedTokens, 4000)
   }
 
   func testACancelledReplyIsNotComplete() async throws {

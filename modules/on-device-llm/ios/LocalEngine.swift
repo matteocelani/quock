@@ -204,7 +204,8 @@ actor LocalEngine {
     activeGenerations += 1
     defer { activeGenerations -= 1 }
     // Loading moves the weights to the GPU too, so it waits for the foreground like generation does.
-    guard ForegroundGate.shared.isActive else {
+    await ForegroundGate.shared.waitWhileInactive()
+    guard ForegroundGate.shared.phase != .background else {
       return LocalStats(
         promptTokens: 0, generatedTokens: 0, promptSeconds: 0, generateSeconds: 0, loadSeconds: 0,
         peakMemoryBytes: 0, stopReason: "inactive")
@@ -275,9 +276,10 @@ actor LocalEngine {
       {
         components = components.appendingLogitProcessor { processor }
       }
-      let iterator = try TokenIterator(
-        input: LMInput(tokens: MLXArray(Array(promptTokens[boundary...]))), model: context.model, cache: cache,
-        parameters: parameters, components: components)
+      let iterator = GatedTokenIterator(
+        try TokenIterator(
+          input: LMInput(tokens: MLXArray(Array(promptTokens[boundary...]))), model: context.model, cache: cache,
+          parameters: parameters, components: components))
       // generateTask hands back the producer as well as the stream: stopping reading is not enough, the producer
       // finishes its token on the GPU, so it is cancelled and awaited before this returns.
       let (stream, producer) = generateTask(
@@ -294,10 +296,6 @@ actor LocalEngine {
         if Task.isCancelled { break }
         if let message = MLXFailure.take() {
           failure = message
-          break
-        }
-        if !ForegroundGate.shared.isActive {
-          stopReason = "inactive"
           break
         }
         if AppMemory.available < AppMemory.generationFloorBytes {
@@ -323,7 +321,8 @@ actor LocalEngine {
         switch info?.stopReason {
         case .stop: break
         case .length: stopReason = "length"
-        default: stopReason = "cancelled"
+        // The loop ends early only for a cancel or, through its gate, for the background.
+        default: stopReason = Task.isCancelled ? "cancelled" : "inactive"
         }
       }
       var stats = LocalStats(
