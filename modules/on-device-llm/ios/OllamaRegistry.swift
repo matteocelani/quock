@@ -212,6 +212,8 @@ enum OllamaRegistry {
     onWritten: (@Sendable (Int64) -> Void)? = nil
   ) async throws -> String {
     let request = blobRequest(layer, of: ref)
+    try await BackgroundDownloads.shared.claim(request.key)
+    defer { BackgroundDownloads.shared.release(request.key) }
     await BackgroundDownloads.shared.start([request])
     let temporary = try await BackgroundDownloads.shared.collect(request, onWritten: onWritten ?? { _ in })
     defer { try? FileManager.default.removeItem(at: temporary) }

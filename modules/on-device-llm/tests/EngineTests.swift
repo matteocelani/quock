@@ -1277,6 +1277,34 @@ final class BackgroundDownloadsTests: XCTestCase {
     try await Task.sleep(nanoseconds: 1_000_000_000)
   }
 
+  func testAFileThatIsNowhereIsNotWaitedFor() async throws {
+    let wait = Task { try await self.downloads.collect(self.server.request("gone")) { _ in } }
+    let ended = ByteCounts()
+    Task {
+      _ = await wait.result
+      ended.add(1)
+    }
+    await eventually("it says so") { ended.all == [1] }
+  }
+
+  func testAFileIsClaimedByOneAtATime() async throws {
+    try await downloads.claim("file")
+    let order = ByteCounts()
+    let second = Task {
+      try await self.downloads.claim("file")
+      order.add(2)
+    }
+    let cancelled = Task { try await self.downloads.claim("file") }
+    cancelled.cancel()
+    let result = await cancelled.result
+    XCTAssertThrowsError(try result.get())
+    try await Task.sleep(nanoseconds: 250_000_000)
+    order.add(1)
+    downloads.release("file")
+    try await second.value
+    XCTAssertEqual(order.all, [1, 2])
+  }
+
   // What was there before is not a sign that the link delivers, or one that never does is retried for ever.
   func testOnlyWhatArrivesCountsAsReceived() async throws {
     server.serve(body, as: "file", limit: 100_000)
@@ -1748,6 +1776,39 @@ final class BuildInspectorTests: XCTestCase {
     _ = try await pull.value
     XCTAssertNotNil(LocalModelStore.installed(ref))
     XCTAssertEqual(server.resumeOffset(of: layer.digest), body.count / 2)
+  }
+
+  // Two sizes of a family have the same tokenizer, and Gemma's two over a thousand files.
+  func testTwoModelsDownloadedAtOnceShareAFile() async throws {
+    let server = try BlobServer()
+    defer { server.stop() }
+    let (first, layer, body, pull) = try await pullStoppedHalfway("shared:one", server)
+    let second = try await publish("shared:two")
+    try? FileManager.default.removeItem(at: LocalModelStore.directory(for: second))
+    try await stage(second)
+    try FileManager.default.removeItem(at: BackgroundDownloads.stagedFile(for: layer.digest))
+    let counts = ByteCounts()
+    let other = Task { try await LocalModelStore.pull(second) { completed, _ in counts.add(completed) } }
+    let total = OllamaRegistry.neededLayers(of: try await OllamaRegistry.manifest(for: second)).reduce(Int64(0)) { $0 + $1.size }
+    await eventually("both wait for it") { counts.all.last == total - layer.size + Int64(body.count / 2) }
+
+    // Once one is done with its copy the other asks again, here and not at the registry.
+    let again = Task {
+      while !Task.isCancelled {
+        await BackgroundDownloads.shared.start([server.request(layer.digest)])
+        await Task.yield()
+      }
+    }
+    server.serve(body, as: layer.digest)
+    for case let task as URLSessionDownloadTask in await BackgroundDownloads.shared.session.allTasks { task.cancel { _ in } }
+    let ends = Task { _ = try await (pull.value, other.value) }
+    await eventually("both are installed") {
+      LocalModelStore.installed(first) != nil && LocalModelStore.installed(second) != nil
+    }
+    again.cancel()
+    ends.cancel()
+    pull.cancel()
+    other.cancel()
   }
 
   // Pause while a large file is being hashed: the pull itself ends only after that.

@@ -35,6 +35,8 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
   private let lock = NSLock()
   private var waiters: [String: Waiter] = [:]
   private var failures: [String: Error] = [:]
+  private var claimed: Set<String> = []
+  private static let claimPollInterval: UInt64 = 100_000_000
   private var progress: [String: Int64] = [:]
   // Files with a transfer in the daemon; read from it once per launch, then kept up to date here.
   private var active: [String: URLSessionDownloadTask] = [:]
@@ -144,7 +146,15 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
     }
   }
 
-  // Waits for one queued file and hands back its staged copy; the caller moves it into place or deletes it.
+  // One caller at a time has a file, from asking for it to being done with its staged copy: there is one copy and one
+  // place to wait for it, and models do share files.
+  func claim(_ key: String) async throws {
+    while !lock.withLock({ claimed.insert(key).inserted }) { try await Task.sleep(nanoseconds: Self.claimPollInterval) }
+  }
+
+  func release(_ key: String) { lock.withLock { _ = claimed.remove(key) } }
+
+  // Waits for one queued file and hands back its staged copy; the caller, who has claimed it, moves or deletes that.
   func collect(_ request: Request, onWritten: @escaping @Sendable (Int64) -> Void) async throws -> URL {
     let staged = Self.stagedFile(for: request.key)
     return try await withTaskCancellationHandler {
@@ -156,6 +166,10 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
         } else if let failure = failures.removeValue(forKey: request.key) {
           lock.unlock()
           continuation.resume(throwing: failure)
+        } else if active[request.key] == nil {
+          // Its staged copy went after it was asked for, with a model removed: nothing would ever wake this up.
+          lock.unlock()
+          continuation.resume(throwing: URLError(.networkConnectionLost))
         } else {
           waiters[request.key] = Waiter(continuation: continuation, onWritten: onWritten)
           lock.unlock()
