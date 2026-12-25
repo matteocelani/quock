@@ -8,6 +8,7 @@ import type { CloudModel } from "@/modules/models/api/models";
 import { SHEET_CLOSE_DELAY_MS } from "@/modules/models/constants";
 import type { OnDeviceModelReady } from "@/modules/models/hooks/useCreateOnDeviceModel";
 import { useModelPicker } from "@/modules/models/hooks/useModelPicker";
+import { useOnDeviceDownloadsStore } from "@/modules/models/stores/onDeviceDownloads.store";
 import type { UseModelPickerOptions } from "@/modules/models/types";
 
 const CLOUD: CloudModel = { name: "glm-5.3" };
@@ -53,6 +54,12 @@ jest.mock("@/modules/models/hooks/useOnDeviceModels", () => ({
   useListOnDeviceCatalog: (): object => ({ data: [], isLoading: false }),
 }));
 jest.mock("@/modules/models/hooks/useRetryWhenSpaceFrees", () => ({ useRetryWhenSpaceFrees: (): Set<string> => new Set() }));
+jest.mock("@/modules/models/hooks/useStartOnDeviceDownload", () => ({
+  useStartOnDeviceDownload: (): object => ({
+    start: jest.fn(),
+    checkingModel: null,
+  }),
+}));
 jest.mock("@/modules/models/hooks/useSelectedModel", () => ({
   useSelectedModel: (): object => ({ model: CLOUD, setModel: mockSetDefault }),
 }));
@@ -67,13 +74,18 @@ function setup(): {
   result: { current: ReturnType<typeof useModelPicker> };
   setOpen: (isOpen: boolean) => void;
   stores: WindowStores;
+  countRenders: () => number;
 } {
+  let renders = 0;
   const stores = createWindowStores();
   const wrapper = ({ children }: { children: React.ReactNode }): React.ReactElement =>
     React.createElement(WindowStoresContext.Provider, { value: stores }, children);
   const props = (isOpen: boolean): UseModelPickerOptions => ({ chatId: asChatId("chat-1"), isOpen, onClose, onUseReadyModel });
-  const { result, rerender } = renderHook((p: UseModelPickerOptions) => useModelPicker(p), { wrapper, initialProps: props(false) });
-  return { result, setOpen: (isOpen): void => rerender(props(isOpen)), stores };
+  const { result, rerender } = renderHook((p: UseModelPickerOptions) => {
+    renders += 1;
+    return useModelPicker(p);
+  }, { wrapper, initialProps: props(false) });
+  return { result, setOpen: (isOpen): void => rerender(props(isOpen)), stores, countRenders: () => renders };
 }
 
 // Opens the picker the way the header does: the request lands in the overlay store, then the sheet's isOpen flips.
@@ -174,6 +186,81 @@ describe("useModelPicker", () => {
       act(() => env.result.current.local.actions.onSetDefault(LOCAL));
       expect(mockSetDefault).toHaveBeenCalledWith(LOCAL);
       expect(mockSetForChat).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("a download in progress", () => {
+    const MODEL = "gemma4:e2b";
+    const TICKS = 50;
+    // How many times the picker rendered while a download reported its progress.
+    function rendersWhileDownloading(env: ReturnType<typeof setup>): number {
+      act(() => useOnDeviceDownloadsStore.getState().begin(MODEL));
+      const before = env.countRenders();
+      for (let tick = 1; tick <= TICKS; tick += 1)
+        act(() =>
+          useOnDeviceDownloadsStore.getState().setProgress(MODEL, tick, TICKS),
+        );
+      return env.countRenders() - before;
+    }
+    afterEach(() =>
+      act(() => useOnDeviceDownloadsStore.getState().clear(MODEL)),
+    );
+
+    it("does not render the closed picker, or the cloud list, which show none of it", () => {
+      const env = setup();
+      expect(rendersWhileDownloading(env)).toBe(0);
+      open(env, "current", "cloud");
+      expect(rendersWhileDownloading(env)).toBe(0);
+    });
+
+    it("is followed on the Local tab and in the library, from where it already is", () => {
+      const env = setup();
+      expect(rendersWhileDownloading(env)).toBe(0);
+      open(env, "current", "local");
+      expect(env.result.current.local.downloads.get(MODEL)?.completed).toBe(
+        TICKS,
+      );
+      expect(rendersWhileDownloading(env)).toBe(TICKS);
+      act(() => env.result.current.onTabChange("cloud"));
+      act(() => env.result.current.onPageChange("library"));
+      expect(rendersWhileDownloading(env)).toBe(TICKS);
+    });
+
+    it("still tells the cloud list that one started, stopped or went", () => {
+      const env = setup();
+      open(env, "current", "cloud");
+      const seen = (): string | undefined => {
+        const download = env.result.current.local.downloads.get(MODEL);
+        return (
+          download &&
+          (download.hasFailed
+            ? "failed"
+            : download.isPaused
+              ? "paused"
+              : "running")
+        );
+      };
+      const store = useOnDeviceDownloadsStore.getState();
+      act(() => store.setProgress(MODEL, 1, 2));
+      expect(seen()).toBe("running");
+      act(() => store.setPaused(MODEL));
+      expect(seen()).toBe("paused");
+      act(() => store.setFailed(MODEL, "offline"));
+      expect(seen()).toBe("failed");
+      act(() => store.clear(MODEL));
+      expect(seen()).toBeUndefined();
+    });
+
+    it("asks to delete the bytes there are now, not those of the last render", () => {
+      const env = setup();
+      open(env, "current", "cloud");
+      rendersWhileDownloading(env);
+      act(() => env.result.current.local.actions.onCancelDownload(MODEL));
+      expect(env.result.current.dialog).toEqual({
+        kind: "cancel",
+        model: MODEL,
+        completedBytes: TICKS,
+      });
     });
   });
 

@@ -51,6 +51,8 @@ interface OnDeviceLLMModule {
   isSupported: () => boolean;
   listInstalled: () => OnDeviceModelInfo[];
   catalog: (models: readonly string[]) => Promise<OnDeviceModelInfo[]>;
+  // The most bytes a loaded model may hold here; a native build without it does not say.
+  memoryBudget?: () => number;
   pull: (model: string) => Promise<{ model: string; bytes: number }>;
   remove: (model: string) => Promise<void>;
   // Added after the first builds: an older native build has neither, and the calls below say so rather than throw.
@@ -91,8 +93,12 @@ export function isOnDeviceModelName(name: string): boolean {
   );
 }
 
+// Asked once: the answer never changes, each ask creates a Metal device, and the composer's hooks read it per keystroke.
+let isSupported: boolean | undefined;
+
 export function isOnDeviceSupported(): boolean {
-  return native?.isSupported() ?? false;
+  isSupported ??= native?.isSupported() ?? false;
+  return isSupported;
 }
 
 export function listInstalledOnDeviceModels(): OnDeviceModelInfo[] {
@@ -104,6 +110,11 @@ export async function fetchOnDeviceCatalog(
   models: readonly string[],
 ): Promise<OnDeviceModelInfo[]> {
   return native ? native.catalog(models) : [];
+}
+
+// Null when the native build cannot say: nothing is called too big on a guess.
+export function onDeviceMemoryBudget(): number | null {
+  return native?.memoryBudget?.() ?? null;
 }
 
 export async function pullOnDeviceModel(

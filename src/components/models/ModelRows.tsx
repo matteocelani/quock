@@ -15,6 +15,7 @@ import { RowFrame } from "@/components/patterns/RowFrame";
 import { useSheetMetrics } from "@/lib/design/sheetMetrics";
 import { componentLayout } from "@/lib/design/tokens";
 import { useTextScale } from "@/lib/device/textScale";
+import type { CloudModel } from "@/modules/models/api/models";
 import { usageLabel } from "@/modules/models/lib/catalog";
 import { formatContext, highlightName, type CloudEntry } from "@/modules/models/lib/cloudList";
 
@@ -72,12 +73,18 @@ interface CloudRowProps {
   isSelected: boolean;
   isFirst: boolean;
   query?: string;
-  onPress: () => void;
+  onPick: (model: CloudModel) => void;
 }
 // Line 1: the name, quiet tags, then the facts on the trailing edge; line 2 runs full width. At accessibility sizes the
 // facts drop under the name and are spelled out.
 // design: 00-components.html#Components · Models
-export function CloudRow({ entry, isSelected, isFirst, query = "", onPress }: CloudRowProps): React.ReactElement {
+export const CloudRow = React.memo(function CloudRow({
+  entry,
+  isSelected,
+  isFirst,
+  query = "",
+  onPick,
+}: CloudRowProps): React.ReactElement {
   const m = useSheetMetrics();
   const { isLarge } = useTextScale();
   const { family, tag } = entry;
@@ -142,12 +149,12 @@ export function CloudRow({ entry, isSelected, isFirst, query = "", onPress }: Cl
       }
       separator={isFirst ? "none" : "inset-to-text"}
       isSelected={isSelected}
-      onPress={onPress}
+      onPress={(): void => onPick(entry.model)}
       accessibilityLabel={spokenRow(entry)}
       testID={`model-row-${entry.model.name.replace(/:/g, "-")}`}
     />
   );
-}
+});
 
 interface SimpleRowProps {
   family: string;

@@ -5,7 +5,6 @@ import {
   formatProgressBytes,
   groupLocalModels,
   formatModelBytes,
-  installedSizeEstimate,
   splitModelName,
 } from "@/modules/models/lib/localModels";
 
@@ -39,6 +38,11 @@ describe("classifyDownloadError", () => {
     expect(classifyDownloadError("This model needs 4.2 GB of free storage and 1.1 GB is available.")).toBe("storage");
     expect(classifyDownloadError("Not enough storage: 900 MB needed, 100 MB free.")).toBe("storage");
   });
+  it("recognises a build the engine refused, whatever its reason says", () => {
+    expect(classifyDownloadError("kev:latest cannot run on this device: its architecture is not supported yet.")).toBe("unsupported");
+    expect(classifyDownloadError("kev:latest cannot run on this device: its tensors are damaged.")).toBe("unsupported");
+    expect(classifyDownloadError("kev:latest has no build that runs on this device. Pick a tag ending in -mlx.")).toBe("unsupported");
+  });
   it("recognises damaged files and falls back to other", () => {
     expect(classifyDownloadError("The files of qwen3.5:2b are damaged. Remove the model and download it again.")).toBe("damaged");
     expect(classifyDownloadError("timeout")).toBe("other");
@@ -54,10 +58,6 @@ describe("download wording", () => {
   });
   it("shares the unit when both sides match", () => {
     expect(formatProgressBytes(4.3 * GB, 10.2 * GB)).toBe("4.3 of 10.2 GB");
-  });
-  it("estimates the installed size only for compacted builds", () => {
-    expect(installedSizeEstimate(10, true)).toBe(4);
-    expect(installedSizeEstimate(10, false)).toBe(10);
   });
 });
 
