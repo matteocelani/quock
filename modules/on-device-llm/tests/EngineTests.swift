@@ -1385,6 +1385,10 @@ private final class FakeRegistry: URLProtocol {
   nonisolated(unsafe) private static var rangedRequests = 0
   private static let lock = NSLock()
 
+  // Asked for and never answered, until the caller gives up.
+  nonisolated(unsafe) static var unanswered: String?
+  nonisolated(unsafe) private(set) static var isWaiting = false
+
   static var tensorsAsked: Int { lock.withLock { rangedRequests } }
 
   static func reset() {
@@ -1392,6 +1396,7 @@ private final class FakeRegistry: URLProtocol {
       mode = .online
       bodies = [:]
       rangedRequests = 0
+      (unanswered, isWaiting) = (nil, false)
     }
   }
 
@@ -1409,6 +1414,7 @@ private final class FakeRegistry: URLProtocol {
 
   override func startLoading() {
     let path = request.url!.pathComponents.suffix(2).joined(separator: "/")
+    if let unanswered = Self.unanswered, path.hasSuffix(unanswered) { return Self.isWaiting = true }
     let model = request.url!.pathComponents.dropLast(2).last ?? ""
     let (mode, body) = Self.lock.withLock { (Self.mode, Self.bodies[path] ?? Self.bodies[model + "/" + path]) }
     var status = 200
@@ -1841,6 +1847,49 @@ final class BuildInspectorTests: XCTestCase {
     _ = try await LocalModelStore.pull(ref) { _, _ in }
     found = await listed()
     XCTAssertNil(found)
+  }
+
+  func testACancelBeforeTheFirstFileLeavesNothing() async throws {
+    let ref = try await publish("early:latest")
+    let directory = LocalModelStore.directory(for: ref)
+    try? FileManager.default.removeItem(at: directory)
+    let manifest = try await OllamaRegistry.manifest(for: ref)
+    FakeRegistry.unanswered = try XCTUnwrap(manifest.configDigest)
+    let pull = Task { try await LocalModelStore.pull(ref) { _, _ in } }
+    await eventually("it asks for the config") { FakeRegistry.isWaiting }
+    pull.cancel()
+    _ = await pull.result
+    XCTAssertFalse(FileManager.default.fileExists(atPath: directory.path))
+  }
+
+  // The transfers can take seconds to stop, and the app can be closed in them.
+  func testACancelledDownloadIsGoneBeforeItsTransfersStop() async throws {
+    let server = try BlobServer()
+    defer { server.stop() }
+    // Other tests leave downloads that would want the same files.
+    try? FileManager.default.removeItem(at: LocalModelStore.root)
+    let (ref, layer, body, pull) = try await pullStoppedHalfway("closed:latest", server)
+    let staged = BackgroundDownloads.stagedFile(for: layer.digest)
+    try body.write(to: staged)
+    let reports = DispatchSemaphore(value: 0)
+    BackgroundDownloads.shared.session.delegateQueue.addOperation { _ = reports.wait(timeout: .now() + 8) }
+    pull.cancel()
+    let isOver = ByteCounts()
+    let removal = Task {
+      try await LocalModelStore.remove(ref)
+      isOver.add(1)
+    }
+    await eventually("nothing is left to list") {
+      !FileManager.default.fileExists(
+        atPath: LocalModelStore.directory(for: ref).appending(path: LocalModelStore.pullRecordName).path)
+        && !FileManager.default.fileExists(atPath: staged.path)
+    }
+    XCTAssertEqual(isOver.all, [], "the transfer has not stopped yet")
+    reports.signal()
+    try await removal.value
+    _ = await pull.result
+    XCTAssertFalse(FileManager.default.fileExists(atPath: LocalModelStore.directory(for: ref).path))
+    XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: BackgroundDownloads.stagingDirectory.path), [])
   }
 
   func testATransferCancelledFromElsewhereIsTakenUpAgain() async throws {

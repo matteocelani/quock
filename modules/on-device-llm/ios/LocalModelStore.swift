@@ -74,8 +74,13 @@ enum LocalModelStore {
   // for a model that no longer exists, and drops what they staged.
   static func remove(_ ref: ModelReference) async throws {
     let directory = directory(for: ref)
+    let digests = recordedDigests(of: ref)
+    // Before the wait for the transfers to stop, the record above all: an app closed in it would list the download again.
+    try? FileManager.default.removeItem(at: directory.appending(path: pullRecordName))
+    try? FileManager.default.removeItem(at: directory)
     await BackgroundDownloads.shared.cancel(
-      ref.display, keys: recordedDigests(of: ref), sparing: digestsOfUnfinishedPulls(otherThan: ref))
+      ref.display, keys: digests, sparing: digestsOfUnfinishedPulls(otherThan: ref))
+    // A pull being stopped can still have been putting files there.
     if FileManager.default.fileExists(atPath: directory.path) {
       try FileManager.default.removeItem(at: directory)
     }
@@ -194,6 +199,8 @@ enum LocalModelStore {
     }
     let layers = OllamaRegistry.neededLayers(of: manifest)
     let capabilities = await capabilities(of: manifest, ref: ref)
+    // A cancel during that request goes unnoticed there, and the folder it removed must not be made again.
+    try Task.checkCancellation()
     let directory = directory(for: ref)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     var values = URLResourceValues()

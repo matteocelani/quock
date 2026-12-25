@@ -31,6 +31,8 @@ internal class InsufficientSpaceException(val needed: Long, val free: Long) :
 // closed and resumes it after a dropped connection.
 internal class ModelStore(private val context: Context) {
   private val downloads get() = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+  // Held while a download is started and recorded, so that `remove` finds it or it is never started.
+  private val lock = Any()
 
   val root: File get() = File(context.getExternalFilesDir(null) ?: context.filesDir, "OnDeviceLLM/models")
 
@@ -64,8 +66,10 @@ internal class ModelStore(private val context: Context) {
 
   suspend fun remove(ref: ModelRef) = withContext(Dispatchers.IO) {
     val directory = directory(ref)
-    readPullRecord(directory)?.let { downloads.remove(it) }
-    directory.deleteRecursively()
+    synchronized(lock) {
+      readPullRecord(directory)?.let { downloads.remove(it) }
+      directory.deleteRecursively()
+    }
     Unit
   }
 
@@ -77,30 +81,19 @@ internal class ModelStore(private val context: Context) {
     installed(ref)?.let { return it }
     val manifest = withContext(Dispatchers.IO) { OllamaRegistry.manifest(ref) }
     val layer = manifest.modelLayer ?: throw RegistryException("${ref.display} has no model file.")
-    val directory = directory(ref).apply { mkdirs() }
+    val directory = directory(ref)
     val partial = File(directory, "$WEIGHTS_NAME.part")
-
-    var id = readPullRecord(directory)?.takeIf { isTracked(it) }
-    if (id == null) {
-      val free = freeBytes()
-      // The file is verified in place, so only the download itself has to fit; a margin covers the filesystem.
-      if (free < layer.size + SPACE_MARGIN) throw InsufficientSpaceException(layer.size + SPACE_MARGIN, free)
-      partial.delete()
-      val request = DownloadManager.Request(Uri.parse(OllamaRegistry.blobUrl(ref, layer.digest)))
-        .setTitle(ref.display)
-        .setDescription("Quock on-device model")
-        .setDestinationUri(Uri.fromFile(partial))
-        .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
-        .setAllowedOverMetered(true)
-        .setAllowedOverRoaming(true)
-      id = downloads.enqueue(request)
-      File(directory, PULL_NAME).writeText(id.toString())
+    val coroutine = kotlin.coroutines.coroutineContext
+    val id = synchronized(lock) {
+      coroutine.ensureActive()
+      directory.mkdirs()
+      readPullRecord(directory)?.takeIf { isTracked(it) } ?: startDownload(ref, layer, directory, partial)
     }
 
     onProgress(0, layer.size)
     while (true) {
       kotlin.coroutines.coroutineContext.ensureActive()
-      when (val state = query(id!!)) {
+      when (val state = query(id)) {
         null -> throw RegistryException("The download was cancelled.")
         is Download.Running -> onProgress(state.written.coerceAtMost(layer.size), layer.size)
         is Download.Failed -> {
@@ -120,8 +113,10 @@ internal class ModelStore(private val context: Context) {
 
     withContext(Dispatchers.IO) {
       val actual = sha256(partial)
+      // Cancelled meanwhile: what lies there now can be a new pull's.
+      ensureActive()
       if ("sha256:$actual" != layer.digest) {
-        downloads.remove(id!!)
+        downloads.remove(id)
         partial.delete()
         File(directory, PULL_NAME).delete()
         throw RegistryException("A downloaded file did not match its checksum.")
@@ -129,7 +124,7 @@ internal class ModelStore(private val context: Context) {
       val weights = File(directory, WEIGHTS_NAME)
       weights.delete()
       if (!partial.renameTo(weights)) throw RegistryException("The model file could not be put in place.")
-      downloads.remove(id!!)
+      downloads.remove(id)
       File(directory, PULL_NAME).delete()
     }
     onProgress(layer.size, layer.size)
@@ -143,6 +138,23 @@ internal class ModelStore(private val context: Context) {
         .put("format", FORMAT).toString(),
     )
     return model
+  }
+
+  private fun startDownload(ref: ModelRef, layer: Layer, directory: File, partial: File): Long {
+    val free = freeBytes()
+    // The file is verified in place, so only the download itself has to fit; a margin covers the filesystem.
+    if (free < layer.size + SPACE_MARGIN) throw InsufficientSpaceException(layer.size + SPACE_MARGIN, free)
+    partial.delete()
+    val request = DownloadManager.Request(Uri.parse(OllamaRegistry.blobUrl(ref, layer.digest)))
+      .setTitle(ref.display)
+      .setDescription("Quock on-device model")
+      .setDestinationUri(Uri.fromFile(partial))
+      .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
+      .setAllowedOverMetered(true)
+      .setAllowedOverRoaming(true)
+    val id = downloads.enqueue(request)
+    File(directory, PULL_NAME).writeText(id.toString())
+    return id
   }
 
   // Detected from the model's own config; "thinking" is what turns the reasoning toggle on in the UI.

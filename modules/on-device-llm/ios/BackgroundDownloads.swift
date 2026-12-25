@@ -233,11 +233,15 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
   // For a pull abandoned or a model removed: stops its transfers and drops all they had, but for the files `sparing`
   // names and those a pull begun meanwhile needs.
   func cancel(_ model: String, keys: Set<String>, sparing: Set<String> = []) async {
-    let stopped = await pause(model, keys: keys)
-    for key in stopped.subtracting(sparing).subtracting(keysOfPulls(otherThan: model)) {
-      try? FileManager.default.removeItem(at: Self.stagedFile(for: key))
-      try? FileManager.default.removeItem(at: Self.partialFile(for: key))
+    func drop(_ keys: Set<String>) {
+      for key in keys.subtracting(sparing).subtracting(keysOfPulls(otherThan: model)) {
+        try? FileManager.default.removeItem(at: Self.stagedFile(for: key))
+        try? FileManager.default.removeItem(at: Self.partialFile(for: key))
+      }
     }
+    // Once before the wait: should the app be closed in it, nothing would ever ask for these again.
+    drop(keys)
+    drop(await pause(model, keys: keys))
   }
 
   func handleEvents(completion: @escaping () -> Void) {
