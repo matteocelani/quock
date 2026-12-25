@@ -102,10 +102,18 @@ describe("usePrepareOnDeviceModel", () => {
     renderHook(() => usePrepareOnDeviceModel("qwen3.5:2b-mlx-bf16"));
     await act(async () => undefined);
     await becomeIdle();
+    const pass = (...states: AppStateStatus[]): Promise<void> =>
+      act(async () =>
+        states.forEach((state) =>
+          stateListeners.forEach((listener) => listener(state)),
+        ),
+      );
+    // Control Center, a banner: the model never left.
+    await pass("inactive", "active");
     expect(mockPrepare).toHaveBeenCalledTimes(1);
-    await act(async () =>
-      stateListeners.forEach((listener) => listener("active")),
-    );
+    await pass("inactive", "background", "inactive", "active");
+    expect(mockPrepare).toHaveBeenCalledTimes(2);
+    await pass("inactive", "active");
     expect(mockPrepare).toHaveBeenCalledTimes(2);
   });
 

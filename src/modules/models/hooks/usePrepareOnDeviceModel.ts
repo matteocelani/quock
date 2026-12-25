@@ -22,6 +22,7 @@ export function usePrepareOnDeviceModel(modelName: string | undefined): void {
     let isLeft = false;
     let isTrying = false;
     let shouldTryAgain = false;
+    let wasInBackground = false;
     const attempt = async (): Promise<void> => {
       if (isDone || isLeft) return;
       // The reply that kept the engine busy can end while its refusal is still on the way here.
@@ -55,9 +56,11 @@ export function usePrepareOnDeviceModel(modelName: string | undefined): void {
     // Refused while a reply runs or the app is not active yet, so it is asked again when either changes.
     const idle = subscribeOnDeviceIdle((): void => void attempt());
     const appState = AppState.addEventListener("change", (state) => {
+      if (state === "background") wasInBackground = true;
       if (state !== "active") return;
-      // The engine lets the model go while the app is away; one still loaded answers at once.
-      isDone = false;
+      // The engine lets the model go while the app is away, though not under Control Center or a banner.
+      if (wasInBackground) isDone = false;
+      wasInBackground = false;
       void attempt();
     });
     void attempt();
