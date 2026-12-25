@@ -18,6 +18,7 @@ const MINUTES_PER_HOUR = 60;
 
 // "about 3 min", "about 2 hr"; null until there is enough to go on.
 export function estimateTimeLeft(download: OnDeviceDownload, now: number): string | null {
+  if (download.startedAt === null) return null;
   const seconds = (now - download.startedAt) / MS_PER_SECOND;
   const received = download.completed - download.startCompleted;
   if (seconds < MIN_SECONDS_FOR_ESTIMATE || received <= 0 || download.total <= download.completed) return null;
