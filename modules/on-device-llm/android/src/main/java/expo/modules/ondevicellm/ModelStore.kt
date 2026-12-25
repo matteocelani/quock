@@ -22,6 +22,8 @@ internal data class InstalledModel(
   val manifestDigest: String?,
 )
 
+internal data class UnfinishedPull(val reference: String, val completed: Long, val total: Long)
+
 internal class InsufficientSpaceException(val needed: Long, val free: Long) :
   Exception("Not enough storage: ${needed shr 20} MB needed, ${free shr 20} MB free.")
 
@@ -40,6 +42,25 @@ internal class ModelStore(private val context: Context) {
 
   fun list(): List<InstalledModel> =
     root.walkTopDown().filter { it.name == MARKER_NAME }.mapNotNull { readMarker(it) }.toList()
+
+  // Downloads the system still holds for a pull that ended with the app: it has them running, finished or failed, and
+  // `pull` takes up each. One the user cancelled in the notification left nothing.
+  suspend fun unfinished(): List<UnfinishedPull> = withContext(Dispatchers.IO) {
+    root.walkTopDown().filter { it.name == PULL_NAME }.mapNotNull { record ->
+      val directory = record.parentFile ?: return@mapNotNull null
+      if (File(directory, MARKER_NAME).exists()) return@mapNotNull null
+      val (namespace, name, tag) = directory.relativeTo(root).path.split(File.separator).takeIf { it.size == 3 }
+        ?: return@mapNotNull null
+      val state = readPullRecord(directory)?.let { query(it) } ?: return@mapNotNull null
+      val held = File(directory, "$WEIGHTS_NAME.part").length()
+      val (completed, total) = when (state) {
+        is Download.Running -> state.written to state.total
+        is Download.Done -> held to held
+        is Download.Failed -> held to 0L
+      }
+      UnfinishedPull(ModelRef(namespace, name, tag).display, completed, total)
+    }.toList()
+  }
 
   suspend fun remove(ref: ModelRef) = withContext(Dispatchers.IO) {
     val directory = directory(ref)
@@ -139,7 +160,7 @@ internal class ModelStore(private val context: Context) {
   }
 
   private sealed interface Download {
-    data class Running(val written: Long) : Download
+    data class Running(val written: Long, val total: Long) : Download
     data class Failed(val reason: Int) : Download
     data object Done : Download
   }
@@ -154,7 +175,11 @@ internal class ModelStore(private val context: Context) {
       return when (status) {
         DownloadManager.STATUS_SUCCESSFUL -> Download.Done
         DownloadManager.STATUS_FAILED -> Download.Failed(it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON)))
-        else -> Download.Running(it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)))
+        // The size is -1 until the server has said it.
+        else -> Download.Running(
+          written = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)),
+          total = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)).coerceAtLeast(0),
+        )
       }
     }
   }

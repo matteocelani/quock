@@ -1,5 +1,5 @@
-// Pulls of on-device models in flight. Volatile by nature: a pull that outlives the process is resumed by the native
-// store, file by file, the next time the user taps the model.
+// Pulls of on-device models in flight. Volatile by nature: what outlives the process is on disk, and the native store
+// lists it at the next launch (`useCreateOnDeviceModel`).
 
 import { create } from "zustand";
 import { nextPace, startPace, type DownloadPace } from "@/modules/models/lib/downloadPace";
@@ -29,6 +29,8 @@ interface OnDeviceDownloadsState {
   setProgress: (model: string, completed: number, total: number) => void;
   setFailed: (model: string, errorMessage?: string, freeBytes?: number) => void;
   setPaused: (model: string) => void;
+  // A download an earlier launch left unfinished: it stands as paused until something resumes it.
+  restore: (model: string, completed: number, total: number) => void;
   clear: (model: string) => void;
 }
 
@@ -102,6 +104,18 @@ export const useOnDeviceDownloadsStore = create<OnDeviceDownloadsState>(
         if (!previous) return state;
         return withEntry(state, model, { ...previous, hasFailed: false, isPaused: true });
       });
+    },
+    restore: (model, completed, total): void => {
+      set((state) =>
+        withEntry(state, model, {
+          completed,
+          total,
+          hasFailed: false,
+          isPaused: true,
+          startedAt: null,
+          startCompleted: completed,
+        }),
+      );
     },
     clear: (model): void => {
       set((state) => {

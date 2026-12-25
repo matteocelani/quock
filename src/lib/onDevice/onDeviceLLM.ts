@@ -37,6 +37,16 @@ export interface PullProgress {
   total: number;
 }
 
+// A download an earlier launch began and did not finish.
+export interface UnfinishedPull {
+  model: string;
+  completed: number;
+  // 0 when it was begun by a version that did not write it down.
+  total: number;
+  // Not paused by the user, and either still transferring or all in and only to be installed.
+  isActive: boolean;
+}
+
 export interface GenerateEvent {
   requestId: string;
   kind: "content" | "thinking";
@@ -55,10 +65,11 @@ interface OnDeviceLLMModule {
   memoryBudget?: () => number;
   pull: (model: string) => Promise<{ model: string; bytes: number }>;
   remove: (model: string) => Promise<void>;
-  // Added after the first builds: an older native build has neither, and the calls below say so rather than throw.
+  // Added after the first builds: an older native build has none, and the calls below say so rather than throw.
   supportsPause?: () => boolean;
   pausePull?: (model: string) => Promise<void>;
   cancelPull?: (model: string) => Promise<void>;
+  unfinishedPulls?: () => Promise<UnfinishedPull[]>;
   prepare: (model: string) => Promise<boolean>;
   generate: (
     requestId: string,
@@ -143,6 +154,11 @@ export async function pauseOnDevicePull(model: string): Promise<void> {
 export async function cancelOnDevicePull(model: string): Promise<void> {
   if (native?.cancelPull) await native.cancelPull(model);
   else await native?.remove(model);
+}
+
+// The downloads on disk that no running pull may be showing: each can be pulled again, which carries on, or cancelled.
+export async function listUnfinishedOnDevicePulls(): Promise<UnfinishedPull[]> {
+  return (await native?.unfinishedPulls?.()) ?? [];
 }
 
 // Loads an installed model and runs it once, so the next message skips the load and GPU kernel setup.

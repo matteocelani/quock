@@ -13,12 +13,23 @@ struct InstalledModel: Codable, Sendable {
   let residentBytes: Int64?
 }
 
+struct UnfinishedPull: Sendable, Equatable {
+  let reference: String
+  let completed: Int64
+  // 0 when the version that began it did not record it.
+  let total: Int64
+  // Goes on without being asked: not paused, and either still transferring or all in and only to be installed.
+  let isActive: Bool
+}
+
 enum LocalModelStore {
   private static let markerName = "quock-installed.json"
   // sha256 of every file as written to disk, checked before the weights are first loaded in a session.
   static let fileHashesName = "quock-files.json"
-  // The digests a pull queued, so removing the model can stop its transfers.
+  // The digests a pull queued, with their sizes, so removing the model can stop its transfers and a launch can list it.
   static let pullRecordName = "quock-pull.json"
+  // There from a pause to the next pull: a launch in between must not take the download up by itself.
+  static let pausedName = "quock-paused"
   static let mlxFormat = "mlx"
   private static let concurrentDownloads = 4
   // A phone drops connections all the time (Wi-Fi handoff, sleep, a flaky CDN edge); one lost file must not end a pull.
@@ -72,29 +83,76 @@ enum LocalModelStore {
 
   private static func recordedDigests(of ref: ModelReference) -> Set<String> { recordedDigests(in: directory(for: ref)) }
 
-  private static func recordedDigests(in directory: URL) -> Set<String> {
-    let record = try? Data(contentsOf: directory.appending(path: pullRecordName))
-    return Set(record.flatMap { try? JSONDecoder().decode([String].self, from: $0) } ?? [])
+  private static func recordedDigests(in directory: URL) -> Set<String> { Set(recordedSizes(in: directory).keys) }
+
+  // Versions before this one recorded the digests alone.
+  private static func recordedSizes(in directory: URL) -> [String: Int64?] {
+    guard let record = try? Data(contentsOf: directory.appending(path: pullRecordName)) else { return [:] }
+    if let sizes = try? JSONDecoder().decode([String: Int64].self, from: record) { return sizes }
+    let digests = (try? JSONDecoder().decode([String].self, from: record)) ?? []
+    return Dictionary(digests.map { ($0, nil) }, uniquingKeysWith: { first, _ in first })
+  }
+
+  private static func unfinishedDirectories() -> [URL] {
+    let items = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
+    return items.filter { $0.lastPathComponent == pullRecordName }.map { $0.deletingLastPathComponent() }
+      .filter { !FileManager.default.fileExists(atPath: $0.appending(path: markerName).path) }
+  }
+
+  // The files already in place, by the last 12 characters of the digest, which their done markers end in.
+  private static func doneFiles(in directory: URL) -> [Substring: URL] {
+    let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+    return Dictionary(
+      names.filter { $0.hasPrefix(".") }.map { ($0.suffix(12), directory.appending(path: $0.dropFirst().dropLast(13))) },
+      uniquingKeysWith: { first, _ in first })
+  }
+
+  // Downloads that were begun and did not finish: a closed app forgets them, while their files and transfers stay.
+  static func unfinished() async -> [UnfinishedPull] {
+    var pulls: [UnfinishedPull] = []
+    for directory in unfinishedDirectories() {
+      let path = Array(directory.standardizedFileURL.pathComponents.suffix(3))
+      guard path.count == 3, let ref = try? ModelReference("\(path[0])/\(path[1]):\(path[2])") else { continue }
+      let sizes = recordedSizes(in: directory)
+      let done = doneFiles(in: directory)
+      let (received, isTransferring) = await BackgroundDownloads.shared.held(
+        Set(sizes.keys.filter { done[$0.suffix(12)] == nil }))
+      let completed = sizes.reduce(Int64(0)) { sum, entry in
+        guard let file = done[entry.key.suffix(12)] else {
+          return sum + min(received[entry.key] ?? 0, entry.value ?? .max)
+        }
+        let onDisk = try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize
+        return sum + (entry.value ?? Int64(onDisk ?? 0))
+      }
+      let known = sizes.values.compactMap { $0 }
+      let total = known.count == sizes.count ? known.reduce(0, +) : 0
+      let isPaused = FileManager.default.fileExists(atPath: directory.appending(path: pausedName).path)
+      pulls.append(
+        UnfinishedPull(
+          reference: ref.display, completed: completed, total: total,
+          isActive: !isPaused && (isTransferring || (total > 0 && completed == total))))
+    }
+    return pulls
   }
 
   // Paused, or stopped by a closed app: they will want what is staged for them, but not the files they have.
   private static func digestsOfUnfinishedPulls(otherThan ref: ModelReference) -> Set<String> {
     let own = directory(for: ref).standardizedFileURL.path
-    let items = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
-    return items.filter { $0.lastPathComponent == pullRecordName }.map { $0.deletingLastPathComponent() }
-      .filter { directory in
-        directory.standardizedFileURL.path != own
-          && !FileManager.default.fileExists(atPath: directory.appending(path: markerName).path)
-      }
+    return unfinishedDirectories().filter { $0.standardizedFileURL.path != own }
       .reduce(into: []) { needed, directory in
-        // Done markers end in the digest of the file they are for.
-        let done = Set((try? FileManager.default.contentsOfDirectory(atPath: directory.path))?.map { $0.suffix(12) } ?? [])
-        needed.formUnion(recordedDigests(in: directory).filter { !done.contains($0.suffix(12)) })
+        let done = doneFiles(in: directory)
+        needed.formUnion(recordedDigests(in: directory).filter { done[$0.suffix(12)] == nil })
       }
   }
 
   // Also for a pull still busy hashing, which ends only after that: its other transfers stop at once.
   static func pause(_ ref: ModelReference) async {
+    // First: the app can be closed before the transfers have stopped. No file is made where there is no download.
+    FileManager.default.createFile(atPath: directory(for: ref).appending(path: pausedName).path, contents: nil)
+    await stopTransfers(of: ref)
+  }
+
+  private static func stopTransfers(of ref: ModelReference) async {
     await BackgroundDownloads.shared.pause(ref.display, keys: recordedDigests(of: ref))
   }
 
@@ -105,12 +163,13 @@ enum LocalModelStore {
     progress: @escaping @Sendable (_ completed: Int64, _ total: Int64) -> Void
   ) async throws -> InstalledModel {
     defer { BackgroundDownloads.shared.end(ref.display) }
+    try? FileManager.default.removeItem(at: directory(for: ref).appending(path: pausedName))
     do {
       return try await install(ref, progress: progress)
     } catch {
       // The system goes on with every file it was handed; one paused at any point, even before this run asked for any,
       // must stop. A pull that failed keeps going: the next one finds the files in.
-      if Task.isCancelled { await pause(ref) }
+      if Task.isCancelled { await stopTransfers(of: ref) }
       throw isDiskFull(error) ? LocalModelStoreError.diskFull : error
     }
   }
@@ -148,7 +207,8 @@ enum LocalModelStore {
       await BackgroundDownloads.shared.cancel(
         ref.display, keys: replaced, sparing: digestsOfUnfinishedPulls(otherThan: ref))
     }
-    try? JSONEncoder().encode(layers.map(\.digest)).write(to: directory.appending(path: pullRecordName))
+    let sizes = Dictionary(layers.map { ($0.digest, $0.size) }, uniquingKeysWith: { first, _ in first })
+    try? JSONEncoder().encode(sizes).write(to: directory.appending(path: pullRecordName), options: .atomic)
     let total = layers.reduce(Int64(0)) { $0 + $1.size }
     let counter = PullProgress(total: total, report: progress)
     let byDigest = Dictionary(layers.map { ($0.digest, $0) }, uniquingKeysWith: { first, _ in first })

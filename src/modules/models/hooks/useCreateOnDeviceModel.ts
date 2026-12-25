@@ -2,9 +2,11 @@
 // the installed list is refreshed once the files are verified, which is what makes the model selectable.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
+import { AppState } from "react-native";
 import {
   cancelOnDevicePull,
+  listUnfinishedOnDevicePulls,
   pauseOnDevicePull,
   pullOnDeviceModel,
 } from "@/lib/onDevice/onDeviceLLM";
@@ -31,6 +33,9 @@ function dropRun(model: string): () => void {
     if (run !== undefined && !latestRuns.has(model)) latestRuns.set(model, run);
   };
 }
+
+// Once per launch, whichever window asks first.
+let hasRestored = false;
 
 export interface OnDeviceModelReady {
   model: string;
@@ -61,6 +66,7 @@ export function useCreateOnDeviceModel(
   const setFailed = useOnDeviceDownloadsStore((s) => s.setFailed);
   const setPaused = useOnDeviceDownloadsStore((s) => s.setPaused);
   const clear = useOnDeviceDownloadsStore((s) => s.clear);
+  const restore = useOnDeviceDownloadsStore((s) => s.restore);
   const mutation = useMutation<void, Error, string, symbol>({
     mutationFn: (model: string) => {
       const run = latestRuns.get(model);
@@ -94,6 +100,32 @@ export function useCreateOnDeviceModel(
       setFailed(model, err.message, classifyDownloadError(err.message) === "storage" ? readFreeBytes() ?? undefined : undefined);
     },
   });
+  const { mutate } = mutation;
+  // What an earlier launch left unfinished is in no list but the native one, and holds gigabytes.
+  useEffect(() => {
+    async function restoreUnfinished(): Promise<void> {
+      if (hasRestored) return;
+      hasRestored = true;
+      for (const { model, completed, total, isActive } of await listUnfinishedOnDevicePulls()) {
+        // Tapped again before the answer came.
+        if (useOnDeviceDownloadsStore.getState().downloads.has(model)) continue;
+        restore(model, completed, total);
+        if (isActive) mutate(model);
+      }
+    }
+    const start = (): void => {
+      restoreUnfinished().catch((err: unknown) => console.warn("useCreateOnDeviceModel: could not list unfinished downloads", err));
+    };
+    // The system may launch the app in the background to hand over files, where installing one would fail: no GPU there.
+    if (AppState.currentState !== "background") {
+      start();
+      return;
+    }
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") start();
+    });
+    return (): void => subscription.remove();
+  }, [mutate, restore]);
   return {
     pull: mutation.mutate,
     pause: function pause(model: string): void {

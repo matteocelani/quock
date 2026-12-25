@@ -67,6 +67,13 @@ class OnDeviceLLMModule : Module() {
     // The system DownloadManager has no public pause, so Android offers Cancel only; the JS side hides Pause.
     Function("supportsPause") { false }
 
+    // Always active: the system carries a download on by itself, and there is no pause to respect.
+    AsyncFunction("unfinishedPulls") Coroutine { ->
+      store.unfinished().map {
+        mapOf("model" to it.reference, "completed" to it.completed, "total" to it.total, "isActive" to true)
+      }
+    }
+
     // Removing the download from the DownloadManager ends the transfer; the pull in flight then fails as cancelled.
     AsyncFunction("cancelPull") Coroutine { model: String -> store.remove(ModelRef.parse(model)) }
 

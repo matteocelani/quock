@@ -1779,6 +1779,59 @@ final class BuildInspectorTests: XCTestCase {
     return (ref, big, body, task)
   }
 
+  // What a launch finds after the app was closed: the row is gone, the files and the transfers are not.
+  func testAnUnfinishedPullIsListedUntilItIsInstalled() async throws {
+    let server = try BlobServer()
+    defer { server.stop() }
+    let (ref, layer, body, pull) = try await pullStoppedHalfway("listed:latest", server)
+    let total = OllamaRegistry.neededLayers(of: try await OllamaRegistry.manifest(for: ref)).reduce(Int64(0)) { $0 + $1.size }
+    let held = total - layer.size + Int64(body.count / 2)
+    func listed() async -> UnfinishedPull? { await LocalModelStore.unfinished().first { $0.reference == ref.display } }
+    func entry(_ completed: Int64, of total: Int64, isActive: Bool) -> UnfinishedPull {
+      UnfinishedPull(reference: ref.display, completed: completed, total: total, isActive: isActive)
+    }
+    var found = await listed()
+    XCTAssertEqual(found, entry(held, of: total, isActive: true))
+
+    pull.cancel()
+    await LocalModelStore.pause(ref)
+    _ = await pull.result
+    found = await listed()
+    XCTAssertEqual(found, entry(held, of: total, isActive: false))
+
+    // Another model fetches a file they share: that does not take up a download the user paused.
+    server.serve(body, as: layer.digest, limit: body.count / 2)
+    await BackgroundDownloads.shared.start([server.request(layer.digest)])
+    found = await listed()
+    XCTAssertEqual(found?.isActive, false)
+    await BackgroundDownloads.shared.pause("other", keys: [layer.digest])
+
+    // Begun by a version that recorded no sizes.
+    let record = LocalModelStore.directory(for: ref).appending(path: LocalModelStore.pullRecordName)
+    let current = try Data(contentsOf: record)
+    try JSONEncoder().encode(Array(try JSONDecoder().decode([String: Int64].self, from: current).keys)).write(to: record)
+    found = await listed()
+    XCTAssertEqual(found?.total, 0)
+    XCTAssertGreaterThan(try XCTUnwrap(found).completed, layer.size / 2)
+    try current.write(to: record)
+
+    // Resumed, and closed again once everything was in: only the install is left, and it needs nobody.
+    server.serve(body, as: layer.digest, limit: -1)
+    let resumed = Task { try await LocalModelStore.pull(ref) { _, _ in } }
+    await eventually("it runs again") { server.openKeys == [layer.digest] }
+    resumed.cancel()
+    _ = await resumed.result
+    found = await listed()
+    XCTAssertEqual(found?.isActive, false, "nothing transfers")
+    try body.write(to: BackgroundDownloads.stagedFile(for: layer.digest))
+    found = await listed()
+    XCTAssertEqual(found, entry(total, of: total, isActive: true))
+
+    _ = try await LocalModelStore.pull(ref) { _, _ in }
+    found = await listed()
+    XCTAssertNil(found)
+  }
+
   func testATransferCancelledFromElsewhereIsTakenUpAgain() async throws {
     let server = try BlobServer()
     defer { server.stop() }
