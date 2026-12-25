@@ -630,8 +630,13 @@ func run() async throws {
     _ = try await LocalEngine.shared.generate(
       ref, turns: [LocalTurn(role: "user", content: "Write three sentences about the sea.")], think: false, maxTokens: 48,
       temperatureOverride: 0) { _ in }
+    let held = Memory.activeMemory
     await LocalEngine.shared.unload()
-    emit("UNLOAD active after unload: \(Memory.activeMemory >> 20) MB")
+    let left = Memory.activeMemory
+    let start = Date()
+    try await LocalEngine.shared.prepare(ref)
+    emit(String(format: "UNLOAD active %d MB, after unload: %d MB, ready again in %.3f s", held >> 20, left >> 20,
+      Date().timeIntervalSince(start)))
 
   case "verify":
     // verify <model> [runs] [rehash]: time the per-session file check that runs before the first load; `rehash`

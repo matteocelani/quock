@@ -7,6 +7,12 @@ import MLX
 public class OnDeviceLLMModule: Module {
   private let jobs = JobRegistry()
   private let pulls = PullRegistry()
+  @MainActor private static let idleUnload = IdleUnload(
+    stayAwake: {
+      let grace = BackgroundGrace.begin(name: "quock.model-unload")
+      return { grace.end() }
+    },
+    unload: { await LocalEngine.shared.unloadIfIdle() })
 
   public func definition() -> ModuleDefinition {
     Name("OnDeviceLLM")
@@ -17,7 +23,10 @@ public class OnDeviceLLMModule: Module {
     // the last token it finished; the cloud path keeps streaming in the background, a local one cannot.
     OnCreate {
       MLXFailure.install()
-      Task { @MainActor in ForegroundGate.shared.start() }
+      Task { @MainActor in
+        ForegroundGate.shared.start()
+        Self.idleUnload.start()
+      }
       #if DEBUG || QUOCK_SELFTEST
         if let index = ProcessInfo.processInfo.arguments.firstIndex(of: "-QuockLLMSelfTest") {
           let args = ProcessInfo.processInfo.arguments

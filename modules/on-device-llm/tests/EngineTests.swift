@@ -2274,6 +2274,30 @@ final class IdleTimerHoldTests: XCTestCase {
   }
 }
 
+final class IdleUnloadTests: XCTestCase {
+  @MainActor
+  func testAShortVisitToAnotherAppKeepsTheModel() async throws {
+    let unloads = Recorder()
+    var awake = 0
+    let idle = IdleUnload(
+      delay: 0.2,
+      stayAwake: {
+        awake += 1
+        return { awake -= 1 }
+      }, unload: { unloads.add("") })
+    idle.enteredBackground()
+    XCTAssertEqual(awake, 1)
+    idle.willEnterForeground()
+    try await Task.sleep(nanoseconds: 400_000_000)
+    XCTAssertEqual(unloads.values.count, 0)
+    idle.enteredBackground()
+    try await Task.sleep(nanoseconds: 400_000_000)
+    XCTAssertEqual(unloads.values.count, 1)
+    // A background task left open gets the app killed.
+    XCTAssertEqual(awake, 0)
+  }
+}
+
 final class JobRegistryTests: XCTestCase {
   func testRemovingAModelStopsItsRepliesOnly() async throws {
     let registry = JobRegistry()
@@ -2545,6 +2569,27 @@ final class LocalEngineTests: XCTestCase {
     let stats = try await queued.value
     XCTAssertEqual(stats.stopReason, "length")
     await unload.value
+  }
+
+  func testAnIdleModelIsLetGoAndComesBackByItself() async throws {
+    let ref = try install("idle")
+    let events = Recorder()
+    let running = Task {
+      try await reply(ref) { _ in if events.add("") == 1 { ForegroundGate.shared.set(.inactive) } }
+    }
+    while events.values.isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
+    await engine.unloadIfIdle()
+    ForegroundGate.shared.set(.active)
+    let stats = try await running.value
+    XCTAssertEqual(stats.stopReason, "length")
+    let warm = try await reply(ref)
+    XCTAssertEqual(warm.loadSeconds, 0)
+    await engine.unloadIfIdle()
+    let isReady = try await engine.prepare(ref)
+    XCTAssertTrue(isReady)
+    await engine.unloadIfIdle()
+    let reloaded = try await reply(ref)
+    XCTAssertGreaterThan(reloaded.loadSeconds, 0)
   }
 
   func testUnloadingAnotherModelLeavesTheReplyAlone() async throws {

@@ -1,5 +1,7 @@
 package expo.modules.ondevicellm
 
+import android.content.ComponentCallbacks2
+import android.content.res.Configuration
 import android.os.Build
 import android.view.WindowManager
 import expo.modules.kotlin.exception.CodedException
@@ -12,6 +14,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class OnDeviceLLMModule : Module() {
@@ -19,15 +22,36 @@ class OnDeviceLLMModule : Module() {
   private val store by lazy { ModelStore(context) }
   private val engine by lazy { LocalEngine(context, store) }
   private var screenHolds = 0
+  // The system asks for memory back, or lists the app among those to close: a model kept warm goes first.
+  private val memoryCallbacks = object : ComponentCallbacks2 {
+    override fun onTrimMemory(level: Int) {
+      if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) unloadIdle()
+    }
+
+    @Deprecated("Still what older versions of Android call")
+    override fun onLowMemory() = unloadIdle()
+
+    override fun onConfigurationChanged(newConfig: Configuration) = Unit
+
+    private fun unloadIdle() {
+      appContext.backgroundCoroutineScope.launch { engine.unloadIfIdle() }
+    }
+  }
 
   override fun definition() = ModuleDefinition {
     Name("OnDeviceLLM")
 
     Events("onPullProgress", "onGenerateEvent")
 
-    OnCreate { SelfTest.runIfRequested(context, store, engine) }
+    OnCreate {
+      context.registerComponentCallbacks(memoryCallbacks)
+      SelfTest.runIfRequested(context, store, engine)
+    }
 
-    OnDestroy { engine.cancelAll() }
+    OnDestroy {
+      appContext.reactContext?.unregisterComponentCallbacks(memoryCallbacks)
+      engine.cancelAll()
+    }
 
     // The CPU kernels are built for 64-bit ARM (x86_64 for the emulator), and a model needs room to run beside the
     // system; below 4 GB the cloud path serves the chat better.

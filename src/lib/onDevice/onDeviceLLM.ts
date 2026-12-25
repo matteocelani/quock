@@ -2,6 +2,7 @@
 // The native module is optional, so the simulator and Jest see `isOnDeviceSupported() === false` and calls no-op.
 
 import { requireOptionalNativeModule } from "expo";
+import { ON_DEVICE_UNLOAD_DELAY_MS } from "@/lib/constants/magic-numbers";
 import { isAppleIntelligenceModel } from "@/lib/onDevice/appleIntelligence";
 import {
   ON_DEVICE_CATALOG,
@@ -65,6 +66,7 @@ interface OnDeviceLLMModule {
   pausePull?: (model: string) => Promise<void>;
   cancelPull?: (model: string) => Promise<void>;
   prepare: (model: string) => Promise<boolean>;
+  unload: () => Promise<void>;
   generate: (
     requestId: string,
     model: string,
@@ -176,6 +178,41 @@ export async function prepareOnDeviceModel(model: string): Promise<boolean> {
   return run;
 }
 
+let holds = 0;
+let unloadTimer: ReturnType<typeof setTimeout> | undefined;
+
+function unloadIfUnused(): void {
+  const engine = native;
+  if (!engine) return;
+  // In the prepare queue, so a model asked for meanwhile is loaded after the old one goes, never dropped by it.
+  prepareQueue = prepareQueue
+    .then(() =>
+      holds === 0 && runningReplies === 0 ? engine.unload() : undefined,
+    )
+    .catch((err: unknown) => console.warn("onDeviceLLM: unload failed", err));
+}
+
+function scheduleUnload(): void {
+  clearTimeout(unloadTimer);
+  unloadTimer = setTimeout(unloadIfUnused, ON_DEVICE_UNLOAD_DELAY_MS);
+}
+
+// Held while the chat on screen uses a downloaded model. Once nobody does, the one in memory is let go after a while,
+// so going through chats or trying a cloud model does not load it twice.
+export function holdOnDeviceModel(): Subscription {
+  holds += 1;
+  clearTimeout(unloadTimer);
+  let isHeld = true;
+  return {
+    remove: (): void => {
+      if (!isHeld) return;
+      isHeld = false;
+      holds -= 1;
+      if (holds === 0) scheduleUnload();
+    },
+  };
+}
+
 export async function removeOnDeviceModel(model: string): Promise<void> {
   await native?.remove(model);
 }
@@ -214,7 +251,11 @@ export async function generateOnDevice(
     return await native.generate(requestId, model, turns, think ?? null, maxTokens);
   } finally {
     runningReplies -= 1;
-    if (runningReplies === 0) idleListeners.forEach((listener) => listener());
+    if (runningReplies === 0) {
+      idleListeners.forEach((listener) => listener());
+      // It kept the model past the moment its chat was left.
+      if (holds === 0) scheduleUnload();
+    }
   }
 }
 

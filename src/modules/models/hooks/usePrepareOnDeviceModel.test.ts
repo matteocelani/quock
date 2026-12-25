@@ -7,11 +7,16 @@ const mockPrepare = jest.fn<(model: string) => Promise<boolean>>();
 
 const mockPrewarm = jest.fn<() => Promise<boolean>>();
 const mockIdleListeners = new Set<() => void>();
+let mockHolds = 0;
 
 jest.mock("@/lib/onDevice/onDeviceLLM", () => ({
   isOnDeviceModelName: (name: string): boolean =>
     name.includes("-mlx") || name === "apple-intelligence",
   prepareOnDeviceModel: (model: string): Promise<boolean> => mockPrepare(model),
+  holdOnDeviceModel: (): { remove: () => void } => {
+    mockHolds += 1;
+    return { remove: (): void => void (mockHolds -= 1) };
+  },
   subscribeOnDeviceIdle: (listener: () => void): { remove: () => void } => {
     mockIdleListeners.add(listener);
     return { remove: (): void => void mockIdleListeners.delete(listener) };
@@ -91,6 +96,34 @@ describe("usePrepareOnDeviceModel", () => {
     unmount();
     expect(stateListeners.size).toBe(0);
     expect(mockIdleListeners.size).toBe(0);
+  });
+
+  it("loads the model again after a stay in the background let it go", async () => {
+    renderHook(() => usePrepareOnDeviceModel("qwen3.5:2b-mlx-bf16"));
+    await act(async () => undefined);
+    await becomeIdle();
+    expect(mockPrepare).toHaveBeenCalledTimes(1);
+    await act(async () =>
+      stateListeners.forEach((listener) => listener("active")),
+    );
+    expect(mockPrepare).toHaveBeenCalledTimes(2);
+  });
+
+  it("holds the engine's model only while the chat uses a downloaded one", () => {
+    const { rerender, unmount } = renderHook(
+      ({ name }: { name: string }) => usePrepareOnDeviceModel(name),
+      { initialProps: { name: "qwen3.5:2b-mlx-bf16" } },
+    );
+    expect(mockHolds).toBe(1);
+    rerender({ name: "gemma4:e2b-mlx-bf16" });
+    expect(mockHolds).toBe(1);
+    rerender({ name: "kimi-k2" });
+    expect(mockHolds).toBe(0);
+    rerender({ name: "apple-intelligence" });
+    expect(mockHolds).toBe(0);
+    rerender({ name: "qwen3.5:2b-mlx-bf16" });
+    unmount();
+    expect(mockHolds).toBe(0);
   });
 
   it("asks iOS to load its own model for Apple Intelligence", async () => {

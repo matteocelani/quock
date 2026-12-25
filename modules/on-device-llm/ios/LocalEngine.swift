@@ -230,6 +230,14 @@ actor LocalEngine {
     if ref == nil || loadedRef == ref { await release() }
   }
 
+  // For a model that is only kept warm: a reply, a load or an unload in flight goes on, and this does nothing.
+  func unloadIfIdle() async {
+    guard !isBusy, loadedRef != nil else { return }
+    isBusy = true
+    defer { endTurn() }
+    await release()
+  }
+
   private func release() async {
     await stopFollowUp()
     container = nil

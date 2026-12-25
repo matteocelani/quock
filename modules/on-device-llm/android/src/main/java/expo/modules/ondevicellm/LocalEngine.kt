@@ -95,6 +95,16 @@ internal class LocalEngine(private val context: Context, private val store: Mode
 
   suspend fun unload() = lock.withLock { release() }
 
+  // For a model that is only kept warm: a reply or a load in flight goes on, and this does nothing.
+  fun unloadIfIdle() {
+    if (!lock.tryLock()) return
+    try {
+      release()
+    } finally {
+      lock.unlock()
+    }
+  }
+
   // Stops the replies of `ref` and lets it go; another model's are left alone. It does not queue for the lock: a reply
   // waiting there on another model would run whole first, and by loading that model it does this job itself.
   suspend fun unload(ref: ModelRef) {

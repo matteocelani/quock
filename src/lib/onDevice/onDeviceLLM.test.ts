@@ -1,3 +1,4 @@
+import { ON_DEVICE_UNLOAD_DELAY_MS } from "@/lib/constants/magic-numbers";
 import {
   canPauseOnDevicePull,
   cancelOnDevicePull,
@@ -68,6 +69,50 @@ describe("preparing beside a running reply", () => {
     await replies[1];
     expect(onIdle).toHaveBeenCalledTimes(1);
     subscription.remove();
+  });
+});
+
+describe("letting an unused model go", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.dontMock("expo");
+    jest.resetModules();
+  });
+
+  it("unloads some time after the last chat that used it, never under a reply", async () => {
+    jest.useFakeTimers();
+    const unload = jest.fn(() => Promise.resolve());
+    let finish: () => void = () => undefined;
+    jest.resetModules();
+    jest.doMock("expo", () => ({
+      requireOptionalNativeModule: (): unknown => ({
+        unload,
+        generate: () =>
+          new Promise((resolve) => (finish = (): void => resolve({}))),
+      }),
+    }));
+    const lib = jest.requireActual<typeof import("@/lib/onDevice/onDeviceLLM")>(
+      "@/lib/onDevice/onDeviceLLM",
+    );
+    const wait = (ms: number): Promise<void> =>
+      jest.advanceTimersByTimeAsync(ms);
+
+    const first = lib.holdOnDeviceModel();
+    first.remove();
+    first.remove();
+    await wait(ON_DEVICE_UNLOAD_DELAY_MS - 1);
+    const next = lib.holdOnDeviceModel();
+    await wait(ON_DEVICE_UNLOAD_DELAY_MS);
+    expect(unload).not.toHaveBeenCalled();
+
+    const reply = lib.generateOnDevice("r", "a:1-mlx", [], false, 1, 1);
+    next.remove();
+    await wait(ON_DEVICE_UNLOAD_DELAY_MS);
+    expect(unload).not.toHaveBeenCalled();
+    finish();
+    await reply;
+    await wait(ON_DEVICE_UNLOAD_DELAY_MS);
+    expect(unload).toHaveBeenCalledTimes(1);
   });
 });
 
