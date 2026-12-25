@@ -36,7 +36,8 @@ struct LocalStats: Sendable {
   let generateSeconds: Double
   let loadSeconds: Double
   let peakMemoryBytes: Int
-  // Why the reply ended: "complete", or "inactive" / "lowMemory" when it was cut short to keep the app alive.
+  // Why the reply ended: "complete"; "length" at the token cap; "cancelled"; "inactive" / "lowMemory" when it ended to
+  // keep the app alive.
   var stopReason = "complete"
   var events = 0
   // Prompt tokens actually run this turn, the ones restored from the previous turn's snapshot instead, and the time
@@ -318,6 +319,13 @@ actor LocalEngine {
       producer.cancel()
       await producer.value
       if let failure { throw LocalEngineError.gpuFailed(failure) }
+      if stopReason == "complete" {
+        switch info?.stopReason {
+        case .stop: break
+        case .length: stopReason = "length"
+        default: stopReason = "cancelled"
+        }
+      }
       var stats = LocalStats(
         promptTokens: promptTokens.count,
         generatedTokens: info?.generationTokenCount ?? 0,
@@ -335,7 +343,8 @@ actor LocalEngine {
     guard epoch == startEpoch, loadedRef == ref else { return outcome.stats }
     snapshots = outcome.snapshot.map { [$0] } ?? []
     warmed.insert(ref)
-    if let base = outcome.snapshot, outcome.stats.stopReason == "complete", !outcome.reply.isEmpty,
+    // A reply at its token cap is followed by Continue, whose history starts with these same tokens.
+    if let base = outcome.snapshot, ["complete", "length"].contains(outcome.stats.stopReason), !outcome.reply.isEmpty,
       !Task.isCancelled, ProcessInfo.processInfo.environment["QUOCK_LLM_NO_PREFIX_REUSE"] == nil,
       // The extended copy of the cache is optional; it is not worth running a phone short of memory.
       AppMemory.available > AppMemory.generationFloorBytes + Self.followUpMemoryMargin

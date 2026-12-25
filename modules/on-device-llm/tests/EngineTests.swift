@@ -865,7 +865,7 @@ final class FlashEmbeddingTests: XCTestCase {
     }
   }
 
-  private static let gemmaConfig: [String: Any] = [
+  static let gemmaConfig: [String: Any] = [
     "model_type": "gemma4", "vocab_size": 64,
     "text_config": [
       "hidden_size": 128, "num_hidden_layers": 2, "intermediate_size": 128, "num_attention_heads": 2, "head_dim": 64,
@@ -2114,5 +2114,79 @@ final class BuildInspectorTests: XCTestCase {
     _ = try await inspect(try await publish("sampled:latest", quantType: "mxfp8"))
     XCTAssertGreaterThan(FakeRegistry.tensorsAsked, 0)
     XCTAssertLessThan(FakeRegistry.tensorsAsked, 20)
+  }
+}
+
+// The whole engine on a tiny Gemma with random weights and one token a letter: what it says is noise, how it stops is not.
+final class LocalEngineTests: XCTestCase {
+  private static let letters = Array("abcdefghijklmnopqrstuvwxyz").map(String.init)
+  private let engine = LocalEngine()
+
+  override func setUp() async throws {
+    setenv("QUOCK_LLM_MODELS_DIR", FileManager.default.temporaryDirectory.appending(path: "quock-engine-tests-store").path, 1)
+    await ForegroundGate.shared.start()
+  }
+
+  override func tearDown() async throws {
+    await engine.unload()
+  }
+
+  private func install(_ name: String) throws -> ModelReference {
+    let ref = try ModelReference("test/\(name):\(UUID().uuidString.prefix(8).lowercased())")
+    let dir = LocalModelStore.directory(for: ref)
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    try writeConfig(dir, FlashEmbeddingTests.gemmaConfig)
+    let model = Gemma4Model(
+      try JSONDecoder().decode(Gemma4Configuration.self, from: Data(contentsOf: dir.appending(path: "config.json"))))
+    MLXRandom.seed(7)
+    let weights = model.parameters().flattened().map { ($0, MLXRandom.normal($1.shape, scale: 0.05).asType(.bfloat16)) }
+    try save(arrays: Dictionary(uniqueKeysWithValues: weights), url: dir.appending(path: "model-00001.safetensors"))
+
+    let vocabulary = ["<unk>", "<eos>", "<|im_start|>", "\u{0120}"] + Self.letters + (30 ..< 64).map { "<x\($0)>" }
+    let special = vocabulary.enumerated().filter { $1.hasPrefix("<") && !$1.hasPrefix("<x") }.map { id, text in
+      ["id": id, "content": text, "special": true, "lstrip": false, "rstrip": false, "normalized": false,
+        "single_word": false] as [String: Any]
+    }
+    try JSONSerialization.data(withJSONObject: [
+      "version": "1.0", "added_tokens": special,
+      "pre_tokenizer": ["type": "ByteLevel", "add_prefix_space": false, "trim_offsets": true, "use_regex": true],
+      "decoder": ["type": "ByteLevel", "add_prefix_space": false, "trim_offsets": true, "use_regex": true],
+      "model": [
+        "type": "BPE", "unk_token": "<unk>", "merges": [String](),
+        "vocab": Dictionary(uniqueKeysWithValues: vocabulary.enumerated().map { ($1, $0) }),
+      ] as [String: Any],
+    ] as [String: Any]).write(to: dir.appending(path: "tokenizer.json"))
+    try JSONSerialization.data(withJSONObject: [
+      "tokenizer_class": "Qwen2Tokenizer", "eos_token": "<eos>", "unk_token": "<unk>",
+      "chat_template": "{% for m in messages %}<|im_start|>{{ m.role }} {{ m.content }} {% endfor %}<|im_start|>assistant ",
+    ]).write(to: dir.appending(path: "tokenizer_config.json"))
+    try LocalModelStore.recordFileHashes(in: dir)
+    let marker = InstalledModel(
+      reference: ref.display, bytes: 1 << 20, installedAt: Date(), capabilities: nil, manifestDigest: nil, format: nil,
+      residentBytes: nil)
+    try JSONEncoder().encode(marker).write(to: dir.appending(path: "quock-installed.json"))
+    return ref
+  }
+
+  private func reply(
+    _ ref: ModelReference, _ turns: [LocalTurn] = [LocalTurn(role: "user", content: "hello there")], maxTokens: Int = 40,
+    onEvent: @escaping @Sendable (LocalEvent) -> Void = { _ in }
+  ) async throws -> LocalStats {
+    try await engine.generate(ref, turns: turns, think: false, maxTokens: maxTokens, temperatureOverride: 0, onEvent: onEvent)
+  }
+
+  func testAReplyAtItsTokenCapSaysSo() async throws {
+    let stats = try await reply(try install("cap"))
+    XCTAssertEqual(stats.stopReason, "length")
+    XCTAssertEqual(stats.generatedTokens, 40)
+  }
+
+  func testACancelledReplyIsNotComplete() async throws {
+    let ref = try install("cancel")
+    let task = Task {
+      try await reply(ref, maxTokens: 4000) { _ in withUnsafeCurrentTask { $0?.cancel() } }
+    }
+    let stats = try await task.value
+    XCTAssertEqual(stats.stopReason, "cancelled")
   }
 }
