@@ -36,8 +36,8 @@ struct LocalStats: Sendable {
   let generateSeconds: Double
   let loadSeconds: Double
   let peakMemoryBytes: Int
-  // Why the reply ended: "complete"; "length" at the token cap; "cancelled"; "inactive" / "lowMemory" when it ended to
-  // keep the app alive.
+  // Why the reply ended: "complete"; "length" at the token cap; "cancelled"; "contextFull" when the context ran out
+  // (with no reply, the turns that must stay did not fit); "inactive" / "lowMemory" when it ended to keep the app alive.
   var stopReason = "complete"
   var events = 0
   // Prompt tokens actually run this turn, the ones restored from the previous turn's snapshot instead, and the time
@@ -45,6 +45,14 @@ struct LocalStats: Sendable {
   var prefilledTokens = 0
   var reusedTokens = 0
   var firstTokenSeconds = 0.0
+  // Oldest turns left out so the prompt fits the context.
+  var droppedTurns = 0
+
+  static func stopped(_ reason: String, promptTokens: Int = 0, loadSeconds: Double = 0) -> LocalStats {
+    LocalStats(
+      promptTokens: promptTokens, generatedTokens: 0, promptSeconds: 0, generateSeconds: 0, loadSeconds: loadSeconds,
+      peakMemoryBytes: Memory.peakMemory, stopReason: reason)
+  }
 
   var dictionary: [String: Any] {
     [
@@ -80,8 +88,9 @@ private final class PromptSnapshot: @unchecked Sendable {
 
 private struct TurnOutcome: @unchecked Sendable {
   let stats: LocalStats
-  let snapshot: PromptSnapshot?
-  let reply: String
+  let snapshots: [PromptSnapshot]
+  var turns: [LocalTurn] = []
+  var reply = ""
 }
 
 // One model resident at a time: an iPhone cannot hold two, and reloading costs seconds, so the last one stays warm.
@@ -89,7 +98,8 @@ actor LocalEngine {
   static let shared = LocalEngine()
   // MLX keeps freed buffers for reuse; on a phone that pool competes with the weights themselves.
   private static let bufferCacheLimit = 32 << 20
-  // Caps the KV cache: a long chat would otherwise grow it until iOS kills the app. Older turns rotate out first.
+  // Caps the KV cache: a long chat would otherwise grow it until iOS kills the app. The oldest turns are dropped to fit
+  // (ContextFit); left to rotate, the cache would lose the start of the prompt, memory notes included, without a word.
   private static let maxKVTokens = 8192
   // Free memory above the generation floor that the idle prefill (one more copy of the cache) needs to start.
   private static let followUpMemoryMargin: UInt64 = 256 << 20
@@ -105,6 +115,8 @@ actor LocalEngine {
   private var snapshots: [PromptSnapshot] = []
   // The idle-time prefill of that history (prefillFollowUp); the next call waits for it instead of racing it.
   private var followUp: Task<Void, Never>?
+  // Where the last chat too long for the context was cut.
+  private var historyCut: HistoryCut?
   // Replies in flight: preparing another model meanwhile would hold two in memory.
   private var activeGenerations = 0
   // Bumped whenever the loaded model changes or is released. A reply that finishes under a different epoch belongs to
@@ -124,6 +136,7 @@ actor LocalEngine {
     container = nil
     loadedRef = nil
     snapshots = []
+    historyCut = nil
     warmed = []
     Memory.clearCache()
     guard let installed = LocalModelStore.installed(ref) else { throw LocalEngineError.notInstalled(ref.display) }
@@ -186,8 +199,43 @@ actor LocalEngine {
     container = nil
     loadedRef = nil
     snapshots = []
+    historyCut = nil
     warmed = []
     Memory.clearCache()
+  }
+
+  // Why work on the GPU has to end here, if it does; while the app is only inactive it waits instead.
+  private static func reasonToStop() async -> String? {
+    await ForegroundGate.shared.waitWhileInactive()
+    if Task.isCancelled { return "cancelled" }
+    if ForegroundGate.shared.phase == .background { return "inactive" }
+    return AppMemory.available < AppMemory.generationFloorBytes ? "lowMemory" : nil
+  }
+
+  // Asked before every chunk and once after the last: a long prompt takes a phone many seconds, and Stop, a lock or
+  // memory running out must not wait for all of it. Returns why it stopped, if it did.
+  static func prefill(
+    _ tokens: [Int], from start: Int, to end: Int, into cache: [KVCache], model: any LanguageModel,
+    until reasonToStop: () async -> String?
+  ) async throws -> String? {
+    for position in stride(from: start, to: end, by: prefillChunk) {
+      if let reason = await reasonToStop() { return reason }
+      let chunk = tokens[position ..< min(end, position + prefillChunk)]
+      _ = model(MLXArray(Array(chunk))[.newAxis], cache: cache)
+      eval(cache.flatMap(\.state))
+      if let failure = MLXFailure.take() { throw LocalEngineError.gpuFailed(failure) }
+    }
+    return await reasonToStop()
+  }
+
+  private static func chat(_ turns: [LocalTurn]) -> [Chat.Message] {
+    turns.map { turn in
+      switch turn.role {
+      case "system": .system(turn.content)
+      case "assistant": .assistant(turn.content)
+      default: .user(turn.content)
+      }
+    }
   }
 
   func generate(
@@ -195,6 +243,8 @@ actor LocalEngine {
     turns: [LocalTurn],
     think: Bool?,
     maxTokens: Int,
+    // How many of the last turns are never dropped to fit the context.
+    keptTurns: Int = 1,
     // Benchmarks pin sampling (0 = greedy) so two variants of a model can be compared token for token.
     temperatureOverride: Float? = nil,
     onEvent: @escaping @Sendable (LocalEvent) -> Void
@@ -203,26 +253,15 @@ actor LocalEngine {
     followUp = nil
     activeGenerations += 1
     defer { activeGenerations -= 1 }
-    // Loading moves the weights to the GPU too, so it waits for the foreground like generation does.
-    await ForegroundGate.shared.waitWhileInactive()
-    guard ForegroundGate.shared.phase != .background else {
-      return LocalStats(
-        promptTokens: 0, generatedTokens: 0, promptSeconds: 0, generateSeconds: 0, loadSeconds: 0,
-        peakMemoryBytes: 0, stopReason: "inactive")
-    }
+    // Loading moves the weights to the GPU too, so it waits for the foreground like generation does. Memory is judged
+    // by the load itself, once the model before is gone.
+    if let reason = await Self.reasonToStop(), reason != "lowMemory" { return .stopped(reason) }
     _ = MLXFailure.take()
     let (container, loadSeconds) = try await load(ref)
     let startEpoch = epoch
     Memory.peakMemory = 0
-    let chat: [Chat.Message] = turns.map { turn in
-      switch turn.role {
-      case "system": .system(turn.content)
-      case "assistant": .assistant(turn.content)
-      default: .user(turn.content)
-      }
-    }
     // No preference leaves the model's own template default in charge, exactly as an omitted `think` does on the cloud.
-    let input = UserInput(chat: chat, additionalContext: think.map { ["enable_thinking": $0] })
+    let templateContext: [String: any Sendable]? = think.map { ["enable_thinking": $0] }
     // Qwen's published sampling defaults for each mode.
     let isThinking = think ?? true
     let parameters = GenerateParameters(
@@ -233,12 +272,32 @@ actor LocalEngine {
     // QUOCK_LLM_NO_PREFIX_REUSE lets the benchmark measure the cold path against the reusing one.
     let previous = ProcessInfo.processInfo.environment["QUOCK_LLM_NO_PREFIX_REUSE"] == nil ? snapshots : []
     snapshots = []
-    let outcome: TurnOutcome = try await container.perform { context in
+    let previousCut = historyCut
+    let (outcome, cut): (TurnOutcome, HistoryCut?) = try await container.perform { [parameters] context in
+      var parameters = parameters
       let start = Date()
-      let prepared = try await context.processor.prepare(input: input)
-      let promptTokens = prepared.text.tokens.flattened().asArray(Int.self)
+      let fit: ContextFit
+      do {
+        fit = try await ContextFit.fit(
+          turns, keeping: keptTurns, contextTokens: Self.maxKVTokens, maxTokens: maxTokens, previous: previousCut
+        ) { turns in
+          let input = UserInput(chat: Self.chat(turns), additionalContext: templateContext)
+          return try await context.processor.prepare(input: input).text.tokens.flattened().asArray(Int.self)
+        }
+      } catch is CancellationError {
+        return (TurnOutcome(stats: .stopped("cancelled", loadSeconds: loadSeconds), snapshots: previous), previousCut)
+      }
+      let promptTokens = fit.prompt
+      // Nothing was added to the cache of the turn before, so it still serves the next one, memory allowing.
+      func stopped(_ reason: String) -> (TurnOutcome, HistoryCut?) {
+        let stats = LocalStats.stopped(reason, promptTokens: promptTokens.count, loadSeconds: loadSeconds)
+        return (TurnOutcome(stats: stats, snapshots: reason == "lowMemory" ? [] : previous), fit.cut)
+      }
+      if fit.isTooLong { return stopped("contextFull") }
+      let replyTokens = min(maxTokens, Self.maxKVTokens - promptTokens.count)
+      parameters.maxTokens = replyTokens
       let boundary = Self.reuseBoundary(of: promptTokens, tokenizer: context.tokenizer)
-      var cache: [KVCache]
+      let cache: [KVCache]
       var position = 0
       if let restored = previous
         .filter({ $0.ref == ref && $0.tokens.count <= boundary && promptTokens.starts(with: $0.tokens) })
@@ -249,12 +308,10 @@ actor LocalEngine {
       } else {
         cache = try context.model.newCache(parameters: parameters)
       }
-      let reused = position
-      while position < boundary {
-        let end = min(boundary, position + Self.prefillChunk)
-        _ = context.model(MLXArray(Array(promptTokens[position ..< end]))[.newAxis], cache: cache)
-        eval(cache.flatMap(\.state))
-        position = end
+      if let reason = try await Self.prefill(
+        promptTokens, from: position, to: boundary, into: cache, model: context.model, until: Self.reasonToStop)
+      {
+        return stopped(reason)
       }
       // A cache that already dropped old tokens no longer describes the whole prefix, so it is not kept.
       let nextSnapshot =
@@ -320,7 +377,7 @@ actor LocalEngine {
       if stopReason == "complete" {
         switch info?.stopReason {
         case .stop: break
-        case .length: stopReason = "length"
+        case .length: stopReason = replyTokens < maxTokens ? "contextFull" : "length"
         // The loop ends early only for a cancel or, through its gate, for the background.
         default: stopReason = Task.isCancelled ? "cancelled" : "inactive"
         }
@@ -332,24 +389,28 @@ actor LocalEngine {
         generateSeconds: info?.generateTime ?? 0,
         loadSeconds: loadSeconds,
         peakMemoryBytes: Memory.peakMemory, stopReason: stopReason)
-      stats.prefilledTokens = promptTokens.count - reused
-      stats.reusedTokens = reused
+      stats.prefilledTokens = promptTokens.count - position
+      stats.reusedTokens = position
       stats.firstTokenSeconds = firstToken ?? 0
-      return TurnOutcome(stats: stats, snapshot: nextSnapshot, reply: reply)
+      stats.droppedTurns = turns.count - fit.turns.count
+      return (
+        TurnOutcome(stats: stats, snapshots: nextSnapshot.map { [$0] } ?? [], turns: fit.turns, reply: reply), fit.cut)
     }
     // The model may have been unloaded or replaced while this reply ran (the call holds the container, so the reply
     // itself finishes): its cache and warm-up state are then of no use to whatever is loaded now.
     guard epoch == startEpoch, loadedRef == ref else { return outcome.stats }
-    snapshots = outcome.snapshot.map { [$0] } ?? []
+    snapshots = outcome.snapshots
+    historyCut = cut
+    guard outcome.stats.generatedTokens > 0 else { return outcome.stats }
     warmed.insert(ref)
     // A reply at its token cap is followed by Continue, whose history starts with these same tokens.
-    if let base = outcome.snapshot, ["complete", "length"].contains(outcome.stats.stopReason), !outcome.reply.isEmpty,
+    if let base = outcome.snapshots.first, ["complete", "length"].contains(outcome.stats.stopReason),
+      !outcome.reply.isEmpty,
       !Task.isCancelled, ProcessInfo.processInfo.environment["QUOCK_LLM_NO_PREFIX_REUSE"] == nil,
       // The extended copy of the cache is optional; it is not worth running a phone short of memory.
       AppMemory.available > AppMemory.generationFloorBytes + Self.followUpMemoryMargin
     {
-      let history = chat + [.assistant(outcome.reply)]
-      let templateContext = input.additionalContext
+      let history = Self.chat(outcome.turns) + [.assistant(outcome.reply)]
       followUp = Task { await self.prefillFollowUp(ref, container, history, templateContext, base) }
     }
     return outcome.stats
@@ -372,16 +433,11 @@ actor LocalEngine {
       let tokens = Array(renderings[0][..<shared])
       guard tokens.count > base.tokens.count, tokens.starts(with: base.tokens) else { return nil }
       let cache = base.cache.map { $0.copy() }
-      var position = base.tokens.count
-      while position < tokens.count {
-        // Never on the GPU in the background, and never ahead of a turn the user is waiting for.
-        guard ForegroundGate.shared.isActive, !Task.isCancelled else { return nil }
-        let end = min(tokens.count, position + Self.prefillChunk)
-        _ = context.model(MLXArray(Array(tokens[position ..< end]))[.newAxis], cache: cache)
-        eval(cache.flatMap(\.state))
-        position = end
-      }
-      guard MLXFailure.take() == nil, !cache.contains(where: { $0.evictedTokenCount > 0 }) else { return nil }
+      // Never on the GPU in the background, and never ahead of a turn the user is waiting for.
+      let stopped = try await Self.prefill(
+        tokens, from: base.tokens.count, to: tokens.count, into: cache, model: context.model
+      ) { ForegroundGate.shared.isActive && !Task.isCancelled ? nil : "inactive" }
+      guard stopped == nil, !cache.contains(where: { $0.evictedTokenCount > 0 }) else { return nil }
       return PromptSnapshot(ref: ref, tokens: tokens, cache: cache)
     }
     // The extended state covers everything the base one does and more, so it replaces it: keeping both held two copies

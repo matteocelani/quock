@@ -2117,6 +2117,79 @@ final class BuildInspectorTests: XCTestCase {
   }
 }
 
+private func turns(_ count: Int, words: Int, system: String? = nil) -> [LocalTurn] {
+  (system.map { [LocalTurn(role: "system", content: $0)] } ?? [])
+    + (0 ..< count).map { index in
+      LocalTurn(
+        role: index % 2 == 0 ? "user" : "assistant",
+        content: "\(index) " + Array(repeating: "w", count: words - 1).joined(separator: " "))
+    }
+}
+
+final class ContextFitTests: XCTestCase {
+  // One token a word, numbered by the turn, so a prompt says which turns it holds.
+  private func fit(
+    _ turns: [LocalTurn], keeping kept: Int = 1, context: Int = 1000, maxTokens: Int = 2048, previous: HistoryCut? = nil
+  ) async throws -> ContextFit {
+    try await ContextFit.fit(turns, keeping: kept, contextTokens: context, maxTokens: maxTokens, previous: previous) {
+      $0.flatMap { turn in turn.content.split(separator: " ").map { Int($0) ?? -1 } }
+    }
+  }
+
+  func testAChatThatFitsIsLeftWhole() async throws {
+    let result = try await fit(turns(7, words: 100))
+    XCTAssertEqual(result.turns.count, 7)
+    XCTAssertNil(result.cut)
+    XCTAssertFalse(result.isTooLong)
+  }
+
+  func testTheOldestTurnsGoAndTheSystemTextStays() async throws {
+    let result = try await fit(turns(9, words: 100, system: "-2 memory"))
+    XCTAssertEqual(result.turns.first?.role, "system")
+    XCTAssertEqual(result.turns.dropFirst().first?.role, "user")
+    XCTAssertEqual(result.turns.last?.content.hasPrefix("8 "), true)
+    // Down to half the context, not just under the budget, or every later message would cut again.
+    XCTAssertEqual(result.prompt.count, 302)
+  }
+
+  func testTheNextTurnCutsInTheSamePlace() async throws {
+    let first = try await fit(turns(9, words: 100))
+    let next = try await fit(turns(11, words: 100), previous: first.cut)
+    XCTAssertTrue(next.prompt.starts(with: first.prompt))
+    XCTAssertEqual(next.cut?.droppedTurns, first.cut?.droppedTurns)
+    // Another chat, or this one shorter than when it was cut, is judged anew.
+    let other = turns(9, words: 100).map { LocalTurn(role: $0.role, content: $0.content + " x") }
+    let judged = try await fit(other, previous: first.cut)
+    XCTAssertNotEqual(judged.cut?.head, first.cut?.head)
+  }
+
+  func testAContinuationKeepsItsQuestion() async throws {
+    let chat = turns(5, words: 180)
+    let held = try await fit(chat, keeping: 3)
+    XCTAssertEqual(held.turns.map { $0.content.prefix(1) }, ["2", "3", "4"])
+  }
+
+  func testAMessageThatCannotFitIsTooLongAndKeepsTheCut() async throws {
+    let first = try await fit(turns(9, words: 100))
+    let book = turns(8, words: 100) + turns(1, words: 995)
+    let result = try await fit(book, previous: first.cut)
+    XCTAssertTrue(result.isTooLong)
+    XCTAssertEqual(result.turns.count, 1)
+    XCTAssertEqual(result.cut?.head, first.cut?.head)
+  }
+
+  func testStopEndsTheFitting() async throws {
+    let task = Task {
+      withUnsafeCurrentTask { $0?.cancel() }
+      _ = try await fit(turns(9, words: 100))
+    }
+    do {
+      try await task.value
+      XCTFail("went on")
+    } catch { XCTAssertTrue(error is CancellationError) }
+  }
+}
+
 final class IdleTimerHoldTests: XCTestCase {
   @MainActor
   func testTheScreenMayLockAgainOnlyAfterTheLastReply() {
@@ -2256,5 +2329,33 @@ final class LocalEngineTests: XCTestCase {
     }
     let stats = try await task.value
     XCTAssertEqual(stats.stopReason, "cancelled")
+  }
+
+  func testALongPromptStopsBetweenChunks() async throws {
+    let model = Gemma4Model(
+      try JSONDecoder().decode(
+        Gemma4Configuration.self, from: JSONSerialization.data(withJSONObject: FlashEmbeddingTests.gemmaConfig)))
+    let cache = try model.newCache(parameters: nil)
+    var asked = 0
+    let reason = try await LocalEngine.prefill(
+      Array(repeating: 5, count: 3000), from: 0, to: 3000, into: cache, model: model
+    ) {
+      asked += 1
+      return asked == 3 ? "cancelled" : nil
+    }
+    XCTAssertEqual(reason, "cancelled")
+    XCTAssertEqual(cache.map(\.offset).max(), 1024)
+  }
+
+  func testALongChatDropsItsOldestTurnsAndAMessageTooLongIsRefused() async throws {
+    let ref = try install("long")
+    let chat = turns(9, words: 600, system: "notes")
+    let stats = try await reply(ref, chat, maxTokens: 8)
+    XCTAssertGreaterThan(stats.droppedTurns, 0)
+    XCTAssertLessThanOrEqual(stats.promptTokens, 8192)
+    let events = Recorder()
+    let refused = try await reply(ref, turns(1, words: 5000)) { _ in events.add("") }
+    XCTAssertEqual(refused.stopReason, "contextFull")
+    XCTAssertTrue(events.values.isEmpty)
   }
 }
