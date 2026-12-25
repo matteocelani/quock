@@ -275,6 +275,20 @@ it("Android's live list keeps its families, with the curated sizes the phone can
   ]);
 });
 
+it("never says a size is hidden for being too big when Android could not check it", () => {
+  const live = liveLibrary(
+    [{ model: "qwen3.5:0.8b", bytes: GB, capabilities: [] }],
+    ["qwen3.5:0.8b", "qwen3.5:2b"],
+  );
+  expect(searchLibrary(live, "", true).cards).toMatchObject([
+    { sizes: [{ label: "0.8b" }], hidden: [] },
+  ]);
+  // With the filter off it is still listed, as a chip that cannot be tapped.
+  expect(searchLibrary(live, "", false).cards).toMatchObject([
+    { sizes: [{ label: "0.8b" }, { label: "2b", isFit: false }], hidden: [] },
+  ]);
+});
+
 describe("the bundled file", () => {
   const models = loadLocalCatalog();
 

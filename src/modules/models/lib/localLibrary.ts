@@ -241,7 +241,8 @@ export function liveLibrary(
 export interface LibraryCard {
   family: string;
   sizes: readonly LibrarySize[];
-  // The labels of the sizes "Fits this iPhone" leaves out.
+  // The labels of the sizes "Fits this iPhone" leaves out as too big. One with no bytes known is in neither list: on
+  // Android its check may only have failed, so no reason given for it could be trusted.
   hidden: readonly string[];
 }
 export interface UnavailableModel {
@@ -275,7 +276,9 @@ export function searchLibrary(
         sizes: isWhole ? found : found.filter((s) => s.isFit),
         hidden: isWhole
           ? []
-          : found.filter((s) => !s.isFit).map((s) => s.label),
+          : found
+              .filter((s) => !s.isFit && s.bytes !== null)
+              .map((s) => s.label),
       },
     ];
   });
