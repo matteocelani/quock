@@ -9,6 +9,7 @@ import { withContinueInstruction } from "@/modules/chat/lib/sendHelpers";
 
 type Listener = (event: GenerateEvent) => void;
 const listeners: Listener[] = [];
+const mockKeptTurns = jest.fn<void, [number]>();
 let mockGenerate: (requestId: string) => Promise<OnDeviceStats>;
 const mockAppleKeptTurns = jest.fn<void, [number]>();
 
@@ -27,8 +28,17 @@ jest.mock("@/lib/onDevice/onDeviceLLM", () => ({
       },
     };
   },
-  generateOnDevice: (requestId: string): Promise<OnDeviceStats> =>
-    mockGenerate(requestId),
+  generateOnDevice: (
+    requestId: string,
+    _model: string,
+    _messages: unknown,
+    _think: boolean,
+    _maxTokens: number,
+    keptTurns: number,
+  ): Promise<OnDeviceStats> => {
+    mockKeptTurns(keptTurns);
+    return mockGenerate(requestId);
+  },
   cancelOnDeviceGeneration: (): Promise<void> => Promise.resolve(),
 }));
 
@@ -81,6 +91,21 @@ async function collect(
 }
 
 describe("sendOnDeviceChatMessage", () => {
+  it("holds a continued question and its half answer on a local model", async () => {
+    mockGenerate = (): Promise<OnDeviceStats> =>
+      Promise.resolve(stats(0, "complete"));
+    const turn: WireChatMessage[] = [
+      { role: "user", content: "Translate this" },
+      { role: "assistant", content: "Half an" },
+    ];
+    for (const messages of [withContinueInstruction(turn), turn.slice(0, 1)]) {
+      await collect(
+        sendOnDeviceChatMessage({ messages, model: "qwen3.5:0.8b" }),
+      );
+    }
+    expect(mockKeptTurns.mock.calls).toEqual([[3], [1]]);
+  });
+
   it("waits for tokens that cross the bridge after the reply promise settles", async () => {
     mockGenerate = (requestId): Promise<OnDeviceStats> => {
       emit({ requestId, kind: "thinking", text: "hm" });

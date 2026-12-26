@@ -64,6 +64,7 @@ internal class LocalEngine(private val context: Context, private val store: Mode
     turns: List<LocalTurn>,
     think: Boolean?,
     maxTokens: Int,
+    keptTurns: Int = 1,
     onEvent: (LocalEvent) -> Unit,
   ): LocalStats = lock.withLock {
     withContext(Dispatchers.Default) {
@@ -72,7 +73,7 @@ internal class LocalEngine(private val context: Context, private val store: Mode
       try {
         var lowMemory = false
         val result = engine.generate(
-          turns.map { it.role to it.content }, if (think == null) -1 else if (think) 1 else 0, maxTokens,
+          turns.map { it.role to it.content }, if (think == null) -1 else if (think) 1 else 0, keptTurns, maxTokens,
         ) { thinking, bytes ->
           if (DeviceMemory.isLow(context)) {
             lowMemory = true
@@ -82,7 +83,14 @@ internal class LocalEngine(private val context: Context, private val store: Mode
           onEvent(if (thinking) LocalEvent.Thinking(text) else LocalEvent.Content(text))
           true
         }
-        LocalStats(result, if (lowMemory) "lowMemory" else "complete", engine.modelBytes + DeviceMemory.KV_ALLOWANCE_BYTES)
+        if (result.stopReason == "failed") throw IllegalStateException("The model could not read the prompt.")
+        // A cancelled reply and one at its token cap end as complete, as they do on iOS.
+        val stopReason = when {
+          lowMemory -> "lowMemory"
+          result.stopReason == "contextFull" -> "contextFull"
+          else -> "complete"
+        }
+        LocalStats(result, stopReason, engine.modelBytes + DeviceMemory.KV_ALLOWANCE_BYTES)
       } finally {
         running.remove(requestId)
       }
