@@ -29,11 +29,14 @@ internal class NativeEngine private constructor(private val handle: Long) {
 
   fun cancel() = nativeCancel(handle)
 
+  fun clearCancel() = nativeClearCancel(handle)
+
   fun close() = nativeFree(handle)
 
   fun generate(
     turns: List<Pair<String, String>>,
     think: Int,
+    keptTurns: Int,
     maxTokens: Int,
     sink: Sink,
   ): Result {
@@ -42,7 +45,7 @@ internal class NativeEngine private constructor(private val handle: Long) {
       handle,
       Array(turns.size) { turns[it].first.toByteArray() },
       Array(turns.size) { turns[it].second.toByteArray() },
-      think, maxTokens, sink, seconds,
+      think, keptTurns, maxTokens, sink, seconds,
     )
     return Result(
       out[0].toInt(), out[1].toInt(), out[2].toInt(), out[3].toInt(), out[4],
@@ -86,10 +89,11 @@ internal class NativeEngine private constructor(private val handle: Long) {
     @JvmStatic private external fun nativeLastError(): ByteArray
     @JvmStatic private external fun nativeFree(handle: Long)
     @JvmStatic private external fun nativeCancel(handle: Long)
+    @JvmStatic private external fun nativeClearCancel(handle: Long)
     @JvmStatic private external fun nativeModelBytes(handle: Long): Long
     @JvmStatic private external fun nativeSupportsThinking(handle: Long): Boolean
     @JvmStatic private external fun nativeGenerate(
-      handle: Long, roles: Array<ByteArray>, contents: Array<ByteArray>, think: Int, maxTokens: Int,
+      handle: Long, roles: Array<ByteArray>, contents: Array<ByteArray>, think: Int, keptTurns: Int, maxTokens: Int,
       sink: Sink, seconds: DoubleArray,
     ): Array<String>
   }

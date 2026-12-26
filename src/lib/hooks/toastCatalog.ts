@@ -159,15 +159,6 @@ export function chatDeletedToast(onUndo: () => void): ToastOptions {
   return { title: "Chat deleted", tone: "success", action: { label: "Undo", onPress: onUndo } };
 }
 
-export function continueFailedToast(onTryAgain: () => void): ToastOptions {
-  return {
-    title: "Couldn't continue this reply.",
-    description: "Check your connection, then try again.",
-    tone: "error",
-    action: tryAgainAction(onTryAgain),
-  };
-}
-
 export function copyFailedToast(onTryAgain: () => void): ToastOptions {
   return {
     title: "Couldn't copy the reply.",

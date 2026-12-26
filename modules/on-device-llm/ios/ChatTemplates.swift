@@ -24,12 +24,27 @@ enum ChatTemplates {
     }
   }
 
+  // Whether the tokenizer can lay out a chat with what this build ships or what `installIfMissing` adds: without a
+  // template the messages reach the model as plain text, and it rambles.
+  static func isCovered(tokenizerConfig: [String: Any], modelType: String?) -> Bool {
+    hasTemplate(tokenizerConfig) || template(forModelType: modelType) != nil
+  }
+
+  private static func hasTemplate(_ tokenizerConfig: [String: Any]) -> Bool {
+    switch tokenizerConfig["chat_template"] {
+    case let text as String: !text.isEmpty
+    // Several named templates, as Hugging Face allows.
+    case let named as [[String: Any]]: !named.isEmpty
+    default: false
+    }
+  }
+
   // Adds the family's template when the build has none; a template the build ships always wins.
   static func installIfMissing(in directory: URL) throws {
     let tokenizerConfigURL = directory.appending(path: "tokenizer_config.json")
     guard
       var tokenizerConfig = try JSONSerialization.jsonObject(with: Data(contentsOf: tokenizerConfigURL)) as? [String: Any],
-      tokenizerConfig["chat_template"] == nil,
+      !hasTemplate(tokenizerConfig),
       let config = try JSONSerialization.jsonObject(with: Data(contentsOf: directory.appending(path: "config.json")))
         as? [String: Any],
       let template = template(forModelType: config["model_type"] as? String)

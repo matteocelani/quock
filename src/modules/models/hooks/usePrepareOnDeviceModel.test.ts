@@ -1,17 +1,47 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { renderHook } from "@testing-library/react-native";
+import { act, renderHook } from "@testing-library/react-native";
+import { AppState, type AppStateStatus } from "react-native";
 import { usePrepareOnDeviceModel } from "@/modules/models/hooks/usePrepareOnDeviceModel";
 
 const mockPrepare = jest.fn<(model: string) => Promise<boolean>>();
 
+const mockPrewarm = jest.fn<() => Promise<boolean>>();
+const mockIdleListeners = new Set<() => void>();
+
 jest.mock("@/lib/onDevice/onDeviceLLM", () => ({
+  isOnDeviceModelName: (name: string): boolean =>
+    name.includes("-mlx") || name === "apple-intelligence",
   prepareOnDeviceModel: (model: string): Promise<boolean> => mockPrepare(model),
+  subscribeOnDeviceIdle: (listener: () => void): { remove: () => void } => {
+    mockIdleListeners.add(listener);
+    return { remove: (): void => void mockIdleListeners.delete(listener) };
+  },
 }));
+
+jest.mock("@/lib/onDevice/appleIntelligence", () => ({
+  isAppleIntelligenceModel: (name: string): boolean =>
+    name === "apple-intelligence",
+  prewarmAppleIntelligence: (): Promise<boolean> => mockPrewarm(),
+}));
+
+const stateListeners = new Set<(state: AppStateStatus) => void>();
+
+function becomeIdle(): Promise<void> {
+  return act(async () => mockIdleListeners.forEach((listener) => listener()));
+}
 
 describe("usePrepareOnDeviceModel", () => {
   beforeEach(() => {
     mockPrepare.mockReset();
     mockPrepare.mockResolvedValue(true);
+    mockPrewarm.mockReset();
+    jest
+      .spyOn(AppState, "addEventListener")
+      .mockImplementation((_type, listener) => {
+        stateListeners.add(listener);
+        return { remove: (): void => void stateListeners.delete(listener) };
+      });
+    mockPrewarm.mockResolvedValue(true);
   });
 
   it("prepares the chat's model once per model name", () => {
@@ -23,6 +53,51 @@ describe("usePrepareOnDeviceModel", () => {
     expect(mockPrepare).toHaveBeenCalledTimes(1);
     rerender({ name: "gemma4:e2b-mlx-bf16" });
     expect(mockPrepare).toHaveBeenLastCalledWith("gemma4:e2b-mlx-bf16");
+  });
+
+  it("asks again once the reply that kept the engine busy ends", async () => {
+    mockPrepare.mockResolvedValueOnce(false);
+    renderHook(() => usePrepareOnDeviceModel("qwen3.5:2b-mlx-bf16"));
+    await act(async () => undefined);
+    expect(mockPrepare).toHaveBeenCalledTimes(1);
+    await becomeIdle();
+    expect(mockPrepare).toHaveBeenCalledTimes(2);
+    await becomeIdle();
+    expect(mockPrepare).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not miss a reply that ends before its refusal arrives", async () => {
+    let refuse: (isReady: boolean) => void = () => undefined;
+    mockPrepare.mockImplementationOnce(
+      () => new Promise((resolve) => (refuse = resolve)),
+    );
+    renderHook(() => usePrepareOnDeviceModel("qwen3.5:2b-mlx-bf16"));
+    await becomeIdle();
+    expect(mockPrepare).toHaveBeenCalledTimes(1);
+    await act(async () => refuse(false));
+    expect(mockPrepare).toHaveBeenCalledTimes(2);
+  });
+
+  it("asks again when the app becomes active, for the model on screen only", async () => {
+    mockPrepare.mockResolvedValue(false);
+    const { unmount } = renderHook(() =>
+      usePrepareOnDeviceModel("qwen3.5:2b-mlx-bf16"),
+    );
+    await act(async () => undefined);
+    await act(async () => stateListeners.forEach((listener) => listener("inactive")));
+    expect(mockPrepare).toHaveBeenCalledTimes(1);
+    await act(async () => stateListeners.forEach((listener) => listener("active")));
+    expect(mockPrepare).toHaveBeenCalledTimes(2);
+    unmount();
+    expect(stateListeners.size).toBe(0);
+    expect(mockIdleListeners.size).toBe(0);
+  });
+
+  it("asks iOS to load its own model for Apple Intelligence", async () => {
+    renderHook(() => usePrepareOnDeviceModel("apple-intelligence"));
+    await act(async () => undefined);
+    expect(mockPrewarm).toHaveBeenCalledTimes(1);
+    expect(mockPrepare).not.toHaveBeenCalled();
   });
 
   it("does nothing without a model and swallows a failed prepare", async () => {

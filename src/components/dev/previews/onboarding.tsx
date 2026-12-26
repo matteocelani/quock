@@ -70,6 +70,8 @@ function FirstRunPicker(): React.ReactElement {
       libraryQuery=""
       onLibraryQueryChange={noop}
       isOnDeviceEnabled
+      isLibraryEnabled
+      canUseLocalModel
       activeName={undefined}
       confirmingName={null}
       cloud={{
@@ -102,12 +104,15 @@ function FirstRunPicker(): React.ReactElement {
         },
       }}
       library={{
-        catalog: [],
+        models: [],
         isLoading: false,
         error: null,
         onRetry: noop,
+        checkingModel: null,
         onRequestDownload: noop,
         onResume: noop,
+        isFitsOnly: true,
+        onToggleFits: noop,
       }}
       dialog={null}
       onDialogConfirm={noop}

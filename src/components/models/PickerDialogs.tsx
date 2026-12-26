@@ -9,7 +9,10 @@ import React, { useRef } from "react";
 import { ConfirmDialog } from "@/components/patterns/ConfirmDialog";
 import { deviceNoun } from "@/lib/device/idiom";
 import type { PickerDialog } from "@/modules/models/lib/modelPicker";
-import { formatModelBytes, installedSizeEstimate, splitModelName } from "@/modules/models/lib/localModels";
+import {
+  formatModelBytes,
+  splitModelName,
+} from "@/modules/models/lib/localModels";
 
 const CANCEL_TITLE_LINES = 3;
 
@@ -36,9 +39,11 @@ export function PickerDialogs({ dialog, onConfirm, onDismiss }: PickerDialogsPro
   const removeModels = removeRef.current?.models ?? [];
   const cancelling = cancelRef.current;
   const downloading = downloadRef.current;
-  const installed = downloading?.isCompacted
-    ? `, about ${formatModelBytes(installedSizeEstimate(downloading.entry.bytes, true))} once installed`
-    : "";
+  const installedBytes = downloading?.installedBytes ?? null;
+  const installed =
+    installedBytes === null
+      ? ""
+      : `, about ${formatModelBytes(installedBytes)} once installed`;
   return (
     <>
       <ConfirmDialog

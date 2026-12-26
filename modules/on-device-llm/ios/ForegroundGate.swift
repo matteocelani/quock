@@ -4,40 +4,66 @@ import MLX
   import UIKit
 #endif
 
-// iOS forbids GPU work from a backgrounded app (Metal fatals), so MLX runs only while active; resigning active
-// comes before backgrounding, which leaves time to stop between two tokens instead of inside one.
+// iOS forbids GPU work from a backgrounded app (Metal fatals) but not from one that is only inactive (Control Center,
+// a call banner). Inactive also comes before every backgrounding, so a reply holds there and ends in the background.
 final class ForegroundGate: @unchecked Sendable {
+  enum Phase { case active, inactive, background }
+
   static let shared = ForegroundGate()
+  // How often a held reply looks whether the app is active again: too short to notice, too long to cost anything.
+  private static let pollSeconds = 0.05
 
   private let lock = NSLock()
-  private var isActiveValue = false
+  private var phaseValue = Phase.background
   private var observers: [NSObjectProtocol] = []
 
-  var isActive: Bool { lock.withLock { isActiveValue } }
+  var phase: Phase { lock.withLock { phaseValue } }
+  var isActive: Bool { phase == .active }
 
   @MainActor
   func start() {
     #if !canImport(UIKit)
       // The macOS benchmark host has no app lifecycle to gate on.
-      set(true)
+      set(.active)
       return
     #else
     guard observers.isEmpty else { return }
-    set(UIApplication.shared.applicationState == .active)
-    let center = NotificationCenter.default
-    observers = [
-      center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) {
-        [weak self] _ in self?.set(true)
-      },
-      center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) {
-        [weak self] _ in self?.set(false)
-      },
+    switch UIApplication.shared.applicationState {
+    case .active: set(.active)
+    case .inactive: set(.inactive)
+    default: set(.background)
+    }
+    IdleTimerHold.shared.setActive(isActive)
+    let phases: [(Notification.Name, Phase)] = [
+      (UIApplication.didBecomeActiveNotification, .active),
+      (UIApplication.willResignActiveNotification, .inactive),
+      (UIApplication.didEnterBackgroundNotification, .background),
+      (UIApplication.willEnterForegroundNotification, .inactive),
     ]
+    observers = phases.map { name, phase in
+      NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+        self?.set(phase)
+        MainActor.assumeIsolated { IdleTimerHold.shared.setActive(phase == .active) }
+      }
+    }
     #endif
   }
 
-  private func set(_ value: Bool) {
-    lock.withLock { isActiveValue = value }
+  func set(_ value: Phase) {
+    lock.withLock { phaseValue = value }
+  }
+
+  // Returns once the app is active, in the background, or the task is cancelled; the caller finds out which.
+  func waitWhileInactive() async {
+    while phase == .inactive, !Task.isCancelled {
+      try? await Task.sleep(nanoseconds: UInt64(Self.pollSeconds * 1e9))
+    }
+  }
+
+  // The same for the token loop, which is synchronous and has a thread of its own. False means no more GPU work.
+  func holdWhileInactive() -> Bool {
+    while phase == .inactive, !Task.isCancelled { Thread.sleep(forTimeInterval: Self.pollSeconds) }
+    return phase == .active && !Task.isCancelled
   }
 }
 

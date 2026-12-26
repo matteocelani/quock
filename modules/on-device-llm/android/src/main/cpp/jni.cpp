@@ -96,6 +96,10 @@ JNIEXPORT void JNICALL Java_expo_modules_ondevicellm_NativeEngine_nativeCancel(J
   reinterpret_cast<quock::Engine *>(handle)->cancel();
 }
 
+JNIEXPORT void JNICALL Java_expo_modules_ondevicellm_NativeEngine_nativeClearCancel(JNIEnv *, jclass, jlong handle) {
+  reinterpret_cast<quock::Engine *>(handle)->clearCancel();
+}
+
 JNIEXPORT jlong JNICALL Java_expo_modules_ondevicellm_NativeEngine_nativeModelBytes(JNIEnv *, jclass, jlong handle) {
   return (jlong)reinterpret_cast<quock::Engine *>(handle)->modelBytes();
 }
@@ -108,8 +112,8 @@ JNIEXPORT jboolean JNICALL Java_expo_modules_ondevicellm_NativeEngine_nativeSupp
 // Returns {promptTokens, generatedTokens, prefilledTokens, reusedTokens} and fills `seconds` with
 // {load, prompt, generate, firstToken}. `sink` receives (kind, utf8 bytes) and returns false to stop the reply.
 JNIEXPORT jobjectArray JNICALL Java_expo_modules_ondevicellm_NativeEngine_nativeGenerate(
-    JNIEnv *env, jclass, jlong handle, jobjectArray roles, jobjectArray contents, jint think, jint maxTokens,
-    jobject sink, jdoubleArray seconds) {
+    JNIEnv *env, jclass, jlong handle, jobjectArray roles, jobjectArray contents, jint think, jint keptTurns,
+    jint maxTokens, jobject sink, jdoubleArray seconds) {
   auto *engine = reinterpret_cast<quock::Engine *>(handle);
   std::vector<quock::Turn> turns;
   jsize count = env->GetArrayLength(roles);
@@ -123,7 +127,8 @@ JNIEXPORT jobjectArray JNICALL Java_expo_modules_ondevicellm_NativeEngine_native
   jclass sinkClass = env->GetObjectClass(sink);
   jmethodID onEvent = env->GetMethodID(sinkClass, "onEvent", "(Z[B)Z");
 
-  quock::Stats stats = engine->generate(turns, think, maxTokens, [&](quock::EventKind kind, const std::string &text) {
+  quock::Stats stats = engine->generate(turns, think, keptTurns, maxTokens,
+                                        [&](quock::EventKind kind, const std::string &text) {
     jbyteArray bytes = toBytes(env, text);
     jboolean keepGoing = env->CallBooleanMethod(sink, onEvent, (jboolean)(kind == quock::EventKind::Thinking), bytes);
     env->DeleteLocalRef(bytes);

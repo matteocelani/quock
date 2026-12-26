@@ -7,6 +7,7 @@ import {
   ON_DEVICE_CATALOG,
   ON_DEVICE_CATALOG_ANDROID,
 } from "@/lib/onDevice/catalog";
+import { useLocalModelNamesStore } from "@/lib/stores/localModelNames.store";
 
 export interface OnDeviceModelInfo {
   model: string;
@@ -21,9 +22,9 @@ export interface OnDeviceStats {
   loadSeconds: number;
   peakMemoryBytes: number;
   events: number;
-  // "complete", or why the reply was cut short to keep the app alive: it left the foreground (iOS forbids GPU work in
-  // the background) or free memory ran low.
-  stopReason: "complete" | "inactive" | "lowMemory";
+  // "complete", or why the reply was cut short: it reached its token cap, was cancelled (by Stop, or its model was
+  // removed), went to the background (iOS forbids GPU work there), ran low on memory, or filled the context window.
+  stopReason: "complete" | "length" | "cancelled" | "inactive" | "lowMemory" | "contextFull";
 }
 
 export interface OnDeviceTurn {
@@ -47,10 +48,18 @@ interface Subscription {
   remove: () => void;
 }
 
+// The mark travels inside the message, as a string: a sixth argument or another type would make older builds refuse
+// the call, while a key they do not know is ignored.
+interface NativeTurn extends OnDeviceTurn {
+  kept?: "true";
+}
+
 interface OnDeviceLLMModule {
   isSupported: () => boolean;
   listInstalled: () => OnDeviceModelInfo[];
   catalog: (models: readonly string[]) => Promise<OnDeviceModelInfo[]>;
+  // The most bytes a loaded model may hold here; a native build without it does not say.
+  memoryBudget?: () => number;
   pull: (model: string) => Promise<{ model: string; bytes: number }>;
   remove: (model: string) => Promise<void>;
   // Added after the first builds: an older native build has neither, and the calls below say so rather than throw.
@@ -61,7 +70,7 @@ interface OnDeviceLLMModule {
   generate: (
     requestId: string,
     model: string,
-    messages: OnDeviceTurn[],
+    messages: NativeTurn[],
     think: boolean | null,
     maxTokens: number,
   ) => Promise<OnDeviceStats>;
@@ -78,25 +87,51 @@ interface OnDeviceLLMModule {
 
 const native = requireOptionalNativeModule<OnDeviceLLMModule>("OnDeviceLLM");
 
-// The cloud never serves a `-mlx` tag, so it alone marks a stored name as on-device before the installed list loads.
+// The cloud never serves a `-mlx` tag, so it marks a name as on-device even on a phone that never held that model.
 // GGUF builds carry no such tag, so on Android the curated list names them.
 const ON_DEVICE_TAG = /:[^:]*-mlx(-bf16)?$/;
 const ANDROID_BUILDS: ReadonlySet<string> = new Set(ON_DEVICE_CATALOG_ANDROID);
 
+let hasReadInstalled = false;
+
+// Any other tag is local once this phone has held it. The disk is read once per launch, for models downloaded before
+// names were kept; every later download is remembered as it lands, so a render costs no native call.
+function hasBeenInstalled(name: string): boolean {
+  if (!hasReadInstalled) {
+    try {
+      listInstalledOnDeviceModels();
+      hasReadInstalled = true;
+    } catch (err) {
+      console.warn("[on-device] could not list the installed models:", err);
+    }
+  }
+  return useLocalModelNamesStore.getState().names.includes(name);
+}
+
+// Decides phone or cloud from a name alone. A bare name on both sides is local, even in a chat that picked the cloud
+// one before the download: only picks made since then store the twin's `-cloud` spelling (`mergeAvailableModels`).
 export function isOnDeviceModelName(name: string): boolean {
   return (
     isAppleIntelligenceModel(name) ||
     ON_DEVICE_TAG.test(name) ||
-    (ON_DEVICE_CATALOG === ON_DEVICE_CATALOG_ANDROID && ANDROID_BUILDS.has(name))
+    (ON_DEVICE_CATALOG === ON_DEVICE_CATALOG_ANDROID && ANDROID_BUILDS.has(name)) ||
+    hasBeenInstalled(name)
   );
 }
 
+// Asked once: the answer never changes, each ask creates a Metal device, and the composer's hooks read it per keystroke.
+let isSupported: boolean | undefined;
+
+// This engine alone, for what is downloaded; whether any local model can run here is `useOnDeviceSupport`'s answer.
 export function isOnDeviceSupported(): boolean {
-  return native?.isSupported() ?? false;
+  isSupported ??= native?.isSupported() ?? false;
+  return isSupported;
 }
 
 export function listInstalledOnDeviceModels(): OnDeviceModelInfo[] {
-  return native?.listInstalled() ?? [];
+  const installed = native?.listInstalled() ?? [];
+  useLocalModelNamesStore.getState().remember(installed.map((m) => m.model));
+  return installed;
 }
 
 // Checks a curated list of Ollama tags against the registry and keeps the ones this phone can hold and run.
@@ -104,6 +139,11 @@ export async function fetchOnDeviceCatalog(
   models: readonly string[],
 ): Promise<OnDeviceModelInfo[]> {
   return native ? native.catalog(models) : [];
+}
+
+// Null when the native build cannot say: nothing is called too big on a guess.
+export function onDeviceMemoryBudget(): number | null {
+  return native?.memoryBudget?.() ?? null;
 }
 
 export async function pullOnDeviceModel(
@@ -116,6 +156,7 @@ export async function pullOnDeviceModel(
   });
   try {
     await native.pull(model);
+    useLocalModelNamesStore.getState().remember([model]);
   } finally {
     subscription.remove();
   }
@@ -138,13 +179,35 @@ export async function cancelOnDevicePull(model: string): Promise<void> {
   else await native?.remove(model);
 }
 
+let runningReplies = 0;
+const idleListeners = new Set<() => void>();
+
+// Called each time the last local reply (or chat title) ends: a model that could not be prepared meanwhile can be now.
+export function subscribeOnDeviceIdle(listener: () => void): Subscription {
+  idleListeners.add(listener);
+  return { remove: (): void => void idleListeners.delete(listener) };
+}
+
+// One at a time, and only the last one asked for: flipping through models must not load each of them in turn.
+let prepareQueue: Promise<unknown> = Promise.resolve();
+let lastPrepare = 0;
+
 // Loads an installed model and runs it once, so the next message skips the load and GPU kernel setup.
-// Resolves false when nothing was done (unsupported, not installed, app in background, or a reply running).
+// Resolves false when nothing was done (unsupported, not installed, app not active, a reply running, or another model
+// asked for since); asking again once the app is active and idle is up to the caller.
 export async function prepareOnDeviceModel(model: string): Promise<boolean> {
-  if (!native || !isOnDeviceModelName(model)) return false;
-  const isInstalled = native.listInstalled().some((m) => m.model === model);
-  if (!isInstalled) return false;
-  return native.prepare(model);
+  const engine = native;
+  if (!engine || !isOnDeviceModelName(model)) return false;
+  lastPrepare += 1;
+  const turn = lastPrepare;
+  const run = prepareQueue.then(async (): Promise<boolean> => {
+    if (turn !== lastPrepare) return false;
+    const isInstalled = engine.listInstalled().some((m) => m.model === model);
+    return isInstalled ? engine.prepare(model) : false;
+  });
+  // The caller gets the failure; the queue only needs to know the turn is over.
+  prepareQueue = run.catch(() => undefined);
+  return run;
 }
 
 export async function removeOnDeviceModel(model: string): Promise<void> {
@@ -167,9 +230,22 @@ export async function generateOnDevice(
   messages: OnDeviceTurn[],
   think: boolean | undefined,
   maxTokens: number,
+  // How many of the last turns are never dropped to fit the model's window.
+  keptTurns: number,
 ): Promise<OnDeviceStats> {
   if (!native) throw new Error("On-device models are not available here");
-  return native.generate(requestId, model, messages, think ?? null, maxTokens);
+  const firstKept = messages.length - keptTurns;
+  const turns = messages.map(
+    (turn, index): NativeTurn =>
+      index >= firstKept ? { ...turn, kept: "true" } : turn,
+  );
+  runningReplies += 1;
+  try {
+    return await native.generate(requestId, model, turns, think ?? null, maxTokens);
+  } finally {
+    runningReplies -= 1;
+    if (runningReplies === 0) idleListeners.forEach((listener) => listener());
+  }
 }
 
 export async function cancelOnDeviceGeneration(

@@ -31,10 +31,35 @@ describe("getReplyNotice", () => {
       getReplyNotice("subscription", { canUseOnDevice: false }).actions,
     ).toEqual(["tryAgain"]);
   });
-  it("shows the unexpected card for every on-device failure", () => {
-    expect(getReplyNotice("network", { isOnDevice: true })).toEqual(
-      getReplyNotice("unknown"),
+  it("shows the unexpected card for an on-device failure a retry can fix", () => {
+    for (const code of ["network", "unknown", "cloud", null] as const) {
+      expect(getReplyNotice(code, { isOnDevice: true })).toEqual(
+        getReplyNotice("unknown"),
+      );
+    }
+  });
+  it("gives each on-device failure a way out that can work", () => {
+    const of = (
+      code: "modelDamaged" | "lowMemory" | "declined",
+    ): ReturnType<typeof getReplyNotice> =>
+      getReplyNotice(code, { model: "qwen3.5:2b-mlx", isOnDevice: true });
+    expect(of("modelDamaged").title).toBe(
+      "The files of qwen3.5:2b-mlx are damaged.",
     );
+    expect(of("modelDamaged").actions).toEqual(["manageModels", "tryAgain"]);
+    expect(of("lowMemory").title).toBe(
+      "Not enough free memory for qwen3.5:2b-mlx.",
+    );
+    expect(of("lowMemory").actions).toEqual(["tryAgain"]);
+    expect(of("declined").actions).toEqual(["editMessage"]);
+  });
+  it("offers no new chat for a message too long for the device", () => {
+    const copy = getReplyNotice("tooLong", {
+      model: "apple-intelligence",
+      isOnDevice: true,
+    });
+    expect(copy.title).toContain("message is too long for Apple Intelligence");
+    expect(copy.actions).toEqual(["editMessage", "tryAgain"]);
   });
 });
 
