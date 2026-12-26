@@ -86,21 +86,26 @@ export function isCloudChoiceUnavailable(
 }
 
 // What the cloud offers with no account.
-const NO_CLOUD = { data: undefined, isLoading: false, isError: false };
+const NO_CLOUD = {
+  data: undefined,
+  isLoading: false,
+  isError: false,
+} as const;
 
 export function useAvailableModels(): UseAvailableModelsResult {
   const { isAuthenticated } = useAuth();
-  const cloud = useCloudModels();
+  // Its fields, never the result itself: that is a new object on every render, which would undo the memo below.
+  const { data, isLoading, isError } = useCloudModels();
   const installed = useListInstalledOnDeviceModels();
   const apple = useAppleIntelligence();
   return React.useMemo<UseAvailableModelsResult>(
     // Turning a query off keeps its cached list, which after a sign-out would still hand a chat a cloud model.
     () =>
       mergeAvailableModels(
-        isAuthenticated ? cloud : NO_CLOUD,
+        isAuthenticated ? { data, isLoading, isError } : NO_CLOUD,
         installed.data,
         apple,
       ),
-    [cloud, installed.data, apple, isAuthenticated],
+    [data, isLoading, isError, installed.data, apple, isAuthenticated],
   );
 }

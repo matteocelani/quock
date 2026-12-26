@@ -69,8 +69,8 @@ jest.mock("@/modules/models/hooks/useOnDeviceModels", () => ({
   },
 }));
 jest.mock("@/modules/models/hooks/useRetryWhenSpaceFrees", () => ({ useRetryWhenSpaceFrees: (): Set<string> => new Set() }));
-jest.mock("@/modules/models/hooks/useStartOnDeviceDownload", () => ({
-  useStartOnDeviceDownload: (): object => ({
+jest.mock("@/modules/models/hooks/useGetOnDeviceBuild", () => ({
+  useGetOnDeviceBuild: (): object => ({
     start: jest.fn(),
     checkingModel: null,
   }),
@@ -144,6 +144,17 @@ describe("useModelPicker", () => {
     expect(result.current).toMatchObject({ query: "", libraryQuery: "", page: "list", dialog: null, confirmingName: null });
     expect(result.current.cloud.filters).toEqual([]);
     expect(result.current.library.isFitsOnly).toBe(true);
+  });
+
+  it("keeps the library listed while the sheet closes, and lets it go on the next open", () => {
+    const env = setup();
+    open(env, "current", "local");
+    act(() => env.result.current.onPageChange("library"));
+    close(env);
+    expect(env.result.current.page).toBe("library");
+    expect(mockCatalogEnabled).toHaveBeenLastCalledWith(true);
+    open(env, "current", "local");
+    expect(mockCatalogEnabled).toHaveBeenLastCalledWith(false);
   });
 
   describe("opening tab", () => {
