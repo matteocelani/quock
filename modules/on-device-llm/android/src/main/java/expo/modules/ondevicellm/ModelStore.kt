@@ -50,11 +50,12 @@ internal class ModelStore(private val context: Context) {
   suspend fun unfinished(): List<UnfinishedPull> = withContext(Dispatchers.IO) {
     root.walkTopDown().filter { it.name == PULL_NAME }.mapNotNull { record ->
       val directory = record.parentFile ?: return@mapNotNull null
-      if (File(directory, MARKER_NAME).exists()) return@mapNotNull null
+      if (readMarker(File(directory, MARKER_NAME)) != null) return@mapNotNull null
       val (namespace, name, tag) = directory.relativeTo(root).path.split(File.separator).takeIf { it.size == 3 }
         ?: return@mapNotNull null
       val state = readPullRecord(directory)?.let { query(it) } ?: return@mapNotNull null
-      val held = File(directory, "$WEIGHTS_NAME.part").length()
+      // Under its final name already, if the app closed just before the marker was written.
+      val held = listOf("$WEIGHTS_NAME.part", WEIGHTS_NAME).sumOf { File(directory, it).length() }
       val (completed, total) = when (state) {
         is Download.Running -> state.written to state.total
         is Download.Done -> held to held
@@ -111,36 +112,42 @@ internal class ModelStore(private val context: Context) {
       delay(PROGRESS_POLL_MS)
     }
 
+    // Asked before the file is put in place: nothing slow may stand between that and the marker.
+    val capabilities = capabilities(ref, manifest)
+    val model = InstalledModel(ref.display, layer.size, System.currentTimeMillis(), capabilities, manifest.digest)
     withContext(Dispatchers.IO) {
-      val actual = sha256(partial)
+      val weights = File(directory, WEIGHTS_NAME)
+      // An app closed between the rename and the marker left the file under its final name.
+      val file = if (partial.exists()) partial else weights
+      val actual = sha256(file)
       // Cancelled meanwhile: what lies there now can be a new pull's.
       ensureActive()
       if ("sha256:$actual" != layer.digest) {
         downloads.remove(id)
-        partial.delete()
+        file.delete()
         File(directory, PULL_NAME).delete()
         throw RegistryException("A downloaded file did not match its checksum.")
       }
-      val weights = File(directory, WEIGHTS_NAME)
-      weights.delete()
-      if (!partial.renameTo(weights)) throw RegistryException("The model file could not be put in place.")
+      if (file == partial && !partial.renameTo(weights)) {
+        throw RegistryException("The model file could not be put in place.")
+      }
+      File(directory, MARKER_NAME).writeText(
+        JSONObject()
+          .put("reference", model.reference).put("bytes", model.bytes).put("installedAt", model.installedAt)
+          .put("capabilities", JSONArray(model.capabilities)).put("manifestDigest", model.manifestDigest)
+          .put("format", FORMAT).toString(),
+      )
+      // Last: until the marker is written, this record is all that lets the next launch find the pull.
       downloads.remove(id)
       File(directory, PULL_NAME).delete()
     }
     onProgress(layer.size, layer.size)
-
-    val capabilities = capabilities(ref, manifest)
-    val model = InstalledModel(ref.display, layer.size, System.currentTimeMillis(), capabilities, manifest.digest)
-    File(directory, MARKER_NAME).writeText(
-      JSONObject()
-        .put("reference", model.reference).put("bytes", model.bytes).put("installedAt", model.installedAt)
-        .put("capabilities", JSONArray(model.capabilities)).put("manifestDigest", model.manifestDigest)
-        .put("format", FORMAT).toString(),
-    )
     return model
   }
 
   private fun startDownload(ref: ModelRef, layer: Layer, directory: File, partial: File): Long {
+    // Left by a pull whose download the system has forgotten; it would take the room this one needs.
+    File(directory, WEIGHTS_NAME).delete()
     val free = freeBytes()
     // The file is verified in place, so only the download itself has to fit; a margin covers the filesystem.
     if (free < layer.size + SPACE_MARGIN) throw InsufficientSpaceException(layer.size + SPACE_MARGIN, free)
