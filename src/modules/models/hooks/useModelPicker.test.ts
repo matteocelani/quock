@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react-native";
 import React from "react";
 import { WindowStoresContext, type WindowStores } from "@/lib/contexts/WindowStoresContext";
+import type { AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
 import type { ToastOptions } from "@/lib/stores/toast.store";
 import { createWindowStores } from "@/lib/stores/windowStores";
 import { asChatId } from "@/lib/types/ids";
@@ -8,6 +9,7 @@ import type { CloudModel } from "@/modules/models/api/models";
 import { SHEET_CLOSE_DELAY_MS } from "@/modules/models/constants";
 import type { OnDeviceModelReady } from "@/modules/models/hooks/useCreateOnDeviceModel";
 import { useModelPicker } from "@/modules/models/hooks/useModelPicker";
+import { useOnDeviceDownloadsStore } from "@/modules/models/stores/onDeviceDownloads.store";
 import type { UseModelPickerOptions } from "@/modules/models/types";
 
 const CLOUD: CloudModel = { name: "glm-5.3" };
@@ -18,12 +20,18 @@ const mockSetDefault = jest.fn<void, [CloudModel]>();
 const mockSetForChat = jest.fn<void, [CloudModel]>();
 const mockSelection = jest.fn<void, []>();
 let mockChatModel: CloudModel | null = CLOUD;
+let mockIsEngineSupported = true;
+let mockAppleState: AppleIntelligenceState = "notEligible";
+// What each download-engine read was last told: whether to run at all.
+const mockCatalogEnabled = jest.fn<void, [boolean]>();
+const mockFreeDiskEnabled = jest.fn<void, [boolean]>();
 // The latest callback the picker handed the download hook, as a finished download would call it.
 let mockOnReady: ((ready: OnDeviceModelReady) => void) | undefined;
 
 jest.mock("@/lib/onDevice/onDeviceLLM", () => ({
-  isOnDeviceSupported: (): boolean => true,
+  isOnDeviceSupported: (): boolean => mockIsEngineSupported,
   canPauseOnDevicePull: (): boolean => true,
+  isOnDeviceModelName: (): boolean => false,
 }));
 jest.mock("@/lib/hooks/useToast", () => ({
   useToast: (): ((options: ToastOptions) => void) => mockToast,
@@ -33,7 +41,7 @@ jest.mock("@/lib/hooks/useHaptics", () => ({
 }));
 jest.mock("@/modules/auth/hooks/useAuth", () => ({ useAuth: (): object => ({ isAuthenticated: true }) }));
 jest.mock("@/modules/auth/hooks/useStartSignIn", () => ({ useStartSignIn: (): (() => void) => () => undefined }));
-jest.mock("@/modules/models/hooks/useAppleIntelligence", () => ({ useAppleIntelligence: (): string => "unavailable" }));
+jest.mock("@/modules/models/hooks/useAppleIntelligence", () => ({ useAppleIntelligence: (): AppleIntelligenceState => mockAppleState }));
 jest.mock("@/modules/models/hooks/useAvailableModels", () => ({
   useAvailableModels: (): object => ({ data: [CLOUD, LOCAL] }),
 }));
@@ -47,10 +55,18 @@ jest.mock("@/modules/models/hooks/useCreateOnDeviceModel", () => ({
   },
 }));
 jest.mock("@/modules/models/hooks/useDeleteOnDeviceModel", () => ({ useDeleteOnDeviceModel: (): object => ({ remove: jest.fn() }) }));
-jest.mock("@/modules/models/hooks/useFreeDiskSpace", () => ({ useFreeDiskSpace: (): null => null }));
+jest.mock("@/modules/models/hooks/useFreeDiskSpace", () => ({
+  useFreeDiskSpace: (isEnabled: boolean): null => {
+    mockFreeDiskEnabled(isEnabled);
+    return null;
+  },
+}));
 jest.mock("@/modules/models/hooks/useListPickerModelDetails", () => ({ useListPickerModelDetails: (): Map<string, never> => new Map<string, never>() }));
 jest.mock("@/modules/models/hooks/useOnDeviceModels", () => ({
-  useListOnDeviceCatalog: (): object => ({ data: [], isLoading: false }),
+  useListOnDeviceCatalog: (isEnabled: boolean): object => {
+    mockCatalogEnabled(isEnabled);
+    return { data: [], isLoading: false };
+  },
 }));
 jest.mock("@/modules/models/hooks/useRetryWhenSpaceFrees", () => ({ useRetryWhenSpaceFrees: (): Set<string> => new Set() }));
 jest.mock("@/modules/models/hooks/useStartOnDeviceDownload", () => ({
@@ -73,13 +89,18 @@ function setup(): {
   result: { current: ReturnType<typeof useModelPicker> };
   setOpen: (isOpen: boolean) => void;
   stores: WindowStores;
+  countRenders: () => number;
 } {
+  let renders = 0;
   const stores = createWindowStores();
   const wrapper = ({ children }: { children: React.ReactNode }): React.ReactElement =>
     React.createElement(WindowStoresContext.Provider, { value: stores }, children);
   const props = (isOpen: boolean): UseModelPickerOptions => ({ chatId: asChatId("chat-1"), isOpen, onClose, onUseReadyModel });
-  const { result, rerender } = renderHook((p: UseModelPickerOptions) => useModelPicker(p), { wrapper, initialProps: props(false) });
-  return { result, setOpen: (isOpen): void => rerender(props(isOpen)), stores };
+  const { result, rerender } = renderHook((p: UseModelPickerOptions) => {
+    renders += 1;
+    return useModelPicker(p);
+  }, { wrapper, initialProps: props(false) });
+  return { result, setOpen: (isOpen): void => rerender(props(isOpen)), stores, countRenders: () => renders };
 }
 
 // Opens the picker the way the header does: the request lands in the overlay store, then the sheet's isOpen flips.
@@ -98,6 +119,8 @@ describe("useModelPicker", () => {
     jest.clearAllMocks();
     jest.useFakeTimers();
     mockChatModel = CLOUD;
+    mockIsEngineSupported = true;
+    mockAppleState = "notEligible";
   });
   afterEach(() => {
     jest.useRealTimers();
@@ -150,6 +173,28 @@ describe("useModelPicker", () => {
     });
   });
 
+  describe("what this device can run", () => {
+    it.each([
+      // The download engine alone keeps everything on, whatever Apple Intelligence says.
+      [true, "notEligible", { isOnDeviceEnabled: true, isLibraryEnabled: true, canUseLocalModel: true, tab: "local" }],
+      [true, "available", { isOnDeviceEnabled: true, isLibraryEnabled: true, canUseLocalModel: true, tab: "local" }],
+      [false, "available", { isOnDeviceEnabled: true, isLibraryEnabled: false, canUseLocalModel: true, tab: "local" }],
+      [false, "off", { isOnDeviceEnabled: true, isLibraryEnabled: false, canUseLocalModel: false, tab: "local" }],
+      [false, "preparing", { isOnDeviceEnabled: true, isLibraryEnabled: false, canUseLocalModel: false, tab: "local" }],
+      [false, "notEligible", { isOnDeviceEnabled: false, isLibraryEnabled: false, canUseLocalModel: false, tab: "cloud" }],
+    ] as const)("engine %s, Apple Intelligence %s", (isEngineSupported, appleState, expected) => {
+      mockIsEngineSupported = isEngineSupported;
+      mockAppleState = appleState;
+      const env = setup();
+      open(env, "current", "local");
+      expect(env.result.current).toMatchObject(expected);
+      expect(env.result.current.local.appleState).toBe(appleState);
+      act(() => env.result.current.onPageChange("library"));
+      expect(mockCatalogEnabled).toHaveBeenLastCalledWith(isEngineSupported);
+      expect(mockFreeDiskEnabled).toHaveBeenLastCalledWith(isEngineSupported);
+    });
+  });
+
   describe("a pick", () => {
     it("pins the model to the chat, shows the check, and closes the sheet a moment later", () => {
       const env = setup();
@@ -180,6 +225,81 @@ describe("useModelPicker", () => {
       act(() => env.result.current.local.actions.onSetDefault(LOCAL));
       expect(mockSetDefault).toHaveBeenCalledWith(LOCAL);
       expect(mockSetForChat).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("a download in progress", () => {
+    const MODEL = "gemma4:e2b";
+    const TICKS = 50;
+    // How many times the picker rendered while a download reported its progress.
+    function rendersWhileDownloading(env: ReturnType<typeof setup>): number {
+      act(() => useOnDeviceDownloadsStore.getState().begin(MODEL));
+      const before = env.countRenders();
+      for (let tick = 1; tick <= TICKS; tick += 1)
+        act(() =>
+          useOnDeviceDownloadsStore.getState().setProgress(MODEL, tick, TICKS),
+        );
+      return env.countRenders() - before;
+    }
+    afterEach(() =>
+      act(() => useOnDeviceDownloadsStore.getState().clear(MODEL)),
+    );
+
+    it("does not render the closed picker, or the cloud list, which show none of it", () => {
+      const env = setup();
+      expect(rendersWhileDownloading(env)).toBe(0);
+      open(env, "current", "cloud");
+      expect(rendersWhileDownloading(env)).toBe(0);
+    });
+
+    it("is followed on the Local tab and in the library, from where it already is", () => {
+      const env = setup();
+      expect(rendersWhileDownloading(env)).toBe(0);
+      open(env, "current", "local");
+      expect(env.result.current.local.downloads.get(MODEL)?.completed).toBe(
+        TICKS,
+      );
+      expect(rendersWhileDownloading(env)).toBe(TICKS);
+      act(() => env.result.current.onTabChange("cloud"));
+      act(() => env.result.current.onPageChange("library"));
+      expect(rendersWhileDownloading(env)).toBe(TICKS);
+    });
+
+    it("still tells the cloud list that one started, stopped or went", () => {
+      const env = setup();
+      open(env, "current", "cloud");
+      const seen = (): string | undefined => {
+        const download = env.result.current.local.downloads.get(MODEL);
+        return (
+          download &&
+          (download.hasFailed
+            ? "failed"
+            : download.isPaused
+              ? "paused"
+              : "running")
+        );
+      };
+      const store = useOnDeviceDownloadsStore.getState();
+      act(() => store.setProgress(MODEL, 1, 2));
+      expect(seen()).toBe("running");
+      act(() => store.setPaused(MODEL));
+      expect(seen()).toBe("paused");
+      act(() => store.setFailed(MODEL, "offline"));
+      expect(seen()).toBe("failed");
+      act(() => store.clear(MODEL));
+      expect(seen()).toBeUndefined();
+    });
+
+    it("asks to delete the bytes there are now, not those of the last render", () => {
+      const env = setup();
+      open(env, "current", "cloud");
+      rendersWhileDownloading(env);
+      act(() => env.result.current.local.actions.onCancelDownload(MODEL));
+      expect(env.result.current.dialog).toEqual({
+        kind: "cancel",
+        model: MODEL,
+        completedBytes: TICKS,
+      });
     });
   });
 

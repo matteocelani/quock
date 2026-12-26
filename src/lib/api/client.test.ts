@@ -47,6 +47,35 @@ describe("ApiClient", () => {
       ...(onAuthExpired ? { onAuthExpired } : {}),
     });
 
+  it.each(["/api/chat", "/api/web_search", "/api/web_fetch", "/api/show"])(
+    "never lets a body leave for %s once signed out",
+    async (path) => {
+      const onAuthExpired = jest.fn();
+      const client = makeClient(makeKeypair(), onAuthExpired);
+      client.setSignedOut(true);
+
+      await expect(
+        client.stream(path, { method: "POST", body: "private" }),
+      ).rejects.toBeInstanceOf(AuthRequiredError);
+
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(onAuthExpired).not.toHaveBeenCalled();
+    },
+  );
+
+  it("still signs in and out while signed out, and sends again after", async () => {
+    fetchMock.mockImplementation(async () => jsonResponse(200, {}));
+    const client = makeClient();
+    client.setSignedOut(true);
+
+    await client.fetch("/api/signout", { method: "POST" });
+    await client.fetch("/api/me", { method: "POST" });
+    client.setSignedOut(false);
+    await client.stream("/api/chat", { method: "POST", body: "{}" });
+
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
   it("prepends the base URL and signs with the device keypair", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(200, { ok: true }));
     const client = makeClient();

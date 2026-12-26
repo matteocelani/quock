@@ -1,7 +1,8 @@
 // What `/api/show` says about each model in the picker: its capabilities and its context window, one request per
 // model and cached for a day. A model it cannot describe falls back to the name heuristic and the bundled file.
 
-import { useQueries } from "@tanstack/react-query";
+import { useQueries, type UseQueryResult } from "@tanstack/react-query";
+import { useCallback } from "react";
 import { useApi } from "@/lib/contexts/ApiContext";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
@@ -17,6 +18,28 @@ export function useListModelDetails(names: readonly string[]): ReadonlyMap<strin
   const { client } = useApi();
   const { user } = useAuth();
   const isAuthenticated = user !== null;
+  // Kept between renders: a new `combine` hands back a new map each time, and every row of the picker with it.
+  const combine = useCallback(
+    (
+      results: UseQueryResult<ModelDetails>[],
+    ): ReadonlyMap<string, ModelDetails> => {
+      const byName = new Map<string, ModelDetails>();
+      names.forEach((name, index) => {
+        const query = results[index];
+        const served =
+          query !== undefined && !query.isError ? query.data : undefined;
+        byName.set(
+          name,
+          served ?? {
+            capabilities: inferCapabilities(name),
+            contextLength: null,
+          },
+        );
+      });
+      return byName;
+    },
+    [names],
+  );
   return useQueries({
     queries: names.map((name) => ({
       queryKey: queryKeys.modelDetails(name),
@@ -25,14 +48,6 @@ export function useListModelDetails(names: readonly string[]): ReadonlyMap<strin
       staleTime: MODEL_CAPABILITIES_STALE_TIME_MS,
       retry: MODEL_CAPABILITIES_RETRY,
     })),
-    combine: (results): ReadonlyMap<string, ModelDetails> => {
-      const byName = new Map<string, ModelDetails>();
-      names.forEach((name, index) => {
-        const query = results[index];
-        const served = query !== undefined && !query.isError ? query.data : undefined;
-        byName.set(name, served ?? { capabilities: inferCapabilities(name), contextLength: null });
-      });
-      return byName;
-    },
+    combine,
   });
 }

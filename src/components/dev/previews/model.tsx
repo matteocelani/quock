@@ -222,6 +222,8 @@ export function screen(options: Options = {}): React.ReactElement {
             libraryQuery=""
             onLibraryQueryChange={noop}
             isOnDeviceEnabled
+            isLibraryEnabled
+            canUseLocalModel
             activeName={activeName}
             confirmingName={null}
             cloud={{
@@ -325,7 +327,7 @@ export const previews: Record<string, () => React.ReactElement> = {
       dialog: {
         kind: "download",
         entry: { model: QWEN_4, bytes: 7.8 * BYTES_PER_GB },
-        isCompacted: true,
+        installedBytes: 3.3 * BYTES_PER_GB,
       },
     }),
   "Model · remove · swipe": () =>
