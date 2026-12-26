@@ -37,6 +37,7 @@ jest.mock("@/lib/onDevice/onDeviceLLM", () => ({
     ),
   pauseOnDevicePull: (): Promise<void> => Promise.resolve(),
   cancelOnDevicePull: (): Promise<void> => mockCancel(),
+  listUnfinishedOnDevicePulls: (): Promise<never[]> => Promise.resolve([]),
 }));
 jest.mock("@/lib/hooks/useToast", () => ({ useToast: () => jest.fn() }));
 jest.mock("@/modules/models/lib/freeDiskSpace", () => ({

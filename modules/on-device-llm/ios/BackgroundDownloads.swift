@@ -108,11 +108,20 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
       pulls[model] = Pull(keys: keys, onBytes: onBytes)
       return progress
     }
+    return Self.received(keys, running: running)
+  }
+
+  private static func received(_ keys: Set<String>, running: [String: Int64]) -> [String: Int64] {
     var received: [String: Int64] = [:]
-    for key in keys {
-      received[key] = Self.stagedBytes(for: key) ?? running[key] ?? Self.partial(for: key)?.bytes
-    }
+    for key in keys { received[key] = stagedBytes(for: key) ?? running[key] ?? partial(for: key)?.bytes }
     return received
+  }
+
+  // What `begin` would return, for a pull nobody has begun yet, and whether the system is still fetching any of it.
+  func held(_ keys: Set<String>) async -> (received: [String: Int64], isTransferring: Bool) {
+    await adoptEarlierTasks()
+    let (running, isTransferring) = lock.withLock { (progress, !keys.isDisjoint(with: active.keys)) }
+    return (Self.received(keys, running: running), isTransferring)
   }
 
   // The file is in the model's folder: from here on the pull has no say in what happens to another transfer of it.
@@ -224,11 +233,15 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
   // For a pull abandoned or a model removed: stops its transfers and drops all they had, but for the files `sparing`
   // names and those a pull begun meanwhile needs.
   func cancel(_ model: String, keys: Set<String>, sparing: Set<String> = []) async {
-    let stopped = await pause(model, keys: keys)
-    for key in stopped.subtracting(sparing).subtracting(keysOfPulls(otherThan: model)) {
-      try? FileManager.default.removeItem(at: Self.stagedFile(for: key))
-      try? FileManager.default.removeItem(at: Self.partialFile(for: key))
+    func drop(_ keys: Set<String>) {
+      for key in keys.subtracting(sparing).subtracting(keysOfPulls(otherThan: model)) {
+        try? FileManager.default.removeItem(at: Self.stagedFile(for: key))
+        try? FileManager.default.removeItem(at: Self.partialFile(for: key))
+      }
     }
+    // Once before the wait: should the app be closed in it, nothing would ever ask for these again.
+    drop(keys)
+    drop(await pause(model, keys: keys))
   }
 
   func handleEvents(completion: @escaping () -> Void) {

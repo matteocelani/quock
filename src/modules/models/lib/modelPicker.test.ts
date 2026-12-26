@@ -1,5 +1,6 @@
 import type { CloudModel } from "@/modules/models/api/models";
-import { confirmSteps, openingTab, partitionModels, resumeKind, toggleFilter } from "@/modules/models/lib/modelPicker";
+import { APPLE_INTELLIGENCE_MODEL } from "@/lib/onDevice/appleIntelligence";
+import { confirmSteps, localModelCount, openingTab, partitionModels, resumeKind, toggleFilter } from "@/modules/models/lib/modelPicker";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 
 function download(overrides: Partial<OnDeviceDownload> = {}): OnDeviceDownload {
@@ -13,6 +14,16 @@ describe("partitionModels", () => {
       cloud: [{ name: "glm-5.2" }, { name: "kimi-k3" }],
       local: [{ name: "qwen3.5:2b", isOnDevice: true }],
     });
+  });
+});
+
+describe("localModelCount", () => {
+  it("counts what is installed, and Apple Intelligence only when nothing else is", () => {
+    const apple: CloudModel = { name: APPLE_INTELLIGENCE_MODEL, isOnDevice: true };
+    const qwen: CloudModel = { name: "qwen3.5:2b", isOnDevice: true };
+    expect(localModelCount([apple, qwen], true)).toBe(1);
+    expect(localModelCount([apple], true)).toBe(1);
+    expect(localModelCount([], false)).toBe(0);
   });
 });
 

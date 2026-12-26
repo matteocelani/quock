@@ -10,10 +10,6 @@ import XCTest
 // Unit tests for the on-device engine. They run on the macOS host (`xcodebuild test`), build every input themselves
 // (synthetic safetensors, configs, model directories) and need no network.
 
-// One a process: two checkouts tested at once would otherwise empty each other's store in the middle of a download.
-private let processStore = FileManager.default.temporaryDirectory
-  .appending(path: "quock-engine-tests-store-\(ProcessInfo.processInfo.processIdentifier)")
-
 private func temporaryDirectory() throws -> URL {
   let url = FileManager.default.temporaryDirectory.appending(path: "quock-engine-tests-\(UUID().uuidString)")
   try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
@@ -513,8 +509,10 @@ final class InstallResumeTests: XCTestCase {
 
 final class FileIntegrityTests: XCTestCase {
   override func setUp() {
-    setenv("QUOCK_LLM_MODELS_DIR", processStore.path, 1)
+    setenv("QUOCK_LLM_MODELS_DIR", storeOfThisRun.path, 1)
   }
+
+  override class func tearDown() { try? FileManager.default.removeItem(at: storeOfThisRun) }
 
   private func installedDirectory() throws -> (ModelReference, URL) {
     let ref = try ModelReference("test/model:\(UUID().uuidString.prefix(8).lowercased())")
@@ -981,6 +979,17 @@ final class PullProgressTests: XCTestCase {
     XCTAssertEqual(reports.values.last, 1010)
     XCTAssertEqual(reports.values, reports.values.sorted())
   }
+
+  func testTheLastBytesAreReportedAtOnce() {
+    let reports = Reports()
+    let layer = OllamaLayer(mediaType: "application/vnd.ollama.image.tensor", digest: "sha256:big", size: 1000, name: nil)
+    let progress = PullProgress(total: 1000) { completed, _ in reports.values.append(completed) }
+    progress.start()
+    progress.received(500, of: layer)
+    progress.received(900, of: layer)
+    progress.received(1000, of: layer)
+    XCTAssertEqual(reports.values, [0, 500, 1000], "hashing it takes long, and nothing would say it is all in")
+  }
 }
 
 // Serves blobs over HTTP on this Mac, to the download session itself: with ranges, and stopping where a test says.
@@ -1075,6 +1084,10 @@ private func eventually(_ what: String, _ condition: () async -> Bool, file: Sta
   }
   XCTFail("never happened: " + what, file: file, line: line)
 }
+
+// Two runs at once, from two checkouts, took each other's files.
+private let storeOfThisRun = FileManager.default.temporaryDirectory
+  .appending(path: "quock-engine-tests-store-\(ProcessInfo.processInfo.processIdentifier)")
 
 private final class ByteCounts: @unchecked Sendable {
   private let lock = NSLock()
@@ -1372,6 +1385,10 @@ private final class FakeRegistry: URLProtocol {
   nonisolated(unsafe) private static var rangedRequests = 0
   private static let lock = NSLock()
 
+  // Asked for and never answered, until the caller gives up.
+  nonisolated(unsafe) static var unanswered: String?
+  nonisolated(unsafe) private(set) static var isWaiting = false
+
   static var tensorsAsked: Int { lock.withLock { rangedRequests } }
 
   static func reset() {
@@ -1379,6 +1396,7 @@ private final class FakeRegistry: URLProtocol {
       mode = .online
       bodies = [:]
       rangedRequests = 0
+      (unanswered, isWaiting) = (nil, false)
     }
   }
 
@@ -1396,6 +1414,7 @@ private final class FakeRegistry: URLProtocol {
 
   override func startLoading() {
     let path = request.url!.pathComponents.suffix(2).joined(separator: "/")
+    if let unanswered = Self.unanswered, path.hasSuffix(unanswered) { return Self.isWaiting = true }
     let model = request.url!.pathComponents.dropLast(2).last ?? ""
     let (mode, body) = Self.lock.withLock { (Self.mode, Self.bodies[path] ?? Self.bodies[model + "/" + path]) }
     var status = 200
@@ -1430,12 +1449,13 @@ final class BuildInspectorTests: XCTestCase {
   ]
 
   override func setUp() {
-    setenv("QUOCK_LLM_MODELS_DIR", processStore.path, 1)
+    setenv("QUOCK_LLM_MODELS_DIR", storeOfThisRun.path, 1)
     FakeRegistry.reset()
     URLProtocol.registerClass(FakeRegistry.self)
   }
 
   override func tearDown() { URLProtocol.unregisterClass(FakeRegistry.self) }
+  override class func tearDown() { try? FileManager.default.removeItem(at: storeOfThisRun) }
 
   private func blob(
     _ tensors: [(String, String, [Int])], metadata: [String: String]? = nil, byte: UInt8 = 0
@@ -1769,7 +1789,113 @@ final class BuildInspectorTests: XCTestCase {
     let expected = layers.reduce(Int64(0)) { $0 + $1.size } - big.size + Int64(body.count / 2)
     let task = Task { try await LocalModelStore.pull(ref) { completed, _ in counts.add(completed) } }
     await eventually("half of it is in") { counts.all.last == expected }
+    // Counted from the start, but moved into place one by one: until then a test that looks or stages meets them halfway.
+    await eventually("the others are in place") {
+      (try? FileManager.default.contentsOfDirectory(atPath: BackgroundDownloads.stagingDirectory.path)) == []
+    }
     return (ref, big, body, task)
+  }
+
+  // What a launch finds after the app was closed: the row is gone, the files and the transfers are not.
+  func testAnUnfinishedPullIsListedUntilItIsInstalled() async throws {
+    let server = try BlobServer()
+    defer { server.stop() }
+    let (ref, layer, body, pull) = try await pullStoppedHalfway("listed:latest", server)
+    let total = OllamaRegistry.neededLayers(of: try await OllamaRegistry.manifest(for: ref)).reduce(Int64(0)) { $0 + $1.size }
+    let held = total - layer.size + Int64(body.count / 2)
+    func listed() async -> UnfinishedPull? { await LocalModelStore.unfinished().first { $0.reference == ref.display } }
+    func entry(_ completed: Int64, of total: Int64, isActive: Bool) -> UnfinishedPull {
+      UnfinishedPull(reference: ref.display, completed: completed, total: total, isActive: isActive)
+    }
+    var found = await listed()
+    XCTAssertEqual(found, entry(held, of: total, isActive: true))
+
+    pull.cancel()
+    await LocalModelStore.pause(ref)
+    _ = await pull.result
+    found = await listed()
+    XCTAssertEqual(found, entry(held, of: total, isActive: false))
+
+    // Another model fetches a file they share: that does not take up a download the user paused.
+    server.serve(body, as: layer.digest, limit: body.count / 2)
+    await BackgroundDownloads.shared.start([server.request(layer.digest)])
+    found = await listed()
+    XCTAssertEqual(found?.isActive, false)
+    await BackgroundDownloads.shared.pause("other", keys: [layer.digest])
+
+    // Begun by a version that recorded no sizes.
+    let record = LocalModelStore.directory(for: ref).appending(path: LocalModelStore.pullRecordName)
+    let current = try Data(contentsOf: record)
+    try JSONEncoder().encode(Array(try JSONDecoder().decode([String: Int64].self, from: current).keys)).write(to: record)
+    found = await listed()
+    XCTAssertEqual(found?.total, 0)
+    XCTAssertGreaterThan(try XCTUnwrap(found).completed, layer.size / 2)
+    try current.write(to: record)
+
+    // Resumed, and closed again once everything was in: only the install is left, and it needs nobody.
+    server.serve(body, as: layer.digest, limit: -1)
+    let resumed = Task { try await LocalModelStore.pull(ref) { _, _ in } }
+    await eventually("it runs again") { server.openKeys == [layer.digest] }
+    resumed.cancel()
+    _ = await resumed.result
+    found = await listed()
+    XCTAssertEqual(found?.isActive, false, "nothing transfers")
+    try body.write(to: BackgroundDownloads.stagedFile(for: layer.digest))
+    found = await listed()
+    XCTAssertEqual(found, entry(total, of: total, isActive: true))
+    // Unless that already ended with the app: it may be what ended it, and would again at every launch.
+    let directory = LocalModelStore.directory(for: ref)
+    InstallOptimizer.State.begin(in: directory, isFullPrecision: true)
+    found = await listed()
+    XCTAssertEqual(found, entry(total, of: total, isActive: false))
+    InstallOptimizer.State.clear(in: directory)
+
+    _ = try await LocalModelStore.pull(ref) { _, _ in }
+    found = await listed()
+    XCTAssertNil(found)
+  }
+
+  func testACancelBeforeTheFirstFileLeavesNothing() async throws {
+    let ref = try await publish("early:latest")
+    let directory = LocalModelStore.directory(for: ref)
+    try? FileManager.default.removeItem(at: directory)
+    let manifest = try await OllamaRegistry.manifest(for: ref)
+    FakeRegistry.unanswered = try XCTUnwrap(manifest.configDigest)
+    let pull = Task { try await LocalModelStore.pull(ref) { _, _ in } }
+    await eventually("it asks for the config") { FakeRegistry.isWaiting }
+    pull.cancel()
+    _ = await pull.result
+    XCTAssertFalse(FileManager.default.fileExists(atPath: directory.path))
+  }
+
+  // The transfers can take seconds to stop, and the app can be closed in them.
+  func testACancelledDownloadIsGoneBeforeItsTransfersStop() async throws {
+    let server = try BlobServer()
+    defer { server.stop() }
+    // Other tests leave downloads that would want the same files.
+    try? FileManager.default.removeItem(at: LocalModelStore.root)
+    let (ref, layer, body, pull) = try await pullStoppedHalfway("closed:latest", server)
+    let staged = BackgroundDownloads.stagedFile(for: layer.digest)
+    try body.write(to: staged)
+    let reports = DispatchSemaphore(value: 0)
+    BackgroundDownloads.shared.session.delegateQueue.addOperation { _ = reports.wait(timeout: .now() + 8) }
+    pull.cancel()
+    let isOver = ByteCounts()
+    let removal = Task {
+      try await LocalModelStore.remove(ref)
+      isOver.add(1)
+    }
+    await eventually("nothing is left to list") {
+      !FileManager.default.fileExists(
+        atPath: LocalModelStore.directory(for: ref).appending(path: LocalModelStore.pullRecordName).path)
+        && !FileManager.default.fileExists(atPath: staged.path)
+    }
+    XCTAssertEqual(isOver.all, [], "the transfer has not stopped yet")
+    reports.signal()
+    try await removal.value
+    _ = await pull.result
+    XCTAssertFalse(FileManager.default.fileExists(atPath: LocalModelStore.directory(for: ref).path))
+    XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: BackgroundDownloads.stagingDirectory.path), [])
   }
 
   func testATransferCancelledFromElsewhereIsTakenUpAgain() async throws {
@@ -2279,7 +2405,7 @@ final class LocalEngineTests: XCTestCase {
   private let engine = LocalEngine()
 
   override func setUp() {
-    setenv("QUOCK_LLM_MODELS_DIR", processStore.path, 1)
+    setenv("QUOCK_LLM_MODELS_DIR", storeOfThisRun.path, 1)
     ForegroundGate.shared.set(.active)
   }
 

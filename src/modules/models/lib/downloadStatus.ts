@@ -2,6 +2,8 @@
 
 import { MS_PER_SECOND, SECONDS_PER_MINUTE } from "@/lib/constants/magic-numbers";
 import { deviceNoun } from "@/lib/device/idiom";
+import { ESTIMATE_MIN_BYTES, ESTIMATE_MIN_SECONDS } from "@/modules/models/constants";
+import { isMoving } from "@/modules/models/lib/downloadPace";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 import {
   classifyDownloadError,
@@ -12,16 +14,14 @@ import {
   type DownloadErrorKind,
 } from "@/modules/models/lib/localModels";
 
-// Under this many seconds of data a rate is a guess, and a wrong "about 1 min" is worse than none.
-const MIN_SECONDS_FOR_ESTIMATE = 4;
 const MINUTES_PER_HOUR = 60;
 
-// "about 3 min", "about 2 hr"; null until there is enough to go on.
+// "about 3 min", "about 2 hr"; null until there is enough to go on: a wrong "about 17 hr" is worse than none.
 export function estimateTimeLeft(download: OnDeviceDownload, now: number): string | null {
   if (download.startedAt === null) return null;
   const seconds = (now - download.startedAt) / MS_PER_SECOND;
   const received = download.completed - download.startCompleted;
-  if (seconds < MIN_SECONDS_FOR_ESTIMATE || received <= 0 || download.total <= download.completed) return null;
+  if (seconds < ESTIMATE_MIN_SECONDS || received < ESTIMATE_MIN_BYTES || download.total <= download.completed) return null;
   const secondsLeft = (download.total - download.completed) / (received / seconds);
   const minutes = Math.ceil(secondsLeft / SECONDS_PER_MINUTE);
   if (minutes < 1) return null;
@@ -29,8 +29,23 @@ export function estimateTimeLeft(download: OnDeviceDownload, now: number): strin
   return `about ${Math.round(minutes / MINUTES_PER_HOUR)} hr`;
 }
 
-export function downloadingLine(download: OnDeviceDownload, now: number): string {
+function isArriving(download: OnDeviceDownload, now: number): boolean {
+  if (download.hasFailed || download.isPaused || download.completed >= download.total) return false;
+  return download.pace !== undefined && isMoving(download.pace, now);
+}
+
+// `all` is every download there is, this one included: the system may hold one back until another is through.
+export function downloadingLine(
+  download: OnDeviceDownload,
+  now: number,
+  all: Iterable<OnDeviceDownload> = [],
+): string {
   if (download.total <= 0) return "Starting download…";
+  // Everything is in; the files are being checked and compacted.
+  if (download.completed >= download.total) return "Installing…";
+  if (download.pace !== undefined && !isMoving(download.pace, now) && [...all].some((other) => isArriving(other, now))) {
+    return "Waiting for another download";
+  }
   const parts = ["Downloading", formatProgressBytes(download.completed, download.total)];
   const left = estimateTimeLeft(download, now);
   if (left !== null) parts.push(left);
