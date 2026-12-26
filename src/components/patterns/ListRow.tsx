@@ -67,6 +67,9 @@ const TITLE_TYPE: Record<ListRowTitleVariant, { variant: TextVariant; weight?: T
   subhead: { variant: "subhead", weight: "semibold" },
 } as const;
 
+// A muted row nobody can press is read as dimmed, with its reason.
+const UNAVAILABLE = { disabled: true } as const;
+
 // design: 00-components.html#Components · Settings rows
 function ListRowImpl({
   icon,
@@ -190,6 +193,9 @@ function ListRowImpl({
       testID={testID}
       accessibilityLabel={spokenLabel}
       accessibilityRole={accessory === "external" ? "link" : "button"}
+      accessibilityState={
+        tone === "muted" && onPress === undefined ? UNAVAILABLE : undefined
+      }
       accessibilityValue={value !== undefined ? { text: value } : undefined}
     />
   );

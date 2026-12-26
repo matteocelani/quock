@@ -62,7 +62,7 @@ describe("confirmSteps", () => {
       { op: "cancel", model: "gemma4:e2b" },
     ]);
     const entry = { model: "gemma4:e2b", bytes: 100, capabilities: [] };
-    expect(confirmSteps({ kind: "download", entry, isCompacted: true })).toEqual([{ op: "pull", model: "gemma4:e2b" }]);
+    expect(confirmSteps({ kind: "download", entry, installedBytes: null })).toEqual([{ op: "pull", model: "gemma4:e2b" }]);
   });
   it("does nothing with no dialog open", () => {
     expect(confirmSteps(null)).toEqual([]);

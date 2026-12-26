@@ -6,6 +6,7 @@ import {
   listCloudModels,
   mergeCloudModels,
   normalizeModelName,
+  toCloudSpelling,
 } from "@/modules/models/api/models";
 
 type FetchMock = jest.Mock<Promise<Response>, [string, RequestInit?]>;
@@ -105,6 +106,15 @@ describe("models API", () => {
       "gpt-oss:120b-cloud",
     );
     expect(details.capabilities).toEqual([]);
+  });
+
+  it("toCloudSpelling names the cloud's side and stays the same model", () => {
+    expect(toCloudSpelling("gpt-oss:20b")).toBe("gpt-oss:20b-cloud");
+    expect(toCloudSpelling("glm-5.2")).toBe("glm-5.2:cloud");
+    expect(toCloudSpelling("glm-5.2:cloud")).toBe("glm-5.2:cloud");
+    expect(normalizeModelName(toCloudSpelling("gpt-oss:20b"))).toBe(
+      "gpt-oss:20b",
+    );
   });
 
   it("normalizeModelName strips only a trailing cloud tag", () => {

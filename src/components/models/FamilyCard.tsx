@@ -19,6 +19,7 @@ import { useSheetMetrics } from "@/lib/design/sheetMetrics";
 import { Spinner } from "@/components/ui/Spinner";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { boxShadow, componentLayout } from "@/lib/design/tokens";
+import { deviceNoun } from "@/lib/device/idiom";
 import { useTextScale } from "@/lib/device/textScale";
 import { catalogModel, providerOf } from "@/modules/models/lib/catalog";
 
@@ -71,7 +72,19 @@ export function FamilyCard({ family, count, children }: FamilyCardProps): React.
 }
 
 // What a chip is doing, which decides its colours and what sits beside the label.
-export type ChipState = "plain" | "selected" | "preparing" | "downloading" | "stopped" | "storage" | "damaged" | "unsupported" | "installed" | "offer" | "unfit";
+export type ChipState =
+  | "plain"
+  | "selected"
+  | "preparing"
+  | "downloading"
+  | "stopped"
+  | "storage"
+  | "damaged"
+  | "unsupported"
+  | "installed"
+  | "offer"
+  | "checking"
+  | "unfit";
 
 export interface SizeChipProps {
   label: string;
@@ -91,6 +104,11 @@ export interface SizeChipProps {
   testID?: string;
 }
 
+// One wording for a size this device cannot hold: spoken on its chip, and written under the chips.
+export function tooBigWords(): string {
+  return `too big for this ${deviceNoun()}`;
+}
+
 // What VoiceOver says for a chip: its size, then what it is doing.
 function spokenChip(label: string, state: ChipState, bytesLabel: string | undefined, percent: number): string {
   const words: Partial<Record<ChipState, string>> = {
@@ -103,7 +121,9 @@ function spokenChip(label: string, state: ChipState, bytesLabel: string | undefi
     unsupported: "can't run on this device",
     installed: "downloaded",
     offer: "download",
-    unfit: "too large for this device",
+    checking: "checking",
+    // Without a size nobody could check it, so nothing says it is too big.
+    unfit: bytesLabel === undefined ? undefined : tooBigWords(),
   };
   return [label, bytesLabel, words[state]].filter((part) => part !== undefined && part !== "").join(", ");
 }
@@ -125,7 +145,11 @@ export function SizeChip({
   const m = useSheetMetrics();
   const MP = componentLayout.modelPicker;
   const isOn = state === "selected" || state === "preparing";
-  const ink = isOn ? colors.primaryForeground : state === "unfit" ? colors.labelTertiary : colors.foreground;
+  const ink = isOn
+    ? colors.primaryForeground
+    : state === "unfit"
+      ? colors.labelSecondary
+      : colors.foreground;
   const metaInk = isOn ? colors.primaryForeground : colors.labelSecondary;
   const isProgress = state === "downloading" || state === "stopped";
   const chip = (
@@ -162,7 +186,7 @@ export function SizeChip({
           </Text>
         </>
       ) : null}
-      {state === "offer" ? (
+      {state === "offer" || state === "checking" ? (
         <Text variant="footnote" weight="medium" tone="accent">
           {bytesLabel}
         </Text>
@@ -179,7 +203,15 @@ export function SizeChip({
   // A chip nothing can be done with (installed, in the library) is plain information: drawn as is, not dimmed.
   if (onPress === undefined && onLongPress === undefined) {
     return (
-      <View accessible accessibilityLabel={spoken} testID={testID}>
+      <View
+        accessible
+        accessibilityLabel={spoken}
+        accessibilityState={{
+          disabled: state === "unfit",
+          busy: state === "checking",
+        }}
+        testID={testID}
+      >
         {chip}
       </View>
     );

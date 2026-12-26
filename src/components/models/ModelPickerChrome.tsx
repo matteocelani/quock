@@ -110,13 +110,33 @@ interface LibraryFiltersProps {
   isFitsOnly: boolean;
   onToggleFits: () => void;
   freeBytes: number | null;
+  isSearching: boolean;
 }
-// "Fits this iPhone" on the leading edge, the free space on the trailing one; they wrap at accessibility sizes.
-export function LibraryFilters({ isFitsOnly, onToggleFits, freeBytes }: LibraryFiltersProps): React.ReactElement {
+// "Fits this iPhone" on the leading edge, the free space on the trailing one; they wrap at accessibility sizes. A search
+// looks through every model, so the filter steps aside for it, as the tabs do for theirs.
+export function LibraryFilters({
+  isFitsOnly,
+  onToggleFits,
+  freeBytes,
+  isSearching,
+}: LibraryFiltersProps): React.ReactElement | null {
   const m = useSheetMetrics();
+  if (isSearching && freeBytes === null) return null;
   return (
-    <HStack isWrapping justify="between" rowGap={m.filterGap} testID="model-library-filters">
-      <Chip label={`Fits this ${deviceNoun()}`} isOn={isFitsOnly} onPress={onToggleFits} testID="model-library-fits" />
+    <HStack
+      isWrapping
+      justify={isSearching ? "end" : "between"}
+      rowGap={m.filterGap}
+      testID="model-library-filters"
+    >
+      {isSearching ? null : (
+        <Chip
+          label={`Fits this ${deviceNoun()}`}
+          isOn={isFitsOnly}
+          onPress={onToggleFits}
+          testID="model-library-fits"
+        />
+      )}
       {freeBytes !== null ? (
         <Text variant="footnote" tone="muted" style={{ paddingRight: MP.freeSpaceInset }}>
           {formatModelBytes(freeBytes)} free
