@@ -22,6 +22,7 @@ export type ReplyNoticeAction =
   | "branch"
   | "newChat"
   | "editMessage"
+  | "manageModels"
   | "useOnDevice";
 
 export interface ReplyNoticeCopy {
@@ -36,7 +37,7 @@ export interface ReplyNoticeContext {
   model?: string | null;
   // Epoch ms a usage limit lifts, when the API said so.
   resetAt?: number | null;
-  // An on-device failure reads as the plain unexpected card, since only a full context applies there too.
+  // An on-device failure keeps only the cards that can apply there; any other code reads as the unexpected one.
   isOnDevice?: boolean;
   // The usage limit offers a local model only where the phone can run one.
   canUseOnDevice?: boolean;
@@ -49,6 +50,13 @@ const UNEXPECTED: ReplyNoticeCopy = {
   detail: "Try again, or switch to another model.",
   actions: ["tryAgain"],
 };
+
+const ON_DEVICE_CODES: ReadonlySet<MessageErrorCode | null> = new Set([
+  "tooLong",
+  "declined",
+  "modelDamaged",
+  "lowMemory",
+] as const);
 
 // "6:00 PM" in the reader's own clock and format.
 export function formatResetTime(resetAt: number): string {
@@ -69,7 +77,7 @@ export function getReplyNotice(
   context: ReplyNoticeContext = {},
 ): ReplyNoticeCopy {
   const { model = null, resetAt = null, isOnDevice = false } = context;
-  if (isOnDevice && code !== "tooLong") return UNEXPECTED;
+  if (isOnDevice && !ON_DEVICE_CODES.has(code)) return UNEXPECTED;
   const name = nameOf(model);
   switch (code) {
     // design: 20-conversation.html#Conversation · error
@@ -127,6 +135,23 @@ export function getReplyNotice(
         title: `${name} declined this request.`,
         detail: "Try rephrasing.",
         actions: ["editMessage"],
+      };
+    // Trying again reads the same files, so the way out is the models on this device; it stays for once they are back.
+    case "modelDamaged":
+      return {
+        icon: "circle-alert",
+        title: `The files of ${name} are damaged.`,
+        detail:
+          "Remove the model and download it again, or switch to another one.",
+        actions: ["manageModels", "tryAgain"],
+      };
+    case "lowMemory":
+      return {
+        icon: "circle-alert",
+        title: `Not enough free memory for ${name}.`,
+        detail:
+          "Close other apps or switch to a smaller model, then try again.",
+        actions: ["tryAgain"],
       };
     default:
       return UNEXPECTED;

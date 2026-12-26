@@ -1,5 +1,5 @@
 import type { GenerateEvent, OnDeviceStats } from "@/lib/onDevice/onDeviceLLM";
-import { ContextTooLongError } from "@/lib/api/errors";
+import { ContextTooLongError, OnDeviceModelError } from "@/lib/api/errors";
 import {
   sendOnDeviceChatMessage,
   toOnDeviceTurns,
@@ -221,6 +221,53 @@ describe("sendOnDeviceChatMessage", () => {
     );
     expect(result.error).toEqual(
       expect.objectContaining({ message: "The on-device model failed" }),
+    );
+  });
+
+  it("says why when the user can act on the native failure", async () => {
+    for (const [message, reason] of [
+      [
+        "The files of qwen3.5:2b are damaged. Remove the model and download it again.",
+        "modelDamaged",
+      ],
+      [
+        "There is not enough free memory to run qwen3.5:2b right now. Close other apps and try again.",
+        "lowMemory",
+      ],
+      ["Not enough memory to run this model.", "lowMemory"],
+    ]) {
+      mockGenerate = (): Promise<OnDeviceStats> =>
+        Promise.reject(new Error(message));
+      const { error } = await collect(
+        sendOnDeviceChatMessage({
+          messages: [{ role: "user", content: "hi" }],
+          model: "qwen3.5:2b-mlx",
+        }),
+      );
+      expect(error).toBeInstanceOf(OnDeviceModelError);
+      expect(error).toEqual(expect.objectContaining({ reason }));
+    }
+  });
+
+  it("explains memory that ran out before the first word, and keeps a reply it cut", async () => {
+    const send = (): Promise<{ events: unknown[]; error: unknown }> =>
+      collect(
+        sendOnDeviceChatMessage({
+          messages: [{ role: "user", content: "hi" }],
+          model: "qwen3.5:2b-mlx",
+        }),
+      );
+    mockGenerate = (): Promise<OnDeviceStats> =>
+      Promise.resolve(stats(0, "lowMemory"));
+    expect((await send()).error).toEqual(
+      expect.objectContaining({ reason: "lowMemory" }),
+    );
+    mockGenerate = (requestId): Promise<OnDeviceStats> => {
+      emit({ requestId, kind: "content", text: "A part" });
+      return Promise.resolve(stats(1, "lowMemory"));
+    };
+    expect((await send()).error).toEqual(
+      expect.objectContaining({ name: "AbortError" }),
     );
   });
 });

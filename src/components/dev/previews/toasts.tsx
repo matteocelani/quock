@@ -13,13 +13,13 @@ import { AppShell } from "@/components/layout/AppShell";
 import { Stack } from "@/components/ui/Stack";
 import { MS_PER_SECOND, SECONDS_PER_MINUTE } from "@/lib/constants/magic-numbers";
 import type { ChatSummary } from "@/lib/db/types";
-import { attachLimitToast, branchFailedToast, branchReadyElsewhereToast, branchReadyToast, chatChangeFailedToast, chatDeletedToast, continueFailedToast, copyFailedToast, documentTrimmedToast, editFailedToast, modelReadyToast, notifyFailedToast, partialAttachToast, removeModelFailedToast, retryFailedToast, sendFailedToast, sessionExpiredToast, signOutFailedToast } from "@/lib/hooks/toastCatalog";
+import { attachLimitToast, branchFailedToast, branchReadyElsewhereToast, branchReadyToast, chatChangeFailedToast, chatDeletedToast, copyFailedToast, documentTrimmedToast, editFailedToast, modelReadyToast, notifyFailedToast, partialAttachToast, removeModelFailedToast, retryFailedToast, sendFailedToast, sessionExpiredToast, signOutFailedToast } from "@/lib/hooks/toastCatalog";
 import { cameraDeniedToast, linkFailedToast, noMailAccountToast, notificationsDeniedToast } from "@/lib/hooks/systemToasts";
 import type { ToastOptions } from "@/lib/stores/toast.store";
 import { useShellStoreApi } from "@/lib/stores/shell.store";
 import { asChatId } from "@/lib/types/ids";
 import { ATTACHMENT_SELECTION_LIMIT, MS_PER_DAY } from "@/modules/chat/constants";
-import { describePickFailures, noTextReadNotice, ocrTextNotStoredNotice, pageCutNotice, type PickFailure } from "@/modules/chat/lib/sendNotices";
+import { continueFailedToast, describePickFailures, noTextReadNotice, ocrTextNotStoredNotice, pageCutNotice, type PickFailure } from "@/modules/chat/lib/sendNotices";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 
 const noop = (): void => undefined;

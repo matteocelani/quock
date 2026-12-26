@@ -70,11 +70,26 @@ export class ContextTooLongError extends Error {
     Object.setPrototypeOf(this, ContextTooLongError.prototype);
   }
 }
-// The other side did answer, and said no: the cloud with a status, or the on-device model with a full context.
+export type OnDeviceFailureReason = "modelDamaged" | "lowMemory" | "declined";
+// The on-device model failed for a reason the user can act on; every other failure stays a plain Error.
+export class OnDeviceModelError extends Error {
+  public readonly reason: OnDeviceFailureReason;
+  constructor(reason: OnDeviceFailureReason, cause?: unknown) {
+    super(`The on-device model failed: ${reason}`, { cause });
+    this.name = "OnDeviceModelError";
+    this.reason = reason;
+    Object.setPrototypeOf(this, OnDeviceModelError.prototype);
+  }
+}
+export type OnDeviceRefusal = OnDeviceFailureReason | "tooLong";
+// Why the on-device model said no, or null for any other error. The failed reply's own card explains each of these.
+export function onDeviceRefusal(err: unknown): OnDeviceRefusal | null {
+  if (err instanceof ContextTooLongError) return "tooLong";
+  return err instanceof OnDeviceModelError ? err.reason : null;
+}
+// The other side did answer, and said no: the cloud with a status, or the on-device model with a reason.
 export function isRefusal(err: unknown): boolean {
-  return (
-    CloudAPIError.isCloudAPIError(err) || err instanceof ContextTooLongError
-  );
+  return CloudAPIError.isCloudAPIError(err) || onDeviceRefusal(err) !== null;
 }
 const TOO_LONG_HINTS = [
   "context length",
@@ -132,7 +147,8 @@ export function deriveMessageErrorCode(err: unknown): MessageErrorCode {
     return codeFromText(err.message) ?? "cloud";
   }
   if (err instanceof NetworkError) return "network";
-  if (err instanceof ContextTooLongError) return "tooLong";
+  const refusal = onDeviceRefusal(err);
+  if (refusal !== null) return refusal;
   if (err instanceof Error) {
     const name = err.name.toLowerCase();
     if (name.includes("network") || name.includes("typeerror")) return "network";
