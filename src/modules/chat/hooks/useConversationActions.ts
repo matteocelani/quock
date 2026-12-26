@@ -7,12 +7,12 @@ import {
   DEFAULT_DEEP_DIVE_INSTRUCTION,
   DEFAULT_WEB_SEARCH_INSTRUCTION,
 } from "@/lib/constants/excerptInstructions";
+import { onDeviceRefusal } from "@/lib/api/errors";
 import type { DbMessage } from "@/lib/db/types";
 import {
   branchFailedToast,
   branchReadyElsewhereToast,
   branchReadyToast,
-  continueFailedToast,
   editFailedToast,
   excerptSendFailedToast,
   retryFailedToast,
@@ -33,6 +33,7 @@ import {
 } from "@/modules/chat/hooks/useSendMessage";
 import { resolveExcerpt } from "@/modules/chat/lib/excerptSelection";
 import { excerptPrompt } from "@/modules/chat/lib/selectionPrompts";
+import { continueFailedToast } from "@/modules/chat/lib/sendNotices";
 import { useBranchResumeStore } from "@/modules/chat/stores/branchResume.store";
 import { hasPendingRewrite, useChatBusyStore } from "@/modules/chat/stores/chatBusy.store";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
@@ -81,7 +82,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
   const toast = useToast();
   const isStreaming = useIsStreaming(chatId);
   const { retry, continueTurn, editAndResend, abort, send } = useSendMessage(chatId);
-  const { model } = useChatModel(chatId);
+  const { model, sendModel, removedName } = useChatModel(chatId);
   const canWebSearch = useHasToolsCapability(model?.name);
   const { webSearchEnabled } = useChatComposerModes(chatId);
   // Null means the user never reworded it, so the shipped default applies.
@@ -114,6 +115,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
       if (isBusy()) return;
       void retry(assistantMessageId, options).catch((err: unknown) => {
         console.warn("useConversationActions: retry failed", err);
+        if (onDeviceRefusal(err) !== null) return; // The reply's own card says so.
         toast(retryFailedToast((): void => void retry(assistantMessageId, options).catch(warnRetry)));
       });
     },
@@ -164,7 +166,9 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
       continueTurn(assistantMessageId)
         .catch((err: unknown) => {
           console.warn("useConversationActions: continue failed", err);
-          toast(continueFailedToast((): void => void continueTurn(assistantMessageId).catch(warnRetry)));
+          const tryAgain = (): void =>
+            void continueTurn(assistantMessageId).catch(warnRetry);
+          toast(continueFailedToast(tryAgain, onDeviceRefusal(err)));
         })
         .finally(() => {
           endRewrite("continue", chatId);
@@ -183,6 +187,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
       if (isStreaming) abort();
       void editAndResend(userMessageId, newContent).catch((err: unknown) => {
         console.warn("useConversationActions: editAndResend failed", err);
+        if (onDeviceRefusal(err) !== null) return; // The reply's own card says so.
         toast(editFailedToast((): void => void editAndResend(userMessageId, newContent).catch(warnRetry)));
       });
     },
@@ -203,6 +208,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
         webSearch: webSearchEnabled,
       }).catch((err: unknown) => {
         console.warn("useConversationActions: deep dive failed", err);
+        if (onDeviceRefusal(err) !== null) return; // The reply's own card says so.
         toast(excerptSendFailedToast((): void => excerptAgainRef.current.deepDive(excerpt)));
       });
       return true;
@@ -217,6 +223,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
         webSearch: true,
       }).catch((err: unknown) => {
         console.warn("useConversationActions: web search failed", err);
+        if (onDeviceRefusal(err) !== null) return; // The reply's own card says so.
         toast(excerptSendFailedToast((): void => excerptAgainRef.current.webSearch(excerpt)));
       });
       return true;
@@ -256,14 +263,20 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
     if (isStarted && rewriteKind === "edit") stopEdit();
     return isStarted;
   }, [confirmChoiceBranch, rewriteKind, stopEdit]);
-  // A branch made by "Retry/Send in a Branch" arrives holding the prompt to send; do it once the turns are loaded.
+  // A branch made by "Retry/Send in a Branch" arrives holding the prompt to send; do it once the turns and
+  // the branch's own model are there. With none (it was removed, say) the prompt waits instead of being used up.
   const lastMessage = messages.at(-1);
+  const lostLocalModelRef = useRef<ChatId | null>(null);
   useEffect(() => {
+    if (removedName !== null) lostLocalModelRef.current = chatId;
+    if (sendModel === null) return;
     if (lastMessage === undefined || lastMessage.role !== "user") return;
     const resume = takeBranchResume(chatId);
     if (resume === null) return;
+    // A cloud model picked in place of the removed local one: picking it is not sending the chat to it.
+    if (lostLocalModelRef.current === chatId && !sendModel.isOnDevice) return;
     runEdit(lastMessage.id, resume.content);
-  }, [chatId, lastMessage, runEdit, takeBranchResume]);
+  }, [chatId, lastMessage, removedName, runEdit, sendModel, takeBranchResume]);
   return {
     isStreaming,
     isForking,

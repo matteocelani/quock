@@ -222,6 +222,8 @@ export function screen(options: Options = {}): React.ReactElement {
             libraryQuery=""
             onLibraryQueryChange={noop}
             isOnDeviceEnabled
+            isLibraryEnabled
+            canUseLocalModel
             activeName={activeName}
             confirmingName={null}
             cloud={{

@@ -1,31 +1,25 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { render, screen } from "@testing-library/react-native";
 import React from "react";
-import { CloudResults } from "@/components/models/ModelPickerResults";
-import type { CloudModel } from "@/modules/models/api/models";
-import { buildCloudList } from "@/modules/models/lib/cloudList";
+import { AppleIntelligenceCard } from "@/components/models/AppleIntelligenceCard";
+import { SearchResults } from "@/components/models/ModelPickerResults";
 
-jest.mock("lucide-react-native/icons/check", () => (): null => null);
-jest.mock("lucide-react-native/icons/eye", () => (): null => null);
+// Stand-ins: these import icons as ES modules, which Jest does not transform, or read the window.
+jest.mock("@/components/patterns/StateView", () => ({
+  StateView: "StateView",
+}));
 jest.mock("@/components/models/AppleIntelligenceCard", () => ({
   AppleIntelligenceCard: "AppleIntelligenceCard",
 }));
 jest.mock("@/components/models/PickerStates", () => ({
   LibraryLinkCard: "LibraryLinkCard",
 }));
-jest.mock("@/components/patterns/StateView", () => ({
-  StateView: "StateView",
-}));
-// Every cloud row draws one logo, so its renders are the rows' renders.
-const mockLogo = jest.fn<null, []>(() => null);
-jest.mock("@/components/models/ProviderLogo", () => ({
-  ProviderLogo: (): null => mockLogo(),
+jest.mock("@/components/models/ModelRows", () => ({
+  CloudRow: "CloudRow",
+  LocalSearchRow: "LocalSearchRow",
 }));
 jest.mock("@/lib/theme/ThemeContext", () => ({
   useThemeColors: (): Record<string, string> =>
     new Proxy({}, { get: (): string => "#000000" }),
-}));
-jest.mock("@/lib/device/textScale", () => ({
-  useTextScale: (): { isLarge: boolean } => ({ isLarge: false }),
 }));
 jest.mock("@/lib/hooks/useHaptics", () => ({
   useHaptics: (): Record<string, () => void> => ({
@@ -33,46 +27,47 @@ jest.mock("@/lib/hooks/useHaptics", () => ({
     medium: jest.fn(),
   }),
 }));
-
-const MODELS: readonly CloudModel[] = Array.from({ length: 20 }, (_, i) => ({
-  name: `model-${i}`,
+jest.mock("@/lib/hooks/useToast", () => ({
+  useToast: (): (() => void) => jest.fn(),
 }));
-const LIST = buildCloudList({
-  models: MODELS,
-  details: new Map(),
-  filters: [],
-  query: "",
-  inUseName: "model-0",
-});
-const onPick = jest.fn<void, [CloudModel]>();
 
-// The view hands over fresh objects and callbacks every time it renders.
-const results = (confirmingName: string | null): React.ReactElement => (
-  <CloudResults
-    list={LIST}
-    target={{ activeName: "model-0", confirmingName, onPick }}
-    needle=""
-    filterLabels={[]}
-    isDefaultMode={false}
-    onClearFilters={(): void => undefined}
-    onReset={(): void => undefined}
-  />
-);
+// The stand-in's host name, typed as the component it stands for.
+const APPLE_CARD = AppleIntelligenceCard;
+const noop = (): void => undefined;
 
-describe("the cloud list", () => {
-  it("draws again only the row that changed when the picker renders", () => {
-    render(results(null));
-    expect(mockLogo).toHaveBeenCalledTimes(MODELS.length);
-    mockLogo.mockClear();
-    screen.rerender(results(null));
-    expect(mockLogo).toHaveBeenCalledTimes(0);
-    screen.rerender(results("model-3"));
-    expect(mockLogo).toHaveBeenCalledTimes(1);
+function search(
+  hasAppleMatch: boolean,
+  onSearchLibrary: (() => void) | null,
+): React.ReactElement {
+  return (
+    <SearchResults
+      needle="apple"
+      target={{ activeName: undefined, confirmingName: null, onPick: noop }}
+      localMatches={[]}
+      cloudInUse={null}
+      cloudMatches={[]}
+      isDefaultMode={false}
+      hasAppleMatch={hasAppleMatch}
+      appleState="available"
+      filterLabels={[]}
+      onReset={noop}
+      onSearchLibrary={onSearchLibrary}
+    />
+  );
+}
+
+describe("SearchResults", () => {
+  it("leads to the library where models can be downloaded", () => {
+    render(search(false, noop));
+    expect(screen.getByTestId("model-search-library")).toBeTruthy();
   });
 
-  it("picks the row that was tapped", () => {
-    render(results(null));
-    fireEvent.press(screen.getByTestId("model-row-model-7"));
-    expect(onPick).toHaveBeenCalledWith(MODELS[7]);
+  it("leaves the library out where nothing can be downloaded", () => {
+    render(search(true, null));
+    expect(screen.UNSAFE_getByType(APPLE_CARD)).toBeTruthy();
+    expect(screen.queryByTestId("model-search-library")).toBeNull();
+    render(search(false, null));
+    expect(screen.getByTestId("model-no-matches")).toBeTruthy();
+    expect(screen.queryByTestId("model-search-library")).toBeNull();
   });
 });
