@@ -544,6 +544,68 @@ final class FileIntegrityTests: XCTestCase {
     XCTAssertThrowsError(try LocalModelStore.verifyFiles(of: ref))
   }
 
+  private func assertCorrupted(_ ref: ModelReference, line: UInt = #line) {
+    XCTAssertThrowsError(try LocalModelStore.verifyFiles(of: ref), line: line) { error in
+      guard case LocalModelStoreError.corrupted = error else { return XCTFail("\(error)", line: line) }
+    }
+  }
+
+  func testAMissingOrUnreadableRecordCountsAsDamage() throws {
+    let (ref, dir) = try installedDirectory()
+    let record = dir.appending(path: LocalModelStore.fileHashesName)
+    try Data("{".utf8).write(to: record)
+    assertCorrupted(ref)
+    try FileManager.default.removeItem(at: record)
+    assertCorrupted(ref)
+  }
+
+  // Bytes swapped under the same size and date stand for a file that was not read again.
+  func testAVerifiedFileIsReadAgainOnlyOnceItLooksChanged() throws {
+    let (ref, dir) = try installedDirectory()
+    let file = dir.appending(path: "model-00001.safetensors")
+    var date = Date(timeIntervalSince1970: 1_000_000)
+    func overwrite(_ text: String, keepingDate: Bool) throws {
+      if !keepingDate { date.addTimeInterval(1) }
+      try Data(text.utf8).write(to: file)
+      try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: file.path)
+    }
+    try overwrite("weights", keepingDate: true)
+    try LocalModelStore.verifyFiles(of: ref)
+    try overwrite("weightz", keepingDate: true)
+    XCTAssertNoThrow(try LocalModelStore.verifyFiles(of: ref))
+    XCTAssertThrowsError(try LocalModelStore.verifyFiles(of: ref, inFull: true))
+    // Found once, it is not trusted again.
+    assertCorrupted(ref)
+    try overwrite("weights", keepingDate: true)
+    try LocalModelStore.verifyFiles(of: ref)
+    try overwrite("weightz", keepingDate: false)
+    assertCorrupted(ref)
+    // A failed check leaves nothing to trust.
+    assertCorrupted(ref)
+    // A changed record of digests is not what the files were checked against.
+    try overwrite("weights", keepingDate: false)
+    try LocalModelStore.verifyFiles(of: ref)
+    try JSONEncoder().encode(["config.json": "0", "model-00001.safetensors": "0"])
+      .write(to: dir.appending(path: LocalModelStore.fileHashesName))
+    assertCorrupted(ref)
+  }
+
+  func testAFullReadComesDueAWeekAfterTheLast() throws {
+    let (ref, dir) = try installedDirectory()
+    let start = Date()
+    let week = LocalModelStore.fullCheckSeconds
+    XCTAssertFalse(try LocalModelStore.verifyFiles(of: ref, now: start))
+    XCTAssertFalse(try LocalModelStore.verifyFiles(of: ref, now: start + week - 1))
+    XCTAssertTrue(try LocalModelStore.verifyFiles(of: ref, now: start + week + 1))
+    XCTAssertTrue(try LocalModelStore.verifyFiles(of: ref, now: start - week - 1), "a clock set back")
+    // One changed file read again says nothing about the others.
+    try FileManager.default.setAttributes(
+      [.modificationDate: Date(timeIntervalSince1970: 1_000_000)], ofItemAtPath: dir.appending(path: "config.json").path)
+    XCTAssertTrue(try LocalModelStore.verifyFiles(of: ref, now: start + week + 1))
+    XCTAssertFalse(try LocalModelStore.verifyFiles(of: ref, inFull: true, now: start + week + 1))
+    XCTAssertFalse(try LocalModelStore.verifyFiles(of: ref, now: start + week + 2))
+  }
+
   func testChunkedDigestIsStableAndCatchesChangesInAnyChunk() throws {
     let dir = FileManager.default.temporaryDirectory.appending(path: "quock-digest-\(UUID().uuidString)")
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -2520,6 +2582,30 @@ final class IdleTimerHoldTests: XCTestCase {
   }
 }
 
+final class IdleUnloadTests: XCTestCase {
+  @MainActor
+  func testAShortVisitToAnotherAppKeepsTheModel() async throws {
+    let unloads = Recorder()
+    var awake = 0
+    let idle = IdleUnload(
+      delay: 0.2,
+      stayAwake: {
+        awake += 1
+        return { awake -= 1 }
+      }, unload: { unloads.add("") })
+    idle.enteredBackground()
+    XCTAssertEqual(awake, 1)
+    idle.willEnterForeground()
+    try await Task.sleep(nanoseconds: 400_000_000)
+    XCTAssertEqual(unloads.values.count, 0)
+    idle.enteredBackground()
+    try await Task.sleep(nanoseconds: 400_000_000)
+    XCTAssertEqual(unloads.values.count, 1)
+    // A background task left open gets the app killed.
+    XCTAssertEqual(awake, 0)
+  }
+}
+
 final class JobRegistryTests: XCTestCase {
   func testRemovingAModelStopsItsRepliesOnly() async throws {
     let registry = JobRegistry()
@@ -2590,7 +2676,7 @@ final class LocalEngineTests: XCTestCase {
     let weights = model.parameters().flattened().map { ($0, MLXRandom.normal($1.shape, scale: 0.05).asType(.bfloat16)) }
     try save(arrays: Dictionary(uniqueKeysWithValues: weights), url: dir.appending(path: "model-00001.safetensors"))
 
-    let vocabulary = ["<unk>", "<eos>", "<|im_start|>", "\u{0120}"] + Self.letters + (30 ..< 64).map { "<x\($0)>" }
+    let vocabulary = ["<unk>", "<eos>", "<|im_start|>", "\u{0120}", "?"] + Self.letters + (31 ..< 64).map { "<x\($0)>" }
     let special = vocabulary.enumerated().filter { $1.hasPrefix("<") && !$1.hasPrefix("<x") }.map { id, text in
       ["id": id, "content": text, "special": true, "lstrip": false, "rstrip": false, "normalized": false,
         "single_word": false] as [String: Any]
@@ -2618,9 +2704,10 @@ final class LocalEngineTests: XCTestCase {
 
   private func reply(
     _ ref: ModelReference, _ turns: [LocalTurn] = [LocalTurn(role: "user", content: "hello there")], maxTokens: Int = 40,
-    onEvent: @escaping @Sendable (LocalEvent) -> Void = { _ in }
+    isAside: Bool = false, onEvent: @escaping @Sendable (LocalEvent) -> Void = { _ in }
   ) async throws -> LocalStats {
-    try await engine.generate(ref, turns: turns, think: false, maxTokens: maxTokens, temperatureOverride: 0, onEvent: onEvent)
+    try await engine.generate(
+      ref, turns: turns, think: false, maxTokens: maxTokens, isAside: isAside, temperatureOverride: 0, onEvent: onEvent)
   }
 
   func testAReplyAtItsTokenCapSaysSo() async throws {
@@ -2702,6 +2789,100 @@ final class LocalEngineTests: XCTestCase {
     XCTAssertTrue(events.values.isEmpty)
   }
 
+  // The tiny Gemma's sliding layer holds 512 tokens, so it has dropped some of either prompt by its end.
+  func testAChatPastTheSlidingWindowIsNotReadAgain() async throws {
+    let ref = try install("window")
+    let answer = Recorder()
+    let question = turns(1, words: 600)
+    let first = try await reply(ref, question) { if case .content(let text) = $0 { answer.add(text) } }
+    XCTAssertGreaterThan(first.promptTokens, 1024)
+    let chat = question + [
+      LocalTurn(role: "assistant", content: answer.values.joined()), LocalTurn(role: "user", content: "and then"),
+    ]
+    // The title asked for after the first reply does not cost the chat its place.
+    _ = try await reply(ref, [LocalTurn(role: "user", content: "name this")], isAside: true)
+    let resumed = try await reply(ref, chat)
+    XCTAssertGreaterThanOrEqual(resumed.reusedTokens, first.promptTokens - 1)
+  }
+
+  // Damage the loader trips over, in a file whose size and date still look right.
+  func testAModelThatDoesNotLoadIsCheckedAgain() async throws {
+    let ref = try install("damaged")
+    let config = LocalModelStore.directory(for: ref).appending(path: "config.json")
+    let date = Date(timeIntervalSince1970: 1_000_000)
+    try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: config.path)
+    try LocalModelStore.verifyFiles(of: ref)
+    try Data(repeating: 0, count: try Data(contentsOf: config).count).write(to: config)
+    try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: config.path)
+    do {
+      _ = try await reply(ref)
+      XCTFail("loaded")
+    } catch LocalModelStoreError.corrupted {}
+  }
+
+  // A damaged weight loads and answers; only the weekly read sees it.
+  func testDamagedWeightsAreFoundByTheWeeklyRead() async throws {
+    let ref = try install("silent")
+    let weights = LocalModelStore.directory(for: ref).appending(path: "model-00001.safetensors")
+    let date = Date(timeIntervalSince1970: 1_000_000)
+    try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: weights.path)
+    try LocalModelStore.verifyFiles(of: ref, now: Date() - LocalModelStore.fullCheckSeconds - 1)
+    var bytes = try Data(contentsOf: weights)
+    bytes[bytes.count - 1] ^= 1
+    try bytes.write(to: weights)
+    try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: weights.path)
+    let stats = try await reply(ref)
+    XCTAssertEqual(stats.stopReason, "length")
+    do {
+      for _ in 0 ..< 50 {
+        _ = try await reply(ref, maxTokens: 2)
+        try await Task.sleep(nanoseconds: 50_000_000)
+      }
+      XCTFail("still trusted")
+    } catch LocalModelStoreError.corrupted {}
+  }
+
+  func testAFailedWeeklyReadKeepsTheModel() async throws {
+    let ref = try install("unreadable")
+    let weights = LocalModelStore.directory(for: ref).appending(path: "model-00001.safetensors").path
+    try LocalModelStore.verifyFiles(of: ref, now: Date() - LocalModelStore.fullCheckSeconds - 1)
+    // Loaded by now, so only the read after the reply meets it.
+    _ = try await reply(ref) { _ in
+      try? FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: weights)
+    }
+    try await Task.sleep(nanoseconds: 500_000_000)
+    try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: weights)
+    let next = try await reply(ref)
+    XCTAssertEqual(next.loadSeconds, 0)
+  }
+
+  func testAReloadDuringTheWeeklyReadDoesNotAskForAnother() async throws {
+    let ref = try install("reloaded")
+    let dir = LocalModelStore.directory(for: ref)
+    // Large enough that the read is still going when the model is loaded again; it takes no room on disk.
+    let filler = dir.appending(path: "filler.bin")
+    XCTAssertTrue(FileManager.default.createFile(atPath: filler.path, contents: nil))
+    defer { try? FileManager.default.removeItem(at: filler) }
+    let handle = try FileHandle(forWritingTo: filler)
+    try handle.truncate(atOffset: 2 << 30)
+    try handle.close()
+    try LocalModelStore.recordFileHashes(in: dir)
+    try LocalModelStore.verifyFiles(of: ref, now: Date() - LocalModelStore.fullCheckSeconds - 1)
+    let record = dir.appending(path: LocalModelStore.verifiedName)
+    let before = try Data(contentsOf: record)
+
+    _ = try await reply(ref, maxTokens: 2)
+    await engine.unload(ref)
+    _ = try await reply(ref, maxTokens: 2)
+    for _ in 0 ..< 200 where try Data(contentsOf: record) == before { try await Task.sleep(nanoseconds: 50_000_000) }
+    let after = try Data(contentsOf: record)
+    XCTAssertNotEqual(after, before)
+    try await Task.sleep(nanoseconds: 100_000_000)
+    _ = try await reply(ref, maxTokens: 2)
+    try await Task.sleep(nanoseconds: 2_000_000_000)
+    XCTAssertEqual(try Data(contentsOf: record), after, "read twice")
+  }
+
   func testAnotherModelWaitsForTheReplyToEnd() async throws {
     let first = try install("first")
     let second = try install("second")
@@ -2759,6 +2940,27 @@ final class LocalEngineTests: XCTestCase {
     let stats = try await queued.value
     XCTAssertEqual(stats.stopReason, "length")
     await unload.value
+  }
+
+  func testAnIdleModelIsLetGoAndComesBackByItself() async throws {
+    let ref = try install("idle")
+    let events = Recorder()
+    let running = Task {
+      try await reply(ref) { _ in if events.add("") == 1 { ForegroundGate.shared.set(.inactive) } }
+    }
+    while events.values.isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
+    await engine.unloadIfIdle()
+    ForegroundGate.shared.set(.active)
+    let stats = try await running.value
+    XCTAssertEqual(stats.stopReason, "length")
+    let warm = try await reply(ref)
+    XCTAssertEqual(warm.loadSeconds, 0)
+    await engine.unloadIfIdle()
+    let isReady = try await engine.prepare(ref)
+    XCTAssertTrue(isReady)
+    await engine.unloadIfIdle()
+    let reloaded = try await reply(ref)
+    XCTAssertGreaterThan(reloaded.loadSeconds, 0)
   }
 
   func testUnloadingAnotherModelLeavesTheReplyAlone() async throws {

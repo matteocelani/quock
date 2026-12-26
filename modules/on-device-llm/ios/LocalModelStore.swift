@@ -25,8 +25,13 @@ struct UnfinishedPull: Sendable, Equatable {
 
 enum LocalModelStore {
   private static let markerName = "quock-installed.json"
-  // sha256 of every file as written to disk, checked before the weights are first loaded in a session.
+  // sha256 of every file as written to disk, checked before the weights are loaded.
   static let fileHashesName = "quock-files.json"
+  // Size and date of every file when it last matched its digest: hashing Gemma's 6 GB again at each launch takes seconds.
+  static let verifiedName = "quock-verified.json"
+  // Damage that keeps a file's size and date shows only in a full read, and the loader checks no weight's value: this is
+  // the longest such a model gives bad replies. A week keeps the seconds that read takes rare.
+  static let fullCheckSeconds: TimeInterval = 7 * 24 * 3600
   // The digests a pull queued, with their sizes, so removing the model can stop its transfers and a launch can list it.
   static let pullRecordName = "quock-pull.json"
   // There from a pause to the next pull: a launch in between must not take the download up by itself.
@@ -418,32 +423,78 @@ enum LocalModelStore {
     for marker in markers { try FileManager.default.removeItem(at: marker) }
   }
 
+  private struct Verified: Codable {
+    // When every file was last read in full, not only looked at.
+    let checked: Date
+    let files: [String: VerifiedFile]
+  }
+
+  private struct VerifiedFile: Codable, Equatable {
+    let bytes: Int
+    let modified: Date
+    let digest: String
+  }
+
+  // Nil for a file whose size or date cannot be read, which then counts as changed.
+  private static func stamp(_ file: URL, digest: String) -> VerifiedFile? {
+    guard let attributes = try? FileManager.default.attributesOfItem(atPath: file.path(percentEncoded: false)),
+      let bytes = attributes[.size] as? Int, let modified = attributes[.modificationDate] as? Date
+    else { return nil }
+    return VerifiedFile(bytes: bytes, modified: modified, digest: digest)
+  }
+
   static func recordFileHashes(in directory: URL) throws {
     let files = try modelFiles(in: directory)
     let hashes = Dictionary(uniqueKeysWithValues: zip(files.map(\.lastPathComponent), try FileDigest.digests(of: files)))
     try JSONEncoder().encode(hashes).write(to: directory.appending(path: fileHashesName), options: .atomic)
   }
 
-  // Weights sit on disk for months; a file changed or truncated since it was verified must never reach the loader.
-  static func verifyFiles(of ref: ModelReference) throws {
+  // Weights sit on disk for months; a file whose size or date changed since it was verified never reaches the loader
+  // unread, and `inFull` reads the others too. True when that full read is due.
+  @discardableResult
+  static func verifyFiles(of ref: ModelReference, inFull: Bool = false, now: Date = Date()) throws -> Bool {
     let directory = directory(for: ref)
-    let data = try Data(contentsOf: directory.appending(path: fileHashesName))
-    let expected = try JSONDecoder().decode([String: String].self, from: data)
     let present = try modelFiles(in: directory)
-    guard Set(present.map(\.lastPathComponent)) == Set(expected.keys) else {
-      throw LocalModelStoreError.corrupted(ref.display)
+    // Without a readable record nothing says the files are whole, and downloading again is the cure for that too.
+    guard let data = try? Data(contentsOf: directory.appending(path: fileHashesName)),
+      let expected = try? JSONDecoder().decode([String: String].self, from: data),
+      Set(present.map(\.lastPathComponent)) == Set(expected.keys)
+    else { throw LocalModelStoreError.corrupted(ref.display) }
+    let record = directory.appending(path: verifiedName)
+    let verified =
+      inFull ? nil : (try? Data(contentsOf: record)).flatMap { try? JSONDecoder().decode(Verified.self, from: $0) }
+    // Read before hashing, so a file changed meanwhile is hashed again next time.
+    let stamps = Dictionary(uniqueKeysWithValues: present.map { file in
+      (file.lastPathComponent, stamp(file, digest: expected[file.lastPathComponent] ?? ""))
+    })
+    let changed = present.filter { file in
+      let name = file.lastPathComponent
+      return stamps[name].flatMap { $0 }.map { $0 != verified?.files[name] } ?? true
+    }
+    let checked = verified?.checked ?? now
+    // Either way round, so a clock set back does not put the read off for years.
+    let isFullCheckDue = abs(now.timeIntervalSince(checked)) > fullCheckSeconds
+    guard !changed.isEmpty else { return isFullCheckDue }
+    // Nothing recorded about these files can be trusted any more.
+    func damaged() -> LocalModelStoreError {
+      try? FileManager.default.removeItem(at: record)
+      return .corrupted(ref.display)
     }
     // Installs recorded before FileDigest carry one plain SHA-256 per file.
-    let chunked = present.filter { expected[$0.lastPathComponent]?.hasPrefix(FileDigest.prefix) == true }
+    let chunked = changed.filter { expected[$0.lastPathComponent]?.hasPrefix(FileDigest.prefix) == true }
     for (file, digest) in zip(chunked, try FileDigest.digests(of: chunked))
     where digest != expected[file.lastPathComponent] {
-      throw LocalModelStoreError.corrupted(ref.display)
+      throw damaged()
     }
-    for file in present where !chunked.contains(file) {
+    for file in changed where !chunked.contains(file) {
       guard try OllamaRegistry.sha256(of: file) == expected[file.lastPathComponent] else {
-        throw LocalModelStoreError.corrupted(ref.display)
+        throw damaged()
       }
     }
+    // Best effort: without it the next load only hashes again.
+    try? JSONEncoder().encode(Verified(checked: checked, files: stamps.compactMapValues { $0 }))
+      .write(to: record, options: .atomic)
+    return isFullCheckDue
   }
 
   private static func isDamaged(_ error: Error) -> Bool {

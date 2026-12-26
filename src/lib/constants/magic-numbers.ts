@@ -39,3 +39,6 @@ export const ED25519_SECRET_KEY_BYTES = 64;
 export const SSH_ED25519_TYPE = "ssh-ed25519";
 // Length-prefix bytes in the SSH wire format are 32-bit big-endian.
 export const SSH_LENGTH_PREFIX_BYTES = 4;
+
+// How long a downloaded model stays in memory once no chat on screen uses it: loading it again takes seconds.
+export const ON_DEVICE_UNLOAD_DELAY_MS = 10_000;

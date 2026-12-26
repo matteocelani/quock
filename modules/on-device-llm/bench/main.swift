@@ -315,8 +315,8 @@ func run() async throws {
     emit("body \(variant.display): \(outcome.tensors) tensors \(outcome.bytesBefore >> 20) MB -> \(outcome.bytesAfter >> 20) MB sensitive=\(sensitive)")
 
   case "chat":
-    // chat <model> [turns] [words]: replays a multi-turn chat the way the app sends it, so runs with
-    // QUOCK_LLM_NO_PREFIX_REUSE can be compared token for token. `words` of padding open every message.
+    // chat <model> [turns] [words of padding] [title|plaintitle]: a chat as the app sends it, comparable token for token
+    // with QUOCK_LLM_NO_PREFIX_REUSE. The first reply gets a title, beside the chat or (`plaintitle`) as one of its turns.
     let userTurns = [
       "Hi! Can you recommend a science fiction book?", "Why that one? Tell me more about the plot.",
       "Has the author written anything else?", "Summarize everything you have told me so far in one sentence.",
@@ -324,6 +324,7 @@ func run() async throws {
     ]
     let turns = args.first.flatMap(Int.init) ?? userTurns.count
     let words = args.dropFirst().first.flatMap(Int.init) ?? 0
+    let title = args.dropFirst(2).first
     var history: [LocalTurn] = []
     for index in 0 ..< turns {
       let message = userTurns[index % userTurns.count]
@@ -340,6 +341,11 @@ func run() async throws {
         stats.prefilledTokens, stats.reusedTokens, stats.firstTokenSeconds,
         stats.generateSeconds > 0 ? Double(stats.generatedTokens) / stats.generateSeconds : 0,
         stats.peakMemoryBytes >> 20, stats.stopReason))
+      if index == 0, let title {
+        _ = try await LocalEngine.shared.generate(
+          ref, turns: [LocalTurn(role: "user", content: "Write a title of four words for a chat that opens with: " + message)],
+          think: false, maxTokens: 24, isAside: title == "title", temperatureOverride: 0) { _ in }
+      }
       // Between two messages a person reads; the engine uses that time.
       try await Task.sleep(nanoseconds: words > 0 ? 1_500_000_000 : 0)
       emit("ANSWER \(index + 1): \(answer.value.prefix(160).replacingOccurrences(of: "\n", with: " "))")
@@ -623,8 +629,13 @@ func run() async throws {
     _ = try await LocalEngine.shared.generate(
       ref, turns: [LocalTurn(role: "user", content: "Write three sentences about the sea.")], think: false, maxTokens: 48,
       temperatureOverride: 0) { _ in }
+    let held = Memory.activeMemory
     await LocalEngine.shared.unload()
-    emit("UNLOAD active after unload: \(Memory.activeMemory >> 20) MB")
+    let left = Memory.activeMemory
+    let start = Date()
+    try await LocalEngine.shared.prepare(ref)
+    emit(String(format: "UNLOAD active %d MB, after unload: %d MB, ready again in %.3f s", held >> 20, left >> 20,
+      Date().timeIntervalSince(start)))
 
   case "verify":
     // verify <model> [runs] [rehash]: time the per-session file check that runs before the first load; `rehash`

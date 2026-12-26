@@ -109,8 +109,6 @@ actor LocalEngine {
 
   private var container: ModelContainer?
   private var loadedRef: ModelReference?
-  // Models whose files passed their hash check in this process; once is enough until the app restarts.
-  private var verified = Set<ModelReference>()
   // States a next turn can resume from: the prompt up to this turn's reply, and the history including the reply.
   private var snapshots: [PromptSnapshot] = []
   // The idle-time prefill of that history (prefillFollowUp); the next call waits for it instead of racing it.
@@ -123,6 +121,9 @@ actor LocalEngine {
   private var waiting: [(id: UUID, turn: CheckedContinuation<Bool, Never>)] = []
   // The model being loaded, which is not `loadedRef` yet but already has its files open.
   private var loadingRef: ModelReference?
+  // The model whose files are due a full read, and that read while it runs.
+  private var checkDue: ModelReference?
+  private var fullCheck: Task<Void, Never>?
   // Models already run once since they loaded: the first run also builds every GPU kernel it uses.
   private var warmed = Set<ModelReference>()
   // Prompt tokens prefilled per model call before the snapshot point.
@@ -152,7 +153,34 @@ actor LocalEngine {
   }
 
   private func endTurn() {
-    if waiting.isEmpty { isBusy = false } else { waiting.removeFirst().turn.resume(returning: true) }
+    guard waiting.isEmpty else { return waiting.removeFirst().turn.resume(returning: true) }
+    isBusy = false
+    startFullCheck()
+  }
+
+  // Once the engine is idle, so neither the load nor the reply it was for waits; one that starts meanwhile keeps the
+  // fast cores. A mismatch lets the model go, and the next load reads its files first and ends in `corrupted`.
+  private func startFullCheck() {
+    guard let ref = checkDue, fullCheck == nil else { return }
+    checkDue = nil
+    fullCheck = Task.detached(priority: .utility) {
+      var isWhole = false
+      do {
+        try LocalModelStore.verifyFiles(of: ref, inFull: true)
+        isWhole = true
+      } catch LocalModelStoreError.corrupted {
+        await self.unload(ref)
+      } catch {
+        // A read that fails proves nothing: the model stays, and its next load asks for the read again.
+      }
+      await self.endFullCheck(of: ref, isWhole: isWhole)
+    }
+  }
+
+  private func endFullCheck(of ref: ModelReference, isWhole: Bool) {
+    fullCheck = nil
+    // Loaded again while its files were read, it asked for the read that has just ended.
+    if isWhole, checkDue == ref { checkDue = nil }
   }
 
   // Only inside a turn.
@@ -170,16 +198,23 @@ actor LocalEngine {
     }
     Memory.cacheLimit = Self.bufferCacheLimit
     let start = Date()
-    if !verified.contains(ref) {
-      try LocalModelStore.verifyFiles(of: ref)
-      verified.insert(ref)
-    }
+    checkDue = try LocalModelStore.verifyFiles(of: ref) ? ref : nil
     await FlashEmbeddings.registerIfNeeded()
     FlashEmbeddings.loadingDirectory = LocalModelStore.directory(for: ref)
     // The text-only factory by name: the generic loader picks whichever factory is linked first, and a multimodal one
     // would claim qwen3.5 (its config carries a vision tower) with a model this engine does not drive.
-    let loaded = try await LLMModelFactory.shared.loadContainer(
-      from: LocalModelStore.directory(for: ref), using: TransformersTokenizerLoader())
+    let loaded: ModelContainer
+    do {
+      loaded = try await LLMModelFactory.shared.loadContainer(
+        from: LocalModelStore.directory(for: ref), using: TransformersTokenizerLoader())
+    } catch {
+      // Everything is read right here: the read due after this turn would only repeat it.
+      checkDue = nil
+      // Files that look unchanged were trusted. The loader trips only over a damaged header or config, not over damaged
+      // weights: this tells that damage apart from any other failure, and the weekly read finds the rest.
+      try LocalModelStore.verifyFiles(of: ref, inFull: true)
+      throw error
+    }
     container = loaded
     loadedRef = ref
     return (loaded, Date().timeIntervalSince(start))
@@ -227,6 +262,14 @@ actor LocalEngine {
     if ref == nil || loadedRef == ref { await release() }
   }
 
+  // For a model that is only kept warm: a reply, a load or an unload in flight goes on, and this does nothing.
+  func unloadIfIdle() async {
+    guard !isBusy, loadedRef != nil else { return }
+    isBusy = true
+    defer { endTurn() }
+    await release()
+  }
+
   private func release() async {
     await stopFollowUp()
     container = nil
@@ -261,6 +304,12 @@ actor LocalEngine {
     return await reasonToStop()
   }
 
+  // A cache that ran past its cap no longer describes the whole prefix, so it is not kept. Gemma's sliding layers drop
+  // tokens by design, and what they hold is all the next token looks at: a chat past that window still resumes.
+  static func hasLostTokens(_ cache: [KVCache]) -> Bool {
+    cache.contains { $0.evictedTokenCount > 0 && ($0.maxSize ?? 0) >= maxKVTokens }
+  }
+
   private static func chat(_ turns: [LocalTurn]) -> [Chat.Message] {
     turns.map { turn in
       switch turn.role {
@@ -278,6 +327,8 @@ actor LocalEngine {
     maxTokens: Int,
     // How many of the last turns are never dropped to fit the context.
     keptTurns: Int = 1,
+    // A request beside the chat (its title): it leaves the chat's cached prompt alone, and nothing follows it.
+    isAside: Bool = false,
     // Benchmarks pin sampling (0 = greedy) so two variants of a model can be compared token for token.
     temperatureOverride: Float? = nil,
     onEvent: @escaping @Sendable (LocalEvent) -> Void
@@ -302,9 +353,9 @@ actor LocalEngine {
       topP: temperatureOverride == nil ? (isThinking ? 0.95 : 0.8) : 1.0)
 
     // QUOCK_LLM_NO_PREFIX_REUSE lets the benchmark measure the cold path against the reusing one.
-    let previous = ProcessInfo.processInfo.environment["QUOCK_LLM_NO_PREFIX_REUSE"] == nil ? snapshots : []
-    snapshots = []
-    let previousCut = historyCut
+    let previous = ProcessInfo.processInfo.environment["QUOCK_LLM_NO_PREFIX_REUSE"] == nil && !isAside ? snapshots : []
+    if !isAside { snapshots = [] }
+    let previousCut = isAside ? nil : historyCut
     let (outcome, cut): (TurnOutcome, HistoryCut?) = try await container.perform { [parameters] context in
       var parameters = parameters
       let start = Date()
@@ -345,9 +396,8 @@ actor LocalEngine {
       {
         return stopped(reason)
       }
-      // A cache that already dropped old tokens no longer describes the whole prefix, so it is not kept.
       let nextSnapshot =
-        cache.contains(where: { $0.evictedTokenCount > 0 })
+        isAside || Self.hasLostTokens(cache)
         ? nil
         : PromptSnapshot(ref: ref, tokens: Array(promptTokens[..<boundary]), cache: cache.map { $0.copy() })
       // Templates that open the reasoning block themselves leave the model already inside it; without this the
@@ -428,8 +478,12 @@ actor LocalEngine {
       return (
         TurnOutcome(stats: stats, snapshots: nextSnapshot.map { [$0] } ?? [], turns: fit.turns, reply: reply), fit.cut)
     }
-    snapshots = outcome.snapshots
-    historyCut = cut
+    if !isAside {
+      snapshots = outcome.snapshots
+      historyCut = cut
+    } else if outcome.stats.stopReason == "lowMemory" {
+      snapshots = []
+    }
     guard outcome.stats.generatedTokens > 0 else { return outcome.stats }
     warmed.insert(ref)
     // A reply at its token cap is followed by Continue, whose history starts with these same tokens.
@@ -465,7 +519,7 @@ actor LocalEngine {
       let stopped = try await Self.prefill(
         tokens, from: base.tokens.count, to: tokens.count, into: cache, model: context.model
       ) { ForegroundGate.shared.isActive && !Task.isCancelled ? nil : "inactive" }
-      guard stopped == nil, !cache.contains(where: { $0.evictedTokenCount > 0 }) else { return nil }
+      guard stopped == nil, !Self.hasLostTokens(cache) else { return nil }
       return PromptSnapshot(ref: ref, tokens: tokens, cache: cache)
     }
     // The extended state covers everything the base one does and more, so it replaces it: keeping both held two copies

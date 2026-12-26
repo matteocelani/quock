@@ -7,6 +7,12 @@ import MLX
 public class OnDeviceLLMModule: Module {
   private let jobs = JobRegistry()
   private let pulls = PullRegistry()
+  @MainActor private static let idleUnload = IdleUnload(
+    stayAwake: {
+      let grace = BackgroundGrace.begin(name: "quock.model-unload")
+      return { grace.end() }
+    },
+    unload: { await LocalEngine.shared.unloadIfIdle() })
 
   public func definition() -> ModuleDefinition {
     Name("OnDeviceLLM")
@@ -17,7 +23,10 @@ public class OnDeviceLLMModule: Module {
     // the last token it finished; the cloud path keeps streaming in the background, a local one cannot.
     OnCreate {
       MLXFailure.install()
-      Task { @MainActor in ForegroundGate.shared.start() }
+      Task { @MainActor in
+        ForegroundGate.shared.start()
+        Self.idleUnload.start()
+      }
       #if DEBUG || QUOCK_SELFTEST
         if let index = ProcessInfo.processInfo.arguments.firstIndex(of: "-QuockLLMSelfTest") {
           let args = ProcessInfo.processInfo.arguments
@@ -115,12 +124,14 @@ public class OnDeviceLLMModule: Module {
       let turns = messages.map { LocalTurn(role: $0["role"] ?? "user", content: $0["content"] ?? "") }
       // Marked by JS on the turns a long chat must not lose; without the mark only the last one is held.
       let keptTurns = messages.filter { $0["kept"] == "true" }.count
+      let isAside = messages.contains { $0["aside"] == "true" }
       let counter = EventCounter()
       await IdleTimerHold.shared.begin()
       defer { Task { @MainActor in IdleTimerHold.shared.end() } }
       let task = Task {
-        try await LocalEngine.shared.generate(ref, turns: turns, think: think, maxTokens: maxTokens, keptTurns: keptTurns) {
-          [weak self] event in
+        try await LocalEngine.shared.generate(
+          ref, turns: turns, think: think, maxTokens: maxTokens, keptTurns: keptTurns, isAside: isAside
+        ) { [weak self] event in
           counter.increment()
           switch event {
           case .content(let text):

@@ -20,8 +20,8 @@ import {
   cancelOnDeviceGeneration,
   generateOnDevice,
   subscribeOnDeviceGeneration,
-  type OnDeviceTurn,
-} from "@/lib/onDevice/onDeviceLLM";
+} from "@/lib/onDevice/onDeviceEngine";
+import type { OnDeviceTurn } from "@/lib/onDevice/onDeviceLLM";
 import { createWholeWords } from "@/modules/chat/lib/wholeWords";
 
 export interface OnDeviceSendOptions {
@@ -29,6 +29,8 @@ export interface OnDeviceSendOptions {
   model: string;
   think?: boolean;
   signal?: AbortSignal;
+  // Not a turn of the chat, so the engine must not take it for the last one.
+  isAside?: boolean;
 }
 
 let requestCounter = 0;
@@ -133,6 +135,7 @@ export async function* sendOnDeviceChatMessage(
         opts.think === true,
         ON_DEVICE_MAX_TOKENS,
         keptTurns(opts.messages),
+        opts.isAside,
       );
   run.then(
     (stats) => {

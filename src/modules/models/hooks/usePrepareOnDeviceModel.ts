@@ -8,20 +8,23 @@ import {
   prewarmAppleIntelligence,
 } from "@/lib/onDevice/appleIntelligence";
 import {
-  isOnDeviceModelName,
+  holdOnDeviceModel,
   prepareOnDeviceModel,
   subscribeOnDeviceIdle,
-} from "@/lib/onDevice/onDeviceLLM";
+} from "@/lib/onDevice/onDeviceEngine";
+import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
 import { useOnDevicePreparingStore } from "@/modules/models/stores/onDevicePreparing.store";
 
 export function usePrepareOnDeviceModel(modelName: string | undefined): void {
   useEffect(() => {
     if (!modelName || !isOnDeviceModelName(modelName)) return;
     let isDone = false;
+    let isLeft = false;
     let isTrying = false;
     let shouldTryAgain = false;
+    let wasInBackground = false;
     const attempt = async (): Promise<void> => {
-      if (isDone) return;
+      if (isDone || isLeft) return;
       // The reply that kept the engine busy can end while its refusal is still on the way here.
       if (isTrying) {
         shouldTryAgain = true;
@@ -47,14 +50,23 @@ export function usePrepareOnDeviceModel(modelName: string | undefined): void {
         void attempt();
       }
     };
+    const hold = isAppleIntelligenceModel(modelName)
+      ? null
+      : holdOnDeviceModel();
     // Refused while a reply runs or the app is not active yet, so it is asked again when either changes.
     const idle = subscribeOnDeviceIdle((): void => void attempt());
     const appState = AppState.addEventListener("change", (state) => {
-      if (state === "active") void attempt();
+      if (state === "background") wasInBackground = true;
+      if (state !== "active") return;
+      // The engine lets the model go while the app is away, though not under Control Center or a banner.
+      if (wasInBackground) isDone = false;
+      wasInBackground = false;
+      void attempt();
     });
     void attempt();
     return (): void => {
-      isDone = true;
+      isLeft = true;
+      hold?.remove();
       idle.remove();
       appState.remove();
     };
