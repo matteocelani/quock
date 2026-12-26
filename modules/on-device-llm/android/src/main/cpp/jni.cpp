@@ -96,6 +96,10 @@ JNIEXPORT void JNICALL Java_expo_modules_ondevicellm_NativeEngine_nativeCancel(J
   reinterpret_cast<quock::Engine *>(handle)->cancel();
 }
 
+JNIEXPORT void JNICALL Java_expo_modules_ondevicellm_NativeEngine_nativeClearCancel(JNIEnv *, jclass, jlong handle) {
+  reinterpret_cast<quock::Engine *>(handle)->clearCancel();
+}
+
 JNIEXPORT jlong JNICALL Java_expo_modules_ondevicellm_NativeEngine_nativeModelBytes(JNIEnv *, jclass, jlong handle) {
   return (jlong)reinterpret_cast<quock::Engine *>(handle)->modelBytes();
 }

@@ -29,6 +29,8 @@ internal class NativeEngine private constructor(private val handle: Long) {
 
   fun cancel() = nativeCancel(handle)
 
+  fun clearCancel() = nativeClearCancel(handle)
+
   fun close() = nativeFree(handle)
 
   fun generate(
@@ -87,6 +89,7 @@ internal class NativeEngine private constructor(private val handle: Long) {
     @JvmStatic private external fun nativeLastError(): ByteArray
     @JvmStatic private external fun nativeFree(handle: Long)
     @JvmStatic private external fun nativeCancel(handle: Long)
+    @JvmStatic private external fun nativeClearCancel(handle: Long)
     @JvmStatic private external fun nativeModelBytes(handle: Long): Long
     @JvmStatic private external fun nativeSupportsThinking(handle: Long): Boolean
     @JvmStatic private external fun nativeGenerate(

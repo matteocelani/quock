@@ -143,6 +143,26 @@ describe("sendOnDeviceChatMessage", () => {
     );
   });
 
+  it.each(["length", "cancelled"] as const)(
+    "never saves a reply that ended with %s as finished",
+    async (stopReason) => {
+      mockGenerate = (requestId): Promise<OnDeviceStats> => {
+        emit({ requestId, kind: "content", text: "A part" });
+        return Promise.resolve(stats(1, stopReason));
+      };
+      const result = await collect(
+        sendOnDeviceChatMessage({
+          messages: [{ role: "user", content: "hi" }],
+          model: "qwen3.5:0.8b-mlx",
+        }),
+      );
+      expect(result.events).toHaveLength(1);
+      expect(result.error).toEqual(
+        expect.objectContaining({ name: "AbortError" }),
+      );
+    },
+  );
+
   it("keeps what was written when the context fills up mid-reply", async () => {
     mockGenerate = (requestId): Promise<OnDeviceStats> => {
       emit({ requestId, kind: "content", text: "A part" });

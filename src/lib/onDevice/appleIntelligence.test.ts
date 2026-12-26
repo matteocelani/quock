@@ -2,6 +2,7 @@ import {
   generateAppleIntelligence,
   isAppleIntelligenceModel,
   parseAppleIntelligenceState,
+  prewarmAppleIntelligence,
   readAppleIntelligenceState,
 } from "@/lib/onDevice/appleIntelligence";
 import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
@@ -23,6 +24,7 @@ describe("Apple Intelligence", () => {
 
   it("degrades to not eligible where the native module is absent", async () => {
     expect(readAppleIntelligenceState()).toBe("notEligible");
+    await expect(prewarmAppleIntelligence()).resolves.toBe(false);
     await expect(generateAppleIntelligence("r", [], 1, 10)).rejects.toThrow();
   });
 });
