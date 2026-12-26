@@ -35,8 +35,6 @@ export const PACE_WINDOW_MS = 20_000;
 // The time left is worked out from at least this much of the run: a connection takes seconds to reach its speed.
 export const ESTIMATE_MIN_SECONDS = 10;
 export const ESTIMATE_MIN_BYTES = 10_000_000;
-// Quock compacts an Apple build to about 40% of its download at install; Android runs the GGUF as published.
-export const INSTALL_RATIO = 0.4;
 // What InstallOptimizer.swift leaves of a 16-bit tensor: an 8-bit head in groups of 128 and a 6-bit body in groups of
 // 64, each group with 32 bits of scale and bias.
 export const INSTALL_HEAD_RATIO = (8 + 32 / 128) / 16;

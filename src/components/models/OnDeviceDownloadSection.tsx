@@ -31,7 +31,6 @@ import { componentLayout } from "@/lib/design/tokens";
 import { deviceNoun } from "@/lib/device/idiom";
 import { toAsyncStatus } from "@/lib/hooks/asyncStatus";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { INSTALL_RATIO } from "@/modules/models/constants";
 import {
   searchLibrary,
   type LibraryModel,
@@ -52,7 +51,7 @@ const HOW_IT_WORKS = [
   {
     icon: HardDrive,
     title: "Smaller once installed",
-    text: `Quock compacts each model to about ${Math.round(INSTALL_RATIO * 100)}%.`,
+    text: "Quock compacts each model, so it takes less space than its download.",
   },
 ] as const satisfies readonly HowItWorksRow[];
 

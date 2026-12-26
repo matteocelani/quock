@@ -104,6 +104,11 @@ export interface SizeChipProps {
   testID?: string;
 }
 
+// One wording for a size this device cannot hold: spoken on its chip, and written under the chips.
+export function tooBigWords(): string {
+  return `too big for this ${deviceNoun()}`;
+}
+
 // What VoiceOver says for a chip: its size, then what it is doing.
 function spokenChip(label: string, state: ChipState, bytesLabel: string | undefined, percent: number): string {
   const words: Partial<Record<ChipState, string>> = {
@@ -117,7 +122,8 @@ function spokenChip(label: string, state: ChipState, bytesLabel: string | undefi
     installed: "downloaded",
     offer: "download",
     checking: "checking",
-    unfit: `too big for this ${deviceNoun()}`,
+    // Without a size nobody could check it, so nothing says it is too big.
+    unfit: bytesLabel === undefined ? undefined : tooBigWords(),
   };
   return [label, bytesLabel, words[state]].filter((part) => part !== undefined && part !== "").join(", ");
 }
@@ -138,7 +144,8 @@ export function SizeChip({
   const anchor = useAnchorRef();
   const m = useSheetMetrics();
   const MP = componentLayout.modelPicker;
-  const isOn = state === "selected" || state === "preparing";
+  // The lifted copy is a plain tile whatever the state: in Light the selected chip's white ink vanished on it.
+  const isOn = !isLifted && (state === "selected" || state === "preparing");
   const ink = isOn
     ? colors.primaryForeground
     : state === "unfit"

@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { AccessibilityInfo } from "react-native";
 import { getReplyNotice, toolStatusLine } from "@/components/chat/replyCopy";
 import { useHaptics } from "@/lib/hooks/useHaptics";
-import { isOnDeviceModelName, isOnDeviceSupported } from "@/lib/onDevice/onDeviceLLM";
+import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
 import { useIsReasoning } from "@/modules/chat/hooks/useIsReasoning";
 import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
@@ -59,7 +59,6 @@ export function useReplyAnnouncements(chatId: ChatId, tail: DbMessage | undefine
       model: last.model,
       resetAt: resetAtRef.current,
       isOnDevice: isOnDeviceModelName(last.model ?? ""),
-      canUseOnDevice: isOnDeviceSupported(),
     });
     AccessibilityInfo.announceForAccessibility(`${notice.title} ${notice.detail}`);
   }, [isStreaming, haptics]);
