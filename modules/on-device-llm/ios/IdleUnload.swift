@@ -43,10 +43,10 @@ final class IdleUnload {
     pending = nil
   }
 
-  // iOS warns for the whole phone, and loading a big model sets it off: dropping the model each time would load it again
-  // for every message. While this app has room of its own, the warning is for the others.
+  // Loading a big model sets off iOS's warning for the whole phone: dropping the model on each one would load it again
+  // for every message. In front it stays while this app has room; behind another app it goes, before iOS kills Quock.
   func receivedMemoryWarning() {
-    guard isShortOfMemory() else { return }
+    guard pending != nil || isShortOfMemory() else { return }
     Task { [unload] in await unload() }
   }
 

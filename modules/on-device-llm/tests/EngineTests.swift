@@ -2618,6 +2618,20 @@ final class IdleUnloadTests: XCTestCase {
     try await Task.sleep(nanoseconds: 200_000_000)
     XCTAssertEqual(unloads.values.count, 1)
   }
+
+  @MainActor
+  func testAMemoryWarningBehindAnotherAppFreesTheModel() async throws {
+    let unloads = Recorder()
+    let idle = IdleUnload(delay: 60, stayAwake: { {} }, isShortOfMemory: { false }, unload: { unloads.add("") })
+    idle.enteredBackground()
+    idle.receivedMemoryWarning()
+    try await Task.sleep(nanoseconds: 200_000_000)
+    XCTAssertEqual(unloads.values.count, 1)
+    idle.willEnterForeground()
+    idle.receivedMemoryWarning()
+    try await Task.sleep(nanoseconds: 200_000_000)
+    XCTAssertEqual(unloads.values.count, 1)
+  }
 }
 
 final class JobRegistryTests: XCTestCase {
