@@ -16,7 +16,11 @@ export type PickerDialog =
   // One model from its chip's menu, or every size a card holds from its swipe.
   | { kind: "remove"; models: readonly CloudModel[] }
   | { kind: "cancel"; model: string; completedBytes: number }
-  | { kind: "download"; entry: OnDeviceModelInfo; isCompacted: boolean };
+  | {
+      kind: "download";
+      entry: Pick<OnDeviceModelInfo, "model" | "bytes">;
+      isCompacted: boolean;
+    };
 
 // Apple builds are compacted at install (see `installedSizeEstimate`); Android runs its GGUF as published.
 export const IS_COMPACTED = !isAndroid();
