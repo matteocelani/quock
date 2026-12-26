@@ -1,10 +1,11 @@
 import Darwin
 import Foundation
+import MLX
 import Metal
 import os
 
-// What iOS lets this process use, as opposed to how much RAM the phone has: without the increased-memory-limit
-// entitlement an 8 GB iPhone gives an app well under half of it.
+// What iOS lets this process use, as opposed to how much RAM the phone has. On an 8 GB iPhone the increased-memory-limit
+// entitlement (app.json) raises it from about 3 GB to 6: more than such a phone can spare (OllamaCatalog.memoryShare).
 enum AppMemory {
   // Runtime, activations and KV cache beside the weights. Measured on an iPhone 16 Pro Max: a 2.3 GB model with 3.1 GB
   // free loaded and answered once, then a thinking reply drove free memory under 700 MB and jetsam killed the app.
@@ -20,6 +21,22 @@ enum AppMemory {
       if limit > 0 { return limit }
     #endif
     return gpuWorkingSetAvailable
+  }
+
+  // What would be free with no model loaded, so the loaded one does not move the figure. Nil in the simulator, whose
+  // memory says nothing about a phone's.
+  static var freeOnceUnloaded: UInt64? {
+    #if targetEnvironment(simulator)
+      return nil
+    #else
+      return freeOnceUnloaded(available: available, modelBytes: Memory.activeMemory, cachedBytes: Memory.cacheMemory)
+    #endif
+  }
+
+  // Only what an unload gives back: the rest of the app (React Native, images) stays, and counting it as free once
+  // offered models that loading then always refused.
+  static func freeOnceUnloaded(available: UInt64, modelBytes: Int, cachedBytes: Int) -> UInt64 {
+    available + UInt64(max(modelBytes, 0)) + UInt64(max(cachedBytes, 0))
   }
 
   // Where no process limit exists (macOS, iPad apps on a Mac), the GPU's recommended working set is the real ceiling
@@ -42,5 +59,10 @@ enum AppMemory {
 
   static func neededToLoad(bytes: Int64) -> UInt64 {
     UInt64(max(bytes, 0)) + loadHeadroomBytes
+  }
+
+  // The other way round: the largest model `neededToLoad` accepts when `limit` bytes can be used.
+  static func largestLoad(within limit: UInt64) -> Int64 {
+    Int64(clamping: limit - min(loadHeadroomBytes, limit))
   }
 }

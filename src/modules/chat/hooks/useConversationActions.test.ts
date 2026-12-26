@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { act, renderHook } from "@testing-library/react-native";
+import { ContextTooLongError, OnDeviceModelError } from "@/lib/api/errors";
 import type { DbMessage } from "@/lib/db/types";
 import type { ToastOptions } from "@/lib/stores/toast.store";
 import { asChatId, asMessageId, type ChatId, type MessageId } from "@/lib/types/ids";
@@ -365,6 +366,51 @@ describe("useConversationActions", () => {
       lastToast().action?.onPress();
       expect(mockContinue).toHaveBeenLastCalledWith(asMessageId(4));
     });
+
+    it("leaves a retry or an edit too long for the model to the reply's own card", async () => {
+      mockRetry.mockRejectedValueOnce(new ContextTooLongError());
+      mockEditAndResend.mockRejectedValueOnce(new ContextTooLongError());
+      const { result } = render();
+      act(() => result.current.rewrite.requestRetry(asMessageId(4)));
+      act(() => result.current.rewrite.requestEdit(asMessageId(3), "long"));
+      await flush();
+      expect(mockRetry).toHaveBeenCalled();
+      expect(mockEditAndResend).toHaveBeenCalled();
+      expect(mockToast).not.toHaveBeenCalled();
+    });
+
+    it("never blames the connection for a reply too long for the model", async () => {
+      mockContinue.mockRejectedValueOnce(new ContextTooLongError());
+      const { result } = render();
+      act(() => result.current.continueTurn(asMessageId(4)));
+      await flush();
+      expect(lastToast().description).not.toContain("connection");
+      expect(lastToast().action).toBeUndefined();
+    });
+
+    it("says why an on-device model could not go on, and offers Try Again only when it can help", async () => {
+      const { result } = render();
+      for (const [reason, words, hasAction] of [
+        ["modelDamaged", "damaged", false],
+        ["declined", "declined", false],
+        ["lowMemory", "memory", true],
+      ] as const) {
+        mockContinue.mockRejectedValueOnce(new OnDeviceModelError(reason));
+        act(() => result.current.continueTurn(asMessageId(4)));
+        await flush();
+        expect(lastToast().description).toContain(words);
+        expect(lastToast().action !== undefined).toBe(hasAction);
+      }
+    });
+
+    it("leaves an on-device failure with a card of its own out of the toasts", async () => {
+      mockRetry.mockRejectedValueOnce(new OnDeviceModelError("lowMemory"));
+      const { result } = render();
+      act(() => result.current.rewrite.requestRetry(asMessageId(4)));
+      await flush();
+      expect(mockRetry).toHaveBeenCalled();
+      expect(mockToast).not.toHaveBeenCalled();
+    });
   });
 
   describe("excerpt send", () => {
@@ -401,6 +447,19 @@ describe("useConversationActions", () => {
         expect(result.current.webSearchUnit("2:p9")).toBe(false);
       });
       expect(mockSend).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves a passage too long for the model to the reply's own card", async () => {
+      mockSend.mockRejectedValue(new ContextTooLongError());
+      const { result } = render();
+      act(() => {
+        result.current.deepDive("the passage");
+      });
+      act(() => {
+        result.current.webSearch("the passage");
+      });
+      await flush();
+      expect(mockToast).not.toHaveBeenCalled();
     });
 
     it("toasts a failed excerpt send, whose Try Again sends the same passage", async () => {

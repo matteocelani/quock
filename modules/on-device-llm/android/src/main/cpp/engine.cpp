@@ -63,6 +63,11 @@ common_chat_msg message(const std::string &role, const std::string &content) {
   return msg;
 }
 
+// A long prompt makes way until this share of the context is free, so a full chat still gets a reply of some length.
+constexpr int kReplyShareOfContext = 4;
+// A new cut goes deeper than it must: cutting at every message would reread the whole prompt, a minute on a phone.
+constexpr int kCutShareOfContext = 2;
+
 size_t commonPrefix(const std::vector<int32_t> &a, const std::vector<int32_t> &b) {
   size_t n = std::min(a.size(), b.size());
   size_t i = 0;
@@ -241,21 +246,83 @@ void Engine::restoreTo(const std::vector<int32_t> &prompt, int &reused) {
   llama_memory_clear(memory, true);
 }
 
-Stats Engine::generate(const std::vector<Turn> &turns, int think, int maxTokens,
+Stats Engine::generate(const std::vector<Turn> &turns, int think, int keptTurns, int maxTokens,
                        const std::function<bool(EventKind, const std::string &)> &onEvent) {
-  cancelled_.store(false);
   Stats stats;
   stats.loadSeconds = loadSeconds_;
   auto started = Clock::now();
   const llama_vocab *vocab = llama_model_get_vocab(model_);
 
   common_chat_templates_inputs inputs;
-  for (const auto &turn : turns) inputs.messages.push_back(message(turn.role, turn.content));
   inputs.add_generation_prompt = true;
   inputs.enable_thinking = think < 0 ? true : think > 0;
-  auto rendered = common_chat_templates_apply(templates_->templates.get(), inputs);
-  std::string text = rendered.prompt.str();
-  std::vector<llama_token> prompt = tokenize(vocab, text);
+  common_chat_params rendered;
+  std::string text;
+  std::vector<llama_token> prompt;
+  auto render = [&](size_t dropped) {
+    // Fitting a long chat renders it many times over, and Stop must not wait for that.
+    if (cancelled_.load()) return prompt.size();
+    stats.droppedTurns = (int)dropped;
+    inputs.messages.clear();
+    for (const auto &turn : turns) {
+      if (turn.role != "system" && dropped > 0) {
+        dropped--;
+        continue;
+      }
+      inputs.messages.push_back(message(turn.role, turn.content));
+    }
+    rendered = common_chat_templates_apply(templates_->templates.get(), inputs);
+    text = rendered.prompt.str();
+    prompt = tokenize(vocab, text);
+    return prompt.size();
+  };
+
+  size_t budget = (size_t)(contextTokens_ - std::min(maxTokens, contextTokens_ / kReplyShareOfContext));
+  if (render(0) > budget) {
+    std::vector<const Turn *> spoken;
+    for (const auto &turn : turns)
+      if (turn.role != "system") spoken.push_back(&turn);
+    // Some templates refuse a chat that opens with the assistant, so a cut always lands on a user turn.
+    std::vector<size_t> cuts;
+    for (size_t i = 1; i + (size_t)std::max(keptTurns, 1) <= spoken.size(); i++)
+      if (spoken[i]->role == "user") cuts.push_back(i);
+    // Leaves the prompt at the fewest dropped turns that fit, or at the deepest cut when none does.
+    auto cutTo = [&](size_t limit) {
+      if (render(cuts.back()) > limit) return false;
+      size_t low = 0;
+      size_t high = cuts.size() - 1;
+      while (low < high) {
+        size_t middle = (low + high) / 2;
+        if (render(cuts[middle]) <= limit) high = middle;
+        else low = middle + 1;
+      }
+      render(cuts[low]);
+      return true;
+    };
+    auto headUpTo = [&](size_t cut) {
+      std::string head;
+      for (size_t i = 0; i <= cut; i++) head += spoken[i]->role + '\0' + spoken[i]->content + '\0';
+      return std::hash<std::string>{}(head);
+    };
+    if (!cuts.empty()) {
+      // A retry, edit or branch near the old cut leaves less than it did when made; older turns fit again, so cut anew.
+      bool canReuse = std::find(cuts.begin(), cuts.end(), cutTurns_) != cuts.end() &&
+                      headUpTo(cutTurns_) == cutHead_ && render(cutTurns_) <= budget && prompt.size() >= cutTokens_;
+      if (!canReuse) {
+        if (!cutTo((size_t)(contextTokens_ / kCutShareOfContext))) cutTo(budget);
+        // A message too long on its own is refused; the cut from before it still serves the shorter one that follows.
+        if (!cancelled_.load() && prompt.size() <= budget) {
+          cutTurns_ = (size_t)stats.droppedTurns;
+          cutTokens_ = prompt.size();
+          cutHead_ = headUpTo(cutTurns_);
+        }
+      }
+    }
+  }
+  if (cancelled_.load()) {
+    stats.stopReason = "cancelled";
+    return stats;
+  }
   if (prompt.empty()) {
     stats.stopReason = "contextFull";
     return stats;
@@ -288,7 +355,7 @@ Stats Engine::generate(const std::vector<Turn> &turns, int think, int maxTokens,
     if (!decode(prompt, at, boundary, false)) {
       cached_.clear();
       llama_memory_clear(llama_get_memory(ctx_), true);
-      stats.stopReason = cancelled_.load() ? "cancelled" : "contextFull";
+      stats.stopReason = cancelled_.load() ? "cancelled" : "failed";
       return stats;
     }
     snapshotPrompt(std::vector<int32_t>(prompt.begin(), prompt.begin() + boundary));
@@ -297,7 +364,7 @@ Stats Engine::generate(const std::vector<Turn> &turns, int think, int maxTokens,
   if (!decode(prompt, at, prompt.size(), true)) {
     cached_.clear();
     llama_memory_clear(llama_get_memory(ctx_), true);
-    stats.stopReason = cancelled_.load() ? "cancelled" : "contextFull";
+    stats.stopReason = cancelled_.load() ? "cancelled" : "failed";
     return stats;
   }
   cached_ = std::vector<int32_t>(prompt.begin(), prompt.end());

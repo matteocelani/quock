@@ -196,6 +196,12 @@ func runFunctional(_ ref: ModelReference) async throws -> [String: Bool] {
   return outcome
 }
 
+// Plain prose of about `words` words, different for each `seed`, to take a chat past a cache window or the context.
+func padding(_ words: Int, seed: Int) -> String {
+  let vocabulary = "the harbour light turns slowly while an old boat waits for rain and seven gulls follow its rope".split(separator: " ")
+  return (0 ..< words).map { String(vocabulary[($0 * 7 + seed * 3 + $0 / 11) % vocabulary.count]) }.joined(separator: " ")
+}
+
 func emit(_ line: String) { FileHandle.standardOutput.write(Data((line + "\n").utf8)) }
 
 func median(_ values: [Double]) -> Double {
@@ -230,6 +236,27 @@ func run() async throws {
       }
     }
     emit("pulled \(installed.reference) \(installed.bytes >> 20) MB in \(String(format: "%.1f", Date().timeIntervalSince(start)))s, MLX active \(Memory.activeMemory >> 20) MB, cache \(Memory.cacheMemory >> 20) MB, footprint \(AppMemory.footprint >> 20) MB")
+
+  case "catalog":
+    // catalog <model> [model ...]: what the app would offer of these tags, and why each other one is left out.
+    emit("budget \(OllamaCatalog.memoryBudget >> 20) MB")
+    for model in [ref.display] + args {
+      let start = Date()
+      let verdict: String
+      do {
+        let entry = try await OllamaCatalog.fetch(models: [model]).first
+        if let entry {
+          verdict = "offered, \(entry.bytes >> 20) MB, \(entry.capabilities)"
+        } else {
+          let ref = try ModelReference(model)
+          _ = try await BuildInspector.inspect(try await OllamaRegistry.manifest(for: ref), of: ref, trustingSizes: true)
+          verdict = "too large"
+        }
+      } catch {
+        verdict = "left out: \(error.localizedDescription)"
+      }
+      emit("\(model): \(verdict) (\(String(format: "%.1f", Date().timeIntervalSince(start)))s)")
+    }
 
   case "speed":
     let tokens = args.first.flatMap(Int.init) ?? 256
@@ -288,17 +315,20 @@ func run() async throws {
     emit("body \(variant.display): \(outcome.tensors) tensors \(outcome.bytesBefore >> 20) MB -> \(outcome.bytesAfter >> 20) MB sensitive=\(sensitive)")
 
   case "chat":
-    // chat <model> [turns]: replays a multi-turn chat the way the app sends it, so runs with
-    // QUOCK_LLM_NO_PREFIX_REUSE can be compared token for token.
+    // chat <model> [turns] [words of padding] [title|plaintitle]: a chat as the app sends it, comparable token for token
+    // with QUOCK_LLM_NO_PREFIX_REUSE. The first reply gets a title, beside the chat or (`plaintitle`) as one of its turns.
     let userTurns = [
       "Hi! Can you recommend a science fiction book?", "Why that one? Tell me more about the plot.",
       "Has the author written anything else?", "Summarize everything you have told me so far in one sentence.",
       "Now name three similar movies.", "Which of the three would you watch tonight and why?",
     ]
-    let turns = min(userTurns.count, args.first.flatMap(Int.init) ?? userTurns.count)
+    let turns = args.first.flatMap(Int.init) ?? userTurns.count
+    let words = args.dropFirst().first.flatMap(Int.init) ?? 0
+    let title = args.dropFirst(2).first
     var history: [LocalTurn] = []
-    for (index, message) in userTurns.prefix(turns).enumerated() {
-      history.append(LocalTurn(role: "user", content: message))
+    for index in 0 ..< turns {
+      let message = userTurns[index % userTurns.count]
+      history.append(LocalTurn(role: "user", content: words > 0 ? padding(words, seed: index) + ".\n\n" + message : message))
       let answer = Collector()
       let stats = try await LocalEngine.shared.generate(
         ref, turns: history, think: false, maxTokens: 96, temperatureOverride: 0
@@ -307,22 +337,35 @@ func run() async throws {
       }
       history.append(LocalTurn(role: "assistant", content: answer.value))
       emit(String(
-        format: "TURN %d prompt=%d prefilled=%d reused=%d ttft=%.3fs tok/s=%.0f", index + 1, stats.promptTokens,
+        format: "TURN %d prompt=%d prefilled=%d reused=%d ttft=%.3fs tok/s=%.0f peak=%dMB stop=%@", index + 1, stats.promptTokens,
         stats.prefilledTokens, stats.reusedTokens, stats.firstTokenSeconds,
-        stats.generateSeconds > 0 ? Double(stats.generatedTokens) / stats.generateSeconds : 0))
+        stats.generateSeconds > 0 ? Double(stats.generatedTokens) / stats.generateSeconds : 0,
+        stats.peakMemoryBytes >> 20, stats.stopReason))
+      if index == 0, let title {
+        _ = try await LocalEngine.shared.generate(
+          ref, turns: [LocalTurn(role: "user", content: "Write a title of four words for a chat that opens with: " + message)],
+          think: false, maxTokens: 24, isAside: title == "title", temperatureOverride: 0) { _ in }
+      }
+      // Between two messages a person reads; the engine uses that time.
+      try await Task.sleep(nanoseconds: words > 0 ? 1_500_000_000 : 0)
       emit("ANSWER \(index + 1): \(answer.value.prefix(160).replacingOccurrences(of: "\n", with: " "))")
     }
 
   case "reusecheck":
-    // reusecheck <model>: reuse may not drift from a cold prefill more than a no-reuse split control does,
-    // because chunked prefill is not bit-exact on the GPU (gate x1.25, floor 1e-3).
-    let conversation: [(String, String)] = [
+    // reusecheck <model> [words]: reuse may not drift from a cold prefill more than a no-reuse split control does,
+    // because chunked prefill is not bit-exact on the GPU (gate x1.25, floor 1e-3). `words` of padding open every
+    // question, to check a chat that has outgrown a model's sliding window.
+    let words = args.first.flatMap(Int.init) ?? 0
+    let questions: [(String, String)] = [
       ("Hi! Can you recommend a science fiction book?", "I recommend Dune by Frank Herbert: a classic about politics, ecology and religion on a desert planet."),
       ("Why that one?", "Because it builds a coherent and deep world, with memorable characters and themes that are still relevant."),
       ("Has the author written anything else?", "Yes, five sequels to Dune and novels such as The Green Brain and The Dreaming Jewels."),
       ("Summarize everything in one sentence.", "Dune is a deep classic and Herbert wrote much more in the same universe."),
       ("Now name three similar movies.", ""),
     ]
+    let conversation = questions.enumerated().map { index, pair in
+      (words > 0 ? padding(words, seed: index) + ".\n\n" + pair.0 : pair.0, pair.1)
+    }
     await FlashEmbeddings.registerIfNeeded()
     FlashEmbeddings.loadingDirectory = LocalModelStore.directory(for: ref)
     let container = try await LLMModelFactory.shared.loadContainer(from: LocalModelStore.directory(for: ref), using: TransformersTokenizerLoader())
@@ -406,6 +449,22 @@ func run() async throws {
       meanControl, limit, percentile(reuseKL, 0.99), Double(agree) / Double(max(positions, 1)), positions,
       meanReuse <= limit ? "PASS" : "FAIL"))
     if meanReuse > limit { exit(1) }
+
+  case "stopcheck":
+    // stopcheck <model> [words]: Stop pressed 0.3 s into a long prompt, and how long the engine then took to end.
+    let words = args.first.flatMap(Int.init) ?? 5000
+    try await LocalEngine.shared.prepare(ref)
+    let task = Task {
+      try await LocalEngine.shared.generate(
+        ref, turns: [LocalTurn(role: "user", content: padding(words, seed: 1))], think: false, maxTokens: 64
+      ) { _ in }
+    }
+    try await Task.sleep(nanoseconds: 300_000_000)
+    task.cancel()
+    let start = Date()
+    let stats = try await task.value
+    emit(String(format: "STOP prompt=%d ended %.3fs after the stop, stop=%@", stats.promptTokens,
+      Date().timeIntervalSince(start), stats.stopReason))
 
   case "samplerbench":
     // samplerbench <vocab>: what each step of MLX's top-p sampler costs on one row of logits.
@@ -570,8 +629,13 @@ func run() async throws {
     _ = try await LocalEngine.shared.generate(
       ref, turns: [LocalTurn(role: "user", content: "Write three sentences about the sea.")], think: false, maxTokens: 48,
       temperatureOverride: 0) { _ in }
+    let held = Memory.activeMemory
     await LocalEngine.shared.unload()
-    emit("UNLOAD active after unload: \(Memory.activeMemory >> 20) MB")
+    let left = Memory.activeMemory
+    let start = Date()
+    try await LocalEngine.shared.prepare(ref)
+    emit(String(format: "UNLOAD active %d MB, after unload: %d MB, ready again in %.3f s", held >> 20, left >> 20,
+      Date().timeIntervalSince(start)))
 
   case "verify":
     // verify <model> [runs] [rehash]: time the per-session file check that runs before the first load; `rehash`

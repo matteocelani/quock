@@ -5,6 +5,7 @@ import {
   hasSpaceGrown,
   isDamaged,
   isStoppedForStorage,
+  isUnsupported,
   menuTitle,
 } from "@/modules/models/lib/downloadStatus";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
@@ -32,6 +33,12 @@ describe("estimateTimeLeft", () => {
     expect(estimateTimeLeft(download({ startCompleted: 4.3 * GB }), 600_000)).toBeNull();
     expect(estimateTimeLeft(download({ completed: 10.2 * GB }), 600_000)).toBeNull();
   });
+  it("waits for enough data, not only for time", () => {
+    // Seen on an iPhone: a slow first second made ten gigabytes look like seventeen hours.
+    const slowStart = download({ completed: 1_000_000_000, startCompleted: 999_200_000 });
+    expect(estimateTimeLeft(slowStart, 15_000)).toBeNull();
+    expect(estimateTimeLeft(download({ startCompleted: 4.3 * GB - 100_000_000 }), 6_000)).toBeNull();
+  });
   it("counts only what this run downloaded, so a resumed pull does not look fast", () => {
     expect(estimateTimeLeft(download({ startCompleted: 3.3 * GB }), 600_000)).toBe("about 59 min");
   });
@@ -40,6 +47,10 @@ describe("estimateTimeLeft", () => {
 describe("downloadingLine", () => {
   it("reads the design's line", () => {
     expect(downloadingLine(download(), 600_000)).toBe("Downloading · 4.3 of 10.2 GB · about 14 min");
+  });
+  it("says it installs once everything is in", () => {
+    expect(downloadingLine(download({ completed: 10.2 * GB }), 600_000)).toBe("Installing…");
+    expect(downloadingLine(download({ completed: 10.19 * GB }), 600_000)).toContain("Downloading");
   });
   it("drops the estimate it cannot make", () => {
     expect(downloadingLine(download(), 1_000)).toBe("Downloading · 4.3 of 10.2 GB");
@@ -79,6 +90,18 @@ describe("describeStoppedDownload", () => {
       text: "The files of gemma4:e2b are damaged.",
       actionLabel: "Download Again",
     });
+  });
+  it("offers no way to resume a build the engine refused", () => {
+    const refused = download({
+      hasFailed: true,
+      errorMessage: "gemma4:e2b-mlx-bf16 cannot run on this device: its architecture is not supported yet.",
+    });
+    expect(describeStoppedDownload("gemma4:e2b-mlx-bf16", refused)).toEqual({
+      kind: "unsupported",
+      text: "Quock can’t run gemma4:e2b yet.",
+    });
+    expect(isUnsupported(refused)).toBe(true);
+    expect(isUnsupported(download({ hasFailed: true }))).toBe(false);
   });
   it("tells a pause from a failure", () => {
     expect(describeStoppedDownload("gemma4:e2b", download({ isPaused: true })).text).toBe(

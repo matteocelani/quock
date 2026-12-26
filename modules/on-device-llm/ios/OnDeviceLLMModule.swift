@@ -7,24 +7,25 @@ import MLX
 public class OnDeviceLLMModule: Module {
   private let jobs = JobRegistry()
   private let pulls = PullRegistry()
-  private var backgroundObserver: NSObjectProtocol?
+  @MainActor private static let idleUnload = IdleUnload(
+    stayAwake: {
+      let grace = BackgroundGrace.begin(name: "quock.model-unload")
+      return { grace.end() }
+    },
+    unload: { await LocalEngine.shared.unloadIfIdle() })
 
   public func definition() -> ModuleDefinition {
     Name("OnDeviceLLM")
 
     Events("onPullProgress", "onGenerateEvent")
 
-    // iOS refuses GPU work from a backgrounded app and the failure is fatal inside Metal, so a reply stops at the
-    // last token it finished instead; the cloud path keeps streaming in the background, a local one cannot.
-    OnCreate { [weak self] in
+    // iOS refuses GPU work from a backgrounded app and the failure is fatal inside Metal, so the gate ends a reply at
+    // the last token it finished; the cloud path keeps streaming in the background, a local one cannot.
+    OnCreate {
       MLXFailure.install()
-      Task { @MainActor in ForegroundGate.shared.start() }
-      if let self {
-        self.backgroundObserver = NotificationCenter.default.addObserver(
-          forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
-        ) { [jobs = self.jobs] _ in
-          Task { await jobs.cancelAll() }
-        }
+      Task { @MainActor in
+        ForegroundGate.shared.start()
+        Self.idleUnload.start()
       }
       #if DEBUG || QUOCK_SELFTEST
         if let index = ProcessInfo.processInfo.arguments.firstIndex(of: "-QuockLLMSelfTest") {
@@ -57,29 +58,39 @@ public class OnDeviceLLMModule: Module {
       try await OllamaCatalog.fetch(models: models).map(\.dictionary)
     }
 
-    AsyncFunction("pull") { [weak self] (model: String) -> [String: Any] in
+    // The most bytes a model may hold in memory here, by the catalogue's own rule: compare its loaded size with this.
+    Function("memoryBudget") { () -> Double in Double(OllamaCatalog.memoryBudget) }
+
+    AsyncFunction("pull") { [weak self, pulls] (model: String) -> [String: Any] in
       let ref = try ModelReference(model)
       // Leaving the app mid-download keeps the transfer alive for the grace window iOS allows; past it, the next tap
       // resumes from the files already verified.
       let grace = await BackgroundGrace.begin(name: "quock.model-pull")
       defer { Task { @MainActor in grace.end() } }
       // A task of its own, so `pausePull` and `cancelPull` can stop it without touching a reply that is running.
-      let task = Task {
+      let task = await pulls.start(ref.display) {
         try await LocalModelStore.pull(ref) { completed, total in
           self?.sendEvent("onPullProgress", ["model": ref.display, "completed": completed, "total": total])
         }
       }
-      await self?.pulls.add(ref.display, task)
-      defer { Task { await self?.pulls.remove(ref.display) } }
       let installed = try await task.value
       return ["model": installed.reference, "bytes": installed.bytes]
     }
 
-    // Pausing keeps every file already verified; the next `pull` carries on from them (file granularity).
+    // Pausing keeps every file and what the unfinished ones had; the next `pull` carries on from there.
     Function("supportsPause") { () -> Bool in true }
 
     AsyncFunction("pausePull") { [weak self] (model: String) in
-      await self?.pulls.cancel(try ModelReference(model).display)
+      let ref = try ModelReference(model)
+      await self?.pulls.cancel(ref.display)
+      await LocalModelStore.pause(ref)
+    }
+
+    // What an earlier launch began and did not finish; `pull` carries on from there, `cancelPull` deletes it.
+    AsyncFunction("unfinishedPulls") { () -> [[String: Any]] in
+      await LocalModelStore.unfinished().map {
+        ["model": $0.reference, "completed": $0.completed, "total": $0.total, "isActive": $0.isActive]
+      }
     }
 
     // Cancelling also deletes what was downloaded: the transfers in the system daemon are stopped and the directory goes.
@@ -91,9 +102,9 @@ public class OnDeviceLLMModule: Module {
 
     AsyncFunction("remove") { [weak self] (model: String) in
       let ref = try ModelReference(model)
-      // A reply in flight holds the model and its files; stop it before they go.
-      await self?.jobs.cancelAll()
-      await LocalEngine.shared.unload()
+      // A reply in flight on this model holds its files; stop it before they go. Another model's goes on.
+      await self?.jobs.cancel(model: ref)
+      await LocalEngine.shared.unload(ref)
       try await LocalModelStore.remove(ref)
     }
 
@@ -111,10 +122,16 @@ public class OnDeviceLLMModule: Module {
       guard let self else { return [:] }
       let ref = try ModelReference(model)
       let turns = messages.map { LocalTurn(role: $0["role"] ?? "user", content: $0["content"] ?? "") }
+      // Marked by JS on the turns a long chat must not lose; without the mark only the last one is held.
+      let keptTurns = messages.filter { $0["kept"] == "true" }.count
+      let isAside = messages.contains { $0["aside"] == "true" }
       let counter = EventCounter()
+      await IdleTimerHold.shared.begin()
+      defer { Task { @MainActor in IdleTimerHold.shared.end() } }
       let task = Task {
-        try await LocalEngine.shared.generate(ref, turns: turns, think: think, maxTokens: maxTokens) {
-          [weak self] event in
+        try await LocalEngine.shared.generate(
+          ref, turns: turns, think: think, maxTokens: maxTokens, keptTurns: keptTurns, isAside: isAside
+        ) { [weak self] event in
           counter.increment()
           switch event {
           case .content(let text):
@@ -124,7 +141,7 @@ public class OnDeviceLLMModule: Module {
           }
         }
       }
-      await self.jobs.add(requestId, task)
+      await self.jobs.add(requestId, ref, task)
       defer { Task { await self.jobs.remove(requestId) } }
       var stats = try await task.value
       // Events and this promise reach JS on different paths; the count lets the caller wait for the stragglers.
@@ -136,26 +153,6 @@ public class OnDeviceLLMModule: Module {
       await self?.jobs.cancel(requestId)
     }
   }
-}
-
-private actor JobRegistry {
-  private var tasks: [String: Task<LocalStats, Error>] = [:]
-
-  func add(_ id: String, _ task: Task<LocalStats, Error>) { tasks[id] = task }
-  func remove(_ id: String) { tasks[id] = nil }
-  func cancel(_ id: String) { tasks.removeValue(forKey: id)?.cancel() }
-  func cancelAll() {
-    tasks.values.forEach { $0.cancel() }
-    tasks.removeAll()
-  }
-}
-
-private actor PullRegistry {
-  private var tasks: [String: Task<InstalledModel, Error>] = [:]
-
-  func add(_ model: String, _ task: Task<InstalledModel, Error>) { tasks[model] = task }
-  func remove(_ model: String) { tasks[model] = nil }
-  func cancel(_ model: String) { tasks.removeValue(forKey: model)?.cancel() }
 }
 
 private final class EventCounter: @unchecked Sendable {
