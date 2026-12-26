@@ -19,10 +19,11 @@ export type PickerDialog =
   | {
       kind: "download";
       entry: Pick<OnDeviceModelInfo, "model" | "bytes">;
-      isCompacted: boolean;
+      // What it takes once compacted; null when nothing is compacted here or the bundled facts cannot say.
+      installedBytes: number | null;
     };
 
-// Apple builds are compacted at install (see `installedSizeEstimate`); Android runs its GGUF as published.
+// Apple builds are compacted at install (see `installedBytes`); Android runs its GGUF as published.
 export const IS_COMPACTED = !isAndroid();
 
 export interface PartitionedModels {

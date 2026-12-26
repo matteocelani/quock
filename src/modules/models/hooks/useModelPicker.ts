@@ -22,12 +22,17 @@ import { useFreeDiskSpace } from "@/modules/models/hooks/useFreeDiskSpace";
 import { useListPickerModelDetails } from "@/modules/models/hooks/useListPickerModelDetails";
 import { useListOnDeviceCatalog } from "@/modules/models/hooks/useOnDeviceModels";
 import { useOnDeviceSupport } from "@/modules/models/hooks/useOnDeviceSupport";
+import { usePickerDownloads } from "@/modules/models/hooks/usePickerDownloads";
 import { useRetryWhenSpaceFrees } from "@/modules/models/hooks/useRetryWhenSpaceFrees";
 import { useSelectedModel } from "@/modules/models/hooks/useSelectedModel";
 import { useStartOnDeviceDownload } from "@/modules/models/hooks/useStartOnDeviceDownload";
 import { buildCloudList, type CloudFilter } from "@/modules/models/lib/cloudList";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
-import type { LibraryModel } from "@/modules/models/lib/localLibrary";
+import {
+  installedBytes,
+  loadLocalCatalog,
+  type LibraryModel,
+} from "@/modules/models/lib/localLibrary";
 import { formatModelBytes } from "@/modules/models/lib/localModels";
 import {
   IS_COMPACTED,
@@ -40,7 +45,10 @@ import {
   type PickerPage,
   type PickerTab,
 } from "@/modules/models/lib/modelPicker";
-import { useOnDeviceDownloadsStore } from "@/modules/models/stores/onDeviceDownloads.store";
+import {
+  useOnDeviceDownloadsStore,
+  type OnDeviceDownload,
+} from "@/modules/models/stores/onDeviceDownloads.store";
 import { useOnDevicePreparingStore } from "@/modules/models/stores/onDevicePreparing.store";
 import type { UseModelPickerOptions, UseModelPickerResult } from "@/modules/models/types";
 
@@ -49,6 +57,11 @@ const NO_MODELS: readonly LibraryModel[] = [];
 // The model in use as it stood when a pick landed (undefined: none was).
 interface HeldInUse {
   name: string | undefined;
+}
+
+// Read when it is acted on: the picker renders on progress only while a page draws it.
+function downloadOf(model: string): OnDeviceDownload | undefined {
+  return useOnDeviceDownloadsStore.getState().downloads.get(model);
 }
 
 export function useModelPicker({ chatId, isOpen, onClose, onUseReadyModel }: UseModelPickerOptions): UseModelPickerResult {
@@ -71,7 +84,6 @@ export function useModelPicker({ chatId, isOpen, onClose, onUseReadyModel }: Use
   );
   const { pull, pause, cancel, redownload } = useCreateOnDeviceModel(announceReady);
   const { remove } = useDeleteOnDeviceModel();
-  const downloads = useOnDeviceDownloadsStore((s) => s.downloads);
   const preparingName = useOnDevicePreparingStore((s) => s.model);
   const mode = useOverlayStore((s) => s.modelPicker.mode);
   // "default" writes the persisted preference; "current" pins the model to this chat (chats.model).
@@ -118,14 +130,18 @@ export function useModelPicker({ chatId, isOpen, onClose, onUseReadyModel }: Use
     () => buildCloudList({ models: cloudModels, details, filters, query, inUseName }),
     [cloudModels, details, filters, query, inUseName],
   );
+  // Progress is drawn on the Local tab and in the library; a search or the cloud list shows only what is on its way.
+  const isProgressShown =
+    isOpen && (page === "library" || (tab === "local" && query.trim() === ""));
+  const downloads = usePickerDownloads(isProgressShown);
   const catalogQuery = useListOnDeviceCatalog(isLibraryEnabled && page === "library");
   const freeBytes = useFreeDiskSpace(isLibraryEnabled, `${localModels.length}:${downloads.size}`);
   const resume = useCallback(
     (model: string): void => {
-      if (resumeKind(downloads.get(model)) === "redownload") redownload(model);
+      if (resumeKind(downloadOf(model)) === "redownload") redownload(model);
       else pull(model);
     },
-    [downloads, pull, redownload],
+    [pull, redownload],
   );
   const retryable = useRetryWhenSpaceFrees(isLibraryEnabled, downloads, pull);
 
@@ -167,7 +183,13 @@ export function useModelPicker({ chatId, isOpen, onClose, onUseReadyModel }: Use
   }, [cloudQuery]);
   const onOfferDownload = useCallback(
     (entry: Pick<OnDeviceModelInfo, "model" | "bytes">): void =>
-      setDialog({ kind: "download", entry, isCompacted: IS_COMPACTED }),
+      setDialog({
+        kind: "download",
+        entry,
+        installedBytes: IS_COMPACTED
+          ? installedBytes(loadLocalCatalog(), entry.model, entry.bytes)
+          : null,
+      }),
     [],
   );
   const { start: onRequestDownload, checkingModel } = useStartOnDeviceDownload(
@@ -227,7 +249,11 @@ export function useModelPicker({ chatId, isOpen, onClose, onUseReadyModel }: Use
         onResume: resume,
         onPause: pause,
         onCancelDownload: (model): void =>
-          setDialog({ kind: "cancel", model, completedBytes: downloads.get(model)?.completed ?? 0 }),
+          setDialog({
+            kind: "cancel",
+            model,
+            completedBytes: downloadOf(model)?.completed ?? 0,
+          }),
         canPause: canPauseOnDevicePull(),
       },
     },

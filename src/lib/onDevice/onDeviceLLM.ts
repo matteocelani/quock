@@ -119,9 +119,13 @@ export function isOnDeviceModelName(name: string): boolean {
   );
 }
 
+// Asked once: the answer never changes, each ask creates a Metal device, and the composer's hooks read it per keystroke.
+let isSupported: boolean | undefined;
+
 // This engine alone, for what is downloaded; whether any local model can run here is `useOnDeviceSupport`'s answer.
 export function isOnDeviceSupported(): boolean {
-  return native?.isSupported() ?? false;
+  isSupported ??= native?.isSupported() ?? false;
+  return isSupported;
 }
 
 export function listInstalledOnDeviceModels(): OnDeviceModelInfo[] {
