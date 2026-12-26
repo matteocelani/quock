@@ -71,10 +71,14 @@ function UnfoldImpl({
   const height = useSharedValue(0);
   const isOpenRef = useRef<boolean>(isOpen);
   isOpenRef.current = isOpen;
-  // The fold's completion lands a frame late on the JS thread: a surface reopened meanwhile must stay.
+  // Forgetting the size starts the next opening like the first, at scale 0: started small and faded, this panel had no
+  // glass on an iPhone with iOS 27.
   const unmount = useCallback((): void => {
-    if (!isOpenRef.current) setIsMounted(false);
-  }, []);
+    // The fold's completion lands a frame late on the JS thread: a surface reopened meanwhile must stay.
+    if (isOpenRef.current) return;
+    width.value = 0;
+    setIsMounted(false);
+  }, [width]);
   useEffect(() => {
     if (isOpen) {
       setIsMounted(true);
