@@ -2,8 +2,14 @@
 // instead of `/api/chat`, so the pipeline, the message rows and the UI cannot tell which engine answered.
 
 import { ChatEvent } from "@/gotypes";
+import { ContextTooLongError, OnDeviceModelError } from "@/lib/api/errors";
 import type { ChatEventUnion, WireChatMessage } from "@/modules/chat/api/chat";
-import { ON_DEVICE_MAX_TOKENS } from "@/modules/chat/constants";
+import {
+  CONTINUATION_TURNS,
+  ON_DEVICE_MAX_TOKENS,
+} from "@/modules/chat/constants";
+import { toOnDeviceError } from "@/modules/chat/lib/onDeviceFailure";
+import { CONTINUE_INSTRUCTION } from "@/modules/chat/lib/sendHelpers";
 import {
   cancelAppleIntelligenceGeneration,
   generateAppleIntelligence,
@@ -14,14 +20,17 @@ import {
   cancelOnDeviceGeneration,
   generateOnDevice,
   subscribeOnDeviceGeneration,
-  type OnDeviceTurn,
-} from "@/lib/onDevice/onDeviceLLM";
+} from "@/lib/onDevice/onDeviceEngine";
+import type { OnDeviceTurn } from "@/lib/onDevice/onDeviceLLM";
+import { createWholeWords } from "@/modules/chat/lib/wholeWords";
 
 export interface OnDeviceSendOptions {
   messages: WireChatMessage[];
   model: string;
   think?: boolean;
   signal?: AbortSignal;
+  // Not a turn of the chat, so the engine must not take it for the last one.
+  isAside?: boolean;
 }
 
 let requestCounter = 0;
@@ -40,6 +49,13 @@ export function toOnDeviceTurns(
     .map((m) => ({ role: m.role, content: m.content }));
 }
 
+// Without its question and half answer, a continuation would invent the rest and write it onto the saved reply.
+function keptTurns(messages: readonly WireChatMessage[]): number {
+  return messages.at(-1)?.content === CONTINUE_INSTRUCTION
+    ? CONTINUATION_TURNS
+    : 1;
+}
+
 function abortError(): Error {
   const error = new Error("The on-device reply was stopped");
   error.name = "AbortError";
@@ -56,6 +72,9 @@ export async function* sendOnDeviceChatMessage(
   let received = 0;
   let expected: number | null = null;
   let isCutShort = false;
+  let isContextFull = false;
+  let isLowMemory = false;
+  let hasWritten = false;
   let failure: unknown = null;
   let wake: (() => void) | null = null;
   const notify = (): void => {
@@ -69,12 +88,19 @@ export async function* sendOnDeviceChatMessage(
   const subscribe = isApple
     ? subscribeAppleIntelligenceGeneration
     : subscribeOnDeviceGeneration;
+  // Apple's model never opens with a space, so a reply stopped on a bare word had its next word glued on by Continue.
+  const words = isApple ? createWholeWords() : null;
   const subscription = subscribe(requestId, (event) => {
     received += 1;
+    const isThinking = event.kind === "thinking";
+    const text = isThinking
+      ? event.text
+      : (words?.push(event.text) ?? event.text);
+    if (text !== "") hasWritten = true;
     queue.push(
-      event.kind === "thinking"
-        ? new ChatEvent({ eventName: "thinking", thinking: event.text })
-        : new ChatEvent({ eventName: "chat", content: event.text }),
+      isThinking
+        ? new ChatEvent({ eventName: "thinking", thinking: text })
+        : new ChatEvent({ eventName: "chat", content: text }),
     );
     notify();
   });
@@ -97,6 +123,7 @@ export async function* sendOnDeviceChatMessage(
     ? generateAppleIntelligence(
         requestId,
         toOnDeviceTurns(opts.messages),
+        keptTurns(opts.messages),
         ON_DEVICE_MAX_TOKENS,
       )
     : generateOnDevice(
@@ -107,11 +134,15 @@ export async function* sendOnDeviceChatMessage(
         // tokens (35 s on an iPhone 16 Pro Max) over 17 × 23 without reaching an answer.
         opts.think === true,
         ON_DEVICE_MAX_TOKENS,
+        keptTurns(opts.messages),
+        opts.isAside,
       );
   run.then(
     (stats) => {
       expected = stats.events;
       isCutShort = stats.stopReason !== "complete";
+      isContextFull = stats.stopReason === "contextFull";
+      isLowMemory = stats.stopReason === "lowMemory";
       notify();
     },
     (err: unknown) => {
@@ -130,7 +161,7 @@ export async function* sendOnDeviceChatMessage(
       if (failure !== null) {
         // A cancelled generation can surface as a native error; the user stopped it, so it is an abort, not a fault.
         if (opts.signal?.aborted) throw abortError();
-        throw new Error("The on-device model failed", { cause: failure });
+        throw toOnDeviceError(failure);
       }
       // The promise can settle before its last events cross the bridge; done means every emitted event arrived.
       if (expected !== null && (received >= expected || opts.signal?.aborted))
@@ -139,9 +170,20 @@ export async function* sendOnDeviceChatMessage(
         wake = resolve;
       });
     }
-    // A reply stopped because the app left the foreground or memory ran low keeps what it wrote and ends interrupted,
-    // so it can be continued, exactly like one the user stopped.
+    // Trying again cannot make the message fit, so it is told apart from a reply that was only cut short. Judged by
+    // what was written, not by events: one held-back word is an event that wrote nothing.
+    if (isContextFull && !hasWritten && opts.signal?.aborted !== true)
+      throw new ContextTooLongError();
+    // Memory that ran out before the first word leaves nothing to continue, so the reply says why instead.
+    if (isLowMemory && !hasWritten && opts.signal?.aborted !== true)
+      throw new OnDeviceModelError("lowMemory");
+    // A reply stopped because the app left the foreground, or memory, the context or its length cap ran out, keeps what
+    // it wrote and ends interrupted, so it can be continued, exactly like one the user stopped.
     if (opts.signal?.aborted || isCutShort) throw abortError();
+    // Only a finished reply shows its last word: a stopped one drops it unseen, and the continuation writes it whole.
+    const lastWord = words?.flush() ?? "";
+    if (lastWord !== "")
+      yield new ChatEvent({ eventName: "chat", content: lastWord });
   } finally {
     // The consumer left early without an abort: stop the native run instead of leaving it holding the GPU and memory.
     if (expected === null && failure === null) cancel();

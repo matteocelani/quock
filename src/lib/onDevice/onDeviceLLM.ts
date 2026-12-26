@@ -1,5 +1,5 @@
-// Runs Ollama models on the phone: MLX on iPhone, iPad and Mac, llama.cpp (GGUF) on Android.
-// The native module is optional, so the simulator and Jest see `isOnDeviceSupported() === false` and calls no-op.
+// Names, lists and downloads the Ollama models on the phone; onDeviceEngine.ts runs them (MLX on Apple, llama.cpp on
+// Android). The native module is optional: in the simulator and Jest `isOnDeviceSupported()` is false and calls no-op.
 
 import { requireOptionalNativeModule } from "expo";
 import { isAppleIntelligenceModel } from "@/lib/onDevice/appleIntelligence";
@@ -21,9 +21,9 @@ export interface OnDeviceStats {
   loadSeconds: number;
   peakMemoryBytes: number;
   events: number;
-  // "complete", or why the reply was cut short to keep the app alive: it left the foreground (iOS forbids GPU work in
-  // the background) or free memory ran low.
-  stopReason: "complete" | "inactive" | "lowMemory";
+  // "complete", or why the reply was cut short: it reached its token cap, was cancelled (by Stop, or its model was
+  // removed), went to the background (iOS forbids GPU work there), ran low on memory, or filled the context window.
+  stopReason: "complete" | "length" | "cancelled" | "inactive" | "lowMemory" | "contextFull";
 }
 
 export interface OnDeviceTurn {
@@ -37,31 +37,52 @@ export interface PullProgress {
   total: number;
 }
 
+// A download an earlier launch began and did not finish.
+export interface UnfinishedPull {
+  model: string;
+  completed: number;
+  // 0 when it was begun by a version that did not write it down.
+  total: number;
+  // Not paused by the user, and either still transferring or all in and only to be installed.
+  isActive: boolean;
+}
+
 export interface GenerateEvent {
   requestId: string;
   kind: "content" | "thinking";
   text: string;
 }
 
-interface Subscription {
+export interface Subscription {
   remove: () => void;
+}
+
+// The mark travels inside the message, as a string: a sixth argument or another type would make older builds refuse
+// the call, while a key they do not know is ignored.
+export interface NativeTurn extends OnDeviceTurn {
+  kept?: "true";
+  aside?: "true";
 }
 
 interface OnDeviceLLMModule {
   isSupported: () => boolean;
   listInstalled: () => OnDeviceModelInfo[];
   catalog: (models: readonly string[]) => Promise<OnDeviceModelInfo[]>;
+  // The most bytes a loaded model may hold here; a native build without it does not say.
+  memoryBudget?: () => number;
   pull: (model: string) => Promise<{ model: string; bytes: number }>;
   remove: (model: string) => Promise<void>;
-  // Added after the first builds: an older native build has neither, and the calls below say so rather than throw.
+  // Added after the first builds: an older native build has none, and the calls below say so rather than throw.
   supportsPause?: () => boolean;
   pausePull?: (model: string) => Promise<void>;
   cancelPull?: (model: string) => Promise<void>;
+  unfinishedPulls?: () => Promise<UnfinishedPull[]>;
   prepare: (model: string) => Promise<boolean>;
+  unload: () => Promise<void>;
   generate: (
     requestId: string,
     model: string,
-    messages: OnDeviceTurn[],
+    messages: NativeTurn[],
     think: boolean | null,
     maxTokens: number,
   ) => Promise<OnDeviceStats>;
@@ -76,7 +97,9 @@ interface OnDeviceLLMModule {
   ): Subscription;
 }
 
-const native = requireOptionalNativeModule<OnDeviceLLMModule>("OnDeviceLLM");
+// Exported for onDeviceEngine.ts alone; everything else goes through the functions of the two files.
+export const native =
+  requireOptionalNativeModule<OnDeviceLLMModule>("OnDeviceLLM");
 
 // The cloud never serves a `-mlx` tag, so it alone marks a stored name as on-device before the installed list loads.
 // GGUF builds carry no such tag, so on Android the curated list names them.
@@ -104,6 +127,11 @@ export async function fetchOnDeviceCatalog(
   models: readonly string[],
 ): Promise<OnDeviceModelInfo[]> {
   return native ? native.catalog(models) : [];
+}
+
+// Null when the native build cannot say: nothing is called too big on a guess.
+export function onDeviceMemoryBudget(): number | null {
+  return native?.memoryBudget?.() ?? null;
 }
 
 export async function pullOnDeviceModel(
@@ -138,42 +166,11 @@ export async function cancelOnDevicePull(model: string): Promise<void> {
   else await native?.remove(model);
 }
 
-// Loads an installed model and runs it once, so the next message skips the load and GPU kernel setup.
-// Resolves false when nothing was done (unsupported, not installed, app in background, or a reply running).
-export async function prepareOnDeviceModel(model: string): Promise<boolean> {
-  if (!native || !isOnDeviceModelName(model)) return false;
-  const isInstalled = native.listInstalled().some((m) => m.model === model);
-  if (!isInstalled) return false;
-  return native.prepare(model);
+// The downloads on disk that no running pull may be showing: each can be pulled again, which carries on, or cancelled.
+export async function listUnfinishedOnDevicePulls(): Promise<UnfinishedPull[]> {
+  return (await native?.unfinishedPulls?.()) ?? [];
 }
 
 export async function removeOnDeviceModel(model: string): Promise<void> {
   await native?.remove(model);
-}
-
-export function subscribeOnDeviceGeneration(
-  requestId: string,
-  listener: (event: GenerateEvent) => void,
-): Subscription {
-  if (!native) return { remove: (): void => undefined };
-  return native.addListener("onGenerateEvent", (event) => {
-    if (event.requestId === requestId) listener(event);
-  });
-}
-
-export async function generateOnDevice(
-  requestId: string,
-  model: string,
-  messages: OnDeviceTurn[],
-  think: boolean | undefined,
-  maxTokens: number,
-): Promise<OnDeviceStats> {
-  if (!native) throw new Error("On-device models are not available here");
-  return native.generate(requestId, model, messages, think ?? null, maxTokens);
-}
-
-export async function cancelOnDeviceGeneration(
-  requestId: string,
-): Promise<void> {
-  await native?.cancel(requestId);
 }
