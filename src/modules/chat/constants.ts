@@ -112,6 +112,8 @@ export const MEMORY_MAX_SAVES_PER_TURN = 2;
 // Reply cap for a model running on the phone: long enough for a full answer, short enough that a runaway generation
 // cannot hold the GPU (and the battery) for minutes.
 export const ON_DEVICE_MAX_TOKENS = 2048;
+// What a continuation cannot lose: the question, its half answer, and the ask to go on.
+export const CONTINUATION_TURNS = 3;
 
 // The Sources sheet opens at the medium detent.
 export const SOURCES_SHEET_SNAP = "49.4%" as const;

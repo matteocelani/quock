@@ -2,6 +2,10 @@
 
 import { MS_PER_SECOND, SECONDS_PER_MINUTE } from "@/lib/constants/magic-numbers";
 import type { MessageErrorCode } from "@/lib/db/types";
+import {
+  APPLE_INTELLIGENCE_LABEL,
+  isAppleIntelligenceModel,
+} from "@/lib/onDevice/appleIntelligence";
 import { siteOf } from "@/modules/chat/lib/sources";
 
 export type ReplyNoticeIcon =
@@ -32,7 +36,7 @@ export interface ReplyNoticeContext {
   model?: string | null;
   // Epoch ms a usage limit lifts, when the API said so.
   resetAt?: number | null;
-  // Every on-device failure reads as the plain unexpected card, since none of the cloud causes apply.
+  // An on-device failure reads as the plain unexpected card, since only a full context applies there too.
   isOnDevice?: boolean;
   // The usage limit offers a local model only where the phone can run one.
   canUseOnDevice?: boolean;
@@ -54,14 +58,19 @@ export function formatResetTime(resetAt: number): string {
   }).format(new Date(resetAt));
 }
 
+function nameOf(model: string | null): string {
+  if (model === null || model.length === 0) return "this model";
+  return isAppleIntelligenceModel(model) ? APPLE_INTELLIGENCE_LABEL : model;
+}
+
 // Worded so the user can tell whose side the failure is on; only the glyph is red, the text stays in label colours.
 export function getReplyNotice(
   code: MessageErrorCode | null,
   context: ReplyNoticeContext = {},
 ): ReplyNoticeCopy {
   const { model = null, resetAt = null, isOnDevice = false } = context;
-  if (isOnDevice) return UNEXPECTED;
-  const name = model !== null && model.length > 0 ? model : "this model";
+  if (isOnDevice && code !== "tooLong") return UNEXPECTED;
+  const name = nameOf(model);
   switch (code) {
     // design: 20-conversation.html#Conversation · error
     case "network":
@@ -95,6 +104,16 @@ export function getReplyNotice(
       };
     // design: 20-conversation.html#Conversation · error too long
     case "tooLong":
+      // Older turns already made way on the device, so a new chat cannot help. A document in the message cannot be edited
+      // out of it, so Try Again stays for the model picked instead.
+      if (isOnDevice) {
+        return {
+          icon: "message-square-warning",
+          title: `This message is too long for ${name}.`,
+          detail: "Shorten it, or switch to another model and try again.",
+          actions: ["editMessage", "tryAgain"],
+        };
+      }
       return {
         icon: "message-square-warning",
         title: `This chat is too long for ${name}.`,

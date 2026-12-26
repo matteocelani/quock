@@ -29,6 +29,7 @@ interface AppleIntelligenceNativeModule {
   generate: (
     requestId: string,
     messages: OnDeviceTurn[],
+    keptTurns: number,
     maxTokens: number,
   ) => Promise<OnDeviceStats>;
   cancel: (requestId: string) => Promise<void>;
@@ -80,10 +81,12 @@ export function subscribeAppleIntelligenceGeneration(
 export async function generateAppleIntelligence(
   requestId: string,
   messages: OnDeviceTurn[],
+  // How many of the last turns are never dropped to fit the model's window.
+  keptTurns: number,
   maxTokens: number,
 ): Promise<OnDeviceStats> {
   if (!native) throw new Error("Apple Intelligence is not available here");
-  return native.generate(requestId, messages, maxTokens);
+  return native.generate(requestId, messages, keptTurns, maxTokens);
 }
 
 export async function cancelAppleIntelligenceGeneration(

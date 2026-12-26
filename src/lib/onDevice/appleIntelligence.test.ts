@@ -23,6 +23,6 @@ describe("Apple Intelligence", () => {
 
   it("degrades to not eligible where the native module is absent", async () => {
     expect(readAppleIntelligenceState()).toBe("notEligible");
-    await expect(generateAppleIntelligence("r", [], 10)).rejects.toThrow();
+    await expect(generateAppleIntelligence("r", [], 1, 10)).rejects.toThrow();
   });
 });

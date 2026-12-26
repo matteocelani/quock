@@ -1,7 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { AppState, type AppStateStatus } from "react-native";
 import type { ApiClient } from "@/lib/api/client";
-import { CloudAPIError } from "@/lib/api/errors";
+import { CloudAPIError, ContextTooLongError } from "@/lib/api/errors";
 import type { MessageRepository } from "@/lib/db/messageRepository";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useSettingsStore } from "@/lib/stores/settings.store";
@@ -878,6 +878,21 @@ describe("runStream when the app leaves the foreground", () => {
     expect(update).toHaveBeenLastCalledWith(
       ASSISTANT_ID,
       expect.objectContaining({ status: "error", errorCode: "subscription" }),
+    );
+  });
+
+  it("still reports a message too long for the device after the trip", async () => {
+    mockSendChat.mockImplementation(async function* () {
+      yield* [];
+      for (const notify of listeners) notify("background");
+      throw new ContextTooLongError();
+    });
+    const { ctx, update } = makeCtx();
+
+    await expect(run(ctx)).rejects.toThrow(ContextTooLongError);
+    expect(update).toHaveBeenLastCalledWith(
+      ASSISTANT_ID,
+      expect.objectContaining({ status: "error", errorCode: "tooLong" }),
     );
   });
 

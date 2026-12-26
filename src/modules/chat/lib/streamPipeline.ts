@@ -5,8 +5,8 @@ import type React from "react";
 import { AppState } from "react-native";
 import type { ApiClient } from "@/lib/api/client";
 import {
-  CloudAPIError,
   deriveMessageErrorCode,
+  isRefusal,
   resetAtFromError,
   StreamInterruptedError,
 } from "@/lib/api/errors";
@@ -670,8 +670,8 @@ export async function runStream(
     }
     // A stream that died while the app was away is not a failure to report: the answer so far is already on disk, so
     // it ends where a user-pressed Stop ends rather than behind a red chip that throws it away.
-    // CloudAPIError is excluded: the cloud answered, and an exhausted plan shown as "interrupted" explains nothing.
-    if (hasLeftForeground && !CloudAPIError.isCloudAPIError(err)) {
+    // An answer that says no is excluded: an exhausted plan or a message too long, shown as "interrupted", explains nothing.
+    if (hasLeftForeground && !isRefusal(err)) {
       console.warn("runStream: the app was backgrounded mid-stream", err);
       rewindEmptyContinuation();
       await writeStatus("interrupted", null);

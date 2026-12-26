@@ -2,8 +2,13 @@
 // instead of `/api/chat`, so the pipeline, the message rows and the UI cannot tell which engine answered.
 
 import { ChatEvent } from "@/gotypes";
+import { ContextTooLongError } from "@/lib/api/errors";
 import type { ChatEventUnion, WireChatMessage } from "@/modules/chat/api/chat";
-import { ON_DEVICE_MAX_TOKENS } from "@/modules/chat/constants";
+import {
+  CONTINUATION_TURNS,
+  ON_DEVICE_MAX_TOKENS,
+} from "@/modules/chat/constants";
+import { CONTINUE_INSTRUCTION } from "@/modules/chat/lib/sendHelpers";
 import {
   cancelAppleIntelligenceGeneration,
   generateAppleIntelligence,
@@ -40,6 +45,13 @@ export function toOnDeviceTurns(
     .map((m) => ({ role: m.role, content: m.content }));
 }
 
+// Without its question and half answer, a continuation would invent the rest and write it onto the saved reply.
+function keptTurns(messages: readonly WireChatMessage[]): number {
+  return messages.at(-1)?.content === CONTINUE_INSTRUCTION
+    ? CONTINUATION_TURNS
+    : 1;
+}
+
 function abortError(): Error {
   const error = new Error("The on-device reply was stopped");
   error.name = "AbortError";
@@ -56,6 +68,7 @@ export async function* sendOnDeviceChatMessage(
   let received = 0;
   let expected: number | null = null;
   let isCutShort = false;
+  let isTooLong = false;
   let failure: unknown = null;
   let wake: (() => void) | null = null;
   const notify = (): void => {
@@ -97,6 +110,7 @@ export async function* sendOnDeviceChatMessage(
     ? generateAppleIntelligence(
         requestId,
         toOnDeviceTurns(opts.messages),
+        keptTurns(opts.messages),
         ON_DEVICE_MAX_TOKENS,
       )
     : generateOnDevice(
@@ -112,6 +126,7 @@ export async function* sendOnDeviceChatMessage(
     (stats) => {
       expected = stats.events;
       isCutShort = stats.stopReason !== "complete";
+      isTooLong = stats.stopReason === "contextFull" && stats.events === 0;
       notify();
     },
     (err: unknown) => {
@@ -139,8 +154,11 @@ export async function* sendOnDeviceChatMessage(
         wake = resolve;
       });
     }
-    // A reply stopped because the app left the foreground or memory ran low keeps what it wrote and ends interrupted,
-    // so it can be continued, exactly like one the user stopped.
+    // Trying again cannot make the message fit, so it is told apart from a reply that was only cut short.
+    if (isTooLong && opts.signal?.aborted !== true)
+      throw new ContextTooLongError();
+    // A reply stopped because the app left the foreground, or memory or the context ran out, keeps what it wrote and
+    // ends interrupted, so it can be continued, exactly like one the user stopped.
     if (opts.signal?.aborted || isCutShort) throw abortError();
   } finally {
     // The consumer left early without an abort: stop the native run instead of leaving it holding the GPU and memory.
