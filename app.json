@@ -54,6 +54,11 @@
           "backgroundColor": "#F2F2F7",
           "dark": {
             "backgroundColor": "#000000"
+          },
+          "android": {
+            "drawable": {
+              "icon": "./assets/images/splash-empty.xml"
+            }
           }
         }
       ],
