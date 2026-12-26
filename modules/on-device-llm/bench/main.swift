@@ -315,9 +315,8 @@ func run() async throws {
     emit("body \(variant.display): \(outcome.tensors) tensors \(outcome.bytesBefore >> 20) MB -> \(outcome.bytesAfter >> 20) MB sensitive=\(sensitive)")
 
   case "chat":
-    // chat <model> [turns] [words] [title|plaintitle]: replays a multi-turn chat the way the app sends it, so runs with
-    // QUOCK_LLM_NO_PREFIX_REUSE can be compared token for token. `words` of padding open every message. A title is
-    // asked for after the first reply, as the app does, beside the chat or (`plaintitle`) as if it were a turn of it.
+    // chat <model> [turns] [words of padding] [title|plaintitle]: a chat as the app sends it, comparable token for token
+    // with QUOCK_LLM_NO_PREFIX_REUSE. The first reply gets a title, beside the chat or (`plaintitle`) as one of its turns.
     let userTurns = [
       "Hi! Can you recommend a science fiction book?", "Why that one? Tell me more about the plot.",
       "Has the author written anything else?", "Summarize everything you have told me so far in one sentence.",

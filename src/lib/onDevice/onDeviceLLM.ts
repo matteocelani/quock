@@ -1,6 +1,5 @@
-// Ollama models on the phone: MLX on iPhone, iPad and Mac, llama.cpp (GGUF) on Android. This file names, lists and
-// downloads them; onDeviceEngine.ts loads and runs them.
-// The native module is optional, so the simulator and Jest see `isOnDeviceSupported() === false` and calls no-op.
+// Names, lists and downloads the Ollama models on the phone; onDeviceEngine.ts runs them (MLX on Apple, llama.cpp on
+// Android). The native module is optional: in the simulator and Jest `isOnDeviceSupported()` is false and calls no-op.
 
 import { requireOptionalNativeModule } from "expo";
 import { isAppleIntelligenceModel } from "@/lib/onDevice/appleIntelligence";

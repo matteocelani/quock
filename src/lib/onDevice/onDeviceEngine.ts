@@ -26,8 +26,7 @@ let prepareQueue: Promise<unknown> = Promise.resolve();
 let lastPrepare = 0;
 
 // Loads an installed model and runs it once, so the next message skips the load and GPU kernel setup.
-// Resolves false when nothing was done (unsupported, not installed, app not active, a reply running, or another model
-// asked for since); asking again once the app is active and idle is up to the caller.
+// Resolves false when nothing was done (not installed, app not active, engine busy, another model asked for since).
 export async function prepareOnDeviceModel(model: string): Promise<boolean> {
   const engine = native;
   if (!engine || !isOnDeviceModelName(model)) return false;

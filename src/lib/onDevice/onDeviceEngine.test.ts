@@ -10,7 +10,12 @@ describe("prepareOnDeviceModel", () => {
 });
 
 describe("preparing beside a running reply", () => {
+  // A finished reply schedules an unload: left on the real clock it would run after the tests are over.
+  beforeEach(() => jest.useFakeTimers());
+
   afterEach(() => {
+    jest.clearAllTimers();
+    jest.useRealTimers();
     jest.dontMock("expo");
     jest.resetModules();
   });
@@ -95,7 +100,12 @@ describe("letting an unused model go", () => {
 });
 
 describe("generateOnDevice", () => {
+  // A finished reply schedules an unload: left on the real clock it would run after the tests are over.
+  beforeEach(() => jest.useFakeTimers());
+
   afterEach(() => {
+    jest.clearAllTimers();
+    jest.useRealTimers();
     jest.dontMock("expo");
     jest.resetModules();
   });

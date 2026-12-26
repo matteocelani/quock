@@ -208,6 +208,8 @@ actor LocalEngine {
       loaded = try await LLMModelFactory.shared.loadContainer(
         from: LocalModelStore.directory(for: ref), using: TransformersTokenizerLoader())
     } catch {
+      // Everything is read right here: the read due after this turn would only repeat it.
+      checkDue = nil
       // Files that look unchanged were trusted. The loader trips only over a damaged header or config, not over damaged
       // weights: this tells that damage apart from any other failure, and the weekly read finds the rest.
       try LocalModelStore.verifyFiles(of: ref, inFull: true)
