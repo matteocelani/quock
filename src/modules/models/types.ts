@@ -29,6 +29,8 @@ export interface UseModelPickerResult {
   libraryQuery: string;
   onLibraryQueryChange: (query: string) => void;
   isOnDeviceEnabled: boolean;
+  isLibraryEnabled: boolean;
+  canUseLocalModel: boolean;
   activeName: string | undefined;
   confirmingName: string | null;
   cloud: {

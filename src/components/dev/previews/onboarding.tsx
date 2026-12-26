@@ -70,6 +70,8 @@ function FirstRunPicker(): React.ReactElement {
       libraryQuery=""
       onLibraryQueryChange={noop}
       isOnDeviceEnabled
+      isLibraryEnabled
+      canUseLocalModel
       activeName={undefined}
       confirmingName={null}
       cloud={{

@@ -5,8 +5,9 @@ import { ReplyNotice } from "@/components/chat/ReplyNotice";
 import type { ReplyNoticeAction } from "@/components/chat/replyCopy";
 import type { DbMessage } from "@/lib/db/types";
 import { previewFlag } from "@/lib/dev/previewFlags";
-import { isOnDeviceModelName, isOnDeviceSupported } from "@/lib/onDevice/onDeviceLLM";
+import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
+import { useOnDeviceSupport } from "@/modules/models/hooks/useOnDeviceSupport";
 import { useSwitchToOnDevice } from "@/modules/models/hooks/useSwitchToOnDevice";
 
 export interface FailedReplyNoticeProps {
@@ -18,6 +19,7 @@ export interface FailedReplyNoticeProps {
 // Its own component so only a failed row reads the model lists the usage-limit card's switch needs.
 function FailedReplyNoticeImpl({ message, resetAt, handlers }: FailedReplyNoticeProps): React.ReactElement {
   const switchToOnDevice = useSwitchToOnDevice(message.chatId);
+  const { canUseLocalModel } = useOnDeviceSupport();
   const openPicker = useOverlayStore((s) => s.openModelPicker);
   const withSwitch = useMemo(() => ({ ...handlers, useOnDevice: (): void => { if (switchToOnDevice() === "choose") openPicker("current", "local"); } }), [handlers, openPicker, switchToOnDevice]);
   return (
@@ -27,7 +29,7 @@ function FailedReplyNoticeImpl({ message, resetAt, handlers }: FailedReplyNotice
       model={message.model}
       resetAt={resetAt}
       isOnDevice={isOnDeviceModelName(message.model ?? "")}
-      canUseOnDevice={previewFlag("hasOnDeviceSupport") ?? isOnDeviceSupported()}
+      canUseOnDevice={previewFlag("hasOnDeviceSupport") ?? canUseLocalModel}
     />
   );
 }
