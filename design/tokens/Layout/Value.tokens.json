@@ -953,6 +953,10 @@
         "$type": "number",
         "$value": 88
       },
+      "gap": {
+        "$type": "number",
+        "$value": 6
+      },
       "dividerHeight": {
         "$type": "number",
         "$value": 20

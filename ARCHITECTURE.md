@@ -110,6 +110,7 @@ Where things go. Every region is specified per size class from `useDevice()`.
 | `ChatScreen` | banner, thread, composer, overlays; geometry from `regions.reading` and `regions.composer` | conversation and Home |
 | `ScrollPage` | nav (leading, title, trailing), body, a pinned footer; insets, edges and fades built in | `SettingsPage`, `OnboardingPage` (column 540 regular, 416 Mac) |
 | `SheetPage` | pinned header, full-width scrolling body, edge fades: the inside of a sheet | model picker, sources |
+| `SheetListPage` | `SheetPage` around a virtualized list | the on-device library |
 | `NoticeScreen` | `header` + `StateView` content | system states |
 
 The pieces these are built from also live in `layout/`: `Drawer`, `Sheet` + `SheetHeader`, `MenuLayer`,

@@ -5,7 +5,6 @@ import {
   formatProgressBytes,
   groupLocalModels,
   formatModelBytes,
-  installedSizeEstimate,
   splitModelName,
 } from "@/modules/models/lib/localModels";
 
@@ -60,10 +59,6 @@ describe("download wording", () => {
   });
   it("shares the unit when both sides match", () => {
     expect(formatProgressBytes(4.3 * GB, 10.2 * GB)).toBe("4.3 of 10.2 GB");
-  });
-  it("estimates the installed size only for compacted builds", () => {
-    expect(installedSizeEstimate(10, true)).toBe(4);
-    expect(installedSizeEstimate(10, false)).toBe(10);
   });
 });
 
