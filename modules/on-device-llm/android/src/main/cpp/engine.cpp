@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdlib>
 #include <cstring>
 
 #include "chat.h"
@@ -67,6 +68,9 @@ common_chat_msg message(const std::string &role, const std::string &content) {
 constexpr int kReplyShareOfContext = 4;
 // A new cut goes deeper than it must: cutting at every message would reread the whole prompt, a minute on a phone.
 constexpr int kCutShareOfContext = 2;
+// The chat's own tokens, and those of an aside that runs beside them.
+constexpr int kChatSequence = 0;
+constexpr int kAsideSequence = 1;
 
 size_t commonPrefix(const std::vector<int32_t> &a, const std::vector<int32_t> &b) {
   size_t n = std::min(a.size(), b.size());
@@ -171,6 +175,12 @@ std::unique_ptr<Engine> Engine::load(const std::string &path, const Options &opt
   contextParams.n_threads = options.threads;
   contextParams.n_threads_batch = options.threads;
   contextParams.no_perf = true;
+  engine->canTrim_ = !llama_model_is_recurrent(engine->model_) && !llama_model_is_hybrid(engine->model_);
+  // Unified, the aside's sequence shares the chat's cells instead of taking memory of its own.
+  contextParams.n_seq_max = engine->canTrim_ ? 2 : 1;
+  contextParams.kv_unified = engine->canTrim_;
+  // Unified also turns on per-sequence attention, up to a quarter slower on the CPU in a long chat; only this stops it.
+  setenv("LLAMA_KV_ROWS_DISABLE", "1", 1);
   engine->ctx_ = llama_init_from_model(engine->model_, contextParams);
   if (!engine->ctx_) {
     error = "Not enough memory to run this model.";
@@ -178,7 +188,6 @@ std::unique_ptr<Engine> Engine::load(const std::string &path, const Options &opt
   }
   engine->batchSize_ = (int)llama_n_batch(engine->ctx_);
   engine->contextTokens_ = (int)llama_n_ctx(engine->ctx_);
-  engine->canTrim_ = !llama_model_is_recurrent(engine->model_) && !llama_model_is_hybrid(engine->model_);
 
   engine->templates_ = std::make_unique<Templates>();
   engine->templates_->templates = common_chat_templates_init(engine->model_, "");
@@ -201,14 +210,32 @@ Engine::~Engine() {
 
 uint64_t Engine::modelBytes() const { return model_ ? llama_model_size(model_) : 0; }
 
-bool Engine::decode(const std::vector<int32_t> &tokens, size_t from, size_t to, bool) {
+// Runs the tokens after the ones `sequence` already holds; what it returns is llama_decode's.
+int Engine::decodeBatch(const int32_t *tokens, size_t count, int sequence) {
+  llama_batch batch = llama_batch_get_one(const_cast<llama_token *>(tokens), (int32_t)count);
+  std::vector<llama_seq_id *> sequences(count, &sequence);
+  batch.seq_id = sequences.data();
+  return llama_decode(ctx_, batch);
+}
+
+bool Engine::decode(const std::vector<int32_t> &tokens, size_t from, size_t to, int sequence) {
   for (size_t at = from; at < to; at += (size_t)batchSize_) {
     if (cancelled_.load()) return false;
     size_t count = std::min((size_t)batchSize_, to - at);
-    llama_batch batch = llama_batch_get_one(const_cast<llama_token *>(tokens.data()) + at, (int32_t)count);
-    if (llama_decode(ctx_, batch) != 0) return false;
+    if (decodeBatch(tokens.data() + at, count, sequence) != 0) return false;
   }
   return true;
+}
+
+// The chat's last tokens make way, no more than the aside needs: what stays is still the start of its next prompt.
+void Engine::makeRoomFor(size_t asideTokens) {
+  llama_memory_t memory = llama_get_memory(ctx_);
+  size_t kept = std::min(cached_.size(), (size_t)contextTokens_ - std::min(asideTokens, (size_t)contextTokens_));
+  if (!llama_memory_seq_rm(memory, kChatSequence, (llama_pos)kept, -1)) {
+    llama_memory_seq_rm(memory, kChatSequence, -1, -1);
+    kept = 0;
+  }
+  cached_.resize(kept);
 }
 
 void Engine::snapshotPrompt(const std::vector<int32_t> &prefix) {
@@ -246,7 +273,7 @@ void Engine::restoreTo(const std::vector<int32_t> &prompt, int &reused) {
   llama_memory_clear(memory, true);
 }
 
-Stats Engine::generate(const std::vector<Turn> &turns, int think, int keptTurns, int maxTokens,
+Stats Engine::generate(const std::vector<Turn> &turns, int think, int keptTurns, int maxTokens, bool isAside,
                        const std::function<bool(EventKind, const std::string &)> &onEvent) {
   Stats stats;
   stats.loadSeconds = loadSeconds_;
@@ -306,12 +333,12 @@ Stats Engine::generate(const std::vector<Turn> &turns, int think, int keptTurns,
     };
     if (!cuts.empty()) {
       // A retry, edit or branch near the old cut leaves less than it did when made; older turns fit again, so cut anew.
-      bool canReuse = std::find(cuts.begin(), cuts.end(), cutTurns_) != cuts.end() &&
+      bool canReuse = !isAside && std::find(cuts.begin(), cuts.end(), cutTurns_) != cuts.end() &&
                       headUpTo(cutTurns_) == cutHead_ && render(cutTurns_) <= budget && prompt.size() >= cutTokens_;
       if (!canReuse) {
         if (!cutTo((size_t)(contextTokens_ / kCutShareOfContext))) cutTo(budget);
         // A message too long on its own is refused; the cut from before it still serves the shorter one that follows.
-        if (!cancelled_.load() && prompt.size() <= budget) {
+        if (!isAside && !cancelled_.load() && prompt.size() <= budget) {
           cutTurns_ = (size_t)stats.droppedTurns;
           cutTokens_ = prompt.size();
           cutHead_ = headUpTo(cutTurns_);
@@ -336,7 +363,8 @@ Stats Engine::generate(const std::vector<Turn> &turns, int think, int keptTurns,
 
   // The part of the prompt that the next turn will render identically: everything before this turn's generation prompt.
   size_t boundary = 0;
-  if (!canTrim_ && !rendered.generation_prompt.empty() && text.size() > rendered.generation_prompt.size() &&
+  if (!canTrim_ && !isAside && !rendered.generation_prompt.empty() &&
+      text.size() > rendered.generation_prompt.size() &&
       text.compare(text.size() - rendered.generation_prompt.size(), std::string::npos, rendered.generation_prompt) == 0) {
     std::string head = text.substr(0, text.size() - rendered.generation_prompt.size());
     std::vector<llama_token> headTokens = tokenize(vocab, head);
@@ -345,29 +373,36 @@ Stats Engine::generate(const std::vector<Turn> &turns, int think, int keptTurns,
       boundary = headTokens.size();
   }
 
+  // A model that cannot trim reads the chat back from its snapshot anyway, so there an aside may take its place.
+  const bool isBeside = isAside && canTrim_;
+  const int sequence = isBeside ? kAsideSequence : kChatSequence;
+  std::vector<int32_t> asideTokens;
+  std::vector<int32_t> &held = isBeside ? asideTokens : cached_;
+  llama_memory_t memory = llama_get_memory(ctx_);
+  auto giveUp = [&] {
+    if (isBeside) {
+      llama_memory_seq_rm(memory, kAsideSequence, -1, -1);
+    } else {
+      cached_.clear();
+      llama_memory_clear(memory, true);
+    }
+    stats.stopReason = cancelled_.load() ? "cancelled" : "failed";
+    return stats;
+  };
   int reused = 0;
-  restoreTo(prompt, reused);
+  if (isBeside) makeRoomFor(prompt.size());
+  else restoreTo(prompt, reused);
   stats.reusedTokens = reused;
   stats.prefilledTokens = (int)prompt.size() - reused;
 
   size_t at = (size_t)reused;
   if (boundary > at) {
-    if (!decode(prompt, at, boundary, false)) {
-      cached_.clear();
-      llama_memory_clear(llama_get_memory(ctx_), true);
-      stats.stopReason = cancelled_.load() ? "cancelled" : "failed";
-      return stats;
-    }
+    if (!decode(prompt, at, boundary, sequence)) return giveUp();
     snapshotPrompt(std::vector<int32_t>(prompt.begin(), prompt.begin() + boundary));
     at = boundary;
   }
-  if (!decode(prompt, at, prompt.size(), true)) {
-    cached_.clear();
-    llama_memory_clear(llama_get_memory(ctx_), true);
-    stats.stopReason = cancelled_.load() ? "cancelled" : "failed";
-    return stats;
-  }
-  cached_ = std::vector<int32_t>(prompt.begin(), prompt.end());
+  if (!decode(prompt, at, prompt.size(), sequence)) return giveUp();
+  held = std::vector<int32_t>(prompt.begin(), prompt.end());
   stats.promptSeconds = secondsSince(started);
 
   llama_sampler_chain_params chainParams = llama_sampler_chain_default_params();
@@ -417,22 +452,24 @@ Stats Engine::generate(const std::vector<Turn> &turns, int think, int keptTurns,
       splitter.feed(utf8Pending.substr(0, ready), emit);
       utf8Pending.erase(0, ready);
     }
-    if ((int)cached_.size() + 1 >= contextTokens_) {
+    if ((int)held.size() + 1 >= contextTokens_) {
       stats.stopReason = "contextFull";
       break;
     }
-    llama_batch batch = llama_batch_get_one(&token, 1);
-    if (llama_decode(ctx_, batch) != 0) {
+    if (isBeside) makeRoomFor(held.size() + 1);
+    if (decodeBatch(&token, 1, sequence) != 0) {
       stats.stopReason = "contextFull";
       break;
     }
-    cached_.push_back(token);
+    held.push_back(token);
   }
   splitter.feed(utf8Pending, emit);
   splitter.finish(emit);
   stats.generateSeconds = secondsSince(generationStart);
   llama_sampler_free(sampler);
-  if (stats.stopReason == "cancelled") {
+  if (isBeside) {
+    llama_memory_seq_rm(memory, kAsideSequence, -1, -1);
+  } else if (stats.stopReason == "cancelled") {
     // A cut-off reply leaves a state no later prompt will match; start the next turn clean.
     if (canTrim_) {
       cached_.resize(prompt.size());
