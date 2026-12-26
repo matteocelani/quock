@@ -2604,6 +2604,20 @@ final class IdleUnloadTests: XCTestCase {
     // A background task left open gets the app killed.
     XCTAssertEqual(awake, 0)
   }
+
+  @MainActor
+  func testAMemoryWarningKeepsTheModelWhileThisAppHasRoom() async throws {
+    let unloads = Recorder()
+    var isShort = false
+    let idle = IdleUnload(stayAwake: { {} }, isShortOfMemory: { isShort }, unload: { unloads.add("") })
+    idle.receivedMemoryWarning()
+    try await Task.sleep(nanoseconds: 50_000_000)
+    XCTAssertEqual(unloads.values.count, 0)
+    isShort = true
+    idle.receivedMemoryWarning()
+    try await Task.sleep(nanoseconds: 200_000_000)
+    XCTAssertEqual(unloads.values.count, 1)
+  }
 }
 
 final class JobRegistryTests: XCTestCase {

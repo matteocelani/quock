@@ -13,6 +13,9 @@ enum AppMemory {
   // Below this, generation stops with what it has rather than letting iOS kill the app mid-reply.
   static let generationFloorBytes: UInt64 = 256 << 20
 
+  // Less room than a load leaves behind: a reply started now could run into the floor.
+  static var isShort: Bool { available < loadHeadroomBytes }
+
   static var available: UInt64 {
     #if os(iOS)
       let limit = UInt64(os_proc_available_memory())
