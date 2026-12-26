@@ -5,16 +5,13 @@ import Metal
 import os
 
 // What iOS lets this process use, as opposed to how much RAM the phone has. On an 8 GB iPhone the increased-memory-limit
-// entitlement (app.json) raises it from about 3 GB to 6; a build signed without it still works, with fewer models.
+// entitlement (app.json) raises it from about 3 GB to 6: more than such a phone can spare (OllamaCatalog.memoryShare).
 enum AppMemory {
   // Runtime, activations and KV cache beside the weights. Measured on an iPhone 16 Pro Max: a 2.3 GB model with 3.1 GB
   // free loaded and answered once, then a thinking reply drove free memory under 700 MB and jetsam killed the app.
   private static let loadHeadroomBytes: UInt64 = 1 << 30
   // Below this, generation stops with what it has rather than letting iOS kill the app mid-reply.
   static let generationFloorBytes: UInt64 = 256 << 20
-
-  // Less room than a load leaves behind: a reply started now could run into the floor.
-  static var isShort: Bool { available < loadHeadroomBytes }
 
   static var available: UInt64 {
     #if os(iOS)

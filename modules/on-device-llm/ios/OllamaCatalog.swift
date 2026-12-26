@@ -1,4 +1,7 @@
 import Foundation
+#if os(iOS)
+  import UIKit
+#endif
 
 struct CatalogEntry: Sendable {
   let model: String
@@ -11,9 +14,16 @@ struct CatalogEntry: Sendable {
 // The models offered for download: a curated list of Ollama tags (owned by the JS side), each checked live against
 // the registry for existence, size and an architecture this engine loads, then kept only if this phone can hold it.
 enum OllamaCatalog {
-  // The rest of the phone needs room too: with the increased-memory-limit entitlement iOS lets the app use more RAM than
-  // is wise. Loading re-checks `AppMemory.available`, so the share only decides what is worth offering.
-  private static let memoryShare = 0.5
+  // What the phone can spare, not what iOS allows the app: with 6 GB allowed, a 3.6 GB model on an 8 GB iPhone wrote at
+  // 0.3 tok/s after Control Center, or got Quock killed (bench/EXPERIMENTS.md). Not measured on an iPad.
+  private static var memoryShare: Double {
+    #if os(iOS)
+      if ProcessInfo.processInfo.isiOSAppOnMac || UIDevice.current.userInterfaceIdiom == .pad { return 0.5 }
+      return 0.35
+    #else
+      return 0.5
+    #endif
+  }
   private static let kvAllowanceBytes: Int64 = 256 << 20
   private static let concurrentRequests = 4
 

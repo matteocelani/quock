@@ -14,18 +14,16 @@ final class IdleUnload {
   // Keeps the app running until the closure it returns is called.
   private let stayAwake: () -> () -> Void
   private let unload: @Sendable () async -> Void
-  private let isShortOfMemory: () -> Bool
   private var pending: Task<Void, Never>?
   private var observers: [NSObjectProtocol] = []
 
   init(
     delay: TimeInterval = backgroundSeconds, stayAwake: @escaping () -> () -> Void,
-    isShortOfMemory: @escaping () -> Bool = { AppMemory.isShort }, unload: @escaping @Sendable () async -> Void
+    unload: @escaping @Sendable () async -> Void
   ) {
     self.delay = delay
     self.stayAwake = stayAwake
     self.unload = unload
-    self.isShortOfMemory = isShortOfMemory
   }
 
   func enteredBackground() {
@@ -43,20 +41,13 @@ final class IdleUnload {
     pending = nil
   }
 
-  // Loading a big model sets off iOS's warning for the whole phone: dropping the model on each one would load it again
-  // for every message. In front it stays while this app has room; behind another app it goes, before iOS kills Quock.
-  func receivedMemoryWarning() {
-    guard pending != nil || isShortOfMemory() else { return }
-    Task { [unload] in await unload() }
-  }
-
   #if canImport(UIKit)
     func start() {
       guard observers.isEmpty else { return }
       let actions: [(Notification.Name, @MainActor (IdleUnload) -> Void)] = [
         (UIApplication.didEnterBackgroundNotification, { $0.enteredBackground() }),
         (UIApplication.willEnterForegroundNotification, { $0.willEnterForeground() }),
-        (UIApplication.didReceiveMemoryWarningNotification, { $0.receivedMemoryWarning() }),
+        (UIApplication.didReceiveMemoryWarningNotification, { idle in Task { await idle.unload() } }),
       ]
       observers = actions.map { name, action in
         NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in

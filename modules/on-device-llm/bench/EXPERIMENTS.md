@@ -130,7 +130,15 @@ instead of 143 (0.40 s instead of 0.93 s). Gemma's flash table costs relatively 
 Mac/iPhone decode ratio 6.4 for Gemma against 7.9 for qwen 2b. Background downloads survived two app kills
 mid-transfer: each relaunch adopted the running 4.5 GB transfer and staged files instead of starting over.
 
-With the increased-memory-limit entitlement (2026-12-26, iOS 27.2) the app may use 6.4 GB, about twice what it had,
-and qwen3.5:4b runs: 3.6 GB resident, loads in 3 to 6 s, 11 tok/s (8.3 averaged over a 1,978-token reasoning reply), peak
-3.8 GB. Free memory never fell below 2.2 GB, so a full 8,192-token context has room. Loading it sets off iOS's memory
-warning every time, with that much still free.
+## qwen3.5:4b on the same iPhone, 2026-12-26: not offered
+
+With the increased-memory-limit entitlement (iOS 27.2) the app may use 6.4 GB, about twice what it had, and 4b loads in
+3 to 6 s and writes at 9 to 11 tok/s with 2.2 GB of that limit still free. The phone itself does not have that memory:
+
+- Loading it sets off iOS's memory warning every time.
+- Opening and closing Control Center during a reply left it at 0.3 to 0.5 tok/s in 3 tries of 5, once for over three
+  minutes. The phone was neither hot nor in the background; memory compression is the likely cause.
+- With the weights wired for the reply (`WiredMemoryTicket`) the speed came back within 3 s each time, then iOS killed
+  Quock in front (`vm-pageshortage`: 6 GB wired, hundreds of other processes ended).
+
+So an iPhone keeps offering what 35% of its RAM can hold.

@@ -8,7 +8,7 @@ import { isAndroid } from "@/lib/device/platform";
 export const ON_DEVICE_CATALOG_APPLE = [
   "qwen3.5:0.8b-mlx-bf16",
   "qwen3.5:2b-mlx-bf16",
-  // Offered only where memory allows, from an 8 GB iPhone up: 11 tok/s on a 16 Pro Max, 112 on an M4 Max, at 3.6 GB.
+  // Offered only where memory allows: more than an 8 GB iPhone has. Measured on an M4 Max: 112 tok/s at 3.6 GB.
   "qwen3.5:4b-mlx-bf16",
   // Its 4.5 GB per-layer embedding table stays on flash, so this 5B-parameter model needs about 2 GB of memory.
   "gemma4:e2b-mlx-bf16",
