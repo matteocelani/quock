@@ -32,7 +32,7 @@ import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads
 
 const MP = componentLayout.modelPicker;
 
-// "e4b is hidden: it is too big for this iPhone." No other device is named: some iPhones do hold these.
+// "4b is hidden: it is too big for this iPhone." No other device is named: some iPhones do hold these.
 function hiddenLine(hidden: readonly string[]): string {
   const isMany = hidden.length > 1;
   return `${hidden.join(", ")} ${isMany ? "are hidden: they are" : "is hidden: it is"} too big for this ${deviceNoun()}.`;
