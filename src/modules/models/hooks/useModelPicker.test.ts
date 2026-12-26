@@ -30,6 +30,7 @@ let mockOnReady: ((ready: OnDeviceModelReady) => void) | undefined;
 jest.mock("@/lib/onDevice/onDeviceLLM", () => ({
   isOnDeviceSupported: (): boolean => mockIsEngineSupported,
   canPauseOnDevicePull: (): boolean => true,
+  isOnDeviceModelName: (): boolean => false,
 }));
 jest.mock("@/lib/hooks/useToast", () => ({
   useToast: (): ((options: ToastOptions) => void) => mockToast,

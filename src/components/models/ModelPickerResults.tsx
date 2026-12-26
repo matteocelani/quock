@@ -16,6 +16,7 @@ import { Text } from "@/components/ui/Text";
 import { componentLayout } from "@/lib/design/tokens";
 import { deviceNoun } from "@/lib/device/idiom";
 import { APPLE_INTELLIGENCE_MODEL, type AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
+import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
 import { normalizeModelName } from "@/modules/models/api/models";
 import { APPLE_INTELLIGENCE_CLOUD_MODEL } from "@/modules/models/lib/appleIntelligenceModel";
 import { catalogModel, providerOf } from "@/modules/models/lib/catalog";
@@ -25,8 +26,14 @@ import { describeNoMatches, formatModelBytes, splitModelName } from "@/modules/m
 const MP = componentLayout.modelPicker;
 
 export function isActive(name: string, activeName: string | undefined, confirming: string | null): boolean {
-  const target = normalizeModelName(name);
-  return (activeName !== undefined && normalizeModelName(activeName) === target) || confirming === name;
+  if (confirming === name) return true;
+  // A local model and its cloud twin share the bare name, so the side has to match too.
+  if (
+    activeName === undefined ||
+    isOnDeviceModelName(activeName) !== isOnDeviceModelName(name)
+  )
+    return false;
+  return normalizeModelName(activeName) === normalizeModelName(name);
 }
 
 // What a list needs to check the model in use and pick another.
