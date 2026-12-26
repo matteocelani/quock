@@ -112,14 +112,15 @@ export function LocalFamilyCard(props: LocalFamilyCardProps): React.ReactElement
     const stopped = download && (download.hasFailed || download.isPaused) ? describeStoppedDownload(size.model, download) : null;
     let state: ChipState = "plain";
     if (download) {
-      state = !stopped ? "downloading" : stopped.kind === "storage" ? "storage" : stopped.kind === "damaged" ? "damaged" : "stopped";
+      const kind = stopped?.kind;
+      state = !stopped ? "downloading" : kind === "storage" || kind === "damaged" || kind === "unsupported" ? kind : "stopped";
     } else if (size.model === activeName) state = size.model === preparingName ? "preparing" : "selected";
     else if (size.model === preparingName) state = "preparing";
     const bytesLabel = size.bytes > 0 && state !== "storage" ? formatModelBytes(size.bytes) : undefined;
     const trailing =
       state === "storage" ? (
         <Icon icon={TriangleAlert} size={m.chipGlyph} color={colors.orange} stroke="heavy" />
-      ) : state === "damaged" ? (
+      ) : state === "damaged" || state === "unsupported" ? (
         <Icon icon={CircleX} size={m.chipGlyph} tone="destructive" stroke="heavy" />
       ) : undefined;
     const chipProps = {
@@ -150,7 +151,9 @@ export function LocalFamilyCard(props: LocalFamilyCardProps): React.ReactElement
         ]
       : [
           ...(stopped
-            ? [{ label: "Resume Download", icon: RotateCw, onPress: (): void => props.onResume(size.model) }]
+            ? stopped.actionLabel === undefined
+              ? []
+              : [{ label: "Resume Download", icon: RotateCw, onPress: (): void => props.onResume(size.model) }]
             : props.canPause
               ? [{ label: "Pause Download", icon: Pause, onPress: (): void => props.onPause(size.model) }]
               : []),
@@ -167,7 +170,8 @@ export function LocalFamilyCard(props: LocalFamilyCardProps): React.ReactElement
       <SizeChip
         key={size.model}
         {...chipProps}
-        onPress={onPress}
+        // Nothing a tap could do for a refused build; its menu still cancels it.
+        {...(state === "unsupported" ? {} : { onPress })}
         onLongPress={menu}
         actions={items}
         testID={`model-chip-${size.model.replace(/:/g, "-")}`}
@@ -182,16 +186,16 @@ export function LocalFamilyCard(props: LocalFamilyCardProps): React.ReactElement
       const stopped = download.hasFailed || download.isPaused ? describeStoppedDownload(size.model, download) : null;
       if (!stopped) return <ChipStatus key={size.model} text={downloadingLine(download, Date.now())} testID={testID} />;
       const isStorage = stopped.kind === "storage";
-      const isDamaged = stopped.kind === "damaged";
+      const isBroken = stopped.kind === "damaged" || stopped.kind === "unsupported";
       // Storage frees outside Quock: Try Again joins once the free space has changed (081), Quock having already tried.
       const canRetry = isStorage && props.retryable?.has(size.model) === true;
       return (
         <StoppedNote
           key={size.model}
-          icon={isStorage ? TriangleAlert : isDamaged ? CircleX : stopped.kind === "paused" ? Pause : WifiOff}
-          tint={isStorage ? colors.orange : isDamaged ? colors.destructive : colors.labelSecondary}
+          icon={isStorage ? TriangleAlert : isBroken ? CircleX : stopped.kind === "paused" ? Pause : WifiOff}
+          tint={isStorage ? colors.orange : isBroken ? colors.destructive : colors.labelSecondary}
           text={stopped.text}
-          actionLabel={stopped.actionLabel}
+          {...(stopped.actionLabel !== undefined ? { actionLabel: stopped.actionLabel } : {})}
           onAction={(): void => {
             // iOS has no public link to iPhone Storage; Quock's own page in Settings is as close as an app may go.
             if (isStorage) {

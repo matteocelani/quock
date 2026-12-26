@@ -1,6 +1,8 @@
 import Foundation
 import MLX
+import MLXLLM
 import MLXLMCommon
+import Network
 import XCTest
 
 @testable import OnDeviceLLMCore
@@ -97,6 +99,11 @@ final class TensorHeaderTests: XCTestCase {
     XCTAssertEqual(headerLength % 8, 0, "safetensors keeps the data section 8-byte aligned")
     XCTAssertEqual([UInt8](data), weight + scale, "only the header may change")
   }
+
+  func testRenamesTheBiasOfAnAffineWeight() {
+    XCTAssertEqual(TensorHeader.loaderKey(for: "a.up_proj.weight.bias"), "a.up_proj.biases")
+    XCTAssertEqual(TensorHeader.loaderKey(for: "a.up_proj.bias"), "a.up_proj.bias", "a layer's own bias keeps its name")
+  }
 }
 
 final class QuantizationConfigTests: XCTestCase {
@@ -124,6 +131,81 @@ final class QuantizationConfigTests: XCTestCase {
     XCTAssertEqual(outlier["mode"] as? String, "nvfp4")
     XCTAssertEqual(outlier["bits"] as? Int, 4)
     XCTAssertNil(config["language_model.model.layers.0.mlp.up_proj"], "tensors matching the default need no entry")
+  }
+
+  func testAMissingGroupSizeIsReadFromTheFormat() throws {
+    let dir = try temporaryDirectory()
+    try writeSafetensors(
+      dir.appending(path: "model-0.safetensors"),
+      tensors: [("a.weight", "U32", [1, 8], .init(repeating: 0, count: 32)), ("a.scales", "U8", [1, 1], [0])],
+      metadata: ["quant_type": "mxfp8"])
+    try writeSafetensors(
+      dir.appending(path: "model-1.safetensors"),
+      tensors: [("b.weight", "U32", [1, 8], .init(repeating: 0, count: 32)), ("b.scales", "U8", [1, 4], [0, 0, 0, 0])],
+      metadata: ["quant_type": "nvfp4"])
+    let config = try XCTUnwrap(try OllamaRegistry.quantization(ofTensorsIn: dir), "a quantized build, not a full-precision one")
+    let entries = [config, config["a"], config["b"]].compactMap { $0 as? [String: Any] }
+    let groups = Dictionary(uniqueKeysWithValues: entries.map { ($0["mode"] as! String, $0["group_size"] as! Int) })
+    XCTAssertEqual(groups, ["mxfp8": 32, "nvfp4": 16])
+  }
+
+  func testAHeaderNoRealTensorHasIsRefused() throws {
+    func header(_ shape: [Int], _ offsets: [Int] = [0, 8]) throws -> TensorHeader {
+      let entry: [String: Any] = ["dtype": "BF16", "shape": shape, "data_offsets": offsets]
+      return try TensorHeader(json: try JSONSerialization.data(withJSONObject: ["a.weight": entry]), name: "a")
+    }
+    XCTAssertNoThrow(try header([Int(Int32.max), 1]))
+    for shape in [[Int(Int32.max) + 1, 1], [Int.max, Int.max], [-1, 4], [Int](repeating: 1, count: 9)] {
+      XCTAssertThrowsError(try header(shape), "\(shape)")
+    }
+    for offsets in [[-1, 8], [8, 0], [0, Int.max], [0]] { XCTAssertThrowsError(try header([4], offsets), "\(offsets)") }
+  }
+
+  func testAConfigEntryOutsideTheKnownFormatsIsRefused() {
+    XCTAssertNotNil(WeightFormat(configEntry: ["group_size": 64, "bits": 6]))
+    XCTAssertNotNil(WeightFormat(configEntry: ["mode": "mxfp8", "bits": 8]))
+    for (group, bits) in [(Int.max, 4), (64, Int.max), (-64, 4), (64, 0), (0, 4)] {
+      XCTAssertNil(WeightFormat(configEntry: ["group_size": group, "bits": bits]))
+    }
+    XCTAssertNil(WeightFormat(configEntry: ["mode": "mxfp8", "group_size": 64]))
+  }
+
+  func testAMatrixOfIntegersIsNotTakenForPlainWeights() throws {
+    for dtype in ["I8", "I16", "I32", "F64"] {
+      XCTAssertThrowsError(try TensorHeader(tensors: ["a.weight": .init(dtype: dtype, shape: [4, 64])]).weightFormats())
+    }
+    XCTAssertTrue(try TensorHeader(tensors: ["a.weight": .init(dtype: "BF16", shape: [4, 64])]).weightFormats().isEmpty)
+  }
+
+  func testAnInstallDropsTheEntriesOnlyTheAppMayWrite() throws {
+    let dir = try temporaryDirectory()
+    try writeSafetensors(dir.appending(path: "model-0.safetensors"), tensors: [("w.weight", "BF16", [1, 2], [0, 0, 0, 0])])
+    let row = ["file": "../secret", "offset": 0, "rows": Int.max, "dims": Int.max] as [String: Any]
+    try writeConfig(
+      dir, ["model_type": "gemma4", "quantization": ["group_size": Int.max, "bits": 1], FlashEmbeddings.configKey: row])
+    try LocalModelStore.patchConfiguration(in: dir)
+    XCTAssertEqual(try readConfig(dir).keys.sorted(), ["model_type"])
+  }
+
+  func testShapesSettleWhatTheMetadataLeavesOut() {
+    // 512 columns: 4 bits pack into 64 words, 8 bits into 128; one scale per 64 columns makes 8.
+    XCTAssertEqual(
+      WeightFormat(metadata: ["quant_type": "int4"], weight: [2, 64], scales: [2, 8]),
+      WeightFormat(groupSize: 64, bits: 4, mode: "affine"))
+    XCTAssertEqual(
+      WeightFormat(metadata: ["quant_type": "int8", "group_size": "64"], weight: [2, 128], scales: [2, 8]),
+      WeightFormat(groupSize: 64, bits: 8, mode: "affine"))
+    XCTAssertEqual(
+      WeightFormat(metadata: ["quant_type": "affine", "group_size": "64"], weight: [2, 64], scales: [2, 8]),
+      WeightFormat(groupSize: 64, bits: 4, mode: "affine"))
+  }
+
+  func testAFormatTheShapesContradictIsNotGuessed() {
+    XCTAssertNil(WeightFormat(metadata: ["quant_type": "mxfp8"], weight: [512, 256], scales: [512, 128]))
+    XCTAssertNil(WeightFormat(metadata: ["quant_type": "nvfp4", "group_size": "64"], weight: [2, 64], scales: [2, 8]))
+    XCTAssertNil(WeightFormat(metadata: ["quant_type": "affine"], weight: [2, 64], scales: [2, 8]))
+    XCTAssertNil(WeightFormat(metadata: ["quant_type": "ternary"], weight: [2, 64], scales: [2, 8]))
+    XCTAssertNil(WeightFormat(metadata: [:], weight: [2, 64], scales: [2, 8]))
   }
 
   func testReturnsNilForUnquantizedBuilds() throws {
@@ -164,6 +246,29 @@ final class HeadQuantizerTests: XCTestCase {
     XCTAssertNil(try HeadQuantizer.quantizeEmbedding(in: dir, bits: 8, groupSize: 128), "a second pass is a no-op")
   }
 
+  // Killed between replacing the file and writing its entry: the loader would then read packed bytes as a plain matrix.
+  func testAHeadWithoutItsEntryGetsItBack() throws {
+    let dir = try temporaryDirectory()
+    let body: [String: Any] = ["quantization": ["group_size": 64, "bits": 6, "mode": "affine"]]
+    try writeConfig(dir, body)
+    let file = dir.appending(path: "model-00001.safetensors")
+    let base = "model.language_model.embed_tokens"
+    try save(arrays: [base + ".weight": MLXRandom.normal([64, 256]).asType(.bfloat16)], url: file)
+    _ = try HeadQuantizer.quantizeEmbedding(in: dir, bits: 8, groupSize: 128)
+    let expected = try readConfig(dir) as NSDictionary
+    let packed = try Data(contentsOf: file)
+
+    try writeConfig(dir, body)
+    _ = try HeadQuantizer.quantizeEmbedding(in: dir, bits: 8, groupSize: 128)
+    XCTAssertEqual(try readConfig(dir) as NSDictionary, expected)
+    XCTAssertEqual(try Data(contentsOf: file), packed)
+
+    // Ollama's own packed head says so in its metadata, and is not this step's to describe.
+    try save(arrays: try loadArrays(url: file), metadata: ["quant_type": "int8"], url: file)
+    try writeConfig(dir, body)
+    XCTAssertNil(try HeadQuantizer.quantizeEmbedding(in: dir, bits: 8, groupSize: 128))
+    XCTAssertEqual(try readConfig(dir) as NSDictionary, body as NSDictionary)
+  }
 
   func testTensorsSharingTheEmbeddingsFileSurviveTheRewrite() throws {
     let dir = try temporaryDirectory()
@@ -232,6 +337,123 @@ final class BodyQuantizerTests: XCTestCase {
     XCTAssertNotNil(arrays[up.replacingOccurrences(of: ".weight", with: ".scales")])
     XCTAssertNotNil(arrays[down.replacingOccurrences(of: ".weight", with: ".scales")])
     XCTAssertEqual(try XCTUnwrap(arrays[norm]).dtype, .bfloat16, "the norm sharing the file is carried unchanged")
+  }
+
+  // One format named for a build that mixes two, and no group size: what made MLX abort the process at install.
+  func testAMixedBuildIsUndoneWithEachFilesOwnFormat() throws {
+    let dir = try temporaryDirectory()
+    try writeConfig(dir, ["quantization": ["bits": 8, "mode": "mxfp8"]])
+    let modes: [(String, QuantizationMode, Int, Int)] = [("up_proj", .mxfp8, 32, 8), ("down_proj", .nvfp4, 16, 4)]
+    var originals: [String: MLXArray] = [:]
+    for (name, mode, group, bits) in modes {
+      let base = "model.language_model.layers.0.mlp.\(name)"
+      let weight = MLXRandom.normal([64, 256]).asType(.bfloat16)
+      let (packed, scales, _) = quantized(weight, groupSize: group, bits: bits, mode: mode)
+      originals[name] = dequantized(packed, scales: scales, biases: nil, groupSize: group, bits: bits, mode: mode)
+      try save(
+        arrays: [base + ".weight": packed, base + ".scales": scales], metadata: ["quant_type": mode.rawValue],
+        url: dir.appending(path: "model-\(name).safetensors"))
+    }
+    // As an earlier version left it: marked full precision, with none of the files converted yet.
+    var state = InstallOptimizer.State.begin(in: dir, isFullPrecision: true)
+    _ = try InstallOptimizer.optimize(directory: dir, isFullPrecision: true, state: &state)
+    for (name, _, _, _) in modes {
+      let base = "model.language_model.layers.0.mlp.\(name)"
+      let arrays = try loadArrays(url: dir.appending(path: "model-\(name).safetensors"))
+      let restored = dequantized(
+        try XCTUnwrap(arrays[base + ".weight"]), scales: try XCTUnwrap(arrays[base + ".scales"]),
+        biases: arrays[base + ".biases"], groupSize: InstallOptimizer.bodyGroupSize, bits: InstallOptimizer.bodyBits)
+      let error = abs(restored.asType(.float32) - originals[name]!.asType(.float32)).max().item(Float.self)
+      XCTAssertLessThan(error, 0.15, name)
+    }
+  }
+
+  func testWeightsInAnUnreadableFormatFailTheInstallInsteadOfTheProcess() throws {
+    let dir = try temporaryDirectory()
+    try writeConfig(dir, ["quantization": ["bits": 8, "mode": "mxfp8"]])
+    let base = "model.language_model.layers.0.mlp.up_proj"
+    let (packed, scales, _) = quantized(MLXRandom.normal([64, 256]), groupSize: 16, bits: 4, mode: .nvfp4)
+    try save(arrays: [base + ".weight": packed, base + ".scales": scales], url: dir.appending(path: "model-1.safetensors"))
+    XCTAssertThrowsError(try InstallOptimizer.optimize(directory: dir, isFullPrecision: true))
+  }
+
+  // Metadata, weight and scales agree, so only MLX itself can object: unscoped, its objection ends the process.
+  func testAnErrorInsideMLXFailsTheInstallInsteadOfTheProcess() throws {
+    let dir = try temporaryDirectory()
+    try writeConfig(dir, ["model_type": "qwen3_5"])
+    let base = "model.language_model.layers.0.mlp.up_proj"
+    let (packed, scales, _) = quantized(MLXRandom.normal([64, 256]), groupSize: 64, bits: 4)
+    try save(
+      arrays: [base + ".weight": packed, base + ".scales": scales, base + ".biases": MLXArray.zeros([64, 3])],
+      metadata: ["quant_type": "int4", "group_size": "64"], url: dir.appending(path: "model-1.safetensors"))
+    XCTAssertThrowsError(try InstallOptimizer.optimize(directory: dir, isFullPrecision: true))
+  }
+
+  // Raised by a step with no scope of its own, so only the one around the whole install stands before the process.
+  func testAnErrorOutsideTheQuantizersFailsTheInstallToo() throws {
+    let dir = try temporaryDirectory()
+    try writeConfig(dir, ["model_type": "gemma4"])
+    try writeSafetensors(
+      dir.appending(path: "model-1.safetensors"), tensors: [("embed_tokens_per_layer.weight", "BF16", [2, -4], [0, 0])])
+    // The head step would refuse the header before the table's step meets it.
+    var state = InstallOptimizer.State(isFullPrecision: false, headDone: true)
+    XCTAssertThrowsError(try InstallOptimizer.optimize(directory: dir, isFullPrecision: false, state: &state)) {
+      XCTAssertTrue("\($0)".contains("Negative dimensions"), "\($0)")
+    }
+  }
+
+  // Asked to quantize integers MLX answers with nothing, and reading that answer is a trap no error scope catches.
+  func testIntegerWeightsFailTheInstallAndLeaveTheFileAlone() throws {
+    for type in [DType.int8, .int16, .int32] {
+      let dir = try temporaryDirectory()
+      try writeConfig(dir, ["model_type": "qwen3_5"])
+      let file = dir.appending(path: "model-1.safetensors")
+      try save(arrays: ["model.language_model.layers.0.mlp.up_proj.weight": MLXArray.ones([64, 256], dtype: type)], url: file)
+      let before = try Data(contentsOf: file)
+      XCTAssertThrowsError(try InstallOptimizer.optimize(directory: dir, isFullPrecision: true), "\(type)")
+      XCTAssertEqual(try Data(contentsOf: file), before)
+      XCTAssertNotEqual(InstallOptimizer.State.load(in: dir)?.bodyDone, ["model-1.safetensors"])
+    }
+  }
+
+  // The read fails only when the arrays are computed, inside the scope that wraps a whole install.
+  func testAFailedComputationNeverReplacesTheGoodFile() throws {
+    let dir = try temporaryDirectory()
+    let source = dir.appending(path: "source.safetensors")
+    let good = dir.appending(path: "good.safetensors")
+    try save(arrays: ["w": MLXArray.ones([1024, 256])], url: source)
+    try save(arrays: ["w": MLXArray.ones([4, 4])], url: good)
+    let before = try Data(contentsOf: good)
+    let arrays = try loadArrays(url: source, stream: .cpu)
+    let handle = try FileHandle(forWritingTo: source)
+    try handle.truncate(atOffset: 512)
+    try handle.close()
+    var wentOn = false
+    XCTAssertThrowsError(
+      try withError {
+        try InstallOptimizer.replace(good, with: arrays.mapValues { $0.asType(.bfloat16, stream: .cpu) })
+        wentOn = true
+      })
+    XCTAssertFalse(wentOn, "the caller would record the file as done")
+    XCTAssertEqual(try Data(contentsOf: good), before)
+    try InstallOptimizer.replace(good, with: ["w": MLXArray.zeros([2, 2], stream: .cpu)])
+    XCTAssertEqual(try loadArrays(url: good)["w"]?.shape, [2, 2], "one failure must not spoil the next install")
+  }
+
+  // Killed after a file was replaced and before that was written down: the file is already in its final form.
+  func testAConvertedFileThatWasNotRecordedIsKept() throws {
+    let dir = try temporaryDirectory()
+    try writeConfig(dir, ["model_type": "qwen3_5"])
+    let file = dir.appending(path: "model-1.safetensors")
+    try save(
+      arrays: ["model.language_model.layers.0.mlp.up_proj.weight": MLXRandom.normal([64, 256]).asType(.bfloat16)], url: file)
+    let plan = BodyQuantizer.Plan(bits: 6, groupSize: 64, sensitive: [], sensitiveBits: 6)
+    _ = try BodyQuantizer.quantize(directory: dir, plan: plan)
+    try writeConfig(dir, ["model_type": "qwen3_5"])
+    let before = try Data(contentsOf: file)
+    _ = try BodyQuantizer.quantize(directory: dir, plan: plan)
+    XCTAssertEqual(try Data(contentsOf: file), before)
+    XCTAssertEqual((try readConfig(dir)["quantization"] as? [String: Any])?["bits"] as? Int, 6)
   }
 
   func testFilesNamedAsDoneAreSkippedAndReported() throws {
@@ -372,6 +594,127 @@ final class AppMemoryTests: XCTestCase {
     XCTAssertEqual(AppMemory.neededToLoad(bytes: 100), 100 + (1 << 30))
     XCTAssertEqual(AppMemory.neededToLoad(bytes: -5), 1 << 30, "a corrupt negative size must not underflow")
   }
+
+  func testTheLargestLoadIsExactlyWhatLoadingAccepts() {
+    let limit: UInt64 = 3 << 30
+    XCTAssertEqual(AppMemory.neededToLoad(bytes: AppMemory.largestLoad(within: limit)), limit)
+    XCTAssertEqual(AppMemory.largestLoad(within: 5), 0)
+  }
+
+  func testTheBudgetTakesTheTighterOfShareAndFreeMemory() {
+    let gigabyte: UInt64 = 1 << 30
+    let shareOnly = Int64(4 * gigabyte) - Int64(256 << 20)
+    XCTAssertEqual(OllamaCatalog.memoryBudget(physicalMemory: 8 * gigabyte, share: 0.5, freeOnceUnloaded: 100 * gigabyte), shareOnly)
+    XCTAssertEqual(
+      OllamaCatalog.memoryBudget(physicalMemory: 8 * gigabyte, share: 0.5, freeOnceUnloaded: 3 * gigabyte), Int64(2 * gigabyte))
+    XCTAssertEqual(
+      OllamaCatalog.memoryBudget(physicalMemory: 8 * gigabyte, share: 0.5, freeOnceUnloaded: nil), shareOnly,
+      "the simulator has no free memory to read")
+    XCTAssertEqual(OllamaCatalog.memoryBudget(physicalMemory: gigabyte, share: 0.1, freeOnceUnloaded: 5), 0)
+  }
+
+  func testOnlyWhatAnUnloadGivesBackCountsAsFree() {
+    // A 6 GB iPhone: 2.0 GB free, a 1.0 GB model with 0.25 GB of cache, and 0.4 GB of React Native nobody frees.
+    let gigabyte = 1 << 30
+    XCTAssertEqual(
+      AppMemory.freeOnceUnloaded(available: UInt64(2 * gigabyte), modelBytes: gigabyte, cachedBytes: gigabyte / 4),
+      UInt64(3 * gigabyte + gigabyte / 4))
+    XCTAssertEqual(AppMemory.freeOnceUnloaded(available: 5, modelBytes: -1, cachedBytes: 0), 5)
+  }
+
+  func testAModelAlreadyInMemoryDoesNotMoveTheLimit() throws {
+    let slack = UInt64(96 << 20)
+    // The first computation also loads MLX's GPU code, which stays for good.
+    eval(MLXArray.ones([1 << 20], dtype: .uint8) + 1)
+    let limit = try XCTUnwrap(AppMemory.freeOnceUnloaded)
+    let free = AppMemory.available
+    let loaded = MLXArray.ones([512 << 20], dtype: .uint8)
+    eval(loaded)
+    XCTAssertLessThan(AppMemory.available, free - UInt64(384 << 20), "what is free now does move")
+    let after = try XCTUnwrap(AppMemory.freeOnceUnloaded)
+    XCTAssertLessThan(max(after, limit) - min(after, limit), slack)
+    XCTAssertLessThan(after, AppMemory.available + AppMemory.footprint, "the app's own memory is not up for grabs")
+    XCTAssertEqual(loaded.size, 512 << 20)
+  }
+}
+
+final class PullRegistryTests: XCTestCase {
+  private actor Log {
+    var lines: [String] = []
+    func add(_ line: String) { lines.append(line) }
+  }
+
+  // The first pull ignores its cancellation, as optimizing does; the second is paused while it waits.
+  func testAPullWaitsForTheOneBeforeItAndCanStillBeCancelled() async throws {
+    let (registry, log) = (PullRegistry(), Log())
+    let model = InstalledModel(
+      reference: "m", bytes: 1, installedAt: Date(), capabilities: nil, manifestDigest: nil, format: nil, residentBytes: nil)
+    @Sendable func work(_ name: String) async -> InstalledModel {
+      await log.add(name + " began")
+      await Task.detached { try? await Task.sleep(nanoseconds: 100_000_000) }.value
+      await log.add(name + " ended")
+      return model
+    }
+    let first = await registry.start("m") { await work("first") }
+    while await log.lines.isEmpty { await Task.yield() }
+    await registry.cancel("m")
+    let second = await registry.start("m") { await work("second") }
+    await registry.cancel("m")
+    let third = await registry.start("m") { await work("third") }
+    let fourth = await registry.start("m") { await work("fourth") }
+
+    _ = try await fourth.value
+    _ = try await (first.value, third.value)
+    let result = await second.result
+    XCTAssertThrowsError(try result.get()) { XCTAssertTrue($0 is CancellationError) }
+    let lines = await log.lines
+    XCTAssertEqual(lines, ["first", "third", "fourth"].flatMap { [$0 + " began", $0 + " ended"] })
+  }
+}
+
+final class ModelFamilyTests: XCTestCase {
+  // The fields the five shipped builds publish that their constructors read.
+  private let qwen: [String: Any] = [
+    "hidden_size": 1024, "num_hidden_layers": 4, "intermediate_size": 3584, "vocab_size": 248_320, "head_dim": 256,
+    "num_attention_heads": 8, "num_key_value_heads": 2, "linear_num_key_heads": 16, "linear_num_value_heads": 16,
+    "linear_key_head_dim": 128, "linear_value_head_dim": 128, "linear_conv_kernel_dim": 4, "num_experts": NSNull(),
+    "rope_parameters": ["rope_type": "default", "rope_theta": 10_000_000, "partial_rotary_factor": 0.25],
+  ]
+  private let gemma: [String: Any] = [
+    "hidden_size": 1536, "num_hidden_layers": 4, "intermediate_size": 6144, "num_attention_heads": 8, "head_dim": 256,
+    "num_key_value_heads": 1, "num_global_key_value_heads": NSNull(), "num_kv_shared_layers": 2, "rms_norm_eps": 1e-06,
+    "layer_types": ["sliding_attention", "full_attention", "sliding_attention", "full_attention"],
+    "enable_moe_block": false, "vocab_size": 262_144,
+    "rope_parameters": ["full_attention": ["partial_rotary_factor": 0.25, "rope_type": "proportional"]],
+  ]
+
+  private func problem(_ type: String, _ text: [String: Any], _ change: [String: Any] = [:]) -> String? {
+    ModelFamily.problem(in: ["model_type": type, "text_config": text.merging(change) { $1 }])
+  }
+
+  func testTheShippedFamiliesPass() {
+    XCTAssertNil(problem("qwen3_5", qwen))
+    XCTAssertNil(problem("gemma4", gemma))
+    XCTAssertNil(problem("gemma4_unified", gemma, ["num_kv_shared_layers": 0, "hidden_size_per_layer_input": 0]))
+    XCTAssertNil(ModelFamily.problem(in: ["model_type": "gemma4"]), "the constructor's defaults are its own")
+  }
+
+  func testEachGemmaTrapIsNamed() {
+    let faults: [(String, Any)] = [
+      ("rms_norm_eps", 1e-5), ("num_kv_shared_layers", 5), ("num_kv_shared_layers", -1), ("num_hidden_layers", 5),
+      ("sliding_window_pattern", 0), ("sliding_window_pattern", -1), ("enable_moe_block", true), ("hidden_size", Int.max),
+      ("layer_types", ["sliding_attention", "sliding_attention", "sliding_attention", "full_attention"]),
+      ("rope_parameters", ["full_attention": ["partial_rotary_factor": 1e30]]),
+    ]
+    for (field, value) in faults { XCTAssertNotNil(problem("gemma4", gemma, [field: value]), "\(field) \(value)") }
+    XCTAssertNotNil(ModelFamily.problem(in: ["model_type": "gemma4", "vocab_size": -1, "text_config": gemma]))
+  }
+
+  func testTheTextModelIsJudgedByWhatItReads() {
+    // `qwen3_5_text` ignores a nested text_config, so a sound one there must not vouch for the outer values.
+    XCTAssertNotNil(ModelFamily.problem(in: ["model_type": "qwen3_5_text", "num_hidden_layers": -1, "text_config": qwen]))
+    XCTAssertNotNil(ModelFamily.problem(in: ["model_type": "qwen3_5", "text_config": "nested"]))
+  }
 }
 
 final class InstallOptimizerTests: XCTestCase {
@@ -391,12 +734,9 @@ final class InstallOptimizerTests: XCTestCase {
     XCTAssertEqual(InstallOptimizer.estimatedBytes(of: layers, isFullPrecision: false), 825 + 1600 + 160 + 10)
   }
 
-  func testFileTypeDecidesFullPrecision() {
-    XCTAssertTrue(InstallOptimizer.isFullPrecision(fileType: ""))
-    XCTAssertTrue(InstallOptimizer.isFullPrecision(fileType: nil))
-    XCTAssertTrue(InstallOptimizer.isFullPrecision(fileType: "BF16"))
-    XCTAssertFalse(InstallOptimizer.isFullPrecision(fileType: "mxfp8"))
-    XCTAssertFalse(InstallOptimizer.isFullPrecision(fileType: "Q4_K_M"))
+  func testAHeadOllamaQuantizedDoesNotShrinkAgain() {
+    XCTAssertEqual(
+      InstallOptimizer.estimatedBytes(of: layers, isFullPrecision: false, isHeadQuantized: true), 1600 + 1600 + 160 + 10)
   }
 
   func testLinearWeightsExcludeNormsEmbeddingsAndRecurrenceParameters() {
@@ -501,6 +841,100 @@ final class FlashEmbeddingTests: XCTestCase {
     XCTAssertTrue(allClose(rows[0], table[MLXArray([Int32(0), 5, 63, 5])]).item(Bool.self), "bytes must be identical")
   }
 
+  // Killed after the table was moved: before the placeholder, after it, and with an older version's first step undone.
+  func testAMoveCutShortIsFinishedFromTheTableItself() throws {
+    let key = "model.language_model.embed_tokens_per_layer.weight"
+    let whole = try temporaryDirectory()
+    try writeConfig(whole, ["model_type": "gemma4"])
+    try save(arrays: [key: MLXRandom.normal([64, 32]).asType(.bfloat16)], url: whole.appending(path: "model-1.safetensors"))
+    let bytes = try FlashEmbeddings.prepare(in: whole)
+    let expected = try readConfig(whole)[FlashEmbeddings.configKey] as? NSDictionary
+    let rows = try Data(contentsOf: whole.appending(path: FlashEmbeddings.rowsFile))
+    XCTAssertNotNil(expected)
+
+    for (index, kept) in [nil, "model-1.safetensors", FlashEmbeddings.rowsFile].enumerated() {
+      let dir = try temporaryDirectory()
+      try writeConfig(dir, ["model_type": "gemma4"])
+      try rows.write(to: dir.appending(path: FlashEmbeddings.rowsFile))
+      if let kept {
+        try FileManager.default.copyItem(at: whole.appending(path: kept), to: dir.appending(path: "model-1.safetensors"))
+      }
+      XCTAssertEqual(try FlashEmbeddings.prepare(in: dir), bytes, "\(index)")
+      XCTAssertEqual(try readConfig(dir)[FlashEmbeddings.configKey] as? NSDictionary, expected, "\(index)")
+      XCTAssertEqual(try Data(contentsOf: dir.appending(path: FlashEmbeddings.rowsFile)), rows, "\(index)")
+    }
+  }
+
+  private static let gemmaConfig: [String: Any] = [
+    "model_type": "gemma4", "vocab_size": 64,
+    "text_config": [
+      "hidden_size": 128, "num_hidden_layers": 2, "intermediate_size": 128, "num_attention_heads": 2, "head_dim": 64,
+      "global_head_dim": 64, "num_key_value_heads": 1, "num_kv_shared_layers": 0, "hidden_size_per_layer_input": 16,
+      "vocab_size": 64, "vocab_size_per_layer_input": 64, "layer_types": ["sliding_attention", "full_attention"],
+    ] as [String: Any],
+  ]
+
+  // Through the package's own loader, which picks the files itself and insists on every parameter.
+  func testAGemmaKilledWhileItsTableMovedLoadsAndAnswersTheSame() async throws {
+    let source = try temporaryDirectory()
+    try writeConfig(source, Self.gemmaConfig)
+    let stock = Gemma4Model(
+      try JSONDecoder().decode(Gemma4Configuration.self, from: Data(contentsOf: source.appending(path: "config.json"))))
+    var tableFile = ""
+    for (index, (name, parameter)) in stock.parameters().flattened().enumerated() {
+      let file = String(format: "model-%05d.safetensors", index + 1)
+      if name.hasSuffix("embed_tokens_per_layer.weight") { tableFile = file }
+      let values = MLXRandom.normal(parameter.shape, scale: 0.05).asType(.bfloat16)
+      try save(arrays: [name: values], url: source.appending(path: file))
+    }
+    XCTAssertFalse(tableFile.isEmpty)
+
+    func answer(killed: Bool) async throws -> MLXArray {
+      let dir = try temporaryDirectory().appending(path: "model")
+      try FileManager.default.copyItem(at: source, to: dir)
+      var state = InstallOptimizer.State.begin(in: dir, isFullPrecision: true)
+      if killed {
+        try FileManager.default.moveItem(
+          at: dir.appending(path: tableFile), to: dir.appending(path: FlashEmbeddings.rowsFile))
+      }
+      try InstallOptimizer.optimize(directory: dir, isFullPrecision: true, state: &state)
+      let configData = try Data(contentsOf: dir.appending(path: "config.json"))
+      await FlashEmbeddings.registerIfNeeded()
+      FlashEmbeddings.loadingDirectory = dir
+      defer { FlashEmbeddings.loadingDirectory = nil }
+      let model = try await LLMTypeRegistry.shared.createModel(configuration: configData, modelType: "gemma4")
+      try await loadWeights(
+        modelDirectory: dir, model: model,
+        perLayerQuantization: try JSONDecoder().decode(BaseConfiguration.self, from: configData).perLayerQuantization)
+      XCTAssertTrue(model.leafModules().flattened().contains { $0.1 is FlashEmbedding })
+      let logits = model(MLXArray([Int32(3), 41, 7]).reshaped(1, 3), cache: nil).asType(.float32)
+      try checkedEval([logits])
+      return logits
+    }
+    let whole = try await answer(killed: false)
+    let resumed = try await answer(killed: true)
+    XCTAssertEqual(whole.shape, [1, 3, 64])
+    XCTAssertGreaterThan(abs(whole).max().item(Float.self), 0)
+    XCTAssertTrue(arrayEqual(whole, resumed).item(Bool.self))
+  }
+
+  func testBothGemmaTypesReadTheTableFromFlash() async throws {
+    let dir = try temporaryDirectory()
+    try writeConfig(dir, Self.gemmaConfig)
+    try save(
+      arrays: ["model.language_model.embed_tokens_per_layer.weight": MLXArray.zeros([64, 32], dtype: .bfloat16)],
+      url: dir.appending(path: "model-1.safetensors"))
+    try FlashEmbeddings.prepare(in: dir)
+    let configData = try Data(contentsOf: dir.appending(path: "config.json"))
+    await FlashEmbeddings.registerIfNeeded()
+    FlashEmbeddings.loadingDirectory = dir
+    defer { FlashEmbeddings.loadingDirectory = nil }
+    for modelType in ["gemma4", "gemma4_unified"] {
+      let model = try await LLMTypeRegistry.shared.createModel(configuration: configData, modelType: modelType)
+      XCTAssertTrue(model.leafModules().flattened().contains { $0.1 is FlashEmbedding }, modelType)
+    }
+  }
+
   func testNonBF16OrAbsentTablesAreLeftAlone() throws {
     let dir = try temporaryDirectory()
     try writeConfig(dir, ["model_type": "qwen3_5"])
@@ -530,14 +964,1155 @@ final class PullProgressTests: XCTestCase {
     let big = OllamaLayer(mediaType: "application/vnd.ollama.image.tensor", digest: "sha256:big", size: 1000, name: nil)
     let small = OllamaLayer(mediaType: "application/vnd.ollama.image.tensor", digest: "sha256:small", size: 10, name: nil)
     let progress = PullProgress(total: 1010) { completed, _ in reports.values.append(completed) }
+    progress.received(300, of: big)
+    XCTAssertEqual(reports.values, [], "a resumed pull does not climb from zero again")
+    progress.start()
     progress.received(400, of: big)
     // A lost connection restarts the file from zero: nothing new counts until it passes 400 again.
     progress.received(100, of: big)
     progress.finished(small)
     progress.received(1500, of: big)
     progress.finished(big)
-    XCTAssertEqual(reports.values.first, 400)
+    XCTAssertEqual(reports.values.first, 300)
     XCTAssertEqual(reports.values.last, 1010)
     XCTAssertEqual(reports.values, reports.values.sorted())
+  }
+}
+
+// Serves blobs over HTTP on this Mac, to the download session itself: with ranges, and stopping where a test says.
+private final class BlobServer: @unchecked Sendable {
+  private let listener: NWListener
+  private let queue = DispatchQueue(label: "blob-server")
+  private var bodies: [String: Data] = [:]
+  private var limits: [String: Int] = [:]
+  private var open: [ObjectIdentifier: (NWConnection, key: String)] = [:]
+  private var resumedFrom: [String: Int] = [:]
+  private var unanswered: [String: () -> Void] = [:]
+
+  init() throws {
+    let parameters = NWParameters.tcp
+    parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
+    listener = try NWListener(using: parameters)
+    let ready = DispatchSemaphore(value: 0)
+    listener.stateUpdateHandler = { if case .ready = $0 { ready.signal() } }
+    listener.newConnectionHandler = { [weak self] in self?.accept($0) }
+    listener.start(queue: queue)
+    ready.wait()
+  }
+
+  func stop() {
+    queue.sync {
+      listener.cancel()
+      open.values.forEach { $0.0.cancel() }
+    }
+  }
+
+  // `limit` bytes are sent and then nothing more, with the connection left open; -1 does not answer until told again.
+  func serve(_ body: Data, as key: String, limit: Int? = nil) {
+    queue.sync {
+      (bodies[key], limits[key]) = (body, limit)
+      unanswered.removeValue(forKey: key)?()
+    }
+  }
+
+  var openKeys: Set<String> { queue.sync { Set(open.values.map(\.key)) } }
+  func resumeOffset(of key: String) -> Int? { queue.sync { resumedFrom[key] } }
+
+  func request(_ key: String) -> BackgroundDownloads.Request {
+    .init(key: key, url: URL(string: "http://127.0.0.1:\(listener.port!.rawValue)/\(key)")!)
+  }
+
+  private func accept(_ connection: NWConnection) {
+    connection.stateUpdateHandler = { [weak self] state in
+      switch state {
+      case .failed, .cancelled: self?.open[ObjectIdentifier(connection)] = nil
+      default: break
+      }
+    }
+    connection.start(queue: queue)
+    connection.receive(minimumIncompleteLength: 1, maximumLength: 1 << 16) { [weak self] data, _, _, _ in
+      guard let self, let head = data.map({ String(decoding: $0, as: UTF8.self) }) else { return connection.cancel() }
+      let key = String(head.split(separator: " ")[1].dropFirst())
+      open[ObjectIdentifier(connection)] = (connection, key)
+      watch(connection)
+      if limits[key] == -1 {
+        unanswered[key] = { [weak self] in self?.answer(connection, key, head) }
+      } else {
+        answer(connection, key, head)
+      }
+    }
+  }
+
+  private func answer(_ connection: NWConnection, _ key: String, _ head: String) {
+    let (body, limit) = (bodies[key] ?? Data(), limits[key])
+    let range = head.split(separator: "\r\n").first { $0.lowercased().hasPrefix("range: bytes=") }
+    let offset = range.flatMap { Int($0.dropFirst(13).split(separator: "-")[0]) } ?? 0
+    if range != nil { resumedFrom[key] = offset }
+    let status = range == nil ? "200 OK" : "206 Partial Content\r\nContent-Range: bytes \(offset)-\(body.count - 1)/\(body.count)"
+    let header = "HTTP/1.1 \(status)\r\nContent-Length: \(body.count - offset)\r\nAccept-Ranges: bytes\r\nETag: \"\(key.suffix(8))\"\r\nConnection: close\r\n\r\n"
+    let sent = body.dropFirst(offset).prefix(max(0, (limit ?? body.count) - offset))
+    connection.send(content: Data(header.utf8) + sent, completion: .contentProcessed { _ in
+      if limit == nil { connection.send(content: nil, isComplete: true, completion: .contentProcessed { _ in connection.cancel() }) }
+    })
+  }
+
+  // Notices when the client goes away.
+  private func watch(_ connection: NWConnection) {
+    connection.receive(minimumIncompleteLength: 1, maximumLength: 1024) { _, _, isComplete, error in
+      if isComplete || error != nil { connection.cancel() }
+    }
+  }
+}
+
+private func eventually(_ what: String, _ condition: () async -> Bool, file: StaticString = #filePath, line: UInt = #line) async {
+  for _ in 0 ..< 200 {
+    if await condition() { return }
+    try? await Task.sleep(nanoseconds: 25_000_000)
+  }
+  XCTFail("never happened: " + what, file: file, line: line)
+}
+
+private final class ByteCounts: @unchecked Sendable {
+  private let lock = NSLock()
+  private var values: [Int64] = []
+  func add(_ value: Int64) { lock.withLock { values.append(value) } }
+  var all: [Int64] { lock.withLock { values } }
+}
+
+// The same delegate path as on the phone, over the ordinary session a Mac tool gets instead of a background one.
+final class BackgroundDownloadsTests: XCTestCase {
+  private var server: BlobServer!
+  private var downloads: BackgroundDownloads!
+  private let body = Data((0 ..< 300_000).map { UInt8(truncatingIfNeeded: $0) })
+
+  override func setUpWithError() throws {
+    setenv("QUOCK_LLM_MODELS_DIR", try temporaryDirectory().path, 1)
+    server = try BlobServer()
+    downloads = BackgroundDownloads()
+  }
+
+  override func tearDown() {
+    downloads.session.invalidateAndCancel()
+    server.stop()
+  }
+
+  private func exists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
+
+  func testAPauseStopsEveryFileOfItsModelAndNoOther() async throws {
+    for key in ["a1", "a2", "both", "b1"] { server.serve(body, as: key, limit: 100_000) }
+    let received = ByteCounts()
+    _ = await downloads.begin("a", keys: ["a1", "a2", "both"]) { key, bytes in if key == "a2" { received.add(bytes) } }
+    _ = await downloads.begin("b", keys: ["both", "b1"]) { _, _ in }
+    await downloads.start(["a1", "a2", "both", "b1"].map(server.request))
+    await eventually("a file nobody waits for is counted") { received.all.last == 100_000 }
+
+    // The system takes its time to report the ends, and a resume must not find the files still running.
+    downloads.session.delegateQueue.addOperation { Thread.sleep(forTimeInterval: 0.3) }
+    await downloads.pause("a", keys: [])
+    await eventually("only the other model's go on") { self.server.openKeys == ["both", "b1"] }
+    XCTAssertTrue(exists(BackgroundDownloads.partialFile(for: "a2")))
+    XCTAssertFalse(exists(BackgroundDownloads.partialFile(for: "both")))
+    // As a new launch would find it.
+    let relaunched = BackgroundDownloads()
+    let held = await relaunched.begin("a", keys: ["a1", "a2"]) { _, _ in }
+    XCTAssertEqual(held, ["a1": 100_000, "a2": 100_000])
+
+    // Resumed at once: the file goes on from where it was, and the pause is not taken for its failure.
+    server.serve(body, as: "a2")
+    await downloads.start([server.request("a2")])
+    let staged = try await downloads.collect(server.request("a2")) { _ in }
+    XCTAssertEqual(try Data(contentsOf: staged), body)
+    XCTAssertEqual(server.resumeOffset(of: "a2"), 100_000)
+    XCTAssertFalse(exists(BackgroundDownloads.partialFile(for: "a2")))
+
+    // Removed: what it staged and what it kept both go.
+    await downloads.cancel("a", keys: ["a1", "a2"])
+    XCTAssertFalse(exists(BackgroundDownloads.stagedFile(for: "a2")))
+    XCTAssertFalse(exists(BackgroundDownloads.partialFile(for: "a1")))
+    XCTAssertEqual(server.openKeys, ["both", "b1"])
+  }
+
+  // Gemma's table is 4.5 GB: Pause, Resume and Pause again before the connection is up must not cost it.
+  func testPausingAgainBeforeAnythingArrivesKeepsWhatThereWas() async throws {
+    server.serve(body, as: "table", limit: 100_000)
+    let received = ByteCounts()
+    _ = await downloads.begin("m", keys: ["table"]) { received.add($1) }
+    await downloads.start([server.request("table")])
+    await eventually("bytes arrive") { received.all.last == 100_000 }
+    await downloads.pause("m", keys: [])
+
+    server.serve(body, as: "table", limit: -1)
+    await downloads.start([server.request("table")])
+    await eventually("it asks again") { self.server.openKeys == ["table"] }
+    await downloads.pause("m", keys: [])
+    let unstarted = downloads.session.downloadTask(with: server.request("table").url)
+    unstarted.taskDescription = "table"
+    downloads.urlSession(downloads.session, task: unstarted, didCompleteWithError: URLError(.cancelled))
+    let held = await downloads.begin("m", keys: ["table"]) { _, _ in }
+    XCTAssertEqual(held, ["table": 100_000])
+
+    server.serve(body, as: "table")
+    await downloads.start([server.request("table")])
+    let staged = try await downloads.collect(server.request("table")) { _ in }
+    XCTAssertEqual(try Data(contentsOf: staged), body)
+    XCTAssertEqual(server.resumeOffset(of: "table"), 100_000)
+  }
+
+  // The app was closed and the system went on: the transfer is there without this launch having started it.
+  func testAnEarlierLaunchsTransferIsStoppedToo() async throws {
+    server.serve(body, as: "left", limit: 100_000)
+    let task = downloads.session.downloadTask(with: server.request("left").url)
+    task.taskDescription = "left"
+    task.resume()
+    await eventually("it runs") { task.countOfBytesReceived == 100_000 }
+    let held = await downloads.begin("m", keys: ["left"]) { _, _ in }
+    XCTAssertEqual(held, ["left": 100_000])
+    await downloads.pause("m", keys: [])
+    await eventually("it stops") { self.server.openKeys.isEmpty }
+    XCTAssertTrue(exists(BackgroundDownloads.partialFile(for: "left")))
+  }
+
+  private func task(_ key: String) async throws -> URLSessionTask {
+    let tasks = await downloads.session.allTasks
+    return try XCTUnwrap(tasks.first { $0.taskDescription == key && $0.state == .running })
+  }
+
+  private func hold(_ seconds: TimeInterval) {
+    downloads.session.delegateQueue.addOperation { Thread.sleep(forTimeInterval: seconds) }
+  }
+
+  // Finished by the system while the app was closed, and heard of only once the file was asked for again.
+  func testAFileThatArrivesLateEndsTheNewTransferOfIt() async throws {
+    server.serve(body, as: "file", limit: 100_000)
+    let received = ByteCounts()
+    _ = await downloads.begin("m", keys: ["file"]) { received.add($1) }
+    await downloads.start([server.request("file")])
+    await eventually("the new one runs") { received.all.last == 100_000 }
+    server.serve(body, as: "file")
+    let old = downloads.session.downloadTask(with: server.request("file").url)
+    old.taskDescription = "file"
+    old.resume()
+    let staged = try await downloads.collect(server.request("file")) { _ in }
+    XCTAssertEqual(try Data(contentsOf: staged), body)
+    await eventually("nothing transfers it again") { self.server.openKeys.isEmpty }
+    await downloads.pause("m", keys: [])
+    XCTAssertFalse(exists(BackgroundDownloads.partialFile(for: "file")))
+  }
+
+  // Closed right after a pause and opened again: what the transfer had is only known once its end is reported.
+  func testATransferStillBeingStoppedIsKnown() async throws {
+    server.serve(body, as: "file", limit: 100_000)
+    let task = downloads.session.downloadTask(with: server.request("file").url)
+    task.taskDescription = "file"
+    task.resume()
+    await eventually("it runs") { task.countOfBytesReceived == 100_000 }
+    hold(0.5)
+    task.cancel()
+    XCTAssertEqual(task.state, .canceling)
+    downloads.adopt([task])
+    let began = Date()
+    await downloads.pause("m", keys: ["file"])
+    XCTAssertGreaterThan(Date().timeIntervalSince(began), 0.3, "its end is waited for")
+  }
+
+  func testAPauseDoesNotWaitForWhatAnotherPullStartsMeanwhile() async throws {
+    for key in ["one", "two"] { server.serve(body, as: key, limit: 100_000) }
+    _ = await downloads.begin("a", keys: ["one", "two"]) { _, _ in }
+    await downloads.start(["one", "two"].map(server.request))
+    let one = try await task("one")
+    await eventually("both run") { self.server.openKeys == ["one", "two"] }
+    hold(0.6)
+    let pause = Task { await self.downloads.pause("a", keys: []) }
+    try await Task.sleep(nanoseconds: 100_000_000)
+    downloads.urlSession(downloads.session, task: one, didCompleteWithError: URLError(.cancelled))
+    _ = await downloads.begin("b", keys: ["one"]) { _, _ in }
+    await downloads.start([server.request("one")])
+    let began = Date()
+    _ = await pause.value
+    XCTAssertLessThan(Date().timeIntervalSince(began), 3)
+    await eventually("the other's goes on") { self.server.openKeys == ["one"] }
+  }
+
+  // Should the system never report a stop, Resume still works, and a report that comes after all ends nothing new.
+  func testAPauseDoesNotWaitForEver() async throws {
+    server.serve(body, as: "file", limit: 100_000)
+    let received = ByteCounts()
+    _ = await downloads.begin("m", keys: ["file"]) { received.add($1) }
+    await downloads.start([server.request("file")])
+    await eventually("it runs") { received.all.last == 100_000 }
+    downloads.stopTimeout = 0.2
+    hold(1)
+    let began = Date()
+    await downloads.pause("m", keys: [])
+    XCTAssertLessThan(Date().timeIntervalSince(began), 0.9)
+    server.serve(body, as: "file", limit: 200_000)
+    await downloads.start([server.request("file")])
+    let new = await downloads.session.allTasks.max { $0.taskIdentifier < $1.taskIdentifier }
+    await eventually("the new one is heard of") { received.all.last! > 100_000 }
+    // It failed once in over a hundred runs, for a reason not known yet.
+    XCTAssertGreaterThan(
+      received.all.last!, 100_000,
+      "received \(received.all), task \(new?.taskIdentifier ?? -1) in state \(new?.state.rawValue ?? -1) with "
+        + "\(new?.countOfBytesReceived ?? -1) bytes, error \(String(describing: new?.error)), open \(server.openKeys)")
+    XCTAssertEqual(server.openKeys, ["file"])
+    downloads.stopTimeout = 10
+    await downloads.pause("m", keys: [])
+    XCTAssertTrue(exists(BackgroundDownloads.partialFile(for: "file")))
+  }
+
+  func testAPullWaitingForAFileNeverReportedEndsToo() async throws {
+    server.serve(body, as: "file", limit: 100_000)
+    _ = await downloads.begin("m", keys: ["file"]) { _, _ in }
+    await downloads.start([server.request("file")])
+    let wait = Task { try await self.downloads.collect(self.server.request("file")) { _ in } }
+    try await Task.sleep(nanoseconds: 200_000_000)
+    downloads.stopTimeout = 0.2
+    hold(1)
+    let began = Date()
+    await downloads.pause("m", keys: [])
+    let result = await wait.result
+    XCTAssertThrowsError(try result.get()) { XCTAssertEqual(($0 as? URLError)?.code, .cancelled) }
+    XCTAssertLessThan(Date().timeIntervalSince(began), 0.9)
+    // The report that comes after all finds nobody to wake a second time.
+    try await Task.sleep(nanoseconds: 1_000_000_000)
+  }
+
+  func testAFileThatIsNowhereIsNotWaitedFor() async throws {
+    let wait = Task { try await self.downloads.collect(self.server.request("gone")) { _ in } }
+    let ended = ByteCounts()
+    Task {
+      _ = await wait.result
+      ended.add(1)
+    }
+    await eventually("it says so") { ended.all == [1] }
+  }
+
+  func testAFileIsClaimedByOneAtATime() async throws {
+    try await downloads.claim("file")
+    let order = ByteCounts()
+    let second = Task {
+      try await self.downloads.claim("file")
+      order.add(2)
+    }
+    let cancelled = Task { try await self.downloads.claim("file") }
+    cancelled.cancel()
+    let result = await cancelled.result
+    XCTAssertThrowsError(try result.get())
+    try await Task.sleep(nanoseconds: 250_000_000)
+    order.add(1)
+    downloads.release("file")
+    try await second.value
+    XCTAssertEqual(order.all, [1, 2])
+  }
+
+  // What was there before is not a sign that the link delivers, or one that never does is retried for ever.
+  func testOnlyWhatArrivesCountsAsReceived() async throws {
+    server.serve(body, as: "file", limit: 100_000)
+    let received = ByteCounts()
+    _ = await downloads.begin("m", keys: ["file"]) { received.add($1) }
+    await downloads.start([server.request("file")])
+    await eventually("bytes arrive") { received.all.last == 100_000 }
+    let waited = ByteCounts()
+    let wait = Task { try await self.downloads.collect(self.server.request("file")) { waited.add($0) } }
+    try await Task.sleep(nanoseconds: 200_000_000)
+    wait.cancel()
+    let result = await wait.result
+    XCTAssertThrowsError(try result.get())
+    XCTAssertEqual(waited.all, [])
+  }
+
+  // Over while the system's list was being read, which still has it: taken for running, it would never be asked for again.
+  func testATransferThatJustEndedIsNotTakenForRunning() async throws {
+    server.serve(body, as: "over", limit: 100_000)
+    let task = downloads.session.downloadTask(with: server.request("over").url)
+    task.taskDescription = "over"
+    task.resume()
+    await eventually("it runs") { task.countOfBytesReceived == 100_000 }
+    downloads.urlSession(downloads.session, task: task, didCompleteWithError: URLError(.networkConnectionLost))
+    let held = await downloads.begin("m", keys: ["over"]) { _, _ in }
+    XCTAssertEqual(held, [:])
+
+    // Paused by a launch that was closed before it heard of it: this one keeps what it had, and how much that was.
+    let relaunched = BackgroundDownloads()
+    relaunched.urlSession(
+      relaunched.session, task: task,
+      didCompleteWithError: URLError(.cancelled, userInfo: [NSURLSessionDownloadTaskResumeData: Data([1])]))
+    let kept = await relaunched.begin("m", keys: ["over"]) { _, _ in }
+    XCTAssertEqual(kept, ["over": 100_000])
+  }
+
+  // Closed right after a pause, an app hears of the old transfers' end only when the new ones are already running.
+  func testAnOldTransfersEndIsNotTheNewOnes() async throws {
+    server.serve(body, as: "file", limit: 100_000)
+    await downloads.start([server.request("file")])
+    let old = downloads.session.downloadTask(with: server.request("file").url)
+    old.taskDescription = "file"
+    old.resume()
+    await eventually("both run") { old.countOfBytesReceived == 100_000 }
+    old.cancel { _ in }
+    await eventually("the old one ends") { old.state == .completed }
+    try await Task.sleep(nanoseconds: 200_000_000)
+    XCTAssertFalse(exists(BackgroundDownloads.partialFile(for: "file")), "nor does it speak for what that has")
+    let held = await downloads.begin("m", keys: ["file"]) { _, _ in }
+    XCTAssertEqual(held, ["file": 100_000])
+    await downloads.pause("m", keys: [])
+    await eventually("the new one was still known") { self.server.openKeys.isEmpty }
+  }
+}
+
+// A registry in memory: `URLSession.shared` asks it instead of the network, and it remembers what was asked.
+private final class FakeRegistry: URLProtocol {
+  enum Mode { case online, offline, failing(Int), error(NSError) }
+  nonisolated(unsafe) static var mode = Mode.online
+  nonisolated(unsafe) static var bodies: [String: Data] = [:]
+  nonisolated(unsafe) private static var rangedRequests = 0
+  private static let lock = NSLock()
+
+  static var tensorsAsked: Int { lock.withLock { rangedRequests } }
+
+  static func reset() {
+    lock.withLock {
+      mode = .online
+      bodies = [:]
+      rangedRequests = 0
+    }
+  }
+
+  static func add(_ data: Data, type: String, name: String?) -> [String: Any] {
+    let digest = OllamaRegistry.sha256(of: data)
+    lock.withLock { bodies["blobs/" + digest] = data }
+    var layer: [String: Any] = ["mediaType": "application/vnd.ollama.image." + type, "digest": digest, "size": data.count]
+    layer["name"] = name
+    return layer
+  }
+
+  override class func canInit(with request: URLRequest) -> Bool { request.url?.host() == OllamaRegistry.host.host() }
+  override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+  override func stopLoading() {}
+
+  override func startLoading() {
+    let path = request.url!.pathComponents.suffix(2).joined(separator: "/")
+    let model = request.url!.pathComponents.dropLast(2).last ?? ""
+    let (mode, body) = Self.lock.withLock { (Self.mode, Self.bodies[path] ?? Self.bodies[model + "/" + path]) }
+    var status = 200
+    var data = body ?? Data()
+    switch mode {
+    case .offline: return client!.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+    case .failing(let code): (status, data) = (code, Data())
+    case .error(let error): return client!.urlProtocol(self, didFailWithError: error)
+    case .online:
+      if body == nil { status = 404 }
+      if let range = request.value(forHTTPHeaderField: "Range"), let last = range.split(separator: "-").last.flatMap({ Int($0) }) {
+        (status, data) = (206, data.prefix(last + 1))
+      }
+    }
+    if request.value(forHTTPHeaderField: "Range") != nil { Self.lock.withLock { Self.rangedRequests += 1 } }
+    let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
+    client!.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+    client!.urlProtocol(self, didLoad: data)
+    client!.urlProtocolDidFinishLoading(self)
+  }
+}
+
+// Builds of a two-layer qwen3_5_text, published to the registry above with the faults real ones have.
+final class BuildInspectorTests: XCTestCase {
+  private static let config: [String: Any] = [
+    "model_type": "qwen3_5_text", "hidden_size": 256, "intermediate_size": 512, "num_hidden_layers": 2, "vocab_size": 64,
+    "num_attention_heads": 2, "num_key_value_heads": 1, "head_dim": 128, "rms_norm_eps": 1e-6,
+    "layer_types": ["linear_attention", "full_attention"], "full_attention_interval": 2, "tie_word_embeddings": true,
+    "linear_conv_kernel_dim": 4, "linear_key_head_dim": 128, "linear_value_head_dim": 128, "linear_num_key_heads": 2,
+    "linear_num_value_heads": 2, "max_position_embeddings": 1024,
+    "rope_parameters": ["rope_type": "default", "rope_theta": 10000, "partial_rotary_factor": 0.25],
+  ]
+
+  override func setUp() {
+    setenv("QUOCK_LLM_MODELS_DIR", FileManager.default.temporaryDirectory.appending(path: "quock-engine-tests-store").path, 1)
+    FakeRegistry.reset()
+    URLProtocol.registerClass(FakeRegistry.self)
+  }
+
+  override func tearDown() { URLProtocol.unregisterClass(FakeRegistry.self) }
+
+  private func blob(
+    _ tensors: [(String, String, [Int])], metadata: [String: String]? = nil, byte: UInt8 = 0
+  ) throws -> Data {
+    let url = try temporaryDirectory().appending(path: "blob")
+    let widths = ["U32": 4, "F32": 4, "BF16": 2, "I16": 2, "U8": 1]
+    try writeSafetensors(
+      url,
+      tensors: tensors.map { ($0.0, $0.1, $0.2, [UInt8](repeating: byte, count: $0.2.reduce(widths[$0.1]!, *))) },
+      metadata: metadata)
+    return try Data(contentsOf: url)
+  }
+
+  // `quantType` packs every linear weight the way Ollama does; `extra` and `dropping` change the list of tensors.
+  private func publish(
+    _ model: String, quantType: String? = nil, hasGlobalScale: Bool = false, template: String? = "{{ messages }}",
+    extra: [String] = [], dropping: String? = nil, fileType: String = "", integers: String? = nil,
+    filled: String? = nil, served: [String: Any] = [:], manifestSize: Int64? = nil
+  ) async throws -> ModelReference {
+    let ref = try ModelReference(model)
+    let configData = try JSONSerialization.data(withJSONObject: Self.config)
+    let servedData = try JSONSerialization.data(withJSONObject: Self.config.merging(served) { $1 })
+    let architecture = try await LLMTypeRegistry.shared.createModel(configuration: configData, modelType: "qwen3_5_text")
+    var layers: [[String: Any]] = [
+      FakeRegistry.add(servedData, type: "json", name: "config.json")
+    ]
+    var tokenizer: [String: Any] = ["tokenizer_class": "Qwen2Tokenizer"]
+    tokenizer["chat_template"] = template
+    layers.append(
+      FakeRegistry.add(try JSONSerialization.data(withJSONObject: tokenizer), type: "json", name: "tokenizer_config.json"))
+    for (name, parameter) in architecture.parameters().flattened().sorted(by: { $0.0 < $1.0 })
+    where name != dropping {
+      let shape = parameter.shape
+      let data: Data
+      if let quantType, shape.count == 2, BodyQuantizer.isLinearWeight(name) || name.hasSuffix(HeadQuantizer.embeddingSuffix) {
+        let (bits, group) = quantType == "nvfp4" ? (4, 16) : (8, 32)
+        var parts = [
+          (name, "U32", [shape[0], shape[1] * bits / 32]), (name + ".scale", "U8", [shape[0], shape[1] / group]),
+        ]
+        if hasGlobalScale { parts.append((name + ".global_scale", "F32", [])) }
+        data = try blob(parts, metadata: ["quant_type": quantType])
+      } else {
+        data = try blob([(name, name == integers ? "I16" : "BF16", shape)], byte: name == filled ? 0x3c : 0)
+      }
+      layers.append(FakeRegistry.add(data, type: "tensor", name: name))
+    }
+    for name in extra { layers.append(FakeRegistry.add(try blob([(name, "F32", [4, 4])]), type: "tensor", name: name)) }
+    if let manifestSize { layers[layers.count - 1]["size"] = manifestSize }
+    let blobConfig = FakeRegistry.add(
+      try JSONSerialization.data(withJSONObject: ["file_type": fileType, "capabilities": ["completion", "thinking"]]),
+      type: "config", name: nil)
+    FakeRegistry.bodies["\(ref.name)/manifests/\(ref.tag)"] = try JSONSerialization.data(
+      withJSONObject: ["config": blobConfig, "layers": layers])
+    return ref
+  }
+
+  private func inspect(_ ref: ModelReference) async throws -> BuildInspection {
+    try await BuildInspector.inspect(try await OllamaRegistry.manifest(for: ref), of: ref, trustingSizes: true)
+  }
+
+  private func assertRefused(
+    _ ref: ModelReference, because fragment: String, file: StaticString = #filePath, line: UInt = #line
+  ) async throws {
+    // What an earlier version left half installed.
+    let directory = LocalModelStore.directory(for: ref)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    try Data("x".utf8).write(to: directory.appending(path: "model-00001.safetensors"))
+    InstallOptimizer.State.begin(in: directory, isFullPrecision: true)
+    do {
+      _ = try await LocalModelStore.pull(ref) { _, _ in XCTFail("nothing may be downloaded", file: file, line: line) }
+      XCTFail("installed", file: file, line: line)
+    } catch let error as OllamaRegistryError {
+      guard case .unsupportedBuild(_, let reason) = error else { return XCTFail("\(error)", file: file, line: line) }
+      XCTAssertTrue(reason.contains(fragment), reason, file: file, line: line)
+    }
+    XCTAssertFalse(FileManager.default.fileExists(atPath: directory.path), "leftovers must go", file: file, line: line)
+    let offered = try await OllamaCatalog.fetch(models: [ref.display])
+    XCTAssertTrue(offered.isEmpty, "the catalogue must agree with the pull", file: file, line: line)
+  }
+
+  func testAFullPrecisionBuildPasses() async throws {
+    let build = try await inspect(try await publish("good:bf16"))
+    XCTAssertTrue(build.isFullPrecision)
+    XCTAssertFalse(build.isHeadQuantized)
+  }
+
+  func testQuantizedTensorsDecideWhateverTheFileTypeSays() async throws {
+    for (index, label) in ["", "bf16"].enumerated() {
+      let ref = try await publish("mislabelled-\(index):latest", quantType: "mxfp8", fileType: label)
+      let build = try await inspect(ref)
+      XCTAssertFalse(build.isFullPrecision)
+      XCTAssertTrue(build.isHeadQuantized)
+    }
+  }
+
+  func testABuildWithoutAChatTemplateIsRefused() async throws {
+    try await assertRefused(try await publish("mute:latest", template: nil), because: "chat template")
+    try await assertRefused(try await publish("blank:latest", template: ""), because: "chat template")
+  }
+
+  func testABuildWithLayersTheArchitectureLacksIsRefused() async throws {
+    try await assertRefused(try await publish("headed:latest", extra: ["kev_head.k.weight"]), because: "kev_head")
+  }
+
+  func testABuildMissingALayerIsRefused() async throws {
+    try await assertRefused(
+      try await publish("short:latest", dropping: "model.layers.1.mlp.up_proj.weight"), because: "layers.1.mlp.up_proj")
+  }
+
+  func testLeftoversOfATagWithNoBuildLeftGo() async throws {
+    let ref = try ModelReference("emptied:latest")
+    FakeRegistry.bodies["emptied/manifests/latest"] = Data(#"{"layers": []}"#.utf8)
+    let directory = LocalModelStore.directory(for: ref)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    do {
+      _ = try await LocalModelStore.pull(ref) { _, _ in }
+      XCTFail("installed")
+    } catch OllamaRegistryError.noMLXBuild {}
+    XCTAssertFalse(FileManager.default.fileExists(atPath: directory.path))
+  }
+
+  // The same size as a full-precision file, so only its header tells: the catalogue may miss it, the pull may not.
+  func testIntegerWeightsAreRefusedBeforeTheDownload() async throws {
+    try await assertRefused(
+      try await publish("integers:latest", integers: "model.layers.0.mlp.up_proj.weight"), because: "format")
+  }
+
+  // Each of these ends the process while the empty model is built or filled, if it gets that far.
+  func testAConfigurationTheConstructorTrapsOnIsRefused() async throws {
+    let faults: [(String, Any)] = [
+      ("num_hidden_layers", -1), ("num_hidden_layers", 1 << 40), ("vocab_size", 0), ("num_attention_heads", 0),
+      ("linear_num_key_heads", 3), ("linear_key_head_dim", 1 << 40), ("num_experts", 4),
+      ("rope_parameters", ["rope_type": "longrope"]), ("rope_parameters", ["partial_rotary_factor": 1e30]),
+    ]
+    for (index, (field, value)) in faults.enumerated() {
+      let ref = try await publish("trap-\(index):latest", served: [field: value])
+      try await assertRefused(ref, because: "configuration")
+    }
+  }
+
+  func testAFamilyWhoseConstructorWasNotReadIsRefused() async throws {
+    for type in ["nemotron_h", "llama", "made_up"] {
+      let ref = try await publish("family-\(type):latest", served: ["model_type": type])
+      try await assertRefused(ref, because: "not supported yet")
+    }
+  }
+
+  func testAWidthThePackedWeightsContradictIsRefused() async throws {
+    try await assertRefused(
+      try await publish("narrow:latest", quantType: "mxfp8", served: ["hidden_size": 250]), because: "layers")
+  }
+
+  func testATensorNameThatBreaksTheLayerListIsRefused() async throws {
+    for (index, name) in ["model.layers.x.mlp.up_proj.weight", "model.layers.99999999999.mlp.up_proj.weight"].enumerated() {
+      try await assertRefused(try await publish("names-\(index):latest", extra: [name]), because: "unknown")
+    }
+  }
+
+  func testAManifestWithAbsurdSizesIsRefused() async throws {
+    for (index, size) in [Int64.max, Int64.min, -1].enumerated() {
+      try await assertRefused(try await publish("sizes-\(index):latest", manifestSize: size), because: "manifest")
+    }
+  }
+
+  // Before the download one file speaks for all of its kind; the others are read once they are on disk.
+  func testEveryDownloadedFileAnswersForItself() async throws {
+    let ref = try await publish("downloaded:latest")
+    let dir = try temporaryDirectory()
+    let manifest = try await OllamaRegistry.manifest(for: ref)
+    let layers = OllamaRegistry.neededLayers(of: manifest)
+    for (index, layer) in layers.enumerated() {
+      let isTensor = layer.mediaType == OllamaRegistry.tensorMediaType
+      try XCTUnwrap(FakeRegistry.bodies["blobs/" + layer.digest])
+        .write(to: dir.appending(path: isTensor ? "model-\(index).safetensors" : layer.name ?? "other"))
+    }
+    try await BuildInspector.check(downloadIn: dir, manifest: manifest, of: ref)
+    let last = try XCTUnwrap(layers.lastIndex { $0.name?.hasSuffix("up_proj.weight") == true })
+    try blob([(try XCTUnwrap(layers[last].name), "I16", [512, 256])]).write(to: dir.appending(path: "model-\(last).safetensors"))
+    do {
+      try await BuildInspector.check(downloadIn: dir, manifest: manifest, of: ref)
+      XCTFail("installed")
+    } catch OllamaRegistryError.unsupportedBuild {}
+    for trustingSizes in [true, false] {
+      do {
+        _ = try await BuildInspector.inspect(manifest, of: ref, trustingSizes: trustingSizes)
+        XCTFail("offered, or fetched, again")
+      } catch OllamaRegistryError.unsupportedBuild {}
+    }
+  }
+
+  // The files the system's downloads would hand over, so a pull runs whole without a network.
+  private func stage(_ ref: ModelReference, skipping: Int = 0) async throws {
+    try FileManager.default.createDirectory(at: BackgroundDownloads.stagingDirectory, withIntermediateDirectories: true)
+    for layer in OllamaRegistry.neededLayers(of: try await OllamaRegistry.manifest(for: ref)).dropFirst(skipping) {
+      try XCTUnwrap(FakeRegistry.bodies["blobs/" + layer.digest]).write(to: BackgroundDownloads.stagedFile(for: layer.digest))
+    }
+  }
+
+  // By file and by value: MLX writes the tensors of one file in no fixed order, so the bytes differ between runs.
+  private func assertSameInstall(
+    _ ref: ModelReference, _ other: ModelReference, file: StaticString = #filePath, line: UInt = #line
+  ) throws {
+    let (a, b) = (LocalModelStore.directory(for: ref), LocalModelStore.directory(for: other))
+    func names(_ directory: URL) throws -> [String] {
+      try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()
+    }
+    XCTAssertEqual(try names(a), try names(b), file: file, line: line)
+    XCTAssertEqual(try readConfig(a) as NSDictionary, try readConfig(b) as NSDictionary, file: file, line: line)
+    for name in try names(a) where name.hasSuffix(".safetensors") {
+      let (x, y) = (try loadArrays(url: a.appending(path: name)), try loadArrays(url: b.appending(path: name)))
+      XCTAssertEqual(x.keys.sorted(), y.keys.sorted(), name, file: file, line: line)
+      for (key, value) in x {
+        XCTAssertTrue(y[key].map { arrayEqual(value, $0).item(Bool.self) } ?? false, key, file: file, line: line)
+      }
+    }
+  }
+
+  private let changed = "model.layers.1.mlp.up_proj.weight"
+
+  // Killed after optimizing, then the tag moved on: the record of what was done is about the old files.
+  func testATagPublishedAgainDuringAnInstallStartsOver() async throws {
+    let clean = try await publish("clean:latest", filled: changed)
+    try? FileManager.default.removeItem(at: LocalModelStore.directory(for: clean))
+    try await stage(clean)
+    _ = try await LocalModelStore.pull(clean) { _, _ in }
+
+    let old = try await publish("moved:latest")
+    let directory = LocalModelStore.directory(for: old)
+    try? FileManager.default.removeItem(at: directory)
+    let obstacle = directory.appending(path: LocalModelStore.fileHashesName)
+    try FileManager.default.createDirectory(at: obstacle, withIntermediateDirectories: true)
+    try await stage(old)
+    do {
+      _ = try await LocalModelStore.pull(old) { _, _ in }
+      XCTFail("installed")
+    } catch {}
+    XCTAssertNotNil(InstallOptimizer.State.load(in: directory))
+    try FileManager.default.removeItem(at: obstacle)
+
+    let new = try await publish("moved:latest", filled: changed)
+    let files = OllamaRegistry.neededLayers(of: try await OllamaRegistry.manifest(for: new)).map {
+      (BackgroundDownloads.stagedFile(for: $0.digest), FakeRegistry.bodies["blobs/" + $0.digest])
+    }
+    // Handed over as each run begins, since starting over also drops what was on its way.
+    _ = try await LocalModelStore.pull(new) { completed, _ in
+      if completed == 0 { for (file, data) in files { try? data?.write(to: file) } }
+    }
+    try assertSameInstall(new, clean)
+  }
+
+  // Only the missing files are staged, so asking for one already here would fail; a file of an older build goes.
+  func testAnInterruptedDownloadKeepsWhatItHas() async throws {
+    let clean = try await publish("whole:latest")
+    try? FileManager.default.removeItem(at: LocalModelStore.directory(for: clean))
+    try await stage(clean)
+    _ = try await LocalModelStore.pull(clean) { _, _ in }
+
+    let ref = try await publish("partial:latest")
+    let directory = LocalModelStore.directory(for: ref)
+    try? FileManager.default.removeItem(at: directory)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let layers = OllamaRegistry.neededLayers(of: try await OllamaRegistry.manifest(for: ref))
+    let have = 6
+    var tensorIndex = 0
+    for layer in layers.prefix(have) {
+      let isTensor = layer.mediaType == OllamaRegistry.tensorMediaType
+      if isTensor { tensorIndex += 1 }
+      let name = isTensor ? String(format: "model-%05d.safetensors", tensorIndex) : layer.name ?? layer.digest
+      let blob = directory.appending(path: "blob")
+      try XCTUnwrap(FakeRegistry.bodies["blobs/" + layer.digest]).write(to: blob)
+      if isTensor { try OllamaRegistry.rewriteTensorHeader(from: blob, to: directory.appending(path: name)) }
+      else { try FileManager.default.copyItem(at: blob, to: directory.appending(path: name)) }
+      try FileManager.default.removeItem(at: blob)
+      try Data().write(to: directory.appending(path: ".\(name).\(layer.digest.suffix(12))"))
+    }
+    try blob([("model.layers.7.mlp.up_proj.weight", "BF16", [4, 4])])
+      .write(to: directory.appending(path: "model-00999.safetensors"))
+    try await stage(ref, skipping: have)
+    for layer in layers.prefix(have) {
+      try? FileManager.default.removeItem(at: BackgroundDownloads.stagedFile(for: layer.digest))
+    }
+    _ = try await LocalModelStore.pull(ref) { _, _ in }
+    try assertSameInstall(ref, clean)
+  }
+
+  // Pause then Resume at 100%: the paused pull finishes while the new one asks the registry, whether or not it has
+  // cleared its own record yet.
+  func testAnInstallFinishedMeanwhileIsLeftAlone() async throws {
+    for hasRecord in [false, true] {
+      let ref = try await publish("meanwhile:latest")
+      let directory = LocalModelStore.directory(for: ref)
+      try? FileManager.default.removeItem(at: directory)
+      try await stage(ref)
+      _ = try await LocalModelStore.pull(ref) { _, _ in }
+      try Data("rows".utf8).write(to: directory.appending(path: FlashEmbeddings.rowsFile))
+      let names = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+      let marker = directory.appending(path: "quock-installed.json")
+      let aside = try temporaryDirectory().appending(path: "marker")
+      try FileManager.default.moveItem(at: marker, to: aside)
+      if hasRecord { InstallOptimizer.State.begin(in: directory, isFullPrecision: true) }
+      try await stage(ref)
+
+      _ = try await LocalModelStore.pull(ref) { _, _ in try? FileManager.default.copyItem(at: aside, to: marker) }
+      XCTAssertEqual(try Data(contentsOf: marker), try Data(contentsOf: aside), "\(hasRecord)")
+      for name in names {
+        XCTAssertTrue(FileManager.default.fileExists(atPath: directory.appending(path: name).path), "\(hasRecord) \(name)")
+      }
+      XCTAssertEqual(InstallOptimizer.State.load(in: directory) != nil, hasRecord, "nothing was started over")
+    }
+    try FileManager.default.removeItem(at: BackgroundDownloads.stagingDirectory)
+  }
+
+  // A pull with one file still to come, half of which the server gives until told otherwise.
+  private func pullStoppedHalfway(
+    _ model: String, _ server: BlobServer
+  ) async throws -> (ref: ModelReference, layer: OllamaLayer, body: Data, task: Task<InstalledModel, Error>) {
+    let ref = try await publish(model)
+    try? FileManager.default.removeItem(at: LocalModelStore.directory(for: ref))
+    try? FileManager.default.removeItem(at: BackgroundDownloads.stagingDirectory)
+    let layers = OllamaRegistry.neededLayers(of: try await OllamaRegistry.manifest(for: ref))
+    let big = try XCTUnwrap(layers.max { $0.size < $1.size })
+    try await stage(ref)
+    try FileManager.default.removeItem(at: BackgroundDownloads.stagedFile(for: big.digest))
+    let body = try XCTUnwrap(FakeRegistry.bodies["blobs/" + big.digest])
+    server.serve(body, as: big.digest, limit: body.count / 2)
+    await BackgroundDownloads.shared.start([server.request(big.digest)])
+    await eventually("half of it arrives") {
+      await BackgroundDownloads.shared.session.allTasks.contains { Int($0.countOfBytesReceived) == body.count / 2 }
+    }
+    let counts = ByteCounts()
+    let expected = layers.reduce(Int64(0)) { $0 + $1.size } - big.size + Int64(body.count / 2)
+    let task = Task { try await LocalModelStore.pull(ref) { completed, _ in counts.add(completed) } }
+    await eventually("half of it is in") { counts.all.last == expected }
+    return (ref, big, body, task)
+  }
+
+  func testATransferCancelledFromElsewhereIsTakenUpAgain() async throws {
+    let server = try BlobServer()
+    defer { server.stop() }
+    let (ref, layer, body, pull) = try await pullStoppedHalfway("cancelled:latest", server)
+    server.serve(body, as: layer.digest)
+    for case let task as URLSessionDownloadTask in await BackgroundDownloads.shared.session.allTasks { task.cancel { _ in } }
+    _ = try await pull.value
+    XCTAssertNotNil(LocalModelStore.installed(ref))
+    XCTAssertEqual(server.resumeOffset(of: layer.digest), body.count / 2)
+  }
+
+  // Nearly full, with most of the model in: a resume needs room for the rest only.
+  func testAResumeNeedsRoomForWhatIsMissingOnly() async throws {
+    let server = try BlobServer()
+    defer { server.stop() }
+    let ref = try await publish("roomy:latest")
+    let directory = LocalModelStore.directory(for: ref)
+    try? FileManager.default.removeItem(at: directory)
+    try? FileManager.default.removeItem(at: BackgroundDownloads.stagingDirectory)
+    let key = "roomy/manifests/latest"
+    var manifest = try XCTUnwrap(
+      JSONSerialization.jsonObject(with: try XCTUnwrap(FakeRegistry.bodies[key])) as? [String: Any])
+    var layers = try XCTUnwrap(manifest["layers"] as? [[String: Any]])
+    let index = try XCTUnwrap(layers.firstIndex { $0["name"] as? String == "tokenizer_config.json" })
+    let digest = try XCTUnwrap(layers[index]["digest"] as? String)
+    let free = try XCTUnwrap(LocalModelStore.availableDiskBytes(at: FileManager.default.temporaryDirectory))
+    try await stage(ref)
+    try FileManager.default.removeItem(at: BackgroundDownloads.stagedFile(for: digest))
+    server.serve(Data(), as: digest, limit: -1)
+    await BackgroundDownloads.shared.start([server.request(digest)])
+
+    // One file against most of this disk, as much of it in as its partial says. Its copy needs its whole size again.
+    let (fits, tooLarge) = (free / 10 * 7, free / 10 * 11)
+    for (size, kept, isRefused) in [(fits, fits - 1000, false), (fits, 0, true), (tooLarge, tooLarge, true)] {
+      layers[index]["size"] = size
+      manifest["layers"] = layers
+      FakeRegistry.bodies[key] = try JSONSerialization.data(withJSONObject: manifest)
+      try PropertyListSerialization.data(
+        fromPropertyList: ["bytes": kept, "resumeData": Data()], format: .binary, options: 0
+      ).write(to: BackgroundDownloads.partialFile(for: digest))
+      // An app killed while copying it into place left this.
+      let halfWritten = directory.appending(path: "tokenizer_config.json")
+      try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+      try Data(count: 1000).write(to: halfWritten)
+      let pull = Task { try await LocalModelStore.pull(ref) { _, _ in } }
+      if !isRefused {
+        await eventually("it goes on") {
+          let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+          return names.contains("config.json")
+        }
+        pull.cancel()
+      }
+      do {
+        _ = try await pull.value
+        XCTFail("installed")
+      } catch {
+        if case LocalModelStoreError.insufficientSpace = error { XCTAssertTrue(isRefused) } else { XCTAssertFalse(isRefused) }
+      }
+      XCTAssertFalse(FileManager.default.fileExists(atPath: halfWritten.path))
+      XCTAssertTrue(FileManager.default.fileExists(atPath: directory.appending(path: "config.json").path))
+    }
+    try await LocalModelStore.remove(ref)
+  }
+
+  func testACopyThatFailsHalfwayLeavesNothing() throws {
+    let folder = try temporaryDirectory()
+    let (source, destination) = (folder.appending(path: "source"), folder.appending(path: "destination"))
+    let header = Data(#"{"a":{"dtype":"U8","shape":[4194304],"data_offsets":[0,4194304]}}"#.utf8)
+    var length = UInt64(header.count).littleEndian
+    try (Data(bytes: &length, count: 8) + header + Data(count: 4 << 20)).write(to: source)
+    // The system refuses to write past this size, as it does on a full disk.
+    var limit = rlimit()
+    getrlimit(RLIMIT_FSIZE, &limit)
+    let handler = signal(SIGXFSZ, SIG_IGN)
+    var low = rlimit(rlim_cur: 2 << 20, rlim_max: limit.rlim_max)
+    XCTAssertEqual(setrlimit(RLIMIT_FSIZE, &low), 0)
+    XCTAssertThrowsError(try OllamaRegistry.rewriteTensorHeader(from: source, to: destination))
+    setrlimit(RLIMIT_FSIZE, &limit)
+    signal(SIGXFSZ, handler)
+    XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))
+    try OllamaRegistry.rewriteTensorHeader(from: source, to: destination)
+    XCTAssertTrue(FileManager.default.fileExists(atPath: destination.path))
+  }
+
+  func testADiskThatFillsUpIsReportedAsSuch() async throws {
+    let ref = try await publish("full:latest")
+    let posix = NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC))
+    FakeRegistry.mode = .error(NSError(domain: NSCocoaErrorDomain, code: 512, userInfo: [NSUnderlyingErrorKey: posix]))
+    do {
+      _ = try await LocalModelStore.pull(ref) { _, _ in }
+      XCTFail("installed")
+    } catch LocalModelStoreError.diskFull {}
+    XCTAssertTrue(LocalModelStore.isDiskFull(NSError(domain: NSCocoaErrorDomain, code: NSFileWriteOutOfSpaceError)))
+    XCTAssertFalse(LocalModelStore.isDiskFull(URLError(.networkConnectionLost)))
+  }
+
+  // Its record is all that names the old build's files: overwritten, they transfer and stay in staging for good.
+  func testWhatOnlyAReplacedBuildNeededGoes() async throws {
+    let server = try BlobServer()
+    defer { server.stop() }
+    let ref = try await publish("republished:latest")
+    let directory = LocalModelStore.directory(for: ref)
+    let paused = LocalModelStore.directory(for: try ModelReference("neighbour:latest"))
+    defer { try? FileManager.default.removeItem(at: paused) }
+    try? FileManager.default.removeItem(at: directory)
+    for (folder, digests) in [
+      (directory, ["old-staged", "old-running", "old-shared-by-one", "old-installed-0123"]),
+      (paused, ["old-shared-by-one", "old-installed-0123"]),
+    ] {
+      try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      try JSONEncoder().encode(digests).write(to: folder.appending(path: LocalModelStore.pullRecordName))
+    }
+    try Data().write(to: paused.appending(path: ".model-00001.safetensors.stalled-0123"))
+    try await stage(ref)
+    for key in ["old-staged", "old-shared-by-one", "old-installed-0123"] { try Data(key.utf8).write(to: BackgroundDownloads.stagedFile(for: key)) }
+    server.serve(Data(count: 300_000), as: "old-running", limit: 100_000)
+    await BackgroundDownloads.shared.start([server.request("old-running")])
+    await eventually("it runs") { server.openKeys == ["old-running"] }
+
+    _ = try await LocalModelStore.pull(ref) { _, _ in }
+    await eventually("the old build's transfer stops") { server.openKeys.isEmpty }
+    let left = try FileManager.default.contentsOfDirectory(atPath: BackgroundDownloads.stagingDirectory.path)
+    XCTAssertEqual(left.filter { $0.hasPrefix("old-") }, ["old-shared-by-one"])
+
+    // The same when a model is removed.
+    try JSONEncoder().encode(["old-shared-by-one"]).write(to: directory.appending(path: LocalModelStore.pullRecordName))
+    try await LocalModelStore.remove(ref)
+    XCTAssertTrue(FileManager.default.fileExists(atPath: BackgroundDownloads.stagedFile(for: "old-shared-by-one").path))
+    try FileManager.default.removeItem(at: BackgroundDownloads.stagedFile(for: "old-shared-by-one"))
+  }
+
+  // Two sizes of a family have the same tokenizer, and Gemma's two over a thousand files.
+  func testTwoModelsDownloadedAtOnceShareAFile() async throws {
+    let server = try BlobServer()
+    defer { server.stop() }
+    let (first, layer, body, pull) = try await pullStoppedHalfway("shared:one", server)
+    let second = try await publish("shared:two")
+    try? FileManager.default.removeItem(at: LocalModelStore.directory(for: second))
+    try await stage(second)
+    try FileManager.default.removeItem(at: BackgroundDownloads.stagedFile(for: layer.digest))
+    let counts = ByteCounts()
+    let other = Task { try await LocalModelStore.pull(second) { completed, _ in counts.add(completed) } }
+    let total = OllamaRegistry.neededLayers(of: try await OllamaRegistry.manifest(for: second)).reduce(Int64(0)) { $0 + $1.size }
+    await eventually("both wait for it") { counts.all.last == total - layer.size + Int64(body.count / 2) }
+
+    // Once one is done with its copy the other asks again, here and not at the registry.
+    let again = Task {
+      while !Task.isCancelled {
+        await BackgroundDownloads.shared.start([server.request(layer.digest)])
+        await Task.yield()
+      }
+    }
+    server.serve(body, as: layer.digest)
+    for case let task as URLSessionDownloadTask in await BackgroundDownloads.shared.session.allTasks { task.cancel { _ in } }
+    let ends = Task { _ = try await (pull.value, other.value) }
+    await eventually("both are installed") {
+      LocalModelStore.installed(first) != nil && LocalModelStore.installed(second) != nil
+    }
+    again.cancel()
+    ends.cancel()
+    pull.cancel()
+    other.cancel()
+  }
+
+  // Pause while a large file is being hashed: the pull itself ends only after that.
+  func testAPauseStopsTheTransfersBeforeThePullEnds() async throws {
+    let server = try BlobServer()
+    defer { server.stop() }
+    let (ref, layer, _, pull) = try await pullStoppedHalfway("hashing:latest", server)
+    await LocalModelStore.pause(ref)
+    XCTAssertTrue(FileManager.default.fileExists(atPath: BackgroundDownloads.partialFile(for: layer.digest).path))
+    await eventually("the server sees it go") { server.openKeys.isEmpty }
+    pull.cancel()
+    let result = await pull.result
+    XCTAssertThrowsError(try result.get())
+  }
+
+  // One model has a shared file in place, the other is still fetching it: pausing that one stops it.
+  func testAFinishedFileIsNotKeptGoingForThePullThatHasIt() async throws {
+    let server = try BlobServer()
+    defer { server.stop() }
+    var (ref, big, _, pull) = try await pullStoppedHalfway("finished:latest", server)
+    let layers = OllamaRegistry.neededLayers(of: try await OllamaRegistry.manifest(for: ref))
+    let shared = try XCTUnwrap(layers.first { $0.digest != big.digest }).digest
+    // Right after it was installed, then in a later run that finds it so.
+    for isLaterRun in [false, true] {
+      if isLaterRun {
+        pull.cancel()
+        _ = await pull.result
+        let counts = ByteCounts()
+        pull = Task { try await LocalModelStore.pull(ref) { completed, _ in counts.add(completed) } }
+        await eventually("it runs again") { !counts.all.isEmpty && server.openKeys == [big.digest] }
+        XCTAssertEqual(counts.all, counts.all.sorted())
+      }
+      await eventually("it is done with the file") {
+        let names = try? FileManager.default.contentsOfDirectory(atPath: LocalModelStore.directory(for: ref).path)
+        return names?.contains { $0.hasSuffix(shared.suffix(12)) } == true
+          && !FileManager.default.fileExists(atPath: BackgroundDownloads.stagedFile(for: shared).path)
+      }
+      server.serve(Data(count: 300_000), as: shared, limit: 100_000)
+      _ = await BackgroundDownloads.shared.begin("other", keys: [shared]) { _, _ in }
+      await BackgroundDownloads.shared.start([server.request(shared)])
+      await eventually("the other model fetches it") { server.openKeys == [big.digest, shared] }
+      await BackgroundDownloads.shared.pause("other", keys: [])
+      BackgroundDownloads.shared.end("other")
+      await eventually("it stops") { server.openKeys == [big.digest] }
+      try? FileManager.default.removeItem(at: BackgroundDownloads.partialFile(for: shared))
+    }
+    pull.cancel()
+    _ = await pull.result
+    // The other tests' models have the same files.
+    try await LocalModelStore.remove(ref)
+  }
+
+  // What the phone showed: paused, resumed, and stuck at 1 MB while hundreds of files arrived that nobody waited for.
+  func testAPausedPullStopsAndCarriesOnFromTheSameCount() async throws {
+    for isPausedByAnOlderVersion in [false, true] { try await pauseAndResume(isPausedByAnOlderVersion) }
+  }
+
+  private func pauseAndResume(_ isPausedByAnOlderVersion: Bool) async throws {
+    let ref = try await publish("paused:latest")
+    try? FileManager.default.removeItem(at: LocalModelStore.directory(for: ref))
+    try? FileManager.default.removeItem(at: BackgroundDownloads.stagingDirectory)
+    let server = try BlobServer()
+    defer { server.stop() }
+    let layers = OllamaRegistry.neededLayers(of: try await OllamaRegistry.manifest(for: ref))
+    let total = layers.reduce(Int64(0)) { $0 + $1.size }
+    // The four files waited for never answer, and the largest of the others comes in part, once the rest is there.
+    let big = try XCTUnwrap(layers.dropFirst(4).max { $0.size < $1.size })
+    let part = 100_000
+    for (index, layer) in layers.enumerated() {
+      let body = try XCTUnwrap(FakeRegistry.bodies["blobs/" + layer.digest])
+      server.serve(body, as: layer.digest, limit: index < 4 || layer.digest == big.digest ? -1 : nil)
+    }
+    // Already on their way when the pull asks, so it takes them as its own and never calls the registry.
+    await BackgroundDownloads.shared.start(layers.map { server.request($0.digest) })
+    let rest = layers.dropFirst(4).filter { $0.digest != big.digest }
+    await eventually("the rest is in") {
+      rest.allSatisfy { FileManager.default.fileExists(atPath: BackgroundDownloads.stagedFile(for: $0.digest).path) }
+    }
+    let before = ByteCounts()
+    let pull = Task { try await LocalModelStore.pull(ref) { completed, _ in before.add(completed) } }
+    let expected = total - layers.prefix(4).reduce(Int64(0)) { $0 + $1.size } - big.size + Int64(part)
+    await eventually("what was in is counted") { before.all.last == expected - Int64(part) }
+    try await Task.sleep(nanoseconds: 300_000_000)
+    server.serve(try XCTUnwrap(FakeRegistry.bodies["blobs/" + big.digest]), as: big.digest, limit: part)
+    await eventually("and what arrives, though nobody waits for it") { before.all.last == expected }
+
+    pull.cancel()
+    let result = await pull.result
+    XCTAssertThrowsError(try result.get())
+    let left = await BackgroundDownloads.shared.session.allTasks.filter { $0.state == .running }
+    XCTAssertEqual(left, [], "the pull ends once nothing transfers")
+    await eventually("the server sees them go") { server.openKeys.isEmpty }
+
+    for layer in layers { server.serve(try XCTUnwrap(FakeRegistry.bodies["blobs/" + layer.digest]), as: layer.digest) }
+    // Only what kept nothing: the rest is the pull's own to resume, at the address its resume data holds.
+    let kept = layers.filter { FileManager.default.fileExists(atPath: BackgroundDownloads.partialFile(for: $0.digest).path) }
+    XCTAssertEqual(kept.map(\.digest), [big.digest])
+    await BackgroundDownloads.shared.start(layers.filter { $0.digest != big.digest }.map { server.request($0.digest) })
+    if isPausedByAnOlderVersion {
+      let partial = BackgroundDownloads.partialFile(for: big.digest)
+      let saved = try PropertyListSerialization.propertyList(from: Data(contentsOf: partial), format: nil) as? [String: Any]
+      let tensors = layers.filter { $0.mediaType.hasSuffix(".tensor") }
+      let index = try XCTUnwrap(tensors.firstIndex { $0.digest == big.digest }) + 1
+      let old = String(format: ".model-%05d.safetensors.", index) + big.digest.suffix(12) + ".resume"
+      try XCTUnwrap(saved?["resumeData"] as? Data).write(to: LocalModelStore.directory(for: ref).appending(path: old))
+      try FileManager.default.removeItem(at: partial)
+    }
+    let after = ByteCounts()
+    _ = try await LocalModelStore.pull(ref) { completed, _ in after.add(completed) }
+    XCTAssertGreaterThanOrEqual(try XCTUnwrap(after.all.first), expected - (isPausedByAnOlderVersion ? Int64(part) : 0))
+    XCTAssertEqual(after.all, after.all.sorted())
+    XCTAssertEqual(after.all.last, total)
+    XCTAssertEqual(server.resumeOffset(of: big.digest), part)
+    XCTAssertNotNil(LocalModelStore.installed(ref))
+    XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: BackgroundDownloads.stagingDirectory.path), [])
+  }
+
+  // Killed while the finished files are hashed: the next pull must carry on from them, not from the registry.
+  func testAnInstallKilledAtTheVeryEndResumesWithoutDownloading() async throws {
+    let ref = try await publish("last-step:latest")
+    let directory = LocalModelStore.directory(for: ref)
+    try? FileManager.default.removeItem(at: directory)
+    try await stage(ref)
+    try FileManager.default.createDirectory(
+      at: directory.appending(path: LocalModelStore.fileHashesName), withIntermediateDirectories: true)
+    func hidden() throws -> [String] {
+      try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0.hasPrefix(".") }.sorted()
+    }
+    do {
+      _ = try await LocalModelStore.pull(ref) { _, _ in }
+      XCTFail("installed")
+    } catch {}
+    let files = OllamaRegistry.neededLayers(of: try await OllamaRegistry.manifest(for: ref)).count
+    XCTAssertEqual(try hidden().count, files)
+    XCTAssertEqual(InstallOptimizer.State.load(in: directory)?.flashDone, true)
+
+    try FileManager.default.removeItem(at: directory.appending(path: LocalModelStore.fileHashesName))
+    _ = try await LocalModelStore.pull(ref) { _, _ in }
+    XCTAssertNotNil(LocalModelStore.installed(ref))
+    XCTAssertNoThrow(try LocalModelStore.verifyFiles(of: ref))
+    XCTAssertEqual(try hidden(), [])
+    XCTAssertNil(InstallOptimizer.State.load(in: directory))
+  }
+
+  func testWeightsWithAGlobalScaleAreRefused() async throws {
+    try await assertRefused(try await publish("scaled:latest", quantType: "nvfp4", hasGlobalScale: true), because: "format")
+  }
+
+  func testNoAnswerFromTheRegistryIsAnError() async throws {
+    let ref = try await publish("reachable:latest")
+    for mode in [FakeRegistry.Mode.offline, .failing(503)] {
+      FakeRegistry.mode = mode
+      do {
+        _ = try await OllamaCatalog.fetch(models: [ref.display])
+        XCTFail("an empty list would read as \"no models\"")
+      } catch {}
+    }
+  }
+
+  func testAModelThatIsGoneIsLeftOutQuietly() async throws {
+    let entries = try await OllamaCatalog.fetch(models: ["vanished:latest"])
+    XCTAssertTrue(entries.isEmpty)
+  }
+
+  func testAnswersInHandSurviveAnotherLookupsFailure() async throws {
+    let entries = try await OllamaCatalog.fetch(models: ["a:1", "b:1", "c:1"]) { ref in
+      if ref.name == "a" { throw URLError(.timedOut) }
+      if ref.name == "b" { throw OllamaRegistryError.http(404, "b") }
+      return CatalogEntry(model: ref.display, bytes: 1, capabilities: [])
+    }
+    XCTAssertEqual(entries.map(\.model), ["c:1"])
+  }
+
+  func testAFullPrecisionEntryAsksForNoTensor() async throws {
+    let ref = try await publish("offered:latest")
+    let entries = try await OllamaCatalog.fetch(models: [ref.display])
+    XCTAssertEqual(entries.first?.capabilities, ["completion", "thinking"])
+    XCTAssertEqual(FakeRegistry.tensorsAsked, 0, "sizes alone settle a full-precision build")
+  }
+
+  func testAQuantizedBuildCostsOneHeaderPerKindOfTensor() async throws {
+    _ = try await inspect(try await publish("sampled:latest", quantType: "mxfp8"))
+    XCTAssertGreaterThan(FakeRegistry.tensorsAsked, 0)
+    XCTAssertLessThan(FakeRegistry.tensorsAsked, 20)
   }
 }

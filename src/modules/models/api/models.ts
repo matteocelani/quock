@@ -94,6 +94,12 @@ export function normalizeModelName(name: string): string {
   return name.replace(/:cloud$/, "").replace(/-cloud$/, "");
 }
 
+// The spelling only the cloud uses, for a model whose bare name is also on this phone; ollama.com answers to both.
+export function toCloudSpelling(name: string): string {
+  if (isCloudModelName(name)) return name;
+  return name.includes(":") ? `${name}-cloud` : `${name}:cloud`;
+}
+
 // The catalogue decides WHAT exists; the recommendations decide what comes first and what carries a description. A
 // merge rather than a swap, because with 19 names an arbitrary order is worse than a short list.
 export function mergeCloudModels(

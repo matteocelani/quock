@@ -56,12 +56,14 @@ export function formatModelBytes(bytes: number): string {
   return `${Math.max(1, Math.round(bytes / BYTES_PER_MB))} MB`;
 }
 
-export type DownloadErrorKind = "storage" | "damaged" | "other";
+export type DownloadErrorKind = "storage" | "damaged" | "unsupported" | "other";
 
 // The native stores word these failures themselves (iOS LocalModelStore, Android ModelStore); the text is all that
 // crosses the bridge.
 export function classifyDownloadError(message: string | undefined): DownloadErrorKind {
   if (!message) return "other";
+  // First: this sentence goes on to name the engine's reason, which may use any of the words below.
+  if (/cannot run on this device|no build that runs on this device/i.test(message)) return "unsupported";
   if (/free storage|not enough storage/i.test(message)) return "storage";
   if (/damaged|corrupt/i.test(message)) return "damaged";
   return "other";

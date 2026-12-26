@@ -10,6 +10,7 @@ import {
   type Provider,
   type UsageTier,
 } from "@/modules/models/lib/catalog";
+import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
 import { splitModelName } from "@/modules/models/lib/localModels";
 import { VISION_CAPABILITY } from "@/modules/models/constants";
 
@@ -128,7 +129,11 @@ interface BuildCloudListInput {
 export function buildCloudList({ models, details, filters, query, inUseName }: BuildCloudListInput): CloudList {
   const all = models.map((m) => describeCloudModel(m, details.get(m.name)));
   const kept = all.filter((e) => filters.every((f) => isFilterMatch(e, f)) && isQueryMatch(e.model.name, query));
-  const inUseKey = inUseName === undefined ? undefined : normalizeModelName(inUseName);
+  // A local model in use leaves its cloud twin, whose bare name is the same, an ordinary row.
+  const inUseKey =
+    inUseName === undefined || isOnDeviceModelName(inUseName)
+      ? undefined
+      : normalizeModelName(inUseName);
   const inUse = kept.find((e) => normalizeModelName(e.model.name) === inUseKey) ?? null;
   const listed = kept.filter((e) => e !== inUse);
   const suggested = listed.filter((e) => e.model.isRecommended === true);
