@@ -181,6 +181,8 @@ actor LocalEngine {
     fullCheck = nil
     // Loaded again while its files were read, it asked for the read that has just ended.
     if isWhole, checkDue == ref { checkDue = nil }
+    // Another model's read may have come due meanwhile, and no turn has to end again to start it.
+    if !isBusy { startFullCheck() }
   }
 
   // Only inside a turn.
@@ -228,9 +230,8 @@ actor LocalEngine {
     followUp = nil
   }
 
-  // Loads the model and runs a throwaway prompt so the first message pays neither load nor GPU kernel setup
-  // (iPhone qwen3.5:2b: 1.2 s load + 1.1 s to first token vs 0.3 s warm). False when it did nothing because the engine
-  // is busy or the app is not active: a reply must not wait for a warm-up, so the caller asks again later.
+  // Loads and warms the model so the first message pays neither (iPhone qwen3.5:2b: 1.2 s load + 1.1 s to first token
+  // vs 0.3 s). False when busy or inactive: a reply must not wait for a warm-up, so the caller asks again later.
   @discardableResult
   func prepare(_ ref: ModelReference) async throws -> Bool {
     guard ForegroundGate.shared.isActive, !isBusy else { return false }
