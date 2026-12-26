@@ -123,7 +123,8 @@ export function SizeChip({
   const anchor = useAnchorRef();
   const m = useSheetMetrics();
   const MP = componentLayout.modelPicker;
-  const isOn = state === "selected" || state === "preparing";
+  // The lifted copy is a plain tile whatever the state: in Light the selected chip's white ink vanished on it.
+  const isOn = !isLifted && (state === "selected" || state === "preparing");
   const ink = isOn ? colors.primaryForeground : state === "unfit" ? colors.labelTertiary : colors.foreground;
   const metaInk = isOn ? colors.primaryForeground : colors.labelSecondary;
   const isProgress = state === "downloading" || state === "stopped";
