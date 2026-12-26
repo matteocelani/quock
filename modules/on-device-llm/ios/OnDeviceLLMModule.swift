@@ -76,11 +76,13 @@ public class OnDeviceLLMModule: Module {
       return ["model": installed.reference, "bytes": installed.bytes]
     }
 
-    // Pausing keeps every file already verified; the next `pull` carries on from them (file granularity).
+    // Pausing keeps every file and what the unfinished ones had; the next `pull` carries on from there.
     Function("supportsPause") { () -> Bool in true }
 
     AsyncFunction("pausePull") { [weak self] (model: String) in
-      await self?.pulls.cancel(try ModelReference(model).display)
+      let ref = try ModelReference(model)
+      await self?.pulls.cancel(ref.display)
+      await LocalModelStore.pause(ref)
     }
 
     // Cancelling also deletes what was downloaded: the transfers in the system daemon are stopped and the directory goes.
