@@ -129,3 +129,8 @@ Chat on 2b: turn 2 prefills 14 tokens instead of 139 (time to first token 0.21 s
 instead of 143 (0.40 s instead of 0.93 s). Gemma's flash table costs relatively less on the phone than on the Mac:
 Mac/iPhone decode ratio 6.4 for Gemma against 7.9 for qwen 2b. Background downloads survived two app kills
 mid-transfer: each relaunch adopted the running 4.5 GB transfer and staged files instead of starting over.
+
+With the increased-memory-limit entitlement (2026-12-26, iOS 27.2) the app may use 6.4 GB, about twice what it had,
+and qwen3.5:4b runs: 3.6 GB resident, loads in 3 s, 11 tok/s (8.3 averaged over a 1,978-token reasoning reply), peak
+3.8 GB. Free memory never fell below 2.2 GB, so a full 8,192-token context has room. Loading it sets off iOS's memory
+warning every time, with that much still free.
