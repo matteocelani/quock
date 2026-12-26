@@ -4,8 +4,8 @@ import MLX
 import Metal
 import os
 
-// What iOS lets this process use, as opposed to how much RAM the phone has: without the increased-memory-limit
-// entitlement an 8 GB iPhone gives an app well under half of it.
+// What iOS lets this process use, as opposed to how much RAM the phone has. On an 8 GB iPhone the increased-memory-limit
+// entitlement (app.json) raises it from about 3 GB to 6; a build signed without it still works, with fewer models.
 enum AppMemory {
   // Runtime, activations and KV cache beside the weights. Measured on an iPhone 16 Pro Max: a 2.3 GB model with 3.1 GB
   // free loaded and answered once, then a thinking reply drove free memory under 700 MB and jetsam killed the app.

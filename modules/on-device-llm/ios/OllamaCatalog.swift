@@ -1,7 +1,4 @@
 import Foundation
-#if os(iOS)
-  import UIKit
-#endif
 
 struct CatalogEntry: Sendable {
   let model: String
@@ -14,16 +11,9 @@ struct CatalogEntry: Sendable {
 // The models offered for download: a curated list of Ollama tags (owned by the JS side), each checked live against
 // the registry for existence, size and an architecture this engine loads, then kept only if this phone can hold it.
 enum OllamaCatalog {
-  // A model needs weights plus KV cache and runtime; past this RAM share iOS kills the app (measured on an iPhone).
-  // Loading re-checks `AppMemory.available`, so the share only decides what is worth offering on iPad and Mac.
-  private static var memoryShare: Double {
-    #if os(iOS)
-      if ProcessInfo.processInfo.isiOSAppOnMac || UIDevice.current.userInterfaceIdiom == .pad { return 0.5 }
-      return 0.35
-    #else
-      return 0.5
-    #endif
-  }
+  // The rest of the phone needs room too: with the increased-memory-limit entitlement iOS lets the app use more RAM than
+  // is wise. Loading re-checks `AppMemory.available`, so the share only decides what is worth offering.
+  private static let memoryShare = 0.5
   private static let kvAllowanceBytes: Int64 = 256 << 20
   private static let concurrentRequests = 4
 
