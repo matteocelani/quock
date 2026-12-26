@@ -85,7 +85,7 @@ export const cloudList = (filters: readonly CloudFilter[] = [], query = "", inUs
 export const QWEN_08 = "qwen3.5:0.8b-mlx-bf16";
 export const QWEN_2 = "qwen3.5:2b-mlx-bf16";
 export const GEMMA_E2B = "gemma4:e2b-mlx-bf16";
-const GEMMA_E4B = "gemma4:e4b-mlx-bf16";
+const QWEN_4 = "qwen3.5:4b-mlx-bf16";
 
 export function local(name: string, bytes: number): CloudModel {
   return { name, isOnDevice: true, bytes };
@@ -193,8 +193,8 @@ interface Options {
 const LIBRARY_ENTRIES: OnDeviceModelInfo[] = [
   { model: QWEN_08, bytes: 1.6 * BYTES_PER_GB, capabilities: ["completion", "thinking"] },
   { model: QWEN_2, bytes: 4 * BYTES_PER_GB, capabilities: ["completion", "thinking"] },
+  { model: QWEN_4, bytes: 7.8 * BYTES_PER_GB, capabilities: ["completion", "thinking"] },
   { model: GEMMA_E2B, bytes: 10.2 * BYTES_PER_GB, capabilities: ["completion"] },
-  { model: GEMMA_E4B, bytes: 15.9 * BYTES_PER_GB, capabilities: ["completion"] },
 ];
 const LIBRARY_MODELS = liveLibrary(LIBRARY_ENTRIES, ON_DEVICE_CATALOG_APPLE);
 
@@ -326,8 +326,8 @@ export const previews: Record<string, () => React.ReactElement> = {
       page: "library",
       dialog: {
         kind: "download",
-        entry: { model: GEMMA_E4B, bytes: 15.9 * BYTES_PER_GB },
-        installedBytes: 10.2 * BYTES_PER_GB,
+        entry: { model: QWEN_4, bytes: 7.8 * BYTES_PER_GB },
+        installedBytes: 3.3 * BYTES_PER_GB,
       },
     }),
   "Model · remove · swipe": () =>

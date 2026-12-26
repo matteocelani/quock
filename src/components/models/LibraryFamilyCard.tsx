@@ -18,8 +18,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Spinner } from "@/components/ui/Spinner";
 import { useSheetMetrics } from "@/lib/design/sheetMetrics";
 import { componentLayout } from "@/lib/design/tokens";
-import { currentIdiom, deviceNoun } from "@/lib/device/idiom";
-import { isIOS } from "@/lib/device/platform";
+import { deviceNoun } from "@/lib/device/idiom";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import {
   chipPercent,
@@ -34,14 +33,10 @@ import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads
 
 const MP = componentLayout.modelPicker;
 
-// "4b is hidden: it needs an iPad or a Mac." An iPhone names the bigger devices; anything else says why.
+// "4b is hidden: it is too big for this iPhone." No other device is named: some iPhones do hold these.
 function hiddenLine(hidden: readonly string[]): string {
   const isMany = hidden.length > 1;
-  const needs =
-    isIOS() && currentIdiom() === "phone"
-      ? `an ${deviceNoun("pad")} or a ${deviceNoun("mac")}`
-      : `more memory than this ${deviceNoun()} has`;
-  return `${hidden.join(", ")} ${isMany ? "are" : "is"} hidden: ${isMany ? "they need" : "it needs"} ${needs}.`;
+  return `${hidden.join(", ")} ${isMany ? "are hidden: they are" : "is hidden: it is"} too big for this ${deviceNoun()}.`;
 }
 
 // "4b is too big for this iPhone." The reason its grey chip cannot be tapped, in the words of the rows below.

@@ -9,6 +9,9 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.matteocelani.quock",
+      "entitlements": {
+        "com.apple.developer.kernel.increased-memory-limit": true
+      },
       "icon": {
         "light": "./assets/images/icon-light.png",
         "dark": "./assets/images/icon-dark.png",
