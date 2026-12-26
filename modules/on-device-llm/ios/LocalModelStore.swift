@@ -80,7 +80,11 @@ enum LocalModelStore {
     progress: @escaping @Sendable (_ completed: Int64, _ total: Int64) -> Void
   ) async throws -> InstalledModel {
     if let installed = installed(ref) { return installed }
-    let manifest = try await OllamaRegistry.manifest(for: ref)
+    let manifest = try await removingRefused(ref) {
+      let manifest = try await OllamaRegistry.manifest(for: ref)
+      _ = try await BuildInspector.inspect(manifest, of: ref, trustingSizes: false)
+      return manifest
+    }
     let layers = OllamaRegistry.neededLayers(of: manifest)
     let capabilities = await capabilities(of: manifest, ref: ref)
     let directory = directory(for: ref)
@@ -96,6 +100,7 @@ enum LocalModelStore {
     progress(0, total)
 
     var jobs: [(OllamaLayer, URL)] = []
+    var expected: Set<String> = []
     var tensorIndex = 0
     var licenseIndex = 0
     for layer in layers {
@@ -109,6 +114,7 @@ enum LocalModelStore {
       } else {
         filename = layer.name ?? layer.digest
       }
+      expected.insert(filename)
       let destination = directory.appending(path: filename)
       let done = directory.appending(path: ".\(filename).\(layer.digest.suffix(12))")
       if FileManager.default.fileExists(atPath: done.path) {
@@ -116,6 +122,22 @@ enum LocalModelStore {
       } else {
         jobs.append((layer, destination))
       }
+    }
+
+    let isOptimizing = InstallOptimizer.State.load(in: directory) != nil
+    // Another pull may have finished meanwhile. It writes the marker before it drops the records read above, so looking
+    // for the marker after them is what keeps a finished install from being taken for a stale one.
+    if let installed = installed(ref) { return installed }
+    if !isOptimizing {
+      // Files only an earlier build of this tag had would be loaded along with this one's.
+      for file in try modelFiles(in: directory) where !expected.contains(file.lastPathComponent) {
+        try FileManager.default.removeItem(at: file)
+      }
+    } else if !jobs.isEmpty {
+      // Optimizing starts only once every file is in, so the tag was published again since, and that record is about
+      // the old files: going on would leave the new ones as downloaded.
+      try await remove(ref)
+      return try await pull(ref, progress: progress)
     }
 
     // Checked before the first byte: a full disk would otherwise end the pull halfway with a generic write error.
@@ -155,6 +177,8 @@ enum LocalModelStore {
     let optimizes = ProcessInfo.processInfo.environment["QUOCK_LLM_KEEP_HEAD"] == nil
     var state = optimizes ? InstallOptimizer.State.load(in: directory) : nil
     if state == nil {
+      // Before the download one header spoke for each kind of tensor; now every file answers for itself.
+      try await removingRefused(ref) { try await BuildInspector.check(downloadIn: directory, manifest: manifest, of: ref) }
       // Read before patching: an unquantized build has no quantization to derive.
       let isFullPrecision = try OllamaRegistry.quantization(ofTensorsIn: directory) == nil
       try patchConfiguration(in: directory)
@@ -166,8 +190,6 @@ enum LocalModelStore {
       flashBytes = try InstallOptimizer.optimize(
         directory: directory, isFullPrecision: running.isFullPrecision, state: &running)
     }
-    try removeResumeMarkers(in: directory)
-    InstallOptimizer.State.clear(in: directory)
     try recordFileHashes(in: directory)
     // What is on disk now, not what was downloaded: the memory checks need the size of the weights that load.
     let installedBytes = try modelFiles(in: directory).reduce(Int64(0)) { total, file in
@@ -177,7 +199,23 @@ enum LocalModelStore {
       reference: ref.display, bytes: installedBytes, installedAt: Date(), capabilities: capabilities,
       manifestDigest: manifest.digest, format: mlxFormat, residentBytes: installedBytes - flashBytes)
     try JSONEncoder().encode(model).write(to: directory.appending(path: markerName), options: .atomic)
+    // Last: until the marker is written they are all that keeps a killed install from downloading everything again.
+    try? removeResumeMarkers(in: directory)
+    InstallOptimizer.State.clear(in: directory)
     return model
+  }
+
+  // A refused build can never finish installing, and nothing in the app lists its gigabytes for removal.
+  private static func removingRefused<T>(_ ref: ModelReference, _ check: () async throws -> T) async throws -> T {
+    do {
+      return try await check()
+    } catch let error as OllamaRegistryError {
+      switch error {
+      case .unsupportedBuild, .noMLXBuild: try? await remove(ref)
+      default: break
+      }
+      throw error
+    }
   }
 
   private static func resumeFile(for layer: OllamaLayer, destination: URL) -> URL {
@@ -303,18 +341,39 @@ enum LocalModelStore {
     return result
   }
 
-  private static func patchConfiguration(in directory: URL) throws {
+  static func patchConfiguration(in directory: URL) throws {
     let url = directory.appending(path: "config.json")
     let data = try Data(contentsOf: url)
     guard var config = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
       throw OllamaRegistryError.malformedTensor("config.json")
     }
-    if config["quantization"] == nil, let quantization = try OllamaRegistry.quantization(ofTensorsIn: directory) {
-      config["quantization"] = quantization
-      try JSONSerialization.data(withJSONObject: config, options: [.prettyPrinted, .sortedKeys])
-        .write(to: url, options: .atomic)
-    }
+    // Both entries are the installer's to write: one names the weights' format, the other a file to read rows from.
+    config["quantization"] = try OllamaRegistry.quantization(ofTensorsIn: directory)
+    config[FlashEmbeddings.configKey] = nil
+    try JSONSerialization.data(withJSONObject: config, options: [.prettyPrinted, .sortedKeys])
+      .write(to: url, options: .atomic)
   }
+}
+
+// One pull per model at a time. A cancelled one still finishes the step it is in (optimizing and hashing do not stop), so
+// the next waits for it; each waits only for the one before, and a finished one stays listed at no cost.
+actor PullRegistry {
+  private var tasks: [String: Task<InstalledModel, Error>] = [:]
+
+  func start(
+    _ model: String, _ pull: @escaping @Sendable () async throws -> InstalledModel
+  ) -> Task<InstalledModel, Error> {
+    let previous = tasks[model]
+    let task = Task {
+      _ = await previous?.result
+      try Task.checkCancellation()
+      return try await pull()
+    }
+    tasks[model] = task
+    return task
+  }
+
+  func cancel(_ model: String) { tasks[model]?.cancel() }
 }
 
 enum LocalModelStoreError: LocalizedError {

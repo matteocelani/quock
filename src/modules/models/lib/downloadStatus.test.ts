@@ -5,6 +5,7 @@ import {
   hasSpaceGrown,
   isDamaged,
   isStoppedForStorage,
+  isUnsupported,
   menuTitle,
 } from "@/modules/models/lib/downloadStatus";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
@@ -79,6 +80,18 @@ describe("describeStoppedDownload", () => {
       text: "The files of gemma4:e2b are damaged.",
       actionLabel: "Download Again",
     });
+  });
+  it("offers no way to resume a build the engine refused", () => {
+    const refused = download({
+      hasFailed: true,
+      errorMessage: "gemma4:e2b-mlx-bf16 cannot run on this device: its architecture is not supported yet.",
+    });
+    expect(describeStoppedDownload("gemma4:e2b-mlx-bf16", refused)).toEqual({
+      kind: "unsupported",
+      text: "Quock can’t run gemma4:e2b yet.",
+    });
+    expect(isUnsupported(refused)).toBe(true);
+    expect(isUnsupported(download({ hasFailed: true }))).toBe(false);
   });
   it("tells a pause from a failure", () => {
     expect(describeStoppedDownload("gemma4:e2b", download({ isPaused: true })).text).toBe(

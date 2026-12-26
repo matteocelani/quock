@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import MLX
 import Metal
 import os
 
@@ -22,6 +23,22 @@ enum AppMemory {
     return gpuWorkingSetAvailable
   }
 
+  // What would be free with no model loaded, so the loaded one does not move the figure. Nil in the simulator, whose
+  // memory says nothing about a phone's.
+  static var freeOnceUnloaded: UInt64? {
+    #if targetEnvironment(simulator)
+      return nil
+    #else
+      return freeOnceUnloaded(available: available, modelBytes: Memory.activeMemory, cachedBytes: Memory.cacheMemory)
+    #endif
+  }
+
+  // Only what an unload gives back: the rest of the app (React Native, images) stays, and counting it as free once
+  // offered models that loading then always refused.
+  static func freeOnceUnloaded(available: UInt64, modelBytes: Int, cachedBytes: Int) -> UInt64 {
+    available + UInt64(max(modelBytes, 0)) + UInt64(max(cachedBytes, 0))
+  }
+
   // Where no process limit exists (macOS, iPad apps on a Mac), the GPU's recommended working set is the real ceiling
   // for weights that MLX keeps resident; what this process already holds is subtracted.
   private static var gpuWorkingSetAvailable: UInt64 {
@@ -42,5 +59,10 @@ enum AppMemory {
 
   static func neededToLoad(bytes: Int64) -> UInt64 {
     UInt64(max(bytes, 0)) + loadHeadroomBytes
+  }
+
+  // The other way round: the largest model `neededToLoad` accepts when `limit` bytes can be used.
+  static func largestLoad(within limit: UInt64) -> Int64 {
+    Int64(clamping: limit - min(loadHeadroomBytes, limit))
   }
 }

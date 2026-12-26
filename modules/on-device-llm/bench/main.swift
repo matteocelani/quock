@@ -231,6 +231,27 @@ func run() async throws {
     }
     emit("pulled \(installed.reference) \(installed.bytes >> 20) MB in \(String(format: "%.1f", Date().timeIntervalSince(start)))s, MLX active \(Memory.activeMemory >> 20) MB, cache \(Memory.cacheMemory >> 20) MB, footprint \(AppMemory.footprint >> 20) MB")
 
+  case "catalog":
+    // catalog <model> [model ...]: what the app would offer of these tags, and why each other one is left out.
+    emit("budget \(OllamaCatalog.memoryBudget >> 20) MB")
+    for model in [ref.display] + args {
+      let start = Date()
+      let verdict: String
+      do {
+        let entry = try await OllamaCatalog.fetch(models: [model]).first
+        if let entry {
+          verdict = "offered, \(entry.bytes >> 20) MB, \(entry.capabilities)"
+        } else {
+          let ref = try ModelReference(model)
+          _ = try await BuildInspector.inspect(try await OllamaRegistry.manifest(for: ref), of: ref, trustingSizes: true)
+          verdict = "too large"
+        }
+      } catch {
+        verdict = "left out: \(error.localizedDescription)"
+      }
+      emit("\(model): \(verdict) (\(String(format: "%.1f", Date().timeIntervalSince(start)))s)")
+    }
+
   case "speed":
     let tokens = args.first.flatMap(Int.init) ?? 256
     let runs = args.dropFirst().first.flatMap(Int.init) ?? 3

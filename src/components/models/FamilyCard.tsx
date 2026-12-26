@@ -71,7 +71,7 @@ export function FamilyCard({ family, count, children }: FamilyCardProps): React.
 }
 
 // What a chip is doing, which decides its colours and what sits beside the label.
-export type ChipState = "plain" | "selected" | "preparing" | "downloading" | "stopped" | "storage" | "damaged" | "installed" | "offer" | "unfit";
+export type ChipState = "plain" | "selected" | "preparing" | "downloading" | "stopped" | "storage" | "damaged" | "unsupported" | "installed" | "offer" | "unfit";
 
 export interface SizeChipProps {
   label: string;
@@ -100,6 +100,7 @@ function spokenChip(label: string, state: ChipState, bytesLabel: string | undefi
     stopped: `stopped at ${percent}%`,
     storage: "not enough storage",
     damaged: "files damaged",
+    unsupported: "can't run on this device",
     installed: "downloaded",
     offer: "download",
     unfit: "too large for this device",
@@ -199,10 +200,10 @@ export function SizeChip({
   return (
     <View
       accessible
-      accessibilityRole="button"
+      accessibilityRole={onPress ? "button" : "text"}
       accessibilityLabel={spoken}
       accessibilityState={{ selected: state === "selected" }}
-      accessibilityActions={[{ name: "activate" }, ...actions.map((item, index) => ({ name: `menu-${index}`, label: item.label }))]}
+      accessibilityActions={[...(onPress ? [{ name: "activate" }] : []), ...actions.map((item, index) => ({ name: `menu-${index}`, label: item.label }))]}
       onAccessibilityAction={(event): void => {
         const name = event.nativeEvent.actionName;
         if (name === "activate") onPress?.();
@@ -230,10 +231,10 @@ export function ChipStatus({ text, testID }: ChipStatusProps): React.ReactElemen
 
 interface StoppedNoteProps {
   icon: LucideIcon;
-  // The icon's colour: orange for storage, destructive for damaged files, secondary for a lost connection.
+  // The icon's colour: orange for storage, destructive for damaged files or a refused build, secondary for a lost connection.
   tint: string;
   text: string;
-  actionLabel: string;
+  actionLabel?: string;
   onAction: () => void;
   // A second way out beside the first (Try Again once the free space has changed).
   retry?: { label: string; onPress: () => void };
@@ -247,16 +248,18 @@ export function StoppedNote({ icon, tint, text, actionLabel, onAction, retry, te
   return (
     <Stack gap={NOTE.gap} style={{ paddingLeft: STATUS_INDENT }} testID={testID}>
       <InlineNote icon={icon} tint={tint} iconSize={m.noteGlyph} glyphTop={NOTE.iconTop} gap={NOTE.iconGap} text={text} isFilling />
-      <HStack isWrapping gap={NOTE.linkGap} style={{ paddingLeft: m.noteGlyph + NOTE.iconGap }}>
-        <Link variant="footnote" onPress={onAction} testID="model-note-action">
-          {actionLabel}
-        </Link>
-        {retry ? (
-          <Link variant="footnote" onPress={retry.onPress} testID="model-storage-retry">
-            {retry.label}
+      {actionLabel !== undefined ? (
+        <HStack isWrapping gap={NOTE.linkGap} style={{ paddingLeft: m.noteGlyph + NOTE.iconGap }}>
+          <Link variant="footnote" onPress={onAction} testID="model-note-action">
+            {actionLabel}
           </Link>
-        ) : null}
-      </HStack>
+          {retry ? (
+            <Link variant="footnote" onPress={retry.onPress} testID="model-storage-retry">
+              {retry.label}
+            </Link>
+          ) : null}
+        </HStack>
+      ) : null}
     </Stack>
   );
 }
