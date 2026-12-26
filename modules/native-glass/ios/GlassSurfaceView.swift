@@ -21,6 +21,7 @@ class GlassSurfaceView: ExpoView {
   // Below this an ancestor draws nothing, so the material would start blank; the system's own transition length.
   private static let invisibleOpacity: CGFloat = 0.01
   private static let materializeSeconds = 0.35
+  private let edgelessScrolls = NSHashTable<UIScrollView>.weakObjects()
 
   required init(appContext: AppContext? = nil) {
     super.init(appContext: appContext)
@@ -45,6 +46,9 @@ class GlassSurfaceView: ExpoView {
       appliedKey = ""
       stopWaiting()
       effectView.effect = UIVisualEffect()
+      // React Native reuses its scroll views: the next owner gets the system's edges back.
+      edgelessScrolls.allObjects.forEach { setScrollEdges(of: $0, isHidden: false) }
+      edgelessScrolls.removeAllObjects()
     } else {
       setNeedsLayout()
     }
@@ -81,14 +85,19 @@ class GlassSurfaceView: ExpoView {
 
   // From iOS 26 a scroll view blurs its own edges. Inside glass that blur spread over the content and stayed (iOS 27).
   private func hideScrollEdges(in view: UIView) {
-    #if compiler(>=6.2)
-    guard #available(iOS 26.0, *) else { return }
     if let scroll = view as? UIScrollView {
-      for edge in [scroll.topEdgeEffect, scroll.bottomEdgeEffect, scroll.leftEdgeEffect, scroll.rightEdgeEffect] {
-        edge.isHidden = true
-      }
+      setScrollEdges(of: scroll, isHidden: true)
+      edgelessScrolls.add(scroll)
     }
     view.subviews.forEach(hideScrollEdges)
+  }
+
+  private func setScrollEdges(of scroll: UIScrollView, isHidden: Bool) {
+    #if compiler(>=6.2)
+    guard #available(iOS 26.0, *) else { return }
+    for edge in [scroll.topEdgeEffect, scroll.bottomEdgeEffect, scroll.leftEdgeEffect, scroll.rightEdgeEffect] {
+      edge.isHidden = isHidden
+    }
     #endif
   }
 
