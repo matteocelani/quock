@@ -92,13 +92,16 @@ function MessageListInner(
   // Gates the streaming auto-scroll; a ref so deferred scrolls read it synchronously. Mirrored to isScrolledUp so the composer's jump-to-latest button can render.
   // Opening at the start counts the current tail as already seen and unfollowed, so no mount scroll runs.
   const isAtBottomRef = useRef<boolean>(!shouldOpenAtStart);
+  const isDraggingRef = useRef<boolean>(false);
   const lastMessageIdRef = useRef<MessageId | null>(shouldOpenAtStart ? (messages.at(-1)?.id ?? null) : null);
   const [isScrolledUp, setIsScrolledUp] = useState<boolean>(false);
+  const { followHeight, releaseLanding, resumeFollow } = useTailPin({ listRef, isAtBottomRef, isDraggingRef, isStreaming, bottomInset });
   // Single writer for the follow flag: the ref drives the auto-scroll logic, the state drives the button. setState dedupes, so frequent calls don't re-render.
   const setFollow = useCallback((isFollowing: boolean): void => {
     isAtBottomRef.current = isFollowing;
     setIsScrolledUp(!isFollowing);
-  }, []);
+    if (isFollowing) resumeFollow();
+  }, [resumeFollow]);
   // Surface the scrolled-up flag so the composer can show its button (which rides the composer's own keyboard lift).
   useEffect(() => {
     onScrolledUpChange?.(isScrolledUp);
@@ -162,7 +165,6 @@ function MessageListInner(
   );
   const getItemType = useCallback((item: DbMessage): string => item.role, []);
   // Follow gating runs on the drag lifecycle only: a real finger drag releases follow instantly (programmatic scrolls never fire begin-drag, so no false positives), and re-engage is decided once per gesture at its end. A streaming reply is one giant growing row, so per-event offset deltas and mid-growth contentSize are both too unreliable to gate on.
-  const isDraggingRef = useRef<boolean>(false);
   const dragStartYRef = useRef<number>(0);
   // Armed at end-drag so momentum-end only acts when it concludes a real user gesture; iOS emits a synthetic momentum-end for every non-animated programmatic scrollToEnd.
   const isUserGestureRef = useRef<boolean>(false);
@@ -294,9 +296,6 @@ function MessageListInner(
       }
     });
   }, [isStreaming, setFollow]);
-  const { followHeight, releaseLanding } = useTailPin({
-    listRef, isAtBottomRef, isDraggingRef, isStreaming, bottomInset,
-  });
   return (
     <View className="flex-1">
       <FlashList<DbMessage>

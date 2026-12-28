@@ -18,6 +18,8 @@ export interface TailPin {
   followHeight: () => void;
   // The reader touched the thread: what grows right after is their doing.
   releaseLanding: () => void;
+  // The thread follows its end again: an earlier touch no longer holds the page.
+  resumeFollow: () => void;
 }
 
 export function useTailPin({ listRef, isAtBottomRef, isDraggingRef, isStreaming, bottomInset }: TailPinOptions): TailPin {
@@ -48,8 +50,10 @@ export function useTailPin({ listRef, isAtBottomRef, isDraggingRef, isStreaming,
     if (isAtBottomRef.current && !isDraggingRef.current) listRef.current?.scrollToEnd({ animated: false });
   }, [isAtBottomRef, isDraggingRef, isStreaming, listRef]);
   const releaseLanding = useCallback((): void => {
-    landedAtRef.current = null;
     touchedAtRef.current = Date.now();
   }, []);
-  return { followHeight, releaseLanding };
+  const resumeFollow = useCallback((): void => {
+    touchedAtRef.current = 0;
+  }, []);
+  return { followHeight, releaseLanding, resumeFollow };
 }

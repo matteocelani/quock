@@ -88,6 +88,21 @@ describe("useTailPin", () => {
     expect(scrollToEnd).not.toHaveBeenCalled();
   });
 
+  it("follows a landing again once the reader is back at the end", () => {
+    const { result, scrollToEnd, land, grow } = mount(true);
+    act(() => result.current.releaseLanding());
+    act(() => result.current.resumeFollow());
+    land();
+    grow();
+    expect(scrollToEnd).toHaveBeenCalledTimes(1);
+    act(() => result.current.releaseLanding());
+    grow();
+    expect(scrollToEnd).toHaveBeenCalledTimes(1);
+    act(() => result.current.resumeFollow());
+    grow();
+    expect(scrollToEnd).toHaveBeenCalledTimes(2);
+  });
+
   it("does nothing where no reply landed", () => {
     const { scrollToEnd, grow } = mount(false);
     grow();
