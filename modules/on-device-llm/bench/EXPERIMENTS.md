@@ -136,7 +136,20 @@ A message that does not follow what is being read waits for the chunk in flight 
 128 tokens instead of 512: 48 ms each on 2b instead of 159 to 175, for 10 to 18% less prefill speed (`bench chunks`:
 2,653 tok/s against 2,934 to 3,211; 0.8b 5,782 against 6,540 to 7,064). 64 tokens are slower again (2,551 and 4,484).
 `bench reusecheck` with these chunks: 0.8b mean KL 1.31e-3 (control 1.51e-3), 2b 1.31e-3 (control 1.08e-3), both within
-its limit. Not measured on an iPhone yet: the self-test logs it as `reopened chat read=no|yes`.
+its limit.
+
+On an iPhone 16 Pro Max with qwen3.5:2b (2026-12-28), one long chat reopened after the app was closed, read off the
+screen, from send to the first words, against the time from the field's focus to send:
+
+| Focus to send | First words after send |
+|---|---|
+| 4 s | 12.7 s, 9.7 s |
+| 10 s | 3.4 s |
+| 19 s | 3.1 s, 4.1 s |
+| 39 s | 2.7 s |
+
+A second message in a new chat takes 1.7 s the same way, screen reading included. The build before was not measured in
+this chat; the self-test logs the engine's own times as `reopened chat read=no|yes`.
 
 ## iPhone 16 Pro Max (A18 Pro, 8 GB), 2026-11-24
 
@@ -163,5 +176,8 @@ With the increased-memory-limit entitlement (iOS 27.2) the app may use 6.4 GB, a
   minutes. The phone was neither hot nor in the background; memory compression is the likely cause.
 - With the weights wired for the reply (`WiredMemoryTicket`) the speed came back within 3 s each time, then iOS killed
   Quock in front (`vm-pageshortage`: 6 GB wired, hundreds of other processes ended).
+
+Tried again on 2026-12-28 in 4 bits (nvfp4, 2.56 GB): it answers, but iOS purged memory 68 times in 40 s (2b: 6 in 25 s)
+and its own services restarted. On the Mac it gets 46 of 50 easy and 38 of 40 harder questions right, 2b 45 and 33.
 
 So an iPhone keeps offering what 35% of its RAM can hold.
