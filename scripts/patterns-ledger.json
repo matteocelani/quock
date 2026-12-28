@@ -25,7 +25,7 @@
     "src/lib/markdown/highlight.ts": 352,
     "src/lib/markdown/mathText.ts": 524,
     "src/lib/markdown/parseMarkdown.ts": 456,
-    "src/modules/chat/hooks/useSendMessage.ts": 942,
+    "src/modules/chat/hooks/useSendMessage.ts": 923,
     "src/modules/chat/lib/streamPipeline.ts": 696
   },
   "label-ink": {},
