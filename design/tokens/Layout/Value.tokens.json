@@ -1065,6 +1065,10 @@
         "maxTopGap": {
           "$type": "number",
           "$value": 126
+        },
+        "greetingTracking": {
+          "$type": "number",
+          "$value": -0.03
         }
       }
     },
@@ -1570,6 +1574,14 @@
       "maxWidth": {
         "$type": "number",
         "$value": 672
+      },
+      "pullActivateY": {
+        "$type": "number",
+        "$value": 16
+      },
+      "pullFailX": {
+        "$type": "number",
+        "$value": 16
       },
       "editStrip": {
         "gap": {

@@ -3,7 +3,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { View } from "react-native";
-import { useKeyboardState } from "react-native-keyboard-controller";
 import { ComposerView } from "@/components/chat/ComposerView";
 import { AttachPanel } from "@/components/chat/AttachSheet";
 import { useFieldReturnAfterOverlay } from "@/components/chat/useFieldReturnAfterOverlay";
@@ -17,6 +16,7 @@ import { usePrepareOnDeviceModel } from "@/modules/models/hooks/usePrepareOnDevi
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
+import { useSettledKeyboard } from "@/lib/device/settledKeyboard";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
 import { useReadChatAhead } from "@/modules/chat/hooks/useReadChatAhead";
 import { useComposerImageIntake } from "@/modules/chat/hooks/useComposerImageIntake";
@@ -43,6 +43,7 @@ export interface ComposerProps {
   onHeightChange?: (height: number) => void;
   // How far the field has grown past one line (Home keeps its hero in place while the text grows).
   onFieldGrowthChange?: (growth: number) => void;
+  onDisclaimerHeightChange?: (height: number) => void;
   // The scroll-to-latest button is hosted here (not in the list) so it rides the composer's keyboard lift; the list reports visibility and owns the scroll action.
   isJumpToLatestVisible?: boolean;
   onJumpToLatest?: () => void;
@@ -62,6 +63,7 @@ export function Composer({
   onClearAttachments,
   onHeightChange,
   onFieldGrowthChange,
+  onDisclaimerHeightChange,
   isJumpToLatestVisible,
   onJumpToLatest,
   initialText = "",
@@ -151,7 +153,7 @@ export function Composer({
     [noteFieldFocus, setFieldFocused],
   );
   const cardRef = useRef<View>(null);
-  const isKeyboardVisible = useKeyboardState((st) => st.isVisible);
+  const isKeyboardVisible = useSettledKeyboard((st) => st.isVisible);
   // The card moves with the keyboard without a layout event of its own, so the drop region is measured once it has settled.
   useEffect(() => {
     const timer = setTimeout(() => measureCard(cardRef.current), COMPOSER_KEYBOARD_SETTLE_MS);
@@ -192,6 +194,7 @@ export function Composer({
       isDropTarget={isDropTarget}
       {...(onHeightChange !== undefined ? { onHeightChange } : {})}
       {...(onFieldGrowthChange !== undefined ? { onFieldGrowthChange } : {})}
+      {...(onDisclaimerHeightChange !== undefined ? { onDisclaimerHeightChange } : {})}
       {...(isJumpToLatestVisible !== undefined ? { isJumpToLatestVisible } : {})}
       {...(onJumpToLatest !== undefined ? { onJumpToLatest } : {})}
       onCardHeightChange={setCardHeight}

@@ -74,6 +74,7 @@ export function ChatHistoryList({
           className="flex-1"
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           {...(initialScrollY !== undefined ? { contentOffset: { x: 0, y: initialScrollY } } : {})}
           // Runs to the very bottom edge and pads past it, so the last row can scroll clear of the profile row's hairline.
           contentContainerStyle={{ paddingBottom: LAYOUT.listBottomPad }}
@@ -123,6 +124,7 @@ export function ChatSearchResults({ results, onSelect }: ChatSearchResultsProps)
         className="flex-1"
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={{ paddingBottom: LAYOUT.listBottomPad }}
       >

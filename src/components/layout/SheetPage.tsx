@@ -62,6 +62,7 @@ export function SheetPage({
           {...(contentClassName !== undefined ? { contentContainerClassName: contentClassName } : {})}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           {...scroll}
           testID={testID}
         >
