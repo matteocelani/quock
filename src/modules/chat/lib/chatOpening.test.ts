@@ -69,6 +69,23 @@ describe("readOnDeviceOpening", () => {
     ).resolves.toEqual([]);
   });
 
+  it("is nothing after a reply that was cut, which Continue picks up where it stopped", async () => {
+    const cut: DbMessage = {
+      ...row(2, "assistant", "Once upon"),
+      status: "interrupted",
+    };
+    const past = [row(1, "user", "Tell me a story"), cut];
+    await expect(
+      readOnDeviceOpening(store(past), CHAT, OPTIONS),
+    ).resolves.toEqual([]);
+
+    // Once the chat has moved on, the cut reply is a turn like any other.
+    const later = [...past, row(3, "user", "Hi"), row(4, "assistant", "Hello")];
+    await expect(
+      readOnDeviceOpening(store(later), CHAT, OPTIONS),
+    ).resolves.toHaveLength(5);
+  });
+
   it("holds the notes alone in a new chat, and nothing without them", async () => {
     const withNotes = await readOnDeviceOpening(store([]), CHAT, OPTIONS);
     expect(withNotes).toHaveLength(1);

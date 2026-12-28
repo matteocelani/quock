@@ -32,7 +32,7 @@ export async function readWireHistory(
   chatId: ChatId,
   hasVision: boolean,
   except?: MessageId,
-): Promise<WireHistory & ReplayedHistory> {
+): Promise<WireHistory & ReplayedHistory & { isLastInterrupted: boolean }> {
   const rows = await store.messages.listByChat(chatId);
   const attachmentRows = await store.attachments.listByChatForWire(
     chatId,
@@ -43,6 +43,7 @@ export async function readWireHistory(
     ...toWireHistory(history, attachmentRows, hasVision),
     // Any replayed document, image or web-derived answer is text the user did not type, so memory stays read-only.
     hasUntrustedContext: hasUntrustedHistory(history, attachmentRows.length),
+    isLastInterrupted: history.at(-1)?.status === "interrupted",
   };
 }
 
@@ -85,6 +86,8 @@ export async function readOnDeviceOpening(
   options: OpeningOptions,
 ): Promise<OnDeviceTurn[]> {
   const history = await readWireHistory(store, chatId, options.hasVision);
+  // Continue goes on from the reply left open; read as a finished turn, it would replace what is kept for that.
+  if (history.isLastInterrupted) return [];
   const { messages } = await addMemory(
     history,
     store.memory,
