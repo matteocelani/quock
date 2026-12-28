@@ -48,6 +48,7 @@ describe("a model that cannot be downloaded", () => {
         /^llama3\.2, Not available for \w+$/,
       ),
     });
+    expect(screen.UNSAFE_getByType("ProviderLogo" as never).props).toMatchObject({ provider: { id: "meta" } });
     expect(row.props.accessibilityRole).toBeUndefined();
     expect(row.props.onClick).toBeUndefined();
   });
@@ -124,6 +125,11 @@ describe("a family that can be downloaded", () => {
     const chip = screen.getByTestId("model-unfit-4b");
     expect(chip.props.accessibilityLabel).toBe("4b");
     expect(chip.props.accessibilityState).toMatchObject({ disabled: true });
+  });
+
+  it("reads the family's own name after its maker's", () => {
+    render(card(null));
+    expect(screen.getByLabelText(/^Qwen, qwen3\.5, 2 models/)).toBeTruthy();
   });
 
   it("cannot be tapped twice while its build is being checked", () => {

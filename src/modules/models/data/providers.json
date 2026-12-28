@@ -19,5 +19,15 @@
     { "id": "cloudflare", "label": "Cloudflare", "logo": "cloudflare-color", "prefixes": ["clef"] },
     { "id": "thinkingmachines", "label": "Thinking Machines Lab", "logo": null, "monogram": "TM", "prefixes": ["inkling"] },
     { "id": "amazon", "label": "Amazon", "logo": "nova-color", "prefixes": ["ergo"] }
-  ]
+  ],
+  "derivatives": {
+    "embeddinggemma-biomed": null,
+    "llama-pro": null,
+    "llama2-chinese": null,
+    "llama2-uncensored": null,
+    "llama3-chatqa": "nvidia",
+    "llama3-gradient": null,
+    "llama3-groq-tool-use": null,
+    "mistral-openorca": null
+  }
 }

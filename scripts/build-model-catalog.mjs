@@ -99,15 +99,16 @@ function firstSentence(raw) {
   return sentence.length > MAX_SUMMARY_CHARS ? `${sentence.slice(0, MAX_SUMMARY_CHARS - 3).trimEnd()}…` : sentence;
 }
 
-function providerOf(name, providers) {
+function providerOf(name, providers, derivatives) {
   const lower = name.toLowerCase();
+  if (lower in derivatives) return derivatives[lower];
   const found = providers.find((p) =>
     p.prefixes.some((prefix) => lower === prefix || new RegExp(`^${prefix}[-\\d._:]`).test(lower)),
   );
   return found?.id ?? null;
 }
 
-const { providers } = JSON.parse(await readFile(PROVIDERS, "utf8"));
+const { providers, derivatives } = JSON.parse(await readFile(PROVIDERS, "utf8"));
 const copy = JSON.parse(await readFile(COPY, "utf8"));
 const [cloud, library] = await Promise.all([fetchCloud(), get("/library?sort=popular").then(parseLibrary)]);
 const libraryByName = new Map(library.map((m) => [m.name, m]));
@@ -125,7 +126,7 @@ function add(name, source, extra) {
       .map(([key, value]) => [key.slice(name.length + 1), value.summary]),
   );
   models[name] = {
-    provider: providerOf(name, providers),
+    provider: providerOf(name, providers, derivatives),
     summary: text?.summary ?? firstSentence(source.description),
     description: text?.description ?? firstSentence(source.description),
     ...(text?.localSummary ? { localSummary: text.localSummary } : {}),

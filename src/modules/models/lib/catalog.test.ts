@@ -39,6 +39,15 @@ describe("bundled model catalog", () => {
     expect(makerOf("smollm2")).toMatchObject({ logo: null, monogram: "S" });
   });
 
+  it("does not give a model built on another's to the maker of the first", () => {
+    expect(providerOf("llama3-chatqa")?.id).toBe("nvidia");
+    for (const name of ["llama2-uncensored", "llama3-groq-tool-use", "mistral-openorca:7b"]) {
+      expect(providerOf(name)).toBeNull();
+    }
+    expect(makerOf("llama2-chinese")).toMatchObject({ logo: null, monogram: "L" });
+    expect(providerOf("llama3.2-vision")?.id).toBe("meta");
+  });
+
   it("finds a provider by id", () => {
     expect(providerById("openai")?.logo).toBe("openai");
   });
