@@ -7,7 +7,10 @@ import type {
   OnDeviceStats,
 } from "@/lib/onDevice/onDeviceLLM";
 import { sendOnDeviceChatMessage } from "@/modules/chat/api/onDeviceChat";
-import { useUpdateChatAutoTitle } from "@/modules/chat/hooks/useUpdateChatAutoTitle";
+import {
+  type AutoTitleChat,
+  useUpdateChatAutoTitle,
+} from "@/modules/chat/hooks/useUpdateChatAutoTitle";
 
 interface Run {
   requestId: string;
@@ -17,6 +20,7 @@ interface Run {
 }
 
 const mockRename = jest.fn<Promise<void>, [string, string]>();
+const mockCloud = jest.fn<Promise<object>, []>();
 // What the engine was asked for, in order: which request started and which was cancelled.
 const mockCalls: string[] = [];
 const mockRuns: Run[] = [];
@@ -81,10 +85,10 @@ jest.mock("@/lib/onDevice/appleIntelligence", () => ({
     mockGenerate(requestId, mockRuns.length === 0),
 }));
 jest.mock("@/lib/onDevice/onDeviceLLM", () => ({
-  isOnDeviceModelName: (): boolean => true,
+  isOnDeviceModelName: (name: string): boolean => name !== "glm-5.2",
 }));
 jest.mock("@/lib/contexts/ApiContext", () => ({
-  useApi: (): object => ({ client: {} }),
+  useApi: (): object => ({ client: { json: mockCloud } }),
 }));
 jest.mock("@/lib/contexts/DbContext", () => {
   const db = {
@@ -105,11 +109,7 @@ const FIRST_TURN = [
 ];
 let mockRows: object[] = FIRST_TURN;
 
-// The title is being written, with its first word out.
-async function startWritingTitle(
-  model: string,
-): Promise<{ title: Promise<void>; run: Run }> {
-  const before = mockRuns.length;
+function renderAutoTitle(): AutoTitleChat {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { gcTime: Infinity } },
   });
@@ -119,8 +119,15 @@ async function startWritingTitle(
     children: React.ReactNode;
   }): React.ReactElement =>
     React.createElement(QueryClientProvider, { client: queryClient }, children);
-  const { result } = renderHook(() => useUpdateChatAutoTitle(), { wrapper });
-  const title = result.current.generate(CHAT, model);
+  return renderHook(() => useUpdateChatAutoTitle(), { wrapper }).result.current;
+}
+
+// The title is being written, with its first word out.
+async function startWritingTitle(
+  model: string,
+): Promise<{ title: Promise<void>; run: Run }> {
+  const before = mockRuns.length;
+  const title = renderAutoTitle().generate(CHAT, model);
   while (mockRuns.length === before) await Promise.resolve();
   const run = mockRuns[before];
   run.write("Friendly");
@@ -189,6 +196,24 @@ describe("a title written by a local model", () => {
     const { title, run } = await startWritingTitle("qwen3.5:0.8b-mlx");
     run.end("lowMemory");
     await title;
+    expect(mockRename).not.toHaveBeenCalled();
+  });
+});
+
+describe("a title a model answered with nothing", () => {
+  beforeEach(() => {
+    mockRuns.length = 0;
+    mockRows = FIRST_TURN;
+    mockRename.mockReset().mockResolvedValue(undefined);
+    mockCloud.mockReset().mockResolvedValue({ message: { content: "" } });
+  });
+
+  it("is not asked for again by the cloud's next reply", async () => {
+    const { generate } = renderAutoTitle();
+    await generate(CHAT, "glm-5.2");
+    mockRows = [...FIRST_TURN, ...FIRST_TURN];
+    await generate(CHAT, "glm-5.2");
+    expect(mockCloud).toHaveBeenCalledTimes(1);
     expect(mockRename).not.toHaveBeenCalled();
   });
 });

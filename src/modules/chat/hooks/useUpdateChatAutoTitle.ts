@@ -67,8 +67,11 @@ export function useUpdateChatAutoTitle(): AutoTitleChat {
           model,
           buildTitleRequest(user.content, reply.content),
         );
+        if (raw === null) {
+          untitled.add(chatId);
+          return;
+        }
         const title = sanitizeChatTitle(raw);
-        if (raw.length === 0) untitled.add(chatId);
         if (title === null) return;
         // Read again at write time: a rename made while the title was being generated wins.
         const current = await chats.get(chatId);

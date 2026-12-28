@@ -11,11 +11,12 @@ interface ChatCompletionResponse {
   message?: { content?: string };
 }
 
+// Null only when a reply stopped the title: an empty string is what the model answered.
 export async function requestChatTitle(
   client: ApiClient,
   model: string,
   messages: WireChatMessage[],
-): Promise<string> {
+): Promise<string | null> {
   if (isOnDeviceModelName(model)) {
     let text = "";
     const controller = startTitle();
@@ -33,7 +34,7 @@ export async function requestChatTitle(
       return text;
     } catch (err) {
       // Stopped by a reply: no title, so the chat keeps the one it has. Half a title would be worse.
-      if (signal.aborted) return "";
+      if (signal.aborted) return null;
       throw err;
     } finally {
       endTitle(controller);
