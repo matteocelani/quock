@@ -110,6 +110,11 @@ final class PasteInterceptor {
       #selector(getter: UIResponder.keyCommands),
       #selector(getter: UITextView.quock_keyCommands)
     )
+    swizzleMethod(
+      UITextField.self,
+      #selector(UITextField.canPerformAction(_:withSender:)),
+      #selector(UITextField.quock_canPerformAction(_:withSender:))
+    )
   }
 
   // Pasted text still goes to the field. Only an image with no text on the pasteboard is taken here.
@@ -136,6 +141,20 @@ private func swizzleMethod(_ cls: AnyClass, _ original: Selector, _ replacement:
       cls, replacement, method_getImplementation(originalMethod), method_getTypeEncoding(originalMethod))
   } else {
     method_exchangeImplementations(originalMethod, replacementMethod)
+  }
+}
+
+// The keyboard asks this with no sender each time it comes up. Any answer from the pasteboard waits for its server on the
+// main thread, seconds at worst (a shared Mac clipboard); a menu or a shortcut always names a sender and still gets one.
+private func isKeyboardPasteProbe(_ action: Selector, _ sender: Any?) -> Bool {
+  action == #selector(UIResponderStandardEditActions.paste(_:)) && sender == nil
+}
+
+extension UITextField {
+  // After the swap this name calls the ORIGINAL implementation.
+  @objc func quock_canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+    if isKeyboardPasteProbe(action, sender) { return false }
+    return quock_canPerformAction(action, withSender: sender)
   }
 }
 
@@ -166,6 +185,7 @@ extension UITextView {
   }
 
   @objc func quock_canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+    if isKeyboardPasteProbe(action, sender) { return false }
     if action == #selector(UITextView.paste(_:)), isFirstResponder, isEditable,
       PasteInterceptor.shared.isActive, UIPasteboard.general.hasImages
     {
