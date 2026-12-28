@@ -78,6 +78,15 @@ final class ModelReferenceTests: XCTestCase {
 }
 
 final class TensorHeaderTests: XCTestCase {
+  func testAHeaderThatCannotBeWrittenBackIsRefused() throws {
+    let folder = try temporaryDirectory()
+    let source = folder.appending(path: "blob")
+    let header = Data(#"{"a":{"dtype":"U8","shape":[1],"data_offsets":[0,1],"unknown":-1e400}}"#.utf8)
+    var length = UInt64(header.count).littleEndian
+    try (Data(bytes: &length, count: 8) + header + Data(count: 1)).write(to: source)
+    XCTAssertThrowsError(try OllamaRegistry.rewriteTensorHeader(from: source, to: folder.appending(path: "out")))
+  }
+
   func testRenamesOllamaScaleKeysAndKeepsTensorBytes() throws {
     let dir = try temporaryDirectory()
     let source = dir.appending(path: "blob")
@@ -641,6 +650,18 @@ final class FileIntegrityTests: XCTestCase {
     XCTAssertThrowsError(try LocalModelStore.verifyFiles(of: ref))
   }
 
+  // Spelled out, because downloads begun by earlier versions have these names on disk.
+  func testADoneMarkerLeadsBackToItsFile() throws {
+    let dir = try temporaryDirectory()
+    let digest = "sha256:" + String(repeating: "0", count: 52) + "abcdef123456"
+    let marker = LocalModelStore.doneMarker(for: "model-00001.safetensors", digest: digest)
+    XCTAssertEqual(marker, ".model-00001.safetensors.abcdef123456")
+    try Data().write(to: dir.appending(path: marker))
+    try Data("x".utf8).write(to: dir.appending(path: "config.json"))
+    let done = LocalModelStore.doneFiles(in: dir)
+    XCTAssertEqual(done.mapValues(\.lastPathComponent), [LocalModelStore.markerKey(digest): "model-00001.safetensors"])
+  }
+
   func testResumeMarkersAreRemovedAndModelFilesKept() throws {
     let (ref, dir) = try installedDirectory()
     try Data("resume".utf8).write(to: dir.appending(path: ".model-00001.safetensors.0123456789ab.resume"))
@@ -774,6 +795,13 @@ final class ModelFamilyTests: XCTestCase {
     XCTAssertNotNil(ModelFamily.problem(in: ["model_type": "gemma4", "vocab_size": -1, "text_config": gemma]))
   }
 
+  // Foundation reads the number as minus infinity, and writing that back ends the process.
+  func testANumberThatCannotBeWrittenBackIsRefused() throws {
+    let json = Data(#"{"model_type": "qwen3_5", "text_config": {"unknown": -1e400}}"#.utf8)
+    let config = try XCTUnwrap(JSONSerialization.jsonObject(with: json) as? [String: Any])
+    XCTAssertEqual(ModelFamily.problem(in: config), "its configuration is not valid (config.json)")
+  }
+
   func testTheTextModelIsJudgedByWhatItReads() {
     // `qwen3_5_text` ignores a nested text_config, so a sound one there must not vouch for the outer values.
     XCTAssertNotNil(ModelFamily.problem(in: ["model_type": "qwen3_5_text", "num_hidden_layers": -1, "text_config": qwen]))
@@ -874,6 +902,16 @@ final class ChatTemplateTests: XCTestCase {
     try ChatTemplates.installIfMissing(in: dir)
     let config = try JSONSerialization.jsonObject(with: Data(contentsOf: dir.appending(path: "tokenizer_config.json"))) as? [String: Any]
     XCTAssertEqual(config?["chat_template"] as? String, "mine")
+  }
+
+  func testATokenizerThatCannotBeWrittenBackIsLeftAsItIs() throws {
+    let dir = try temporaryDirectory()
+    let file = dir.appending(path: "tokenizer_config.json")
+    let shipped = Data(#"{"bos_token": "<bos>", "unknown": -1e400}"#.utf8)
+    try writeConfig(dir, ["model_type": "gemma4"])
+    try shipped.write(to: file)
+    try ChatTemplates.installIfMissing(in: dir)
+    XCTAssertEqual(try Data(contentsOf: file), shipped)
   }
 
   func testUnknownFamiliesGetNoTemplate() {
@@ -1418,6 +1456,46 @@ final class BackgroundDownloadsTests: XCTestCase {
     downloads.release("file")
     try await second.value
     XCTAssertEqual(order.all, [1, 2])
+  }
+
+  // A failed file ends its siblings' waits, not their transfers: the largest of them goes on without the app.
+  func testAWaitThatIsCancelledLeavesTheTransferRunning() async throws {
+    server.serve(body, as: "file", limit: 100_000)
+    let request = server.request("file")
+    await downloads.start([request])
+    await eventually("it runs") { self.server.openKeys == ["file"] }
+    for isEarly in [false, true] {
+      let wait = Task {
+        while isEarly, !Task.isCancelled { await Task.yield() }
+        return try await self.downloads.collect(request) { _ in }
+      }
+      if !isEarly { try await Task.sleep(nanoseconds: 100_000_000) }
+      wait.cancel()
+      let result = await wait.result
+      XCTAssertThrowsError(try result.get()) { XCTAssertTrue($0 is CancellationError, "\($0)") }
+    }
+    let held = await downloads.held(["file"])
+    XCTAssertTrue(held.isTransferring)
+    XCTAssertEqual(server.openKeys, ["file"])
+
+    let wait = Task { try await self.downloads.collect(request) { _ in } }
+    await downloads.cancel("m", keys: ["file"])
+    let result = await wait.result
+    XCTAssertThrowsError(try result.get())
+    await eventually("a cancel does stop it") { self.server.openKeys.isEmpty }
+    XCTAssertFalse(exists(BackgroundDownloads.partialFile(for: "file")))
+  }
+
+  func testNothingIsQueuedOnceCancelled() async throws {
+    server.serve(body, as: "file", limit: 100_000)
+    let start = Task {
+      while !Task.isCancelled { await Task.yield() }
+      await self.downloads.start([self.server.request("file")])
+    }
+    start.cancel()
+    await start.value
+    let held = await downloads.held(["file"])
+    XCTAssertFalse(held.isTransferring)
   }
 
   // What was there before is not a sign that the link delivers, or one that never does is retried for ever.
@@ -2036,6 +2114,70 @@ final class BuildInspectorTests: XCTestCase {
     XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: BackgroundDownloads.stagingDirectory.path), [])
   }
 
+  // Cancel can land while the pull is still queuing: what it queued after the removal looked is in no record.
+  func testWhatARemovedPullStillHadGoes() async throws {
+    let server = try BlobServer()
+    defer { server.stop() }
+    try? FileManager.default.removeItem(at: LocalModelStore.root)
+    let (ref, _, _, pull) = try await pullStoppedHalfway("removed:latest", server)
+    try FileManager.default.removeItem(at: LocalModelStore.directory(for: ref))
+    pull.cancel()
+    _ = await pull.result
+    await eventually("it stops") { server.openKeys.isEmpty }
+    XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: BackgroundDownloads.stagingDirectory.path), [])
+  }
+
+  func testAFailedPullLeavesItsOtherTransfersRunning() async throws {
+    let server = try BlobServer()
+    defer { server.stop() }
+    let ref = try await publish("failed:latest")
+    try? FileManager.default.removeItem(at: LocalModelStore.root)
+    try await stage(ref)
+    let layers = OllamaRegistry.neededLayers(of: try await OllamaRegistry.manifest(for: ref))
+    let big = try XCTUnwrap(layers.max { $0.size < $1.size })
+    let refused = try XCTUnwrap(layers.last { $0.digest != big.digest })
+    for layer in [big, refused] { try FileManager.default.removeItem(at: BackgroundDownloads.stagedFile(for: layer.digest)) }
+    let body = try XCTUnwrap(FakeRegistry.bodies["blobs/" + big.digest])
+    server.serve(body, as: big.digest, limit: body.count / 2)
+    await BackgroundDownloads.shared.start([server.request(big.digest)])
+    await eventually("half of it arrives") {
+      await BackgroundDownloads.shared.held([big.digest]).received[big.digest] == Int64(body.count / 2)
+    }
+    QuickRegistry.start(isSilent: false, failures: [.refused(404, retryAfter: nil)])
+    do {
+      _ = try await LocalModelStore.pull(ref) { _, _ in }
+      XCTFail("installed")
+    } catch OllamaRegistryError.http(404, _, _) {}
+    let found = await LocalModelStore.unfinished().first { $0.reference == ref.display }
+    XCTAssertEqual(found?.isActive, true)
+    XCTAssertEqual(server.openKeys, [big.digest])
+
+    await LocalModelStore.pause(ref)
+    await eventually("a pause still stops it") { server.openKeys.isEmpty }
+    XCTAssertTrue(FileManager.default.fileExists(atPath: BackgroundDownloads.partialFile(for: big.digest).path))
+    try await LocalModelStore.remove(ref)
+  }
+
+  // Arrived whole after a resume, then no way to put it in place: fetching it all again would end the same.
+  func testAResumedFileThatCannotBePlacedIsNotFetchedAgain() async throws {
+    let server = try BlobServer()
+    defer { server.stop() }
+    let (ref, layer, body, pull) = try await pullStoppedHalfway("unplaced:latest", server)
+    pull.cancel()
+    _ = await pull.result
+    XCTAssertTrue(FileManager.default.fileExists(atPath: BackgroundDownloads.partialFile(for: layer.digest).path))
+    server.serve(body, as: layer.digest)
+    let directory = LocalModelStore.directory(for: ref)
+    try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: directory.path)
+    let result: Result<InstalledModel, Error>
+    do { result = .success(try await LocalModelStore.pull(ref) { _, _ in }) } catch { result = .failure(error) }
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directory.path)
+    XCTAssertThrowsError(try result.get()) { XCTAssertEqual(($0 as NSError).domain, NSCocoaErrorDomain, "\($0)") }
+    XCTAssertEqual(server.resumeOffset(of: layer.digest), body.count / 2)
+    XCTAssertEqual(QuickRegistry.asked, [], "from the start")
+    try await LocalModelStore.remove(ref)
+  }
+
   // Everything staged but one small file, whose requests fail in turn; the pull is ended after `limit` if it goes on.
   private func pullOneFile(_ failures: [QuickRegistry.Failure], limit: TimeInterval = 5) async throws -> Result<InstalledModel, Error> {
     let ref = try await publish("retried:latest")
@@ -2635,6 +2777,17 @@ final class JobRegistryTests: XCTestCase {
     XCTAssertTrue(tasks[0].isCancelled)
     XCTAssertFalse(tasks[1].isCancelled)
   }
+
+  func testStopsThatCameTooLateDoNotPileUp() async throws {
+    let registry = JobRegistry()
+    await registry.cancel("late")
+    for index in 0 ..< JobRegistry.stopsKept { await registry.cancel("\(index)") }
+    let tasks = (0 ..< 2).map { _ in Task<LocalStats, Error> { .stopped("complete") } }
+    await registry.add("late", try ModelReference("a:x"), tasks[0])
+    await registry.add("0", try ModelReference("a:x"), tasks[1])
+    XCTAssertFalse(tasks[0].isCancelled, "forgotten")
+    XCTAssertTrue(tasks[1].isCancelled)
+  }
 }
 
 private final class Recorder: @unchecked Sendable {
@@ -2856,19 +3009,37 @@ final class LocalEngineTests: XCTestCase {
     XCTAssertEqual(next.loadSeconds, 0)
   }
 
-  func testAReloadDuringTheWeeklyReadDoesNotAskForAnother() async throws {
-    let ref = try install("reloaded")
+  // Large enough that its weekly read, due now, is still going when the next model loads; it takes no room on disk.
+  private func installWithALongReadDue(_ name: String) throws -> (ref: ModelReference, filler: URL, record: URL) {
+    let ref = try install(name)
     let dir = LocalModelStore.directory(for: ref)
-    // Large enough that the read is still going when the model is loaded again; it takes no room on disk.
     let filler = dir.appending(path: "filler.bin")
     XCTAssertTrue(FileManager.default.createFile(atPath: filler.path, contents: nil))
-    defer { try? FileManager.default.removeItem(at: filler) }
     let handle = try FileHandle(forWritingTo: filler)
     try handle.truncate(atOffset: 2 << 30)
     try handle.close()
     try LocalModelStore.recordFileHashes(in: dir)
     try LocalModelStore.verifyFiles(of: ref, now: Date() - LocalModelStore.fullCheckSeconds - 1)
-    let record = dir.appending(path: LocalModelStore.verifiedName)
+    return (ref, filler, dir.appending(path: LocalModelStore.verifiedName))
+  }
+
+  func testAReadDueDuringAnothersStartsByItself() async throws {
+    let (first, filler, firstRecord) = try installWithALongReadDue("first")
+    defer { try? FileManager.default.removeItem(at: filler) }
+    let second = try install("second")
+    try LocalModelStore.verifyFiles(of: second, now: Date() - LocalModelStore.fullCheckSeconds - 1)
+    let record = LocalModelStore.directory(for: second).appending(path: LocalModelStore.verifiedName)
+    let (firstBefore, before) = (try Data(contentsOf: firstRecord), try Data(contentsOf: record))
+    _ = try await reply(first, maxTokens: 2)
+    _ = try await reply(second, maxTokens: 2)
+    XCTAssertEqual(try Data(contentsOf: firstRecord), firstBefore, "the first read is still going")
+    for _ in 0 ..< 200 where try Data(contentsOf: record) == before { try await Task.sleep(nanoseconds: 50_000_000) }
+    XCTAssertNotEqual(try Data(contentsOf: record), before)
+  }
+
+  func testAReloadDuringTheWeeklyReadDoesNotAskForAnother() async throws {
+    let (ref, filler, record) = try installWithALongReadDue("reloaded")
+    defer { try? FileManager.default.removeItem(at: filler) }
     let before = try Data(contentsOf: record)
 
     _ = try await reply(ref, maxTokens: 2)

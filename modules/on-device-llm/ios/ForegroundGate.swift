@@ -62,8 +62,15 @@ final class ForegroundGate: @unchecked Sendable {
 
   // The same for the token loop, which is synchronous and has a thread of its own. False means no more GPU work.
   func holdWhileInactive() -> Bool {
-    while phase == .inactive, !Task.isCancelled { Thread.sleep(forTimeInterval: Self.pollSeconds) }
-    return phase == .active && !Task.isCancelled
+    while !Task.isCancelled {
+      // Read once a pass: read again for the answer, a phase that has just turned inactive would end the reply.
+      switch phase {
+      case .active: return true
+      case .background: return false
+      case .inactive: Thread.sleep(forTimeInterval: Self.pollSeconds)
+      }
+    }
+    return false
   }
 }
 

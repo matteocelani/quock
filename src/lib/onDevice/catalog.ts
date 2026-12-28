@@ -16,26 +16,6 @@ export const ON_DEVICE_CATALOG_APPLE = [
   "gemma4:e4b-mlx-bf16",
 ] as const;
 
-// The architectures the engine agrees to build (ModelFamily.swift). Any other reads "not supported", never "too big".
-export const ENGINE_ARCHITECTURES: ReadonlySet<string> = new Set([
-  "gemma4",
-  "gemma4_unified",
-  "qwen3_5",
-  "qwen3_5_text",
-]);
-// The ones Quock brings a chat template for when the build has none (ChatTemplates.swift).
-export const ENGINE_TEMPLATES: ReadonlySet<string> = new Set([
-  "gemma4",
-  "gemma4_text",
-  "gemma4_unified",
-]);
-// The one group size MLX gives each of its float formats; a build need not repeat it.
-export const FLOAT_FORMAT_GROUPS: Readonly<Record<string, number>> = {
-  mxfp8: 32,
-  mxfp4: 32,
-  nvfp4: 16,
-};
-
 // GGUF builds for llama.cpp on Android. Ollama's own quantizations, run as published: the default tag of each size.
 export const ON_DEVICE_CATALOG_ANDROID = [
   "qwen3.5:0.8b",
