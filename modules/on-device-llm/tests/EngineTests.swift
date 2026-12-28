@@ -1859,7 +1859,7 @@ final class BuildInspectorTests: XCTestCase {
   }
 
   func testAFamilyWhoseConstructorWasNotReadIsRefused() async throws {
-    for type in ["nemotron_h", "llama", "made_up"] {
+    for type in ["lfm2", "llama", "made_up"] {
       let ref = try await publish("family-\(type):latest", served: ["model_type": type])
       try await assertRefused(ref, because: "not supported yet")
     }
