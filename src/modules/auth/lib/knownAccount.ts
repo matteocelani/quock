@@ -5,6 +5,16 @@ import { mmkvStorage } from "@/lib/stores/mmkv-storage";
 
 const KNOWN_ACCOUNT_KEY = "quock.account";
 
+// What the app shows of an account; the rest of the server's answer is never written to the device.
+function shownFields({ id, email, name, firstname, avatarurl, plan }: User): Partial<User> {
+  return { id, email, name, firstname, avatarurl, plan };
+}
+
+export function isSameAccount(a: User | null, b: User | null): boolean {
+  if (a === null || b === null) return a === b;
+  return JSON.stringify(shownFields(a)) === JSON.stringify(shownFields(b));
+}
+
 export function readKnownAccount(): User | null {
   const stored = mmkvStorage.getItem(KNOWN_ACCOUNT_KEY);
   if (typeof stored !== "string") return null;
@@ -19,5 +29,5 @@ export function readKnownAccount(): User | null {
 
 export function writeKnownAccount(user: User | null): void {
   if (user === null) mmkvStorage.removeItem(KNOWN_ACCOUNT_KEY);
-  else mmkvStorage.setItem(KNOWN_ACCOUNT_KEY, JSON.stringify(user));
+  else mmkvStorage.setItem(KNOWN_ACCOUNT_KEY, JSON.stringify(shownFields(user)));
 }

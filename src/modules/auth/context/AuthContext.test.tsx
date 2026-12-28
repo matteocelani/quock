@@ -142,6 +142,32 @@ describe("AuthProvider and the cloud client", () => {
     await sendLate();
   });
 
+  it("stays signed out when the launch check answers during or after the sign-out", async () => {
+    const answer = globalThis.fetch;
+    for (const isDuring of [true, false]) {
+      writeKnownAccount(new User({ id: "u1", name: "Ada" }));
+      const releases: (() => void)[] = [];
+      const hold = new Promise<void>((resolve) => releases.push(resolve));
+      globalThis.fetch = (async (url: string): Promise<Response> => {
+        const response = await answer(url);
+        if (new URL(url).pathname === "/api/me") await hold;
+        else if (isDuring) await act(async () => releases[0]());
+        return response;
+      }) as unknown as typeof fetch;
+      const auth = launch();
+      await act(() => auth.current.signOut());
+      await act(async () => releases[0]());
+      expect(auth.current.status).toBe("unauthenticated");
+      expect(readKnownAccount()).toBeNull();
+      await sendLate();
+    }
+  });
+
+  it("writes only what the app shows of an account", () => {
+    writeKnownAccount(new User({ id: "u1", name: "Ada", bio: "private", lastname: "L" }));
+    expect(readKnownAccount()).toEqual(new User({ id: "u1", name: "Ada" }));
+  });
+
   it("remembers the account for the next launch and forgets it at sign-out", async () => {
     const auth = await signedIn();
     expect(readKnownAccount()?.id).toBe("u1");

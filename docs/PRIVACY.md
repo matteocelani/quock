@@ -48,7 +48,7 @@ The honest answer is *almost none*. The categories below are the complete list. 
 | **The message You're currently sending** | RAM, then HTTPS body to Ollama | To get an AI response | **Yes — that's the point** | Never |
 | **An on-device model** (the downloaded model file, when You choose to install one) | App storage on Your device, removable in the model picker | To run a small model without a connection | Checking a model before its download (on Android, listing the models) and downloading it are requests to `registry.ollama.ai`; no message, chat or fact is part of it, and a chat held with that model is not sent to Ollama unless You later switch that chat to a cloud model | Never |
 | **The AI response** | RAM, then SQLite once committed | To show You the answer and let You scroll back | No (Ollama already has it; Quock receives, does not echo) | Never |
-| **Account email + name** (returned by `/api/me`) | RAM + SQLite (cached) | To show You who is signed in | Already known by Ollama (You created the account with them) | Never |
+| **Account email, name, picture address and plan** (returned by `/api/me`) | RAM + MMKV, on-device (cached until You sign out) | To show You who is signed in, and to open Quock without waiting for the network | Already known by Ollama (You created the account with them) | Never |
 
 Reading a document happens entirely on Your device: its text layer is parsed locally, and OCR runs locally when there is no text layer. What travels is the result, as message content, on the terms in the table above.
 
@@ -81,7 +81,7 @@ For users in the European Economic Area, the United Kingdom, Switzerland, and ot
 
 ## 5. Retention
 
-- **On Your device**: chats, as long as You keep Quock installed and have not used the "Clear chats" action in Settings. Remembered facts, until the oldest makes room for a newer one, until You forget one (in **Settings → Memory**, or by asking the AI; see Section 2 for when it can), or until You use **Delete All Data** (**Settings → Privacy & data → AI data sharing**); clearing chats, signing out, or turning memory off keeps them. Downloaded on-device models stay until You remove them in the model picker or uninstall Quock; clearing chats, Delete All Data and signing out do not remove them. Uninstalling Quock removes the SQLite database (remembered facts included), the MMKV preferences, and the Ed25519 keypair from Your device permanently. A delivered answer-ready notification, until You open or dismiss it, or uninstall Quock.
+- **On Your device**: chats, as long as You keep Quock installed and have not used the "Clear chats" action in Settings. Remembered facts, until the oldest makes room for a newer one, until You forget one (in **Settings → Memory**, or by asking the AI; see Section 2 for when it can), or until You use **Delete All Data** (**Settings → Privacy & data → AI data sharing**); clearing chats, signing out, or turning memory off keeps them. Downloaded on-device models stay until You remove them in the model picker or uninstall Quock; clearing chats, Delete All Data and signing out do not remove them. Uninstalling Quock removes the SQLite database (remembered facts included), the MMKV preferences, and the Ed25519 keypair from Your device permanently. Your account's email, name, picture address and plan, until You sign out or Ollama ends the session. A delivered answer-ready notification, until You open or dismiss it, or uninstall Quock.
 - **Server-side**: not applicable. The Author retains nothing.
 - **At Ollama**: governed by Ollama's policy.
 
