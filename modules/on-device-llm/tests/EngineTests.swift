@@ -2963,6 +2963,95 @@ final class LocalEngineTests: XCTestCase {
     XCTAssertGreaterThan(reloaded.loadSeconds, 0)
   }
 
+  private func opened(_ turns: Int, words: Int) -> [LocalTurn] {
+    // An even count, so it ends on a reply and the next message follows it.
+    OnDeviceLLMTests.turns(turns, words: words, system: "notes")
+  }
+  private let message = LocalTurn(role: "user", content: "hello there")
+
+  // A title is no turn of the chat, so it lets the prefill end: once it is back, everything asked for was read.
+  private func waitForTheRead(_ ref: ModelReference) async throws {
+    _ = try await reply(ref, [LocalTurn(role: "user", content: "name this")], maxTokens: 1, isAside: true)
+  }
+
+  func testAnOpenedChatIsReadBeforeItsFirstMessage() async throws {
+    let ref = try install("opened")
+    let chat = opened(4, words: 100)
+    let alone = try await reply(ref, [message], maxTokens: 1)
+    await engine.unload()
+    // Asked for twice, as when the field is left and entered again, it is still read once.
+    for _ in 0 ..< 2 {
+      let isReady = try await engine.prepare(ref, reading: chat, think: false)
+      XCTAssertTrue(isReady)
+    }
+    try await waitForTheRead(ref)
+    let stats = try await reply(ref, chat + [message], maxTokens: 1)
+    XCTAssertGreaterThan(stats.reusedTokens, 800)
+    XCTAssertLessThanOrEqual(stats.prefilledTokens, alone.promptTokens)
+  }
+
+  func testAMessageTakesOverWhatWasReadSoFar() async throws {
+    let ref = try install("overtaken")
+    let chat = opened(4, words: 700)
+    var partial: LocalStats?
+    // How far the read gets before the message depends on the machine, so it is given a little longer each time.
+    for delay in 0 ..< 60 where partial == nil {
+      await engine.unload()
+      _ = try await engine.prepare(ref)
+      _ = try await engine.prepare(ref, reading: chat, think: false)
+      try await Task.sleep(nanoseconds: UInt64(delay) * 5_000_000)
+      let stats = try await reply(ref, chat + [message], maxTokens: 2)
+      XCTAssertEqual(stats.prefilledTokens + stats.reusedTokens, stats.promptTokens)
+      XCTAssertEqual(stats.stopReason, "length")
+      if stats.reusedTokens > 0, stats.prefilledTokens > 200 { partial = stats }
+    }
+    // Whole chunks, and the message read the rest itself.
+    XCTAssertEqual(try XCTUnwrap(partial).reusedTokens % 128, 0)
+  }
+
+  func testAMessageToAnotherChatIgnoresWhatWasRead() async throws {
+    let ref = try install("mismatch")
+    let other = [LocalTurn(role: "system", content: "other"), message]
+    for isReadWhole in [false, true] {
+      _ = try await engine.prepare(ref, reading: opened(4, words: 700), think: false)
+      if isReadWhole { try await waitForTheRead(ref) }
+      let stats = try await reply(ref, other, maxTokens: 2)
+      XCTAssertEqual(stats.reusedTokens, 0)
+      XCTAssertEqual(stats.stopReason, "length")
+    }
+  }
+
+  func testTheBackgroundAndAnUnloadEndTheRead() async throws {
+    let ref = try install("left")
+    let chat = opened(4, words: 700)
+    _ = try await engine.prepare(ref)
+    _ = try await engine.prepare(ref, reading: chat, think: false)
+    ForegroundGate.shared.set(.background)
+    try await waitForTheRead(ref)
+    let isReady = try await engine.prepare(ref, reading: chat, think: false)
+    XCTAssertFalse(isReady)
+    ForegroundGate.shared.set(.active)
+    let stats = try await reply(ref, chat + [message], maxTokens: 1)
+    XCTAssertGreaterThan(stats.prefilledTokens, 200)
+
+    _ = try await engine.prepare(ref, reading: opened(4, words: 600), think: false)
+    await engine.unloadIfIdle()
+    let reloaded = try await reply(ref, opened(4, words: 600) + [message], maxTokens: 1)
+    XCTAssertGreaterThan(reloaded.loadSeconds, 0)
+    XCTAssertEqual(reloaded.reusedTokens, 0)
+  }
+
+  func testALongOpenedChatIsCutWhereItsMessageCutsIt() async throws {
+    let ref = try install("reopened")
+    let chat = opened(10, words: 500)
+    _ = try await engine.prepare(ref, reading: chat, think: false)
+    try await waitForTheRead(ref)
+    let stats = try await reply(ref, chat + [LocalTurn(role: "user", content: message.content + " again")], maxTokens: 1)
+    XCTAssertGreaterThan(stats.droppedTurns, 0)
+    XCTAssertGreaterThan(stats.reusedTokens, 1000)
+    XCTAssertLessThan(stats.prefilledTokens, 100)
+  }
+
   func testUnloadingAnotherModelLeavesTheReplyAlone() async throws {
     let ref = try install("kept")
     let other = try install("other")

@@ -108,8 +108,10 @@ public class OnDeviceLLMModule: Module {
       try await LocalModelStore.remove(ref)
     }
 
-    AsyncFunction("prepare") { (model: String) -> Bool in
-      try await LocalEngine.shared.prepare(try ModelReference(model))
+    // With the turns a chat's next message will follow, they are read ahead too, after this has answered.
+    AsyncFunction("prepare") { (model: String, messages: [[String: String]]?, think: Bool?) -> Bool in
+      try await LocalEngine.shared.prepare(
+        try ModelReference(model), reading: (messages ?? []).map(LocalTurn.init(message:)), think: think)
     }
 
     AsyncFunction("unload") {
@@ -121,7 +123,7 @@ public class OnDeviceLLMModule: Module {
         -> [String: Any] in
       guard let self else { return [:] }
       let ref = try ModelReference(model)
-      let turns = messages.map { LocalTurn(role: $0["role"] ?? "user", content: $0["content"] ?? "") }
+      let turns = messages.map(LocalTurn.init(message:))
       // Marked by JS on the turns a long chat must not lose; without the mark only the last one is held.
       let keptTurns = messages.filter { $0["kept"] == "true" }.count
       let isAside = messages.contains { $0["aside"] == "true" }
@@ -152,6 +154,12 @@ public class OnDeviceLLMModule: Module {
     AsyncFunction("cancel") { [weak self] (requestId: String) in
       await self?.jobs.cancel(requestId)
     }
+  }
+}
+
+extension LocalTurn {
+  fileprivate init(message: [String: String]) {
+    self.init(role: message["role"] ?? "user", content: message["content"] ?? "")
   }
 }
 
