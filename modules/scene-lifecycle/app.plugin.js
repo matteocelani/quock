@@ -64,7 +64,7 @@ const SCENE_MANIFEST = {
 function replaceOnce(contents, from, to) {
   if (contents.split(from).length !== 2) {
     throw new Error(
-      `scene-lifecycle: AppDelegate.swift is not the one Expo SDK 55 generates, "${from.trim().split("\n")[0]}" is not there once`,
+      `scene-lifecycle: "${from.trim().split("\n")[0]}" is not in AppDelegate.swift exactly once. If ios/ was generated or edited earlier, run "pnpm prebuild --clean"; otherwise Expo's template is no longer the SDK 55 one`,
     );
   }
   return contents.replace(from, () => to);
