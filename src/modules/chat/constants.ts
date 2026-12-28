@@ -128,3 +128,5 @@ export const MESSAGE_SEARCH_LIMIT = 50;
 export const SEARCH_HIT_HIGHLIGHT_HOLD_MS = 1600;
 // Retries for a chat read that failed for a reason other than the row being gone (TanStack's own default).
 export const CHAT_LOAD_RETRY_COUNT = 3;
+// Letting the thread go in a downward flick faster than this (pt per ms) puts the keyboard away; a slower drag only scrolls.
+export const KEYBOARD_FLICK_VELOCITY = 0.3;

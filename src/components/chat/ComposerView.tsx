@@ -3,6 +3,7 @@
 
 import React, { useCallback, useState } from "react";
 import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
+import { GestureDetector } from "react-native-gesture-handler";
 import Animated from "react-native-reanimated";
 import { KeyboardAvoidingView, useKeyboardState } from "react-native-keyboard-controller";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
@@ -14,6 +15,7 @@ import Pencil from "lucide-react-native/icons/pencil";
 import Plus from "lucide-react-native/icons/plus";
 import X from "lucide-react-native/icons/x";
 import { ComposerFloatingStack } from "@/components/chat/ComposerFloatingStack";
+import { useComposerPullDown } from "@/components/chat/keyboardDismissal";
 import { useKeyboardOwner } from "@/components/chat/useKeyboardOwner";
 import { OrbButton } from "@/components/patterns/OrbButton";
 import { HStack } from "@/components/ui/HStack";
@@ -81,6 +83,7 @@ export function ComposerView({
   const isKeyboardVisible = useKeyboardState((s) => s.isVisible);
   // Lifts only for its own field: the drawer's search and its rename alert raise the keyboard over a page that stays put.
   const { isOwner: isOwningKeyboard, noteFocus } = useKeyboardOwner(isKeyboardVisible);
+  const pullDown = useComposerPullDown(isKeyboardVisible);
   const isSendArmed = isStopMode || isSendEnabled;
   // At accessibility sizes the field, its line and the round controls grow with the text, as the AX3 frame draws them.
   const { isLarge, fontScale } = useTextScale();
@@ -147,6 +150,7 @@ export function ComposerView({
         />
         {/* The strip and the card share the reading column (on iPhone the card reaches 12 from the edge). */}
         <ReadingColumn surface="composer">
+        <GestureDetector gesture={pullDown}>
         <View
           ref={cardRef}
           className="bg-card"
@@ -272,6 +276,7 @@ export function ComposerView({
             </Pressable>
           </HStack>
         </View>
+        </GestureDetector>
         </ReadingColumn>
         {shouldShowDisclaimer && !isKeyboardVisible ? (
           <Text

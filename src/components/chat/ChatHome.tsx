@@ -8,6 +8,7 @@ import { chatFailedState, chatUnavailableState } from "@/components/chat/chatSta
 import { Composer } from "@/components/chat/Composer";
 import { EmptyState } from "@/components/chat/EmptyState";
 import { ExcerptMenu } from "@/components/chat/ExcerptMenu";
+import { dismissKeyboardOnFlick } from "@/components/chat/keyboardDismissal";
 import { LaterTurnsSheet } from "@/components/chat/LaterTurnsSheet";
 import { MessageList, type MessageListHandle } from "@/components/chat/MessageList";
 import { SelectionActionsProvider, type SelectionActions } from "@/components/chat/SelectionActionsContext";
@@ -136,6 +137,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
           className="flex-1"
           contentContainerClassName="flex-grow"
           keyboardDismissMode="interactive"
+          onScrollEndDrag={dismissKeyboardOnFlick}
           contentInsetAdjustmentBehavior="never"
           alwaysBounceVertical
           showsVerticalScrollIndicator={false}

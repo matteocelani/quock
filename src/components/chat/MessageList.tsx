@@ -16,6 +16,7 @@ import { componentLayout } from "@/lib/design/tokens";
 import { previewFlag } from "@/lib/dev/previewFlags";
 import type { MessageId } from "@/lib/types/ids";
 import { AssistantMessage } from "@/components/chat/AssistantMessage";
+import { dismissKeyboardOnFlick } from "@/components/chat/keyboardDismissal";
 import { ReadingColumn } from "@/components/layout/ReadingColumn";
 import {
   AT_BOTTOM_CLAMP_PX,
@@ -155,10 +156,7 @@ function MessageListInner(
     },
     [isStreaming, onRegenerate, onRetry, onFork, onContinue, onEdit, onNewChat, extrasByMessage, onSelectVersion, attachmentsByMessage, anchorSpace, messages, marked, markHit],
   );
-  const keyExtractor = useCallback(
-    (item: DbMessage): string => String(item.id),
-    [],
-  );
+  const keyExtractor = useCallback((item: DbMessage): string => String(item.id), []);
   const getItemType = useCallback((item: DbMessage): string => item.role, []);
   // Follow gating runs on the drag lifecycle only: a real finger drag releases follow instantly (programmatic scrolls never fire begin-drag, so no false positives), and re-engage is decided once per gesture at its end. A streaming reply is one giant growing row, so per-event offset deltas and mid-growth contentSize are both too unreliable to gate on.
   const isDraggingRef = useRef<boolean>(false);
@@ -198,6 +196,7 @@ function MessageListInner(
       isDraggingRef.current = false;
       isUserGestureRef.current = true;
       maybeReengage(e);
+      dismissKeyboardOnFlick(e);
     },
     [maybeReengage],
   );
