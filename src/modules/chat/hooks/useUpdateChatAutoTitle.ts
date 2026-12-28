@@ -16,7 +16,7 @@ import {
 } from "@/modules/chat/lib/chatTitle";
 
 const FIRST_TURN_ROWS = 2;
-// Chats whose title a reply stopped before it was written: the next reply to land there asks for it again.
+// Chats whose title a reply or leaving the app stopped before it was written: the next reply to land there asks for it again.
 const untitled = new Set<ChatId>();
 
 export interface AutoTitleChat {
