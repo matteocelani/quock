@@ -10,6 +10,7 @@ const mockScrollToEnd = jest.fn();
 const mockScrollToOffset = jest.fn();
 let mockListProps: FlashListProps<DbMessage>;
 
+jest.mock("react-native-keyboard-controller", () => jest.requireActual<object>("react-native-keyboard-controller/jest"));
 // The rows are not under test: the list only hands over its handlers and records the scrolls.
 jest.mock("@/components/chat/AssistantMessage", () => ({ AssistantMessage: () => null }));
 jest.mock("@/components/chat/UserMessage", () => ({ UserMessage: () => null }));
