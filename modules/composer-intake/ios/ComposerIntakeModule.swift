@@ -145,7 +145,7 @@ private func swizzleMethod(_ cls: AnyClass, _ original: Selector, _ replacement:
 }
 
 // The keyboard asks this with no sender each time it comes up. Any answer from the pasteboard waits for its server on the
-// main thread, seconds at worst (a shared Mac clipboard); a menu or a shortcut always names a sender and still gets one.
+// main thread, seconds at worst (a shared Mac clipboard). The edit menu names a sender and still gets a real one.
 private func isKeyboardPasteProbe(_ action: Selector, _ sender: Any?) -> Bool {
   action == #selector(UIResponderStandardEditActions.paste(_:)) && sender == nil
 }
