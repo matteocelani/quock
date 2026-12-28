@@ -1,9 +1,12 @@
 import { act, renderHook } from "@testing-library/react-native";
 import { AppState, type AppStateStatus } from "react-native";
-import { asMessageId } from "@/lib/types/ids";
+import { asChatId, asMessageId } from "@/lib/types/ids";
 import { useResumePausedReply } from "@/modules/chat/hooks/useResumePausedReply";
+import { usePausedReplyStore } from "@/modules/chat/stores/pausedReply.store";
 
 const original = AppState.currentState;
+const chat = asChatId("chat-1");
+const reply = { id: asMessageId(7), hasText: true };
 let change: (state: AppStateStatus) => void = () => undefined;
 
 function setState(state: AppStateStatus): void {
@@ -23,14 +26,12 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-const reply = { id: asMessageId(7), hasText: true };
-
 describe("useResumePausedReply", () => {
   it("goes on once, when the person is back", () => {
-    const resume = jest.fn(() => Promise.resolve());
-    const { result } = renderHook(() => useResumePausedReply(resume));
+    const resume = jest.fn();
+    renderHook(() => useResumePausedReply(chat, resume));
     AppState.currentState = "background";
-    act(() => result.current(reply));
+    act(() => usePausedReplyStore.getState().set(chat, reply));
     setState("inactive");
     expect(resume).not.toHaveBeenCalled();
     setState("active");
@@ -38,11 +39,14 @@ describe("useResumePausedReply", () => {
     expect(resume.mock.calls).toEqual([[reply]]);
   });
 
-  it("goes on at once when the pause is reported after the person is back", () => {
-    const resume = jest.fn(() => Promise.resolve());
-    const { result } = renderHook(() => useResumePausedReply(resume));
+  it("waits for its own chat to be on screen", () => {
     AppState.currentState = "active";
-    act(() => result.current(reply));
-    expect(resume).toHaveBeenCalledTimes(1);
+    const other = jest.fn();
+    renderHook(() => useResumePausedReply(asChatId("chat-2"), other));
+    act(() => usePausedReplyStore.getState().set(chat, reply));
+    expect(other).not.toHaveBeenCalled();
+    const own = jest.fn();
+    renderHook(() => useResumePausedReply(chat, own));
+    expect(own).toHaveBeenCalledTimes(1);
   });
 });

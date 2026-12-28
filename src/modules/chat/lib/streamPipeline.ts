@@ -21,7 +21,7 @@ import {
   sendChatMessage,
   type WireChatMessage,
 } from "@/modules/chat/api/chat";
-import { ReplyPausedError, sendOnDeviceChatMessage } from "@/modules/chat/api/onDeviceChat";
+import { ReplyPausedError, resumesFromLastWord, sendOnDeviceChatMessage } from "@/modules/chat/api/onDeviceChat";
 import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
 import { notifyAnswerReady } from "@/lib/notifications/answerNotification";
 import {
@@ -631,7 +631,8 @@ export async function runStream(
     setToolActivity(chatId, null);
     // A continuation that added nothing visible is still unfinished: "complete" would leave a cut answer with no way on.
     if (rewindEmptyContinuation()) {
-      await writeStatus("interrupted", null);
+      // A model that goes on from its own last word and adds none had already said everything.
+      await writeStatus(isOnDeviceModelName(modelName) && resumesFromLastWord(modelName) ? "complete" : "interrupted", null);
       releaseIfCurrent();
       return;
     }

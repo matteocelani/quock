@@ -64,9 +64,13 @@ interface EngineTurns {
 }
 
 // The MLX engine goes on from the last word of a half answer left as the last turn. The others need the ask in words,
-// and small models answer that by repeating their last sentence.
-function toEngineTurns(messages: readonly WireChatMessage[], canResume: boolean): EngineTurns {
-  const isResuming = canResume && messages.at(-1)?.content === CONTINUE_INSTRUCTION;
+// and small models answer that by repeating their last sentence. For on-device models only.
+export function resumesFromLastWord(model: string): boolean {
+  return isIOS() && !isAppleIntelligenceModel(model);
+}
+
+function toEngineTurns(messages: readonly WireChatMessage[], model: string): EngineTurns {
+  const isResuming = resumesFromLastWord(model) && messages.at(-1)?.content === CONTINUE_INSTRUCTION;
   return isResuming
     ? { turns: toOnDeviceTurns(messages.slice(0, -1)), kept: RESUMED_TURNS }
     : { turns: toOnDeviceTurns(messages), kept: keptTurns(messages) };
@@ -145,7 +149,7 @@ export async function* sendOnDeviceChatMessage(
   };
   opts.signal?.addEventListener("abort", onAbort);
 
-  const { turns, kept } = toEngineTurns(opts.messages, !isApple && isIOS());
+  const { turns, kept } = toEngineTurns(opts.messages, opts.model);
   const run = isApple
     ? generateAppleIntelligence(
         requestId,

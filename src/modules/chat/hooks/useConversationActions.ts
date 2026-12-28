@@ -23,6 +23,7 @@ import type { ChatId, MessageId } from "@/lib/types/ids";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
 import { useCreateFork } from "@/modules/chat/hooks/useCreateFork";
 import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
+import { useResumePausedReply } from "@/modules/chat/hooks/useResumePausedReply";
 import {
   useRewriteChoice,
   type UseRewriteChoiceResult,
@@ -176,6 +177,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
     },
     [beginRewrite, chatId, continueTurn, endRewrite, isBusy, toast],
   );
+  useResumePausedReply(chatId, ({ id, hasText }) => (hasText ? runContinue(id) : runRetry(id)));
   const runEdit = useCallback(
     (userMessageId: MessageId, newContent: string): void => {
       // A starting Continue is not abortable yet (no stream registered), and the edit would delete the row it resumes.

@@ -1,39 +1,24 @@
-// An on-device reply that ended only because the person left the app goes on by itself once they are back.
+// A paused on-device reply goes on by itself once the person is back in the app and its chat is on screen.
 
 import React from "react";
 import { AppState } from "react-native";
-import type { MessageId } from "@/lib/types/ids";
+import type { ChatId } from "@/lib/types/ids";
+import { usePausedReplyStore, type PausedReply } from "@/modules/chat/stores/pausedReply.store";
 
-export interface PausedReply {
-  id: MessageId;
-  // Cut while still thinking, it has nothing to go on from and starts over.
-  hasText: boolean;
-}
-
-export function useResumePausedReply(
-  resume: (reply: PausedReply) => Promise<void>,
-): (reply: PausedReply) => void {
-  const pausedRef = React.useRef<PausedReply | null>(null);
+export function useResumePausedReply(chatId: ChatId, resume: (reply: PausedReply) => void): void {
+  const paused = usePausedReplyStore((s) => s.byChat.get(chatId));
+  const take = usePausedReplyStore((s) => s.take);
   const resumeRef = React.useRef(resume);
   resumeRef.current = resume;
-  const resumeIfActive = React.useCallback((): void => {
-    const paused = pausedRef.current;
-    if (paused === null || AppState.currentState !== "active") return;
-    pausedRef.current = null;
-    resumeRef.current(paused).catch((err: unknown) => {
-      // Its Continue or Retry button is still there.
-      console.warn("useResumePausedReply: a paused reply could not go on", err);
-    });
-  }, []);
   React.useEffect(() => {
+    if (paused === undefined) return;
+    const resumeIfActive = (): void => {
+      if (AppState.currentState !== "active") return;
+      const reply = take(chatId);
+      if (reply !== null) resumeRef.current(reply);
+    };
+    resumeIfActive();
     const subscription = AppState.addEventListener("change", resumeIfActive);
     return (): void => subscription.remove();
-  }, [resumeIfActive]);
-  return React.useCallback(
-    (reply: PausedReply): void => {
-      pausedRef.current = reply;
-      resumeIfActive();
-    },
-    [resumeIfActive],
-  );
+  }, [chatId, paused, take]);
 }

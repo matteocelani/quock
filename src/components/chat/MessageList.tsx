@@ -155,10 +155,7 @@ function MessageListInner(
     },
     [isStreaming, onRegenerate, onRetry, onFork, onContinue, onEdit, onNewChat, extrasByMessage, onSelectVersion, attachmentsByMessage, anchorSpace, messages, marked, markHit],
   );
-  const keyExtractor = useCallback(
-    (item: DbMessage): string => String(item.id),
-    [],
-  );
+  const keyExtractor = useCallback((item: DbMessage): string => String(item.id), []);
   const getItemType = useCallback((item: DbMessage): string => item.role, []);
   // Follow gating runs on the drag lifecycle only: a real finger drag releases follow instantly (programmatic scrolls never fire begin-drag, so no false positives), and re-engage is decided once per gesture at its end. A streaming reply is one giant growing row, so per-event offset deltas and mid-growth contentSize are both too unreliable to gate on.
   const isDraggingRef = useRef<boolean>(false);
@@ -279,8 +276,11 @@ function MessageListInner(
     },
     [setFollow],
   );
+  const lastTextRef = useRef<string>("");
+  lastTextRef.current = messages.at(-1)?.content ?? "";
   useEffect(() => {
-    if (!isStreaming || isDraggingRef.current) return;
+    // A reply that goes on from its own text is not a new one: whoever scrolled up in it stays there.
+    if (!isStreaming || isDraggingRef.current || lastTextRef.current !== "") return;
     // A thread opened at its start that is already streaming stays put until the user moves.
     if (shouldOpenAtStartRef.current) {
       shouldOpenAtStartRef.current = false;
