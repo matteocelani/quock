@@ -94,6 +94,22 @@ enum SpikeSelfTest {
           format: "first message prepared=%@ prepare=%.3fs send-to-first-token=%.3fs", prepared ? "yes" : "no",
           prepareSeconds, firstToken.value))
       }
+
+      // The first message of that chat reopened, notes about the user before it: after prepare() alone, then after it
+      // has also read the chat.
+      let reopened = [LocalTurn(role: "system", content: "The user lives in Turin and works at night.")] + history
+      for isRead in [false, true] {
+        await LocalEngine.shared.unload()
+        try await LocalEngine.shared.prepare(ref)
+        if isRead { try await LocalEngine.shared.prepare(ref, reading: reopened, think: false) }
+        try await Task.sleep(nanoseconds: 10_000_000_000)
+        let stats = try await LocalEngine.shared.generate(
+          ref, turns: reopened + [LocalTurn(role: "user", content: "And who wrote it?")], think: false, maxTokens: 16
+        ) { _ in }
+        log(String(
+          format: "reopened chat read=%@ prompt=%d reused=%d ttft=%.3fs", isRead ? "yes" : "no", stats.promptTokens,
+          stats.reusedTokens, stats.firstTokenSeconds))
+      }
       log("DONE")
       if ProcessInfo.processInfo.arguments.contains("-QuockLLMCleanup") {
         await LocalEngine.shared.unload()

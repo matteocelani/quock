@@ -108,6 +108,38 @@ describe("MessageList landing", () => {
   });
 });
 
+describe("MessageList restart", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  const CASES: [string, DbMessage["status"], string, number][] = [
+    ["stays put when a paused reply without text starts over", "interrupted", "", 0],
+    ["stays put when a paused reply goes on from its text", "interrupted", "Half", 0],
+    ["jumps to a reply that is written afresh", "complete", "", 1],
+  ];
+  it.each(CASES)("%s", (_name, before, content, scrolls) => {
+    const anchorSpace = createRef<View>();
+    const list = (status: DbMessage["status"]): React.ReactElement => (
+      <MessageList messages={[{ ...MESSAGES[0], status, content }]} isStreaming={status === "streaming"} anchorSpace={anchorSpace} />
+    );
+    const { rerender } = render(list(before));
+    act(() => jest.runOnlyPendingTimers());
+    act(() => {
+      mockListProps.onScrollBeginDrag?.(scrollAt(END));
+      mockListProps.onScrollEndDrag?.(scrollAt(0));
+    });
+    mockScrollToEnd.mockClear();
+    rerender(list("pending"));
+    rerender(list("streaming"));
+    act(() => jest.runOnlyPendingTimers());
+    expect(mockScrollToEnd).toHaveBeenCalledTimes(scrolls);
+  });
+});
+
 describe("MessageList search hit", () => {
   beforeEach(() => {
     jest.useFakeTimers();

@@ -18,6 +18,7 @@ import type { MessageId } from "@/lib/types/ids";
 import { AssistantMessage } from "@/components/chat/AssistantMessage";
 import { dismissKeyboardOnFlick } from "@/components/chat/keyboardDismissal";
 import { ReadingColumn } from "@/components/layout/ReadingColumn";
+import { useIsFreshReply } from "@/components/chat/useIsFreshReply";
 import { useTailPin } from "@/components/chat/useTailPin";
 import {
   AT_BOTTOM_CLAMP_PX,
@@ -278,11 +279,9 @@ function MessageListInner(
     },
     [setFollow],
   );
-  const lastTextRef = useRef<string>("");
-  lastTextRef.current = messages.at(-1)?.content ?? "";
+  const isFreshReplyRef = useIsFreshReply(messages.at(-1));
   useEffect(() => {
-    // A reply that goes on from its own text is not a new one: whoever scrolled up in it stays there.
-    if (!isStreaming || isDraggingRef.current || lastTextRef.current !== "") return;
+    if (!isStreaming || isDraggingRef.current || !isFreshReplyRef.current) return;
     // A thread opened at its start that is already streaming stays put until the user moves.
     if (shouldOpenAtStartRef.current) {
       shouldOpenAtStartRef.current = false;
@@ -294,7 +293,7 @@ function MessageListInner(
         listRef.current?.scrollToEnd({ animated: false });
       }
     });
-  }, [isStreaming, setFollow]);
+  }, [isFreshReplyRef, isStreaming, setFollow]);
   const { followHeight, releaseLanding } = useTailPin({ listRef, isAtBottomRef, isDraggingRef, touchedAtRef, isStreaming, bottomInset });
   return (
     <View className="flex-1">

@@ -107,13 +107,55 @@ The reply cannot be resumed from the cache that generated it: Qwen's template re
 think block the generation prompt carried, so the next prompt diverges right after the assistant marker. Instead,
 once a reply completes, the engine renders the history with two different placeholder messages, keeps the tokens
 both share (everything up to where the next user message starts, whatever the template), and prefills them into a
-copy of the turn's cache while the reply is read. The next turn waits for it rather than racing it.
+copy of the turn's cache while the reply is read. The next message takes over what was read so far; only a chat title
+waits for all of it.
 
 6-turn chat on the Mac: prefill at turn 6 is 22 tokens instead of 124 (qwen3.5:0.8b) and 18 instead of 574 cold
 (gemma4:e2b). On the iPhone, qwen3.5:2b's second turn had spent 1.26 s re-reading 139 tokens before its first token.
 `bench reusecheck` now replays both resume points: mean KL vs cold 0.8b 1.67e-3 (control 1.69e-3), 2b 1.14e-3
 (1.24e-3), gemma4:e2b nvfp4 1.99e-3 (1.84e-3), gemma4:e2b 6-bit 1.24e-3 (2.70e-3): all within the noise of an
 ordinary chunked prefill.
+
+## Reading a chat before its first message (shipped)
+
+After a load there is no snapshot, so the first message of a new chat with saved notes, or of a reopened one, read its
+whole prompt cold. Once the field is focused, `prepare` now also reads the notes and the earlier turns, with the
+idle-time prefill above, and a message sent meanwhile takes over the chunks already read. From send to first token on
+the Mac, model already loaded, median of 5 (0.8b) and 7 (2b) runs (`bench readahead`):
+
+| First message | Tokens read at send | qwen3.5:0.8b | qwen3.5:2b |
+|---|---|---|---|
+| new chat with notes, as before | 177 | 0.054 s | 0.094 s |
+| new chat with notes, read ahead | 15 | 0.035 s | 0.040 s |
+| notes and 6 turns, as before | 1194 | 0.163 s | 0.393 s |
+| notes and 6 turns, read ahead | 15 | 0.043 s | 0.082 s |
+| the same, sent 0.1 s into the read | 682 / 810 | 0.167 s | 0.338 s |
+| another chat, as before | 1043 | 0.223 s | 0.320 s |
+| another chat, sent 0.1 s into the read | 1043 | 0.230 s | 0.381 s |
+
+A message that does not follow what is being read waits for the chunk in flight and nothing else, so idle chunks are
+128 tokens instead of 512: 48 ms each on 2b instead of 159 to 175, for 10 to 18% less prefill speed (`bench chunks`:
+2,653 tok/s against 2,934 to 3,211; 0.8b 5,782 against 6,540 to 7,064). 64 tokens are slower again (2,551 and 4,484).
+`bench reusecheck` with these chunks: 0.8b mean KL 1.31e-3 (control 1.51e-3), 2b 1.31e-3 (control 1.08e-3), both within
+its limit.
+
+On an iPhone 16 Pro Max with qwen3.5:2b (2026-12-28), one long chat reopened after the app was closed, read off the
+screen, from send to the first words, against the time from the field's focus to send:
+
+| Focus to send | First words after send |
+|---|---|
+| 4 s | 12.7 s, 9.7 s |
+| 10 s | 3.4 s |
+| 19 s | 3.1 s, 4.1 s |
+| 39 s | 2.7 s |
+
+A second message in a new chat takes 1.7 s the same way, screen reading included. The build before was not measured in
+this chat; the self-test logs the engine's own times as `reopened chat read=no|yes`.
+
+A chat whose last reply was cut is not read ahead. The read would take the half answer as a finished turn and replace
+the snapshot that ends where the reply began. Continue resumes the open turn from that snapshot, so it reads only the
+half answer. The cost: with no snapshot left (after a relaunch, an unload or a reply in another chat), the next
+message or Continue in such a chat still reads all of it at send.
 
 ## iPhone 16 Pro Max (A18 Pro, 8 GB), 2026-11-24
 
@@ -140,5 +182,8 @@ With the increased-memory-limit entitlement (iOS 27.2) the app may use 6.4 GB, a
   minutes. The phone was neither hot nor in the background; memory compression is the likely cause.
 - With the weights wired for the reply (`WiredMemoryTicket`) the speed came back within 3 s each time, then iOS killed
   Quock in front (`vm-pageshortage`: 6 GB wired, hundreds of other processes ended).
+
+Tried again on 2026-12-28 in 4 bits (nvfp4, 2.56 GB): it answers, but iOS purged memory 68 times in 40 s (2b: 6 in 25 s)
+and its own services restarted. On the Mac it gets 46 of 50 easy and 38 of 40 harder questions right, 2b 45 and 33.
 
 So an iPhone keeps offering what 35% of its RAM can hold.

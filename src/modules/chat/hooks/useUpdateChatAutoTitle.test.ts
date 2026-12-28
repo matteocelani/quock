@@ -6,7 +6,7 @@ import type {
   GenerateEvent,
   OnDeviceStats,
 } from "@/lib/onDevice/onDeviceLLM";
-import { sendOnDeviceChatMessage } from "@/modules/chat/api/onDeviceChat";
+import { ReplyPausedError, sendOnDeviceChatMessage } from "@/modules/chat/api/onDeviceChat";
 import {
   type AutoTitleChat,
   useUpdateChatAutoTitle,
@@ -128,7 +128,10 @@ async function startWritingTitle(
 ): Promise<{ title: Promise<void>; run: Run }> {
   const before = mockRuns.length;
   const title = renderAutoTitle().generate(CHAT, model);
-  while (mockRuns.length === before) await Promise.resolve();
+  // Bounded, so a title that is never asked for fails the test instead of hanging it.
+  for (let i = 0; i < 100 && mockRuns.length === before; i += 1) {
+    await Promise.resolve();
+  }
   const run = mockRuns[before];
   run.write("Friendly");
   return { title, run };
@@ -178,6 +181,22 @@ describe("a title written by a local model", () => {
     await stopped.title;
     mockRuns[1].end("complete");
     mockRows = [...FIRST_TURN, ...FIRST_TURN];
+    const { title, run } = await startWritingTitle("qwen3.5:0.8b-mlx");
+    run.end("complete");
+    await title;
+    expect(mockRename).toHaveBeenCalledWith(CHAT, "Friendly");
+  });
+
+  it("is still owed when the person left the app while it was asked for again", async () => {
+    const stopped = await startWritingTitle("qwen3.5:0.8b-mlx");
+    const reply = readReply("qwen3.5:0.8b-mlx");
+    await stopped.title;
+    mockRuns[1].end("inactive");
+    await expect(reply).rejects.toBeInstanceOf(ReplyPausedError);
+    mockRows = [...FIRST_TURN, ...FIRST_TURN];
+    const away = await startWritingTitle("qwen3.5:0.8b-mlx");
+    away.run.end("inactive");
+    await away.title;
     const { title, run } = await startWritingTitle("qwen3.5:0.8b-mlx");
     run.end("complete");
     await title;
