@@ -186,4 +186,5 @@ With the increased-memory-limit entitlement (iOS 27.2) the app may use 6.4 GB, a
 Tried again on 2026-12-28 in 4 bits (nvfp4, 2.56 GB): it answers, but iOS purged memory 68 times in 40 s (2b: 6 in 25 s)
 and its own services restarted. On the Mac it gets 46 of 50 easy and 38 of 40 harder questions right, 2b 45 and 33.
 
-So an iPhone keeps offering what 35% of its RAM can hold.
+So an 8 GB iPhone keeps offering what 35% of its RAM can hold. One that reports 10 GB or more offers what 40% can, not yet
+measured on such a phone.

@@ -19,11 +19,16 @@ enum OllamaCatalog {
   private static var memoryShare: Double {
     #if os(iOS)
       if ProcessInfo.processInfo.isiOSAppOnMac || UIDevice.current.userInterfaceIdiom == .pad { return 0.5 }
-      return 0.35
+      return phoneShare(physicalMemory: ProcessInfo.processInfo.physicalMemory)
     #else
       return 0.5
     #endif
   }
+  // A 12 GB iPhone reports 11.2 to 11.3: at 0.35, gemma4:e4b (4 GB) got in or not by a few MB. At 0.4 the phone still
+  // keeps more for itself than an 8 GB one does at 0.35, where the limit was measured. Not measured on a 12 GB phone.
+  static func phoneShare(physicalMemory: UInt64) -> Double { physicalMemory >= largePhoneBytes ? 0.4 : 0.35 }
+  private static let largePhoneBytes: UInt64 = 10 << 30
+
   private static let kvAllowanceBytes: Int64 = 256 << 20
   private static let concurrentRequests = 4
 

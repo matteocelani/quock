@@ -698,6 +698,23 @@ final class AppMemoryTests: XCTestCase {
     XCTAssertEqual(OllamaCatalog.memoryBudget(physicalMemory: gigabyte, share: 0.1, freeOnceUnloaded: 5), 0)
   }
 
+  // What the iPhones report, a little under the 8 and 12 GB they are sold with, against the curated builds and the smallest
+  // Qwen 9b, which is not one of them. Free memory is left out: it would cap the budget and hide a share set too high.
+  func testALargeIPhoneHoldsTheLargeBuildsAndAnEightGigabyteOneDoesNot() {
+    let gigabyte = Double(1 << 30)
+    func budget(_ gigabytes: Double) -> Int64 {
+      let memory = UInt64(gigabytes * gigabyte)
+      return OllamaCatalog.memoryBudget(
+        physicalMemory: memory, share: OllamaCatalog.phoneShare(physicalMemory: memory), freeOnceUnloaded: nil)
+    }
+    let (gemmaE2B, qwen4B, gemmaE4B, qwen9B): (Int64, Int64, Int64, Int64) =
+      (1_956_000_000, 3_557_000_000, 3_966_000_000, 5_713_000_000)
+    XCTAssertGreaterThan(budget(7.4), gemmaE2B)
+    XCTAssertLessThan(budget(7.5), qwen4B)
+    XCTAssertGreaterThan(budget(11.2), gemmaE4B)
+    XCTAssertLessThan(budget(11.3), qwen9B)
+  }
+
   func testOnlyWhatAnUnloadGivesBackCountsAsFree() {
     // A 6 GB iPhone: 2.0 GB free, a 1.0 GB model with 0.25 GB of cache, and 0.4 GB of React Native nobody frees.
     let gigabyte = 1 << 30
