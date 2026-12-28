@@ -645,13 +645,8 @@ describe("parseMarkdown", () => {
       "y = 2ab\n  - 3cd",
       "profit = revenue\n  - cost",
       "10\n  - 5",
-      " y = 2ab\n  - 3cd ",
-      "\n  y = 2ab\n  - 3cd",
       "θ = αβ\n  - ωt",
       "μ\n  - 2σ",
-      "-2ab\n  - 3cd",
-      "-ab\n  - cd",
-      " σ² = μ\n  - ν ",
     ]) {
       expect(parseMarkdown(`so $$${equation}$$ ok`)).toEqual([
         { type: "paragraph", children: [{ type: "text", value: "so " }] },

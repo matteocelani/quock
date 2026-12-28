@@ -1,12 +1,11 @@
 // Minimal dependency-free markdown parser for the chat surface. Handles headings (1-6), fenced code, bullet lists, GFM pipe tables, display math, paragraphs; inline code/bold/italic/links/math. Greedy left-to-right inline scan; code spans take priority over emphasis and links.
 import {
   DISPLAY_TOKENS,
+  isEquation,
   openAfterLine,
   openDisplayDelimiter,
-  opensNothing,
   readDisplayMath,
   splitDisplayMath,
-  startsEquation,
   textBetween,
   type DisplayDelimiter,
 } from "@/lib/markdown/displayMath";
@@ -82,10 +81,7 @@ function paragraphLineEnd(lines: string[], start: number): number {
   while (open !== null) {
     const closing = findClosingLine(lines, end, open);
     if (closing === -1) break;
-    const value = textBetween(lines, end - 1, closing, open);
-    if (opensNothing(value, open)) break;
-    const joined = value.replace(/\n/g, " ").trim();
-    if (!startsEquation(value, open) && !isInlineMath(joined, undefined)) break;
+    if (!isEquation(textBetween(lines, end - 1, closing, open), open)) break;
     open = openAfterLine(lines[closing], open);
     end = closing + 1;
   }
