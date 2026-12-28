@@ -134,6 +134,18 @@ actor LocalEngine {
   // Where each family's assistant turn starts: ChatML (Qwen) and Gemma 4.
   private static let assistantMarkers = ["<|im_start|>assistant", "<|turn>model"]
 
+  // The values each maker publishes; Qwen's, one set for each mode, serve Gemma too.
+  private static func setSampling(_ parameters: inout GenerateParameters, for model: any LanguageModel, isThinking: Bool) {
+    switch model {
+    case is LFM3Model:
+      (parameters.temperature, parameters.topK, parameters.repetitionPenalty) = (0.1, 50, 1.1)
+    case is NemotronHModel:
+      (parameters.temperature, parameters.topP) = (1, 0.95)
+    default:
+      (parameters.temperature, parameters.topP) = isThinking ? (0.6, 0.95) : (0.7, 0.8)
+    }
+  }
+
   // Only Qwen declares how its reasoning may be cut short, and the library refuses a limit without that: every other
   // family has its block closed and nothing added.
   static func thinkingLimit(_ reasoning: ReasoningConfig, tokenizer: any Tokenizer) throws -> ThinkingBudgetProcessor {
@@ -387,12 +399,8 @@ actor LocalEngine {
     let think = half == nil ? think : false
     // No preference leaves the model's own template default in charge, exactly as an omitted `think` does on the cloud.
     let templateContext: [String: any Sendable]? = think.map { ["enable_thinking": $0] }
-    // Qwen's published sampling defaults for each mode.
     let isThinking = think ?? true
-    let parameters = GenerateParameters(
-      maxTokens: maxTokens, maxKVSize: Self.maxKVTokens,
-      temperature: temperatureOverride ?? (isThinking ? 0.6 : 0.7),
-      topP: temperatureOverride == nil ? (isThinking ? 0.95 : 0.8) : 1.0)
+    let parameters = GenerateParameters(maxTokens: maxTokens, maxKVSize: Self.maxKVTokens)
 
     // QUOCK_LLM_NO_PREFIX_REUSE lets the benchmark measure the cold path against the reusing one.
     let previous = ProcessInfo.processInfo.environment["QUOCK_LLM_NO_PREFIX_REUSE"] == nil && !isAside ? snapshots : []
@@ -400,6 +408,11 @@ actor LocalEngine {
     let previousCut = isAside ? nil : historyCut
     let (outcome, cut): (TurnOutcome, HistoryCut?) = try await container.perform { [parameters] context in
       var parameters = parameters
+      if let temperatureOverride {
+        parameters.temperature = temperatureOverride
+      } else {
+        Self.setSampling(&parameters, for: context.model, isThinking: isThinking)
+      }
       let start = Date()
       let fit: ContextFit
       do {

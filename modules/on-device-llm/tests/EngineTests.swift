@@ -773,6 +773,19 @@ final class ModelFamilyTests: XCTestCase {
     "rope_parameters": ["full_attention": ["partial_rotary_factor": 0.25, "rope_type": "proportional"]],
   ]
 
+  // These two have no nested text model.
+  private let lfm3: [String: Any] = [
+    "model_type": "lfm3", "hidden_size": 2048, "num_hidden_layers": 3, "intermediate_size": 7680, "vocab_size": 128_000,
+    "num_attention_heads": 16, "num_key_value_heads": 4, "head_dim": 128, "conv_L_cache": 7, "sliding_window": 256,
+    "layer_types": ["conv", "full_attention", "sliding_attention"],
+  ]
+  private let nemotron: [String: Any] = [
+    "model_type": "nemotron_h", "hidden_size": 3136, "num_hidden_layers": 4, "intermediate_size": 12_544,
+    "vocab_size": 131_072, "num_attention_heads": 40, "num_key_value_heads": 8, "head_dim": 128, "mamba_num_heads": 96,
+    "mamba_head_dim": 80, "n_groups": 8, "ssm_state_size": 128, "conv_kernel": 4, "hybrid_override_pattern": "M-M*",
+    "sliding_window": NSNull(),
+  ]
+
   private func problem(_ type: String, _ text: [String: Any], _ change: [String: Any] = [:]) -> String? {
     ModelFamily.problem(in: ["model_type": type, "text_config": text.merging(change) { $1 }])
   }
@@ -782,6 +795,21 @@ final class ModelFamilyTests: XCTestCase {
     XCTAssertNil(problem("gemma4", gemma))
     XCTAssertNil(problem("gemma4_unified", gemma, ["num_kv_shared_layers": 0, "hidden_size_per_layer_input": 0]))
     XCTAssertNil(ModelFamily.problem(in: ["model_type": "gemma4"]), "the constructor's defaults are its own")
+  }
+
+  func testLFM3AndNemotronPassAndTheirTrapsAreNamed() {
+    XCTAssertNil(ModelFamily.problem(in: lfm3))
+    XCTAssertNil(ModelFamily.problem(in: nemotron))
+    let faults: [([String: Any], String, Any)] = [
+      (lfm3, "conv_L_cache", 1), (lfm3, "hidden_size", Int.max), (lfm3, "num_hidden_layers", NSNull()),
+      (nemotron, "hybrid_override_pattern", "M-MX"), (nemotron, "hybrid_override_pattern", "M-ME"),
+      (nemotron, "hybrid_override_pattern", "M-M"), (nemotron, "hybrid_override_pattern", ["M", "-", "M", "*"]),
+      (nemotron, "n_groups", 0), (nemotron, "n_groups", 7), (nemotron, "num_attention_heads", 0),
+      (nemotron, "time_step_limit_min", [Double]()), (nemotron, "block_configs", [[String: Any]]()),
+    ]
+    for (config, field, fault) in faults {
+      XCTAssertNotNil(ModelFamily.problem(in: config.merging([field: fault]) { $1 }), "\(field) \(fault)")
+    }
   }
 
   func testEachGemmaTrapIsNamed() {

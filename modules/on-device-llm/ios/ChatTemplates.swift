@@ -17,8 +17,24 @@ enum ChatTemplates {
     {% endif -%}
     """
 
+  // LFM3: ChatML. A past reply carries an empty reasoning block, as in the maker's own template, and the new turn opens
+  // the block, or closes it at once when reasoning is off.
+  static let lfm3 = """
+    {{ bos_token }}{%- for message in messages -%}
+    {%- if message['role'] != 'system' or message['content'] -%}
+    {{ '<|im_start|>' + message['role'] + '\\n' }}
+    {%- if message['role'] == 'assistant' -%}{{ '<think></think>' }}{%- endif -%}
+    {{ message['content'] + '<|im_end|>\\n' }}
+    {%- endif -%}{%- endfor -%}
+    {%- if add_generation_prompt -%}
+    {{ '<|im_start|>assistant\\n<think>' }}
+    {%- if enable_thinking is defined and not enable_thinking -%}{{ '</think>' }}{%- endif -%}
+    {%- endif -%}
+    """
+
   static func template(forModelType modelType: String?) -> String? {
     switch modelType {
+    case "lfm3": lfm3
     case "gemma4", "gemma4_text", "gemma4_unified": gemma4
     default: nil
     }
