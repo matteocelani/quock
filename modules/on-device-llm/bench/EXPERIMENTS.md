@@ -188,3 +188,27 @@ and its own services restarted. On the Mac it gets 46 of 50 easy and 38 of 40 ha
 
 So an 8 GB iPhone keeps offering what 35% of its RAM can hold. One that reports 10 GB or more offers what 40% can, not yet
 measured on such a phone.
+
+## LFM3 1.7b and Nemotron 3.5 Bolt e2b, 2026-12-28: offered
+
+Both from Ollama's bf16 builds, body in 6 bits and head in 8 at install, judged against the bf16 build. LFM3 over 16
+prompts of 96 tokens, Bolt over 12 of 64: fewer positions than the tables above.
+
+| Model | KL | Top-1 | tok/s | Peak MB | Checkable instructions followed |
+|---|---|---|---|---|---|
+| lfm3:1.7b | 0.019 | 96.4% | 234 | 1593 | 56 of 80 |
+| qwen3.5:2b, for comparison | 0.0088 | 96.6% | 221 | 1758 | 54 of 80 |
+| nemotron-3.5-bolt:e2b | 0.019 | 97.5% | 111 | 1953 | 77 of 80 |
+| gemma4:e2b, for comparison | 0.025 | 97.2% | 122 | 1953 | 76 of 80 |
+
+The last column is 20 prompts, half of them Italian, asked 4 times each and marked by a script ("answer with one word",
+"only a JSON with these keys"). Read by hand, LFM3's Italian is cleaner than Qwen 2b's, though it gets authors and rivers
+wrong; Bolt and Gemma write almost the same replies.
+
+On the iPhone 16 Pro Max, read off the screen: LFM3 writes about 24 words a second (qwen3.5:2b 19) and keeps 18 to 24
+after Control Center is opened during the reply; Bolt writes 12 to 19. Its first load took 13 s, the next one 2.4 s.
+
+- With reasoning off, LFM3 closed a block it had never opened in 2 replies of 20 and then answered again. Its `</think>`
+  is kept out of the choices: none in 16 repeats of the prompts that did it.
+- With the user's notes in the request, LFM3 named them in 11 plain answers of 40 (Qwen 2b in 4), so it gets none.
+- Prefix reuse, read-ahead, Continue and the 768-token thinking limit work with both.
