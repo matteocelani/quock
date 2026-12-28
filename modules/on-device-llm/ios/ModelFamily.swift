@@ -135,14 +135,15 @@ enum ModelFamily {
     let mambaHeads = try integer("mamba_num_heads", in: config, or: 0, heads)
     guard mambaHeads % (try integer("n_groups", in: config, or: 0, heads)) == 0 else { throw Problem(field: "n_groups") }
     _ = try integer("mamba_head_dim", in: config, or: 0, width)
-    _ = try integer("ssm_state_size", in: config, or: 0, width)
+    // The library's Metal kernel works on 32 states at a time and leaves the rest of an odd size unwritten.
+    guard (try integer("ssm_state_size", in: config, or: 0, width)) % 32 == 0 else { throw Problem(field: "ssm_state_size") }
     _ = try integer("conv_kernel", in: config, or: 0, 2 ... 64)
     // One letter a layer: Mamba, dense and attention. Any other ends the process, and "E" is a mixture of experts.
     let count = try integer("num_hidden_layers", in: config, or: 0, layers)
     guard let pattern = config["hybrid_override_pattern"] as? String, pattern.count == count,
       Set(pattern).isSubset(of: ["M", "-", "*"])
     else { throw Problem(field: "hybrid_override_pattern") }
-    // Read as a list of two, without looking at how many it holds.
+    // Layer lists of another shape, and limits the library reads without looking at how many there are.
     for key in ["block_configs", "time_step_limit_min", "time_step_limit_max"] where value(key, in: config) != nil {
       throw Problem(field: key)
     }

@@ -804,7 +804,7 @@ final class ModelFamilyTests: XCTestCase {
       (lfm3, "conv_L_cache", 1), (lfm3, "hidden_size", Int.max), (lfm3, "num_hidden_layers", NSNull()),
       (nemotron, "hybrid_override_pattern", "M-MX"), (nemotron, "hybrid_override_pattern", "M-ME"),
       (nemotron, "hybrid_override_pattern", "M-M"), (nemotron, "hybrid_override_pattern", ["M", "-", "M", "*"]),
-      (nemotron, "n_groups", 0), (nemotron, "n_groups", 7), (nemotron, "num_attention_heads", 0),
+      (nemotron, "ssm_state_size", 100), (nemotron, "n_groups", 0), (nemotron, "n_groups", 7), (nemotron, "num_attention_heads", 0),
       (nemotron, "time_step_limit_min", [Double]()), (nemotron, "block_configs", [[String: Any]]()),
     ]
     for (config, field, fault) in faults {

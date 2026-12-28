@@ -93,6 +93,17 @@ private struct TurnOutcome: @unchecked Sendable {
   var reply = ""
 }
 
+private struct BannedToken: LogitProcessor {
+  let id: Int
+
+  mutating func prompt(_ prompt: MLXArray) {}
+  func process(logits: MLXArray) -> MLXArray {
+    logits[.ellipsis, id] = MLXArray(-Float.infinity).asType(logits.dtype)
+    return logits
+  }
+  mutating func didSample(token: MLXArray) {}
+}
+
 // One model resident at a time: an iPhone cannot hold two, and reloading costs seconds, so the last one stays warm.
 actor LocalEngine {
   static let shared = LocalEngine()
@@ -473,6 +484,12 @@ actor LocalEngine {
         let processor = try? Self.thinkingLimit(reasoning, tokenizer: context.tokenizer)
       {
         components = components.appendingLogitProcessor { processor }
+      }
+      // With reasoning off LFM3 now and then writes "</think>" in the answer, and then the whole answer again.
+      if think == false, context.model is LFM3Model, let reasoning = context.configuration.reasoningConfig,
+        let end = context.tokenizer.convertTokenToId(reasoning.endDelimiter)
+      {
+        components = components.appendingLogitProcessor { BannedToken(id: end) }
       }
       let iterator = GatedTokenIterator(
         try TokenIterator(
