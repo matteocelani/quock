@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
 import { ChatHistoryView } from "@/components/chat/ChatHistoryView";
 import type { ChatSummary } from "@/lib/db/types";
@@ -21,8 +21,19 @@ jest.mock("@/components/chat/ChatRowRails", () => ({
   DeleteRail: (): null => null,
   PinRail: (): null => null,
 }));
-jest.mock("@/components/chat/ChatSearchRow", () => ({
-  ChatSearchRow: (): null => null,
+let mockSetShown: (isShown: boolean) => void = () => undefined;
+jest.mock("@/lib/stores/shell.store", () => ({
+  useIsSidebarShown: (): boolean => {
+    const [isShown, setIsShown] = jest
+      .requireActual<typeof React>("react")
+      .useState<boolean>(false);
+    mockSetShown = setIsShown;
+    return isShown;
+  },
+}));
+jest.mock("@/components/patterns/Row", () => ({
+  Row: ({ children }: { children: React.ReactNode }): React.ReactNode =>
+    children,
 }));
 jest.mock("@/components/patterns/StateView", () => ({
   StateView: (): null => null,
@@ -42,8 +53,16 @@ jest.mock("react-native-gesture-handler/ReanimatedSwipeable", () => ({
 jest.mock("react-native-keyboard-controller", () => ({
   useReanimatedKeyboardAnimation: (): object => ({ height: { value: 0 } }),
 }));
+let mockSearch: (query: string) => void = () => undefined;
 jest.mock("@/components/chat/ChatDrawerHeader", () => ({
-  ChatDrawerHeader: (): null => null,
+  ChatDrawerHeader: ({
+    onQueryChange,
+  }: {
+    onQueryChange: (query: string) => void;
+  }): null => {
+    mockSearch = onQueryChange;
+    return null;
+  },
 }));
 jest.mock("@/components/chat/ChatDrawerProfile", () => ({
   ChatDrawerProfile: (): null => null,
@@ -134,5 +153,25 @@ describe("ChatHistoryView", () => {
   it("still opens the chat that was tapped", () => {
     fireEvent.press(screen.getByTestId("chat-row-chat-4"));
     expect(onSelectChat).toHaveBeenCalledWith(asChatId("chat-4"));
+  });
+
+  it("draws no chat again when the drawer opens", () => {
+    act(() => mockSetShown(true));
+    expect(drawnRows()).toEqual([]);
+  });
+
+  it("dates the results of a kept search afresh when the drawer opens on a later day", () => {
+    const written = new Date(2026, 0, 14, 9);
+    jest.useFakeTimers({ now: written });
+    try {
+      screen.rerender(view([{ ...CHATS[0], updatedAt: written.getTime() }]));
+      act(() => mockSearch("Chat"));
+      expect(screen.getByText("Today")).toBeTruthy();
+      jest.setSystemTime(new Date(2026, 0, 15, 9));
+      act(() => mockSetShown(true));
+      expect(screen.getByText("Yesterday")).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
