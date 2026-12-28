@@ -5,6 +5,7 @@ import { asChatId } from "@/lib/types/ids";
 import { useReadChatAhead } from "@/modules/chat/hooks/useReadChatAhead";
 
 const mockPrepare = jest.fn<Promise<boolean>, [string, OnDeviceOpening?]>();
+const mockReadOpening = jest.fn();
 const mockIdle = new Set<() => void>();
 const mockDb = { messages: {}, attachments: {}, memory: {} };
 let mockModel = "qwen3.5:2b-mlx-bf16";
@@ -28,8 +29,10 @@ jest.mock("@/modules/chat/hooks/useIsStreaming", () => ({
   useIsStreaming: (): boolean => mockIsStreaming,
 }));
 jest.mock("@/modules/chat/lib/chatOpening", () => ({
-  readOnDeviceOpening: (): Promise<OnDeviceTurn[]> =>
-    Promise.resolve(mockTurns),
+  readOnDeviceOpening: (...args: unknown[]): Promise<OnDeviceTurn[]> => {
+    mockReadOpening(...args);
+    return Promise.resolve(mockTurns);
+  },
 }));
 jest.mock("@/modules/models/hooks/useChatModel", () => ({
   useChatModel: (): object => ({ sendModel: { name: mockModel } }),
@@ -55,6 +58,7 @@ const settle = (): Promise<void> => act(async () => undefined);
 describe("useReadChatAhead", () => {
   beforeEach(() => {
     mockPrepare.mockReset();
+    mockReadOpening.mockReset();
     mockPrepare.mockResolvedValue(true);
     mockModel = "qwen3.5:2b-mlx-bf16";
     mockIsStreaming = false;
@@ -101,6 +105,20 @@ describe("useReadChatAhead", () => {
     rerender({ isWriting: false });
     expect(mockIdle.size).toBe(0);
     expect(appStateListeners.size).toBe(0);
+  });
+
+  it.each([
+    ["qwen3.5:2b-mlx-bf16", true],
+    ["qwen3.5:0.8b-mlx-bf16", false],
+  ])("gives %s the facts only if the send does (%s)", async (model, isMemoryEnabled) => {
+    mockModel = model;
+    render(true);
+    await settle();
+    expect(mockReadOpening).toHaveBeenCalledWith(
+      mockDb,
+      CHAT,
+      expect.objectContaining({ isMemoryEnabled }),
+    );
   });
 
   it("has nothing to do for a cloud model", async () => {

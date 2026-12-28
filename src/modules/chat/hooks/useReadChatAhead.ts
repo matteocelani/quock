@@ -9,9 +9,9 @@ import {
   prepareOnDeviceModel,
   subscribeOnDeviceIdle,
 } from "@/lib/onDevice/onDeviceEngine";
-import { useSettingsStore } from "@/lib/stores/settings.store";
 import type { ChatId } from "@/lib/types/ids";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
+import { useIsMemoryOn } from "@/modules/chat/hooks/useIsMemoryOn";
 import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
 import { readOnDeviceOpening } from "@/modules/chat/lib/chatOpening";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
@@ -28,7 +28,8 @@ export function useReadChatAhead(chatId: ChatId, isWriting: boolean): void {
   const hasVision = useHasVisionCapability(modelName);
   const hasConfirmedTools = useHasConfirmedToolsCapability(modelName);
   const hasThinking = useHasThinkingCapability(modelName);
-  const isMemoryEnabled = useSettingsStore((s) => s.isMemoryEnabled);
+  // The send's own rule: with other notes than the send's, nothing read here would be reused.
+  const isMemoryEnabled = useIsMemoryOn(modelName);
   const { thinkEnabled } = useChatComposerModes(chatId);
   const think = thinkEnabled && hasThinking;
   // A reply being written is not in the database whole yet; once it is, this reads again.
