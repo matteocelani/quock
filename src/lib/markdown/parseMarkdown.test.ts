@@ -279,6 +279,31 @@ describe("parseMarkdown", () => {
     ]);
   });
 
+  it("makes items of indented bullets, which models write under a list", () => {
+    const under = parseMarkdown("*   Salt\n*   Extras:\n    *   *Sweet:* honey\n    *   Oil");
+    expect(under).toHaveLength(1);
+    expect(under[0]).toMatchObject({
+      type: "list",
+      items: [
+        [{ value: "Salt" }],
+        [{ value: "Extras:" }],
+        [{ type: "italic", value: "Sweet:" }, { value: " honey" }],
+        [{ value: "Oil" }],
+      ],
+    });
+    expect(parseMarkdown("Extras:\n  - honey").map((b) => b.type)).toEqual([
+      "paragraph",
+      "list",
+    ]);
+  });
+
+  it("goes on counting an ordered list after what is indented under an item", () => {
+    const blocks = parseMarkdown("1. Jib\n   1. small\n   2. light\n2. Mainsail\n   - big\n3. Keel");
+    expect(
+      blocks.map((b) => (b.type === "orderedList" ? [b.start, b.items.length] : b.type)),
+    ).toEqual([[1, 1], [1, 2], [2, 1], "list", [3, 1]]);
+  });
+
   it("preserves the starting number of an ordered list", () => {
     const blocks = parseMarkdown("3. three\n4. four");
     expect(blocks[0]).toMatchObject({ type: "orderedList", start: 3 });

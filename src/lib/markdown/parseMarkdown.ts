@@ -118,8 +118,8 @@ function isBlockStart(line: string, next: string | undefined): boolean {
     line.startsWith("```") ||
     openDisplayDelimiter(line) !== null ||
     /^(#{1,6})\s+/.test(line) ||
-    /^[-*] +/.test(line) ||
-    /^\d+\.\s+/.test(line) ||
+    /^\s*[-*] +/.test(line) ||
+    /^\s*\d+\.\s+/.test(line) ||
     /^>\s?/.test(line) ||
     isThematicBreak(line) ||
     (line.includes("|") &&
@@ -200,23 +200,23 @@ export function parseMarkdown(source: string): BlockNode[] {
       blocks.push({ type: "table", headers, rows });
       continue;
     }
-    // Ordered list (1. 2. ...). The first item's number becomes `start` so rendering matches a list that doesn't begin at 1.
-    const orderedMatch = /^(\d+)\.\s+/.exec(line);
+    // Ordered list (1. 2. ...). `start` keeps the first number, so a list that goes on after an indented one counts right.
+    const orderedMatch = /^(\s*)(\d+)\.\s+/.exec(line);
     if (orderedMatch !== null) {
-      const start = parseInt(orderedMatch[1], 10);
+      const [, indent, start] = orderedMatch;
       const items: InlineNode[][] = [];
-      while (i < lines.length && /^\d+\.\s+/.test(lines[i])) {
-        items.push(parseInline(lines[i].replace(/^\d+\.\s+/, "")));
+      while (i < lines.length && /^(\s*)\d+\.\s+/.exec(lines[i])?.[1] === indent) {
+        items.push(parseInline(lines[i].replace(/^\s*\d+\.\s+/, "")));
         i += 1;
       }
-      blocks.push({ type: "orderedList", start, items });
+      blocks.push({ type: "orderedList", start: parseInt(start, 10), items });
       continue;
     }
-    // Bullet list — `- ` and `* ` both supported. Trailing space prevents line-start `*bold*` from looking like a bullet.
-    if (/^[-*] +/.test(line)) {
+    // Bullet list: `- ` or `* `, the space keeps `*bold*` out. An indented item joins the list: levels are not drawn.
+    if (/^\s*[-*] +/.test(line)) {
       const items: InlineNode[][] = [];
-      while (i < lines.length && /^[-*] +/.test(lines[i])) {
-        items.push(parseInline(lines[i].replace(/^[-*] +/, "")));
+      while (i < lines.length && /^\s*[-*] +/.test(lines[i])) {
+        items.push(parseInline(lines[i].replace(/^\s*[-*] +/, "")));
         i += 1;
       }
       blocks.push({ type: "list", items });
