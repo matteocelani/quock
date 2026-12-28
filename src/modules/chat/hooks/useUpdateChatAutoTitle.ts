@@ -16,11 +16,14 @@ import {
 } from "@/modules/chat/lib/chatTitle";
 
 const FIRST_TURN_ROWS = 2;
+// Chats whose title a reply stopped before it was written: the next reply to land there asks for it again.
+const untitled = new Set<ChatId>();
 
 export interface AutoTitleChat {
   // Titles an untitled chat with its first line at send time, so the drawer never shows a blank row.
   writePlaceholder: (chatId: ChatId, firstMessage: string) => Promise<void>;
-  // Swaps that placeholder for a generated title after the first reply; a chat the user renamed is left alone.
+  // Swaps that placeholder for a generated title after the first reply, or after a later one when a reply stopped the
+  // title before it was written; a chat the user renamed is left alone.
   generate: (chatId: ChatId, model: string) => Promise<void>;
 }
 
@@ -51,7 +54,8 @@ export function useUpdateChatAutoTitle(): AutoTitleChat {
     async (chatId: ChatId, model: string): Promise<void> => {
       try {
         const rows = await messages.listByChat(chatId);
-        if (rows.length !== FIRST_TURN_ROWS) return;
+        const isAskedAgain = untitled.delete(chatId);
+        if (rows.length !== FIRST_TURN_ROWS && !isAskedAgain) return;
         const [user, reply] = rows;
         if (user.role !== "user" || reply.role !== "assistant") return;
         if (reply.status !== "complete" || reply.content.trim().length === 0)
@@ -64,6 +68,10 @@ export function useUpdateChatAutoTitle(): AutoTitleChat {
           model,
           buildTitleRequest(user.content, reply.content),
         );
+        if (raw === null) {
+          untitled.add(chatId);
+          return;
+        }
         const title = sanitizeChatTitle(raw);
         if (title === null) return;
         // Read again at write time: a rename made while the title was being generated wins.

@@ -175,7 +175,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         canEditMemory ? { store: memory, hasUntrustedContext } : undefined,
         seed,
       );
-      // Not awaited, and after every run so a first reply that landed on Retry or Continue gets titled too; the hook checks it was the first turn.
+      // Not awaited, and after every run so a first reply that landed on Retry or Continue gets titled too; the hook checks that a title is due.
       void autoTitle.generate(chatId, modelName);
     },
     [
