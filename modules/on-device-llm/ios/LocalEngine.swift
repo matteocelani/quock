@@ -134,6 +134,15 @@ actor LocalEngine {
   // Where each family's assistant turn starts: ChatML (Qwen) and Gemma 4.
   private static let assistantMarkers = ["<|im_start|>assistant", "<|turn>model"]
 
+  // Only Qwen declares how its reasoning may be cut short, and the library refuses a limit without that: every other
+  // family has its block closed and nothing added.
+  static func thinkingLimit(_ reasoning: ReasoningConfig, tokenizer: any Tokenizer) throws -> ThinkingBudgetProcessor {
+    try ThinkingBudgetProcessor(
+      configuration: ThinkingBudgetConfiguration(
+        maximumTokenCount: thinkingBudgetTokens, transitionOverride: reasoning.budgetTransition ?? .immediate),
+      reasoning: reasoning, tokenizer: tokenizer)
+  }
+
   // False when the caller was cancelled while it waited: it then has no turn to give back.
   private func takeTurn(first: Bool = false) async -> Bool {
     guard isBusy else {
@@ -447,11 +456,9 @@ actor LocalEngine {
             promptTokens: promptTokens, config: $0, tokenizer: context.tokenizer)
         } ?? false
       var components = GenerationComponents()
-      if think == true, let reasoning = context.configuration.reasoningConfig,
-        let budget = try? ThinkingBudgetConfiguration(maximumTokenCount: Self.thinkingBudgetTokens),
-        let processor = try? ThinkingBudgetProcessor(
-          configuration: budget, reasoning: reasoning, tokenizer: context.tokenizer)
-      {
+      if think == true, let reasoning = context.configuration.reasoningConfig {
+        // A limit the library refuses fails the reply: dropped in silence, it left Gemma reasoning without an end.
+        let processor = try Self.thinkingLimit(reasoning, tokenizer: context.tokenizer)
         components = components.appendingLogitProcessor { processor }
       }
       let iterator = GatedTokenIterator(
