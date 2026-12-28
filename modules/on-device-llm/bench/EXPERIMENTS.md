@@ -115,6 +115,29 @@ copy of the turn's cache while the reply is read. The next turn waits for it rat
 (1.24e-3), gemma4:e2b nvfp4 1.99e-3 (1.84e-3), gemma4:e2b 6-bit 1.24e-3 (2.70e-3): all within the noise of an
 ordinary chunked prefill.
 
+## Reading a chat before its first message (shipped)
+
+After a load there is no snapshot, so the first message of a new chat with saved notes, or of a reopened one, read its
+whole prompt cold. Once the field is focused, `prepare` now also reads the notes and the earlier turns, with the
+idle-time prefill above, and a message sent meanwhile takes over the chunks already read. From send to first token on
+the Mac, model already loaded, median of 5 (0.8b) and 7 (2b) runs (`bench readahead`):
+
+| First message | Tokens read at send | qwen3.5:0.8b | qwen3.5:2b |
+|---|---|---|---|
+| new chat with notes, as before | 177 | 0.054 s | 0.094 s |
+| new chat with notes, read ahead | 15 | 0.035 s | 0.040 s |
+| notes and 6 turns, as before | 1194 | 0.163 s | 0.393 s |
+| notes and 6 turns, read ahead | 15 | 0.043 s | 0.082 s |
+| the same, sent 0.1 s into the read | 682 / 810 | 0.167 s | 0.338 s |
+| another chat, as before | 1043 | 0.223 s | 0.320 s |
+| another chat, sent 0.1 s into the read | 1043 | 0.230 s | 0.381 s |
+
+A message that does not follow what is being read waits for the chunk in flight and nothing else, so idle chunks are
+128 tokens instead of 512: 48 ms each on 2b instead of 159 to 175, for 10 to 18% less prefill speed (`bench chunks`:
+2,653 tok/s against 2,934 to 3,211; 0.8b 5,782 against 6,540 to 7,064). 64 tokens are slower again (2,551 and 4,484).
+`bench reusecheck` with these chunks: 0.8b mean KL 1.31e-3 (control 1.51e-3), 2b 1.31e-3 (control 1.08e-3), both within
+its limit. Not measured on an iPhone yet: the self-test logs it as `reopened chat read=no|yes`.
+
 ## iPhone 16 Pro Max (A18 Pro, 8 GB), 2026-11-24
 
 Release build, self-test (`-QuockLLMSelfTest`), models downloaded and optimized on the phone.
