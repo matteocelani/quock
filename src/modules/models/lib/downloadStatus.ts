@@ -57,7 +57,7 @@ export function downloadingLine(
   return parts.join(" · ");
 }
 
-// Beside another status line, a line has to say whose it is, unless its words already name the model.
+// Beside another status line, a line has to say whose it is, unless its words already name the model. It may then wrap.
 export function namedLine(label: string, line: string, isOnlyLine: boolean): string {
   return isOnlyLine || line.includes(label) ? line : `${label} · ${line}`;
 }
@@ -83,7 +83,7 @@ export function describeStoppedDownload(model: string, download: OnDeviceDownloa
   if (download.isPaused) {
     return {
       kind: "paused",
-      text: progress ? `Download paused at ${progress}.` : "Download paused.",
+      text: `${label === undefined ? "Download" : label} paused${progress ? ` at ${progress}` : ""}.`,
       actionLabel: "Resume",
     };
   }
@@ -106,7 +106,7 @@ export function describeStoppedDownload(model: string, download: OnDeviceDownloa
   };
 }
 
-// The note keeps to one line, so the native sentence is said in the design's words: iOS writes "This model needs 4.2 GB of
+// This note keeps to one line, so the native sentence is said in the design's words: iOS writes "This model needs 4.2 GB of
 // free storage and 1.1 GB is available.", Android "Not enough storage: 900 MB needed, 100 MB free.".
 const IOS_STORAGE = /needs (.+?) of free storage and (.+?) is available/i;
 const ANDROID_STORAGE = /not enough storage: (.+?) needed, (.+?) free/i;

@@ -30,7 +30,6 @@ jest.mock("@/components/models/FamilyCard", () => {
 jest.mock("@/lib/theme/ThemeContext", () => ({
   useThemeColors: (): Record<string, string> => new Proxy({}, { get: (): string => "#000000" }),
 }));
-jest.mock("@/lib/hooks/useToast", () => ({ useToast: (): (() => void) => jest.fn() }));
 
 const GB = 1_000_000_000;
 const SMALL = "qwen3.5:0.8b";
@@ -92,7 +91,7 @@ describe("LocalFamilyCard's status lines", () => {
 
   it("counts the line of a model being prepared", () => {
     show({ [SMALL]: download({ isPaused: true }) }, LARGE);
-    expect(lineOf(SMALL)).toMatch(/^0\.8b · Download paused at /);
+    expect(lineOf(SMALL)).toMatch(/^0\.8b paused at /);
     expect(screen.getByTestId("model-preparing").props.children).toBe("Preparing qwen3.5:4b for first use…");
   });
 });
