@@ -27,6 +27,7 @@ import {
 import { UserMessage } from "@/components/chat/UserMessage";
 import { SearchHitHighlight } from "@/components/chat/SearchHitHighlight";
 import { hasTurnReadWeb } from "@/modules/chat/lib/turnReadWeb";
+import { turnsBefore } from "@/modules/chat/lib/turnsBefore";
 import type { SearchHitTarget } from "@/modules/chat/types";
 
 // Lets the composer drive scroll-to-latest while OWNING the floating button itself — the button rides the composer's keyboard lift, so it lives there, not here.
@@ -118,7 +119,8 @@ function MessageListInner(
       index: number;
     }): React.ReactElement => {
       const isLast = index === messages.length - 1;
-      const isLastAssistantStreaming = isLast && item.role === "assistant" && isStreaming;
+      const isLastAssistantStreaming =
+        isLast && item.role === "assistant" && isStreaming;
       if (item.role === "user") {
         const rowAttachments = attachmentsByMessage?.get(item.id);
         const props: React.ComponentProps<typeof UserMessage> = { message: item, hasReadWeb: hasTurnReadWeb(messages, index) };
@@ -142,9 +144,7 @@ function MessageListInner(
       if (onNewChat !== undefined) aProps.onNewChat = onNewChat;
       if (item.status === "error") {
         // A failed turn offers the message it answered (to edit) and the reply before it (to branch from).
-        const before = messages.slice(0, index).reverse();
-        aProps.precedingUser = before.find((m) => m.role === "user") ?? null;
-        aProps.branchFromId = before.find((m) => m.role === "assistant" && m.status === "complete")?.id ?? null;
+        Object.assign(aProps, turnsBefore(messages, index));
       }
       if (isLast && onContinue !== undefined) aProps.onContinue = onContinue;
       // A reply washes only the paragraph that matched (inside the row), so the row itself is left bare.
