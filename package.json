@@ -40,7 +40,7 @@
     "clsx": "~2.1.1",
     "expo": "~55.0.24",
     "expo-application": "~55.0.15",
-    "expo-auth-session": "~55.0.16",
+    "expo-auth-session": "~58.0.21",
     "expo-blur": "~55.0.14",
     "expo-build-properties": "~55.0.18",
     "expo-clipboard": "~55.0.13",
