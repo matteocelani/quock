@@ -110,7 +110,7 @@ export function AuthProvider({
   const signOut = React.useCallback(async (): Promise<void> => {
     signOutsRef.current += 1;
     client.setSignedOut(true);
-    // Before the network: an app closed while it waits must not open as this account again.
+    // Before the network: an app closed while it waits must not open as this account on the stored record alone.
     writeKnownAccount(null);
     try {
       await apiSignOut(client);
@@ -130,7 +130,6 @@ export function AuthProvider({
   }, [client, queryClient, resetKeypairCache, setUser]);
   // Local-only sign-out for the 401 bridge: the server already rejected the device key, so no revoke call.
   const clearLocalAuth = React.useCallback((): void => {
-    signOutsRef.current += 1;
     client.setSignedOut(true);
     setUser(null);
     setStatus("unauthenticated");
@@ -139,8 +138,10 @@ export function AuthProvider({
   // Bridge ApiClient's 401 callback into local sign-out plus a user-facing toast.
   React.useEffect(() => {
     const handler = (_signinUrl?: string): void => {
+      // A sign-out drops the record first, so an answer it overtook is not an expired session.
+      const isExpired = readKnownAccount() !== null;
       clearLocalAuth();
-      showToast(sessionExpiredToast());
+      if (isExpired) showToast(sessionExpiredToast());
     };
     return setOnAuthExpired(handler);
   }, [setOnAuthExpired, clearLocalAuth, showToast]);

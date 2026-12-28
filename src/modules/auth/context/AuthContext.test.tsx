@@ -163,6 +163,28 @@ describe("AuthProvider and the cloud client", () => {
     }
   });
 
+  it("keeps a sign-in whose check overlaps an older refusal", async () => {
+    meStatus = 401;
+    const auth = launch();
+    await waitFor(() => expect(auth.current.status).toBe("unauthenticated"));
+    meStatus = 200;
+    const answer = globalThis.fetch;
+    globalThis.fetch = (async (url: string): Promise<Response> => {
+      act(() => mockOnAuthExpired?.());
+      return answer(url);
+    }) as unknown as typeof fetch;
+    await act(async () => void (await auth.current.refresh()));
+    expect(auth.current.status).toBe("authenticated");
+  });
+
+  it("says a session expired only when an account was signed in", async () => {
+    const auth = await signedIn();
+    mockToast.mockClear();
+    await act(() => auth.current.signOut());
+    act(() => mockOnAuthExpired?.());
+    expect(mockToast).not.toHaveBeenCalled();
+  });
+
   it("writes only what the app shows of an account", () => {
     writeKnownAccount(new User({ id: "u1", name: "Ada", bio: "private", lastname: "L" }));
     expect(readKnownAccount()).toEqual(new User({ id: "u1", name: "Ada" }));
