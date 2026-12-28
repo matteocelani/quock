@@ -118,8 +118,7 @@ function MessageListInner(
       index: number;
     }): React.ReactElement => {
       const isLast = index === messages.length - 1;
-      const isLastAssistantStreaming =
-        isLast && item.role === "assistant" && isStreaming;
+      const isLastAssistantStreaming = isLast && item.role === "assistant" && isStreaming;
       if (item.role === "user") {
         const rowAttachments = attachmentsByMessage?.get(item.id);
         const props: React.ComponentProps<typeof UserMessage> = { message: item, hasReadWeb: hasTurnReadWeb(messages, index) };
@@ -145,9 +144,7 @@ function MessageListInner(
         // A failed turn offers the message it answered (to edit) and the reply before it (to branch from).
         const before = messages.slice(0, index).reverse();
         aProps.precedingUser = before.find((m) => m.role === "user") ?? null;
-        aProps.branchFromId =
-          before.find((m) => m.role === "assistant" && m.status === "complete")
-            ?.id ?? null;
+        aProps.branchFromId = before.find((m) => m.role === "assistant" && m.status === "complete")?.id ?? null;
       }
       if (isLast && onContinue !== undefined) aProps.onContinue = onContinue;
       // A reply washes only the paragraph that matched (inside the row), so the row itself is left bare.
@@ -155,7 +152,10 @@ function MessageListInner(
     },
     [isStreaming, onRegenerate, onRetry, onFork, onContinue, onEdit, onNewChat, extrasByMessage, onSelectVersion, attachmentsByMessage, anchorSpace, messages, marked, markHit],
   );
-  const keyExtractor = useCallback((item: DbMessage): string => String(item.id), []);
+  const keyExtractor = useCallback(
+    (item: DbMessage): string => String(item.id),
+    [],
+  );
   const getItemType = useCallback((item: DbMessage): string => item.role, []);
   // Follow gating runs on the drag lifecycle only: a real finger drag releases follow instantly (programmatic scrolls never fire begin-drag, so no false positives), and re-engage is decided once per gesture at its end. A streaming reply is one giant growing row, so per-event offset deltas and mid-growth contentSize are both too unreliable to gate on.
   const isDraggingRef = useRef<boolean>(false);
