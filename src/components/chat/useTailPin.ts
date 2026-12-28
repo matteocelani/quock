@@ -16,7 +16,7 @@ export interface TailPinOptions {
 export interface TailPin {
   // The thread's height changed: a streaming reply took a new line, or one that just landed is redrawn or gets its sources.
   followHeight: () => void;
-  // The reader touched the thread: what grows from here on is their doing.
+  // The reader touched the thread: what grows right after is their doing.
   releaseLanding: () => void;
 }
 
@@ -31,6 +31,7 @@ export function useTailPin({ listRef, isAtBottomRef, isDraggingRef, isStreaming,
     });
   }, [bottomInset, isAtBottomRef, isDraggingRef, listRef]);
   const landedAtRef = useRef<number | null>(null);
+  const touchedAtRef = useRef<number>(0);
   const wasStreamingRef = useRef<boolean>(isStreaming);
   useEffect(() => {
     if (wasStreamingRef.current && !isStreaming) landedAtRef.current = Date.now();
@@ -42,10 +43,13 @@ export function useTailPin({ listRef, isAtBottomRef, isDraggingRef, isStreaming,
     const landedAt = landedAtRef.current;
     const isSettling = landedAt !== null && Date.now() - landedAt < LANDING_SETTLE_MS;
     if (!isStreaming && !isSettling) return;
+    // A tap that opens a block while the reply is silent grows the thread as well, and must not throw it to the end.
+    if (Date.now() - touchedAtRef.current < LANDING_SETTLE_MS) return;
     if (isAtBottomRef.current && !isDraggingRef.current) listRef.current?.scrollToEnd({ animated: false });
   }, [isAtBottomRef, isDraggingRef, isStreaming, listRef]);
   const releaseLanding = useCallback((): void => {
     landedAtRef.current = null;
+    touchedAtRef.current = Date.now();
   }, []);
   return { followHeight, releaseLanding };
 }

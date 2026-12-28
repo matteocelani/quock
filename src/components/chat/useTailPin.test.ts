@@ -45,6 +45,16 @@ describe("useTailPin", () => {
     expect(scrollToEnd).toHaveBeenCalledTimes(2);
   });
 
+  it("lets what a tap opens grow in place while a reply streams, then follows again", () => {
+    const { result, scrollToEnd, grow } = mount(true);
+    act(() => result.current.releaseLanding());
+    grow();
+    expect(scrollToEnd).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(LANDING_SETTLE_MS);
+    grow();
+    expect(scrollToEnd).toHaveBeenCalledTimes(1);
+  });
+
   it("follows the height for a moment after a reply lands, and no longer", () => {
     const { scrollToEnd, land, grow } = mount(true);
     land();

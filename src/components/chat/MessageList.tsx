@@ -318,7 +318,7 @@ function MessageListInner(
         }}
         onContentSizeChange={(_w: number, h: number): void => {
           offerJumpIfLong(h);
-          followHeight();
+          if (!isHitPending) followHeight();
         }}
         // A tap can open a thinking block, which grows the thread too: from the first touch the page is the reader's.
         onTouchStart={releaseLanding}
