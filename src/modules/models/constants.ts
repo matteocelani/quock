@@ -9,6 +9,10 @@ export const CLOUD_MODELS_STALE_TIME_MS = 60 * 60 * 1000;
 export const MODEL_CAPABILITIES_STALE_TIME_MS = 24 * 60 * 60 * 1000;
 // One retry tolerates a momentary 5xx but doesn't burn 6 attempts on a 404 (= endpoint not exposed by this cloud build).
 export const MODEL_CAPABILITIES_RETRY = 1;
+// The gap between two `/api/show` requests, a frame long: a tap or a render fits between two signatures.
+export const REQUEST_TURN_MS = 16;
+// The cloud list opens on one screenful of rows and draws the rest once the sheet has come to rest.
+export const FIRST_SCREEN_ROWS = 10;
 // Wire values returned by /api/show inside the `capabilities[]` array.
 export const VISION_CAPABILITY = "vision";
 export const THINKING_CAPABILITY = "thinking";

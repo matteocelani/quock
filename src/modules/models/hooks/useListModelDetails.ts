@@ -13,6 +13,7 @@ import {
   MODEL_CAPABILITIES_STALE_TIME_MS,
 } from "@/modules/models/constants";
 import { inferCapabilities } from "@/modules/models/lib/inferCapabilities";
+import { nextRequestTurn } from "@/modules/models/lib/requestTurns";
 
 export function useListModelDetails(names: readonly string[]): ReadonlyMap<string, ModelDetails> {
   const { client } = useApi();
@@ -43,7 +44,11 @@ export function useListModelDetails(names: readonly string[]): ReadonlyMap<strin
   return useQueries({
     queries: names.map((name) => ({
       queryKey: queryKeys.modelDetails(name),
-      queryFn: (): Promise<ModelDetails> => fetchModelDetails(client, name),
+      queryFn: async (): Promise<ModelDetails> => {
+        // Not the abort signal: reading it would throw away, on every close, answers worth a day.
+        await nextRequestTurn();
+        return fetchModelDetails(client, name);
+      },
       enabled: isAuthenticated && !isOnDeviceModelName(name),
       staleTime: MODEL_CAPABILITIES_STALE_TIME_MS,
       retry: MODEL_CAPABILITIES_RETRY,

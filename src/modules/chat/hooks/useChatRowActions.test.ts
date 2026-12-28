@@ -50,6 +50,18 @@ describe("useChatRowActions", () => {
     expect(result.current.rename.value).toBe("Osaka trip");
   });
 
+  it("keeps the same open while the list and the menu change, so the rows hold", () => {
+    const { result, rerender } = renderHook(
+      ({ resolveChat }: Pick<ChatRowHandlers, "resolveChat">) => useChatRowActions<string>({ ...HANDLERS, resolveChat }),
+      { initialProps: { resolveChat: HANDLERS.resolveChat } },
+    );
+    const { open } = result.current.menu;
+    rerender({ resolveChat: () => CHAT });
+    act(() => open(CHAT, "frame"));
+    expect(result.current.menu.target).not.toBeNull();
+    expect(result.current.menu.open).toBe(open);
+  });
+
   it("does nothing from a menu that is already closed", () => {
     const { result } = render();
     act(() => result.current.menu.share());
