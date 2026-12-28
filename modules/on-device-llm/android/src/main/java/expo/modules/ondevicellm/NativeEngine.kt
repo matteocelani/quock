@@ -38,6 +38,7 @@ internal class NativeEngine private constructor(private val handle: Long) {
     think: Int,
     keptTurns: Int,
     maxTokens: Int,
+    isAside: Boolean,
     sink: Sink,
   ): Result {
     val seconds = DoubleArray(4)
@@ -45,7 +46,7 @@ internal class NativeEngine private constructor(private val handle: Long) {
       handle,
       Array(turns.size) { turns[it].first.toByteArray() },
       Array(turns.size) { turns[it].second.toByteArray() },
-      think, keptTurns, maxTokens, sink, seconds,
+      think, keptTurns, maxTokens, isAside, sink, seconds,
     )
     return Result(
       out[0].toInt(), out[1].toInt(), out[2].toInt(), out[3].toInt(), out[4],
@@ -94,7 +95,7 @@ internal class NativeEngine private constructor(private val handle: Long) {
     @JvmStatic private external fun nativeSupportsThinking(handle: Long): Boolean
     @JvmStatic private external fun nativeGenerate(
       handle: Long, roles: Array<ByteArray>, contents: Array<ByteArray>, think: Int, keptTurns: Int, maxTokens: Int,
-      sink: Sink, seconds: DoubleArray,
+      isAside: Boolean, sink: Sink, seconds: DoubleArray,
     ): Array<String>
   }
 }
