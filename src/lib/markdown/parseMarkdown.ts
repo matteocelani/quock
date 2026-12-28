@@ -1,4 +1,14 @@
 // Minimal dependency-free markdown parser for the chat surface. Handles headings (1-6), fenced code, bullet lists, GFM pipe tables, display math, paragraphs; inline code/bold/italic/links/math. Greedy left-to-right inline scan; code spans take priority over emphasis and links.
+import {
+  DISPLAY_TOKENS,
+  isEquation,
+  openAfterLine,
+  openDisplayDelimiter,
+  readDisplayMath,
+  splitDisplayMath,
+  textBetween,
+  type DisplayDelimiter,
+} from "@/lib/markdown/displayMath";
 
 export type InlineNode =
   | { type: "text"; value: string }
@@ -18,11 +28,7 @@ export type BlockNode =
   | { type: "blockquote"; children: BlockNode[] }
   | { type: "rule" }
   | { type: "table"; headers: InlineNode[][]; rows: InlineNode[][][] };
-// Both LaTeX display forms; models pick either, sometimes both in one reply.
-const DISPLAY_DELIMITERS = [
-  { open: "$$", close: "$$" },
-  { open: "\\[", close: "\\]" },
-] as const;
+const INDENTED_LIST_ITEM = /^\s+(?:[-*]|\d+\.) /;
 // A GFM table delimiter row is all dashes/colons/pipes, e.g. `|---|:--:|`. Requiring it on the line after the header is what stops a lone `|` paragraph from misfiring as a table.
 function isTableDelimiter(line: string): boolean {
   return line.includes("-") && /^\s*\|?(\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?\s*$/.test(line);
@@ -38,88 +44,14 @@ function splitTableRow(line: string): string[] {
 function isThematicBreak(line: string): boolean {
   return /^ {0,3}([-*_])( *\1){2,} *$/.test(line);
 }
-// A delimiter opening a block the line never closes. A self-contained `$$…$$` is deliberately NOT one: it stays with
-// its paragraph, where the splitter can cut the prose around it instead of the scan swallowing the lines below.
-function openDisplayDelimiter(
-  line: string,
-): (typeof DISPLAY_DELIMITERS)[number] | null {
-  const trimmed = line.trim();
-  for (const delimiter of DISPLAY_DELIMITERS) {
-    if (!trimmed.startsWith(delimiter.open)) continue;
-    const rest = trimmed.slice(delimiter.open.length);
-    return rest.includes(delimiter.close) ? null : delimiter;
-  }
-  return null;
-}
-// A display block claimed line-by-line rather than inside the paragraph, so a `-` or `|` in the equation is never read
-// as a bullet or a table row. A blank line ends it: an unterminated `$$` then costs one paragraph, not the whole reply.
-function readDisplayMath(
-  lines: string[],
-  start: number,
-): { value: string; next: number } | null {
-  const delimiter = openDisplayDelimiter(lines[start]);
-  if (delimiter === null) return null;
-  const head = lines[start].trim().slice(delimiter.open.length);
-  const body: string[] = head.trim().length > 0 ? [head] : [];
-  let i = start + 1;
-  while (i < lines.length && lines[i].trim() !== "") {
-    const current = lines[i].trim();
-    if (current.endsWith(delimiter.close)) {
-      const tail = current.slice(0, -delimiter.close.length);
-      if (tail.trim().length > 0) body.push(tail);
-      return { value: body.join("\n"), next: i + 1 };
-    }
-    body.push(lines[i]);
-    i += 1;
-  }
-  // Unterminated: emit what arrived, so a streaming equation forms in place the way a fenced code block does. `next`
-  // always moves past the opener, or an orphan `$$` would leave the block scanner circling the same line.
-  return { value: body.join("\n"), next: i };
-}
-
-interface ParagraphPart {
-  value: string;
-  isMath: boolean;
-}
-// Display math written inline with the prose (`System: $$x = 1$$`) still owns its own line, so the paragraph is cut
-// around it instead of the equation being dragged into the text flow.
-function splitDisplayMath(text: string): ParagraphPart[] {
-  const parts: ParagraphPart[] = [];
-  let cursor = 0;
-  while (cursor < text.length) {
-    let found: { start: number; end: number; value: string } | null = null;
-    for (const delimiter of DISPLAY_DELIMITERS) {
-      const start = text.indexOf(delimiter.open, cursor);
-      if (start === -1) continue;
-      const from = start + delimiter.open.length;
-      const close = text.indexOf(delimiter.close, from);
-      if (close === -1) continue;
-      const value = text.slice(from, close);
-      if (value.trim().length === 0) continue;
-      if (found === null || start < found.start) {
-        found = { start, end: close + delimiter.close.length, value };
-      }
-    }
-    if (found === null) break;
-    if (found.start > cursor) {
-      parts.push({ value: text.slice(cursor, found.start), isMath: false });
-    }
-    parts.push({ value: found.value, isMath: true });
-    cursor = found.end;
-  }
-  if (cursor < text.length) {
-    parts.push({ value: text.slice(cursor), isMath: false });
-  }
-  return parts;
-}
 // True when a line opens a non-paragraph block, so the paragraph scanner stops before it instead of swallowing it.
 function isBlockStart(line: string, next: string | undefined): boolean {
   return (
     line.startsWith("```") ||
     openDisplayDelimiter(line) !== null ||
     /^(#{1,6})\s+/.test(line) ||
-    /^[-*] +/.test(line) ||
-    /^\d+\.\s+/.test(line) ||
+    /^\s*[-*] +/.test(line) ||
+    /^\s*\d+\.\s+/.test(line) ||
     /^>\s?/.test(line) ||
     isThematicBreak(line) ||
     (line.includes("|") &&
@@ -127,6 +59,33 @@ function isBlockStart(line: string, next: string | undefined): boolean {
       isTableDelimiter(next) &&
       !isTableDelimiter(line))
   );
+}
+// The line that closes an equation opened mid-sentence, or -1. A second opener ends the search: the first was an
+// orphan, and looking past it from every orphan would make the scan quadratic.
+function findClosingLine(
+  lines: string[],
+  from: number,
+  { open, close }: DisplayDelimiter,
+): number {
+  for (let i = from; i < lines.length && lines[i].trim() !== ""; i += 1) {
+    if (isBlockStart(lines[i], lines[i + 1]) && !INDENTED_LIST_ITEM.test(lines[i])) return -1;
+    const token = lines[i].match(DISPLAY_TOKENS)?.find((t) => t === open || t === close);
+    if (token !== undefined) return token === close ? i : -1;
+  }
+  return -1;
+}
+// The end of a paragraph line, moved past the equation it opens: an indented `- b` in there is a minus, not a bullet.
+function paragraphLineEnd(lines: string[], start: number): number {
+  let end = start + 1;
+  let open = openAfterLine(lines[start], null);
+  while (open !== null) {
+    const closing = findClosingLine(lines, end, open);
+    if (closing === -1) break;
+    if (!isEquation(textBetween(lines, end - 1, closing, open), open)) break;
+    open = openAfterLine(lines[closing], open);
+    end = closing + 1;
+  }
+  return end;
 }
 
 /** Public entry point — accepts a markdown string and returns block nodes. */
@@ -200,23 +159,23 @@ export function parseMarkdown(source: string): BlockNode[] {
       blocks.push({ type: "table", headers, rows });
       continue;
     }
-    // Ordered list (1. 2. ...). The first item's number becomes `start` so rendering matches a list that doesn't begin at 1.
-    const orderedMatch = /^(\d+)\.\s+/.exec(line);
+    // Ordered list (1. 2. ...). `start` keeps the first number, so a list that goes on after an indented one counts right.
+    const orderedMatch = /^(\s*)(\d+)\.\s+/.exec(line);
     if (orderedMatch !== null) {
-      const start = parseInt(orderedMatch[1], 10);
+      const [, indent, start] = orderedMatch;
       const items: InlineNode[][] = [];
-      while (i < lines.length && /^\d+\.\s+/.test(lines[i])) {
-        items.push(parseInline(lines[i].replace(/^\d+\.\s+/, "")));
+      while (i < lines.length && /^(\s*)\d+\.\s+/.exec(lines[i])?.[1] === indent) {
+        items.push(parseInline(lines[i].replace(/^\s*\d+\.\s+/, "")));
         i += 1;
       }
-      blocks.push({ type: "orderedList", start, items });
+      blocks.push({ type: "orderedList", start: parseInt(start, 10), items });
       continue;
     }
-    // Bullet list — `- ` and `* ` both supported. Trailing space prevents line-start `*bold*` from looking like a bullet.
-    if (/^[-*] +/.test(line)) {
+    // Bullet list: `- ` or `* `, the space keeps `*bold*` out. An indented item joins the list: levels are not drawn.
+    if (/^\s*[-*] +/.test(line)) {
       const items: InlineNode[][] = [];
-      while (i < lines.length && /^[-*] +/.test(lines[i])) {
-        items.push(parseInline(lines[i].replace(/^[-*] +/, "")));
+      while (i < lines.length && /^\s*[-*] +/.test(lines[i])) {
+        items.push(parseInline(lines[i].replace(/^\s*[-*] +/, "")));
         i += 1;
       }
       blocks.push({ type: "list", items });
@@ -241,17 +200,17 @@ export function parseMarkdown(source: string): BlockNode[] {
       continue;
     }
     // Otherwise: paragraph. Greedily consume non-blank, non-special lines.
-    const paraLines: string[] = [];
+    const paraStart = i;
     while (
       i < lines.length &&
       lines[i].trim() !== "" &&
       !isBlockStart(lines[i], lines[i + 1])
     ) {
-      paraLines.push(lines[i]);
-      i += 1;
+      i = paragraphLineEnd(lines, i);
     }
     // Strip 2+ backtick runs (LLM noise that would render as empty chips) and collapse whitespace before inline parse.
-    const sanitised = paraLines
+    const sanitised = lines
+      .slice(paraStart, i)
       .join(" ")
       .replace(/`{2,}/g, "")
       .replace(/\s{2,}/g, " ");

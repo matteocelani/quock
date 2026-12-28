@@ -17,14 +17,14 @@
   "modal": {},
   "file-lines": {
     "src/components/chat/markdown/Markdown.tsx": 465,
-    "src/components/chat/MessageList.tsx": 332,
+    "src/components/chat/MessageList.tsx": 331,
     "src/lib/db/chatRepository.ts": 434,
     "src/lib/db/messageRepository.ts": 370,
     "src/lib/db/schema.ts": 377,
     "src/lib/markdown/highlight.ts": 352,
     "src/lib/markdown/mathText.ts": 524,
-    "src/lib/markdown/parseMarkdown.ts": 456,
-    "src/modules/chat/hooks/useSendMessage.ts": 923,
+    "src/lib/markdown/parseMarkdown.ts": 415,
+    "src/modules/chat/hooks/useSendMessage.ts": 921,
     "src/modules/chat/lib/streamPipeline.ts": 696
   },
   "label-ink": {},

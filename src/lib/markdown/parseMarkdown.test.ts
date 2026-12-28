@@ -279,6 +279,31 @@ describe("parseMarkdown", () => {
     ]);
   });
 
+  it("makes items of indented bullets, which models write under a list", () => {
+    const under = parseMarkdown("*   Salt\n*   Extras:\n    *   *Sweet:* honey\n    *   Oil");
+    expect(under).toHaveLength(1);
+    expect(under[0]).toMatchObject({
+      type: "list",
+      items: [
+        [{ value: "Salt" }],
+        [{ value: "Extras:" }],
+        [{ type: "italic", value: "Sweet:" }, { value: " honey" }],
+        [{ value: "Oil" }],
+      ],
+    });
+    expect(parseMarkdown("Extras:\n  - honey").map((b) => b.type)).toEqual([
+      "paragraph",
+      "list",
+    ]);
+  });
+
+  it("goes on counting an ordered list after what is indented under an item", () => {
+    const blocks = parseMarkdown("1. Jib\n   1. small\n   2. light\n2. Mainsail\n   - big\n3. Keel");
+    expect(
+      blocks.map((b) => (b.type === "orderedList" ? [b.start, b.items.length] : b.type)),
+    ).toEqual([[1, 1], [1, 2], [2, 1], "list", [3, 1]]);
+  });
+
   it("preserves the starting number of an ordered list", () => {
     const blocks = parseMarkdown("3. three\n4. four");
     expect(blocks[0]).toMatchObject({ type: "orderedList", start: 3 });
@@ -605,6 +630,61 @@ describe("parseMarkdown", () => {
         expect(markdownToPlainText(partial)).toContain(settled);
       }
     }
+  });
+
+  it("reads an indented minus as math in an equation opened mid-sentence", () => {
+    expect(parseMarkdown("So \\[\n   x = a \\\\[4pt]\n   - b\n   - c\n\\] holds.")).toEqual([
+      { type: "paragraph", children: [{ type: "text", value: "So " }] },
+      { type: "math", value: " x = a \\\\[4pt] - b - c " },
+      { type: "paragraph", children: [{ type: "text", value: " holds." }] },
+    ]);
+    expect(
+      parseMarkdown("where $$x = a\n  - b$$ and $$y = c\n  - d$$ ok").map((b) => b.type),
+    ).toEqual(["paragraph", "math", "paragraph", "math", "paragraph"]);
+    for (const equation of [
+      "y = 2ab\n  - 3cd",
+      "profit = revenue\n  - cost",
+      "10\n  - 5",
+      "θ = αβ\n  - ωt",
+      "μ\n  - 2σ",
+    ]) {
+      expect(parseMarkdown(`so $$${equation}$$ ok`)).toEqual([
+        { type: "paragraph", children: [{ type: "text", value: "so " }] },
+        { type: "math", value: equation.replace(/\s+/g, " ") },
+        { type: "paragraph", children: [{ type: "text", value: " ok" }] },
+      ]);
+    }
+  });
+
+  it("keeps the items under a delimiter no equation closes", () => {
+    const types = (source: string): string[] => parseMarkdown(source).map((b) => b.type);
+    expect(types("So \\[ x = a\n  - b\n\nthen \\]")).toEqual(["paragraph", "list", "paragraph"]);
+    expect(types("So $$x = a\n  - b")).toEqual(["paragraph", "list"]);
+    expect(types("So \\[ x\n  - b\n# Title \\]")).toEqual(["paragraph", "list", "heading"]);
+    expect(types("Mid-range ($$):\n  - Roma ($$)\n  - Milano ($$)")).toEqual([
+      "paragraph",
+      "list",
+    ]);
+    for (const source of [
+      "Dinner $$\n  - Roma $$\n  - Milano $$",
+      "Fine dining – $$$\n  - Nobu – $$$\n  - Zuma – $$$",
+      "**Dinner $$**\n  1. Roma $$",
+      "Dinner $$ places\n  - Roma $$",
+      "Key: $$ = moderate\n  - Roma $$",
+      "Try $$-rated places\n  - Roma $$",
+      "价格$$餐厅\n  - 罗马$$",
+      "Ужин $$ недорого\n  - Рим $$",
+      "The shell variable $$ holds the PID:\n  - PID=$$ saves it\n  - kill $$ ends it",
+      "Hotels at $$ per night:\n  - 2 nights = 10% off\n  - Hotel Roma $$",
+    ]) {
+      expect(types(source)).toEqual(["paragraph", source.includes("1.") ? "orderedList" : "list"]);
+    }
+  });
+
+  it("opens no equation on a delimiter quoted as code", () => {
+    const blocks = parseMarkdown("Escape the `\\[`:\n  - it opens a class\n  - `\\]` closes it");
+    expect(blocks.map((b) => b.type)).toEqual(["paragraph", "list"]);
+    expect(blocks[1]).toMatchObject({ items: [{}, [{ type: "code", value: "\\]" }, {}]] });
   });
 
   it("keeps display math inline inside a list item, with no orphan dollars", () => {
