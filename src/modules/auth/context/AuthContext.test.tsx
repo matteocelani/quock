@@ -1,11 +1,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import React from "react";
+import { User } from "@/gotypes";
 import { ApiClient } from "@/lib/api/client";
+import { sessionExpiredToast } from "@/lib/hooks/toastCatalog";
 import {
   AuthProvider,
   useAuthContext,
 } from "@/modules/auth/context/AuthContext";
+import { readKnownAccount, writeKnownAccount } from "@/modules/auth/lib/knownAccount";
 
 let mockClient: ApiClient;
 let mockOnAuthExpired: (() => void) | null = null;
@@ -34,6 +37,7 @@ describe("AuthProvider and the cloud client", () => {
   beforeEach(() => {
     paths.length = 0;
     meStatus = 200;
+    writeKnownAccount(null);
     jest.spyOn(console, "info").mockImplementation(() => undefined);
     jest.spyOn(console, "warn").mockImplementation(() => undefined);
     globalThis.fetch = jest.fn(async (url: string): Promise<Response> => {
@@ -56,9 +60,7 @@ describe("AuthProvider and the cloud client", () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
-  async function signedIn(): Promise<{
-    current: ReturnType<typeof useAuthContext>;
-  }> {
+  function launch(): { current: ReturnType<typeof useAuthContext> } {
     const queryClient = new QueryClient();
     const wrapper = ({
       children,
@@ -69,7 +71,12 @@ describe("AuthProvider and the cloud client", () => {
         <AuthProvider>{children}</AuthProvider>
       </QueryClientProvider>
     );
-    const { result } = renderHook(() => useAuthContext(), { wrapper });
+    return renderHook(() => useAuthContext(), { wrapper }).result;
+  }
+  async function signedIn(): Promise<{
+    current: ReturnType<typeof useAuthContext>;
+  }> {
+    const result = launch();
     await waitFor(() => expect(result.current.status).toBe("authenticated"));
     return result;
   }
@@ -109,10 +116,90 @@ describe("AuthProvider and the cloud client", () => {
     await sendLate();
   });
 
-  it("sends nothing when the account check could not answer", async () => {
+  it("keeps a known account when the check cannot answer", async () => {
     const auth = await signedIn();
     meStatus = 500;
     await act(async () => void (await auth.current.refresh()));
+    expect(auth.current.status).toBe("authenticated");
+    await post("/api/chat");
+    expect(paths).toContain("/api/chat");
+  });
+
+  it("sends nothing when the check cannot answer and no account is known", async () => {
+    meStatus = 500;
+    const auth = launch();
+    await waitFor(() => expect(auth.current.status).toBe("unauthenticated"));
     await sendLate();
+  });
+
+  it("opens straight into the known account, and signs out when the server says no", async () => {
+    writeKnownAccount(new User({ id: "u1", name: "Ada" }));
+    meStatus = 401;
+    const auth = launch();
+    expect(auth.current.status).toBe("authenticated");
+    expect(auth.current.user?.name).toBe("Ada");
+    await waitFor(() => expect(auth.current.status).toBe("unauthenticated"));
+    expect(readKnownAccount()).toBeNull();
+    await sendLate();
+  });
+
+  it("stays signed out when the launch check answers during or after the sign-out", async () => {
+    const answer = globalThis.fetch;
+    for (const isDuring of [true, false]) {
+      writeKnownAccount(new User({ id: "u1", name: "Ada" }));
+      const releases: (() => void)[] = [];
+      const hold = new Promise<void>((resolve) => releases.push(resolve));
+      globalThis.fetch = (async (url: string): Promise<Response> => {
+        const response = await answer(url);
+        if (new URL(url).pathname === "/api/me") await hold;
+        else if (isDuring) await act(async () => releases[0]());
+        return response;
+      }) as unknown as typeof fetch;
+      const auth = launch();
+      await act(() => auth.current.signOut());
+      await act(async () => releases[0]());
+      expect(auth.current.status).toBe("unauthenticated");
+      expect(readKnownAccount()).toBeNull();
+      await sendLate();
+    }
+  });
+
+  it("keeps a sign-in whose check overlaps an older refusal", async () => {
+    meStatus = 401;
+    const auth = launch();
+    await waitFor(() => expect(auth.current.status).toBe("unauthenticated"));
+    meStatus = 200;
+    const answer = globalThis.fetch;
+    globalThis.fetch = (async (url: string): Promise<Response> => {
+      act(() => mockOnAuthExpired?.());
+      return answer(url);
+    }) as unknown as typeof fetch;
+    await act(async () => void (await auth.current.refresh()));
+    expect(auth.current.status).toBe("authenticated");
+  });
+
+  it("says a session expired only when an account was signed in", async () => {
+    const auth = await signedIn();
+    mockToast.mockClear();
+    act(() => mockOnAuthExpired?.());
+    expect(mockToast.mock.calls).toEqual([[sessionExpiredToast()]]);
+    await act(async () => void (await auth.current.refresh()));
+    expect(auth.current.status).toBe("authenticated");
+    mockToast.mockClear();
+    await act(() => auth.current.signOut());
+    act(() => mockOnAuthExpired?.());
+    expect(mockToast).not.toHaveBeenCalled();
+  });
+
+  it("writes only what the app shows of an account", () => {
+    writeKnownAccount(new User({ id: "u1", name: "Ada", bio: "private", lastname: "L" }));
+    expect(readKnownAccount()).toEqual(new User({ id: "u1", name: "Ada" }));
+  });
+
+  it("remembers the account for the next launch and forgets it at sign-out", async () => {
+    const auth = await signedIn();
+    expect(readKnownAccount()?.id).toBe("u1");
+    await act(() => auth.current.signOut());
+    expect(readKnownAccount()).toBeNull();
   });
 });

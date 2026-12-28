@@ -13,7 +13,8 @@ static int runPastContext(quock::Engine &engine, int think) {
   int failures = 0;
   auto ask = [&](const char *label, int keptTurns, int maxTokens, int minPrompt = 0) {
     std::string answer;
-    auto stats = engine.generate(history, think, keptTurns, maxTokens, [&](quock::EventKind kind, const std::string &text) {
+    auto stats = engine.generate(history, think, keptTurns, maxTokens, false,
+                                 [&](quock::EventKind kind, const std::string &text) {
       if (kind == quock::EventKind::Content) answer += text;
       return true;
     });
@@ -85,6 +86,27 @@ static int runPastContext(quock::Engine &engine, int think) {
   return failures;
 }
 
+// The same two messages with and without a title asked for in between: the second must reuse as much either way.
+static int runAside(quock::Engine &engine, int think) {
+  auto secondMessage = [&](const std::string &topic, bool hasTitle) {
+    auto ask = [&](const std::vector<quock::Turn> &turns, bool isAside) {
+      return engine.generate(turns, think, 1, 20, isAside, [](quock::EventKind, const std::string &) { return true; });
+    };
+    std::vector<quock::Turn> chat = {{"user", topic + " are animals. Say hi"}};
+    ask(chat, false);
+    if (hasTitle) ask({{"user", "Write a title for a chat about " + topic}}, true);
+    chat.push_back({"assistant", "Hi."});
+    chat.push_back({"user", "Say bye"});
+    return ask(chat, false).reusedTokens;
+  };
+  int alone = secondMessage("Cats", false);
+  int besideTitle = secondMessage("Dogs", true);
+  printf("reused by the second message: %d, after a title: %d\n", alone, besideTitle);
+  if (alone > 0 && besideTitle >= alone) return 0;
+  printf("FAIL: the title took the place of the chat's prompt\n");
+  return 1;
+}
+
 int main(int argc, char **argv) {
   if (argc < 2) {
     fprintf(stderr, "usage: engine_cli model.gguf [think 0|1] [threads] [context tokens: runs a chat past it]\n");
@@ -109,7 +131,7 @@ int main(int argc, char **argv) {
   for (const char *question : questions) {
     history.push_back({"user", question});
     std::string answer, reasoning;
-    auto stats = engine->generate(history, think, 1, 160, [&](quock::EventKind kind, const std::string &text) {
+    auto stats = engine->generate(history, think, 1, 160, false, [&](quock::EventKind kind, const std::string &text) {
       (kind == quock::EventKind::Content ? answer : reasoning) += text;
       return true;
     });
@@ -119,5 +141,5 @@ int main(int argc, char **argv) {
            stats.generatedTokens, stats.firstTokenSeconds,
            stats.generateSeconds > 0 ? stats.generatedTokens / stats.generateSeconds : 0.0, stats.stopReason.c_str());
   }
-  return 0;
+  return runAside(*engine, think);
 }

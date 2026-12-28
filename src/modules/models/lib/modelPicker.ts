@@ -13,13 +13,16 @@ import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads
 export type PickerTab = "local" | "cloud";
 export type PickerPage = "list" | "library";
 
+// A build that can be downloaded, with its download size.
+export type DownloadOffer = Pick<OnDeviceModelInfo, "model" | "bytes">;
+
 export type PickerDialog =
   // One model from its chip's menu, or every size a card holds from its swipe.
   | { kind: "remove"; models: readonly CloudModel[] }
   | { kind: "cancel"; model: string; completedBytes: number }
   | {
       kind: "download";
-      entry: Pick<OnDeviceModelInfo, "model" | "bytes">;
+      entry: DownloadOffer;
       // What it takes once compacted; null when nothing is compacted here or the bundled facts cannot say.
       installedBytes: number | null;
     };

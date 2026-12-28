@@ -218,6 +218,8 @@ enum OllamaRegistry {
     defer { BackgroundDownloads.shared.release(request.key) }
     await BackgroundDownloads.shared.start([request])
     let temporary = try await BackgroundDownloads.shared.collect(request, onWritten: onWritten ?? { _ in })
+    // Nothing is told of the bytes that came while the app was suspended, only of the finished file.
+    onWritten?(layer.size)
     defer { try? FileManager.default.removeItem(at: temporary) }
     guard try sha256(of: temporary) == layer.digest else {
       throw OllamaRegistryError.digestMismatch(layer.digest)
@@ -265,7 +267,9 @@ enum OllamaRegistry {
     let headerLength = lengthData.withUnsafeBytes { $0.loadUnaligned(as: UInt64.self) }.littleEndian
     guard headerLength > 0, headerLength < 64 << 20,
       let headerData = try input.read(upToCount: Int(headerLength)), headerData.count == Int(headerLength),
-      var header = try JSONSerialization.jsonObject(with: headerData) as? [String: Any]
+      var header = try JSONSerialization.jsonObject(with: headerData) as? [String: Any],
+      // As in ModelFamily: a number read as infinite could not be written back below.
+      JSONSerialization.isValidJSONObject(header)
     else {
       throw OllamaRegistryError.malformedTensor(source.lastPathComponent)
     }

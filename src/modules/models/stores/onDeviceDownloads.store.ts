@@ -67,18 +67,21 @@ export const useOnDeviceDownloadsStore = create<OnDeviceDownloadsState>(
         const previous = state.downloads.get(model);
         // A cancelled or paused pull can still report one last event; it must not bring the row back to life.
         if (previous?.isPaused === true) return state;
-        const startedAt = previous?.startedAt ?? null;
+        // Fallen below where this run began, it starts over: nothing it got before says how fast it is.
+        const isRunKept = previous !== undefined && completed >= previous.startCompleted;
+        const startedAt = isRunKept ? previous.startedAt : null;
         const now = Date.now();
         const last = previous?.pace ?? startPace(previous?.completed ?? 0, now);
         const pace = nextPace(last, completed, now);
-        const isGettingGoing = pace !== last && (startedAt === null || (pace.isMoving && !last.isMoving));
+        const hasStepped = pace.steppedCompleted > last.steppedCompleted;
+        const isGettingGoing = hasStepped && (startedAt === null || (pace.isMoving && !last.isMoving));
         return withEntry(state, model, {
           completed,
           total,
           hasFailed: false,
           isPaused: false,
           startedAt: isGettingGoing ? now : startedAt,
-          startCompleted: isGettingGoing ? completed : (previous?.startCompleted ?? completed),
+          startCompleted: isRunKept && !isGettingGoing ? previous.startCompleted : completed,
           pace,
         });
       });

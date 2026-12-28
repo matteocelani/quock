@@ -113,11 +113,19 @@ enum LocalModelStore {
       .filter { !FileManager.default.fileExists(atPath: $0.appending(path: markerName).path) }
   }
 
-  // The files already in place, by the last 12 characters of the digest, which their done markers end in.
-  private static func doneFiles(in directory: URL) -> [Substring: URL] {
+  // An empty file beside each one in place, named for it and for the end of its digest.
+  static func doneMarker(for filename: String, digest: String) -> String { ".\(filename).\(markerKey(digest))" }
+
+  private static let markerKeyLength = 12
+  static func markerKey(_ digest: String) -> Substring { digest.suffix(markerKeyLength) }
+
+  // The files already in place, by the key their done markers end in.
+  static func doneFiles(in directory: URL) -> [Substring: URL] {
     let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
     return Dictionary(
-      names.filter { $0.hasPrefix(".") }.map { ($0.suffix(12), directory.appending(path: $0.dropFirst().dropLast(13))) },
+      names.filter { $0.hasPrefix(".") }.map {
+        (markerKey($0), directory.appending(path: $0.dropFirst().dropLast(markerKeyLength + 1)))
+      },
       uniquingKeysWith: { first, _ in first })
   }
 
@@ -130,15 +138,15 @@ enum LocalModelStore {
       let sizes = recordedSizes(in: directory)
       let done = doneFiles(in: directory)
       let (received, isTransferring) = await BackgroundDownloads.shared.held(
-        Set(sizes.keys.filter { done[$0.suffix(12)] == nil }))
+        Set(sizes.keys.filter { done[markerKey($0)] == nil }))
       // Small files stop with the app, so their being missing does not say that the download had.
       let isNearlyIn = !sizes.isEmpty && sizes.allSatisfy { digest, size in
-        guard done[digest.suffix(12)] == nil else { return true }
+        guard done[markerKey(digest)] == nil else { return true }
         guard let size else { return false }
         return size < BackgroundDownloads.smallFileBytes || received[digest] ?? 0 >= size
       }
       let completed = sizes.reduce(Int64(0)) { sum, entry in
-        guard let file = done[entry.key.suffix(12)] else {
+        guard let file = done[markerKey(entry.key)] else {
           return sum + min(received[entry.key] ?? 0, entry.value ?? .max)
         }
         let onDisk = try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize
@@ -163,7 +171,7 @@ enum LocalModelStore {
     return unfinishedDirectories().filter { $0.standardizedFileURL.path != own }
       .reduce(into: []) { needed, directory in
         let done = doneFiles(in: directory)
-        needed.formUnion(recordedDigests(in: directory).filter { done[$0.suffix(12)] == nil })
+        needed.formUnion(recordedDigests(in: directory).filter { done[markerKey($0)] == nil })
       }
   }
 
@@ -191,7 +199,15 @@ enum LocalModelStore {
     } catch {
       // The system goes on with every file it was handed; one paused at any point, even before this run asked for any,
       // must stop. A pull that failed keeps going: the next one finds the files in.
-      if Task.isCancelled { await stopTransfers(of: ref) }
+      if Task.isCancelled {
+        if FileManager.default.fileExists(atPath: directory(for: ref).appending(path: pullRecordName).path) {
+          await stopTransfers(of: ref)
+        } else {
+          // Removed meanwhile: what this run queued after that is in no record, so nothing else would ever delete it.
+          await BackgroundDownloads.shared.cancel(
+            ref.display, keys: [], sparing: digestsOfUnfinishedPulls(otherThan: ref))
+        }
+      }
       throw isDiskFull(error) ? LocalModelStoreError.diskFull : error
     }
   }
@@ -258,7 +274,7 @@ enum LocalModelStore {
       }
       expected.insert(filename)
       let destination = directory.appending(path: filename)
-      let done = directory.appending(path: ".\(filename).\(layer.digest.suffix(12))")
+      let done = directory.appending(path: doneMarker(for: filename, digest: layer.digest))
       if FileManager.default.fileExists(atPath: done.path) {
         counter.finished(layer)
         BackgroundDownloads.shared.done(layer.digest, of: ref.display)
@@ -298,9 +314,8 @@ enum LocalModelStore {
       throw LocalModelStoreError.insufficientSpace(needed: needed, free: free)
     }
 
-    // Every large file is handed to the system at once, so the transfer goes on while the app is suspended or the phone
-    // is locked; the group below only waits for them and hashes them, a few at a time. The largest go first: each needs
-    // its size again for its copy, and there is most room at the start.
+    // Large files all go to the system at once, to move while the app is suspended; the group only waits and hashes.
+    // The largest go first: each needs its size again for its copy, and there is most room at the start.
     let large = jobs.filter { $0.0.size >= BackgroundDownloads.smallFileBytes }.sorted { $0.0.size > $1.0.size }
     await BackgroundDownloads.shared.start(large.map { OllamaRegistry.blobRequest($0.0, of: ref) })
     // The small ones are asked for as their turn comes, beside the large ones and many at a time.
@@ -313,7 +328,7 @@ enum LocalModelStore {
         group.addTask {
           try await downloadWithRetry(layer, of: ref, to: destination)
           let done = destination.deletingLastPathComponent()
-            .appending(path: ".\(destination.lastPathComponent).\(layer.digest.suffix(12))")
+            .appending(path: doneMarker(for: destination.lastPathComponent, digest: layer.digest))
           FileManager.default.createFile(atPath: done.path, contents: nil)
           counter.finished(layer)
           BackgroundDownloads.shared.done(layer.digest, of: ref.display)
@@ -386,8 +401,9 @@ enum LocalModelStore {
         return
       } catch {
         let isKept = FileManager.default.fileExists(atPath: partial.path)
-        // A resume record whose partial file iOS has since purged fails at once: start the file over, at no cost.
-        if usedResume, !isKept, !isTransient(error), !(error is CancellationError) { continue }
+        // A resume record whose partial file iOS has since purged fails at once: start the file over, at no cost. With
+        // bytes received it was sound, and the failure (no room for the copy, say) would only cost the whole file again.
+        if usedResume, !isKept, !received.happened, !isTransient(error), !(error is CancellationError) { continue }
         // A large file on a slow link stalls many times in an hour; only attempts that received nothing count,
         // or received a damaged file, which could go on for ever.
         stalledAttempts = received.happened && !isDamaged(error) ? 1 : stalledAttempts + 1

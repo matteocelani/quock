@@ -184,6 +184,8 @@ actor LocalEngine {
     fullCheck = nil
     // Loaded again while its files were read, it asked for the read that has just ended.
     if isWhole, checkDue == ref { checkDue = nil }
+    // Another model's read may have come due meanwhile, and no turn has to end again to start it.
+    if !isBusy { startFullCheck() }
   }
 
   // Only inside a turn.
@@ -231,9 +233,8 @@ actor LocalEngine {
     followUp = nil
   }
 
-  // Loads the model and runs a throwaway prompt so the first message pays neither load nor GPU kernel setup
-  // (iPhone qwen3.5:2b: 1.2 s load + 1.1 s to first token vs 0.3 s warm). False when it did nothing because the engine
-  // is busy or the app is not active: a reply must not wait for a warm-up, so the caller asks again later.
+  // Loads and warms the model so the first message pays neither (iPhone qwen3.5:2b: 1.2 s load + 1.1 s to first token
+  // vs 0.3 s). False when busy or inactive: a reply must not wait for a warm-up, so the caller asks again later.
   @discardableResult
   func prepare(_ ref: ModelReference, reading turns: [LocalTurn] = [], think: Bool? = nil) async throws -> Bool {
     guard ForegroundGate.shared.isActive, !isBusy else { return false }
@@ -328,6 +329,13 @@ actor LocalEngine {
     cache.contains { $0.evictedTokenCount > 0 && ($0.maxSize ?? 0) >= maxKVTokens }
   }
 
+  // A reply that ends inside an emoji is flushed with a replacement character, which Continue would build on.
+  static func withoutCutCharacter(_ text: String) -> String {
+    var text = text
+    while text.last == "\u{FFFD}" { text.removeLast() }
+    return text
+  }
+
   private static func chat(_ turns: [LocalTurn]) -> [Chat.Message] {
     turns.map { turn in
       switch turn.role {
@@ -364,6 +372,10 @@ actor LocalEngine {
     _ = MLXFailure.take()
     let (container, loadSeconds) = try await load(ref)
     Memory.peakMemory = 0
+    // Chat turns that end on the assistant ask for the rest of that reply: its own words follow the opening of the turn,
+    // so the model goes on from its last one instead of being told to, which made it repeat itself.
+    let half = turns.count > 1 && turns.last?.role == "assistant" ? turns.last?.content : nil
+    let think = half == nil ? think : false
     // No preference leaves the model's own template default in charge, exactly as an omitted `think` does on the cloud.
     let templateContext: [String: any Sendable]? = think.map { ["enable_thinking": $0] }
     // Qwen's published sampling defaults for each mode.
@@ -385,8 +397,10 @@ actor LocalEngine {
         fit = try await ContextFit.fit(
           turns, keeping: keptTurns, contextTokens: Self.maxKVTokens, maxTokens: maxTokens, previous: previousCut
         ) { turns in
-          let input = UserInput(chat: Self.chat(turns), additionalContext: templateContext)
-          return try await context.processor.prepare(input: input).text.tokens.flattened().asArray(Int.self)
+          let asked = half == nil ? turns : Array(turns.dropLast())
+          let input = UserInput(chat: Self.chat(asked), additionalContext: templateContext)
+          let opening = try await context.processor.prepare(input: input).text.tokens.flattened().asArray(Int.self)
+          return opening + (half.map { context.tokenizer.encode(text: $0, addSpecialTokens: false) } ?? [])
         }
       } catch is CancellationError {
         return (TurnOutcome(stats: .stopped("cancelled", loadSeconds: loadSeconds), snapshots: previous), previousCut)
@@ -418,6 +432,13 @@ actor LocalEngine {
         isAside || Self.hasLostTokens(cache)
         ? nil
         : PromptSnapshot(ref: ref, tokens: Array(promptTokens[..<boundary]), cache: cache.map { $0.copy() })
+      // The generator reads what is left with no gate, so a half answer is read here, up to the one token it needs.
+      let readEnd = half == nil ? boundary : max(boundary, promptTokens.count - 1)
+      if let reason = try await Self.prefill(
+        promptTokens, from: boundary, to: readEnd, into: cache, model: context.model, until: Self.reasonToStop)
+      {
+        return stopped(reason)
+      }
       // Templates that open the reasoning block themselves leave the model already inside it; without this the
       // whole reasoning would be routed to the answer.
       let isPrimedInsideReasoning =
@@ -435,7 +456,7 @@ actor LocalEngine {
       }
       let iterator = GatedTokenIterator(
         try TokenIterator(
-          input: LMInput(tokens: MLXArray(Array(promptTokens[boundary...]))), model: context.model, cache: cache,
+          input: LMInput(tokens: MLXArray(Array(promptTokens[readEnd...]))), model: context.model, cache: cache,
           parameters: parameters, components: components))
       // generateTask hands back the producer as well as the stream: stopping reading is not enough, the producer
       // finishes its token on the GPU, so it is cancelled and awaited before this returns.
@@ -460,7 +481,9 @@ actor LocalEngine {
           break
         }
         switch item {
-        case .chunk(let text):
+        case .chunk(let chunk):
+          let text = Self.withoutCutCharacter(chunk)
+          if text.isEmpty { continue }
           if firstToken == nil { firstToken = Date().timeIntervalSince(start) }
           reply += text
           onEvent(.content(text))
@@ -504,14 +527,16 @@ actor LocalEngine {
     }
     guard outcome.stats.generatedTokens > 0 else { return outcome.stats }
     warmed.insert(ref)
-    // A reply at its token cap is followed by Continue, whose history starts with these same tokens.
-    if let base = outcome.snapshots.first, ["complete", "length"].contains(outcome.stats.stopReason),
+    // Only after a finished reply: one at its token cap is followed by Continue, which needs the turn left open.
+    if let base = outcome.snapshots.first, outcome.stats.stopReason == "complete",
       !outcome.reply.isEmpty,
       !Task.isCancelled, ProcessInfo.processInfo.environment["QUOCK_LLM_NO_PREFIX_REUSE"] == nil,
       // The extended copy of the cache is optional; it is not worth running a phone short of memory.
       AppMemory.available > AppMemory.generationFloorBytes + Self.followUpMemoryMargin
     {
-      let history = Self.chat(outcome.turns) + [.assistant(outcome.reply)]
+      // A resumed reply is one turn: its first half and what was just added.
+      let said = half == nil ? outcome.turns : Array(outcome.turns.dropLast())
+      let history = Self.chat(said) + [.assistant((half ?? "") + outcome.reply)]
       followUp = Task { await self.prefillFollowUp(ref, container, history, templateContext, base) }
     }
     return outcome.stats

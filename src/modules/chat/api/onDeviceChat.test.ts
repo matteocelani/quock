@@ -1,6 +1,7 @@
 import type { GenerateEvent, OnDeviceStats } from "@/lib/onDevice/onDeviceLLM";
 import { ContextTooLongError, OnDeviceModelError } from "@/lib/api/errors";
 import {
+  ReplyPausedError,
   sendOnDeviceChatMessage,
   toOnDeviceTurns,
 } from "@/modules/chat/api/onDeviceChat";
@@ -10,6 +11,7 @@ import { withContinueInstruction } from "@/modules/chat/lib/sendHelpers";
 type Listener = (event: GenerateEvent) => void;
 const listeners: Listener[] = [];
 const mockKeptTurns = jest.fn<void, [number]>();
+const mockTurns = jest.fn<void, [unknown]>();
 let mockGenerate: (requestId: string) => Promise<OnDeviceStats>;
 const mockAppleKeptTurns = jest.fn<void, [number]>();
 
@@ -31,12 +33,13 @@ jest.mock("@/lib/onDevice/onDeviceEngine", () => ({
   generateOnDevice: (
     requestId: string,
     _model: string,
-    _messages: unknown,
+    messages: unknown,
     _think: boolean,
     _maxTokens: number,
     keptTurns: number,
   ): Promise<OnDeviceStats> => {
     mockKeptTurns(keptTurns);
+    mockTurns(messages);
     return mockGenerate(requestId);
   },
   cancelOnDeviceGeneration: (): Promise<void> => Promise.resolve(),
@@ -91,7 +94,7 @@ async function collect(
 }
 
 describe("sendOnDeviceChatMessage", () => {
-  it("holds a continued question and its half answer on a local model", async () => {
+  it("leaves the half answer last on a local model, with no ask to go on", async () => {
     mockGenerate = (): Promise<OnDeviceStats> =>
       Promise.resolve(stats(0, "complete"));
     const turn: WireChatMessage[] = [
@@ -103,7 +106,8 @@ describe("sendOnDeviceChatMessage", () => {
         sendOnDeviceChatMessage({ messages, model: "qwen3.5:0.8b" }),
       );
     }
-    expect(mockKeptTurns.mock.calls).toEqual([[3], [1]]);
+    expect(mockKeptTurns.mock.calls).toEqual([[2], [1]]);
+    expect(mockTurns.mock.calls).toEqual([[turn], [turn.slice(0, 1)]]);
   });
 
   it("waits for tokens that cross the bridge after the reply promise settles", async () => {
@@ -138,6 +142,7 @@ describe("sendOnDeviceChatMessage", () => {
       }),
     );
     expect(result.events).toHaveLength(1);
+    expect(result.error).toBeInstanceOf(ReplyPausedError);
     expect(result.error).toEqual(
       expect.objectContaining({ name: "AbortError" }),
     );

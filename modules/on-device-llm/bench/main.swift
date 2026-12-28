@@ -288,6 +288,22 @@ func run() async throws {
     emit("ANSWER\n\(answer.value)")
     emit("STATS \(stats.dictionary)")
 
+  case "resume":
+    // resume <model> <prompt> [tokens]: a reply cut after that many tokens, then Continue as the app sends it.
+    guard let prompt = args.first else { throw NSError(domain: "bench", code: 2) }
+    let tokens = args.dropFirst().first.flatMap(Int.init) ?? 40
+    let question = LocalTurn(role: "user", content: prompt)
+    let half = Collector()
+    _ = try await LocalEngine.shared.generate(
+      ref, turns: [question], think: false, maxTokens: tokens, temperatureOverride: 0
+    ) { if case .content(let text) = $0 { half.append(text) } }
+    let rest = Collector()
+    let resumed = try await LocalEngine.shared.generate(
+      ref, turns: [question, LocalTurn(role: "assistant", content: half.value)], think: false, maxTokens: tokens,
+      keptTurns: 2, temperatureOverride: 0
+    ) { if case .content(let text) = $0 { rest.append(text) } }
+    emit("HALF\n\(half.value)\nREST\n\(rest.value)\nSTATS \(resumed.dictionary)")
+
   case "body":
     let bits = args.first.flatMap(Int.init) ?? 4
     let group = args.dropFirst().first.flatMap(Int.init) ?? 64
@@ -352,9 +368,8 @@ func run() async throws {
     }
 
   case "reusecheck":
-    // reusecheck <model> [words]: reuse may not drift from a cold prefill more than a no-reuse split control does,
-    // because chunked prefill is not bit-exact on the GPU (gate x1.25, floor 1e-3). `words` of padding open every
-    // question, to check a chat that has outgrown a model's sliding window.
+    // reusecheck <model> [words]: reuse may not drift from a cold prefill more than a split control does (x1.25, floor
+    // 1e-3), as chunked prefill is not bit-exact on the GPU; `words` pads each question past a sliding window.
     let words = args.first.flatMap(Int.init) ?? 0
     let questions: [(String, String)] = [
       ("Hi! Can you recommend a science fiction book?", "I recommend Dune by Frank Herbert: a classic about politics, ecology and religion on a desert planet."),

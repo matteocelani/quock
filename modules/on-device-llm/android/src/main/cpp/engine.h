@@ -50,6 +50,7 @@ class Engine {
   // Streams text through `onEvent`; returning false from it stops the reply. `think` empty = the model's default.
   // The oldest turns make way when the chat outgrows the context, never a system one or the last `keptTurns`.
   Stats generate(const std::vector<Turn> &turns, int think, int keptTurns, int maxTokens,
+                 bool isAside,  // Beside the chat, like its title: the chat's cached prompt stays ready.
                  const std::function<bool(EventKind, const std::string &)> &onEvent);
 
   void cancel() { cancelled_.store(true); }
@@ -67,7 +68,9 @@ class Engine {
     std::vector<uint8_t> state;
   };
 
-  bool decode(const std::vector<int32_t> &tokens, size_t from, size_t to, bool wantLogits);
+  int decodeBatch(const int32_t *tokens, size_t count, int sequence);
+  bool decode(const std::vector<int32_t> &tokens, size_t from, size_t to, int sequence);
+  void makeRoomFor(size_t asideTokens);
   void restoreTo(const std::vector<int32_t> &prompt, int &reused);
   void snapshotPrompt(const std::vector<int32_t> &prompt);
 

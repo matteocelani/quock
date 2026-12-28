@@ -1,5 +1,5 @@
-// Entry route. The launch screen (Home's outline, no logo) stays while the sign-in check runs, with a spinner only if it
-// runs past 250ms; then Home when signed in or on-device only, Welcome when signed out.
+// Entry route. A known account goes Home at once; without one the launch screen (Home's outline) stays while the sign-in
+// check runs, with a spinner past 250ms, then Home when signed in or on-device only, Welcome when signed out.
 
 import { Redirect } from "expo-router";
 import React from "react";
@@ -29,5 +29,11 @@ export default function Index(): React.ReactElement {
     isOnDeviceOnly,
     isOnboardingStarted: false,
   });
-  return <Redirect href={target === "stay" ? "/c" : target} />;
+  // The outline stays under the redirect, or the screen is empty until the next one has mounted.
+  return (
+    <>
+      <LaunchOutline />
+      <Redirect href={target === "stay" ? "/c" : target} />
+    </>
+  );
 }

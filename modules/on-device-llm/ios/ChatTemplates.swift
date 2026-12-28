@@ -45,6 +45,8 @@ enum ChatTemplates {
     guard
       var tokenizerConfig = try JSONSerialization.jsonObject(with: Data(contentsOf: tokenizerConfigURL)) as? [String: Any],
       !hasTemplate(tokenizerConfig),
+      // As in ModelFamily: a number read as infinite could not be written back below.
+      JSONSerialization.isValidJSONObject(tokenizerConfig),
       let config = try JSONSerialization.jsonObject(with: Data(contentsOf: directory.appending(path: "config.json")))
         as? [String: Any],
       let template = template(forModelType: config["model_type"] as? String)
