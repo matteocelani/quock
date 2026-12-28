@@ -7,8 +7,8 @@ import Foundation
 // one iOS kills. The next prepare or message loads it again.
 @MainActor
 final class IdleUnload {
-  // Long enough for a glance at another app, and well inside the half minute iOS grants a background task.
-  nonisolated static let backgroundSeconds: TimeInterval = 10
+  // Long enough for a glance at another app, and inside the half minute iOS grants a background task.
+  nonisolated static let backgroundSeconds: TimeInterval = 20
 
   private let delay: TimeInterval
   // Keeps the app running until the closure it returns is called.

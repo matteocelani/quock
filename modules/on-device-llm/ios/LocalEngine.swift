@@ -343,6 +343,10 @@ actor LocalEngine {
     _ = MLXFailure.take()
     let (container, loadSeconds) = try await load(ref)
     Memory.peakMemory = 0
+    // Chat turns that end on the assistant ask for the rest of that reply: its own words follow the opening of the turn,
+    // so the model goes on from its last one instead of being told to, which made it repeat itself.
+    let half = turns.count > 1 && turns.last?.role == "assistant" ? turns.last?.content : nil
+    let think = half == nil ? think : false
     // No preference leaves the model's own template default in charge, exactly as an omitted `think` does on the cloud.
     let templateContext: [String: any Sendable]? = think.map { ["enable_thinking": $0] }
     // Qwen's published sampling defaults for each mode.
@@ -364,8 +368,10 @@ actor LocalEngine {
         fit = try await ContextFit.fit(
           turns, keeping: keptTurns, contextTokens: Self.maxKVTokens, maxTokens: maxTokens, previous: previousCut
         ) { turns in
-          let input = UserInput(chat: Self.chat(turns), additionalContext: templateContext)
-          return try await context.processor.prepare(input: input).text.tokens.flattened().asArray(Int.self)
+          let asked = half == nil ? turns : Array(turns.dropLast())
+          let input = UserInput(chat: Self.chat(asked), additionalContext: templateContext)
+          let opening = try await context.processor.prepare(input: input).text.tokens.flattened().asArray(Int.self)
+          return opening + (half.map { context.tokenizer.encode(text: $0, addSpecialTokens: false) } ?? [])
         }
       } catch is CancellationError {
         return (TurnOutcome(stats: .stopped("cancelled", loadSeconds: loadSeconds), snapshots: previous), previousCut)
@@ -493,7 +499,9 @@ actor LocalEngine {
       // The extended copy of the cache is optional; it is not worth running a phone short of memory.
       AppMemory.available > AppMemory.generationFloorBytes + Self.followUpMemoryMargin
     {
-      let history = Self.chat(outcome.turns) + [.assistant(outcome.reply)]
+      // A resumed reply is one turn: its first half and what was just added.
+      let said = half == nil ? outcome.turns : Array(outcome.turns.dropLast())
+      let history = Self.chat(said) + [.assistant((half ?? "") + outcome.reply)]
       followUp = Task { await self.prefillFollowUp(ref, container, history, templateContext, base) }
     }
     return outcome.stats

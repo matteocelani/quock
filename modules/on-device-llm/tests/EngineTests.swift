@@ -2739,7 +2739,43 @@ final class LocalEngineTests: XCTestCase {
     XCTAssertEqual(held.values.joined(), whole.values.joined())
   }
 
+  func testAShortTripToAnotherAppOnlyPausesTheReply() async throws {
+    let ref = try install("away")
+    let whole = Recorder()
+    _ = try await reply(ref, maxTokens: 1000) { if case .content(let text) = $0 { whole.add(text) } }
+    let paused = Recorder()
+    let task = Task {
+      try await reply(ref, maxTokens: 1000) {
+        if case .content(let text) = $0, paused.add(text) == 5 {
+          ForegroundGate.shared.set(.inactive)
+          ForegroundGate.shared.set(.background)
+        }
+      }
+    }
+    try await Task.sleep(nanoseconds: 400_000_000)
+    let count = paused.values.count
+    XCTAssertLessThan(count, whole.values.count)
+    try await Task.sleep(nanoseconds: 300_000_000)
+    XCTAssertEqual(paused.values.count, count)
+    ForegroundGate.shared.set(.active)
+    let stats = try await task.value
+    XCTAssertEqual(stats.stopReason, "length")
+    XCTAssertEqual(paused.values.joined(), whole.values.joined())
+  }
+
+  func testAHalfReplyIsLeftOpenForTheModelToGoOn() async throws {
+    let ref = try install("resume")
+    let question = LocalTurn(role: "user", content: "hello there")
+    let asked = try await reply(ref, [question], maxTokens: 2)
+    let half = LocalTurn(role: "assistant", content: "well")
+    let resumed = try await reply(ref, [question, half], maxTokens: 2)
+    // The opening of the reply and its own four letters: no end of turn, and nothing asked after it.
+    XCTAssertEqual(resumed.promptTokens, asked.promptTokens + 4)
+  }
+
   func testTheBackgroundEndsAHeldReply() async throws {
+    ForegroundGate.shared.grace = 0.2
+    defer { ForegroundGate.shared.grace = ForegroundGate.defaultGrace }
     let ref = try install("background")
     let events = Recorder()
     let task = Task {
