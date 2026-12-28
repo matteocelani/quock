@@ -64,8 +64,8 @@ export interface MessageListProps {
   shouldOpenAtStart?: boolean;
 }
 
-// design: 20-conversation.html#Conversation · complete
 const messageKey = (item: DbMessage): string => String(item.id);
+// design: 20-conversation.html#Conversation · complete
 function MessageListInner(
   {
     messages,
