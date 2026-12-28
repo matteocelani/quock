@@ -71,6 +71,8 @@ describe("describeStoppedDownload", () => {
     expect(describeStoppedDownload("gemma4:e2b", empty).text).toBe("Download paused.");
     expect(describeStoppedDownload("gemma4:e2b", { ...empty, isPaused: false, hasFailed: true }).text).toBe("Connection lost.");
     expect(menuTitle("gemma4:e2b", empty, 0)).toBe("gemma4:e2b · 10.2 GB");
+    expect(menuTitle("gemma4:e2b", { ...empty, total: 0 }, 0)).toBe("gemma4:e2b");
+    expect(downloadingLine({ ...empty, isPaused: false }, 1_000)).toBe("Downloading · 10.2 GB");
   });
   it("says a full disk in one line, whichever platform wrote it", () => {
     const ios = "This model needs 4.2 GB of free storage and 1.1 GB is available.";
