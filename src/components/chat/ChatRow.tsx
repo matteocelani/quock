@@ -48,7 +48,8 @@ export interface ChatRowProps {
   initialSwipe?: "pin" | "delete";
 }
 
-export function ChatRow({
+// Memoized: a list that changes re-renders the rows that changed, not all of them.
+export const ChatRow = React.memo(function ChatRow({
   chat,
   isCurrent,
   onTap,
@@ -216,4 +217,4 @@ export function ChatRow({
       />
     </View>
   );
-}
+});
