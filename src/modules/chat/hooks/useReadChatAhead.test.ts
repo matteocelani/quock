@@ -1,0 +1,114 @@
+import { act, renderHook } from "@testing-library/react-native";
+import { AppState, type AppStateStatus } from "react-native";
+import type { OnDeviceOpening, OnDeviceTurn } from "@/lib/onDevice/onDeviceLLM";
+import { asChatId } from "@/lib/types/ids";
+import { useReadChatAhead } from "@/modules/chat/hooks/useReadChatAhead";
+
+const mockPrepare = jest.fn<Promise<boolean>, [string, OnDeviceOpening?]>();
+const mockIdle = new Set<() => void>();
+const mockDb = { messages: {}, attachments: {}, memory: {} };
+let mockModel = "qwen3.5:2b-mlx-bf16";
+let mockIsStreaming = false;
+let mockTurns: OnDeviceTurn[] = [];
+
+jest.mock("@/lib/contexts/DbContext", () => ({ useDb: (): object => mockDb }));
+jest.mock("@/lib/onDevice/onDeviceEngine", () => ({
+  canReadAheadOnDevice: (name: string): boolean => name.includes("-mlx"),
+  prepareOnDeviceModel: (name: string, opening?: OnDeviceOpening) =>
+    mockPrepare(name, opening),
+  subscribeOnDeviceIdle: (listener: () => void): { remove: () => void } => {
+    mockIdle.add(listener);
+    return { remove: (): void => void mockIdle.delete(listener) };
+  },
+}));
+jest.mock("@/modules/chat/hooks/useChatComposerModes", () => ({
+  useChatComposerModes: (): object => ({ thinkEnabled: true }),
+}));
+jest.mock("@/modules/chat/hooks/useIsStreaming", () => ({
+  useIsStreaming: (): boolean => mockIsStreaming,
+}));
+jest.mock("@/modules/chat/lib/chatOpening", () => ({
+  readOnDeviceOpening: (): Promise<OnDeviceTurn[]> =>
+    Promise.resolve(mockTurns),
+}));
+jest.mock("@/modules/models/hooks/useChatModel", () => ({
+  useChatModel: (): object => ({ sendModel: { name: mockModel } }),
+}));
+jest.mock("@/modules/models/hooks/useModelCapabilities", () => ({
+  useHasConfirmedToolsCapability: (): boolean => false,
+  useHasThinkingCapability: (): boolean => true,
+  useHasVisionCapability: (): boolean => false,
+}));
+
+const CHAT = asChatId("chat-1");
+const appStateListeners = new Set<(state: AppStateStatus) => void>();
+
+function render(isWriting: boolean) {
+  return renderHook(
+    (props: { isWriting: boolean }) => useReadChatAhead(CHAT, props.isWriting),
+    { initialProps: { isWriting } },
+  );
+}
+
+const settle = (): Promise<void> => act(async () => undefined);
+
+describe("useReadChatAhead", () => {
+  beforeEach(() => {
+    mockPrepare.mockReset();
+    mockPrepare.mockResolvedValue(true);
+    mockModel = "qwen3.5:2b-mlx-bf16";
+    mockIsStreaming = false;
+    mockTurns = [{ role: "system", content: "notes" }];
+    jest
+      .spyOn(AppState, "addEventListener")
+      .mockImplementation((_type, listener) => {
+        appStateListeners.add(listener);
+        return { remove: (): void => void appStateListeners.delete(listener) };
+      });
+  });
+
+  it("reads once the field is entered, not when the chat is opened nor on every render", async () => {
+    const { rerender } = render(false);
+    await settle();
+    expect(mockPrepare).not.toHaveBeenCalled();
+    rerender({ isWriting: true });
+    rerender({ isWriting: true });
+    await settle();
+    expect(mockPrepare.mock.calls).toEqual([
+      [mockModel, { turns: mockTurns, think: true }],
+    ]);
+  });
+
+  it("waits for the chat's own reply to end", async () => {
+    mockIsStreaming = true;
+    const { rerender } = render(true);
+    await settle();
+    expect(mockPrepare).not.toHaveBeenCalled();
+    mockIsStreaming = false;
+    rerender({ isWriting: true });
+    await settle();
+    expect(mockPrepare).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks again after another reply or a stay in the background, until the field is left", async () => {
+    const { rerender } = render(true);
+    await settle();
+    await act(async () => mockIdle.forEach((listener) => listener()));
+    await act(async () => appStateListeners.forEach((l) => l("background")));
+    expect(mockPrepare).toHaveBeenCalledTimes(2);
+    await act(async () => appStateListeners.forEach((l) => l("active")));
+    expect(mockPrepare).toHaveBeenCalledTimes(3);
+    rerender({ isWriting: false });
+    expect(mockIdle.size).toBe(0);
+    expect(appStateListeners.size).toBe(0);
+  });
+
+  it("has nothing to do for a cloud model or an empty chat without notes", async () => {
+    mockTurns = [];
+    render(true);
+    mockModel = "glm-5.2";
+    render(true);
+    await settle();
+    expect(mockPrepare).not.toHaveBeenCalled();
+  });
+});

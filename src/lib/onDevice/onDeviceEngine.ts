@@ -2,11 +2,14 @@
 // load resolves false and a reply throws.
 
 import { ON_DEVICE_UNLOAD_DELAY_MS } from "@/lib/constants/magic-numbers";
+import { isIOS } from "@/lib/device/platform";
+import { isAppleIntelligenceModel } from "@/lib/onDevice/appleIntelligence";
 import {
   isOnDeviceModelName,
   native,
   type GenerateEvent,
   type NativeTurn,
+  type OnDeviceOpening,
   type OnDeviceStats,
   type OnDeviceTurn,
   type Subscription,
@@ -25,9 +28,20 @@ export function subscribeOnDeviceIdle(listener: () => void): Subscription {
 let prepareQueue: Promise<unknown> = Promise.resolve();
 let lastPrepare = 0;
 
-// Loads an installed model and runs it once, so the next message skips the load and GPU kernel setup.
+// Whether the engine can read a chat before its next message is sent.
+export function canReadAheadOnDevice(model: string): boolean {
+  return (
+    isIOS() && isOnDeviceModelName(model) && !isAppleIntelligenceModel(model)
+  );
+}
+
+// Loads an installed model and runs it once, so the next message skips the load and GPU kernel setup; with an opening,
+// it then goes on to read that, and a message sent meanwhile takes over what was read.
 // Resolves false when nothing was done (not installed, app not active, engine busy, another model asked for since).
-export async function prepareOnDeviceModel(model: string): Promise<boolean> {
+export async function prepareOnDeviceModel(
+  model: string,
+  opening?: OnDeviceOpening,
+): Promise<boolean> {
   const engine = native;
   if (!engine || !isOnDeviceModelName(model)) return false;
   lastPrepare += 1;
@@ -35,7 +49,10 @@ export async function prepareOnDeviceModel(model: string): Promise<boolean> {
   const run = prepareQueue.then(async (): Promise<boolean> => {
     if (turn !== lastPrepare) return false;
     const isInstalled = engine.listInstalled().some((m) => m.model === model);
-    return isInstalled ? engine.prepare(model) : false;
+    if (!isInstalled) return false;
+    return opening
+      ? engine.prepare(model, opening.turns, opening.think)
+      : engine.prepare(model);
   });
   // The caller gets the failure; the queue only needs to know the turn is over.
   prepareQueue = run.catch(() => undefined);
