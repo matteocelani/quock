@@ -103,6 +103,9 @@ const THREAD: DbMessage[] = [
   message(4, "assistant"),
 ];
 
+// The same thread as a pause leaves it: its last reply cut short.
+const PAUSED_THREAD: DbMessage[] = [...THREAD.slice(0, -1), { ...message(4, "assistant"), status: "interrupted" }];
+
 interface Props {
   chatId: ChatId;
   messages: readonly DbMessage[];
@@ -156,6 +159,7 @@ describe("useConversationActions", () => {
     useBranchResumeStore.setState({ pending: null });
     useEditMessageStore.setState({ editing: null });
     // A Continue or branch a test leaves in flight must not hold the next test's chat.
+    usePausedReplyStore.setState(usePausedReplyStore.getInitialState());
     useChatBusyStore.setState(useChatBusyStore.getInitialState());
   });
 
@@ -411,15 +415,15 @@ describe("useConversationActions", () => {
       mockRetry.mockResolvedValue(undefined);
       act(() => useChatBusyStore.getState().begin("continue", CHAT));
       mockSendModel = null;
-      const { rerender } = render();
+      const { rerender } = render(PAUSED_THREAD);
       pause(true);
       act(() => useChatBusyStore.getState().end("continue", CHAT));
       expect(mockContinue).not.toHaveBeenCalled();
       mockSendModel = { name: "glm-5.3" };
-      rerender({ chatId: CHAT, messages: THREAD });
+      rerender({ chatId: CHAT, messages: PAUSED_THREAD });
       expect(mockContinue).not.toHaveBeenCalled();
       mockSendModel = { name: "qwen3.5:2b", isOnDevice: true };
-      rerender({ chatId: CHAT, messages: THREAD });
+      rerender({ chatId: CHAT, messages: PAUSED_THREAD });
       expect(mockContinue).toHaveBeenCalledWith(asMessageId(4));
       expect(mockRetry).not.toHaveBeenCalled();
     });
@@ -427,9 +431,18 @@ describe("useConversationActions", () => {
     it("starts a reply over when it was paused before its first word", () => {
       mockRetry.mockResolvedValue(undefined);
       mockSendModel = { name: "qwen3.5:2b", isOnDevice: true };
-      render();
+      render(PAUSED_THREAD);
       act(() => usePausedReplyStore.getState().set(CHAT, { id: asMessageId(4), hasText: false }));
       expect(mockRetry).toHaveBeenCalledWith(asMessageId(4), undefined);
+    });
+
+    it.each([true, false])("leaves alone a paused reply that a cloud model has finished (had text: %s)", (hasText) => {
+      const { rerender } = render(PAUSED_THREAD);
+      act(() => usePausedReplyStore.getState().set(CHAT, { id: asMessageId(4), hasText }));
+      mockSendModel = { name: "qwen3.5:2b", isOnDevice: true };
+      rerender({ chatId: CHAT, messages: THREAD });
+      expect(mockContinue).not.toHaveBeenCalled();
+      expect(mockRetry).not.toHaveBeenCalled();
     });
 
     it("toasts a failed continue, whose Try Again continues the same reply", async () => {

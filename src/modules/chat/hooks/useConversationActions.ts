@@ -180,7 +180,9 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
   const isContinuing = useChatBusyStore((st) => st.continue.has(chatId));
   // On the device only: a cloud model picked in place of a removed local one was not asked to go on.
   const canResume = sendModel?.isOnDevice === true && !isStreaming && !isForking && !isContinuing;
-  useResumePausedReply(chatId, canResume, ({ id, hasText }) => (hasText ? runContinue(id) : runRetry(id)));
+  useResumePausedReply(chatId, messages.at(-1), canResume, ({ id, hasText }) =>
+    hasText ? runContinue(id) : runRetry(id),
+  );
   const runEdit = useCallback(
     (userMessageId: MessageId, newContent: string): void => {
       // A starting Continue is not abortable yet (no stream registered), and the edit would delete the row it resumes.
