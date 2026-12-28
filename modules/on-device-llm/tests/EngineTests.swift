@@ -2969,7 +2969,8 @@ private final class Recorder: @unchecked Sendable {
   }
 }
 
-// The whole engine on a tiny Gemma with random weights and one token a letter: what it says is noise, how it stops is not.
+// The whole engine on tiny models with one token a letter. The Gemma has random weights: what it says is noise, how it
+// stops is not.
 final class LocalEngineTests: XCTestCase {
   private static let letters = Array("abcdefghijklmnopqrstuvwxyz").map(String.init)
   private let engine = LocalEngine()
@@ -3046,10 +3047,10 @@ final class LocalEngineTests: XCTestCase {
 
   private func reply(
     _ ref: ModelReference, _ turns: [LocalTurn] = [LocalTurn(role: "user", content: "hello there")], maxTokens: Int = 40,
-    isAside: Bool = false, onEvent: @escaping @Sendable (LocalEvent) -> Void = { _ in }
+    isAside: Bool = false, think: Bool = false, onEvent: @escaping @Sendable (LocalEvent) -> Void = { _ in }
   ) async throws -> LocalStats {
     try await engine.generate(
-      ref, turns: turns, think: false, maxTokens: maxTokens, isAside: isAside, temperatureOverride: 0, onEvent: onEvent)
+      ref, turns: turns, think: think, maxTokens: maxTokens, isAside: isAside, temperatureOverride: 0, onEvent: onEvent)
   }
 
   func testLFM3sReplyEndsAtTheMarkItWritesAfterItsAnswer() async throws {
@@ -3057,6 +3058,11 @@ final class LocalEngineTests: XCTestCase {
     let stats = try await reply(try installLFM3()) { if case .content(let text) = $0 { said.add(text) } }
     XCTAssertEqual(stats.stopReason, "complete")
     XCTAssertEqual(said.values, ["a"])
+  }
+
+  func testLFM3sMarkEndsNothingWhileItReasons() async throws {
+    let stats = try await reply(try installLFM3(), maxTokens: 9, think: true)
+    XCTAssertEqual(stats.stopReason, "length")
   }
 
   func testLFM3sTemplateLaysOutTheWholeChat() async throws {

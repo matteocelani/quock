@@ -31,6 +31,7 @@ describe("bundled model catalog", () => {
     expect(providerOf("glm-9")?.id).toBe("zai");
     expect(providerOf("hy9")?.id).toBe("hunyuan");
     expect(providerOf("lfm9")?.id).toBe("liquid");
+    expect(providerOf("d1-omni")?.id).toBe("liquid");
     expect(providerOf("inkling-2-small")?.monogram).toBe("TM");
     expect(providerOf("unheard-of")).toBeNull();
   });

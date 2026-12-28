@@ -151,7 +151,7 @@ actor LocalEngine {
   private static let prefillChunk = 512
   // The same in idle time, small because a message that arrives meanwhile has to wait for the chunk being read.
   static let idlePrefillChunk = 128
-  // Where each family's assistant turn starts: ChatML (Qwen) and Gemma 4.
+  // Where each family's assistant turn starts: ChatML (Qwen, LFM3) and Gemma 4.
   private static let assistantMarkers = ["<|im_start|>assistant", "<|turn>model"]
 
   // The values each maker publishes; Qwen's, one set for each mode, serve Gemma too.

@@ -111,12 +111,12 @@ enum ModelFamily {
   // Its decoder refuses most of what is wrong by itself: these are the sizes it lets through.
   private static func checkLFM3(_ config: [String: Any]) throws {
     _ = try integer("vocab_size", in: config, or: 128_000, vocabulary)
-    _ = try integer("hidden_size", in: config, or: 0, width)
+    let hiddenSize = try integer("hidden_size", in: config, or: 0, width)
     _ = try integer("num_hidden_layers", in: config, or: 0, layers)
     _ = try integer("intermediate_size", in: config, or: 0, hiddenWidth)
-    _ = try integer("num_attention_heads", in: config, or: 0, heads)
+    let attentionHeads = try integer("num_attention_heads", in: config, or: 0, heads)
     _ = try integer("num_key_value_heads", in: config, or: 0, heads)
-    _ = try integer("head_dim", in: config, or: 128, width)
+    _ = try integer("head_dim", in: config, or: hiddenSize / attentionHeads, width)
     _ = try integer("conv_L_cache", in: config, or: 7, 2 ... 64)
     _ = try integer("sliding_window", in: config, or: 256, positions)
   }
