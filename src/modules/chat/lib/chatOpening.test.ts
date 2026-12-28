@@ -62,6 +62,13 @@ describe("readOnDeviceOpening", () => {
     ]);
   });
 
+  it("is nothing while the last question has no answer: Try Again goes on from elsewhere", async () => {
+    const unanswered = [row(1, "user", "Hello"), row(2, "assistant", "")];
+    await expect(
+      readOnDeviceOpening(store(unanswered), CHAT, OPTIONS),
+    ).resolves.toEqual([]);
+  });
+
   it("holds the notes alone in a new chat, and nothing without them", async () => {
     const withNotes = await readOnDeviceOpening(store([]), CHAT, OPTIONS);
     expect(withNotes).toHaveLength(1);

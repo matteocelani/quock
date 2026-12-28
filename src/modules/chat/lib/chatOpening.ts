@@ -1,5 +1,5 @@
-// What a message is sent behind: the notes about the user and the chat's earlier turns. One place, so what is read
-// ahead on the device is what the send will carry.
+// What a message is sent behind: the notes about the user and the chat's earlier turns. Shared by the send and by what
+// a model on the device reads ahead of it, so the two match.
 
 import type { AttachmentRepository } from "@/lib/db/attachmentRepository";
 import type { MemoryRepository } from "@/lib/db/memoryRepository";
@@ -91,5 +91,7 @@ export async function readOnDeviceOpening(
     options.isMemoryEnabled,
     options.hasConfirmedTools,
   );
-  return toOnDeviceTurns(messages);
+  const turns = toOnDeviceTurns(messages);
+  // A question still without its answer is about to be sent or retried, and neither goes on from this opening.
+  return turns.at(-1)?.role === "user" ? [] : turns;
 }

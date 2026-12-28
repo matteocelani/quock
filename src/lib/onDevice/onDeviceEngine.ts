@@ -26,7 +26,7 @@ export function subscribeOnDeviceIdle(listener: () => void): Subscription {
 
 // One at a time, and only the last one asked for: flipping through models must not load each of them in turn.
 let prepareQueue: Promise<unknown> = Promise.resolve();
-let lastPrepare = 0;
+let lastAsked: string | undefined;
 
 // Whether the engine can read a chat before its next message is sent.
 export function canReadAheadOnDevice(model: string): boolean {
@@ -35,8 +35,7 @@ export function canReadAheadOnDevice(model: string): boolean {
   );
 }
 
-// Loads an installed model and runs it once, so the next message skips the load and GPU kernel setup; with an opening,
-// it then goes on to read that, and a message sent meanwhile takes over what was read.
+// Loads and warms an installed model, then reads the opening if there is one; a message sent meanwhile takes that over.
 // Resolves false when nothing was done (not installed, app not active, engine busy, another model asked for since).
 export async function prepareOnDeviceModel(
   model: string,
@@ -44,10 +43,9 @@ export async function prepareOnDeviceModel(
 ): Promise<boolean> {
   const engine = native;
   if (!engine || !isOnDeviceModelName(model)) return false;
-  lastPrepare += 1;
-  const turn = lastPrepare;
+  lastAsked = model;
   const run = prepareQueue.then(async (): Promise<boolean> => {
-    if (turn !== lastPrepare) return false;
+    if (model !== lastAsked) return false;
     const isInstalled = engine.listInstalled().some((m) => m.model === model);
     if (!isInstalled) return false;
     return opening

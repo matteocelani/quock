@@ -257,7 +257,7 @@ actor LocalEngine {
     guard ForegroundGate.shared.isActive else { return false }
     try await container.perform { context in
       let input = UserInput(chat: [.user("Hello")], additionalContext: ["enable_thinking": false])
-      let tokens = try await context.processor.prepare(input: input).text.tokens.flattened().asArray(Int.self)
+      let tokens = try await context.processor.prepare(input: input).text.tokens.flattened().asArray(Int32.self).map(Int.init)
       let cache = try context.model.newCache(parameters: GenerateParameters(maxKVSize: Self.maxKVTokens))
       // A prompt-shaped pass and a single-token one: prefill and decode run different kernels.
       let logits = context.model(MLXArray(tokens)[.newAxis], cache: cache)
@@ -386,7 +386,7 @@ actor LocalEngine {
           turns, keeping: keptTurns, contextTokens: Self.maxKVTokens, maxTokens: maxTokens, previous: previousCut
         ) { turns in
           let input = UserInput(chat: Self.chat(turns), additionalContext: templateContext)
-          return try await context.processor.prepare(input: input).text.tokens.flattened().asArray(Int.self)
+          return try await context.processor.prepare(input: input).text.tokens.flattened().asArray(Int32.self).map(Int.init)
         }
       } catch is CancellationError {
         return (TurnOutcome(stats: .stopped("cancelled", loadSeconds: loadSeconds), snapshots: previous), previousCut)
@@ -565,7 +565,7 @@ actor LocalEngine {
   ) async throws -> [Int] {
     try Task.checkCancellation()
     let input = UserInput(chat: chat, additionalContext: templateContext)
-    return try await context.processor.prepare(input: input).text.tokens.flattened().asArray(Int.self)
+    return try await context.processor.prepare(input: input).text.tokens.flattened().asArray(Int32.self).map(Int.init)
   }
 
   // The tokens of a chat up to where its next user message begins.
