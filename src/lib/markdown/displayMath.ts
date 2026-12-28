@@ -98,7 +98,7 @@ export function opensNothing(between: string, { open }: DisplayDelimiter): boole
   return between.includes("`") || (open === "$$" && ITEM_UNDER_TIER.test(between));
 }
 // An equation hugs its `$$` or has a left side before its `=`; a tier's legend ("$$ = moderate") has neither.
-const EQUATION_START = /^[A-Za-z\d\\]|^\s*-?[A-Za-z\d\\({[|][^=$]*=/;
+const EQUATION_START = /^[A-Za-z\d\\]|^\s*-?[A-Za-z\d\\({[|][^=$\n]*=/;
 // `\[` needs no such proof: unlike `$$`, it is never a price.
 export function startsEquation(between: string, { open }: DisplayDelimiter): boolean {
   return open !== "$$" || EQUATION_START.test(between);

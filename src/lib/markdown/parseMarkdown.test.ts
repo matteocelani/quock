@@ -671,6 +671,8 @@ describe("parseMarkdown", () => {
       "**Dinner $$**\n  1. Roma $$",
       "Dinner $$ places\n  - Roma $$",
       "Key: $$ = moderate\n  - Roma $$",
+      "The shell variable $$ holds the PID:\n  - PID=$$ saves it\n  - kill $$ ends it",
+      "Hotels at $$ per night:\n  - 2 nights = 10% off\n  - Hotel Roma $$",
     ]) {
       expect(types(source)).toEqual(["paragraph", source.includes("1.") ? "orderedList" : "list"]);
     }
