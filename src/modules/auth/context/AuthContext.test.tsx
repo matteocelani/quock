@@ -1,11 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import React from "react";
+import { User } from "@/gotypes";
 import { ApiClient } from "@/lib/api/client";
 import {
   AuthProvider,
   useAuthContext,
 } from "@/modules/auth/context/AuthContext";
+import { readKnownAccount, writeKnownAccount } from "@/modules/auth/lib/knownAccount";
 
 let mockClient: ApiClient;
 let mockOnAuthExpired: (() => void) | null = null;
@@ -34,6 +36,7 @@ describe("AuthProvider and the cloud client", () => {
   beforeEach(() => {
     paths.length = 0;
     meStatus = 200;
+    writeKnownAccount(null);
     jest.spyOn(console, "info").mockImplementation(() => undefined);
     jest.spyOn(console, "warn").mockImplementation(() => undefined);
     globalThis.fetch = jest.fn(async (url: string): Promise<Response> => {
@@ -56,9 +59,7 @@ describe("AuthProvider and the cloud client", () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
-  async function signedIn(): Promise<{
-    current: ReturnType<typeof useAuthContext>;
-  }> {
+  function launch(): { current: ReturnType<typeof useAuthContext> } {
     const queryClient = new QueryClient();
     const wrapper = ({
       children,
@@ -69,7 +70,12 @@ describe("AuthProvider and the cloud client", () => {
         <AuthProvider>{children}</AuthProvider>
       </QueryClientProvider>
     );
-    const { result } = renderHook(() => useAuthContext(), { wrapper });
+    return renderHook(() => useAuthContext(), { wrapper }).result;
+  }
+  async function signedIn(): Promise<{
+    current: ReturnType<typeof useAuthContext>;
+  }> {
+    const result = launch();
     await waitFor(() => expect(result.current.status).toBe("authenticated"));
     return result;
   }
@@ -109,10 +115,37 @@ describe("AuthProvider and the cloud client", () => {
     await sendLate();
   });
 
-  it("sends nothing when the account check could not answer", async () => {
+  it("keeps a known account when the check cannot answer", async () => {
     const auth = await signedIn();
     meStatus = 500;
     await act(async () => void (await auth.current.refresh()));
+    expect(auth.current.status).toBe("authenticated");
+    await post("/api/chat");
+    expect(paths).toContain("/api/chat");
+  });
+
+  it("sends nothing when the check cannot answer and no account is known", async () => {
+    meStatus = 500;
+    const auth = launch();
+    await waitFor(() => expect(auth.current.status).toBe("unauthenticated"));
     await sendLate();
+  });
+
+  it("opens straight into the known account, and signs out when the server says no", async () => {
+    writeKnownAccount(new User({ id: "u1", name: "Ada" }));
+    meStatus = 401;
+    const auth = launch();
+    expect(auth.current.status).toBe("authenticated");
+    expect(auth.current.user?.name).toBe("Ada");
+    await waitFor(() => expect(auth.current.status).toBe("unauthenticated"));
+    expect(readKnownAccount()).toBeNull();
+    await sendLate();
+  });
+
+  it("remembers the account for the next launch and forgets it at sign-out", async () => {
+    const auth = await signedIn();
+    expect(readKnownAccount()?.id).toBe("u1");
+    await act(() => auth.current.signOut());
+    expect(readKnownAccount()).toBeNull();
   });
 });
