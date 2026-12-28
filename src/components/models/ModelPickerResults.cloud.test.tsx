@@ -1,8 +1,8 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
 import { CloudResults } from "@/components/models/ModelPickerResults";
 import type { CloudModel, ModelDetails } from "@/modules/models/api/models";
-import { FIRST_SCREEN_MS, FIRST_SCREEN_ROWS } from "@/modules/models/constants";
+import { FIRST_SCREEN_ROWS } from "@/modules/models/constants";
 import { buildCloudList, type CloudList } from "@/modules/models/lib/cloudList";
 
 jest.mock("lucide-react-native/icons/check", () => (): null => null);
@@ -53,6 +53,7 @@ const onPick = jest.fn<void, [CloudModel]>();
 const results = (
   confirmingName: string | null,
   list: CloudList = LIST,
+  isSheetAtRest = true,
 ): React.ReactElement => (
   <CloudResults
     list={list}
@@ -60,33 +61,32 @@ const results = (
     needle=""
     filterLabels={[]}
     isDefaultMode={false}
+    isSheetAtRest={isSheetAtRest}
     onClearFilters={(): void => undefined}
     onReset={(): void => undefined}
   />
 );
 
-// The rest of the rows come once the sheet has come to rest.
-const comeToRest = (): void =>
-  act(() => jest.advanceTimersByTime(FIRST_SCREEN_MS));
-
 describe("the cloud list", () => {
   beforeEach(() => {
-    jest.useFakeTimers();
     mockLogo.mockClear();
   });
-  afterEach(() => jest.useRealTimers());
 
   it("draws one screenful while the sheet rises, then every row", () => {
-    render(results(null));
+    render(results(null, LIST, false));
     // The row in use sits above the list.
     expect(mockLogo).toHaveBeenCalledTimes(FIRST_SCREEN_ROWS + 1);
-    comeToRest();
+    screen.rerender(results(null));
+    expect(mockLogo).toHaveBeenCalledTimes(MODELS.length);
+  });
+
+  it("draws every row at once when it comes back in a sheet at rest", () => {
+    render(results(null));
     expect(mockLogo).toHaveBeenCalledTimes(MODELS.length);
   });
 
   it("draws again only the row whose details arrived", () => {
     render(results(null));
-    comeToRest();
     mockLogo.mockClear();
     screen.rerender(
       results(
@@ -103,7 +103,6 @@ describe("the cloud list", () => {
 
   it("draws again only the row that changed when the picker renders", () => {
     render(results(null));
-    comeToRest();
     expect(mockLogo).toHaveBeenCalledTimes(MODELS.length);
     mockLogo.mockClear();
     screen.rerender(results(null));

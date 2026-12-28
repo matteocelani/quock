@@ -13,7 +13,6 @@ export const MODEL_CAPABILITIES_RETRY = 1;
 export const REQUEST_TURN_MS = 16;
 // The cloud list opens on one screenful of rows and draws the rest once the sheet has come to rest.
 export const FIRST_SCREEN_ROWS = 10;
-export const FIRST_SCREEN_MS = 300;
 // Wire values returned by /api/show inside the `capabilities[]` array.
 export const VISION_CAPABILITY = "vision";
 export const THINKING_CAPABILITY = "thinking";

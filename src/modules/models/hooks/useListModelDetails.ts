@@ -44,9 +44,9 @@ export function useListModelDetails(names: readonly string[]): ReadonlyMap<strin
   return useQueries({
     queries: names.map((name) => ({
       queryKey: queryKeys.modelDetails(name),
-      queryFn: async (): Promise<ModelDetails> => {
-        await nextRequestTurn();
-        return fetchModelDetails(client, name);
+      queryFn: async ({ signal }): Promise<ModelDetails> => {
+        await nextRequestTurn(signal);
+        return fetchModelDetails(client, name, signal);
       },
       enabled: isAuthenticated && !isOnDeviceModelName(name),
       staleTime: MODEL_CAPABILITIES_STALE_TIME_MS,

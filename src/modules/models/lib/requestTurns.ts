@@ -3,11 +3,44 @@
 
 import { REQUEST_TURN_MS } from "@/modules/models/constants";
 
-let lastTurn: Promise<void> = Promise.resolve();
+let waiting: readonly (() => void)[] = [];
+let isTurnTaken = false;
 
-export function nextRequestTurn(): Promise<void> {
-  lastTurn = lastTurn.then(
-    () => new Promise<void>((resolve) => setTimeout(resolve, REQUEST_TURN_MS)),
-  );
-  return lastTurn;
+function takeTurn(): void {
+  isTurnTaken = true;
+  setTimeout(() => {
+    isTurnTaken = false;
+    const [leave, ...rest] = waiting;
+    waiting = rest;
+    if (leave === undefined) return;
+    takeTurn();
+    leave();
+  }, REQUEST_TURN_MS);
+}
+
+function abortError(): Error {
+  const error = new Error("The request was dropped before its turn");
+  error.name = "AbortError";
+  return error;
+}
+
+// Resolves at once when no request has just left, otherwise after the ones ahead; rejects when aborted while waiting.
+export function nextRequestTurn(signal: AbortSignal): Promise<void> {
+  if (signal.aborted) return Promise.reject(abortError());
+  if (!isTurnTaken) {
+    takeTurn();
+    return Promise.resolve();
+  }
+  return new Promise<void>((resolve, reject) => {
+    const drop = (): void => {
+      waiting = waiting.filter((other) => other !== leave);
+      reject(abortError());
+    };
+    const leave = (): void => {
+      signal.removeEventListener("abort", drop);
+      resolve();
+    };
+    signal.addEventListener("abort", drop, { once: true });
+    waiting = [...waiting, leave];
+  });
 }
