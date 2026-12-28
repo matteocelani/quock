@@ -18,6 +18,7 @@ import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { useSettledKeyboard } from "@/lib/device/settledKeyboard";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
+import { useReadChatAhead } from "@/modules/chat/hooks/useReadChatAhead";
 import { useComposerImageIntake } from "@/modules/chat/hooks/useComposerImageIntake";
 import { useComposerSend } from "@/modules/chat/hooks/useComposerSend";
 import { applyVisionGate } from "@/modules/chat/lib/attachmentDraft";
@@ -105,6 +106,9 @@ export function Composer({
   useEffect(() => stopEdit, [chatId, stopEdit]);
   const { model } = useChatModel(chatId);
   usePrepareOnDeviceModel(model?.name);
+  const [isFieldFocused, setIsFieldFocused] = useState<boolean>(false);
+  // An edited message follows only the turns before it, so the whole chat is not what it will need.
+  useReadChatAhead(chatId, isFieldFocused && !isEditing);
   const hasVision = useHasVisionCapability(model?.name);
   // With no model yet the Search pill keeps its state, so picking a model does not silently change it.
   const hasWebSearch = useHasToolsCapability(model?.name) || model === null;
@@ -144,6 +148,7 @@ export function Composer({
     (isFocused: boolean): void => {
       noteFieldFocus(isFocused);
       setFieldFocused(isFocused);
+      setIsFieldFocused(isFocused);
     },
     [noteFieldFocus, setFieldFocused],
   );

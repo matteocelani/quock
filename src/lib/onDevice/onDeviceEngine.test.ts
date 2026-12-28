@@ -1,4 +1,7 @@
-import { ON_DEVICE_UNLOAD_DELAY_MS } from "@/lib/constants/magic-numbers";
+import {
+  ON_DEVICE_ASIDE_MAX_TOKENS,
+  ON_DEVICE_UNLOAD_DELAY_MS,
+} from "@/lib/constants/magic-numbers";
 import { prepareOnDeviceModel } from "@/lib/onDevice/onDeviceEngine";
 
 describe("prepareOnDeviceModel", () => {
@@ -52,6 +55,71 @@ describe("preparing beside a running reply", () => {
     await replies[1];
     expect(onIdle).toHaveBeenCalledTimes(1);
     subscription.remove();
+  });
+});
+
+describe("a request beside the chat", () => {
+  beforeEach(() => jest.useFakeTimers());
+
+  afterEach(() => {
+    jest.clearAllTimers();
+    jest.useRealTimers();
+    jest.dontMock("expo");
+    jest.resetModules();
+  });
+
+  it("has a short cap of its own, while a reply keeps the one it asked for", async () => {
+    const generate = jest.fn((..._args: unknown[]) => Promise.resolve({}));
+    jest.resetModules();
+    jest.doMock("expo", () => ({
+      requireOptionalNativeModule: (): unknown => ({ generate }),
+    }));
+    const lib = jest.requireActual<
+      typeof import("@/lib/onDevice/onDeviceEngine")
+    >("@/lib/onDevice/onDeviceEngine");
+    await lib.generateOnDevice("title", "a:1-mlx", [], false, 2048, 1, true);
+    await lib.generateOnDevice("reply", "a:1-mlx", [], false, 2048, 1);
+    expect(generate.mock.calls.map((args) => args[4])).toEqual([
+      ON_DEVICE_ASIDE_MAX_TOKENS,
+      2048,
+    ]);
+  });
+});
+
+describe("reading a chat ahead", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.dontMock("expo");
+    jest.resetModules();
+  });
+
+  it("hands the opening over on Apple alone, and never an argument more without one", async () => {
+    const prepare = jest.fn(() => Promise.resolve(true));
+    jest.resetModules();
+    jest.doMock("expo", () => ({
+      requireOptionalNativeModule: (): unknown => ({
+        listInstalled: () => [{ model: "a:1-mlx" }],
+        prepare,
+      }),
+    }));
+    const lib = jest.requireActual<
+      typeof import("@/lib/onDevice/onDeviceEngine")
+    >("@/lib/onDevice/onDeviceEngine");
+    const turns = [{ role: "system" as const, content: "notes" }];
+    await lib.prepareOnDeviceModel("a:1-mlx");
+    await lib.prepareOnDeviceModel("a:1-mlx", { turns, think: false });
+    expect(prepare.mock.calls).toEqual([
+      ["a:1-mlx"],
+      ["a:1-mlx", turns, false],
+    ]);
+
+    expect(lib.canReadAheadOnDevice("a:1-mlx")).toBe(true);
+    expect(lib.canReadAheadOnDevice("apple-intelligence")).toBe(false);
+    expect(lib.canReadAheadOnDevice("glm-5.2")).toBe(false);
+    const { Platform } =
+      jest.requireActual<typeof import("react-native")>("react-native");
+    jest.replaceProperty(Platform, "OS", "android");
+    expect(lib.canReadAheadOnDevice("a:1-mlx")).toBe(false);
   });
 });
 

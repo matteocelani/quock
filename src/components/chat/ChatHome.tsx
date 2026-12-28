@@ -90,6 +90,16 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
     },
     [continueTurn],
   );
+  // Same for a tapped Retry of the last reply; on an older one the question comes first.
+  const { requestRetry } = rewrite;
+  const lastMessageId = messages.at(-1)?.id;
+  const handleRetry = useCallback(
+    (id: MessageId): void => {
+      if (id === lastMessageId) messageListRef.current?.scrollToLatest();
+      requestRetry(id);
+    },
+    [lastMessageId, requestRetry],
+  );
   // A refused send leaves the excerpt menu up; one that went closes it.
   const closeExcerptIf = useCallback(
     (isSent: boolean): void => {
@@ -173,8 +183,8 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
           topInset={geometry.threadTop}
           bottomInset={geometry.bottomInset}
           onScrolledUpChange={setIsScrolledUp}
-          onRegenerate={rewrite.requestRetry}
-          onRetry={rewrite.requestRetry}
+          onRegenerate={handleRetry}
+          onRetry={handleRetry}
           onSelectVersion={selectVersion}
           header={banner}
           onFork={actions.fork}

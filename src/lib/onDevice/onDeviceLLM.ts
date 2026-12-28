@@ -66,6 +66,12 @@ export interface NativeTurn extends OnDeviceTurn {
   aside?: "true";
 }
 
+// What a chat's next message will follow, and whether it will ask the model to think.
+export interface OnDeviceOpening {
+  turns: OnDeviceTurn[];
+  think: boolean;
+}
+
 interface OnDeviceLLMModule {
   isSupported: () => boolean;
   listInstalled: () => OnDeviceModelInfo[];
@@ -79,7 +85,12 @@ interface OnDeviceLLMModule {
   pausePull?: (model: string) => Promise<void>;
   cancelPull?: (model: string) => Promise<void>;
   unfinishedPulls?: () => Promise<UnfinishedPull[]>;
-  prepare: (model: string) => Promise<boolean>;
+  // The turns and `think` on Apple only: another engine, or an older build, refuses a call that carries them.
+  prepare: (
+    model: string,
+    messages?: OnDeviceTurn[],
+    think?: boolean,
+  ) => Promise<boolean>;
   unload: () => Promise<void>;
   generate: (
     requestId: string,

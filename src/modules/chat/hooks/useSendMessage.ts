@@ -11,7 +11,7 @@ import { usePausedReplyStore } from "@/modules/chat/stores/pausedReply.store";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
 import { useIsMemoryOn } from "@/modules/chat/hooks/useIsMemoryOn";
-import type { DbAttachment, DbMemoryFact, DbMessage } from "@/lib/db/types";
+import type { DbAttachment, DbMessage } from "@/lib/db/types";
 import type { AttachmentId, ChatId, MessageId } from "@/lib/types/ids";
 import {
   useHasConfirmedToolsCapability,
@@ -34,8 +34,8 @@ import { useUpdateReplyUnread } from "@/modules/chat/hooks/useUpdateReplyUnread"
 import { runStream, type StreamSeed } from "@/modules/chat/lib/streamPipeline";
 import { bumpSidebar, gateVisionAttachments, locateAssistantTurn, patchChatCache, pruneAttachmentMap, recordTextTrim, toWireHistory, withContinueInstruction } from "@/modules/chat/lib/sendHelpers";
 import { describePickFailures, noTextReadNotice, ocrTextNotStoredNotice, pageCutNotice, topNotice, type PageCutCause, type PickFailure, type SendNotice } from "@/modules/chat/lib/sendNotices";
+import { addMemory, readWireHistory } from "@/modules/chat/lib/chatOpening";
 import { hasUntrustedHistory } from "@/modules/chat/lib/memoryGate";
-import { withMemoryMessage } from "@/modules/chat/lib/memoryPrompt";
 import { chooseTools } from "@/modules/chat/lib/tools";
 import {
   closePdfRender,
@@ -146,24 +146,12 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       hasUntrustedContext: boolean,
       seed?: StreamSeed,
     ): Promise<void> => {
-      // Memory is best-effort: an unreadable store sends the turn exactly as memory-off would, never fails it.
-      let facts: DbMemoryFact[] = [];
-      let isMemoryOn = isMemoryEnabled;
-      if (isMemoryOn) {
-        try {
-          facts = await memory.list();
-        } catch (err) {
-          console.warn("useSendMessage: memory read failed", err);
-          isMemoryOn = false;
-        }
-      }
-      // Memory tools ride every send, so only a server-confirmed capability may carry them, and never into a chat whose
-      // replayed attachments or web-derived answers could be steering the model.
-      const canEditMemory =
-        isMemoryOn && hasConfirmedTools && !hasUntrustedContext;
-      const wireMessages = isMemoryOn
-        ? withMemoryMessage(history, facts, canEditMemory)
-        : history;
+      const { messages: wireMessages, canEditMemory } = await addMemory(
+        { messages: history, hasUntrustedContext },
+        memory,
+        isMemoryEnabled,
+        hasConfirmedTools,
+      );
       await runStream(
         {
           client,
@@ -187,7 +175,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         canEditMemory ? { store: memory, hasUntrustedContext } : undefined,
         seed,
       );
-      // Not awaited, and after every run so a first reply that landed on Retry or Continue gets titled too; the hook checks it was the first turn.
+      // Not awaited, and after every run so a first reply that landed on Retry or Continue gets titled too; the hook checks that a title is due.
       void autoTitle.generate(chatId, modelName);
     },
     [
@@ -515,20 +503,13 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       let wireMessages: WireChatMessage[];
       let hasUntrustedContext = false;
       try {
-        const dbForWire = await messages.listByChat(chatId);
-        const attachmentRows = await attachments.listByChatForWire(
+        const wire = await readWireHistory(
+          { messages, attachments },
           chatId,
           hasVision,
+          placeholderAssistant.id,
         );
-        const history = dbForWire.filter(
-          (m) => m.id !== placeholderAssistant.id,
-        );
-        // Any replayed document, image or web-derived answer is text the user did not type, so memory stays read-only.
-        hasUntrustedContext = hasUntrustedHistory(
-          history,
-          attachmentRows.length,
-        );
-        const wire = toWireHistory(history, attachmentRows, hasVision);
+        hasUntrustedContext = wire.hasUntrustedContext;
         wireMessages = wire.messages;
         if (wire.isTruncated) {
           notices.push(documentTrimmedToast());
