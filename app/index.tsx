@@ -29,5 +29,11 @@ export default function Index(): React.ReactElement {
     isOnDeviceOnly,
     isOnboardingStarted: false,
   });
-  return <Redirect href={target === "stay" ? "/c" : target} />;
+  // The outline stays under the redirect, or the screen is empty until the next one has mounted.
+  return (
+    <>
+      <LaunchOutline />
+      <Redirect href={target === "stay" ? "/c" : target} />
+    </>
+  );
 }
