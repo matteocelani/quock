@@ -18,8 +18,9 @@ it("starts from the stored list and still asks the server at once", async () => 
   const client = new QueryClient();
   const wrapper = ({ children }: { children: React.ReactNode }): React.ReactElement =>
     React.createElement(QueryClientProvider, { client }, children);
-  const { result } = renderHook(() => useCloudModels(), { wrapper });
+  const { result, unmount } = renderHook(() => useCloudModels(), { wrapper });
   expect(result.current.data).toEqual([{ name: "glm-5.2" }]);
   await waitFor(() => expect(result.current.data).toEqual([{ name: "glm-5.3" }]));
+  unmount();
   client.clear();
 });
