@@ -7,8 +7,10 @@ import type { FailedSendRestore, UiAttachment } from "@/modules/chat/types";
 import { useApi } from "@/lib/contexts/ApiContext";
 import { useDb } from "@/lib/contexts/DbContext";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
+import { usePausedReplyStore } from "@/modules/chat/stores/pausedReply.store";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
+import { useIsMemoryOn } from "@/modules/chat/hooks/useIsMemoryOn";
 import type { DbAttachment, DbMemoryFact, DbMessage } from "@/lib/db/types";
 import type { AttachmentId, ChatId, MessageId } from "@/lib/types/ids";
 import {
@@ -27,7 +29,6 @@ import {
   retryFailedToast,
   sendFailedToast,
 } from "@/lib/hooks/toastCatalog";
-import { useSettingsStore } from "@/lib/stores/settings.store";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { useUpdateReplyUnread } from "@/modules/chat/hooks/useUpdateReplyUnread";
 import { runStream, type StreamSeed } from "@/modules/chat/lib/streamPipeline";
@@ -84,10 +85,7 @@ export interface UseSendMessageResult {
   isStreaming: boolean;
 }
 
-interface RewriteAgain {
-  retry: (assistantMessageId: MessageId, options?: RewriteOptions) => Promise<void>;
-  edit: (userMessageId: MessageId, newContent: string) => Promise<void>;
-}
+type RewriteAgain = Pick<UseSendMessageResult, "retry" | "editAndResend">;
 
 function warnTryAgain(err: unknown): void {
   console.warn("useSendMessage: Try Again failed", err);
@@ -100,13 +98,14 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
   const hasVision = useHasVisionCapability(model?.name);
   const hasTools = useHasToolsCapability(model?.name);
   const hasConfirmedTools = useHasConfirmedToolsCapability(model?.name);
-  const isMemoryEnabled = useSettingsStore((s) => s.isMemoryEnabled);
+  const isMemoryEnabled = useIsMemoryOn(model?.name);
   const hasThinking = useHasThinkingCapability(model?.name);
   // Sticky modes persisted per chat. Thinking is OPTIONAL: only an explicit on (and a thinking-capable model)
   // forces `think: true`; otherwise the flag is omitted so the model decides. Applied uniformly to every path.
   const { thinkEnabled, webSearchEnabled } = useChatComposerModes(chatId);
   const forceThink = thinkEnabled && hasThinking;
   // Action references from the store are stable across renders (created once by `create`), so we read them via selectors without churning effect deps.
+  const setPausedReply = usePausedReplyStore((s) => s.set);
   const startStream = useStreamingStore((s) => s.startStream);
   const endStream = useStreamingStore((s) => s.endStream);
   const setToolActivity = useStreamingStore((s) => s.setToolActivity);
@@ -135,10 +134,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
     ctxAbort(chatId);
   }, [ctxAbort, chatId]);
   // A failure toast's Try Again reruns the same rewrite; the callbacks are defined below, so it reaches them late.
-  const rewriteAgainRef = React.useRef<RewriteAgain>({
-    retry: () => Promise.resolve(),
-    edit: () => Promise.resolve(),
-  });
+  const rewriteAgainRef = React.useRef<RewriteAgain | null>(null);
   // Thin wrapper: adds the memory block and the tool set, builds the RunStreamContext once per call, delegates to the pipeline.
   const runStreamWithContext = React.useCallback(
     async (
@@ -180,6 +176,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
           setToolActivity,
           setReasoning,
           onReplyFinished: (): void => void markReplyUnread(chatId),
+          onReplyPaused: (hasText): void => setPausedReply(chatId, { id: assistantId, hasText }),
           controllerRef,
         },
         modelName,
@@ -197,6 +194,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       autoTitle,
       chatId,
       markReplyUnread,
+      setPausedReply,
       client,
       endStream,
       hasConfirmedTools,
@@ -651,7 +649,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
           err,
           undefined,
           retryFailedToast((): void => {
-            void rewriteAgainRef.current.retry(assistantMessageId, { shouldDeleteLater }).catch(warnTryAgain);
+            void rewriteAgainRef.current?.retry(assistantMessageId, { shouldDeleteLater }).catch(warnTryAgain);
           }),
         );
         return;
@@ -896,7 +894,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
           err,
           undefined,
           editFailedToast((): void => {
-            void rewriteAgainRef.current.edit(userMessageId, newContent).catch(warnTryAgain);
+            void rewriteAgainRef.current?.editAndResend(userMessageId, newContent).catch(warnTryAgain);
           }),
         );
         return;
@@ -927,7 +925,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       webSearchEnabled,
     ],
   );
-  rewriteAgainRef.current = { retry, edit: editAndResend };
+  rewriteAgainRef.current = { retry, editAndResend };
   return React.useMemo<UseSendMessageResult>(
     () => ({
       send,

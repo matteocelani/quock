@@ -72,6 +72,15 @@ describe("isOnDeviceModelName for a model this phone has held", () => {
     expect(native.listInstalled).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps the remembered facts from the smallest model alone, in any of its builds", () => {
+    const llm = launch(["qwen3.5:0.8b", "qwen3.5:0.8b-nvfp4"]);
+    expect(llm.takesMemoryFacts("qwen3.5:0.8b")).toBe(false);
+    expect(llm.takesMemoryFacts("qwen3.5:0.8b-nvfp4")).toBe(false);
+    expect(llm.takesMemoryFacts("qwen3.5:0.8b-mlx-bf16")).toBe(false);
+    expect(llm.takesMemoryFacts("qwen3.5:2b-mlx-bf16")).toBe(true);
+    expect(llm.takesMemoryFacts("glm-5.2")).toBe(true);
+  });
+
   it("knows a model as soon as its download lands", async () => {
     const llm = launch([]);
     expect(llm.isOnDeviceModelName("qwen3.5:0.8b")).toBe(false);

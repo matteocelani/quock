@@ -22,7 +22,19 @@ export interface ChatHistoryPanelProps {
   currentChatId?: ChatId;
 }
 
-export function ChatHistoryPanel({
+interface EmptyChatsSweepProps {
+  keepId: ChatId | undefined;
+}
+
+// Apart from the panel, so opening the drawer re-renders this and not every row: the slide starts after that commit.
+function EmptyChatsSweep({ keepId }: EmptyChatsSweepProps): null {
+  // Keyed on the panel being on screen, not on the drawer flag: a tiled sidebar never opens, yet it must still sweep.
+  useDeleteEmptyChats(useIsSidebarShown(), keepId);
+  return null;
+}
+
+// Memoized: the drawer's owner renders on every open and close, and nothing the panel draws changes with it.
+export const ChatHistoryPanel = React.memo(function ChatHistoryPanel({
   onClose,
   onSelectChat,
   onNewChat,
@@ -36,9 +48,6 @@ export function ChatHistoryPanel({
   const [query, setQuery] = useState<string>("");
   const messageHits = useListMessageHits(query);
   const { refetch: refetchChats } = chatsQuery;
-  // Keyed on the panel being on screen, not on the drawer flag: a tiled sidebar never opens, yet it must still sweep.
-  const isPanelShown = useIsSidebarShown();
-  useDeleteEmptyChats(isPanelShown, currentChatId);
   const handleSelect = useCallback(
     (id: ChatId, hit?: SearchHitTarget): void => {
       onSelectChat(id, hit);
@@ -53,23 +62,26 @@ export function ChatHistoryPanel({
   }, [onNewChat, onClose]);
   const status = toAsyncStatus(chatsQuery, chatsQuery.data !== undefined);
   return (
-    <ChatHistoryView
-      status={status}
-      chats={chatsQuery.data ?? []}
-      messageHits={messageHits.data ?? []}
-      userName={user?.name}
-      userAvatarUri={user?.avatarurl}
-      userPlan={user?.plan}
-      {...(currentChatId !== undefined ? { currentChatId } : {})}
-      onQueryChange={setQuery}
-      onSelectChat={handleSelect}
-      onNewChat={handleNew}
-      onPin={actions.setPinned}
-      onDelete={deleteWithUndo}
-      onRename={actions.rename}
-      onShare={actions.share}
-      onRetry={(): void => void refetchChats()}
-      onOpenSettings={openSettings}
-    />
+    <>
+      <EmptyChatsSweep keepId={currentChatId} />
+      <ChatHistoryView
+        status={status}
+        chats={chatsQuery.data ?? []}
+        messageHits={messageHits.data ?? []}
+        userName={user?.name}
+        userAvatarUri={user?.avatarurl}
+        userPlan={user?.plan}
+        {...(currentChatId !== undefined ? { currentChatId } : {})}
+        onQueryChange={setQuery}
+        onSelectChat={handleSelect}
+        onNewChat={handleNew}
+        onPin={actions.setPinned}
+        onDelete={deleteWithUndo}
+        onRename={actions.rename}
+        onShare={actions.share}
+        onRetry={(): void => void refetchChats()}
+        onOpenSettings={openSettings}
+      />
+    </>
   );
-}
+});

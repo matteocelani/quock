@@ -263,3 +263,10 @@ export async function executeToolCall(
       return `Tool ${call.function.name} is not available.`;
   }
 }
+
+// The term shown in "Searching for {term}…": the search query, or the fetched URL for web_fetch.
+export function toolActivityTerm(call: WireToolCall): string {
+  const args = call.function.arguments;
+  const term = args.query ?? args.url;
+  return typeof term === "string" ? term : "";
+}

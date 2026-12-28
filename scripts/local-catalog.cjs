@@ -19,6 +19,7 @@ const MAX_MODELS_LOST = 0.05;
 const MAX_MODELS_ADDED = 0.25;
 const MAX_BUILDS_LOST = 0.1;
 const MAX_MODELS_FAILED = 0.02;
+const MAX_BADGES_LOST = 0.2;
 // Under this share the library page has lost its shape, and what it adds is left as it was.
 const MIN_PAGE_COVERAGE = 0.5;
 const REQUIRED_MODELS = ["qwen3.5", "gemma4", "llama3.2", "gemma3"];
@@ -66,6 +67,13 @@ function changeErrors(next, last) {
     errors.push(`${lost.length} of ${before.length} models vanished`);
   if (added.length > before.length * MAX_MODELS_ADDED)
     errors.push(`${added.length} new models at once`);
+  // A redrawn badge reads as "it chats" for every model at once.
+  const badged = before.filter((name) => last.models[name].n);
+  const unbadged = badged.filter(
+    (name) => next.models[name] && !next.models[name].n,
+  );
+  if (unbadged.length > badged.length * MAX_BADGES_LOST)
+    errors.push(`${unbadged.length} of ${badged.length} badges vanished`);
   const old = new Map(builds(last).map((b) => [b.id, b]));
   const now = builds(next);
   if (now.length < old.size * (1 - MAX_BUILDS_LOST))
@@ -164,8 +172,9 @@ async function refresh({ last, sources, curated, today, only = [], warn }) {
       only.length > 0 ? only.includes(name) : !old || old.u !== date;
     if (!isStale) {
       if (old) {
-        const { n: _oldBadge, ...kept } = old;
-        models[name] = { ...kept, ...extras };
+        // Same key order as a fresh read, so an unchanged model keeps its line.
+        const { u, p: _p, n: _n, ...rest } = old;
+        models[name] = { u, ...extras, ...rest };
       }
       continue;
     }
@@ -173,15 +182,19 @@ async function refresh({ last, sources, curated, today, only = [], warn }) {
     try {
       models[name] = await readModel(name, date, extras, sources);
     } catch (error) {
-      failed.push(`${name}: ${error.message}`);
+      const outcome = old ? "old record kept" : "new model left out";
+      failed.push(`${outcome}, ${name}: ${error.message}`);
       if (old) models[name] = old;
     }
   }
-  if (failed.length > Math.max(1, site.size * MAX_MODELS_FAILED))
+  // A model asked for by name is the whole point of the run.
+  const allowed =
+    only.length > 0 ? 0 : Math.max(1, site.size * MAX_MODELS_FAILED);
+  if (failed.length > allowed)
     throw new SourceError(
       `${failed.length} models could not be read, first ${failed[0]}`,
     );
-  failed.forEach((line) => warn(`old record kept, ${line}`));
+  failed.forEach((line) => warn(line));
   const next = { schema: SCHEMA, generatedAt: today, models };
   const errors = validate(next, last, curated);
   if (errors.length > 0)

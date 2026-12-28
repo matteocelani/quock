@@ -8,6 +8,7 @@ import { chatFailedState, chatUnavailableState } from "@/components/chat/chatSta
 import { Composer } from "@/components/chat/Composer";
 import { EmptyState } from "@/components/chat/EmptyState";
 import { ExcerptMenu } from "@/components/chat/ExcerptMenu";
+import { dismissKeyboardOnFlick } from "@/components/chat/keyboardDismissal";
 import { LaterTurnsSheet } from "@/components/chat/LaterTurnsSheet";
 import { MessageList, type MessageListHandle } from "@/components/chat/MessageList";
 import { SelectionActionsProvider, type SelectionActions } from "@/components/chat/SelectionActionsContext";
@@ -17,7 +18,7 @@ import { AsyncContent } from "@/components/patterns/AsyncContent";
 import { componentLayout } from "@/lib/design/tokens";
 import { toAsyncStatus } from "@/lib/hooks/asyncStatus";
 import { useCloseChatOverlaysOnLeave, useOverlayStore } from "@/lib/stores/overlay.store";
-import type { ChatId } from "@/lib/types/ids";
+import type { ChatId, MessageId } from "@/lib/types/ids";
 import { DEFAULT_BOTTOM_INSET } from "@/modules/chat/constants";
 import { useAttachmentDraft } from "@/modules/chat/hooks/useAttachmentDraft";
 import { useGetBranchParent } from "@/modules/chat/hooks/useGetBranchParent";
@@ -26,7 +27,6 @@ import { useConversationActions } from "@/modules/chat/hooks/useConversationActi
 import { useGetMessageExtras } from "@/modules/chat/hooks/useGetMessageExtras";
 import { useTrackOpenChat } from "@/modules/chat/hooks/useTrackOpenChat";
 import { useUpdateMessageVersion } from "@/modules/chat/hooks/useUpdateMessageVersion";
-import { homeHeroRoom } from "@/modules/chat/lib/homeHeroRoom";
 import { laterTurnsCopy } from "@/modules/chat/lib/laterTurnsCopy";
 import type { SearchHitTarget } from "@/modules/chat/types";
 
@@ -81,7 +81,15 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
   );
   const messages = data?.messages ?? [];
   const actions = useConversationActions({ chatId, messages });
-  const { isStreaming, isForking, canWebSearch, rewrite, deepDive, webSearch, deepDiveUnit, webSearchUnit } = actions;
+  const { isStreaming, isForking, canWebSearch, continueTurn, rewrite, deepDive, webSearch, deepDiveUnit, webSearchUnit } = actions;
+  // A tapped Continue is followed; one that starts by itself leaves the reader where they were.
+  const handleContinue = useCallback(
+    (id: MessageId): void => {
+      messageListRef.current?.scrollToLatest();
+      continueTurn(id);
+    },
+    [continueTurn],
+  );
   // A refused send leaves the excerpt menu up; one that went closes it.
   const closeExcerptIf = useCallback(
     (isSent: boolean): void => {
@@ -136,6 +144,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
           className="flex-1"
           contentContainerClassName="flex-grow"
           keyboardDismissMode="interactive"
+          onScrollEndDrag={dismissKeyboardOnFlick}
           contentInsetAdjustmentBehavior="never"
           alwaysBounceVertical
           showsVerticalScrollIndicator={false}
@@ -143,16 +152,16 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
         >
           {/* design: 10-home.html#Home · keyboard */}
           <EmptyState
-            isCompact={geometry.isKeyboardVisible || isAttachOpen}
+            isCompact={isAttachOpen}
             // On Home the hero centres between the header and the composer stack; it shrinks with the keyboard or the attach panel up.
-            room={homeHeroRoom({
+            room={{
               top: geometry.orbBottom,
               composerHeight: geometry.composerHeight,
               fieldGrowth: geometry.fieldGrowth,
-              keyboardHeight: geometry.keyboardHeight,
+              disclaimerHeight: geometry.disclaimerHeight,
               safeBottom: geometry.safeBottom,
               isCrowded: isAttachOpen && attachments.length > 0,
-            })}
+            }}
           />
         </ScrollView>
       ) : (
@@ -169,7 +178,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
           onSelectVersion={selectVersion}
           header={banner}
           onFork={actions.fork}
-          onContinue={actions.continueTurn}
+          onContinue={handleContinue}
           onEdit={rewrite.requestEdit}
           attachmentsByMessage={data?.attachmentsByMessage}
           extrasByMessage={extrasByMessage}
@@ -203,6 +212,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
             onClearAttachments={handleClearAttachments}
             onHeightChange={report.onHeightChange}
             onFieldGrowthChange={report.onFieldGrowthChange}
+            onDisclaimerHeightChange={report.onDisclaimerHeightChange}
             isDisabled={report.isInert}
             isJumpToLatestVisible={isScrolledUp}
             onJumpToLatest={() => messageListRef.current?.scrollToLatest()}

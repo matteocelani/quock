@@ -1,5 +1,7 @@
 import { ApiClient } from "@/lib/api/client";
+import { mmkvStorage } from "@/lib/stores/mmkv-storage";
 import { fetchCloudModelList } from "@/modules/models/lib/cloudModelList";
+import { readKnownCloudModels } from "@/modules/models/lib/knownCloudModels";
 
 type FetchMock = jest.Mock<Promise<Response>, [string, RequestInit?]>;
 
@@ -32,6 +34,7 @@ describe("fetchCloudModelList", () => {
   let warn: jest.SpyInstance;
 
   beforeEach(() => {
+    void mmkvStorage.removeItem("quock.cloudModels.v1");
     fetchMock = installFetchMock();
     warn = jest.spyOn(console, "warn").mockImplementation(() => {});
   });
@@ -67,7 +70,20 @@ describe("fetchCloudModelList", () => {
     expect(models.map((m) => m.name)).toEqual(["glm-5.2", "kimi-k3"]);
   });
 
-  it("keeps the featured list when the catalogue fails", async () => {
+  it("answers with the last whole list, and keeps it stored, when the catalogue fails", async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      jsonResponse(200, url.includes("/api/tags") ? CATALOGUE : RECOMMENDED),
+    );
+    const whole = await fetchCloudModelList(makeClient());
+    fetchMock.mockImplementation(async (url: string) =>
+      url.includes("/api/tags") ? jsonResponse(500, {}) : jsonResponse(200, RECOMMENDED),
+    );
+    expect(whole.map((m) => m.name)).toEqual(["glm-5.2", "kimi-k3"]);
+    expect(await fetchCloudModelList(makeClient())).toEqual(whole);
+    expect(readKnownCloudModels()).toEqual(whole);
+  });
+
+  it("keeps the featured list, unstored, when the catalogue fails with no whole list known", async () => {
     fetchMock.mockImplementation(async (url: string) =>
       url.includes("/api/tags")
         ? jsonResponse(500, { error: "down" })
@@ -77,6 +93,7 @@ describe("fetchCloudModelList", () => {
     const models = await fetchCloudModelList(makeClient());
 
     expect(models.map((m) => m.name)).toEqual(["glm-5.2:cloud"]);
+    expect(readKnownCloudModels()).toBeUndefined();
   });
 
   // The claim the concurrency rests on: only the catalogue is allowed to fail quietly.

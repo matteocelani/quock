@@ -7,8 +7,10 @@ import Foundation
 // one iOS kills. The next prepare or message loads it again.
 @MainActor
 final class IdleUnload {
-  // Long enough for a glance at another app, and well inside the half minute iOS grants a background task.
-  nonisolated static let backgroundSeconds: TimeInterval = 10
+  // Long enough for a glance at another app, and inside the half minute iOS grants a background task.
+  nonisolated static let backgroundSeconds: TimeInterval = 20
+  // Time for a held reply to notice that its grace is over and let go of the model.
+  private static let heldReplySeconds: TimeInterval = 0.5
 
   private let delay: TimeInterval
   // Keeps the app running until the closure it returns is called.
@@ -41,13 +43,21 @@ final class IdleUnload {
     pending = nil
   }
 
+  func receivedMemoryWarning() {
+    ForegroundGate.shared.endGrace()
+    Task { [unload] in
+      try? await Task.sleep(nanoseconds: UInt64(Self.heldReplySeconds * 1e9))
+      await unload()
+    }
+  }
+
   #if canImport(UIKit)
     func start() {
       guard observers.isEmpty else { return }
       let actions: [(Notification.Name, @MainActor (IdleUnload) -> Void)] = [
         (UIApplication.didEnterBackgroundNotification, { $0.enteredBackground() }),
         (UIApplication.willEnterForegroundNotification, { $0.willEnterForeground() }),
-        (UIApplication.didReceiveMemoryWarningNotification, { idle in Task { await idle.unload() } }),
+        (UIApplication.didReceiveMemoryWarningNotification, { $0.receivedMemoryWarning() }),
       ]
       observers = actions.map { name, action in
         NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in

@@ -17,6 +17,8 @@ private let estimatedBytesPerToken = 3
 private let maxBytesPerToken = 16
 // A capped reply counted again from its text can come out a few tokens short; the most seen on a real model was 2.
 private let replyCapSlack = 4
+// A prompt the window still refuses was estimated too low, so it is fitted again into this share of the budget.
+private let retryBudgetShare = 0.75
 
 // The system language model behind Apple Intelligence (iPhone 15 Pro and later, iOS 26+). The JS side only ever sees
 // four availability words and the same content-event stream the MLX engine emits.
@@ -268,7 +270,7 @@ struct AppleReply: Sendable {
         } catch where isContextFull(error) {
           // Words already on screen are kept, never written twice; past the droppable turns nothing is left to try.
           if !sent.isEmpty || request.droppedTurns >= droppable { return AppleReply(text: sent, stopReason: "contextFull") }
-          budget = budget * 3 / 4
+          budget = Int(Double(budget) * retryBudgetShare)
         } catch where isDeclined(error) {
           throw AppleIntelligenceDeclinedException()
         }

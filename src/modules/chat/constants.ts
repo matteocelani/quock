@@ -114,6 +114,8 @@ export const MEMORY_MAX_SAVES_PER_TURN = 2;
 export const ON_DEVICE_MAX_TOKENS = 2048;
 // What a continuation cannot lose: the question, its half answer, and the ask to go on.
 export const CONTINUATION_TURNS = 3;
+// The same on a model that goes on from its own words, with no ask.
+export const RESUMED_TURNS = 2;
 
 // The Sources sheet opens at the medium detent.
 export const SOURCES_SHEET_SNAP = "49.4%" as const;
@@ -128,3 +130,10 @@ export const MESSAGE_SEARCH_LIMIT = 50;
 export const SEARCH_HIT_HIGHLIGHT_HOLD_MS = 1600;
 // Retries for a chat read that failed for a reason other than the row being gone (TanStack's own default).
 export const CHAT_LOAD_RETRY_COUNT = 3;
+// Letting the thread go in a downward flick faster than this (pt per ms) puts the keyboard away; a slower drag only scrolls.
+export const KEYBOARD_FLICK_VELOCITY = 0.2;
+// A pull down on the message text has to start within this; held longer, the touch is the text's (Android's long press
+// takes 400 ms, iOS's 500).
+export const COMPOSER_PULL_MAX_HOLD_MS = 350;
+// A touch on the message text this soon after the last one may be a double tap, whose drag selects by the word.
+export const COMPOSER_PULL_DOUBLE_TAP_MS = 350;

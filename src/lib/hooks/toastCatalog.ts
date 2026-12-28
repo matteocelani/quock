@@ -256,6 +256,16 @@ export function versionSwitchFailedToast(onTryAgain: () => void): ToastOptions {
   return { title: "Couldn't show that version.", description: SAVE_FAILED, tone: "error", action: tryAgainAction(onTryAgain) };
 }
 
+// No such build, or none this device can hold right now: the engine does not say which, so neither does the toast.
+export function modelUnavailableToast(model: string): ToastOptions {
+  return { title: `Couldn't download ${model}.`, description: `Ollama may have removed it, or this ${deviceNoun()} can't run it right now.`, tone: "error" };
+}
+
+// The check before a download never got an answer.
+export function modelCheckFailedToast(model: string, onTryAgain: () => void): ToastOptions {
+  return { title: `Couldn't download ${model}.`, description: "Check your connection, then try again.", tone: "error", action: tryAgainAction(onTryAgain) };
+}
+
 // The row is back to downloading: the engine kept going, so Try Again asks it to stop once more.
 export function pauseDownloadFailedToast(model: string, onTryAgain: () => void): ToastOptions {
   return { title: `Couldn't pause ${model}.`, description: "Try again in a moment.", tone: "error", action: tryAgainAction(onTryAgain) };

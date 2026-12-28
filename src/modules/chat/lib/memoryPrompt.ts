@@ -1,4 +1,5 @@
-// The memory block prepended at index 0 of every request while memory is on and holds facts. Built per send, never persisted.
+// The memory block prepended at index 0 of a request while memory is on and holds facts, except to the models in
+// WITHOUT_MEMORY_FACTS. Built per send, never persisted.
 
 import type { DbMemoryFact } from "@/lib/db/types";
 import type { WireChatMessage } from "@/modules/chat/api/chat";

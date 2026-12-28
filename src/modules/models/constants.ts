@@ -9,6 +9,10 @@ export const CLOUD_MODELS_STALE_TIME_MS = 60 * 60 * 1000;
 export const MODEL_CAPABILITIES_STALE_TIME_MS = 24 * 60 * 60 * 1000;
 // One retry tolerates a momentary 5xx but doesn't burn 6 attempts on a 404 (= endpoint not exposed by this cloud build).
 export const MODEL_CAPABILITIES_RETRY = 1;
+// The gap between two `/api/show` requests, a frame long: a tap or a render fits between two signatures.
+export const REQUEST_TURN_MS = 16;
+// The cloud list opens on one screenful of rows and draws the rest once the sheet has come to rest.
+export const FIRST_SCREEN_ROWS = 10;
 // Wire values returned by /api/show inside the `capabilities[]` array.
 export const VISION_CAPABILITY = "vision";
 export const THINKING_CAPABILITY = "thinking";
@@ -32,6 +36,8 @@ export const STORAGE_RETRY_POLL_MS = 5000;
 // A download is moving while this much of it arrives within this long, 50 KB/s: one queued behind another gets less.
 export const PACE_STEP_BYTES = 1_000_000;
 export const PACE_WINDOW_MS = 20_000;
+// One that stalled counts as moving again only at twice that pace.
+export const PACE_RESTART_WINDOW_MS = PACE_WINDOW_MS / 2;
 // The time left is worked out from at least this much of the run: a connection takes seconds to reach its speed.
 export const ESTIMATE_MIN_SECONDS = 10;
 export const ESTIMATE_MIN_BYTES = 10_000_000;
@@ -39,5 +45,24 @@ export const ESTIMATE_MIN_BYTES = 10_000_000;
 // 64, each group with 32 bits of scale and bias.
 export const INSTALL_HEAD_RATIO = (8 + 32 / 128) / 16;
 export const INSTALL_BODY_RATIO = (6 + 32 / 64) / 16;
+// The architectures the engine agrees to build (ModelFamily.swift). Any other reads "not supported", never "too big".
+export const ENGINE_ARCHITECTURES: ReadonlySet<string> = new Set([
+  "gemma4",
+  "gemma4_unified",
+  "qwen3_5",
+  "qwen3_5_text",
+]);
+// The ones Quock brings a chat template for when the build has none (ChatTemplates.swift).
+export const ENGINE_TEMPLATES: ReadonlySet<string> = new Set([
+  "gemma4",
+  "gemma4_text",
+  "gemma4_unified",
+]);
+// The one group size MLX gives each of its float formats; a build need not repeat it.
+export const FLOAT_FORMAT_GROUPS: Readonly<Record<string, number>> = {
+  mxfp8: 32,
+  mxfp4: 32,
+  nvfp4: 16,
+};
 // The smallest model size `formatModelBytes` still writes in GB.
 export const GB_DISPLAY_MIN_BYTES = BYTES_PER_GB / 10;

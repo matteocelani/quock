@@ -65,7 +65,8 @@ src/modules/<feature>/  →  src/lib/      logic, stores, repositories, plain he
 
 Each draws one thing and owns its accessibility (role, label, large text, hover and focus on pointer devices).
 
-`Text` · `Heading` · `Label` · `Stack` · `HStack` · `AnimatedStack` (`AnimatedHStack` and `AnimatedStack`) · `Icon` ·
+`Text` · `Heading` · `Label` · `Stack` · `HStack` · `AnimatedStack` (`AnimatedHStack` and `AnimatedStack`) ·
+`AnimatedText` (size or ink moves on the UI thread) · `Icon` ·
 `Pressable` · `Button` · `IconButton` · `Switch` ·
 `SegmentedControl` · `PillToggle` · `SearchInput` · `TextField` · `Tag` · `Link` · `Avatar` · `Spinner` · `ShimmerText` ·
 `GlassOrb` (on iOS 26+ it renders `SystemGlassOrb`, the system material; nothing else renders that one) · `Tile` (`variant` card or fill) · `HueTile` (a glyph over its hue's wash) · `Backdrop` (an overlay's scrim) · `SignatureAura`

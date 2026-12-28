@@ -10,7 +10,7 @@
       <div id="Title" class="flex-row items-start justify-between">
         <div style="gap: 6px; width: 760px">
           <span class="text-title-1 font-bold text-foreground">Toasts</span>
-          <span class="text-body text-label-secondary">37 toasts by area, plus what was removed. One glass capsule under the header (top 114). Only the icon carries the tone; text stays in label colors. Errors always carry a reason and an action.</span>
+          <span class="text-body text-label-secondary">39 toasts by area, plus what was removed. One glass capsule under the header (top 114). Only the icon carries the tone; text stays in label colors. Errors always carry a reason, and an action when there is one.</span>
         </div>
         <div class="flex-row" id="Tones" style="gap: 24px">
           <div class="flex-row items-start" id="Tone · success" style="gap: 10px; width: 196px">
@@ -48,7 +48,7 @@
           <span class="text-title-3 font-semibold text-foreground">Behaviour</span>
           <span class="text-subhead text-label-secondary">One shape: the full-width glass capsule. It sits at top 114, under the header, 16pt from each edge; inside the open drawer it spans the drawer instead. One at a time: a new toast replaces the one on screen.</span>
           <span class="text-subhead text-label-secondary">Only the small icon carries the tone; title and body stay in label colors. A title, at most two lines of body, at most one action: a neutral q-btn-sm with a specific verb (Try Again, Undo, Open Settings).</span>
-          <span class="text-subhead text-label-secondary">No toast for a result you can already see (renamed, copied, cleared). Every error says why and offers the way out.</span>
+          <span class="text-subhead text-label-secondary">No toast for a result you can already see (renamed, copied, cleared). Every error says why and offers the way out when there is one.</span>
         </div>
         <div id="Swipe up to dismiss" style="width: 370px; gap: 14px">
           <div id="Stage" style="height: 172px; border-radius: 28px; background: var(--q-bg); border: 0.5px solid var(--q-sep); overflow: hidden">
@@ -845,8 +845,8 @@
       <div id="Group · Models" style="gap: 20px; padding-top: 24px; border-top: 0.5px solid var(--q-sep)">
         <div class="flex-row items-end" style="gap: 12px">
           <span class="text-title-3 font-semibold text-foreground">Models</span>
-          <span class="text-subhead text-label-secondary">2</span>
-          <span class="text-subhead text-label-secondary flex-1" style="padding-left: 8px">On-device models. Download failures stay in their row, not in a toast.</span>
+          <span class="text-subhead text-label-secondary">4</span>
+          <span class="text-subhead text-label-secondary flex-1" style="padding-left: 8px">On-device models. Download failures stay in their row; only the check before a download answers with a toast.</span>
         </div>
         <div class="flex-row items-start" id="Specimens" style="flex-wrap: wrap; gap: 32px 64px">
             <div id="Toast · qwen3.5:2b is ready · 1.6 GB · works offline" style="width: 370px; gap: 14px">
@@ -891,6 +891,47 @@
                 </div>
                 <span class="text-footnote text-label-secondary">Remove on an on-device model. The body is the error's reason.</span>
                 <span class="text-footnote text-label-secondary"><span class="font-semibold text-foreground">Decision · </span>Code says “Could not remove the model”.</span>
+              </div>
+            </div>
+            <div id="Toast · Couldn't download qwen3.5:4b. · Ollama may have removed it, or t…" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-top: 10px; padding-bottom: 10px; padding-right: 16px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Couldn't download qwen3.5:4b.</span>
+                    <span class="text-footnote text-label-secondary">Ollama may have removed it, or this iPhone can't run it right now.</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-secondary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">useGetOnDeviceBuild.ts</span>
+                </div>
+                <span class="text-footnote text-label-secondary">A tap on a size: the registry has no such build, or this iPhone can't hold it right now. Quock can't tell which, so it offers no action.</span>
+              </div>
+            </div>
+            <div id="Toast · Couldn't download qwen3.5:4b. · Check your connection, then try …" style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-top: 10px; padding-bottom: 10px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Couldn't download qwen3.5:4b.</span>
+                    <span class="text-footnote text-label-secondary">Check your connection, then try again.</span>
+                  </div>
+                  <div class="q-btn q-btn-sm" id="Try Again">Try Again</div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-secondary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">useGetOnDeviceBuild.ts</span>
+                </div>
+                <span class="text-footnote text-label-secondary">A tap on a size: the check before the download got no answer.</span>
               </div>
             </div>
         </div>

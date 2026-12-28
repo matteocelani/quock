@@ -16,6 +16,7 @@ import { componentLayout } from "@/lib/design/tokens";
 import { previewFlag } from "@/lib/dev/previewFlags";
 import type { MessageId } from "@/lib/types/ids";
 import { AssistantMessage } from "@/components/chat/AssistantMessage";
+import { dismissKeyboardOnFlick } from "@/components/chat/keyboardDismissal";
 import { ReadingColumn } from "@/components/layout/ReadingColumn";
 import {
   AT_BOTTOM_CLAMP_PX,
@@ -27,6 +28,7 @@ import {
 import { UserMessage } from "@/components/chat/UserMessage";
 import { SearchHitHighlight } from "@/components/chat/SearchHitHighlight";
 import { hasTurnReadWeb } from "@/modules/chat/lib/turnReadWeb";
+import { turnsBefore } from "@/modules/chat/lib/turnsBefore";
 import type { SearchHitTarget } from "@/modules/chat/types";
 
 // Lets the composer drive scroll-to-latest while OWNING the floating button itself — the button rides the composer's keyboard lift, so it lives there, not here.
@@ -63,6 +65,7 @@ export interface MessageListProps {
   shouldOpenAtStart?: boolean;
 }
 
+const messageKey = (item: DbMessage): string => String(item.id);
 // design: 20-conversation.html#Conversation · complete
 function MessageListInner(
   {
@@ -143,21 +146,13 @@ function MessageListInner(
       if (onNewChat !== undefined) aProps.onNewChat = onNewChat;
       if (item.status === "error") {
         // A failed turn offers the message it answered (to edit) and the reply before it (to branch from).
-        const before = messages.slice(0, index).reverse();
-        aProps.precedingUser = before.find((m) => m.role === "user") ?? null;
-        aProps.branchFromId =
-          before.find((m) => m.role === "assistant" && m.status === "complete")
-            ?.id ?? null;
+        Object.assign(aProps, turnsBefore(messages, index));
       }
       if (isLast && onContinue !== undefined) aProps.onContinue = onContinue;
       // A reply washes only the paragraph that matched (inside the row), so the row itself is left bare.
       return <ReadingColumn surface="thread"><AssistantMessage {...aProps} /></ReadingColumn>;
     },
     [isStreaming, onRegenerate, onRetry, onFork, onContinue, onEdit, onNewChat, extrasByMessage, onSelectVersion, attachmentsByMessage, anchorSpace, messages, marked, markHit],
-  );
-  const keyExtractor = useCallback(
-    (item: DbMessage): string => String(item.id),
-    [],
   );
   const getItemType = useCallback((item: DbMessage): string => item.role, []);
   // Follow gating runs on the drag lifecycle only: a real finger drag releases follow instantly (programmatic scrolls never fire begin-drag, so no false positives), and re-engage is decided once per gesture at its end. A streaming reply is one giant growing row, so per-event offset deltas and mid-growth contentSize are both too unreliable to gate on.
@@ -198,6 +193,7 @@ function MessageListInner(
       isDraggingRef.current = false;
       isUserGestureRef.current = true;
       maybeReengage(e);
+      dismissKeyboardOnFlick(e);
     },
     [maybeReengage],
   );
@@ -264,7 +260,7 @@ function MessageListInner(
       });
     }
   }, [messages, isStreaming, setFollow, isHitPending]);
-  // Retry and regenerate reuse the same row id, so the new-tail check misses them; any stream start is user-initiated generation and should re-pin.
+  // Retry and regenerate reuse the same row id, so the new-tail check misses them; a stream that starts from an empty reply should re-pin.
   const shouldOpenAtStartRef = useRef<boolean>(shouldOpenAtStart);
   // The jump to the latest turn is offered once the user has scrolled; a dev preview of a scrolled-up thread offers it
   // as soon as the thread is longer than the screen.
@@ -279,8 +275,11 @@ function MessageListInner(
     },
     [setFollow],
   );
+  const lastTextRef = useRef<string>("");
+  lastTextRef.current = messages.at(-1)?.content ?? "";
   useEffect(() => {
-    if (!isStreaming || isDraggingRef.current) return;
+    // A reply that goes on from its own text is not a new one: whoever scrolled up in it stays there.
+    if (!isStreaming || isDraggingRef.current || lastTextRef.current !== "") return;
     // A thread opened at its start that is already streaming stays put until the user moves.
     if (shouldOpenAtStartRef.current) {
       shouldOpenAtStartRef.current = false;
@@ -308,7 +307,7 @@ function MessageListInner(
         ref={listRef}
         data={messages}
         renderItem={renderItem}
-        keyExtractor={keyExtractor}
+        keyExtractor={messageKey}
         getItemType={getItemType}
         ListHeaderComponent={header === undefined ? undefined : <ReadingColumn surface="thread">{header}</ReadingColumn>}
         onScrollBeginDrag={onBeginDrag}

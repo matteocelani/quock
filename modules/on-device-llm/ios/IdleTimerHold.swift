@@ -3,9 +3,8 @@ import Foundation
   import UIKit
 #endif
 
-// Keeps the screen from locking while a reply is written: a locked phone puts the app in the background, where iOS
-// forbids GPU work and the reply ends. Counted, because a title can follow a reply before its hold is given back.
-// Given back while the app is inactive: the reply is paused then, and a phone left under an alert must still lock.
+// A locked phone backgrounds the app, where iOS forbids GPU work, so the screen stays on while a reply is written.
+// Counted, as a title can overlap its reply; given back while inactive, so a phone left under an alert still locks.
 @MainActor
 final class IdleTimerHold {
   #if canImport(UIKit)

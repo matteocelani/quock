@@ -18,7 +18,6 @@ import { Icon } from "@/components/ui/Icon";
 import { Spinner } from "@/components/ui/Spinner";
 import { useSheetMetrics } from "@/lib/design/sheetMetrics";
 import { componentLayout } from "@/lib/design/tokens";
-import { deviceNoun } from "@/lib/device/idiom";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import {
   chipPercent,
@@ -36,7 +35,7 @@ const MP = componentLayout.modelPicker;
 // "4b is hidden: it is too big for this iPhone." No other device is named: some iPhones do hold these.
 function hiddenLine(hidden: readonly string[]): string {
   const isMany = hidden.length > 1;
-  return `${hidden.join(", ")} ${isMany ? "are hidden: they are" : "is hidden: it is"} too big for this ${deviceNoun()}.`;
+  return `${hidden.join(", ")} ${isMany ? "are hidden: they are" : "is hidden: it is"} ${tooBigWords()}.`;
 }
 
 // "4b is too big for this iPhone." The reason its grey chip cannot be tapped, in the words of the rows below.

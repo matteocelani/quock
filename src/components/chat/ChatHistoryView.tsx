@@ -128,7 +128,6 @@ export function ChatHistoryView({
     [nonEmpty, trimmedQuery, messageHits],
   );
   const hasResults = results.titles.length + results.messages.length > 0;
-  const now = new Date();
   const handleQueryChange = useCallback(
     (next: string): void => {
       setQuery(next);
@@ -204,7 +203,7 @@ export function ChatHistoryView({
           />
         </Reanimated.View>
       ) : isSearching ? (
-        <ChatSearchResults results={results} now={now} onSelect={handleSelectHit} />
+        <ChatSearchResults results={results} onSelect={handleSelectHit} />
       ) : (
         <ChatHistoryList
           buckets={buckets}
