@@ -7,6 +7,7 @@ import {
   isStoppedForStorage,
   isUnsupported,
   menuTitle,
+  namedLine,
 } from "@/modules/models/lib/downloadStatus";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 
@@ -22,6 +23,17 @@ function download(overrides: Partial<OnDeviceDownload> = {}): OnDeviceDownload {
     ...overrides,
   };
 }
+
+describe("namedLine", () => {
+  it("names the size only when another line stands beside it", () => {
+    expect(namedLine("0.8b", "Installing…", true)).toBe("Installing…");
+    expect(namedLine("0.8b", "Installing…", false)).toBe("0.8b · Installing…");
+  });
+  it("leaves alone a line that names its model", () => {
+    const line = "The files of qwen3.5:2b are damaged.";
+    expect(namedLine("2b", line, false)).toBe(line);
+  });
+});
 
 describe("estimateTimeLeft", () => {
   it("works the time left out of this run's own pace", () => {
@@ -70,6 +82,7 @@ describe("describeStoppedDownload", () => {
     const empty = download({ completed: 0, isPaused: true });
     expect(describeStoppedDownload("gemma4:e2b", empty).text).toBe("Download paused.");
     expect(describeStoppedDownload("gemma4:e2b", { ...empty, isPaused: false, hasFailed: true }).text).toBe("Connection lost.");
+    expect(describeStoppedDownload("gemma4:e2b", empty, "e2b").text).toBe("e2b paused.");
     expect(menuTitle("gemma4:e2b", empty, 0)).toBe("gemma4:e2b · 10.2 GB");
     expect(menuTitle("gemma4:e2b", { ...empty, total: 0 }, 0)).toBe("gemma4:e2b");
     expect(downloadingLine({ ...empty, isPaused: false }, 1_000)).toBe("Downloading · 10.2 GB");
@@ -83,6 +96,12 @@ describe("describeStoppedDownload", () => {
     expect(describeStoppedDownload("gemma4:e2b", download({ hasFailed: true, errorMessage: android })).text).toBe(
       "Needs 900 MB of storage. 100 MB is free.",
     );
+  });
+  it("names the size inside a full disk's line beside another one, where a prefix would wrap it", () => {
+    const errorMessage = "This model needs 4.2 GB of free storage and 1.1 GB is available.";
+    const { text } = describeStoppedDownload("gemma4:e2b", download({ hasFailed: true, errorMessage }), "e2b");
+    expect(text).toBe("e2b needs 4.2 GB. 1.1 GB is free.");
+    expect(namedLine("e2b", text, false)).toBe(text);
   });
   it("still says a full disk when the sentence is one it does not know", () => {
     const stopped = describeStoppedDownload("gemma4:e2b", download({ hasFailed: true, errorMessage: "Not enough free storage on disk" }));
