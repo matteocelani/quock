@@ -294,7 +294,7 @@ function MessageListInner(
       }
     });
   }, [isStreaming, setFollow]);
-  const { pinLanding, releaseLanding } = useTailPin({
+  const { followHeight, releaseLanding } = useTailPin({
     listRef, isAtBottomRef, isDraggingRef, isStreaming, bottomInset,
   });
   return (
@@ -318,12 +318,12 @@ function MessageListInner(
         }}
         onContentSizeChange={(_w: number, h: number): void => {
           offerJumpIfLong(h);
-          pinLanding();
+          followHeight();
         }}
         // A tap can open a thinking block, which grows the thread too: from the first touch the page is the reader's.
         onTouchStart={releaseLanding}
-        // The last turn already carries the thread's gap below it, so the tail ends right at the composer, as drawn.
-        contentContainerStyle={{ paddingTop: topInset, paddingBottom: Math.max(0, bottomInset - componentLayout.thread.turnGap) }}
+        // The last turn carries the thread's gap below it: its actions end right at the composer, as drawn, its streaming text above.
+        contentContainerStyle={{ paddingTop: topInset, paddingBottom: Math.max(0, bottomInset - (isStreaming ? 0 : componentLayout.thread.turnGap)) }}
         drawDistance={LIST_DRAW_DISTANCE}
       />
     </View>

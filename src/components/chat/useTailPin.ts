@@ -14,8 +14,8 @@ export interface TailPinOptions {
 }
 
 export interface TailPin {
-  // The thread's height changed: right after a landing its text is redrawn and its sources come in.
-  pinLanding: () => void;
+  // The thread's height changed: a streaming reply took a new line, or one that just landed is redrawn or gets its sources.
+  followHeight: () => void;
   // The reader touched the thread: what grows from here on is their doing.
   releaseLanding: () => void;
 }
@@ -37,13 +37,15 @@ export function useTailPin({ listRef, isAtBottomRef, isDraggingRef, isStreaming,
     if (isStreaming) landedAtRef.current = null;
     wasStreamingRef.current = isStreaming;
   }, [isStreaming]);
-  const pinLanding = useCallback((): void => {
+  const followHeight = useCallback((): void => {
+    // The text is painted at its own pace, behind the tokens: following the tokens alone left its last line under the composer.
     const landedAt = landedAtRef.current;
-    if (landedAt === null || Date.now() - landedAt >= LANDING_SETTLE_MS) return;
+    const isSettling = landedAt !== null && Date.now() - landedAt < LANDING_SETTLE_MS;
+    if (!isStreaming && !isSettling) return;
     if (isAtBottomRef.current && !isDraggingRef.current) listRef.current?.scrollToEnd({ animated: false });
-  }, [isAtBottomRef, isDraggingRef, listRef]);
+  }, [isAtBottomRef, isDraggingRef, isStreaming, listRef]);
   const releaseLanding = useCallback((): void => {
     landedAtRef.current = null;
   }, []);
-  return { pinLanding, releaseLanding };
+  return { followHeight, releaseLanding };
 }

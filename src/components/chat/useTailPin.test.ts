@@ -23,7 +23,7 @@ function mount(isStreaming: boolean) {
   scrollToEnd.mockClear();
   const land = (): void =>
     hook.rerender({ isStreaming: false, bottomInset: INSET });
-  const grow = (): void => act(() => hook.result.current.pinLanding());
+  const grow = (): void => act(() => hook.result.current.followHeight());
   return { ...hook, scrollToEnd, isAtBottomRef, isDraggingRef, land, grow };
 }
 
@@ -35,10 +35,18 @@ describe("useTailPin", () => {
     jest.useRealTimers();
   });
 
+  it("follows every new line of a streaming reply", () => {
+    const { scrollToEnd, isAtBottomRef, grow } = mount(true);
+    grow();
+    grow();
+    expect(scrollToEnd).toHaveBeenCalledTimes(2);
+    isAtBottomRef.current = false;
+    grow();
+    expect(scrollToEnd).toHaveBeenCalledTimes(2);
+  });
+
   it("follows the height for a moment after a reply lands, and no longer", () => {
     const { scrollToEnd, land, grow } = mount(true);
-    grow();
-    expect(scrollToEnd).not.toHaveBeenCalled();
     land();
     grow();
     jest.advanceTimersByTime(LANDING_SETTLE_MS - 1);
@@ -70,13 +78,8 @@ describe("useTailPin", () => {
     expect(scrollToEnd).not.toHaveBeenCalled();
   });
 
-  it("does nothing where no reply landed, or once the next one starts", () => {
-    const idle = mount(false);
-    idle.grow();
-    expect(idle.scrollToEnd).not.toHaveBeenCalled();
-    const { rerender, scrollToEnd, land, grow } = mount(true);
-    land();
-    rerender({ isStreaming: true, bottomInset: INSET });
+  it("does nothing where no reply landed", () => {
+    const { scrollToEnd, grow } = mount(false);
     grow();
     expect(scrollToEnd).not.toHaveBeenCalled();
   });
