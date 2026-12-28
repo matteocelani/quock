@@ -84,7 +84,7 @@ export function ComposerView({
   const composerBlurHeight = insets.bottom + COMPOSER.orbRowPaddingY + COMPOSER.orbSize;
   const isKeyboardVisible = useSettledKeyboard((k) => k.isVisible);
   // Lifts only for its own field: the drawer's search and its rename alert raise the keyboard over a page that stays put.
-  const { isOwner: isOwningKeyboard, noteFocus } = useKeyboardOwner();
+  const { isOwner: isOwningKeyboard, noteFocus } = useKeyboardOwner(!isDropTarget);
   const isSendArmed = isStopMode || isSendEnabled;
   // At accessibility sizes the field, its line and the round controls grow with the text, as the AX3 frame draws them.
   const { isLarge, fontScale } = useTextScale();

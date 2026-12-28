@@ -28,7 +28,7 @@ interface Owner {
 }
 
 function setup(): Owner {
-  const { result } = renderHook(() => useKeyboardOwner());
+  const { result } = renderHook(() => useKeyboardOwner(true));
   return {
     isOwner: () => result.current.isOwner,
     focus: (isFocused) => act(() => result.current.noteFocus(isFocused)),
