@@ -1,10 +1,10 @@
 // The composer as drawn: one solid card with the field on top and the + / Search / Thinking / send bar under it, the
 // attachment strip and the attach panel floating above, the no-model hint, and the Home disclaimer below.
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
+import { GestureDetector } from "react-native-gesture-handler";
 import Animated from "react-native-reanimated";
-import { KeyboardAvoidingView, useKeyboardState } from "react-native-keyboard-controller";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
 import Brain from "lucide-react-native/icons/brain";
 import CircleDashed from "lucide-react-native/icons/circle-dashed";
@@ -13,7 +13,11 @@ import ImagePlus from "lucide-react-native/icons/image-plus";
 import Pencil from "lucide-react-native/icons/pencil";
 import Plus from "lucide-react-native/icons/plus";
 import X from "lucide-react-native/icons/x";
+import { ComposerDisclaimer, useDisclaimerRoom } from "@/components/chat/ComposerDisclaimer";
 import { ComposerFloatingStack } from "@/components/chat/ComposerFloatingStack";
+import { useComposerPullDown } from "@/components/chat/keyboardDismissal";
+import { useComposerLift } from "@/components/chat/useComposerLift";
+import { useKeyboardOwner } from "@/components/chat/useKeyboardOwner";
 import { OrbButton } from "@/components/patterns/OrbButton";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
@@ -26,6 +30,7 @@ import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
 import { Text } from "@/components/ui/Text";
 import { TextField } from "@/components/ui/TextField";
 import { useDevice } from "@/lib/device/DeviceProvider";
+import { useSettledKeyboard } from "@/lib/device/settledKeyboard";
 import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { boxShadow, componentLayout, opacity, zLayer } from "@/lib/design/tokens";
@@ -64,6 +69,7 @@ export function ComposerView({
   isDropTarget = false,
   onHeightChange,
   onFieldGrowthChange,
+  onDisclaimerHeightChange,
   isJumpToLatestVisible = false,
   onJumpToLatest,
   onCardHeightChange,
@@ -76,35 +82,41 @@ export function ComposerView({
   const { insets } = useDevice();
   // Cover bottom edge → top of orbs so the gradient's 0% mark lands exactly on the orb seam.
   const composerBlurHeight = insets.bottom + COMPOSER.orbRowPaddingY + COMPOSER.orbSize;
-  // Selector, not the whole store: the full keyboard state re-rendered the composer on every animation frame.
-  const isKeyboardVisible = useKeyboardState((s) => s.isVisible);
+  const isKeyboardVisible = useSettledKeyboard((k) => k.isVisible);
   // Lifts only for its own field: the drawer's search and its rename alert raise the keyboard over a page that stays put.
-  const [isOwningKeyboard, setIsOwningKeyboard] = useState<boolean>(false);
-  useEffect(() => {
-    if (!isKeyboardVisible) setIsOwningKeyboard(false);
-  }, [isKeyboardVisible]);
+  const { isOwner: isOwningKeyboard, noteFocus } = useKeyboardOwner(!isDropTarget);
   const isSendArmed = isStopMode || isSendEnabled;
   // At accessibility sizes the field, its line and the round controls grow with the text, as the AX3 frame draws them.
   const { isLarge, fontScale } = useTextScale();
   const fieldLineHeight = Math.round(COMPOSER.inputLineHeight * fontScale);
+  const maxLines = isLarge ? COMPOSER_MAX_LINES_LARGE : COMPOSER_MAX_LINES;
   const buttonSize = useIconCircleSize("md");
   // Send gives way to stop and back: the new face rises into place.
   const { first: sendStyle, second: stopStyle } = useSwap(isStopMode);
-  // Constant inner pad + negative KAV offset = one interpolated lift landing at minBottomPad above the keyboard.
+  // Constant inner pad, part of it given back = one interpolated lift landing at minBottomPad above the keyboard.
   const restingBottomPad = Math.max(insets.bottom, COMPOSER.minBottomPad);
+  const { height: disclaimerHeight, measure } = useDisclaimerRoom(shouldShowDisclaimer, onDisclaimerHeightChange);
+  const liftStyle = useComposerLift(isOwningKeyboard, restingBottomPad - COMPOSER.minBottomPad + disclaimerHeight);
   const handleCardLayout = useCallback(
     (e: LayoutChangeEvent): void => onCardHeightChange?.(Math.round(e.nativeEvent.layout.height)),
     [onCardHeightChange],
   );
   // + opens the bar, so the bar's top inside the card places it, wrapped or not.
   const [barTop, setBarTop] = useState<number>(0);
+  const maxFieldHeight = maxLines * fieldLineHeight;
+  const pull = useComposerPullDown({ isEnabled: isKeyboardVisible, barTop, isEmpty: text === "", maxFieldHeight });
+  const { noteFieldHeight } = pull;
   const handleComposerLayout = useCallback(
     (e: LayoutChangeEvent): void => onHeightChange?.(Math.round(e.nativeEvent.layout.height)),
     [onHeightChange],
   );
   const handleFieldLayout = useCallback(
-    (e: LayoutChangeEvent): void => onFieldGrowthChange?.(Math.max(0, Math.round(e.nativeEvent.layout.height) - fieldLineHeight)),
-    [fieldLineHeight, onFieldGrowthChange],
+    (e: LayoutChangeEvent): void => {
+      const height = Math.round(e.nativeEvent.layout.height);
+      noteFieldHeight(height);
+      onFieldGrowthChange?.(Math.max(0, height - fieldLineHeight));
+    },
+    [fieldLineHeight, noteFieldHeight, onFieldGrowthChange],
   );
   // The drop outline is 2pt; the card paddings already absorb the frames' 1pt resting border, so the card grows by the
   // rest, to the drop frame's 102pt.
@@ -114,12 +126,7 @@ export function ComposerView({
   const sendBg = isSendArmed ? colors.foreground : colors.fillTertiary;
   const sendGlyph = isSendArmed ? colors.background : colors.labelTertiary;
   return (
-    <KeyboardAvoidingView
-      behavior="padding"
-      enabled={isOwningKeyboard}
-      style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: zLayer.composer }}
-      keyboardVerticalOffset={-(restingBottomPad - COMPOSER.minBottomPad)}
-    >
+    <Animated.View style={[{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: zLayer.composer }, liftStyle]}>
       {/* Total blur at the screen edge, gone exactly at the orb seam; the wash is solid under the card so the thread never
           shows below it. Hidden with the keyboard up: it would sit on the keyboard surface, which has its own material. */}
       {!isKeyboardVisible ? (
@@ -149,6 +156,7 @@ export function ComposerView({
         />
         {/* The strip and the card share the reading column (on iPhone the card reaches 12 from the edge). */}
         <ReadingColumn surface="composer">
+        <GestureDetector gesture={pull.card}>
         <View
           ref={cardRef}
           className="bg-card"
@@ -200,13 +208,18 @@ export function ComposerView({
                 onChangeText={onChangeText}
                 onSubmit={onSubmit}
                 onFocus={(): void => {
-                  setIsOwningKeyboard(true);
+                  noteFocus(true);
                   onFieldFocusChange?.(true);
                 }}
-                onBlur={(): void => onFieldFocusChange?.(false)}
+                onBlur={(): void => {
+                  noteFocus(false);
+                  onFieldFocusChange?.(false);
+                }}
+                onSelectionChange={pull.noteSelection}
+                gesture={pull.field}
                 placeholder="Ask anything"
                 isMultiline
-                maxLines={isLarge ? COMPOSER_MAX_LINES_LARGE : COMPOSER_MAX_LINES}
+                maxLines={maxLines}
                 lineHeight={fieldLineHeight}
                 paddingY={0}
                 // Always editable: the next message can be written while the assistant is still streaming; send stays stop until it ends.
@@ -271,18 +284,15 @@ export function ComposerView({
             </Pressable>
           </HStack>
         </View>
+        </GestureDetector>
         </ReadingColumn>
-        {shouldShowDisclaimer && !isKeyboardVisible ? (
-          <Text
-            variant="footnote"
-            tone="muted"
-            className="text-center"
-            style={{ marginTop: CARD.disclaimerGapTop, marginBottom: CARD.disclaimerGapBottom }}
-          >
-            Quock can make mistakes. Check important info.
-          </Text>
+        {shouldShowDisclaimer ? (
+          <ComposerDisclaimer
+            isCovered={isKeyboardVisible}
+            onHeightChange={measure}
+          />
         ) : null}
       </View>
-    </KeyboardAvoidingView>
+    </Animated.View>
   );
 }

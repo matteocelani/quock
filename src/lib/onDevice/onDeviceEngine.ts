@@ -1,12 +1,18 @@
 // Loads a downloaded model, runs it and lets it go: one engine, shared by every chat. Without the native module a
 // load resolves false and a reply throws.
 
-import { ON_DEVICE_UNLOAD_DELAY_MS } from "@/lib/constants/magic-numbers";
+import {
+  ON_DEVICE_ASIDE_MAX_TOKENS,
+  ON_DEVICE_UNLOAD_DELAY_MS,
+} from "@/lib/constants/magic-numbers";
+import { isIOS } from "@/lib/device/platform";
+import { isAppleIntelligenceModel } from "@/lib/onDevice/appleIntelligence";
 import {
   isOnDeviceModelName,
   native,
   type GenerateEvent,
   type NativeTurn,
+  type OnDeviceOpening,
   type OnDeviceStats,
   type OnDeviceTurn,
   type Subscription,
@@ -23,19 +29,31 @@ export function subscribeOnDeviceIdle(listener: () => void): Subscription {
 
 // One at a time, and only the last one asked for: flipping through models must not load each of them in turn.
 let prepareQueue: Promise<unknown> = Promise.resolve();
-let lastPrepare = 0;
+let lastAsked: string | undefined;
 
-// Loads an installed model and runs it once, so the next message skips the load and GPU kernel setup.
+// Whether the engine can read a chat before its next message is sent.
+export function canReadAheadOnDevice(model: string): boolean {
+  return (
+    isIOS() && isOnDeviceModelName(model) && !isAppleIntelligenceModel(model)
+  );
+}
+
+// Loads and warms an installed model, then reads the opening if there is one; a message sent meanwhile takes that over.
 // Resolves false when nothing was done (not installed, app not active, engine busy, another model asked for since).
-export async function prepareOnDeviceModel(model: string): Promise<boolean> {
+export async function prepareOnDeviceModel(
+  model: string,
+  opening?: OnDeviceOpening,
+): Promise<boolean> {
   const engine = native;
   if (!engine || !isOnDeviceModelName(model)) return false;
-  lastPrepare += 1;
-  const turn = lastPrepare;
+  lastAsked = model;
   const run = prepareQueue.then(async (): Promise<boolean> => {
-    if (turn !== lastPrepare) return false;
+    if (model !== lastAsked) return false;
     const isInstalled = engine.listInstalled().some((m) => m.model === model);
-    return isInstalled ? engine.prepare(model) : false;
+    if (!isInstalled) return false;
+    return opening
+      ? engine.prepare(model, opening.turns, opening.think)
+      : engine.prepare(model);
   });
   // The caller gets the failure; the queue only needs to know the turn is over.
   prepareQueue = run.catch(() => undefined);
@@ -97,7 +115,8 @@ export async function generateOnDevice(
   maxTokens: number,
   // How many of the last turns are never dropped to fit the model's window.
   keptTurns: number,
-  // A request beside the chat, like its title: the engine keeps the chat's own prompt ready for its next message.
+  // A request beside the chat, like its title: the engine keeps the chat's own prompt ready for its next message, and
+  // `maxTokens` cannot pass the aside's own short cap.
   isAside = false,
 ): Promise<OnDeviceStats> {
   if (!native) throw new Error("On-device models are not available here");
@@ -115,7 +134,7 @@ export async function generateOnDevice(
       model,
       turns,
       think ?? null,
-      maxTokens,
+      isAside ? Math.min(maxTokens, ON_DEVICE_ASIDE_MAX_TOKENS) : maxTokens,
     );
   } finally {
     runningReplies -= 1;

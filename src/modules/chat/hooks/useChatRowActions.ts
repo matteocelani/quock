@@ -121,6 +121,11 @@ export function useChatRowActions<Anchor>(
     pendingRenameRef.current = null;
     if (chat !== null) startRename(chat);
   }, [startRename]);
+  // Apart from the menu, which changes with the list: every row holds this one, and a new one redraws them all.
+  const open = useCallback((chat: Pick<ChatSummary, "id">, anchor: Anchor): void => {
+    pendingRenameRef.current = null;
+    setTarget({ chatId: chat.id, anchor });
+  }, []);
   const menu = useMemo<ChatRowMenuState<Anchor>>(() => {
     const act = (run: (id: ChatId) => void): (() => void) => (): void => {
       if (target === null) return;
@@ -129,10 +134,7 @@ export function useChatRowActions<Anchor>(
     };
     return {
       target,
-      open: (chat, anchor): void => {
-        pendingRenameRef.current = null;
-        setTarget({ chatId: chat.id, anchor });
-      },
+      open,
       close,
       onClosed,
       pin: act((id) => {
@@ -145,7 +147,7 @@ export function useChatRowActions<Anchor>(
       share: act((id) => onShare(id)),
       delete: act((id) => deleteChat(id)),
     };
-  }, [close, deleteChat, onClosed, onPin, onShare, resolveChat, target]);
+  }, [close, deleteChat, onClosed, onPin, onShare, open, resolveChat, target]);
   return useMemo<ChatRowActions<Anchor>>(
     () => ({ menu, rename, onSwipeOpen, delete: deleteChat }),
     [deleteChat, menu, onSwipeOpen, rename],

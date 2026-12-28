@@ -10,6 +10,7 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from "react-native";
+import { GestureDetector, type NativeGesture } from "react-native-gesture-handler";
 import Animated, {
   interpolateColor,
   useAnimatedStyle,
@@ -48,6 +49,9 @@ export interface TextFieldProps {
   isDisabled?: boolean;
   onFocus?: () => void;
   onBlur?: () => void;
+  onSelectionChange?: TextInputProps["onSelectionChange"];
+  /** Multi-line only: ties the native text view to a caller's gesture, so both can run on one touch. */
+  gesture?: NativeGesture | undefined;
   className?: string;
   /** Override the multi-line wrapper's classes (rounded-lg surface, border, padding). */
   containerClassName?: string;
@@ -83,6 +87,8 @@ export function TextField({
   isDisabled = false,
   onFocus,
   onBlur,
+  onSelectionChange,
+  gesture,
   className,
   containerClassName,
   containerStyle,
@@ -219,6 +225,42 @@ export function TextField({
   const innerClass = hasCustomContainer
     ? clsx("text-foreground font-sans", className ?? "text-body")
     : clsx(baseClass, className);
+  const input = (
+    <TextInput
+      ref={inputRef}
+      value={value}
+      onChangeText={onChangeText}
+      {...(maxLength !== undefined ? { maxLength } : {})}
+      placeholder={placeholder}
+      autoCapitalize={autoCapitalize}
+      autoComplete={autoComplete}
+      keyboardType={keyboardType}
+      autoFocus={autoFocus}
+      editable={isEditable}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
+      onSelectionChange={onSelectionChange}
+      multiline
+      placeholderTextColor={colors.labelTertiary}
+      // The caret and the selection wear the accent, as the design draws them.
+      selectionColor={colors.primary}
+      {...(onSubmit !== undefined ? { submitBehavior: "submit" as const, onSubmitEditing: onSubmit } : {})}
+      testID={testID}
+      accessibilityLabel={accessibilityLabel}
+      style={[
+        {
+          paddingTop: paddingY,
+          paddingBottom: paddingY,
+          textAlignVertical: "top",
+          minHeight: oneLineHeight,
+          maxHeight,
+          ...(isEmpty ? { height: oneLineHeight } : null),
+        },
+        inputStyle,
+      ]}
+      className={innerClass}
+    />
+  );
   return (
     <Animated.View
       className={wrapperClass}
@@ -234,39 +276,7 @@ export function TextField({
             ]
       }
     >
-      <TextInput
-        ref={inputRef}
-        value={value}
-        onChangeText={onChangeText}
-        {...(maxLength !== undefined ? { maxLength } : {})}
-        placeholder={placeholder}
-        autoCapitalize={autoCapitalize}
-        autoComplete={autoComplete}
-        keyboardType={keyboardType}
-        autoFocus={autoFocus}
-        editable={isEditable}
-        onFocus={handleFocus}
-        onBlur={handleBlur}
-        multiline
-        placeholderTextColor={colors.labelTertiary}
-        // The caret and the selection wear the accent, as the design draws them.
-        selectionColor={colors.primary}
-        {...(onSubmit !== undefined ? { submitBehavior: "submit" as const, onSubmitEditing: onSubmit } : {})}
-        testID={testID}
-        accessibilityLabel={accessibilityLabel}
-        style={[
-          {
-            paddingTop: paddingY,
-            paddingBottom: paddingY,
-            textAlignVertical: "top",
-            minHeight: oneLineHeight,
-            maxHeight,
-            ...(isEmpty ? { height: oneLineHeight } : null),
-          },
-          inputStyle,
-        ]}
-        className={innerClass}
-      />
+      {gesture === undefined ? input : <GestureDetector gesture={gesture}>{input}</GestureDetector>}
     </Animated.View>
   );
 }

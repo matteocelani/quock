@@ -5,6 +5,7 @@ import * as SecureStore from "expo-secure-store";
 import React from "react";
 import { User } from "@/gotypes";
 import { fetchCurrentUser, signOut as apiSignOut } from "@/modules/auth/api/auth";
+import { isSameAccount, readKnownAccount, writeKnownAccount } from "@/modules/auth/lib/knownAccount";
 import { KEYPAIR_SEED_STORE_KEY } from "@/lib/constants/magic-numbers";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useToast } from "@/lib/hooks/useToast";
@@ -38,13 +39,26 @@ export function AuthProvider({
   const { client, setOnAuthExpired, resetKeypairCache } = useApi();
   const showToast = useToast();
   const queryClient = useQueryClient();
-  const [user, setUser] = React.useState<User | null>(null);
-  const [status, setStatus] = React.useState<AuthStatus>("checking");
-  // The signed `/api/me` probe is the single source of truth for auth state.
+  // The last account opens the app at once; the probe below confirms it, and only the server's no signs it out.
+  const [user, setUserState] = React.useState<User | null>(readKnownAccount);
+  const [status, setStatus] = React.useState<AuthStatus>(user === null ? "checking" : "authenticated");
+  const userRef = React.useRef<User | null>(user);
+  // Moves at every sign-out, so a check that was already on its way cannot sign the account back in.
+  const signOutsRef = React.useRef<number>(0);
+  const setUser = React.useCallback((next: User | null): void => {
+    // The same answer keeps the same object, so confirming the account at launch redraws nothing.
+    if (isSameAccount(next, userRef.current)) return;
+    userRef.current = next;
+    writeKnownAccount(next);
+    setUserState(next);
+  }, []);
+  // The signed `/api/me` probe has the last word on auth state; the stored account only opens the app before it answers.
   const probeUser = React.useCallback(async (): Promise<ProbeResult> => {
-    setStatus("checking");
+    if (userRef.current === null) setStatus("checking");
+    const signOuts = signOutsRef.current;
     try {
       const fetched = await fetchCurrentUser(client);
+      if (signOuts !== signOutsRef.current) return { isSignedIn: false, failure: null };
       if (fetched !== null) {
         // Info, not warn: the happy path at every launch must not raise LogBox over the composer.
         if (__DEV__)
@@ -67,18 +81,18 @@ export function AuthProvider({
     } catch (err) {
       if (__DEV__)
         console.warn(
-          `[AUTH] probeUser: threw ${err instanceof Error ? err.constructor.name : "Unknown"}: ${err instanceof Error ? err.message : String(err)} → unauthenticated`,
+          `[AUTH] probeUser: threw ${err instanceof Error ? err.constructor.name : "Unknown"}: ${err instanceof Error ? err.message : String(err)}`,
         );
-      console.error("AuthContext probeUser failed:", err);
+      console.warn("AuthContext probeUser failed:", err);
+      if (signOuts !== signOutsRef.current) return { isSignedIn: false, failure: null };
+      const failure = err instanceof Error ? err : new Error(String(err), { cause: err });
+      // No answer is not a no: offline or a server fault leaves a known account signed in.
+      if (userRef.current !== null) return { isSignedIn: true, failure };
       client.setSignedOut(true);
-      setUser(null);
       setStatus("unauthenticated");
-      return {
-        isSignedIn: false,
-        failure: err instanceof Error ? err : new Error(String(err), { cause: err }),
-      };
+      return { isSignedIn: false, failure };
     }
-  }, [client]);
+  }, [client, setUser]);
   // Bootstrap on mount — the keypair already exists (or will be created on first signed request), and `/api/me` tells us whether the server has bound it to a user yet.
   React.useEffect(() => {
     let isCancelled = false;
@@ -94,7 +108,10 @@ export function AuthProvider({
   }, [probeUser]);
   // Drop the in-memory keypair cache on sign-out; without it the ApiClient keeps signing with the wiped key and the next sign-in re-auths the same account (only a full restart cleared it).
   const signOut = React.useCallback(async (): Promise<void> => {
+    signOutsRef.current += 1;
     client.setSignedOut(true);
+    // Before the network: an app closed while it waits must not open as this account on the stored record alone.
+    writeKnownAccount(null);
     try {
       await apiSignOut(client);
     } catch (err) {
@@ -110,19 +127,21 @@ export function AuthProvider({
     setUser(null);
     setStatus("unauthenticated");
     queryClient.removeQueries({ queryKey: queryKeys.user() });
-  }, [client, queryClient, resetKeypairCache]);
+  }, [client, queryClient, resetKeypairCache, setUser]);
   // Local-only sign-out for the 401 bridge: the server already rejected the device key, so no revoke call.
   const clearLocalAuth = React.useCallback((): void => {
     client.setSignedOut(true);
     setUser(null);
     setStatus("unauthenticated");
     queryClient.removeQueries({ queryKey: queryKeys.user() });
-  }, [client, queryClient]);
+  }, [client, queryClient, setUser]);
   // Bridge ApiClient's 401 callback into local sign-out plus a user-facing toast.
   React.useEffect(() => {
     const handler = (_signinUrl?: string): void => {
+      // A sign-out drops the record first, so an answer it overtook is not an expired session.
+      const isExpired = readKnownAccount() !== null;
       clearLocalAuth();
-      showToast(sessionExpiredToast());
+      if (isExpired) showToast(sessionExpiredToast());
     };
     return setOnAuthExpired(handler);
   }, [setOnAuthExpired, clearLocalAuth, showToast]);

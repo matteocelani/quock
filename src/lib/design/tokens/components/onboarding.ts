@@ -81,7 +81,8 @@ export const emptyState = {
   centredTopShare: 0.5,
   crowdedTopShare: 0.25,
   // The keyboard or attach panel shrinks the hero.
-  compact: { gap: 14, textGap: 2, maxTopGap: 126 },
+  // greetingTracking draws the greeting as wide as iOS tracks title2 by itself: a spacing that moves has to end on a number.
+  compact: { gap: 14, textGap: 2, maxTopGap: 126, greetingTracking: -0.03 },
 } as const;
 
 // Home's header and composer as bare shapes for the native launch outline.
