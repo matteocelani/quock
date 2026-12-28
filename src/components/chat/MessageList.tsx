@@ -17,6 +17,7 @@ import { previewFlag } from "@/lib/dev/previewFlags";
 import type { MessageId } from "@/lib/types/ids";
 import { AssistantMessage } from "@/components/chat/AssistantMessage";
 import { ReadingColumn } from "@/components/layout/ReadingColumn";
+import { useLandingPin } from "@/components/chat/useLandingPin";
 import {
   AT_BOTTOM_CLAMP_PX,
   AT_BOTTOM_REENGAGE_PX,
@@ -110,13 +111,7 @@ function MessageListInner(
     [marked],
   );
   const renderItem = useCallback(
-    ({
-      item,
-      index,
-    }: {
-      item: DbMessage;
-      index: number;
-    }): React.ReactElement => {
+    ({ item, index }: { item: DbMessage; index: number }): React.ReactElement => {
       const isLast = index === messages.length - 1;
       const isLastAssistantStreaming =
         isLast && item.role === "assistant" && isStreaming;
@@ -302,6 +297,11 @@ function MessageListInner(
       }
     });
   }, [bottomInset]);
+  const scrollToTail = useCallback((): void => {
+    if (!isAtBottomRef.current || isDraggingRef.current) return;
+    listRef.current?.scrollToEnd({ animated: false });
+  }, []);
+  const pinLanding = useLandingPin(isStreaming, scrollToTail);
   return (
     <View className="flex-1">
       <FlashList<DbMessage>
@@ -321,7 +321,7 @@ function MessageListInner(
         onLayout={(e): void => {
           viewportRef.current = e.nativeEvent.layout.height;
         }}
-        onContentSizeChange={(_w: number, h: number): void => offerJumpIfLong(h)}
+        onContentSizeChange={(_w: number, h: number): void => { offerJumpIfLong(h); pinLanding(); }}
         // The last turn already carries the thread's gap below it, so the tail ends right at the composer, as drawn.
         contentContainerStyle={{ paddingTop: topInset, paddingBottom: Math.max(0, bottomInset - componentLayout.thread.turnGap) }}
         drawDistance={LIST_DRAW_DISTANCE}

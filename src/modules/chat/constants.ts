@@ -4,6 +4,8 @@ export const WIDE_ORDERED_MARKER_FROM = 10;
 
 // Clock unit for the chat's day stamps.
 export const MS_PER_DAY = 86_400_000;
+// After a reply lands its text is redrawn and its sources come in: how long a reader at the end is kept there meanwhile.
+export const LANDING_SETTLE_MS = 1000;
 
 // Message list: bottom inset clears the absolute composer.
 export const DEFAULT_BOTTOM_INSET = 96;

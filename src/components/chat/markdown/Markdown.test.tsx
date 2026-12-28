@@ -66,6 +66,13 @@ function measure(index: number): void {
   );
 }
 
+function nativeClasses(): string {
+  const { props } = screen.getByTestId("native-reply", {
+    includeHiddenElements: true,
+  });
+  return String(props.className);
+}
+
 describe("Markdown as a reply lands", () => {
   beforeEach(() => {
     mockViews.length = 0;
@@ -79,8 +86,11 @@ describe("Markdown as a reply lands", () => {
     measure(0);
     measure(1);
     expect(screen.queryByText("First words")).toBeTruthy();
+    // Out of the flow and unseen, or the row would be twice as tall and the text drawn double.
+    expect(nativeClasses()).toMatch(/absolute.*opacity-0/);
     measure(2);
     expect(screen.queryByText("First words")).toBeNull();
+    expect(nativeClasses()).not.toMatch(/absolute|opacity-0/);
     expect(mockViews).toHaveLength(3);
   });
 

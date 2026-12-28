@@ -27,6 +27,7 @@ export function LandingText({ isNative, streamed, renderNative }: LandingTextPro
           className={clsx(isLanding && "absolute inset-x-0 top-0 opacity-0")}
           pointerEvents={isLanding ? "none" : "auto"}
           accessibilityElementsHidden={isLanding}
+          testID="native-reply"
         >
           {renderNative(handleMeasured)}
         </View>
