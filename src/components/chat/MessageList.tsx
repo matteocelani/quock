@@ -261,7 +261,7 @@ function MessageListInner(
       });
     }
   }, [messages, isStreaming, setFollow, isHitPending]);
-  // Retry and regenerate reuse the same row id, so the new-tail check misses them; any stream start is user-initiated generation and should re-pin.
+  // Retry and regenerate reuse the same row id, so the new-tail check misses them; a stream that starts from an empty reply should re-pin.
   const shouldOpenAtStartRef = useRef<boolean>(shouldOpenAtStart);
   // The jump to the latest turn is offered once the user has scrolled; a dev preview of a scrolled-up thread offers it
   // as soon as the thread is longer than the screen.

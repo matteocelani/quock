@@ -29,7 +29,7 @@ afterEach(() => {
 describe("useResumePausedReply", () => {
   it("goes on once, when the person is back", () => {
     const resume = jest.fn();
-    renderHook(() => useResumePausedReply(chat, resume));
+    renderHook(() => useResumePausedReply(chat, true, resume));
     AppState.currentState = "background";
     act(() => usePausedReplyStore.getState().set(chat, reply));
     setState("inactive");
@@ -42,11 +42,11 @@ describe("useResumePausedReply", () => {
   it("waits for its own chat to be on screen", () => {
     AppState.currentState = "active";
     const other = jest.fn();
-    renderHook(() => useResumePausedReply(asChatId("chat-2"), other));
+    renderHook(() => useResumePausedReply(asChatId("chat-2"), true, other));
     act(() => usePausedReplyStore.getState().set(chat, reply));
     expect(other).not.toHaveBeenCalled();
     const own = jest.fn();
-    renderHook(() => useResumePausedReply(chat, own));
+    renderHook(() => useResumePausedReply(chat, true, own));
     expect(own).toHaveBeenCalledTimes(1);
   });
 });

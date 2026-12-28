@@ -4,6 +4,7 @@ import type { ApiClient } from "@/lib/api/client";
 import { CloudAPIError, ContextTooLongError } from "@/lib/api/errors";
 import type { MessageRepository } from "@/lib/db/messageRepository";
 import { queryKeys } from "@/lib/hooks/queryKeys";
+import * as onDeviceChat from "@/modules/chat/api/onDeviceChat";
 import { useLocalModelNamesStore } from "@/lib/stores/localModelNames.store";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import type { DbMemoryFact } from "@/lib/db/types";
@@ -1111,6 +1112,19 @@ describe("runStream continuation", () => {
       "1. Rome\n2. Milan\n3. Turin",
     );
     expect(tailMessage(queryClient).status).toBe("complete");
+  });
+
+  it("closes an on-device answer whose model had nothing left to add", async () => {
+    const quiet = async function* (): AsyncGenerator<never> {};
+    const send = jest.spyOn(onDeviceChat, "sendOnDeviceChatMessage").mockImplementation(quiet as never);
+    useLocalModelNamesStore.setState({ names: ["qwen3.5:2b"] });
+    const { ctx, queryClient } = makeCtx();
+    await runStream(ctx, "qwen3.5:2b", ASSISTANT_ID, USER_MESSAGES, undefined, undefined, undefined, SEED);
+    expect(send).toHaveBeenCalled();
+    expect(tailMessage(queryClient).content).toBe(SEED.content);
+    expect(tailMessage(queryClient).status).toBe("complete");
+    send.mockRestore();
+    useLocalModelNamesStore.setState({ names: [] });
   });
 
   // A continuation that adds nothing must not close the answer, or the cut text would lose its only way forward.
