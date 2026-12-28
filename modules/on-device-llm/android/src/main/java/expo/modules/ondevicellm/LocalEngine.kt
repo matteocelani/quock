@@ -134,6 +134,8 @@ internal class LocalEngine(private val context: Context, private val store: Mode
     think: Boolean?,
     maxTokens: Int,
     keptTurns: Int = 1,
+    // A request beside the chat (its title): the chat's cached prompt stays ready for its next message.
+    isAside: Boolean = false,
     onEvent: (LocalEvent) -> Unit,
   ): LocalStats {
     val request = requests.getOrPut(requestId) { ReplyRequest() }
@@ -141,7 +143,7 @@ internal class LocalEngine(private val context: Context, private val store: Mode
     return try {
       coroutineScope {
         request.waitIn(coroutineContext.job)
-        lock.withLock { reply(request, ref, turns, think, maxTokens, keptTurns, onEvent) }
+        lock.withLock { reply(request, ref, turns, think, maxTokens, keptTurns, isAside, onEvent) }
       }
     } catch (error: CancellationException) {
       if (request.wasStopped) stopped() else throw error
@@ -159,6 +161,7 @@ internal class LocalEngine(private val context: Context, private val store: Mode
     think: Boolean?,
     maxTokens: Int,
     keptTurns: Int,
+    isAside: Boolean,
     onEvent: (LocalEvent) -> Unit,
   ): LocalStats =
     withContext(Dispatchers.Default) {
@@ -168,6 +171,7 @@ internal class LocalEngine(private val context: Context, private val store: Mode
         var lowMemory = false
         val result = engine.generate(
           turns.map { it.role to it.content }, if (think == null) -1 else if (think) 1 else 0, keptTurns, maxTokens,
+          isAside,
         ) { thinking, bytes ->
           if (DeviceMemory.isLow(context)) {
             lowMemory = true

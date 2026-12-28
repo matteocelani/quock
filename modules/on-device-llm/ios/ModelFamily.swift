@@ -24,6 +24,8 @@ enum ModelFamily {
       return "its architecture is not supported yet"
     }
     do {
+      // Foundation reads -1e400 as minus infinity and raises an exception Swift cannot catch when it writes that back.
+      guard JSONSerialization.isValidJSONObject(config) else { throw Problem(field: "config.json") }
       switch family {
       case .qwen35: try checkQwen35(modelType == "qwen3_5_text" ? config : textConfig(of: config))
       case .gemma4: try checkGemma4(textConfig(of: config), wrapper: config)

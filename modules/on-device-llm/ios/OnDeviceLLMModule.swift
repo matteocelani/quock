@@ -19,8 +19,8 @@ public class OnDeviceLLMModule: Module {
 
     Events("onPullProgress", "onGenerateEvent")
 
-    // iOS refuses GPU work from a backgrounded app and the failure is fatal inside Metal, so the gate ends a reply at
-    // the last token it finished; the cloud path keeps streaming in the background, a local one cannot.
+    // iOS refuses GPU work from a backgrounded app and the failure is fatal inside Metal, so the gate holds a
+    // reply while the app is briefly away and ends it once the grace is over; only the cloud path streams on.
     OnCreate {
       MLXFailure.install()
       Task { @MainActor in

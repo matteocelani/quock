@@ -128,6 +128,16 @@ describe("a download queued behind another", () => {
     expect(pass(60, 0.4 * MB)).toEqual(["Waiting", "Downloading"]);
   });
 
+  it("counts from where a retry starts over when the files it had are gone", () => {
+    store().setProgress(MODEL, 2000 * MB, 100_000 * MB);
+    store().setFailed(MODEL, "offline");
+    store().begin(MODEL);
+    store().setProgress(MODEL, 0, 100_000 * MB);
+    expect(store().downloads.get(MODEL)?.startedAt).toBeNull();
+    expect(pass(60, 5 * MB)).toEqual(["Downloading"]);
+    expect(line()).toContain("about 6 hr");
+  });
+
   it("does not wait for one that is not moving either", () => {
     expect(pass(30, 0, 0)).toEqual(["Downloading"]);
     store().setPaused(OTHER);
