@@ -13,6 +13,7 @@ import {
   sendChatMessage,
   type WireChatMessage,
 } from "@/modules/chat/api/chat";
+import { ReplyPausedError } from "@/modules/chat/api/onDeviceChat";
 import { TOOL_MAX_ROUNDS } from "@/modules/chat/constants";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import {
@@ -819,6 +820,23 @@ describe("runStream when the app leaves the foreground", () => {
         content: "Half an ans",
       }),
     );
+  });
+
+  it("says a reply was paused, and whether it has text to go on from, but not after a Stop", async () => {
+    const outcomes: boolean[] = [];
+    const pause = async (text: string, isStopped: boolean): Promise<void> => {
+      mockSendChat.mockImplementation(async function* () {
+        if (text) yield chatEvent(text);
+        if (isStopped) ctx.controllerRef.current?.abort();
+        throw new ReplyPausedError();
+      });
+      const { ctx } = makeCtx();
+      await run({ ...ctx, onReplyPaused: (hasText) => outcomes.push(hasText) });
+    };
+    await pause("Half an ans", false);
+    await pause("", false);
+    await pause("Half an ans", true);
+    expect(outcomes).toEqual([true, false]);
   });
 
   it("still reports a transport failure the app was present for", async () => {

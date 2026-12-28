@@ -21,7 +21,7 @@ import {
   sendChatMessage,
   type WireChatMessage,
 } from "@/modules/chat/api/chat";
-import { sendOnDeviceChatMessage } from "@/modules/chat/api/onDeviceChat";
+import { ReplyPausedError, sendOnDeviceChatMessage } from "@/modules/chat/api/onDeviceChat";
 import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
 import { notifyAnswerReady } from "@/lib/notifications/answerNotification";
 import {
@@ -38,6 +38,7 @@ import {
   executeMemoryCall,
   executeToolCall,
   isMemoryToolCall,
+  toolActivityTerm,
   type MemoryRun,
   type ToolDefinition,
   type WireToolCall,
@@ -107,6 +108,8 @@ export interface RunStreamContext {
   setReasoning: (chatId: ChatId, isReasoning: boolean) => void;
   // Fired once a reply lands complete, so the chat list can flag it unread when the person is elsewhere.
   onReplyFinished?: () => void;
+  // Fired when an on-device reply ended only because the person left the app, once its row says interrupted.
+  onReplyPaused?: (hasText: boolean) => void;
   // Ref is shared with the hook so `abort()` on the hook still cancels the active controller; we set + clear it from inside the pipeline.
   controllerRef: React.MutableRefObject<AbortController | null>;
 }
@@ -116,12 +119,6 @@ export function isAbortError(err: unknown): boolean {
   if (!err || typeof err !== "object") return false;
   const e = err as { name?: unknown };
   return e.name === "AbortError";
-}
-// The term shown in "Searching for {term}…": the search query, or the fetched URL for web_fetch.
-function toolActivityTerm(call: WireToolCall): string {
-  const args = call.function.arguments;
-  const term = args.query ?? args.url;
-  return typeof term === "string" ? term : "";
 }
 
 // Markdown paragraph break between the text of two tool rounds in one bubble.
@@ -159,6 +156,7 @@ export async function runStream(
     setToolActivity,
     setReasoning,
     onReplyFinished,
+    onReplyPaused,
     controllerRef,
   } = ctx;
   // A suspended app cannot drain its own socket, so the trip is recorded to tell that death from a network failure.
@@ -666,6 +664,7 @@ export async function runStream(
       rewindEmptyContinuation();
       await writeStatus("interrupted", null);
       releaseIfCurrent();
+      if (err instanceof ReplyPausedError && !controller.signal.aborted) onReplyPaused?.(buffers.content.length > 0);
       return;
     }
     // A stream that died while the app was away is not a failure to report: the answer so far is already on disk, so

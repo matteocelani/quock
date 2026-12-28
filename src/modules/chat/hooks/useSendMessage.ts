@@ -29,6 +29,7 @@ import {
 } from "@/lib/hooks/toastCatalog";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
+import { useResumePausedReply } from "@/modules/chat/hooks/useResumePausedReply";
 import { useUpdateReplyUnread } from "@/modules/chat/hooks/useUpdateReplyUnread";
 import { runStream, type StreamSeed } from "@/modules/chat/lib/streamPipeline";
 import { bumpSidebar, gateVisionAttachments, locateAssistantTurn, patchChatCache, pruneAttachmentMap, recordTextTrim, toWireHistory, withContinueInstruction } from "@/modules/chat/lib/sendHelpers";
@@ -84,10 +85,7 @@ export interface UseSendMessageResult {
   isStreaming: boolean;
 }
 
-interface RewriteAgain {
-  retry: (assistantMessageId: MessageId, options?: RewriteOptions) => Promise<void>;
-  edit: (userMessageId: MessageId, newContent: string) => Promise<void>;
-}
+type RewriteAgain = Pick<UseSendMessageResult, "retry" | "editAndResend" | "continueTurn">;
 
 function warnTryAgain(err: unknown): void {
   console.warn("useSendMessage: Try Again failed", err);
@@ -135,10 +133,10 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
     ctxAbort(chatId);
   }, [ctxAbort, chatId]);
   // A failure toast's Try Again reruns the same rewrite; the callbacks are defined below, so it reaches them late.
-  const rewriteAgainRef = React.useRef<RewriteAgain>({
-    retry: () => Promise.resolve(),
-    edit: () => Promise.resolve(),
-  });
+  const rewriteAgainRef = React.useRef<RewriteAgain | null>(null);
+  const resumeWhenBack = useResumePausedReply(async ({ id, hasText }) =>
+    hasText ? rewriteAgainRef.current?.continueTurn(id) : rewriteAgainRef.current?.retry(id),
+  );
   // Thin wrapper: adds the memory block and the tool set, builds the RunStreamContext once per call, delegates to the pipeline.
   const runStreamWithContext = React.useCallback(
     async (
@@ -180,6 +178,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
           setToolActivity,
           setReasoning,
           onReplyFinished: (): void => void markReplyUnread(chatId),
+          onReplyPaused: (hasText): void => resumeWhenBack({ id: assistantId, hasText }),
           controllerRef,
         },
         modelName,
@@ -197,6 +196,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       autoTitle,
       chatId,
       markReplyUnread,
+      resumeWhenBack,
       client,
       endStream,
       hasConfirmedTools,
@@ -651,7 +651,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
           err,
           undefined,
           retryFailedToast((): void => {
-            void rewriteAgainRef.current.retry(assistantMessageId, { shouldDeleteLater }).catch(warnTryAgain);
+            void rewriteAgainRef.current?.retry(assistantMessageId, { shouldDeleteLater }).catch(warnTryAgain);
           }),
         );
         return;
@@ -896,7 +896,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
           err,
           undefined,
           editFailedToast((): void => {
-            void rewriteAgainRef.current.edit(userMessageId, newContent).catch(warnTryAgain);
+            void rewriteAgainRef.current?.editAndResend(userMessageId, newContent).catch(warnTryAgain);
           }),
         );
         return;
@@ -927,7 +927,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       webSearchEnabled,
     ],
   );
-  rewriteAgainRef.current = { retry, edit: editAndResend };
+  rewriteAgainRef.current = { retry, editAndResend, continueTurn };
   return React.useMemo<UseSendMessageResult>(
     () => ({
       send,

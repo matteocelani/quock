@@ -7,6 +7,7 @@ import type { ChatEventUnion, WireChatMessage } from "@/modules/chat/api/chat";
 import {
   CONTINUATION_TURNS,
   ON_DEVICE_MAX_TOKENS,
+  RESUMED_TURNS,
 } from "@/modules/chat/constants";
 import { toOnDeviceError } from "@/modules/chat/lib/onDeviceFailure";
 import { CONTINUE_INSTRUCTION } from "@/modules/chat/lib/sendHelpers";
@@ -22,6 +23,7 @@ import {
   subscribeOnDeviceGeneration,
 } from "@/lib/onDevice/onDeviceEngine";
 import type { OnDeviceTurn } from "@/lib/onDevice/onDeviceLLM";
+import { isIOS } from "@/lib/device/platform";
 import { createWholeWords } from "@/modules/chat/lib/wholeWords";
 
 export interface OnDeviceSendOptions {
@@ -56,6 +58,29 @@ function keptTurns(messages: readonly WireChatMessage[]): number {
     : 1;
 }
 
+interface EngineTurns {
+  turns: OnDeviceTurn[];
+  kept: number;
+}
+
+// The MLX engine goes on from the last word of a half answer left as the last turn. The others need the ask in words,
+// and small models answer that by repeating their last sentence.
+function toEngineTurns(messages: readonly WireChatMessage[], canResume: boolean): EngineTurns {
+  const isResuming = canResume && messages.at(-1)?.content === CONTINUE_INSTRUCTION;
+  return isResuming
+    ? { turns: toOnDeviceTurns(messages.slice(0, -1)), kept: RESUMED_TURNS }
+    : { turns: toOnDeviceTurns(messages), kept: keptTurns(messages) };
+}
+
+// Thrown when the reply ended only because the person left the app for longer than the engine waits.
+export class ReplyPausedError extends Error {
+  readonly name = "AbortError";
+
+  constructor() {
+    super("The on-device reply was paused by leaving the app");
+  }
+}
+
 function abortError(): Error {
   const error = new Error("The on-device reply was stopped");
   error.name = "AbortError";
@@ -74,6 +99,7 @@ export async function* sendOnDeviceChatMessage(
   let isCutShort = false;
   let isContextFull = false;
   let isLowMemory = false;
+  let isPaused = false;
   let hasWritten = false;
   let failure: unknown = null;
   let wake: (() => void) | null = null;
@@ -119,22 +145,23 @@ export async function* sendOnDeviceChatMessage(
   };
   opts.signal?.addEventListener("abort", onAbort);
 
+  const { turns, kept } = toEngineTurns(opts.messages, !isApple && isIOS());
   const run = isApple
     ? generateAppleIntelligence(
         requestId,
-        toOnDeviceTurns(opts.messages),
-        keptTurns(opts.messages),
+        turns,
+        kept,
         ON_DEVICE_MAX_TOKENS,
       )
     : generateOnDevice(
         requestId,
         opts.model,
-        toOnDeviceTurns(opts.messages),
+        turns,
         // Off unless the user turned thinking on: a phone-sized model left to its template default reasoned for 1,500
         // tokens (35 s on an iPhone 16 Pro Max) over 17 × 23 without reaching an answer.
         opts.think === true,
         ON_DEVICE_MAX_TOKENS,
-        keptTurns(opts.messages),
+        kept,
         opts.isAside,
       );
   run.then(
@@ -143,6 +170,7 @@ export async function* sendOnDeviceChatMessage(
       isCutShort = stats.stopReason !== "complete";
       isContextFull = stats.stopReason === "contextFull";
       isLowMemory = stats.stopReason === "lowMemory";
+      isPaused = stats.stopReason === "inactive";
       notify();
     },
     (err: unknown) => {
@@ -179,6 +207,7 @@ export async function* sendOnDeviceChatMessage(
       throw new OnDeviceModelError("lowMemory");
     // A reply stopped because the app left the foreground, or memory, the context or its length cap ran out, keeps what
     // it wrote and ends interrupted, so it can be continued, exactly like one the user stopped.
+    if (isPaused && opts.signal?.aborted !== true) throw new ReplyPausedError();
     if (opts.signal?.aborted || isCutShort) throw abortError();
     // Only a finished reply shows its last word: a stopped one drops it unseen, and the continuation writes it whole.
     const lastWord = words?.flush() ?? "";
