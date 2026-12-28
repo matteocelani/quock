@@ -150,8 +150,6 @@ actor LocalEngine {
     switch model {
     case is LFM3Model:
       (parameters.temperature, parameters.topK, parameters.repetitionPenalty) = (0.1, 50, 1.1)
-    case is NemotronHModel:
-      (parameters.temperature, parameters.topP) = (1, 0.95)
     default:
       (parameters.temperature, parameters.topP) = isThinking ? (0.6, 0.95) : (0.7, 0.8)
     }

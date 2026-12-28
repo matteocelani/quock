@@ -790,17 +790,11 @@ final class ModelFamilyTests: XCTestCase {
     "rope_parameters": ["full_attention": ["partial_rotary_factor": 0.25, "rope_type": "proportional"]],
   ]
 
-  // These two have no nested text model.
+  // This one has no nested text model.
   private let lfm3: [String: Any] = [
     "model_type": "lfm3", "hidden_size": 2048, "num_hidden_layers": 3, "intermediate_size": 7680, "vocab_size": 128_000,
     "num_attention_heads": 16, "num_key_value_heads": 4, "head_dim": 128, "conv_L_cache": 7, "sliding_window": 256,
     "layer_types": ["conv", "full_attention", "sliding_attention"],
-  ]
-  private let nemotron: [String: Any] = [
-    "model_type": "nemotron_h", "hidden_size": 3136, "num_hidden_layers": 4, "intermediate_size": 12_544,
-    "vocab_size": 131_072, "num_attention_heads": 40, "num_key_value_heads": 8, "head_dim": 128, "mamba_num_heads": 96,
-    "mamba_head_dim": 80, "n_groups": 8, "ssm_state_size": 128, "conv_kernel": 4, "hybrid_override_pattern": "M-M*",
-    "sliding_window": NSNull(),
   ]
 
   private func problem(_ type: String, _ text: [String: Any], _ change: [String: Any] = [:]) -> String? {
@@ -814,18 +808,13 @@ final class ModelFamilyTests: XCTestCase {
     XCTAssertNil(ModelFamily.problem(in: ["model_type": "gemma4"]), "the constructor's defaults are its own")
   }
 
-  func testLFM3AndNemotronPassAndTheirTrapsAreNamed() {
+  func testLFM3PassesAndItsTrapsAreNamed() {
     XCTAssertNil(ModelFamily.problem(in: lfm3))
-    XCTAssertNil(ModelFamily.problem(in: nemotron))
-    let faults: [([String: Any], String, Any)] = [
-      (lfm3, "conv_L_cache", 1), (lfm3, "hidden_size", Int.max), (lfm3, "num_hidden_layers", NSNull()),
-      (nemotron, "hybrid_override_pattern", "M-MX"), (nemotron, "hybrid_override_pattern", "M-ME"),
-      (nemotron, "hybrid_override_pattern", "M-M"), (nemotron, "hybrid_override_pattern", ["M", "-", "M", "*"]),
-      (nemotron, "ssm_state_size", 100), (nemotron, "n_groups", 0), (nemotron, "n_groups", 7), (nemotron, "num_attention_heads", 0),
-      (nemotron, "time_step_limit_min", [Double]()), (nemotron, "block_configs", [[String: Any]]()),
+    let faults: [(String, Any)] = [
+      ("conv_L_cache", 1), ("hidden_size", Int.max), ("num_hidden_layers", NSNull()), ("num_attention_heads", 0),
     ]
-    for (config, field, fault) in faults {
-      XCTAssertNotNil(ModelFamily.problem(in: config.merging([field: fault]) { $1 }), "\(field) \(fault)")
+    for (field, fault) in faults {
+      XCTAssertNotNil(ModelFamily.problem(in: lfm3.merging([field: fault]) { $1 }), "\(field) \(fault)")
     }
   }
 
@@ -1876,7 +1865,7 @@ final class BuildInspectorTests: XCTestCase {
   }
 
   func testAFamilyWhoseConstructorWasNotReadIsRefused() async throws {
-    for type in ["lfm2", "llama", "made_up"] {
+    for type in ["nemotron_h", "llama", "made_up"] {
       let ref = try await publish("family-\(type):latest", served: ["model_type": type])
       try await assertRefused(ref, because: "not supported yet")
     }

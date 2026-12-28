@@ -213,3 +213,10 @@ after Control Center is opened during the reply; Bolt writes 12 to 19. Its first
 - With the user's notes in the request, LFM3 named them in 11 plain answers of 40 (Qwen 2b in 4), and answered an
   Italian request for an e-mail in English 4 times of 4, so it gets none.
 - Prefix reuse, read-ahead, Continue and the 768-token thinking limit work with both.
+
+## nemotron-3-nano:4b, 2026-12-28: not offered
+
+It runs (KL 0.0026, 132 tok/s, 75 of 80 instructions, prefix reuse sound), but it peaks at 3.4 GB, more than an 8 GB
+iPhone may use, and its Italian is broken: it names "Città del Sole" as Australia's capital. NVIDIA lists English
+alone. Its family, `nemotron_h`, stays refused. To allow it, check first that `hybrid_override_pattern` holds only
+`M`, `-` and `*`, one a layer: the library ends the process on any other letter, and on an empty `time_step_limit_min`.

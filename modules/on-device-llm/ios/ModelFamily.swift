@@ -3,12 +3,11 @@ import Foundation
 // The architectures the app builds. A model's constructor ends the process on a configuration it does not expect, which
 // no error scope catches, and config.json comes from the network: so only families whose constructor was read are here.
 enum ModelFamily {
-  private enum Family { case qwen35, gemma4, lfm3, nemotronH }
-  // Read in mlx-swift-lm 3.33.0; read Qwen35.swift, Gemma4.swift, Gemma4Text.swift, LFM3.swift (both)
-  // and NemotronH.swift again when it moves.
+  private enum Family { case qwen35, gemma4, lfm3 }
+  // Read in mlx-swift-lm 3.33.0; read Qwen35.swift, Gemma4.swift, Gemma4Text.swift and LFM3.swift again when it moves.
   private static let families: [String: Family] = [
     "qwen3_5": .qwen35, "qwen3_5_text": .qwen35, "gemma4": .gemma4, "gemma4_unified": .gemma4,
-    "lfm3": .lfm3, "nemotron_h": .nemotronH,
+    "lfm3": .lfm3,
   ]
 
   private struct Problem: Error { let field: String }
@@ -32,7 +31,6 @@ enum ModelFamily {
       case .qwen35: try checkQwen35(modelType == "qwen3_5_text" ? config : textConfig(of: config))
       case .gemma4: try checkGemma4(textConfig(of: config), wrapper: config)
       case .lfm3: try checkLFM3(config)
-      case .nemotronH: try checkNemotronH(config)
       }
       return nil
     } catch {
@@ -121,32 +119,6 @@ enum ModelFamily {
     _ = try integer("head_dim", in: config, or: 128, width)
     _ = try integer("conv_L_cache", in: config, or: 7, 2 ... 64)
     _ = try integer("sliding_window", in: config, or: 256, positions)
-  }
-
-  private static func checkNemotronH(_ config: [String: Any]) throws {
-    _ = try integer("vocab_size", in: config, or: 0, vocabulary)
-    let hiddenSize = try integer("hidden_size", in: config, or: 0, width)
-    _ = try integer("intermediate_size", in: config, or: 0, hiddenWidth)
-    let attentionHeads = try integer("num_attention_heads", in: config, or: 0, heads)
-    guard attentionHeads % (try integer("num_key_value_heads", in: config, or: 0, heads)) == 0 else {
-      throw Problem(field: "num_key_value_heads")
-    }
-    _ = try integer("head_dim", in: config, or: hiddenSize / attentionHeads, width)
-    let mambaHeads = try integer("mamba_num_heads", in: config, or: 0, heads)
-    guard mambaHeads % (try integer("n_groups", in: config, or: 0, heads)) == 0 else { throw Problem(field: "n_groups") }
-    _ = try integer("mamba_head_dim", in: config, or: 0, width)
-    // The library's Metal kernel works on 32 states at a time and leaves the rest of an odd size unwritten.
-    guard (try integer("ssm_state_size", in: config, or: 0, width)) % 32 == 0 else { throw Problem(field: "ssm_state_size") }
-    _ = try integer("conv_kernel", in: config, or: 0, 2 ... 64)
-    // One letter a layer: Mamba, dense and attention. Any other ends the process, and "E" is a mixture of experts.
-    let count = try integer("num_hidden_layers", in: config, or: 0, layers)
-    guard let pattern = config["hybrid_override_pattern"] as? String, pattern.count == count,
-      Set(pattern).isSubset(of: ["M", "-", "*"])
-    else { throw Problem(field: "hybrid_override_pattern") }
-    // Layer lists of another shape, and limits the library reads without looking at how many there are.
-    for key in ["block_configs", "time_step_limit_min", "time_step_limit_max"] where value(key, in: config) != nil {
-      throw Problem(field: key)
-    }
   }
 
   private static func textConfig(of config: [String: Any]) throws -> [String: Any] {
