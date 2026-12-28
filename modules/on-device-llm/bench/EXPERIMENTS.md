@@ -107,7 +107,8 @@ The reply cannot be resumed from the cache that generated it: Qwen's template re
 think block the generation prompt carried, so the next prompt diverges right after the assistant marker. Instead,
 once a reply completes, the engine renders the history with two different placeholder messages, keeps the tokens
 both share (everything up to where the next user message starts, whatever the template), and prefills them into a
-copy of the turn's cache while the reply is read. The next turn waits for it rather than racing it.
+copy of the turn's cache while the reply is read. The next message takes over what was read so far; only a chat title
+waits for all of it.
 
 6-turn chat on the Mac: prefill at turn 6 is 22 tokens instead of 124 (qwen3.5:0.8b) and 18 instead of 574 cold
 (gemma4:e2b). On the iPhone, qwen3.5:2b's second turn had spent 1.26 s re-reading 139 tokens before its first token.
