@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from "@jest/globals";
-import { renderHook } from "@testing-library/react-native";
+import { act, renderHook } from "@testing-library/react-native";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { useIsMemoryOn } from "@/modules/chat/hooks/useIsMemoryOn";
 
@@ -16,6 +16,6 @@ it("follows the setting, except for the model the facts only harm", () => {
   expect(isOn("qwen3.5:2b-mlx-bf16")).toBe(true);
   expect(isOn(undefined)).toBe(true);
   expect(isOn(SMALLEST)).toBe(false);
-  useSettingsStore.setState({ isMemoryEnabled: false });
+  act(() => useSettingsStore.setState({ isMemoryEnabled: false }));
   expect(isOn("glm-5.2")).toBe(false);
 });
