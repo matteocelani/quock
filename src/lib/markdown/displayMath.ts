@@ -80,6 +80,21 @@ export function splitDisplayMath(text: string): ParagraphPart[] {
   }
   return parts;
 }
+// What an equation opened on line `from` and closed on line `to` would hold, line breaks kept.
+export function textBetween(
+  lines: string[],
+  from: number,
+  to: number,
+  { open, close }: DisplayDelimiter,
+): string {
+  const head = lines[from].slice(lines[from].lastIndexOf(open) + open.length);
+  const tail = lines[to].slice(0, lines[to].indexOf(close));
+  return [head, ...lines.slice(from + 1, to), tail].join("\n");
+}
+// A backtick in between means the delimiter was quoted as code, so it opened nothing.
+export function opensNothing(between: string): boolean {
+  return between.includes("`");
+}
 // The delimiter still open after a line, given the one open before it.
 export function openAfterLine(
   line: string,

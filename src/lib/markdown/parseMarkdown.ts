@@ -3,8 +3,10 @@ import {
   DISPLAY_TOKENS,
   openAfterLine,
   openDisplayDelimiter,
+  opensNothing,
   readDisplayMath,
   splitDisplayMath,
+  textBetween,
   type DisplayDelimiter,
 } from "@/lib/markdown/displayMath";
 
@@ -79,13 +81,11 @@ function paragraphLineEnd(lines: string[], start: number): number {
   while (open !== null) {
     const closing = findClosingLine(lines, end, open);
     if (closing === -1) break;
-    if (open.open === "$$") {
-      // Also a price tier ("Mid-range ($$)"), so the items between two of them stay items unless they read like math.
-      const head = lines[end - 1].slice(lines[end - 1].lastIndexOf("$$") + 2);
-      const tail = lines[closing].slice(0, lines[closing].indexOf("$$"));
-      const value = [head, ...lines.slice(end, closing), tail].join(" ").trim();
-      if (!isInlineMath(value, undefined)) break;
-    }
+    const value = textBetween(lines, end - 1, closing, open);
+    if (opensNothing(value)) break;
+    // `$$` is also a price tier: the items between two of them stay items unless they read like math.
+    const joined = value.replace(/\n/g, " ").trim();
+    if (open.open === "$$" && !isInlineMath(joined, undefined)) break;
     open = openAfterLine(lines[closing], open);
     end = closing + 1;
   }

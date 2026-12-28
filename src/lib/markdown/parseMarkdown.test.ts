@@ -654,6 +654,12 @@ describe("parseMarkdown", () => {
     ]);
   });
 
+  it("opens no equation on a delimiter quoted as code", () => {
+    const blocks = parseMarkdown("Escape the `\\[`:\n  - it opens a class\n  - `\\]` closes it");
+    expect(blocks.map((b) => b.type)).toEqual(["paragraph", "list"]);
+    expect(blocks[1]).toMatchObject({ items: [{}, [{ type: "code", value: "\\]" }, {}]] });
+  });
+
   it("keeps display math inline inside a list item, with no orphan dollars", () => {
     expect(parseMarkdown("- result: $$m = 11$$")).toEqual([
       {
