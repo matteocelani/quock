@@ -13,6 +13,7 @@ import ImagePlus from "lucide-react-native/icons/image-plus";
 import Pencil from "lucide-react-native/icons/pencil";
 import Plus from "lucide-react-native/icons/plus";
 import X from "lucide-react-native/icons/x";
+import { ComposerDisclaimer, useDisclaimerRoom } from "@/components/chat/ComposerDisclaimer";
 import { ComposerFloatingStack } from "@/components/chat/ComposerFloatingStack";
 import { useComposerPullDown } from "@/components/chat/keyboardDismissal";
 import { useComposerLift } from "@/components/chat/useComposerLift";
@@ -68,6 +69,7 @@ export function ComposerView({
   isDropTarget = false,
   onHeightChange,
   onFieldGrowthChange,
+  onDisclaimerHeightChange,
   isJumpToLatestVisible = false,
   onJumpToLatest,
   onCardHeightChange,
@@ -93,7 +95,8 @@ export function ComposerView({
   const { first: sendStyle, second: stopStyle } = useSwap(isStopMode);
   // Constant inner pad, part of it given back = one interpolated lift landing at minBottomPad above the keyboard.
   const restingBottomPad = Math.max(insets.bottom, COMPOSER.minBottomPad);
-  const liftStyle = useComposerLift(isOwningKeyboard, restingBottomPad - COMPOSER.minBottomPad);
+  const { height: disclaimerHeight, measure } = useDisclaimerRoom(shouldShowDisclaimer, onDisclaimerHeightChange);
+  const liftStyle = useComposerLift(isOwningKeyboard, restingBottomPad - COMPOSER.minBottomPad + disclaimerHeight);
   const handleCardLayout = useCallback(
     (e: LayoutChangeEvent): void => onCardHeightChange?.(Math.round(e.nativeEvent.layout.height)),
     [onCardHeightChange],
@@ -283,15 +286,11 @@ export function ComposerView({
         </View>
         </GestureDetector>
         </ReadingColumn>
-        {shouldShowDisclaimer && !isKeyboardVisible ? (
-          <Text
-            variant="footnote"
-            tone="muted"
-            className="text-center"
-            style={{ marginTop: CARD.disclaimerGapTop, marginBottom: CARD.disclaimerGapBottom }}
-          >
-            Quock can make mistakes. Check important info.
-          </Text>
+        {shouldShowDisclaimer ? (
+          <ComposerDisclaimer
+            isCovered={isKeyboardVisible}
+            onHeightChange={measure}
+          />
         ) : null}
       </View>
     </Animated.View>

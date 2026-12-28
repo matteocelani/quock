@@ -27,7 +27,6 @@ import { useConversationActions } from "@/modules/chat/hooks/useConversationActi
 import { useGetMessageExtras } from "@/modules/chat/hooks/useGetMessageExtras";
 import { useTrackOpenChat } from "@/modules/chat/hooks/useTrackOpenChat";
 import { useUpdateMessageVersion } from "@/modules/chat/hooks/useUpdateMessageVersion";
-import { homeHeroRoom } from "@/modules/chat/lib/homeHeroRoom";
 import { laterTurnsCopy } from "@/modules/chat/lib/laterTurnsCopy";
 import type { SearchHitTarget } from "@/modules/chat/types";
 
@@ -145,16 +144,16 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
         >
           {/* design: 10-home.html#Home · keyboard */}
           <EmptyState
-            isCompact={geometry.isKeyboardVisible || isAttachOpen}
+            isCompact={isAttachOpen}
             // On Home the hero centres between the header and the composer stack; it shrinks with the keyboard or the attach panel up.
-            room={homeHeroRoom({
+            room={{
               top: geometry.orbBottom,
               composerHeight: geometry.composerHeight,
               fieldGrowth: geometry.fieldGrowth,
-              keyboardHeight: geometry.keyboardHeight,
+              disclaimerHeight: geometry.disclaimerHeight,
               safeBottom: geometry.safeBottom,
               isCrowded: isAttachOpen && attachments.length > 0,
-            })}
+            }}
           />
         </ScrollView>
       ) : (
@@ -205,6 +204,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
             onClearAttachments={handleClearAttachments}
             onHeightChange={report.onHeightChange}
             onFieldGrowthChange={report.onFieldGrowthChange}
+            onDisclaimerHeightChange={report.onDisclaimerHeightChange}
             isDisabled={report.isInert}
             isJumpToLatestVisible={isScrolledUp}
             onJumpToLatest={() => messageListRef.current?.scrollToLatest()}

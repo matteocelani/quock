@@ -42,6 +42,7 @@ export interface ComposerProps {
   onHeightChange?: (height: number) => void;
   // How far the field has grown past one line (Home keeps its hero in place while the text grows).
   onFieldGrowthChange?: (growth: number) => void;
+  onDisclaimerHeightChange?: (height: number) => void;
   // The scroll-to-latest button is hosted here (not in the list) so it rides the composer's keyboard lift; the list reports visibility and owns the scroll action.
   isJumpToLatestVisible?: boolean;
   onJumpToLatest?: () => void;
@@ -61,6 +62,7 @@ export function Composer({
   onClearAttachments,
   onHeightChange,
   onFieldGrowthChange,
+  onDisclaimerHeightChange,
   isJumpToLatestVisible,
   onJumpToLatest,
   initialText = "",
@@ -187,6 +189,7 @@ export function Composer({
       isDropTarget={isDropTarget}
       {...(onHeightChange !== undefined ? { onHeightChange } : {})}
       {...(onFieldGrowthChange !== undefined ? { onFieldGrowthChange } : {})}
+      {...(onDisclaimerHeightChange !== undefined ? { onDisclaimerHeightChange } : {})}
       {...(isJumpToLatestVisible !== undefined ? { isJumpToLatestVisible } : {})}
       {...(onJumpToLatest !== undefined ? { onJumpToLatest } : {})}
       onCardHeightChange={setCardHeight}

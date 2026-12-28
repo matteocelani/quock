@@ -23,9 +23,8 @@ export interface ChatScreenGeometry {
   composerHeight: number;
   // How far the field has grown past one line.
   fieldGrowth: number;
-  isKeyboardVisible: boolean;
-  // 0 while the keyboard is down.
-  keyboardHeight: number;
+  // The part of the composer that sinks under the keyboard.
+  disclaimerHeight: number;
   safeBottom: number;
 }
 
@@ -33,6 +32,7 @@ export interface ChatScreenGeometry {
 export interface ChatComposerReport {
   onHeightChange: (height: number) => void;
   onFieldGrowthChange: (growth: number) => void;
+  onDisclaimerHeightChange: (height: number) => void;
   // Inert: the composer dims its card and disables its glass itself, since glass under a see-through parent draws blank.
   isInert: boolean;
 }
@@ -67,12 +67,15 @@ export function ChatScreen({
   const keyboardHeight = useSettledKeyboard((s) => s.height);
   const [composerHeight, setComposerHeight] = useState<number>(initialComposerHeight);
   const [fieldGrowth, setFieldGrowth] = useState<number>(0);
+  const [disclaimerHeight, setDisclaimerHeight] = useState<number>(0);
   const top = regions.reading.y;
   const safeBottom = window.height - (regions.composer.y + regions.composer.height);
   const orbBottom = top + componentLayout.floatingHeader.orbHeight;
   // Real content padding, not the native keyboard inset: FlashList v2's scrollToEnd ignores the latter.
   const bottomInset = isKeyboardVisible
-    ? composerHeight + composerKeyboardLift(keyboardHeight, safeBottom)
+    ? composerHeight -
+      disclaimerHeight +
+      composerKeyboardLift(keyboardHeight, safeBottom)
     : composerHeight;
   const geometry: ChatScreenGeometry = {
     top,
@@ -82,8 +85,7 @@ export function ChatScreen({
     bottomInset,
     composerHeight,
     fieldGrowth,
-    isKeyboardVisible,
-    keyboardHeight: isKeyboardVisible ? keyboardHeight : 0,
+    disclaimerHeight,
     safeBottom,
   };
   const isInert = composerState === "inert";
@@ -98,7 +100,12 @@ export function ChatScreen({
         accessibilityElementsHidden={isInert}
         importantForAccessibility={isInert ? "no-hide-descendants" : "auto"}
       >
-        {composer({ onHeightChange: setComposerHeight, onFieldGrowthChange: setFieldGrowth, isInert })}
+        {composer({
+          onHeightChange: setComposerHeight,
+          onFieldGrowthChange: setFieldGrowth,
+          onDisclaimerHeightChange: setDisclaimerHeight,
+          isInert,
+        })}
       </View>
       {overlays?.(geometry)}
     </View>

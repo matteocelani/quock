@@ -1065,6 +1065,10 @@
         "maxTopGap": {
           "$type": "number",
           "$value": 126
+        },
+        "greetingTracking": {
+          "$type": "number",
+          "$value": -0.03
         }
       }
     },

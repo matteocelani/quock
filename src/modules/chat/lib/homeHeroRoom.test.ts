@@ -2,7 +2,17 @@ import { homeHeroRoom } from "@/modules/chat/lib/homeHeroRoom";
 
 describe("homeHeroRoom", () => {
   it("ends at the top of the resting composer stack", () => {
-    expect(homeHeroRoom({ top: 106, composerHeight: 162, fieldGrowth: 0, keyboardHeight: 0, safeBottom: 34 })).toEqual({
+    expect(
+      homeHeroRoom({
+        top: 106,
+        composerHeight: 162,
+        fieldGrowth: 0,
+        disclaimerHeight: 28,
+        keyboardHeight: 0,
+        keyboardProgress: 0,
+        safeBottom: 34,
+      }),
+    ).toEqual({
       top: 106,
       bottom: 162,
       visibleBottom: 162,
@@ -11,17 +21,62 @@ describe("homeHeroRoom", () => {
   });
 
   it("leans toward the header with the panel open over a strip", () => {
-    expect(homeHeroRoom({ top: 106, composerHeight: 471, fieldGrowth: 0, keyboardHeight: 0, safeBottom: 34, isCrowded: true }).topShare).toBe(0.25);
+    expect(
+      homeHeroRoom({
+        top: 106,
+        composerHeight: 471,
+        fieldGrowth: 0,
+        disclaimerHeight: 0,
+        keyboardHeight: 0,
+        keyboardProgress: 0,
+        safeBottom: 34,
+        isCrowded: true,
+      }).topShare,
+    ).toBe(0.25);
   });
 
   it("rides the keyboard with the card 8pt above it", () => {
     // Card 100 + resting pad 34 over a 336pt keyboard: the card's top sits 444 above the bottom edge.
-    expect(homeHeroRoom({ top: 106, composerHeight: 134, fieldGrowth: 0, keyboardHeight: 336, safeBottom: 34 }).bottom).toBe(444);
+    expect(
+      homeHeroRoom({
+        top: 106,
+        composerHeight: 134,
+        fieldGrowth: 0,
+        disclaimerHeight: 0,
+        keyboardHeight: 336,
+        keyboardProgress: 1,
+        safeBottom: 34,
+      }).bottom,
+    ).toBe(444);
   });
 
   it("holds the hero while the field grows, but reports where the stack really starts", () => {
-    const room = homeHeroRoom({ top: 106, composerHeight: 178, fieldGrowth: 44, keyboardHeight: 336, safeBottom: 34 });
+    const room = homeHeroRoom({
+      top: 106,
+      composerHeight: 178,
+      fieldGrowth: 44,
+      disclaimerHeight: 0,
+      keyboardHeight: 336,
+      keyboardProgress: 1,
+      safeBottom: 34,
+    });
     expect(room.bottom).toBe(444);
     expect(room.visibleBottom).toBe(488);
+  });
+
+  it("moves in step with the composer on the way, and sinks the disclaimer under the keyboard", () => {
+    const at = (keyboardProgress: number): number =>
+      homeHeroRoom({
+        top: 106,
+        composerHeight: 162,
+        fieldGrowth: 0,
+        disclaimerHeight: 28,
+        keyboardHeight: 336,
+        keyboardProgress,
+        safeBottom: 34,
+      }).bottom;
+    expect(at(0)).toBe(162);
+    expect(at(1)).toBe(444);
+    expect(at(0.5)).toBe((162 + 444) / 2);
   });
 });
