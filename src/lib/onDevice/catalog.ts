@@ -34,4 +34,5 @@ export const ON_DEVICE_CATALOG: readonly string[] =
 
 // Family and size of the models that get none of the remembered facts. On the bench, with a fact in the request, the
 // smallest one answered plain questions wrongly 37 times in 140 instead of 10, and no wording of the rules cured it.
-export const WITHOUT_MEMORY_FACTS: readonly string[] = ["qwen3.5:0.8b"];
+// LFM3 named the notes in 11 plain answers of 40, and answered an Italian request for an e-mail in English.
+export const WITHOUT_MEMORY_FACTS: readonly string[] = ["qwen3.5:0.8b", "lfm3:1.7b"];
