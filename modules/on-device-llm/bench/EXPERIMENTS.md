@@ -201,22 +201,24 @@ prompts of 96 tokens, Bolt over 12 of 64: fewer positions than the tables above.
 | nemotron-3.5-bolt:e2b | 0.019 | 97.5% | 111 | 1953 | 77 of 80 |
 | gemma4:e2b, for comparison | 0.025 | 97.2% | 122 | 1953 | 76 of 80 |
 
-The last column is 20 prompts, half of them Italian, asked 4 times each and marked by a script ("answer with one word",
+The last column is 20 prompts, 15 of them Italian, asked 4 times each and marked by a script ("answer with one word",
 "only a JSON with these keys"). Read by hand, LFM3's Italian is cleaner than Qwen 2b's, though it gets authors and rivers
 wrong; Bolt and Gemma write almost the same replies.
 
 On the iPhone 16 Pro Max, read off the screen: LFM3 writes about 24 words a second (qwen3.5:2b 19) and keeps 18 to 24
 after Control Center is opened during the reply; Bolt writes 12 to 19. Its first load took 13 s, the next one 2.4 s.
 
-- With reasoning off, LFM3 closed a block it had never opened in 2 replies of 20 and then answered again. Its block marks
-  are kept out of the choices: none in 16 repeats of the prompts that did it.
-- With the user's notes in the request, LFM3 named them in 11 plain answers of 40 (Qwen 2b in 4), and answered an
+- With reasoning off, LFM3 closed a block it had never opened in 2 replies of 18, right after its answer, and answered
+  again. Keeping the mark out of its choices is not the cure: of 72 short replies 2 then ran to the 2048-token cap,
+  the model arguing with itself. Now the mark ends the reply: none of those 72 did either, nor 56 longer ones.
+- With the user's notes in the request, LFM3 named them in 11 plain answers of 40 (Qwen 2b in 2), and answered an
   Italian request for an e-mail in English 4 times of 4, so it gets none.
 - Prefix reuse, read-ahead, Continue and the 768-token thinking limit work with both.
 
 ## nemotron-3-nano:4b, 2026-12-28: not offered
 
-It runs (KL 0.0026, 132 tok/s, 75 of 80 instructions, prefix reuse sound), but it peaks at 3.4 GB, more than an 8 GB
-iPhone may use, and its Italian is broken: it names "Città del Sole" as Australia's capital. NVIDIA lists English
+It runs (KL 0.0026, 132 tok/s, 75 of 80 instructions, prefix reuse sound), but it peaks at 3.4 GB, more than the 35% of
+its RAM Quock offers on an 8 GB iPhone, and its Italian is broken: it names "Città del Sole" as Australia's capital. NVIDIA lists English
 alone. Its family, `nemotron_h`, stays refused. To allow it, check first that `hybrid_override_pattern` holds only
-`M`, `-` and `*`, one a layer: the library ends the process on any other letter, and on an empty `time_step_limit_min`.
+`M`, `-` and `*`, one a layer: the library ends the process on an unknown letter and on an empty
+`time_step_limit_min`, and `E` builds a mixture-of-experts layer nobody has read.

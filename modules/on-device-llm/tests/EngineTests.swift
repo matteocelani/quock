@@ -940,6 +940,77 @@ final class ThinkingLimitTests: XCTestCase {
   }
 }
 
+final class AnswerOnlyTests: XCTestCase {
+  private struct MarkTokenizer: MLXLMCommon.Tokenizer {
+    var marks = ["<think>": 3, "</think>": 4]
+    func encode(text: String, addSpecialTokens: Bool) -> [Int] { [] }
+    func decode(tokenIds: [Int], skipSpecialTokens: Bool) -> String { "" }
+    func convertTokenToId(_ token: String) -> Int? { marks[token] ?? 0 }
+    func convertIdToToken(_ id: Int) -> String? { marks.first { $0.value == id }?.key ?? "<unk>" }
+    var bosToken: String? { nil }
+    var eosToken: String? { nil }
+    var unknownToken: String? { "<unk>" }
+    func applyChatTemplate(
+      messages: [[String: any Sendable]], tools: [[String: any Sendable]]?, additionalContext: [String: any Sendable]?
+    ) throws -> [Int] { [] }
+  }
+
+  private var configuration: ModelConfiguration {
+    var configuration = ModelConfiguration(id: "test/lfm3")
+    configuration.reasoningConfig = QwenReasoningProtocol.tagged
+    return configuration
+  }
+
+  func testTheClosingMarkEndsTheReplyAndNeitherMarkOpensIt() {
+    let answer = LocalEngine.answerOnly(configuration, tokenizer: MarkTokenizer())
+    XCTAssertEqual(answer.configuration.extraEOSTokens, ["</think>"])
+    XCTAssertEqual(answer.banned.map(\.id), [3, 4])
+    XCTAssertEqual(answer.banned.map(\.isFirstOnly), [false, true])
+  }
+
+  func testATokenizerWithoutTheMarksChangesNothing() {
+    let answer = LocalEngine.answerOnly(configuration, tokenizer: MarkTokenizer(marks: [:]))
+    XCTAssertTrue(answer.configuration.extraEOSTokens.isEmpty)
+    XCTAssertTrue(answer.banned.isEmpty)
+  }
+
+  func testABannedTokenLosesItsOwnChanceAlone() {
+    func choices(_ token: BannedToken) -> [Float] { token.process(logits: MLXArray.ones([1, 3])).asArray(Float.self) }
+    var always = BannedToken(id: 1)
+    var first = BannedToken(id: 1, isFirstOnly: true)
+    XCTAssertEqual(choices(always), [1, -.infinity, 1])
+    XCTAssertEqual(choices(first), [1, -.infinity, 1])
+    always.didSample(token: MLXArray(0))
+    first.didSample(token: MLXArray(0))
+    XCTAssertEqual(choices(always), [1, -.infinity, 1])
+    XCTAssertEqual(choices(first), [1, 1, 1])
+  }
+
+  func testLFM3GetsItsMakersSamplingAndTheOthersTheirs() throws {
+    let config: [String: Any] = [
+      "model_type": "lfm3", "vocab_size": 32, "hidden_size": 32, "num_hidden_layers": 1, "num_attention_heads": 2,
+      "num_key_value_heads": 1, "head_dim": 16, "intermediate_size": 32, "layer_types": ["full_attention"],
+      "sliding_window": 16, "norm_eps": 1e-5, "rope_parameters": ["full_attention": ["rope_theta": 10000]],
+    ]
+    let lfm = LFM3Model(try JSONDecoder().decode(LFM3Configuration.self, from: JSONSerialization.data(withJSONObject: config)))
+    let gemma = Gemma4Model(
+      try JSONDecoder().decode(
+        Gemma4Configuration.self, from: JSONSerialization.data(withJSONObject: FlashEmbeddingTests.gemmaConfig)))
+    for isThinking in [true, false] {
+      var parameters = GenerateParameters()
+      LocalEngine.setSampling(&parameters, for: lfm, isThinking: isThinking)
+      XCTAssertEqual(parameters.temperature, 0.1)
+      XCTAssertEqual(parameters.topK, 50)
+      XCTAssertEqual(parameters.repetitionPenalty, 1.1)
+      parameters = GenerateParameters()
+      LocalEngine.setSampling(&parameters, for: gemma, isThinking: isThinking)
+      XCTAssertEqual(parameters.temperature, isThinking ? 0.6 : 0.7)
+      XCTAssertEqual(parameters.topP, isThinking ? 0.95 : 0.8)
+      XCTAssertNil(parameters.repetitionPenalty)
+    }
+  }
+}
+
 final class ChatTemplateTests: XCTestCase {
   func testMissingTemplateIsInstalledForGemma4() throws {
     let dir = try temporaryDirectory()
@@ -950,6 +1021,19 @@ final class ChatTemplateTests: XCTestCase {
     let template = try XCTUnwrap(config?["chat_template"] as? String)
     XCTAssertTrue(template.contains("<|turn>model"))
     XCTAssertTrue(template.contains("<|think|>"))
+  }
+
+  // Its past replies carry an empty block, and with reasoning off the block is closed before the answer.
+  func testMissingTemplateIsInstalledForLFM3() throws {
+    let dir = try temporaryDirectory()
+    try writeConfig(dir, ["model_type": "lfm3"])
+    try JSONSerialization.data(withJSONObject: ["bos_token": "<bos>"]).write(to: dir.appending(path: "tokenizer_config.json"))
+    try ChatTemplates.installIfMissing(in: dir)
+    let config = try JSONSerialization.jsonObject(with: Data(contentsOf: dir.appending(path: "tokenizer_config.json"))) as? [String: Any]
+    let template = try XCTUnwrap(config?["chat_template"] as? String)
+    XCTAssertTrue(template.contains("{%- if message['role'] == 'assistant' -%}{{ '<think></think>' }}{%- endif -%}"))
+    XCTAssertTrue(template.contains("{{ '<|im_start|>assistant\\n<think>' }}"))
+    XCTAssertTrue(template.contains("{%- if enable_thinking is defined and not enable_thinking -%}{{ '</think>' }}{%- endif -%}"))
   }
 
   func testShippedTemplateIsNeverReplaced() throws {

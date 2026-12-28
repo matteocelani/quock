@@ -289,7 +289,7 @@ func run() async throws {
     emit("STATS \(stats.dictionary)")
 
   case "ask":
-    // ask <model> <file>: one conversation a line, its messages separated by `|||` and "\\n" for a line break, "think:" in
+    // ask <model> <file>: one conversation a line, its messages separated by `|||` and `\n` for a line break, "think:" in
     // front to reason and "system:" for instructions; answered with the sampling the app uses.
     guard let file = args.first else { throw NSError(domain: "bench", code: 2) }
     for line in try String(contentsOfFile: file, encoding: .utf8).split(separator: "\n") {

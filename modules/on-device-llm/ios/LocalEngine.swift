@@ -93,15 +93,24 @@ private struct TurnOutcome: @unchecked Sendable {
   var reply = ""
 }
 
-private struct BannedToken: LogitProcessor {
+// Keeps one token out of the choices, in the whole reply or as its first word alone.
+struct BannedToken: LogitProcessor {
   let id: Int
+  var isFirstOnly = false
+  private(set) var hasSampled = false
+
+  init(id: Int, isFirstOnly: Bool = false) {
+    self.id = id
+    self.isFirstOnly = isFirstOnly
+  }
 
   mutating func prompt(_ prompt: MLXArray) {}
   func process(logits: MLXArray) -> MLXArray {
+    if isFirstOnly, hasSampled { return logits }
     logits[.ellipsis, id] = MLXArray(-Float.infinity).asType(logits.dtype)
     return logits
   }
-  mutating func didSample(token: MLXArray) {}
+  mutating func didSample(token: MLXArray) { hasSampled = true }
 }
 
 // One model resident at a time: an iPhone cannot hold two, and reloading costs seconds, so the last one stays warm.
@@ -146,13 +155,32 @@ actor LocalEngine {
   private static let assistantMarkers = ["<|im_start|>assistant", "<|turn>model"]
 
   // The values each maker publishes; Qwen's, one set for each mode, serve Gemma too.
-  private static func setSampling(_ parameters: inout GenerateParameters, for model: any LanguageModel, isThinking: Bool) {
+  static func setSampling(_ parameters: inout GenerateParameters, for model: any LanguageModel, isThinking: Bool) {
     switch model {
     case is LFM3Model:
       (parameters.temperature, parameters.topK, parameters.repetitionPenalty) = (0.1, 50, 1.1)
     default:
       (parameters.temperature, parameters.topP) = isThinking ? (0.6, 0.95) : (0.7, 0.8)
     }
+  }
+
+  // With reasoning off LFM3 now and then closes a block it never opened, right after its answer, and answers again: the
+  // mark ends the reply. Kept out of the choices instead, it had the model talk to itself up to the token cap.
+  static func answerOnly(
+    _ configuration: ModelConfiguration, tokenizer: any Tokenizer
+  ) -> (configuration: ModelConfiguration, banned: [BannedToken]) {
+    guard let reasoning = configuration.reasoningConfig else { return (configuration, []) }
+    // A tokenizer without the mark answers with its unknown token.
+    func id(of mark: String) -> Int? {
+      tokenizer.convertTokenToId(mark).flatMap { tokenizer.convertIdToToken($0) == mark ? $0 : nil }
+    }
+    var configuration = configuration
+    var banned = id(of: reasoning.startDelimiter).map { [BannedToken(id: $0)] } ?? []
+    if let end = id(of: reasoning.endDelimiter) {
+      configuration.extraEOSTokens.insert(reasoning.endDelimiter)
+      banned.append(BannedToken(id: end, isFirstOnly: true))
+    }
+    return (configuration, banned)
   }
 
   // Only Qwen declares how its reasoning may be cut short, and the library refuses a limit without that: every other
@@ -483,14 +511,11 @@ actor LocalEngine {
         let processor = try Self.thinkingLimit(reasoning, tokenizer: context.tokenizer)
         components = components.appendingLogitProcessor { processor }
       }
-      // With reasoning off LFM3 now and then writes "</think>" in the answer, and then the whole answer again.
-      if think == false, context.model is LFM3Model, let reasoning = context.configuration.reasoningConfig {
-        let tokenizer = context.tokenizer
-        for mark in [reasoning.startDelimiter, reasoning.endDelimiter] {
-          // A tokenizer without the mark answers with its unknown token.
-          guard let id = tokenizer.convertTokenToId(mark), tokenizer.convertIdToToken(id) == mark else { continue }
-          components = components.appendingLogitProcessor { BannedToken(id: id) }
-        }
+      var configuration = context.configuration
+      if think == false, context.model is LFM3Model {
+        let answer = Self.answerOnly(configuration, tokenizer: context.tokenizer)
+        configuration = answer.configuration
+        for token in answer.banned { components = components.appendingLogitProcessor { token } }
       }
       let iterator = GatedTokenIterator(
         try TokenIterator(
@@ -499,7 +524,7 @@ actor LocalEngine {
       // generateTask hands back the producer as well as the stream: stopping reading is not enough, the producer
       // finishes its token on the GPU, so it is cancelled and awaited before this returns.
       let (stream, producer) = generateTask(
-        promptTokenCount: promptTokens.count, modelConfiguration: context.configuration,
+        promptTokenCount: promptTokens.count, modelConfiguration: configuration,
         tokenizer: context.tokenizer, iterator: iterator, toolCallPolicy: parameters.toolCallPolicy,
         reasoningPrimedInside: isPrimedInsideReasoning)
 
