@@ -129,4 +129,7 @@ export const SEARCH_HIT_HIGHLIGHT_HOLD_MS = 1600;
 // Retries for a chat read that failed for a reason other than the row being gone (TanStack's own default).
 export const CHAT_LOAD_RETRY_COUNT = 3;
 // Letting the thread go in a downward flick faster than this (pt per ms) puts the keyboard away; a slower drag only scrolls.
-export const KEYBOARD_FLICK_VELOCITY = 0.3;
+export const KEYBOARD_FLICK_VELOCITY = 0.2;
+// A pull down on the message text has to start within this; held longer, the touch is the text's (Android's long press
+// takes 400 ms, iOS's 500).
+export const COMPOSER_PULL_MAX_HOLD_MS = 350;

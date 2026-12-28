@@ -83,11 +83,11 @@ export function ComposerView({
   const isKeyboardVisible = useSettledKeyboard((k) => k.isVisible);
   // Lifts only for its own field: the drawer's search and its rename alert raise the keyboard over a page that stays put.
   const { isOwner: isOwningKeyboard, noteFocus } = useKeyboardOwner(isKeyboardVisible);
-  const pullDown = useComposerPullDown(isKeyboardVisible);
   const isSendArmed = isStopMode || isSendEnabled;
   // At accessibility sizes the field, its line and the round controls grow with the text, as the AX3 frame draws them.
   const { isLarge, fontScale } = useTextScale();
   const fieldLineHeight = Math.round(COMPOSER.inputLineHeight * fontScale);
+  const maxLines = isLarge ? COMPOSER_MAX_LINES_LARGE : COMPOSER_MAX_LINES;
   const buttonSize = useIconCircleSize("md");
   // Send gives way to stop and back: the new face rises into place.
   const { first: sendStyle, second: stopStyle } = useSwap(isStopMode);
@@ -100,13 +100,20 @@ export function ComposerView({
   );
   // + opens the bar, so the bar's top inside the card places it, wrapped or not.
   const [barTop, setBarTop] = useState<number>(0);
+  const maxFieldHeight = maxLines * fieldLineHeight;
+  const pull = useComposerPullDown({ isEnabled: isKeyboardVisible, barTop, isEmpty: text === "", maxFieldHeight });
+  const { noteFieldHeight } = pull;
   const handleComposerLayout = useCallback(
     (e: LayoutChangeEvent): void => onHeightChange?.(Math.round(e.nativeEvent.layout.height)),
     [onHeightChange],
   );
   const handleFieldLayout = useCallback(
-    (e: LayoutChangeEvent): void => onFieldGrowthChange?.(Math.max(0, Math.round(e.nativeEvent.layout.height) - fieldLineHeight)),
-    [fieldLineHeight, onFieldGrowthChange],
+    (e: LayoutChangeEvent): void => {
+      const height = Math.round(e.nativeEvent.layout.height);
+      noteFieldHeight(height);
+      onFieldGrowthChange?.(Math.max(0, height - fieldLineHeight));
+    },
+    [fieldLineHeight, noteFieldHeight, onFieldGrowthChange],
   );
   // The drop outline is 2pt; the card paddings already absorb the frames' 1pt resting border, so the card grows by the
   // rest, to the drop frame's 102pt.
@@ -146,7 +153,7 @@ export function ComposerView({
         />
         {/* The strip and the card share the reading column (on iPhone the card reaches 12 from the edge). */}
         <ReadingColumn surface="composer">
-        <GestureDetector gesture={pullDown}>
+        <GestureDetector gesture={pull.card}>
         <View
           ref={cardRef}
           className="bg-card"
@@ -205,9 +212,11 @@ export function ComposerView({
                   noteFocus(false);
                   onFieldFocusChange?.(false);
                 }}
+                onSelectionChange={pull.noteSelection}
+                gesture={pull.field}
                 placeholder="Ask anything"
                 isMultiline
-                maxLines={isLarge ? COMPOSER_MAX_LINES_LARGE : COMPOSER_MAX_LINES}
+                maxLines={maxLines}
                 lineHeight={fieldLineHeight}
                 paddingY={0}
                 // Always editable: the next message can be written while the assistant is still streaming; send stays stop until it ends.
