@@ -93,23 +93,23 @@ jest.mock("@/lib/contexts/DbContext", () => {
       rename: (id: string, title: string): Promise<void> =>
         mockRename(id, title),
     },
-    messages: {
-      listByChat: (): Promise<object[]> =>
-        Promise.resolve([
-          { role: "user", content: "Hi there" },
-          { role: "assistant", content: "Hello!", status: "complete" },
-        ]),
-    },
+    messages: { listByChat: (): Promise<object[]> => Promise.resolve(mockRows) },
   };
   return { useDb: (): object => db };
 });
 
 const CHAT = asChatId("chat-1");
+const FIRST_TURN = [
+  { role: "user", content: "Hi there" },
+  { role: "assistant", content: "Hello!", status: "complete" },
+];
+let mockRows: object[] = FIRST_TURN;
 
 // The title is being written, with its first word out.
 async function startWritingTitle(
   model: string,
 ): Promise<{ title: Promise<void>; run: Run }> {
+  const before = mockRuns.length;
   const queryClient = new QueryClient({
     defaultOptions: { queries: { gcTime: Infinity } },
   });
@@ -121,8 +121,8 @@ async function startWritingTitle(
     React.createElement(QueryClientProvider, { client: queryClient }, children);
   const { result } = renderHook(() => useUpdateChatAutoTitle(), { wrapper });
   const title = result.current.generate(CHAT, model);
-  while (mockRuns.length === 0) await Promise.resolve();
-  const [run] = mockRuns;
+  while (mockRuns.length === before) await Promise.resolve();
+  const run = mockRuns[before];
   run.write("Friendly");
   return { title, run };
 }
@@ -143,6 +143,7 @@ describe("a title written by a local model", () => {
   beforeEach(() => {
     mockCalls.length = 0;
     mockRuns.length = 0;
+    mockRows = FIRST_TURN;
     mockRename.mockReset().mockResolvedValue(undefined);
     warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
   });
@@ -163,6 +164,18 @@ describe("a title written by a local model", () => {
       expect(mockCalls).toHaveLength(3);
     },
   );
+
+  it("is asked for again once the next reply has landed", async () => {
+    const stopped = await startWritingTitle("qwen3.5:0.8b-mlx");
+    void readReply("qwen3.5:0.8b-mlx");
+    await stopped.title;
+    mockRuns[1].end("complete");
+    mockRows = [...FIRST_TURN, ...FIRST_TURN];
+    const { title, run } = await startWritingTitle("qwen3.5:0.8b-mlx");
+    run.end("complete");
+    await title;
+    expect(mockRename).toHaveBeenCalledWith(CHAT, "Friendly");
+  });
 
   it("is kept when it reached its cap, since its first line is what counts", async () => {
     const { title, run } = await startWritingTitle("qwen3.5:0.8b-mlx");

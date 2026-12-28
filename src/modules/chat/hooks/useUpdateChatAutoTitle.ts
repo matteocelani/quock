@@ -16,6 +16,8 @@ import {
 } from "@/modules/chat/lib/chatTitle";
 
 const FIRST_TURN_ROWS = 2;
+// Chats whose title a reply stopped before it was written: the next reply to land there asks for it again.
+const untitled = new Set<ChatId>();
 
 export interface AutoTitleChat {
   // Titles an untitled chat with its first line at send time, so the drawer never shows a blank row.
@@ -51,7 +53,8 @@ export function useUpdateChatAutoTitle(): AutoTitleChat {
     async (chatId: ChatId, model: string): Promise<void> => {
       try {
         const rows = await messages.listByChat(chatId);
-        if (rows.length !== FIRST_TURN_ROWS) return;
+        const isAskedAgain = untitled.delete(chatId);
+        if (rows.length !== FIRST_TURN_ROWS && !isAskedAgain) return;
         const [user, reply] = rows;
         if (user.role !== "user" || reply.role !== "assistant") return;
         if (reply.status !== "complete" || reply.content.trim().length === 0)
@@ -65,6 +68,7 @@ export function useUpdateChatAutoTitle(): AutoTitleChat {
           buildTitleRequest(user.content, reply.content),
         );
         const title = sanitizeChatTitle(raw);
+        if (raw.length === 0) untitled.add(chatId);
         if (title === null) return;
         // Read again at write time: a rename made while the title was being generated wins.
         const current = await chats.get(chatId);

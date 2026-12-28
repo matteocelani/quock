@@ -43,5 +43,5 @@ export const SSH_LENGTH_PREFIX_BYTES = 4;
 // How long a downloaded model stays in memory once no chat on screen uses it: loading it again takes seconds.
 export const ON_DEVICE_UNLOAD_DELAY_MS = 10_000;
 // Token cap of a chat title on a downloaded model, thinking off: CHAT_GENERATED_TITLE_MAX_CHARS (48) at about one token
-// a character, the worst any script costs, plus the quotes, markdown or "Title:" label small models add.
+// a character, more than most scripts cost, plus the quotes, markdown or "Title:" label small models add.
 export const ON_DEVICE_ASIDE_MAX_TOKENS = 64;
