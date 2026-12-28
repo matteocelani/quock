@@ -72,11 +72,10 @@ export interface ModelDetails {
   contextLength: number | null;
 }
 
-export async function fetchModelDetails(client: ApiClient, name: string, signal?: AbortSignal): Promise<ModelDetails> {
+export async function fetchModelDetails(client: ApiClient, name: string): Promise<ModelDetails> {
   const data = await client.json<ShowResponse>(API_ROUTES.modelCapabilities, {
     method: "POST",
     body: JSON.stringify({ model: name }),
-    ...(signal !== undefined ? { signal } : {}),
   });
   const entry = Object.entries(data.model_info ?? {}).find(([key]) => key.endsWith(".context_length"));
   const contextLength = typeof entry?.[1] === "number" && entry[1] > 0 ? entry[1] : null;
