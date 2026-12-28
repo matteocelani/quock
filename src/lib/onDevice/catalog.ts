@@ -48,3 +48,7 @@ export const ON_DEVICE_CATALOG: readonly string[] =
   isAndroid()
     ? ON_DEVICE_CATALOG_ANDROID
     : ON_DEVICE_CATALOG_APPLE;
+
+// Family and size of the models that get none of the remembered facts. On the bench, with a fact in the request, the
+// smallest one answered plain questions wrongly 37 times in 140 instead of 10, and no wording of the rules cured it.
+export const WITHOUT_MEMORY_FACTS: readonly string[] = ["qwen3.5:0.8b"];

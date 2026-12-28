@@ -9,6 +9,7 @@ import { useDb } from "@/lib/contexts/DbContext";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
+import { useIsMemoryOn } from "@/modules/chat/hooks/useIsMemoryOn";
 import type { DbAttachment, DbMemoryFact, DbMessage } from "@/lib/db/types";
 import type { AttachmentId, ChatId, MessageId } from "@/lib/types/ids";
 import {
@@ -27,7 +28,6 @@ import {
   retryFailedToast,
   sendFailedToast,
 } from "@/lib/hooks/toastCatalog";
-import { useSettingsStore } from "@/lib/stores/settings.store";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { useUpdateReplyUnread } from "@/modules/chat/hooks/useUpdateReplyUnread";
 import { runStream, type StreamSeed } from "@/modules/chat/lib/streamPipeline";
@@ -100,7 +100,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
   const hasVision = useHasVisionCapability(model?.name);
   const hasTools = useHasToolsCapability(model?.name);
   const hasConfirmedTools = useHasConfirmedToolsCapability(model?.name);
-  const isMemoryEnabled = useSettingsStore((s) => s.isMemoryEnabled);
+  const isMemoryEnabled = useIsMemoryOn(model?.name);
   const hasThinking = useHasThinkingCapability(model?.name);
   // Sticky modes persisted per chat. Thinking is OPTIONAL: only an explicit on (and a thinking-capable model)
   // forces `think: true`; otherwise the flag is omitted so the model decides. Applied uniformly to every path.
@@ -166,7 +166,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       const canEditMemory =
         isMemoryOn && hasConfirmedTools && !hasUntrustedContext;
       const wireMessages = isMemoryOn
-        ? withMemoryMessage(history, facts, canEditMemory, modelName)
+        ? withMemoryMessage(history, facts, canEditMemory)
         : history;
       await runStream(
         {
