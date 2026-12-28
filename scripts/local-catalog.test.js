@@ -13,10 +13,11 @@ const {
   parseLibraryPage,
   sampleTensors,
 } = require("./local-catalog-sources.cjs");
-const {
-  INSTALL_BODY_RATIO,
-  INSTALL_HEAD_RATIO,
-} = require("@/modules/models/constants");
+// Both, as the list of templates sits in either.
+const { ENGINE_TEMPLATES, INSTALL_BODY_RATIO, INSTALL_HEAD_RATIO } = {
+  ...require("@/lib/onDevice/catalog"),
+  ...require("@/modules/models/constants"),
+};
 
 const ROOT = path.resolve(module.path, "..");
 const BUNDLED = path.join(ROOT, "src/modules/models/data/local-catalog.json");
@@ -342,9 +343,7 @@ it("goes by the same lists as the engine", () => {
   const cases = /switch modelType \{([\s\S]*?)default:/.exec(templates)?.[1];
   const covered = [...(cases ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1]);
   expect(covered).not.toHaveLength(0);
-  expect(listIn("src/lib/onDevice/catalog.ts", "ENGINE_TEMPLATES")).toEqual(
-    covered.sort(),
-  );
+  expect([...ENGINE_TEMPLATES].sort()).toEqual(covered.sort());
 });
 
 it("shrinks an installed model by the same ratios as the engine", () => {
