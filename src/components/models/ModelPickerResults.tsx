@@ -18,6 +18,7 @@ import { deviceNoun } from "@/lib/device/idiom";
 import { APPLE_INTELLIGENCE_MODEL, type AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
 import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
 import { normalizeModelName } from "@/modules/models/api/models";
+import { FIRST_SCREEN_ROWS } from "@/modules/models/constants";
 import { APPLE_INTELLIGENCE_CLOUD_MODEL } from "@/modules/models/lib/appleIntelligenceModel";
 import { catalogModel, providerOf } from "@/modules/models/lib/catalog";
 import type { CloudEntry, CloudList } from "@/modules/models/lib/cloudList";
@@ -98,6 +99,8 @@ interface CloudResultsProps {
   needle: string;
   filterLabels: readonly string[];
   isDefaultMode: boolean;
+  // False while the sheet rises: one screenful is drawn, since every row drawn before it holds it back.
+  isSheetAtRest: boolean;
   onClearFilters: () => void;
   onReset: () => void;
 }
@@ -107,10 +110,14 @@ export function CloudResults({
   needle,
   filterLabels,
   isDefaultMode,
+  isSheetAtRest,
   onClearFilters,
   onReset,
 }: CloudResultsProps): React.ReactElement {
   const m = useSheetMetrics();
+  const rowLimit = isSheetAtRest ? Number.POSITIVE_INFINITY : FIRST_SCREEN_ROWS;
+  const suggested = list.suggested.slice(0, rowLimit);
+  const more = list.more.slice(0, rowLimit - suggested.length);
   if (list.matches.length === 0) return <NoMatches query={needle} filterLabels={filterLabels} isEverywhere={false} onReset={onReset} />;
   const hasFilters = filterLabels.length > 0;
   const hasNoQuery = needle === "" && !hasFilters;
@@ -135,14 +142,14 @@ export function CloudResults({
         </HStack>
       ) : null}
       {list.inUse ? <InUseSection entry={list.inUse} isDefaultMode={isDefaultMode} query="" onPick={target.onPick} /> : null}
-      {list.suggested.length > 0 ? (
+      {suggested.length > 0 ? (
         <Section labelGap={m.sectionGap} label="Suggested by Ollama" isRaised hasSeparators={false} testID="model-suggested">
-          {cloudRows(list.suggested, "", target)}
+          {cloudRows(suggested, "", target)}
         </Section>
       ) : null}
-      {list.more.length > 0 ? (
+      {more.length > 0 ? (
         <Section labelGap={m.sectionGap} label="More models" isRaised hasSeparators={false} testID="model-more">
-          {cloudRows(list.more, "", target)}
+          {cloudRows(more, "", target)}
         </Section>
       ) : null}
       {hasNoQuery ? (

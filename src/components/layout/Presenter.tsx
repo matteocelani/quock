@@ -17,6 +17,8 @@ export interface PresenterProps {
   isOpen: boolean;
   // Android's back, which the window takes before any BackHandler.
   onRequestClose: () => void;
+  // The window is on screen: an entrance started earlier would run where nobody sees it.
+  onShow?: () => void;
   animation?: "none" | "fade";
   hasToasts?: boolean;
   testID?: string;
@@ -26,6 +28,7 @@ export interface PresenterProps {
 export function Presenter({
   isOpen,
   onRequestClose,
+  onShow,
   animation = "none",
   hasToasts = false,
   testID,
@@ -42,6 +45,7 @@ export function Presenter({
       transparent
       animationType={animation}
       onRequestClose={onRequestClose}
+      onShow={onShow}
       statusBarTranslucent
       testID={testID}
     >

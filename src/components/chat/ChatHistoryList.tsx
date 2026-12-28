@@ -11,6 +11,7 @@ import { DrawerScroll } from "@/components/layout/Drawer";
 import { Label } from "@/components/ui/Label";
 import { surfaceLayoutTransition } from "@/lib/design/motion";
 import { componentLayout, timings } from "@/lib/design/tokens";
+import { useIsSidebarShown } from "@/lib/stores/shell.store";
 import type { Bucket, SearchHit, SearchResults } from "@/modules/chat/lib/chatTimestamp";
 import type { ChatSummary } from "@/lib/db/types";
 import type { ChatId } from "@/lib/types/ids";
@@ -107,13 +108,15 @@ export function ChatHistoryList({
 
 export interface ChatSearchResultsProps {
   results: SearchResults;
-  now: Date;
   onSelect: (hit: SearchHit) => void;
 }
 
 // Title matches first, then "In Messages"; the ScrollView keeps its last rows clear of the keyboard by itself.
 // design: 40-chats.html#Chats · search results
-export function ChatSearchResults({ results, now, onSelect }: ChatSearchResultsProps): React.ReactElement {
+export function ChatSearchResults({ results, onSelect }: ChatSearchResultsProps): React.ReactElement {
+  // Results outlive a closed drawer: rendering when it comes back is what keeps "Today" true on a later day.
+  useIsSidebarShown();
+  const now = new Date();
   return (
     <DrawerScroll>
       <ScrollView
