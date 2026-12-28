@@ -13,6 +13,10 @@ const {
   parseLibraryPage,
   sampleTensors,
 } = require("./local-catalog-sources.cjs");
+const {
+  INSTALL_BODY_RATIO,
+  INSTALL_HEAD_RATIO,
+} = require("@/modules/models/constants");
 
 const ROOT = path.resolve(module.path, "..");
 const BUNDLED = path.join(ROOT, "src/modules/models/data/local-catalog.json");
@@ -331,4 +335,32 @@ it("goes by the same lists as the engine", () => {
   expect(notLinear).not.toHaveLength(0);
   expect(listIn(SCRIPT, "SKIPPED_PREFIXES")).toEqual(skipped);
   expect(listIn(SCRIPT, "NOT_LINEAR")).toEqual(notLinear);
+  const templates = fs.readFileSync(
+    path.join(ROOT, ENGINE, "ChatTemplates.swift"),
+    "utf8",
+  );
+  const cases = /switch modelType \{([\s\S]*?)default:/.exec(templates)?.[1];
+  const covered = [...(cases ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  expect(covered).not.toHaveLength(0);
+  expect(listIn("src/lib/onDevice/catalog.ts", "ENGINE_TEMPLATES")).toEqual(
+    covered.sort(),
+  );
+});
+
+it("shrinks an installed model by the same ratios as the engine", () => {
+  const source = fs.readFileSync(
+    path.join(ROOT, "modules/on-device-llm/ios/InstallOptimizer.swift"),
+    "utf8",
+  );
+  const number = (name) =>
+    Number(new RegExp(`static let ${name} = (\\d+)`).exec(source)?.[1]);
+  const [, groupBits, fullBits] =
+    /\(Double\(bits\) \+ ([\d.]+) \/ Double\(groupSize\)\) \/ ([\d.]+)\)/.exec(
+      source,
+    ) ?? [];
+  const ratio = (part) =>
+    (number(`${part}Bits`) + Number(groupBits) / number(`${part}GroupSize`)) /
+    Number(fullBits);
+  expect(INSTALL_HEAD_RATIO).toBeCloseTo(ratio("head"), 10);
+  expect(INSTALL_BODY_RATIO).toBeCloseTo(ratio("body"), 10);
 });
