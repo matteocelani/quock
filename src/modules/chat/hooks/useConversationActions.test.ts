@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { act, renderHook } from "@testing-library/react-native";
+import { AppState } from "react-native";
 import { ContextTooLongError, OnDeviceModelError } from "@/lib/api/errors";
 import type { DbMessage } from "@/lib/db/types";
 import type { ToastOptions } from "@/lib/stores/toast.store";
@@ -8,6 +9,7 @@ import { useConversationActions } from "@/modules/chat/hooks/useConversationActi
 import type { RewriteOptions, SendMessageInput } from "@/modules/chat/hooks/useSendMessage";
 import { useBranchResumeStore } from "@/modules/chat/stores/branchResume.store";
 import { useChatBusyStore } from "@/modules/chat/stores/chatBusy.store";
+import { usePausedReplyStore } from "@/modules/chat/stores/pausedReply.store";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 
 const mockSend = jest.fn<(input: SendMessageInput) => Promise<void>>();
@@ -101,6 +103,9 @@ const THREAD: DbMessage[] = [
   message(4, "assistant"),
 ];
 
+// The same thread as a pause leaves it: its last reply cut short.
+const PAUSED_THREAD: DbMessage[] = [...THREAD.slice(0, -1), { ...message(4, "assistant"), status: "interrupted" }];
+
 interface Props {
   chatId: ChatId;
   messages: readonly DbMessage[];
@@ -140,6 +145,7 @@ describe("useConversationActions", () => {
     jest.clearAllMocks();
     jest.spyOn(console, "warn").mockImplementation(() => undefined);
     jest.spyOn(console, "error").mockImplementation(() => undefined);
+    AppState.currentState = "active";
     mockIsStreaming = false;
     mockIsWebSearchOn = false;
     mockSendModel = { name: "glm-5.3" };
@@ -153,6 +159,7 @@ describe("useConversationActions", () => {
     useBranchResumeStore.setState({ pending: null });
     useEditMessageStore.setState({ editing: null });
     // A Continue or branch a test leaves in flight must not hold the next test's chat.
+    usePausedReplyStore.setState(usePausedReplyStore.getInitialState());
     useChatBusyStore.setState(useChatBusyStore.getInitialState());
   });
 
@@ -399,6 +406,43 @@ describe("useConversationActions", () => {
       await flush();
       act(() => result.current.continueTurn(asMessageId(4)));
       expect(mockContinue).toHaveBeenCalledTimes(2);
+    });
+
+    it("resumes a paused reply once nothing else runs and an on-device model can take it", () => {
+      const pause = (hasText: boolean): void =>
+        act(() => usePausedReplyStore.getState().set(CHAT, { id: asMessageId(4), hasText }));
+      mockContinue.mockResolvedValue(undefined);
+      mockRetry.mockResolvedValue(undefined);
+      act(() => useChatBusyStore.getState().begin("continue", CHAT));
+      mockSendModel = null;
+      const { rerender } = render(PAUSED_THREAD);
+      pause(true);
+      act(() => useChatBusyStore.getState().end("continue", CHAT));
+      expect(mockContinue).not.toHaveBeenCalled();
+      mockSendModel = { name: "glm-5.3" };
+      rerender({ chatId: CHAT, messages: PAUSED_THREAD });
+      expect(mockContinue).not.toHaveBeenCalled();
+      mockSendModel = { name: "qwen3.5:2b", isOnDevice: true };
+      rerender({ chatId: CHAT, messages: PAUSED_THREAD });
+      expect(mockContinue).toHaveBeenCalledWith(asMessageId(4));
+      expect(mockRetry).not.toHaveBeenCalled();
+    });
+
+    it("starts a reply over when it was paused before its first word", () => {
+      mockRetry.mockResolvedValue(undefined);
+      mockSendModel = { name: "qwen3.5:2b", isOnDevice: true };
+      render(PAUSED_THREAD);
+      act(() => usePausedReplyStore.getState().set(CHAT, { id: asMessageId(4), hasText: false }));
+      expect(mockRetry).toHaveBeenCalledWith(asMessageId(4), undefined);
+    });
+
+    it.each([true, false])("leaves alone a paused reply that a cloud model has finished (had text: %s)", (hasText) => {
+      const { rerender } = render(PAUSED_THREAD);
+      act(() => usePausedReplyStore.getState().set(CHAT, { id: asMessageId(4), hasText }));
+      mockSendModel = { name: "qwen3.5:2b", isOnDevice: true };
+      rerender({ chatId: CHAT, messages: THREAD });
+      expect(mockContinue).not.toHaveBeenCalled();
+      expect(mockRetry).not.toHaveBeenCalled();
     });
 
     it("toasts a failed continue, whose Try Again continues the same reply", async () => {

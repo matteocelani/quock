@@ -1,8 +1,8 @@
 import Foundation
 import MLXLMCommon
 
-// Holds the token loop while the app is inactive and ends it in the background. It has to sit in the loop itself: the
-// library generates ahead of whoever reads the stream, so a reader that waits does not stop the GPU.
+// Holds the token loop while the app is inactive or briefly away, and ends it once the app is gone. It sits in the loop
+// itself: the library generates ahead of whoever reads the stream, so a reader that waits does not stop the GPU.
 struct GatedTokenIterator: TokenIteratorProtocol {
   private var base: TokenIterator
   private let gate: ForegroundGate

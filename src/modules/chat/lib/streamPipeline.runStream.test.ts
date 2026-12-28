@@ -4,6 +4,7 @@ import type { ApiClient } from "@/lib/api/client";
 import { CloudAPIError, ContextTooLongError } from "@/lib/api/errors";
 import type { MessageRepository } from "@/lib/db/messageRepository";
 import { queryKeys } from "@/lib/hooks/queryKeys";
+import * as onDeviceChat from "@/modules/chat/api/onDeviceChat";
 import { useLocalModelNamesStore } from "@/lib/stores/localModelNames.store";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import type { DbMemoryFact } from "@/lib/db/types";
@@ -13,6 +14,7 @@ import {
   sendChatMessage,
   type WireChatMessage,
 } from "@/modules/chat/api/chat";
+import { ReplyPausedError } from "@/modules/chat/api/onDeviceChat";
 import { TOOL_MAX_ROUNDS } from "@/modules/chat/constants";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import {
@@ -821,6 +823,23 @@ describe("runStream when the app leaves the foreground", () => {
     );
   });
 
+  it("says a reply was paused, and whether it has text to go on from, but not after a Stop", async () => {
+    const outcomes: boolean[] = [];
+    const pause = async (text: string, isStopped: boolean): Promise<void> => {
+      mockSendChat.mockImplementation(async function* () {
+        if (text) yield chatEvent(text);
+        if (isStopped) ctx.controllerRef.current?.abort();
+        throw new ReplyPausedError();
+      });
+      const { ctx } = makeCtx();
+      await run({ ...ctx, onReplyPaused: (hasText) => outcomes.push(hasText) });
+    };
+    await pause("Half an ans", false);
+    await pause("", false);
+    await pause("Half an ans", true);
+    expect(outcomes).toEqual([true, false]);
+  });
+
   it("still reports a transport failure the app was present for", async () => {
     scriptBackgroundDeath(false);
     const { ctx, update } = makeCtx();
@@ -1093,6 +1112,19 @@ describe("runStream continuation", () => {
       "1. Rome\n2. Milan\n3. Turin",
     );
     expect(tailMessage(queryClient).status).toBe("complete");
+  });
+
+  it("closes an on-device answer whose model had nothing left to add", async () => {
+    const quiet = async function* (): AsyncGenerator<never> {};
+    const send = jest.spyOn(onDeviceChat, "sendOnDeviceChatMessage").mockImplementation(quiet as never);
+    useLocalModelNamesStore.setState({ names: ["qwen3.5:2b"] });
+    const { ctx, queryClient } = makeCtx();
+    await runStream(ctx, "qwen3.5:2b", ASSISTANT_ID, USER_MESSAGES, undefined, undefined, undefined, SEED);
+    expect(send).toHaveBeenCalled();
+    expect(tailMessage(queryClient).content).toBe(SEED.content);
+    expect(tailMessage(queryClient).status).toBe("complete");
+    send.mockRestore();
+    useLocalModelNamesStore.setState({ names: [] });
   });
 
   // A continuation that adds nothing must not close the answer, or the cut text would lose its only way forward.

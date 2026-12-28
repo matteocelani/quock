@@ -17,7 +17,7 @@ import { AsyncContent } from "@/components/patterns/AsyncContent";
 import { componentLayout } from "@/lib/design/tokens";
 import { toAsyncStatus } from "@/lib/hooks/asyncStatus";
 import { useCloseChatOverlaysOnLeave, useOverlayStore } from "@/lib/stores/overlay.store";
-import type { ChatId } from "@/lib/types/ids";
+import type { ChatId, MessageId } from "@/lib/types/ids";
 import { DEFAULT_BOTTOM_INSET } from "@/modules/chat/constants";
 import { useAttachmentDraft } from "@/modules/chat/hooks/useAttachmentDraft";
 import { useGetBranchParent } from "@/modules/chat/hooks/useGetBranchParent";
@@ -81,7 +81,15 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
   );
   const messages = data?.messages ?? [];
   const actions = useConversationActions({ chatId, messages });
-  const { isStreaming, isForking, canWebSearch, rewrite, deepDive, webSearch, deepDiveUnit, webSearchUnit } = actions;
+  const { isStreaming, isForking, canWebSearch, continueTurn, rewrite, deepDive, webSearch, deepDiveUnit, webSearchUnit } = actions;
+  // A tapped Continue is followed; one that starts by itself leaves the reader where they were.
+  const handleContinue = useCallback(
+    (id: MessageId): void => {
+      messageListRef.current?.scrollToLatest();
+      continueTurn(id);
+    },
+    [continueTurn],
+  );
   // A refused send leaves the excerpt menu up; one that went closes it.
   const closeExcerptIf = useCallback(
     (isSent: boolean): void => {
@@ -169,7 +177,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
           onSelectVersion={selectVersion}
           header={banner}
           onFork={actions.fork}
-          onContinue={actions.continueTurn}
+          onContinue={handleContinue}
           onEdit={rewrite.requestEdit}
           attachmentsByMessage={data?.attachmentsByMessage}
           extrasByMessage={extrasByMessage}

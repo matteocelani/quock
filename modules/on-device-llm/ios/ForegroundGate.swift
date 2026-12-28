@@ -4,8 +4,8 @@ import MLX
   import UIKit
 #endif
 
-// iOS forbids GPU work from a backgrounded app (Metal fatals) but not from one that is only inactive (Control Center,
-// a call banner). Inactive also comes before every backgrounding, so a reply holds there and ends in the background.
+// iOS forbids GPU work from a backgrounded app (Metal fatals), so a reply holds from the moment the app turns inactive
+// (Control Center, a call banner, the way out) and ends only once it has been in the background for the grace.
 final class ForegroundGate: @unchecked Sendable {
   enum Phase { case active, inactive, background }
 
@@ -13,11 +13,21 @@ final class ForegroundGate: @unchecked Sendable {
   // How often a held reply looks whether the app is active again: too short to notice, too long to cost anything.
   private static let pollSeconds = 0.05
 
+  // Ends before IdleUnload gives the model's memory back, so the reply is over and the model idle by then.
+  static let defaultGrace: TimeInterval = IdleUnload.backgroundSeconds - 5
+  var grace = defaultGrace
+
   private let lock = NSLock()
   private var phaseValue = Phase.background
+  private var leftAt: Date?
   private var observers: [NSObjectProtocol] = []
 
-  var phase: Phase { lock.withLock { phaseValue } }
+  var phase: Phase {
+    lock.withLock {
+      guard phaseValue == .background, let leftAt, Date().timeIntervalSince(leftAt) < grace else { return phaseValue }
+      return .inactive
+    }
+  }
   var isActive: Bool { phase == .active }
 
   @MainActor
@@ -50,8 +60,16 @@ final class ForegroundGate: @unchecked Sendable {
   }
 
   func set(_ value: Phase) {
-    lock.withLock { phaseValue = value }
+    lock.withLock {
+      // Only an app that was in use is away for a moment; one launched in the background has nothing to come back to.
+      if value == .background, phaseValue != .background { leftAt = Date() }
+      if value == .active { leftAt = nil }
+      phaseValue = value
+    }
   }
+
+  // A phone short of memory cannot wait for a held reply: it ends now, and the model can go.
+  func endGrace() { lock.withLock { leftAt = nil } }
 
   // Returns once the app is active, in the background, or the task is cancelled; the caller finds out which.
   func waitWhileInactive() async {
