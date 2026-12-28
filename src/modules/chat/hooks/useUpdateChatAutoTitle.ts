@@ -22,7 +22,8 @@ const untitled = new Set<ChatId>();
 export interface AutoTitleChat {
   // Titles an untitled chat with its first line at send time, so the drawer never shows a blank row.
   writePlaceholder: (chatId: ChatId, firstMessage: string) => Promise<void>;
-  // Swaps that placeholder for a generated title after the first reply; a chat the user renamed is left alone.
+  // Swaps that placeholder for a generated title after the first reply, or after a later one when a reply stopped the
+  // title before it was written; a chat the user renamed is left alone.
   generate: (chatId: ChatId, model: string) => Promise<void>;
 }
 
