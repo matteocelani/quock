@@ -1,7 +1,7 @@
 // The composer as drawn: one solid card with the field on top and the + / Search / Thinking / send bar under it, the
 // attachment strip and the attach panel floating above, the no-model hint, and the Home disclaimer below.
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import Animated from "react-native-reanimated";
 import { KeyboardAvoidingView, useKeyboardState } from "react-native-keyboard-controller";
@@ -14,6 +14,7 @@ import Pencil from "lucide-react-native/icons/pencil";
 import Plus from "lucide-react-native/icons/plus";
 import X from "lucide-react-native/icons/x";
 import { ComposerFloatingStack } from "@/components/chat/ComposerFloatingStack";
+import { useKeyboardOwner } from "@/components/chat/useKeyboardOwner";
 import { OrbButton } from "@/components/patterns/OrbButton";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
@@ -79,10 +80,7 @@ export function ComposerView({
   // Selector, not the whole store: the full keyboard state re-rendered the composer on every animation frame.
   const isKeyboardVisible = useKeyboardState((s) => s.isVisible);
   // Lifts only for its own field: the drawer's search and its rename alert raise the keyboard over a page that stays put.
-  const [isOwningKeyboard, setIsOwningKeyboard] = useState<boolean>(false);
-  useEffect(() => {
-    if (!isKeyboardVisible) setIsOwningKeyboard(false);
-  }, [isKeyboardVisible]);
+  const { isOwner: isOwningKeyboard, noteFocus } = useKeyboardOwner(isKeyboardVisible);
   const isSendArmed = isStopMode || isSendEnabled;
   // At accessibility sizes the field, its line and the round controls grow with the text, as the AX3 frame draws them.
   const { isLarge, fontScale } = useTextScale();
@@ -200,10 +198,13 @@ export function ComposerView({
                 onChangeText={onChangeText}
                 onSubmit={onSubmit}
                 onFocus={(): void => {
-                  setIsOwningKeyboard(true);
+                  noteFocus(true);
                   onFieldFocusChange?.(true);
                 }}
-                onBlur={(): void => onFieldFocusChange?.(false)}
+                onBlur={(): void => {
+                  noteFocus(false);
+                  onFieldFocusChange?.(false);
+                }}
                 placeholder="Ask anything"
                 isMultiline
                 maxLines={isLarge ? COMPOSER_MAX_LINES_LARGE : COMPOSER_MAX_LINES}
