@@ -31,7 +31,7 @@ import { componentLayout } from "@/lib/design/tokens";
 import { settingsFailedToast } from "@/lib/hooks/systemToasts";
 import { useToast } from "@/lib/hooks/useToast";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { describeStoppedDownload, downloadingLine, menuTitle, chipPercent } from "@/modules/models/lib/downloadStatus";
+import { describeStoppedDownload, downloadingLine, menuTitle, namedLine, chipPercent } from "@/modules/models/lib/downloadStatus";
 import { formatModelBytes, splitModelName, type LocalSize } from "@/modules/models/lib/localModels";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 
@@ -179,12 +179,13 @@ export function LocalFamilyCard(props: LocalFamilyCardProps): React.ReactElement
     );
   };
 
+  const isOnlyLine = sizes.filter((s) => downloads.has(s.model) || s.model === preparingName).length === 1;
   const statusFor = (size: LocalSize): React.ReactElement | null => {
     const download = downloads.get(size.model);
     const testID = `model-download-status-${size.model.replace(/:/g, "-")}`;
     if (download) {
       const stopped = download.hasFailed || download.isPaused ? describeStoppedDownload(size.model, download) : null;
-      if (!stopped) return <ChipStatus key={size.model} text={downloadingLine(download, Date.now(), downloads.values())} testID={testID} />;
+      if (!stopped) return <ChipStatus key={size.model} text={namedLine(size.label, downloadingLine(download, Date.now(), downloads.values()), isOnlyLine)} testID={testID} />;
       const isStorage = stopped.kind === "storage";
       const isBroken = stopped.kind === "damaged" || stopped.kind === "unsupported";
       // Storage frees outside Quock: Try Again joins once the free space has changed (081), Quock having already tried.
@@ -194,7 +195,7 @@ export function LocalFamilyCard(props: LocalFamilyCardProps): React.ReactElement
           key={size.model}
           icon={isStorage ? TriangleAlert : isBroken ? CircleX : stopped.kind === "paused" ? Pause : WifiOff}
           tint={isStorage ? colors.orange : isBroken ? colors.destructive : colors.labelSecondary}
-          text={stopped.text}
+          text={namedLine(size.label, stopped.text, isOnlyLine)}
           {...(stopped.actionLabel !== undefined ? { actionLabel: stopped.actionLabel } : {})}
           onAction={(): void => {
             // iOS has no public link to iPhone Storage; Quock's own page in Settings is as close as an app may go.

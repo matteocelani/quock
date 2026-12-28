@@ -7,6 +7,7 @@ import {
   isStoppedForStorage,
   isUnsupported,
   menuTitle,
+  namedLine,
 } from "@/modules/models/lib/downloadStatus";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 
@@ -22,6 +23,17 @@ function download(overrides: Partial<OnDeviceDownload> = {}): OnDeviceDownload {
     ...overrides,
   };
 }
+
+describe("namedLine", () => {
+  it("names the size only when another line stands beside it", () => {
+    expect(namedLine("0.8b", "Installing…", true)).toBe("Installing…");
+    expect(namedLine("0.8b", "Installing…", false)).toBe("0.8b · Installing…");
+  });
+  it("leaves alone a line that names its model", () => {
+    const line = "The files of qwen3.5:2b are damaged.";
+    expect(namedLine("2b", line, false)).toBe(line);
+  });
+});
 
 describe("estimateTimeLeft", () => {
   it("works the time left out of this run's own pace", () => {

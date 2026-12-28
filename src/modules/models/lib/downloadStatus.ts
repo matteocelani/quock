@@ -57,6 +57,11 @@ export function downloadingLine(
   return parts.join(" · ");
 }
 
+// Under several chips a line has to say whose it is, unless its words already name the model.
+export function namedLine(label: string, line: string, isOnlyLine: boolean): string {
+  return isOnlyLine || line.includes(label) ? line : `${label} · ${line}`;
+}
+
 export type StoppedKind = DownloadErrorKind | "paused";
 
 export interface StoppedDownload {
