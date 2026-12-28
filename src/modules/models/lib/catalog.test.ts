@@ -30,6 +30,7 @@ describe("bundled model catalog", () => {
     expect(providerOf("kimi-k3.1-pro")?.label).toBe("Moonshot AI");
     expect(providerOf("glm-9")?.id).toBe("zai");
     expect(providerOf("hy9")?.id).toBe("hunyuan");
+    expect(providerOf("lfm9")?.id).toBe("liquid");
     expect(providerOf("inkling-2-small")?.monogram).toBe("TM");
     expect(providerOf("unheard-of")).toBeNull();
   });

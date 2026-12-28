@@ -192,7 +192,7 @@ measured on such a phone.
 ## LFM3 1.7b and Nemotron 3.5 Bolt e2b, 2026-12-28: offered
 
 Both from Ollama's bf16 builds, body in 6 bits and head in 8 at install, judged against the bf16 build. LFM3 over 16
-prompts of 96 tokens, Bolt over 12 of 64: fewer positions than the tables above.
+prompts of 96 tokens, Bolt over 12 of 64: fewer positions than the tables above, so neither is in `baselines.json` yet.
 
 | Model | KL | Top-1 | tok/s | Peak MB | Checkable instructions followed |
 |---|---|---|---|---|---|

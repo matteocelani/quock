@@ -7,7 +7,7 @@
     { "id": "qwen", "label": "Qwen", "logo": "qwen-color", "prefixes": ["qwen", "qwq", "codeqwen"] },
     { "id": "openai", "label": "OpenAI", "logo": "openai", "prefixes": ["gpt-oss"] },
     { "id": "nvidia", "label": "NVIDIA", "logo": "nvidia-color", "prefixes": ["nemotron"] },
-    { "id": "liquid", "label": "Liquid AI", "logo": "liquid", "prefixes": ["lfm2", "lfm2.5", "lfm3"] },
+    { "id": "liquid", "label": "Liquid AI", "logo": "liquid", "prefixes": ["lfm", "d1"] },
     { "id": "minimax", "label": "MiniMax", "logo": "minimax-color", "prefixes": ["minimax"] },
     { "id": "xiaomi", "label": "Xiaomi MiMo", "logo": "xiaomimimo", "prefixes": ["mimo"] },
     { "id": "hunyuan", "label": "Tencent Hunyuan", "logo": "hunyuan-color", "prefixes": ["hy"] },

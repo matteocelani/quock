@@ -155,13 +155,18 @@ actor LocalEngine {
   private static let assistantMarkers = ["<|im_start|>assistant", "<|turn>model"]
 
   // The values each maker publishes; Qwen's, one set for each mode, serve Gemma too.
-  static func setSampling(_ parameters: inout GenerateParameters, for model: any LanguageModel, isThinking: Bool) {
-    switch model {
-    case is LFM3Model:
+  static func parameters(
+    for model: any LanguageModel, isThinking: Bool, maxTokens: Int, temperatureOverride: Float?
+  ) -> GenerateParameters {
+    var parameters = GenerateParameters(maxTokens: maxTokens, maxKVSize: maxKVTokens)
+    if let temperatureOverride {
+      parameters.temperature = temperatureOverride
+    } else if model is LFM3Model {
       (parameters.temperature, parameters.topK, parameters.repetitionPenalty) = (0.1, 50, 1.1)
-    default:
+    } else {
       (parameters.temperature, parameters.topP) = isThinking ? (0.6, 0.95) : (0.7, 0.8)
     }
+    return parameters
   }
 
   // With reasoning off LFM3 now and then closes a block it never opened, right after its answer, and answers again: the
@@ -437,19 +442,14 @@ actor LocalEngine {
     // No preference leaves the model's own template default in charge, exactly as an omitted `think` does on the cloud.
     let templateContext: [String: any Sendable]? = think.map { ["enable_thinking": $0] }
     let isThinking = think ?? true
-    let parameters = GenerateParameters(maxTokens: maxTokens, maxKVSize: Self.maxKVTokens)
 
     // QUOCK_LLM_NO_PREFIX_REUSE lets the benchmark measure the cold path against the reusing one.
     let previous = ProcessInfo.processInfo.environment["QUOCK_LLM_NO_PREFIX_REUSE"] == nil && !isAside ? snapshots : []
     if !isAside { snapshots = [] }
     let previousCut = isAside ? nil : historyCut
-    let (outcome, cut): (TurnOutcome, HistoryCut?) = try await container.perform { [parameters] context in
-      var parameters = parameters
-      if let temperatureOverride {
-        parameters.temperature = temperatureOverride
-      } else {
-        Self.setSampling(&parameters, for: context.model, isThinking: isThinking)
-      }
+    let (outcome, cut): (TurnOutcome, HistoryCut?) = try await container.perform { context in
+      var parameters = Self.parameters(
+        for: context.model, isThinking: isThinking, maxTokens: maxTokens, temperatureOverride: temperatureOverride)
       let start = Date()
       let fit: ContextFit
       do {

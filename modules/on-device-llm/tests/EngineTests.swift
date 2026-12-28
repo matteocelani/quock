@@ -812,6 +812,8 @@ final class ModelFamilyTests: XCTestCase {
     XCTAssertNil(ModelFamily.problem(in: lfm3))
     let faults: [(String, Any)] = [
       ("conv_L_cache", 1), ("hidden_size", Int.max), ("num_hidden_layers", NSNull()), ("num_attention_heads", 0),
+      ("vocab_size", Int.max), ("intermediate_size", Int.max), ("num_key_value_heads", Int.max), ("head_dim", Int.max),
+      ("sliding_window", Int.max),
     ]
     for (field, fault) in faults {
       XCTAssertNotNil(ModelFamily.problem(in: lfm3.merging([field: fault]) { $1 }), "\(field) \(fault)")
@@ -986,27 +988,30 @@ final class AnswerOnlyTests: XCTestCase {
     XCTAssertEqual(choices(first), [1, 1, 1])
   }
 
+  static let config: [String: Any] = [
+    "model_type": "lfm3", "vocab_size": 64, "hidden_size": 32, "num_hidden_layers": 1, "num_attention_heads": 2,
+    "num_key_value_heads": 1, "head_dim": 16, "intermediate_size": 32, "layer_types": ["full_attention"],
+    "sliding_window": 16, "norm_eps": 1e-5, "rope_parameters": ["full_attention": ["rope_theta": 10000]],
+  ]
+
   func testLFM3GetsItsMakersSamplingAndTheOthersTheirs() throws {
-    let config: [String: Any] = [
-      "model_type": "lfm3", "vocab_size": 32, "hidden_size": 32, "num_hidden_layers": 1, "num_attention_heads": 2,
-      "num_key_value_heads": 1, "head_dim": 16, "intermediate_size": 32, "layer_types": ["full_attention"],
-      "sliding_window": 16, "norm_eps": 1e-5, "rope_parameters": ["full_attention": ["rope_theta": 10000]],
-    ]
-    let lfm = LFM3Model(try JSONDecoder().decode(LFM3Configuration.self, from: JSONSerialization.data(withJSONObject: config)))
+    let lfm = LFM3Model(try JSONDecoder().decode(LFM3Configuration.self, from: JSONSerialization.data(withJSONObject: Self.config)))
     let gemma = Gemma4Model(
       try JSONDecoder().decode(
         Gemma4Configuration.self, from: JSONSerialization.data(withJSONObject: FlashEmbeddingTests.gemmaConfig)))
     for isThinking in [true, false] {
-      var parameters = GenerateParameters()
-      LocalEngine.setSampling(&parameters, for: lfm, isThinking: isThinking)
-      XCTAssertEqual(parameters.temperature, 0.1)
-      XCTAssertEqual(parameters.topK, 50)
-      XCTAssertEqual(parameters.repetitionPenalty, 1.1)
-      parameters = GenerateParameters()
-      LocalEngine.setSampling(&parameters, for: gemma, isThinking: isThinking)
-      XCTAssertEqual(parameters.temperature, isThinking ? 0.6 : 0.7)
-      XCTAssertEqual(parameters.topP, isThinking ? 0.95 : 0.8)
-      XCTAssertNil(parameters.repetitionPenalty)
+      func parameters(_ model: any LanguageModel, _ temperature: Float? = nil) -> GenerateParameters {
+        LocalEngine.parameters(for: model, isThinking: isThinking, maxTokens: 9, temperatureOverride: temperature)
+      }
+      XCTAssertEqual(parameters(lfm).temperature, 0.1)
+      XCTAssertEqual(parameters(lfm).topK, 50)
+      XCTAssertEqual(parameters(lfm).repetitionPenalty, 1.1)
+      XCTAssertEqual(parameters(gemma).temperature, isThinking ? 0.6 : 0.7)
+      XCTAssertEqual(parameters(gemma).topP, isThinking ? 0.95 : 0.8)
+      XCTAssertNil(parameters(gemma).repetitionPenalty)
+      XCTAssertEqual(parameters(lfm, 0).temperature, 0)
+      XCTAssertNil(parameters(lfm, 0).repetitionPenalty)
+      XCTAssertEqual(parameters(lfm).maxTokens, 9)
     }
   }
 }
@@ -1023,7 +1028,6 @@ final class ChatTemplateTests: XCTestCase {
     XCTAssertTrue(template.contains("<|think|>"))
   }
 
-  // Its past replies carry an empty block, and with reasoning off the block is closed before the answer.
   func testMissingTemplateIsInstalledForLFM3() throws {
     let dir = try temporaryDirectory()
     try writeConfig(dir, ["model_type": "lfm3"])
@@ -1031,9 +1035,7 @@ final class ChatTemplateTests: XCTestCase {
     try ChatTemplates.installIfMissing(in: dir)
     let config = try JSONSerialization.jsonObject(with: Data(contentsOf: dir.appending(path: "tokenizer_config.json"))) as? [String: Any]
     let template = try XCTUnwrap(config?["chat_template"] as? String)
-    XCTAssertTrue(template.contains("{%- if message['role'] == 'assistant' -%}{{ '<think></think>' }}{%- endif -%}"))
-    XCTAssertTrue(template.contains("{{ '<|im_start|>assistant\\n<think>' }}"))
-    XCTAssertTrue(template.contains("{%- if enable_thinking is defined and not enable_thinking -%}{{ '</think>' }}{%- endif -%}"))
+    XCTAssertEqual(template, ChatTemplates.template(forModelType: "lfm3"))
   }
 
   func testShippedTemplateIsNeverReplaced() throws {
@@ -2982,18 +2984,41 @@ final class LocalEngineTests: XCTestCase {
     await engine.unload()
   }
 
+  private static let gemmaVocabulary =
+    ["<unk>", "<eos>", "<|im_start|>", "\u{0120}", "?"] + letters + (31 ..< 64).map { "<x\($0)>" }
+
+  // Its weights are zero, so every token is as likely as the others and the reply takes the first one left: the mark
+  // that closes a reasoning block, wherever nothing keeps it out.
+  private func installLFM3() throws -> ModelReference {
+    let marks = ["</think>", "<think>"]
+    let rest = ["<unk>", "<eos>", "<bos>", "<|im_start|>", "<|im_end|>", "\u{0120}", "\u{010A}"]
+    let vocabulary = marks + Self.letters + rest + (marks.count + Self.letters.count + rest.count ..< 64).map { "<x\($0)>" }
+    let configuration = try JSONDecoder().decode(
+      LFM3Configuration.self, from: JSONSerialization.data(withJSONObject: AnswerOnlyTests.config))
+    let weights = LFM3Model(configuration).parameters().flattened().map { ($0, MLXArray.zeros($1.shape, type: Float16.self)) }
+    return try install(
+      "lfm", AnswerOnlyTests.config, weights, vocabulary, template: try XCTUnwrap(ChatTemplates.template(forModelType: "lfm3")))
+  }
+
   private func install(_ name: String) throws -> ModelReference {
+    let config = try JSONSerialization.data(withJSONObject: FlashEmbeddingTests.gemmaConfig)
+    let model = Gemma4Model(try JSONDecoder().decode(Gemma4Configuration.self, from: config))
+    MLXRandom.seed(7)
+    let weights = model.parameters().flattened().map { ($0, MLXRandom.normal($1.shape, scale: 0.05).asType(.bfloat16)) }
+    return try install(
+      name, FlashEmbeddingTests.gemmaConfig, weights, Self.gemmaVocabulary,
+      template: "{% for m in messages %}<|im_start|>{{ m.role }} {{ m.content }} {% endfor %}<|im_start|>assistant ")
+  }
+
+  private func install(
+    _ name: String, _ config: [String: Any], _ weights: [(String, MLXArray)], _ vocabulary: [String], template: String
+  ) throws -> ModelReference {
     let ref = try ModelReference("test/\(name):\(UUID().uuidString.prefix(8).lowercased())")
     let dir = LocalModelStore.directory(for: ref)
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-    try writeConfig(dir, FlashEmbeddingTests.gemmaConfig)
-    let model = Gemma4Model(
-      try JSONDecoder().decode(Gemma4Configuration.self, from: Data(contentsOf: dir.appending(path: "config.json"))))
-    MLXRandom.seed(7)
-    let weights = model.parameters().flattened().map { ($0, MLXRandom.normal($1.shape, scale: 0.05).asType(.bfloat16)) }
+    try writeConfig(dir, config)
     try save(arrays: Dictionary(uniqueKeysWithValues: weights), url: dir.appending(path: "model-00001.safetensors"))
 
-    let vocabulary = ["<unk>", "<eos>", "<|im_start|>", "\u{0120}", "?"] + Self.letters + (31 ..< 64).map { "<x\($0)>" }
     let special = vocabulary.enumerated().filter { $1.hasPrefix("<") && !$1.hasPrefix("<x") }.map { id, text in
       ["id": id, "content": text, "special": true, "lstrip": false, "rstrip": false, "normalized": false,
         "single_word": false] as [String: Any]
@@ -3009,7 +3034,7 @@ final class LocalEngineTests: XCTestCase {
     ] as [String: Any]).write(to: dir.appending(path: "tokenizer.json"))
     try JSONSerialization.data(withJSONObject: [
       "tokenizer_class": "Qwen2Tokenizer", "eos_token": "<eos>", "unk_token": "<unk>",
-      "chat_template": "{% for m in messages %}<|im_start|>{{ m.role }} {{ m.content }} {% endfor %}<|im_start|>assistant ",
+      "bos_token": vocabulary.contains("<bos>") ? "<bos>" : "<unk>", "chat_template": template,
     ]).write(to: dir.appending(path: "tokenizer_config.json"))
     try LocalModelStore.recordFileHashes(in: dir)
     let marker = InstalledModel(
@@ -3025,6 +3050,37 @@ final class LocalEngineTests: XCTestCase {
   ) async throws -> LocalStats {
     try await engine.generate(
       ref, turns: turns, think: false, maxTokens: maxTokens, isAside: isAside, temperatureOverride: 0, onEvent: onEvent)
+  }
+
+  func testLFM3sReplyEndsAtTheMarkItWritesAfterItsAnswer() async throws {
+    let said = Recorder()
+    let stats = try await reply(try installLFM3()) { if case .content(let text) = $0 { said.add(text) } }
+    XCTAssertEqual(stats.stopReason, "complete")
+    XCTAssertEqual(said.values, ["a"])
+  }
+
+  func testLFM3sTemplateLaysOutTheWholeChat() async throws {
+    let dir = LocalModelStore.directory(for: try installLFM3())
+    let tokenizer = try await TransformersTokenizerLoader().load(from: dir)
+    let turns = [("system", ""), ("system", "be brief"), ("user", "hello"), ("assistant", "hey"), ("user", "bye")]
+    let messages: [[String: any Sendable]] = turns.map { ["role": $0, "content": $1] }
+    let chat = """
+      <bos><|im_start|>system
+      be brief<|im_end|>
+      <|im_start|>user
+      hello<|im_end|>
+      <|im_start|>assistant
+      <think></think>hey<|im_end|>
+      <|im_start|>user
+      bye<|im_end|>
+      <|im_start|>assistant
+      <think>
+      """
+    for (isThinking, end) in [(true, ""), (false, "</think>")] {
+      let tokens = try tokenizer.applyChatTemplate(
+        messages: messages, tools: nil, additionalContext: ["enable_thinking": isThinking])
+      XCTAssertEqual(tokenizer.decode(tokenIds: tokens, skipSpecialTokens: false), chat + end)
+    }
   }
 
   func testAReplyAtItsTokenCapSaysSo() async throws {
