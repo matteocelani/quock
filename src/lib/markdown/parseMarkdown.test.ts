@@ -647,6 +647,9 @@ describe("parseMarkdown", () => {
       "10\n  - 5",
       " y = 2ab\n  - 3cd ",
       "\n  y = 2ab\n  - 3cd",
+      "θ = αβ\n  - ωt",
+      "μ\n  - 2σ",
+      " σ² = μ\n  - ν ",
     ]) {
       expect(parseMarkdown(`so $$${equation}$$ ok`)).toEqual([
         { type: "paragraph", children: [{ type: "text", value: "so " }] },
@@ -671,6 +674,8 @@ describe("parseMarkdown", () => {
       "**Dinner $$**\n  1. Roma $$",
       "Dinner $$ places\n  - Roma $$",
       "Key: $$ = moderate\n  - Roma $$",
+      "价格$$餐厅\n  - 罗马$$",
+      "Ужин $$ недорого\n  - Рим $$",
       "The shell variable $$ holds the PID:\n  - PID=$$ saves it\n  - kill $$ ends it",
       "Hotels at $$ per night:\n  - 2 nights = 10% off\n  - Hotel Roma $$",
     ]) {

@@ -91,14 +91,15 @@ export function textBetween(
   const tail = lines[to].slice(0, lines[to].indexOf(close));
   return [head, ...lines.slice(from + 1, to), tail].join("\n");
 }
-// A `$$` with only an item below it is a price tier ("Dinner $$", "Mid-range ($$):"), not an equation.
-const ITEM_UNDER_TIER = /^[^A-Za-z\d\\\n]*\n\s*(?:[-*]|\d+\.) /;
+// A `$$` with only an item below it is a price tier ("Dinner $$", "Mid-range ($$):"), not an equation. Greek counts as
+// math; other scripts do not, since their words would pass for variables in `isInlineMath`.
+const ITEM_UNDER_TIER = /^[^A-Za-z\u0370-\u03ff\d\\\n]*\n\s*(?:[-*]|\d+\.) /;
 // A backtick in between means the delimiter was quoted as code, so it opened nothing either.
 export function opensNothing(between: string, { open }: DisplayDelimiter): boolean {
   return between.includes("`") || (open === "$$" && ITEM_UNDER_TIER.test(between));
 }
 // An equation hugs its `$$` or has a left side before its `=`; a tier's legend ("$$ = moderate") has neither.
-const EQUATION_START = /^[A-Za-z\d\\]|^\s*-?[A-Za-z\d\\({[|][^=$\n]*=/;
+const EQUATION_START = /^[A-Za-z\u0370-\u03ff\d\\]|^\s*-?[A-Za-z\u0370-\u03ff\d\\({[|][^=$\n]*=/;
 // `\[` needs no such proof: unlike `$$`, it is never a price.
 export function startsEquation(between: string, { open }: DisplayDelimiter): boolean {
   return open !== "$$" || EQUATION_START.test(between);
