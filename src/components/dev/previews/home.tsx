@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
-import { useKeyboardState } from "react-native-keyboard-controller";
 import Plus from "lucide-react-native/icons/plus";
 import { AttachPanelView } from "@/components/chat/AttachSheet";
 import { ComposerView } from "@/components/chat/ComposerView";
@@ -13,6 +12,7 @@ import { PREVIEW_PROFILE } from "@/components/dev/previews/previewProfile";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
+import { useSettledKeyboard } from "@/lib/device/settledKeyboard";
 import { DEFAULT_BOTTOM_INSET } from "@/modules/chat/constants";
 import { homeHeroRoom } from "@/modules/chat/lib/homeHeroRoom";
 import type { UiAttachment } from "@/modules/chat/types";
@@ -76,8 +76,8 @@ function HomeScene({
   const [isThinking, setIsThinking] = useState<boolean>(isThinkingOn);
   const [composerHeight, setComposerHeight] = useState<number>(DEFAULT_BOTTOM_INSET);
   const [fieldGrowth, setFieldGrowth] = useState<number>(0);
-  const isKeyboardVisible = useKeyboardState((s) => s.isVisible);
-  const keyboardHeight = useKeyboardState((s) => s.height);
+  const isKeyboardVisible = useSettledKeyboard((s) => s.isVisible);
+  const keyboardHeight = useSettledKeyboard((s) => s.height);
   const room = homeHeroRoom({
     top: insets.top + componentLayout.floatingHeader.orbHeight,
     composerHeight,

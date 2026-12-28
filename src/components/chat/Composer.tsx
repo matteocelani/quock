@@ -3,7 +3,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { View } from "react-native";
-import { useKeyboardState } from "react-native-keyboard-controller";
 import { ComposerView } from "@/components/chat/ComposerView";
 import { AttachPanel } from "@/components/chat/AttachSheet";
 import { useFieldReturnAfterOverlay } from "@/components/chat/useFieldReturnAfterOverlay";
@@ -17,6 +16,7 @@ import { usePrepareOnDeviceModel } from "@/modules/models/hooks/usePrepareOnDevi
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
+import { useSettledKeyboard } from "@/lib/device/settledKeyboard";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
 import { useComposerImageIntake } from "@/modules/chat/hooks/useComposerImageIntake";
 import { useComposerSend } from "@/modules/chat/hooks/useComposerSend";
@@ -146,7 +146,7 @@ export function Composer({
     [noteFieldFocus, setFieldFocused],
   );
   const cardRef = useRef<View>(null);
-  const isKeyboardVisible = useKeyboardState((st) => st.isVisible);
+  const isKeyboardVisible = useSettledKeyboard((st) => st.isVisible);
   // The card moves with the keyboard without a layout event of its own, so the drop region is measured once it has settled.
   useEffect(() => {
     const timer = setTimeout(() => measureCard(cardRef.current), COMPOSER_KEYBOARD_SETTLE_MS);

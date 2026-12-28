@@ -4,10 +4,10 @@
 import clsx from "clsx";
 import React, { useState } from "react";
 import { View } from "react-native";
-import { useKeyboardState } from "react-native-keyboard-controller";
 import { componentLayout } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { composerKeyboardLift } from "@/lib/device/keyboardLift";
+import { useSettledKeyboard } from "@/lib/device/settledKeyboard";
 
 export interface ChatScreenGeometry {
   // The safe-area top, where the header's orb row starts.
@@ -63,8 +63,8 @@ export function ChatScreen({
   overlays,
 }: ChatScreenProps): React.ReactElement {
   const { window, regions } = useDevice();
-  const isKeyboardVisible = useKeyboardState((s) => s.isVisible);
-  const keyboardHeight = useKeyboardState((s) => s.height);
+  const isKeyboardVisible = useSettledKeyboard((s) => s.isVisible);
+  const keyboardHeight = useSettledKeyboard((s) => s.height);
   const [composerHeight, setComposerHeight] = useState<number>(initialComposerHeight);
   const [fieldGrowth, setFieldGrowth] = useState<number>(0);
   const top = regions.reading.y;

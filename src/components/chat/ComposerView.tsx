@@ -5,7 +5,6 @@ import React, { useCallback, useState } from "react";
 import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import Animated from "react-native-reanimated";
-import { KeyboardAvoidingView, useKeyboardState } from "react-native-keyboard-controller";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
 import Brain from "lucide-react-native/icons/brain";
 import CircleDashed from "lucide-react-native/icons/circle-dashed";
@@ -16,6 +15,7 @@ import Plus from "lucide-react-native/icons/plus";
 import X from "lucide-react-native/icons/x";
 import { ComposerFloatingStack } from "@/components/chat/ComposerFloatingStack";
 import { useComposerPullDown } from "@/components/chat/keyboardDismissal";
+import { useComposerLift } from "@/components/chat/useComposerLift";
 import { useKeyboardOwner } from "@/components/chat/useKeyboardOwner";
 import { OrbButton } from "@/components/patterns/OrbButton";
 import { HStack } from "@/components/ui/HStack";
@@ -29,6 +29,7 @@ import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
 import { Text } from "@/components/ui/Text";
 import { TextField } from "@/components/ui/TextField";
 import { useDevice } from "@/lib/device/DeviceProvider";
+import { useSettledKeyboard } from "@/lib/device/settledKeyboard";
 import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { boxShadow, componentLayout, opacity, zLayer } from "@/lib/design/tokens";
@@ -79,8 +80,7 @@ export function ComposerView({
   const { insets } = useDevice();
   // Cover bottom edge → top of orbs so the gradient's 0% mark lands exactly on the orb seam.
   const composerBlurHeight = insets.bottom + COMPOSER.orbRowPaddingY + COMPOSER.orbSize;
-  // Selector, not the whole store: the full keyboard state re-rendered the composer on every animation frame.
-  const isKeyboardVisible = useKeyboardState((s) => s.isVisible);
+  const isKeyboardVisible = useSettledKeyboard((k) => k.isVisible);
   // Lifts only for its own field: the drawer's search and its rename alert raise the keyboard over a page that stays put.
   const { isOwner: isOwningKeyboard, noteFocus } = useKeyboardOwner(isKeyboardVisible);
   const pullDown = useComposerPullDown(isKeyboardVisible);
@@ -91,8 +91,9 @@ export function ComposerView({
   const buttonSize = useIconCircleSize("md");
   // Send gives way to stop and back: the new face rises into place.
   const { first: sendStyle, second: stopStyle } = useSwap(isStopMode);
-  // Constant inner pad + negative KAV offset = one interpolated lift landing at minBottomPad above the keyboard.
+  // Constant inner pad, part of it given back = one interpolated lift landing at minBottomPad above the keyboard.
   const restingBottomPad = Math.max(insets.bottom, COMPOSER.minBottomPad);
+  const liftStyle = useComposerLift(isOwningKeyboard, restingBottomPad - COMPOSER.minBottomPad);
   const handleCardLayout = useCallback(
     (e: LayoutChangeEvent): void => onCardHeightChange?.(Math.round(e.nativeEvent.layout.height)),
     [onCardHeightChange],
@@ -115,12 +116,7 @@ export function ComposerView({
   const sendBg = isSendArmed ? colors.foreground : colors.fillTertiary;
   const sendGlyph = isSendArmed ? colors.background : colors.labelTertiary;
   return (
-    <KeyboardAvoidingView
-      behavior="padding"
-      enabled={isOwningKeyboard}
-      style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: zLayer.composer }}
-      keyboardVerticalOffset={-(restingBottomPad - COMPOSER.minBottomPad)}
-    >
+    <Animated.View style={[{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: zLayer.composer }, liftStyle]}>
       {/* Total blur at the screen edge, gone exactly at the orb seam; the wash is solid under the card so the thread never
           shows below it. Hidden with the keyboard up: it would sit on the keyboard surface, which has its own material. */}
       {!isKeyboardVisible ? (
@@ -289,6 +285,6 @@ export function ComposerView({
           </Text>
         ) : null}
       </View>
-    </KeyboardAvoidingView>
+    </Animated.View>
   );
 }
