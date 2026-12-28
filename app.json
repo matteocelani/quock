@@ -41,6 +41,7 @@
     "plugins": [
       "expo-router",
       "./modules/on-device-llm/app.plugin.js",
+      "./modules/scene-lifecycle/app.plugin.js",
       "expo-secure-store",
       "expo-sqlite",
       [
