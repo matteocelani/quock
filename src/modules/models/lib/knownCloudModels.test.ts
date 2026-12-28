@@ -22,6 +22,7 @@ describe("the last known cloud models", () => {
     for (const bad of ["{", "[]", "[1]", '[{"model":"x"}]', "null"]) {
       void mmkvStorage.setItem("quock.cloudModels.v1", bad);
       expect(readKnownCloudModels()).toBeUndefined();
+      expect(mmkvStorage.getItem("quock.cloudModels.v1")).toBeNull();
     }
   });
 });

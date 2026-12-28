@@ -16,12 +16,12 @@ export function readKnownCloudModels(): CloudModel[] | undefined {
   if (typeof stored !== "string") return undefined;
   try {
     const models: unknown = JSON.parse(stored);
-    return Array.isArray(models) && models.length > 0 && models.every(isCloudModel) ? models : undefined;
+    if (Array.isArray(models) && models.length > 0 && models.every(isCloudModel)) return models;
   } catch (err) {
     console.warn("readKnownCloudModels: unreadable list, waiting for the server", err);
-    void mmkvStorage.removeItem(KNOWN_CLOUD_MODELS_KEY);
-    return undefined;
   }
+  void mmkvStorage.removeItem(KNOWN_CLOUD_MODELS_KEY);
+  return undefined;
 }
 
 export function writeKnownCloudModels(models: readonly CloudModel[]): void {
