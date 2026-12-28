@@ -26,6 +26,7 @@ let lostTimer: ReturnType<typeof setTimeout> | undefined;
 
 function settle(height: number): void {
   clearTimeout(lostTimer);
+  lostTimer = undefined;
   expectedHeight = height;
   // The same object for the same height, so only a real change renders; the listeners hear of every settle.
   if (height !== settled.height) settled = settledAt(height);
@@ -68,6 +69,11 @@ export function useKeyboardSettled(onSettle: (height: number) => void): void {
 // On screen, or announced and on its way up.
 export function isKeyboardUpOrComing(): boolean {
   return settled.isVisible || expectedHeight > 0;
+}
+
+// Nothing on screen and no move under way, a hide announced before its show had settled included.
+export function isKeyboardDownAtRest(): boolean {
+  return !settled.isVisible && lostTimer === undefined;
 }
 
 // Whether a settle still speaks for the keyboard: not once a move to another height has begun. Null, none was seen yet.

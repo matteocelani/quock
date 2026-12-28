@@ -17,6 +17,12 @@ export interface KeyboardRise {
   isMoving: SharedValue<boolean>;
 }
 
+// Not the library's own progress: it divides by the announced height, which is 0 when a hardware keyboard takes over.
+function shareOf(height: number, openHeight: number): number {
+  "worklet";
+  return openHeight > 0 ? height / openHeight : 0;
+}
+
 export function useKeyboardRise(): KeyboardRise {
   // The library's hooks for this also set Android's resize mode and reset it when they leave, while the composer still
   // needs it; its context and the generic handler below do not.
@@ -44,16 +50,16 @@ export function useKeyboardRise(): KeyboardRise {
       },
       onMove: (e) => {
         "worklet";
-        progress.value = e.progress;
+        progress.value = shareOf(e.height, openHeight.value);
       },
       onInteractive: (e) => {
         "worklet";
-        progress.value = e.progress;
+        progress.value = shareOf(e.height, openHeight.value);
       },
       onEnd: (e) => {
         "worklet";
         announcedHeight.value = e.height;
-        progress.value = e.progress;
+        progress.value = shareOf(e.height, openHeight.value);
         isMoving.value = false;
       },
     },

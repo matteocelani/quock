@@ -61,6 +61,17 @@ describe("useKeyboardOwner", () => {
     expect(owner.isOwner()).toBe(true);
   });
 
+  it("holds when the hide is announced before the blur, in the middle of the rise", () => {
+    const owner = setup();
+    owner.focus(true);
+    owner.announce(true);
+    owner.announce(false);
+    owner.focus(false);
+    expect(owner.isOwner()).toBe(true);
+    owner.keyboard(false);
+    expect(owner.isOwner()).toBe(false);
+  });
+
   it("holds through the blur until the keyboard is down, then lets another field have it", () => {
     const owner = setup();
     owner.focus(true);

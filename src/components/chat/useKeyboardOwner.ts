@@ -1,7 +1,7 @@
 // Whether the keyboard on screen is the composer's own, so the composer lifts only for its field.
 
 import { useCallback, useRef, useState } from "react";
-import { isKeyboardUpOrComing, useKeyboardSettled } from "@/lib/device/settledKeyboard";
+import { isKeyboardDownAtRest, useKeyboardSettled } from "@/lib/device/settledKeyboard";
 
 export interface KeyboardOwner {
   isOwner: boolean;
@@ -20,8 +20,8 @@ export function useKeyboardOwner(): KeyboardOwner {
   const noteFocus = useCallback((isFocused: boolean): void => {
     isFocusedRef.current = isFocused;
     if (isFocused) setIsOwner(true);
-    // With the keyboard up or still rising the claim outlives the blur, so the composer rides it down.
-    else if (!isKeyboardUpOrComing()) setIsOwner(false);
+    // With the keyboard up or still moving the claim outlives the blur, so the composer rides it down.
+    else if (isKeyboardDownAtRest()) setIsOwner(false);
   }, []);
   return { isOwner, noteFocus };
 }
