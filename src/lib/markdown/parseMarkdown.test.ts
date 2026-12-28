@@ -641,6 +641,19 @@ describe("parseMarkdown", () => {
     expect(
       parseMarkdown("where $$x = a\n  - b$$ and $$y = c\n  - d$$ ok").map((b) => b.type),
     ).toEqual(["paragraph", "math", "paragraph", "math", "paragraph"]);
+    for (const equation of [
+      "y = 2ab\n  - 3cd",
+      "profit = revenue\n  - cost",
+      "10\n  - 5",
+      " y = 2ab\n  - 3cd ",
+      "\n  y = 2ab\n  - 3cd",
+    ]) {
+      expect(parseMarkdown(`so $$${equation}$$ ok`)).toEqual([
+        { type: "paragraph", children: [{ type: "text", value: "so " }] },
+        { type: "math", value: equation.replace(/\s+/g, " ") },
+        { type: "paragraph", children: [{ type: "text", value: " ok" }] },
+      ]);
+    }
   });
 
   it("keeps the items under a delimiter no equation closes", () => {

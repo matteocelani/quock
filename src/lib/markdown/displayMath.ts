@@ -97,6 +97,12 @@ const ITEM_UNDER_TIER = /^[^A-Za-z\d\\\n]*\n\s*(?:[-*]|\d+\.) /;
 export function opensNothing(between: string, { open }: DisplayDelimiter): boolean {
   return between.includes("`") || (open === "$$" && ITEM_UNDER_TIER.test(between));
 }
+// An equation hugs its `$$` or has a left side before its `=`; a tier's legend ("$$ = moderate") has neither.
+const EQUATION_START = /^[A-Za-z\d\\]|^\s*-?[A-Za-z\d\\({[|][^=$]*=/;
+// `\[` needs no such proof: unlike `$$`, it is never a price.
+export function startsEquation(between: string, { open }: DisplayDelimiter): boolean {
+  return open !== "$$" || EQUATION_START.test(between);
+}
 // The delimiter still open after a line, given the one open before it.
 export function openAfterLine(
   line: string,
