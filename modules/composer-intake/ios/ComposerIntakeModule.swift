@@ -144,10 +144,19 @@ private func swizzleMethod(_ cls: AnyClass, _ original: Selector, _ replacement:
   }
 }
 
-// The keyboard asks this with no sender each time it comes up. Any answer from the pasteboard waits for its server on the
+// Accessibility also asks with no sender, to list Paste among a field's actions (VoiceOver's rotor), and needs the real
+// answer. Voice Control and Full Keyboard Access can be told only from iOS 27 on.
+private func isAssistiveTechnologyRunning() -> Bool {
+  #if compiler(>=6.4)
+    if #available(iOS 27.0, *), AccessibilitySettings.isApplicationAccessibilityEnabled { return true }
+  #endif
+  return UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning
+}
+
+// The keyboard asks with no sender each time it comes up, and any answer from the pasteboard waits for its server on the
 // main thread, seconds at worst (a shared Mac clipboard). The edit menu names a sender and still gets a real one.
 private func isKeyboardPasteProbe(_ action: Selector, _ sender: Any?) -> Bool {
-  action == #selector(UIResponderStandardEditActions.paste(_:)) && sender == nil
+  action == #selector(UIResponderStandardEditActions.paste(_:)) && sender == nil && !isAssistiveTechnologyRunning()
 }
 
 extension UITextField {
