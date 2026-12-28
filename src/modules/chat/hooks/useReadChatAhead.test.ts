@@ -103,10 +103,15 @@ describe("useReadChatAhead", () => {
     expect(appStateListeners.size).toBe(0);
   });
 
-  it("has nothing to do for a cloud model or an empty chat without notes", async () => {
-    mockTurns = [];
-    render(true);
+  it("has nothing to do for a cloud model", async () => {
     mockModel = "glm-5.2";
+    render(true);
+    await settle();
+    expect(mockPrepare).not.toHaveBeenCalled();
+  });
+
+  it("has nothing to do for an empty chat without notes", async () => {
+    mockTurns = [];
     render(true);
     await settle();
     expect(mockPrepare).not.toHaveBeenCalled();
