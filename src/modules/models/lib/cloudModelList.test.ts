@@ -1,5 +1,6 @@
 import { ApiClient } from "@/lib/api/client";
 import { fetchCloudModelList } from "@/modules/models/lib/cloudModelList";
+import { readKnownCloudModels } from "@/modules/models/lib/knownCloudModels";
 
 type FetchMock = jest.Mock<Promise<Response>, [string, RequestInit?]>;
 
@@ -65,6 +66,18 @@ describe("fetchCloudModelList", () => {
     release();
     const models = await pending;
     expect(models.map((m) => m.name)).toEqual(["glm-5.2", "kimi-k3"]);
+  });
+
+  it("remembers a whole list, and not the featured few a failed catalogue leaves", async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      jsonResponse(200, url.includes("/api/tags") ? CATALOGUE : RECOMMENDED),
+    );
+    const whole = await fetchCloudModelList(makeClient());
+    fetchMock.mockImplementation(async (url: string) =>
+      url.includes("/api/tags") ? jsonResponse(500, {}) : jsonResponse(200, RECOMMENDED),
+    );
+    await fetchCloudModelList(makeClient());
+    expect(readKnownCloudModels()?.map((m) => m.name)).toEqual(whole.map((m) => m.name));
   });
 
   it("keeps the featured list when the catalogue fails", async () => {

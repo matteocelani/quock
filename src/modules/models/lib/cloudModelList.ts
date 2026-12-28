@@ -8,6 +8,7 @@ import {
   mergeCloudModels,
   type CloudModel,
 } from "@/modules/models/api/models";
+import { writeKnownCloudModels } from "@/modules/models/lib/knownCloudModels";
 
 export async function fetchCloudModelList(
   client: ApiClient,
@@ -23,5 +24,8 @@ export async function fetchCloudModelList(
       return [];
     }),
   ]);
-  return mergeCloudModels(recommended, catalogue);
+  const models = mergeCloudModels(recommended, catalogue);
+  // The featured few alone would make the next launch take a chosen model for a retired one.
+  if (catalogue.length > 0) writeKnownCloudModels(models);
+  return models;
 }
