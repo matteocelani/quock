@@ -404,7 +404,7 @@ describe("useConversationActions", () => {
       expect(mockContinue).toHaveBeenCalledTimes(2);
     });
 
-    it("resumes a paused reply once nothing else runs and the chat's model is known", () => {
+    it("resumes a paused reply once nothing else runs and an on-device model can take it", () => {
       const pause = (hasText: boolean): void =>
         act(() => usePausedReplyStore.getState().set(CHAT, { id: asMessageId(4), hasText }));
       mockContinue.mockResolvedValue(undefined);
@@ -415,7 +415,10 @@ describe("useConversationActions", () => {
       pause(true);
       act(() => useChatBusyStore.getState().end("continue", CHAT));
       expect(mockContinue).not.toHaveBeenCalled();
-      mockSendModel = { name: "qwen3.5:2b" };
+      mockSendModel = { name: "glm-5.3" };
+      rerender({ chatId: CHAT, messages: THREAD });
+      expect(mockContinue).not.toHaveBeenCalled();
+      mockSendModel = { name: "qwen3.5:2b", isOnDevice: true };
       rerender({ chatId: CHAT, messages: THREAD });
       expect(mockContinue).toHaveBeenCalledWith(asMessageId(4));
       expect(mockRetry).not.toHaveBeenCalled();
@@ -423,6 +426,7 @@ describe("useConversationActions", () => {
 
     it("starts a reply over when it was paused before its first word", () => {
       mockRetry.mockResolvedValue(undefined);
+      mockSendModel = { name: "qwen3.5:2b", isOnDevice: true };
       render();
       act(() => usePausedReplyStore.getState().set(CHAT, { id: asMessageId(4), hasText: false }));
       expect(mockRetry).toHaveBeenCalledWith(asMessageId(4), undefined);

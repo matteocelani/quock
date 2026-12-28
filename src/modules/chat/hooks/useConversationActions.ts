@@ -178,7 +178,8 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
     [beginRewrite, chatId, continueTurn, endRewrite, isBusy, toast],
   );
   const isContinuing = useChatBusyStore((st) => st.continue.has(chatId));
-  const canResume = sendModel !== null && !isStreaming && !isForking && !isContinuing;
+  // On the device only: a cloud model picked in place of a removed local one was not asked to go on.
+  const canResume = sendModel?.isOnDevice === true && !isStreaming && !isForking && !isContinuing;
   useResumePausedReply(chatId, canResume, ({ id, hasText }) => (hasText ? runContinue(id) : runRetry(id)));
   const runEdit = useCallback(
     (userMessageId: MessageId, newContent: string): void => {
