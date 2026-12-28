@@ -96,6 +96,12 @@ describe("describeStoppedDownload", () => {
       "Needs 900 MB of storage. 100 MB is free.",
     );
   });
+  it("names the size inside a full disk's line beside another one, where a prefix would wrap it", () => {
+    const errorMessage = "This model needs 4.2 GB of free storage and 1.1 GB is available.";
+    const { text } = describeStoppedDownload("gemma4:e2b", download({ hasFailed: true, errorMessage }), "e2b");
+    expect(text).toBe("e2b needs 4.2 GB. 1.1 GB is free.");
+    expect(namedLine("e2b", text, false)).toBe(text);
+  });
   it("still says a full disk when the sentence is one it does not know", () => {
     const stopped = describeStoppedDownload("gemma4:e2b", download({ hasFailed: true, errorMessage: "Not enough free storage on disk" }));
     expect(stopped).toMatchObject({ kind: "storage", text: "Not enough free storage." });

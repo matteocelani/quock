@@ -184,8 +184,14 @@ export function LocalFamilyCard(props: LocalFamilyCardProps): React.ReactElement
     const download = downloads.get(size.model);
     const testID = `model-download-status-${size.model.replace(/:/g, "-")}`;
     if (download) {
-      const stopped = download.hasFailed || download.isPaused ? describeStoppedDownload(size.model, download) : null;
-      if (!stopped) return <ChipStatus key={size.model} text={namedLine(size.label, downloadingLine(download, Date.now(), downloads.values()), isOnlyLine)} testID={testID} />;
+      const stopped =
+        download.hasFailed || download.isPaused
+          ? describeStoppedDownload(size.model, download, isOnlyLine ? undefined : size.label)
+          : null;
+      if (!stopped) {
+        const line = downloadingLine(download, Date.now(), downloads.values());
+        return <ChipStatus key={size.model} text={namedLine(size.label, line, isOnlyLine)} testID={testID} />;
+      }
       const isStorage = stopped.kind === "storage";
       const isBroken = stopped.kind === "damaged" || stopped.kind === "unsupported";
       // Storage frees outside Quock: Try Again joins once the free space has changed (081), Quock having already tried.

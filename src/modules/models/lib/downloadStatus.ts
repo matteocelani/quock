@@ -57,7 +57,7 @@ export function downloadingLine(
   return parts.join(" · ");
 }
 
-// Under several chips a line has to say whose it is, unless its words already name the model.
+// Beside another status line, a line has to say whose it is, unless its words already name the model.
 export function namedLine(label: string, line: string, isOnlyLine: boolean): string {
   return isOnlyLine || line.includes(label) ? line : `${label} · ${line}`;
 }
@@ -77,8 +77,8 @@ function shortName(model: string): string {
 }
 
 // What a stopped download says and offers. The native store words its own failures; the picker words them again in the
-// design's register, keeping only the numbers.
-export function describeStoppedDownload(model: string, download: OnDeviceDownload): StoppedDownload {
+// design's register, keeping only the numbers. `label` is the size, given when the note stands beside another line.
+export function describeStoppedDownload(model: string, download: OnDeviceDownload, label?: string): StoppedDownload {
   const progress = progressOf(download);
   if (download.isPaused) {
     return {
@@ -92,7 +92,7 @@ export function describeStoppedDownload(model: string, download: OnDeviceDownloa
   if (kind === "storage") {
     return {
       kind,
-      text: storageLine(download.errorMessage),
+      text: storageLine(download.errorMessage, label),
       actionLabel: `Open ${deviceNoun()} Storage`,
     };
   }
@@ -110,9 +110,12 @@ export function describeStoppedDownload(model: string, download: OnDeviceDownloa
 // free storage and 1.1 GB is available.", Android "Not enough storage: 900 MB needed, 100 MB free.".
 const IOS_STORAGE = /needs (.+?) of free storage and (.+?) is available/i;
 const ANDROID_STORAGE = /not enough storage: (.+?) needed, (.+?) free/i;
-function storageLine(message: string | undefined): string {
+function storageLine(message: string | undefined, label: string | undefined): string {
   const match = message?.match(IOS_STORAGE) ?? message?.match(ANDROID_STORAGE);
-  return match ? `Needs ${match[1]} of storage. ${match[2]} is free.` : "Not enough free storage.";
+  if (!match) return "Not enough free storage.";
+  // With the size in front the full sentence would take a second line.
+  if (label !== undefined) return `${label} needs ${match[1]}. ${match[2]} is free.`;
+  return `Needs ${match[1]} of storage. ${match[2]} is free.`;
 }
 
 // A download that stopped because the phone had no room for it: the one kind that free space alone can unblock.
