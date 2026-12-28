@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from "@testing-library/react-native";
 import React from "react";
 import { User } from "@/gotypes";
 import { ApiClient } from "@/lib/api/client";
+import { sessionExpiredToast } from "@/lib/hooks/toastCatalog";
 import {
   AuthProvider,
   useAuthContext,
@@ -179,6 +180,11 @@ describe("AuthProvider and the cloud client", () => {
 
   it("says a session expired only when an account was signed in", async () => {
     const auth = await signedIn();
+    mockToast.mockClear();
+    act(() => mockOnAuthExpired?.());
+    expect(mockToast.mock.calls).toEqual([[sessionExpiredToast()]]);
+    await act(async () => void (await auth.current.refresh()));
+    expect(auth.current.status).toBe("authenticated");
     mockToast.mockClear();
     await act(() => auth.current.signOut());
     act(() => mockOnAuthExpired?.());
