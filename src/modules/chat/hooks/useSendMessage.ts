@@ -166,7 +166,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       const canEditMemory =
         isMemoryOn && hasConfirmedTools && !hasUntrustedContext;
       const wireMessages = isMemoryOn
-        ? withMemoryMessage(history, facts, canEditMemory)
+        ? withMemoryMessage(history, facts, canEditMemory, modelName)
         : history;
       await runStream(
         {
