@@ -10,6 +10,7 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { View, type LayoutChangeEvent } from "react-native";
+import { shallow } from "zustand/shallow";
 import { AnsweringDots } from "@/components/chat/AnsweringDots";
 import { DeleteRail, PinRail } from "@/components/chat/ChatRowRails";
 import { RowFrame } from "@/components/patterns/RowFrame";
@@ -48,7 +49,13 @@ export interface ChatRowProps {
   initialSwipe?: "pin" | "delete";
 }
 
-export function ChatRow({
+// A reread list keeps the old objects only by position, so a row that moved holds on what its chat says, not on the object.
+function isSameChatRow({ chat, ...prev }: ChatRowProps, { chat: nextChat, ...next }: ChatRowProps): boolean {
+  return shallow(chat, nextChat) && shallow(prev, next);
+}
+
+// Memoized: a list that changes re-renders the rows that changed, not all of them.
+export const ChatRow = React.memo(function ChatRow({
   chat,
   isCurrent,
   onTap,
@@ -216,4 +223,4 @@ export function ChatRow({
       />
     </View>
   );
-}
+}, isSameChatRow);

@@ -41,6 +41,8 @@ export interface ComposerViewProps {
   onHeightChange?: (height: number) => void;
   // How far the field has grown past one line, so Home can keep its hero in place while the text grows.
   onFieldGrowthChange?: (growth: number) => void;
+  // The line under the card, counted in the height above and sunk under the keyboard; 0 without one.
+  onDisclaimerHeightChange?: (height: number) => void;
   // The scroll-to-latest button rides the composer's keyboard lift, so it is hosted here.
   isJumpToLatestVisible?: boolean;
   onJumpToLatest?: () => void;

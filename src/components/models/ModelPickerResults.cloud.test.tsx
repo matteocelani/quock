@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
 import { CloudResults } from "@/components/models/ModelPickerResults";
-import type { CloudModel } from "@/modules/models/api/models";
-import { buildCloudList } from "@/modules/models/lib/cloudList";
+import type { CloudModel, ModelDetails } from "@/modules/models/api/models";
+import { FIRST_SCREEN_ROWS } from "@/modules/models/constants";
+import { buildCloudList, type CloudList } from "@/modules/models/lib/cloudList";
 
 jest.mock("lucide-react-native/icons/check", () => (): null => null);
 jest.mock("lucide-react-native/icons/eye", () => (): null => null);
@@ -37,29 +38,69 @@ jest.mock("@/lib/hooks/useHaptics", () => ({
 const MODELS: readonly CloudModel[] = Array.from({ length: 20 }, (_, i) => ({
   name: `model-${i}`,
 }));
-const LIST = buildCloudList({
-  models: MODELS,
-  details: new Map(),
-  filters: [],
-  query: "",
-  inUseName: "model-0",
-});
+const listWith = (details: ReadonlyMap<string, ModelDetails>): CloudList =>
+  buildCloudList({
+    models: MODELS,
+    details,
+    filters: [],
+    query: "",
+    inUseName: "model-0",
+  });
+const LIST = listWith(new Map());
 const onPick = jest.fn<void, [CloudModel]>();
 
 // The view hands over fresh objects and callbacks every time it renders.
-const results = (confirmingName: string | null): React.ReactElement => (
+const results = (
+  confirmingName: string | null,
+  list: CloudList = LIST,
+  isSheetAtRest = true,
+): React.ReactElement => (
   <CloudResults
-    list={LIST}
+    list={list}
     target={{ activeName: "model-0", confirmingName, onPick }}
     needle=""
     filterLabels={[]}
     isDefaultMode={false}
+    isSheetAtRest={isSheetAtRest}
     onClearFilters={(): void => undefined}
     onReset={(): void => undefined}
   />
 );
 
 describe("the cloud list", () => {
+  beforeEach(() => {
+    mockLogo.mockClear();
+  });
+
+  it("draws one screenful while the sheet rises, then every row", () => {
+    render(results(null, LIST, false));
+    // The row in use sits above the list.
+    expect(mockLogo).toHaveBeenCalledTimes(FIRST_SCREEN_ROWS + 1);
+    screen.rerender(results(null));
+    expect(mockLogo).toHaveBeenCalledTimes(MODELS.length);
+  });
+
+  it("draws every row at once when it comes back in a sheet at rest", () => {
+    render(results(null));
+    expect(mockLogo).toHaveBeenCalledTimes(MODELS.length);
+  });
+
+  it("draws again only the row whose details arrived", () => {
+    render(results(null));
+    mockLogo.mockClear();
+    screen.rerender(
+      results(
+        null,
+        listWith(
+          new Map([
+            ["model-3", { capabilities: ["vision"], contextLength: 1000 }],
+          ]),
+        ),
+      ),
+    );
+    expect(mockLogo).toHaveBeenCalledTimes(1);
+  });
+
   it("draws again only the row that changed when the picker renders", () => {
     render(results(null));
     expect(mockLogo).toHaveBeenCalledTimes(MODELS.length);

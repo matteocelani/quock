@@ -6,7 +6,7 @@ import { toAsyncStatus } from "@/lib/hooks/asyncStatus";
 import { modelReadyToast } from "@/lib/hooks/toastCatalog";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useToast } from "@/lib/hooks/useToast";
-import { canPauseOnDevicePull, type OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
+import { canPauseOnDevicePull } from "@/lib/onDevice/onDeviceLLM";
 import { useOverlayStore, useOverlayStoreApi } from "@/lib/stores/overlay.store";
 import { timingsNamed } from "@/lib/design/tokens";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
@@ -19,13 +19,13 @@ import { useCloudModels } from "@/modules/models/hooks/useCloudModels";
 import { type OnDeviceModelReady, useCreateOnDeviceModel } from "@/modules/models/hooks/useCreateOnDeviceModel";
 import { useDeleteOnDeviceModel } from "@/modules/models/hooks/useDeleteOnDeviceModel";
 import { useFreeDiskSpace } from "@/modules/models/hooks/useFreeDiskSpace";
+import { useGetOnDeviceBuild } from "@/modules/models/hooks/useGetOnDeviceBuild";
 import { useListPickerModelDetails } from "@/modules/models/hooks/useListPickerModelDetails";
 import { useListOnDeviceCatalog } from "@/modules/models/hooks/useOnDeviceModels";
 import { useOnDeviceSupport } from "@/modules/models/hooks/useOnDeviceSupport";
 import { usePickerDownloads } from "@/modules/models/hooks/usePickerDownloads";
 import { useRetryWhenSpaceFrees } from "@/modules/models/hooks/useRetryWhenSpaceFrees";
 import { useSelectedModel } from "@/modules/models/hooks/useSelectedModel";
-import { useStartOnDeviceDownload } from "@/modules/models/hooks/useStartOnDeviceDownload";
 import { buildCloudList, type CloudFilter } from "@/modules/models/lib/cloudList";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
 import {
@@ -41,6 +41,7 @@ import {
   partitionModels,
   resumeKind,
   toggleFilter,
+  type DownloadOffer,
   type PickerDialog,
   type PickerPage,
   type PickerTab,
@@ -134,7 +135,8 @@ export function useModelPicker({ chatId, isOpen, onClose, onUseReadyModel }: Use
   const isProgressShown =
     isOpen && (page === "library" || (tab === "local" && query.trim() === ""));
   const downloads = usePickerDownloads(isProgressShown);
-  const catalogQuery = useListOnDeviceCatalog(isLibraryEnabled && page === "library");
+  // Not tied to isOpen: the sheet still draws the library while it slides away, and the next open leaves this page.
+  const catalogQuery = useListOnDeviceCatalog(canDownload && page === "library");
   const freeBytes = useFreeDiskSpace(isLibraryEnabled, `${localModels.length}:${downloads.size}`);
   const resume = useCallback(
     (model: string): void => {
@@ -182,7 +184,7 @@ export function useModelPicker({ chatId, isOpen, onClose, onUseReadyModel }: Use
     void cloudQuery.refetch();
   }, [cloudQuery]);
   const onOfferDownload = useCallback(
-    (entry: Pick<OnDeviceModelInfo, "model" | "bytes">): void =>
+    (entry: DownloadOffer): void =>
       setDialog({
         kind: "download",
         entry,
@@ -192,7 +194,7 @@ export function useModelPicker({ chatId, isOpen, onClose, onUseReadyModel }: Use
       }),
     [],
   );
-  const { start: onRequestDownload, checkingModel } = useStartOnDeviceDownload(
+  const { start: onRequestDownload, checkingModel } = useGetOnDeviceBuild(
     isOpen && page === "library",
     onOfferDownload,
   );

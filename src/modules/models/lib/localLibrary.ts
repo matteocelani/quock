@@ -1,14 +1,12 @@
 // What "Get More Models" lists: every model Ollama has for download, the ones that run here first, the rest with the
 // reason they do not. Pure rules over the bundled file and the curated list; no request is made to list anything.
 
-import {
-  ENGINE_ARCHITECTURES,
-  ENGINE_TEMPLATES,
-  FLOAT_FORMAT_GROUPS,
-} from "@/lib/onDevice/catalog";
 import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
 import {
   COMPLETION_CAPABILITY,
+  ENGINE_ARCHITECTURES,
+  ENGINE_TEMPLATES,
+  FLOAT_FORMAT_GROUPS,
   INSTALL_BODY_RATIO,
   INSTALL_HEAD_RATIO,
 } from "@/modules/models/constants";

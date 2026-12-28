@@ -38,6 +38,9 @@ export const composerCard = {
   disclaimerGapTop: 6,
   disclaimerGapBottom: 4,
   maxWidth: 672,
+  // How far a pull on the card travels down before it puts the keyboard away, and sideways before it gives up.
+  pullActivateY: 16,
+  pullFailX: 16,
   // Pulled up and right so the editing strip's close glyph sits in the card's corner.
   editStrip: { gap: 6, pullTop: 6, pullRight: 4 },
   ax: { padTop: 15, gap: 14, sendGlyph: 26 },

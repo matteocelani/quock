@@ -113,7 +113,7 @@ JNIEXPORT jboolean JNICALL Java_expo_modules_ondevicellm_NativeEngine_nativeSupp
 // {load, prompt, generate, firstToken}. `sink` receives (kind, utf8 bytes) and returns false to stop the reply.
 JNIEXPORT jobjectArray JNICALL Java_expo_modules_ondevicellm_NativeEngine_nativeGenerate(
     JNIEnv *env, jclass, jlong handle, jobjectArray roles, jobjectArray contents, jint think, jint keptTurns,
-    jint maxTokens, jobject sink, jdoubleArray seconds) {
+    jint maxTokens, jboolean isAside, jobject sink, jdoubleArray seconds) {
   auto *engine = reinterpret_cast<quock::Engine *>(handle);
   std::vector<quock::Turn> turns;
   jsize count = env->GetArrayLength(roles);
@@ -127,7 +127,7 @@ JNIEXPORT jobjectArray JNICALL Java_expo_modules_ondevicellm_NativeEngine_native
   jclass sinkClass = env->GetObjectClass(sink);
   jmethodID onEvent = env->GetMethodID(sinkClass, "onEvent", "(Z[B)Z");
 
-  quock::Stats stats = engine->generate(turns, think, keptTurns, maxTokens,
+  quock::Stats stats = engine->generate(turns, think, keptTurns, maxTokens, isAside == JNI_TRUE,
                                         [&](quock::EventKind kind, const std::string &text) {
     jbyteArray bytes = toBytes(env, text);
     jboolean keepGoing = env->CallBooleanMethod(sink, onEvent, (jboolean)(kind == quock::EventKind::Thinking), bytes);

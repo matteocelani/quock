@@ -2,29 +2,27 @@
 
 import clsx from "clsx";
 import { BlurView } from "expo-blur";
-import React, { useCallback, useEffect } from "react";
-import { Keyboard, Platform, StyleSheet, View } from "react-native";
+import React, { useEffect } from "react";
+import { Platform, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
-  ReduceMotion,
   runOnJS,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withSpring,
-  withTiming,
-  Easing,
 } from "react-native-reanimated";
-import { useKeyboardState } from "react-native-keyboard-controller";
 import { Presenter } from "@/components/layout/Presenter";
 import { usePresentation } from "@/components/layout/presentation";
 import { SheetPanContext } from "@/components/layout/SheetDragZone";
 import { pickerSnapPoint, sheetGeometry } from "@/components/layout/sheetGeometry";
+import { useSheetPresence } from "@/components/layout/useSheetPresence";
 import { Backdrop } from "@/components/ui/Backdrop";
 import { useDevice } from "@/lib/device/DeviceProvider";
+import { useSettledKeyboard } from "@/lib/device/settledKeyboard";
 import { useTheme } from "@/lib/theme/ThemeContext";
 import { sheetSpring } from "@/lib/design/motion";
-import { boxShadow, sheetPrimitive, timingsNamed } from "@/lib/design/tokens";
+import { boxShadow, sheetPrimitive } from "@/lib/design/tokens";
 
 export interface SheetProps {
   isOpen: boolean;
@@ -50,6 +48,8 @@ export interface SheetProps {
   layout?: "detents" | "floating" | "bare";
   /** "picker" becomes the centred model modal on regular width; "sheet" stays at the foot on every device. */
   kind?: "sheet" | "picker";
+  /** True once the card has arrived, false again when its window has gone: heavy content can wait for it. */
+  onRestChange?: (isAtRest: boolean) => void;
 }
 
 // Capsule-continuous corners — looser at the bottom so the card hugs the display curve. Shared by the ring wrapper, the clipped body, and the specular overlay so all three hug the same curve.
@@ -78,6 +78,7 @@ export function Sheet({
   isScrimBlurred = true,
   layout = "detents",
   kind = "sheet",
+  onRestChange,
 }: SheetProps): React.ReactElement {
   const { resolved } = useTheme();
   const { insets, regions } = useDevice();
@@ -85,70 +86,26 @@ export function Sheet({
   const modal = presentation.style === "modal" ? presentation : null;
   // Each detent is a card height; a drag resizes the card between them, and past the lowest one it slides away.
   const { detents, offscreen } = sheetGeometry(regions.sheet, kind === "picker" ? [pickerSnapPoint(regions.sheet)] : snapPoints);
-  // `translateY` is the rest offset (0=open, offscreen=closed); `dragY` is the live finger offset added during a pan.
-  const translateY = useSharedValue<number>(offscreen);
   // Reduce Motion: the card fades in place instead of sliding (70-system behaviour spec), as a centred modal always does.
   const isReduced = useReducedMotion() || modal !== null;
-  const cardOpacity = useSharedValue<number>(1);
+  // The live finger offset of a pan, added to the card's rest offset.
   const dragY = useSharedValue<number>(0);
-  // Keep the Modal mounted through the slide-down so children don't flicker out before the animation ends.
-  const [isMounted, setIsMounted] = React.useState<boolean>(isOpen);
   const openDetents = useSharedValue<number[]>(detents);
   const cardHeight = useSharedValue<number>(detents[0]);
   // The height a drag started from; 0 between drags.
   const startHeight = useSharedValue<number>(0);
-  // JS bridge for the worklet — Reanimated callbacks can't call React setters directly.
-  const setMountedFromWorklet = useCallback((next: boolean): void => {
-    setIsMounted(next);
-  }, []);
-  const isPrevOpenRef = React.useRef<boolean>(isOpen);
-  useEffect(() => {
-    // Close a field's keyboard while it is still on screen: torn down with the Modal's window, it hid without the
-    // keyboard state hearing it, so the page kept laying out for a keyboard that was gone (text under the composer).
-    if (isPrevOpenRef.current && !isOpen) Keyboard.dismiss();
-    isPrevOpenRef.current = isOpen;
-    if (isOpen) {
-      setIsMounted(true);
-      // Reset live drag so the open animation always starts from the true offscreen position, at the first detent.
+  const { isMounted, translateY, cardOpacity, scrimProgress, handleShow } = useSheetPresence({
+    isOpen,
+    isFading: isReduced,
+    offscreen,
+    // Reset live drag so the open animation always starts from the true offscreen position, at the first detent.
+    onOpening: (): void => {
       dragY.value = 0;
       openDetents.value = detents;
       cardHeight.value = detents[0];
-      if (isReduced) {
-        translateY.value = 0;
-        cardOpacity.value = 0;
-        cardOpacity.value = withTiming(1, { duration: timingsNamed.sheetSlide, reduceMotion: ReduceMotion.Never });
-        return;
-      }
-      cardOpacity.value = 1;
-      translateY.value = withTiming(0, {
-        duration: timingsNamed.sheetSlide,
-        easing: Easing.out(Easing.cubic),
-      });
-    } else if (isReduced) {
-      cardOpacity.value = withTiming(
-        0,
-        { duration: timingsNamed.sheetSlide, reduceMotion: ReduceMotion.Never },
-        (isFinished) => {
-          "worklet";
-          if (isFinished) runOnJS(setMountedFromWorklet)(false);
-        },
-      );
-    } else {
-      translateY.value = withTiming(
-        offscreen,
-        {
-          duration: timingsNamed.sheetSlide,
-          easing: Easing.in(Easing.cubic),
-        },
-        (finished) => {
-          "worklet";
-          if (finished) runOnJS(setMountedFromWorklet)(false);
-        },
-      );
-    }
-    // Detents are read when the sheet opens; a rotation while open keeps the one the sheet sits at.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, translateY, dragY, setMountedFromWorklet]);
+    },
+    ...(onRestChange !== undefined ? { onRestChange } : {}),
+  });
   // `activeOffsetY: [10, 9999]` — pan only claims the gesture after ~10pt down, so taps on the title still fire.
   const panGesture = Gesture.Pan()
     .activeOffsetY([10, 9999])
@@ -199,7 +156,7 @@ export function Sheet({
     isSizedShared.value = isSized;
   }, [isSized, isSizedShared]);
   const isGrabbed = hasGrabber && modal === null;
-  const keyboardHeight = useKeyboardState((st) => (isFloating ? st.height : 0));
+  const keyboardHeight = useSettledKeyboard((st) => (isFloating ? st.height : 0));
   const slideStyle = useAnimatedStyle(() => {
     const transform = [{ translateY: translateY.value + dragY.value }];
     return isSizedShared.value
@@ -217,8 +174,8 @@ export function Sheet({
           bottom: isFloating ? Math.max(keyboardHeight, insets.bottom) + sheetPrimitive.insetMargin : sheetPrimitive.insetMargin,
         };
   return (
-    <Presenter isOpen={isMounted} onRequestClose={onClose} hasToasts testID={testID}>
-      <Backdrop isOpen={isOpen} onPress={onClose} accessibilityLabel="Dismiss sheet">
+    <Presenter isOpen={isMounted} onRequestClose={onClose} onShow={handleShow} hasToasts testID={testID}>
+      <Backdrop progress={scrimProgress} onPress={onClose} accessibilityLabel="Dismiss sheet">
         {/* Faint blur turns the dimmed background into bokeh rather than a flat wash. iOS only — Android's BlurView fallback is too uneven. */}
         {Platform.OS === "ios" && isScrimBlurred ? (
           <BlurView

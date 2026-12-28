@@ -10,7 +10,7 @@
 // design: 30-model.html#Model · default model
 // design: 30-model.html#Model · cloud · AX3
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { isIOS } from "@/lib/device/platform";
 import type { CloudModel } from "@/modules/models/api/models";
 import { localModelCount, type PickerDialog, type PickerPage, type PickerTab } from "@/modules/models/lib/modelPicker";
@@ -113,6 +113,8 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
   const m = useSheetMetrics();
   const { isLarge } = useTextScale();
   const chipMenu = useChipMenu();
+  // Held for the whole opening, above the lists: one that comes back in a sheet at rest draws every row at once.
+  const [isSheetAtRest, setIsSheetAtRest] = useState<boolean>(false);
   const installedNames = useMemo(
     () => new Set(local.installed.map((i) => i.name)),
     [local.installed],
@@ -161,6 +163,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
           needle={needle}
           filterLabels={filterLabels}
           isDefaultMode={isDefaultMode}
+          isSheetAtRest={isSheetAtRest}
           onClearFilters={cloud.onClearFilters}
           onReset={resetAll}
         />
@@ -240,6 +243,7 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
       kind="picker"
       hasBottomInset={false}
       isScrimBlurred={false}
+      onRestChange={setIsSheetAtRest}
       overlays={
         <>
           <ChipMenu menu={props.menuOverride ?? chipMenu.menu} onDismiss={chipMenu.close} originRef={chipMenu.originRef} />

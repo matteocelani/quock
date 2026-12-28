@@ -8,11 +8,11 @@ import React from "react";
 import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
 import type { ToastOptions } from "@/lib/stores/toast.store";
 import {
-  type DownloadOffer,
-  useStartOnDeviceDownload,
-  type UseStartOnDeviceDownloadResult,
-} from "@/modules/models/hooks/useStartOnDeviceDownload";
+  useGetOnDeviceBuild,
+  type UseGetOnDeviceBuildResult,
+} from "@/modules/models/hooks/useGetOnDeviceBuild";
 import type { LibrarySize } from "@/modules/models/lib/localLibrary";
+import type { DownloadOffer } from "@/modules/models/lib/modelPicker";
 
 const mockFetch = jest.fn<Promise<OnDeviceModelInfo[]>, [readonly string[]]>();
 const mockToast = jest.fn<void, [ToastOptions]>();
@@ -40,7 +40,7 @@ const LIVE: OnDeviceModelInfo = {
 const onOffer = jest.fn<void, [DownloadOffer]>();
 
 function setup(): {
-  result: { current: UseStartOnDeviceDownloadResult };
+  result: { current: UseGetOnDeviceBuildResult };
   leave: () => void;
 } {
   const client = new QueryClient({
@@ -53,7 +53,7 @@ function setup(): {
   }): React.ReactElement =>
     React.createElement(QueryClientProvider, { client }, children);
   const { result, rerender } = renderHook(
-    (isShown: boolean) => useStartOnDeviceDownload(isShown, onOffer),
+    (isShown: boolean) => useGetOnDeviceBuild(isShown, onOffer),
     {
       wrapper,
       initialProps: true,
@@ -62,7 +62,7 @@ function setup(): {
   return { result, leave: (): void => rerender(false) };
 }
 
-describe("useStartOnDeviceDownload", () => {
+describe("useGetOnDeviceBuild", () => {
   // Answers land inside act: React Query otherwise hands them out on a later timer.
   beforeAll(() => notifyManager.setScheduler((run) => run()));
   beforeEach(() => {

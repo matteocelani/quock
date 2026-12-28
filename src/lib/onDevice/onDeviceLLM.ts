@@ -6,6 +6,7 @@ import { isAppleIntelligenceModel } from "@/lib/onDevice/appleIntelligence";
 import {
   ON_DEVICE_CATALOG,
   ON_DEVICE_CATALOG_ANDROID,
+  WITHOUT_MEMORY_FACTS,
 } from "@/lib/onDevice/catalog";
 import { useLocalModelNamesStore } from "@/lib/stores/localModelNames.store";
 
@@ -131,6 +132,14 @@ export function isOnDeviceModelName(name: string): boolean {
     ON_DEVICE_TAG.test(name) ||
     (ON_DEVICE_CATALOG === ON_DEVICE_CATALOG_ANDROID && ANDROID_BUILDS.has(name)) ||
     hasBeenInstalled(name)
+  );
+}
+
+// By family and size, so a build that is not in the curated list counts as well.
+export function takesMemoryFacts(name: string): boolean {
+  return !(
+    isOnDeviceModelName(name) &&
+    WITHOUT_MEMORY_FACTS.some((m) => name === m || name.startsWith(`${m}-`))
   );
 }
 

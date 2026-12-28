@@ -17,7 +17,6 @@ import { componentLayout, iconSize } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { SIGN_IN_FAILED_DEFAULT } from "@/modules/auth/lib/signInError";
-import { homeHeroRoom } from "@/modules/chat/lib/homeHeroRoom";
 
 const noop = (): void => undefined;
 const SIGN_IN_URL = "https://ollama.com/signin";
@@ -137,13 +136,13 @@ function FirstRunHome({
   const [isSearchOn, setSearchOn] = React.useState<boolean>(true);
   const [composerHeight, setComposerHeight] = React.useState<number>(0);
   // The same room ChatHome gives the hero: from the header's bottom to the composer stack.
-  const room = homeHeroRoom({
+  const room = {
     top: insets.top + componentLayout.floatingHeader.orbHeight,
     composerHeight,
     fieldGrowth: 0,
-    keyboardHeight: 0,
+    disclaimerHeight: 0,
     safeBottom: insets.bottom,
-  });
+  };
   return (
     <View className="flex-1 bg-background">
       <EmptyState heroOverride={hero} room={room} />

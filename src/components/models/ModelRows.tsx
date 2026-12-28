@@ -2,6 +2,7 @@
 
 import React from "react";
 import { View } from "react-native";
+import { shallow } from "zustand/shallow";
 import Check from "lucide-react-native/icons/check";
 import Eye from "lucide-react-native/icons/eye";
 import { HStack } from "@/components/ui/HStack";
@@ -75,6 +76,14 @@ interface CloudRowProps {
   query?: string;
   onPick: (model: CloudModel) => void;
 }
+// Every answer about one model rebuilds all the entries, so a row holds on what its entry says, not on the object.
+function isSameCloudRow(
+  { entry, ...prev }: CloudRowProps,
+  { entry: nextEntry, ...next }: CloudRowProps,
+): boolean {
+  return shallow(entry, nextEntry) && shallow(prev, next);
+}
+
 // Line 1: the name, quiet tags, then the facts on the trailing edge; line 2 runs full width. At accessibility sizes the
 // facts drop under the name and are spelled out.
 // design: 00-components.html#Components · Models
@@ -154,7 +163,7 @@ export const CloudRow = React.memo(function CloudRow({
       testID={`model-row-${entry.model.name.replace(/:/g, "-")}`}
     />
   );
-});
+}, isSameCloudRow);
 
 interface SimpleRowProps {
   family: string;
