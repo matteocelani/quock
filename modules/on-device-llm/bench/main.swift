@@ -352,9 +352,8 @@ func run() async throws {
     }
 
   case "reusecheck":
-    // reusecheck <model> [words]: reuse may not drift from a cold prefill more than a no-reuse split control does,
-    // because chunked prefill is not bit-exact on the GPU (gate x1.25, floor 1e-3). `words` of padding open every
-    // question, to check a chat that has outgrown a model's sliding window.
+    // reusecheck <model> [words]: reuse may not drift from a cold prefill more than a split control does (x1.25, floor
+    // 1e-3), as chunked prefill is not bit-exact on the GPU; `words` pads each question past a sliding window.
     let words = args.first.flatMap(Int.init) ?? 0
     let questions: [(String, String)] = [
       ("Hi! Can you recommend a science fiction book?", "I recommend Dune by Frank Herbert: a classic about politics, ecology and religion on a desert planet."),

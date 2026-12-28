@@ -38,7 +38,6 @@ export function useListInstalledOnDeviceModels(): UseQueryResult<
 export interface OnDeviceCatalog {
   data: readonly LibraryModel[] | undefined;
   isLoading: boolean;
-  isError: boolean;
   error: Error | null;
   refetch: () => unknown;
 }
@@ -53,7 +52,7 @@ function toLiveLibrary(entries: OnDeviceModelInfo[]): LibraryModel[] {
 // too. Android still asks the registry about its curated builds: the file lacks the facts a GGUF build needs.
 export function useListOnDeviceCatalog(isEnabled: boolean): OnDeviceCatalog {
   const isListed = isEnabled && isOnDeviceSupported();
-  const { data, isLoading, isError, error, refetch } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: queryKeys.onDeviceCatalog(),
     queryFn: () => fetchOnDeviceCatalog(ON_DEVICE_CATALOG),
     select: toLiveLibrary,
@@ -72,11 +71,10 @@ export function useListOnDeviceCatalog(isEnabled: boolean): OnDeviceCatalog {
     [isListed],
   );
   return isAndroid()
-    ? { data, isLoading, isError, error, refetch }
+    ? { data, isLoading, error, refetch }
     : {
         data: bundled,
         isLoading: false,
-        isError: false,
         error: null,
         refetch: NOTHING_TO_REFETCH,
       };

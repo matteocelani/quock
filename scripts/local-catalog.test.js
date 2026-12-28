@@ -138,6 +138,23 @@ describe("a refresh that looks damaged is refused, the last good file untouched"
     expect(fs.readdirSync(folder)).toEqual(["local-catalog.json"]);
   });
 
+  it("when the library page redraws its badges", async () => {
+    const page = Object.keys(last.models)
+      .map((name) => pageItem(name, "<b>embedding</b>"))
+      .join("");
+    await expect(run({ library: async () => page })).rejects.toThrow(
+      "badges vanished",
+    );
+    expect(fs.readFileSync(file, "utf8")).toBe(good);
+  });
+
+  it("when a model named in --only cannot be read", async () => {
+    await expect(
+      run({ tags: async () => HTML }, { only: ["qwen3.5"] }),
+    ).rejects.toThrow("qwen3.5");
+    expect(fs.readFileSync(file, "utf8")).toBe(good);
+  });
+
   it("when a build the app offers is gone", async () => {
     await expect(
       run({}, { curated: [...CURATED, "qwen3.5:not-a-build"] }),
@@ -161,12 +178,31 @@ describe("a refresh that is fine is written", () => {
 
   it("with a badge the library page no longer shows", async () => {
     const flagged = Object.keys(last.models).find((n) => last.models[n].n);
-    const page = Object.keys(last.models)
-      .map((name) => pageItem(name, "tools"))
+    const page = Object.entries(last.models)
+      .map(([name, m]) =>
+        pageItem(name, m.n && name !== flagged ? "embedding" : "tools"),
+      )
       .join("");
     const { next } = await run({ library: async () => page });
     expect(next.models[flagged].p).toBe(1500000);
     expect(next.models[flagged].n).toBeUndefined();
+  });
+
+  it("with carried-over records byte for byte, badges included", async () => {
+    await run();
+    expect(fs.readFileSync(file, "utf8")).toBe(
+      good.replace(/"generatedAt":"[^"]+"/, `"generatedAt":"${TODAY}"`),
+    );
+  });
+
+  it("with a new model unreadable, said to be left out", async () => {
+    const { warnings } = await run({
+      sitemap: async () => sitemap({ ...last.models, "zz-new": { u: TODAY } }),
+      tags: async () => HTML,
+    });
+    const { models } = JSON.parse(fs.readFileSync(file, "utf8"));
+    expect(models["zz-new"]).toBeUndefined();
+    expect(warnings.join()).toContain("new model left out, zz-new");
   });
 
   it("with a new size for a build whose first record lacks its linear layers", async () => {
@@ -324,9 +360,9 @@ it("goes by the same lists as the engine", () => {
   const notLinear = listIn(`${ENGINE}/BodyQuantizer.swift`, "skippedFragments");
   const families = listIn(`${ENGINE}/ModelFamily.swift`, "families");
   expect(families).not.toHaveLength(0);
-  expect(listIn("src/lib/onDevice/catalog.ts", "ENGINE_ARCHITECTURES")).toEqual(
-    families,
-  );
+  expect(
+    listIn("src/modules/models/constants.ts", "ENGINE_ARCHITECTURES"),
+  ).toEqual(families);
   expect(skipped).not.toHaveLength(0);
   expect(notLinear).not.toHaveLength(0);
   expect(listIn(SCRIPT, "SKIPPED_PREFIXES")).toEqual(skipped);

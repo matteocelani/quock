@@ -1,8 +1,7 @@
 import Foundation
 
-// A background URLSession keeps Gemma 4's 8.9 GB transfer alive while the phone is locked or the app is closed;
-// `start` queues every file at once and `collect` hands finished ones to hashing, even from an earlier launch.
-// Small files take a plain session instead, which ends with the app: the daemon needs seconds for each, and Gemma has 1,500.
+// A background URLSession carries Gemma 4's 8.9 GB while the phone is locked or the app closed, for a later `collect`.
+// Small files take a plain session, which ends with the app: the daemon needs seconds for each, and Gemma has 1,500.
 final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
   static let shared = BackgroundDownloads()
   static var identifier: String { (Bundle.main.bundleIdentifier ?? "quock") + ".model-downloads" }
@@ -174,7 +173,8 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
   // before it). Cheap to call again for a single file.
   func start(_ requests: [Request]) async {
     await adoptEarlierTasks()
-    for request in requests {
+    // A cancel stops what runs at that moment, so nothing may be queued behind it.
+    for request in requests where !Task.isCancelled {
       lock.withLock {
         guard active[request.key] == nil,
           !FileManager.default.fileExists(atPath: Self.stagedFile(for: request.key).path)
@@ -202,12 +202,17 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
   func release(_ key: String) { lock.withLock { _ = claimed.remove(key) } }
 
   // Waits for one queued file and hands back its staged copy; the caller, who has claimed it, moves or deletes that.
+  // Cancelling ends the wait alone: one failed file cancels its siblings' waits, and only `pause` stops a transfer.
   func collect(_ request: Request, onWritten: @escaping @Sendable (Int64) -> Void) async throws -> URL {
     let staged = Self.stagedFile(for: request.key)
     return try await withTaskCancellationHandler {
       try await withCheckedThrowingContinuation { continuation in
         lock.lock()
-        if FileManager.default.fileExists(atPath: staged.path) {
+        if Task.isCancelled {
+          // Then `onCancel` ran before there was a waiter to wake.
+          lock.unlock()
+          continuation.resume(throwing: CancellationError())
+        } else if FileManager.default.fileExists(atPath: staged.path) {
           lock.unlock()
           continuation.resume(returning: staged)
         } else if let failure = failures.removeValue(forKey: request.key) {
@@ -223,7 +228,7 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
         }
       }
     } onCancel: {
-      lock.withLock { active[request.key] }?.task.cancel { _ in }
+      lock.withLock { waiters.removeValue(forKey: request.key) }?.continuation.resume(throwing: CancellationError())
     }
   }
 

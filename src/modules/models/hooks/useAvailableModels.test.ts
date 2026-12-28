@@ -1,10 +1,22 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { renderHook } from "@testing-library/react-native";
+import React from "react";
+import { queryKeys } from "@/lib/hooks/queryKeys";
 import {
   isCloudChoiceUnavailable,
   mergeAvailableModels,
+  useAvailableModels,
 } from "@/modules/models/hooks/useAvailableModels";
 import { useLocalModelNamesStore } from "@/lib/stores/localModelNames.store";
 import type { CloudModel } from "@/modules/models/api/models";
 import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
+
+jest.mock("@/lib/contexts/ApiContext", () => ({
+  useApi: (): object => ({ client: {} }),
+}));
+jest.mock("@/modules/auth/hooks/useAuth", () => ({
+  useAuth: (): object => ({ isAuthenticated: true }),
+}));
 
 const CLOUD: CloudModel[] = [{ name: "glm-5.2" }, { name: "gemma4:31b" }];
 const INSTALLED = [
@@ -111,5 +123,28 @@ describe("Apple Intelligence in the model list", () => {
     expect(names("off")).toEqual(["glm-5.2"]);
     expect(names("preparing")).toEqual(["glm-5.2"]);
     expect(names("notEligible")).toEqual(["glm-5.2"]);
+  });
+});
+
+describe("useAvailableModels", () => {
+  it("hands out the same list on every render while nothing changed", () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { gcTime: Infinity, staleTime: Infinity } },
+    });
+    client.setQueryData(queryKeys.cloudModels(), CLOUD);
+    client.setQueryData(queryKeys.onDeviceInstalled(), INSTALLED);
+    const wrapper = ({
+      children,
+    }: {
+      children: React.ReactNode;
+    }): React.ReactElement =>
+      React.createElement(QueryClientProvider, { client }, children);
+    const { result, rerender } = renderHook(() => useAvailableModels(), {
+      wrapper,
+    });
+    const first = result.current.data;
+    expect(first).toHaveLength(3);
+    rerender({});
+    expect(result.current.data).toBe(first);
   });
 });

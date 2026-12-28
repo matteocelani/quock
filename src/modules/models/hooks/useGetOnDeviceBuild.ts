@@ -4,30 +4,29 @@
 import { useMutation } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef } from "react";
 import { isAndroid } from "@/lib/device/platform";
+import {
+  modelCheckFailedToast,
+  modelUnavailableToast,
+} from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
 import {
   fetchOnDeviceCatalog,
   type OnDeviceModelInfo,
 } from "@/lib/onDevice/onDeviceLLM";
-import {
-  modelCheckFailedToast,
-  modelUnavailableToast,
-} from "@/modules/models/lib/downloadCheckToasts";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
 import type { LibrarySize } from "@/modules/models/lib/localLibrary";
+import type { DownloadOffer } from "@/modules/models/lib/modelPicker";
 
-export type DownloadOffer = Pick<OnDeviceModelInfo, "model" | "bytes">;
-
-export interface UseStartOnDeviceDownloadResult {
+export interface UseGetOnDeviceBuildResult {
   start: (size: LibrarySize) => void;
   // The build being asked about, null when none is.
   checkingModel: string | null;
 }
 
-export function useStartOnDeviceDownload(
+export function useGetOnDeviceBuild(
   isLibraryShown: boolean,
   onOffer: (offer: DownloadOffer) => void,
-): UseStartOnDeviceDownloadResult {
+): UseGetOnDeviceBuildResult {
   const toast = useToast();
   const { mutate, reset, isPending, variables } = useMutation<
     OnDeviceModelInfo | undefined,
@@ -47,7 +46,7 @@ export function useStartOnDeviceDownload(
           else toast(modelUnavailableToast(formatModelName(model)));
         },
         onError: (err) => {
-          console.warn("useStartOnDeviceDownload: check failed", err);
+          console.warn("useGetOnDeviceBuild: check failed", err);
           toast(
             modelCheckFailedToast(formatModelName(model), () => check(model)),
           );

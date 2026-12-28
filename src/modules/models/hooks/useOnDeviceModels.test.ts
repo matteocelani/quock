@@ -41,7 +41,7 @@ describe("useListOnDeviceCatalog", () => {
 
   it("lists every model on the first render, asking nobody", () => {
     const result = list(true);
-    expect(result.current).toMatchObject({ isLoading: false, isError: false });
+    expect(result.current).toMatchObject({ isLoading: false, error: null });
     expect(result.current.data?.length).toBeGreaterThan(200);
     expect(mockFetch).not.toHaveBeenCalled();
   });
@@ -54,6 +54,6 @@ describe("useListOnDeviceCatalog", () => {
     mockFetch.mockRejectedValue(new Error("offline"));
     const result = list(true);
     expect(result.current.isLoading).toBe(true);
-    await waitFor(() => expect(result.current.isError).toBe(true));
+    await waitFor(() => expect(result.current.error).not.toBeNull());
   });
 });

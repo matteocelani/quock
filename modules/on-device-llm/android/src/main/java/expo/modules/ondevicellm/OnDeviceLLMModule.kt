@@ -139,9 +139,10 @@ class OnDeviceLLMModule : Module() {
       val turns = messages.map { LocalTurn(it["role"] ?: "user", it["content"] ?: "") }
       // Marked by JS on the turns a long chat must not lose; without the mark only the last one is held.
       val keptTurns = messages.count { it["kept"] == "true" }
+      val isAside = messages.any { it["aside"] == "true" }
       val events = AtomicInteger(0)
       val stats = keepingScreenOn {
-        engine.generate(requestId, ref, turns, think, maxTokens, keptTurns) { event ->
+        engine.generate(requestId, ref, turns, think, maxTokens, keptTurns, isAside) { event ->
           events.incrementAndGet()
           val (kind, text) = when (event) {
             is LocalEvent.Content -> "content" to event.text
