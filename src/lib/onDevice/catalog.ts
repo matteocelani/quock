@@ -18,6 +18,8 @@ export const ON_DEVICE_CATALOG_APPLE = [
   "lfm3:1.7b-mlx-bf16",
   // Gemma 4 e2b with NVIDIA's training on top: same table on flash, same memory, a little slower.
   "nemotron-3.5-bolt:e2b-mlx-bf16",
+  // Its larger size, for the phones that hold Gemma e4b. Measured on an M4 Max: 69 tok/s at 3.9 GB.
+  "nemotron-3.5-bolt:e4b-mlx-bf16",
 ] as const;
 
 // GGUF builds for llama.cpp on Android. Ollama's own quantizations, run as published: the default tag of each size.
