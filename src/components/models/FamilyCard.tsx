@@ -50,7 +50,7 @@ export function FamilyCard({ family, count, children }: FamilyCardProps): React.
           gap={CARD.headGap}
           accessible
           accessibilityRole="header"
-          accessibilityLabel={`${name}, ${count === 1 ? "1 model" : `${count} models`}${line ? `, ${line}` : ""}`}
+          accessibilityLabel={`${name}, ${family}, ${count === 1 ? "1 model" : `${count} models`}${line ? `, ${line}` : ""}`}
         >
           <ProviderLogo provider={provider} size="md" />
           <View className="flex-1" style={{ gap: CARD.lineGap }}>

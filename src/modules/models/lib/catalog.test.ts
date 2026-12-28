@@ -3,6 +3,7 @@ import {
   catalogModel,
   modelSummary,
   providerById,
+  makerOf,
   providerOf,
   usageLabel,
 } from "@/modules/models/lib/catalog";
@@ -31,6 +32,11 @@ describe("bundled model catalog", () => {
     expect(providerOf("hy9")?.id).toBe("hunyuan");
     expect(providerOf("inkling-2-small")?.monogram).toBe("TM");
     expect(providerOf("unheard-of")).toBeNull();
+  });
+
+  it("gives a model of no known maker its first letter as a mark", () => {
+    expect(makerOf("mixtral").logo).toBe("mistral-color");
+    expect(makerOf("smollm2")).toMatchObject({ logo: null, monogram: "S" });
   });
 
   it("finds a provider by id", () => {

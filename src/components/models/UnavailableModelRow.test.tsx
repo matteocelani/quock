@@ -45,7 +45,7 @@ describe("a model that cannot be downloaded", () => {
       accessible: true,
       accessibilityState: { disabled: true },
       accessibilityLabel: expect.stringMatching(
-        /^llama3\.2, No \w+ version yet$/,
+        /^llama3\.2, Not available for \w+$/,
       ),
     });
     expect(row.props.accessibilityRole).toBeUndefined();

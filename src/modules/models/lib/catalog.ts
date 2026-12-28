@@ -84,6 +84,14 @@ export function providerOf(name: string): Provider | null {
   );
 }
 
+// The mark of a model that may have no known maker: its first letter then, as a maker without a logo has a monogram.
+export function makerOf(name: string): Provider {
+  const letter = name.slice(0, 1).toUpperCase();
+  return (
+    providerOf(name) ?? { id: name, label: name, logo: null, monogram: letter, prefixes: [] }
+  );
+}
+
 const USAGE_LABELS: Record<UsageTier, string> = {
   1: "Low usage",
   2: "Medium usage",
