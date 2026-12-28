@@ -72,7 +72,7 @@ describe("isOnDeviceModelName for a model this phone has held", () => {
     expect(native.listInstalled).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps the remembered facts from the smallest model alone, in any of its builds", () => {
+  it("keeps the remembered facts from the models that misuse them, in any of their builds", () => {
     const llm = launch(["qwen3.5:0.8b", "qwen3.5:0.8b-nvfp4"]);
     expect(llm.takesMemoryFacts("qwen3.5:0.8b")).toBe(false);
     expect(llm.takesMemoryFacts("qwen3.5:0.8b-nvfp4")).toBe(false);

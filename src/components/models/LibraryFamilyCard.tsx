@@ -122,9 +122,8 @@ function LibraryChip({
       {...(hasBytes ? { bytesLabel: formatModelBytes(bytes) } : {})}
       trailing={trailing}
       onPress={onPress}
-      testID={
-        state === "unfit" ? `model-unfit-${label}` : `model-download-${label}`
-      }
+      // Two families can offer a size of the same name.
+      testID={`model-${state === "unfit" ? "unfit" : "download"}-${model.replace(/:/g, "-")}`}
     />
   );
 }

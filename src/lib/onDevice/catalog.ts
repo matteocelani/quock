@@ -33,7 +33,6 @@ export const ON_DEVICE_CATALOG: readonly string[] =
     ? ON_DEVICE_CATALOG_ANDROID
     : ON_DEVICE_CATALOG_APPLE;
 
-// Family and size of the models that get none of the remembered facts. On the bench, with a fact in the request, the
-// smallest one answered plain questions wrongly 37 times in 140 instead of 10, and no wording of the rules cured it.
-// LFM3 named the notes in 11 plain answers of 40, and answered an Italian request for an e-mail in English.
+// Models that get none of the remembered facts. On the bench, with a fact in the request, qwen3.5:0.8b got 37 plain
+// questions of 140 wrong instead of 10, and lfm3:1.7b named the notes in 11 plain answers of 40.
 export const WITHOUT_MEMORY_FACTS: readonly string[] = ["qwen3.5:0.8b", "lfm3:1.7b"];
