@@ -14,6 +14,9 @@ export const ON_DEVICE_CATALOG_APPLE = [
   "gemma4:e2b-mlx-bf16",
   // Same per-layer table on flash, twice the layers' width. Measured on an M4 Max: 76 tok/s at 3.9 GB.
   "gemma4:e4b-mlx-bf16",
+  "lfm3:1.7b-mlx-bf16",
+  // Gemma 4 e2b with NVIDIA's training on top: same sizes, same table on flash.
+  "nemotron-3.5-bolt:e2b-mlx-bf16",
 ] as const;
 
 // GGUF builds for llama.cpp on Android. Ollama's own quantizations, run as published: the default tag of each size.
