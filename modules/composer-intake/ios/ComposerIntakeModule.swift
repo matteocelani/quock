@@ -110,6 +110,11 @@ final class PasteInterceptor {
       #selector(getter: UIResponder.keyCommands),
       #selector(getter: UITextView.quock_keyCommands)
     )
+    swizzleMethod(
+      UITextField.self,
+      #selector(UITextField.canPerformAction(_:withSender:)),
+      #selector(UITextField.quock_canPerformAction(_:withSender:))
+    )
   }
 
   // Pasted text still goes to the field. Only an image with no text on the pasteboard is taken here.
@@ -136,6 +141,29 @@ private func swizzleMethod(_ cls: AnyClass, _ original: Selector, _ replacement:
       cls, replacement, method_getImplementation(originalMethod), method_getTypeEncoding(originalMethod))
   } else {
     method_exchangeImplementations(originalMethod, replacementMethod)
+  }
+}
+
+// Accessibility also asks with no sender, to list Paste among a field's actions (VoiceOver's rotor), and needs the real
+// answer. Voice Control and Full Keyboard Access can be told only from iOS 27 on.
+private func isAssistiveTechnologyRunning() -> Bool {
+  #if compiler(>=6.4)
+    if #available(iOS 27.0, *), AccessibilitySettings.isApplicationAccessibilityEnabled { return true }
+  #endif
+  return UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning
+}
+
+// The keyboard asks with no sender each time it comes up, and any answer from the pasteboard waits for its server on the
+// main thread, seconds at worst (a shared Mac clipboard). The edit menu names a sender and still gets a real one.
+private func isKeyboardPasteProbe(_ action: Selector, _ sender: Any?) -> Bool {
+  action == #selector(UIResponderStandardEditActions.paste(_:)) && sender == nil && !isAssistiveTechnologyRunning()
+}
+
+extension UITextField {
+  // After the swap this name calls the ORIGINAL implementation.
+  @objc func quock_canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+    if isKeyboardPasteProbe(action, sender) { return false }
+    return quock_canPerformAction(action, withSender: sender)
   }
 }
 
@@ -166,6 +194,7 @@ extension UITextView {
   }
 
   @objc func quock_canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+    if isKeyboardPasteProbe(action, sender) { return false }
     if action == #selector(UITextView.paste(_:)), isFirstResponder, isEditable,
       PasteInterceptor.shared.isActive, UIPasteboard.general.hasImages
     {
