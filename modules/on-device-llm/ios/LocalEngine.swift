@@ -456,9 +456,9 @@ actor LocalEngine {
             promptTokens: promptTokens, config: $0, tokenizer: context.tokenizer)
         } ?? false
       var components = GenerationComponents()
-      if think == true, let reasoning = context.configuration.reasoningConfig,
-        let processor = try? Self.thinkingLimit(reasoning, tokenizer: context.tokenizer)
-      {
+      if think == true, let reasoning = context.configuration.reasoningConfig {
+        // A limit the library refuses fails the reply: dropped in silence, it left Gemma reasoning without an end.
+        let processor = try Self.thinkingLimit(reasoning, tokenizer: context.tokenizer)
         components = components.appendingLogitProcessor { processor }
       }
       let iterator = GatedTokenIterator(
