@@ -1,7 +1,7 @@
 // The model sheet's lists: the cloud list (filter summary, the row in use, Suggested and More models) and the search
 // results across this phone and the cloud, each with its "No models match" state.
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import type { CloudModel } from "@/modules/models/api/models";
 import { AppleIntelligenceCard } from "@/components/models/AppleIntelligenceCard";
 import { CloudRow, LocalSearchRow } from "@/components/models/ModelRows";
@@ -18,6 +18,7 @@ import { deviceNoun } from "@/lib/device/idiom";
 import { APPLE_INTELLIGENCE_MODEL, type AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
 import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
 import { normalizeModelName } from "@/modules/models/api/models";
+import { FIRST_SCREEN_MS, FIRST_SCREEN_ROWS } from "@/modules/models/constants";
 import { APPLE_INTELLIGENCE_CLOUD_MODEL } from "@/modules/models/lib/appleIntelligenceModel";
 import { catalogModel, providerOf } from "@/modules/models/lib/catalog";
 import type { CloudEntry, CloudList } from "@/modules/models/lib/cloudList";
@@ -55,6 +56,16 @@ function cloudRows(entries: readonly CloudEntry[], highlight: string, target: Pi
       onPick={target.onPick}
     />
   ));
+}
+
+// How many rows to draw: a screenful while the sheet rises, since every row drawn before it holds it back, then all.
+function useRowLimit(): number {
+  const [isResting, setIsResting] = useState<boolean>(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setIsResting(true), FIRST_SCREEN_MS);
+    return (): void => clearTimeout(timer);
+  }, []);
+  return isResting ? Number.POSITIVE_INFINITY : FIRST_SCREEN_ROWS;
 }
 
 interface InUseSectionProps {
@@ -111,6 +122,9 @@ export function CloudResults({
   onReset,
 }: CloudResultsProps): React.ReactElement {
   const m = useSheetMetrics();
+  const rowLimit = useRowLimit();
+  const suggested = list.suggested.slice(0, rowLimit);
+  const more = list.more.slice(0, rowLimit - suggested.length);
   if (list.matches.length === 0) return <NoMatches query={needle} filterLabels={filterLabels} isEverywhere={false} onReset={onReset} />;
   const hasFilters = filterLabels.length > 0;
   const hasNoQuery = needle === "" && !hasFilters;
@@ -135,14 +149,14 @@ export function CloudResults({
         </HStack>
       ) : null}
       {list.inUse ? <InUseSection entry={list.inUse} isDefaultMode={isDefaultMode} query="" onPick={target.onPick} /> : null}
-      {list.suggested.length > 0 ? (
+      {suggested.length > 0 ? (
         <Section labelGap={m.sectionGap} label="Suggested by Ollama" isRaised hasSeparators={false} testID="model-suggested">
-          {cloudRows(list.suggested, "", target)}
+          {cloudRows(suggested, "", target)}
         </Section>
       ) : null}
-      {list.more.length > 0 ? (
+      {more.length > 0 ? (
         <Section labelGap={m.sectionGap} label="More models" isRaised hasSeparators={false} testID="model-more">
-          {cloudRows(list.more, "", target)}
+          {cloudRows(more, "", target)}
         </Section>
       ) : null}
       {hasNoQuery ? (

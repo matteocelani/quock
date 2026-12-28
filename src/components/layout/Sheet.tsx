@@ -97,10 +97,27 @@ export function Sheet({
   const cardHeight = useSharedValue<number>(detents[0]);
   // The height a drag started from; 0 between drags.
   const startHeight = useSharedValue<number>(0);
+  // The rows and the window take a while to come up: the card waits for them, or most of its slide would go unseen.
+  const isShownRef = React.useRef<boolean>(false);
   // JS bridge for the worklet — Reanimated callbacks can't call React setters directly.
   const setMountedFromWorklet = useCallback((next: boolean): void => {
+    if (!next) isShownRef.current = false;
     setIsMounted(next);
   }, []);
+  const arrive = (): void => {
+    if (isReduced) {
+      cardOpacity.value = withTiming(1, { duration: timingsNamed.sheetSlide, reduceMotion: ReduceMotion.Never });
+      return;
+    }
+    translateY.value = withTiming(0, {
+      duration: timingsNamed.sheetSlide,
+      easing: Easing.out(Easing.cubic),
+    });
+  };
+  const handleShow = (): void => {
+    isShownRef.current = true;
+    if (isOpen) arrive();
+  };
   const isPrevOpenRef = React.useRef<boolean>(isOpen);
   useEffect(() => {
     // Close a field's keyboard while it is still on screen: torn down with the Modal's window, it hid without the
@@ -113,17 +130,10 @@ export function Sheet({
       dragY.value = 0;
       openDetents.value = detents;
       cardHeight.value = detents[0];
-      if (isReduced) {
-        translateY.value = 0;
-        cardOpacity.value = 0;
-        cardOpacity.value = withTiming(1, { duration: timingsNamed.sheetSlide, reduceMotion: ReduceMotion.Never });
-        return;
-      }
-      cardOpacity.value = 1;
-      translateY.value = withTiming(0, {
-        duration: timingsNamed.sheetSlide,
-        easing: Easing.out(Easing.cubic),
-      });
+      if (isReduced) translateY.value = 0;
+      cardOpacity.value = isReduced ? 0 : 1;
+      // Reopened while still sliding away: its window never left.
+      if (isShownRef.current) arrive();
     } else if (isReduced) {
       cardOpacity.value = withTiming(
         0,
@@ -217,7 +227,7 @@ export function Sheet({
           bottom: isFloating ? Math.max(keyboardHeight, insets.bottom) + sheetPrimitive.insetMargin : sheetPrimitive.insetMargin,
         };
   return (
-    <Presenter isOpen={isMounted} onRequestClose={onClose} hasToasts testID={testID}>
+    <Presenter isOpen={isMounted} onRequestClose={onClose} onShow={handleShow} hasToasts testID={testID}>
       <Backdrop isOpen={isOpen} onPress={onClose} accessibilityLabel="Dismiss sheet">
         {/* Faint blur turns the dimmed background into bokeh rather than a flat wash. iOS only — Android's BlurView fallback is too uneven. */}
         {Platform.OS === "ios" && isScrimBlurred ? (
