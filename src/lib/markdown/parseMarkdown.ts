@@ -1,4 +1,9 @@
 // Minimal dependency-free markdown parser for the chat surface. Handles headings (1-6), fenced code, bullet lists, GFM pipe tables, display math, paragraphs; inline code/bold/italic/links/math. Greedy left-to-right inline scan; code spans take priority over emphasis and links.
+import {
+  openDisplayDelimiter,
+  readDisplayMath,
+  splitDisplayMath,
+} from "@/lib/markdown/displayMath";
 
 export type InlineNode =
   | { type: "text"; value: string }
@@ -18,11 +23,6 @@ export type BlockNode =
   | { type: "blockquote"; children: BlockNode[] }
   | { type: "rule" }
   | { type: "table"; headers: InlineNode[][]; rows: InlineNode[][][] };
-// Both LaTeX display forms; models pick either, sometimes both in one reply.
-const DISPLAY_DELIMITERS = [
-  { open: "$$", close: "$$" },
-  { open: "\\[", close: "\\]" },
-] as const;
 // A GFM table delimiter row is all dashes/colons/pipes, e.g. `|---|:--:|`. Requiring it on the line after the header is what stops a lone `|` paragraph from misfiring as a table.
 function isTableDelimiter(line: string): boolean {
   return line.includes("-") && /^\s*\|?(\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?\s*$/.test(line);
@@ -37,80 +37,6 @@ function splitTableRow(line: string): string[] {
 // Thematic break: 3+ of the same -, * or _ (spaces allowed between), nothing else on the line.
 function isThematicBreak(line: string): boolean {
   return /^ {0,3}([-*_])( *\1){2,} *$/.test(line);
-}
-// A delimiter opening a block the line never closes. A self-contained `$$…$$` is deliberately NOT one: it stays with
-// its paragraph, where the splitter can cut the prose around it instead of the scan swallowing the lines below.
-function openDisplayDelimiter(
-  line: string,
-): (typeof DISPLAY_DELIMITERS)[number] | null {
-  const trimmed = line.trim();
-  for (const delimiter of DISPLAY_DELIMITERS) {
-    if (!trimmed.startsWith(delimiter.open)) continue;
-    const rest = trimmed.slice(delimiter.open.length);
-    return rest.includes(delimiter.close) ? null : delimiter;
-  }
-  return null;
-}
-// A display block claimed line-by-line rather than inside the paragraph, so a `-` or `|` in the equation is never read
-// as a bullet or a table row. A blank line ends it: an unterminated `$$` then costs one paragraph, not the whole reply.
-function readDisplayMath(
-  lines: string[],
-  start: number,
-): { value: string; next: number } | null {
-  const delimiter = openDisplayDelimiter(lines[start]);
-  if (delimiter === null) return null;
-  const head = lines[start].trim().slice(delimiter.open.length);
-  const body: string[] = head.trim().length > 0 ? [head] : [];
-  let i = start + 1;
-  while (i < lines.length && lines[i].trim() !== "") {
-    const current = lines[i].trim();
-    if (current.endsWith(delimiter.close)) {
-      const tail = current.slice(0, -delimiter.close.length);
-      if (tail.trim().length > 0) body.push(tail);
-      return { value: body.join("\n"), next: i + 1 };
-    }
-    body.push(lines[i]);
-    i += 1;
-  }
-  // Unterminated: emit what arrived, so a streaming equation forms in place the way a fenced code block does. `next`
-  // always moves past the opener, or an orphan `$$` would leave the block scanner circling the same line.
-  return { value: body.join("\n"), next: i };
-}
-
-interface ParagraphPart {
-  value: string;
-  isMath: boolean;
-}
-// Display math written inline with the prose (`System: $$x = 1$$`) still owns its own line, so the paragraph is cut
-// around it instead of the equation being dragged into the text flow.
-function splitDisplayMath(text: string): ParagraphPart[] {
-  const parts: ParagraphPart[] = [];
-  let cursor = 0;
-  while (cursor < text.length) {
-    let found: { start: number; end: number; value: string } | null = null;
-    for (const delimiter of DISPLAY_DELIMITERS) {
-      const start = text.indexOf(delimiter.open, cursor);
-      if (start === -1) continue;
-      const from = start + delimiter.open.length;
-      const close = text.indexOf(delimiter.close, from);
-      if (close === -1) continue;
-      const value = text.slice(from, close);
-      if (value.trim().length === 0) continue;
-      if (found === null || start < found.start) {
-        found = { start, end: close + delimiter.close.length, value };
-      }
-    }
-    if (found === null) break;
-    if (found.start > cursor) {
-      parts.push({ value: text.slice(cursor, found.start), isMath: false });
-    }
-    parts.push({ value: found.value, isMath: true });
-    cursor = found.end;
-  }
-  if (cursor < text.length) {
-    parts.push({ value: text.slice(cursor), isMath: false });
-  }
-  return parts;
 }
 // True when a line opens a non-paragraph block, so the paragraph scanner stops before it instead of swallowing it.
 function isBlockStart(line: string, next: string | undefined): boolean {
