@@ -386,7 +386,7 @@ actor LocalEngine {
           turns, keeping: keptTurns, contextTokens: Self.maxKVTokens, maxTokens: maxTokens, previous: previousCut
         ) { turns in
           let input = UserInput(chat: Self.chat(turns), additionalContext: templateContext)
-          return try await context.processor.prepare(input: input).text.tokens.flattened().asArray(Int32.self).map(Int.init)
+          return try await context.processor.prepare(input: input).text.tokens.flattened().asArray(Int.self)
         }
       } catch is CancellationError {
         return (TurnOutcome(stats: .stopped("cancelled", loadSeconds: loadSeconds), snapshots: previous), previousCut)
