@@ -4,9 +4,8 @@ import MLX
   import UIKit
 #endif
 
-// iOS forbids GPU work from a backgrounded app (Metal fatals) but not from one that is only inactive (Control Center,
-// a call banner). Inactive also comes before every backgrounding, so a reply holds there, and through a short trip to
-// another app; it ends only once the app has been away for the grace.
+// iOS forbids GPU work from a backgrounded app (Metal fatals), so a reply holds from the moment the app turns inactive
+// (Control Center, a call banner, the way out) and ends only once it has been in the background for the grace.
 final class ForegroundGate: @unchecked Sendable {
   enum Phase { case active, inactive, background }
 
@@ -68,6 +67,9 @@ final class ForegroundGate: @unchecked Sendable {
       phaseValue = value
     }
   }
+
+  // A phone short of memory cannot wait for a held reply: it ends now, and the model can go.
+  func endGrace() { lock.withLock { leftAt = nil } }
 
   // Returns once the app is active, in the background, or the task is cancelled; the caller finds out which.
   func waitWhileInactive() async {

@@ -310,6 +310,13 @@ actor LocalEngine {
     cache.contains { $0.evictedTokenCount > 0 && ($0.maxSize ?? 0) >= maxKVTokens }
   }
 
+  // A reply that ends inside an emoji is flushed with a replacement character, which Continue would build on.
+  static func withoutCutCharacter(_ text: String) -> String {
+    var text = text
+    while text.last == "\u{FFFD}" { text.removeLast() }
+    return text
+  }
+
   private static func chat(_ turns: [LocalTurn]) -> [Chat.Message] {
     turns.map { turn in
       switch turn.role {
@@ -406,6 +413,13 @@ actor LocalEngine {
         isAside || Self.hasLostTokens(cache)
         ? nil
         : PromptSnapshot(ref: ref, tokens: Array(promptTokens[..<boundary]), cache: cache.map { $0.copy() })
+      // The generator reads what is left with no gate, so a half answer is read here, up to the one token it needs.
+      let readEnd = half == nil ? boundary : max(boundary, promptTokens.count - 1)
+      if let reason = try await Self.prefill(
+        promptTokens, from: boundary, to: readEnd, into: cache, model: context.model, until: Self.reasonToStop)
+      {
+        return stopped(reason)
+      }
       // Templates that open the reasoning block themselves leave the model already inside it; without this the
       // whole reasoning would be routed to the answer.
       let isPrimedInsideReasoning =
@@ -423,7 +437,7 @@ actor LocalEngine {
       }
       let iterator = GatedTokenIterator(
         try TokenIterator(
-          input: LMInput(tokens: MLXArray(Array(promptTokens[boundary...]))), model: context.model, cache: cache,
+          input: LMInput(tokens: MLXArray(Array(promptTokens[readEnd...]))), model: context.model, cache: cache,
           parameters: parameters, components: components))
       // generateTask hands back the producer as well as the stream: stopping reading is not enough, the producer
       // finishes its token on the GPU, so it is cancelled and awaited before this returns.
@@ -448,7 +462,9 @@ actor LocalEngine {
           break
         }
         switch item {
-        case .chunk(let text):
+        case .chunk(let chunk):
+          let text = Self.withoutCutCharacter(chunk)
+          if text.isEmpty { continue }
           if firstToken == nil { firstToken = Date().timeIntervalSince(start) }
           reply += text
           onEvent(.content(text))
@@ -492,8 +508,8 @@ actor LocalEngine {
     }
     guard outcome.stats.generatedTokens > 0 else { return outcome.stats }
     warmed.insert(ref)
-    // A reply at its token cap is followed by Continue, whose history starts with these same tokens.
-    if let base = outcome.snapshots.first, ["complete", "length"].contains(outcome.stats.stopReason),
+    // Only after a finished reply: one at its token cap is followed by Continue, which needs the turn left open.
+    if let base = outcome.snapshots.first, outcome.stats.stopReason == "complete",
       !outcome.reply.isEmpty,
       !Task.isCancelled, ProcessInfo.processInfo.environment["QUOCK_LLM_NO_PREFIX_REUSE"] == nil,
       // The extended copy of the cache is optional; it is not worth running a phone short of memory.

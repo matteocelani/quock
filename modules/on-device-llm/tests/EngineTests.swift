@@ -2771,6 +2771,27 @@ final class LocalEngineTests: XCTestCase {
     let resumed = try await reply(ref, [question, half], maxTokens: 2)
     // The opening of the reply and its own four letters: no end of turn, and nothing asked after it.
     XCTAssertEqual(resumed.promptTokens, asked.promptTokens + 4)
+    // The chat before the reply is not read a second time, though the first part ended at its token cap.
+    XCTAssertEqual(asked.stopReason, "length")
+    XCTAssertGreaterThan(resumed.reusedTokens, 0)
+  }
+
+  func testACutCharacterIsNotKept() {
+    XCTAssertEqual(LocalEngine.withoutCutCharacter("a boat \u{FFFD}\u{FFFD}"), "a boat ")
+    XCTAssertEqual(LocalEngine.withoutCutCharacter("a boat ⛵️"), "a boat ⛵️")
+  }
+
+  func testAMemoryWarningEndsAHeldReply() async throws {
+    let ref = try install("warned")
+    let events = Recorder()
+    let task = Task {
+      try await reply(ref, maxTokens: 4000) { _ in if events.add("") == 1 { ForegroundGate.shared.set(.inactive) } }
+    }
+    try await Task.sleep(nanoseconds: 300_000_000)
+    ForegroundGate.shared.set(.background)
+    ForegroundGate.shared.endGrace()
+    let stats = try await task.value
+    XCTAssertEqual(stats.stopReason, "inactive")
   }
 
   func testTheBackgroundEndsAHeldReply() async throws {
