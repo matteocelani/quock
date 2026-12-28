@@ -3,6 +3,7 @@ import {
   catalogModel,
   modelSummary,
   providerById,
+  makerOf,
   providerOf,
   usageLabel,
 } from "@/modules/models/lib/catalog";
@@ -31,6 +32,20 @@ describe("bundled model catalog", () => {
     expect(providerOf("hy9")?.id).toBe("hunyuan");
     expect(providerOf("inkling-2-small")?.monogram).toBe("TM");
     expect(providerOf("unheard-of")).toBeNull();
+  });
+
+  it("gives a model of no known maker its first letter as a mark", () => {
+    expect(makerOf("mixtral").logo).toBe("mistral-color");
+    expect(makerOf("smollm2")).toMatchObject({ logo: null, monogram: "S" });
+  });
+
+  it("does not give a model built on another's to the maker of the first", () => {
+    expect(providerOf("llama3-chatqa")?.id).toBe("nvidia");
+    for (const name of ["llama2-uncensored", "llama3-groq-tool-use", "mistral-openorca:7b"]) {
+      expect(providerOf(name)).toBeNull();
+    }
+    expect(makerOf("llama2-chinese")).toMatchObject({ logo: null, monogram: "L" });
+    expect(providerOf("llama3.2-vision")?.id).toBe("meta");
   });
 
   it("finds a provider by id", () => {

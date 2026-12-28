@@ -10,6 +10,7 @@ import {
   INSTALL_BODY_RATIO,
   INSTALL_HEAD_RATIO,
 } from "@/modules/models/constants";
+import { providerOf } from "@/modules/models/lib/catalog";
 import { isQueryMatch } from "@/modules/models/lib/cloudList";
 import {
   groupLocalModels,
@@ -262,7 +263,9 @@ export function searchLibrary(
   const needle = query.trim().toLowerCase();
   const isWhole = needle !== "" || !isFitsOnly;
   const isNamed = (family: string): boolean =>
-    isQueryMatch(family, needle) || needle.split(":")[0] === family;
+    isQueryMatch(family, needle) ||
+    needle.split(":")[0] === family ||
+    isQueryMatch(providerOf(family)?.label ?? "", needle);
   const cards = models.flatMap(({ family, sizes, reason }): LibraryCard[] => {
     if (reason !== null) return [];
     const matching = sizes.filter((s) => isQueryMatch(s.model, needle));

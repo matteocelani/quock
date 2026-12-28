@@ -39,6 +39,13 @@ interface CatalogFile {
 }
 const catalog = catalogJson as unknown as CatalogFile;
 const providers: readonly Provider[] = (providersJson as { providers: Provider[] }).providers;
+// Models named after the one they were built on, by someone else: the maker's id, null for one the app has no name for.
+const derivatives = new Map<string, string | null>(Object.entries(providersJson.derivatives));
+// Compiled once: a search of the library asks for the maker of every family at each letter.
+const makerPatterns = providers.map((provider) => ({
+  provider,
+  pattern: new RegExp(`^(?:${provider.prefixes.join("|")})(?:$|[-\\d._])`),
+}));
 
 // "gpt-oss:120b" and "glm-5.3:cloud" are both the model their name before the colon says.
 function familyOf(name: string): { family: string; tag: string } {
@@ -77,10 +84,16 @@ export function providerOf(name: string): Provider | null {
   if (known) return providerById(known) ?? null;
   const { family } = familyOf(name);
   const lower = family.toLowerCase();
+  const derivedBy = derivatives.get(lower);
+  if (derivedBy !== undefined) return derivedBy === null ? null : (providerById(derivedBy) ?? null);
+  return makerPatterns.find(({ pattern }) => pattern.test(lower))?.provider ?? null;
+}
+
+// The mark of a model that may have no known maker: its first letter then, as a maker without a logo has a monogram.
+export function makerOf(name: string): Provider {
+  const letter = name.slice(0, 1).toUpperCase();
   return (
-    providers.find((p) =>
-      p.prefixes.some((prefix) => lower === prefix || new RegExp(`^${prefix}[-\\d._]`).test(lower)),
-    ) ?? null
+    providerOf(name) ?? { id: name, label: name, logo: null, monogram: letter, prefixes: [] }
   );
 }
 

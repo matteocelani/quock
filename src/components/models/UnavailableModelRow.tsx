@@ -3,11 +3,13 @@
 
 import React from "react";
 import { View } from "react-native";
+import { ProviderLogo } from "@/components/models/ProviderLogo";
 import { Row } from "@/components/patterns/Row";
 import { RowSeparatorContext } from "@/components/patterns/Section";
 import { componentLayout } from "@/lib/design/tokens";
 import { deviceNoun } from "@/lib/device/idiom";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
+import { makerOf } from "@/modules/models/lib/catalog";
 import type {
   UnavailableModel,
   UnavailableReason,
@@ -33,7 +35,7 @@ export function unavailableRows(
 // A software limit is never worded as a limit of the device.
 function reasonLine(reason: UnavailableReason): string {
   const lines: Record<UnavailableReason, string> = {
-    noBuild: `No ${deviceNoun()} version yet`,
+    noBuild: `Not available for ${deviceNoun()}`,
     unsupported: "Not supported by Quock yet",
     notChat: "Not a chat model",
     tooBig: `Too big for this ${deviceNoun()}`,
@@ -66,6 +68,7 @@ export const UnavailableModelRow = React.memo(function UnavailableModelRow({
     >
       <RowSeparatorContext.Provider value={!isFirst}>
         <Row
+          leading={<ProviderLogo provider={makerOf(family)} />}
           label={family}
           subtitle={reasonLine(reason)}
           tone="muted"

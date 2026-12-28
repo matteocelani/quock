@@ -243,6 +243,14 @@ describe("searching and filtering", () => {
     },
   );
 
+  it("finds models by their maker, whose name heads the card", () => {
+    const { cards, unavailable } = searchLibrary(LIBRARY, "meta", true);
+    expect(cards).toEqual([]);
+    expect(unavailable.map((m) => m.family)).toEqual(["llama3.2"]);
+    const qwen = searchLibrary(LIBRARY, "Qwen", true);
+    expect(qwen.cards[0]?.sizes).toHaveLength(2);
+  });
+
   it("finds one size by its tag, and a model by a tag Quock does not offer", () => {
     expect(
       searchLibrary(LIBRARY, "qwen3.5:4b", true).cards[0]?.sizes.map(
