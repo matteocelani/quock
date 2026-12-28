@@ -72,6 +72,7 @@ export function SheetListPage<T>({
           maintainVisibleContentPosition={KEEP_NOTHING_IN_PLACE}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           {...scroll}
           testID={testID}
         />

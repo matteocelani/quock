@@ -39,8 +39,11 @@ export default function ChatSectionLayout(): React.ReactElement {
   // Settings on top keeps its own page: the key commands below leave it alone.
   const isOverSettings = useSegments()[0] === "settings";
   // Sliding the drawer out ends editing, as the keyboard would cover the panel's foot; one beside the page does not.
+  // Sliding it back ends its search's, however it was closed: that keyboard would stay up over the page's composer.
   useEffect(() => {
-    if (isSidebarOver) Keyboard.dismiss();
+    if (!isSidebarOver) return;
+    Keyboard.dismiss();
+    return () => Keyboard.dismiss();
   }, [isSidebarOver]);
   // Beside the page there is nothing to slide out: a request to open (or one left from the overlay) shows the sidebar.
   useEffect(() => {
