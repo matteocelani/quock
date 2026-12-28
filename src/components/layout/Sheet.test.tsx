@@ -55,6 +55,7 @@ jest.mock("react-native-gesture-handler", () => ({
   }): React.ReactNode => children,
 }));
 jest.mock("react-native-keyboard-controller", () => ({
+  ...jest.requireActual<object>("react-native-keyboard-controller/jest"),
   useKeyboardState: (): number => 0,
 }));
 jest.mock("@/components/layout/Presenter", () => ({
