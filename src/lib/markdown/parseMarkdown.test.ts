@@ -649,6 +649,8 @@ describe("parseMarkdown", () => {
       "\n  y = 2ab\n  - 3cd",
       "θ = αβ\n  - ωt",
       "μ\n  - 2σ",
+      "-2ab\n  - 3cd",
+      "-ab\n  - cd",
       " σ² = μ\n  - ν ",
     ]) {
       expect(parseMarkdown(`so $$${equation}$$ ok`)).toEqual([
@@ -674,6 +676,7 @@ describe("parseMarkdown", () => {
       "**Dinner $$**\n  1. Roma $$",
       "Dinner $$ places\n  - Roma $$",
       "Key: $$ = moderate\n  - Roma $$",
+      "Try $$-rated places\n  - Roma $$",
       "价格$$餐厅\n  - 罗马$$",
       "Ужин $$ недорого\n  - Рим $$",
       "The shell variable $$ holds the PID:\n  - PID=$$ saves it\n  - kill $$ ends it",
