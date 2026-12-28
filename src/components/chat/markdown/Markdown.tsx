@@ -24,6 +24,7 @@ import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { mathToSegments } from "@/lib/markdown/mathText";
 import { type BlockNode, type InlineNode, parseMarkdown } from "@/lib/markdown/parseMarkdown";
 import { hasWideOrderedList } from "@/modules/chat/lib/orderedMarkers";
+import { LandingText } from "@/components/chat/markdown/LandingText";
 import { NativeMarkdown } from "@/components/chat/markdown/NativeMarkdown";
 import { openHref } from "@/components/chat/markdown/openHref";
 import { useToast } from "@/lib/hooks/useToast";
@@ -417,49 +418,48 @@ export function Markdown({
   );
   const isNative =
     isNativeSelectionSupported && (isSelectable || onLongPressExcerpt !== undefined);
-  if (isNative) {
-    return (
-      // The last block's gap would double the reply's own spacing, so it is pulled back out.
-      <View className={clsx(className)} style={{ marginBottom: -BLOCK_GAP }} testID={testID}>
-        <NativeMarkdown
-          blocks={blocks}
-          renderBlock={(node, key): React.ReactElement => renderBlock(node, key)}
-          renderQuote={(children, key): React.ReactElement => (
-            <QuoteBlock key={key}>{children}</QuoteBlock>
-          )}
-          {...(hitIndex !== undefined ? { hitIndex, wrapHit } : {})}
-        />
-      </View>
-    );
-  }
   return (
     // The last block's gap would double the reply's own spacing, so it is pulled back out.
-    <View
-      className={clsx(className)}
-      style={{ marginBottom: -BLOCK_GAP }}
-      testID={testID}
-    >
-      <WideMarkerContext.Provider value={hasWideOrderedList(blocks)}>
-        <ExcerptUnits
-          blocks={blocks}
-          prefix={prefix}
-          anchorSpace={anchorSpace}
-          onLongPressExcerpt={onLongPressExcerpt}
-          activeHighlightKey={activeHighlightKey}
-          trailing={trailing}
-          hitIndex={hitIndex}
-          wrapHit={wrapHit}
-          renderBlock={(node, key, onLongPress, tail): React.ReactElement => renderBlock(node, key, onLongPress, false, tail)}
-          renderItem={(marker, item, onLongPress): React.ReactElement => (
-            <ListItem marker={marker} onLongPress={onLongPress}>
-              {item.map(renderInline)}
-            </ListItem>
-          )}
-        />
-      </WideMarkerContext.Provider>
-      {blocks.length > 0 && blocks[blocks.length - 1].type === "paragraph"
-        ? null
-        : trailing}
+    <View className={clsx(className)} style={{ marginBottom: -BLOCK_GAP }} testID={testID}>
+      <LandingText
+        isNative={isNative}
+        streamed={
+          <>
+            <WideMarkerContext.Provider value={hasWideOrderedList(blocks)}>
+              <ExcerptUnits
+                blocks={blocks}
+                prefix={prefix}
+                anchorSpace={anchorSpace}
+                onLongPressExcerpt={isNative ? undefined : onLongPressExcerpt}
+                activeHighlightKey={activeHighlightKey}
+                trailing={trailing}
+                hitIndex={hitIndex}
+                wrapHit={wrapHit}
+                renderBlock={(node, key, onLongPress, tail): React.ReactElement => renderBlock(node, key, onLongPress, false, tail)}
+                renderItem={(marker, item, onLongPress): React.ReactElement => (
+                  <ListItem marker={marker} onLongPress={onLongPress}>
+                    {item.map(renderInline)}
+                  </ListItem>
+                )}
+              />
+            </WideMarkerContext.Provider>
+            {blocks.length > 0 && blocks[blocks.length - 1].type === "paragraph"
+              ? null
+              : trailing}
+          </>
+        }
+        renderNative={(onMeasured): React.ReactElement => (
+          <NativeMarkdown
+            blocks={blocks}
+            renderBlock={(node, key): React.ReactElement => renderBlock(node, key)}
+            renderQuote={(children, key): React.ReactElement => (
+              <QuoteBlock key={key}>{children}</QuoteBlock>
+            )}
+            onMeasured={onMeasured}
+            {...(hitIndex !== undefined ? { hitIndex, wrapHit } : {})}
+          />
+        )}
+      />
     </View>
   );
 }

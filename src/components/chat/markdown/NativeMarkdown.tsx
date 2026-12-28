@@ -1,7 +1,7 @@
 // Markdown drawn through the native selectable text view: text blocks share one UITextView per run, so the system's
 // own selection, handles, edit menu (with Deep Dive and Search the Web) and link menu all work in the reply.
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Share, View } from "react-native";
 import {
   DEEP_DIVE_ACTION_ID,
@@ -33,9 +33,11 @@ function shareHref(href: string, toast: (options: ToastOptions) => void): void {
 
 interface SelectableSegmentProps {
   blocks: SelectableBlock[];
+  // Its first height has come back.
+  onMeasured?: () => void;
 }
 
-function SelectableSegment({ blocks }: SelectableSegmentProps): React.ReactElement | null {
+function SelectableSegment({ blocks, onMeasured }: SelectableSegmentProps): React.ReactElement | null {
   const colors = useThemeColors();
   const selection = useSelectionActions();
   const toast = useToast();
@@ -56,6 +58,10 @@ function SelectableSegment({ blocks }: SelectableSegmentProps): React.ReactEleme
       }),
     [blocks, canWebSearch, colors.foreground, colors.labelSecondary, colors.primary, hasActions, isDisabled],
   );
+  const isMeasured = height > 0;
+  useEffect(() => {
+    if (isMeasured) onMeasured?.();
+  }, [isMeasured, onMeasured]);
   const onDeepDive = selection?.onDeepDive;
   const onWebSearch = selection?.onWebSearch;
   const handleMenuAction = useCallback(
@@ -93,6 +99,17 @@ export interface NativeMarkdownProps {
   // A top-level block drawn on its own and passed through `wrapHit` (the paragraph a search hit opened on).
   hitIndex?: number;
   wrapHit?: (element: React.ReactElement, key: number) => React.ReactElement;
+  // Every text view knows its height, so the whole takes the room it will keep.
+  onMeasured?: () => void;
+}
+
+// The text views a reply is split into, those inside its quotes too.
+function countTextSegments(blocks: BlockNode[], isQuoted: boolean, hitIndex: number | undefined, isWideOrdered: boolean): number {
+  return segmentBlocks(blocks, isQuoted, hitIndex, isWideOrdered).reduce((count, segment) => {
+    if (segment.kind === "text") return count + 1;
+    if (segment.node.type !== "blockquote") return count;
+    return count + countTextSegments(segment.node.children, true, undefined, isWideOrdered);
+  }, 0);
 }
 
 // A quote nests its own segments, drawn in the quiet style behind the quote bar.
@@ -109,7 +126,11 @@ function renderSegments(
   return segments.map((segment) => {
     if (segment.kind === "text") {
       return wrap(
-        <SelectableSegment key={`t${segment.start}`} blocks={segment.blocks} />,
+        <SelectableSegment
+          key={`t${segment.start}`}
+          blocks={segment.blocks}
+          {...(props.onMeasured !== undefined ? { onMeasured: props.onMeasured } : {})}
+        />,
         segment.start,
       );
     }
@@ -128,6 +149,19 @@ function renderSegments(
 
 export function NativeMarkdown(props: NativeMarkdownProps): React.ReactElement {
   const isWideOrdered = hasWideOrderedList(props.blocks);
-  const segments = renderSegments(props.blocks, props, false, isWideOrdered);
+  const { blocks, hitIndex, onMeasured } = props;
+  const textCount = useMemo(() => countTextSegments(blocks, false, hitIndex, isWideOrdered), [blocks, hitIndex, isWideOrdered]);
+  const measuredCountRef = useRef<number>(0);
+  const textCountRef = useRef<number>(textCount);
+  textCountRef.current = textCount;
+  const handleMeasured = useCallback((): void => {
+    measuredCountRef.current += 1;
+    if (measuredCountRef.current >= textCountRef.current) onMeasured?.();
+  }, [onMeasured]);
+  // Nothing left to wait for: a reply that is all code or tables, or one whose text just became fewer views.
+  useEffect(() => {
+    if (measuredCountRef.current >= textCount) onMeasured?.();
+  }, [onMeasured, textCount]);
+  const segments = renderSegments(blocks, { ...props, onMeasured: handleMeasured }, false, isWideOrdered);
   return <View>{segments}</View>;
 }

@@ -12,6 +12,8 @@ export const LIST_DRAW_DISTANCE = 400;
 export const AT_BOTTOM_CLAMP_PX = 16;
 export const AT_BOTTOM_REENGAGE_PX = 200;
 export const DRAG_NET_DEAD_ZONE_PX = 8;
+// After a reply lands its text is redrawn and its sources come in: how long a reader at the end is kept there meanwhile.
+export const LANDING_SETTLE_MS = 1000;
 
 // Streaming cursor blink: fades to MIN_OPACITY at the trough for a soft pulse, not a hard on/off.
 export const STREAMING_CURSOR_DURATION_MS = 540;
