@@ -486,10 +486,13 @@ actor LocalEngine {
         components = components.appendingLogitProcessor { processor }
       }
       // With reasoning off LFM3 now and then writes "</think>" in the answer, and then the whole answer again.
-      if think == false, context.model is LFM3Model, let reasoning = context.configuration.reasoningConfig,
-        let end = context.tokenizer.convertTokenToId(reasoning.endDelimiter)
-      {
-        components = components.appendingLogitProcessor { BannedToken(id: end) }
+      if think == false, context.model is LFM3Model, let reasoning = context.configuration.reasoningConfig {
+        let tokenizer = context.tokenizer
+        for mark in [reasoning.startDelimiter, reasoning.endDelimiter] {
+          // A tokenizer without the mark answers with its unknown token.
+          guard let id = tokenizer.convertTokenToId(mark), tokenizer.convertIdToToken(id) == mark else { continue }
+          components = components.appendingLogitProcessor { BannedToken(id: id) }
+        }
       }
       let iterator = GatedTokenIterator(
         try TokenIterator(

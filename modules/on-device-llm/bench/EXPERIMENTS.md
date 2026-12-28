@@ -208,7 +208,8 @@ wrong; Bolt and Gemma write almost the same replies.
 On the iPhone 16 Pro Max, read off the screen: LFM3 writes about 24 words a second (qwen3.5:2b 19) and keeps 18 to 24
 after Control Center is opened during the reply; Bolt writes 12 to 19. Its first load took 13 s, the next one 2.4 s.
 
-- With reasoning off, LFM3 closed a block it had never opened in 2 replies of 20 and then answered again. Its `</think>`
-  is kept out of the choices: none in 16 repeats of the prompts that did it.
-- With the user's notes in the request, LFM3 named them in 11 plain answers of 40 (Qwen 2b in 4), so it gets none.
+- With reasoning off, LFM3 closed a block it had never opened in 2 replies of 20 and then answered again. Its block marks
+  are kept out of the choices: none in 16 repeats of the prompts that did it.
+- With the user's notes in the request, LFM3 named them in 11 plain answers of 40 (Qwen 2b in 4), and answered an
+  Italian request for an e-mail in English 4 times of 4, so it gets none.
 - Prefix reuse, read-ahead, Continue and the 768-token thinking limit work with both.

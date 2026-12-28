@@ -16,7 +16,7 @@ export const ON_DEVICE_CATALOG_APPLE = [
   "gemma4:e4b-mlx-bf16",
   // Writes better Italian than qwen3.5:2b, and faster; knows few facts. Measured on an M4 Max: 234 tok/s at 1.6 GB.
   "lfm3:1.7b-mlx-bf16",
-  // Gemma 4 e2b with NVIDIA's training on top: same table on flash, same speed and memory.
+  // Gemma 4 e2b with NVIDIA's training on top: same table on flash, same memory, a little slower.
   "nemotron-3.5-bolt:e2b-mlx-bf16",
 ] as const;
 
