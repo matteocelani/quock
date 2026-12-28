@@ -1,15 +1,29 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react-native";
 import React from "react";
-import { asChatId, asMessageId } from "@/lib/types/ids";
+import { asChatId, asFactId, asMessageId } from "@/lib/types/ids";
+import type { WireChatMessage } from "@/modules/chat/api/chat";
 import { useSendMessage } from "@/modules/chat/hooks/useSendMessage";
 
 const mockAppend = jest.fn();
 const mockList = jest.fn();
 const mockSetModelIfUnset = jest.fn();
+const mockRunStream = jest.fn();
+let mockSendModel: { name: string } | null = null;
 const mockDb = {
-  chats: { setModelIfUnset: mockSetModelIfUnset },
+  chats: {
+    setModelIfUnset: mockSetModelIfUnset,
+    touchUpdated: jest.fn(),
+    get: jest.fn(),
+  },
   messages: { append: mockAppend, listByChat: mockList },
+  attachments: { listByChatForWire: (): Promise<[]> => Promise.resolve([]) },
+  memory: {
+    list: (): Promise<object[]> =>
+      Promise.resolve([
+        { id: asFactId(1), content: "Lives in Rome", createdAt: 0 },
+      ]),
+  },
 };
 
 jest.mock("@/lib/contexts/ApiContext", () => ({
@@ -29,7 +43,13 @@ jest.mock("@/modules/chat/hooks/useUpdateReplyUnread", () => ({
   useUpdateReplyUnread: (): (() => void) => () => undefined,
 }));
 jest.mock("@/modules/chat/hooks/useUpdateChatAutoTitle", () => ({
-  useUpdateChatAutoTitle: (): object => ({}),
+  useUpdateChatAutoTitle: (): object => ({
+    writePlaceholder: jest.fn(),
+    generate: jest.fn(),
+  }),
+}));
+jest.mock("@/modules/chat/lib/streamPipeline", () => ({
+  runStream: (...args: unknown[]): unknown => mockRunStream(...args),
 }));
 jest.mock("@/modules/models/hooks/useModelCapabilities", () => ({
   useHasConfirmedToolsCapability: (): boolean => false,
@@ -41,23 +61,28 @@ jest.mock("@/modules/models/hooks/useModelCapabilities", () => ({
 jest.mock("@/modules/models/hooks/useChatModel", () => ({
   useChatModel: (): object => ({
     model: { name: "glm-5.2" },
-    sendModel: null,
+    sendModel: mockSendModel,
   }),
 }));
 
+function renderSendMessage(): ReturnType<typeof useSendMessage> {
+  // The default collection timer outlives the test and keeps Jest from exiting.
+  const client = new QueryClient({
+    defaultOptions: { queries: { gcTime: Infinity } },
+  });
+  const wrapper = ({
+    children,
+  }: {
+    children: React.ReactNode;
+  }): React.ReactElement =>
+    React.createElement(QueryClientProvider, { client }, children);
+  return renderHook(() => useSendMessage(asChatId("chat-1")), { wrapper })
+    .result.current;
+}
+
 describe("useSendMessage before the chat's own model is read", () => {
   it("refuses to send, retry, continue or edit instead of using the default", async () => {
-    const client = new QueryClient();
-    const wrapper = ({
-      children,
-    }: {
-      children: React.ReactNode;
-    }): React.ReactElement =>
-      React.createElement(QueryClientProvider, { client }, children);
-    const { result } = renderHook(() => useSendMessage(asChatId("chat-1")), {
-      wrapper,
-    });
-    const { send, retry, continueTurn, editAndResend } = result.current;
+    const { send, retry, continueTurn, editAndResend } = renderSendMessage();
     const id = asMessageId(1);
     await expect(send({ text: "private" })).rejects.toThrow(
       "No model selected",
@@ -70,5 +95,37 @@ describe("useSendMessage before the chat's own model is read", () => {
     expect(mockSetModelIfUnset).not.toHaveBeenCalled();
     expect(mockAppend).not.toHaveBeenCalled();
     expect(mockList).not.toHaveBeenCalled();
+  });
+});
+
+describe("useSendMessage with memory on and a fact saved", () => {
+  const question = { id: asMessageId(1), role: "user", content: "Hi" };
+  const placeholder = { id: asMessageId(2), role: "assistant", content: "" };
+
+  afterEach(() => {
+    mockSendModel = null;
+    jest.clearAllMocks();
+  });
+
+  async function sentTo(name: string): Promise<WireChatMessage[]> {
+    mockSendModel = { name };
+    mockAppend
+      .mockResolvedValueOnce(question)
+      .mockResolvedValueOnce(placeholder);
+    mockList.mockResolvedValue([question, placeholder]);
+    await renderSendMessage().send({ text: question.content });
+    expect(mockRunStream).toHaveBeenCalledTimes(1);
+    return mockRunStream.mock.calls[0][3];
+  }
+
+  it("sends the notes to an on-device model that can use them", async () => {
+    const wire = await sentTo("qwen3.5:2b-mlx-bf16");
+    expect(wire.map((m) => m.role)).toEqual(["system", "user"]);
+    expect(wire[0].content).toContain("Lives in Rome");
+  });
+
+  it("sends the smallest on-device model the question alone", async () => {
+    const wire = await sentTo("qwen3.5:0.8b-mlx-bf16");
+    expect(wire.map((m) => m.role)).toEqual(["user"]);
   });
 });
