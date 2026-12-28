@@ -883,6 +883,29 @@ extension PrefixReuseBoundaryTests {
   }
 }
 
+final class ThinkingLimitTests: XCTestCase {
+  // Every word is one token, so a delimiter always has one.
+  private struct WordTokenizer: MLXLMCommon.Tokenizer {
+    func encode(text: String, addSpecialTokens: Bool) -> [Int] { text.isEmpty ? [] : [abs(text.hashValue % 1000)] }
+    func decode(tokenIds: [Int], skipSpecialTokens: Bool) -> String { "" }
+    func convertTokenToId(_ token: String) -> Int? { nil }
+    func convertIdToToken(_ id: Int) -> String? { nil }
+    var bosToken: String? { nil }
+    var eosToken: String? { nil }
+    var unknownToken: String? { nil }
+    func applyChatTemplate(
+      messages: [[String: any Sendable]], tools: [[String: any Sendable]]?, additionalContext: [String: any Sendable]?
+    ) throws -> [Int] { [] }
+  }
+
+  // The library declares a way out of the reasoning for Qwen alone, and used to refuse the limit for the others.
+  func testEveryFamilyGetsTheLimit() {
+    for reasoning in [QwenReasoningProtocol.qwen35, QwenReasoningProtocol.tagged, .gemma4, .thinkTagsWithEnableThinking] {
+      XCTAssertNoThrow(try LocalEngine.thinkingLimit(reasoning, tokenizer: WordTokenizer()), reasoning.startDelimiter)
+    }
+  }
+}
+
 final class ChatTemplateTests: XCTestCase {
   func testMissingTemplateIsInstalledForGemma4() throws {
     let dir = try temporaryDirectory()
