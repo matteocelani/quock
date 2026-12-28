@@ -1,7 +1,10 @@
 // Loads a downloaded model, runs it and lets it go: one engine, shared by every chat. Without the native module a
 // load resolves false and a reply throws.
 
-import { ON_DEVICE_UNLOAD_DELAY_MS } from "@/lib/constants/magic-numbers";
+import {
+  ON_DEVICE_ASIDE_MAX_TOKENS,
+  ON_DEVICE_UNLOAD_DELAY_MS,
+} from "@/lib/constants/magic-numbers";
 import {
   isOnDeviceModelName,
   native,
@@ -97,7 +100,8 @@ export async function generateOnDevice(
   maxTokens: number,
   // How many of the last turns are never dropped to fit the model's window.
   keptTurns: number,
-  // A request beside the chat, like its title: the engine keeps the chat's own prompt ready for its next message.
+  // A request beside the chat, like its title: the engine keeps the chat's own prompt ready for its next message, and
+  // `maxTokens` cannot pass the aside's own short cap.
   isAside = false,
 ): Promise<OnDeviceStats> {
   if (!native) throw new Error("On-device models are not available here");
@@ -115,7 +119,7 @@ export async function generateOnDevice(
       model,
       turns,
       think ?? null,
-      maxTokens,
+      isAside ? Math.min(maxTokens, ON_DEVICE_ASIDE_MAX_TOKENS) : maxTokens,
     );
   } finally {
     runningReplies -= 1;

@@ -1,4 +1,7 @@
-import { ON_DEVICE_UNLOAD_DELAY_MS } from "@/lib/constants/magic-numbers";
+import {
+  ON_DEVICE_ASIDE_MAX_TOKENS,
+  ON_DEVICE_UNLOAD_DELAY_MS,
+} from "@/lib/constants/magic-numbers";
 import { prepareOnDeviceModel } from "@/lib/onDevice/onDeviceEngine";
 
 describe("prepareOnDeviceModel", () => {
@@ -52,6 +55,34 @@ describe("preparing beside a running reply", () => {
     await replies[1];
     expect(onIdle).toHaveBeenCalledTimes(1);
     subscription.remove();
+  });
+});
+
+describe("a request beside the chat", () => {
+  beforeEach(() => jest.useFakeTimers());
+
+  afterEach(() => {
+    jest.clearAllTimers();
+    jest.useRealTimers();
+    jest.dontMock("expo");
+    jest.resetModules();
+  });
+
+  it("has a short cap of its own, while a reply keeps the one it asked for", async () => {
+    const generate = jest.fn((..._args: unknown[]) => Promise.resolve({}));
+    jest.resetModules();
+    jest.doMock("expo", () => ({
+      requireOptionalNativeModule: (): unknown => ({ generate }),
+    }));
+    const lib = jest.requireActual<
+      typeof import("@/lib/onDevice/onDeviceEngine")
+    >("@/lib/onDevice/onDeviceEngine");
+    await lib.generateOnDevice("title", "a:1-mlx", [], false, 2048, 1, true);
+    await lib.generateOnDevice("reply", "a:1-mlx", [], false, 2048, 1);
+    expect(generate.mock.calls.map((args) => args[4])).toEqual([
+      ON_DEVICE_ASIDE_MAX_TOKENS,
+      2048,
+    ]);
   });
 });
 

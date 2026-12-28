@@ -30,6 +30,7 @@ describe("requestChatTitle", () => {
       messages,
       model: "a:1-mlx",
       isAside: true,
+      signal: expect.any(AbortSignal),
     });
     expect(json).not.toHaveBeenCalled();
   });
