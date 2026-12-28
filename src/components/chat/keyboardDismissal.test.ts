@@ -7,8 +7,10 @@ import {
 } from "react-native";
 import { State, type GestureStateManager, type GestureTouchEvent } from "react-native-gesture-handler";
 import { dismissKeyboardOnFlick, useComposerPullDown, type ComposerPullDown } from "@/components/chat/keyboardDismissal";
-import { COMPOSER_PULL_MAX_HOLD_MS, KEYBOARD_FLICK_VELOCITY } from "@/modules/chat/constants";
+import { COMPOSER_PULL_DOUBLE_TAP_MS, COMPOSER_PULL_MAX_HOLD_MS, KEYBOARD_FLICK_VELOCITY } from "@/modules/chat/constants";
 
+let mockIsKeyboardUp = true;
+jest.mock("@/lib/device/settledKeyboard", () => ({ isKeyboardUpOrComing: (): boolean => mockIsKeyboardUp }));
 // The library's mock makes a new shared value on every render; the hook relies on one that lasts.
 jest.mock("react-native-reanimated", () => {
   const ReactRuntime = jest.requireActual<typeof import("react")>("react");
@@ -35,6 +37,13 @@ describe("keyboard dismissal", () => {
     expect(dismiss).toHaveBeenCalledTimes(1);
   });
 
+  it("does nothing on a flick with no keyboard on screen", () => {
+    mockIsKeyboardUp = false;
+    dismissKeyboardOnFlick(release(-KEYBOARD_FLICK_VELOCITY));
+    mockIsKeyboardUp = true;
+    expect(dismiss).not.toHaveBeenCalled();
+  });
+
   describe("a pull down on the composer", () => {
     const BAR_TOP = 40;
     const MAX_FIELD_HEIGHT = 176;
@@ -48,12 +57,14 @@ describe("keyboard dismissal", () => {
     const select = (start: number, end: number): TextInputSelectionChangeEvent =>
       ({ nativeEvent: { selection: { start, end } } }) as TextInputSelectionChangeEvent;
     // Puts a finger down at y, holds it, then moves it; true when the pan was told to give up.
-    const isGivenUp = ({ card }: ComposerPullDown, y: number, heldMs = 0): boolean => {
+    const isGivenUp = ({ card }: ComposerPullDown, y: number, heldMs = 0, onHeld?: () => void): boolean => {
+      jest.advanceTimersByTime(COMPOSER_PULL_DOUBLE_TAP_MS);
       const fail = jest.fn();
       const manager = { fail } as unknown as GestureStateManager;
       const touch = { changedTouches: [{ y }], state: State.BEGAN } as unknown as GestureTouchEvent;
       card.handlers.onTouchesDown?.(touch, manager);
       jest.advanceTimersByTime(heldMs);
+      onHeld?.();
       card.handlers.onTouchesMove?.(touch, manager);
       return fail.mock.calls.length > 0;
     };
@@ -93,6 +104,29 @@ describe("keyboard dismissal", () => {
       pull.noteSelection(select(0, 6));
       rerender(true);
       expect(isGivenUp(pull, ON_TEXT)).toBe(false);
+    });
+
+    it("gives way once the caret moves under the finger", () => {
+      const { pull } = setUp();
+      const moveCaret = (): void => pull.noteSelection(select(3, 3));
+      expect(isGivenUp(pull, ON_TEXT, 0, moveCaret)).toBe(true);
+      expect(isGivenUp(pull, ON_BAR, 0, moveCaret)).toBe(false);
+      expect(isGivenUp(pull, ON_TEXT)).toBe(false);
+    });
+
+    it("gives way to the second touch of a double tap on the text", () => {
+      const { pull } = setUp();
+      const fail = jest.fn();
+      const tap = (y: number): void => {
+        const touch = { changedTouches: [{ y }], state: State.BEGAN } as unknown as GestureTouchEvent;
+        pull.card.handlers.onTouchesDown?.(touch, { fail } as unknown as GestureStateManager);
+      };
+      tap(ON_BAR);
+      tap(ON_TEXT);
+      expect(fail).not.toHaveBeenCalled();
+      jest.advanceTimersByTime(COMPOSER_PULL_DOUBLE_TAP_MS - 1);
+      tap(ON_TEXT);
+      expect(fail).toHaveBeenCalledTimes(1);
     });
 
     it("runs beside the text view's own recognizers", () => {

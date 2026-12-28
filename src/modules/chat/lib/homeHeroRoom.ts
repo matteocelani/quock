@@ -37,6 +37,12 @@ export interface HomeHeroRoomInput extends HomeHeroLayout {
   keyboardProgress: number;
 }
 
+// 0 full, 1 compact. The keyboard's progress passes 1 while an open keyboard shrinks; the hero has no size past compact.
+export function heroCompactness(keyboardProgress: number, isCompact: boolean): number {
+  "worklet";
+  return isCompact ? 1 : Math.min(Math.max(keyboardProgress, 0), 1);
+}
+
 // The room the Home hero centres in, measured to where the composer stack starts.
 export function homeHeroRoom({
   top,

@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react-native";
-import { LOST_SETTLE_GRACE_MS, useSettledKeyboard, type SettledKeyboard } from "@/lib/device/settledKeyboard";
+import { isKeyboardUpOrComing, LOST_SETTLE_GRACE_MS, useKeyboardSettled, useSettledKeyboard, type SettledKeyboard } from "@/lib/device/settledKeyboard";
 
 const HEIGHT = 336;
 const DURATION_MS = 250;
@@ -71,5 +71,39 @@ describe("useSettledKeyboard", () => {
     const keyboard = read();
     emit("keyboardDidShow", 0);
     expect(keyboard().isVisible).toBe(false);
+  });
+
+  it("tells of a settle at the height it already had, without rendering its readers", () => {
+    emit("keyboardDidShow", HEIGHT);
+    const onSettle = jest.fn();
+    let renders = 0;
+    renderHook(() => {
+      renders += 1;
+      useKeyboardSettled(onSettle);
+      return useSettledKeyboard((k) => k);
+    });
+    expect(onSettle.mock.calls).toEqual([[HEIGHT]]);
+    emit("keyboardWillShow", HEIGHT);
+    wait(DURATION_MS + LOST_SETTLE_GRACE_MS);
+    expect(onSettle.mock.calls).toEqual([[HEIGHT], [HEIGHT]]);
+    expect(renders).toBe(1);
+  });
+
+  it("leaves an ordinary move time for its own end", () => {
+    // UIKit's keyboard spring settles in 600 ms while the notification announces 250.
+    const SPRING_SETTLE_MS = 600;
+    const onSettle = jest.fn();
+    renderHook(() => useKeyboardSettled(onSettle));
+    emit("keyboardWillShow", HEIGHT);
+    wait(SPRING_SETTLE_MS);
+    expect(onSettle).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts a keyboard on its way up, not one that is leaving for good", () => {
+    expect(isKeyboardUpOrComing()).toBe(false);
+    emit("keyboardWillShow", HEIGHT);
+    expect(isKeyboardUpOrComing()).toBe(true);
+    emit("keyboardWillHide", 0);
+    expect(isKeyboardUpOrComing()).toBe(false);
   });
 });

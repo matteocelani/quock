@@ -1,4 +1,4 @@
-import { homeHeroRoom } from "@/modules/chat/lib/homeHeroRoom";
+import { heroCompactness, homeHeroRoom } from "@/modules/chat/lib/homeHeroRoom";
 
 describe("homeHeroRoom", () => {
   it("ends at the top of the resting composer stack", () => {
@@ -78,5 +78,17 @@ describe("homeHeroRoom", () => {
     expect(at(0)).toBe(162);
     expect(at(1)).toBe(444);
     expect(at(0.5)).toBe((162 + 444) / 2);
+  });
+});
+
+describe("heroCompactness", () => {
+  it("follows the keyboard but never leaves the hero's two sizes", () => {
+    expect(heroCompactness(0.4, false)).toBe(0.4);
+    expect(heroCompactness(1.3, false)).toBe(1);
+    expect(heroCompactness(-0.1, false)).toBe(0);
+  });
+
+  it("stays compact under the attach panel with the keyboard down", () => {
+    expect(heroCompactness(0, true)).toBe(1);
   });
 });

@@ -5,15 +5,20 @@ import { useComposerLift } from "@/components/chat/useComposerLift";
 const HEIGHT = 336;
 const PAD_GIVEN_BACK = 26;
 let mockHandler: KeyboardHandler = {};
-let mockSettledHeight = 0;
+let mockSettle: (height: number) => void = () => undefined;
 
 jest.mock("react-native-keyboard-controller", () => ({
+  KeyboardController: { isVisible: (): boolean => false },
+  KeyboardEvents: { addListener: jest.fn() },
   useKeyboardHandler: (handler: KeyboardHandler): void => {
     mockHandler = handler;
   },
 }));
 jest.mock("@/lib/device/settledKeyboard", () => ({
-  useSettledKeyboard: (select: (k: { height: number }) => unknown): unknown => select({ height: mockSettledHeight }),
+  ...jest.requireActual<object>("@/lib/device/settledKeyboard"),
+  useKeyboardSettled: (onSettle: (height: number) => void): void => {
+    mockSettle = onSettle;
+  },
 }));
 jest.mock("react-native-reanimated", () => {
   const ReactRuntime = jest.requireActual<typeof import("react")>("react");
@@ -37,10 +42,6 @@ function setup(isOwner: boolean): () => unknown {
 }
 
 describe("useComposerLift", () => {
-  beforeEach(() => {
-    mockSettledHeight = 0;
-  });
-
   it("rides the keyboard frame by frame", () => {
     const lift = setup(true);
     mockHandler.onStart?.(event(HEIGHT));
@@ -54,10 +55,40 @@ describe("useComposerLift", () => {
   it("clears the keyboard when it announced itself but no frame or end followed", () => {
     const lift = setup(true);
     mockHandler.onStart?.(event(HEIGHT));
-    mockSettledHeight = HEIGHT;
+    mockSettle(HEIGHT);
     expect(lift()).toEqual({ paddingBottom: HEIGHT - PAD_GIVEN_BACK });
-    mockSettledHeight = 0;
+    mockHandler.onStart?.(event(0));
+    mockSettle(0);
     expect(lift()).toEqual({ paddingBottom: 0 });
+  });
+
+  it("comes back up when a move stopped halfway and the keyboard settled where it was", () => {
+    const lift = setup(true);
+    mockHandler.onStart?.(event(HEIGHT));
+    mockHandler.onEnd?.(event(HEIGHT));
+    mockHandler.onStart?.(event(0));
+    mockHandler.onMove?.(event(HEIGHT / 2));
+    mockHandler.onStart?.(event(HEIGHT));
+    mockSettle(HEIGHT);
+    expect(lift()).toEqual({ paddingBottom: HEIGHT - PAD_GIVEN_BACK });
+  });
+
+  it("leaves a move that has just begun alone when an older settle lands late", () => {
+    const lift = setup(true);
+    mockHandler.onStart?.(event(HEIGHT));
+    mockHandler.onEnd?.(event(HEIGHT));
+    mockHandler.onStart?.(event(0));
+    mockHandler.onMove?.(event(HEIGHT / 2));
+    mockSettle(HEIGHT);
+    expect(lift()).toEqual({ paddingBottom: (HEIGHT - PAD_GIVEN_BACK) / 2 });
+  });
+
+  it("knows the settled height again in the start event's single precision", () => {
+    const lift = setup(true);
+    const height = 335.6666666666667;
+    mockHandler.onStart?.(event(Math.fround(height)));
+    mockSettle(height);
+    expect(lift()).toEqual({ paddingBottom: height - PAD_GIVEN_BACK });
   });
 
   it("stays put for another field's keyboard", () => {

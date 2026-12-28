@@ -22,6 +22,7 @@ import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { EMPTY_STATE_FADE_MS } from "@/modules/chat/constants";
 import { heroCopyFor, type HeroCopy } from "@/modules/chat/lib/greeting";
 import {
+  heroCompactness,
   homeHeroRoom,
   type HomeHeroLayout,
 } from "@/modules/chat/lib/homeHeroRoom";
@@ -62,10 +63,9 @@ export function EmptyState({ isCompact = false, isHidden = false, room, heroOver
   // The room's bottom is measured up from the window's bottom edge, so the hero is compared against the window.
   const windowHeight = useDevice().window.height;
   const keyboard = useKeyboardRise();
-  const minCompactness = isCompact ? 1 : 0;
   const compactness = useDerivedValue(
-    () => Math.max(keyboard.progress.value, minCompactness),
-    [minCompactness],
+    () => heroCompactness(keyboard.progress.value, isCompact),
+    [isCompact],
   );
   const liveRoom = useDerivedValue(
     () =>

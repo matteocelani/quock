@@ -133,3 +133,5 @@ export const KEYBOARD_FLICK_VELOCITY = 0.2;
 // A pull down on the message text has to start within this; held longer, the touch is the text's (Android's long press
 // takes 400 ms, iOS's 500).
 export const COMPOSER_PULL_MAX_HOLD_MS = 350;
+// A touch on the message text this soon after the last one may be a double tap, whose drag selects by the word.
+export const COMPOSER_PULL_DOUBLE_TAP_MS = 350;

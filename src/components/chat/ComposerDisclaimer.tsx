@@ -36,7 +36,7 @@ export function ComposerDisclaimer({
 }: ComposerDisclaimerProps): React.ReactElement {
   const { progress } = useKeyboardRise();
   // The keyboard is see-through at its corners, so the line fades as it goes under.
-  const fadeStyle = useAnimatedStyle(() => ({ opacity: 1 - progress.value }));
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - progress.value) }));
   const handleLayout = useCallback(
     (e: LayoutChangeEvent): void =>
       onHeightChange(Math.round(e.nativeEvent.layout.height)),
