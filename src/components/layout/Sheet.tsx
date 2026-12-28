@@ -12,7 +12,6 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
-import { useKeyboardState } from "react-native-keyboard-controller";
 import { Presenter } from "@/components/layout/Presenter";
 import { usePresentation } from "@/components/layout/presentation";
 import { SheetPanContext } from "@/components/layout/SheetDragZone";
@@ -20,6 +19,7 @@ import { pickerSnapPoint, sheetGeometry } from "@/components/layout/sheetGeometr
 import { useSheetPresence } from "@/components/layout/useSheetPresence";
 import { Backdrop } from "@/components/ui/Backdrop";
 import { useDevice } from "@/lib/device/DeviceProvider";
+import { useSettledKeyboard } from "@/lib/device/settledKeyboard";
 import { useTheme } from "@/lib/theme/ThemeContext";
 import { sheetSpring } from "@/lib/design/motion";
 import { boxShadow, sheetPrimitive } from "@/lib/design/tokens";
@@ -156,7 +156,7 @@ export function Sheet({
     isSizedShared.value = isSized;
   }, [isSized, isSizedShared]);
   const isGrabbed = hasGrabber && modal === null;
-  const keyboardHeight = useKeyboardState((st) => (isFloating ? st.height : 0));
+  const keyboardHeight = useSettledKeyboard((st) => (isFloating ? st.height : 0));
   const slideStyle = useAnimatedStyle(() => {
     const transform = [{ translateY: translateY.value + dragY.value }];
     return isSizedShared.value
