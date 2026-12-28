@@ -632,6 +632,28 @@ describe("parseMarkdown", () => {
     }
   });
 
+  it("reads an indented minus as math in an equation opened mid-sentence", () => {
+    expect(parseMarkdown("So \\[\n   x = a \\\\[4pt]\n   - b\n   - c\n\\] holds.")).toEqual([
+      { type: "paragraph", children: [{ type: "text", value: "So " }] },
+      { type: "math", value: " x = a \\\\[4pt] - b - c " },
+      { type: "paragraph", children: [{ type: "text", value: " holds." }] },
+    ]);
+    expect(
+      parseMarkdown("where $$x = a\n  - b$$ and $$y = c\n  - d$$ ok").map((b) => b.type),
+    ).toEqual(["paragraph", "math", "paragraph", "math", "paragraph"]);
+  });
+
+  it("keeps the items under a delimiter no equation closes", () => {
+    const types = (source: string): string[] => parseMarkdown(source).map((b) => b.type);
+    expect(types("So \\[ x = a\n  - b\n\nthen \\]")).toEqual(["paragraph", "list", "paragraph"]);
+    expect(types("So $$x = a\n  - b")).toEqual(["paragraph", "list"]);
+    expect(types("So \\[ x\n  - b\n# Title \\]")).toEqual(["paragraph", "list", "heading"]);
+    expect(types("Mid-range ($$):\n  - Roma ($$)\n  - Milano ($$)")).toEqual([
+      "paragraph",
+      "list",
+    ]);
+  });
+
   it("keeps display math inline inside a list item, with no orphan dollars", () => {
     expect(parseMarkdown("- result: $$m = 11$$")).toEqual([
       {

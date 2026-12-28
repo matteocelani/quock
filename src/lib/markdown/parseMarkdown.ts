@@ -1,8 +1,11 @@
 // Minimal dependency-free markdown parser for the chat surface. Handles headings (1-6), fenced code, bullet lists, GFM pipe tables, display math, paragraphs; inline code/bold/italic/links/math. Greedy left-to-right inline scan; code spans take priority over emphasis and links.
 import {
+  DISPLAY_TOKENS,
+  openAfterLine,
   openDisplayDelimiter,
   readDisplayMath,
   splitDisplayMath,
+  type DisplayDelimiter,
 } from "@/lib/markdown/displayMath";
 
 export type InlineNode =
@@ -23,6 +26,7 @@ export type BlockNode =
   | { type: "blockquote"; children: BlockNode[] }
   | { type: "rule" }
   | { type: "table"; headers: InlineNode[][]; rows: InlineNode[][][] };
+const INDENTED_LIST_ITEM = /^\s+(?:[-*]|\d+\.) /;
 // A GFM table delimiter row is all dashes/colons/pipes, e.g. `|---|:--:|`. Requiring it on the line after the header is what stops a lone `|` paragraph from misfiring as a table.
 function isTableDelimiter(line: string): boolean {
   return line.includes("-") && /^\s*\|?(\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?\s*$/.test(line);
@@ -53,6 +57,39 @@ function isBlockStart(line: string, next: string | undefined): boolean {
       isTableDelimiter(next) &&
       !isTableDelimiter(line))
   );
+}
+// The line that closes an equation opened mid-sentence, or -1. A second opener ends the search: the first was an
+// orphan, and looking past it from every orphan would make the scan quadratic.
+function findClosingLine(
+  lines: string[],
+  from: number,
+  { open, close }: DisplayDelimiter,
+): number {
+  for (let i = from; i < lines.length && lines[i].trim() !== ""; i += 1) {
+    if (isBlockStart(lines[i], lines[i + 1]) && !INDENTED_LIST_ITEM.test(lines[i])) return -1;
+    const token = lines[i].match(DISPLAY_TOKENS)?.find((t) => t === open || t === close);
+    if (token !== undefined) return token === close ? i : -1;
+  }
+  return -1;
+}
+// The end of a paragraph line, moved past the equation it opens: an indented `- b` in there is a minus, not a bullet.
+function paragraphLineEnd(lines: string[], start: number): number {
+  let end = start + 1;
+  let open = openAfterLine(lines[start], null);
+  while (open !== null) {
+    const closing = findClosingLine(lines, end, open);
+    if (closing === -1) break;
+    if (open.open === "$$") {
+      // Also a price tier ("Mid-range ($$)"), so the items between two of them stay items unless they read like math.
+      const head = lines[end - 1].slice(lines[end - 1].lastIndexOf("$$") + 2);
+      const tail = lines[closing].slice(0, lines[closing].indexOf("$$"));
+      const value = [head, ...lines.slice(end, closing), tail].join(" ").trim();
+      if (!isInlineMath(value, undefined)) break;
+    }
+    open = openAfterLine(lines[closing], open);
+    end = closing + 1;
+  }
+  return end;
 }
 
 /** Public entry point — accepts a markdown string and returns block nodes. */
@@ -167,17 +204,17 @@ export function parseMarkdown(source: string): BlockNode[] {
       continue;
     }
     // Otherwise: paragraph. Greedily consume non-blank, non-special lines.
-    const paraLines: string[] = [];
+    const paraStart = i;
     while (
       i < lines.length &&
       lines[i].trim() !== "" &&
       !isBlockStart(lines[i], lines[i + 1])
     ) {
-      paraLines.push(lines[i]);
-      i += 1;
+      i = paragraphLineEnd(lines, i);
     }
     // Strip 2+ backtick runs (LLM noise that would render as empty chips) and collapse whitespace before inline parse.
-    const sanitised = paraLines
+    const sanitised = lines
+      .slice(paraStart, i)
       .join(" ")
       .replace(/`{2,}/g, "")
       .replace(/\s{2,}/g, " ");

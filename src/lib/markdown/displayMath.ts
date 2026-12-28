@@ -3,7 +3,9 @@ const DISPLAY_DELIMITERS = [
   { open: "$$", close: "$$" },
   { open: "\\[", close: "\\]" },
 ] as const;
-type DisplayDelimiter = (typeof DISPLAY_DELIMITERS)[number];
+export type DisplayDelimiter = (typeof DISPLAY_DELIMITERS)[number];
+// `\\` is matched to be skipped: the row spacing in `\\[4pt]` opens nothing.
+export const DISPLAY_TOKENS = /\\\\|\$\$|\\[[\]]/g;
 // A delimiter opening a block the line never closes. A self-contained `$$…$$` is deliberately NOT one: it stays with
 // its paragraph, where the splitter can cut the prose around it instead of the scan swallowing the lines below.
 export function openDisplayDelimiter(
@@ -77,4 +79,16 @@ export function splitDisplayMath(text: string): ParagraphPart[] {
     parts.push({ value: text.slice(cursor), isMath: false });
   }
   return parts;
+}
+// The delimiter still open after a line, given the one open before it.
+export function openAfterLine(
+  line: string,
+  before: DisplayDelimiter | null,
+): DisplayDelimiter | null {
+  let open = before;
+  for (const token of line.match(DISPLAY_TOKENS) ?? []) {
+    if (open === null) open = DISPLAY_DELIMITERS.find((d) => d.open === token) ?? null;
+    else if (token === open.close) open = null;
+  }
+  return open;
 }
