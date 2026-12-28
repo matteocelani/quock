@@ -17,7 +17,7 @@ import { previewFlag } from "@/lib/dev/previewFlags";
 import type { MessageId } from "@/lib/types/ids";
 import { AssistantMessage } from "@/components/chat/AssistantMessage";
 import { ReadingColumn } from "@/components/layout/ReadingColumn";
-import { useLandingPin } from "@/components/chat/useLandingPin";
+import { useTailPin } from "@/components/chat/useTailPin";
 import {
   AT_BOTTOM_CLAMP_PX,
   AT_BOTTOM_REENGAGE_PX,
@@ -111,7 +111,13 @@ function MessageListInner(
     [marked],
   );
   const renderItem = useCallback(
-    ({ item, index }: { item: DbMessage; index: number }): React.ReactElement => {
+    ({
+      item,
+      index,
+    }: {
+      item: DbMessage;
+      index: number;
+    }): React.ReactElement => {
       const isLast = index === messages.length - 1;
       const isLastAssistantStreaming =
         isLast && item.role === "assistant" && isStreaming;
@@ -288,20 +294,9 @@ function MessageListInner(
       }
     });
   }, [isStreaming, setFollow]);
-  // Keyboard open/close changes bottomInset; if the user was pinned to the tail, follow the inset so the last bubble keeps clearing the composer instead of being trapped behind the keyboard.
-  useEffect(() => {
-    if (!isAtBottomRef.current) return;
-    requestAnimationFrame(() => {
-      if (!isDraggingRef.current && isAtBottomRef.current) {
-        listRef.current?.scrollToEnd({ animated: true });
-      }
-    });
-  }, [bottomInset]);
-  const scrollToTail = useCallback((): void => {
-    if (!isAtBottomRef.current || isDraggingRef.current) return;
-    listRef.current?.scrollToEnd({ animated: false });
-  }, []);
-  const pinLanding = useLandingPin(isStreaming, scrollToTail);
+  const { pinLanding, releaseLanding } = useTailPin({
+    listRef, isAtBottomRef, isDraggingRef, isStreaming, bottomInset,
+  });
   return (
     <View className="flex-1">
       <FlashList<DbMessage>
@@ -321,7 +316,12 @@ function MessageListInner(
         onLayout={(e): void => {
           viewportRef.current = e.nativeEvent.layout.height;
         }}
-        onContentSizeChange={(_w: number, h: number): void => { offerJumpIfLong(h); pinLanding(); }}
+        onContentSizeChange={(_w: number, h: number): void => {
+          offerJumpIfLong(h);
+          pinLanding();
+        }}
+        // A tap can open a thinking block, which grows the thread too: from the first touch the page is the reader's.
+        onTouchStart={releaseLanding}
         // The last turn already carries the thread's gap below it, so the tail ends right at the composer, as drawn.
         contentContainerStyle={{ paddingTop: topInset, paddingBottom: Math.max(0, bottomInset - componentLayout.thread.turnGap) }}
         drawDistance={LIST_DRAW_DISTANCE}
