@@ -220,6 +220,18 @@ enum LocalModelStore {
       || error.underlyingErrors.contains(where: isDiskFull)
   }
 
+  // What a pull will fetch: this file is how a later launch knows of it.
+  private static func record(_ layers: [OllamaLayer], of ref: ModelReference) throws {
+    let directory = directory(for: ref)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    var excluded = root
+    try? excluded.setResourceValues(values)
+    let sizes = Dictionary(layers.map { ($0.digest, $0.size) }, uniquingKeysWith: { first, _ in first })
+    try? JSONEncoder().encode(sizes).write(to: directory.appending(path: pullRecordName), options: .atomic)
+  }
+
   private static func install(
     _ ref: ModelReference,
     progress: @escaping @Sendable (_ completed: Int64, _ total: Int64) -> Void
@@ -227,6 +239,11 @@ enum LocalModelStore {
     if let installed = installed(ref) { return installed }
     let manifest = try await removingRefused(ref) {
       let manifest = try await OllamaRegistry.manifest(for: ref)
+      // Before the many small requests of the inspection: an app closed amid them would forget the download was asked for.
+      if recordedDigests(of: ref).isEmpty {
+        try Task.checkCancellation()
+        try record(OllamaRegistry.neededLayers(of: manifest), of: ref)
+      }
       _ = try await BuildInspector.inspect(manifest, of: ref, trustingSizes: false)
       return manifest
     }
@@ -235,20 +252,15 @@ enum LocalModelStore {
     // A cancel during that request goes unnoticed there, and the folder it removed must not be made again.
     try Task.checkCancellation()
     let directory = directory(for: ref)
-    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    var values = URLResourceValues()
-    values.isExcludedFromBackup = true
-    var excluded = root
-    try? excluded.setResourceValues(values)
-
     // Published again since the last run: what only the old build needed is in no list from here on, so it goes now.
     let replaced = recordedDigests(of: ref).subtracting(layers.map(\.digest))
     if !replaced.isEmpty {
       await BackgroundDownloads.shared.cancel(
         ref.display, keys: replaced, sparing: digestsOfUnfinishedPulls(otherThan: ref))
     }
-    let sizes = Dictionary(layers.map { ($0.digest, $0.size) }, uniquingKeysWith: { first, _ in first })
-    try? JSONEncoder().encode(sizes).write(to: directory.appending(path: pullRecordName), options: .atomic)
+    // Cancelled while the old transfers were stopping: the folder just removed must not come back.
+    try Task.checkCancellation()
+    try record(layers, of: ref)
     let total = layers.reduce(Int64(0)) { $0 + $1.size }
     let counter = PullProgress(total: total, report: progress)
     let byDigest = Dictionary(layers.map { ($0.digest, $0) }, uniquingKeysWith: { first, _ in first })

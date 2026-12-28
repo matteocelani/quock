@@ -34,6 +34,11 @@ function isArriving(download: OnDeviceDownload, now: number): boolean {
   return download.pace !== undefined && isMoving(download.pace, now);
 }
 
+// Null when nothing is in yet: closed before its first file, a download has a size and no amount to name.
+function progressOf({ completed, total }: OnDeviceDownload): string | null {
+  return total > 0 && completed > 0 ? formatProgressBytes(completed, total) : null;
+}
+
 // `all` is every download there is, this one included: the system may hold one back until another is through.
 export function downloadingLine(
   download: OnDeviceDownload,
@@ -46,7 +51,7 @@ export function downloadingLine(
   if (download.pace !== undefined && !isMoving(download.pace, now) && [...all].some((other) => isArriving(other, now))) {
     return "Waiting for another download";
   }
-  const parts = ["Downloading", formatProgressBytes(download.completed, download.total)];
+  const parts = ["Downloading", progressOf(download) ?? formatModelBytes(download.total)];
   const left = estimateTimeLeft(download, now);
   if (left !== null) parts.push(left);
   return parts.join(" · ");
@@ -69,7 +74,7 @@ function shortName(model: string): string {
 // What a stopped download says and offers. The native store words its own failures; the picker words them again in the
 // design's register, keeping only the numbers.
 export function describeStoppedDownload(model: string, download: OnDeviceDownload): StoppedDownload {
-  const progress = download.total > 0 ? formatProgressBytes(download.completed, download.total) : null;
+  const progress = progressOf(download);
   if (download.isPaused) {
     return {
       kind: "paused",
@@ -130,7 +135,7 @@ export function chipPercent(download: OnDeviceDownload): number {
 
 // "4.3 of 10.2 GB" in the context menu's title.
 export function menuTitle(model: string, download: OnDeviceDownload | undefined, bytes: number): string {
-  const detail =
-    download && download.total > 0 ? formatProgressBytes(download.completed, download.total) : formatModelBytes(bytes);
-  return `${shortName(model)} · ${detail}`;
+  const size = download && download.total > 0 ? download.total : bytes;
+  const detail = (download && progressOf(download)) ?? (size > 0 ? formatModelBytes(size) : null);
+  return detail === null ? shortName(model) : `${shortName(model)} · ${detail}`;
 }

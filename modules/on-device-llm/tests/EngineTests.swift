@@ -2080,7 +2080,30 @@ final class BuildInspectorTests: XCTestCase {
     let pull = Task { try await LocalModelStore.pull(ref) { _, _ in } }
     await eventually("it asks for the config") { FakeRegistry.isWaiting }
     pull.cancel()
+    try await LocalModelStore.remove(ref)
     _ = await pull.result
+    XCTAssertFalse(FileManager.default.fileExists(atPath: directory.path))
+  }
+
+  // The inspection asks for dozens of small files first: an app closed amid them must still list the download.
+  func testADownloadIsListedWhileItsBuildIsStillInspected() async throws {
+    let ref = try await publish("asked:latest", served: ["asked": true])
+    let directory = LocalModelStore.directory(for: ref)
+    try? FileManager.default.removeItem(at: directory)
+    let layers = OllamaRegistry.neededLayers(of: try await OllamaRegistry.manifest(for: ref))
+    FakeRegistry.unanswered = try XCTUnwrap(layers.first { $0.name == "config.json" }).digest
+    let pull = Task { try await LocalModelStore.pull(ref) { _, _ in } }
+    await eventually("the inspection asks for the config") { FakeRegistry.isWaiting }
+    let found = await LocalModelStore.unfinished().first { $0.reference == ref.display }
+    XCTAssertEqual(found?.total, layers.reduce(Int64(0)) { $0 + $1.size })
+
+    pull.cancel()
+    _ = await pull.result
+    await LocalModelStore.pause(ref)
+    let paused = await LocalModelStore.unfinished().first { $0.reference == ref.display }
+    XCTAssertEqual(paused?.isActive, false)
+
+    try await LocalModelStore.remove(ref)
     XCTAssertFalse(FileManager.default.fileExists(atPath: directory.path))
   }
 
