@@ -218,6 +218,7 @@ export function StateView({
           gap: m.gap,
         }}
         showsVerticalScrollIndicator={false}
+        keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         testID={testID}
       >

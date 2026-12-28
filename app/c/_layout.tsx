@@ -11,7 +11,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { isSidebarBeside } from "@/lib/device/resolveLayout";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
-import { useIsSidebarOver, useShellStore } from "@/lib/stores/shell.store";
+import { useIsSidebarOver, useShellStore, useShellStoreApi } from "@/lib/stores/shell.store";
 import { onKeyCommand } from "@/modules/chat/lib/composerIntake";
 import { useChatCommands } from "@/modules/chat/hooks/useChatCommands";
 import { asChatId, type ChatId } from "@/lib/types/ids";
@@ -31,6 +31,7 @@ export default function ChatSectionLayout(): React.ReactElement {
   const closeChatHistory = useShellStore((s) => s.closeSidebar);
   const setSidebarHidden = useShellStore((s) => s.setSidebarHidden);
   const isSidebarOver = useIsSidebarOver();
+  const shell = useShellStoreApi();
   const { sidebar } = useDevice();
   const isBeside = isSidebarBeside(sidebar.mode);
   const closeOverlay = useOverlayStore((s) => s.close);
@@ -39,12 +40,14 @@ export default function ChatSectionLayout(): React.ReactElement {
   // Settings on top keeps its own page: the key commands below leave it alone.
   const isOverSettings = useSegments()[0] === "settings";
   // Sliding the drawer out ends editing, as the keyboard would cover the panel's foot; one beside the page does not.
-  // Sliding it back ends its search's, however it was closed: that keyboard would stay up over the page's composer.
+  // Closing it ends its search's, or that keyboard would stay up over the page; turned into a sidebar beside it, it stays.
   useEffect(() => {
     if (!isSidebarOver) return;
     Keyboard.dismiss();
-    return () => Keyboard.dismiss();
-  }, [isSidebarOver]);
+    return () => {
+      if (!shell.getState().isSidebarOpen) Keyboard.dismiss();
+    };
+  }, [isSidebarOver, shell]);
   // Beside the page there is nothing to slide out: a request to open (or one left from the overlay) shows the sidebar.
   useEffect(() => {
     if (!isBeside || !isDrawerOpen) return;
