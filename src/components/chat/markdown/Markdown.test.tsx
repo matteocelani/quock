@@ -21,7 +21,6 @@ jest.mock("@/lib/native/NativeSelectableText", () => {
     NativeSelectableText: (props: MockTextProps): React.ReactElement => {
       mockReact.useEffect(() => {
         mockViews.push(props);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
       }, []);
       return mockReact.createElement(MockView, { testID: "native-text" });
     },
