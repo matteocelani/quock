@@ -5,10 +5,7 @@ const QUIET_SPELL_MS = REQUEST_TURN_MS * 100;
 
 describe("nextRequestTurn", () => {
   let left: string[] = [];
-  const ask = (
-    name: string,
-    signal: AbortSignal = new AbortController().signal,
-  ): Promise<void> => nextRequestTurn(signal).then(() => void left.push(name));
+  const ask = (name: string): Promise<void> => nextRequestTurn().then(() => void left.push(name));
 
   beforeEach(() => {
     jest.useFakeTimers();
@@ -51,29 +48,5 @@ describe("nextRequestTurn", () => {
     expect(left).toEqual(["a"]);
     await jest.advanceTimersByTimeAsync(1);
     expect(left).toEqual(["a", "b"]);
-  });
-
-  it("gives an aborted request's turn to the one behind it", async () => {
-    const controller = new AbortController();
-    void ask("a");
-    const dropped = expect(ask("b", controller.signal)).rejects.toMatchObject({
-      name: "AbortError",
-    });
-    void ask("c");
-    controller.abort();
-    await dropped;
-    await jest.advanceTimersByTimeAsync(REQUEST_TURN_MS);
-    expect(left).toEqual(["a", "c"]);
-  });
-
-  it("takes no turn for a request aborted before it asked", async () => {
-    const controller = new AbortController();
-    controller.abort();
-    await expect(ask("a", controller.signal)).rejects.toMatchObject({
-      name: "AbortError",
-    });
-    void ask("b");
-    await jest.advanceTimersByTimeAsync(0);
-    expect(left).toEqual(["b"]);
   });
 });

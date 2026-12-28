@@ -52,12 +52,15 @@ export function useSheetPresence({
   const [isMounted, setIsMounted] = useState<boolean>(isOpen);
   // The rows and the window take a while to come up: the entrance waits for them, or most of it would go unseen.
   // A ref, since a window that has gone can still report through the last render's callback.
-  const windowRef = useRef<"gone" | "coming" | "shown">("gone");
+  const windowRef = useRef<"gone" | "coming" | "shown">(isOpen ? "coming" : "gone");
   const isOpenRef = useRef<boolean>(isOpen);
+  // Written while rendering: an exit that ends between a reopening and its effect must already see it.
+  const latestIsOpenRef = useRef<boolean>(isOpen);
+  latestIsOpenRef.current = isOpen;
   // JS bridges for the worklets — Reanimated callbacks can't call React setters directly.
   const leave = useCallback((): void => {
     // Reopened while this was on its way from the UI thread.
-    if (isOpenRef.current) return;
+    if (latestIsOpenRef.current) return;
     windowRef.current = "gone";
     setIsMounted(false);
     onRestChange?.(false);
