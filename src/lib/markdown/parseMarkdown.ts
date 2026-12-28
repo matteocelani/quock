@@ -82,7 +82,7 @@ function paragraphLineEnd(lines: string[], start: number): number {
     const closing = findClosingLine(lines, end, open);
     if (closing === -1) break;
     const value = textBetween(lines, end - 1, closing, open);
-    if (opensNothing(value)) break;
+    if (opensNothing(value, open)) break;
     // `$$` is also a price tier: the items between two of them stay items unless they read like math.
     const joined = value.replace(/\n/g, " ").trim();
     if (open.open === "$$" && !isInlineMath(joined, undefined)) break;

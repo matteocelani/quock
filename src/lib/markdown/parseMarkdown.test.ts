@@ -652,6 +652,15 @@ describe("parseMarkdown", () => {
       "paragraph",
       "list",
     ]);
+    for (const source of [
+      "Dinner $$\n  - Roma $$\n  - Milano $$",
+      "Fine dining – $$$\n  - Nobu – $$$\n  - Zuma – $$$",
+      "**Dinner $$**\n  1. Roma $$",
+      "Dinner $$ places\n  - Roma $$",
+      "Key: $$ = moderate\n  - Roma $$",
+    ]) {
+      expect(types(source)).toEqual(["paragraph", source.includes("1.") ? "orderedList" : "list"]);
+    }
   });
 
   it("opens no equation on a delimiter quoted as code", () => {

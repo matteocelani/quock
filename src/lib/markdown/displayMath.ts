@@ -91,9 +91,11 @@ export function textBetween(
   const tail = lines[to].slice(0, lines[to].indexOf(close));
   return [head, ...lines.slice(from + 1, to), tail].join("\n");
 }
-// A backtick in between means the delimiter was quoted as code, so it opened nothing.
-export function opensNothing(between: string): boolean {
-  return between.includes("`");
+// A `$$` with only an item below it is a price tier ("Dinner $$", "Mid-range ($$):"), not an equation.
+const ITEM_UNDER_TIER = /^[^A-Za-z\d\\\n]*\n\s*(?:[-*]|\d+\.) /;
+// A backtick in between means the delimiter was quoted as code, so it opened nothing either.
+export function opensNothing(between: string, { open }: DisplayDelimiter): boolean {
+  return between.includes("`") || (open === "$$" && ITEM_UNDER_TIER.test(between));
 }
 // The delimiter still open after a line, given the one open before it.
 export function openAfterLine(
