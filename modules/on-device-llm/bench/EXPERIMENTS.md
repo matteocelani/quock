@@ -152,6 +152,12 @@ screen, from send to the first words, against the time from the field's focus to
 A second message in a new chat takes 1.7 s the same way, screen reading included. The build before was not measured in
 this chat; the self-test logs the engine's own times as `reopened chat read=no|yes`.
 
+A chat whose last reply was cut is not read ahead. The read would take the half answer as a finished turn and replace
+the snapshot that ends where the reply began, which a Continue from the reply's last word needs. Continue as it is here
+(the half answer as a finished turn, then an instruction) gains nothing from that; it only pays once Continue resumes
+the open turn. The cost: with no snapshot left (after a relaunch, an unload or a reply in another chat), the next
+message or Continue in such a chat still reads all of it at send.
+
 ## iPhone 16 Pro Max (A18 Pro, 8 GB), 2026-11-24
 
 Release build, self-test (`-QuockLLMSelfTest`), models downloaded and optimized on the phone.

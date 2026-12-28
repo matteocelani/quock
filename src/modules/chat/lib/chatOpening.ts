@@ -86,7 +86,8 @@ export async function readOnDeviceOpening(
   options: OpeningOptions,
 ): Promise<OnDeviceTurn[]> {
   const history = await readWireHistory(store, chatId, options.hasVision);
-  // Continue goes on from the reply left open; read as a finished turn, it would replace what is kept for that.
+  // Read as a finished turn, a cut reply would replace the snapshot a Continue from its last word needs. Whether one is
+  // still kept is not known here, so after a relaunch too such a chat is read only at the send.
   if (history.isLastInterrupted) return [];
   const { messages } = await addMemory(
     history,
