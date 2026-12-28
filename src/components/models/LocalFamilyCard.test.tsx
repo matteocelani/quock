@@ -89,6 +89,11 @@ describe("LocalFamilyCard's status lines", () => {
     expect(lineOf(LARGE)).toBe("4b needs 4.2 GB. 1.1 GB is free.");
   });
 
+  it("names the size on a stopped line whose own words do not", () => {
+    show({ [SMALL]: download({ hasFailed: true }), [LARGE]: download() });
+    expect(lineOf(SMALL)).toMatch(/^0\.8b · Connection lost at /);
+  });
+
   it("counts the line of a model being prepared", () => {
     show({ [SMALL]: download({ isPaused: true }) }, LARGE);
     expect(lineOf(SMALL)).toMatch(/^0\.8b paused at /);
