@@ -23,6 +23,7 @@ import {
 } from "@/lib/onDevice/onDeviceEngine";
 import type { OnDeviceTurn } from "@/lib/onDevice/onDeviceLLM";
 import { createWholeWords } from "@/modules/chat/lib/wholeWords";
+import { stopTitles } from "@/modules/chat/lib/runningTitles";
 
 export interface OnDeviceSendOptions {
   messages: WireChatMessage[];
@@ -66,6 +67,8 @@ export async function* sendOnDeviceChatMessage(
   opts: OnDeviceSendOptions,
 ): AsyncGenerator<ChatEventUnion> {
   if (opts.signal?.aborted) throw abortError();
+  // Send, retry, edit and continue all start their local reply here, in any chat.
+  if (opts.isAside !== true) stopTitles();
   requestCounter += 1;
   const requestId = `local-${Date.now()}-${requestCounter}`;
   const queue: ChatEventUnion[] = [];
@@ -140,7 +143,10 @@ export async function* sendOnDeviceChatMessage(
   run.then(
     (stats) => {
       expected = stats.events;
-      isCutShort = stats.stopReason !== "complete";
+      // An aside at its cap has said what it was asked: only a reply has more to continue.
+      isCutShort =
+        stats.stopReason !== "complete" &&
+        !(opts.isAside === true && stats.stopReason === "length");
       isContextFull = stats.stopReason === "contextFull";
       isLowMemory = stats.stopReason === "lowMemory";
       notify();

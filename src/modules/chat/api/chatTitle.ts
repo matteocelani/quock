@@ -4,6 +4,7 @@
 import type { ApiClient } from "@/lib/api/client";
 import type { WireChatMessage } from "@/modules/chat/api/chat";
 import { sendOnDeviceChatMessage } from "@/modules/chat/api/onDeviceChat";
+import { endTitle, startTitle } from "@/modules/chat/lib/runningTitles";
 import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
 
 interface ChatCompletionResponse {
@@ -17,11 +18,26 @@ export async function requestChatTitle(
 ): Promise<string> {
   if (isOnDeviceModelName(model)) {
     let text = "";
-    const reply = sendOnDeviceChatMessage({ messages, model, isAside: true });
-    for await (const event of reply) {
-      if (event.eventName === "chat") text += event.content;
+    const controller = startTitle();
+    const { signal } = controller;
+    try {
+      const reply = sendOnDeviceChatMessage({
+        messages,
+        model,
+        signal,
+        isAside: true,
+      });
+      for await (const event of reply) {
+        if (event.eventName === "chat") text += event.content;
+      }
+      return text;
+    } catch (err) {
+      // Stopped by a reply: no title, so the chat keeps the one it has. Half a title would be worse.
+      if (signal.aborted) return "";
+      throw err;
+    } finally {
+      endTitle(controller);
     }
-    return text;
   }
   // No `think` flag and no tools: the server applies the model's default, and the reasoning stays out of `content`.
   const body = await client.json<ChatCompletionResponse>("/api/chat", {
