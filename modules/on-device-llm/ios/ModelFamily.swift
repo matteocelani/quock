@@ -3,10 +3,11 @@ import Foundation
 // The architectures the app builds. A model's constructor ends the process on a configuration it does not expect, which
 // no error scope catches, and config.json comes from the network: so only families whose constructor was read are here.
 enum ModelFamily {
-  private enum Family { case qwen35, gemma4 }
-  // Read in mlx-swift-lm 3.33.0; read Qwen35.swift, Gemma4.swift and Gemma4Text.swift again when it moves.
+  private enum Family { case qwen35, gemma4, lfm3 }
+  // Read in mlx-swift-lm 3.33.0; read Qwen35.swift, Gemma4.swift, Gemma4Text.swift and LFM3.swift again when it moves.
   private static let families: [String: Family] = [
     "qwen3_5": .qwen35, "qwen3_5_text": .qwen35, "gemma4": .gemma4, "gemma4_unified": .gemma4,
+    "lfm3": .lfm3,
   ]
 
   private struct Problem: Error { let field: String }
@@ -29,6 +30,7 @@ enum ModelFamily {
       switch family {
       case .qwen35: try checkQwen35(modelType == "qwen3_5_text" ? config : textConfig(of: config))
       case .gemma4: try checkGemma4(textConfig(of: config), wrapper: config)
+      case .lfm3: try checkLFM3(config)
       }
       return nil
     } catch {
@@ -104,6 +106,19 @@ enum ModelFamily {
     guard shared == 0 || Set(types.suffix(shared)).isSubset(of: types.dropLast(shared)) else {
       throw Problem(field: "num_kv_shared_layers")
     }
+  }
+
+  // Its decoder refuses most of what is wrong by itself: these are the sizes it lets through.
+  private static func checkLFM3(_ config: [String: Any]) throws {
+    _ = try integer("vocab_size", in: config, or: 128_000, vocabulary)
+    let hiddenSize = try integer("hidden_size", in: config, or: 0, width)
+    _ = try integer("num_hidden_layers", in: config, or: 0, layers)
+    _ = try integer("intermediate_size", in: config, or: 0, hiddenWidth)
+    let attentionHeads = try integer("num_attention_heads", in: config, or: 0, heads)
+    _ = try integer("num_key_value_heads", in: config, or: 0, heads)
+    _ = try integer("head_dim", in: config, or: hiddenSize / attentionHeads, width)
+    _ = try integer("conv_L_cache", in: config, or: 7, 2 ... 64)
+    _ = try integer("sliding_window", in: config, or: 256, positions)
   }
 
   private static func textConfig(of config: [String: Any]) throws -> [String: Any] {

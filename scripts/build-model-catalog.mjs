@@ -11,7 +11,7 @@ const PROVIDERS = new URL("src/modules/models/data/providers.json", ROOT);
 const BASE = "https://ollama.com";
 const CLIENT = "quock-catalog-script";
 // Families the on-device engine can run (src/lib/onDevice/catalog.ts); a test keeps this list and that one aligned.
-const LOCAL_FAMILIES = ["qwen3.5", "gemma4"];
+const LOCAL_FAMILIES = ["qwen3.5", "gemma4", "lfm3", "nemotron-3.5-bolt"];
 const USAGE_TIERS = { Low: 1, Medium: 2, High: 3, "Extra High": 4 };
 // A safety cap on the htmx pages fetched, in case the site stops returning an empty page at the end.
 const MAX_CLOUD_PAGES = 20;

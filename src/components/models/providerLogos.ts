@@ -10,6 +10,7 @@ import GemmaColor from "@/assets/icons/providers/gemma-color.svg";
 import HunyuanColor from "@/assets/icons/providers/hunyuan-color.svg";
 import Ibm from "@/assets/icons/providers/ibm.svg";
 import KimiColor from "@/assets/icons/providers/kimi-color.svg";
+import Liquid from "@/assets/icons/providers/liquid.svg";
 import MetaColor from "@/assets/icons/providers/meta-color.svg";
 import MicrosoftColor from "@/assets/icons/providers/microsoft-color.svg";
 import MinimaxColor from "@/assets/icons/providers/minimax-color.svg";
@@ -32,6 +33,7 @@ export const PROVIDER_LOGOS: Readonly<Record<string, ProviderLogoComponent>> = {
   "hunyuan-color": HunyuanColor,
   ibm: Ibm,
   "kimi-color": KimiColor,
+  liquid: Liquid,
   "meta-color": MetaColor,
   "microsoft-color": MicrosoftColor,
   "minimax-color": MinimaxColor,

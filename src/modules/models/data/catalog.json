@@ -1,6 +1,6 @@
 {
   "source": "ollama.com/search?c=cloud and ollama.com/library?sort=popular",
-  "generatedAt": "2026-12-10",
+  "generatedAt": "2026-12-28",
   "models": {
     "beam": {
       "provider": "reflection",
@@ -9,8 +9,8 @@
       "usage": 1,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 88600,
-      "popularRank": 9,
+      "pulls": 103200,
+      "popularRank": 7,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -22,11 +22,24 @@
       "usage": 1,
       "context": 65536,
       "contextLabel": "64K",
-      "pulls": 165900,
-      "popularRank": 7,
+      "pulls": 215900,
+      "popularRank": 6,
       "sizes": [
         "27b"
       ],
+      "isCloud": true,
+      "isLocal": false
+    },
+    "clef-2": {
+      "provider": "cloudflare",
+      "summary": "Decides from text and images",
+      "description": "Cloudflare’s model that reads text and images and picks what to do next.",
+      "usage": 1,
+      "context": 65536,
+      "contextLabel": "64K",
+      "pulls": 42600,
+      "popularRank": 4,
+      "sizes": [],
       "isCloud": true,
       "isLocal": false
     },
@@ -37,8 +50,8 @@
       "usage": 4,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 553000,
-      "popularRank": 20,
+      "pulls": 588400,
+      "popularRank": 21,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -53,7 +66,7 @@
       "usage": 2,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 338100,
+      "pulls": 461500,
       "popularRank": 0,
       "sizes": [],
       "isCloud": true,
@@ -66,7 +79,7 @@
       "usage": 3,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": null,
+      "pulls": 22600,
       "popularRank": 5,
       "sizes": [],
       "isCloud": true,
@@ -80,8 +93,8 @@
       "usage": 1,
       "context": 262144,
       "contextLabel": "256K",
-      "pulls": 30900000,
-      "popularRank": 17,
+      "pulls": 32600000,
+      "popularRank": 18,
       "sizes": [
         "e2b",
         "e4b",
@@ -99,8 +112,8 @@
       "usage": 3,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 398200,
-      "popularRank": 8,
+      "pulls": 412400,
+      "popularRank": 22,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -112,7 +125,7 @@
       "usage": 3,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 471300,
+      "pulls": 532600,
       "popularRank": 1,
       "sizes": [],
       "isCloud": true,
@@ -125,7 +138,7 @@
       "usage": 2,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 267000,
+      "pulls": 305600,
       "popularRank": 2,
       "sizes": [],
       "isCloud": true,
@@ -138,7 +151,7 @@
       "usage": 3,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 12600,
+      "pulls": 80700,
       "popularRank": 3,
       "sizes": [],
       "isCloud": true,
@@ -154,8 +167,8 @@
       "usage": 1,
       "context": 131072,
       "contextLabel": "128K",
-      "pulls": 16400000,
-      "popularRank": 24,
+      "pulls": 17100000,
+      "popularRank": 26,
       "sizes": [
         "20b",
         "120b"
@@ -170,8 +183,8 @@
       "usage": 3,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 12300,
-      "popularRank": 6,
+      "pulls": 26200,
+      "popularRank": 14,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -183,8 +196,8 @@
       "usage": 2,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 18700,
-      "popularRank": 4,
+      "pulls": 40600,
+      "popularRank": 11,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -196,8 +209,8 @@
       "usage": 3,
       "context": 262144,
       "contextLabel": "256K",
-      "pulls": 539600,
-      "popularRank": 21,
+      "pulls": 568800,
+      "popularRank": 23,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -209,8 +222,8 @@
       "usage": 3,
       "context": 262144,
       "contextLabel": "256K",
-      "pulls": 278500,
-      "popularRank": 22,
+      "pulls": 293600,
+      "popularRank": 24,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -222,7 +235,7 @@
       "usage": 4,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 135800,
+      "pulls": 150900,
       "popularRank": 12,
       "sizes": [],
       "isCloud": true,
@@ -235,11 +248,27 @@
       "usage": 4,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 46200,
-      "popularRank": 10,
+      "pulls": 70100,
+      "popularRank": 8,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
+    },
+    "lfm3": {
+      "provider": "liquid",
+      "summary": "Liquid AI’s small, quick model",
+      "description": "Liquid AI’s small model, made to answer quickly on a phone.",
+      "localSummary": "small and very quick",
+      "usage": null,
+      "context": null,
+      "contextLabel": null,
+      "pulls": 216700,
+      "popularRank": null,
+      "sizes": [
+        "1.7b"
+      ],
+      "isCloud": false,
+      "isLocal": true
     },
     "mimo-v2.6-flash": {
       "provider": "xiaomi",
@@ -248,8 +277,8 @@
       "usage": 2,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 19400,
-      "popularRank": 15,
+      "pulls": 33500,
+      "popularRank": 16,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -261,8 +290,8 @@
       "usage": 3,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 18200,
-      "popularRank": 16,
+      "pulls": 31800,
+      "popularRank": 17,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -274,8 +303,8 @@
       "usage": 3,
       "context": 512000,
       "contextLabel": "500K",
-      "pulls": 558000,
-      "popularRank": 19,
+      "pulls": 581300,
+      "popularRank": 20,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -287,8 +316,8 @@
       "usage": 2,
       "context": 999424,
       "contextLabel": "976K",
-      "pulls": 67200,
-      "popularRank": 11,
+      "pulls": 82500,
+      "popularRank": 9,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -300,7 +329,7 @@
       "usage": 3,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 47300,
+      "pulls": 64200,
       "popularRank": 13,
       "sizes": [],
       "isCloud": true,
@@ -313,8 +342,8 @@
       "usage": 3,
       "context": 1048576,
       "contextLabel": "1M",
-      "pulls": 33100,
-      "popularRank": 14,
+      "pulls": 46400,
+      "popularRank": 15,
       "sizes": [],
       "isCloud": true,
       "isLocal": false
@@ -327,7 +356,7 @@
       "context": 262144,
       "contextLabel": "256K",
       "pulls": 3100000,
-      "popularRank": 18,
+      "popularRank": 19,
       "sizes": [
         "120b"
       ],
@@ -341,9 +370,41 @@
       "usage": 3,
       "context": 262144,
       "contextLabel": "256K",
-      "pulls": 168700,
-      "popularRank": 23,
+      "pulls": 184300,
+      "popularRank": 25,
       "sizes": [],
+      "isCloud": true,
+      "isLocal": false
+    },
+    "nemotron-3.5-bolt": {
+      "provider": "nvidia",
+      "summary": "Gemma with NVIDIA’s training on top",
+      "description": "NVIDIA’s version of Gemma, trained further to follow instructions.",
+      "localSummary": "follows instructions closely",
+      "usage": null,
+      "context": null,
+      "contextLabel": null,
+      "pulls": 196800,
+      "popularRank": null,
+      "sizes": [
+        "e2b",
+        "e4b"
+      ],
+      "isCloud": false,
+      "isLocal": true
+    },
+    "nemotron-3.5-super": {
+      "provider": "nvidia",
+      "summary": "NVIDIA’s newer model for hard problems",
+      "description": "NVIDIA’s newer large model, built for reasoning and tasks with many steps.",
+      "usage": 2,
+      "context": 262144,
+      "contextLabel": "256K",
+      "pulls": 106500,
+      "popularRank": 10,
+      "sizes": [
+        "120b"
+      ],
       "isCloud": true,
       "isLocal": false
     },
@@ -355,7 +416,7 @@
       "usage": null,
       "context": null,
       "contextLabel": null,
-      "pulls": 29100000,
+      "pulls": 32200000,
       "popularRank": null,
       "sizes": [
         "0.8b",

@@ -93,6 +93,26 @@ private struct TurnOutcome: @unchecked Sendable {
   var reply = ""
 }
 
+// Keeps one token out of the choices, in the whole reply or as its first word alone.
+struct BannedToken: LogitProcessor {
+  let id: Int
+  var isFirstOnly = false
+  private(set) var hasSampled = false
+
+  init(id: Int, isFirstOnly: Bool = false) {
+    self.id = id
+    self.isFirstOnly = isFirstOnly
+  }
+
+  mutating func prompt(_ prompt: MLXArray) {}
+  func process(logits: MLXArray) -> MLXArray {
+    if isFirstOnly, hasSampled { return logits }
+    logits[.ellipsis, id] = MLXArray(-Float.infinity).asType(logits.dtype)
+    return logits
+  }
+  mutating func didSample(token: MLXArray) { hasSampled = true }
+}
+
 // One model resident at a time: an iPhone cannot hold two, and reloading costs seconds, so the last one stays warm.
 actor LocalEngine {
   static let shared = LocalEngine()
@@ -131,8 +151,42 @@ actor LocalEngine {
   private static let prefillChunk = 512
   // The same in idle time, small because a message that arrives meanwhile has to wait for the chunk being read.
   static let idlePrefillChunk = 128
-  // Where each family's assistant turn starts: ChatML (Qwen) and Gemma 4.
+  // Where each family's assistant turn starts: ChatML (Qwen, LFM3) and Gemma 4.
   private static let assistantMarkers = ["<|im_start|>assistant", "<|turn>model"]
+
+  // The values each maker publishes; Qwen's, one set for each mode, serve Gemma too.
+  static func parameters(
+    for model: any LanguageModel, isThinking: Bool, maxTokens: Int, temperatureOverride: Float?
+  ) -> GenerateParameters {
+    var parameters = GenerateParameters(maxTokens: maxTokens, maxKVSize: maxKVTokens)
+    if let temperatureOverride {
+      parameters.temperature = temperatureOverride
+    } else if model is LFM3Model {
+      (parameters.temperature, parameters.topK, parameters.repetitionPenalty) = (0.1, 50, 1.1)
+    } else {
+      (parameters.temperature, parameters.topP) = isThinking ? (0.6, 0.95) : (0.7, 0.8)
+    }
+    return parameters
+  }
+
+  // With reasoning off LFM3 now and then closes a block it never opened, right after its answer, and answers again: the
+  // mark ends the reply. Kept out of the choices instead, it had the model talk to itself up to the token cap.
+  static func answerOnly(
+    _ configuration: ModelConfiguration, tokenizer: any Tokenizer
+  ) -> (configuration: ModelConfiguration, banned: [BannedToken]) {
+    guard let reasoning = configuration.reasoningConfig else { return (configuration, []) }
+    // A tokenizer without the mark answers with its unknown token.
+    func id(of mark: String) -> Int? {
+      tokenizer.convertTokenToId(mark).flatMap { tokenizer.convertIdToToken($0) == mark ? $0 : nil }
+    }
+    var configuration = configuration
+    var banned = id(of: reasoning.startDelimiter).map { [BannedToken(id: $0)] } ?? []
+    if let end = id(of: reasoning.endDelimiter) {
+      configuration.extraEOSTokens.insert(reasoning.endDelimiter)
+      banned.append(BannedToken(id: end, isFirstOnly: true))
+    }
+    return (configuration, banned)
+  }
 
   // Only Qwen declares how its reasoning may be cut short, and the library refuses a limit without that: every other
   // family has its block closed and nothing added.
@@ -387,19 +441,15 @@ actor LocalEngine {
     let think = half == nil ? think : false
     // No preference leaves the model's own template default in charge, exactly as an omitted `think` does on the cloud.
     let templateContext: [String: any Sendable]? = think.map { ["enable_thinking": $0] }
-    // Qwen's published sampling defaults for each mode.
     let isThinking = think ?? true
-    let parameters = GenerateParameters(
-      maxTokens: maxTokens, maxKVSize: Self.maxKVTokens,
-      temperature: temperatureOverride ?? (isThinking ? 0.6 : 0.7),
-      topP: temperatureOverride == nil ? (isThinking ? 0.95 : 0.8) : 1.0)
 
     // QUOCK_LLM_NO_PREFIX_REUSE lets the benchmark measure the cold path against the reusing one.
     let previous = ProcessInfo.processInfo.environment["QUOCK_LLM_NO_PREFIX_REUSE"] == nil && !isAside ? snapshots : []
     if !isAside { snapshots = [] }
     let previousCut = isAside ? nil : historyCut
-    let (outcome, cut): (TurnOutcome, HistoryCut?) = try await container.perform { [parameters] context in
-      var parameters = parameters
+    let (outcome, cut): (TurnOutcome, HistoryCut?) = try await container.perform { context in
+      var parameters = Self.parameters(
+        for: context.model, isThinking: isThinking, maxTokens: maxTokens, temperatureOverride: temperatureOverride)
       let start = Date()
       let fit: ContextFit
       do {
@@ -461,6 +511,12 @@ actor LocalEngine {
         let processor = try Self.thinkingLimit(reasoning, tokenizer: context.tokenizer)
         components = components.appendingLogitProcessor { processor }
       }
+      var configuration = context.configuration
+      if think == false, context.model is LFM3Model {
+        let answer = Self.answerOnly(configuration, tokenizer: context.tokenizer)
+        configuration = answer.configuration
+        for token in answer.banned { components = components.appendingLogitProcessor { token } }
+      }
       let iterator = GatedTokenIterator(
         try TokenIterator(
           input: LMInput(tokens: MLXArray(Array(promptTokens[readEnd...]))), model: context.model, cache: cache,
@@ -468,7 +524,7 @@ actor LocalEngine {
       // generateTask hands back the producer as well as the stream: stopping reading is not enough, the producer
       // finishes its token on the GPU, so it is cancelled and awaited before this returns.
       let (stream, producer) = generateTask(
-        promptTokenCount: promptTokens.count, modelConfiguration: context.configuration,
+        promptTokenCount: promptTokens.count, modelConfiguration: configuration,
         tokenizer: context.tokenizer, iterator: iterator, toolCallPolicy: parameters.toolCallPolicy,
         reasoningPrimedInside: isPrimedInsideReasoning)
 

@@ -14,6 +14,10 @@ export const ON_DEVICE_CATALOG_APPLE = [
   "gemma4:e2b-mlx-bf16",
   // Same per-layer table on flash, twice the layers' width. Measured on an M4 Max: 76 tok/s at 3.9 GB.
   "gemma4:e4b-mlx-bf16",
+  // Writes better Italian than qwen3.5:2b, and faster; knows few facts. Measured on an M4 Max: 234 tok/s at 1.6 GB.
+  "lfm3:1.7b-mlx-bf16",
+  // Gemma 4 e2b with NVIDIA's training on top: same table on flash, same memory, a little slower.
+  "nemotron-3.5-bolt:e2b-mlx-bf16",
 ] as const;
 
 // GGUF builds for llama.cpp on Android. Ollama's own quantizations, run as published: the default tag of each size.
@@ -29,6 +33,6 @@ export const ON_DEVICE_CATALOG: readonly string[] =
     ? ON_DEVICE_CATALOG_ANDROID
     : ON_DEVICE_CATALOG_APPLE;
 
-// Family and size of the models that get none of the remembered facts. On the bench, with a fact in the request, the
-// smallest one answered plain questions wrongly 37 times in 140 instead of 10, and no wording of the rules cured it.
-export const WITHOUT_MEMORY_FACTS: readonly string[] = ["qwen3.5:0.8b"];
+// Models that get none of the remembered facts. On the bench, with a fact in the request, qwen3.5:0.8b got 37 plain
+// questions of 140 wrong instead of 10, and lfm3:1.7b named the notes in 11 plain answers of 40.
+export const WITHOUT_MEMORY_FACTS: readonly string[] = ["qwen3.5:0.8b", "lfm3:1.7b"];

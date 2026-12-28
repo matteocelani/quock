@@ -88,9 +88,9 @@ describe("a family that can be downloaded", () => {
 
   it("asks for the size that fits; the one too big shows its size and does nothing", () => {
     render(card(null));
-    fireEvent.press(screen.getByTestId("model-download-2b"));
+    fireEvent.press(screen.getByTestId("model-download-qwen3.5-2b-mlx-bf16"));
     expect(onRequestDownload).toHaveBeenCalledWith(fits);
-    const unfit = screen.getByTestId("model-unfit-4b");
+    const unfit = screen.getByTestId("model-unfit-qwen3.5-4b-mlx-bf16");
     fireEvent.press(unfit);
     expect(onRequestDownload).toHaveBeenCalledTimes(1);
     expect(unfit.props.accessibilityState).toMatchObject({ disabled: true });
@@ -109,7 +109,7 @@ describe("a family that can be downloaded", () => {
     render(card(null));
     expect(screen.getByText(`4b is ${words}.`)).toBeTruthy();
     expect(
-      screen.getByTestId("model-unfit-4b").props.accessibilityLabel,
+      screen.getByTestId("model-unfit-qwen3.5-4b-mlx-bf16").props.accessibilityLabel,
     ).toContain(words);
   });
 
@@ -122,7 +122,7 @@ describe("a family that can be downloaded", () => {
     const unknown: LibrarySize = { ...tooBig, bytes: null };
     render(card(null, new Map(), new Set(), unknown));
     expect(screen.queryByText(/too big/i)).toBeNull();
-    const chip = screen.getByTestId("model-unfit-4b");
+    const chip = screen.getByTestId("model-unfit-qwen3.5-4b-mlx-bf16");
     expect(chip.props.accessibilityLabel).toBe("4b");
     expect(chip.props.accessibilityState).toMatchObject({ disabled: true });
   });
@@ -134,7 +134,7 @@ describe("a family that can be downloaded", () => {
 
   it("cannot be tapped twice while its build is being checked", () => {
     render(card(fits.model));
-    fireEvent.press(screen.getByTestId("model-download-2b"));
+    fireEvent.press(screen.getByTestId("model-download-qwen3.5-2b-mlx-bf16"));
     expect(onRequestDownload).not.toHaveBeenCalled();
   });
 
@@ -149,7 +149,7 @@ describe("a family that can be downloaded", () => {
       errorMessage: `${fits.model} cannot run on this device: its weights are in a format the app cannot read.`,
     };
     render(card(null, new Map([[fits.model, refused]])));
-    const chip = screen.getByTestId("model-download-2b");
+    const chip = screen.getByTestId("model-download-qwen3.5-2b-mlx-bf16");
     fireEvent.press(chip);
     expect(onResume).not.toHaveBeenCalled();
     expect(chip.props.accessibilityLabel).toBe("2b, can't run on this device");

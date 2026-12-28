@@ -1,6 +1,7 @@
 {
   "beam": { "summary": "Reflection’s open model for agents", "description": "An open model from Reflection AI, built to work through tasks with tools." },
   "clef": { "summary": "Cloudflare’s model for reading screens", "description": "Cloudflare’s model that looks at a screen and decides what to do next." },
+  "clef-2": { "summary": "Decides from text and images", "description": "Cloudflare’s model that reads text and images and picks what to do next." },
   "deepseek-v4-pro": { "summary": "DeepSeek’s best, three thinking levels", "description": "DeepSeek’s most capable model, with three levels of thinking for hard problems." },
   "deepseek-v4.1-flash": { "summary": "Fast at coding and using tools", "description": "DeepSeek’s fast model, quick at coding and at working with tools." },
   "deepseek-v4.1-flash:1017": { "summary": "A faster, more capable build" },
@@ -18,6 +19,7 @@
   "kimi-k2.7-code": { "summary": "Moonshot AI’s model tuned for coding", "description": "Moonshot AI’s coding-focused model, made to work through programming tasks." },
   "kimi-k3": { "summary": "Moonshot AI’s most capable model", "description": "Moonshot AI’s most capable model, for long work that uses tools and images." },
   "kimi-k3.1-pro": { "summary": "Long, multi-step work with tools", "description": "Moonshot AI’s strongest model, made for long work with tools and images." },
+  "lfm3": { "summary": "Liquid AI’s small, quick model", "description": "Liquid AI’s small model, made to answer quickly on a phone.", "localSummary": "small and very quick" },
   "mimo-v2.6-flash": { "summary": "Xiaomi’s quicker, balanced model", "description": "Xiaomi’s balanced model, quick without giving up much capability." },
   "mimo-v2.6-pro": { "summary": "Xiaomi’s most capable model", "description": "Xiaomi’s most capable model, for demanding coding and reasoning." },
   "minimax-m3": { "summary": "MiniMax’s best model for coding", "description": "MiniMax’s most capable model, strong at coding and at tasks with many steps." },
@@ -26,5 +28,7 @@
   "muse-spark-open": { "summary": "Meta’s open model that sees images", "description": "Meta’s open model, which understands images as well as text." },
   "nemotron-3-super": { "summary": "NVIDIA’s efficient reasoning model", "description": "NVIDIA’s efficient model for reasoning, quick for its size." },
   "nemotron-3-ultra": { "summary": "NVIDIA’s model for long-running tasks", "description": "NVIDIA’s largest model, built for reasoning and long-running tasks." },
+  "nemotron-3.5-bolt": { "summary": "Gemma with NVIDIA’s training on top", "description": "NVIDIA’s version of Gemma, trained further to follow instructions.", "localSummary": "follows instructions closely" },
+  "nemotron-3.5-super": { "summary": "NVIDIA’s newer model for hard problems", "description": "NVIDIA’s newer large model, built for reasoning and tasks with many steps." },
   "qwen3.5": { "summary": "Thinks before it replies", "description": "Qwen’s small model that thinks before it replies.", "localSummary": "thinks before it replies" }
 }

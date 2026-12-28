@@ -288,6 +288,37 @@ func run() async throws {
     emit("ANSWER\n\(answer.value)")
     emit("STATS \(stats.dictionary)")
 
+  case "ask":
+    // ask <model> <file>: one conversation a line, its messages separated by `|||` and `\n` for a line break, "think:" in
+    // front to reason and "system:" for instructions; answered with the sampling the app uses.
+    guard let file = args.first else { throw NSError(domain: "bench", code: 2) }
+    for line in try String(contentsOfFile: file, encoding: .utf8).split(separator: "\n") {
+      var turns: [LocalTurn] = []
+      for message in line.replacingOccurrences(of: "\\n", with: "\n").components(separatedBy: "|||") {
+        let think = message.hasPrefix("think:")
+        if message.hasPrefix("system:") {
+          turns.append(LocalTurn(role: "system", content: String(message.dropFirst(7))))
+          continue
+        }
+        let question = think ? String(message.dropFirst(6)) : message
+        turns.append(LocalTurn(role: "user", content: question))
+        let answer = Collector()
+        let reasoning = Collector()
+        let stats = try await LocalEngine.shared.generate(ref, turns: turns, think: think, maxTokens: 2048) { event in
+          switch event {
+          case .content(let text): answer.append(text)
+          case .thinking(let text): reasoning.append(text)
+          }
+        }
+        turns.append(LocalTurn(role: "assistant", content: answer.value))
+        emit("\nQ \(question)")
+        if !reasoning.value.isEmpty { emit("[reasoned \(reasoning.value.count) characters]") }
+        emit("A \(answer.value)")
+        emit(String(format: "[%d tokens, %.0f tok/s, %@]", stats.generatedTokens,
+          stats.generateSeconds > 0 ? Double(stats.generatedTokens) / stats.generateSeconds : 0, stats.stopReason))
+      }
+    }
+
   case "resume":
     // resume <model> <prompt> [tokens]: a reply cut after that many tokens, then Continue as the app sends it.
     guard let prompt = args.first else { throw NSError(domain: "bench", code: 2) }

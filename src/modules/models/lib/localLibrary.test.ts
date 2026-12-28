@@ -314,7 +314,7 @@ describe("the bundled file", () => {
         .filter((m) => m.reason === null)
         .map((m) => m.family)
         .sort(),
-    ).toEqual(["gemma4", "qwen3.5"]);
+    ).toEqual(["gemma4", "lfm3", "nemotron-3.5-bolt", "qwen3.5"]);
     expect(library.find((m) => m.family === "llama3.2")?.reason).toBe(
       "noBuild",
     );

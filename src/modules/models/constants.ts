@@ -49,6 +49,7 @@ export const INSTALL_BODY_RATIO = (6 + 32 / 64) / 16;
 export const ENGINE_ARCHITECTURES: ReadonlySet<string> = new Set([
   "gemma4",
   "gemma4_unified",
+  "lfm3",
   "qwen3_5",
   "qwen3_5_text",
 ]);
@@ -57,6 +58,7 @@ export const ENGINE_TEMPLATES: ReadonlySet<string> = new Set([
   "gemma4",
   "gemma4_text",
   "gemma4_unified",
+  "lfm3",
 ]);
 // The one group size MLX gives each of its float formats; a build need not repeat it.
 export const FLOAT_FORMAT_GROUPS: Readonly<Record<string, number>> = {
