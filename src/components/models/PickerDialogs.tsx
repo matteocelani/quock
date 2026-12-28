@@ -44,6 +44,9 @@ export function PickerDialogs({ dialog, onConfirm, onDismiss }: PickerDialogsPro
     installedBytes === null
       ? ""
       : `, about ${formatModelBytes(installedBytes)} once installed`;
+  const cancelledBytes = cancelling?.completedBytes ?? 0;
+  const cancelTitle =
+    cancelledBytes > 0 ? `Delete the ${formatModelBytes(cancelledBytes)} downloaded so far?` : "Delete this download?";
   return (
     <>
       <ConfirmDialog
@@ -60,7 +63,7 @@ export function PickerDialogs({ dialog, onConfirm, onDismiss }: PickerDialogsPro
       />
       <ConfirmDialog
         isOpen={dialog?.kind === "cancel"}
-        title={`Delete the ${formatModelBytes(cancelling?.completedBytes ?? 0)} downloaded so far?`}
+        title={cancelTitle}
         message={`${shortName(cancelling?.model ?? "")} stops downloading. You can download it again at any time.`}
         confirmLabel="Delete"
         cancelLabel="Keep Downloading"

@@ -66,10 +66,15 @@ function shortName(model: string): string {
   return tag ? `${family}:${tag}` : family;
 }
 
+// Null when nothing is in yet: closed before its first file, a download has a size and no amount to name.
+function progressOf({ completed, total }: OnDeviceDownload): string | null {
+  return total > 0 && completed > 0 ? formatProgressBytes(completed, total) : null;
+}
+
 // What a stopped download says and offers. The native store words its own failures; the picker words them again in the
 // design's register, keeping only the numbers.
 export function describeStoppedDownload(model: string, download: OnDeviceDownload): StoppedDownload {
-  const progress = download.total > 0 ? formatProgressBytes(download.completed, download.total) : null;
+  const progress = progressOf(download);
   if (download.isPaused) {
     return {
       kind: "paused",
@@ -130,7 +135,6 @@ export function chipPercent(download: OnDeviceDownload): number {
 
 // "4.3 of 10.2 GB" in the context menu's title.
 export function menuTitle(model: string, download: OnDeviceDownload | undefined, bytes: number): string {
-  const detail =
-    download && download.total > 0 ? formatProgressBytes(download.completed, download.total) : formatModelBytes(bytes);
-  return `${shortName(model)} · ${detail}`;
+  const progress = download ? progressOf(download) : null;
+  return `${shortName(model)} · ${progress ?? formatModelBytes(download && download.total > 0 ? download.total : bytes)}`;
 }
