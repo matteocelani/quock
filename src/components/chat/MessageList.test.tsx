@@ -7,6 +7,7 @@ import type { DbMessage } from "@/lib/db/types";
 import { asChatId, asMessageId } from "@/lib/types/ids";
 
 const mockScrollToEnd = jest.fn();
+const mockScrollToOffset = jest.fn();
 let mockListProps: FlashListProps<DbMessage>;
 
 // The rows are not under test: the list only hands over its handlers and records the scrolls.
@@ -17,13 +18,19 @@ jest.mock("@shopify/flash-list", () => {
   return {
     FlashList: forwardRef((props: FlashListProps<DbMessage>, ref: React.Ref<unknown>): null => {
       mockListProps = props;
-      useImperativeHandle(ref, () => ({ scrollToEnd: mockScrollToEnd }));
+      useImperativeHandle(ref, () => ({
+        scrollToEnd: mockScrollToEnd,
+        scrollToOffset: mockScrollToOffset,
+        getLayout: () => ({ x: 0, y: mockRowTop, width: 0, height: 0 }),
+        getFirstItemOffset: () => 0,
+      }));
       return null;
     }),
   };
 });
 
 const VIEWPORT = 600;
+const mockRowTop = 500;
 const CONTENT = 2000;
 const END = CONTENT - VIEWPORT;
 const MESSAGES: DbMessage[] = [
@@ -96,6 +103,25 @@ describe("MessageList landing", () => {
     touch();
     drag(END, 0);
     landAndGrow();
+    expect(mockScrollToEnd).not.toHaveBeenCalled();
+  });
+});
+
+describe("MessageList search hit", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mockScrollToEnd.mockClear();
+    mockScrollToOffset.mockClear();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it.each([false, true])("opens at the hit and never heads for the end (streaming: %s)", (isStreaming) => {
+    const highlight = { messageId: asMessageId(1), query: "hello" };
+    render(<MessageList messages={MESSAGES} isStreaming={isStreaming} highlight={highlight} anchorSpace={createRef<View>()} />);
+    act(() => jest.runOnlyPendingTimers());
+    expect(mockScrollToOffset).toHaveBeenCalledTimes(1);
     expect(mockScrollToEnd).not.toHaveBeenCalled();
   });
 });

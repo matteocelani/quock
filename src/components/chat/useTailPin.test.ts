@@ -13,10 +13,11 @@ function mount(isStreaming: boolean) {
   const scrollToEnd = jest.fn();
   const isAtBottomRef = { current: true };
   const isDraggingRef = { current: false };
+  const touchedAtRef = { current: 0 };
   const listRef = { current: { scrollToEnd } };
   const hook = renderHook(
     (props: Props) =>
-      useTailPin({ listRef, isAtBottomRef, isDraggingRef, ...props }),
+      useTailPin({ listRef, isAtBottomRef, isDraggingRef, touchedAtRef, ...props }),
     { initialProps: { isStreaming, bottomInset: INSET } },
   );
   act(() => jest.runOnlyPendingTimers());
@@ -24,7 +25,7 @@ function mount(isStreaming: boolean) {
   const land = (): void =>
     hook.rerender({ isStreaming: false, bottomInset: INSET });
   const grow = (): void => act(() => hook.result.current.followHeight());
-  return { ...hook, scrollToEnd, isAtBottomRef, isDraggingRef, land, grow };
+  return { ...hook, scrollToEnd, isAtBottomRef, isDraggingRef, touchedAtRef, land, grow };
 }
 
 describe("useTailPin", () => {
@@ -89,16 +90,16 @@ describe("useTailPin", () => {
   });
 
   it("follows a landing again once the reader is back at the end", () => {
-    const { result, scrollToEnd, land, grow } = mount(true);
+    const { result, scrollToEnd, touchedAtRef, land, grow } = mount(true);
     act(() => result.current.releaseLanding());
-    act(() => result.current.resumeFollow());
+    touchedAtRef.current = 0;
     land();
     grow();
     expect(scrollToEnd).toHaveBeenCalledTimes(1);
     act(() => result.current.releaseLanding());
     grow();
     expect(scrollToEnd).toHaveBeenCalledTimes(1);
-    act(() => result.current.resumeFollow());
+    touchedAtRef.current = 0;
     grow();
     expect(scrollToEnd).toHaveBeenCalledTimes(2);
   });

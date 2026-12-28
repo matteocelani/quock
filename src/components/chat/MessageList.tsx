@@ -95,13 +95,13 @@ function MessageListInner(
   const isDraggingRef = useRef<boolean>(false);
   const lastMessageIdRef = useRef<MessageId | null>(shouldOpenAtStart ? (messages.at(-1)?.id ?? null) : null);
   const [isScrolledUp, setIsScrolledUp] = useState<boolean>(false);
-  const { followHeight, releaseLanding, resumeFollow } = useTailPin({ listRef, isAtBottomRef, isDraggingRef, isStreaming, bottomInset });
+  const touchedAtRef = useRef<number>(0);
   // Single writer for the follow flag: the ref drives the auto-scroll logic, the state drives the button. setState dedupes, so frequent calls don't re-render.
   const setFollow = useCallback((isFollowing: boolean): void => {
     isAtBottomRef.current = isFollowing;
     setIsScrolledUp(!isFollowing);
-    if (isFollowing) resumeFollow();
-  }, [resumeFollow]);
+    if (isFollowing) touchedAtRef.current = 0;
+  }, []);
   // Surface the scrolled-up flag so the composer can show its button (which rides the composer's own keyboard lift).
   useEffect(() => {
     onScrolledUpChange?.(isScrolledUp);
@@ -296,6 +296,7 @@ function MessageListInner(
       }
     });
   }, [isStreaming, setFollow]);
+  const { followHeight, releaseLanding } = useTailPin({ listRef, isAtBottomRef, isDraggingRef, touchedAtRef, isStreaming, bottomInset });
   return (
     <View className="flex-1">
       <FlashList<DbMessage>
@@ -319,7 +320,6 @@ function MessageListInner(
           offerJumpIfLong(h);
           if (!isHitPending) followHeight();
         }}
-        // A tap can open a thinking block, which grows the thread too: from the first touch the page is the reader's.
         onTouchStart={releaseLanding}
         // The last turn carries the thread's gap below it: its actions end right at the composer, as drawn, its streaming text above.
         contentContainerStyle={{ paddingTop: topInset, paddingBottom: Math.max(0, bottomInset - (isStreaming ? 0 : componentLayout.thread.turnGap)) }}
