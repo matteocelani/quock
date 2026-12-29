@@ -411,7 +411,7 @@ enum LocalModelStore {
       let received = AttemptProgress()
       let usedResume = FileManager.default.fileExists(atPath: partial.path)
       do {
-        _ = try await OllamaRegistry.download(layer, of: ref, to: destination) { _ in received.mark() }
+        try await OllamaRegistry.download(layer, of: ref, to: destination) { _ in received.mark() }
         return
       } catch {
         let isKept = FileManager.default.fileExists(atPath: partial.path)

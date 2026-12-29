@@ -207,12 +207,11 @@ enum OllamaRegistry {
       isSmall: layer.size < BackgroundDownloads.smallFileBytes)
   }
 
-  // Returns the sha256 of what was written, since a rewritten tensor no longer matches the registry digest;
-  // the registry redirects to a signed CDN URL that URLSession follows.
+  // The registry redirects to a signed CDN URL that URLSession follows.
   static func download(
     _ layer: OllamaLayer, of ref: ModelReference, to destination: URL,
     onWritten: (@Sendable (Int64) -> Void)? = nil
-  ) async throws -> String {
+  ) async throws {
     let request = blobRequest(layer, of: ref)
     try await BackgroundDownloads.shared.claim(request.key)
     defer { BackgroundDownloads.shared.release(request.key) }
@@ -225,12 +224,10 @@ enum OllamaRegistry {
       throw OllamaRegistryError.digestMismatch(layer.digest)
     }
     if layer.mediaType == tensorMediaType {
-      try rewriteTensorHeader(from: temporary, to: destination)
-      return try sha256(of: destination)
+      return try rewriteTensorHeader(from: temporary, to: destination)
     }
     try? FileManager.default.removeItem(at: destination)
     try FileManager.default.moveItem(at: temporary, to: destination)
-    return layer.digest
   }
 
   static func sha256(of data: Data) -> String {
