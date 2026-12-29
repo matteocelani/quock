@@ -44,11 +44,11 @@ describe("getReplyNotice", () => {
     ): ReturnType<typeof getReplyNotice> =>
       getReplyNotice(code, { model: "qwen3.5:2b-mlx", isOnDevice: true });
     expect(of("modelDamaged").title).toBe(
-      "The files of qwen3.5:2b-mlx are damaged.",
+      "The files of qwen3.5:2b are damaged.",
     );
     expect(of("modelDamaged").actions).toEqual(["manageModels", "tryAgain"]);
     expect(of("lowMemory").title).toBe(
-      "Not enough free memory for qwen3.5:2b-mlx.",
+      "Not enough free memory for qwen3.5:2b.",
     );
     expect(of("lowMemory").actions).toEqual(["tryAgain"]);
     expect(of("declined").actions).toEqual(["editMessage"]);

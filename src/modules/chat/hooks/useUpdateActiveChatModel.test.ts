@@ -67,6 +67,17 @@ describe("useUpdateActiveChatModel", () => {
     if (toast !== undefined) useToastStore.getState().dismiss(toast.id);
   });
 
+  it("names Apple Intelligence as people know it when the write fails", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    mockSetModel.mockRejectedValue(new Error("disk"));
+    const { pin } = setup(CHAT);
+    act(() => pin("apple-intelligence"));
+    await flush();
+    const [toast] = useToastStore.getState().items;
+    expect(toast?.title).toBe("Couldn't switch to Apple Intelligence.");
+    if (toast !== undefined) useToastStore.getState().dismiss(toast.id);
+  });
+
   it("does nothing with no chat on screen", () => {
     const { pin, queryClient } = setup(null);
     act(() => pin("qwen3:4b"));

@@ -26,6 +26,7 @@ import { Text } from "@/components/ui/Text";
 import { AttachTile, ThinkingRow } from "@/components/chat/AttachSheetRows";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { useHasThinkingCapability } from "@/modules/models/hooks/useModelCapabilities";
+import { formatModelName } from "@/modules/models/lib/formatModelName";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
 import type { ChatId } from "@/lib/types/ids";
 import { ATTACHMENT_SELECTION_LIMIT } from "@/modules/chat/constants";
@@ -206,7 +207,7 @@ export function AttachPanel({
       isFull={isFull}
       hasThinking={hasThinking}
       isThinkingOn={hasThinking && thinkEnabled}
-      thinkingSubtitle={hasThinking ? "Reason step by step before replying" : `Not available with ${model?.name ?? "this model"}`}
+      thinkingSubtitle={hasThinking ? "Reason step by step before replying" : `Not available with ${model ? formatModelName(model.name) : "this model"}`}
       onCamera={(): void => run(handleCamera, "camera")}
       onPhotos={(): void => run(handlePhoto, "photo")}
       onFiles={(): void => run(handleFile, "file")}
