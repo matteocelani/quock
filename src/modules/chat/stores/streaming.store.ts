@@ -15,6 +15,12 @@ interface EngineTurn {
   controller: AbortController;
 }
 
+// Replies ended by a sign-out or a wipe, not by a person's Stop: nobody is there to take a draft back.
+const endedForAll = new WeakSet<AbortController>();
+export function wasEndedForAll(controller: AbortController): boolean {
+  return endedForAll.has(controller);
+}
+
 interface StreamingState {
   streamingChatIds: ReadonlySet<ChatId>;
   // Every turn from its tap, so one that is still starting can be aborted too; streamingChatIds follows once it shows.
@@ -100,6 +106,9 @@ export const useStreamingStore = create<StreamingState>((set, get) => ({
     get().endStream(chatId, controller);
   },
   abortAll: (): void => {
-    [...get().abortControllers.keys()].forEach((chatId) => get().abort(chatId));
+    [...get().abortControllers].forEach(([chatId, controller]) => {
+      endedForAll.add(controller);
+      get().abort(chatId);
+    });
   },
 }));

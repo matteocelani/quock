@@ -10,7 +10,9 @@ import { useToast } from "@/lib/hooks/useToast";
 import type { ToastOptions } from "@/lib/stores/toast.store";
 import type { ChatId, MessageId } from "@/lib/types/ids";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
+import { useUpdateReplyUnread } from "@/modules/chat/hooks/useUpdateReplyUnread";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
+import { wasEndedForAll } from "@/modules/chat/stores/streaming.store";
 import type { FailedSendRestore } from "@/modules/chat/types";
 
 interface UnsentTurn {
@@ -20,13 +22,23 @@ interface UnsentTurn {
     restore?: FailedSendRestore,
     failure?: ToastOptions,
   ) => Promise<void>;
-  settleStopped: (assistantId: MessageId, restore: FailedSendRestore) => Promise<void>;
+  settleStopped: (
+    controller: AbortController,
+    assistantId: MessageId,
+    restore: FailedSendRestore,
+  ) => Promise<void>;
+}
+
+// A draft lives in memory only, so a turn leaves the chat for the field just when that field is there to take it.
+function hasComposer(chatId: ChatId): boolean {
+  return useComposerRestoreStore.getState().sender?.chatId === chatId;
 }
 
 export function useUnsentTurn(chatId: ChatId): UnsentTurn {
   const { messages } = useDb();
   const queryClient = useQueryClient();
   const toast = useToast();
+  const markReplyUnread = useUpdateReplyUnread();
   const patchMessages = useCallback(
     (patch: (rows: DbMessage[]) => DbMessage[]): void => {
       queryClient.setQueryData<UseChatData>(queryKeys.chat(chatId), (prev) =>
@@ -67,7 +79,7 @@ export function useUnsentTurn(chatId: ChatId): UnsentTurn {
       failure?: ToastOptions,
     ): Promise<void> => {
       console.warn("useUnsentTurn: failed before the stream started:", err);
-      if (restore !== undefined) {
+      if (restore !== undefined && hasComposer(chatId)) {
         try {
           await removeTurn(assistantId, restore.userId);
           useComposerRestoreStore.getState().set({ chatId, text: restore.text, attachments: restore.attachments });
@@ -79,18 +91,22 @@ export function useUnsentTurn(chatId: ChatId): UnsentTurn {
         }
       }
       await settleReply(assistantId, { status: "error", errorCode: "unknown" });
+      void markReplyUnread(chatId);
       // The failed reply keeps its own Retry; the toast's Try Again runs the same rewrite once more.
       if (failure !== undefined) toast(failure);
     },
-    [chatId, removeTurn, settleReply, toast],
+    [chatId, markReplyUnread, removeTurn, settleReply, toast],
   );
-  // Stop before anything was sent: the message goes back into the field, as it was.
+  // Stop before anything was sent: the message goes back into the field, as it was. With nobody there to take it, it
+  // stays in the chat as interrupted.
   const settleStopped = useCallback(
-    async (assistantId: MessageId, restore: FailedSendRestore): Promise<void> => {
+    async (controller: AbortController, assistantId: MessageId, restore: FailedSendRestore): Promise<void> => {
       try {
-        await removeTurn(assistantId, restore.userId);
-        useComposerRestoreStore.getState().set({ chatId, text: restore.text, attachments: restore.attachments });
-        return;
+        if (hasComposer(chatId) && !wasEndedForAll(controller)) {
+          await removeTurn(assistantId, restore.userId);
+          useComposerRestoreStore.getState().set({ chatId, text: restore.text, attachments: restore.attachments });
+          return;
+        }
       } catch (err) {
         console.warn("useUnsentTurn: could not take the stopped turn back:", err);
       }

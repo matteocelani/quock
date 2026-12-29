@@ -327,6 +327,17 @@ describe("useSendMessage while a scanned PDF is read, before anything is sent", 
   });
   afterEach(() => closeComposer());
 
+  function expectKeptAsStopped(): void {
+    expect(mockRunStream).not.toHaveBeenCalled();
+    expect(mockDelete).not.toHaveBeenCalled();
+    expect(thread()).toEqual([
+      question,
+      expect.objectContaining({ id: placeholder.id, status: "interrupted" }),
+    ]);
+    expect(useComposerRestoreStore.getState().pending).toBeNull();
+    expect(isBusy()).toBe(false);
+  }
+
   it("counts as a reply under way, and Stop puts the message back in the field unsent", async () => {
     const finishPage = hold(mockPages, { pages: [], isCutShort: true });
     const sent = sendScan();
@@ -352,6 +363,27 @@ describe("useSendMessage while a scanned PDF is read, before anything is sent", 
     expect(isBusy()).toBe(false);
   });
 
+  it("keeps the message in the chat when its composer is gone by the time it stops", async () => {
+    const finishPage = hold(mockPages, { pages: [], isCutShort: false });
+    const sent = sendScan();
+    await flushPromises();
+    useStreamingStore.getState().abort(CHAT);
+    closeComposer();
+    finishPage();
+    await sent;
+    expectKeptAsStopped();
+  });
+
+  it("keeps the message in the chat when signing out stops it, even with the composer still there", async () => {
+    const finishPage = hold(mockPages, { pages: [], isCutShort: false });
+    const sent = sendScan();
+    await flushPromises();
+    useStreamingStore.getState().abortAll();
+    finishPage();
+    await sent;
+    expectKeptAsStopped();
+  });
+
   it("asks nothing, and says nothing, when signing out comes before the message is even on screen", async () => {
     const finishReading = hold(mockExtract, {
       pages: [],
@@ -363,9 +395,22 @@ describe("useSendMessage while a scanned PDF is read, before anything is sent", 
     useStreamingStore.getState().abortAll();
     finishReading();
     await sent;
-    expect(mockRunStream).not.toHaveBeenCalled();
-    expect(isBusy()).toBe(false);
+    expectKeptAsStopped();
     expect(mockToast).not.toHaveBeenCalled();
+  });
+
+  it("keeps a message that failed before it was sent when its composer is gone, and marks it unread", async () => {
+    closeComposer();
+    mockList.mockRejectedValue(new Error("disk"));
+    client.setQueryData(queryKeys.chat(CHAT), {
+      chat: { id: CHAT },
+      messages: [],
+      attachmentsByMessage: new Map(),
+    });
+    await sendScan();
+    expect(mockDelete).not.toHaveBeenCalled();
+    expect(thread()?.at(-1)).toMatchObject({ status: "error" });
+    expect(mockMarkUnread).toHaveBeenCalledWith(CHAT);
   });
 });
 

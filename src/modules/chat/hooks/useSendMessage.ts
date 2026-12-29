@@ -420,7 +420,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
           );
         }
       }
-      if (controller.signal.aborted) return settleStopped(placeholderAssistant.id, restore);
+      if (controller.signal.aborted) return settleStopped(controller, placeholderAssistant.id, restore);
       // Replay the full history each send (`/api/chat` is stateless), read from SQLite because a cold cache (sending in a
       // just-opened chat) would replay EMPTY. Every user turn re-folds its own rows, so a PDF three questions back is there.
       let wireMessages: WireChatMessage[];
