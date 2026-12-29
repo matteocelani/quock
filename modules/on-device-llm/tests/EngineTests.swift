@@ -1957,6 +1957,27 @@ final class BuildInspectorTests: XCTestCase {
     }
   }
 
+  func testATagPublishedAgainForgetsAFailedUnpacking() async throws {
+    let ref = try publishGGUF("ternary-moved:4b", TernaryFixture.untied.file())
+    let directory = LocalModelStore.directory(for: ref)
+    let mark = directory.appending(path: LocalModelStore.unpackingName).path
+    let obstacle = directory.appending(path: "config.json").appending(path: "in the way")
+    do {
+      _ = try await LocalModelStore.pull(ref) { completed, total in
+        if completed == total { try? FileManager.default.createDirectory(at: obstacle, withIntermediateDirectories: true) }
+      }
+      XCTFail("installed")
+    } catch {}
+    XCTAssertTrue(FileManager.default.fileExists(atPath: mark))
+
+    _ = try publishGGUF("ternary-moved:4b", TernaryFixture.small.file())
+    let marked = Recorder()
+    _ = try await LocalModelStore.pull(ref) { completed, total in
+      if completed == total { marked.add(FileManager.default.fileExists(atPath: mark) ? "marked" : "clear") }
+    }
+    XCTAssertEqual(marked.values.first, "clear", "the new file is in and nothing has begun on it")
+  }
+
   func testTheRoomToUnpackIsAskedForAlsoWhenTheFileIsIn() {
     let gigabyte: Int64 = 1 << 30
     let gguf = OllamaLayer(mediaType: GGUFHeader.mediaType, digest: "g", size: 3 * gigabyte, name: nil)
