@@ -21,6 +21,7 @@ export interface ThreadOpeningOptions {
 
 export interface ThreadOpening {
   isOpening: boolean;
+  isPlacing: boolean;
   isOpeningRef: RefObject<boolean>;
   hold: HoldOpening;
   follow: (contentHeight: number) => void;
@@ -35,6 +36,8 @@ export function useThreadOpening({
 }: ThreadOpeningOptions): ThreadOpening {
   const isBeingWritten = isStreaming || lastStatus === "pending" || lastStatus === "streaming";
   const [isOpening, setIsOpening] = useState<boolean>(!isBeingWritten && !hasOwnPlace);
+  // The list still aims at its last turn.
+  const [isPlacing, setIsPlacing] = useState<boolean>(isOpening);
   const isOpeningRef = useRef<boolean>(isOpening);
   const heightRef = useRef<number>(0);
   const holdsRef = useRef<number>(0);
@@ -45,13 +48,18 @@ export function useThreadOpening({
   }, [listRef]);
   const show = useCallback((): void => {
     if (!isOpeningRef.current) return;
-    isOpeningRef.current = false;
-    // A thread that fits does not scroll, and Android then never tells FlashList that its first rows are on screen.
-    // At the limit the height may be missing or short of its texts, and says nothing about fitting.
-    const isMeasured = holdsRef.current === 0 && heightRef.current > 0;
-    if (isMeasured && heightRef.current <= viewportRef.current) void listRef.current?.scrollToIndex({ index: 0, animated: false });
-    else pinToEnd();
-    requestAnimationFrame(() => setIsOpening(false));
+    // FlashList returns to its initial index on every commit for a while, so that index goes a frame before the last pin.
+    setIsPlacing(false);
+    requestAnimationFrame(() => {
+      if (!isOpeningRef.current) return;
+      isOpeningRef.current = false;
+      // A thread that fits does not scroll, and Android then never tells FlashList that its first rows are on screen.
+      // At the limit the height may be missing or short of its texts, and says nothing about fitting.
+      const isMeasured = holdsRef.current === 0 && heightRef.current > 0;
+      if (isMeasured && heightRef.current <= viewportRef.current) void listRef.current?.scrollToIndex({ index: 0, animated: false });
+      else pinToEnd();
+      setIsOpening(false);
+    });
   }, [listRef, pinToEnd, viewportRef]);
   const waitForQuiet = useCallback((): void => {
     clearTimeout(quietRef.current);
@@ -83,5 +91,5 @@ export function useThreadOpening({
       clearTimeout(quietRef.current);
     };
   }, [show]);
-  return { isOpening, isOpeningRef, hold, follow };
+  return { isOpening, isPlacing, isOpeningRef, hold, follow };
 }

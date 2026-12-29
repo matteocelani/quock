@@ -207,11 +207,18 @@ describe("MessageList opening a finished chat", () => {
     layOut(CONTENT);
     expect(isHidden()).toBe(true);
     mockNativeScrollToEnd.mockClear();
+    let indexAtPin: number | null | undefined = null;
+    mockNativeScrollToEnd.mockImplementationOnce(() => {
+      indexAtPin = mockListProps.initialScrollIndex;
+    });
     wait(OPENING_QUIET_MS);
-    expect(mockNativeScrollToEnd).toHaveBeenCalledWith({ animated: false });
-    wait(FRAME_MS);
-    expect(isHidden()).toBe(false);
+    // FlashList goes back to the index on every commit, so it is let go before the last pin, never after.
     expect(mockListProps.initialScrollIndex).toBeUndefined();
+    expect(isHidden()).toBe(true);
+    wait(FRAME_MS);
+    expect(mockNativeScrollToEnd).toHaveBeenCalledWith({ animated: false });
+    expect(indexAtPin).toBeUndefined();
+    expect(isHidden()).toBe(false);
     expect(mockScrollToEnd).not.toHaveBeenCalledWith({ animated: true });
   });
 
@@ -224,10 +231,9 @@ describe("MessageList opening a finished chat", () => {
     wait(OPENING_MAX_MS - 1);
     expect(isHidden()).toBe(true);
     mockNativeScrollToEnd.mockClear();
-    wait(1);
+    wait(1 + FRAME_MS);
     expect(mockNativeScrollToEnd).toHaveBeenCalledWith({ animated: false });
     expect(mockScrollToIndex).not.toHaveBeenCalled();
-    wait(FRAME_MS);
     expect(isHidden()).toBe(false);
     layOut(CONTENT);
     expect(mockScrollToEnd).toHaveBeenLastCalledWith({ animated: false });
