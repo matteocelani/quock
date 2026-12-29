@@ -168,14 +168,19 @@ enum LocalModelStore {
     return pulls
   }
 
-  // Folders that cannot be listed, or one with neither marker nor readable record, may hide a download: then all stay.
+  // Folders that cannot be listed, or a file in one that cannot be read, may hide a download: then all stay.
   private static func sweepStaged() async {
     guard let directories = try? modelDirectories() else { return }
     var needed: Set<String> = []
     for directory in directories {
       let digests = recordedDigests(in: directory)
-      guard !digests.isEmpty || installed(in: directory) != nil else { return }
       needed.formUnion(digests)
+      if !digests.isEmpty || installed(in: directory) != nil { continue }
+      // Neither file: half removed, or a pull that is only starting, which counts what is staged after the sweep.
+      let isBlank = [pullRecordName, markerName].allSatisfy {
+        !FileManager.default.fileExists(atPath: directory.appending(path: $0).path)
+      }
+      guard isBlank else { return }
     }
     await BackgroundDownloads.shared.sweep(sparing: needed)
   }

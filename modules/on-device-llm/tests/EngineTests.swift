@@ -2341,14 +2341,19 @@ final class BuildInspectorTests: XCTestCase {
     await shared.start([server.request(key("d"))])
     try Data("x".utf8).write(to: transferring)
 
-    // A download whose record is unreadable: its files cannot be told from the orphans.
-    let unreadable = LocalModelStore.directory(for: try ModelReference("unreadable:latest"))
-    try FileManager.default.createDirectory(at: unreadable, withIntermediateDirectories: true)
-    try Data("{".utf8).write(to: unreadable.appending(path: LocalModelStore.pullRecordName))
-    _ = await LocalModelStore.unfinished()
-    XCTAssertTrue((orphans + [begun, unnamed, transferring, resumable]).allSatisfy(exists))
+    // A model with a record that is unreadable: its files cannot be told from the orphans.
+    let folder = LocalModelStore.directory(for: try ModelReference("unreadable:latest"))
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    for name in [LocalModelStore.pullRecordName, "quock-installed.json"] {
+      let unreadable = folder.appending(path: name)
+      try Data("{".utf8).write(to: unreadable)
+      _ = await LocalModelStore.unfinished()
+      XCTAssertTrue((orphans + [begun, unnamed, transferring, resumable]).allSatisfy(exists), name)
+      try FileManager.default.removeItem(at: unreadable)
+    }
 
-    try FileManager.default.removeItem(at: unreadable)
+    // The folder that is left has neither: an app killed while removing the model, or a pull that has just made it.
+    try Data("x".utf8).write(to: folder.appending(path: "model-00001.safetensors"))
     _ = await LocalModelStore.unfinished()
     XCTAssertFalse(orphans.contains(where: exists))
     XCTAssertTrue([begun, unnamed, transferring, resumable].allSatisfy(exists))
