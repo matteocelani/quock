@@ -255,11 +255,12 @@ function UserMessageImpl({
 }
 
 function areEqual(prev: UserMessageProps, next: UserMessageProps): boolean {
-  // Repository layer produces stable references between renders so identity checks on message + attachments + onEdit are sufficient.
+  // Repository layer produces stable references between renders so identity checks on message + attachments + onEdit are sufficient; hasReadWeb comes from the reply below.
   return (
     prev.message === next.message &&
     prev.attachments === next.attachments &&
-    prev.onEdit === next.onEdit
+    prev.onEdit === next.onEdit &&
+    prev.hasReadWeb === next.hasReadWeb
   );
 }
 
