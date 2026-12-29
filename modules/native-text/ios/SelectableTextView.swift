@@ -144,8 +144,8 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
   // Height is reported, not measured by Yoga: a UITextView has no intrinsic size inside a Fabric view.
   private func reportHeight() {
     let width = bounds.width
-    guard width > 0 else { return }
     measuredWidth = width
+    guard width > 0 else { return }
     let height = ceil(
       textView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height)
     if abs(height - lastHeight) > Self.heightReportThreshold {
