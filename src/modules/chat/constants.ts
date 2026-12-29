@@ -145,6 +145,8 @@ export const SETTINGS_PRELOAD_DELAY_MS = 1500;
 export const SETTINGS_PRELOAD_RETRY_MS = 5000;
 // How long the chat has been still before the files old chats left behind are cleared, once per build.
 export const FILE_SWEEP_DELAY_MS = 5000;
+// Leftover files deleted in one go before the app gets a turn.
+export const FILES_PER_TURN = 50;
 // Folder, in the app's cache, of the sent photos written out again after their own file was lost.
 export const RESTORED_PHOTOS_DIR = "restored-photos";
 // Every folder of the cache an attachment's file can be in: the pickers', the resizer's and the one above.

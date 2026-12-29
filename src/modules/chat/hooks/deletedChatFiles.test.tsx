@@ -16,7 +16,6 @@ import { closePdfRender, renderPdfPages } from "@/modules/chat/lib/pdfDocument";
 import { disk, phone } from "@/modules/chat/lib/testFileSystem";
 
 jest.mock("expo-file-system", () => jest.requireActual("@/modules/chat/lib/testFileSystem"));
-jest.mock("expo-image", () => ({ Image: { clearDiskCache: (): Promise<boolean> => Promise.resolve(true) } }));
 jest.mock("@/lib/hooks/useToast", () => ({ useToast: (): (() => void) => jest.fn() }));
 const PAGE = "file:///APP/Library/Caches/0f8fad5b-d9cb-469f-a165-70867728950e.png";
 jest.mock("react-native-pdf-page-image", () => ({

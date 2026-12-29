@@ -7,6 +7,8 @@ import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 
 const mockSweep = jest.fn((): Promise<boolean> => Promise.resolve(true));
 jest.mock("@/modules/chat/lib/attachmentFiles", () => ({ sweepAttachmentFiles: (): Promise<boolean> => mockSweep() }));
+const mockClearDiskCache = jest.fn((): Promise<boolean> => Promise.resolve(true));
+jest.mock("expo-image", () => ({ Image: { clearDiskCache: (): Promise<boolean> => mockClearDiskCache() } }));
 const mockDb = { attachments: {} };
 jest.mock("@/lib/contexts/DbContext", () => ({ useDb: (): object => mockDb }));
 jest.mock("expo-application", () => ({ nativeApplicationVersion: "0.3.0", nativeBuildVersion: "42" }));
@@ -19,6 +21,7 @@ describe("useSweepLeftoverFiles", () => {
   beforeEach(() => {
     jest.useFakeTimers();
     mockSweep.mockClear();
+    mockClearDiskCache.mockClear();
     useSettingsStore.setState({ sweptFilesBuild: "0.3.0 (41)" });
     useStreamingStore.setState({ streamingChatIds: new Set() });
   });
@@ -33,6 +36,7 @@ describe("useSweepLeftoverFiles", () => {
     renderHook(() => useSweepLeftoverFiles());
     await wait();
     expect(mockSweep).toHaveBeenCalledTimes(1);
+    expect(mockClearDiskCache).toHaveBeenCalledTimes(1);
   });
 
   it("tries again at the next launch when it could not read the chats", async () => {

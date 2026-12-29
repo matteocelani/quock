@@ -1,6 +1,7 @@
 // Once per installed build, when the app is idle: clears the photo and document files that chats deleted long ago left behind.
 
 import * as Application from "expo-application";
+import { Image } from "expo-image";
 import { useEffect } from "react";
 import { useDb } from "@/lib/contexts/DbContext";
 import { useSettingsStore } from "@/lib/stores/settings.store";
@@ -21,6 +22,10 @@ export function useSweepLeftoverFiles(): void {
     const sweep = (): void => {
       void sweepAttachmentFiles(attachments).then((isDone) => {
         if (isDone) setSweptFilesBuild(BUILD);
+      });
+      // Older builds let expo-image keep a copy of every photo drawn. Only here: the account picture goes with them.
+      Image.clearDiskCache().catch((err: unknown) => {
+        console.warn("useSweepLeftoverFiles: could not empty the image cache", err);
       });
     };
     const timer = setTimeout(() => {

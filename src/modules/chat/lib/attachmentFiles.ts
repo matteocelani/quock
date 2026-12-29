@@ -1,11 +1,10 @@
 // The files behind attachments. The pickers and the resizer copy every pick into the app's cache and never clean up, so
 // this deletes them with their chat: only in those folders, and only a file that no row, draft or work under way still uses.
 
-import { Image } from "expo-image";
 import { Directory, File, Paths } from "expo-file-system";
 import type { AttachmentRepository } from "@/lib/db/attachmentRepository";
 import type { ChatId } from "@/lib/types/ids";
-import { ATTACHMENT_FILE_DIRS } from "@/modules/chat/constants";
+import { ATTACHMENT_FILE_DIRS, FILES_PER_TURN } from "@/modules/chat/constants";
 import { iosAppUri, restoredFile, storedFile } from "@/modules/chat/lib/photoFile";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 
@@ -69,20 +68,17 @@ async function keysInUse(attachments: Attachments): Promise<ReadonlySet<string>>
   ]);
 }
 
-function deleteUnused(files: readonly File[], inUse: ReadonlySet<string>): void {
-  for (const file of files) {
-    if (inUse.has(keyOf(file.uri))) continue;
+async function deleteUnused(files: readonly File[], inUse: ReadonlySet<string>): Promise<void> {
+  const unused = files.filter(({ uri }) => !inUse.has(keyOf(uri)));
+  for (const [index, file] of unused.entries()) {
+    // Hundreds at once would hold up a tap. Nothing can start using a file on this list while it waits.
+    if (index > 0 && index % FILES_PER_TURN === 0) await new Promise((resolve) => setTimeout(resolve, 0));
     try {
       if (file.exists) file.delete();
     } catch (err) {
       console.warn("attachmentFiles: could not delete a file", err);
     }
   }
-}
-
-// expo-image keeps its own copy of every photo it drew; the ones still in a chat are drawn from their files again.
-function forgetDrawnPhotos(): void {
-  Image.clearDiskCache().catch((err: unknown) => console.warn("attachmentFiles: could not empty the image cache", err));
 }
 
 function filesIn(folder: Directory): File[] {
@@ -98,21 +94,20 @@ function listAttachmentFiles(): File[] {
   ];
 }
 
-// Deletes one chat, then the files only it used. The rows go first, so files are never lost to a chat that stayed.
-export async function deleteChatWithFiles(attachments: Attachments, chatId: ChatId, deleteChat: () => Promise<void>): Promise<void> {
+// Deletes a chat or some of its turns, then the files only they used. The rows go first, so no file is lost to one that stayed.
+export async function deleteWithFiles(attachments: Attachments, chatId: ChatId, deleteRows: () => Promise<void>): Promise<void> {
   const files = await attachments.listFiles(chatId).catch((err: unknown) => {
     console.warn("attachmentFiles: could not list the chat's files", err);
     return [];
   });
-  await deleteChat();
+  await deleteRows();
   if (files.length === 0) return;
   try {
     const own = files.flatMap((file) => [
       ...(file.uri !== null && isAttachmentFile(file.uri) ? [storedFile(file.uri)] : []),
       restoredFile(file),
     ]);
-    deleteUnused(own, await keysInUse(attachments));
-    forgetDrawnPhotos();
+    await deleteUnused(own, await keysInUse(attachments));
   } catch (err) {
     console.warn("attachmentFiles: could not delete the chat's files", err);
   }
@@ -124,8 +119,7 @@ export async function sweepAttachmentFiles(attachments: Attachments): Promise<bo
     while (openWork.size > 0) await Promise.allSettled([...openWork]);
     // Listed before the wait inside keysInUse: a file picked from here on is not on the list.
     const files = listAttachmentFiles();
-    deleteUnused(files, await keysInUse(attachments));
-    forgetDrawnPhotos();
+    await deleteUnused(files, await keysInUse(attachments));
     return true;
   } catch (err) {
     console.warn("attachmentFiles: could not sweep the leftover files", err);

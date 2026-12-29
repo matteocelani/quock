@@ -3,13 +3,11 @@ import { ChatRepository } from "@/lib/db/chatRepository";
 import { MessageRepository } from "@/lib/db/messageRepository";
 import { openTestDb } from "@/lib/db/testSqlite";
 import type { ChatId } from "@/lib/types/ids";
-import { deleteChatWithFiles, holdFiles, keepFilesWhile, releaseFiles, sweepAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
+import { deleteWithFiles, holdFiles, keepFilesWhile, releaseFiles, sweepAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
 import { disk, moveContainer, phone } from "@/modules/chat/lib/testFileSystem";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 
 jest.mock("expo-file-system", () => jest.requireActual("@/modules/chat/lib/testFileSystem"));
-const mockClearDiskCache = jest.fn((): Promise<boolean> => Promise.resolve(true));
-jest.mock("expo-image", () => ({ Image: { clearDiskCache: (): Promise<boolean> => mockClearDiskCache() } }));
 
 const BYTES = new Uint8Array([1, 2, 3]);
 const APP = "file:///var/APP";
@@ -27,7 +25,6 @@ describe("the files behind attachments", () => {
     disk.clear();
     phone.container = APP;
     account = "";
-    mockClearDiskCache.mockClear();
     warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
     const db = await openTestDb();
     chats = new ChatRepository(db, () => account);
@@ -53,7 +50,7 @@ describe("the files behind attachments", () => {
     for (const uri of uris) await attachments.add({ messageId: message.id, filename: "a", mimeType: "image/jpeg", uri, data: BYTES });
     return id;
   }
-  const remove = (id: ChatId): Promise<void> => deleteChatWithFiles(attachments, id, () => chats.delete(id));
+  const remove = (id: ChatId): Promise<void> => deleteWithFiles(attachments, id, () => chats.delete(id));
 
   describe("deleting a chat", () => {
     it("deletes its own files, the ones written out again too, and nothing else", async () => {
@@ -67,7 +64,6 @@ describe("the files behind attachments", () => {
       const unnamed = file("ImagePicker/just-picked.jpg");
       await remove(id);
       expect([...disk.keys()].sort()).toEqual([kept, unnamed].sort());
-      expect(mockClearDiskCache).toHaveBeenCalled();
       expect(warn).not.toHaveBeenCalled();
     });
 
@@ -121,7 +117,7 @@ describe("the files behind attachments", () => {
     it("keeps every file when the chat could not be deleted", async () => {
       const uri = file("ImageManipulator/a.jpg");
       const id = await chatWith(uri);
-      await expect(deleteChatWithFiles(attachments, id, () => Promise.reject(new Error("locked")))).rejects.toThrow("locked");
+      await expect(deleteWithFiles(attachments, id, () => Promise.reject(new Error("locked")))).rejects.toThrow("locked");
       expect(disk.has(uri)).toBe(true);
     });
 
@@ -146,7 +142,6 @@ describe("the files behind attachments", () => {
       disk.set(`${APP}/tmp/pasted-1.jpg`, BYTES);
       expect(await sweepAttachmentFiles(attachments)).toBe(true);
       expect([...disk.keys()]).toEqual(outside);
-      expect(mockClearDiskCache).toHaveBeenCalled();
     });
 
     it("keeps what a chat of any account, a branch or a draft uses, after an app update too", async () => {
@@ -210,6 +205,16 @@ describe("the files behind attachments", () => {
       await sweepAttachmentFiles(attachments);
       releaseFiles("att-1");
       expect(disk.has(pasted)).toBe(true);
+    });
+
+    it("lets the app take a turn every 50 files", async () => {
+      for (let i = 0; i < 120; i += 1) file(`ImagePicker/${i}.jpg`);
+      const left: number[] = [];
+      const turns = setInterval(() => left.push(disk.size), 0);
+      await sweepAttachmentFiles(attachments);
+      clearInterval(turns);
+      expect(left).toEqual(expect.arrayContaining([70, 20]));
+      expect(disk.size).toBe(0);
     });
 
     it("deletes nothing when the chats cannot be read", async () => {

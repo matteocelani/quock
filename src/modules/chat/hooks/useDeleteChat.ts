@@ -9,7 +9,7 @@ import { useDb } from "@/lib/contexts/DbContext";
 import type { ChatSummary } from "@/lib/db/types";
 import type { ChatId } from "@/lib/types/ids";
 import { queryKeys } from "@/lib/hooks/queryKeys";
-import { deleteChatWithFiles } from "@/modules/chat/lib/attachmentFiles";
+import { deleteWithFiles } from "@/modules/chat/lib/attachmentFiles";
 
 interface DeleteChatContext {
   previous: ChatSummary[] | undefined;
@@ -20,7 +20,7 @@ export function useDeleteChat(): UseMutationResult<void, Error, ChatId> {
   const queryClient = useQueryClient();
   return useMutation<void, Error, ChatId, DeleteChatContext>({
     mutationFn: async (id) => {
-      await deleteChatWithFiles(attachments, id, () => chats.delete(id));
+      await deleteWithFiles(attachments, id, () => chats.delete(id));
     },
     onMutate: async (id): Promise<DeleteChatContext> => {
       await queryClient.cancelQueries({ queryKey: queryKeys.chats() });
