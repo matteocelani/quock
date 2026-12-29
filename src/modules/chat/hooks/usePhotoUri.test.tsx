@@ -7,51 +7,24 @@ import { MessageRepository } from "@/lib/db/messageRepository";
 import { openTestDb } from "@/lib/db/testSqlite";
 import type { DbAttachment } from "@/lib/db/types";
 import type { ChatId, MessageId } from "@/lib/types/ids";
+import { bytesToBase64 } from "@/lib/encoding/base64";
+import { disk, moveContainer, phone } from "@/modules/chat/lib/testFileSystem";
 import { usePhotoUri, type UsePhotoUriResult } from "@/modules/chat/hooks/usePhotoUri";
 
-// The phone's disk: path to bytes. The cache folder's own path changes when the app is updated.
-const mockDisk = new Map<string, Uint8Array>();
-let mockCache = "";
-let mockIsDiskFull = false;
-jest.mock("expo-file-system", () => {
-  class FakeFile {
-    uri: string;
-    constructor(...parts: string[]) {
-      this.uri = parts.join("/");
-    }
-    get exists(): boolean {
-      return mockDisk.has(this.uri);
-    }
-    write(data: Uint8Array): void {
-      if (mockIsDiskFull) throw new Error("No space left on device");
-      mockDisk.set(this.uri, data);
-    }
-    move(to: FakeFile): void {
-      mockDisk.set(to.uri, mockDisk.get(this.uri) ?? new Uint8Array());
-      mockDisk.delete(this.uri);
-    }
-    create(): void {
-      return undefined;
-    }
-  }
-  return {
-    File: FakeFile,
-    Directory: FakeFile,
-    Paths: {
-      get cache(): string {
-        return mockCache;
-      },
-    },
-  };
+jest.mock("expo-file-system", () => jest.requireActual("@/modules/chat/lib/testFileSystem"));
+
+jest.mock("@/lib/encoding/base64", () => {
+  const actual = jest.requireActual<typeof import("@/lib/encoding/base64")>("@/lib/encoding/base64");
+  return { ...actual, bytesToBase64: jest.fn(actual.bytesToBase64) };
 });
 
 let mockAttachments: AttachmentRepository;
 jest.mock("@/lib/contexts/DbContext", () => ({ useDb: (): object => ({ attachments: mockAttachments }) }));
 
 const BYTES = new Uint8Array([1, 2, 3]);
-const OLD_CACHE = "file:///old/Caches";
-const NEW_CACHE = "file:///new/Caches";
-const STORED_URI = `${OLD_CACHE}/ImageManipulator/kyoto.jpg`;
+const OLD_APP = "file:///var/OLD";
+const NEW_APP = "file:///var/NEW";
+const STORED_URI = `${OLD_APP}/Library/Caches/ImageManipulator/kyoto.jpg`;
 
 function Wrapper({ children }: React.PropsWithChildren): React.ReactElement {
   const [client] = React.useState(() => new QueryClient());
@@ -64,10 +37,10 @@ describe("usePhotoUri", () => {
   let getData: jest.SpyInstance;
 
   beforeEach(async () => {
-    mockDisk.clear();
-    mockDisk.set(STORED_URI, BYTES);
-    mockCache = OLD_CACHE;
-    mockIsDiskFull = false;
+    disk.clear();
+    disk.set(STORED_URI, BYTES);
+    phone.container = OLD_APP;
+    phone.isFull = false;
     const db = await openTestDb();
     mockAttachments = new AttachmentRepository(db);
     getData = jest.spyOn(mockAttachments, "getData");
@@ -86,9 +59,10 @@ describe("usePhotoUri", () => {
     if (photo === undefined) throw new Error("no photo in the chat");
     return renderHook(() => usePhotoUri(photo), { wrapper: Wrapper });
   }
-  const updateApp = (): void => {
-    mockDisk.clear();
-    mockCache = NEW_CACHE;
+  // A new phone, or iOS making room during an update: the path is old and no file came along.
+  const loseFiles = (): void => {
+    disk.clear();
+    phone.container = NEW_APP;
   };
 
   it("draws a photo from its file, reading no bytes, while that is there", async () => {
@@ -97,12 +71,43 @@ describe("usePhotoUri", () => {
     expect(getData).not.toHaveBeenCalled();
   });
 
-  it("draws it after an app update moved the folder, reading the database only once", async () => {
-    updateApp();
+  it.each([
+    ["the cache", STORED_URI],
+    ["the folder a pasted photo lands in", `${OLD_APP}/tmp/pasted-1.jpg`],
+  ])("draws it from %s after an app update moved the files, reading no bytes", async (_name, stored) => {
+    const [photo] = await mockAttachments.listByMessage(messageId);
+    if (photo === undefined) throw new Error("no photo in the chat");
+    disk.set(stored, BYTES);
+    moveContainer(NEW_APP);
+    const files = [...disk.keys()];
+    const { result } = await openChat([{ ...photo, uri: stored }]);
+    const moved = stored.replace(OLD_APP, NEW_APP);
+    expect(result.current.uri).toBe(moved);
+    const open = jest.fn<void, [string]>();
+    act(() => result.current.withUri(open));
+    expect(open).toHaveBeenCalledWith(moved);
+    expect(getData).not.toHaveBeenCalled();
+    expect([...disk.keys()]).toEqual(files);
+  });
+
+  it("encodes a photo kept without a file once, however often it is opened", async () => {
+    const [photo] = await mockAttachments.listByMessage(messageId);
+    if (photo === undefined) throw new Error("no photo in the chat");
+    jest.mocked(bytesToBase64).mockClear();
+    const { result } = await openChat([{ ...photo, uri: null }]);
+    const open = jest.fn<void, [string]>();
+    act(() => result.current.withUri(open));
+    act(() => result.current.withUri(open));
+    expect(open.mock.calls).toEqual([["data:image/png;base64,AQID"], ["data:image/png;base64,AQID"]]);
+    expect(bytesToBase64).toHaveBeenCalledTimes(1);
+  });
+
+  it("writes it out again when its file was lost, reading the database only once", async () => {
+    loseFiles();
     const first = await openChat();
-    await waitFor(() => expect(first.result.current.uri).toMatch(/^file:\/\/\/new\/Caches\/.+\.jpg$/));
+    await waitFor(() => expect(first.result.current.uri).toMatch(/^file:\/\/\/var\/NEW\/.+\.jpg$/));
     const uri = first.result.current.uri;
-    expect([...mockDisk]).toEqual([[uri, BYTES]]);
+    expect([...disk]).toEqual([[uri, BYTES]]);
     first.unmount();
     const second = await openChat();
     expect(second.result.current.uri).toBe(uri);
@@ -110,30 +115,30 @@ describe("usePhotoUri", () => {
   });
 
   it("draws it after iOS emptied the cache folder", async () => {
-    mockDisk.clear();
+    disk.clear();
     const { result } = await openChat();
-    await waitFor(() => expect(mockDisk.get(result.current.uri ?? "")).toEqual(BYTES));
+    await waitFor(() => expect(disk.get(result.current.uri ?? "")).toEqual(BYTES));
   });
 
   it("gives the viewer and Share a file that exists, even when it went after the photo was drawn", async () => {
     const { result } = await openChat();
-    mockDisk.clear();
+    disk.clear();
     const open = jest.fn<void, [string]>();
     act(() => result.current.withUri(open));
     await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
-    expect(mockDisk.get(open.mock.calls[0]?.[0] ?? "")).toEqual(BYTES);
+    expect(disk.get(open.mock.calls[0]?.[0] ?? "")).toEqual(BYTES);
   });
 
   it("draws it on a message edited or asked again, whose rows are read whole", async () => {
-    updateApp();
+    loseFiles();
     const { result } = await openChat(await mockAttachments.listByMessage(messageId));
-    await waitFor(() => expect(mockDisk.get(result.current.uri ?? "")).toEqual(BYTES));
+    await waitFor(() => expect(disk.get(result.current.uri ?? "")).toEqual(BYTES));
   });
 
   it("draws it from memory when the disk has no room for its file", async () => {
     jest.spyOn(console, "warn").mockImplementation(() => undefined);
-    updateApp();
-    mockIsDiskFull = true;
+    loseFiles();
+    phone.isFull = true;
     const { result } = await openChat();
     await waitFor(() => expect(result.current.uri).toBe("data:image/png;base64,AQID"));
   });

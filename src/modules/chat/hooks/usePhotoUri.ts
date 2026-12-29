@@ -27,7 +27,8 @@ export function usePhotoUri(attachment: DbAttachment): UsePhotoUriResult {
   });
   const withUri = useCallback(
     (onUri: (uri: string) => void): void => {
-      const now = findPhotoUri(attachment);
+      // A photo with no file is its bytes, already encoded above; a file may have gone since.
+      const now = attachment.uri === null ? found : findPhotoUri(attachment);
       if (now !== undefined) {
         onUri(now);
         return;
@@ -36,7 +37,7 @@ export function usePhotoUri(attachment: DbAttachment): UsePhotoUriResult {
         .then(onUri)
         .catch((err: unknown) => console.warn("usePhotoUri: could not restore the photo", err));
     },
-    [attachment, attachments],
+    [attachment, attachments, found],
   );
   // The lost path keeps the photo's tile in place until the restored file lands in it.
   return { uri: isPhoto ? (found ?? restored ?? attachment.uri ?? undefined) : undefined, withUri };
