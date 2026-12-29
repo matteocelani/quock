@@ -167,7 +167,9 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
     } else {
       let w = run.isBold == true ? max(weight(style.weight), .semibold) : weight(style.weight)
       base = UIFont.systemFont(ofSize: style.fontSize, weight: w)
-      if run.isItalic == true, let d = base.fontDescriptor.withSymbolicTraits(.traitItalic) {
+      // The traits given replace the font's own, so its bold goes along.
+      let traits = base.fontDescriptor.symbolicTraits.union(.traitItalic)
+      if run.isItalic == true, let d = base.fontDescriptor.withSymbolicTraits(traits) {
         base = UIFont(descriptor: d, size: style.fontSize)
       }
     }
