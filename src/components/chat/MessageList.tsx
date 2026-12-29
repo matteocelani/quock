@@ -299,8 +299,8 @@ function MessageListInner(
         renderItem={renderItem}
         keyExtractor={messageKey}
         getItemType={getItemType}
-        // Draws the last turn first. Dropped once open, or FlashList goes back to the top of that turn on later commits.
-        initialScrollIndex={isOpening ? messages.length - 1 : undefined}
+        // Draws the last turn first. Dropped before it shows, or FlashList goes back to the top of that turn on later commits.
+        initialScrollIndex={opening.isPlacing ? messages.length - 1 : undefined}
         ListHeaderComponent={header === undefined ? undefined : <ReadingColumn surface="thread">{header}</ReadingColumn>}
         onScrollBeginDrag={onBeginDrag}
         onScrollEndDrag={onEndDrag}
