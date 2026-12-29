@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import * as Clipboard from "expo-clipboard";
 import React from "react";
 import { UserMessage } from "@/components/chat/UserMessage";
 import type { DbMessage } from "@/lib/db/types";
@@ -34,5 +35,21 @@ describe("UserMessage", () => {
     expect(screen.queryByText("Web search")).toBeNull();
     rerender(<UserMessage message={MESSAGE} hasReadWeb />);
     expect(screen.getByText("Web search")).toBeTruthy();
+  });
+
+  it("says when Copy fails, and Try Again copies the same text", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    const copy = jest.mocked(Clipboard.setStringAsync);
+    copy.mockClear();
+    copy.mockRejectedValueOnce(new Error("no clipboard"));
+    render(<UserMessage message={MESSAGE} />);
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("user-message-copy"));
+    });
+    const shown = mockToast.mock.calls[0]?.[0];
+    expect(shown).toMatchObject({ title: "Couldn't copy the message.", tone: "error" });
+    await act(async () => shown?.action?.onPress());
+    expect(copy.mock.calls).toEqual([["Kyoto hours"], ["Kyoto hours"]]);
+    expect(mockToast).toHaveBeenCalledTimes(1);
   });
 });

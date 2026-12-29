@@ -1,4 +1,6 @@
-import { render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import * as DocumentPicker from "expo-document-picker";
+import * as ImagePicker from "expo-image-picker";
 import React from "react";
 import { AttachPanel } from "@/components/chat/AttachSheet";
 import type { ToastOptions } from "@/lib/stores/toast.store";
@@ -38,6 +40,24 @@ describe("AttachPanel", () => {
   });
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  it.each([
+    ["Photos", "Couldn't open your photos.", (): jest.SpyInstance => jest.spyOn(ImagePicker, "launchImageLibraryAsync")],
+    ["Files", "Couldn't open your files.", (): jest.SpyInstance => jest.spyOn(DocumentPicker, "getDocumentAsync")],
+  ])("%s that will not open says so, and Try Again opens it once more", async (label, title, spyOn) => {
+    const picker = spyOn();
+    picker.mockRejectedValueOnce(new Error("no picker")).mockResolvedValue({ canceled: true, assets: null });
+    open();
+    await act(async () => {
+      fireEvent.press(screen.UNSAFE_getByProps({ label }));
+    });
+    expect(mockToast).toHaveBeenCalledTimes(1);
+    const shown = mockToast.mock.calls[0]?.[0];
+    expect(shown).toMatchObject({ title, tone: "error", action: { label: "Try Again" } });
+    await act(async () => shown?.action?.onPress());
+    expect(picker).toHaveBeenCalledTimes(2);
+    expect(mockToast).toHaveBeenCalledTimes(1);
   });
 
   it("names Apple Intelligence as people know it beside Thinking", () => {
