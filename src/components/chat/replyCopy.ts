@@ -2,6 +2,7 @@
 
 import { MS_PER_SECOND, SECONDS_PER_MINUTE } from "@/lib/constants/magic-numbers";
 import type { MessageErrorCode } from "@/lib/db/types";
+import { formatClock } from "@/lib/native/clockFormat";
 import { siteOf } from "@/modules/chat/lib/sources";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
 
@@ -55,14 +56,6 @@ const ON_DEVICE_CODES: ReadonlySet<MessageErrorCode | null> = new Set([
   "lowMemory",
 ] as const);
 
-// "6:00 PM" in the reader's own clock and format.
-export function formatResetTime(resetAt: number): string {
-  return new Intl.DateTimeFormat(undefined, {
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(resetAt));
-}
-
 function nameOf(model: string | null): string {
   if (model === null || model.length === 0) return "this model";
   return formatModelName(model);
@@ -92,7 +85,7 @@ export function getReplyNotice(
         title: "Ollama usage limit reached.",
         detail:
           resetAt !== null
-            ? `Resets at ${formatResetTime(resetAt)}.`
+            ? `Resets at ${formatClock(new Date(resetAt))}.`
             : "Try again later.",
         actions:
           context.canUseOnDevice === false
