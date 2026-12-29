@@ -6,10 +6,9 @@ import Link2Off from "lucide-react-native/icons/link-2-off";
 import React, { useCallback } from "react";
 import { NoticeScreen } from "@/components/layout/NoticeScreen";
 import { FloatingHeaderView } from "@/components/layout/FloatingHeader";
-import { isAppleIntelligenceModel } from "@/lib/onDevice/appleIntelligence";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { useShellStore } from "@/lib/stores/shell.store";
-import { formatModelName } from "@/modules/models/lib/formatModelName";
+import { describeModel } from "@/modules/models/lib/describeModel";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 
 const noop = (): void => undefined;
@@ -39,9 +38,7 @@ export function LinkFailedScreen(): React.ReactElement {
       actions={[{ label: "New Chat", onPress: handleNewChat }]}
       header={
         <FloatingHeaderView
-          modelName={model ? formatModelName(model.name) : null}
-          isOnDevice={model?.isOnDevice === true}
-          isAppleIntelligence={model !== null && isAppleIntelligenceModel(model.name)}
+          {...describeModel(model)}
           isNewChat={false}
           isChatPending={false}
           hasNoChat
