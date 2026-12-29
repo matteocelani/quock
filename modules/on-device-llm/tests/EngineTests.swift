@@ -940,6 +940,50 @@ final class ThinkingLimitTests: XCTestCase {
       XCTAssertNoThrow(try LocalEngine.thinkingLimit(reasoning, tokenizer: WordTokenizer()), reasoning.startDelimiter)
     }
   }
+
+  // One token a character, and one for each mark, as in the families' own vocabularies.
+  private struct MarkTokenizer: MLXLMCommon.Tokenizer {
+    static let tokens = ["<think>", "</think>", "<tool_call>", "<|channel>", "<channel|>", "<|tool_call>", "\n", "x"]
+    func encode(text: String, addSpecialTokens: Bool) -> [Int] {
+      var rest = Substring(text)
+      var ids: [Int] = []
+      while let id = Self.tokens.firstIndex(where: { rest.hasPrefix($0) }) {
+        ids.append(id)
+        rest = rest.dropFirst(Self.tokens[id].count)
+      }
+      return ids
+    }
+    func decode(tokenIds: [Int], skipSpecialTokens: Bool) -> String { tokenIds.map { Self.tokens[$0] }.joined() }
+    func convertTokenToId(_ token: String) -> Int? { Self.tokens.firstIndex(of: token) }
+    func convertIdToToken(_ id: Int) -> String? { Self.tokens[id] }
+    var bosToken: String? { nil }
+    var eosToken: String? { nil }
+    var unknownToken: String? { nil }
+    func applyChatTemplate(
+      messages: [[String: any Sendable]], tools: [[String: any Sendable]]?, additionalContext: [String: any Sendable]?
+    ) throws -> [Int] { [] }
+  }
+
+  // What the limit has a model write that would reason forever.
+  private func forced(_ reasoning: ReasoningConfig) throws -> String {
+    let tokenizer = MarkTokenizer()
+    var limit = try LocalEngine.thinkingLimit(reasoning, tokenizer: tokenizer)
+    limit.prompt(MLXArray(tokenizer.encode(text: reasoning.startDelimiter, addSpecialTokens: false)))
+    let wish = MLXArray((0 ..< MarkTokenizer.tokens.count).map { MarkTokenizer.tokens[$0] == "x" ? Float(1) : 0 })[.newAxis]
+    var written = ""
+    for _ in 0 ..< 1000 {
+      let token = limit.process(logits: wish + 0).argMax(axis: -1)
+      limit.didSample(token: token)
+      written += tokenizer.decode(tokenIds: [token.item(Int.self)], skipSpecialTokens: false)
+    }
+    return written.replacingOccurrences(of: "x", with: "")
+  }
+
+  func testQwensBlockIsClosedAsItsTemplateDoesAndTheOthersWithTheirMarkAlone() throws {
+    XCTAssertEqual(try forced(QwenReasoningProtocol.qwen35), "\n</think>\n\n")
+    XCTAssertEqual(try forced(QwenReasoningProtocol.tagged), "</think>")
+    XCTAssertEqual(try forced(.gemma4), "<channel|>")
+  }
 }
 
 final class AnswerOnlyTests: XCTestCase {

@@ -188,12 +188,14 @@ actor LocalEngine {
     return (configuration, banned)
   }
 
-  // Only Qwen declares how its reasoning may be cut short, and the library refuses a limit without that: every other
-  // family has its block closed and nothing added.
+  // Qwen's block is closed with the line breaks its template puts there: with the mark alone, qwen3.5:2b went on
+  // reasoning in 13 answers of 57, and with them in 2. The other families have it closed and nothing added.
   static func thinkingLimit(_ reasoning: ReasoningConfig, tokenizer: any Tokenizer) throws -> ThinkingBudgetProcessor {
-    try ThinkingBudgetProcessor(
+    let transition = reasoning.budgetTransition == nil
+      ? .immediate : ReasoningBudgetTransition(beforeEndDelimiter: "\n", afterEndDelimiter: "\n\n")
+    return try ThinkingBudgetProcessor(
       configuration: ThinkingBudgetConfiguration(
-        maximumTokenCount: thinkingBudgetTokens, transitionOverride: reasoning.budgetTransition ?? .immediate),
+        maximumTokenCount: thinkingBudgetTokens, transitionOverride: transition),
       reasoning: reasoning, tokenizer: tokenizer)
   }
 
