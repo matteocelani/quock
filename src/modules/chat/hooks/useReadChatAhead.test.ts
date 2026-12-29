@@ -7,6 +7,7 @@ import { useReadChatAhead } from "@/modules/chat/hooks/useReadChatAhead";
 const mockPrepare = jest.fn<Promise<boolean>, [string, OnDeviceOpening?]>();
 const mockReadOpening = jest.fn();
 const mockIdle = new Set<() => void>();
+const mockPullEnd = new Set<() => void>();
 const mockDb = { messages: {}, attachments: {}, memory: {} };
 let mockModel = "qwen3.5:2b-mlx-bf16";
 let mockIsStreaming = false;
@@ -20,6 +21,13 @@ jest.mock("@/lib/onDevice/onDeviceEngine", () => ({
   subscribeOnDeviceIdle: (listener: () => void): { remove: () => void } => {
     mockIdle.add(listener);
     return { remove: (): void => void mockIdle.delete(listener) };
+  },
+}));
+jest.mock("@/lib/onDevice/onDeviceLLM", () => ({
+  ...jest.requireActual<object>("@/lib/onDevice/onDeviceLLM"),
+  subscribeOnDevicePullEnd: (listener: () => void): { remove: () => void } => {
+    mockPullEnd.add(listener);
+    return { remove: (): void => void mockPullEnd.delete(listener) };
   },
 }));
 jest.mock("@/modules/chat/hooks/useChatComposerModes", () => ({
@@ -94,7 +102,7 @@ describe("useReadChatAhead", () => {
     expect(mockPrepare).toHaveBeenCalledTimes(1);
   });
 
-  it("asks again after another reply or a stay in the background, until the field is left", async () => {
+  it("asks again after another reply, a stay in the background or an install, until the field is left", async () => {
     const { rerender } = render(true);
     await settle();
     await act(async () => mockIdle.forEach((listener) => listener()));
@@ -102,8 +110,11 @@ describe("useReadChatAhead", () => {
     expect(mockPrepare).toHaveBeenCalledTimes(2);
     await act(async () => appStateListeners.forEach((l) => l("active")));
     expect(mockPrepare).toHaveBeenCalledTimes(3);
+    await act(async () => mockPullEnd.forEach((listener) => listener()));
+    expect(mockPrepare).toHaveBeenCalledTimes(4);
     rerender({ isWriting: false });
     expect(mockIdle.size).toBe(0);
+    expect(mockPullEnd.size).toBe(0);
     expect(appStateListeners.size).toBe(0);
   });
 

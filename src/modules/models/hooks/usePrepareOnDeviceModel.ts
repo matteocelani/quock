@@ -12,7 +12,10 @@ import {
   prepareOnDeviceModel,
   subscribeOnDeviceIdle,
 } from "@/lib/onDevice/onDeviceEngine";
-import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
+import {
+  isOnDeviceModelName,
+  subscribeOnDevicePullEnd,
+} from "@/lib/onDevice/onDeviceLLM";
 import { useOnDevicePreparingStore } from "@/modules/models/stores/onDevicePreparing.store";
 
 export function usePrepareOnDeviceModel(modelName: string | undefined): void {
@@ -50,11 +53,14 @@ export function usePrepareOnDeviceModel(modelName: string | undefined): void {
         void attempt();
       }
     };
-    const hold = isAppleIntelligenceModel(modelName)
-      ? null
-      : holdOnDeviceModel();
+    const isEngineModel = !isAppleIntelligenceModel(modelName);
+    const hold = isEngineModel ? holdOnDeviceModel() : null;
     // Refused while a reply runs or the app is not active yet, so it is asked again when either changes.
     const idle = subscribeOnDeviceIdle((): void => void attempt());
+    const pullEnd = subscribeOnDevicePullEnd((): void => {
+      if (isEngineModel) isDone = false;
+      void attempt();
+    });
     const appState = AppState.addEventListener("change", (state) => {
       if (state === "background") hasBeenInBackground = true;
       if (state !== "active") return;
@@ -68,6 +74,7 @@ export function usePrepareOnDeviceModel(modelName: string | undefined): void {
       isLeft = true;
       hold?.remove();
       idle.remove();
+      pullEnd.remove();
       appState.remove();
     };
   }, [modelName]);
