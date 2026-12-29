@@ -4,13 +4,13 @@ import { MS_PER_SECOND, SECONDS_PER_MINUTE } from "@/lib/constants/magic-numbers
 import { deviceNoun } from "@/lib/device/idiom";
 import { ESTIMATE_MIN_BYTES, ESTIMATE_MIN_SECONDS } from "@/modules/models/constants";
 import { isMoving } from "@/modules/models/lib/downloadPace";
+import { formatModelName } from "@/modules/models/lib/formatModelName";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 import {
   classifyDownloadError,
   downloadPercent,
   formatModelBytes,
   formatProgressBytes,
-  splitModelName,
   type DownloadErrorKind,
 } from "@/modules/models/lib/localModels";
 
@@ -80,11 +80,6 @@ export interface StoppedDownload {
   actionLabel?: string;
 }
 
-function shortName(model: string): string {
-  const { family, tag } = splitModelName(model);
-  return tag ? `${family}:${tag}` : family;
-}
-
 // What a stopped download says and offers. The native store words its own failures; the picker words them again in the
 // design's register, keeping only the numbers. `label` is the size, given when the note stands beside another line.
 export function describeStoppedDownload(model: string, download: OnDeviceDownload, label?: string): StoppedDownload {
@@ -97,7 +92,7 @@ export function describeStoppedDownload(model: string, download: OnDeviceDownloa
     };
   }
   const kind = classifyDownloadError(download.errorMessage);
-  if (kind === "unsupported") return { kind, text: `Quock can’t run ${shortName(model)} yet.` };
+  if (kind === "unsupported") return { kind, text: `Quock can’t run ${formatModelName(model)} yet.` };
   if (kind === "storage") {
     return {
       kind,
@@ -106,7 +101,7 @@ export function describeStoppedDownload(model: string, download: OnDeviceDownloa
     };
   }
   if (kind === "damaged") {
-    return { kind, text: `The files of ${shortName(model)} are damaged.`, actionLabel: "Download Again" };
+    return { kind, text: `The files of ${formatModelName(model)} are damaged.`, actionLabel: "Download Again" };
   }
   return {
     kind,
@@ -140,5 +135,5 @@ export function chipPercent(download: OnDeviceDownload): number {
 export function menuTitle(model: string, download: OnDeviceDownload | undefined, bytes: number): string {
   const size = download && download.total > 0 ? download.total : bytes;
   const detail = (download && progressOf(download)) ?? (size > 0 ? formatModelBytes(size) : null);
-  return detail === null ? shortName(model) : `${shortName(model)} · ${detail}`;
+  return detail === null ? formatModelName(model) : `${formatModelName(model)} · ${detail}`;
 }

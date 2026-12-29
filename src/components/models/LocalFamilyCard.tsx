@@ -32,7 +32,8 @@ import { settingsFailedToast } from "@/lib/hooks/systemToasts";
 import { useToast } from "@/lib/hooks/useToast";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { describeStoppedDownload, downloadingLine, downloadState, menuTitle, namedLine, chipPercent } from "@/modules/models/lib/downloadStatus";
-import { formatModelBytes, splitModelName, type LocalSize } from "@/modules/models/lib/localModels";
+import { formatModelName } from "@/modules/models/lib/formatModelName";
+import { formatModelBytes, type LocalSize } from "@/modules/models/lib/localModels";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 
 type ViewRef = React.RefObject<React.ElementRef<typeof View> | null>;
@@ -214,8 +215,7 @@ export function LocalFamilyCard(props: LocalFamilyCardProps): React.ReactElement
       );
     }
     if (size.model === preparingName) {
-      const { family: f, tag } = splitModelName(size.model);
-      return <ChipStatus key={size.model} text={`Preparing ${tag ? `${f}:${tag}` : f} for first use…`} testID="model-preparing" />;
+      return <ChipStatus key={size.model} text={`Preparing ${formatModelName(size.model)} for first use…`} testID="model-preparing" />;
     }
     return null;
   };
