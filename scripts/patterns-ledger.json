@@ -23,7 +23,7 @@
     "src/lib/db/schema.ts": 377,
     "src/lib/markdown/highlight.ts": 352,
     "src/lib/markdown/mathText.ts": 524,
-    "src/lib/markdown/parseMarkdown.ts": 415,
+    "src/lib/markdown/parseMarkdown.ts": 396,
     "src/modules/chat/hooks/useSendMessage.ts": 921,
     "src/modules/chat/lib/streamPipeline.ts": 696
   },

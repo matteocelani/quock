@@ -76,7 +76,7 @@ function renderInline(node: InlineNode, key: number): React.ReactElement {
       return <Text key={key}>{node.value}</Text>;
     case "bold":
       return (
-        <Text key={key} weight="semibold">
+        <Text key={key} weight="semibold" className={clsx(node.isItalic && "italic")}>
           {node.value}
         </Text>
       );
@@ -95,9 +95,9 @@ function renderInline(node: InlineNode, key: number): React.ReactElement {
         </Text>
       );
     case "math":
-      return <Text key={key}>{renderMath(node.value)}</Text>;
+      return <Text key={key} weight={node.isBold ? "semibold" : undefined}>{renderMath(node.value)}</Text>;
     case "link":
-      return <MarkdownLink key={key} href={node.href}>{node.value}</MarkdownLink>;
+      return <Text key={key} weight={node.isBold ? "semibold" : undefined} className={clsx(node.isItalic && "italic")}><MarkdownLink href={node.href}>{node.value}</MarkdownLink></Text>;
     default:
       return <Text key={key} />;
   }
