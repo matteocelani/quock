@@ -1,4 +1,5 @@
-// Hand-rolled relative timestamp + bucketing helpers for the chat history sheet. Hermes on iOS ships a stripped Intl (no `RelativeTimeFormat` / `DateTimeFormat`), so we cannot lean on `new Intl.RelativeTimeFormat(...).format(...)`. Cadence mirrors iOS Messages: minutes/hours today → "Yesterday" yesterday → weekday this week → month-day older.
+// Groups the chat list by day, and dates a search hit the way iOS Messages does: Yesterday, the weekday this week, then month and day.
+// Written by hand: what Intl offers in Hermes on iOS is only a part.
 
 import type { ChatSummary, MessageSearchHit } from "@/lib/db/types";
 import { markdownToPlainText } from "@/lib/markdown/toPlainText";
@@ -25,7 +26,7 @@ const BUCKET_ORDER: readonly BucketLabel[] = [
   "Older",
 ] as const;
 const DAYS_IN_WEEK = 7;
-// Beyond this many days the absolute month-day form is more readable than "Xd ago".
+// Past this many days a weekday would be ambiguous, so the month and day take over.
 const RELATIVE_DAY_CUTOFF = 6;
 const MONTH_NAMES_SHORT = [
   "Jan",
