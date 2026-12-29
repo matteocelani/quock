@@ -133,6 +133,7 @@ enum LocalModelStore {
 
   // Downloads that were begun and did not finish: a closed app forgets them, while their files and transfers stay.
   static func unfinished() async -> [UnfinishedPull] {
+    await sweepStaged()
     var pulls: [UnfinishedPull] = []
     for directory in unfinishedDirectories() {
       let path = Array(directory.standardizedFileURL.pathComponents.suffix(3))
@@ -165,6 +166,18 @@ enum LocalModelStore {
           isActive: !isPaused && (isTransferring || isReady)))
     }
     return pulls
+  }
+
+  // Folders that cannot be listed, or one with neither marker nor readable record, may hide a download: then all stay.
+  private static func sweepStaged() async {
+    guard let directories = try? modelDirectories() else { return }
+    var needed: Set<String> = []
+    for directory in directories {
+      let digests = recordedDigests(in: directory)
+      guard !digests.isEmpty || installed(in: directory) != nil else { return }
+      needed.formUnion(digests)
+    }
+    await BackgroundDownloads.shared.sweep(sparing: needed)
   }
 
   // Paused, or stopped by a closed app: they will want what is staged for them, but not the files they have.
@@ -231,7 +244,9 @@ enum LocalModelStore {
     var excluded = root
     try? excluded.setResourceValues(values)
     let sizes = Dictionary(layers.map { ($0.digest, $0.size) }, uniquingKeysWith: { first, _ in first })
-    try? JSONEncoder().encode(sizes).write(to: directory.appending(path: pullRecordName), options: .atomic)
+    guard recordedSizes(in: directory) != sizes.mapValues(Optional.init) else { return }
+    // A download that no record names would be swept at the next launch.
+    try JSONEncoder().encode(sizes).write(to: directory.appending(path: pullRecordName), options: .atomic)
   }
 
   private static func install(

@@ -2298,6 +2298,53 @@ final class BuildInspectorTests: XCTestCase {
     XCTAssertNil(found)
   }
 
+  func testALaunchSweepsOnlyWhatNoDownloadWants() async throws {
+    let server = try BlobServer()
+    defer { server.stop() }
+    try? FileManager.default.removeItem(at: LocalModelStore.root)
+    let shared = BackgroundDownloads.shared
+    func key(_ digit: String) -> String { "sha256:" + String(repeating: digit, count: 64) }
+    func exists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
+    let (ref, layer, body, pull) = try await pullStoppedHalfway("swept:latest", server)
+    pull.cancel()
+    await LocalModelStore.pause(ref)
+    _ = await pull.result
+    let resumable = BackgroundDownloads.partialFile(for: layer.digest)
+    XCTAssertTrue(exists(resumable))
+
+    let orphans = [BackgroundDownloads.stagedFile(for: key("a")), BackgroundDownloads.partialFile(for: key("b"))]
+    // Of a pull that has begun but is in no record, of a transfer nobody waits for, and one still being written.
+    let begun = BackgroundDownloads.stagedFile(for: key("c"))
+    let transferring = BackgroundDownloads.partialFile(for: key("d"))
+    let unnamed = BackgroundDownloads.stagingDirectory.appending(path: ".dat.nosync")
+    for file in orphans + [begun, unnamed] { try Data("x".utf8).write(to: file) }
+    _ = await shared.begin("begun", keys: [key("c")]) { _, _ in }
+    server.serve(body, as: key("d"), limit: -1)
+    await shared.start([server.request(key("d"))])
+    try Data("x".utf8).write(to: transferring)
+
+    // A download whose record is unreadable: its files cannot be told from the orphans.
+    let unreadable = LocalModelStore.directory(for: try ModelReference("unreadable:latest"))
+    try FileManager.default.createDirectory(at: unreadable, withIntermediateDirectories: true)
+    try Data("{".utf8).write(to: unreadable.appending(path: LocalModelStore.pullRecordName))
+    _ = await LocalModelStore.unfinished()
+    XCTAssertTrue((orphans + [begun, unnamed, transferring, resumable]).allSatisfy(exists))
+
+    try FileManager.default.removeItem(at: unreadable)
+    _ = await LocalModelStore.unfinished()
+    XCTAssertFalse(orphans.contains(where: exists))
+    XCTAssertTrue([begun, unnamed, transferring, resumable].allSatisfy(exists))
+
+    // The paused download goes on from the byte it had.
+    shared.end("begun")
+    await shared.pause("nobody", keys: [key("d")])
+    server.serve(body, as: layer.digest)
+    await shared.start([server.request(layer.digest)])
+    _ = try await LocalModelStore.pull(ref) { _, _ in }
+    XCTAssertEqual(server.resumeOffset(of: layer.digest), body.count / 2)
+    try FileManager.default.removeItem(at: LocalModelStore.root)
+  }
+
   func testACancelBeforeTheFirstFileLeavesNothing() async throws {
     let ref = try await publish("early:latest")
     let directory = LocalModelStore.directory(for: ref)
