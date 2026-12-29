@@ -10,7 +10,7 @@ import type { ChatId, MessageId } from "@/lib/types/ids";
 import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
 import { useSendMessage } from "@/modules/chat/hooks/useSendMessage";
 import { isTotalTooLarge } from "@/modules/chat/lib/attachmentDraft";
-import { hasPendingRewrite, useChatBusyStore } from "@/modules/chat/stores/chatBusy.store";
+import { hasPendingRewrite, useHasPendingRewrite } from "@/modules/chat/stores/chatBusy.store";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 import type { UiAttachment } from "@/modules/chat/types";
 
@@ -63,7 +63,7 @@ export function useComposerSend({
   const isOverTotal = useMemo<boolean>(() => isTotalTooLarge(attachments), [attachments]);
   const isStopMode = isStreaming && !isEditing;
   // The conversation's busy rule: a new turn would race the row a starting Continue resumes or a branch copies.
-  const isRewritePending = useChatBusyStore((s) => s.continue.has(chatId) || s.fork.has(chatId));
+  const isRewritePending = useHasPendingRewrite(chatId);
   // A photo still being prepared doesn't hold send back: the send waits for it (see the queued send below).
   const isSendEnabled = hasText && hasModel && (isEditing || (!hasInvalidAttachment && !isOverTotal));
   const [isSendQueued, setIsSendQueued] = useState<boolean>(false);

@@ -102,7 +102,8 @@ export interface RunStreamContext {
     | "setErrorResetAt"
     | "setStepStarts"
   >;
-  startStream: (chatId: ChatId, controller: AbortController) => void;
+  // The turn's own, already in the streaming store when the run begins.
+  controller: AbortController;
   endStream: (chatId: ChatId, controller: AbortController) => void;
   setToolActivity: (chatId: ChatId, activity: ToolActivity | null) => void;
   setReasoning: (chatId: ChatId, isReasoning: boolean) => void;
@@ -151,7 +152,7 @@ export async function runStream(
     messages,
     queryClient,
     extras,
-    startStream,
+    controller,
     endStream,
     onReplyFinished,
     onReplyPaused,
@@ -159,12 +160,9 @@ export async function runStream(
   // A suspended app cannot drain its own socket, so the trip is recorded to tell that death from a network failure.
   // Only `background` (`inactive` also fires for Control Center); a stream started there, a banner's Reply, is away.
   let hasLeftForeground = AppState.currentState === "background";
-  // Subscribed before the stream is registered: a throw here must not strand a chat on the typing dots with no owner.
   const foregroundWatch = AppState.addEventListener("change", (state) => {
     if (state === "background") hasLeftForeground = true;
   });
-  const controller = new AbortController();
-  startStream(chatId, controller);
   const release = (): void => endStream(chatId, controller);
   // The abort already cleared both, and from then on they may describe the reply that replaced this one.
   const setToolActivity = (activity: ToolActivity | null): void => {
@@ -422,6 +420,8 @@ export async function runStream(
   try {
     if (isOnDevice && !isAppleIntelligenceModel(modelName)) ctx.joinEngine(chatId, controller);
     while (true) {
+      // Stopped while the turn was still being put together: nothing is asked of the model.
+      if (controller.signal.aborted) throw new StreamInterruptedError(tokenCount);
       const pendingToolCalls: WireToolCall[] = [];
       roundRawStart = buffers.rawContent.length;
       const events: AsyncGenerator<ChatEventUnion> = isOnDevice

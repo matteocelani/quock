@@ -125,7 +125,7 @@ function makeCtx() {
     chatId: CHAT_ID,
     messages: { update } as unknown as MessageRepository,
     queryClient,
-    startStream: jest.fn(),
+    controller: new AbortController(),
     endStream,
     setToolActivity,
     setReasoning,
@@ -152,11 +152,6 @@ function tailMessage(queryClient: QueryClient) {
     webSearchFailed: boolean;
     hasReadWeb: boolean;
   };
-}
-
-// What the store does on Stop: it aborts the controller the run registered.
-function stopReply(ctx: RunStreamContext): void {
-  jest.mocked(ctx.startStream).mock.calls.at(-1)?.[1].abort();
 }
 
 async function flushPromises(): Promise<void> {
@@ -658,7 +653,7 @@ describe("runStream tool-round loop", () => {
       [chatEvent("late")],
     ]);
     mockExecuteTool.mockImplementation(async () => {
-      stopReply(ctx);
+      ctx.controller.abort();
       return "[]";
     });
 
@@ -699,7 +694,11 @@ describe("runStream tool-round loop", () => {
   it("an old reply that ends late leaves the reply that replaced it alone, whichever screen part sent each", async () => {
     // Real store and a context of its own per run: the composer and the conversation each mount their own sender.
     const store = useStreamingStore.getState();
-    const own = (): RunStreamContext => ({ ...makeCtx().ctx, ...store });
+    const own = (): RunStreamContext => {
+      const { ctx } = makeCtx();
+      store.startStream(CHAT_ID, ctx.controller);
+      return { ...ctx, ...store };
+    };
     let finishOld: () => void = () => undefined;
     const isOldHeld = new Promise<void>((resolve) => (finishOld = resolve));
     let finishNew: () => void = () => undefined;
@@ -748,8 +747,11 @@ describe("runStream tool-round loop", () => {
       .mockImplementation(async function* ({ signal }) {
         await new Promise((resolve) => signal?.addEventListener("abort", resolve));
       });
-    const ask = (chatId: ChatId, model: string): Promise<void> =>
-      runStream({ ...makeCtx().ctx, ...store, chatId }, model, ASSISTANT_ID, USER_MESSAGES, undefined, undefined);
+    const ask = (chatId: ChatId, model: string): Promise<void> => {
+      const { ctx } = makeCtx();
+      store.startStream(chatId, ctx.controller);
+      return runStream({ ...ctx, ...store, chatId }, model, ASSISTANT_ID, USER_MESSAGES, undefined, undefined);
+    };
     const first = ask(CHAT_ID, "qwen3.5:2b-mlx");
     const second = ask(other, "gemma4:e2b-mlx");
     const apple = ask(asChatId("chat-3"), "apple-intelligence");
@@ -780,7 +782,7 @@ describe("runStream tool-round loop", () => {
     const stopped = run(ctx).then(() => (isSettled = true));
     await flushPromises();
 
-    stopReply(ctx);
+    ctx.controller.abort();
     await flushPromises();
 
     expect(isSettled).toBe(true);
@@ -918,7 +920,7 @@ describe("runStream when the app leaves the foreground", () => {
     const pause = async (text: string, isStopped: boolean): Promise<void> => {
       mockSendChat.mockImplementation(async function* () {
         if (text) yield chatEvent(text);
-        if (isStopped) stopReply(ctx);
+        if (isStopped) ctx.controller.abort();
         throw new ReplyPausedError();
       });
       const { ctx } = makeCtx();
@@ -1123,7 +1125,7 @@ describe("runStream when the app leaves the foreground", () => {
       mockSendChat.mockImplementation(async function* () {
         yield chatEvent("Half");
         setAppState("background");
-        stopReply(ctx);
+        ctx.controller.abort();
         yield chatEvent(" more");
       });
 

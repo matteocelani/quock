@@ -23,10 +23,12 @@ export function joinRecognisedLines(lines: readonly string[]): string {
 // and one that throws costs only itself: half a document beats none, and the caller still has the images for vision.
 export async function ocrPages(
   sources: readonly RenderedPage[],
+  signal?: AbortSignal,
 ): Promise<PdfPageText[]> {
   if (!isSupported || sources.length === 0) return [];
   const pages: PdfPageText[] = [];
   for (const source of sources) {
+    if (signal?.aborted) break;
     try {
       const text = joinRecognisedLines(
         await extractTextFromImage(nativePath(source.uri)),

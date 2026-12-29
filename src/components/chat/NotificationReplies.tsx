@@ -3,6 +3,7 @@
 
 import React from "react";
 import {
+  firstPerChat,
   useNotificationReplyQueue,
   type QueuedReply,
 } from "@/modules/chat/hooks/useNotificationReplyQueue";
@@ -22,7 +23,7 @@ export function NotificationReplies(): React.ReactElement {
   const { queue, handleDone } = useNotificationReplyQueue();
   return (
     <>
-      {queue.map((reply) => (
+      {firstPerChat(queue).map((reply) => (
         <ReplySender key={reply.key} reply={reply} onDone={handleDone} />
       ))}
     </>

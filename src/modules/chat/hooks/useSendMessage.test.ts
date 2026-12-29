@@ -6,6 +6,10 @@ import { asChatId, asFactId, asMessageId } from "@/lib/types/ids";
 import type { WireChatMessage } from "@/modules/chat/api/chat";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import { useSendMessage } from "@/modules/chat/hooks/useSendMessage";
+import { hasPendingRewrite } from "@/modules/chat/stores/chatBusy.store";
+import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
+import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
+import type { UiAttachment } from "@/modules/chat/types";
 
 const mockAppend = jest.fn();
 const mockList = jest.fn();
@@ -15,6 +19,8 @@ const mockRunStream = jest.fn();
 const mockSendChat = jest.fn();
 const mockUpdate = jest.fn();
 const mockMarkUnread = jest.fn();
+const mockDelete = jest.fn();
+const mockPages = jest.fn();
 let mockSendModel: { name: string } | null = null;
 const mockDb = {
   chats: {
@@ -22,10 +28,16 @@ const mockDb = {
     touchUpdated: jest.fn(),
     get: jest.fn(),
   },
-  messages: { append: mockAppend, listByChat: mockList, update: mockUpdate },
+  messages: {
+    append: mockAppend,
+    listByChat: mockList,
+    update: mockUpdate,
+    delete: mockDelete,
+  },
   attachments: {
     listByChatForWire: (): Promise<[]> => Promise.resolve([]),
     listByChatForUi: mockListForUi,
+    add: (row: object): Promise<object> => Promise.resolve({ ...row, id: 7 }),
   },
   memory: {
     list: (): Promise<object[]> =>
@@ -56,6 +68,18 @@ jest.mock("@/modules/chat/hooks/useUpdateChatAutoTitle", () => ({
     writePlaceholder: jest.fn(),
     generate: jest.fn(),
   }),
+}));
+jest.mock("@/modules/chat/lib/imageUpload", () => ({
+  materializeImageAttachment: (file: object): Promise<object> =>
+    Promise.resolve({ ...file, data: new Uint8Array(1) }),
+}));
+// A scan of one page, whose reading the test holds.
+jest.mock("@/modules/chat/lib/pdfDocument", () => ({
+  ...jest.requireActual("@/modules/chat/lib/pdfDocument"),
+  extractPdfText: (): Promise<object> =>
+    Promise.resolve({ pages: [], pageCount: 1 }),
+  renderPdfPages: (...args: unknown[]): unknown => mockPages(...args),
+  closePdfRender: (): Promise<void> => Promise.resolve(),
 }));
 jest.mock("@/modules/chat/api/chat", () => ({
   sendChatMessage: (...args: unknown[]): unknown => mockSendChat(...args),
@@ -240,5 +264,68 @@ describe("useSendMessage when its chat is left", () => {
       expect.objectContaining({ content: "Half and whole", status: "complete" }),
     );
     expect(mockMarkUnread).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("useSendMessage while a scanned PDF is read, before anything is sent", () => {
+  const CHAT = asChatId("chat-1");
+  const question = { id: asMessageId(1), role: "user", content: "Sum it up" };
+  const placeholder = { id: asMessageId(2), role: "assistant", content: "" };
+  const scan: UiAttachment = {
+    id: "scan",
+    filename: "scan.pdf",
+    mimeType: "application/pdf",
+    uri: "file:///scan.pdf",
+    sizeBytes: 1,
+    status: "ready",
+  };
+
+  afterEach(() => {
+    mockSendModel = null;
+    jest.clearAllMocks();
+    useComposerRestoreStore.setState({ pending: null });
+  });
+
+  it("counts as a reply under way, and Stop puts the message back in the field unsent", async () => {
+    const client = newQueryClient();
+    mockSendModel = { name: "glm-5.2" };
+    mockDb.chats.get.mockResolvedValue({ id: CHAT });
+    mockAppend
+      .mockResolvedValueOnce(question)
+      .mockResolvedValueOnce(placeholder);
+    mockList.mockResolvedValue([question, placeholder]);
+    mockListForUi.mockResolvedValue(new Map());
+    let finishPage: () => void = () => undefined;
+    mockPages.mockReturnValue(
+      new Promise((resolve) => {
+        finishPage = (): void => resolve({ pages: [], isCutShort: false });
+      }),
+    );
+    const isBusy = (): boolean =>
+      hasPendingRewrite(CHAT) ||
+      useStreamingStore.getState().streamingChatIds.has(CHAT);
+    const sent = renderSendMessage(client).send({
+      text: question.content,
+      attachments: [scan],
+    });
+    expect(isBusy()).toBe(true);
+    await flushPromises();
+    expect(useStreamingStore.getState().streamingChatIds.has(CHAT)).toBe(true);
+
+    useStreamingStore.getState().abort(CHAT);
+    finishPage();
+    await sent;
+
+    expect(mockRunStream).not.toHaveBeenCalled();
+    expect(mockDelete.mock.calls).toEqual([[placeholder.id], [question.id]]);
+    expect(
+      client.getQueryData<UseChatData>(queryKeys.chat(CHAT))?.messages,
+    ).toEqual([]);
+    expect(useComposerRestoreStore.getState().pending).toEqual({
+      chatId: CHAT,
+      text: question.content,
+      attachments: [scan],
+    });
+    expect(isBusy()).toBe(false);
   });
 });
