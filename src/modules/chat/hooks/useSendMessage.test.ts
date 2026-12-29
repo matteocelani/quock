@@ -22,6 +22,8 @@ const mockMarkUnread = jest.fn();
 const mockDelete = jest.fn();
 const mockPages = jest.fn();
 const mockExtract = jest.fn();
+const mockOcr = jest.fn();
+const mockSetText = jest.fn();
 const mockToast = jest.fn();
 let mockSendModel: { name: string } | null = null;
 const mockDb = {
@@ -39,6 +41,7 @@ const mockDb = {
   attachments: {
     listByChatForWire: (): Promise<[]> => Promise.resolve([]),
     listByChatForUi: mockListForUi,
+    setTextContent: mockSetText,
     add: (row: object): Promise<object> => Promise.resolve({ ...row, id: 7 }),
   },
   memory: {
@@ -81,6 +84,9 @@ jest.mock("@/modules/chat/lib/pdfDocument", () => ({
   extractPdfText: (): unknown => mockExtract(),
   renderPdfPages: (...args: unknown[]): unknown => mockPages(...args),
   closePdfRender: (): Promise<void> => Promise.resolve(),
+}));
+jest.mock("@/modules/chat/lib/pdfOcr", () => ({
+  ocrPages: (): unknown => mockOcr(),
 }));
 jest.mock("@/modules/chat/api/chat", () => ({
   sendChatMessage: (...args: unknown[]): unknown => mockSendChat(...args),
@@ -314,6 +320,7 @@ describe("useSendMessage while a scanned PDF is read, before anything is sent", 
     mockSendModel = { name: "glm-5.2" };
     mockExtract.mockResolvedValue({ pages: [], pageCount: 1 });
     mockPages.mockResolvedValue({ pages: [], isCutShort: false });
+    mockOcr.mockResolvedValue([]);
     mockDb.chats.get.mockResolvedValue({ id: CHAT });
     mockAppend
       .mockResolvedValueOnce(question)
@@ -382,6 +389,17 @@ describe("useSendMessage while a scanned PDF is read, before anything is sent", 
     finishPage();
     await sent;
     expectKeptAsStopped();
+  });
+
+  it("does not store the half of a scan that was read when it stopped, since Retry would take it for the whole", async () => {
+    const finishReading = hold(mockOcr, [{ page: 1, text: "Half" }]);
+    const sent = sendScan();
+    await flushPromises();
+    useStreamingStore.getState().abortAll();
+    finishReading();
+    await sent;
+    expectKeptAsStopped();
+    expect(mockSetText).not.toHaveBeenCalled();
   });
 
   it("asks nothing, and says nothing, when signing out comes before the message is even on screen", async () => {

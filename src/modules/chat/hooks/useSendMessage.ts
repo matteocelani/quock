@@ -197,7 +197,6 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         throw new Error("No model selected");
       }
       await pinChatModel(chats, queryClient, chatId, model.name);
-
       const text = input.text;
       // Strip image attachments when the active model lacks vision so the wire payload (and the optimistic DB write below) never carries unsupported blobs.
       const inputAttachments = gateVisionAttachments(
@@ -335,6 +334,8 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
             // Read the pixels back as text: this is the whole reason a scan is rendered even for a model without
             // vision, and it turns "I cannot read images" into an answer.
             const recognised = await ocrPages(rendered.pages, controller.signal);
+            // Stopped halfway: what was read so far must not be stored as the whole document.
+            if (controller.signal.aborted) break;
             if (recognised.length > 0) {
               try {
                 await attachments.setTextContent(
@@ -439,8 +440,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         }
         await recordTextTrim(attachments, queryClient, chatId, wire.trimmedAttachmentIds);
       } catch (err) {
-        await failPending(placeholderAssistant.id, err, restore);
-        return;
+        return failPending(placeholderAssistant.id, err, restore);
       }
       // Nothing quiet may overwrite a failure the user has already been shown.
       const notice = hasSaidFailure ? null : topNotice(notices);
