@@ -40,7 +40,7 @@ export default function ChatSectionLayout(): React.ReactElement {
   const closeChatMenu = useCallback((): void => closeOverlay("chatMenu"), [closeOverlay]);
   // Settings on top keeps its own page: the key commands below leave it alone.
   const isOverSettings = useSegments()[0] === "settings";
-  usePreloadSettings(isOverSettings);
+  usePreloadSettings();
   // Sliding the drawer out ends editing, as the keyboard would cover the panel's foot; one beside the page does not.
   // Closing it ends its search's, or that keyboard would stay up over the page; turned into a sidebar beside it, it stays.
   useEffect(() => {

@@ -1,5 +1,5 @@
 import { act } from "@testing-library/react-native";
-import { router, Slot, Stack, useSegments } from "expo-router";
+import { router, Slot, Stack } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
 import React from "react";
 import { Keyboard } from "react-native";
@@ -28,7 +28,7 @@ function Page(): null {
   return null;
 }
 function ChatSection(): React.ReactElement {
-  usePreloadSettings(useSegments()[0] === ("settings" as string));
+  usePreloadSettings();
   openMemory = useOpenMemory();
   return <Slot />;
 }
@@ -43,6 +43,7 @@ function openApp(): ReturnType<typeof renderRouter> {
       "settings/_layout": () => <Stack />,
       "settings/index": Page,
       "settings/memory": () => null,
+      login: () => null,
     },
     { initialUrl: "/c" },
   );
@@ -91,6 +92,26 @@ describe("usePreloadSettings", () => {
     expect(app.getPathname()).toBe("/settings/memory");
     act(() => router.back());
     expect(app.getPathname()).toBe("/c");
+  });
+
+  it("keeps the page drawn ahead when Memory was opened instead, and draws no other", () => {
+    openApp();
+    pass(SETTINGS_PRELOAD_DELAY_MS + 100);
+    act(() => openMemory());
+    act(() => router.back());
+    pass(SETTINGS_PRELOAD_DELAY_MS + 100);
+    expect(mounts).toBe(1);
+    act(() => router.push("/settings"));
+    expect(mounts).toBe(1);
+  });
+
+  it("draws nothing under Welcome after Sign Out", () => {
+    openApp();
+    pass(SETTINGS_PRELOAD_DELAY_MS + 100);
+    act(() => router.push("/settings"));
+    act(() => router.replace("/login"));
+    pass(SETTINGS_PRELOAD_DELAY_MS * 10);
+    expect(mounts).toBe(1);
   });
 
   it("waits for the reply being written to end", () => {
