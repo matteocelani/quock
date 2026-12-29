@@ -602,7 +602,7 @@ export async function runStream(
           }
           setToolActivity({ name, query: toolActivityTerm(call) });
           try {
-            result = await executeToolCall(client, call);
+            result = await executeToolCall(client, call, controller.signal);
             const read = sourcesFromToolResult(
               name,
               toolActivityTerm(call),
@@ -614,6 +614,8 @@ export async function runStream(
               );
             }
           } catch (err) {
+            // Stop, not a failed search: Continue must not carry a "web search unavailable" note.
+            if (controller.signal.aborted) throw new StreamInterruptedError(tokenCount);
             console.warn("[chat] tool call failed:", err);
             // Surface a non-fatal note on the finished bubble; the model still answers from the failed tool result.
             buffers.webSearchFailed = true;

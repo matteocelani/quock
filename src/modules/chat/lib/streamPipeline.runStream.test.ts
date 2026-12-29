@@ -288,7 +288,7 @@ describe("runStream tool-round loop", () => {
 
     expect(mockSendChat).toHaveBeenCalledTimes(2);
     expect(mockExecuteTool).toHaveBeenCalledTimes(1);
-    expect(mockExecuteTool).toHaveBeenCalledWith(ctx.client, wsCall("ollama news"));
+    expect(mockExecuteTool).toHaveBeenCalledWith(ctx.client, wsCall("ollama news"), expect.any(AbortSignal));
 
     // The second turn carries the assistant tool-call turn plus the tool result.
     const secondTurnMessages = mockSendChat.mock.calls[1][1].messages;
@@ -729,6 +729,31 @@ describe("runStream tool-round loop", () => {
     finishNew();
     await next;
     expect(useStreamingStore.getState().streamingChatIds.has(CHAT_ID)).toBe(false);
+  });
+
+  it("Stop ends a web search that does not answer, and does not call it unavailable", async () => {
+    scriptTurns([[toolCallsEvent([wsCall("slow")])]]);
+    // Settles only through the signal, as a stalled request does.
+    mockExecuteTool.mockImplementationOnce(
+      (_client, _call, signal) =>
+        new Promise((_resolve, reject) =>
+          signal?.addEventListener("abort", () => reject(new Error("aborted"))),
+        ),
+    );
+    const { ctx, queryClient } = makeCtx();
+    let isSettled = false;
+    const stopped = run(ctx).then(() => (isSettled = true));
+    await flushPromises();
+
+    ctx.controllerRef.current?.abort();
+    await flushPromises();
+
+    expect(isSettled).toBe(true);
+    await stopped;
+    expect(tailMessage(queryClient)).toMatchObject({
+      status: "interrupted",
+      webSearchFailed: false,
+    });
   });
 
   // The reasoning flag drives the shimmer that tells a long wait apart from a freeze, and it is inferred rather than
