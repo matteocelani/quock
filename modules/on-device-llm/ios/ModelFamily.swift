@@ -8,7 +8,7 @@ enum ModelFamily {
   // Gemma4Text.swift and LFM3.swift again when it moves.
   private static let families: [String: Family] = [
     "qwen3_5": .qwen35, "qwen3_5_text": .qwen35, "gemma4": .gemma4, "gemma4_unified": .gemma4,
-    "lfm3": .lfm3, TernaryBuild.modelType: .rotatedQwen35,
+    "lfm3": .lfm3, "prism_hadamard_qwen35": .rotatedQwen35,
   ]
 
   private struct Problem: Error { let field: String }

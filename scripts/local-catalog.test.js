@@ -1,5 +1,5 @@
 /** @jest-environment node */
-/* global jest, describe, it, expect, beforeEach, afterEach */
+/* global Buffer, jest, describe, it, expect, beforeEach, afterEach */
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -10,8 +10,10 @@ const {
 } = require("./local-catalog.cjs");
 const {
   buildFacts,
+  onlyGguf,
   parseLibraryPage,
   sampleTensors,
+  ternaryFacts,
 } = require("./local-catalog-sources.cjs");
 // Both, as the list of templates sits in either.
 const { ENGINE_TEMPLATES, INSTALL_BODY_RATIO, INSTALL_HEAD_RATIO } = {
@@ -328,6 +330,21 @@ describe("the facts of one build", () => {
     expect(facts([head, quantized(UP, {})]).q[0]).toBeNull();
     const vague = quantized(UP, { quant_type: "affine" });
     expect(facts([vague]).q).toEqual(["affine", null]);
+  });
+});
+
+it("tells the GGUF the engine repacks from the ones it cannot read", () => {
+  const gguf = { mediaType: "application/vnd.ollama.image.model", size: 1204 };
+  expect(onlyGguf([gguf, { mediaType: "license" }])).toBe(gguf);
+  expect(onlyGguf([gguf, gguf])).toBeUndefined();
+  const facts = (start) =>
+    ternaryFacts({ tag: "4b", digest: "0123456789abcdef01", gguf, start });
+  expect(facts(Buffer.from("GGUF general.architecture"))).toBeNull();
+  expect(facts(Buffer.from("GGUF prism.hadamard.version"))).toMatchObject({
+    d: 1204,
+    l: 1204,
+    a: "prism_hadamard_qwen35",
+    q: ["affine", 128],
   });
 });
 

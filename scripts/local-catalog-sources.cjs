@@ -4,6 +4,11 @@
 const DIGEST_CHARS = 16;
 
 const TENSOR = "application/vnd.ollama.image.tensor";
+const GGUF = "application/vnd.ollama.image.model";
+// The one kind of GGUF the engine repacks for MLX at install (TernaryBuild.swift), by the key only that kind carries.
+const TERNARY_KEY = "prism.hadamard.version";
+const TERNARY_ARCHITECTURE = "prism_hadamard_qwen35";
+const TERNARY_FORMAT = ["affine", 128];
 // The engine never downloads these: OllamaRegistry.skippedTensorPrefixes.
 const SKIPPED_PREFIXES = [
   "model.visual.",
@@ -177,15 +182,40 @@ function buildFacts({ tag, digest, layers, config, tokenizer, blob, headers }) {
   };
 }
 
+// The GGUF of a build made of that one file, or undefined.
+function onlyGguf(layers) {
+  const found = layers.filter((l) => l.mediaType === GGUF);
+  return found.length === 1 && !layers.some(isTensor) ? found[0] : undefined;
+}
+
+// A ternary GGUF as facts, from the start of its file; null for any other. It loads as many bytes as it downloads.
+function ternaryFacts({ tag, digest, gguf, start }) {
+  if (!start.includes(TERNARY_KEY)) return null;
+  return {
+    tag,
+    h: shortDigest(digest),
+    d: gguf.size,
+    l: gguf.size,
+    a: TERNARY_ARCHITECTURE,
+    q: TERNARY_FORMAT,
+    gs: false,
+    hq: true,
+    t: true,
+    c: ["completion", "thinking"],
+  };
+}
+
 module.exports = {
   SourceError,
   buildFacts,
   isCloudTag,
   isTensor,
   isWantedTag,
+  onlyGguf,
   parseLibraryPage,
   parseSitemap,
   parseTags,
   sampleTensors,
   shortDigest,
+  ternaryFacts,
 };

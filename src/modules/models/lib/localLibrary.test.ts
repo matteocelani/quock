@@ -133,9 +133,9 @@ describe("the size once installed", () => {
     expect(Math.abs(bytes / GB - installed)).toBeLessThan(0.1);
   });
 
-  it("is less than the download for every model Quock offers", () => {
+  it("is never more than the download for any model Quock offers", () => {
     for (const model of ON_DEVICE_CATALOG_APPLE)
-      expect(installedBytes(models, model, GB)).toBeLessThan(GB);
+      expect(installedBytes(models, model, GB)).toBeLessThanOrEqual(GB);
   });
 
   it("is not guessed for a build with no facts", () => {
@@ -314,7 +314,7 @@ describe("the bundled file", () => {
         .filter((m) => m.reason === null)
         .map((m) => m.family)
         .sort(),
-    ).toEqual(["gemma4", "lfm3", "nemotron-3.5-bolt", "qwen3.5"]);
+    ).toEqual(["bonsai-2", "gemma4", "lfm3", "nemotron-3.5-bolt", "qwen3.5"]);
     expect(library.find((m) => m.family === "llama3.2")?.reason).toBe(
       "noBuild",
     );
