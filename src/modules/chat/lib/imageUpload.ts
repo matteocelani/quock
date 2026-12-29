@@ -54,14 +54,8 @@ export function resizeOpsFor(width: number, height: number): ActionResize[] {
 }
 
 // Read from the bytes, as the gateway does: a name or a MIME type can be wrong.
-function readFormat(uri: string): ImageFormat {
-  const handle = new File(uri).open();
-  let head: Uint8Array;
-  try {
-    head = handle.readBytes(HEAD_BYTES);
-  } finally {
-    handle.close();
-  }
+function formatOf(data: Uint8Array): ImageFormat {
+  const head = data.subarray(0, HEAD_BYTES);
   const text = String.fromCharCode(...head);
   if (text.startsWith("\xff\xd8\xff")) return { mimeType: "image/jpeg", target: SaveFormat.JPEG };
   if (text.startsWith("\x89PNG")) {
@@ -87,8 +81,7 @@ async function measureImage(uri: string): Promise<{ width: number; height: numbe
 
 // Shrink an oversized image to IMAGE_MAX_UPLOAD_DIMENSION on its long edge before upload (full-resolution images stall the
 // cloud vision model) and re-encode what is neither JPEG nor PNG. A small JPEG or PNG keeps its own bytes.
-async function fitForUpload(att: UiAttachment): Promise<{ uri: string; mimeType: string }> {
-  const { mimeType, target } = readFormat(att.uri);
+async function fitForUpload(att: UiAttachment, { mimeType, target }: ImageFormat): Promise<{ uri: string; mimeType: string }> {
   try {
     const { originalWidth, originalHeight } = att;
     const { width, height } =
@@ -125,7 +118,8 @@ export async function materializeImageAttachment(
   att: UiAttachment,
 ): Promise<UiAttachment> {
   if (att.data !== undefined || !isImageMime(att.mimeType)) return att;
-  const { uri, mimeType } = await fitForUpload(att);
-  const data = await readUriAsBytes(uri);
+  const picked = await readUriAsBytes(att.uri);
+  const { uri, mimeType } = await fitForUpload(att, formatOf(picked));
+  const data = uri === att.uri ? picked : await readUriAsBytes(uri);
   return { ...att, uri, data, mimeType, sizeBytes: data.byteLength };
 }

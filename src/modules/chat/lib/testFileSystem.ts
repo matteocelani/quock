@@ -24,9 +24,9 @@ export class File extends FakePath {
   async bytes(): Promise<Uint8Array> {
     return this.read();
   }
-  open(): { readBytes: (length: number) => Uint8Array; close: () => void } {
-    const data = this.read();
-    return { readBytes: (length) => data.slice(0, length), close: () => undefined };
+  // The real one asks to write as well, and a picker's copy of a read-only file is read-only.
+  open(): never {
+    throw new Error("Permission denied");
   }
   write(data: Uint8Array): void {
     if (phone.isFull) throw new Error("No space left on device");
