@@ -1,6 +1,7 @@
 // Renders parsed markdown nodes — inline nodes nest in Text for wrapping, block nodes are Views. Each excerpt unit
 // (see groupIntoUnits) gets one container, so its highlight is continuous and measurable for the long-press menu.
 
+import { replaceEqualDeep } from "@tanstack/react-query";
 import clsx from "clsx";
 import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
@@ -12,7 +13,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { CodeBlock } from "@/components/chat/markdown/CodeBlock";
-import { ExcerptUnits, type OnLongPressExcerpt } from "@/components/chat/markdown/ExcerptUnits";
+import { ExcerptUnits, type ExcerptUnitsProps, type OnLongPressExcerpt } from "@/components/chat/markdown/ExcerptUnits";
 import { Heading } from "@/components/ui/Heading";
 import { HStack } from "@/components/ui/HStack";
 import { Stack } from "@/components/ui/Stack";
@@ -80,13 +81,13 @@ interface ListItemProps {
   // Null draws the bullet dot; a string is the ordered marker ("2.").
   marker: string | null;
   onLongPress?: () => void;
-  children: React.ReactNode;
+  item: InlineNode[];
 }
 // Bullet is a 5pt dot level with the first line, ordered markers sit in a fixed 19pt column, per the frame.
-function ListItem({
+const ListItem = React.memo(function ListItem({
   marker,
   onLongPress,
-  children,
+  item,
 }: ListItemProps): React.ReactElement {
   const isWide = React.useContext(WideMarkerContext);
   return (
@@ -112,11 +113,11 @@ function ListItem({
         variant="reply"
         className="flex-1"
       >
-        {children}
+        {item.map(renderInline)}
       </Text>
     </HStack>
   );
-}
+});
 
 interface QuoteBlockProps {
   children: React.ReactNode;
@@ -181,9 +182,8 @@ function renderBlock(
               key={idx}
               marker={node.type === "orderedList" ? `${node.start + idx}.` : null}
               onLongPress={onLongPress}
-            >
-              {item.map(renderInline)}
-            </ListItem>
+              item={item}
+            />
           ))}
         </Stack>
       );
@@ -334,6 +334,34 @@ function TableBlock({
   );
 }
 
+interface StreamedBlockProps {
+  node: BlockNode;
+  onLongPress: () => void;
+  trailing?: React.ReactNode;
+}
+// Holds a finished block still while the reply grows under it.
+const StreamedBlock = React.memo(function StreamedBlock({ node, onLongPress, trailing }: StreamedBlockProps): React.ReactElement {
+  return renderBlock(node, 0, onLongPress, false, trailing);
+});
+
+// At module level, as a new function on every render would redraw every unit.
+const renderUnitBlock: ExcerptUnitsProps["renderBlock"] = (node, key, onLongPress, trailing) => (
+  <StreamedBlock key={key} node={node} onLongPress={onLongPress} trailing={trailing} />
+);
+const renderUnitItem: ExcerptUnitsProps["renderItem"] = (marker, item, onLongPress) => (
+  <ListItem marker={marker} onLongPress={onLongPress} item={item} />
+);
+
+// Each step of a stream parses the whole reply again: what reads as before keeps its object, so only the rest is redrawn.
+function useBlocks(source: string): BlockNode[] {
+  const previousRef = React.useRef<BlockNode[]>([]);
+  // Reparsing on every render would run the whole reply through the parser twice per menu open/close.
+  return React.useMemo(() => {
+    previousRef.current = replaceEqualDeep(previousRef.current, parseMarkdown(source));
+    return previousRef.current;
+  }, [source]);
+}
+
 export function Markdown({
   source,
   className,
@@ -348,8 +376,7 @@ export function Markdown({
   renderHit,
 }: MarkdownProps): React.ReactElement {
   const prefix = highlightPrefix ?? "";
-  // Reparsing on every render would run the whole reply through the parser twice per menu open/close.
-  const blocks = React.useMemo(() => parseMarkdown(source), [source]);
+  const blocks = useBlocks(source);
   const hitIndex = React.useMemo<number | undefined>(() => {
     const needle = hitTerm?.trim().toLowerCase() ?? "";
     if (needle.length === 0 || renderHit === undefined) return undefined;
@@ -357,10 +384,13 @@ export function Markdown({
     return found < 0 ? undefined : found;
   }, [blocks, hitTerm, renderHit]);
   // The wash holds the block's own gap inside out, so the block keeps its place in the column's rhythm.
-  const wrapHit = (element: React.ReactElement, key: number): React.ReactElement => (
-    <View key={`hit${key}`} style={{ marginBottom: BLOCK_GAP }}>
-      {renderHit?.(<View style={{ marginBottom: -BLOCK_GAP }}>{element}</View>)}
-    </View>
+  const wrapHit = React.useCallback(
+    (element: React.ReactElement, key: number): React.ReactElement => (
+      <View key={`hit${key}`} style={{ marginBottom: BLOCK_GAP }}>
+        {renderHit?.(<View style={{ marginBottom: -BLOCK_GAP }}>{element}</View>)}
+      </View>
+    ),
+    [renderHit],
   );
   const isNative =
     isNativeSelectionSupported && (isSelectable || onLongPressExcerpt !== undefined);
@@ -381,12 +411,8 @@ export function Markdown({
                 trailing={trailing}
                 hitIndex={hitIndex}
                 wrapHit={wrapHit}
-                renderBlock={(node, key, onLongPress, tail): React.ReactElement => renderBlock(node, key, onLongPress, false, tail)}
-                renderItem={(marker, item, onLongPress): React.ReactElement => (
-                  <ListItem marker={marker} onLongPress={onLongPress}>
-                    {item.map(renderInline)}
-                  </ListItem>
-                )}
+                renderBlock={renderUnitBlock}
+                renderItem={renderUnitItem}
               />
             </WideMarkerContext.Provider>
             {blocks.length > 0 && blocks[blocks.length - 1].type === "paragraph"
