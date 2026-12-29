@@ -103,7 +103,7 @@ export interface RunStreamContext {
     | "setStepStarts"
   >;
   startStream: (chatId: ChatId, controller: AbortController) => void;
-  endStream: (chatId: ChatId) => void;
+  endStream: (chatId: ChatId, controller: AbortController) => void;
   setToolActivity: (chatId: ChatId, activity: ToolActivity | null) => void;
   setReasoning: (chatId: ChatId, isReasoning: boolean) => void;
   // Fired once a reply lands complete, so the chat list can flag it unread when the person is elsewhere.
@@ -153,8 +153,6 @@ export async function runStream(
     extras,
     startStream,
     endStream,
-    setToolActivity,
-    setReasoning,
     onReplyFinished,
     onReplyPaused,
     controllerRef,
@@ -169,12 +167,16 @@ export async function runStream(
   const controller = new AbortController();
   controllerRef.current = controller;
   startStream(chatId, controller);
-  // Only clear shared stream state (streaming set + controller ref) while still the owner: an auto-abort-then-restart
-  // (edit during a stream) hands ownership to a fresh controller, and a superseded pipeline must not tear it down.
-  const releaseIfCurrent = (): void => {
-    if (controllerRef.current !== controller) return;
-    controllerRef.current = null;
-    endStream(chatId);
+  const release = (): void => {
+    if (controllerRef.current === controller) controllerRef.current = null;
+    endStream(chatId, controller);
+  };
+  // The abort already cleared both, and from then on they may describe the reply that replaced this one.
+  const setToolActivity = (activity: ToolActivity | null): void => {
+    if (!controller.signal.aborted) ctx.setToolActivity(chatId, activity);
+  };
+  const setReasoning = (isReasoning: boolean): void => {
+    if (!controller.signal.aborted) ctx.setReasoning(chatId, isReasoning);
   };
   // Kept out of rawContent: the think-tag parser and the tool-round slices must only ever see this run's words.
   const seedContent = seed?.content ?? "";
@@ -478,7 +480,7 @@ export async function runStream(
               buffers.inlineThinking = split.thinking;
               // The parser knows whether the buffer ends mid-thought. Deducing it from the answer's length cannot: a
               // close tag reclassifies text already shown, so the answer shrinks while the model is writing again.
-              setReasoning(chatId, split.isThinking);
+              setReasoning(split.isThinking);
               trackThinking();
               if (!split.isThinking && split.content.trim().length > 0) {
                 closeThinking();
@@ -497,7 +499,7 @@ export async function runStream(
           }
           case "thinking": {
             if (event.thinking) {
-              setReasoning(chatId, true);
+              setReasoning(true);
               buffers.thinking += event.thinking;
               trackThinking();
               scheduleReactFlush();
@@ -516,7 +518,7 @@ export async function runStream(
               (event as { error?: string; message?: string }).message ??
               "Unknown error";
             cancelPending();
-            setToolActivity(chatId, null);
+            setToolActivity(null);
             // The UI shows a friendly code-keyed message; keep the server's raw text in the log so a report can say what Ollama actually returned (e.g. a model that rejects images).
             console.warn("[chat] Ollama returned a stream error:", errMsg);
             // An empty continuation goes through the catch below, which keeps it interrupted and lets the caller toast.
@@ -524,7 +526,7 @@ export async function runStream(
               throw new Error(`Continue failed: ${errMsg}`);
             }
             await writeStatus("error", deriveMessageErrorCode(errMsg));
-            releaseIfCurrent();
+            release();
             // Status + cleanup already written with the server-derived code; return so the outer catch doesn't re-derive a generic code over it.
             return;
           }
@@ -598,7 +600,7 @@ export async function runStream(
                 console.warn("[chat] read-web mark failed:", err);
               });
           }
-          setToolActivity(chatId, { name, query: toolActivityTerm(call) });
+          setToolActivity({ name, query: toolActivityTerm(call) });
           try {
             result = await executeToolCall(client, call);
             const read = sourcesFromToolResult(
@@ -624,16 +626,16 @@ export async function runStream(
         ];
         if (controller.signal.aborted) throw new StreamInterruptedError(tokenCount);
       }
-      setToolActivity(chatId, null);
+      setToolActivity(null);
       round += 1;
     }
     cancelPending();
-    setToolActivity(chatId, null);
+    setToolActivity(null);
     // A continuation that added nothing visible is still unfinished: "complete" would leave a cut answer with no way on.
     if (rewindEmptyContinuation()) {
       // A model that goes on from its own last word and adds none had already said everything.
       await writeStatus(isOnDeviceModelName(modelName) && resumesFromLastWord(modelName) ? "complete" : "interrupted", null);
-      releaseIfCurrent();
+      release();
       return;
     }
     // Only the final round can answer the tool results; earlier narration, reasoning and sources are not that answer.
@@ -641,7 +643,7 @@ export async function runStream(
       throw new Error("The model returned an empty response");
     }
     await writeStatus("complete", null);
-    releaseIfCurrent();
+    release();
     onReplyFinished?.();
     // Awaited before the finally releases the background window, or iOS may suspend before it has the banner.
     if (
@@ -659,12 +661,12 @@ export async function runStream(
     }
   } catch (err) {
     cancelPending();
-    setToolActivity(chatId, null);
+    setToolActivity(null);
     if (isAbortError(err) || controller.signal.aborted) {
       // User stop: bubble shows the interrupted label with Continue, or Retry when nothing arrived.
       rewindEmptyContinuation();
       await writeStatus("interrupted", null);
-      releaseIfCurrent();
+      release();
       if (err instanceof ReplyPausedError && !controller.signal.aborted) onReplyPaused?.(buffers.content.length > 0);
       return;
     }
@@ -675,19 +677,19 @@ export async function runStream(
       console.warn("runStream: the app was backgrounded mid-stream", err);
       rewindEmptyContinuation();
       await writeStatus("interrupted", null);
-      releaseIfCurrent();
+      release();
       return;
     }
     // A continuation that failed before adding text keeps its half answer continuable: error offers only the wiping Retry.
     if (rewindEmptyContinuation()) {
       await writeStatus("interrupted", null);
-      releaseIfCurrent();
+      release();
       throw err;
     }
     // Anything else: typed terminal state so the bubble renders the inline error chip + Retry.
     errorResetAt = resetAtFromError(err, Date.now());
     await writeStatus("error", deriveMessageErrorCode(err));
-    releaseIfCurrent();
+    release();
     throw err;
   } finally {
     foregroundWatch.remove();

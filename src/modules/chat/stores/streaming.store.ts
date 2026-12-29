@@ -17,7 +17,8 @@ interface StreamingState {
   // times inside one turn, and nothing outside the live UI has any use for it.
   reasoningChatIds: ReadonlySet<ChatId>;
   startStream: (chatId: ChatId, controller: AbortController) => void;
-  endStream: (chatId: ChatId) => void;
+  // Only the chat's current stream can end it: one that was replaced and finishes late changes nothing.
+  endStream: (chatId: ChatId, controller: AbortController) => void;
   setToolActivity: (chatId: ChatId, activity: ToolActivity | null) => void;
   setReasoning: (chatId: ChatId, isReasoning: boolean) => void;
   abort: (chatId: ChatId) => void;
@@ -35,7 +36,8 @@ export const useStreamingStore = create<StreamingState>((set, get) => ({
     abortControllers.set(chatId, controller);
     set({ streamingChatIds, abortControllers });
   },
-  endStream: (chatId): void => {
+  endStream: (chatId, controller): void => {
+    if (get().abortControllers.get(chatId) !== controller) return;
     const streamingChatIds = new Set(get().streamingChatIds);
     streamingChatIds.delete(chatId);
     const abortControllers = new Map(get().abortControllers);
@@ -70,9 +72,8 @@ export const useStreamingStore = create<StreamingState>((set, get) => ({
   },
   abort: (chatId): void => {
     const controller = get().abortControllers.get(chatId);
-    if (controller) {
-      controller.abort();
-    }
-    get().endStream(chatId);
+    if (!controller) return;
+    controller.abort();
+    get().endStream(chatId, controller);
   },
 }));

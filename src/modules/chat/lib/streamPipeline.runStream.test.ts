@@ -25,6 +25,7 @@ import {
 import { MEMORY_REPLIES } from "@/modules/chat/lib/memoryGate";
 import { notifyAnswerReady } from "@/lib/notifications/answerNotification";
 import { releaseBackgroundAssertion } from "@/modules/chat/lib/backgroundAssertion";
+import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import {
   executeToolCall,
   MEMORY_TOOLS,
@@ -150,6 +151,10 @@ function tailMessage(queryClient: QueryClient) {
     webSearchFailed: boolean;
     hasReadWeb: boolean;
   };
+}
+
+async function flushPromises(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
 const USER_MESSAGES: WireChatMessage[] = [{ role: "user", content: "hi" }];
@@ -685,20 +690,45 @@ describe("runStream tool-round loop", () => {
     expect(toolResults()[2]).toBe(MEMORY_REPLIES.saveLimit);
   });
 
-  it("does not tear down the stream that superseded it (edit-during-stream restart)", async () => {
-    // Simulates auto-abort-then-restart: a fresh stream takes ownership of controllerRef mid-flight, so this
-    // pipeline's teardown must leave the replacement's shared state (streaming set + ref) untouched. Guards race #8.
-    const { ctx, endStream } = makeCtx();
-    const replacement = new AbortController();
-    mockSendChat.mockImplementation(async function* () {
-      ctx.controllerRef.current = replacement;
-      yield chatEvent("stale");
+  it("an old reply that ends late leaves the reply that replaced it alone, whichever screen part sent each", async () => {
+    // Real store and a context of its own per run: the composer and the conversation each mount their own sender.
+    const store = useStreamingStore.getState();
+    const own = (): RunStreamContext => ({ ...makeCtx().ctx, ...store });
+    let finishOld: () => void = () => undefined;
+    const isOldHeld = new Promise<void>((resolve) => (finishOld = resolve));
+    let finishNew: () => void = () => undefined;
+    const isNewHeld = new Promise<void>((resolve) => (finishNew = resolve));
+    mockSendChat.mockImplementationOnce(async function* () {
+      yield toolCallsEvent([wsCall("slow")]);
     });
+    mockExecuteTool.mockImplementationOnce(async () => {
+      await isOldHeld;
+      return "[]";
+    });
+    const old = run(own());
+    await flushPromises();
 
-    await run(ctx);
+    store.abort(CHAT_ID);
+    mockSendChat.mockImplementationOnce(async function* () {
+      yield thinkingEvent("hm");
+      await isNewHeld;
+      yield chatEvent("new");
+    });
+    const next = run(own());
+    await flushPromises();
+    const nextController = useStreamingStore.getState().abortControllers.get(CHAT_ID);
+    finishOld();
+    await old;
 
-    expect(endStream).not.toHaveBeenCalled();
-    expect(ctx.controllerRef.current).toBe(replacement);
+    const { streamingChatIds, abortControllers, reasoningChatIds } = useStreamingStore.getState();
+    expect(nextController).toBeDefined();
+    expect(streamingChatIds.has(CHAT_ID)).toBe(true);
+    expect(abortControllers.get(CHAT_ID)).toBe(nextController);
+    expect(reasoningChatIds.has(CHAT_ID)).toBe(true);
+
+    finishNew();
+    await next;
+    expect(useStreamingStore.getState().streamingChatIds.has(CHAT_ID)).toBe(false);
   });
 
   // The reasoning flag drives the shimmer that tells a long wait apart from a freeze, and it is inferred rather than

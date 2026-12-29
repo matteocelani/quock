@@ -103,9 +103,10 @@ function DrawerToastFrame(): React.ReactElement {
     return null;
   });
   useEffect(() => {
-    useStreamingStore.getState().startStream(ANSWERING_CHAT, controller.current);
+    const stream = controller.current;
+    useStreamingStore.getState().startStream(ANSWERING_CHAT, stream);
     return (): void => {
-      useStreamingStore.getState().endStream(ANSWERING_CHAT);
+      useStreamingStore.getState().endStream(ANSWERING_CHAT, stream);
       shell.getState().closeSidebar();
     };
   }, [shell]);
