@@ -77,12 +77,14 @@ export class AttachmentRepository {
   }
   // Every attachment of a chat the UI can show, in ONE query and already grouped: hydrating a chat message by message
   // put a round-trip on every turn. Derived rows are excluded because the only consumer filters them out anyway.
+  // `data` is blanked unless the bubble draws from it (a photo saved without a file): these rows stay in the query cache.
   async listByChatForUi(
     chatId: ChatId,
   ): Promise<Map<MessageId, DbAttachment[]>> {
     const rows = await this.db.getAllAsync<AttachmentRow>(
       `
-      SELECT a.id, a.message_id, a.filename, a.mime_type, a.data, a.uri, a.size_bytes, a.text_content, a.derived_from, a.text_trimmed
+      SELECT a.id, a.message_id, a.filename, a.mime_type, a.uri, a.size_bytes, a.text_content, a.derived_from, a.text_trimmed,
+             CASE WHEN a.uri IS NULL AND a.mime_type LIKE 'image/%' THEN a.data ELSE x'' END AS data
       FROM attachments a
       JOIN messages m ON m.id = a.message_id
       WHERE m.chat_id = ? AND m.role = 'user' AND a.derived_from IS NULL

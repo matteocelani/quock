@@ -132,4 +132,21 @@ describe("text trim (migration 41)", () => {
     const forked = await attachments.listByChatForWire(forkId, false);
     expect(forked.map((a) => a.isTextTrimmed)).toEqual([true, false]);
   });
+
+  it("gives the screen only the bytes it draws from, and the wire all of them", async () => {
+    const messageId = await userTurn();
+    const add = (filename: string, mimeType: string, uri: string | null): Promise<unknown> =>
+      attachments.add({ messageId, filename, mimeType, uri, data: new Uint8Array([1, 2, 3]) });
+    await add("kyoto.jpg", "image/jpeg", "file:///kyoto.jpg");
+    await add("old.jpg", "image/jpeg", null);
+    await add("notes.txt", "text/plain", null);
+    const ui = (await attachments.listByChatForUi(chatId)).get(messageId);
+    expect(ui?.map((a) => [a.filename, a.data.byteLength, a.sizeBytes])).toEqual([
+      ["kyoto.jpg", 0, 3],
+      ["old.jpg", 3, 3],
+      ["notes.txt", 0, 3],
+    ]);
+    const wire = await attachments.listByChatForWire(chatId, true);
+    expect(wire.map((a) => a.data.byteLength)).toEqual([3, 3, 3]);
+  });
 });
