@@ -388,7 +388,31 @@ describe("runStream tool-round loop", () => {
       thinking: "The results are ready.",
       status: "error",
     });
-    expect(onReplyFinished).not.toHaveBeenCalled();
+    // Unseen, a failed reply is as much news as a finished one.
+    expect(onReplyFinished).toHaveBeenCalledTimes(1);
+  });
+
+  it("Stop settles its own row, even with a newer message under it, and is no news", async () => {
+    scriptTurns([[toolCallsEvent([wsCall("slow")])]]);
+    let answer: (result: string) => void = () => undefined;
+    mockExecuteTool.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const { ctx, queryClient } = makeCtx();
+    ctx.onReplyFinished = jest.fn();
+    const stopped = run(ctx);
+    await flushPromises();
+    ctx.controller.abort();
+    queryClient.setQueryData<UseChatData>(queryKeys.chat(CHAT_ID), (prev) =>
+      prev === undefined
+        ? prev
+        : { ...prev, messages: [...prev.messages, { ...prev.messages[0], id: asMessageId(99) }] },
+    );
+    answer("[]");
+    await stopped;
+
+    const rows = queryClient.getQueryData<UseChatData>(queryKeys.chat(CHAT_ID))?.messages;
+    expect(rows?.find((m) => m.id === ASSISTANT_ID)?.status).toBe("interrupted");
+    expect(rows?.at(-1)?.id).toBe(99);
+    expect(ctx.onReplyFinished).not.toHaveBeenCalled();
   });
 
   it("does not complete text captured by an unclosed thought from the search round", async () => {

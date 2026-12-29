@@ -11,7 +11,7 @@ import {
 } from "@/lib/api/errors";
 import type { MessageExtrasRepository } from "@/lib/db/messageExtrasRepository";
 import type { MessageRepository } from "@/lib/db/messageRepository";
-import type { ChatSummary, MessageErrorCode, MessageStatus } from "@/lib/db/types";
+import type { ChatSummary, DbMessage, MessageErrorCode, MessageStatus } from "@/lib/db/types";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import type { ChatId, MessageId } from "@/lib/types/ids";
@@ -107,7 +107,7 @@ export interface RunStreamContext {
   endStream: (chatId: ChatId, controller: AbortController) => void;
   setToolActivity: (chatId: ChatId, activity: ToolActivity | null) => void;
   setReasoning: (chatId: ChatId, isReasoning: boolean) => void;
-  // Fired once a reply lands complete, so the chat list can flag it unread when the person is elsewhere.
+  // Fired once a reply ends by itself, whole or failed, so the chat list can flag it unread when the person is elsewhere.
   onReplyFinished?: () => void;
   // Fired when an on-device reply ended only because the person left the app, once its row says interrupted.
   onReplyPaused?: (hasText: boolean) => void;
@@ -163,7 +163,10 @@ export async function runStream(
   const foregroundWatch = AppState.addEventListener("change", (state) => {
     if (state === "background") hasLeftForeground = true;
   });
-  const release = (): void => endStream(chatId, controller);
+  const release = (): void => {
+    endStream(chatId, controller);
+    if (!controller.signal.aborted) onReplyFinished?.();
+  };
   // The abort already cleared both, and from then on they may describe the reply that replaced this one.
   const setToolActivity = (activity: ToolActivity | null): void => {
     if (!controller.signal.aborted) ctx.setToolActivity(chatId, activity);
@@ -238,6 +241,16 @@ export async function runStream(
       buffers.thinkingEnd = Date.now();
     }
   };
+  // By id: once a reply is stopped, another turn can already stand below it.
+  const patchRow = (fields: Partial<DbMessage>): void => {
+    queryClient.setQueryData<UseChatData>(queryKeys.chat(chatId), (prev) => {
+      const index = prev?.messages.findLastIndex((m) => m.id === buffers.assistantId) ?? -1;
+      if (prev === undefined || index < 0) return prev;
+      const list = [...prev.messages];
+      list[index] = { ...list[index], ...fields, updatedAt: Date.now() };
+      return { ...prev, messages: list };
+    });
+  };
   // Patches DB + cache atomically so AssistantMessage always reads a coherent status/content/errorCode triplet.
   const writeStatus = async (
     status: MessageStatus,
@@ -280,23 +293,15 @@ export async function runStream(
     } catch (err) {
       console.error("runStream: status write failed:", err);
     }
-    queryClient.setQueryData<UseChatData>(queryKeys.chat(chatId), (prev) => {
-      if (!prev) return prev;
-      const list = [...prev.messages];
-      const tail = list[list.length - 1];
-      if (!tail || tail.id !== buffers.assistantId) return prev;
-      list[list.length - 1] = {
-        ...tail,
-        content: buffers.content,
-        thinking: effectiveThinking() ?? tail.thinking,
-        status,
-        errorCode,
-        webSearchFailed: buffers.webSearchFailed,
-        hasReadWeb: buffers.hasReadWeb,
-        ...timing,
-        updatedAt: Date.now(),
-      };
-      return { ...prev, messages: list };
+    const thinking = effectiveThinking();
+    patchRow({
+      content: buffers.content,
+      ...(thinking !== null ? { thinking } : {}),
+      status,
+      errorCode,
+      webSearchFailed: buffers.webSearchFailed,
+      hasReadWeb: buffers.hasReadWeb,
+      ...timing,
     });
     // The Sources row, memory line and reset time live in their own cache entry; settling the reply refreshes it.
     if (isSettled) {
@@ -314,19 +319,8 @@ export async function runStream(
     buffers.pendingReactFlush = false;
     buffers.pendingRaf = null;
     buffers.lastReactFlushAt = Date.now();
-    queryClient.setQueryData<UseChatData>(queryKeys.chat(chatId), (prev) => {
-      if (!prev) return prev;
-      const list = [...prev.messages];
-      const tail = list[list.length - 1];
-      if (!tail || tail.id !== buffers.assistantId) return prev;
-      list[list.length - 1] = {
-        ...tail,
-        content: buffers.content,
-        thinking: effectiveThinking() ?? tail.thinking,
-        updatedAt: Date.now(),
-      };
-      return { ...prev, messages: list };
-    });
+    const thinking = effectiveThinking();
+    patchRow({ content: buffers.content, ...(thinking !== null ? { thinking } : {}) });
   };
 
   const scheduleReactFlush = (): void => {
@@ -641,7 +635,6 @@ export async function runStream(
     }
     await writeStatus("complete", null);
     release();
-    onReplyFinished?.();
     // Awaited before the finally releases the background window, or iOS may suspend before it has the banner.
     if (
       AppState.currentState === "background" &&
