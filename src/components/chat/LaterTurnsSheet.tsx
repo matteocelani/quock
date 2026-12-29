@@ -13,7 +13,7 @@ export interface LaterTurnsSheetProps {
 }
 
 // design: 20-conversation.html#Conversation · retry older reply
-export function LaterTurnsSheet({
+export const LaterTurnsSheet = React.memo(function LaterTurnsSheet({
   isOpen,
   copy,
   onDeleteLater,
@@ -33,4 +33,4 @@ export function LaterTurnsSheet({
       cancelTestID="later-turns-cancel"
     />
   );
-}
+});
