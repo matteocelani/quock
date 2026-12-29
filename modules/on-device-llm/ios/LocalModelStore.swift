@@ -314,6 +314,8 @@ enum LocalModelStore {
         try FileManager.default.removeItem(at: file)
       }
       TernaryBuild.removeHalfWritten(in: directory)
+      // Unpacking starts only once every file is in too, so it was the old file that failed: this one may go on by itself.
+      if !jobs.isEmpty { try? FileManager.default.removeItem(at: directory.appending(path: unpackingName)) }
     } else if !jobs.isEmpty {
       // Optimizing starts only once every file is in, so the tag was published again since, and that record is about
       // the old files: going on would leave the new ones as downloaded.
