@@ -223,7 +223,7 @@ alone. Its family, `nemotron_h`, stays refused. To allow it, check first that `h
 `M`, `-` and `*`, one a layer: the library ends the process on an unknown letter and on an empty
 `time_step_limit_min`, and `E` builds a mixture-of-experts layer nobody has read.
 
-## Bonsai 2 4b, 2026-12-29: runs, not offered yet
+## Bonsai 2 4b, 2026-12-29: offered
 
 Three-valued weights of a 4B Qwen 3.5, which Ollama has as GGUF only. The install repacks them as MLX 2-bit weights in
 8 s and 140 MB of memory. A script of its own compared the result with the GGUF: all 4,205,751,296 weights are equal
@@ -254,7 +254,7 @@ questions asked 3 times, and the 57 questions both Qwen-based models were asked 
   it in 13 of 57. The 8 worst questions asked twice more: 9 of 16 replies; with Qwen 3's closing sentence, 4 of 16.
 - Prefix reuse (`reusecheck`: mean KL 1.4e-5, limit 1e-3), Continue and unload work.
 
-## Bonsai 2 9b, 2026-12-29: runs, quality not measured yet
+## Bonsai 2 9b, 2026-12-29: offered, quality not measured yet
 
 Installed the same way (154 MB of memory). Its head is a matrix of its own, so the input table (286 MB) is only looked
 up and stays on flash. `FlashEmbedding` cannot read it: this model looks tokens up inside a compiled step, where they

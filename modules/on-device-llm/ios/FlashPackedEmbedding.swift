@@ -4,9 +4,8 @@ import MLXLLM
 import MLXLMCommon
 import MLXNN
 
-// The input table of a rotated model whose head is a matrix of its own: 286 MB of a 9b, of which a token needs 1 KB.
-// This model reads its table inside a compiled step, where a token has no value yet that `pread` could be given. So the
-// file is mapped and the CPU picks the rows: the GPU would pull in the whole table.
+// A 9b's input table, 286 MB of which a token needs 1 KB. The model reads it in a compiled step, where a token has no
+// value to give `pread`: so the file is mapped, and the CPU picks the rows, as the GPU would pull in the whole table.
 final class FlashPackedEmbedding: HadamardQuantizedEmbedding {
   struct Layout: Codable, Equatable {
     let file: String
