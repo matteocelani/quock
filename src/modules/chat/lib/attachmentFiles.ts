@@ -81,6 +81,17 @@ async function deleteUnused(files: readonly File[], inUse: ReadonlySet<string>):
   }
 }
 
+// Once a photo is resized or re-encoded its row names the copy alone, so deleting the chat would leave the pick behind.
+export function discardPicked(uri: string): void {
+  if (!isAttachmentFile(uri) || draftKeys().includes(keyOf(uri))) return;
+  try {
+    const picked = new File(uri);
+    if (picked.exists) picked.delete();
+  } catch (err) {
+    console.warn("attachmentFiles: could not delete a picked file", err);
+  }
+}
+
 function filesIn(folder: Directory): File[] {
   return folder.exists ? folder.list().filter((entry) => entry instanceof File) : [];
 }

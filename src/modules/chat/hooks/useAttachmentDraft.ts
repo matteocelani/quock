@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@/lib/hooks/useToast";
 import { photoPrepareFailedToast } from "@/lib/hooks/toastCatalog";
 import { materializeImageAttachment } from "@/modules/chat/lib/imageUpload";
-import { holdFiles, keepFilesWhile, releaseFiles } from "@/modules/chat/lib/attachmentFiles";
+import { discardPicked, holdFiles, keepFilesWhile, releaseFiles } from "@/modules/chat/lib/attachmentFiles";
 import { settlePrepared } from "@/modules/chat/lib/attachmentDraft";
 import { ATTACHMENT_SELECTION_LIMIT } from "@/modules/chat/constants";
 import type { UiAttachment } from "@/modules/chat/types";
@@ -50,6 +50,7 @@ export function useAttachmentDraft(): AttachmentDraft {
         const settled = settlePrepared(prepared);
         hold(settled);
         setAttachments((prev) => prev.map((a) => (a.id === file.id ? settled : a)));
+        if (settled.uri !== file.uri) discardPicked(file.uri);
       } catch (err) {
         console.warn("useAttachmentDraft: a photo could not be prepared", err);
         if (!isMountedRef.current || cancelledRef.current.has(file.id)) return;

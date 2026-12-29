@@ -3,7 +3,7 @@ import { ChatRepository } from "@/lib/db/chatRepository";
 import { MessageRepository } from "@/lib/db/messageRepository";
 import { openTestDb } from "@/lib/db/testSqlite";
 import type { ChatId } from "@/lib/types/ids";
-import { deleteWithFiles, holdFiles, keepFilesWhile, releaseFiles, sweepAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
+import { deleteWithFiles, discardPicked, holdFiles, keepFilesWhile, releaseFiles, sweepAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
 import { disk, moveContainer, phone } from "@/modules/chat/lib/testFileSystem";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 
@@ -51,6 +51,17 @@ describe("the files behind attachments", () => {
     return id;
   }
   const remove = (id: ChatId): Promise<void> => deleteWithFiles(attachments, id, () => chats.delete(id));
+
+  it("discards a pick only from the app's own folders, and not while a tile uses it", () => {
+    const own = file("ImagePicker/a.jpg");
+    const held = file("ImagePicker/b.jpg");
+    const outside = "file:///var/mobile/Documents/mine.jpg";
+    disk.set(outside, BYTES);
+    holdFiles("tile", [held]);
+    [own, held, outside].forEach(discardPicked);
+    releaseFiles("tile");
+    expect([...disk.keys()].sort()).toEqual([held, outside].sort());
+  });
 
   describe("deleting a chat", () => {
     it("deletes its own files, the ones written out again too, and nothing else", async () => {

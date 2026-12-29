@@ -139,6 +139,17 @@ describe("the files of deleted chats", () => {
     expect(disk.has(small)).toBe(false);
   });
 
+  it("do not leave the full-size pick behind once its small copy is ready", async () => {
+    const picked = `${CACHE}/ImagePicker/picked.jpg`;
+    disk.set(picked, BYTES);
+    const { result } = renderHook(() => useAttachmentDraft());
+    act(() => result.current.add(buildAttachment({ filename: "a.jpg", uri: picked, mimeType: "image/jpeg" }, 1)));
+    disk.set(uriOf("small"), BYTES);
+    await act(async () => mockFinishResize());
+    expect(disk.has(picked)).toBe(false);
+    expect(disk.has(uriOf("small"))).toBe(true);
+  });
+
   it.each(["removed", "left behind"])("include a photo %s before it was sent", async (how) => {
     const document = `${CACHE}/DocumentPicker/bill.pdf`;
     disk.set(document, BYTES);
