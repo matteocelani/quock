@@ -281,6 +281,8 @@ enum LocalModelStore {
       } else if layer.mediaType.hasSuffix(".license") {
         licenseIndex += 1
         filename = "LICENSE-\(licenseIndex).txt"
+      } else if layer.mediaType == GGUFHeader.mediaType {
+        filename = TernaryBuild.sourceName
       } else {
         filename = layer.name ?? layer.digest
       }
@@ -357,6 +359,9 @@ enum LocalModelStore {
     let optimizes = ProcessInfo.processInfo.environment["QUOCK_LLM_KEEP_HEAD"] == nil
     var state = optimizes ? InstallOptimizer.State.load(in: directory) : nil
     if state == nil {
+      if manifest.gguf != nil {
+        try await removingRefused(ref) { try BuildInspector.unpack(in: directory, manifest: manifest, of: ref) }
+      }
       // Before the download one header spoke for each kind of tensor; now every file answers for itself.
       try await removingRefused(ref) { try await BuildInspector.check(downloadIn: directory, manifest: manifest, of: ref) }
       // Read before patching: an unquantized build has no quantization to derive.
@@ -365,6 +370,8 @@ enum LocalModelStore {
       try ChatTemplates.installIfMissing(in: directory)
       if optimizes { state = InstallOptimizer.State.begin(in: directory, isFullPrecision: isFullPrecision) }
     }
+    // Only now: until the state above is on disk, a retry unpacks it again.
+    try? FileManager.default.removeItem(at: directory.appending(path: TernaryBuild.sourceName))
     var flashBytes: Int64 = 0
     if var running = state {
       flashBytes = try InstallOptimizer.optimize(
@@ -549,15 +556,11 @@ enum LocalModelStore {
     return isDamaged(error)
   }
 
-  private struct ConfigBlob: Decodable { let capabilities: [String]? }
-
-  // Ollama's own config blob says what the build can do; only what this engine runs is kept (no vision tower).
   private static func capabilities(of manifest: OllamaManifest, ref: ModelReference) async -> [String] {
     var result = ["completion"]
     if let digest = manifest.configDigest,
       let data = try? await OllamaRegistry.blob(digest, of: ref),
-      let blob = try? JSONDecoder().decode(ConfigBlob.self, from: data),
-      blob.capabilities?.contains("thinking") == true
+      let blob = try? JSONDecoder().decode(OllamaConfigBlob.self, from: data), blob.isThinking
     {
       result.append("thinking")
     }

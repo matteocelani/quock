@@ -73,6 +73,12 @@ struct OllamaManifest: Decodable, Sendable {
   var digest = ""
 
   var configDigest: String? { config?.digest }
+  // The weights of a build that comes as one GGUF file and no tensors of its own.
+  var gguf: OllamaLayer? {
+    let files = (layers ?? []).filter { $0.mediaType == GGUFHeader.mediaType }
+    let hasTensors = layers?.contains { $0.mediaType == OllamaRegistry.tensorMediaType } ?? false
+    return files.count == 1 && !hasTensors ? files[0] : nil
+  }
 
   private static let maxLayers = 100_000
   // Sizes are summed and scaled before anything is fetched, and Swift traps on overflow.
@@ -88,6 +94,16 @@ struct OllamaManifest: Decodable, Sendable {
     let runner: String?
     let format: String?
   }
+}
+
+// Ollama's own config blob says what the build can do; only what this engine runs is kept (no vision tower).
+struct OllamaConfigBlob: Decodable {
+  private let capabilities: [String]?
+  // A GGUF build lists no capabilities and names the reader of its replies instead.
+  private let parser: String?
+  private static let thinkingParsers: Set<String> = ["qwen3.5"]
+
+  var isThinking: Bool { capabilities?.contains("thinking") ?? parser.map(Self.thinkingParsers.contains) ?? false }
 }
 
 enum OllamaRegistry {
@@ -121,7 +137,8 @@ enum OllamaRegistry {
       }
       manifest = try await fetchManifest(base.appending(path: "blobs/\(child.digest)"), what: ref.display)
     }
-    guard manifest.layers?.contains(where: { $0.mediaType == tensorMediaType }) == true else {
+    // A GGUF is let through for the one kind of it that can be converted: `BuildInspector` looks inside.
+    guard manifest.gguf != nil || manifest.layers?.contains(where: { $0.mediaType == tensorMediaType }) == true else {
       throw OllamaRegistryError.noMLXBuild(ref.display)
     }
     return manifest
@@ -135,7 +152,7 @@ enum OllamaRegistry {
         return !skippedTensorPrefixes.contains(where: name.hasPrefix)
       case jsonMediaType:
         return neededJSON.contains(layer.name ?? "")
-      case licenseMediaType:
+      case licenseMediaType, GGUFHeader.mediaType:
         return true
       default:
         return false
@@ -179,6 +196,10 @@ enum OllamaRegistry {
     if prefix.count < 8 + length { prefix = try await blobPrefix(8 + length, of: layer, ref: ref) }
     guard prefix.count >= 8 + length else { throw OllamaRegistryError.malformedTensor(name) }
     return try TensorHeader(json: Data(prefix.dropFirst(8).prefix(length)), name: name)
+  }
+
+  static func metadata(of gguf: OllamaLayer, ref: ModelReference) async throws -> Data {
+    try await blobPrefix(TernaryBuild.metadataBytes, of: gguf, ref: ref)
   }
 
   // A server that ignored the range would stream gigabytes, so reading stops at `count` bytes. An honoured range ends

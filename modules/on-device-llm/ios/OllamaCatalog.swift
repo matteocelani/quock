@@ -83,8 +83,6 @@ enum OllamaCatalog {
     return entries.sorted { $0.bytes < $1.bytes }
   }
 
-  private struct ConfigBlob: Decodable { let capabilities: [String]? }
-
   private static func entry(for ref: ModelReference) async throws -> CatalogEntry? {
     let manifest = try await OllamaRegistry.manifest(for: ref)
     let layers = OllamaRegistry.neededLayers(of: manifest)
@@ -98,8 +96,8 @@ enum OllamaCatalog {
     guard loadedBytes <= memoryBudget else { return nil }
     var capabilities = ["completion"]
     if let digest = manifest.configDigest {
-      let blob = try? JSONDecoder().decode(ConfigBlob.self, from: try await OllamaRegistry.blob(digest, of: ref))
-      if blob?.capabilities?.contains("thinking") == true { capabilities.append("thinking") }
+      let blob = try? JSONDecoder().decode(OllamaConfigBlob.self, from: try await OllamaRegistry.blob(digest, of: ref))
+      if blob?.isThinking == true { capabilities.append("thinking") }
     }
     return CatalogEntry(model: ref.display, bytes: bytes, capabilities: capabilities)
   }

@@ -1896,6 +1896,82 @@ final class BuildInspectorTests: XCTestCase {
     XCTAssertFalse(build.isHeadQuantized)
   }
 
+  private func publishGGUF(_ model: String, _ file: Data) throws -> ModelReference {
+    let ref = try ModelReference(model)
+    let config = try JSONSerialization.data(withJSONObject: ["model_format": "gguf", "parser": "qwen3.5"])
+    FakeRegistry.bodies["\(ref.name)/manifests/\(ref.tag)"] = try JSONSerialization.data(withJSONObject: [
+      "config": FakeRegistry.add(config, type: "config", name: nil),
+      "layers": [
+        FakeRegistry.add(file, type: "model", name: nil), FakeRegistry.add(Data("tower".utf8), type: "projector", name: nil),
+        FakeRegistry.add(Data("Apache License".utf8), type: "license", name: nil),
+      ],
+    ])
+    return ref
+  }
+
+  func testATernaryGGUFInstallsAsAnMLXBuild() async throws {
+    let ref = try publishGGUF("ternary:4b", TernaryFixture.small.file())
+    let offered = try await OllamaCatalog.fetch(models: [ref.display])
+    XCTAssertEqual(offered.first?.capabilities, ["completion", "thinking"])
+    let installed = try await LocalModelStore.pull(ref) { _, _ in }
+    XCTAssertEqual(installed.capabilities, ["completion", "thinking"])
+    let directory = LocalModelStore.directory(for: ref)
+    let files = Set(try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { !$0.hasPrefix("quock-") })
+    XCTAssertEqual(
+      files, ["config.json", "tokenizer.json", "tokenizer_config.json", "model-00001.safetensors", "LICENSE-1.txt"],
+      "neither the source nor the vision tower stays")
+    try LocalModelStore.verifyFiles(of: ref, inFull: true)
+  }
+
+  func testAKilledUnpackingStartsAgainFromTheFileItHas() async throws {
+    let ref = try publishGGUF("ternary-killed:4b", TernaryFixture.small.file())
+    let directory = LocalModelStore.directory(for: ref)
+    _ = try await LocalModelStore.pull(ref) { _, _ in }
+    let whole = try Data(contentsOf: directory.appending(path: "model-00001.safetensors"))
+    let manifest = try await OllamaRegistry.manifest(for: ref)
+    let source = try XCTUnwrap(manifest.gguf)
+    // As a process killed while it wrote the weights leaves the folder: the source in, a half file beside it.
+    try await LocalModelStore.remove(ref)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    try TernaryFixture.small.file().write(to: directory.appending(path: TernaryBuild.sourceName))
+    try Data().write(
+      to: directory.appending(path: LocalModelStore.doneMarker(for: TernaryBuild.sourceName, digest: source.digest)))
+    for name in ["model-00001.safetensors", ".unpacking-model-00001.safetensors"] {
+      try whole.prefix(1000).write(to: directory.appending(path: name))
+    }
+    FakeRegistry.bodies["blobs/" + source.digest] = TernaryFixture.small.file().prefix(TernaryBuild.metadataBytes)
+    _ = try await LocalModelStore.pull(ref) { _, _ in }
+    XCTAssertEqual(try Data(contentsOf: directory.appending(path: "model-00001.safetensors")), whole)
+    let left = try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0.hasPrefix(".") }
+    XCTAssertEqual(left, [])
+  }
+
+  func testAGGUFThatCannotBeUnpackedLeavesNothingAndIsNotOfferedAgain() async throws {
+    // Its metadata is sound, so only the file itself can tell.
+    var fixture = TernaryFixture.small
+    fixture.tensors["blk.0.ffn_up.weight"]?.bytes[18] ^= 1
+    let ref = try publishGGUF("ternary-uneven:4b", fixture.file())
+    let before = try await OllamaCatalog.fetch(models: [ref.display])
+    XCTAssertEqual(before.count, 1)
+    do {
+      _ = try await LocalModelStore.pull(ref) { _, _ in }
+      XCTFail("installed")
+    } catch OllamaRegistryError.unsupportedBuild {}
+    XCTAssertFalse(FileManager.default.fileExists(atPath: LocalModelStore.directory(for: ref).path))
+    let after = try await OllamaCatalog.fetch(models: [ref.display])
+    XCTAssertTrue(after.isEmpty)
+  }
+
+  func testAGGUFOfAnotherKindHasNoBuildHere() async throws {
+    var fixture = TernaryFixture.small
+    fixture.entries["prism.hadamard.version"] = nil
+    let ref = try publishGGUF("plain-gguf:4b", fixture.file())
+    do {
+      _ = try await LocalModelStore.pull(ref) { _, _ in XCTFail("nothing may be downloaded") }
+      XCTFail("installed")
+    } catch OllamaRegistryError.noMLXBuild {}
+  }
+
   func testQuantizedTensorsDecideWhateverTheFileTypeSays() async throws {
     for (index, label) in ["", "bf16"].enumerated() {
       let ref = try await publish("mislabelled-\(index):latest", quantType: "mxfp8", fileType: label)
