@@ -4,9 +4,9 @@
 import type { AttachmentRepository } from "@/lib/db/attachmentRepository";
 import type { MemoryRepository } from "@/lib/db/memoryRepository";
 import type { MessageRepository } from "@/lib/db/messageRepository";
-import type { DbMemoryFact } from "@/lib/db/types";
+import type { DbMemoryFact, DbMessage } from "@/lib/db/types";
 import type { OnDeviceTurn } from "@/lib/onDevice/onDeviceLLM";
-import type { ChatId, MessageId } from "@/lib/types/ids";
+import type { ChatId } from "@/lib/types/ids";
 import type { WireChatMessage } from "@/modules/chat/api/chat";
 import { toOnDeviceTurns } from "@/modules/chat/api/onDeviceChat";
 import { hasUntrustedHistory } from "@/modules/chat/lib/memoryGate";
@@ -16,7 +16,7 @@ import {
   type WireHistory,
 } from "@/modules/chat/lib/sendHelpers";
 
-export interface HistoryStore {
+interface HistoryStore {
   messages: Pick<MessageRepository, "listByChat">;
   attachments: Pick<AttachmentRepository, "listByChatForWire">;
 }
@@ -26,24 +26,18 @@ export interface ReplayedHistory {
   hasUntrustedContext: boolean;
 }
 
-// `except` is the empty reply a send has already put in the chat for itself.
-export async function readWireHistory(
-  store: HistoryStore,
+// Every way of asking replays its turns through here, so none can forget what closes the notes about the user.
+export async function replayHistory(
+  attachments: HistoryStore["attachments"],
   chatId: ChatId,
+  turns: readonly DbMessage[],
   hasVision: boolean,
-  except?: MessageId,
-): Promise<WireHistory & ReplayedHistory & { isLastInterrupted: boolean }> {
-  const rows = await store.messages.listByChat(chatId);
-  const attachmentRows = await store.attachments.listByChatForWire(
-    chatId,
-    hasVision,
-  );
-  const history = rows.filter((m) => m.id !== except);
+): Promise<WireHistory & ReplayedHistory> {
+  const attachmentRows = await attachments.listByChatForWire(chatId, hasVision);
   return {
-    ...toWireHistory(history, attachmentRows, hasVision),
+    ...toWireHistory(turns, attachmentRows, hasVision),
     // Any replayed document, image or web-derived answer is text the user did not type, so memory stays read-only.
-    hasUntrustedContext: hasUntrustedHistory(history, attachmentRows.length),
-    isLastInterrupted: history.at(-1)?.status === "interrupted",
+    hasUntrustedContext: hasUntrustedHistory(turns, attachmentRows.length),
   };
 }
 
@@ -85,10 +79,11 @@ export async function readOnDeviceOpening(
   chatId: ChatId,
   options: OpeningOptions,
 ): Promise<OnDeviceTurn[]> {
-  const history = await readWireHistory(store, chatId, options.hasVision);
+  const rows = await store.messages.listByChat(chatId);
+  const history = await replayHistory(store.attachments, chatId, rows, options.hasVision);
   // Read as a finished turn, a cut reply would replace the snapshot a Continue from its last word needs. Whether one is
   // still kept is not known here, so after a relaunch too such a chat is read only at the send.
-  if (history.isLastInterrupted) return [];
+  if (rows.at(-1)?.status === "interrupted") return [];
   const { messages } = await addMemory(
     history,
     store.memory,

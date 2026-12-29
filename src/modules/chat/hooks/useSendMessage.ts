@@ -2,7 +2,6 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import React from "react";
-import type { WireChatMessage } from "@/modules/chat/api/chat";
 import type { FailedSendRestore, UiAttachment } from "@/modules/chat/types";
 import { useApi } from "@/lib/contexts/ApiContext";
 import { useDb } from "@/lib/contexts/DbContext";
@@ -31,10 +30,9 @@ import { useTurn, type Turn } from "@/modules/chat/hooks/useTurn";
 import { useUnsentTurn } from "@/modules/chat/hooks/useUnsentTurn";
 import { useUpdateReplyUnread } from "@/modules/chat/hooks/useUpdateReplyUnread";
 import { runStream, type StreamSeed } from "@/modules/chat/lib/streamPipeline";
-import { appendTurnToCache, bumpSidebar, gateVisionAttachments, locateAssistantTurn, patchChatCache, pinChatModel, pruneAttachmentMap, recordTextTrim, toWireHistory, withContinueInstruction } from "@/modules/chat/lib/sendHelpers";
+import { appendTurnToCache, bumpSidebar, gateVisionAttachments, locateAssistantTurn, patchChatCache, pinChatModel, pruneAttachmentMap, recordTextTrim, withContinueInstruction } from "@/modules/chat/lib/sendHelpers";
 import { describePickFailures, noTextReadNotice, ocrTextNotStoredNotice, pageCutNotice, topNotice, type PageCutCause, type PickFailure, type SendNotice } from "@/modules/chat/lib/sendNotices";
-import { addMemory, readWireHistory } from "@/modules/chat/lib/chatOpening";
-import { hasUntrustedHistory } from "@/modules/chat/lib/memoryGate";
+import { addMemory, replayHistory, type ReplayedHistory } from "@/modules/chat/lib/chatOpening";
 import { chooseTools } from "@/modules/chat/lib/tools";
 import {
   closePdfRender,
@@ -131,14 +129,13 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       turn: Turn,
       modelName: string,
       assistantId: MessageId,
-      history: WireChatMessage[],
+      history: ReplayedHistory,
       think: boolean | undefined,
       isWebOn: boolean,
-      hasUntrustedContext: boolean,
       seed?: StreamSeed,
     ): Promise<void> => {
       const { messages: wireMessages, canEditMemory } = await addMemory(
-        { messages: history, hasUntrustedContext },
+        history,
         memory,
         isMemoryEnabled,
         hasConfirmedTools,
@@ -165,7 +162,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         wireMessages,
         think,
         chooseTools(isWebOn, canEditMemory),
-        canEditMemory ? { store: memory, hasUntrustedContext } : undefined,
+        canEditMemory ? { store: memory, hasUntrustedContext: history.hasUntrustedContext } : undefined,
         seed,
       );
       // Not awaited, and after every run so a first reply that landed on Retry or Continue gets titled too; the hook checks that a title is due.
@@ -191,6 +188,19 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
     ],
   );
   const { failPending, settleStopped } = useUnsentTurn(chatId);
+  // What the model is asked behind: the given turns with their documents, saying and tagging any that had to be cut.
+  const replay = React.useCallback(
+    async (
+      turns: readonly DbMessage[],
+      say: (notice: SendNotice) => void = toast,
+    ): Promise<ReplayedHistory> => {
+      const wire = await replayHistory(attachments, chatId, turns, hasVision);
+      if (wire.isTruncated) say(documentTrimmedToast());
+      await recordTextTrim(attachments, queryClient, chatId, wire.trimmedAttachmentIds);
+      return wire;
+    },
+    [attachments, chatId, hasVision, queryClient, toast],
+  );
   const runSend = React.useCallback(
     async (input: SendMessageInput, turn: Turn): Promise<void> => {
       if (!model) {
@@ -424,21 +434,13 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       if (controller.signal.aborted) return settleStopped(controller, placeholderAssistant.id, restore);
       // Replay the full history each send (`/api/chat` is stateless), read from SQLite because a cold cache (sending in a
       // just-opened chat) would replay EMPTY. Every user turn re-folds its own rows, so a PDF three questions back is there.
-      let wireMessages: WireChatMessage[];
-      let hasUntrustedContext = false;
+      let history: ReplayedHistory;
       try {
-        const wire = await readWireHistory(
-          { messages, attachments },
-          chatId,
-          hasVision,
-          placeholderAssistant.id,
+        const rows = await messages.listByChat(chatId);
+        history = await replay(
+          rows.filter((m) => m.id !== placeholderAssistant.id),
+          (notice) => notices.push(notice),
         );
-        hasUntrustedContext = wire.hasUntrustedContext;
-        wireMessages = wire.messages;
-        if (wire.isTruncated) {
-          notices.push(documentTrimmedToast());
-        }
-        await recordTextTrim(attachments, queryClient, chatId, wire.trimmedAttachmentIds);
       } catch (err) {
         return failPending(placeholderAssistant.id, err, restore);
       }
@@ -449,11 +451,10 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         turn,
         model.name,
         placeholderAssistant.id,
-        wireMessages,
+        history,
         // Thinking is optional: force it on only when the chat's preference is on AND the model supports it; otherwise omit the flag so the model decides for itself.
         forceThink || undefined,
         input.webSearch === true && hasTools,
-        hasUntrustedContext,
       );
     },
     [
@@ -468,6 +469,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       messages,
       model,
       queryClient,
+      replay,
       runStreamWithContext,
       settleStopped,
       toast,
@@ -534,23 +536,9 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       turn.open();
       // Wire history: every turn UP TO AND INCLUDING the user message being re-asked, each earlier reply as the
       // version currently shown (the row holds it). `headSlice` excludes the reply being replaced.
-      let wireMessages: WireChatMessage[];
-      let hasUntrustedContext = false;
+      let history: ReplayedHistory;
       try {
-        const attachmentRows = await attachments.listByChatForWire(
-          chatId,
-          hasVision,
-        );
-        hasUntrustedContext = hasUntrustedHistory(
-          headSlice,
-          attachmentRows.length,
-        );
-        const wire = toWireHistory(headSlice, attachmentRows, hasVision);
-        wireMessages = wire.messages;
-        if (wire.isTruncated) {
-          toast(documentTrimmedToast());
-        }
-        await recordTextTrim(attachments, queryClient, chatId, wire.trimmedAttachmentIds);
+        history = await replay(headSlice);
       } catch (err) {
         await failPending(
           assistantMessageId,
@@ -566,12 +554,11 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         turn,
         model.name,
         assistantMessageId,
-        wireMessages,
+        history,
         // Thinking: force on only if the chat's preference is on and supported; otherwise omit so the model decides.
         forceThink || undefined,
         // Web search is sticky: retry with it when it's currently on (and supported), so a better answer keeps searching.
         webSearchEnabled && hasTools,
-        hasUntrustedContext,
       );
     },
     [
@@ -581,12 +568,11 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       failPending,
       forceThink,
       hasTools,
-      hasVision,
       messages,
       model,
       queryClient,
+      replay,
       runStreamWithContext,
-      toast,
       webSearchEnabled,
     ],
   );
@@ -660,23 +646,10 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       }
       // Unlike retry, the slice keeps the partial: the model must see its own half answer to resume it, not rewrite it.
       const headSlice = dbMessages.slice(0, assistantIndex + 1);
-      let wireMessages: WireChatMessage[];
-      let hasUntrustedContext = false;
+      let history: ReplayedHistory;
       try {
-        const attachmentRows = await attachments.listByChatForWire(
-          chatId,
-          hasVision,
-        );
-        hasUntrustedContext = hasUntrustedHistory(
-          headSlice,
-          attachmentRows.length,
-        );
-        const wire = toWireHistory(headSlice, attachmentRows, hasVision);
-        wireMessages = withContinueInstruction(wire.messages);
-        if (wire.isTruncated) {
-          toast(documentTrimmedToast());
-        }
-        await recordTextTrim(attachments, queryClient, chatId, wire.trimmedAttachmentIds);
+        history = await replay(headSlice);
+        history = { ...history, messages: withContinueInstruction(history.messages) };
       } catch (err) {
         return revertToInterrupted(err);
       }
@@ -685,10 +658,9 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         turn,
         model.name,
         assistantMessageId,
-        wireMessages,
+        history,
         forceThink || undefined,
         webSearchEnabled && hasTools,
-        hasUntrustedContext,
         {
           content: partial.content,
           thinking: partial.thinking,
@@ -698,17 +670,15 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       );
     },
     [
-      attachments,
       chatId,
       chats,
       forceThink,
       hasTools,
-      hasVision,
       messages,
       model,
       queryClient,
+      replay,
       runStreamWithContext,
-      toast,
       webSearchEnabled,
     ],
   );
@@ -786,27 +756,9 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       turn.open();
       // The edited turn goes THROUGH the builder rather than being appended by hand: hand-building it left its own
       // documents and images out, so editing a prompt that carried a PDF re-asked the question without the PDF.
-      let wireMessages: WireChatMessage[];
-      let hasUntrustedContext = false;
+      let history: ReplayedHistory;
       try {
-        const attachmentRows = await attachments.listByChatForWire(
-          chatId,
-          hasVision,
-        );
-        hasUntrustedContext = hasUntrustedHistory(
-          [...headSlice, editedUser],
-          attachmentRows.length,
-        );
-        const editedWire = toWireHistory(
-          [...headSlice, { ...userMessage, content: newContent }],
-          attachmentRows,
-          hasVision,
-        );
-        wireMessages = editedWire.messages;
-        if (editedWire.isTruncated) {
-          toast(documentTrimmedToast());
-        }
-        await recordTextTrim(attachments, queryClient, chatId, editedWire.trimmedAttachmentIds);
+        history = await replay([...headSlice, editedUser]);
       } catch (err) {
         await failPending(
           placeholderAssistant.id,
@@ -822,11 +774,10 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         turn,
         model.name,
         placeholderAssistant.id,
-        wireMessages,
+        history,
         // Edit re-runs honoring the chat's sticky modes (matches a fresh send): force think only if on+supported, web search when on+supported.
         forceThink || undefined,
         webSearchEnabled && hasTools,
-        hasUntrustedContext,
       );
     },
     [
@@ -836,12 +787,11 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       failPending,
       forceThink,
       hasTools,
-      hasVision,
       messages,
       model,
       queryClient,
+      replay,
       runStreamWithContext,
-      toast,
       webSearchEnabled,
     ],
   );
