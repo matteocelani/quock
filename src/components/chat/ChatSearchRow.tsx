@@ -7,20 +7,20 @@ import { Stack } from "@/components/ui/Stack";
 import { Text } from "@/components/ui/Text";
 import { useTextScale } from "@/lib/device/textScale";
 import { componentLayout } from "@/lib/design/tokens";
-import { formatSearchDate, type SearchHit } from "@/modules/chat/lib/chatTimestamp";
+import type { SearchHit } from "@/modules/chat/lib/chatTimestamp";
 
 export interface ChatSearchRowProps {
   hit: SearchHit;
-  now: Date;
+  date: string;
   onPress: (hit: SearchHit) => void;
 }
 
 const LAYOUT = componentLayout.drawer;
 
-export function ChatSearchRow({ hit, now, onPress }: ChatSearchRowProps): React.ReactElement {
+// Memoized: a list drawn a few rows at a time leaves the results already on screen alone.
+export const ChatSearchRow = React.memo(function ChatSearchRow({ hit, date, onPress }: ChatSearchRowProps): React.ReactElement {
   const { chat, title, snippet } = hit;
   const label = chat.title.length > 0 ? chat.title : chat.excerpt;
-  const date = formatSearchDate(chat.updatedAt, now);
   // At accessibility sizes the date moves under the title, as Mail stacks it, so the title keeps the width.
   const { isLarge: isLargeText } = useTextScale();
   const Line = isLargeText ? Stack : HStack;
@@ -58,4 +58,4 @@ export function ChatSearchRow({ hit, now, onPress }: ChatSearchRowProps): React.
       </Stack>
     </Row>
   );
-}
+});

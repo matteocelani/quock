@@ -100,6 +100,16 @@ export function groupChats(chats: ChatSummary[]): Bucket[] {
   }));
 }
 
+// The first `count` rows across the buckets, in order; a bucket left with none goes, so no label stands alone.
+export function firstRows(buckets: readonly Bucket[], count: number): Bucket[] {
+  let left = count;
+  return buckets.flatMap((bucket) => {
+    const rows = bucket.rows.slice(0, left);
+    left -= rows.length;
+    return rows.length > 0 ? [{ ...bucket, rows }] : [];
+  });
+}
+
 const WEEKDAY_NAMES_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 // A snippet leads in with the one word before the hit and runs on for about three words after it, as drawn.
 const SNIPPET_LEAD_MAX_CHARS = 12;

@@ -1,6 +1,7 @@
 import type { ChatSummary, MessageSearchHit } from "@/lib/db/types";
 import { asChatId, asMessageId } from "@/lib/types/ids";
 import {
+  firstRows,
   formatRelativeTimestamp,
   formatSearchDate,
   groupChats,
@@ -49,6 +50,20 @@ describe("formatRelativeTimestamp", () => {
     expect(formatRelativeTimestamp(new Date(2026, 5, 8, 12, 0, 0).getTime(), now)).toBe(
       "Jun 8",
     );
+  });
+});
+
+describe("firstRows", () => {
+  const rows = ["a", "b", "c"].map((id) => summary(id, 0));
+  const buckets = [
+    { label: "Today" as const, rows: rows.slice(0, 2) },
+    { label: "Older" as const, rows: rows.slice(2) },
+  ];
+
+  it("counts across the buckets and leaves out one with no row left", () => {
+    expect(firstRows(buckets, 1)).toEqual([{ label: "Today", rows: [rows[0]] }]);
+    expect(firstRows(buckets, 2)).toEqual([buckets[0]]);
+    expect(firstRows(buckets, 9)).toEqual(buckets);
   });
 });
 
