@@ -2081,7 +2081,8 @@ final class BuildInspectorTests: XCTestCase {
 
   // Before the download one file speaks for all of its kind; the others are read once they are on disk.
   func testEveryDownloadedFileAnswersForItself() async throws {
-    let ref = try await publish("downloaded:latest")
+    // Its own file type: a refusal is remembered by content, and another test's identical build would share it.
+    let ref = try await publish("downloaded:latest", fileType: "refused")
     let dir = try temporaryDirectory()
     let manifest = try await OllamaRegistry.manifest(for: ref)
     let layers = OllamaRegistry.neededLayers(of: manifest)
