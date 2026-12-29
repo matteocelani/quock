@@ -1,6 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
-import { ScrollView } from "react-native";
 import { ChatHistoryView } from "@/components/chat/ChatHistoryView";
 import type { ChatSummary } from "@/lib/db/types";
 import { asChatId } from "@/lib/types/ids";
@@ -13,6 +12,7 @@ jest.mock("@/modules/chat/hooks/useIsStreaming", () => ({
     return false;
   },
 }));
+const mockResultDrawn = jest.fn<void, []>();
 jest.mock("lucide-react-native/icons/search", () => (): null => null);
 jest.mock("@/components/chat/chatStates", () => ({
   chatsEmptyState: (): object => ({}),
@@ -33,8 +33,10 @@ jest.mock("@/lib/stores/shell.store", () => ({
   },
 }));
 jest.mock("@/components/patterns/Row", () => ({
-  Row: ({ children }: { children: React.ReactNode }): React.ReactNode =>
-    children,
+  Row: ({ children }: { children: React.ReactNode }): React.ReactNode => {
+    mockResultDrawn();
+    return children;
+  },
 }));
 jest.mock("@/components/patterns/StateView", () => ({
   StateView: (): null => null,
@@ -191,61 +193,72 @@ describe("ChatHistoryView", () => {
       }),
     );
     const drawnCount = (): number => new Set(drawnRows()).size;
-    const scrollTo = (y: number, height: number): void => {
-      fireEvent.scroll(screen.UNSAFE_getByType(ScrollView), {
-        nativeEvent: {
-          contentOffset: { x: 0, y },
-          contentSize: { width: 300, height },
-          layoutMeasurement: { width: 300, height: 400 },
+    let idleTask: (() => void) | null = null;
+    const runIdle = (): void => {
+      const task = idleTask;
+      idleTask = null;
+      act(() => task?.());
+    };
+    const original = {
+      requestIdleCallback: globalThis.requestIdleCallback,
+      cancelIdleCallback: globalThis.cancelIdleCallback,
+    };
+    beforeEach(() => {
+      idleTask = null;
+      Object.assign(globalThis, {
+        requestIdleCallback: (task: () => void): number => {
+          idleTask = task;
+          return 1;
+        },
+        cancelIdleCallback: (): void => {
+          idleTask = null;
         },
       });
-    };
-    const layOut = (height: number): void => {
-      fireEvent(
-        screen.UNSAFE_getByType(ScrollView),
-        "contentSizeChange",
-        300,
-        height,
-      );
-    };
-
-    it("draws one screenful, and the next only when the scroll nears its end", () => {
-      screen.rerender(view(LONG));
-      expect(drawnCount()).toBe(10);
-      layOut(1200);
-      scrollTo(100, 1200);
-      expect(drawnCount()).toBe(10);
-      scrollTo(500, 1200);
-      expect(drawnCount()).toBe(20);
-      // Still the old height: the rows just added are not laid out yet.
-      scrollTo(520, 1200);
-      expect(drawnCount()).toBe(20);
+    });
+    afterEach(() => {
+      Object.assign(globalThis, original);
     });
 
-    it("reaches the last chat, and goes on when more arrive after that", () => {
-      screen.rerender(view(LONG.slice(0, 15)));
-      layOut(440);
-      scrollTo(40, 440);
-      expect(drawnCount()).toBe(15);
-      layOut(660);
+    it("draws one screenful, then every other chat in idle steps", () => {
       screen.rerender(view(LONG));
-      expect(drawnCount()).toBe(20);
-      scrollTo(480, 880);
-      expect(drawnCount()).toBe(30);
-      layOut(1320);
-      scrollTo(920, 1320);
-      layOut(1760);
-      scrollTo(1360, 1760);
-      expect(drawnCount()).toBe(45);
-      expect(screen.UNSAFE_getByType(ScrollView).props.onScroll).toBe(undefined);
+      expect(drawnCount()).toBe(10);
+      mockRowDrawn.mockClear();
+      runIdle();
+      // Only the new rows: the ones already there are left alone.
+      expect(drawnRows()).toEqual(LONG.slice(10, 20).map(({ id }) => id));
+      while (idleTask !== null) runIdle();
+      expect(drawnCount()).toBe(35);
+      expect(screen.getAllByTestId(/^chat-row-long-/)).toHaveLength(45);
+    });
+
+    it("draws nothing ahead when a screenful is all there is", () => {
+      screen.rerender(view(LONG.slice(0, 10)));
+      expect(idleTask).toBeNull();
+    });
+
+    it("goes on by itself when more chats arrive later", () => {
+      screen.rerender(view(LONG.slice(0, 15)));
+      while (idleTask !== null) runIdle();
+      screen.rerender(view(LONG));
+      while (idleTask !== null) runIdle();
+      expect(screen.getAllByTestId(/^chat-row-long-/)).toHaveLength(45);
     });
 
     it("draws search results the same way", () => {
       screen.rerender(view(LONG));
       act(() => mockSearch("Long"));
       expect(screen.getAllByText("Long")).toHaveLength(10);
-      scrollTo(40, 440);
-      expect(screen.getAllByText("Long")).toHaveLength(20);
+      mockResultDrawn.mockClear();
+      runIdle();
+      expect(mockResultDrawn).toHaveBeenCalledTimes(10);
+      while (idleTask !== null) runIdle();
+      expect(screen.getAllByText("Long")).toHaveLength(45);
+    });
+
+    it("stops drawing ahead once the list is gone", () => {
+      screen.rerender(view(LONG));
+      screen.unmount();
+      expect(idleTask).toBeNull();
     });
   });
 });

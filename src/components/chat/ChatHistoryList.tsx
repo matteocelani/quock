@@ -13,7 +13,13 @@ import { Label } from "@/components/ui/Label";
 import { surfaceLayoutTransition } from "@/lib/design/motion";
 import { componentLayout, timings } from "@/lib/design/tokens";
 import { useIsSidebarShown } from "@/lib/stores/shell.store";
-import { firstRows, type Bucket, type SearchHit, type SearchResults } from "@/modules/chat/lib/chatTimestamp";
+import {
+  firstRows,
+  formatSearchDate,
+  type Bucket,
+  type SearchHit,
+  type SearchResults,
+} from "@/modules/chat/lib/chatTimestamp";
 import type { ChatSummary } from "@/lib/db/types";
 import type { ChatId } from "@/lib/types/ids";
 
@@ -70,7 +76,7 @@ export function ChatHistoryList({
 }: ChatHistoryListProps): React.ReactElement {
   const rowCount = buckets.reduce((sum, bucket) => sum + bucket.rows.length, 0);
   // Not FlashList: its recycled cells would lose the glide of a pinned row and carry an open swipe to another chat.
-  const { rowLimit, scrollProps } = useGrowingRows(rowCount, initialScrollY);
+  const rowLimit = useGrowingRows(rowCount, initialScrollY);
   return (
     <Reanimated.View className="flex-1" {...(shouldFadeIn ? { entering: FadeIn.duration(timings.slow) } : {})}>
       <DrawerScroll>
@@ -82,7 +88,6 @@ export function ChatHistoryList({
           {...(initialScrollY !== undefined ? { contentOffset: { x: 0, y: initialScrollY } } : {})}
           // Runs to the very bottom edge and pads past it, so the last row can scroll clear of the profile row's hairline.
           contentContainerStyle={{ paddingBottom: LAYOUT.listBottomPad }}
-          {...scrollProps}
         >
           <View>
             {/* Flat siblings, not one View per bucket, so a row keeps its key when pinning moves it and can glide there. */}
@@ -91,18 +96,17 @@ export function ChatHistoryList({
                 <ChatSectionLabel label={bucket.label} isFirst={bucketIndex === 0} />
               </Reanimated.View>,
               ...bucket.rows.map((chat) => (
-                <Reanimated.View key={chat.id} layout={surfaceLayoutTransition}>
-                  <ChatRow
-                    chat={chat}
-                    isCurrent={chat.id === currentChatId}
-                    onTap={onTap}
-                    onDelete={onDelete}
-                    onLongPress={onLongPress}
-                    onPin={onPin}
-                    onSwipeOpen={onSwipeOpen}
-                    {...(initialSwipe?.chatId === chat.id ? { initialSwipe: initialSwipe.action } : {})}
-                  />
-                </Reanimated.View>
+                <ChatRow
+                  key={chat.id}
+                  chat={chat}
+                  isCurrent={chat.id === currentChatId}
+                  onTap={onTap}
+                  onDelete={onDelete}
+                  onLongPress={onLongPress}
+                  onPin={onPin}
+                  onSwipeOpen={onSwipeOpen}
+                  {...(initialSwipe?.chatId === chat.id ? { initialSwipe: initialSwipe.action } : {})}
+                />
               )),
             ])}
           </View>
@@ -123,7 +127,7 @@ export function ChatSearchResults({ results, onSelect }: ChatSearchResultsProps)
   // Results outlive a closed drawer: rendering when it comes back is what keeps "Today" true on a later day.
   useIsSidebarShown();
   const now = new Date();
-  const { rowLimit, scrollProps } = useGrowingRows(results.titles.length + results.messages.length);
+  const rowLimit = useGrowingRows(results.titles.length + results.messages.length);
   const titles = results.titles.slice(0, rowLimit);
   const messages = results.messages.slice(0, rowLimit - titles.length);
   return (
@@ -135,17 +139,16 @@ export function ChatSearchResults({ results, onSelect }: ChatSearchResultsProps)
         keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={{ paddingBottom: LAYOUT.listBottomPad }}
-        {...scrollProps}
       >
         {titles.length > 0 ? <ChatSectionLabel label="Titles" isFirst /> : null}
         {titles.map((hit) => (
-          <ChatSearchRow key={hit.chat.id} hit={hit} now={now} onPress={onSelect} />
+          <ChatSearchRow key={hit.chat.id} hit={hit} date={formatSearchDate(hit.chat.updatedAt, now)} onPress={onSelect} />
         ))}
         {messages.length > 0 ? (
           <ChatSectionLabel label="In Messages" isFirst={titles.length === 0} />
         ) : null}
         {messages.map((hit) => (
-          <ChatSearchRow key={hit.chat.id} hit={hit} now={now} onPress={onSelect} />
+          <ChatSearchRow key={hit.chat.id} hit={hit} date={formatSearchDate(hit.chat.updatedAt, now)} onPress={onSelect} />
         ))}
       </ScrollView>
     </DrawerScroll>
