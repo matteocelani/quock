@@ -124,6 +124,20 @@ describe("text matching", () => {
     });
     expect(snippetAround("A regex here", "regex")).toEqual({ before: "A ", match: "regex", after: " here" });
   });
+
+  it("shows the words without their markdown marks", () => {
+    expect(snippetAround("Intro.\n\nIt says **KIWI 742**. Two shapes follow.", "kiwi")).toEqual({
+      before: "…says ",
+      match: "KIWI",
+      after: " 742. Two shapes…",
+    });
+    expect(snippetAround("# Plan\n- run `pnpm test` first", "pnpm")?.after).toBe(" test first");
+  });
+
+  it("still finds a query that is a mark, or that runs over a line", () => {
+    expect(snippetAround("a **bold** word", "**")?.match).toBe("**");
+    expect(snippetAround("one two\nthree four", "two three")?.match).toBe("two three");
+  });
 });
 
 describe("searchChats", () => {
