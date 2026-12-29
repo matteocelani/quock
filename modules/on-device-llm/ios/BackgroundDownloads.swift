@@ -63,7 +63,19 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
   // Handed over by the app delegate when iOS relaunches the app for this session's events; called once they are in.
   private var systemCompletion: (() -> Void)?
 
-  private(set) lazy var session: URLSession = {
+  // iOS hands over a session's events on the main thread while a pull may be asking for it on another: a `lazy var`
+  // could make two with one identifier. Recursive, since the quick session is built from the other.
+  private let sessionLock = NSRecursiveLock()
+  private var openSession: URLSession?
+  var session: URLSession {
+    sessionLock.withLock {
+      let session = openSession ?? makeSession()
+      openSession = session
+      return session
+    }
+  }
+
+  private func makeSession() -> URLSession {
     #if os(iOS)
       let configuration = URLSessionConfiguration.background(withIdentifier: Self.identifier)
       configuration.sessionSendsLaunchEvents = true
@@ -74,7 +86,7 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
     #endif
     configuration.timeoutIntervalForResource = 7 * 24 * 3600
     return URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
-  }()
+  }
 
   static let smallFileBytes: Int64 = 1 << 20
   private static let quickName = "quick"
@@ -89,11 +101,16 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
   }()
 
   // The same delegate on the same queue: what comes in is staged, counted and reported in one place.
-  private(set) lazy var quickSession: URLSession = {
-    let quick = URLSession(configuration: quickConfiguration, delegate: self, delegateQueue: session.delegateQueue)
-    quick.sessionDescription = Self.quickName
-    return quick
-  }()
+  private var openQuickSession: URLSession?
+  var quickSession: URLSession {
+    sessionLock.withLock {
+      if let openQuickSession { return openQuickSession }
+      let quick = URLSession(configuration: quickConfiguration, delegate: self, delegateQueue: session.delegateQueue)
+      quick.sessionDescription = Self.quickName
+      openQuickSession = quick
+      return quick
+    }
+  }
 
   private static func id(of task: URLSessionTask, in session: URLSession) -> TransferID {
     TransferID(isQuick: session.sessionDescription == quickName, number: task.taskIdentifier)
