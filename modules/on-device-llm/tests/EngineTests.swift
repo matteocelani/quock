@@ -2174,6 +2174,28 @@ final class BuildInspectorTests: XCTestCase {
     return (ref, big, body, task)
   }
 
+  // A copy of each record one folder further down is met only by a walk through the models' own files.
+  func testModelsAreListedWithoutWalkingTheirFiles() async throws {
+    try? FileManager.default.removeItem(at: LocalModelStore.root)
+    let installed = try await publish("walked:latest")
+    try await stage(installed)
+    _ = try await LocalModelStore.pull(installed) { _, _ in }
+    let unfinished = LocalModelStore.directory(for: try ModelReference("half:latest"))
+    try FileManager.default.createDirectory(at: unfinished, withIntermediateDirectories: true)
+    try JSONEncoder().encode(["sha256:x": 1]).write(to: unfinished.appending(path: LocalModelStore.pullRecordName))
+    for (directory, name) in [
+      (LocalModelStore.directory(for: installed), "quock-installed.json"), (unfinished, LocalModelStore.pullRecordName),
+    ] {
+      let below = directory.appending(path: "below")
+      try FileManager.default.createDirectory(at: below, withIntermediateDirectories: true)
+      try FileManager.default.copyItem(at: directory.appending(path: name), to: below.appending(path: name))
+    }
+    XCTAssertEqual(LocalModelStore.list().map(\.reference), ["walked:latest"])
+    let pulls = await LocalModelStore.unfinished()
+    XCTAssertEqual(pulls.map(\.reference), ["half:latest"])
+    try FileManager.default.removeItem(at: LocalModelStore.root)
+  }
+
   // What a launch finds after the app was closed: the row is gone, the files and the transfers are not.
   func testAnUnfinishedPullIsListedUntilItIsInstalled() async throws {
     let server = try BlobServer()

@@ -61,21 +61,22 @@ enum LocalModelStore {
     root.appending(path: "\(ref.namespace)/\(ref.name)/\(ref.tag)", directoryHint: .isDirectory)
   }
 
-  static func installed(_ ref: ModelReference) -> InstalledModel? {
-    let marker = directory(for: ref).appending(path: markerName)
-    guard let data = try? Data(contentsOf: marker) else { return nil }
+  static func installed(_ ref: ModelReference) -> InstalledModel? { installed(in: directory(for: ref)) }
+
+  private static func installed(in directory: URL) -> InstalledModel? {
+    guard let data = try? Data(contentsOf: directory.appending(path: markerName)) else { return nil }
     return try? JSONDecoder().decode(InstalledModel.self, from: data)
   }
 
-  static func list() -> [InstalledModel] {
-    guard let enumerator = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil) else {
-      return []
-    }
-    return enumerator.compactMap { item in
-      guard let url = item as? URL, url.lastPathComponent == markerName,
-        let data = try? Data(contentsOf: url)
-      else { return nil }
-      return try? JSONDecoder().decode(InstalledModel.self, from: data)
+  static func list() -> [InstalledModel] { ((try? modelDirectories()) ?? []).compactMap(installed(in:)) }
+
+  // Every namespace/name/tag. JS waits for this list, so it never looks at a model's own files: Gemma has 1,500.
+  private static func modelDirectories() throws -> [URL] {
+    try (0 ..< 3).reduce([root]) { folders, _ in
+      try folders.flatMap {
+        try FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
+          .filter(\.hasDirectoryPath)
+      }
     }
   }
 
@@ -108,9 +109,10 @@ enum LocalModelStore {
   }
 
   private static func unfinishedDirectories() -> [URL] {
-    let items = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
-    return items.filter { $0.lastPathComponent == pullRecordName }.map { $0.deletingLastPathComponent() }
-      .filter { !FileManager.default.fileExists(atPath: $0.appending(path: markerName).path) }
+    ((try? modelDirectories()) ?? []).filter {
+      FileManager.default.fileExists(atPath: $0.appending(path: pullRecordName).path)
+        && !FileManager.default.fileExists(atPath: $0.appending(path: markerName).path)
+    }
   }
 
   // An empty file beside each one in place, named for it and for the end of its digest.
