@@ -89,6 +89,23 @@ describe("inlineToRuns", () => {
   });
 });
 
+describe("inlineToRuns with nested emphasis", () => {
+  it("gives a run both faces, and a link or a formula the weight around it", () => {
+    expect(
+      inlineToRuns([
+        { type: "bold", value: "b", isItalic: true },
+        { type: "link", value: "l", href: "https://x.test", isBold: true },
+        { type: "math", value: "x = 5", isBold: true },
+      ]),
+    ).toEqual([
+      { text: "b", isBold: true, isItalic: true },
+      { text: "l", href: "https://x.test", isBold: true },
+      { text: "x", isBold: true, isItalic: true },
+      { text: " = 5", isBold: true },
+    ]);
+  });
+});
+
 describe("buildPayload", () => {
   it("serialises blocks with the style table and colors", () => {
     const json = buildPayload({

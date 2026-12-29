@@ -239,16 +239,16 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
     [isBusy, send, toast, webSearchInstruction],
   );
   excerptAgainRef.current = { deepDive, webSearch };
+  // Read when the menu asks, so a reply being written does not change the menu's actions at every step.
+  const messagesRef = useRef<readonly DbMessage[]>(messages);
+  messagesRef.current = messages;
   // An unresolvable key means the renderer and the cache disagree, worth a log: it was emitted from this array a frame ago.
-  const resolveUnit = useCallback(
-    (unitKey: string): string | null => {
-      const excerpt = resolveExcerpt(messages, unitKey);
-      if (excerpt.length > 0) return excerpt;
-      console.warn("useConversationActions: no excerpt text for", unitKey);
-      return null;
-    },
-    [messages],
-  );
+  const resolveUnit = useCallback((unitKey: string): string | null => {
+    const excerpt = resolveExcerpt(messagesRef.current, unitKey);
+    if (excerpt.length > 0) return excerpt;
+    console.warn("useConversationActions: no excerpt text for", unitKey);
+    return null;
+  }, []);
   const deepDiveUnit = useCallback(
     (unitKey: string): boolean => {
       const excerpt = resolveUnit(unitKey);
