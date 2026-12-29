@@ -187,7 +187,8 @@ export function useSeed({ name, turns, model = "glm-5.3", extras, live, isThinki
   useEffect(() => {
     const spec = liveRef.current;
     const store = useStreamingStore.getState();
-    if (spec?.isStreaming === true) store.startStream(chatId, new AbortController());
+    const controller = new AbortController();
+    if (spec?.isStreaming === true) store.startStream(chatId, controller);
     if (spec?.isReasoning === true) store.setReasoning(chatId, true);
     if (spec?.tool !== undefined) store.setToolActivity(chatId, spec.tool);
     const preparing = spec?.preparing;
@@ -201,7 +202,7 @@ export function useSeed({ name, turns, model = "glm-5.3", extras, live, isThinki
     if (preparing !== undefined) useOnDevicePreparingStore.getState().setModel(preparing);
     return (): void => {
       unsubscribe?.();
-      useStreamingStore.getState().endStream(chatId);
+      useStreamingStore.getState().endStream(chatId, controller);
       useOnDevicePreparingStore.getState().setModel(null);
     };
   }, [chatId]);

@@ -47,25 +47,28 @@ export function useRewriteChoice({
   runBranch,
 }: UseRewriteChoiceArgs): UseRewriteChoiceResult {
   const [pending, setPending] = React.useState<PendingChoice | null>(null);
+  // Read when an action fires: a reply being written changes the turns at every step, and must not change the actions.
+  const messagesRef = React.useRef<readonly DbMessage[]>(messages);
+  messagesRef.current = messages;
   const requestRetry = React.useCallback(
     (assistantMessageId: MessageId): void => {
-      if (rewriteScope(messages, assistantMessageId) === "last") {
+      if (rewriteScope(messagesRef.current, assistantMessageId) === "last") {
         runRetry(assistantMessageId);
         return;
       }
       setPending({ kind: "retry", messageId: assistantMessageId, content: "" });
     },
-    [messages, runRetry],
+    [runRetry],
   );
   const requestEdit = React.useCallback(
     (userMessageId: MessageId, content: string): void => {
-      if (rewriteScope(messages, userMessageId) === "last") {
+      if (rewriteScope(messagesRef.current, userMessageId) === "last") {
         runEdit(userMessageId, content);
         return;
       }
       setPending({ kind: "edit", messageId: userMessageId, content });
     },
-    [messages, runEdit],
+    [runEdit],
   );
   const cancel = React.useCallback((): void => {
     setPending(null);
@@ -87,11 +90,12 @@ export function useRewriteChoice({
       return runBranch(pending.messageId, pending.content);
     }
     // The branch holds the chat up to the prompt being re-asked, and the new chat answers it afresh.
-    const index = messages.findIndex((m) => m.id === pending.messageId);
-    const prompt = index > 0 ? messages[index - 1] : undefined;
+    const turns = messagesRef.current;
+    const index = turns.findIndex((m) => m.id === pending.messageId);
+    const prompt = index > 0 ? turns[index - 1] : undefined;
     if (prompt === undefined || prompt.role !== "user") return false;
     return runBranch(prompt.id, prompt.content);
-  }, [messages, pending, runBranch]);
+  }, [pending, runBranch]);
   return {
     kind: pending?.kind ?? null,
     requestRetry,

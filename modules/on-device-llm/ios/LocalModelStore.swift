@@ -61,21 +61,22 @@ enum LocalModelStore {
     root.appending(path: "\(ref.namespace)/\(ref.name)/\(ref.tag)", directoryHint: .isDirectory)
   }
 
-  static func installed(_ ref: ModelReference) -> InstalledModel? {
-    let marker = directory(for: ref).appending(path: markerName)
-    guard let data = try? Data(contentsOf: marker) else { return nil }
+  static func installed(_ ref: ModelReference) -> InstalledModel? { installed(in: directory(for: ref)) }
+
+  private static func installed(in directory: URL) -> InstalledModel? {
+    guard let data = try? Data(contentsOf: directory.appending(path: markerName)) else { return nil }
     return try? JSONDecoder().decode(InstalledModel.self, from: data)
   }
 
-  static func list() -> [InstalledModel] {
-    guard let enumerator = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil) else {
-      return []
-    }
-    return enumerator.compactMap { item in
-      guard let url = item as? URL, url.lastPathComponent == markerName,
-        let data = try? Data(contentsOf: url)
-      else { return nil }
-      return try? JSONDecoder().decode(InstalledModel.self, from: data)
+  static func list() -> [InstalledModel] { ((try? modelDirectories()) ?? []).compactMap(installed(in:)) }
+
+  // Every namespace/name/tag. JS waits for this list, so it never looks at a model's own files: Gemma has 1,500.
+  private static func modelDirectories() throws -> [URL] {
+    try (0 ..< 3).reduce([root]) { folders, _ in
+      try folders.flatMap {
+        try FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
+          .filter(\.hasDirectoryPath)
+      }
     }
   }
 
@@ -108,9 +109,10 @@ enum LocalModelStore {
   }
 
   private static func unfinishedDirectories() -> [URL] {
-    let items = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
-    return items.filter { $0.lastPathComponent == pullRecordName }.map { $0.deletingLastPathComponent() }
-      .filter { !FileManager.default.fileExists(atPath: $0.appending(path: markerName).path) }
+    ((try? modelDirectories()) ?? []).filter {
+      FileManager.default.fileExists(atPath: $0.appending(path: pullRecordName).path)
+        && !FileManager.default.fileExists(atPath: $0.appending(path: markerName).path)
+    }
   }
 
   // An empty file beside each one in place, named for it and for the end of its digest.
@@ -131,6 +133,7 @@ enum LocalModelStore {
 
   // Downloads that were begun and did not finish: a closed app forgets them, while their files and transfers stay.
   static func unfinished() async -> [UnfinishedPull] {
+    await sweepStaged()
     var pulls: [UnfinishedPull] = []
     for directory in unfinishedDirectories() {
       let path = Array(directory.standardizedFileURL.pathComponents.suffix(3))
@@ -163,6 +166,23 @@ enum LocalModelStore {
           isActive: !isPaused && (isTransferring || isReady)))
     }
     return pulls
+  }
+
+  // Folders that cannot be listed, or a file in one that cannot be read, may hide a download: then all stay.
+  private static func sweepStaged() async {
+    guard let directories = try? modelDirectories() else { return }
+    var needed: Set<String> = []
+    for directory in directories {
+      let digests = recordedDigests(in: directory)
+      needed.formUnion(digests)
+      if !digests.isEmpty || installed(in: directory) != nil { continue }
+      // Neither file: half removed, or a pull that is only starting, which counts what is staged after the sweep.
+      let isBlank = [pullRecordName, markerName].allSatisfy {
+        !FileManager.default.fileExists(atPath: directory.appending(path: $0).path)
+      }
+      guard isBlank else { return }
+    }
+    await BackgroundDownloads.shared.sweep(sparing: needed)
   }
 
   // Paused, or stopped by a closed app: they will want what is staged for them, but not the files they have.
@@ -229,7 +249,9 @@ enum LocalModelStore {
     var excluded = root
     try? excluded.setResourceValues(values)
     let sizes = Dictionary(layers.map { ($0.digest, $0.size) }, uniquingKeysWith: { first, _ in first })
-    try? JSONEncoder().encode(sizes).write(to: directory.appending(path: pullRecordName), options: .atomic)
+    guard recordedSizes(in: directory) != sizes.mapValues(Optional.init) else { return }
+    // A download that no record names would be swept at the next launch.
+    try JSONEncoder().encode(sizes).write(to: directory.appending(path: pullRecordName), options: .atomic)
   }
 
   private static func install(
@@ -367,6 +389,8 @@ enum LocalModelStore {
     }
     var flashBytes: Int64 = 0
     if var running = state {
+      // Packing the largest table takes over 1 GB, which a model that is only kept warm must not hold meanwhile.
+      await LocalEngine.shared.unloadIfIdle()
       flashBytes = try InstallOptimizer.optimize(
         directory: directory, isFullPrecision: running.isFullPrecision, state: &running)
     }
@@ -409,7 +433,7 @@ enum LocalModelStore {
       let received = AttemptProgress()
       let usedResume = FileManager.default.fileExists(atPath: partial.path)
       do {
-        _ = try await OllamaRegistry.download(layer, of: ref, to: destination) { _ in received.mark() }
+        try await OllamaRegistry.download(layer, of: ref, to: destination) { _ in received.mark() }
         return
       } catch {
         let isKept = FileManager.default.fileExists(atPath: partial.path)
@@ -471,10 +495,24 @@ enum LocalModelStore {
     return VerifiedFile(bytes: bytes, modified: modified, digest: digest)
   }
 
-  static func recordFileHashes(in directory: URL) throws {
+  // Hashing reads every file in full, so the first load has no need to do it again.
+  static func recordFileHashes(in directory: URL, now: Date = Date()) throws {
     let files = try modelFiles(in: directory)
+    // Read before hashing, as in `verifyFiles`.
+    let stamps = files.map { stamp($0, digest: "") }
     let hashes = Dictionary(uniqueKeysWithValues: zip(files.map(\.lastPathComponent), try FileDigest.digests(of: files)))
     try JSONEncoder().encode(hashes).write(to: directory.appending(path: fileHashesName), options: .atomic)
+    var verified: [String: VerifiedFile] = [:]
+    for (file, stamp) in zip(files.map(\.lastPathComponent), stamps) {
+      guard let stamp, let digest = hashes[file] else { continue }
+      verified[file] = VerifiedFile(bytes: stamp.bytes, modified: stamp.modified, digest: digest)
+    }
+    record(Verified(checked: now, files: verified), in: directory)
+  }
+
+  // Best effort: without it the next load only hashes again.
+  private static func record(_ verified: Verified, in directory: URL) {
+    try? JSONEncoder().encode(verified).write(to: directory.appending(path: verifiedName), options: .atomic)
   }
 
   // Weights sit on disk for months; a file whose size or date changed since it was verified never reaches the loader
@@ -519,9 +557,7 @@ enum LocalModelStore {
         throw damaged()
       }
     }
-    // Best effort: without it the next load only hashes again.
-    try? JSONEncoder().encode(Verified(checked: checked, files: stamps.compactMapValues { $0 }))
-      .write(to: record, options: .atomic)
+    self.record(Verified(checked: checked, files: stamps.compactMapValues { $0 }), in: directory)
     return isFullCheckDue
   }
 

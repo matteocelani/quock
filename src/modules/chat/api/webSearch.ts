@@ -23,11 +23,12 @@ interface WebSearchResponse {
 export async function webSearch(
   client: ApiClient,
   query: string,
-  maxResults: number = WEB_SEARCH_MAX_RESULTS,
+  signal?: AbortSignal,
 ): Promise<WebSearchResult[]> {
   const body = await client.json<WebSearchResponse>("/api/web_search", {
     method: "POST",
-    body: JSON.stringify({ query, max_results: maxResults }),
+    body: JSON.stringify({ query, max_results: WEB_SEARCH_MAX_RESULTS }),
+    signal,
   });
   return body.results ?? [];
 }
@@ -36,9 +37,11 @@ export async function webSearch(
 export async function webFetch(
   client: ApiClient,
   url: string,
+  signal?: AbortSignal,
 ): Promise<WebFetchResult> {
   return client.json<WebFetchResult>("/api/web_fetch", {
     method: "POST",
     body: JSON.stringify({ url }),
+    signal,
   });
 }

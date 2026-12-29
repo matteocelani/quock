@@ -7,11 +7,16 @@ const mockPrepare = jest.fn<(model: string) => Promise<boolean>>();
 
 const mockPrewarm = jest.fn<() => Promise<boolean>>();
 const mockIdleListeners = new Set<() => void>();
+const mockPullEndListeners = new Set<() => void>();
 let mockHolds = 0;
 
 jest.mock("@/lib/onDevice/onDeviceLLM", () => ({
   isOnDeviceModelName: (name: string): boolean =>
     name.includes("-mlx") || name === "apple-intelligence",
+  subscribeOnDevicePullEnd: (listener: () => void): { remove: () => void } => {
+    mockPullEndListeners.add(listener);
+    return { remove: (): void => void mockPullEndListeners.delete(listener) };
+  },
 }));
 jest.mock("@/lib/onDevice/onDeviceEngine", () => ({
   prepareOnDeviceModel: (model: string): Promise<boolean> => mockPrepare(model),
@@ -35,6 +40,10 @@ const stateListeners = new Set<(state: AppStateStatus) => void>();
 
 function becomeIdle(): Promise<void> {
   return act(async () => mockIdleListeners.forEach((listener) => listener()));
+}
+
+function endPull(): Promise<void> {
+  return act(async () => mockPullEndListeners.forEach((listener) => listener()));
 }
 
 describe("usePrepareOnDeviceModel", () => {
@@ -119,6 +128,42 @@ describe("usePrepareOnDeviceModel", () => {
     expect(mockPrepare).toHaveBeenCalledTimes(2);
   });
 
+  it("loads the model again once an install that let it go ends", async () => {
+    const { unmount } = renderHook(() =>
+      usePrepareOnDeviceModel("qwen3.5:2b-mlx-bf16"),
+    );
+    await act(async () => undefined);
+    await endPull();
+    expect(mockPrepare).toHaveBeenCalledTimes(2);
+    await becomeIdle();
+    expect(mockPrepare).toHaveBeenCalledTimes(2);
+    unmount();
+    expect(mockPullEndListeners.size).toBe(0);
+  });
+
+  it("waits for the reply that an install ended beside", async () => {
+    renderHook(() => usePrepareOnDeviceModel("qwen3.5:2b-mlx-bf16"));
+    await act(async () => undefined);
+    // The engine refuses while it is busy.
+    mockPrepare.mockResolvedValueOnce(false);
+    await endPull();
+    await becomeIdle();
+    expect(mockPrepare).toHaveBeenCalledTimes(3);
+    await becomeIdle();
+    expect(mockPrepare).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not load twice when an install ends during a load", async () => {
+    let finish: (isReady: boolean) => void = () => undefined;
+    mockPrepare.mockImplementationOnce(
+      () => new Promise((resolve) => (finish = resolve)),
+    );
+    renderHook(() => usePrepareOnDeviceModel("qwen3.5:2b-mlx-bf16"));
+    await endPull();
+    await act(async () => finish(true));
+    expect(mockPrepare).toHaveBeenCalledTimes(1);
+  });
+
   it("holds the engine's model only while the chat uses a downloaded one", () => {
     const { rerender, unmount } = renderHook(
       ({ name }: { name: string }) => usePrepareOnDeviceModel(name),
@@ -139,6 +184,7 @@ describe("usePrepareOnDeviceModel", () => {
   it("asks iOS to load its own model for Apple Intelligence", async () => {
     renderHook(() => usePrepareOnDeviceModel("apple-intelligence"));
     await act(async () => undefined);
+    await endPull();
     expect(mockPrewarm).toHaveBeenCalledTimes(1);
     expect(mockPrepare).not.toHaveBeenCalled();
   });

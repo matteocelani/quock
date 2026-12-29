@@ -14,6 +14,10 @@ export const AT_BOTTOM_REENGAGE_PX = 200;
 export const DRAG_NET_DEAD_ZONE_PX = 8;
 // After a reply lands its text is redrawn and its sources come in: how long a reader at the end is kept there meanwhile.
 export const LANDING_SETTLE_MS = 1000;
+// A chat opening at its end stays unseen until its texts are measured and its height has been still for two frames.
+export const OPENING_QUIET_MS = 32;
+// Only a safety net for a text that never reports: a long reply takes over 80 ms, mostly behind the closing drawer.
+export const OPENING_MAX_MS = 300;
 
 // Streaming cursor blink: fades to MIN_OPACITY at the trough for a soft pulse, not a hard on/off.
 export const STREAMING_CURSOR_DURATION_MS = 540;
@@ -139,3 +143,15 @@ export const KEYBOARD_FLICK_VELOCITY = 0.2;
 export const COMPOSER_PULL_MAX_HOLD_MS = 350;
 // A touch on the message text this soon after the last one may be a double tap, whose drag selects by the word.
 export const COMPOSER_PULL_DOUBLE_TAP_MS = 350;
+// Settings is drawn ahead of its tap this long after the chat comes up, once its own animations are over.
+export const SETTINGS_PRELOAD_DELAY_MS = 1500;
+// How often it asks again while a local model is in memory or the keyboard is up.
+export const SETTINGS_PRELOAD_RETRY_MS = 5000;
+// How long the chat has been still before the files old chats left behind are cleared, once per build.
+export const FILE_SWEEP_DELAY_MS = 5000;
+// Leftover files deleted in one go before the app gets a turn.
+export const FILES_PER_TURN = 50;
+// Folder, in the app's cache, of the sent photos written out again after their own file was lost.
+export const RESTORED_PHOTOS_DIR = "restored-photos";
+// Every folder of the cache an attachment's file can be in: the pickers', the resizer's and the one above.
+export const ATTACHMENT_FILE_DIRS: readonly string[] = ["ImagePicker", "DocumentPicker", "ImageManipulator", RESTORED_PHOTOS_DIR];

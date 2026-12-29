@@ -82,6 +82,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
   const messages = data?.messages ?? [];
   const actions = useConversationActions({ chatId, messages });
   const { isStreaming, isForking, canWebSearch, continueTurn, rewrite, deepDive, webSearch, deepDiveUnit, webSearchUnit } = actions;
+  const jumpToLatest = useCallback((): void => messageListRef.current?.scrollToLatest(), []);
   // A tapped Continue is followed; one that starts by itself leaves the reader where they were.
   const handleContinue = useCallback(
     (id: MessageId): void => {
@@ -106,6 +107,14 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
       if (isSent) closeOverlay("excerpt");
     },
     [closeOverlay],
+  );
+  const handleUnitDeepDive = useCallback(
+    (unitKey: string): void => closeExcerptIf(deepDiveUnit(unitKey)),
+    [closeExcerptIf, deepDiveUnit],
+  );
+  const handleUnitWebSearch = useCallback(
+    (unitKey: string): void => closeExcerptIf(webSearchUnit(unitKey)),
+    [closeExcerptIf, webSearchUnit],
   );
   const selectionActions = useMemo<SelectionActions>(
     () => ({
@@ -176,6 +185,8 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
         </ScrollView>
       ) : (
         <MessageList
+          // Another chat is another thread, with its own opening.
+          key={chatId}
           ref={messageListRef}
           anchorSpace={rootRef}
           messages={messages}
@@ -225,7 +236,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
             onDisclaimerHeightChange={report.onDisclaimerHeightChange}
             isDisabled={report.isInert}
             isJumpToLatestVisible={isScrolledUp}
-            onJumpToLatest={() => messageListRef.current?.scrollToLatest()}
+            onJumpToLatest={jumpToLatest}
             {...(initialText !== undefined ? { initialText } : {})}
           />
         )}
@@ -244,8 +255,8 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
               canWebSearch={canWebSearch}
               topInset={geometry.headerBottom}
               bottomInset={geometry.bottomInset}
-              onDeepDive={(unitKey: string): void => closeExcerptIf(deepDiveUnit(unitKey))}
-              onWebSearch={(unitKey: string): void => closeExcerptIf(webSearchUnit(unitKey))}
+              onDeepDive={handleUnitDeepDive}
+              onWebSearch={handleUnitWebSearch}
             />
           </>
         )}

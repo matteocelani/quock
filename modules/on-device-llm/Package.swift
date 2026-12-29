@@ -25,7 +25,7 @@ let package = Package(
       dependencies: mlx,
       path: "ios",
       exclude: [
-        "OnDeviceLLMModule.swift", "OnDeviceLLMAppDelegate.swift", "SpikeSelfTest.swift", "OnDeviceLLM.podspec",
+        "OnDeviceLLMModule.swift", "OnDeviceLLMAppDelegate.swift", "SelfTest.swift", "OnDeviceLLM.podspec",
       ],
       // The bench reaches the engine's internal API in Release too, so it measures the code the app ships.
       swiftSettings: [.swiftLanguageMode(.v5), .unsafeFlags(["-enable-testing"])]

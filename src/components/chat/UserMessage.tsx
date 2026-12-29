@@ -15,27 +15,25 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import type { DbAttachment, DbMessage } from "@/lib/db/types";
-import { bytesToBase64 } from "@/lib/encoding/base64";
 import { AttachmentChip } from "@/components/chat/AttachmentChip";
 import { pdfTrimOf } from "@/modules/chat/lib/pdfTrim";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { HStack } from "@/components/ui/HStack";
 import { Link } from "@/components/ui/Link";
 import { Text } from "@/components/ui/Text";
+import { usePhotoUri } from "@/modules/chat/hooks/usePhotoUri";
+import { useChatBusyStore } from "@/modules/chat/stores/chatBusy.store";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
+import { messageCopyFailedToast } from "@/lib/hooks/systemToasts";
+import { useToast } from "@/lib/hooks/useToast";
 import { surfaceSpring } from "@/lib/design/motion";
 import { useTextScale } from "@/lib/device/textScale";
 import { componentLayout, timingsNamed } from "@/lib/design/tokens";
 import { MessageAction } from "@/components/chat/ReplyActions";
 import type { MessageId } from "@/lib/types/ids";
 import { USER_MESSAGE_COLLAPSED_LINES, USER_MESSAGE_FOLD_MIN_CHARS, USER_MESSAGE_ENTER_FADE_MS, USER_MESSAGE_ENTER_TRANSLATE_Y, USER_MESSAGE_FRESH_WINDOW_MS } from "@/modules/chat/constants";
-
-// Fallback for pre-migration rows: re-encode the blob as a base64 data URI so expo-image can render the thumbnail.
-function bytesToDataUri(bytes: Uint8Array, mime: string | null): string {
-  return `data:${mime ?? "image/jpeg"};base64,${bytesToBase64(bytes)}`;
-}
 
 export interface UserMessageProps {
   message: DbMessage;
@@ -50,25 +48,21 @@ interface PersistedAttachmentChipProps {
   onOpen: (uri: string) => void;
 }
 
-// Sub-component so `useMemo` can host the data-URI fallback per chip mount.
+// Sub-component so each chip finds its own photo.
 function PersistedAttachmentChip({
   attachment,
   onOpen,
 }: PersistedAttachmentChipProps): React.ReactElement {
   const isImage = attachment.mimeType?.startsWith("image/") === true;
-  const resolvedUri = useMemo<string | undefined>(() => {
-    if (!isImage) return undefined;
-    if (attachment.uri !== null) return attachment.uri;
-    return bytesToDataUri(attachment.data, attachment.mimeType);
-  }, [attachment.data, attachment.mimeType, attachment.uri, isImage]);
+  const { uri, withUri } = usePhotoUri(attachment);
   const props: React.ComponentProps<typeof AttachmentChip> = {
     filename: attachment.filename,
     isImage,
     sizeBytes: attachment.sizeBytes,
   };
-  if (resolvedUri !== undefined) {
-    props.uri = resolvedUri;
-    props.onOpen = (): void => onOpen(resolvedUri);
+  if (uri !== undefined) {
+    props.uri = uri;
+    props.onOpen = (): void => withUri(onOpen);
   }
   // A scan read only up to the page cap keeps its tag for good, and so does a document the text budget cut.
   props.trim = pdfTrimOf(attachment.textContent);
@@ -99,6 +93,8 @@ function UserMessageImpl({
   const startEdit = useEditMessageStore((st) => st.startEdit);
   // Edit rewrites the turns a running reply is still writing, so its icon rests at the unavailable tier until it lands.
   const isChatBusy = useStreamingStore((s) => s.streamingChatIds.has(message.chatId));
+  // A turn still starting, or stopped and being taken back, may delete the very rows an edit would work on.
+  const isTurnStarting = useChatBusyStore((s) => s.start.has(message.chatId));
   // A long message folds to its first lines, judged by the lines it really takes; the fold is per row, never persisted.
   const canFold =
     message.content.length > USER_MESSAGE_FOLD_MIN_CHARS || message.content.split("\n").length > USER_MESSAGE_COLLAPSED_LINES;
@@ -131,6 +127,7 @@ function UserMessageImpl({
   const handleStartEdit = useCallback((): void => {
     startEdit({ chatId: message.chatId, messageId: message.id, content: message.content });
   }, [message.chatId, message.content, message.id, startEdit]);
+  const toast = useToast();
   // Bubble text isn't selectable, so a one-tap copy saves the edit-then-copy detour.
   const [isCopied, setIsCopied] = useState<boolean>(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -139,7 +136,7 @@ function UserMessageImpl({
       if (copyTimerRef.current !== null) clearTimeout(copyTimerRef.current);
     };
   }, []);
-  const handleCopy = useCallback(async (): Promise<void> => {
+  const handleCopy = useCallback(async function copy(): Promise<void> {
     try {
       await Clipboard.setStringAsync(message.content);
       setIsCopied(true);
@@ -150,11 +147,12 @@ function UserMessageImpl({
       }, timingsNamed.copyFeedback);
     } catch (err: unknown) {
       console.warn("UserMessage: clipboard write failed", err);
+      toast(messageCopyFailedToast((): void => void copy()));
     }
-  }, [message.content]);
+  }, [message.content, toast]);
   const bubbleMenu = useMemo(
-    () => ({ content: message.content, ...(onEdit !== undefined ? { onEdit: handleStartEdit } : {}) }),
-    [message.content, onEdit, handleStartEdit],
+    () => ({ content: message.content, ...(onEdit !== undefined && !isTurnStarting ? { onEdit: handleStartEdit } : {}) }),
+    [message.content, onEdit, isTurnStarting, handleStartEdit],
   );
   return (
     <Animated.View style={[{ paddingBottom: componentLayout.thread.turnGap }, animatedStyle]}>
@@ -243,7 +241,7 @@ function UserMessageImpl({
             <MessageAction
               icon={Pencil}
               label="Edit message"
-              isDisabled={isChatBusy}
+              isDisabled={isChatBusy || isTurnStarting}
               onPress={handleStartEdit}
               testID="user-message-edit"
             />
@@ -255,11 +253,12 @@ function UserMessageImpl({
 }
 
 function areEqual(prev: UserMessageProps, next: UserMessageProps): boolean {
-  // Repository layer produces stable references between renders so identity checks on message + attachments + onEdit are sufficient.
+  // Repository layer produces stable references between renders so identity checks on message + attachments + onEdit are sufficient; hasReadWeb comes from the reply below.
   return (
     prev.message === next.message &&
     prev.attachments === next.attachments &&
-    prev.onEdit === next.onEdit
+    prev.onEdit === next.onEdit &&
+    prev.hasReadWeb === next.hasReadWeb
   );
 }
 

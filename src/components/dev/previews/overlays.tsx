@@ -136,8 +136,9 @@ export function ChatFrame({
   const controller = useRef<AbortController>(new AbortController());
   useEffect(() => {
     if (!isStreaming) return undefined;
-    useStreamingStore.getState().startStream(chatId, controller.current);
-    return (): void => useStreamingStore.getState().endStream(chatId);
+    const stream = controller.current;
+    useStreamingStore.getState().startStream(chatId, stream);
+    return (): void => useStreamingStore.getState().endStream(chatId, stream);
   }, [chatId, isStreaming]);
   return (
     <View className="flex-1 bg-background">

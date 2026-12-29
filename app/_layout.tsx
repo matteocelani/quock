@@ -21,6 +21,7 @@ import { useIsSidebarOver, useShellStore } from "@/lib/stores/shell.store";
 import { useToastStore } from "@/lib/stores/toast.store";
 import { WindowStoresProvider } from "@/lib/stores/windowStores";
 import { useAdoptLocalChats } from "@/modules/auth/hooks/useAdoptLocalChats";
+import { useStopRepliesOnSignOut } from "@/modules/chat/hooks/useStopRepliesOnSignOut";
 import { CONSENT_STEP, resolveAuthRoute } from "@/modules/auth/lib/authRoute";
 import { ChatOverlays } from "@/components/chat/ChatOverlays";
 import { OverlayHost } from "@/components/layout/OverlayHost";
@@ -70,7 +71,7 @@ function SplashOutline(): React.ReactElement {
 }
 // Keeps the app on the right side of sign-in: Welcome until there is an account or an on-device choice, Consent again when its wording changed, Home once in.
 function AuthRouteGuard(): null {
-  const { status } = useAuthContext();
+  const { status, user } = useAuthContext();
   const hasConsent = useSettingsStore(hasCurrentAiConsent);
   const isOnDeviceOnly = useSettingsStore((s) => s.isOnDeviceOnly);
   const setOnDeviceOnly = useSettingsStore((s) => s.setOnDeviceOnly);
@@ -81,6 +82,7 @@ function AuthRouteGuard(): null {
   // Consent opened on purpose is a step of /login, so leaving the route ends it.
   const isOnboardingStarted = isOnLogin && step === CONSENT_STEP;
   useAdoptLocalChats();
+  useStopRepliesOnSignOut(user?.id);
   React.useEffect(() => {
     // An account replaces the on-device choice; signing out later returns to Welcome, not to a local session.
     if (status === "authenticated" && isOnDeviceOnly) setOnDeviceOnly(false);

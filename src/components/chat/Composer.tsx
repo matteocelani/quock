@@ -53,7 +53,8 @@ export interface ComposerProps {
   isDisabled?: boolean;
 }
 
-export function Composer({
+// Memoized: the screen around it renders at every step of a reply, and nothing here follows the reply's text.
+export const Composer = React.memo(function Composer({
   chatId,
   attachments,
   onAttach,
@@ -202,4 +203,4 @@ export function Composer({
       isDisabled={isDisabled}
     />
   );
-}
+});

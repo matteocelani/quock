@@ -8,10 +8,10 @@
 import React, { useRef } from "react";
 import { ConfirmDialog } from "@/components/patterns/ConfirmDialog";
 import { deviceNoun } from "@/lib/device/idiom";
+import { formatModelName } from "@/modules/models/lib/formatModelName";
 import type { PickerDialog } from "@/modules/models/lib/modelPicker";
 import {
   formatModelBytes,
-  splitModelName,
 } from "@/modules/models/lib/localModels";
 
 const CANCEL_TITLE_LINES = 3;
@@ -25,10 +25,6 @@ interface PickerDialogsProps {
 type DialogOf<K extends PickerDialog["kind"]> = Extract<PickerDialog, { kind: K }>;
 
 export function PickerDialogs({ dialog, onConfirm, onDismiss }: PickerDialogsProps): React.ReactElement {
-  const shortName = (model: string): string => {
-    const { family, tag } = splitModelName(model);
-    return tag ? `${family}:${tag}` : family;
-  };
   // Each alert stays mounted and keeps its last words, so closing it fades them out instead of blanking at once.
   const removeRef = useRef<DialogOf<"remove"> | null>(null);
   const cancelRef = useRef<DialogOf<"cancel"> | null>(null);
@@ -51,7 +47,7 @@ export function PickerDialogs({ dialog, onConfirm, onDismiss }: PickerDialogsPro
     <>
       <ConfirmDialog
         isOpen={dialog?.kind === "remove"}
-        title={`Remove ${removeModels.map((m) => shortName(m.name)).join(" and ")}?`}
+        title={`Remove ${removeModels.map((m) => formatModelName(m.name)).join(" and ")}?`}
         message={`Frees ${formatModelBytes(removeModels.reduce((sum, m) => sum + (m.bytes ?? 0), 0))} on this ${deviceNoun()}. You can download ${
           removeModels.length > 1 ? "them" : "it"
         } again at any time.`}
@@ -64,7 +60,7 @@ export function PickerDialogs({ dialog, onConfirm, onDismiss }: PickerDialogsPro
       <ConfirmDialog
         isOpen={dialog?.kind === "cancel"}
         title={cancelTitle}
-        message={`${shortName(cancelling?.model ?? "")} stops downloading. You can download it again at any time.`}
+        message={`${formatModelName(cancelling?.model ?? "")} stops downloading. You can download it again at any time.`}
         confirmLabel="Delete"
         cancelLabel="Keep Downloading"
         tone="destructive"
@@ -76,7 +72,7 @@ export function PickerDialogs({ dialog, onConfirm, onDismiss }: PickerDialogsPro
       />
       <ConfirmDialog
         isOpen={dialog?.kind === "download"}
-        title={`Download ${shortName(downloading?.entry.model ?? "")}?`}
+        title={`Download ${formatModelName(downloading?.entry.model ?? "")}?`}
         message={`${formatModelBytes(downloading?.entry.bytes ?? 0)} download${installed}. Wi‑Fi is recommended.`}
         confirmLabel="Download"
         onConfirm={onConfirm}

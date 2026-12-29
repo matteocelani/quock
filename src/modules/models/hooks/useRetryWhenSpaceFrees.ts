@@ -7,7 +7,7 @@ import {
   STORAGE_RETRY_MIN_GROWTH_BYTES,
   STORAGE_RETRY_POLL_MS,
 } from "@/modules/models/constants";
-import { hasSpaceGrown, isStoppedForStorage } from "@/modules/models/lib/downloadStatus";
+import { downloadState, hasSpaceGrown } from "@/modules/models/lib/downloadStatus";
 import { readFreeBytes } from "@/modules/models/lib/freeDiskSpace";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 
@@ -23,7 +23,7 @@ export function useRetryWhenSpaceFrees(
   // Read through a ref: progress ticks of other downloads must not restart the timer.
   const downloadsRef = useRef(downloads);
   downloadsRef.current = downloads;
-  const stopped = [...downloads.entries()].filter(([, d]) => isStoppedForStorage(d)).map(([model]) => model);
+  const stopped = [...downloads.entries()].filter(([, d]) => downloadState(d) === "storage").map(([model]) => model);
   const stoppedKey = stopped.join("|");
 
   const check = useCallback((): void => {

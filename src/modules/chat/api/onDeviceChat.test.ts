@@ -1,4 +1,4 @@
-import type { GenerateEvent, OnDeviceStats } from "@/lib/onDevice/onDeviceLLM";
+import type { GenerateEvent, OnDeviceAsk, OnDeviceStats } from "@/lib/onDevice/onDeviceLLM";
 import { ContextTooLongError, OnDeviceModelError } from "@/lib/api/errors";
 import {
   ReplyPausedError,
@@ -30,16 +30,9 @@ jest.mock("@/lib/onDevice/onDeviceEngine", () => ({
       },
     };
   },
-  generateOnDevice: (
-    requestId: string,
-    _model: string,
-    messages: unknown,
-    _think: boolean,
-    _maxTokens: number,
-    keptTurns: number,
-  ): Promise<OnDeviceStats> => {
+  generateOnDevice: ({ requestId, turns, keptTurns }: OnDeviceAsk): Promise<OnDeviceStats> => {
     mockKeptTurns(keptTurns);
-    mockTurns(messages);
+    mockTurns(turns);
     return mockGenerate(requestId);
   },
   cancelOnDeviceGeneration: (): Promise<void> => Promise.resolve(),
@@ -51,11 +44,7 @@ jest.mock("@/lib/onDevice/appleIntelligence", () => ({
   subscribeAppleIntelligenceGeneration: (): { remove: () => void } => ({
     remove: (): void => undefined,
   }),
-  generateAppleIntelligence: (
-    requestId: string,
-    _messages: unknown,
-    keptTurns: number,
-  ): Promise<OnDeviceStats> => {
+  generateAppleIntelligence: ({ requestId, keptTurns }: OnDeviceAsk): Promise<OnDeviceStats> => {
     mockAppleKeptTurns(keptTurns);
     return mockGenerate(requestId);
   },
@@ -101,9 +90,12 @@ describe("sendOnDeviceChatMessage", () => {
       { role: "user", content: "Translate this" },
       { role: "assistant", content: "Half an" },
     ];
-    for (const messages of [withContinueInstruction(turn), turn.slice(0, 1)]) {
+    for (const [messages, isContinuation] of [
+      [withContinueInstruction(turn), true],
+      [turn.slice(0, 1), false],
+    ] as const) {
       await collect(
-        sendOnDeviceChatMessage({ messages, model: "qwen3.5:0.8b" }),
+        sendOnDeviceChatMessage({ messages, model: "qwen3.5:0.8b-mlx", isContinuation }),
       );
     }
     expect(mockKeptTurns.mock.calls).toEqual([[2], [1]]);
@@ -206,12 +198,13 @@ describe("sendOnDeviceChatMessage", () => {
       { role: "user", content: "Translate this" },
       { role: "assistant", content: "Half an" },
     ];
-    for (const messages of [
-      withContinueInstruction(turn),
-      [...turn, { role: "user" as const, content: "Say hi" }],
-    ]) {
+    const sayHi: WireChatMessage = { role: "user", content: "Say hi" };
+    for (const [messages, isContinuation] of [
+      [withContinueInstruction(turn), true],
+      [turn.concat(sayHi), false],
+    ] as const) {
       await collect(
-        sendOnDeviceChatMessage({ messages, model: "apple-intelligence" }),
+        sendOnDeviceChatMessage({ messages, model: "apple-intelligence", isContinuation }),
       );
     }
     expect(mockAppleKeptTurns.mock.calls).toEqual([[3], [1]]);

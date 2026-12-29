@@ -12,6 +12,7 @@ jest.mock("@/modules/chat/hooks/useIsStreaming", () => ({
     return false;
   },
 }));
+const mockResultDrawn = jest.fn<void, []>();
 jest.mock("lucide-react-native/icons/search", () => (): null => null);
 jest.mock("@/components/chat/chatStates", () => ({
   chatsEmptyState: (): object => ({}),
@@ -32,8 +33,10 @@ jest.mock("@/lib/stores/shell.store", () => ({
   },
 }));
 jest.mock("@/components/patterns/Row", () => ({
-  Row: ({ children }: { children: React.ReactNode }): React.ReactNode =>
-    children,
+  Row: ({ children }: { children: React.ReactNode }): React.ReactNode => {
+    mockResultDrawn();
+    return children;
+  },
 }));
 jest.mock("@/components/patterns/StateView", () => ({
   StateView: (): null => null,
@@ -85,7 +88,11 @@ jest.mock("@/lib/theme/ThemeContext", () => ({
   useThemeColors: (): object => ({}),
 }));
 jest.mock("@/lib/device/DeviceProvider", () => ({
-  useDevice: (): object => ({ insets: { top: 0, bottom: 0 } }),
+  // Ten rows of 44pt high.
+  useDevice: (): object => ({
+    window: { width: 400, height: 440 },
+    insets: { top: 0, bottom: 0 },
+  }),
 }));
 
 const NOW = Date.now();
@@ -173,5 +180,85 @@ describe("ChatHistoryView", () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  describe("with a long history", () => {
+    const LONG: readonly ChatSummary[] = Array.from(
+      { length: 45 },
+      (_, index) => ({
+        ...CHATS[0],
+        id: asChatId(`long-${index}`),
+        title: `Long ${index}`,
+        updatedAt: NOW - index,
+      }),
+    );
+    const drawnCount = (): number => new Set(drawnRows()).size;
+    let idleTask: (() => void) | null = null;
+    const runIdle = (): void => {
+      const task = idleTask;
+      idleTask = null;
+      act(() => task?.());
+    };
+    const original = {
+      requestIdleCallback: globalThis.requestIdleCallback,
+      cancelIdleCallback: globalThis.cancelIdleCallback,
+    };
+    beforeEach(() => {
+      idleTask = null;
+      Object.assign(globalThis, {
+        requestIdleCallback: (task: () => void): number => {
+          idleTask = task;
+          return 1;
+        },
+        cancelIdleCallback: (): void => {
+          idleTask = null;
+        },
+      });
+    });
+    afterEach(() => {
+      Object.assign(globalThis, original);
+    });
+
+    it("draws one screenful, then every other chat in idle steps", () => {
+      screen.rerender(view(LONG));
+      expect(drawnCount()).toBe(10);
+      mockRowDrawn.mockClear();
+      runIdle();
+      // Only the new rows: the ones already there are left alone.
+      expect(drawnRows()).toEqual(LONG.slice(10, 20).map(({ id }) => id));
+      while (idleTask !== null) runIdle();
+      expect(drawnCount()).toBe(35);
+      expect(screen.getAllByTestId(/^chat-row-long-/)).toHaveLength(45);
+    });
+
+    it("draws nothing ahead when a screenful is all there is", () => {
+      screen.rerender(view(LONG.slice(0, 10)));
+      expect(idleTask).toBeNull();
+    });
+
+    it("goes on by itself when more chats arrive later", () => {
+      screen.rerender(view(LONG.slice(0, 15)));
+      while (idleTask !== null) runIdle();
+      screen.rerender(view(LONG));
+      while (idleTask !== null) runIdle();
+      expect(screen.getAllByTestId(/^chat-row-long-/)).toHaveLength(45);
+    });
+
+    it("draws search results the same way", () => {
+      screen.rerender(view(LONG));
+      act(() => mockSearch("Long"));
+      expect(screen.getAllByText("Long")).toHaveLength(10);
+      mockResultDrawn.mockClear();
+      runIdle();
+      expect(mockResultDrawn).toHaveBeenCalledTimes(10);
+      while (idleTask !== null) runIdle();
+      expect(screen.getAllByText("Long")).toHaveLength(45);
+    });
+
+    it("stops drawing ahead once the list is gone", () => {
+      screen.rerender(view(LONG));
+      screen.unmount();
+      expect(idleTask).toBeNull();
+    });
   });
 });

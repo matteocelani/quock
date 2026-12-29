@@ -33,7 +33,7 @@ export function inlineToRuns(nodes: InlineNode[]): SelectableRun[] {
         runs.push({ text: node.value });
         break;
       case "bold":
-        runs.push({ text: node.value, isBold: true });
+        runs.push({ text: node.value, isBold: true, ...(node.isItalic && { isItalic: true }) });
         break;
       case "italic":
         runs.push({ text: node.value, isItalic: true });
@@ -42,15 +42,20 @@ export function inlineToRuns(nodes: InlineNode[]): SelectableRun[] {
         runs.push({ text: node.value, isCode: true });
         break;
       case "link":
-        runs.push({ text: node.value, href: node.href });
+        runs.push({
+          text: node.value,
+          href: node.href,
+          ...(node.isBold && { isBold: true }),
+          ...(node.isItalic && { isItalic: true }),
+        });
         break;
       case "math":
         for (const segment of mathToSegments(node.value)) {
-          runs.push(
-            segment.isVariable
-              ? { text: segment.text, isItalic: true }
-              : { text: segment.text },
-          );
+          runs.push({
+            text: segment.text,
+            ...(node.isBold && { isBold: true }),
+            ...(segment.isVariable && { isItalic: true }),
+          });
         }
         break;
     }

@@ -4,7 +4,7 @@ import { toOnDeviceTurns } from "@/modules/chat/api/onDeviceChat";
 import {
   addMemory,
   readOnDeviceOpening,
-  readWireHistory,
+  replayHistory,
 } from "@/modules/chat/lib/chatOpening";
 
 const CHAT = asChatId("chat-1");
@@ -42,14 +42,9 @@ describe("readOnDeviceOpening", () => {
     const opening = await readOnDeviceOpening(store(past), CHAT, OPTIONS);
     expect(opening.map((t) => t.role)).toEqual(["system", "user", "assistant"]);
 
-    // The send, with its own message and the empty reply it leaves out.
-    const sent = [...past, row(3, "user", "And now?"), row(4, "assistant", "")];
-    const history = await readWireHistory(
-      store(sent),
-      CHAT,
-      false,
-      asMessageId(4),
-    );
+    // The send, with its own message.
+    const sent = [...past, row(3, "user", "And now?")];
+    const history = await replayHistory(store([]).attachments, CHAT, sent, false);
     const { messages } = await addMemory(
       history,
       store([]).memory,

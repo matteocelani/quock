@@ -4,6 +4,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { AttachmentRepository } from "@/lib/db/attachmentRepository";
 import type { ChatRepository } from "@/lib/db/chatRepository";
+import type { MessageRepository } from "@/lib/db/messageRepository";
 import type { DbAttachment, DbMessage } from "@/lib/db/types";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import type { AttachmentId, ChatId, MessageId } from "@/lib/types/ids";
@@ -190,6 +191,37 @@ export async function patchChatCache(
   });
 }
 
+// Shows a turn just written. A chat out of the cache is read whole first: an entry of only the new turn would pass for
+// all of it, since useChat never refetches. If that read fails nothing is cached, and opening the chat reads SQLite.
+export async function appendTurnToCache(
+  queryClient: QueryClient,
+  store: {
+    chats: ChatRepository;
+    messages: Pick<MessageRepository, "listByChat">;
+    attachments: Pick<AttachmentRepository, "listByChatForUi">;
+  },
+  chatId: ChatId,
+  turn: readonly DbMessage[],
+  turnAttachments: ReadonlyMap<MessageId, DbAttachment[]>,
+): Promise<void> {
+  try {
+    const existing = queryClient.getQueryData<UseChatData>(queryKeys.chat(chatId));
+    const known = existing?.messages ?? (await store.messages.listByChat(chatId));
+    const knownAttachments = existing?.attachmentsByMessage ?? (await store.attachments.listByChatForUi(chatId));
+    const turnIds = new Set(turn.map((m) => m.id));
+    await patchChatCache(
+      queryClient,
+      store.chats,
+      chatId,
+      existing,
+      [...known.filter((m) => !turnIds.has(m.id)), ...turn],
+      new Map([...knownAttachments, ...turnAttachments]),
+    );
+  } catch (err) {
+    console.warn("appendTurnToCache: could not show the turn", err);
+  }
+}
+
 // Records the allocator's cut on each row and on the cached tiles, so the "Trimmed" tag lands with the toast and
 // outlives it. The tag is cosmetic: a failed write is logged, never a failed send.
 export async function recordTextTrim(
@@ -218,6 +250,17 @@ export async function recordTextTrim(
     );
     return { ...prev, attachmentsByMessage: byMessage };
   });
+}
+
+// Lock the chat to the model the conversation STARTS on. Until now an unpinned chat (chats.model NULL) tracks the live global default, so changing the default in Settings would retroactively switch this conversation's model. setModelIfUnset is a no-op once the chat already has a model (explicit pick or a prior send's lock); the cache patch makes useChatModel stop falling back to the live default within this session too.
+export async function pinChatModel(
+  chats: Pick<ChatRepository, "setModelIfUnset">,
+  queryClient: QueryClient,
+  chatId: ChatId,
+  modelName: string,
+): Promise<void> {
+  await chats.setModelIfUnset(chatId, modelName);
+  queryClient.setQueryData<string | null>(queryKeys.chatModel(chatId), (prev) => prev ?? modelName);
 }
 
 // After a turn mutation: float the chat to the top of the sidebar (touch its updatedAt) and refresh the list

@@ -31,7 +31,7 @@ public class OnDeviceLLMModule: Module {
         if let index = ProcessInfo.processInfo.arguments.firstIndex(of: "-QuockLLMSelfTest") {
           let args = ProcessInfo.processInfo.arguments
           let model = args.count > index + 1 ? args[index + 1] : "qwen3.5:0.8b-mlx"
-          Task.detached(priority: .userInitiated) { await SpikeSelfTest.run(model: model) }
+          Task.detached(priority: .userInitiated) { await SelfTest.run(model: model) }
         }
       #endif
     }

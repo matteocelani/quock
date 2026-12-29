@@ -287,6 +287,21 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
     drop(await pause(model, keys: keys))
   }
 
+  // Deletes what came in once its model was gone, up to 4.5 GB that no record names. Spared: `needed`, what is being
+  // transferred, and the files of every pull that has begun, which looks at what is staged only after it is listed here.
+  func sweep(sparing needed: Set<String>) async {
+    let staged = (try? FileManager.default.contentsOfDirectory(atPath: Self.stagingDirectory.path)) ?? []
+    await adoptEarlierTasks()
+    lock.withLock {
+      let keys = pulls.values.reduce(into: needed.union(active.keys)) { $0.formUnion($1.keys) }
+      let kept = Set(keys.flatMap { [Self.stagedFile(for: $0), Self.partialFile(for: $0)] }.map(\.lastPathComponent))
+      // Any other name is a file still being written.
+      for name in staged where name.hasPrefix("sha256-") && !kept.contains(name) {
+        try? FileManager.default.removeItem(at: Self.stagingDirectory.appending(path: name))
+      }
+    }
+  }
+
   func handleEvents(completion: @escaping () -> Void) {
     lock.withLock { systemCompletion = completion }
     _ = session

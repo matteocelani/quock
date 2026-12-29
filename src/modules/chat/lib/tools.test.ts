@@ -44,9 +44,10 @@ describe("executeToolCall", () => {
     const results = [{ title: "T", url: "https://x", content: "body" }];
     mockWebSearch.mockResolvedValue(results);
 
-    const out = await executeToolCall(client, call("web_search", { query: "rust async" }));
+    const { signal } = new AbortController();
+    const out = await executeToolCall(client, call("web_search", { query: "rust async" }), signal);
 
-    expect(mockWebSearch).toHaveBeenCalledWith(client, "rust async");
+    expect(mockWebSearch).toHaveBeenCalledWith(client, "rust async", signal);
     expect(mockWebFetch).not.toHaveBeenCalled();
     expect(out).toBe(JSON.stringify(results));
   });
@@ -55,9 +56,10 @@ describe("executeToolCall", () => {
     const page = { title: "Page", content: "readable", links: ["https://a"] };
     mockWebFetch.mockResolvedValue(page);
 
-    const out = await executeToolCall(client, call("web_fetch", { url: "https://example.com" }));
+    const { signal } = new AbortController();
+    const out = await executeToolCall(client, call("web_fetch", { url: "https://example.com" }), signal);
 
-    expect(mockWebFetch).toHaveBeenCalledWith(client, "https://example.com");
+    expect(mockWebFetch).toHaveBeenCalledWith(client, "https://example.com", signal);
     expect(mockWebSearch).not.toHaveBeenCalled();
     expect(out).toBe(JSON.stringify(page));
   });
@@ -66,10 +68,10 @@ describe("executeToolCall", () => {
     mockWebSearch.mockResolvedValue([]);
 
     await executeToolCall(client, call("web_search", {}));
-    expect(mockWebSearch).toHaveBeenLastCalledWith(client, "");
+    expect(mockWebSearch).toHaveBeenLastCalledWith(client, "", undefined);
 
     await executeToolCall(client, call("web_search", { query: 42 }));
-    expect(mockWebSearch).toHaveBeenLastCalledWith(client, "");
+    expect(mockWebSearch).toHaveBeenLastCalledWith(client, "", undefined);
   });
 
   it("returns a not-available message for an unknown tool without touching the API", async () => {

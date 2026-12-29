@@ -654,22 +654,22 @@ func run() async throws {
     for layer in manifest.layers ?? [] {
       let name = layer.name ?? ""
       if name.hasPrefix("draft/") {
-        _ = try await OllamaRegistry.download(layer, of: ref, to: drafter.appending(path: String(name.dropFirst(6))))
+        try await OllamaRegistry.download(layer, of: ref, to: drafter.appending(path: String(name.dropFirst(6))))
       } else if name.hasPrefix("draft.") {
         let part = drafter.appending(path: "part.safetensors")
-        _ = try await OllamaRegistry.download(layer, of: ref, to: part)
+        try await OllamaRegistry.download(layer, of: ref, to: part)
         let arrays = try loadArrays(url: part)
         eval(Array(arrays.values))
         for (key, value) in arrays { draftArrays[key.hasPrefix("draft.") ? String(key.dropFirst(6)) : key] = value }
         try FileManager.default.removeItem(at: part)
       } else if name.contains("vision"), !name.contains("audio") {
         visionIndex += 1
-        _ = try await OllamaRegistry.download(
+        try await OllamaRegistry.download(
           layer, of: ref, to: target.appending(path: String(format: "vision-%05d.safetensors", visionIndex)))
       } else if name.hasSuffix(".json"), !name.contains("/"),
         !FileManager.default.fileExists(atPath: target.appending(path: name).path)
       {
-        _ = try await OllamaRegistry.download(layer, of: ref, to: target.appending(path: name))
+        try await OllamaRegistry.download(layer, of: ref, to: target.appending(path: name))
       }
     }
     try save(arrays: draftArrays, url: drafter.appending(path: "model.safetensors"))

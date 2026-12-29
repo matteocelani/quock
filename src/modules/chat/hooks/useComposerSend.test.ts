@@ -16,6 +16,13 @@ const mockClear = jest.fn<() => void>();
 let mockIsStreaming = false;
 let mockKeyListener: ((command: KeyCommand) => void) | null = null;
 
+const mockKeep = jest.fn<(work: Promise<unknown>) => void>();
+jest.mock("@/modules/chat/lib/attachmentFiles", () => ({
+  keepFilesWhile: (work: Promise<unknown>): Promise<unknown> => {
+    mockKeep(work);
+    return work;
+  },
+}));
 jest.mock("@/modules/chat/hooks/useIsStreaming", () => ({
   useIsStreaming: (): boolean => mockIsStreaming,
 }));
@@ -75,6 +82,22 @@ describe("useComposerSend", () => {
   });
 
   describe("send", () => {
+    it("holds the files until the turn is stored, the chat left meanwhile or not, and no longer", async () => {
+      mockSend.mockReturnValue(new Promise(() => undefined));
+      const { result, unmount } = render(args({ attachments: [attachment("a", "ready")] }));
+      act(() => result.current.send());
+      let isOver = false;
+      void mockKeep.mock.calls[0]?.[0].then(() => {
+        isOver = true;
+      });
+      unmount();
+      await act(async () => undefined);
+      expect(isOver).toBe(false);
+      lastInput().onPersisted?.();
+      await act(async () => undefined);
+      expect(isOver).toBe(true);
+    });
+
     it("sends the trimmed draft with its ready files and the search flag", () => {
       const { result } = render(args({ attachments: [attachment("a", "ready")], isWebSearchOn: true }));
       act(() => result.current.send());

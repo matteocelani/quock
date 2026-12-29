@@ -1,7 +1,7 @@
 // Markdown drawn through the native selectable text view: text blocks share one UITextView per run, so the system's
 // own selection, handles, edit menu (with Deep Dive and Search the Web) and link menu all work in the reply.
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Share, View } from "react-native";
 import {
   DEEP_DIVE_ACTION_ID,
@@ -9,6 +9,7 @@ import {
   useSelectionActions,
   WEB_SEARCH_ACTION_ID,
 } from "@/components/chat/SelectionActionsContext";
+import { HoldOpeningContext } from "@/components/chat/useThreadOpening";
 import { openHref } from "@/components/chat/markdown/openHref";
 import type { BlockNode } from "@/lib/markdown/parseMarkdown";
 import { hasWideOrderedList } from "@/modules/chat/lib/orderedMarkers";
@@ -62,6 +63,8 @@ function SelectableSegment({ blocks, onMeasured }: SelectableSegmentProps): Reac
   useEffect(() => {
     if (isMeasured) onMeasured?.();
   }, [isMeasured, onMeasured]);
+  const holdOpening = useContext(HoldOpeningContext);
+  useLayoutEffect(() => (isMeasured ? undefined : holdOpening?.()), [holdOpening, isMeasured]);
   const onDeepDive = selection?.onDeepDive;
   const onWebSearch = selection?.onWebSearch;
   const handleMenuAction = useCallback(

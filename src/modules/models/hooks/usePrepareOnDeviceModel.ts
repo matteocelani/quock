@@ -3,21 +3,15 @@
 
 import { useEffect } from "react";
 import { AppState } from "react-native";
-import {
-  isAppleIntelligenceModel,
-  prewarmAppleIntelligence,
-} from "@/lib/onDevice/appleIntelligence";
-import {
-  holdOnDeviceModel,
-  prepareOnDeviceModel,
-  subscribeOnDeviceIdle,
-} from "@/lib/onDevice/onDeviceEngine";
-import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
+import { engineOf } from "@/lib/onDevice/localEngines";
+import { subscribeOnDeviceIdle } from "@/lib/onDevice/onDeviceEngine";
+import { subscribeOnDevicePullEnd } from "@/lib/onDevice/onDeviceLLM";
 import { useOnDevicePreparingStore } from "@/modules/models/stores/onDevicePreparing.store";
 
 export function usePrepareOnDeviceModel(modelName: string | undefined): void {
   useEffect(() => {
-    if (!modelName || !isOnDeviceModelName(modelName)) return;
+    const engine = modelName ? engineOf(modelName) : null;
+    if (!modelName || !engine) return;
     let isDone = false;
     let isLeft = false;
     let isTrying = false;
@@ -33,10 +27,7 @@ export function usePrepareOnDeviceModel(modelName: string | undefined): void {
       isTrying = true;
       useOnDevicePreparingStore.getState().setModel(modelName);
       try {
-        const isReady = isAppleIntelligenceModel(modelName)
-          ? await prewarmAppleIntelligence()
-          : await prepareOnDeviceModel(modelName);
-        if (isReady) isDone = true;
+        if (await engine.prepare(modelName)) isDone = true;
       } catch (err) {
         // Best effort: a failure here (low memory, say) surfaces again, with its message, when the user sends.
         console.warn("usePrepareOnDeviceModel: prepare failed", err);
@@ -50,11 +41,14 @@ export function usePrepareOnDeviceModel(modelName: string | undefined): void {
         void attempt();
       }
     };
-    const hold = isAppleIntelligenceModel(modelName)
-      ? null
-      : holdOnDeviceModel();
+    const hold = engine.hold?.();
     // Refused while a reply runs or the app is not active yet, so it is asked again when either changes.
     const idle = subscribeOnDeviceIdle((): void => void attempt());
+    const pullEnd = subscribeOnDevicePullEnd((): void => {
+      // An install lets the loaded model go.
+      if (engine.hold) isDone = false;
+      void attempt();
+    });
     const appState = AppState.addEventListener("change", (state) => {
       if (state === "background") hasBeenInBackground = true;
       if (state !== "active") return;
@@ -68,6 +62,7 @@ export function usePrepareOnDeviceModel(modelName: string | undefined): void {
       isLeft = true;
       hold?.remove();
       idle.remove();
+      pullEnd.remove();
       appState.remove();
     };
   }, [modelName]);
