@@ -55,6 +55,7 @@ const mockDb = {
   attachments: {
     listByChatForWire: mockListForWire,
     listByMessage: (): Promise<[]> => Promise.resolve([]),
+    listFiles: (): Promise<[]> => Promise.resolve([]),
     markTextTrimmed: mockMarkTrimmed,
     listByChatForUi: mockListForUi,
     setTextContent: mockSetText,
