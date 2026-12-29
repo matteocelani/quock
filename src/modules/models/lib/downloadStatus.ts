@@ -71,10 +71,7 @@ export function namedLine(label: string, line: string, isOnlyLine: boolean): str
   return isOnlyLine || line.includes(label) ? line : `${label} · ${line}`;
 }
 
-export type StoppedKind = DownloadErrorKind | "paused";
-
 export interface StoppedDownload {
-  kind: StoppedKind;
   text: string;
   // Missing when nothing the user does can help.
   actionLabel?: string;
@@ -86,25 +83,22 @@ export function describeStoppedDownload(model: string, download: OnDeviceDownloa
   const progress = progressOf(download);
   if (download.isPaused) {
     return {
-      kind: "paused",
       text: `${label === undefined ? "Download" : label} paused${progress ? ` at ${progress}` : ""}.`,
       actionLabel: "Resume",
     };
   }
   const kind = classifyDownloadError(download.errorMessage);
-  if (kind === "unsupported") return { kind, text: `Quock can’t run ${formatModelName(model)} yet.` };
+  if (kind === "unsupported") return { text: `Quock can’t run ${formatModelName(model)} yet.` };
   if (kind === "storage") {
     return {
-      kind,
       text: storageLine(download.errorMessage, label),
       actionLabel: `Open ${deviceNoun()} Storage`,
     };
   }
   if (kind === "damaged") {
-    return { kind, text: `The files of ${formatModelName(model)} are damaged.`, actionLabel: "Download Again" };
+    return { text: `The files of ${formatModelName(model)} are damaged.`, actionLabel: "Download Again" };
   }
   return {
-    kind,
     text: progress ? `Connection lost at ${progress}.` : "Connection lost.",
     actionLabel: "Resume",
   };
