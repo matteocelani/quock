@@ -31,8 +31,10 @@ enum InstallOptimizer {
       (try? Data(contentsOf: directory.appending(path: fileName))).flatMap { try? JSONDecoder().decode(State.self, from: $0) }
     }
 
-    func save(in directory: URL) {
-      try? JSONEncoder().encode(self).write(to: directory.appending(path: Self.fileName), options: .atomic)
+    func save(in directory: URL) { try? write(in: directory) }
+
+    func write(in directory: URL) throws {
+      try JSONEncoder().encode(self).write(to: directory.appending(path: Self.fileName), options: .atomic)
     }
 
     static func clear(in directory: URL) {

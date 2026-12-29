@@ -1923,6 +1923,51 @@ final class BuildInspectorTests: XCTestCase {
     try LocalModelStore.verifyFiles(of: ref, inFull: true)
   }
 
+  // Whatever stops it, a launch must not start it again by itself, and a retry needs no download.
+  func testAnUnpackingThatFailedWaitsForTheUserAndKeepsItsSource() async throws {
+    let ref = try publishGGUF("ternary-failed:9b", TernaryFixture.untied.file())
+    let directory = LocalModelStore.directory(for: ref)
+    let manifest = try await OllamaRegistry.manifest(for: ref)
+    let source = try XCTUnwrap(manifest.gguf)
+    func failedPull(_ message: String, blocking name: String) async throws {
+      do {
+        _ = try await LocalModelStore.pull(ref) { completed, total in
+          guard completed == total else { return }
+          let obstacle = directory.appending(path: name).appending(path: "in the way")
+          try? FileManager.default.createDirectory(at: obstacle, withIntermediateDirectories: true)
+        }
+        XCTFail("installed, " + message)
+      } catch {}
+      XCTAssertTrue(
+        FileManager.default.fileExists(atPath: directory.appending(path: TernaryBuild.sourceName).path), message)
+      let found = await LocalModelStore.unfinished().first { $0.reference == ref.display }
+      XCTAssertEqual(found?.completed, found?.total, message)
+      XCTAssertEqual(found?.isActive, false, message)
+      FakeRegistry.bodies["blobs/" + source.digest] = nil
+    }
+    // The first cannot write what it unpacks, the second has it all but cannot record it.
+    try await failedPull("unpacking", blocking: "config.json")
+    try await failedPull("recording", blocking: InstallOptimizer.State.fileName)
+    try FileManager.default.removeItem(at: directory.appending(path: InstallOptimizer.State.fileName))
+
+    _ = try await LocalModelStore.pull(ref) { _, _ in }
+    try LocalModelStore.verifyFiles(of: ref, inFull: true)
+    for name in [TernaryBuild.sourceName, LocalModelStore.unpackingName] {
+      XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appending(path: name).path), name)
+    }
+  }
+
+  func testTheRoomToUnpackIsAskedForAlsoWhenTheFileIsIn() {
+    let gigabyte: Int64 = 1 << 30
+    let gguf = OllamaLayer(mediaType: GGUFHeader.mediaType, digest: "g", size: 3 * gigabyte, name: nil)
+    let vocabulary = Int64(GGUFHeader.maxBytes)
+    let room = LocalModelStore.roomNeeded
+    XCTAssertEqual(room([], [:], gguf), 3 * gigabyte + vocabulary)
+    XCTAssertEqual(room([gguf], ["g": gigabyte], gguf), 5 * gigabyte + vocabulary)
+    XCTAssertEqual(room([], [:], nil), LocalModelStore.installScratchBytes, "unpacked already, or no GGUF")
+    XCTAssertEqual(room([gguf], [:], nil), 6 * gigabyte)
+  }
+
   func testAKilledUnpackingStartsAgainFromTheFileItHas() async throws {
     let ref = try publishGGUF("ternary-killed:4b", TernaryFixture.small.file())
     let directory = LocalModelStore.directory(for: ref)

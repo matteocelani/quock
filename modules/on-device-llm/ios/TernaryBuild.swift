@@ -11,6 +11,7 @@ struct TernaryBuild {
   private static let weightsName = "model-00001.safetensors"
   // The input table when it is not the head as well: alone, so that `FlashEmbeddings` can put its file aside.
   private static let tableName = "model-00002.safetensors"
+  private static let halfWrittenPrefix = ".unpacking-"
   private static let chunkBytes = 4 << 20
   private static let float32Type: UInt32 = 0
   private static let ternaryType: UInt32 = 42
@@ -345,7 +346,7 @@ struct TernaryBuild {
     var json = try JSONSerialization.data(withJSONObject: entries, options: [.sortedKeys])
     json.append(contentsOf: [UInt8](repeating: 0x20, count: (8 - json.count % 8) % 8))
 
-    let temporary = destination.deletingLastPathComponent().appending(path: ".unpacking-\(destination.lastPathComponent)")
+    let temporary = destination.deletingLastPathComponent().appending(path: Self.halfWrittenPrefix + destination.lastPathComponent)
     try? FileManager.default.removeItem(at: temporary)
     // Half a file would keep the room a retry needs, on a disk that may just have filled up.
     var isWhole = false
@@ -360,6 +361,13 @@ struct TernaryBuild {
     }
     isWhole = true
     _ = try FileManager.default.replaceItemAt(destination, withItemAt: temporary)
+  }
+
+  // What an app killed while unpacking leaves: a retry must find its gigabytes free.
+  static func removeHalfWritten(in directory: URL) {
+    for name in [weightsName, tableName] {
+      try? FileManager.default.removeItem(at: directory.appending(path: halfWrittenPrefix + name))
+    }
   }
 
   private func copy(_ tensor: Output, to parts: Parts, from start: Int64, input: Int32, output: Int32) throws {
