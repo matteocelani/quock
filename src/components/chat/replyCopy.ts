@@ -171,6 +171,12 @@ export function toolStatusLine(name: string, query: string): ToolStatusLine {
   return { label: "Searching the web for", target: `${query}…` };
 }
 
+// One on-device model writes for every chat, so the line names the chat it is busy in.
+export function engineWaitLine(chatTitle: string | undefined): string {
+  if (chatTitle === undefined || chatTitle === "") return "Waiting for the reply in another chat…";
+  return `Waiting for the reply in “${chatTitle}”…`;
+}
+
 // "Thought for 8s" / "Thought for 1m 5s"; without a measured span the label falls back to a plain "Thought".
 export function thoughtLabel(
   startMs: number | null,

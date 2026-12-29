@@ -110,6 +110,8 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
   const endStream = useStreamingStore((s) => s.endStream);
   const setToolActivity = useStreamingStore((s) => s.setToolActivity);
   const setReasoning = useStreamingStore((s) => s.setReasoning);
+  const joinEngine = useStreamingStore((s) => s.joinEngine);
+  const leaveEngine = useStreamingStore((s) => s.leaveEngine);
   const ctxAbort = useStreamingStore((s) => s.abort);
   const isStreaming = useStreamingStore((s) =>
     s.streamingChatIds.has(chatId),
@@ -118,18 +120,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
   const markReplyUnread = useUpdateReplyUnread();
   const toast = useToast();
   const autoTitle = useUpdateChatAutoTitle();
-  // Tracking the active controller keeps `abort` working even if the streaming map updates after capture.
-  const controllerRef = React.useRef<AbortController | null>(null);
-  // Auto-abort on unmount or chatId change so an in-flight stream cannot leak its reader. Reading `controllerRef.current` in the cleanup is intentional (we want the LATEST controller at unmount, not the one captured when the effect first mounted) — the linter cannot see the cross-file mutation in `runStream` now that the pipeline is a separate module.
-  React.useEffect(() => {
-    return () => {
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-      const ctrl = controllerRef.current;
-      if (ctrl && !ctrl.signal.aborted) {
-        ctrl.abort();
-      }
-    };
-  }, []);
+  // Leaving the chat stops nothing: the reply goes on, its drawer row shows it, and Stop works again on return.
   const abort = React.useCallback((): void => {
     ctxAbort(chatId);
   }, [ctxAbort, chatId]);
@@ -165,7 +156,8 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
           setReasoning,
           onReplyFinished: (): void => void markReplyUnread(chatId),
           onReplyPaused: (hasText): void => setPausedReply(chatId, { id: assistantId, hasText }),
-          controllerRef,
+          joinEngine,
+          leaveEngine,
         },
         modelName,
         assistantId,
@@ -189,6 +181,8 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       memory,
       extras,
       isMemoryEnabled,
+      joinEngine,
+      leaveEngine,
       messages,
       queryClient,
       setReasoning,

@@ -1,4 +1,5 @@
 import {
+  engineWaitLine,
   getReplyNotice,
   thoughtLabel,
   toolStatusLine,
@@ -89,5 +90,15 @@ describe("thoughtLabel", () => {
   it("falls back when the span is unknown", () => {
     expect(thoughtLabel(null, null)).toBe("Thought");
     expect(thoughtLabel(5, 1)).toBe("Thought");
+  });
+});
+
+describe("engineWaitLine", () => {
+  it("names the chat the on-device model is busy in, or says it is another one", () => {
+    expect(engineWaitLine("Cherry blossoms in Kyoto")).toBe(
+      "Waiting for the reply in “Cherry blossoms in Kyoto”…",
+    );
+    expect(engineWaitLine("")).toBe("Waiting for the reply in another chat…");
+    expect(engineWaitLine(undefined)).toBe("Waiting for the reply in another chat…");
   });
 });

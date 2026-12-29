@@ -1,7 +1,6 @@
 // Streaming send pipeline — module-level so it can be tested without mounting `useSendMessage`. The hook owns the React lifecycle; everything inside this file is the wire/buffer/flush logic for a single stream attempt. Throttles React-cache patches (~60Hz via rAF) and SQLite writes (`DB_FLUSH_MS`) independently to keep both render rate and disk write rate bounded.
 
 import type { QueryClient } from "@tanstack/react-query";
-import type React from "react";
 import { AppState } from "react-native";
 import type { ApiClient } from "@/lib/api/client";
 import {
@@ -22,6 +21,7 @@ import {
   type WireChatMessage,
 } from "@/modules/chat/api/chat";
 import { ReplyPausedError, resumesFromLastWord, sendOnDeviceChatMessage } from "@/modules/chat/api/onDeviceChat";
+import { isAppleIntelligenceModel } from "@/lib/onDevice/appleIntelligence";
 import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
 import { notifyAnswerReady } from "@/lib/notifications/answerNotification";
 import {
@@ -110,8 +110,8 @@ export interface RunStreamContext {
   onReplyFinished?: () => void;
   // Fired when an on-device reply ended only because the person left the app, once its row says interrupted.
   onReplyPaused?: (hasText: boolean) => void;
-  // Ref is shared with the hook so `abort()` on the hook still cancels the active controller; we set + clear it from inside the pipeline.
-  controllerRef: React.MutableRefObject<AbortController | null>;
+  joinEngine: (chatId: ChatId, controller: AbortController) => void;
+  leaveEngine: (controller: AbortController) => void;
 }
 
 // AbortController surfaces a DOMException-shaped error on RN; match by name to avoid depending on the platform class.
@@ -155,7 +155,6 @@ export async function runStream(
     endStream,
     onReplyFinished,
     onReplyPaused,
-    controllerRef,
   } = ctx;
   // A suspended app cannot drain its own socket, so the trip is recorded to tell that death from a network failure.
   // Only `background` (`inactive` also fires for Control Center); a stream started there, a banner's Reply, is away.
@@ -165,12 +164,8 @@ export async function runStream(
     if (state === "background") hasLeftForeground = true;
   });
   const controller = new AbortController();
-  controllerRef.current = controller;
   startStream(chatId, controller);
-  const release = (): void => {
-    if (controllerRef.current === controller) controllerRef.current = null;
-    endStream(chatId, controller);
-  };
+  const release = (): void => endStream(chatId, controller);
   // The abort already cleared both, and from then on they may describe the reply that replaced this one.
   const setToolActivity = (activity: ToolActivity | null): void => {
     if (!controller.signal.aborted) ctx.setToolActivity(chatId, activity);
@@ -423,13 +418,13 @@ export async function runStream(
   // Claimed while still in the foreground — the grace clock starts at backgrounding, not here — and immediately
   // before the try, so nothing between the claim and the finally that releases it can throw.
   holdBackgroundAssertion();
+  const isOnDevice = isOnDeviceModelName(modelName);
   try {
+    if (isOnDevice && !isAppleIntelligenceModel(modelName)) ctx.joinEngine(chatId, controller);
     while (true) {
       const pendingToolCalls: WireToolCall[] = [];
       roundRawStart = buffers.rawContent.length;
-      const events: AsyncGenerator<ChatEventUnion> = isOnDeviceModelName(
-        modelName,
-      )
+      const events: AsyncGenerator<ChatEventUnion> = isOnDevice
         ? sendOnDeviceChatMessage({
             messages: turnMessages,
             model: modelName,
@@ -636,7 +631,7 @@ export async function runStream(
     // A continuation that added nothing visible is still unfinished: "complete" would leave a cut answer with no way on.
     if (rewindEmptyContinuation()) {
       // A model that goes on from its own last word and adds none had already said everything.
-      await writeStatus(isOnDeviceModelName(modelName) && resumesFromLastWord(modelName) ? "complete" : "interrupted", null);
+      await writeStatus(isOnDevice && resumesFromLastWord(modelName) ? "complete" : "interrupted", null);
       release();
       return;
     }
@@ -694,6 +689,7 @@ export async function runStream(
     release();
     throw err;
   } finally {
+    ctx.leaveEngine(controller);
     foregroundWatch.remove();
     releaseBackgroundAssertion();
   }

@@ -8,7 +8,7 @@ import * as onDeviceChat from "@/modules/chat/api/onDeviceChat";
 import { useLocalModelNamesStore } from "@/lib/stores/localModelNames.store";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import type { DbMemoryFact } from "@/lib/db/types";
-import { asChatId, asFactId, asMessageId, type FactId } from "@/lib/types/ids";
+import { asChatId, asFactId, asMessageId, type ChatId, type FactId } from "@/lib/types/ids";
 import {
   type ChatEventUnion,
   sendChatMessage,
@@ -129,7 +129,8 @@ function makeCtx() {
     endStream,
     setToolActivity,
     setReasoning,
-    controllerRef: { current: null as AbortController | null },
+    joinEngine: jest.fn(),
+    leaveEngine: jest.fn(),
   };
 
   return {
@@ -151,6 +152,11 @@ function tailMessage(queryClient: QueryClient) {
     webSearchFailed: boolean;
     hasReadWeb: boolean;
   };
+}
+
+// What the store does on Stop: it aborts the controller the run registered.
+function stopReply(ctx: RunStreamContext): void {
+  jest.mocked(ctx.startStream).mock.calls.at(-1)?.[1].abort();
 }
 
 async function flushPromises(): Promise<void> {
@@ -652,7 +658,7 @@ describe("runStream tool-round loop", () => {
       [chatEvent("late")],
     ]);
     mockExecuteTool.mockImplementation(async () => {
-      ctx.controllerRef.current?.abort();
+      stopReply(ctx);
       return "[]";
     });
 
@@ -731,6 +737,35 @@ describe("runStream tool-round loop", () => {
     expect(useStreamingStore.getState().streamingChatIds.has(CHAT_ID)).toBe(false);
   });
 
+  it("replies of two chats on a downloaded model are queued in the order they were asked, and Stop leaves the queue", async () => {
+    const store = useStreamingStore.getState();
+    const other = asChatId("chat-2");
+    const engineChats = (): string[] =>
+      useStreamingStore.getState().engineTurns.map((turn) => turn.chatId);
+    // Each reply runs until its own signal says stop, like one the engine is writing or has queued.
+    const local = jest
+      .spyOn(onDeviceChat, "sendOnDeviceChatMessage")
+      .mockImplementation(async function* ({ signal }) {
+        await new Promise((resolve) => signal?.addEventListener("abort", resolve));
+      });
+    const ask = (chatId: ChatId, model: string): Promise<void> =>
+      runStream({ ...makeCtx().ctx, ...store, chatId }, model, ASSISTANT_ID, USER_MESSAGES, undefined, undefined);
+    const first = ask(CHAT_ID, "qwen3.5:2b-mlx");
+    const second = ask(other, "gemma4:e2b-mlx");
+    const apple = ask(asChatId("chat-3"), "apple-intelligence");
+    await flushPromises();
+    expect(engineChats()).toEqual([CHAT_ID, other]);
+
+    store.abort(CHAT_ID);
+    await first;
+    expect(engineChats()).toEqual([other]);
+
+    useStreamingStore.getState().abortAll();
+    await Promise.all([second, apple]);
+    expect(engineChats()).toEqual([]);
+    local.mockRestore();
+  });
+
   it("Stop ends a web search that does not answer, and does not call it unavailable", async () => {
     scriptTurns([[toolCallsEvent([wsCall("slow")])]]);
     // Settles only through the signal, as a stalled request does.
@@ -745,7 +780,7 @@ describe("runStream tool-round loop", () => {
     const stopped = run(ctx).then(() => (isSettled = true));
     await flushPromises();
 
-    ctx.controllerRef.current?.abort();
+    stopReply(ctx);
     await flushPromises();
 
     expect(isSettled).toBe(true);
@@ -883,7 +918,7 @@ describe("runStream when the app leaves the foreground", () => {
     const pause = async (text: string, isStopped: boolean): Promise<void> => {
       mockSendChat.mockImplementation(async function* () {
         if (text) yield chatEvent(text);
-        if (isStopped) ctx.controllerRef.current?.abort();
+        if (isStopped) stopReply(ctx);
         throw new ReplyPausedError();
       });
       const { ctx } = makeCtx();
@@ -1088,7 +1123,7 @@ describe("runStream when the app leaves the foreground", () => {
       mockSendChat.mockImplementation(async function* () {
         yield chatEvent("Half");
         setAppState("background");
-        ctx.controllerRef.current?.abort();
+        stopReply(ctx);
         yield chatEvent(" more");
       });
 

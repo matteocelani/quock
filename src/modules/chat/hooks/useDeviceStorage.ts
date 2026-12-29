@@ -11,6 +11,7 @@ import React from "react";
 import { useDb } from "@/lib/contexts/DbContext";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { clearAttachmentBase64Cache } from "@/modules/chat/lib/attachmentBase64";
+import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 
 export function useGetDeviceStorageBytes(): UseQueryResult<number, Error> {
   const { chats } = useDb();
@@ -29,7 +30,10 @@ export function useDeleteDeviceData(): UseDeleteDeviceDataResult {
   const queryClient = useQueryClient();
   const { chats } = useDb();
   const mutation = useMutation({
-    mutationFn: (): Promise<void> => chats.clearAllDevice(),
+    mutationFn: (): Promise<void> => {
+      useStreamingStore.getState().abortAll();
+      return chats.clearAllDevice();
+    },
     onSuccess: () => {
       // The rows are gone, so the base64 an attachment was encoded into must go too — it is keyed by a row id that
       // no longer exists, and nothing else would evict it before the process ends.

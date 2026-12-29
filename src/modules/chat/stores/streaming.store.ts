@@ -9,6 +9,12 @@ export interface ToolActivity {
   query: string;
 }
 
+// A reply that has the downloaded-model engine, or waits for it: there is one engine, and it writes one reply at a time.
+interface EngineTurn {
+  chatId: ChatId;
+  controller: AbortController;
+}
+
 interface StreamingState {
   streamingChatIds: ReadonlySet<ChatId>;
   abortControllers: ReadonlyMap<ChatId, AbortController>;
@@ -16,12 +22,17 @@ interface StreamingState {
   // Chats whose model is producing REASONING right now, as opposed to answer tokens. Volatile by nature: it flips many
   // times inside one turn, and nothing outside the live UI has any use for it.
   reasoningChatIds: ReadonlySet<ChatId>;
+  // In the order the engine serves them, so the first is the one being written.
+  engineTurns: readonly EngineTurn[];
   startStream: (chatId: ChatId, controller: AbortController) => void;
   // Only the chat's current stream can end it: one that was replaced and finishes late changes nothing.
   endStream: (chatId: ChatId, controller: AbortController) => void;
   setToolActivity: (chatId: ChatId, activity: ToolActivity | null) => void;
   setReasoning: (chatId: ChatId, isReasoning: boolean) => void;
+  joinEngine: (chatId: ChatId, controller: AbortController) => void;
+  leaveEngine: (controller: AbortController) => void;
   abort: (chatId: ChatId) => void;
+  abortAll: () => void;
 }
 
 export const useStreamingStore = create<StreamingState>((set, get) => ({
@@ -29,6 +40,7 @@ export const useStreamingStore = create<StreamingState>((set, get) => ({
   abortControllers: new Map<ChatId, AbortController>(),
   toolActivity: new Map<ChatId, ToolActivity>(),
   reasoningChatIds: new Set<ChatId>(),
+  engineTurns: [],
   startStream: (chatId, controller): void => {
     const streamingChatIds = new Set(get().streamingChatIds);
     streamingChatIds.add(chatId);
@@ -70,10 +82,19 @@ export const useStreamingStore = create<StreamingState>((set, get) => ({
     }
     set({ toolActivity });
   },
+  joinEngine: (chatId, controller): void => {
+    set((s) => ({ engineTurns: [...s.engineTurns, { chatId, controller }] }));
+  },
+  leaveEngine: (controller): void => {
+    set((s) => ({ engineTurns: s.engineTurns.filter((turn) => turn.controller !== controller) }));
+  },
   abort: (chatId): void => {
     const controller = get().abortControllers.get(chatId);
     if (!controller) return;
     controller.abort();
     get().endStream(chatId, controller);
+  },
+  abortAll: (): void => {
+    [...get().streamingChatIds].forEach((chatId) => get().abort(chatId));
   },
 }));

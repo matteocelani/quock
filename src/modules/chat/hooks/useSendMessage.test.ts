@@ -12,6 +12,9 @@ const mockList = jest.fn();
 const mockListForUi = jest.fn();
 const mockSetModelIfUnset = jest.fn();
 const mockRunStream = jest.fn();
+const mockSendChat = jest.fn();
+const mockUpdate = jest.fn();
+const mockMarkUnread = jest.fn();
 let mockSendModel: { name: string } | null = null;
 const mockDb = {
   chats: {
@@ -19,7 +22,7 @@ const mockDb = {
     touchUpdated: jest.fn(),
     get: jest.fn(),
   },
-  messages: { append: mockAppend, listByChat: mockList },
+  messages: { append: mockAppend, listByChat: mockList, update: mockUpdate },
   attachments: {
     listByChatForWire: (): Promise<[]> => Promise.resolve([]),
     listByChatForUi: mockListForUi,
@@ -46,13 +49,16 @@ jest.mock("@/modules/chat/hooks/useChatComposerModes", () => ({
   }),
 }));
 jest.mock("@/modules/chat/hooks/useUpdateReplyUnread", () => ({
-  useUpdateReplyUnread: (): (() => void) => () => undefined,
+  useUpdateReplyUnread: (): jest.Mock => mockMarkUnread,
 }));
 jest.mock("@/modules/chat/hooks/useUpdateChatAutoTitle", () => ({
   useUpdateChatAutoTitle: (): object => ({
     writePlaceholder: jest.fn(),
     generate: jest.fn(),
   }),
+}));
+jest.mock("@/modules/chat/api/chat", () => ({
+  sendChatMessage: (...args: unknown[]): unknown => mockSendChat(...args),
 }));
 jest.mock("@/modules/chat/lib/streamPipeline", () => ({
   runStream: (...args: unknown[]): unknown => mockRunStream(...args),
@@ -76,17 +82,30 @@ function newQueryClient(): QueryClient {
   return new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
 }
 
-function renderSendMessage(
+function renderSender(
   client: QueryClient = newQueryClient(),
-): ReturnType<typeof useSendMessage> {
+): { sender: ReturnType<typeof useSendMessage>; unmount: () => void } {
   const wrapper = ({
     children,
   }: {
     children: React.ReactNode;
   }): React.ReactElement =>
     React.createElement(QueryClientProvider, { client }, children);
-  return renderHook(() => useSendMessage(asChatId("chat-1")), { wrapper })
-    .result.current;
+  const { result, unmount } = renderHook(
+    () => useSendMessage(asChatId("chat-1")),
+    { wrapper },
+  );
+  return { sender: result.current, unmount };
+}
+
+function renderSendMessage(
+  client?: QueryClient,
+): ReturnType<typeof useSendMessage> {
+  return renderSender(client).sender;
+}
+
+async function flushPromises(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
 describe("useSendMessage before the chat's own model is read", () => {
@@ -175,5 +194,51 @@ describe("useSendMessage in a chat that is not in the cache", () => {
     expect(cached?.attachmentsByMessage.get(earlierQuestion.id)).toEqual([
       photo,
     ]);
+  });
+});
+
+describe("useSendMessage when its chat is left", () => {
+  const question = { id: asMessageId(1), role: "user", content: "Hi" };
+  const placeholder = { id: asMessageId(2), role: "assistant", content: "" };
+
+  afterEach(() => {
+    mockSendModel = null;
+    mockRunStream.mockReset();
+    jest.clearAllMocks();
+  });
+
+  it("lets the reply go on to its end, and marks it unread", async () => {
+    const { runStream } = jest.requireActual<
+      typeof import("@/modules/chat/lib/streamPipeline")
+    >("@/modules/chat/lib/streamPipeline");
+    mockRunStream.mockImplementation(runStream);
+    mockUpdate.mockResolvedValue(undefined);
+    mockSendModel = { name: "glm-5.2" };
+    mockAppend
+      .mockResolvedValueOnce(question)
+      .mockResolvedValueOnce(placeholder);
+    mockList.mockResolvedValue([question, placeholder]);
+    mockListForUi.mockResolvedValue(new Map());
+    let answer: () => void = () => undefined;
+    const isHeld = new Promise<void>((resolve) => (answer = resolve));
+    mockSendChat.mockImplementation(async function* () {
+      yield { eventName: "chat", content: "Half" };
+      await isHeld;
+      yield { eventName: "chat", content: " and whole" };
+    });
+    const { sender, unmount } = renderSender();
+    const sent = sender.send({ text: question.content });
+    await flushPromises();
+    await flushPromises();
+
+    unmount();
+    answer();
+    await sent;
+
+    expect(mockUpdate).toHaveBeenLastCalledWith(
+      placeholder.id,
+      expect.objectContaining({ content: "Half and whole", status: "complete" }),
+    );
+    expect(mockMarkUnread).toHaveBeenCalledTimes(1);
   });
 });

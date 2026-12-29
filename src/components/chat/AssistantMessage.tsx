@@ -13,11 +13,13 @@ import { StreamingCursor } from "@/components/chat/StreamingCursor";
 import { FailedReplyNotice } from "@/components/chat/FailedReplyNotice";
 import { WebSearchFailedNote } from "@/components/chat/WebSearchFailedNote";
 import {
+  EngineWaitIndicator,
   PreparingIndicator,
   SearchingIndicator,
 } from "@/components/chat/ReplyStatus";
 import { ThinkingBlock } from "@/components/chat/ThinkingBlock";
 import { ThinkingIndicator } from "@/components/chat/ThinkingIndicator";
+import { useEngineWait } from "@/modules/chat/hooks/useEngineWait";
 import { useIsReasoning } from "@/modules/chat/hooks/useIsReasoning";
 import { useIsStreamSilent } from "@/modules/chat/hooks/useIsStreamSilent";
 import { useRevealedContent } from "@/modules/chat/hooks/useRevealedContent";
@@ -125,6 +127,7 @@ function AssistantMessageImpl({
     [openExcerptMenu],
   );
   const isPending = message.status === "pending";
+  const waitedChatId = useEngineWait(isPending ? message.chatId : null);
   const isReasoning = useIsReasoning(message.chatId);
   // Reasoning is the exact signal; silence covers everything it cannot see — the wait before a tool call, the
   // round-trip, the pause before the model commits. Together they leave no dead air unexplained.
@@ -153,6 +156,7 @@ function AssistantMessageImpl({
   // The on-device model is still loading its weights: the same slot as "Thinking", until the first token hands over.
   const isPreparing =
     isPending &&
+    waitedChatId === null &&
     !hasContent &&
     !hasThinking &&
     preparingModel !== null &&
@@ -160,7 +164,7 @@ function AssistantMessageImpl({
   // Only before anything exists, or under a continuation's saved text, which would otherwise sit still and look ignored.
   // Once a fresh reply has reasoning text, the block owns the signal and shimmers its own header.
   const showThinkingIndicator =
-    isPending && !isSearching && !isPreparing && (hasContent || !hasThinking);
+    isPending && !isSearching && waitedChatId === null && !isPreparing && (hasContent || !hasThinking);
   // A half answer offers Continue only; Retry leaves both the chip row and the icon row while Continue is on offer.
   const canContinue = isInterrupted && hasContent && onContinue !== undefined;
   // Non-fatal note: the search failed but the model still answered (hard failures take the error branch instead).
@@ -248,6 +252,7 @@ function AssistantMessageImpl({
         <SearchingIndicator activity={toolActivity} />
       ) : null}
       {showThinkingIndicator ? <ThinkingIndicator /> : null}
+      {waitedChatId !== null ? <EngineWaitIndicator chatId={waitedChatId} /> : null}
       {isPreparing && preparingModel !== null ? (
         <PreparingIndicator model={preparingModel} />
       ) : null}
