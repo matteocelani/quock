@@ -222,3 +222,35 @@ its RAM Quock offers on an 8 GB iPhone, and its Italian is broken: it names "Cit
 alone. Its family, `nemotron_h`, stays refused. To allow it, check first that `hybrid_override_pattern` holds only
 `M`, `-` and `*`, one a layer: the library ends the process on an unknown letter and on an empty
 `time_step_limit_min`, and `E` builds a mixture-of-experts layer nobody has read.
+
+## Bonsai 2 4b, 2026-12-29: runs, not offered yet
+
+Three-valued weights of a 4B Qwen 3.5, which Ollama has as GGUF only. The install repacks them as MLX 2-bit weights in
+8 s and 140 MB of memory. A script of its own compared the result with the GGUF: all 4,205,751,296 weights are equal
+(the 24 `A_log` tensors, a logarithm of the source, to 1e-6).
+
+Measured on an M4 Max that other work was using too, so the speeds are a floor:
+
+| Model | tok/s | Prompt tok/s | Peak MB | Peak MB, 1,343-token prompt |
+|---|---|---|---|---|
+| bonsai-2:4b | 142 (best 155) | 1,087 to 1,294 | 1367 | 2744 |
+| qwen3.5:2b, same hour | 144 (best 222) | 2,955 to 3,217 | 1740 | 2663 |
+
+Right answers, all with the app's own sampling and marked by a script: 20 instructions asked 3 times (Gemma 4), 52
+questions asked 3 times, and the 57 questions both Qwen-based models were asked once with thinking on:
+
+| Model | Instructions | Facts | Sums | Logic | Italian grammar | Thinking on |
+|---|---|---|---|---|---|---|
+| bonsai-2:4b | 55 of 60 | 31 of 48 | 34 of 36 | 28 of 39 | 13 of 33 | 44 of 57 |
+| qwen3.5:2b | 40 of 60 | 29 of 48 | 27 of 36 | 19 of 39 | 13 of 33 | 40 of 57 |
+| gemma4:e2b | 76 of 80 | 42 of 48 | 36 of 36 | 35 of 39 | 20 of 33 | not run |
+
+- Better than qwen3.5:2b at instructions, sums and logic, in less memory. Worse than gemma4:e2b in every column.
+- Its Italian is as broken as qwen3.5:2b's: "Mi verrebbe meglio rimanere a casa tonight", "romputo", "oameni". It gives
+  *I promessi sposi* to Piranesi, and to Boccaccio with sampling off, so the sampling is not the cause.
+- With thinking on it was asked 80 questions: sums 20 of 20, logic 18 of 19, Italian grammar 4 of 15.
+- The 768-token thinking limit does not hold well. In 19 of those 80 replies the model went on reasoning in the answer
+  after its block was closed: 11 show a stray `</think>`, 8 ran to the 2048-token cap. qwen3.5:2b, already offered, did
+  it in 13 of 57. The 8 worst questions asked twice more: 9 of 16 replies; with Qwen 3's closing sentence, 4 of 16.
+- Prefix reuse (`reusecheck`: mean KL 1.4e-5, limit 1e-3), Continue and unload work.
+- `bonsai-2:9b` installs the same way (2,440 MB, 154 MB of memory); it has not been run.
