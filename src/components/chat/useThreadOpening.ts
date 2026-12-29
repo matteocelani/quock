@@ -47,7 +47,9 @@ export function useThreadOpening({
     if (!isOpeningRef.current) return;
     isOpeningRef.current = false;
     // A thread that fits does not scroll, and Android then never tells FlashList that its first rows are on screen.
-    if (heightRef.current <= viewportRef.current) void listRef.current?.scrollToIndex({ index: 0, animated: false });
+    // At the limit the height may be missing or short of its texts, and says nothing about fitting.
+    const isMeasured = holdsRef.current === 0 && heightRef.current > 0;
+    if (isMeasured && heightRef.current <= viewportRef.current) void listRef.current?.scrollToIndex({ index: 0, animated: false });
     else pinToEnd();
     requestAnimationFrame(() => setIsOpening(false));
   }, [listRef, pinToEnd, viewportRef]);

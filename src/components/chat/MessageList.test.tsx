@@ -215,10 +215,19 @@ describe("MessageList opening a finished chat", () => {
     expect(mockScrollToEnd).not.toHaveBeenCalledWith({ animated: true });
   });
 
-  it("never stays unseen past the limit, and still follows a height that comes late", () => {
+  it.each([
+    ["no height yet", null],
+    ["a height short of its texts", VIEWPORT - 100],
+  ])("is placed at its end when the limit comes with %s, and follows the late one", (_name, height) => {
     open();
-    layOut(700);
-    wait(OPENING_MAX_MS + FRAME_MS);
+    if (height !== null) layOut(height);
+    wait(OPENING_MAX_MS - 1);
+    expect(isHidden()).toBe(true);
+    mockNativeScrollToEnd.mockClear();
+    wait(1);
+    expect(mockNativeScrollToEnd).toHaveBeenCalledWith({ animated: false });
+    expect(mockScrollToIndex).not.toHaveBeenCalled();
+    wait(FRAME_MS);
     expect(isHidden()).toBe(false);
     layOut(CONTENT);
     expect(mockScrollToEnd).toHaveBeenLastCalledWith({ animated: false });
