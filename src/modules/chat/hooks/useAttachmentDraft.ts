@@ -53,12 +53,13 @@ export function useAttachmentDraft(): AttachmentDraft {
       } catch (err) {
         console.warn("useAttachmentDraft: a photo could not be prepared", err);
         if (!isMountedRef.current || cancelledRef.current.has(file.id)) return;
-        release(file.id);
-        setAttachments((prev) => prev.filter((a) => a.id !== file.id));
+        // The tile stays, as a bad one: a send may be waiting for it, and would go out without the photo.
+        const unreadable: UiAttachment = { ...file, status: "invalid", invalidReason: "unsupported_type" };
+        setAttachments((prev) => prev.map((a) => (a.id === file.id ? unreadable : a)));
         toast(photoPrepareFailedToast(file.filename));
       }
     },
-    [hold, release, toast],
+    [hold, toast],
   );
   const add = useCallback(
     (file: UiAttachment): void => {

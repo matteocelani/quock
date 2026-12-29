@@ -18,8 +18,10 @@ jest.mock("expo-image-picker", () => ({
       mockPicked = (): void => resolve({ canceled: false, assets: [{ uri: "file:///a.jpg", width: 1, height: 1 }] });
     }),
 }));
-jest.mock("expo-document-picker", () => ({}));
-jest.mock("@/modules/chat/lib/imageUpload", () => ({}));
+const mockGetDocument = jest.fn();
+jest.mock("expo-document-picker", () => ({ getDocumentAsync: (): unknown => mockGetDocument() }));
+const mockRead = jest.fn((_uri: string): Promise<Uint8Array> => Promise.resolve(new Uint8Array(3)));
+jest.mock("@/modules/chat/lib/imageUpload", () => ({ readUriAsBytes: (uri: string): Promise<Uint8Array> => mockRead(uri) }));
 jest.mock("@/lib/hooks/useToast", () => ({ useToast: (): (() => void) => jest.fn() }));
 jest.mock("@/lib/device/DeviceProvider", () => ({ useDevice: (): object => ({ regions: { sheet: { height: 600 } } }) }));
 jest.mock("@/lib/device/textScale", () => ({ useTextScale: (): object => ({ isLarge: false }) }));
@@ -53,4 +55,24 @@ it("holds every file against a sweep until the picked photo is in the composer",
   await act(async () => mockPicked());
   expect(isOver).toBe(true);
   expect(onAttach).toHaveBeenCalledTimes(1);
+});
+
+it("attaches an image from Files unread, to be prepared like a photo, and a document with its bytes", async () => {
+  mockGetDocument.mockResolvedValue({
+    canceled: false,
+    assets: [
+      { name: "IMG_1.HEIC", uri: "file:///a.heic", mimeType: "image/heic", size: 1200 },
+      { name: "report.pdf", uri: "file:///b.pdf", mimeType: "application/pdf", size: 3 },
+    ],
+  });
+  const onAttach = jest.fn();
+  render(<AttachPanel isOpen onClose={jest.fn()} onAttach={onAttach} currentCount={0} chatId={asChatId("chat")} />);
+  await act(async () => {
+    fireEvent.press(screen.UNSAFE_getByProps({ label: "Files" }));
+  });
+  const [image, document] = onAttach.mock.calls.map(([file]) => file);
+  expect(image).toMatchObject({ filename: "IMG_1.HEIC", status: "preparing", sizeBytes: 1200 });
+  expect(image.data).toBeUndefined();
+  expect(document).toMatchObject({ filename: "report.pdf", status: "ready", sizeBytes: 3, data: new Uint8Array(3) });
+  expect(mockRead.mock.calls).toEqual([["file:///b.pdf"]]);
 });

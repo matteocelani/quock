@@ -17,3 +17,11 @@ export interface ImageResult {
 export async function manipulateAsync(uri: string): Promise<ImageResult> {
   return { uri, width: 0, height: 0 };
 }
+
+// The contextual API, which measures an image without writing a file.
+export const ImageManipulator = {
+  manipulate: (): object => ({
+    renderAsync: async (): Promise<object> => ({ width: 0, height: 0, release: (): void => undefined }),
+    release: (): void => undefined,
+  }),
+};
