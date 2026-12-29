@@ -38,10 +38,10 @@ export function useClearChats(): UseClearChatsResult {
   // Device-wide total (all accounts) for the "clear all data" confirm + row.
   const deviceBytes = useGetDeviceStorageBytes(useIsFocused()).data ?? 0;
   const queryClient = useQueryClient();
-  // Settings may be drawn long before it is opened, so its sizes are read when it comes on screen, not when it is drawn.
+  // Read again with the total whenever Settings comes on screen: read apart, one account could seem to use more than all.
   useFocusEffect(
     useCallback((): void => {
-      void queryClient.refetchQueries({ queryKey: queryKeys.chats(), exact: true, stale: true }, { cancelRefetch: false });
+      void queryClient.refetchQueries({ queryKey: queryKeys.chats(), exact: true }, { cancelRefetch: false });
     }, [queryClient]),
   );
   const toast = useToast();
