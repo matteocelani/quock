@@ -3142,6 +3142,26 @@ final class LocalEngineTests: XCTestCase {
     XCTAssertEqual(paused.values.joined(), whole.values.joined())
   }
 
+  func testAnAppLeftWhileTheModelLoadsEndsTheReplyBeforeItsPromptIsRead() async throws {
+    let ref = try install("loading")
+    let directory = LocalModelStore.directory(for: ref)
+    let gate = directory.appending(path: "gate.bin")
+    try Data().write(to: gate)
+    try LocalModelStore.recordFileHashes(in: directory)
+    // A pipe opens for reading only once someone writes to it, which holds the load for as long as the test needs.
+    try FileManager.default.removeItem(at: gate)
+    XCTAssertEqual(mkfifo(gate.path, 0o600), 0)
+    let task = Task { try await reply(ref, maxTokens: 2) }
+    try await Task.sleep(nanoseconds: 300_000_000)
+    ForegroundGate.shared.set(.background)
+    ForegroundGate.shared.endGrace()
+    try FileHandle(forWritingTo: gate).close()
+    let stats = try await task.value
+    XCTAssertGreaterThan(stats.loadSeconds, 0)
+    XCTAssertEqual(stats.stopReason, "inactive")
+    XCTAssertEqual(stats.promptTokens, 0)
+  }
+
   func testAHalfReplyIsLeftOpenForTheModelToGoOn() async throws {
     let ref = try install("resume")
     let question = LocalTurn(role: "user", content: "hello there")

@@ -434,6 +434,8 @@ actor LocalEngine {
     if let reason = await Self.reasonToStop(), reason != "lowMemory" { return .stopped(reason) }
     _ = MLXFailure.take()
     let (container, loadSeconds) = try await load(ref)
+    // The app can be left while the model loads, and the prompt must not be read on the GPU from the background.
+    if let reason = await Self.reasonToStop(), reason != "lowMemory" { return .stopped(reason, loadSeconds: loadSeconds) }
     Memory.peakMemory = 0
     // Chat turns that end on the assistant ask for the rest of that reply: its own words follow the opening of the turn,
     // so the model goes on from its last one instead of being told to, which made it repeat itself.
@@ -458,7 +460,8 @@ actor LocalEngine {
         ) { turns in
           let asked = half == nil ? turns : Array(turns.dropLast())
           let input = UserInput(chat: Self.chat(asked), additionalContext: templateContext)
-          let opening = try await context.processor.prepare(input: input).text.tokens.flattened().asArray(Int.self)
+          // Int32 as in `render`, for an app left right after the check above.
+          let opening = try await context.processor.prepare(input: input).text.tokens.flattened().asArray(Int32.self).map(Int.init)
           return opening + (half.map { context.tokenizer.encode(text: $0, addSpecialTokens: false) } ?? [])
         }
       } catch is CancellationError {
