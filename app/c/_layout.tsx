@@ -14,6 +14,7 @@ import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { useIsSidebarOver, useShellStore, useShellStoreApi } from "@/lib/stores/shell.store";
 import { onKeyCommand } from "@/modules/chat/lib/composerIntake";
 import { useChatCommands } from "@/modules/chat/hooks/useChatCommands";
+import { usePreloadSettings } from "@/modules/chat/hooks/usePreloadSettings";
 import { asChatId, type ChatId } from "@/lib/types/ids";
 import {
   addOpenedChatListener,
@@ -39,6 +40,7 @@ export default function ChatSectionLayout(): React.ReactElement {
   const closeChatMenu = useCallback((): void => closeOverlay("chatMenu"), [closeOverlay]);
   // Settings on top keeps its own page: the key commands below leave it alone.
   const isOverSettings = useSegments()[0] === "settings";
+  usePreloadSettings(isOverSettings);
   // Sliding the drawer out ends editing, as the keyboard would cover the panel's foot; one beside the page does not.
   // Closing it ends its search's, or that keyboard would stay up over the page; turned into a sidebar beside it, it stays.
   useEffect(() => {

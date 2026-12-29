@@ -139,3 +139,7 @@ export const KEYBOARD_FLICK_VELOCITY = 0.2;
 export const COMPOSER_PULL_MAX_HOLD_MS = 350;
 // A touch on the message text this soon after the last one may be a double tap, whose drag selects by the word.
 export const COMPOSER_PULL_DOUBLE_TAP_MS = 350;
+// Settings is drawn ahead of its tap this long after the chat comes up, once its own animations are over.
+export const SETTINGS_PRELOAD_DELAY_MS = 1500;
+// How often it asks again while a local model is in memory or the keyboard is up.
+export const SETTINGS_PRELOAD_RETRY_MS = 5000;

@@ -42,6 +42,7 @@ describe("preparing beside a running reply", () => {
     const asked = names.map((name) => lib.prepareOnDeviceModel(name));
     await expect(Promise.all(asked)).resolves.toEqual([false, false, true]);
     expect(prepare.mock.calls).toEqual([["c:1-mlx"]]);
+    expect(lib.mayHoldOnDeviceModel()).toBe(true);
 
     const onIdle = jest.fn();
     const subscription = lib.subscribeOnDeviceIdle(onIdle);
@@ -148,6 +149,7 @@ describe("letting an unused model go", () => {
     const wait = (ms: number): Promise<void> =>
       jest.advanceTimersByTimeAsync(ms);
 
+    expect(lib.mayHoldOnDeviceModel()).toBe(false);
     const first = lib.holdOnDeviceModel();
     first.remove();
     first.remove();
@@ -162,8 +164,10 @@ describe("letting an unused model go", () => {
     expect(unload).not.toHaveBeenCalled();
     finish();
     await reply;
+    expect(lib.mayHoldOnDeviceModel()).toBe(true);
     await wait(ON_DEVICE_UNLOAD_DELAY_MS);
     expect(unload).toHaveBeenCalledTimes(1);
+    expect(lib.mayHoldOnDeviceModel()).toBe(false);
   });
 });
 

@@ -1,6 +1,5 @@
 // Assistant chat row; picks its surface off `message.status` so the bubble stays in one slot across the lifecycle.
 
-import { useRouter } from "expo-router";
 import React, { useCallback, useMemo } from "react";
 import { View } from "react-native";
 import { Markdown } from "@/components/chat/markdown/Markdown";
@@ -20,6 +19,7 @@ import { ThinkingBlock } from "@/components/chat/ThinkingBlock";
 import { ThinkingIndicator } from "@/components/chat/ThinkingIndicator";
 import { useIsReasoning } from "@/modules/chat/hooks/useIsReasoning";
 import { useIsStreamSilent } from "@/modules/chat/hooks/useIsStreamSilent";
+import { useOpenMemory } from "@/modules/chat/hooks/useOpenMemory";
 import { useRevealedContent } from "@/modules/chat/hooks/useRevealedContent";
 import { useUpdateMemoryChangeUndone } from "@/modules/chat/hooks/useUpdateMemoryChangeUndone";
 import { markSearchTerm } from "@/modules/chat/lib/markSearchTerm";
@@ -89,10 +89,7 @@ function AssistantMessageImpl({
   );
   const preparingModel = useOnDevicePreparingStore((s) => s.model);
   const openExcerptMenu = useOverlayStore((s) => s.openExcerptMenu);
-  const router = useRouter();
-  const openMemory = useCallback((): void => {
-    router.push("/settings/memory");
-  }, [router]);
+  const openMemory = useOpenMemory();
   const startEdit = useEditMessageStore((s) => s.startEdit);
   const undoMemory = useUpdateMemoryChangeUndone(message.chatId);
   // Scoped so only THIS message re-renders when its own unit is highlighted (others get a stable undefined).

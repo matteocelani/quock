@@ -1,6 +1,8 @@
 // Orchestrates the Settings "Clear all chats" flow: chooser open state, the per-account vs device-wide wipe, and
 // the failure toast. Composes the chat hooks for SettingsRoot.
 
+import { useQueryClient } from "@tanstack/react-query";
+import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useChats } from "@/modules/chat/hooks/useChats";
 import { useClearAllChats } from "@/modules/chat/hooks/useClearAllChats";
@@ -9,6 +11,7 @@ import {
   useGetDeviceStorageBytes,
 } from "@/modules/chat/hooks/useDeviceStorage";
 import { clearChatsFailedToast } from "@/lib/hooks/toastCatalog";
+import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useToast } from "@/lib/hooks/useToast";
 
 export interface UseClearChatsResult {
@@ -34,6 +37,14 @@ export function useClearChats(): UseClearChatsResult {
   );
   // Device-wide total (all accounts) for the "clear all data" confirm + row.
   const deviceBytes = useGetDeviceStorageBytes().data ?? 0;
+  const queryClient = useQueryClient();
+  // Settings may be drawn long before it is opened, so sizes read back then are read again when it comes on screen.
+  useFocusEffect(
+    useCallback((): void => {
+      for (const queryKey of [queryKeys.chats(), queryKeys.deviceStorage()])
+        void queryClient.refetchQueries({ queryKey, exact: true, stale: true }, { cancelRefetch: false });
+    }, [queryClient]),
+  );
   const toast = useToast();
   const openChooser = useCallback((): void => {
     setIsChooserOpen(true);
