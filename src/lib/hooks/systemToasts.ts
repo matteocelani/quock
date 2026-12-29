@@ -63,6 +63,15 @@ export function cameraFailedToast(onTryAgain: () => void): ToastOptions {
   };
 }
 
+// Photos and Files open outside Quock and need no permission, so a failure is the system's: trying again is the way out.
+export function photosFailedToast(onTryAgain: () => void): ToastOptions {
+  return systemFailedToast("Couldn't open your photos.", "Photos isn't available right now.", onTryAgain);
+}
+
+export function filesFailedToast(onTryAgain: () => void): ToastOptions {
+  return systemFailedToast("Couldn't open your files.", "Files isn't available right now.", onTryAgain);
+}
+
 // design: 70-system.html#System · notifications denied
 export function notificationsDeniedToast(): ToastOptions {
   return {
