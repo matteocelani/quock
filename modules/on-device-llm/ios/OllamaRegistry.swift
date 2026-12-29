@@ -47,12 +47,14 @@ struct ModelReference: Sendable, Hashable {
     guard let path = parts.first, !path.isEmpty else { throw OllamaRegistryError.badReference(raw) }
     // Empty segments are kept so "a//b" is rejected instead of silently read as "a/b".
     let segments = path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
-    guard segments.count <= 2, segments.allSatisfy({ !$0.isEmpty }) else {
-      throw OllamaRegistryError.badReference(raw)
-    }
+    let tag = parts.count == 2 && !parts[1].isEmpty ? parts[1] : "latest"
+    // Each part names a folder that is written and deleted, so none may lead out of its own.
+    guard segments.count <= 2,
+      (segments + [tag]).allSatisfy({ $0.range(of: #"^[a-z0-9_][a-z0-9._-]*\z"#, options: .regularExpression) != nil })
+    else { throw OllamaRegistryError.badReference(raw) }
     namespace = segments.count == 2 ? segments[0] : "library"
     name = segments.last!
-    tag = parts.count == 2 && !parts[1].isEmpty ? parts[1] : "latest"
+    self.tag = tag
   }
 }
 
@@ -61,6 +63,9 @@ struct OllamaLayer: Decodable, Sendable {
   let digest: String
   let size: Int64
   let name: String?
+
+  // A digest names the file a layer is staged in, before what it holds can be checked against it.
+  var hasPlainDigest: Bool { digest.range(of: #"^sha256:[0-9a-f]{64}\z"#, options: .regularExpression) != nil }
 }
 
 struct OllamaManifest: Decodable, Sendable {
@@ -76,9 +81,10 @@ struct OllamaManifest: Decodable, Sendable {
 
   private static let maxLayers = 100_000
   // Sizes are summed and scaled before anything is fetched, and Swift traps on overflow.
-  var hasPlausibleSizes: Bool {
+  var isPlausible: Bool {
     let layers = (layers ?? []) + (config.map { [$0] } ?? [])
-    return layers.count <= Self.maxLayers && layers.allSatisfy { (0 ... TensorHeader.maxFileBytes).contains($0.size) }
+    return layers.count <= Self.maxLayers
+      && layers.allSatisfy { (0 ... TensorHeader.maxFileBytes).contains($0.size) && $0.hasPlainDigest }
   }
 
   private enum CodingKeys: String, CodingKey { case mediaType, config, layers, manifests }
@@ -164,7 +170,7 @@ enum OllamaRegistry {
     let status = (response as? HTTPURLResponse)?.statusCode ?? 0
     guard status == 200 else { throw OllamaRegistryError.http(status, what) }
     var manifest = try JSONDecoder().decode(OllamaManifest.self, from: data)
-    guard manifest.hasPlausibleSizes else {
+    guard manifest.isPlausible else {
       throw OllamaRegistryError.unsupportedBuild(what, reason: "its manifest is not valid")
     }
     manifest.digest = sha256(of: data)

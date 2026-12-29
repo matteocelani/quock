@@ -74,6 +74,10 @@ final class ModelReferenceTests: XCTestCase {
     XCTAssertThrowsError(try ModelReference(""))
     XCTAssertThrowsError(try ModelReference("a/b/c:tag"))
     XCTAssertThrowsError(try ModelReference("a//b"))
+    // Parts that would name a folder outside the model's own, or the hidden one downloads are staged in.
+    for name in ["..", "../a", "a/..", "a:..", "a:../b", "a:b/c", "a:.staging", "a:b\\c", "a:b c", "a\n:b", "a:b:c"] {
+      XCTAssertThrowsError(try ModelReference(name), name)
+    }
   }
 }
 
@@ -1995,6 +1999,21 @@ final class BuildInspectorTests: XCTestCase {
   func testAManifestWithAbsurdSizesIsRefused() async throws {
     for (index, size) in [Int64.max, Int64.min, -1].enumerated() {
       try await assertRefused(try await publish("sizes-\(index):latest", manifestSize: size), because: "manifest")
+    }
+  }
+
+  func testAManifestWhoseDigestIsNoDigestIsRefused() async throws {
+    let valid = "sha256:" + String(repeating: "a", count: 64)
+    for (index, digest) in ["../../../escaped", valid + "/..", valid.uppercased(), "sha256:abc", ""].enumerated() {
+      let ref = try await publish("digests-\(index):latest")
+      let key = "\(ref.name)/manifests/\(ref.tag)"
+      let published = try JSONSerialization.jsonObject(with: try XCTUnwrap(FakeRegistry.bodies[key]))
+      var manifest = try XCTUnwrap(published as? [String: Any])
+      var layers = try XCTUnwrap(manifest["layers"] as? [[String: Any]])
+      layers[layers.count - 1]["digest"] = digest
+      manifest["layers"] = layers
+      FakeRegistry.bodies[key] = try JSONSerialization.data(withJSONObject: manifest)
+      try await assertRefused(ref, because: "manifest")
     }
   }
 
