@@ -9,6 +9,10 @@ const GGUF = "application/vnd.ollama.image.model";
 const TERNARY_KEY = "prism.hadamard.version";
 const TERNARY_ARCHITECTURE = "prism_hadamard_qwen35";
 const TERNARY_FORMAT = ["affine", 128];
+// A block of 64 weights, and the number before every value that says its type.
+const TERNARY_BLOCK_BYTES = 18;
+const TERNARY_BLOCK_WEIGHTS = 64;
+const GGUF_TYPE_BYTES = 4;
 // The engine never downloads these: OllamaRegistry.skippedTensorPrefixes.
 const SKIPPED_PREFIXES = [
   "model.visual.",
@@ -188,14 +192,35 @@ function onlyGguf(layers) {
   return found.length === 1 && !layers.some(isTensor) ? found[0] : undefined;
 }
 
-// A ternary GGUF as facts, from the start of its file; null for any other. It loads as many bytes as it downloads.
+// Where a key's value starts in a GGUF, after the key and the value's type; null when the key is not there.
+function ggufValue(start, key) {
+  const at = start.indexOf(key);
+  return at < 0 ? null : at + key.length + GGUF_TYPE_BYTES;
+}
+
+// The bytes of the input table, which stays on flash unless it is the model's head as well: TernaryBuild.check.
+function ternaryFlashBytes(start) {
+  const tied = ggufValue(start, "prism.hadamard.tied_output");
+  if (tied !== null && start.readUInt8(tied) !== 0) return 0;
+  const width = ggufValue(start, "qwen35.embedding_length");
+  const vocabulary = ggufValue(start, "tokenizer.ggml.tokens");
+  if (width === null || vocabulary === null)
+    throw new SourceError("a ternary GGUF without its sizes");
+  const rows = Number(start.readBigUInt64LE(vocabulary + GGUF_TYPE_BYTES));
+  const blocks = (rows * start.readUInt32LE(width)) / TERNARY_BLOCK_WEIGHTS;
+  return blocks * TERNARY_BLOCK_BYTES;
+}
+
+// A ternary GGUF as facts, from the start of its file; null for any other. It is repacked at the size it has.
 function ternaryFacts({ tag, digest, gguf, start }) {
   if (!start.includes(TERNARY_KEY)) return null;
+  const flash = ternaryFlashBytes(start);
   return {
     tag,
     h: shortDigest(digest),
     d: gguf.size,
-    l: gguf.size,
+    ...(flash ? { fl: flash } : {}),
+    l: gguf.size - flash,
     a: TERNARY_ARCHITECTURE,
     q: TERNARY_FORMAT,
     gs: false,

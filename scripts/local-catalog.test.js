@@ -339,13 +339,37 @@ it("tells the GGUF the engine repacks from the ones it cannot read", () => {
   expect(onlyGguf([gguf, gguf])).toBeUndefined();
   const facts = (start) =>
     ternaryFacts({ tag: "4b", digest: "0123456789abcdef01", gguf, start });
+  // The key, the type of its value, the value: 4 is a 32-bit number, 7 a flag, 9 a list, here of 8, texts.
+  const u32 = (...values) => Buffer.from(Uint32Array.from(values).buffer);
+  const start = (...tied) =>
+    Buffer.concat([
+      Buffer.from("GGUF prism.hadamard.version"),
+      u32(4, 1),
+      ...tied,
+      Buffer.from("qwen35.embedding_length"),
+      u32(4, 128),
+      Buffer.from("tokenizer.ggml.tokens"),
+      u32(9, 8, 3, 0),
+    ]);
+  const tied = (flag) => [
+    Buffer.from("prism.hadamard.tied_output"),
+    u32(7),
+    Buffer.from([flag]),
+  ];
   expect(facts(Buffer.from("GGUF general.architecture"))).toBeNull();
-  expect(facts(Buffer.from("GGUF prism.hadamard.version"))).toMatchObject({
+  expect(facts(start(...tied(1)))).toMatchObject({
     d: 1204,
     l: 1204,
     a: "prism_hadamard_qwen35",
     q: ["affine", 128],
   });
+  expect(facts(start(...tied(1)))).not.toHaveProperty("fl");
+  // A head of its own leaves the input table on flash: 3 rows of 128 weights, 18 bytes for every 64.
+  for (const untied of [start(), start(...tied(0))])
+    expect(facts(untied)).toMatchObject({ d: 1204, fl: 108, l: 1096 });
+  expect(() => facts(Buffer.from("GGUF prism.hadamard.version"))).toThrow(
+    "sizes",
+  );
 });
 
 it("takes pulls and what does not chat from the library page", () => {
