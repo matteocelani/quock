@@ -26,7 +26,7 @@ describe("useClearChats", () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
-  it("reads the sizes again when a page drawn ahead comes on screen", async () => {
+  it("reads the sizes when a page drawn ahead comes on screen, and again when it is back there later", async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, staleTime: LONG_AFTER_MS / 2 } } });
     mockDeviceBytes = 10;
     renderRouter(
@@ -38,15 +38,23 @@ describe("useClearChats", () => {
         ),
         index: () => null,
         settings: Page,
+        deeper: () => null,
       },
       { initialUrl: "/" },
     );
     act(() => router.prefetch("/settings"));
     await act(() => jest.advanceTimersByTimeAsync(LONG_AFTER_MS));
-    expect(mockChats.getDeviceTotalSize).toHaveBeenCalledTimes(1);
+    expect(mockChats.getDeviceTotalSize).not.toHaveBeenCalled();
     mockDeviceBytes = 25;
     act(() => router.push("/settings"));
     await act(() => jest.advanceTimersByTimeAsync(1));
     expect(sizes).toEqual([25, 25]);
+    act(() => router.push("/deeper"));
+    await act(() => jest.advanceTimersByTimeAsync(LONG_AFTER_MS));
+    expect(mockChats.getDeviceTotalSize).toHaveBeenCalledTimes(1);
+    mockDeviceBytes = 40;
+    act(() => router.back());
+    await act(() => jest.advanceTimersByTimeAsync(1));
+    expect(sizes).toEqual([40, 40]);
   });
 });

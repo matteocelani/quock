@@ -12,11 +12,13 @@ import { useDb } from "@/lib/contexts/DbContext";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { clearAttachmentBase64Cache } from "@/modules/chat/lib/attachmentBase64";
 
-export function useGetDeviceStorageBytes(): UseQueryResult<number, Error> {
+// Reads every row of every chat, so only while the figure can be seen.
+export function useGetDeviceStorageBytes(isOnScreen: boolean): UseQueryResult<number, Error> {
   const { chats } = useDb();
   return useQuery<number, Error>({
     queryKey: queryKeys.deviceStorage(),
     queryFn: () => chats.getDeviceTotalSize(),
+    enabled: isOnScreen,
   });
 }
 
