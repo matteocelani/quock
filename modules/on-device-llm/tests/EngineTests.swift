@@ -1114,6 +1114,24 @@ final class FlashEmbeddingTests: XCTestCase {
     XCTAssertTrue(allClose(rows[0], table[MLXArray([Int32(0), 5, 63, 5])]).item(Bool.self), "bytes must be identical")
   }
 
+  func testATableShorterThanItSaysIsRefused() async throws {
+    let dir = try temporaryDirectory()
+    try writeConfig(dir, Self.gemmaConfig)
+    let key = "model.language_model.embed_tokens_per_layer.weight"
+    let file = dir.appending(path: "model-1.safetensors")
+    try writeSafetensors(file, tensors: [(key, "BF16", [64, 32], [UInt8](repeating: 0, count: 64 * 32 * 2 - 1))])
+    XCTAssertThrowsError(try FlashEmbeddings.prepare(in: dir))
+    XCTAssertTrue(FileManager.default.fileExists(atPath: file.path), "not moved")
+    var manifest = try JSONDecoder().decode(OllamaManifest.self, from: Data("{}".utf8))
+    manifest.digest = UUID().uuidString
+    do {
+      try await BuildInspector.check(downloadIn: dir, manifest: manifest, of: try ModelReference("short:latest"))
+      XCTFail("installed")
+    } catch OllamaRegistryError.unsupportedBuild(_, let reason) {
+      XCTAssertTrue(reason.contains("format"), reason)
+    }
+  }
+
   // Killed after the table was moved: before the placeholder, after it, and with an older version's first step undone.
   func testAMoveCutShortIsFinishedFromTheTableItself() throws {
     let key = "model.language_model.embed_tokens_per_layer.weight"
