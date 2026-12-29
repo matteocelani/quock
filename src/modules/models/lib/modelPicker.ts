@@ -2,7 +2,7 @@
 // resumes. `useModelPicker` wires them to the hooks and stores.
 
 import { isAndroid } from "@/lib/device/platform";
-import { APPLE_INTELLIGENCE_MODEL } from "@/lib/onDevice/appleIntelligence";
+import { isAppleIntelligenceModel } from "@/lib/onDevice/appleIntelligence";
 import { isOnDeviceModelName, type OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
 import type { ModelPickerTab } from "@/lib/stores/overlay.store";
 import { normalizeModelName, type CloudModel } from "@/modules/models/api/models";
@@ -34,17 +34,18 @@ export interface PartitionedModels {
   cloud: CloudModel[];
   local: CloudModel[];
 }
+// Apple Intelligence is in neither: it belongs to iOS, and the picker draws it as a card of its own.
 export function partitionModels(models: readonly CloudModel[]): PartitionedModels {
   return {
     cloud: models.filter((m) => m.isOnDevice !== true),
-    local: models.filter((m) => m.isOnDevice === true),
+    local: models.filter((m) => m.isOnDevice === true && !isAppleIntelligenceModel(m.name)),
   };
 }
 
-// The models this phone holds; one still downloading is not here yet. Apple Intelligence belongs to iOS: it counts only
-// on a phone that holds nothing else, so the tab never reads 0 while a model is ready there.
+// The models this phone holds; one still downloading is not here yet. Apple Intelligence counts only on a phone that
+// holds nothing else, so the tab never reads 0 while a model is ready there.
 export function localModelCount(installed: readonly CloudModel[], isAppleReady: boolean): number {
-  const held = new Set(installed.filter((m) => m.name !== APPLE_INTELLIGENCE_MODEL).map((m) => m.name)).size;
+  const held = new Set(installed.map((m) => m.name)).size;
   return held === 0 && isAppleReady ? 1 : held;
 }
 

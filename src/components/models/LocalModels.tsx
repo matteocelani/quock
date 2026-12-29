@@ -47,7 +47,7 @@ export function LocalModels(props: LocalModelsProps): React.ReactElement {
     const pending = [...downloads.entries()]
       .filter(([name]) => !names.has(name))
       .map(([name, d]): CloudModel => ({ name, isOnDevice: true, bytes: d.total }));
-    return [...installed, ...pending].filter((m) => !isAppleIntelligenceModel(m.name));
+    return [...installed, ...pending];
   }, [installed, downloads]);
   const byName = useMemo(() => new Map(entries.map((m) => [m.name, m])), [entries]);
   const families = useMemo(() => groupLocalModels(entries), [entries]);
