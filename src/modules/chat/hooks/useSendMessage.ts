@@ -32,7 +32,7 @@ import {
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { useUpdateReplyUnread } from "@/modules/chat/hooks/useUpdateReplyUnread";
 import { runStream, type StreamSeed } from "@/modules/chat/lib/streamPipeline";
-import { bumpSidebar, gateVisionAttachments, locateAssistantTurn, patchChatCache, pruneAttachmentMap, recordTextTrim, toWireHistory, withContinueInstruction } from "@/modules/chat/lib/sendHelpers";
+import { appendTurnToCache, bumpSidebar, gateVisionAttachments, locateAssistantTurn, patchChatCache, pruneAttachmentMap, recordTextTrim, toWireHistory, withContinueInstruction } from "@/modules/chat/lib/sendHelpers";
 import { describePickFailures, noTextReadNotice, ocrTextNotStoredNotice, pageCutNotice, topNotice, type PageCutCause, type PickFailure, type SendNotice } from "@/modules/chat/lib/sendNotices";
 import { addMemory, readWireHistory } from "@/modules/chat/lib/chatOpening";
 import { hasUntrustedHistory } from "@/modules/chat/lib/memoryGate";
@@ -355,29 +355,12 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       // Float the chat to the top of the sidebar and refresh the list query.
       await bumpSidebar(chats, queryClient, chatId);
       // Phase 2: patch the in-memory cache so the UI sees the new turn before the stream lands.
-      const existing = queryClient.getQueryData<UseChatData>(
-        queryKeys.chat(chatId),
-      );
-      const existingMessages = existing?.messages ?? [];
-      const updatedMessages: DbMessage[] = [
-        ...existingMessages,
-        userMessage,
-        placeholderAssistant,
-      ];
-      const updatedAttachments = new Map<MessageId, DbAttachment[]>(
-        existing?.attachmentsByMessage ?? new Map(),
-      );
-      if (insertedAttachments.length > 0) {
-        updatedAttachments.set(userMessage.id, insertedAttachments);
-      }
-      // Patch the in-memory cache so the UI shows the new turn before the stream lands.
-      await patchChatCache(
+      await appendTurnToCache(
         queryClient,
-        chats,
+        { chats, messages, attachments },
         chatId,
-        existing,
-        updatedMessages,
-        updatedAttachments,
+        [userMessage, placeholderAssistant],
+        new Map(insertedAttachments.length > 0 ? [[userMessage.id, insertedAttachments]] : []),
       );
       // The user message is persisted above, so clear the draft regardless of the cache-patch outcome — gating it
       // on a found chat row would strand an already-sent draft; useChat re-reads from SQLite anyway.
@@ -480,22 +463,15 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         // changes a cached snapshot behind React's back, so the memoised rows never notice the pages arriving.
         if (pageRows.length > 0) {
           const withPages = [...insertedAttachments, ...pageRows];
-          const patched = new Map(updatedAttachments);
-          patched.set(userMessage.id, withPages);
-          try {
-            await patchChatCache(
-              queryClient,
-              chats,
-              chatId,
-              queryClient.getQueryData<UseChatData>(queryKeys.chat(chatId)),
-              [...updatedMessages],
-              patched,
-            );
-          } catch (err) {
-            // The rows are already written, so a failed patch costs a redraw, never the turn: rejecting here would
-            // strand the pending assistant row on the typing dots with nothing to retry.
-            console.warn("useSendMessage: could not show the pages", err);
-          }
+          queryClient.setQueryData<UseChatData>(queryKeys.chat(chatId), (prev) =>
+            prev === undefined
+              ? prev
+              : {
+                  ...prev,
+                  messages: [...prev.messages],
+                  attachmentsByMessage: new Map(prev.attachmentsByMessage).set(userMessage.id, withPages),
+                },
+          );
         }
       }
       // Replay the full history each send (`/api/chat` is stateless), read from SQLite because a cold cache (sending in a

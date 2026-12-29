@@ -4,6 +4,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { AttachmentRepository } from "@/lib/db/attachmentRepository";
 import type { ChatRepository } from "@/lib/db/chatRepository";
+import type { MessageRepository } from "@/lib/db/messageRepository";
 import type { DbAttachment, DbMessage } from "@/lib/db/types";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import type { AttachmentId, ChatId, MessageId } from "@/lib/types/ids";
@@ -188,6 +189,37 @@ export async function patchChatCache(
     messages: updatedMessages,
     attachmentsByMessage,
   });
+}
+
+// Shows a turn just written. A chat out of the cache is read whole first: an entry of only the new turn would pass for
+// all of it, since useChat never refetches. If that read fails nothing is cached, and opening the chat reads SQLite.
+export async function appendTurnToCache(
+  queryClient: QueryClient,
+  store: {
+    chats: ChatRepository;
+    messages: Pick<MessageRepository, "listByChat">;
+    attachments: Pick<AttachmentRepository, "listByChatForUi">;
+  },
+  chatId: ChatId,
+  turn: readonly DbMessage[],
+  turnAttachments: ReadonlyMap<MessageId, DbAttachment[]>,
+): Promise<void> {
+  try {
+    const existing = queryClient.getQueryData<UseChatData>(queryKeys.chat(chatId));
+    const known = existing?.messages ?? (await store.messages.listByChat(chatId));
+    const knownAttachments = existing?.attachmentsByMessage ?? (await store.attachments.listByChatForUi(chatId));
+    const turnIds = new Set(turn.map((m) => m.id));
+    await patchChatCache(
+      queryClient,
+      store.chats,
+      chatId,
+      existing,
+      [...known.filter((m) => !turnIds.has(m.id)), ...turn],
+      new Map([...knownAttachments, ...turnAttachments]),
+    );
+  } catch (err) {
+    console.warn("appendTurnToCache: could not show the turn", err);
+  }
 }
 
 // Records the allocator's cut on each row and on the cached tiles, so the "Trimmed" tag lands with the toast and

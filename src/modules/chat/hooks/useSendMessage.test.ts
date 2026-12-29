@@ -1,12 +1,15 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react-native";
 import React from "react";
+import { queryKeys } from "@/lib/hooks/queryKeys";
 import { asChatId, asFactId, asMessageId } from "@/lib/types/ids";
 import type { WireChatMessage } from "@/modules/chat/api/chat";
+import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import { useSendMessage } from "@/modules/chat/hooks/useSendMessage";
 
 const mockAppend = jest.fn();
 const mockList = jest.fn();
+const mockListForUi = jest.fn();
 const mockSetModelIfUnset = jest.fn();
 const mockRunStream = jest.fn();
 let mockSendModel: { name: string } | null = null;
@@ -17,7 +20,10 @@ const mockDb = {
     get: jest.fn(),
   },
   messages: { append: mockAppend, listByChat: mockList },
-  attachments: { listByChatForWire: (): Promise<[]> => Promise.resolve([]) },
+  attachments: {
+    listByChatForWire: (): Promise<[]> => Promise.resolve([]),
+    listByChatForUi: mockListForUi,
+  },
   memory: {
     list: (): Promise<object[]> =>
       Promise.resolve([
@@ -65,11 +71,14 @@ jest.mock("@/modules/models/hooks/useChatModel", () => ({
   }),
 }));
 
-function renderSendMessage(): ReturnType<typeof useSendMessage> {
-  // The default collection timer outlives the test and keeps Jest from exiting.
-  const client = new QueryClient({
-    defaultOptions: { queries: { gcTime: Infinity } },
-  });
+// The default collection timer outlives the test and keeps Jest from exiting.
+function newQueryClient(): QueryClient {
+  return new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
+}
+
+function renderSendMessage(
+  client: QueryClient = newQueryClient(),
+): ReturnType<typeof useSendMessage> {
   const wrapper = ({
     children,
   }: {
@@ -113,6 +122,7 @@ describe("useSendMessage with memory on and a fact saved", () => {
       .mockResolvedValueOnce(question)
       .mockResolvedValueOnce(placeholder);
     mockList.mockResolvedValue([question, placeholder]);
+    mockListForUi.mockResolvedValue(new Map());
     await renderSendMessage().send({ text: question.content });
     expect(mockRunStream).toHaveBeenCalledTimes(1);
     return mockRunStream.mock.calls[0][3];
@@ -127,5 +137,43 @@ describe("useSendMessage with memory on and a fact saved", () => {
   it("sends the smallest on-device model the question alone", async () => {
     const wire = await sentTo("qwen3.5:0.8b-mlx-bf16");
     expect(wire.map((m) => m.role)).toEqual(["user"]);
+  });
+});
+
+describe("useSendMessage in a chat that is not in the cache", () => {
+  const CHAT = asChatId("chat-1");
+  const earlierQuestion = { id: asMessageId(1), role: "user", content: "A" };
+  const earlierReply = { id: asMessageId(2), role: "assistant", content: "B" };
+  const question = { id: asMessageId(3), role: "user", content: "C" };
+  const placeholder = { id: asMessageId(4), role: "assistant", content: "" };
+
+  afterEach(() => {
+    mockSendModel = null;
+    jest.clearAllMocks();
+  });
+
+  it("caches the whole chat with the new turn at its end, as a Reply from a banner needs", async () => {
+    const client = newQueryClient();
+    const photo = { id: 9 };
+    mockSendModel = { name: "glm-5.2" };
+    mockDb.chats.get.mockResolvedValue({ id: CHAT });
+    mockAppend
+      .mockResolvedValueOnce(question)
+      .mockResolvedValueOnce(placeholder);
+    mockList.mockResolvedValue([
+      earlierQuestion,
+      earlierReply,
+      question,
+      placeholder,
+    ]);
+    mockListForUi.mockResolvedValue(new Map([[earlierQuestion.id, [photo]]]));
+
+    await renderSendMessage(client).send({ text: question.content });
+
+    const cached = client.getQueryData<UseChatData>(queryKeys.chat(CHAT));
+    expect(cached?.messages.map((m) => m.id)).toEqual([1, 2, 3, 4]);
+    expect(cached?.attachmentsByMessage.get(earlierQuestion.id)).toEqual([
+      photo,
+    ]);
   });
 });
