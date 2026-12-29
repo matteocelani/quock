@@ -5,9 +5,9 @@ import os
 
 // Device harness: launched with `-QuockLLMSelfTest <model>`, it pulls, loads and runs the model with no UI and logs to
 // stderr, which `devicectl ... --console` streams back to the Mac. Compiled only into Debug or QUOCK_SELFTEST builds.
-enum SpikeSelfTest {
+enum SelfTest {
   static func log(_ message: String) {
-    FileHandle.standardError.write(Data("[LLMSPIKE] \(message)\n".utf8))
+    FileHandle.standardError.write(Data("[LLMSELFTEST] \(message)\n".utf8))
   }
 
   static func run(model: String) async {
@@ -24,7 +24,7 @@ enum SpikeSelfTest {
         }
       }
       let pullStart = Date()
-      let decile = SpikeBox<Int>(-1)
+      let decile = SelfTestBox<Int>(-1)
       let installed = try await LocalModelStore.pull(ref) { completed, total in
         let current = total > 0 ? Int(completed * 10 / total) : 0
         if decile.swap(current) != current {
@@ -46,8 +46,8 @@ enum SpikeSelfTest {
       ]
       for (index, (prompt, think)) in prompts.enumerated() {
         log("generating #\(index + 1)")
-        let answer = SpikeBox<String>("")
-        let reasoning = SpikeBox<String>("")
+        let answer = SelfTestBox<String>("")
+        let reasoning = SelfTestBox<String>("")
         let stats = try await LocalEngine.shared.generate(
           ref, turns: [LocalTurn(role: "user", content: prompt)], think: think, maxTokens: 1500
         ) { event in
@@ -68,7 +68,7 @@ enum SpikeSelfTest {
         .enumerated()
       {
         history.append(LocalTurn(role: "user", content: message))
-        let answer = SpikeBox<String>("")
+        let answer = SelfTestBox<String>("")
         let stats = try await LocalEngine.shared.generate(ref, turns: history, think: false, maxTokens: 120) { event in
           if case .content(let text) = event { answer.append(text) }
         }
@@ -86,7 +86,7 @@ enum SpikeSelfTest {
         if prepared { try await LocalEngine.shared.prepare(ref) }
         let prepareSeconds = Date().timeIntervalSince(prepareStart)
         let sent = Date()
-        let firstToken = SpikeBox<Double>(0)
+        let firstToken = SelfTestBox<Double>(0)
         _ = try await LocalEngine.shared.generate(
           ref, turns: [LocalTurn(role: "user", content: "Hello! How are you?")], think: false, maxTokens: 16
         ) { _ in if firstToken.value == 0 { _ = firstToken.swap(Date().timeIntervalSince(sent)) } }
@@ -129,7 +129,7 @@ enum SpikeSelfTest {
   }
 }
 
-private final class SpikeBox<T>: @unchecked Sendable {
+private final class SelfTestBox<T>: @unchecked Sendable {
   private let lock = NSLock()
   private var stored: T
 
@@ -146,7 +146,7 @@ private final class SpikeBox<T>: @unchecked Sendable {
   }
 }
 
-extension SpikeBox where T == String {
+extension SelfTestBox where T == String {
   func append(_ text: String) { lock.withLock { stored += text } }
 }
 #endif

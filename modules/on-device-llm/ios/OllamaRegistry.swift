@@ -149,10 +149,6 @@ enum OllamaRegistry {
     }
   }
 
-  static func layers(for ref: ModelReference) async throws -> [OllamaLayer] {
-    neededLayers(of: try await manifest(for: ref))
-  }
-
   // Small JSON blobs only (configs); weights go through `download`, which verifies and streams to disk.
   static func blob(_ digest: String, of ref: ModelReference) async throws -> Data {
     let url = host.appending(path: "v2/\(ref.namespace)/\(ref.name)/blobs/\(digest)")
