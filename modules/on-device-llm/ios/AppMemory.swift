@@ -29,7 +29,9 @@ enum AppMemory {
     #if targetEnvironment(simulator)
       return nil
     #else
-      return freeOnceUnloaded(available: available, modelBytes: Memory.activeMemory, cachedBytes: Memory.cacheMemory)
+      return freeOnceUnloaded(
+        available: available, modelBytes: Memory.activeMemory - FlashPackedEmbedding.mapped.bytes,
+        cachedBytes: Memory.cacheMemory)
     #endif
   }
 

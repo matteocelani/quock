@@ -1,6 +1,8 @@
 import Foundation
 import MLX
+import MLXLLM
 import MLXLMCommon
+import MLXNN
 import XCTest
 
 @testable import OnDeviceLLMCore
@@ -29,6 +31,17 @@ struct TernaryFixture {
 
   // Made once: its random weights take longer than any test that uses them.
   static let small = TernaryFixture()
+  // The larger builds: a head of its own, here with the numbers of the input table.
+  static let untied: TernaryFixture = {
+    var fixture = small
+    fixture.entries["prism.hadamard.version"] = .integer(1)
+    fixture.entries["prism.hadamard.tied_output"] = nil
+    fixture.tensors["output.weight"] = fixture.tensors["token_embd.weight"]
+    if case .texts(let names) = fixture.entries["prism.hadamard.weight_names"] {
+      fixture.entries["prism.hadamard.weight_names"] = .texts(names + ["output.weight"])
+    }
+    return fixture
+  }()
 
   private init() {
     let (width, hidden, values) = (Self.width, Self.hidden, Self.valueHeads * Self.state)
@@ -257,15 +270,81 @@ final class TernaryBuildTests: XCTestCase {
   }
 
   func testAnUntiedHeadIsKept() throws {
-    var fixture = TernaryFixture.small
-    fixture.entries["prism.hadamard.version"] = .integer(1)
-    fixture.entries["prism.hadamard.tied_output"] = nil
-    fixture.tensors["output.weight"] = fixture.tensors["token_embd.weight"]
-    assertRefused(fixture.file(), because: "weight_names", "a rotated head has to be named")
-    guard case .texts(let names) = fixture.entries["prism.hadamard.weight_names"] else { return XCTFail() }
-    fixture.entries["prism.hadamard.weight_names"] = .texts(names + ["output.weight"])
-    let arrays = try arrays(try unpack(fixture.file()))
-    XCTAssertNotNil(arrays["language_model.lm_head.signs"])
+    var unnamed = TernaryFixture.untied
+    unnamed.entries["prism.hadamard.weight_names"] = TernaryFixture.small.entries["prism.hadamard.weight_names"]
+    assertRefused(unnamed.file(), because: "weight_names", "a rotated head has to be named")
+    let directory = try unpack(TernaryFixture.untied.file())
+    XCTAssertNotNil(try arrays(directory)["language_model.lm_head.signs"])
+    let table = try loadArrays(url: directory.appending(path: "model-00002.safetensors"), stream: .cpu)
+    let name = "language_model.model.embed_tokens."
+    XCTAssertEqual(Set(table.keys), Set(["weight", "scales", "biases"].map { name + $0 }), "alone, to be put aside whole")
+    let packed = try XCTUnwrap(table[name + "weight"])
+    XCTAssertEqual(
+      dequantized(
+        packed, scales: try XCTUnwrap(table[name + "scales"]), biases: table[name + "biases"], groupSize: 128, bits: 2,
+        stream: .cpu
+      ).asType(.float32, stream: .cpu).asArray(Float.self), TernaryFixture.small.weights["token_embd.weight"])
+  }
+
+  // The answer of a prompt and of the single tokens after it, which the model reads in a compiled step.
+  private func answer(_ directory: URL, on type: Embedding.Type) async throws -> [MLXArray] {
+    let configuration = try Data(contentsOf: directory.appending(path: "config.json"))
+    await FlashEmbeddings.registerIfNeeded()
+    FlashEmbeddings.loadingDirectory = directory
+    defer { FlashEmbeddings.loadingDirectory = nil }
+    let model = try await LLMTypeRegistry.shared.createModel(configuration: configuration, modelType: TernaryBuild.modelType)
+    try await loadWeights(
+      modelDirectory: directory, model: model,
+      perLayerQuantization: try JSONDecoder().decode(BaseConfiguration.self, from: configuration).perLayerQuantization)
+    let table = try XCTUnwrap(model.leafModules().flattened().first { $0.0.hasSuffix("embed_tokens") }?.1)
+    XCTAssertTrue(Swift.type(of: table) == type, "\(Swift.type(of: table))")
+    let cache = try model.newCache(parameters: GenerateParameters(maxKVSize: 64))
+    var logits: [MLXArray] = []
+    for tokens in [[3, 11, 0, 7], [5], [11], [0]] as [[Int32]] {
+      let output = model(MLXArray(tokens).reshaped(1, tokens.count), cache: cache).asType(.float32)
+      try checkedEval([output] + cache.flatMap(\.state))
+      logits.append(output)
+    }
+    return logits
+  }
+
+  func testATableOnFlashAnswersTheSameAlsoWhenItsMoveWasCutShort() async throws {
+    let whole = try unpack(TernaryFixture.untied.file())
+    let expected = try await answer(whole, on: HadamardQuantizedEmbedding.self)
+    XCTAssertGreaterThan(abs(expected[0]).max().item(Float.self), 0)
+
+    for isMoved in [false, true] {
+      let directory = try unpack(TernaryFixture.untied.file())
+      let table = directory.appending(path: "model-00002.safetensors")
+      if isMoved { try FileManager.default.moveItem(at: table, to: directory.appending(path: FlashEmbeddings.rowsFile)) }
+      let bytes = try InstallOptimizer.optimize(directory: directory, isFullPrecision: false)
+      XCTAssertGreaterThan(bytes, Int64(TernaryFixture.tokens.count * (64 + 8)), "what stays out of memory")
+      let answered = try await answer(directory, on: FlashPackedEmbedding.self)
+      for (index, logits) in answered.enumerated() {
+        XCTAssertTrue(arrayEqual(logits, expected[index]).item(Bool.self), "moved \(isMoved), step \(index)")
+      }
+    }
+    XCTAssertEqual(FlashPackedEmbedding.mapped.bytes, 0, "a model let go lets go of its file")
+  }
+
+  func testATableCutShortOrGoneIsRefusedInsteadOfRead() async throws {
+    let directory = try unpack(TernaryFixture.untied.file())
+    try InstallOptimizer.optimize(directory: directory, isFullPrecision: false)
+    let rows = directory.appending(path: FlashEmbeddings.rowsFile)
+    try Data(contentsOf: rows).dropLast(40).write(to: rows)
+    for _ in 0 ..< 2 {
+      do {
+        _ = try await answer(directory, on: FlashPackedEmbedding.self)
+        XCTFail("it must not load")
+      } catch is FlashEmbeddingError {}
+      try? FileManager.default.removeItem(at: rows)
+    }
+  }
+
+  func testATableThatIsAlsoTheHeadStaysInMemory() async throws {
+    let directory = try unpack(TernaryFixture.small.file())
+    XCTAssertEqual(try InstallOptimizer.optimize(directory: directory, isFullPrecision: false), 0)
+    _ = try await answer(directory, on: HadamardQuantizedEmbedding.self)
   }
 
   func testTheModelTakesWhatIsWritten() async throws {
