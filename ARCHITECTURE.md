@@ -96,7 +96,7 @@ source, disclosure) · `InlineNote` · `OrbButton` (round, or a labelled capsule
 - `AsyncContent` takes `{ status, data, error, retry }` from `toAsyncStatus()` (`src/lib/hooks/asyncStatus.ts`), a `loading`
   shape, `failed(error, retry)` and `empty` + `isEmpty`; it draws `Skeleton`, `StateView` or the children. A screen never
   writes `isLoading ? … : error ? … : …`. `StateView` has one `layout`: `screen`, `drawer`, `sheet` or `inline`;
-  `DeferredSpinner` is the one 250ms-deferred spinner.
+  `DeferredSpinner` is the one 450ms-deferred spinner.
 - The inventory is searched before a new pattern is made; a second copy of a pattern fails review.
 
 ### 3 · Layouts (`src/components/layout/`)
