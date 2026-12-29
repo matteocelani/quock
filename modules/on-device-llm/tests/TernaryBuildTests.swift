@@ -377,6 +377,22 @@ final class TernaryBuildTests: XCTestCase {
     }
   }
 
+  // The catalogue decides on these bytes whether the phone has room, before the file is there.
+  func testTheStartOfTheFileTellsWhatStaysOnFlash() throws {
+    func flashBytes(_ fixture: TernaryFixture) throws -> Int64 {
+      let header = fixture.header()
+      let vocabulary = try XCTUnwrap(header.range(of: Data("tokenizer.ggml.tokens".utf8))).lowerBound
+      return try TernaryBuild.check(prefix: header.prefix(vocabulary + 60), of: ref)
+    }
+    let table = Int64(try XCTUnwrap(TernaryFixture.untied.tensors["token_embd.weight"]).bytes.count)
+    XCTAssertEqual(try flashBytes(.untied), table)
+    XCTAssertEqual(try flashBytes(.small), 0, "a table that is also the head is loaded")
+
+    let file = OllamaLayer(mediaType: GGUFHeader.mediaType, digest: "a", size: 10 * table, name: nil)
+    let build = BuildInspection(isFullPrecision: false, isHeadQuantized: true, flashBytes: table)
+    XCTAssertEqual(InstallOptimizer.estimatedBytes(of: [file], as: build), 9 * table)
+  }
+
   func testMetadataItCannotHonourIsRefused() {
     let faults: [(String, TernaryFixture.Entry?)] = [
       ("general.architecture", .text("llama")), ("prism.hadamard.version", .integer(3)), ("prism.hadamard.version", .integer(1)),

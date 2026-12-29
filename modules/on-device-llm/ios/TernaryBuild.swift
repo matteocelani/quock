@@ -276,13 +276,16 @@ struct TernaryBuild {
     }
   }
 
-  // The same verdict from the start of the file alone, before it is downloaded.
-  static func check(prefix: Data, of ref: ModelReference) throws {
+  // The same verdict from the start of the file alone, before it is downloaded, and the bytes it will leave on flash.
+  @discardableResult
+  static func check(prefix: Data, of ref: ModelReference) throws -> Int64 {
     let header = try GGUFHeader(prefix: prefix, name: ref.display)
     // Any other GGUF is for another engine.
     guard header.integer("prism.hadamard.version") != nil else { throw OllamaRegistryError.noMLXBuild(ref.display) }
     do {
-      _ = try TernaryBuild(metadata: header)
+      let shape = try TernaryBuild(metadata: header).shape
+      guard !shape.isTied, let vocabulary = header.lengths["tokenizer.ggml.tokens"] else { return 0 }
+      return Int64(vocabulary) * Int64(shape.width / blockWeights * blockBytes)
     } catch let problem as Problem {
       throw refusal(problem, of: ref)
     }

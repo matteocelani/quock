@@ -7,6 +7,8 @@ import MLXNN
 struct BuildInspection: Sendable {
   let isFullPrecision: Bool
   let isHeadQuantized: Bool
+  // What a GGUF leaves on flash, which its manifest cannot say: it lists one file.
+  var flashBytes: Int64 = 0
 }
 
 // Decides from a few small registry files whether a build will load once installed, so one that never could costs no
@@ -100,8 +102,8 @@ enum BuildInspector {
     _ manifest: OllamaManifest, of ref: ModelReference, trustingSizes: Bool
   ) async throws -> BuildInspection {
     if let gguf = manifest.gguf {
-      try TernaryBuild.check(prefix: try await OllamaRegistry.metadata(of: gguf, ref: ref), of: ref)
-      return BuildInspection(isFullPrecision: false, isHeadQuantized: true)
+      let flashBytes = try TernaryBuild.check(prefix: try await OllamaRegistry.metadata(of: gguf, ref: ref), of: ref)
+      return BuildInspection(isFullPrecision: false, isHeadQuantized: true, flashBytes: min(flashBytes, gguf.size))
     }
     let layers = OllamaRegistry.neededLayers(of: manifest)
     func json(_ name: String) async throws -> [String: Any]? {

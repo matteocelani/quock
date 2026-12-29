@@ -115,6 +115,11 @@ enum InstallOptimizer {
     }
   }
 
+  static func estimatedBytes(of layers: [OllamaLayer], as build: BuildInspection) -> Int64 {
+    estimatedBytes(of: layers, isFullPrecision: build.isFullPrecision, isHeadQuantized: build.isHeadQuantized)
+      - build.flashBytes
+  }
+
   // A BF16 tensor of `size` bytes as affine `bits` with a float16 scale and bias per group.
   private static func scaled(_ size: Int64, bits: Int, groupSize: Int) -> Int64 {
     Int64(Double(size) * (Double(bits) + 32.0 / Double(groupSize)) / 16.0)

@@ -268,5 +268,7 @@ for bit. MLX counts the mapped file as memory in use, so the peaks below have 28
 | table on flash, steps of 128 | 582 | 2895 |
 | table on flash, steps of 64 | 579 | 2682 |
 
-A step's intermediate results stay until the GPU is done with it, 3.3 MB a token. Loaded it takes 2.30 GB, and it
-answers at 49 tok/s. The whole bench process peaked at 2.99 GB of footprint, against 4.02 GB before.
+A step's intermediate results stay until the GPU is done with it, 3.3 MB a token. The speeds are one noisy round: with
+MLX's buffer settings for a phone, steps of 512 read 495 tok/s and peak at 3255 MB, steps of 64 read 340 and peak at
+2504. Loaded it takes 2.30 GB, and it answers at 49 tok/s. The whole bench process peaked at 2.99 GB of footprint,
+against 4.02 GB before.
