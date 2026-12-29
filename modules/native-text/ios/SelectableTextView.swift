@@ -85,6 +85,7 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
   private let textView = UITextView()
   private var actions: [SelectableAction] = []
   private var lastHeight: CGFloat = -1
+  private var measuredWidth: CGFloat = 0
   private var lastJson: String = ""
   // Sub-point layout jitter would otherwise re-fire onContentSize on every pass.
   private static let heightReportThreshold: CGFloat = 0.5
@@ -105,7 +106,8 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
   override func layoutSubviews() {
     super.layoutSubviews()
     textView.frame = bounds
-    reportHeight()
+    // Only the width or the text moves the height, and measuring lays the whole text out on the main thread.
+    if bounds.width != measuredWidth { reportHeight() }
   }
 
   func apply(json: String) {
@@ -143,6 +145,7 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
   private func reportHeight() {
     let width = bounds.width
     guard width > 0 else { return }
+    measuredWidth = width
     let height = ceil(
       textView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height)
     if abs(height - lastHeight) > Self.heightReportThreshold {
