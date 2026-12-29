@@ -42,7 +42,8 @@ const CACHE = "file:///APP/Library/Caches";
 const uriOf = (name: string): string => `${CACHE}/ImageManipulator/${name}.jpg`;
 
 function Wrapper({ children }: React.PropsWithChildren): React.ReactElement {
-  const [client] = React.useState(() => new QueryClient());
+  // The default collection timer outlives the test and keeps Jest from exiting.
+  const [client] = React.useState(() => new QueryClient({ defaultOptions: { queries: { gcTime: Infinity }, mutations: { gcTime: Infinity } } }));
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 

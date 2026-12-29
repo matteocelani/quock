@@ -65,7 +65,15 @@ describe("what a reply asks of the native engines", () => {
   }>("expo");
   const downloaded = engineNamed("OnDeviceLLM");
   const apple = engineNamed("AppleIntelligence");
-  beforeEach(() => jest.clearAllMocks());
+  // A finished reply schedules an unload: left on the real clock it would run after the tests are over.
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.clearAllTimers();
+    jest.useRealTimers();
+  });
 
   it("asks the downloaded engine for its model, its thinking and the kept last turn, and shows text as it comes", async () => {
     const texts = await ask(downloaded, {
