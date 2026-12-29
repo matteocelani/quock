@@ -549,6 +549,19 @@ final class FileIntegrityTests: XCTestCase {
     XCTAssertNoThrow(try LocalModelStore.verifyFiles(of: ref))
   }
 
+  // Bytes swapped under the same size and date pass only if the file is not read.
+  func testTheFirstLoadAfterAnInstallReadsNoFileAgain() throws {
+    let (ref, dir) = try installedDirectory()
+    let file = dir.appending(path: "model-00001.safetensors")
+    let date = Date(timeIntervalSince1970: 1_000_000)
+    try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: file.path)
+    try LocalModelStore.recordFileHashes(in: dir)
+    try Data("weightz".utf8).write(to: file)
+    try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: file.path)
+    XCTAssertNoThrow(try LocalModelStore.verifyFiles(of: ref))
+    XCTAssertThrowsError(try LocalModelStore.verifyFiles(of: ref, inFull: true))
+  }
+
   func testChangedFileIsRejected() throws {
     let (ref, dir) = try installedDirectory()
     try Data("weightz".utf8).write(to: dir.appending(path: "model-00001.safetensors"))
@@ -680,7 +693,7 @@ final class FileIntegrityTests: XCTestCase {
     FileManager.default.createFile(atPath: dir.appending(path: ".config.json.ba9876543210").path, contents: nil)
     try LocalModelStore.removeResumeMarkers(in: dir)
     let left = try FileManager.default.contentsOfDirectory(atPath: dir.path).sorted()
-    XCTAssertEqual(left, ["config.json", "model-00001.safetensors", "quock-files.json"])
+    XCTAssertEqual(left, ["config.json", "model-00001.safetensors", "quock-files.json", "quock-verified.json"])
     XCTAssertNoThrow(try LocalModelStore.verifyFiles(of: ref))
   }
 }
@@ -3287,13 +3300,19 @@ final class LocalEngineTests: XCTestCase {
     } catch LocalModelStoreError.corrupted {}
   }
 
+  // As if installed more than a week ago.
+  private func makeFullReadDue(_ ref: ModelReference) throws {
+    try LocalModelStore.recordFileHashes(
+      in: LocalModelStore.directory(for: ref), now: Date() - LocalModelStore.fullCheckSeconds - 1)
+  }
+
   // A damaged weight loads and answers; only the weekly read sees it.
   func testDamagedWeightsAreFoundByTheWeeklyRead() async throws {
     let ref = try install("silent")
     let weights = LocalModelStore.directory(for: ref).appending(path: "model-00001.safetensors")
     let date = Date(timeIntervalSince1970: 1_000_000)
     try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: weights.path)
-    try LocalModelStore.verifyFiles(of: ref, now: Date() - LocalModelStore.fullCheckSeconds - 1)
+    try makeFullReadDue(ref)
     var bytes = try Data(contentsOf: weights)
     bytes[bytes.count - 1] ^= 1
     try bytes.write(to: weights)
@@ -3312,7 +3331,7 @@ final class LocalEngineTests: XCTestCase {
   func testAFailedWeeklyReadKeepsTheModel() async throws {
     let ref = try install("unreadable")
     let weights = LocalModelStore.directory(for: ref).appending(path: "model-00001.safetensors").path
-    try LocalModelStore.verifyFiles(of: ref, now: Date() - LocalModelStore.fullCheckSeconds - 1)
+    try makeFullReadDue(ref)
     // Loaded by now, so only the read after the reply meets it.
     _ = try await reply(ref) { _ in
       try? FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: weights)
@@ -3332,8 +3351,7 @@ final class LocalEngineTests: XCTestCase {
     let handle = try FileHandle(forWritingTo: filler)
     try handle.truncate(atOffset: 2 << 30)
     try handle.close()
-    try LocalModelStore.recordFileHashes(in: dir)
-    try LocalModelStore.verifyFiles(of: ref, now: Date() - LocalModelStore.fullCheckSeconds - 1)
+    try makeFullReadDue(ref)
     return (ref, filler, dir.appending(path: LocalModelStore.verifiedName))
   }
 
@@ -3341,7 +3359,7 @@ final class LocalEngineTests: XCTestCase {
     let (first, filler, firstRecord) = try installWithALongReadDue("first")
     defer { try? FileManager.default.removeItem(at: filler) }
     let second = try install("second")
-    try LocalModelStore.verifyFiles(of: second, now: Date() - LocalModelStore.fullCheckSeconds - 1)
+    try makeFullReadDue(second)
     let record = LocalModelStore.directory(for: second).appending(path: LocalModelStore.verifiedName)
     let (firstBefore, before) = (try Data(contentsOf: firstRecord), try Data(contentsOf: record))
     _ = try await reply(first, maxTokens: 2)

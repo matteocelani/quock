@@ -471,10 +471,24 @@ enum LocalModelStore {
     return VerifiedFile(bytes: bytes, modified: modified, digest: digest)
   }
 
-  static func recordFileHashes(in directory: URL) throws {
+  // Hashing reads every file in full, so the first load has no need to do it again.
+  static func recordFileHashes(in directory: URL, now: Date = Date()) throws {
     let files = try modelFiles(in: directory)
+    // Read before hashing, as in `verifyFiles`.
+    let stamps = files.map { stamp($0, digest: "") }
     let hashes = Dictionary(uniqueKeysWithValues: zip(files.map(\.lastPathComponent), try FileDigest.digests(of: files)))
     try JSONEncoder().encode(hashes).write(to: directory.appending(path: fileHashesName), options: .atomic)
+    var verified: [String: VerifiedFile] = [:]
+    for (file, stamp) in zip(files.map(\.lastPathComponent), stamps) {
+      guard let stamp, let digest = hashes[file] else { continue }
+      verified[file] = VerifiedFile(bytes: stamp.bytes, modified: stamp.modified, digest: digest)
+    }
+    record(Verified(checked: now, files: verified), in: directory)
+  }
+
+  // Best effort: without it the next load only hashes again.
+  private static func record(_ verified: Verified, in directory: URL) {
+    try? JSONEncoder().encode(verified).write(to: directory.appending(path: verifiedName), options: .atomic)
   }
 
   // Weights sit on disk for months; a file whose size or date changed since it was verified never reaches the loader
@@ -519,9 +533,7 @@ enum LocalModelStore {
         throw damaged()
       }
     }
-    // Best effort: without it the next load only hashes again.
-    try? JSONEncoder().encode(Verified(checked: checked, files: stamps.compactMapValues { $0 }))
-      .write(to: record, options: .atomic)
+    self.record(Verified(checked: checked, files: stamps.compactMapValues { $0 }), in: directory)
     return isFullCheckDue
   }
 
