@@ -252,6 +252,17 @@ export async function recordTextTrim(
   });
 }
 
+// Lock the chat to the model the conversation STARTS on. Until now an unpinned chat (chats.model NULL) tracks the live global default, so changing the default in Settings would retroactively switch this conversation's model. setModelIfUnset is a no-op once the chat already has a model (explicit pick or a prior send's lock); the cache patch makes useChatModel stop falling back to the live default within this session too.
+export async function pinChatModel(
+  chats: Pick<ChatRepository, "setModelIfUnset">,
+  queryClient: QueryClient,
+  chatId: ChatId,
+  modelName: string,
+): Promise<void> {
+  await chats.setModelIfUnset(chatId, modelName);
+  queryClient.setQueryData<string | null>(queryKeys.chatModel(chatId), (prev) => prev ?? modelName);
+}
+
 // After a turn mutation: float the chat to the top of the sidebar (touch its updatedAt) and refresh the list
 // query so the new order/title shows without waiting for staleTime.
 export async function bumpSidebar(

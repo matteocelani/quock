@@ -3,6 +3,7 @@ import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes"
 import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
 import type { QueuedReply } from "@/modules/chat/hooks/useNotificationReplyQueue";
 import { useSendMessage } from "@/modules/chat/hooks/useSendMessage";
+import { canStartTurn } from "@/modules/chat/hooks/useTurn";
 import { useHasPendingRewrite } from "@/modules/chat/stores/chatBusy.store";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 
@@ -22,6 +23,8 @@ export function useSendNotificationReply(
   useEffect(() => {
     if (hasStartedRef.current || isBusy || !isResolved || !isLoaded || model === null)
       return;
+    // Read again at the last moment: a refused send would lose the text. The change that made it busy runs this again.
+    if (!canStartTurn(reply.chatId)) return;
     hasStartedRef.current = true;
     send({ text: reply.text, webSearch: webSearchEnabled })
       .catch((err: unknown) => {
@@ -34,6 +37,7 @@ export function useSendNotificationReply(
     isResolved,
     model,
     onDone,
+    reply.chatId,
     reply.key,
     reply.text,
     send,

@@ -17,6 +17,7 @@ interface EngineTurn {
 
 interface StreamingState {
   streamingChatIds: ReadonlySet<ChatId>;
+  // Every turn from its tap, so one that is still starting can be aborted too; streamingChatIds follows once it shows.
   abortControllers: ReadonlyMap<ChatId, AbortController>;
   toolActivity: ReadonlyMap<ChatId, ToolActivity>;
   // Chats whose model is producing REASONING right now, as opposed to answer tokens. Volatile by nature: it flips many
@@ -24,6 +25,7 @@ interface StreamingState {
   reasoningChatIds: ReadonlySet<ChatId>;
   // In the order the engine serves them, so the first is the one being written.
   engineTurns: readonly EngineTurn[];
+  registerTurn: (chatId: ChatId, controller: AbortController) => void;
   startStream: (chatId: ChatId, controller: AbortController) => void;
   // Only the chat's current stream can end it: one that was replaced and finishes late changes nothing.
   endStream: (chatId: ChatId, controller: AbortController) => void;
@@ -41,6 +43,9 @@ export const useStreamingStore = create<StreamingState>((set, get) => ({
   toolActivity: new Map<ChatId, ToolActivity>(),
   reasoningChatIds: new Set<ChatId>(),
   engineTurns: [],
+  registerTurn: (chatId, controller): void => {
+    set((s) => ({ abortControllers: new Map(s.abortControllers).set(chatId, controller) }));
+  },
   startStream: (chatId, controller): void => {
     const streamingChatIds = new Set(get().streamingChatIds);
     streamingChatIds.add(chatId);
@@ -95,6 +100,6 @@ export const useStreamingStore = create<StreamingState>((set, get) => ({
     get().endStream(chatId, controller);
   },
   abortAll: (): void => {
-    [...get().streamingChatIds].forEach((chatId) => get().abort(chatId));
+    [...get().abortControllers.keys()].forEach((chatId) => get().abort(chatId));
   },
 }));

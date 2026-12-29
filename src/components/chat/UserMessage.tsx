@@ -22,6 +22,7 @@ import { MessageBubble } from "@/components/chat/MessageBubble";
 import { HStack } from "@/components/ui/HStack";
 import { Link } from "@/components/ui/Link";
 import { Text } from "@/components/ui/Text";
+import { useChatBusyStore } from "@/modules/chat/stores/chatBusy.store";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
@@ -99,6 +100,8 @@ function UserMessageImpl({
   const startEdit = useEditMessageStore((st) => st.startEdit);
   // Edit rewrites the turns a running reply is still writing, so its icon rests at the unavailable tier until it lands.
   const isChatBusy = useStreamingStore((s) => s.streamingChatIds.has(message.chatId));
+  // A turn still starting, or stopped and being taken back, may delete the very rows an edit would work on.
+  const isTurnStarting = useChatBusyStore((s) => s.start.has(message.chatId));
   // A long message folds to its first lines, judged by the lines it really takes; the fold is per row, never persisted.
   const canFold =
     message.content.length > USER_MESSAGE_FOLD_MIN_CHARS || message.content.split("\n").length > USER_MESSAGE_COLLAPSED_LINES;
@@ -153,8 +156,8 @@ function UserMessageImpl({
     }
   }, [message.content]);
   const bubbleMenu = useMemo(
-    () => ({ content: message.content, ...(onEdit !== undefined ? { onEdit: handleStartEdit } : {}) }),
-    [message.content, onEdit, handleStartEdit],
+    () => ({ content: message.content, ...(onEdit !== undefined && !isTurnStarting ? { onEdit: handleStartEdit } : {}) }),
+    [message.content, onEdit, isTurnStarting, handleStartEdit],
   );
   return (
     <Animated.View style={[{ paddingBottom: componentLayout.thread.turnGap }, animatedStyle]}>
@@ -243,7 +246,7 @@ function UserMessageImpl({
             <MessageAction
               icon={Pencil}
               label="Edit message"
-              isDisabled={isChatBusy}
+              isDisabled={isChatBusy || isTurnStarting}
               onPress={handleStartEdit}
               testID="user-message-edit"
             />

@@ -10,9 +10,7 @@ import { useToast } from "@/lib/hooks/useToast";
 import type { ToastOptions } from "@/lib/stores/toast.store";
 import type { ChatId, MessageId } from "@/lib/types/ids";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
-import { hasPendingRewrite } from "@/modules/chat/stores/chatBusy.store";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
-import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import type { FailedSendRestore } from "@/modules/chat/types";
 
 interface UnsentTurn {
@@ -86,17 +84,13 @@ export function useUnsentTurn(chatId: ChatId): UnsentTurn {
     },
     [chatId, removeTurn, settleReply, toast],
   );
-  // Stop before anything was sent: the message goes back into the field, as it was. If another turn has started here
-  // since, the composer is not ours to write in, so the stopped one stays in the thread as interrupted.
+  // Stop before anything was sent: the message goes back into the field, as it was.
   const settleStopped = useCallback(
     async (assistantId: MessageId, restore: FailedSendRestore): Promise<void> => {
-      const isReplaced = useStreamingStore.getState().streamingChatIds.has(chatId) || hasPendingRewrite(chatId);
       try {
-        if (!isReplaced) {
-          await removeTurn(assistantId, restore.userId);
-          useComposerRestoreStore.getState().set({ chatId, text: restore.text, attachments: restore.attachments });
-          return;
-        }
+        await removeTurn(assistantId, restore.userId);
+        useComposerRestoreStore.getState().set({ chatId, text: restore.text, attachments: restore.attachments });
+        return;
       } catch (err) {
         console.warn("useUnsentTurn: could not take the stopped turn back:", err);
       }

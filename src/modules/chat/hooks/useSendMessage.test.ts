@@ -21,6 +21,8 @@ const mockUpdate = jest.fn();
 const mockMarkUnread = jest.fn();
 const mockDelete = jest.fn();
 const mockPages = jest.fn();
+const mockExtract = jest.fn();
+const mockToast = jest.fn();
 let mockSendModel: { name: string } | null = null;
 const mockDb = {
   chats: {
@@ -52,7 +54,7 @@ jest.mock("@/lib/contexts/ApiContext", () => ({
 }));
 jest.mock("@/lib/contexts/DbContext", () => ({ useDb: (): object => mockDb }));
 jest.mock("@/lib/hooks/useToast", () => ({
-  useToast: (): (() => void) => () => undefined,
+  useToast: (): jest.Mock => mockToast,
 }));
 jest.mock("@/modules/chat/hooks/useChatComposerModes", () => ({
   useChatComposerModes: (): object => ({
@@ -76,8 +78,7 @@ jest.mock("@/modules/chat/lib/imageUpload", () => ({
 // A scan of one page, whose reading the test holds.
 jest.mock("@/modules/chat/lib/pdfDocument", () => ({
   ...jest.requireActual("@/modules/chat/lib/pdfDocument"),
-  extractPdfText: (): Promise<object> =>
-    Promise.resolve({ pages: [], pageCount: 1 }),
+  extractPdfText: (): unknown => mockExtract(),
   renderPdfPages: (...args: unknown[]): unknown => mockPages(...args),
   closePdfRender: (): Promise<void> => Promise.resolve(),
 }));
@@ -286,46 +287,162 @@ describe("useSendMessage while a scanned PDF is read, before anything is sent", 
     useComposerRestoreStore.setState({ pending: null });
   });
 
-  it("counts as a reply under way, and Stop puts the message back in the field unsent", async () => {
-    const client = newQueryClient();
+  let client: QueryClient;
+  let sender: ReturnType<typeof useSendMessage>;
+  let closeComposer: () => void;
+  const isBusy = (): boolean =>
+    hasPendingRewrite(CHAT) ||
+    useStreamingStore.getState().streamingChatIds.has(CHAT);
+  const thread = (): UseChatData["messages"] | undefined =>
+    client.getQueryData<UseChatData>(queryKeys.chat(CHAT))?.messages;
+  const sendScan = (): Promise<void> =>
+    sender.send({ text: question.content, attachments: [scan] });
+
+  // Lets the held step end on demand.
+  function hold(step: jest.Mock, result: object): () => void {
+    let finish: () => void = () => undefined;
+    step.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = (): void => resolve(result);
+      }),
+    );
+    return () => finish();
+  }
+
+  beforeEach(() => {
+    client = newQueryClient();
     mockSendModel = { name: "glm-5.2" };
+    mockExtract.mockResolvedValue({ pages: [], pageCount: 1 });
+    mockPages.mockResolvedValue({ pages: [], isCutShort: false });
     mockDb.chats.get.mockResolvedValue({ id: CHAT });
     mockAppend
       .mockResolvedValueOnce(question)
       .mockResolvedValueOnce(placeholder);
     mockList.mockResolvedValue([question, placeholder]);
     mockListForUi.mockResolvedValue(new Map());
-    let finishPage: () => void = () => undefined;
-    mockPages.mockReturnValue(
-      new Promise((resolve) => {
-        finishPage = (): void => resolve({ pages: [], isCutShort: false });
-      }),
-    );
-    const isBusy = (): boolean =>
-      hasPendingRewrite(CHAT) ||
-      useStreamingStore.getState().streamingChatIds.has(CHAT);
-    const sent = renderSendMessage(client).send({
-      text: question.content,
-      attachments: [scan],
-    });
+    closeComposer = useComposerRestoreStore
+      .getState()
+      .registerSender({ chatId: CHAT, send: jest.fn() });
+    sender = renderSendMessage(client);
+  });
+  afterEach(() => closeComposer());
+
+  it("counts as a reply under way, and Stop puts the message back in the field unsent", async () => {
+    const finishPage = hold(mockPages, { pages: [], isCutShort: true });
+    const sent = sendScan();
     expect(isBusy()).toBe(true);
     await flushPromises();
     expect(useStreamingStore.getState().streamingChatIds.has(CHAT)).toBe(true);
 
     useStreamingStore.getState().abort(CHAT);
+    // Until the turn is taken back its rows are still on screen, and nothing may edit or retry them.
+    expect(isBusy()).toBe(true);
     finishPage();
     await sent;
 
     expect(mockRunStream).not.toHaveBeenCalled();
     expect(mockDelete.mock.calls).toEqual([[placeholder.id], [question.id]]);
-    expect(
-      client.getQueryData<UseChatData>(queryKeys.chat(CHAT))?.messages,
-    ).toEqual([]);
+    expect(thread()).toEqual([]);
     expect(useComposerRestoreStore.getState().pending).toEqual({
       chatId: CHAT,
       text: question.content,
       attachments: [scan],
     });
+    expect(mockToast).not.toHaveBeenCalled();
     expect(isBusy()).toBe(false);
+  });
+
+  it("asks nothing, and says nothing, when signing out comes before the message is even on screen", async () => {
+    const finishReading = hold(mockExtract, {
+      pages: [],
+      pageCount: 0,
+      failure: "password",
+    });
+    const sent = sendScan();
+    await flushPromises();
+    useStreamingStore.getState().abortAll();
+    finishReading();
+    await sent;
+    expect(mockRunStream).not.toHaveBeenCalled();
+    expect(isBusy()).toBe(false);
+    expect(mockToast).not.toHaveBeenCalled();
+  });
+});
+
+describe("useSendMessage holding its chat", () => {
+  const CHAT = asChatId("chat-1");
+  const question = { id: asMessageId(1), role: "user", content: "Hi" };
+  const placeholder = { id: asMessageId(2), role: "assistant", content: "" };
+  const expectFree = (): void => {
+    expect(hasPendingRewrite(CHAT)).toBe(false);
+    expect(useStreamingStore.getState().streamingChatIds.size).toBe(0);
+    expect(useStreamingStore.getState().abortControllers.size).toBe(0);
+  };
+
+  beforeEach(() => {
+    mockAppend.mockReset();
+    mockSendModel = { name: "glm-5.2" };
+    mockAppend
+      .mockResolvedValueOnce(question)
+      .mockResolvedValueOnce(placeholder);
+    mockList.mockResolvedValue([question, placeholder]);
+    mockListForUi.mockResolvedValue(new Map());
+  });
+  afterEach(() => {
+    mockSendModel = null;
+    mockRunStream.mockReset();
+    mockAppend.mockReset();
+    jest.clearAllMocks();
+  });
+
+  it("refuses every other turn from the tap to the end of the reply, as an old toast's Try Again would start", async () => {
+    let finish: () => void = () => undefined;
+    mockRunStream.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const { send, retry, continueTurn, editAndResend } = renderSendMessage();
+    const first = send({ text: question.content });
+    await expect(retry(placeholder.id)).rejects.toThrow("busy");
+    await flushPromises();
+    await flushPromises();
+    expect(mockRunStream).toHaveBeenCalledTimes(1);
+
+    await expect(send({ text: "again" })).rejects.toThrow("busy");
+    await expect(retry(placeholder.id)).rejects.toThrow("busy");
+    await expect(continueTurn(placeholder.id)).rejects.toThrow("busy");
+    await expect(editAndResend(question.id, "Hey")).rejects.toThrow("busy");
+    expect(mockAppend).toHaveBeenCalledTimes(2);
+
+    finish();
+    await first;
+    expectFree();
+  });
+
+  it("lets the chat go when the turn throws, before it is on screen or once it streams", async () => {
+    mockAppend.mockReset();
+    mockAppend.mockRejectedValueOnce(new Error("disk"));
+    const { send } = renderSendMessage();
+    await expect(send({ text: question.content })).rejects.toThrow("disk");
+    expectFree();
+
+    mockAppend
+      .mockResolvedValueOnce(question)
+      .mockResolvedValueOnce(placeholder);
+    mockRunStream.mockRejectedValueOnce(new Error("network"));
+    await expect(send({ text: question.content })).rejects.toThrow("network");
+    expectFree();
+  });
+
+  it("leaves no question behind when its reply row cannot be written, so Try Again does not double it", async () => {
+    mockAppend.mockReset();
+    mockAppend
+      .mockResolvedValueOnce(question)
+      .mockRejectedValueOnce(new Error("disk"));
+    await expect(
+      renderSendMessage().send({ text: question.content }),
+    ).rejects.toThrow("disk");
+    expect(mockDelete.mock.calls).toEqual([[question.id]]);
   });
 });

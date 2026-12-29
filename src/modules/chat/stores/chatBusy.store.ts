@@ -7,7 +7,7 @@ import type { ChatId } from "@/lib/types/ids";
 export type PendingRewrite = "start" | "continue" | "fork";
 
 interface ChatBusyState {
-  // A turn whose rows are being written; from there on the chat is streaming, and Stop reaches it.
+  // A turn from its tap until the model is asked, a stopped one until it is settled; its rows are not to be touched.
   start: ReadonlySet<ChatId>;
   continue: ReadonlySet<ChatId>;
   fork: ReadonlySet<ChatId>;
