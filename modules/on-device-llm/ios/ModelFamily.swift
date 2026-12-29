@@ -3,11 +3,12 @@ import Foundation
 // The architectures the app builds. A model's constructor ends the process on a configuration it does not expect, which
 // no error scope catches, and config.json comes from the network: so only families whose constructor was read are here.
 enum ModelFamily {
-  private enum Family { case qwen35, gemma4, lfm3 }
-  // Read in mlx-swift-lm 3.33.0; read Qwen35.swift, Gemma4.swift, Gemma4Text.swift and LFM3.swift again when it moves.
+  private enum Family { case qwen35, rotatedQwen35, gemma4, lfm3 }
+  // Read in mlx-swift-lm 3.33.0; read Qwen35.swift, PrismHadamardQwen35.swift, HadamardQuantized.swift, Gemma4.swift,
+  // Gemma4Text.swift and LFM3.swift again when it moves.
   private static let families: [String: Family] = [
     "qwen3_5": .qwen35, "qwen3_5_text": .qwen35, "gemma4": .gemma4, "gemma4_unified": .gemma4,
-    "lfm3": .lfm3,
+    "lfm3": .lfm3, TernaryBuild.modelType: .rotatedQwen35,
   ]
 
   private struct Problem: Error { let field: String }
@@ -29,6 +30,7 @@ enum ModelFamily {
       guard JSONSerialization.isValidJSONObject(config) else { throw Problem(field: "config.json") }
       switch family {
       case .qwen35: try checkQwen35(modelType == "qwen3_5_text" ? config : textConfig(of: config))
+      case .rotatedQwen35: try checkRotatedQwen35(config)
       case .gemma4: try checkGemma4(textConfig(of: config), wrapper: config)
       case .lfm3: try checkLFM3(config)
       }
@@ -64,6 +66,21 @@ enum ModelFamily {
         if let type = rope[key] as? String, type != "default" { throw Problem(field: key) }
       }
     }
+  }
+
+  // The class refuses a block or a path that does not fit; the embedding it packs on the way there is what would trap.
+  private static func checkRotatedQwen35(_ config: [String: Any]) throws {
+    let text = try textConfig(of: config)
+    try checkQwen35(text)
+    let format = (value("quantization", in: config) as? [String: Any]).flatMap(WeightFormat.init(configEntry:))
+    guard format == TernaryBuild.format else { throw Problem(field: "quantization") }
+    guard try integer("hidden_size", in: text, or: 4096, width) % TernaryBuild.format.groupSize == 0 else {
+      throw Problem(field: "hidden_size")
+    }
+    guard let modules = value("modules", in: config) as? [[String: Any]], !modules.isEmpty else {
+      throw Problem(field: "modules")
+    }
+    for module in modules { _ = try integer("block", in: module, or: 0, width) }
   }
 
   private static func checkGemma4(_ config: [String: Any], wrapper: [String: Any]) throws {
