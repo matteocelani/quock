@@ -23,6 +23,8 @@ struct GGUFHeader: Sendable {
   }
 
   private(set) var values: [String: Value] = [:]
+  // How many items each list has, known even for the one the bytes end in.
+  private(set) var lengths: [String: Int] = [:]
   private(set) var tensors: [String: Tensor] = [:]
   // False when the bytes ended first: then `values` holds the entries that came whole, and no tensor is listed.
   private(set) var isComplete = false
@@ -35,6 +37,7 @@ struct GGUFHeader: Sendable {
   private static let maxDimensions: UInt32 = 4
   private static let maxAlignment = 1 << 16
   private static let defaultAlignment = 32
+  private static let arrayType: UInt32 = 9
 
   func integer(_ key: String) -> Int? { if case .integer(let value) = values[key] { value } else { nil } }
   func number(_ key: String) -> Double? { if case .number(let value) = values[key] { value } else { nil } }
@@ -83,7 +86,9 @@ struct GGUFHeader: Sendable {
     guard tensorCount <= Self.maxTensors, entryCount <= Self.maxEntries else { throw Failure.malformed }
     for _ in 0 ..< entryCount {
       let key = try reader.text()
-      let value = try reader.value(ofType: reader.integer(UInt32.self))
+      let type = try reader.integer(UInt32.self)
+      if type == Self.arrayType { lengths[key] = reader.arrayLength }
+      let value = try reader.value(ofType: type)
       guard values.updateValue(value, forKey: key) == nil else { throw Failure.malformed }
     }
     let alignment = integer("general.alignment") ?? Self.defaultAlignment
@@ -144,6 +149,15 @@ struct GGUFHeader: Sendable {
       case 12: .number(Double(bitPattern: try integer(UInt64.self)))
       default: throw Failure.malformed
       }
+    }
+
+    // Of the array that starts here, without reading on.
+    var arrayLength: Int? {
+      var ahead = self
+      guard (try? ahead.integer(UInt32.self)) != nil, let length = try? ahead.integer(UInt64.self),
+        length <= UInt64(GGUFHeader.maxBytes)
+      else { return nil }
+      return Int(length)
     }
 
     private mutating func array() throws -> Value {

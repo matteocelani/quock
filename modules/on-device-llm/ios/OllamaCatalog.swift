@@ -88,12 +88,13 @@ enum OllamaCatalog {
     let layers = OllamaRegistry.neededLayers(of: manifest)
     let bytes = layers.reduce(Int64(0)) { $0 + $1.size }
     // A build is smallest when all of it is still to be quantized: past the budget even then, no need to look inside.
-    guard bytes > 0, InstallOptimizer.estimatedBytes(of: layers, isFullPrecision: true) <= memoryBudget else { return nil }
+    // A GGUF is looked into all the same: only its metadata tells what stays on flash.
+    guard bytes > 0,
+      manifest.gguf != nil || InstallOptimizer.estimatedBytes(of: layers, isFullPrecision: true) <= memoryBudget
+    else { return nil }
     let build = try await BuildInspector.inspect(manifest, of: ref, trustingSizes: true)
     // Sized as it will be after the install-time optimization, which depends on what the tensors are.
-    let loadedBytes = InstallOptimizer.estimatedBytes(
-      of: layers, isFullPrecision: build.isFullPrecision, isHeadQuantized: build.isHeadQuantized)
-    guard loadedBytes <= memoryBudget else { return nil }
+    guard InstallOptimizer.estimatedBytes(of: layers, as: build) <= memoryBudget else { return nil }
     var capabilities = ["completion"]
     if let digest = manifest.configDigest {
       let blob = try? JSONDecoder().decode(OllamaConfigBlob.self, from: try await OllamaRegistry.blob(digest, of: ref))
