@@ -15,19 +15,16 @@ import { CodeBlock } from "@/components/chat/markdown/CodeBlock";
 import { ExcerptUnits, type OnLongPressExcerpt } from "@/components/chat/markdown/ExcerptUnits";
 import { Heading } from "@/components/ui/Heading";
 import { HStack } from "@/components/ui/HStack";
-import { Link } from "@/components/ui/Link";
 import { Stack } from "@/components/ui/Stack";
 import { Text, type TextProps } from "@/components/ui/Text";
 import { withAlpha } from "@/lib/design/color";
 import { componentLayout, nativeText } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { mathToSegments } from "@/lib/markdown/mathText";
 import { type BlockNode, type InlineNode, parseMarkdown } from "@/lib/markdown/parseMarkdown";
 import { hasWideOrderedList } from "@/modules/chat/lib/orderedMarkers";
 import { LandingText } from "@/components/chat/markdown/LandingText";
 import { NativeMarkdown } from "@/components/chat/markdown/NativeMarkdown";
-import { openHref } from "@/components/chat/markdown/openHref";
-import { useToast } from "@/lib/hooks/useToast";
+import { renderInline, renderMath } from "@/components/chat/markdown/renderInline";
 import { blockToPlainText } from "@/lib/markdown/toPlainText";
 import { isNativeSelectionSupported } from "@/lib/native/NativeSelectableText";
 
@@ -50,57 +47,6 @@ export interface MarkdownProps {
   // A search term: the first block that holds it is drawn through `renderHit` (the hit's wash), the rest as usual.
   hitTerm?: string;
   renderHit?: (children: React.ReactNode) => React.ReactElement;
-}
-interface MarkdownLinkProps {
-  href: string;
-  children: string;
-}
-// A component so the fallback renderer can reach the toast: a link that fails to open says so, as on the native path.
-function MarkdownLink({ href, children }: MarkdownLinkProps): React.ReactElement {
-  const toast = useToast();
-  return <Link isInline accessibilityRole="link" onPress={(): void => openHref(href, toast)}>{children}</Link>;
-}
-// Variables italic, numbers and words upright — the convention every math typesetter follows, done with the font's own
-// italic so no glyph is missing on a device.
-function renderMath(latex: string): React.ReactElement[] {
-  return mathToSegments(latex).map((segment, index) => (
-    <Text key={index} className={clsx(segment.isVariable && "italic")}>
-      {segment.text}
-    </Text>
-  ));
-}
-// Inline `code` stays inside the parent Text flow as a styled Text — using the View-based <Code/> would break wrapping.
-function renderInline(node: InlineNode, key: number): React.ReactElement {
-  switch (node.type) {
-    case "text":
-      return <Text key={key}>{node.value}</Text>;
-    case "bold":
-      return (
-        <Text key={key} weight="semibold">
-          {node.value}
-        </Text>
-      );
-    case "italic":
-      return (
-        <Text key={key} className="italic">
-          {node.value}
-        </Text>
-      );
-    case "code":
-      return (
-        // The frame sets inline code as plain 15pt mono, one step under the 17pt prose, with no chip behind it. Its ink is
-        // the paragraph's, so a quote keeps its secondary tint.
-        <Text key={key} variant="subhead" isMonospaced>
-          {node.value}
-        </Text>
-      );
-    case "math":
-      return <Text key={key}>{renderMath(node.value)}</Text>;
-    case "link":
-      return <MarkdownLink key={key} href={node.href}>{node.value}</MarkdownLink>;
-    default:
-      return <Text key={key} />;
-  }
 }
 
 // Headings walk the iOS type ramp (title-2 bold per Apple's Emphasized pairing, then semibold tiers); h6 leans on colour so deep headings read as headings without dwarfing the text.
