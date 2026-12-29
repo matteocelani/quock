@@ -12,13 +12,14 @@ import { useDb } from "@/lib/contexts/DbContext";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { clearAttachmentBase64Cache } from "@/modules/chat/lib/attachmentBase64";
 
-// Reads every row of every chat, so only while the figure can be seen.
+// Reads every row of every chat, so only while the figure can be seen, but then always anew: a message may have been sent since.
 export function useGetDeviceStorageBytes(isOnScreen: boolean): UseQueryResult<number, Error> {
   const { chats } = useDb();
   return useQuery<number, Error>({
     queryKey: queryKeys.deviceStorage(),
     queryFn: () => chats.getDeviceTotalSize(),
     enabled: isOnScreen,
+    staleTime: 0,
   });
 }
 
