@@ -16,7 +16,8 @@ jest.mock("@/lib/onDevice/onDeviceEngine", () => ({ mayHoldOnDeviceModel: (): bo
 global.requestIdleCallback = (run): number => Number(setTimeout(() => run({ didTimeout: false, timeRemaining: () => 0 }), 1));
 global.cancelIdleCallback = (id): void => clearTimeout(id);
 
-const CHAT = asChatId("chat");
+const setReplying = (isReplying: boolean): void =>
+  act(() => useStreamingStore.setState({ streamingChatIds: new Set(isReplying ? [asChatId("chat")] : []) }));
 let mounts = 0;
 let openMemory: () => void;
 
@@ -55,7 +56,7 @@ describe("usePreloadSettings", () => {
     mounts = 0;
   });
   afterEach(() => {
-    act(() => useStreamingStore.getState().endStream(CHAT));
+    setReplying(false);
     jest.restoreAllMocks();
     jest.useRealTimers();
   });
@@ -93,11 +94,11 @@ describe("usePreloadSettings", () => {
   });
 
   it("waits for the reply being written to end", () => {
-    act(() => useStreamingStore.getState().startStream(CHAT, new AbortController()));
+    setReplying(true);
     openApp();
     pass(SETTINGS_PRELOAD_DELAY_MS * 10);
     expect(mounts).toBe(0);
-    act(() => useStreamingStore.getState().endStream(CHAT));
+    setReplying(false);
     pass(SETTINGS_PRELOAD_DELAY_MS + 100);
     expect(mounts).toBe(1);
   });
