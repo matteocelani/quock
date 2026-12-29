@@ -74,8 +74,9 @@ describe("useResumePausedReply", () => {
       initialProps: false,
     });
     act(() => usePausedReplyStore.getState().set(chat, reply));
-    act(() => useStreamingStore.getState().startStream(chat, new AbortController()));
-    act(() => useStreamingStore.getState().endStream(chat));
+    const controller = new AbortController();
+    act(() => useStreamingStore.getState().startStream(chat, controller));
+    act(() => useStreamingStore.getState().endStream(chat, controller));
     rerender(true);
     expect(resume).not.toHaveBeenCalled();
   });

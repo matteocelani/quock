@@ -1,4 +1,5 @@
 import {
+  engineWaitLine,
   getReplyNotice,
   thoughtLabel,
   toolStatusLine,
@@ -44,11 +45,11 @@ describe("getReplyNotice", () => {
     ): ReturnType<typeof getReplyNotice> =>
       getReplyNotice(code, { model: "qwen3.5:2b-mlx", isOnDevice: true });
     expect(of("modelDamaged").title).toBe(
-      "The files of qwen3.5:2b-mlx are damaged.",
+      "The files of qwen3.5:2b are damaged.",
     );
     expect(of("modelDamaged").actions).toEqual(["manageModels", "tryAgain"]);
     expect(of("lowMemory").title).toBe(
-      "Not enough free memory for qwen3.5:2b-mlx.",
+      "Not enough free memory for qwen3.5:2b.",
     );
     expect(of("lowMemory").actions).toEqual(["tryAgain"]);
     expect(of("declined").actions).toEqual(["editMessage"]);
@@ -89,5 +90,15 @@ describe("thoughtLabel", () => {
   it("falls back when the span is unknown", () => {
     expect(thoughtLabel(null, null)).toBe("Thought");
     expect(thoughtLabel(5, 1)).toBe("Thought");
+  });
+});
+
+describe("engineWaitLine", () => {
+  it("names the chat the on-device model is busy in, or says it is another one", () => {
+    expect(engineWaitLine("Cherry blossoms in Kyoto")).toBe(
+      "Waiting for the reply in “Cherry blossoms in Kyoto”…",
+    );
+    expect(engineWaitLine("")).toBe("Waiting for the reply in another chat…");
+    expect(engineWaitLine(undefined)).toBe("Waiting for the reply in another chat…");
   });
 });

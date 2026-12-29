@@ -1,6 +1,7 @@
 import * as Clipboard from "expo-clipboard";
 import {
   cameraDeniedToast,
+  filesFailedToast,
   linkCopyFailedToast,
   linkFailedToast,
   linkShareFailedToast,
@@ -11,6 +12,7 @@ import {
   notificationsDeniedToast,
   notifyAskToast,
   photoShareFailedToast,
+  photosFailedToast,
   settingsFailedToast,
 } from "@/lib/hooks/systemToasts";
 
@@ -57,7 +59,7 @@ describe("system toasts", () => {
     expect(noMailAccountToast("hello@ollama.com").description).toBe("Write to hello@ollama.com.");
   });
 
-  it("words each copy and share failure with its object and a Try Again that reruns it", () => {
+  it("words each copy, share and picker failure with its object and a Try Again that reruns it", () => {
     const onTryAgain = jest.fn();
     const cases = [
       [photoShareFailedToast(onTryAgain), "Couldn't share the photo.", "The share sheet isn't available right now."],
@@ -66,6 +68,8 @@ describe("system toasts", () => {
       [messageCopyFailedToast(onTryAgain), "Couldn't copy the message.", "The clipboard isn't available right now."],
       [messageShareFailedToast(onTryAgain), "Couldn't share the message.", "The share sheet isn't available right now."],
       [replyShareFailedToast(onTryAgain), "Couldn't share the reply.", "The share sheet isn't available right now."],
+      [photosFailedToast(onTryAgain), "Couldn't open your photos.", "Photos isn't available right now."],
+      [filesFailedToast(onTryAgain), "Couldn't open your files.", "Files isn't available right now."],
     ] as const;
     for (const [toast, title, description] of cases) {
       expect(toast.title).toBe(title);

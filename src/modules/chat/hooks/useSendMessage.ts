@@ -6,7 +6,6 @@ import type { WireChatMessage } from "@/modules/chat/api/chat";
 import type { FailedSendRestore, UiAttachment } from "@/modules/chat/types";
 import { useApi } from "@/lib/contexts/ApiContext";
 import { useDb } from "@/lib/contexts/DbContext";
-import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 import { usePausedReplyStore } from "@/modules/chat/stores/pausedReply.store";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
@@ -22,17 +21,17 @@ import {
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import { useToast } from "@/lib/hooks/useToast";
-import type { ToastOptions } from "@/lib/stores/toast.store";
 import {
   documentTrimmedToast,
   editFailedToast,
   retryFailedToast,
-  sendFailedToast,
 } from "@/lib/hooks/toastCatalog";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
+import { useTurn, type Turn } from "@/modules/chat/hooks/useTurn";
+import { useUnsentTurn } from "@/modules/chat/hooks/useUnsentTurn";
 import { useUpdateReplyUnread } from "@/modules/chat/hooks/useUpdateReplyUnread";
 import { runStream, type StreamSeed } from "@/modules/chat/lib/streamPipeline";
-import { bumpSidebar, gateVisionAttachments, locateAssistantTurn, patchChatCache, pruneAttachmentMap, recordTextTrim, toWireHistory, withContinueInstruction } from "@/modules/chat/lib/sendHelpers";
+import { appendTurnToCache, bumpSidebar, gateVisionAttachments, locateAssistantTurn, patchChatCache, pinChatModel, pruneAttachmentMap, recordTextTrim, toWireHistory, withContinueInstruction } from "@/modules/chat/lib/sendHelpers";
 import { describePickFailures, noTextReadNotice, ocrTextNotStoredNotice, pageCutNotice, topNotice, type PageCutCause, type PickFailure, type SendNotice } from "@/modules/chat/lib/sendNotices";
 import { addMemory, readWireHistory } from "@/modules/chat/lib/chatOpening";
 import { hasUntrustedHistory } from "@/modules/chat/lib/memoryGate";
@@ -107,10 +106,11 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
   const forceThink = thinkEnabled && hasThinking;
   // Action references from the store are stable across renders (created once by `create`), so we read them via selectors without churning effect deps.
   const setPausedReply = usePausedReplyStore((s) => s.set);
-  const startStream = useStreamingStore((s) => s.startStream);
   const endStream = useStreamingStore((s) => s.endStream);
   const setToolActivity = useStreamingStore((s) => s.setToolActivity);
   const setReasoning = useStreamingStore((s) => s.setReasoning);
+  const joinEngine = useStreamingStore((s) => s.joinEngine);
+  const leaveEngine = useStreamingStore((s) => s.leaveEngine);
   const ctxAbort = useStreamingStore((s) => s.abort);
   const isStreaming = useStreamingStore((s) =>
     s.streamingChatIds.has(chatId),
@@ -119,18 +119,8 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
   const markReplyUnread = useUpdateReplyUnread();
   const toast = useToast();
   const autoTitle = useUpdateChatAutoTitle();
-  // Tracking the active controller keeps `abort` working even if the streaming map updates after capture.
-  const controllerRef = React.useRef<AbortController | null>(null);
-  // Auto-abort on unmount or chatId change so an in-flight stream cannot leak its reader. Reading `controllerRef.current` in the cleanup is intentional (we want the LATEST controller at unmount, not the one captured when the effect first mounted) — the linter cannot see the cross-file mutation in `runStream` now that the pipeline is a separate module.
-  React.useEffect(() => {
-    return () => {
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-      const ctrl = controllerRef.current;
-      if (ctrl && !ctrl.signal.aborted) {
-        ctrl.abort();
-      }
-    };
-  }, []);
+  const runTurn = useTurn(chatId);
+  // Leaving the chat stops nothing: the reply goes on, its drawer row shows it, and Stop works again on return.
   const abort = React.useCallback((): void => {
     ctxAbort(chatId);
   }, [ctxAbort, chatId]);
@@ -139,6 +129,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
   // Thin wrapper: adds the memory block and the tool set, builds the RunStreamContext once per call, delegates to the pipeline.
   const runStreamWithContext = React.useCallback(
     async (
+      turn: Turn,
       modelName: string,
       assistantId: MessageId,
       history: WireChatMessage[],
@@ -153,6 +144,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         isMemoryEnabled,
         hasConfirmedTools,
       );
+      turn.handOver();
       await runStream(
         {
           client,
@@ -160,13 +152,14 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
           messages,
           queryClient,
           extras,
-          startStream,
+          controller: turn.controller,
           endStream,
           setToolActivity,
           setReasoning,
           onReplyFinished: (): void => void markReplyUnread(chatId),
           onReplyPaused: (hasText): void => setPausedReply(chatId, { id: assistantId, hasText }),
-          controllerRef,
+          joinEngine,
+          leaveEngine,
         },
         modelName,
         assistantId,
@@ -190,80 +183,21 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       memory,
       extras,
       isMemoryEnabled,
+      joinEngine,
+      leaveEngine,
       messages,
       queryClient,
       setReasoning,
       setToolActivity,
-      startStream,
     ],
   );
-  // A throw between the placeholder row and the stream leaves that row `pending` forever: the chat sits on the typing
-  // dots with nothing to retry and no reason shown. Mark the turn failed instead, so the failure is visible and retryable.
-  const failPending = React.useCallback(
-    async (
-      assistantId: MessageId,
-      err: unknown,
-      // A fresh send that fails before streaming passes it: the turn leaves the thread and its text goes back into
-      // the composer, as the toast says. A rewrite of an existing turn keeps a failed reply to retry instead.
-      restore?: FailedSendRestore,
-      failure?: ToastOptions,
-    ): Promise<void> => {
-      console.warn("useSendMessage: failed before the stream started:", err);
-      if (restore !== undefined) {
-        try {
-          // Attachments, versions and extras go with the rows (ON DELETE CASCADE).
-          await messages.delete(assistantId);
-          await messages.delete(restore.userId);
-          queryClient.setQueryData<UseChatData>(queryKeys.chat(chatId), (prev) =>
-            prev === undefined
-              ? prev
-              : {
-                  ...prev,
-                  messages: prev.messages.filter((m) => m.id !== assistantId && m.id !== restore.userId),
-                },
-          );
-          useComposerRestoreStore.getState().set({ chatId, text: restore.text, attachments: restore.attachments });
-          toast(sendFailedToast((): void => useComposerRestoreStore.getState().sendAgain(chatId)));
-          return;
-        } catch (deleteErr) {
-          // Rows left on disk would read back as endless typing dots, so the turn falls through to a failed reply.
-          console.warn("useSendMessage: could not take the failed turn back:", deleteErr);
-        }
-      }
-      try {
-        await messages.update(assistantId, { status: "error", errorCode: "unknown" });
-      } catch (writeErr) {
-        console.warn("useSendMessage: could not mark the turn failed:", writeErr);
-      }
-      queryClient.setQueryData<UseChatData>(queryKeys.chat(chatId), (prev) =>
-        prev === undefined
-          ? prev
-          : {
-              ...prev,
-              messages: prev.messages.map((m) =>
-                m.id === assistantId
-                  ? { ...m, status: "error" as const, errorCode: "unknown" as const }
-                  : m,
-              ),
-            },
-      );
-      // The failed reply keeps its own Retry; the toast's Try Again runs the same rewrite once more.
-      if (failure !== undefined) toast(failure);
-    },
-    [chatId, messages, queryClient, toast],
-  );
-  const send = React.useCallback(
-    async (input: SendMessageInput): Promise<void> => {
+  const { failPending, settleStopped } = useUnsentTurn(chatId);
+  const runSend = React.useCallback(
+    async (input: SendMessageInput, turn: Turn): Promise<void> => {
       if (!model) {
         throw new Error("No model selected");
       }
-      // Lock the chat to the model the conversation STARTS on. Until now an unpinned chat (chats.model NULL) tracks the live global default, so changing the default in Settings would retroactively switch this conversation's model. setModelIfUnset is a no-op once the chat already has a model (explicit pick or a prior send's lock); the cache patch makes useChatModel stop falling back to the live default within this session too.
-      await chats.setModelIfUnset(chatId, model.name);
-      queryClient.setQueryData<string | null>(
-        queryKeys.chatModel(chatId),
-        (prev) => prev ?? model.name,
-      );
-
+      await pinChatModel(chats, queryClient, chatId, model.name);
       const text = input.text;
       // Strip image attachments when the active model lacks vision so the wire payload (and the optimistic DB write below) never carries unsupported blobs.
       const inputAttachments = gateVisionAttachments(
@@ -336,50 +270,42 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       // Said before the render phase, so a locked document is named the moment it is picked rather than after a scan's
       // OCR, and said once, because a toast per file would leave only the last one on screen.
       const pickNotice = describePickFailures(pickFailures);
-      if (pickNotice !== null) {
+      if (pickNotice !== null && !turn.controller.signal.aborted) {
         hasSaidFailure = true;
         toast(pickNotice);
       }
 
-      const placeholderAssistant = await messages.append({
-        chatId,
-        role: "assistant",
-        content: "",
-        thinking: null,
-        model: model.name,
-        thinkingTimeStart: null,
-        thinkingTimeEnd: null,
-        status: "pending",
-      });
+      const placeholderAssistant = await messages
+        .append({
+          chatId,
+          role: "assistant",
+          content: "",
+          thinking: null,
+          model: model.name,
+          thinkingTimeStart: null,
+          thinkingTimeEnd: null,
+          status: "pending",
+        })
+        .catch(async (err: unknown) => {
+          // The field still holds the text, so a question left on disk would be there twice after Try Again.
+          await messages.delete(userMessage.id);
+          throw err;
+        });
       // The first line titles a new chat at once; a generated title may replace it once the reply lands.
       await autoTitle.writePlaceholder(chatId, text);
       // Float the chat to the top of the sidebar and refresh the list query.
       await bumpSidebar(chats, queryClient, chatId);
       // Phase 2: patch the in-memory cache so the UI sees the new turn before the stream lands.
-      const existing = queryClient.getQueryData<UseChatData>(
-        queryKeys.chat(chatId),
-      );
-      const existingMessages = existing?.messages ?? [];
-      const updatedMessages: DbMessage[] = [
-        ...existingMessages,
-        userMessage,
-        placeholderAssistant,
-      ];
-      const updatedAttachments = new Map<MessageId, DbAttachment[]>(
-        existing?.attachmentsByMessage ?? new Map(),
-      );
-      if (insertedAttachments.length > 0) {
-        updatedAttachments.set(userMessage.id, insertedAttachments);
-      }
-      // Patch the in-memory cache so the UI shows the new turn before the stream lands.
-      await patchChatCache(
+      await appendTurnToCache(
         queryClient,
-        chats,
+        { chats, messages, attachments },
         chatId,
-        existing,
-        updatedMessages,
-        updatedAttachments,
+        [userMessage, placeholderAssistant],
+        new Map(insertedAttachments.length > 0 ? [[userMessage.id, insertedAttachments]] : []),
       );
+      turn.open();
+      const { controller } = turn;
+      const restore: FailedSendRestore = { userId: userMessage.id, text, attachments: input.attachments ?? [] };
       // The user message is persisted above, so clear the draft regardless of the cache-patch outcome — gating it
       // on a found chat row would strand an already-sent draft; useChat re-reads from SQLite anyway.
       input.onPersisted?.();
@@ -394,6 +320,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         const pageRows: DbAttachment[] = [];
         const cutCauses = new Set<PageCutCause>();
         for (const row of insertedAttachments) {
+          if (controller.signal.aborted) break;
           const result = pdfResults.get(row.id);
           if (result === undefined) continue;
           const scanned = pagesToRender(result);
@@ -401,13 +328,15 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
           // A scan is bounded by pages, not by the image budget: that budget exists to cap what rides the wire, and
           // capping the READING with it left a text-only model told less than we had actually extracted.
           const toRead = scanned.slice(0, PDF_OCR_MAX_PAGES);
-          const rendered = await renderPdfPages(row.uri ?? "", toRead);
+          const rendered = await renderPdfPages(row.uri ?? "", toRead, controller.signal);
           try {
             if (rendered.isCutShort) cutCauses.add("error");
             if (toRead.length < scanned.length) cutCauses.add("pages");
             // Read the pixels back as text: this is the whole reason a scan is rendered even for a model without
             // vision, and it turns "I cannot read images" into an answer.
-            const recognised = await ocrPages(rendered.pages);
+            const recognised = await ocrPages(rendered.pages, controller.signal);
+            // Stopped halfway: what was read so far must not be stored as the whole document.
+            if (controller.signal.aborted) break;
             if (recognised.length > 0) {
               try {
                 await attachments.setTextContent(
@@ -436,6 +365,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
               continue;
             }
             for (const page of rendered.pages) {
+              if (controller.signal.aborted) break;
               const attachment = await pageToAttachment(page, row.filename);
               // A page that would not convert is a page the model never sees, which is exactly what the toast is for.
               if (attachment === null) {
@@ -481,24 +411,18 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         // changes a cached snapshot behind React's back, so the memoised rows never notice the pages arriving.
         if (pageRows.length > 0) {
           const withPages = [...insertedAttachments, ...pageRows];
-          const patched = new Map(updatedAttachments);
-          patched.set(userMessage.id, withPages);
-          try {
-            await patchChatCache(
-              queryClient,
-              chats,
-              chatId,
-              queryClient.getQueryData<UseChatData>(queryKeys.chat(chatId)),
-              [...updatedMessages],
-              patched,
-            );
-          } catch (err) {
-            // The rows are already written, so a failed patch costs a redraw, never the turn: rejecting here would
-            // strand the pending assistant row on the typing dots with nothing to retry.
-            console.warn("useSendMessage: could not show the pages", err);
-          }
+          queryClient.setQueryData<UseChatData>(queryKeys.chat(chatId), (prev) =>
+            prev === undefined
+              ? prev
+              : {
+                  ...prev,
+                  messages: [...prev.messages],
+                  attachmentsByMessage: new Map(prev.attachmentsByMessage).set(userMessage.id, withPages),
+                },
+          );
         }
       }
+      if (controller.signal.aborted) return settleStopped(controller, placeholderAssistant.id, restore);
       // Replay the full history each send (`/api/chat` is stateless), read from SQLite because a cold cache (sending in a
       // just-opened chat) would replay EMPTY. Every user turn re-folds its own rows, so a PDF three questions back is there.
       let wireMessages: WireChatMessage[];
@@ -517,17 +441,13 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         }
         await recordTextTrim(attachments, queryClient, chatId, wire.trimmedAttachmentIds);
       } catch (err) {
-        await failPending(placeholderAssistant.id, err, {
-          userId: userMessage.id,
-          text,
-          attachments: input.attachments ?? [],
-        });
-        return;
+        return failPending(placeholderAssistant.id, err, restore);
       }
       // Nothing quiet may overwrite a failure the user has already been shown.
       const notice = hasSaidFailure ? null : topNotice(notices);
       if (notice !== null) toast(notice);
       await runStreamWithContext(
+        turn,
         model.name,
         placeholderAssistant.id,
         wireMessages,
@@ -550,8 +470,13 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       model,
       queryClient,
       runStreamWithContext,
+      settleStopped,
       toast,
     ],
+  );
+  const send = React.useCallback(
+    (input: SendMessageInput): Promise<void> => runTurn((turn) => runSend(input, turn)),
+    [runSend, runTurn],
   );
   // One rewrite path for Retry on a landed reply and on a failed one. A landed reply is parked as a version and the new
   // one takes its place in the same row, so keys and FKs survive and the pager can bring the old answer back.
@@ -560,6 +485,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       assistantMessageId: MessageId,
       context: string,
       shouldDeleteLater: boolean,
+      turn: Turn,
     ): Promise<void> => {
       if (!model) {
         throw new Error("No model selected");
@@ -582,9 +508,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         assistantMessageId,
         model.name,
       );
-      const persistedAttachments = await attachments.listByMessage(
-        priorUser.id,
-      );
+      const persistedAttachments = await attachments.listByMessage(priorUser.id);
       await bumpSidebar(chats, queryClient, chatId);
       // Cache patch so the bubble shows pending while the stream warms up: the head, then the restarted row.
       const headSlice = dbMessages.slice(0, assistantIndex);
@@ -606,6 +530,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         updatedMessages,
         preservedAttachments,
       );
+      turn.open();
       // Wire history: every turn UP TO AND INCLUDING the user message being re-asked, each earlier reply as the
       // version currently shown (the row holds it). `headSlice` excludes the reply being replaced.
       let wireMessages: WireChatMessage[];
@@ -637,6 +562,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         return;
       }
       await runStreamWithContext(
+        turn,
         model.name,
         assistantMessageId,
         wireMessages,
@@ -668,12 +594,14 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       assistantMessageId: MessageId,
       options?: RewriteOptions,
     ): Promise<void> =>
-      rerun(assistantMessageId, "Retry", options?.shouldDeleteLater === true),
-    [rerun],
+      runTurn((turn) =>
+        rerun(assistantMessageId, "Retry", options?.shouldDeleteLater === true, turn),
+      ),
+    [rerun, runTurn],
   );
   // Retry's shape minus the wipe: the row keeps its id, text, reasoning and provenance, and only its status goes pending.
-  const continueTurn = React.useCallback(
-    async (assistantMessageId: MessageId): Promise<void> => {
+  const runContinue = React.useCallback(
+    async (assistantMessageId: MessageId, turn: Turn): Promise<void> => {
       if (!model) {
         throw new Error("No model selected");
       }
@@ -751,7 +679,9 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       } catch (err) {
         return revertToInterrupted(err);
       }
+      turn.open();
       await runStreamWithContext(
+        turn,
         model.name,
         assistantMessageId,
         wireMessages,
@@ -781,9 +711,14 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       webSearchEnabled,
     ],
   );
+  const continueTurn = React.useCallback(
+    (assistantMessageId: MessageId): Promise<void> =>
+      runTurn((turn) => runContinue(assistantMessageId, turn)),
+    [runContinue, runTurn],
+  );
   // Edit a user turn in place, drop everything after it (now stale), then re-stream from the edited turn. Honors the chat's think preference like a fresh send.
-  const editAndResend = React.useCallback(
-    async (userMessageId: MessageId, newContent: string): Promise<void> => {
+  const runEdit = React.useCallback(
+    async (userMessageId: MessageId, newContent: string, turn: Turn): Promise<void> => {
       if (!model) {
         throw new Error("No model selected");
       }
@@ -847,6 +782,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         updatedMessages,
         preservedAttachments,
       );
+      turn.open();
       // The edited turn goes THROUGH the builder rather than being appended by hand: hand-building it left its own
       // documents and images out, so editing a prompt that carried a PDF re-asked the question without the PDF.
       let wireMessages: WireChatMessage[];
@@ -882,6 +818,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         return;
       }
       await runStreamWithContext(
+        turn,
         model.name,
         placeholderAssistant.id,
         wireMessages,
@@ -906,6 +843,11 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       toast,
       webSearchEnabled,
     ],
+  );
+  const editAndResend = React.useCallback(
+    (userMessageId: MessageId, newContent: string): Promise<void> =>
+      runTurn((turn) => runEdit(userMessageId, newContent, turn)),
+    [runEdit, runTurn],
   );
   rewriteAgainRef.current = { retry, editAndResend };
   return React.useMemo<UseSendMessageResult>(

@@ -14,6 +14,7 @@ import { buildAttachment } from "@/modules/chat/lib/attachmentDraft";
 import { sweepAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
 import { closePdfRender, renderPdfPages } from "@/modules/chat/lib/pdfDocument";
 import { disk, phone } from "@/modules/chat/lib/testFileSystem";
+import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 
 jest.mock("expo-file-system", () => jest.requireActual("@/modules/chat/lib/testFileSystem"));
 jest.mock("@/lib/hooks/useToast", () => ({ useToast: (): (() => void) => jest.fn() }));
@@ -78,6 +79,33 @@ describe("the files of deleted chats", () => {
     const { result } = renderHook(() => useDeleteChat(), { wrapper: Wrapper });
     await act(() => result.current.mutateAsync(first));
     expect([...disk.keys()]).toEqual(["theirs", "second", "leftover"].map(uriOf));
+  });
+
+  it.each([
+    ["one chat", (): (() => Promise<void>) => {
+      const { result } = renderHook(() => useDeleteChat(), { wrapper: Wrapper });
+      return () => result.current.mutateAsync(first);
+    }],
+    ["Clear chats", (): (() => Promise<void>) => {
+      const { result } = renderHook(() => useClearAllChats(), { wrapper: Wrapper });
+      return () => result.current.clearAll();
+    }],
+    ["every account's chats", (): (() => Promise<void>) => {
+      const { result } = renderHook(() => useDeleteDeviceData(), { wrapper: Wrapper });
+      return () => result.current.clearDeviceData();
+    }],
+  ])("go with %s only once its reply has been stopped", async (_name, open) => {
+    const remove = open();
+    const reply = new AbortController();
+    let hadFile = false;
+    reply.signal.addEventListener("abort", () => {
+      hadFile = disk.has(uriOf("first"));
+    });
+    useStreamingStore.getState().startStream(first, reply);
+    await act(remove);
+    await waitFor(() => expect(disk.has(uriOf("first"))).toBe(false));
+    expect(hadFile).toBe(true);
+    useStreamingStore.getState().endStream(first, reply);
   });
 
   it("go with Clear chats, leftovers included, and the other account keeps its own", async () => {

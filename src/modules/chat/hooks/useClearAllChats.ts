@@ -5,6 +5,7 @@ import React from "react";
 import { useDb } from "@/lib/contexts/DbContext";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { sweepAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
+import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 
 export interface UseClearAllChatsResult {
   clearAll: () => Promise<void>;
@@ -16,6 +17,7 @@ export function useClearAllChats(): UseClearAllChatsResult {
   const db = useDb();
   const mutation = useMutation({
     mutationFn: async (): Promise<void> => {
+      useStreamingStore.getState().abortAll();
       const all = await db.chats.list();
       for (const chat of all) {
         await db.chats.delete(chat.id);

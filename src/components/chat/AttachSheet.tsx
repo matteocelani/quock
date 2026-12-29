@@ -16,7 +16,7 @@ import { keepFilesWhile } from "@/modules/chat/lib/attachmentFiles";
 import { readUriAsBytes } from "@/modules/chat/lib/imageUpload";
 import { useToast } from "@/lib/hooks/useToast";
 import { attachLimitToast, partialAttachToast } from "@/lib/hooks/toastCatalog";
-import { cameraDeniedToast, cameraFailedToast } from "@/lib/hooks/systemToasts";
+import { cameraDeniedToast, cameraFailedToast, filesFailedToast, photosFailedToast } from "@/lib/hooks/systemToasts";
 import { componentLayout } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { useTextScale } from "@/lib/device/textScale";
@@ -27,6 +27,7 @@ import { Text } from "@/components/ui/Text";
 import { AttachTile, ThinkingRow } from "@/components/chat/AttachSheetRows";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { useHasThinkingCapability } from "@/modules/models/hooks/useModelCapabilities";
+import { formatModelName } from "@/modules/models/lib/formatModelName";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
 import type { ChatId } from "@/lib/types/ids";
 import { ATTACHMENT_SELECTION_LIMIT } from "@/modules/chat/constants";
@@ -94,7 +95,7 @@ export function AttachPanel({
       toast(cameraFailedToast((): void => void keepFilesWhile(handleCameraRef.current())));
     }
   }, [currentCount, onAttach, onClose, toast]);
-  // Try Again on the toast reruns the latest handler, which the toast outlives.
+  // Try Again on a toast reruns the latest handler, which the toast outlives.
   const handleCameraRef = useRef(handleCamera);
   handleCameraRef.current = handleCamera;
   const handlePhoto = useCallback(async (): Promise<void> => {
@@ -138,9 +139,12 @@ export function AttachPanel({
         );
       }
     } catch (err) {
-      console.error("AttachSheet: photo library failed", err);
+      console.warn("AttachSheet: photo library failed", err);
+      toast(photosFailedToast((): void => void handlePhotoRef.current()));
     }
   }, [currentCount, onAttach, onClose, toast]);
+  const handlePhotoRef = useRef(handlePhoto);
+  handlePhotoRef.current = handlePhoto;
   const handleFile = useCallback(async (): Promise<void> => {
     // Same running-total guard the photo picker uses: the OS limit only bounds one trip, so reopening the sheet would
     // otherwise stack past the cap.
@@ -194,8 +198,11 @@ export function AttachPanel({
       }
     } catch (err) {
       console.warn("AttachSheet: document picker failed", err);
+      toast(filesFailedToast((): void => void handleFileRef.current()));
     }
   }, [currentCount, onAttach, onClose, toast]);
+  const handleFileRef = useRef(handleFile);
+  handleFileRef.current = handleFile;
   if (!isOpen) return null;
   const run = (handler: () => Promise<void>, name: string): void => {
     keepFilesWhile(handler()).catch((err: unknown) => {
@@ -207,7 +214,7 @@ export function AttachPanel({
       isFull={isFull}
       hasThinking={hasThinking}
       isThinkingOn={hasThinking && thinkEnabled}
-      thinkingSubtitle={hasThinking ? "Reason step by step before replying" : `Not available with ${model?.name ?? "this model"}`}
+      thinkingSubtitle={hasThinking ? "Reason step by step before replying" : `Not available with ${model ? formatModelName(model.name) : "this model"}`}
       onCamera={(): void => run(handleCamera, "camera")}
       onPhotos={(): void => run(handlePhoto, "photo")}
       onFiles={(): void => run(handleFile, "file")}

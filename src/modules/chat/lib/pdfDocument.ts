@@ -158,13 +158,14 @@ export interface RenderedPages {
   isCutShort: boolean;
 }
 
-export function renderPdfPages(uri: string, pages: readonly number[]): Promise<RenderedPages> {
-  return keepFilesWhile(drawPages(uri, pages));
+export function renderPdfPages(uri: string, pages: readonly number[], signal?: AbortSignal): Promise<RenderedPages> {
+  return keepFilesWhile(drawPages(uri, pages, signal));
 }
 
 async function drawPages(
   uri: string,
   pages: readonly number[],
+  signal?: AbortSignal,
 ): Promise<RenderedPages> {
   if (pages.length === 0) return { pages: [], isCutShort: false };
   // Degrade like the text side does: a PDF that cannot be opened costs the pages, never the send.
@@ -178,6 +179,7 @@ async function drawPages(
   let isCutShort = false;
   try {
     for (const page of pages) {
+      if (signal?.aborted) break;
       // The module indexes pages from zero (PDFKit `page(at:)`, Android `openPage`) while everything here counts from one:
       // asking for `page` directly renders the NEXT one, throws on the last, and silently drops page 1.
       const rendered = await PdfPageImage.generate(
