@@ -40,13 +40,9 @@ describe("materializeImageAttachment", () => {
   const SAVED = "file:///cache/ImageManipulator/saved";
   const ENCODED = Uint8Array.of(9, 9, 9);
   const ascii = (text: string): number[] => [...text].map((char) => char.charCodeAt(0));
-  // A PNG's color type sits right after its signature, the header's length and name, both sides and the bit depth.
-  const png = (colorType: number): number[] => [0x89, ...ascii("PNG\r\n\x1a\n"), ...new Array<number>(17).fill(0), colorType];
   const FILES = {
     jpeg: [0xff, 0xd8, 0xff, 0xe0],
-    opaquePng: png(2),
-    clearPng: png(6),
-    palettePng: png(3),
+    png: [0x89, ...ascii("PNG")],
     heic: [0, 0, 0, 24, ...ascii("ftypheic")],
     avif: [0, 0, 0, 24, ...ascii("ftypavif")],
     tiff: [...ascii("II*"), 0],
@@ -88,16 +84,15 @@ describe("materializeImageAttachment", () => {
 
   it.each([
     ["jpeg", "jpeg"],
-    ["opaquePng", "jpeg"],
-    ["clearPng", "png"],
-    ["palettePng", "png"],
-  ] as const)("shrinks a large %s of unknown size, keeping what may be transparent a PNG", async (kind, format) => {
+    ["png", "jpeg"],
+    ["gif", "png"],
+  ] as const)("shrinks a large %s of unknown size, a PNG to the much smaller JPEG", async (kind, format) => {
     const ready = await materializeImageAttachment(pick(kind, "image/png"));
     expect(manipulateAsync).toHaveBeenCalledWith(PICKED, [{ resize: { width: CAP } }], expect.objectContaining({ format }));
     expect(ready).toMatchObject({ uri: SAVED, mimeType: `image/${format}` });
   });
 
-  it.each([["jpeg", "image/jpeg"], ["clearPng", "image/png"]] as const)("leaves a small %s of unknown size as it is", async (kind, mimeType) => {
+  it.each([["jpeg", "image/jpeg"], ["png", "image/png"]] as const)("leaves a small %s of unknown size as it is", async (kind, mimeType) => {
     renderAsync.mockResolvedValue({ width: CAP, height: 10, release: jest.fn() });
     const ready = await materializeImageAttachment(pick(kind, mimeType));
     expect(manipulateAsync).not.toHaveBeenCalled();

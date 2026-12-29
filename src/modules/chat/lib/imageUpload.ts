@@ -15,16 +15,13 @@ import {
   IMAGE_UPLOAD_COMPRESS,
 } from "@/modules/chat/constants";
 
-// Enough of a file to tell its format; the last of these bytes is a PNG's color type.
-const HEAD_BYTES = 26;
-const PNG_COLOR_TYPE_AT = 25;
-// Gray and RGB: the two PNG color types that carry neither an alpha channel nor a palette.
-const OPAQUE_PNG_COLOR_TYPES: readonly (number | undefined)[] = [0, 2];
+// Enough of a file to tell its format.
+const HEAD_BYTES = 16;
 
 interface ImageFormat {
   // Null for what the gateway may not read (HEIC, TIFF, AVIF, GIF, WebP): it goes out re-encoded.
   mimeType: string | null;
-  // What it is re-encoded to. JPEG would turn a transparent background black.
+  // What it is re-encoded to: JPEG, which turns a transparent background black, unless a GIF or WebP may have one.
   target: SaveFormat.JPEG | SaveFormat.PNG;
 }
 
@@ -55,13 +52,10 @@ export function resizeOpsFor(width: number, height: number): ActionResize[] {
 
 // Read from the bytes, as the gateway does: a name or a MIME type can be wrong.
 function formatOf(data: Uint8Array): ImageFormat {
-  const head = data.subarray(0, HEAD_BYTES);
-  const text = String.fromCharCode(...head);
+  const text = String.fromCharCode(...data.subarray(0, HEAD_BYTES));
   if (text.startsWith("\xff\xd8\xff")) return { mimeType: "image/jpeg", target: SaveFormat.JPEG };
-  if (text.startsWith("\x89PNG")) {
-    const isOpaque = OPAQUE_PNG_COLOR_TYPES.includes(head[PNG_COLOR_TYPE_AT]);
-    return { mimeType: "image/png", target: isOpaque ? SaveFormat.JPEG : SaveFormat.PNG };
-  }
+  // An iPhone screenshot is always over the limit and has an alpha channel: as a PNG it would be several times bigger, every turn.
+  if (text.startsWith("\x89PNG")) return { mimeType: "image/png", target: SaveFormat.JPEG };
   const canBeTransparent = text.startsWith("GIF8") || /^RIFF[^]{4}WEBPVP8[LX]/.test(text);
   return { mimeType: null, target: canBeTransparent ? SaveFormat.PNG : SaveFormat.JPEG };
 }
