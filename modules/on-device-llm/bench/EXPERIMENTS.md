@@ -253,4 +253,20 @@ questions asked 3 times, and the 57 questions both Qwen-based models were asked 
   after its block was closed: 11 show a stray `</think>`, 8 ran to the 2048-token cap. qwen3.5:2b, already offered, did
   it in 13 of 57. The 8 worst questions asked twice more: 9 of 16 replies; with Qwen 3's closing sentence, 4 of 16.
 - Prefix reuse (`reusecheck`: mean KL 1.4e-5, limit 1e-3), Continue and unload work.
-- `bonsai-2:9b` installs the same way (2,440 MB, 154 MB of memory); it has not been run.
+
+## Bonsai 2 9b, 2026-12-29: runs, quality not measured yet
+
+Installed the same way (154 MB of memory). Its head is a matrix of its own, so the input table (286 MB) is only looked
+up and stays on flash. `FlashEmbedding` cannot read it: this model looks tokens up inside a compiled step, where they
+have no value yet. `FlashPackedEmbedding` maps the file and lets the CPU pick the rows; the logits are the same, bit
+for bit. MLX counts the mapped file as memory in use, so the peaks below have 286 MB taken off where it is mapped.
+
+| 1,343-token prompt, M4 Max | Prompt tok/s | Peak MB |
+|---|---|---|
+| table in memory, steps of 512 | 547 to 610 | 4051 |
+| table on flash, steps of 256 | 599 | 3361 |
+| table on flash, steps of 128 | 582 | 2895 |
+| table on flash, steps of 64 | 579 | 2682 |
+
+A step's intermediate results stay until the GPU is done with it, 3.3 MB a token. Loaded it takes 2.30 GB, and it
+answers at 49 tok/s. The whole bench process peaked at 2.99 GB of footprint, against 4.02 GB before.
