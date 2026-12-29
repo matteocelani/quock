@@ -103,7 +103,7 @@ describe("sendOnDeviceChatMessage", () => {
     ];
     for (const messages of [withContinueInstruction(turn), turn.slice(0, 1)]) {
       await collect(
-        sendOnDeviceChatMessage({ messages, model: "qwen3.5:0.8b" }),
+        sendOnDeviceChatMessage({ messages, model: "qwen3.5:0.8b-mlx" }),
       );
     }
     expect(mockKeptTurns.mock.calls).toEqual([[2], [1]]);

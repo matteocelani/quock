@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react-native";
 import React from "react";
 import { queryKeys } from "@/lib/hooks/queryKeys";
+import { documentTrimmedToast } from "@/lib/hooks/toastCatalog";
 import { asChatId, asFactId, asMessageId } from "@/lib/types/ids";
 import type { WireChatMessage } from "@/modules/chat/api/chat";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
@@ -10,6 +11,9 @@ import { hasPendingRewrite } from "@/modules/chat/stores/chatBusy.store";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import type { UiAttachment } from "@/modules/chat/types";
+import { ATTACHMENT_MAX_TOTAL_BYTES, DOCUMENT_TEXT_MAX_CHARS, PDF_OCR_MAX_PAGES } from "@/modules/chat/constants";
+import { CONTINUE_INSTRUCTION } from "@/modules/chat/lib/sendHelpers";
+import { noTextReadNotice, ocrTextNotStoredNotice, pageCutNotice } from "@/modules/chat/lib/sendNotices";
 
 const mockAppend = jest.fn();
 const mockList = jest.fn();
@@ -25,6 +29,13 @@ const mockExtract = jest.fn();
 const mockOcr = jest.fn();
 const mockSetText = jest.fn();
 const mockToast = jest.fn();
+const mockAdd = jest.fn((row: object) => Promise.resolve({ ...row, id: 7 }));
+const mockListForWire = jest.fn((): Promise<object[]> => Promise.resolve([]));
+const mockMarkTrimmed = jest.fn((): Promise<void> => Promise.resolve());
+const mockToAttachment = jest.fn();
+const mockClose = jest.fn((): Promise<void> => Promise.resolve());
+let mockHasVision = false;
+let mockHasConfirmedTools = false;
 let mockSendModel: { name: string } | null = null;
 const mockDb = {
   chats: {
@@ -37,12 +48,17 @@ const mockDb = {
     listByChat: mockList,
     update: mockUpdate,
     delete: mockDelete,
+    deleteAfter: (): Promise<void> => Promise.resolve(),
+    restartAsVersion: (id: number): Promise<object> =>
+      Promise.resolve({ id, role: "assistant", content: "", status: "pending" }),
   },
   attachments: {
-    listByChatForWire: (): Promise<[]> => Promise.resolve([]),
+    listByChatForWire: mockListForWire,
+    listByMessage: (): Promise<[]> => Promise.resolve([]),
+    markTextTrimmed: mockMarkTrimmed,
     listByChatForUi: mockListForUi,
     setTextContent: mockSetText,
-    add: (row: object): Promise<object> => Promise.resolve({ ...row, id: 7 }),
+    add: mockAdd,
   },
   memory: {
     list: (): Promise<object[]> =>
@@ -83,7 +99,8 @@ jest.mock("@/modules/chat/lib/pdfDocument", () => ({
   ...jest.requireActual("@/modules/chat/lib/pdfDocument"),
   extractPdfText: (): unknown => mockExtract(),
   renderPdfPages: (...args: unknown[]): unknown => mockPages(...args),
-  closePdfRender: (): Promise<void> => Promise.resolve(),
+  pageToAttachment: (page: object): unknown => mockToAttachment(page),
+  closePdfRender: (): Promise<void> => mockClose(),
 }));
 jest.mock("@/modules/chat/lib/pdfOcr", () => ({
   ocrPages: (): unknown => mockOcr(),
@@ -95,10 +112,10 @@ jest.mock("@/modules/chat/lib/streamPipeline", () => ({
   runStream: (...args: unknown[]): unknown => mockRunStream(...args),
 }));
 jest.mock("@/modules/models/hooks/useModelCapabilities", () => ({
-  useHasConfirmedToolsCapability: (): boolean => false,
+  useHasConfirmedToolsCapability: (): boolean => mockHasConfirmedTools,
   useHasThinkingCapability: (): boolean => false,
   useHasToolsCapability: (): boolean => false,
-  useHasVisionCapability: (): boolean => false,
+  useHasVisionCapability: (): boolean => mockHasVision,
 }));
 // What the hook answers before the chat's pin is read: the default, here a cloud model.
 jest.mock("@/modules/models/hooks/useChatModel", () => ({
@@ -507,5 +524,190 @@ describe("useSendMessage holding its chat", () => {
       renderSendMessage().send({ text: question.content }),
     ).rejects.toThrow("disk");
     expect(mockDelete.mock.calls).toEqual([[question.id]]);
+  });
+});
+
+describe("useSendMessage replaying the chat's history", () => {
+  type Sender = ReturnType<typeof useSendMessage>;
+  const reply = { role: "assistant", content: "B", hasReadWeb: false };
+  const cut = { id: asMessageId(4), role: "assistant", content: "Half", status: "interrupted" };
+  const past = [
+    { id: asMessageId(1), role: "user", content: "A" },
+    { ...reply, id: asMessageId(2) },
+    { id: asMessageId(3), role: "user", content: "C" },
+  ];
+  const report = {
+    id: 9,
+    messageId: asMessageId(1),
+    filename: "report.txt",
+    mimeType: "text/plain",
+    data: new TextEncoder().encode("x".repeat(DOCUMENT_TEXT_MAX_CHARS + 1)),
+    textContent: null,
+    derivedFrom: null,
+  };
+  // Each way of asking, the words that follow "A" and "B", and whether the last reply is part of what is asked.
+  const paths: [string, (s: Sender) => Promise<void>, string[], boolean][] = [
+    ["a send", (s) => s.send({ text: "D" }), ["C", "Half", "D"], true],
+    ["a retry", (s) => s.retry(cut.id), ["C"], false],
+    ["a continue", (s) => s.continueTurn(cut.id), ["C", "Half", CONTINUE_INSTRUCTION], true],
+    ["an edit", (s) => s.editAndResend(asMessageId(3), "C2"), ["C2"], false],
+  ];
+
+  function start(rows: object[]): Sender {
+    mockSendModel = { name: "glm-5.2" };
+    mockHasConfirmedTools = true;
+    const question = { id: asMessageId(5), role: "user", content: "D" };
+    const placeholder = { id: asMessageId(6), role: "assistant", content: "" };
+    mockAppend.mockImplementation((row: { role: string }) =>
+      Promise.resolve(row.role === "user" ? question : placeholder),
+    );
+    // A send reads the chat after its own rows are in it; the others read it before they change it.
+    mockList.mockImplementation(() =>
+      Promise.resolve(mockAppend.mock.calls.length > 0 ? [...rows, question, placeholder] : rows),
+    );
+    mockListForUi.mockResolvedValue(new Map());
+    mockUpdate.mockResolvedValue(undefined);
+    return renderSendMessage();
+  }
+  const sentWire = (): WireChatMessage[] => mockRunStream.mock.calls[0][3];
+  // The pipeline is handed the notes to edit only when nothing in the chat was written by someone else.
+  const canEditMemory = (): boolean => mockRunStream.mock.calls[0][6] !== undefined;
+
+  afterEach(() => {
+    mockSendModel = null;
+    mockHasConfirmedTools = false;
+    mockList.mockReset();
+    mockAppend.mockReset();
+    mockListForWire.mockReset().mockResolvedValue([]);
+    jest.clearAllMocks();
+  });
+
+  it.each(paths)("asks %s behind the turns before it", async (_name, ask, rest) => {
+    await ask(start([...past, cut]));
+    expect(sentWire().slice(1).map((m) => m.content)).toEqual(["A", "B", ...rest]);
+    expect(canEditMemory()).toBe(true);
+    expect(mockListForWire).toHaveBeenCalledWith("chat-1", false);
+    expect(mockToast).not.toHaveBeenCalled();
+  });
+
+  it.each(paths)("says once in %s that a document was cut, tags it, and keeps the notes closed", async (_name, ask) => {
+    const sender = start([...past, cut]);
+    mockListForWire.mockResolvedValue([report]);
+    await ask(sender);
+    expect(sentWire()[1].content).toContain("report.txt");
+    expect(mockToast.mock.calls).toEqual([[documentTrimmedToast()]]);
+    expect(mockMarkTrimmed.mock.calls).toEqual([[[report.id]]]);
+    expect(canEditMemory()).toBe(false);
+  });
+
+  it.each(paths)("closes the notes in %s when a reply it replays read the web", async (_name, ask, _rest, hasLast) => {
+    await ask(start([...past, { ...cut, hasReadWeb: true }]));
+    expect(canEditMemory()).toBe(!hasLast);
+  });
+
+  it.each(paths)("asks nothing in %s when the attachments cannot be read", async (name, ask) => {
+    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    const sender = start([...past, cut]);
+    mockListForWire.mockRejectedValue(new Error("disk"));
+    const asked = ask(sender);
+    if (name === "a continue") await expect(asked).rejects.toThrow("Continue: could not start");
+    else await asked;
+    expect(mockRunStream).not.toHaveBeenCalled();
+    expect(mockUpdate).toHaveBeenLastCalledWith(
+      name === "a retry" || name === "a continue" ? cut.id : asMessageId(6),
+      expect.objectContaining({ status: name === "a continue" ? "interrupted" : "error" }),
+    );
+  });
+});
+
+describe("useSendMessage reading a scanned PDF", () => {
+  const CHAT = asChatId("chat-1");
+  const question = { id: asMessageId(1), role: "user", content: "Sum it up" };
+  const placeholder = { id: asMessageId(2), role: "assistant", content: "" };
+  const page = (n: number): object => ({ page: n, uri: `file:///${n}.png` });
+  const jpeg = (sizeBytes: number): object => ({
+    filename: "scan.pdf, page 1",
+    mimeType: "image/jpeg",
+    data: new Uint8Array(1),
+    sizeBytes,
+  });
+
+  async function sendScan(hasVision: boolean): Promise<QueryClient> {
+    const client = newQueryClient();
+    mockHasVision = hasVision;
+    await renderSendMessage(client).send({
+      text: question.content,
+      attachments: [
+        { id: "s", filename: "scan.pdf", mimeType: "application/pdf", uri: "file:///scan.pdf", sizeBytes: 1, status: "ready" },
+      ],
+    });
+    expect(mockRunStream).toHaveBeenCalledTimes(1);
+    expect(mockClose).toHaveBeenCalledTimes(1);
+    return client;
+  }
+  const pagesAdded = (): object[] => mockAdd.mock.calls.slice(1).map(([row]) => row);
+
+  beforeEach(() => {
+    mockSendModel = { name: "glm-5.2" };
+    mockExtract.mockResolvedValue({ pages: [], pageCount: 2 });
+    mockPages.mockResolvedValue({ pages: [page(1), page(2)], isCutShort: false });
+    mockOcr.mockResolvedValue([{ page: 1, text: "Total 12", isFromOcr: true }]);
+    mockSetText.mockResolvedValue(undefined);
+    mockToAttachment.mockResolvedValue(jpeg(10));
+    mockDb.chats.get.mockResolvedValue({ id: CHAT });
+    mockAppend.mockResolvedValueOnce(question).mockResolvedValueOnce(placeholder);
+    mockList.mockResolvedValue([question, placeholder]);
+    mockListForUi.mockResolvedValue(new Map());
+  });
+  afterEach(() => {
+    mockSendModel = null;
+    mockHasVision = false;
+    [mockExtract, mockPages, mockOcr, mockSetText, mockToAttachment, mockList].forEach((m) => m.mockReset());
+    jest.clearAllMocks();
+  });
+
+  it("stores the text it read, and keeps the pages for a model that sees them", async () => {
+    const client = await sendScan(true);
+    expect(mockSetText.mock.calls).toEqual([
+      [7, JSON.stringify({ pages: [{ page: 1, text: "Total 12", isFromOcr: true }], pageCount: 2 })],
+    ]);
+    expect(pagesAdded()).toEqual([1, 2].map(() => ({ ...jpeg(10), messageId: question.id, uri: null, textContent: null, derivedFrom: 7 })));
+    const cached = client.getQueryData<UseChatData>(queryKeys.chat(CHAT));
+    expect(cached?.attachmentsByMessage.get(question.id)).toHaveLength(3);
+    expect(mockToast).not.toHaveBeenCalled();
+  });
+
+  it("names every reason a page was left out, and stops at the first that does not fit", async () => {
+    mockExtract.mockResolvedValue({ pages: [], pageCount: PDF_OCR_MAX_PAGES + 1 });
+    mockPages.mockResolvedValue({ pages: [page(1), page(2), page(3)], isCutShort: false });
+    mockToAttachment.mockResolvedValueOnce(null).mockResolvedValueOnce(jpeg(ATTACHMENT_MAX_TOTAL_BYTES + 1));
+    await sendScan(true);
+    expect(mockPages.mock.calls[0][1]).toHaveLength(PDF_OCR_MAX_PAGES);
+    expect(mockToAttachment).toHaveBeenCalledTimes(2);
+    expect(pagesAdded()).toEqual([]);
+    expect(mockToast.mock.calls).toEqual([[pageCutNotice(new Set(["pages", "bytes", "error"]))]]);
+  });
+
+  it("goes on when a page or the text cannot be stored, and says so", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    mockAdd.mockImplementationOnce((row) => Promise.resolve({ ...row, id: 7 })).mockRejectedValueOnce(new Error("disk"));
+    await sendScan(true);
+    expect(pagesAdded()).toHaveLength(2);
+    expect(mockToast.mock.calls).toEqual([[pageCutNotice(new Set(["error"]))]]);
+  });
+
+  it("says when the text it read could not be kept", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    mockSetText.mockRejectedValue(new Error("disk"));
+    await sendScan(false);
+    expect(mockToast.mock.calls).toEqual([[ocrTextNotStoredNotice("scan.pdf")]]);
+  });
+
+  it("converts no page for a model without vision, and says when there was nothing to read", async () => {
+    mockOcr.mockResolvedValue([]);
+    await sendScan(false);
+    expect(mockToAttachment).not.toHaveBeenCalled();
+    expect(mockSetText).not.toHaveBeenCalled();
+    expect(mockToast.mock.calls).toEqual([[noTextReadNotice("scan.pdf")]]);
   });
 });
