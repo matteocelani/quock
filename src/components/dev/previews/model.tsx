@@ -17,10 +17,9 @@ import { NetworkError } from "@/lib/api/errors";
 import { BYTES_PER_GB, MS_PER_SECOND } from "@/lib/constants/magic-numbers";
 import { componentLayout } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
-import { APPLE_INTELLIGENCE_LABEL, APPLE_INTELLIGENCE_MODEL, type AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
+import { APPLE_INTELLIGENCE_MODEL, type AppleIntelligenceState } from "@/lib/onDevice/appleIntelligence";
 import { useOverlayStoreApi } from "@/lib/stores/overlay.store";
-import { formatModelName } from "@/modules/models/lib/formatModelName";
-import { splitModelName } from "@/modules/models/lib/localModels";
+import { describeModel } from "@/modules/models/lib/describeModel";
 import { ModelPickerView } from "@/components/models/ModelPickerView";
 import type { ChipMenuState } from "@/components/models/ChipMenu";
 import type { PickerDialog } from "@/modules/models/lib/modelPicker";
@@ -121,24 +120,13 @@ export function Backdrop({ behind }: BackdropProps): React.ReactElement {
   if (behind === "settings") return <SettingsRoot sample={{ name: "Alex Morgan", email: "alex@example.com", plan: "free", modelLabel: "glm-5.2" }} />;
   const name = behind.model;
   const isOnDevice = name !== null && (name.includes("-mlx") || name === APPLE_INTELLIGENCE_MODEL);
-  const parts = name === null ? null : splitModelName(name);
   return (
     <View className="flex-1 bg-background">
       <View className="flex-1 pb-25" style={{ paddingTop: insets.top + componentLayout.floatingHeader.height }}>
         <EmptyState heroOverride={{ title: "Good morning, Alex", subtitle: "What can I help with?" }} />
       </View>
       <FloatingHeaderView
-        modelName={
-          name === null || parts === null
-            ? null
-            : name === APPLE_INTELLIGENCE_MODEL
-              ? APPLE_INTELLIGENCE_LABEL
-              : isOnDevice
-                ? `${parts.family}:${parts.tag}`
-                : formatModelName(name)
-        }
-        isOnDevice={isOnDevice}
-        isAppleIntelligence={name === APPLE_INTELLIGENCE_MODEL}
+        {...describeModel(name === null ? null : { name, isOnDevice })}
         isNewChat
         isChatPending={false}
         profile={PREVIEW_PROFILE}

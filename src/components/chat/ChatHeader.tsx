@@ -4,11 +4,10 @@ import React, { useCallback, useMemo } from "react";
 import { chatItemMenuItems } from "@/components/chat/chatItemMenu";
 import { FloatingHeaderView } from "@/components/layout/FloatingHeader";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
-import { isAppleIntelligenceModel } from "@/lib/onDevice/appleIntelligence";
 import { useChatCommands } from "@/modules/chat/hooks/useChatCommands";
 import { useChats } from "@/modules/chat/hooks/useChats";
 import { useIsNewChat } from "@/modules/chat/hooks/useIsNewChat";
-import { formatModelName } from "@/modules/models/lib/formatModelName";
+import { describeModel } from "@/modules/models/lib/describeModel";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { isSidebarBeside } from "@/lib/device/resolveLayout";
@@ -67,9 +66,7 @@ export function ChatHeader({ chatId, onNewChat }: ChatHeaderProps): React.ReactE
   );
   return (
     <FloatingHeaderView
-      modelName={model ? formatModelName(model.name) : null}
-      isOnDevice={model?.isOnDevice === true}
-      isAppleIntelligence={model !== null && isAppleIntelligenceModel(model.name)}
+      {...describeModel(model)}
       isNewChat={isNewChat}
       isChatPending={chatId === null}
       isPickerOpen={isPickerOpen}

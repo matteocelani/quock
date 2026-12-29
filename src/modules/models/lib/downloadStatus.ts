@@ -29,8 +29,17 @@ export function estimateTimeLeft(download: OnDeviceDownload, now: number): strin
   return `about ${Math.round(minutes / MINUTES_PER_HOUR)} hr`;
 }
 
+export type DownloadState = "downloading" | "stopped" | Exclude<DownloadErrorKind, "other">;
+
+// What a download is doing: the one reading of it behind every chip, note and retry.
+export function downloadState(download: OnDeviceDownload): DownloadState {
+  if (!download.hasFailed) return download.isPaused ? "stopped" : "downloading";
+  const kind = classifyDownloadError(download.errorMessage);
+  return kind === "other" ? "stopped" : kind;
+}
+
 function isArriving(download: OnDeviceDownload, now: number): boolean {
-  if (download.hasFailed || download.isPaused || download.completed >= download.total) return false;
+  if (downloadState(download) !== "downloading" || download.completed >= download.total) return false;
   return download.pace !== undefined && isMoving(download.pace, now);
 }
 
@@ -62,10 +71,7 @@ export function namedLine(label: string, line: string, isOnlyLine: boolean): str
   return isOnlyLine || line.includes(label) ? line : `${label} · ${line}`;
 }
 
-export type StoppedKind = DownloadErrorKind | "paused";
-
 export interface StoppedDownload {
-  kind: StoppedKind;
   text: string;
   // Missing when nothing the user does can help.
   actionLabel?: string;
@@ -77,25 +83,22 @@ export function describeStoppedDownload(model: string, download: OnDeviceDownloa
   const progress = progressOf(download);
   if (download.isPaused) {
     return {
-      kind: "paused",
       text: `${label === undefined ? "Download" : label} paused${progress ? ` at ${progress}` : ""}.`,
       actionLabel: "Resume",
     };
   }
   const kind = classifyDownloadError(download.errorMessage);
-  if (kind === "unsupported") return { kind, text: `Quock can’t run ${formatModelName(model)} yet.` };
+  if (kind === "unsupported") return { text: `Quock can’t run ${formatModelName(model)} yet.` };
   if (kind === "storage") {
     return {
-      kind,
       text: storageLine(download.errorMessage, label),
       actionLabel: `Open ${deviceNoun()} Storage`,
     };
   }
   if (kind === "damaged") {
-    return { kind, text: `The files of ${formatModelName(model)} are damaged.`, actionLabel: "Download Again" };
+    return { text: `The files of ${formatModelName(model)} are damaged.`, actionLabel: "Download Again" };
   }
   return {
-    kind,
     text: progress ? `Connection lost at ${progress}.` : "Connection lost.",
     actionLabel: "Resume",
   };
@@ -111,20 +114,6 @@ function storageLine(message: string | undefined, label: string | undefined): st
   // With the size in front the full sentence would take a second line.
   if (label !== undefined) return `${label} needs ${match[1]}. ${match[2]} is free.`;
   return `Needs ${match[1]} of storage. ${match[2]} is free.`;
-}
-
-// A download that stopped because the phone had no room for it: the one kind that free space alone can unblock.
-export function isStoppedForStorage(download: OnDeviceDownload): boolean {
-  return download.hasFailed && classifyDownloadError(download.errorMessage) === "storage";
-}
-
-export function isDamaged(download: OnDeviceDownload): boolean {
-  return download.hasFailed && classifyDownloadError(download.errorMessage) === "damaged";
-}
-
-// A build the engine refused: pulling it again only ends in the same refusal.
-export function isUnsupported(download: OnDeviceDownload): boolean {
-  return download.hasFailed && classifyDownloadError(download.errorMessage) === "unsupported";
 }
 
 // Whether the free space grew enough since `baseline` to be worth trying again.

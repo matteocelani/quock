@@ -5,10 +5,13 @@ import {
   type ModelPickerViewProps,
 } from "@/components/models/ModelPickerView";
 import { buildCloudList } from "@/modules/models/lib/cloudList";
-import type { PickerTab } from "@/modules/models/lib/modelPicker";
+import { APPLE_INTELLIGENCE_CLOUD_MODEL } from "@/modules/models/lib/appleIntelligenceModel";
+import { partitionModels, type PickerTab } from "@/modules/models/lib/modelPicker";
+import type { CloudModel } from "@/modules/models/api/models";
 
 let mockSetAtRest: (isAtRest: boolean) => void = () => undefined;
 const mockCloudResults = jest.fn<void, [boolean]>();
+const mockSearch = jest.fn<void, [string[], boolean]>();
 
 jest.mock("@/components/layout/Sheet", () => ({
   Sheet: ({
@@ -27,7 +30,10 @@ jest.mock("@/components/models/ModelPickerResults", () => ({
     mockCloudResults(isSheetAtRest);
     return null;
   },
-  SearchResults: (): null => null,
+  SearchResults: (props: { localMatches: CloudModel[]; hasAppleMatch: boolean }): null => {
+    mockSearch(props.localMatches.map((m) => m.name), props.hasAppleMatch);
+    return null;
+  },
 }));
 jest.mock("@/components/layout/SheetPage", () => ({
   SheetPage: ({ children }: { children: React.ReactNode }): React.ReactNode =>
@@ -84,7 +90,7 @@ jest.mock("@/lib/theme/ThemeContext", () => ({
 }));
 
 const noop = (): void => undefined;
-const picker = (tab: PickerTab, query = ""): React.ReactElement => {
+const picker = (tab: PickerTab, query = "", installed: CloudModel[] = []): React.ReactElement => {
   const props: ModelPickerViewProps = {
     isOpen: true,
     onClose: noop,
@@ -121,7 +127,7 @@ const picker = (tab: PickerTab, query = ""): React.ReactElement => {
     },
     onPickCloud: noop,
     local: {
-      installed: [],
+      installed,
       downloads: new Map(),
       preparingName: null,
       removedName: null,
@@ -159,5 +165,14 @@ describe("ModelPickerView", () => {
     mockCloudResults.mockClear();
     screen.rerender(picker("cloud"));
     expect(mockCloudResults.mock.calls).toEqual([[true]]);
+  });
+
+  it("finds Apple Intelligence once, beside the models this phone holds", () => {
+    const qwen: CloudModel = { name: "qwen3.5:2b-mlx-bf16", isOnDevice: true };
+    const held = (...models: CloudModel[]): CloudModel[] => partitionModels(models).local;
+    render(picker("cloud", "apple", held(APPLE_INTELLIGENCE_CLOUD_MODEL, qwen)));
+    expect(mockSearch).toHaveBeenLastCalledWith([], true);
+    render(picker("cloud", "qwen", held(APPLE_INTELLIGENCE_CLOUD_MODEL, qwen)));
+    expect(mockSearch).toHaveBeenLastCalledWith([qwen.name], false);
   });
 });

@@ -34,7 +34,7 @@ import { useTextScale } from "@/lib/device/textScale";
 import type { AsyncStatus } from "@/lib/hooks/asyncStatus";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import {
-  APPLE_INTELLIGENCE_MODEL,
+  APPLE_INTELLIGENCE_LABEL,
   type AppleIntelligenceState,
 } from "@/lib/onDevice/appleIntelligence";
 import {
@@ -175,11 +175,11 @@ export function ModelPickerView(props: ModelPickerViewProps): React.ReactElement
     <SearchResults
       needle={needle}
       target={target}
-      localMatches={local.installed.filter((i) => i.name !== APPLE_INTELLIGENCE_MODEL && isQueryMatch(i.name, needle))}
+      localMatches={local.installed.filter((i) => isQueryMatch(i.name, needle))}
       cloudInUse={cloud.list.inUse}
       cloudMatches={[...cloud.list.suggested, ...cloud.list.more]}
       isDefaultMode={isDefaultMode}
-      hasAppleMatch={isIOS() && isQueryMatch("Apple Intelligence", needle)}
+      hasAppleMatch={isIOS() && isQueryMatch(APPLE_INTELLIGENCE_LABEL, needle)}
       appleState={local.appleState}
       filterLabels={filterLabels}
       onReset={resetAll}
