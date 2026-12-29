@@ -2174,6 +2174,25 @@ final class BuildInspectorTests: XCTestCase {
     return (ref, big, body, task)
   }
 
+  func testAnInstallLetsTheIdleModelGoFirst() async throws {
+    ForegroundGate.shared.set(.active)
+    let warm = try LocalEngineTests().install("warm")
+    func loadSeconds() async throws -> Double {
+      try await LocalEngine.shared.generate(
+        warm, turns: [LocalTurn(role: "user", content: "hello")], think: false, maxTokens: 1) { _ in }.loadSeconds
+    }
+    _ = try await loadSeconds()
+    let isWarm = try await loadSeconds()
+    XCTAssertEqual(isWarm, 0)
+    let ref = try await publish("beside:latest")
+    try? FileManager.default.removeItem(at: LocalModelStore.directory(for: ref))
+    try await stage(ref)
+    _ = try await LocalModelStore.pull(ref) { _, _ in }
+    let reloaded = try await loadSeconds()
+    XCTAssertGreaterThan(reloaded, 0)
+    await LocalEngine.shared.unload()
+  }
+
   // A copy of each record one folder further down is met only by a walk through the models' own files.
   func testModelsAreListedWithoutWalkingTheirFiles() async throws {
     try? FileManager.default.removeItem(at: LocalModelStore.root)
@@ -3047,7 +3066,7 @@ final class LocalEngineTests: XCTestCase {
       "lfm", AnswerOnlyTests.config, weights, vocabulary, template: try XCTUnwrap(ChatTemplates.template(forModelType: "lfm3")))
   }
 
-  private func install(_ name: String) throws -> ModelReference {
+  fileprivate func install(_ name: String) throws -> ModelReference {
     let config = try JSONSerialization.data(withJSONObject: FlashEmbeddingTests.gemmaConfig)
     let model = Gemma4Model(try JSONDecoder().decode(Gemma4Configuration.self, from: config))
     MLXRandom.seed(7)

@@ -369,6 +369,8 @@ enum LocalModelStore {
     }
     var flashBytes: Int64 = 0
     if var running = state {
+      // Packing the largest table takes over 1 GB, which a model that is only kept warm must not hold meanwhile.
+      await LocalEngine.shared.unloadIfIdle()
       flashBytes = try InstallOptimizer.optimize(
         directory: directory, isFullPrecision: running.isFullPrecision, state: &running)
     }
