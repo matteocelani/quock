@@ -19,7 +19,7 @@
       "provider": "prism",
       "summary": "A bigger model in little memory",
       "description": "PrismML’s version of Qwen, squeezed to take a third of the memory.",
-      "localSummary": "good at sums, weak in Italian",
+      "localSummary": "good at sums and instructions",
       "usage": null,
       "context": null,
       "contextLabel": null,

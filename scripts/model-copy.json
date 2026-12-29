@@ -1,6 +1,6 @@
 {
   "beam": { "summary": "Reflection’s open model for agents", "description": "An open model from Reflection AI, built to work through tasks with tools." },
-  "bonsai-2": { "summary": "A bigger model in little memory", "description": "PrismML’s version of Qwen, squeezed to take a third of the memory.", "localSummary": "good at sums, weak in Italian" },
+  "bonsai-2": { "summary": "A bigger model in little memory", "description": "PrismML’s version of Qwen, squeezed to take a third of the memory.", "localSummary": "good at sums and instructions" },
   "clef": { "summary": "Cloudflare’s model for reading screens", "description": "Cloudflare’s model that looks at a screen and decides what to do next." },
   "clef-2": { "summary": "Decides from text and images", "description": "Cloudflare’s model that reads text and images and picks what to do next." },
   "deepseek-v4-pro": { "summary": "DeepSeek’s best, three thinking levels", "description": "DeepSeek’s most capable model, with three levels of thinking for hard problems." },
