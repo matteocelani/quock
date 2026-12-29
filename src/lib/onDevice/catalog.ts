@@ -21,6 +21,9 @@ export const ON_DEVICE_CATALOG_APPLE = [
   // A GGUF of three-valued weights, repacked for MLX at install. Better than qwen3.5:2b at sums and instructions, as poor
   // in Italian. Measured on an M4 Max: 142 tok/s at 1.4 GB.
   "bonsai-2:4b",
+  // The same made from a 9b, its input table on flash. Measured on the same Mac: 49 tok/s at 2.7 GB; not yet on an
+  // iPhone, nor its answers scored.
+  "bonsai-2:9b",
 ] as const;
 
 // GGUF builds for llama.cpp on Android. Ollama's own quantizations, run as published: the default tag of each size.
