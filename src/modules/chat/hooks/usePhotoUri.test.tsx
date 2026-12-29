@@ -53,7 +53,7 @@ const OLD_CACHE = "file:///old/Caches";
 const NEW_CACHE = "file:///new/Caches";
 const STORED_URI = `${OLD_CACHE}/ImageManipulator/kyoto.jpg`;
 
-function wrapper({ children }: React.PropsWithChildren): React.ReactElement {
+function Wrapper({ children }: React.PropsWithChildren): React.ReactElement {
   const [client] = React.useState(() => new QueryClient());
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
@@ -84,7 +84,7 @@ describe("usePhotoUri", () => {
   async function openChat(rows?: DbAttachment[]): Promise<RenderHookResult<UsePhotoUriResult, unknown>> {
     const [photo] = rows ?? (await mockAttachments.listByChatForUi(chatId)).get(messageId) ?? [];
     if (photo === undefined) throw new Error("no photo in the chat");
-    return renderHook(() => usePhotoUri(photo), { wrapper });
+    return renderHook(() => usePhotoUri(photo), { wrapper: Wrapper });
   }
   const updateApp = (): void => {
     mockDisk.clear();

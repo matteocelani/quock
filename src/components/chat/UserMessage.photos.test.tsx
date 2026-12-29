@@ -10,7 +10,7 @@ const LOST_URI = "file:///old/kyoto.jpg";
 const mockDrawnUri = "file:///new/1.jpg";
 const mockOpenedUri = "file:///new/1-again.jpg";
 jest.mock("@/modules/chat/hooks/usePhotoUri", () => ({
-  usePhotoUri: (): object => ({ uri: mockDrawnUri, withUri: (use: (uri: string) => void): void => use(mockOpenedUri) }),
+  usePhotoUri: (): object => ({ uri: mockDrawnUri, withUri: (onUri: (uri: string) => void): void => onUri(mockOpenedUri) }),
 }));
 const mockOpenPhoto = jest.fn<void, [ViewedPhoto]>();
 jest.mock("@/lib/stores/overlay.store", () => ({ useOverlayStore: (): typeof mockOpenPhoto => mockOpenPhoto }));

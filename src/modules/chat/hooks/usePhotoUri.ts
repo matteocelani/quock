@@ -10,7 +10,7 @@ import { findPhotoUri, restorePhoto } from "@/modules/chat/lib/photoFile";
 export interface UsePhotoUriResult {
   // Undefined for anything but a photo.
   uri: string | undefined;
-  withUri: (use: (uri: string) => void) => void;
+  withUri: (onUri: (uri: string) => void) => void;
 }
 
 export function usePhotoUri(attachment: DbAttachment): UsePhotoUriResult {
@@ -26,14 +26,14 @@ export function usePhotoUri(attachment: DbAttachment): UsePhotoUriResult {
     gcTime: 0,
   });
   const withUri = useCallback(
-    (use: (uri: string) => void): void => {
+    (onUri: (uri: string) => void): void => {
       const now = findPhotoUri(attachment);
       if (now !== undefined) {
-        use(now);
+        onUri(now);
         return;
       }
       restorePhoto(attachment, attachments)
-        .then(use)
+        .then(onUri)
         .catch((err: unknown) => console.warn("usePhotoUri: could not restore the photo", err));
     },
     [attachment, attachments],
