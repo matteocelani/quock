@@ -1,68 +1,55 @@
-import { act, render } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import * as Clipboard from "expo-clipboard";
 import React from "react";
-import type { DbMessage } from "@/lib/db/types";
-import { WindowStoresProvider } from "@/lib/stores/windowStores";
-import { asChatId, asMessageId } from "@/lib/types/ids";
-import type { MessageActionProps } from "@/components/chat/ReplyActions";
 import { UserMessage } from "@/components/chat/UserMessage";
-import type { UserMessageMenuProps } from "@/components/chat/UserMessageMenu";
-import { useChatBusyStore } from "@/modules/chat/stores/chatBusy.store";
+import type { DbMessage } from "@/lib/db/types";
+import type { ToastOptions } from "@/lib/stores/toast.store";
+import { asChatId, asMessageId } from "@/lib/types/ids";
 
-jest.mock("lucide-react-native/icons/check", () => (): null => null);
-jest.mock("lucide-react-native/icons/copy", () => (): null => null);
-jest.mock("lucide-react-native/icons/file-text", () => (): null => null);
-jest.mock("lucide-react-native/icons/file-x", () => (): null => null);
-jest.mock("lucide-react-native/icons/pencil", () => (): null => null);
-jest.mock("lucide-react-native/icons/x", () => (): null => null);
+const mockToast = jest.fn<void, [ToastOptions]>();
+
+// Reanimated's own mock has no Reduce Motion.
 jest.mock("react-native-reanimated", () => ({
-  ...jest.requireActual<typeof import("react-native-reanimated")>("react-native-reanimated/mock"),
+  ...jest.requireActual<object>("react-native-reanimated/mock"),
   useReducedMotion: (): boolean => false,
 }));
-jest.mock("@/lib/theme/ThemeContext", () => ({
-  useTheme: (): object => ({ resolved: "light" }),
-  useThemeColors: (): Record<string, string> => new Proxy({}, { get: (): string => "#000000" }),
-}));
-jest.mock("@/lib/device/DeviceProvider", () => ({
-  useDevice: (): object => ({ fontScale: 1 }),
-  useLayoutMetrics: (): object => ({ bubbleMax: 300 }),
-}));
-const mockAction = jest.fn();
-jest.mock("@/components/chat/ReplyActions", () => ({
-  MessageAction: (props: MessageActionProps): null => {
-    mockAction(props);
-    return null;
-  },
-}));
-const mockMenu = jest.fn();
-jest.mock("@/components/chat/UserMessageMenu", () => ({
-  UserMessageMenu: ({ children, ...props }: UserMessageMenuProps): React.ReactNode => {
-    mockMenu(props);
-    return children;
-  },
-}));
+jest.mock("@/lib/hooks/useToast", () => ({ useToast: (): ((options: ToastOptions) => void) => mockToast }));
+// Stand-ins: these import icons as ES modules, which Jest does not transform, or read the window.
+jest.mock("lucide-react-native/icons/check", () => "Check");
+jest.mock("lucide-react-native/icons/copy", () => "Copy");
+jest.mock("lucide-react-native/icons/pencil", () => "Pencil");
+jest.mock("@/components/chat/ReplyActions", () => ({ MessageAction: "MessageAction" }));
+jest.mock("@/components/chat/MessageBubble", () => ({ MessageBubble: "MessageBubble" }));
+jest.mock("@/components/chat/AttachmentChip", () => ({ AttachmentChip: "AttachmentChip" }));
+jest.mock("@/lib/stores/overlay.store", () => ({ useOverlayStore: (): (() => void) => () => undefined }));
 
-const CHAT = asChatId("chat-1");
-const message = {
-  id: asMessageId(1),
-  chatId: CHAT,
-  role: "user",
-  content: "Sum it up",
-  createdAt: 0,
-} as DbMessage;
+const MESSAGE: DbMessage = {
+  id: asMessageId(1), chatId: asChatId("chat"), role: "user", content: "Kyoto hours", thinking: null, model: null,
+  createdAt: 0, updatedAt: 0, thinkingTimeStart: null, thinkingTimeEnd: null, status: "complete", errorCode: null,
+  webSearchFailed: false, sentWithThink: false, sentWithWebSearch: true, hasReadWeb: false, versionIndex: 0, versionCount: 1,
+};
 
-// Whether the pencil under the bubble and the long-press menu each offer Edit now.
-function editOffers(): [boolean, boolean] {
-  const pencil = mockAction.mock.calls.map(([props]) => props as MessageActionProps).findLast((props) => props.label === "Edit message");
-  return [pencil?.isDisabled !== true, mockMenu.mock.lastCall?.[0].onEdit !== undefined];
-}
+describe("UserMessage", () => {
+  it("names the search as soon as the reply below runs one, though its own row has not changed", () => {
+    const { rerender } = render(<UserMessage message={MESSAGE} hasReadWeb={false} />);
+    expect(screen.queryByText("Web search")).toBeNull();
+    rerender(<UserMessage message={MESSAGE} hasReadWeb />);
+    expect(screen.getByText("Web search")).toBeTruthy();
+  });
 
-describe("Edit on a sent message", () => {
-  it("waits while a turn is starting or being taken back, since its rows may be about to go", () => {
-    act(() => useChatBusyStore.getState().begin("start", CHAT));
-    render(<UserMessage message={message} onEdit={jest.fn()} />, { wrapper: WindowStoresProvider });
-    expect(editOffers()).toEqual([false, false]);
-
-    act(() => useChatBusyStore.getState().end("start", CHAT));
-    expect(editOffers()).toEqual([true, true]);
+  it("says when Copy fails, and Try Again copies the same text", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    const copy = jest.mocked(Clipboard.setStringAsync);
+    copy.mockClear();
+    copy.mockRejectedValueOnce(new Error("no clipboard"));
+    render(<UserMessage message={MESSAGE} />);
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("user-message-copy"));
+    });
+    const shown = mockToast.mock.calls[0]?.[0];
+    expect(shown).toMatchObject({ title: "Couldn't copy the message.", tone: "error" });
+    await act(async () => shown?.action?.onPress());
+    expect(copy.mock.calls).toEqual([["Kyoto hours"], ["Kyoto hours"]]);
+    expect(mockToast).toHaveBeenCalledTimes(1);
   });
 });

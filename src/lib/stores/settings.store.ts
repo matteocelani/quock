@@ -22,6 +22,8 @@ export interface SettingsPrefs {
   isAnswerNotificationEnabled: boolean;
   // The in-context notification ask has been shown; it is never repeated.
   hasAskedAnswerNotification: boolean;
+  // The build that last cleared the files deleted chats left behind; another build does it once more.
+  sweptFilesBuild: string | null;
   // Excerpt-action instructions the user can reword. Null means "use the shipped default", so improving a default
   // reaches everyone instead of being shadowed by a copy written into storage on first launch.
   deepDiveInstruction: string | null;
@@ -35,6 +37,7 @@ interface SettingsState extends SettingsPrefs {
   setMemoryEnabled: (isMemoryEnabled: boolean) => void;
   setAnswerNotificationEnabled: (isAnswerNotificationEnabled: boolean) => void;
   setHasAskedAnswerNotification: (hasAsked: boolean) => void;
+  setSweptFilesBuild: (build: string) => void;
   acceptAiConsent: () => void;
   setOnDeviceOnly: (isOnDeviceOnly: boolean) => void;
   revokeAiConsent: () => void;
@@ -80,6 +83,7 @@ export const useSettingsStore = create<SettingsState>()(
       isMemoryEnabled: DEFAULT_MEMORY,
       isAnswerNotificationEnabled: false,
       hasAskedAnswerNotification: false,
+      sweptFilesBuild: null,
       deepDiveInstruction: null,
       webSearchInstruction: null,
       setThemeMode: (themeMode): void => {
@@ -99,6 +103,9 @@ export const useSettingsStore = create<SettingsState>()(
       },
       setHasAskedAnswerNotification: (hasAskedAnswerNotification): void => {
         set({ hasAskedAnswerNotification });
+      },
+      setSweptFilesBuild: (sweptFilesBuild): void => {
+        set({ sweptFilesBuild });
       },
       acceptAiConsent: (): void => {
         set({
@@ -147,6 +154,7 @@ export const useSettingsStore = create<SettingsState>()(
         isMemoryEnabled: state.isMemoryEnabled,
         isAnswerNotificationEnabled: state.isAnswerNotificationEnabled,
         hasAskedAnswerNotification: state.hasAskedAnswerNotification,
+        sweptFilesBuild: state.sweptFilesBuild,
         deepDiveInstruction: state.deepDiveInstruction,
         webSearchInstruction: state.webSearchInstruction,
       }),

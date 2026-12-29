@@ -9,6 +9,7 @@ import { useToast } from "@/lib/hooks/useToast";
 import type { ChatId, MessageId } from "@/lib/types/ids";
 import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
 import { useSendMessage } from "@/modules/chat/hooks/useSendMessage";
+import { keepFilesWhile } from "@/modules/chat/lib/attachmentFiles";
 import { isTotalTooLarge } from "@/modules/chat/lib/attachmentDraft";
 import { hasPendingRewrite, useHasPendingRewrite } from "@/modules/chat/stores/chatBusy.store";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
@@ -92,7 +93,12 @@ export function useComposerSend({
     isSendingRef.current = true;
     let isPersisted = false;
     // Thinking is decided in useSendMessage from the chat's own preference; web search is sticky across messages.
-    void sendMessage({
+    // Leaving the chat drops the tiles, so their files are held until the rows name them, not for the whole reply.
+    let endHold = (): void => undefined;
+    const isStored = new Promise<void>((resolve) => {
+      endHold = resolve;
+    });
+    const sending = sendMessage({
       text: text.trim(),
       attachments: attachments.filter((a) => a.status === "ready"),
       webSearch: isWebSearchOn,
@@ -100,8 +106,11 @@ export function useComposerSend({
         isPersisted = true;
         setText("");
         onClearAttachments();
+        endHold();
       },
-    })
+    });
+    void keepFilesWhile(Promise.race([isStored, sending]));
+    void sending
       .catch((err: unknown) => {
         // A persisted turn shows its failure on the row; one that never landed (its chat deleted) has no row, so say it.
         console.warn("useComposerSend: send failed", err);

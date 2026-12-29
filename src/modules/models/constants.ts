@@ -2,8 +2,8 @@
 
 import { BYTES_PER_GB } from "@/lib/constants/magic-numbers";
 
-// Delay before closing the picker after a selection so the radio animation is visible.
-export const SHEET_CLOSE_DELAY_MS = 220;
+// How long a picked local row shows its check before the sheet closes. Cloud rows draw none, so they close at once.
+export const SHEET_CLOSE_DELAY_MS = 120;
 export const CLOUD_MODELS_STALE_TIME_MS = 60 * 60 * 1000;
 // Capabilities don't change once a model release is published; only the catalogue (which models EXIST) churns.
 export const MODEL_CAPABILITIES_STALE_TIME_MS = 24 * 60 * 60 * 1000;

@@ -14,7 +14,7 @@ const mockChats = {
   clearAllDevice: jest.fn().mockResolvedValue(undefined),
 };
 jest.mock("@/lib/contexts/DbContext", () => ({
-  useDb: (): object => ({ chats: mockChats }),
+  useDb: (): object => ({ chats: mockChats, attachments: { listFiles: jest.fn().mockResolvedValue([]) } }),
 }));
 
 const DELETED = asChatId("chat-1");

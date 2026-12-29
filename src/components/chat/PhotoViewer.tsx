@@ -143,7 +143,8 @@ export function PhotoViewer({ isOpen, uri, filename, stamp, onClose }: PhotoView
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.shadow }, blackStyle]} />
       <GestureDetector gesture={gesture}>
         <Animated.View style={[StyleSheet.absoluteFill, photoStyle]}>
-          <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="contain" accessibilityLabel={filename} />
+          {/* Never on disk: that copy would outlive the chat. */}
+          <Image source={{ uri }} cachePolicy="memory" style={StyleSheet.absoluteFill} contentFit="contain" accessibilityLabel={filename} />
         </Animated.View>
       </GestureDetector>
       <Animated.View

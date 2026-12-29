@@ -73,3 +73,7 @@ export enum MediaTypeOptions {
   Images = "Images",
   Videos = "Videos",
 }
+
+export enum UIImagePickerPreferredAssetRepresentationMode {
+  Compatible = "compatible",
+}

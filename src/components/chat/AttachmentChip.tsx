@@ -180,7 +180,8 @@ export function AttachmentChip({
         className="overflow-hidden"
         style={[{ width: tile, height: tile, borderRadius: tileRadius, backgroundColor: colors.fillSecondary }, borderStyle]}
       >
-        <Image source={imageSource} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={timings.fast} />
+        {/* Never on disk: that copy would outlive the chat. */}
+        <Image source={imageSource} cachePolicy="memory" style={{ width: "100%", height: "100%" }} contentFit="cover" transition={timings.fast} />
         {isPreparing ? (
           <View className="absolute inset-0 items-center justify-center" style={{ backgroundColor: colors.scrim }}>
             <Pressable

@@ -17,6 +17,13 @@ import {
 } from "@/lib/onDevice/onDeviceLLM";
 
 let runningReplies = 0;
+// True from before a load starts until the engine has let go, so it never says no while the memory is taken.
+let mayHoldModel = false;
+
+export function mayHoldOnDeviceModel(): boolean {
+  return mayHoldModel;
+}
+
 const idleListeners = new Set<() => void>();
 
 // Called each time the last local reply (or chat title) ends: a model that could not be prepared meanwhile can be now.
@@ -42,6 +49,7 @@ export async function prepareOnDeviceModel(
     if (model !== lastAsked) return false;
     const isInstalled = engine.listInstalled().some((m) => m.model === model);
     if (!isInstalled) return false;
+    mayHoldModel = true;
     return opening
       ? engine.prepare(model, opening.turns, opening.think)
       : engine.prepare(model);
@@ -59,9 +67,12 @@ function unloadIfUnused(): void {
   if (!engine) return;
   // In the prepare queue, so a model asked for meanwhile is loaded after the old one goes, never dropped by it.
   prepareQueue = prepareQueue
-    .then(() =>
-      holds === 0 && runningReplies === 0 ? engine.unload() : undefined,
-    )
+    .then(async () => {
+      if (holds > 0 || runningReplies > 0) return;
+      await engine.unload();
+      // A reply that began meanwhile loads its model again.
+      mayHoldModel = runningReplies > 0;
+    })
     .catch((err: unknown) =>
       console.warn("onDeviceEngine: unload failed", err),
     );
@@ -109,6 +120,7 @@ export async function generateOnDevice(ask: OnDeviceAsk): Promise<OnDeviceStats>
         : turn,
   );
   runningReplies += 1;
+  mayHoldModel = true;
   try {
     return await native.generate(
       ask.requestId,

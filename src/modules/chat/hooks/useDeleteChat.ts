@@ -9,6 +9,7 @@ import { useDb } from "@/lib/contexts/DbContext";
 import type { ChatSummary } from "@/lib/db/types";
 import type { ChatId } from "@/lib/types/ids";
 import { queryKeys } from "@/lib/hooks/queryKeys";
+import { deleteWithFiles } from "@/modules/chat/lib/attachmentFiles";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 
 interface DeleteChatContext {
@@ -16,13 +17,13 @@ interface DeleteChatContext {
 }
 
 export function useDeleteChat(): UseMutationResult<void, Error, ChatId> {
-  const { chats } = useDb();
+  const { chats, attachments } = useDb();
   const queryClient = useQueryClient();
   return useMutation<void, Error, ChatId, DeleteChatContext>({
     mutationFn: async (id) => {
       // A reply goes on when its chat is left, so a deleted chat has to stop its own.
       useStreamingStore.getState().abort(id);
-      await chats.delete(id);
+      await deleteWithFiles(attachments, id, () => chats.delete(id));
     },
     onMutate: async (id): Promise<DeleteChatContext> => {
       await queryClient.cancelQueries({ queryKey: queryKeys.chats() });

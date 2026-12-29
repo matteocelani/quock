@@ -36,6 +36,7 @@ import { addMemory, replayHistory, type ReplayedHistory } from "@/modules/chat/l
 import { chooseTools } from "@/modules/chat/lib/tools";
 import { extractPdfText, isPdf, type PdfTextResult } from "@/modules/chat/lib/pdfDocument";
 import { serializePdfText } from "@/modules/chat/lib/attachmentText";
+import { deleteWithFiles } from "@/modules/chat/lib/attachmentFiles";
 import { readScans } from "@/modules/chat/lib/readScans";
 import { materializeImageAttachment } from "@/modules/chat/lib/imageUpload";
 import { useUpdateChatAutoTitle } from "@/modules/chat/hooks/useUpdateChatAutoTitle";
@@ -395,15 +396,13 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         if (!shouldDeleteLater) {
           throw new Error(`${context}: later turns follow this reply`);
         }
-        await messages.deleteAfter(chatId, assistantMessageId);
+        await deleteWithFiles(attachments, chatId, () => messages.deleteAfter(chatId, assistantMessageId));
       }
       const restarted = await messages.restartAsVersion(
         assistantMessageId,
         model.name,
       );
-      const persistedAttachments = await attachments.listByMessage(
-        priorUser.id,
-      );
+      const persistedAttachments = await attachments.listByMessage(priorUser.id);
       await bumpSidebar(chats, queryClient, chatId);
       // Cache patch so the bubble shows pending while the stream warms up: the head, then the restarted row.
       const headSlice = dbMessages.slice(0, assistantIndex);
@@ -600,7 +599,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         sentWithThink: forceThink,
         sentWithWebSearch,
       });
-      await messages.deleteAfter(chatId, userMessageId);
+      await deleteWithFiles(attachments, chatId, () => messages.deleteAfter(chatId, userMessageId));
       // Attachments stay bound to the user message; vision-gating mirrors `send`.
       const persistedAttachments = await attachments.listByMessage(userMessageId);
       const placeholderAssistant = await messages.append({
