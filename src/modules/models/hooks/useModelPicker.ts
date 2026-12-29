@@ -169,7 +169,8 @@ export function useModelPicker({ chatId, isOpen, onClose, onUseReadyModel }: Use
       write(m);
       setConfirmingName(m.name);
       haptics.selection();
-      setTimeout(() => onClose(), SHEET_CLOSE_DELAY_MS);
+      if (m.isOnDevice === true) setTimeout(() => onClose(), SHEET_CLOSE_DELAY_MS);
+      else onClose();
     },
     [activeModel?.name, haptics, onClose],
   );
