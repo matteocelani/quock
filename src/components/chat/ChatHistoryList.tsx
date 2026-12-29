@@ -7,12 +7,13 @@ import Reanimated, { FadeIn } from "react-native-reanimated";
 import { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import { ChatRow, type ChatRowFrame } from "@/components/chat/ChatRow";
 import { ChatSearchRow } from "@/components/chat/ChatSearchRow";
+import { useGrowingRows } from "@/components/chat/useGrowingRows";
 import { DrawerScroll } from "@/components/layout/Drawer";
 import { Label } from "@/components/ui/Label";
 import { surfaceLayoutTransition } from "@/lib/design/motion";
 import { componentLayout, timings } from "@/lib/design/tokens";
 import { useIsSidebarShown } from "@/lib/stores/shell.store";
-import type { Bucket, SearchHit, SearchResults } from "@/modules/chat/lib/chatTimestamp";
+import { firstRows, type Bucket, type SearchHit, type SearchResults } from "@/modules/chat/lib/chatTimestamp";
 import type { ChatSummary } from "@/lib/db/types";
 import type { ChatId } from "@/lib/types/ids";
 
@@ -67,6 +68,9 @@ export function ChatHistoryList({
   onPin,
   onSwipeOpen,
 }: ChatHistoryListProps): React.ReactElement {
+  const rowCount = buckets.reduce((sum, bucket) => sum + bucket.rows.length, 0);
+  // Not FlashList: its recycled cells would lose the glide of a pinned row and carry an open swipe to another chat.
+  const { rowLimit, scrollProps } = useGrowingRows(rowCount, initialScrollY);
   return (
     <Reanimated.View className="flex-1" {...(shouldFadeIn ? { entering: FadeIn.duration(timings.slow) } : {})}>
       <DrawerScroll>
@@ -78,10 +82,11 @@ export function ChatHistoryList({
           {...(initialScrollY !== undefined ? { contentOffset: { x: 0, y: initialScrollY } } : {})}
           // Runs to the very bottom edge and pads past it, so the last row can scroll clear of the profile row's hairline.
           contentContainerStyle={{ paddingBottom: LAYOUT.listBottomPad }}
+          {...scrollProps}
         >
           <View>
             {/* Flat siblings, not one View per bucket, so a row keeps its key when pinning moves it and can glide there. */}
-            {buckets.flatMap((bucket, bucketIndex) => [
+            {firstRows(buckets, rowLimit).flatMap((bucket, bucketIndex) => [
               <Reanimated.View key={`bucket-${bucket.label}`} layout={surfaceLayoutTransition}>
                 <ChatSectionLabel label={bucket.label} isFirst={bucketIndex === 0} />
               </Reanimated.View>,
@@ -118,6 +123,9 @@ export function ChatSearchResults({ results, onSelect }: ChatSearchResultsProps)
   // Results outlive a closed drawer: rendering when it comes back is what keeps "Today" true on a later day.
   useIsSidebarShown();
   const now = new Date();
+  const { rowLimit, scrollProps } = useGrowingRows(results.titles.length + results.messages.length);
+  const titles = results.titles.slice(0, rowLimit);
+  const messages = results.messages.slice(0, rowLimit - titles.length);
   return (
     <DrawerScroll>
       <ScrollView
@@ -127,15 +135,16 @@ export function ChatSearchResults({ results, onSelect }: ChatSearchResultsProps)
         keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={{ paddingBottom: LAYOUT.listBottomPad }}
+        {...scrollProps}
       >
-        {results.titles.length > 0 ? <ChatSectionLabel label="Titles" isFirst /> : null}
-        {results.titles.map((hit) => (
+        {titles.length > 0 ? <ChatSectionLabel label="Titles" isFirst /> : null}
+        {titles.map((hit) => (
           <ChatSearchRow key={hit.chat.id} hit={hit} now={now} onPress={onSelect} />
         ))}
-        {results.messages.length > 0 ? (
-          <ChatSectionLabel label="In Messages" isFirst={results.titles.length === 0} />
+        {messages.length > 0 ? (
+          <ChatSectionLabel label="In Messages" isFirst={titles.length === 0} />
         ) : null}
-        {results.messages.map((hit) => (
+        {messages.map((hit) => (
           <ChatSearchRow key={hit.chat.id} hit={hit} now={now} onPress={onSelect} />
         ))}
       </ScrollView>

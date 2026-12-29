@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
+import { ScrollView } from "react-native";
 import { ChatHistoryView } from "@/components/chat/ChatHistoryView";
 import type { ChatSummary } from "@/lib/db/types";
 import { asChatId } from "@/lib/types/ids";
@@ -85,7 +86,11 @@ jest.mock("@/lib/theme/ThemeContext", () => ({
   useThemeColors: (): object => ({}),
 }));
 jest.mock("@/lib/device/DeviceProvider", () => ({
-  useDevice: (): object => ({ insets: { top: 0, bottom: 0 } }),
+  // Ten rows of 44pt high.
+  useDevice: (): object => ({
+    window: { width: 400, height: 440 },
+    insets: { top: 0, bottom: 0 },
+  }),
 }));
 
 const NOW = Date.now();
@@ -173,5 +178,74 @@ describe("ChatHistoryView", () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  describe("with a long history", () => {
+    const LONG: readonly ChatSummary[] = Array.from(
+      { length: 45 },
+      (_, index) => ({
+        ...CHATS[0],
+        id: asChatId(`long-${index}`),
+        title: `Long ${index}`,
+        updatedAt: NOW - index,
+      }),
+    );
+    const drawnCount = (): number => new Set(drawnRows()).size;
+    const scrollTo = (y: number, height: number): void => {
+      fireEvent.scroll(screen.UNSAFE_getByType(ScrollView), {
+        nativeEvent: {
+          contentOffset: { x: 0, y },
+          contentSize: { width: 300, height },
+          layoutMeasurement: { width: 300, height: 400 },
+        },
+      });
+    };
+    const layOut = (height: number): void => {
+      fireEvent(
+        screen.UNSAFE_getByType(ScrollView),
+        "contentSizeChange",
+        300,
+        height,
+      );
+    };
+
+    it("draws one screenful, and the next only when the scroll nears its end", () => {
+      screen.rerender(view(LONG));
+      expect(drawnCount()).toBe(10);
+      layOut(1200);
+      scrollTo(100, 1200);
+      expect(drawnCount()).toBe(10);
+      scrollTo(500, 1200);
+      expect(drawnCount()).toBe(20);
+      // Still the old height: the rows just added are not laid out yet.
+      scrollTo(520, 1200);
+      expect(drawnCount()).toBe(20);
+    });
+
+    it("reaches the last chat, and goes on when more arrive after that", () => {
+      screen.rerender(view(LONG.slice(0, 15)));
+      layOut(440);
+      scrollTo(40, 440);
+      expect(drawnCount()).toBe(15);
+      layOut(660);
+      screen.rerender(view(LONG));
+      expect(drawnCount()).toBe(20);
+      scrollTo(480, 880);
+      expect(drawnCount()).toBe(30);
+      layOut(1320);
+      scrollTo(920, 1320);
+      layOut(1760);
+      scrollTo(1360, 1760);
+      expect(drawnCount()).toBe(45);
+      expect(screen.UNSAFE_getByType(ScrollView).props.onScroll).toBe(undefined);
+    });
+
+    it("draws search results the same way", () => {
+      screen.rerender(view(LONG));
+      act(() => mockSearch("Long"));
+      expect(screen.getAllByText("Long")).toHaveLength(10);
+      scrollTo(40, 440);
+      expect(screen.getAllByText("Long")).toHaveLength(20);
+    });
   });
 });
