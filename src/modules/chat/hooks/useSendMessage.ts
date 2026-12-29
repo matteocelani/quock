@@ -31,27 +31,14 @@ import { useUnsentTurn } from "@/modules/chat/hooks/useUnsentTurn";
 import { useUpdateReplyUnread } from "@/modules/chat/hooks/useUpdateReplyUnread";
 import { runStream, type StreamSeed } from "@/modules/chat/lib/streamPipeline";
 import { appendTurnToCache, bumpSidebar, gateVisionAttachments, locateAssistantTurn, patchChatCache, pinChatModel, pruneAttachmentMap, recordTextTrim, withContinueInstruction } from "@/modules/chat/lib/sendHelpers";
-import { describePickFailures, noTextReadNotice, ocrTextNotStoredNotice, pageCutNotice, topNotice, type PageCutCause, type PickFailure, type SendNotice } from "@/modules/chat/lib/sendNotices";
+import { describePickFailures, topNotice, type PickFailure, type SendNotice } from "@/modules/chat/lib/sendNotices";
 import { addMemory, replayHistory, type ReplayedHistory } from "@/modules/chat/lib/chatOpening";
 import { chooseTools } from "@/modules/chat/lib/tools";
-import {
-  closePdfRender,
-  extractPdfText,
-  isPdf,
-  mergeOcrPages,
-  pageToAttachment,
-  pagesToRender,
-  renderPdfPages,
-  type PdfTextResult,
-} from "@/modules/chat/lib/pdfDocument";
+import { extractPdfText, isPdf, type PdfTextResult } from "@/modules/chat/lib/pdfDocument";
 import { serializePdfText } from "@/modules/chat/lib/attachmentText";
-import { ocrPages } from "@/modules/chat/lib/pdfOcr";
+import { readScans } from "@/modules/chat/lib/readScans";
 import { materializeImageAttachment } from "@/modules/chat/lib/imageUpload";
 import { useUpdateChatAutoTitle } from "@/modules/chat/hooks/useUpdateChatAutoTitle";
-import {
-  ATTACHMENT_MAX_TOTAL_BYTES,
-  PDF_OCR_MAX_PAGES,
-} from "@/modules/chat/constants";
 
 // Full UiAttachment in (carries `uri` for the DB write); API send narrows below.
 export interface SendMessageInput {
@@ -233,7 +220,6 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       // A failure is said the instant it happens — a locked document must not wait for another attachment's OCR — while
       // the quieter outcomes are collected and said once, since the store keeps only the last and must not bury it.
       let hasSaidFailure = false;
-      const notices: SendNotice[] = [];
       const pickFailures: PickFailure[] = [];
       for (const att of inputAttachments) {
         try {
@@ -318,118 +304,24 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       // The user message is persisted above, so clear the draft regardless of the cache-patch outcome — gating it
       // on a found chat row would strand an already-sent draft; useChat re-reads from SQLite anyway.
       input.onPersisted?.();
-      // A document whose text layer already says everything skips all of this, which is the fast path. One whose pages
-      // ARE pictures gets rendered even without vision, because the render is what OCR reads to recover the text.
-      {
-        // Only what actually rides the wire counts against the budget: a PDF's own blob is stored, never sent.
-        const wireBytes = insertedAttachments
-          .filter((a) => a.mimeType?.startsWith("image/") === true)
-          .reduce((sum, a) => sum + a.sizeBytes, 0);
-        let budget = Math.max(0, ATTACHMENT_MAX_TOTAL_BYTES - wireBytes);
-        const pageRows: DbAttachment[] = [];
-        const cutCauses = new Set<PageCutCause>();
-        for (const row of insertedAttachments) {
-          if (controller.signal.aborted) break;
-          const result = pdfResults.get(row.id);
-          if (result === undefined) continue;
-          const scanned = pagesToRender(result);
-          if (scanned.length === 0) continue;
-          // A scan is bounded by pages, not by the image budget: that budget exists to cap what rides the wire, and
-          // capping the READING with it left a text-only model told less than we had actually extracted.
-          const toRead = scanned.slice(0, PDF_OCR_MAX_PAGES);
-          const rendered = await renderPdfPages(row.uri ?? "", toRead, controller.signal);
-          try {
-            if (rendered.isCutShort) cutCauses.add("error");
-            if (toRead.length < scanned.length) cutCauses.add("pages");
-            // Read the pixels back as text: this is the whole reason a scan is rendered even for a model without
-            // vision, and it turns "I cannot read images" into an answer.
-            const recognised = await ocrPages(rendered.pages, controller.signal);
-            // Stopped halfway: what was read so far must not be stored as the whole document.
-            if (controller.signal.aborted) break;
-            if (recognised.length > 0) {
-              try {
-                await attachments.setTextContent(
-                  row.id,
-                  serializePdfText(mergeOcrPages(result, recognised)),
-                );
-              } catch (err) {
-                // The wire is rebuilt from the row, so text that failed to store is text this turn does not carry
-                // either — and for a vision model the pages hide it, so nothing else would report the loss.
-                console.warn("useSendMessage: could not store the OCR text", err);
-                notices.push(ocrTextNotStoredNotice(row.filename));
-              }
-            }
-            // The pixels are only worth keeping for a model that can see them; otherwise the render was just the means
-            // to the text, and converting it to JPEG and back through JS would be work nobody reads.
-            if (!hasVision) {
-              // Pages rendered but nothing recognised in them, and no text layer either: the document reaches the model
-              // empty. Only when pages DID render, because otherwise the reason is the render and the cut notice says it.
-              if (
-                rendered.pages.length > 0 &&
-                recognised.length === 0 &&
-                result.pages.length === 0
-              ) {
-                notices.push(noTextReadNotice(row.filename));
-              }
-              continue;
-            }
-            for (const page of rendered.pages) {
-              if (controller.signal.aborted) break;
-              const attachment = await pageToAttachment(page, row.filename);
-              // A page that would not convert is a page the model never sees, which is exactly what the toast is for.
-              if (attachment === null) {
-                cutCauses.add("error");
-                continue;
-              }
-              if (attachment.sizeBytes > budget) {
-                cutCauses.add("bytes");
-                break;
-              }
-              budget -= attachment.sizeBytes;
-              try {
-                pageRows.push(
-                  await attachments.add({
-                    messageId: userMessage.id,
-                    filename: attachment.filename,
-                    mimeType: attachment.mimeType,
-                    data: attachment.data,
-                    // Its JPEG is already deleted and a derived page is never shown, so there is no path worth storing.
-                    uri: null,
-                    sizeBytes: attachment.sizeBytes,
-                    textContent: null,
-                    // Marks it as ours, not something the user picked: the bubble hides it, the wire keeps it.
-                    derivedFrom: row.id,
-                  }),
-                );
-              } catch (err) {
-                // Best-effort like the picks above: a failed page must not reject the send and strand the pending row.
-                // It still counts as a page the model will not see, which is what the cut toast exists to say.
-                console.warn("useSendMessage: page write failed:", err);
-                cutCauses.add("error");
-              }
-            }
-          } finally {
-            // Deletes the rendered files too, which is why it can only happen once OCR and the conversion are done.
-            await closePdfRender(row.uri ?? "");
-          }
-        }
-        if (cutCauses.size > 0) {
-          notices.push(pageCutNotice(cutCauses));
-        }
-        // Fresh array and Map: the first patch handed the previous ones to the cache, and mutating those in place
-        // changes a cached snapshot behind React's back, so the memoised rows never notice the pages arriving.
-        if (pageRows.length > 0) {
-          const withPages = [...insertedAttachments, ...pageRows];
-          queryClient.setQueryData<UseChatData>(queryKeys.chat(chatId), (prev) =>
-            prev === undefined
-              ? prev
-              : {
-                  ...prev,
-                  messages: [...prev.messages],
-                  attachmentsByMessage: new Map(prev.attachmentsByMessage).set(userMessage.id, withPages),
-                },
-          );
-        }
+      const { pageRows, notices } = await readScans(attachments, insertedAttachments, pdfResults, {
+        messageId: userMessage.id,
+        hasVision,
+        signal: controller.signal,
+      });
+      // Fresh array and Map: the first patch handed the previous ones to the cache, and mutating those in place
+      // changes a cached snapshot behind React's back, so the memoised rows never notice the pages arriving.
+      if (pageRows.length > 0) {
+        const withPages = [...insertedAttachments, ...pageRows];
+        queryClient.setQueryData<UseChatData>(queryKeys.chat(chatId), (prev) =>
+          prev === undefined
+            ? prev
+            : {
+                ...prev,
+                messages: [...prev.messages],
+                attachmentsByMessage: new Map(prev.attachmentsByMessage).set(userMessage.id, withPages),
+              },
+        );
       }
       if (controller.signal.aborted) return settleStopped(controller, placeholderAssistant.id, restore);
       // Replay the full history each send (`/api/chat` is stateless), read from SQLite because a cold cache (sending in a
