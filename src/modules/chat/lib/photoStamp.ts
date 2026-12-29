@@ -1,5 +1,6 @@
-// The line under a photo's name in the viewer: "Today, 9:41 AM", "Yesterday, 9:41 AM", or the date and time.
+// The line under a photo's name in the viewer: "Today, 9:41 AM", "Yesterday, 9:41 AM", or the date and time, on the reader's own clock.
 
+import { formatClock } from "@/lib/native/clockFormat";
 import { MS_PER_DAY } from "@/modules/chat/constants";
 
 function startOfDay(date: Date): number {
@@ -8,7 +9,7 @@ function startOfDay(date: Date): number {
 
 export function photoStamp(sentAt: number, now: Date): string {
   const sent = new Date(sentAt);
-  const time = sent.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  const time = formatClock(sent);
   const daysAgo = Math.round((startOfDay(now) - startOfDay(sent)) / MS_PER_DAY);
   if (daysAgo === 0) return `Today, ${time}`;
   if (daysAgo === 1) return `Yesterday, ${time}`;
