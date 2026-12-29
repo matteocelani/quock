@@ -20,9 +20,8 @@ import {
   sendChatMessage,
   type WireChatMessage,
 } from "@/modules/chat/api/chat";
-import { ReplyPausedError, resumesFromLastWord, sendOnDeviceChatMessage } from "@/modules/chat/api/onDeviceChat";
-import { isAppleIntelligenceModel } from "@/lib/onDevice/appleIntelligence";
-import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
+import { ReplyPausedError, sendOnDeviceChatMessage } from "@/modules/chat/api/onDeviceChat";
+import { engineOf } from "@/lib/onDevice/localEngines";
 import { notifyAnswerReady } from "@/lib/notifications/answerNotification";
 import {
   holdBackgroundAssertion,
@@ -410,15 +409,15 @@ export async function runStream(
   // Claimed while still in the foreground — the grace clock starts at backgrounding, not here — and immediately
   // before the try, so nothing between the claim and the finally that releases it can throw.
   holdBackgroundAssertion();
-  const isOnDevice = isOnDeviceModelName(modelName);
+  const engine = engineOf(modelName);
   try {
-    if (isOnDevice && !isAppleIntelligenceModel(modelName)) ctx.joinEngine(chatId, controller);
+    if (engine?.isShared) ctx.joinEngine(chatId, controller);
     while (true) {
       // Stopped while the turn was still being put together: nothing is asked of the model.
       if (controller.signal.aborted) throw new StreamInterruptedError(tokenCount);
       const pendingToolCalls: WireToolCall[] = [];
       roundRawStart = buffers.rawContent.length;
-      const events: AsyncGenerator<ChatEventUnion> = isOnDevice
+      const events: AsyncGenerator<ChatEventUnion> = engine
         ? sendOnDeviceChatMessage({
             messages: turnMessages,
             model: modelName,
@@ -625,7 +624,7 @@ export async function runStream(
     // A continuation that added nothing visible is still unfinished: "complete" would leave a cut answer with no way on.
     if (rewindEmptyContinuation()) {
       // A model that goes on from its own last word and adds none had already said everything.
-      await writeStatus(isOnDevice && resumesFromLastWord(modelName) ? "complete" : "interrupted", null);
+      await writeStatus(engine?.canResume ? "complete" : "interrupted", null);
       release();
       return;
     }

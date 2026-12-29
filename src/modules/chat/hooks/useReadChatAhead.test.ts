@@ -14,7 +14,6 @@ let mockTurns: OnDeviceTurn[] = [];
 
 jest.mock("@/lib/contexts/DbContext", () => ({ useDb: (): object => mockDb }));
 jest.mock("@/lib/onDevice/onDeviceEngine", () => ({
-  canReadAheadOnDevice: (name: string): boolean => name.includes("-mlx"),
   prepareOnDeviceModel: (name: string, opening?: OnDeviceOpening) =>
     mockPrepare(name, opening),
   subscribeOnDeviceIdle: (listener: () => void): { remove: () => void } => {

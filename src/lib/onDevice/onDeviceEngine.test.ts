@@ -112,14 +112,6 @@ describe("reading a chat ahead", () => {
       ["a:1-mlx"],
       ["a:1-mlx", turns, false],
     ]);
-
-    expect(lib.canReadAheadOnDevice("a:1-mlx")).toBe(true);
-    expect(lib.canReadAheadOnDevice("apple-intelligence")).toBe(false);
-    expect(lib.canReadAheadOnDevice("glm-5.2")).toBe(false);
-    const { Platform } =
-      jest.requireActual<typeof import("react-native")>("react-native");
-    jest.replaceProperty(Platform, "OS", "android");
-    expect(lib.canReadAheadOnDevice("a:1-mlx")).toBe(false);
   });
 });
 

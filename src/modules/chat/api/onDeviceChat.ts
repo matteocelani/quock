@@ -11,19 +11,8 @@ import {
 } from "@/modules/chat/constants";
 import { toOnDeviceError } from "@/modules/chat/lib/onDeviceFailure";
 import { CONTINUE_INSTRUCTION } from "@/modules/chat/lib/sendHelpers";
-import {
-  cancelAppleIntelligenceGeneration,
-  generateAppleIntelligence,
-  isAppleIntelligenceModel,
-  subscribeAppleIntelligenceGeneration,
-} from "@/lib/onDevice/appleIntelligence";
-import {
-  cancelOnDeviceGeneration,
-  generateOnDevice,
-  subscribeOnDeviceGeneration,
-} from "@/lib/onDevice/onDeviceEngine";
+import { engineOf, type LocalReply } from "@/lib/onDevice/localEngines";
 import type { OnDeviceTurn } from "@/lib/onDevice/onDeviceLLM";
-import { isIOS } from "@/lib/device/platform";
 import { createWholeWords } from "@/modules/chat/lib/wholeWords";
 import { stopTitles } from "@/modules/chat/lib/runningTitles";
 
@@ -59,22 +48,13 @@ function keptTurns(messages: readonly WireChatMessage[]): number {
     : 1;
 }
 
-interface EngineTurns {
-  turns: OnDeviceTurn[];
-  kept: number;
-}
+type EngineTurns = Pick<LocalReply, "turns" | "keptTurns">;
 
-// The MLX engine goes on from the last word of a half answer left as the last turn. The others need the ask in words,
-// and small models answer that by repeating their last sentence. For on-device models only.
-export function resumesFromLastWord(model: string): boolean {
-  return isIOS() && !isAppleIntelligenceModel(model);
-}
-
-function toEngineTurns(messages: readonly WireChatMessage[], model: string): EngineTurns {
-  const isResuming = resumesFromLastWord(model) && messages.at(-1)?.content === CONTINUE_INSTRUCTION;
+function toEngineTurns(messages: readonly WireChatMessage[], canResume: boolean): EngineTurns {
+  const isResuming = canResume && messages.at(-1)?.content === CONTINUE_INSTRUCTION;
   return isResuming
-    ? { turns: toOnDeviceTurns(messages.slice(0, -1)), kept: RESUMED_TURNS }
-    : { turns: toOnDeviceTurns(messages), kept: keptTurns(messages) };
+    ? { turns: toOnDeviceTurns(messages.slice(0, -1)), keptTurns: RESUMED_TURNS }
+    : { turns: toOnDeviceTurns(messages), keptTurns: keptTurns(messages) };
 }
 
 // Thrown when the reply ended only because the person left the app for longer than the engine waits.
@@ -96,6 +76,8 @@ export async function* sendOnDeviceChatMessage(
   opts: OnDeviceSendOptions,
 ): AsyncGenerator<ChatEventUnion> {
   if (opts.signal?.aborted) throw abortError();
+  const engine = engineOf(opts.model);
+  if (!engine) throw new Error(`${opts.model} does not run on this device`);
   // Send, retry, edit and continue all start their local reply here, in any chat.
   if (opts.isAside !== true) stopTitles();
   requestCounter += 1;
@@ -116,14 +98,8 @@ export async function* sendOnDeviceChatMessage(
     resume?.();
   };
 
-  // Apple Intelligence speaks the same event stream; only the engine behind it differs.
-  const isApple = isAppleIntelligenceModel(opts.model);
-  const subscribe = isApple
-    ? subscribeAppleIntelligenceGeneration
-    : subscribeOnDeviceGeneration;
-  // Apple's model never opens with a space, so a reply stopped on a bare word had its next word glued on by Continue.
-  const words = isApple ? createWholeWords() : null;
-  const subscription = subscribe(requestId, (event) => {
+  const words = engine.needsWholeWords ? createWholeWords() : null;
+  const subscription = engine.subscribe(requestId, (event) => {
     received += 1;
     const isThinking = event.kind === "thinking";
     const text = isThinking
@@ -138,10 +114,7 @@ export async function* sendOnDeviceChatMessage(
     notify();
   });
   const cancel = (): void => {
-    (isApple
-      ? cancelAppleIntelligenceGeneration(requestId)
-      : cancelOnDeviceGeneration(requestId)
-    ).catch((err: unknown) => {
+    engine.cancel(requestId).catch((err: unknown) => {
       console.warn("onDeviceChat: cancel failed", err);
     });
   };
@@ -152,25 +125,16 @@ export async function* sendOnDeviceChatMessage(
   };
   opts.signal?.addEventListener("abort", onAbort);
 
-  const { turns, kept } = toEngineTurns(opts.messages, opts.model);
-  const run = isApple
-    ? generateAppleIntelligence(
-        requestId,
-        turns,
-        kept,
-        ON_DEVICE_MAX_TOKENS,
-      )
-    : generateOnDevice(
-        requestId,
-        opts.model,
-        turns,
-        // Off unless the user turned thinking on: a phone-sized model left to its template default reasoned for 1,500
-        // tokens (35 s on an iPhone 16 Pro Max) over 17 × 23 without reaching an answer.
-        opts.think === true,
-        ON_DEVICE_MAX_TOKENS,
-        kept,
-        opts.isAside,
-      );
+  const run = engine.generate({
+    requestId,
+    model: opts.model,
+    ...toEngineTurns(opts.messages, engine.canResume),
+    maxTokens: ON_DEVICE_MAX_TOKENS,
+    // Off unless the user turned thinking on: a phone-sized model left to its template default reasoned for 1,500
+    // tokens (35 s on an iPhone 16 Pro Max) over 17 × 23 without reaching an answer.
+    think: opts.think === true,
+    isAside: opts.isAside === true,
+  });
   run.then(
     (stats) => {
       expected = stats.events;

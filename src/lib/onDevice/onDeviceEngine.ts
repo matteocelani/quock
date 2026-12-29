@@ -5,8 +5,6 @@ import {
   ON_DEVICE_ASIDE_MAX_TOKENS,
   ON_DEVICE_UNLOAD_DELAY_MS,
 } from "@/lib/constants/magic-numbers";
-import { isIOS } from "@/lib/device/platform";
-import { isAppleIntelligenceModel } from "@/lib/onDevice/appleIntelligence";
 import {
   isOnDeviceModelName,
   native,
@@ -30,13 +28,6 @@ export function subscribeOnDeviceIdle(listener: () => void): Subscription {
 // One at a time, and only the last one asked for: flipping through models must not load each of them in turn.
 let prepareQueue: Promise<unknown> = Promise.resolve();
 let lastAsked: string | undefined;
-
-// Whether the engine can read a chat before its next message is sent.
-export function canReadAheadOnDevice(model: string): boolean {
-  return (
-    isIOS() && isOnDeviceModelName(model) && !isAppleIntelligenceModel(model)
-  );
-}
 
 // Loads and warms an installed model, then reads the opening if there is one; a message sent meanwhile takes that over.
 // Resolves false when nothing was done (not installed, app not active, engine busy, another model asked for since).
