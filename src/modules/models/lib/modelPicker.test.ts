@@ -21,9 +21,11 @@ describe("localModelCount", () => {
   it("counts what is installed, and Apple Intelligence only when nothing else is", () => {
     const apple: CloudModel = { name: APPLE_INTELLIGENCE_MODEL, isOnDevice: true };
     const qwen: CloudModel = { name: "qwen3.5:2b", isOnDevice: true };
-    expect(localModelCount([apple, qwen], true)).toBe(1);
-    expect(localModelCount([apple], true)).toBe(1);
-    expect(localModelCount([], false)).toBe(0);
+    const count = (models: CloudModel[], isAppleReady: boolean): number =>
+      localModelCount(partitionModels(models).local, isAppleReady);
+    expect(count([apple, qwen], true)).toBe(1);
+    expect(count([apple], true)).toBe(1);
+    expect(count([], false)).toBe(0);
   });
 });
 

@@ -84,7 +84,7 @@ describe("a family that can be downloaded", () => {
       onResume={onResume}
     />
   );
-  beforeEach(() => onRequestDownload.mockClear());
+  beforeEach(() => jest.clearAllMocks());
 
   it("asks for the size that fits; the one too big shows its size and does nothing", () => {
     render(card(null));
@@ -135,6 +135,25 @@ describe("a family that can be downloaded", () => {
   it("cannot be tapped twice while its build is being checked", () => {
     render(card(fits.model));
     fireEvent.press(screen.getByTestId("model-download-qwen3.5-2b-mlx-bf16"));
+    expect(onRequestDownload).not.toHaveBeenCalled();
+  });
+
+  // The library says no reason under a chip, so a full disk and damaged files both read as stopped.
+  it.each([
+    ["running", {}, "downloading, 50%", false],
+    ["paused", { isPaused: true }, "stopped at 50%", true],
+    ["cut off", { hasFailed: true }, "stopped at 50%", true],
+    ["out of storage", { hasFailed: true, errorMessage: "Not enough storage to finish the download." }, "stopped at 50%", true],
+    ["damaged", { hasFailed: true, errorMessage: "The files of qwen3.5:2b are damaged." }, "stopped at 50%", true],
+  ])("draws a download that is %s", (_name, overrides, words, canResume) => {
+    const download: OnDeviceDownload = {
+      completed: 1, total: 2, hasFailed: false, isPaused: false, startedAt: 0, startCompleted: 0, ...overrides,
+    };
+    render(card(null, new Map([[fits.model, download]])));
+    const chip = screen.getByTestId("model-download-qwen3.5-2b-mlx-bf16");
+    expect(chip.props.accessibilityLabel).toBe(`2b, ${words}`);
+    fireEvent.press(chip);
+    expect(onResume.mock.calls).toEqual(canResume ? [[fits.model]] : []);
     expect(onRequestDownload).not.toHaveBeenCalled();
   });
 
