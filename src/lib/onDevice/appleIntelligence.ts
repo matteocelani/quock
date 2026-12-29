@@ -5,6 +5,7 @@ import { requireOptionalNativeModule } from "expo";
 import { isIOS } from "@/lib/device/platform";
 import type {
   GenerateEvent,
+  OnDeviceAsk,
   OnDeviceStats,
   OnDeviceTurn,
 } from "@/lib/onDevice/onDeviceLLM";
@@ -84,15 +85,9 @@ export function subscribeAppleIntelligenceGeneration(
   });
 }
 
-export async function generateAppleIntelligence(
-  requestId: string,
-  messages: OnDeviceTurn[],
-  // How many of the last turns are never dropped to fit the model's window.
-  keptTurns: number,
-  maxTokens: number,
-): Promise<OnDeviceStats> {
+export async function generateAppleIntelligence(ask: OnDeviceAsk): Promise<OnDeviceStats> {
   if (!native) throw new Error("Apple Intelligence is not available here");
-  return native.generate(requestId, messages, keptTurns, maxTokens);
+  return native.generate(ask.requestId, ask.turns, ask.keptTurns, ask.maxTokens);
 }
 
 export async function cancelAppleIntelligenceGeneration(

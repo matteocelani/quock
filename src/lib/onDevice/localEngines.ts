@@ -19,22 +19,11 @@ import {
 import {
   isOnDeviceModelName,
   type GenerateEvent,
+  type OnDeviceAsk,
   type OnDeviceOpening,
   type OnDeviceStats,
-  type OnDeviceTurn,
   type Subscription,
 } from "@/lib/onDevice/onDeviceLLM";
-
-export interface LocalReply {
-  requestId: string;
-  model: string;
-  turns: OnDeviceTurn[];
-  // How many of the last turns are never dropped to fit the model's window.
-  keptTurns: number;
-  maxTokens: number;
-  think: boolean;
-  isAside: boolean;
-}
 
 export interface LocalEngine {
   // Goes on from the last word of a half answer left as the last turn. The others need the ask in words, and small
@@ -53,7 +42,7 @@ export interface LocalEngine {
     requestId: string,
     listener: (event: GenerateEvent) => void,
   ) => Subscription;
-  generate: (reply: LocalReply) => Promise<OnDeviceStats>;
+  generate: (ask: OnDeviceAsk) => Promise<OnDeviceStats>;
   cancel: (requestId: string) => Promise<void>;
 }
 
@@ -64,8 +53,7 @@ const APPLE_INTELLIGENCE: LocalEngine = {
   isShared: false,
   prepare: prewarmAppleIntelligence,
   subscribe: subscribeAppleIntelligenceGeneration,
-  generate: (r) =>
-    generateAppleIntelligence(r.requestId, r.turns, r.keptTurns, r.maxTokens),
+  generate: generateAppleIntelligence,
   cancel: cancelAppleIntelligenceGeneration,
 };
 
@@ -77,16 +65,7 @@ const LLAMA_CPP: LocalEngine = {
   prepare: prepareOnDeviceModel,
   hold: holdOnDeviceModel,
   subscribe: subscribeOnDeviceGeneration,
-  generate: (r) =>
-    generateOnDevice(
-      r.requestId,
-      r.model,
-      r.turns,
-      r.think,
-      r.maxTokens,
-      r.keptTurns,
-      r.isAside,
-    ),
+  generate: generateOnDevice,
   cancel: cancelOnDeviceGeneration,
 };
 

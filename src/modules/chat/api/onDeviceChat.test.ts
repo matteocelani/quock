@@ -1,4 +1,4 @@
-import type { GenerateEvent, OnDeviceStats } from "@/lib/onDevice/onDeviceLLM";
+import type { GenerateEvent, OnDeviceAsk, OnDeviceStats } from "@/lib/onDevice/onDeviceLLM";
 import { ContextTooLongError, OnDeviceModelError } from "@/lib/api/errors";
 import {
   ReplyPausedError,
@@ -30,16 +30,9 @@ jest.mock("@/lib/onDevice/onDeviceEngine", () => ({
       },
     };
   },
-  generateOnDevice: (
-    requestId: string,
-    _model: string,
-    messages: unknown,
-    _think: boolean,
-    _maxTokens: number,
-    keptTurns: number,
-  ): Promise<OnDeviceStats> => {
+  generateOnDevice: ({ requestId, turns, keptTurns }: OnDeviceAsk): Promise<OnDeviceStats> => {
     mockKeptTurns(keptTurns);
-    mockTurns(messages);
+    mockTurns(turns);
     return mockGenerate(requestId);
   },
   cancelOnDeviceGeneration: (): Promise<void> => Promise.resolve(),
@@ -51,11 +44,7 @@ jest.mock("@/lib/onDevice/appleIntelligence", () => ({
   subscribeAppleIntelligenceGeneration: (): { remove: () => void } => ({
     remove: (): void => undefined,
   }),
-  generateAppleIntelligence: (
-    requestId: string,
-    _messages: unknown,
-    keptTurns: number,
-  ): Promise<OnDeviceStats> => {
+  generateAppleIntelligence: ({ requestId, keptTurns }: OnDeviceAsk): Promise<OnDeviceStats> => {
     mockAppleKeptTurns(keptTurns);
     return mockGenerate(requestId);
   },

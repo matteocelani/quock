@@ -33,6 +33,19 @@ export interface OnDeviceTurn {
   content: string;
 }
 
+// One reply, as every engine is asked for it; each uses the parts it knows.
+export interface OnDeviceAsk {
+  requestId: string;
+  model: string;
+  turns: OnDeviceTurn[];
+  // How many of the last turns are never dropped to fit the model's window.
+  keptTurns: number;
+  maxTokens: number;
+  think: boolean;
+  // A request beside the chat, like its title: the engine keeps the chat's own prompt ready for its next message.
+  isAside: boolean;
+}
+
 export interface PullProgress {
   model: string;
   completed: number;

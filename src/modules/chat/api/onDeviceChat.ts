@@ -10,8 +10,8 @@ import {
   RESUMED_TURNS,
 } from "@/modules/chat/constants";
 import { toOnDeviceError } from "@/modules/chat/lib/onDeviceFailure";
-import { engineOf, type LocalReply } from "@/lib/onDevice/localEngines";
-import type { OnDeviceTurn } from "@/lib/onDevice/onDeviceLLM";
+import { engineOf } from "@/lib/onDevice/localEngines";
+import type { OnDeviceAsk, OnDeviceTurn } from "@/lib/onDevice/onDeviceLLM";
 import { createWholeWords } from "@/modules/chat/lib/wholeWords";
 import { stopTitles } from "@/modules/chat/lib/runningTitles";
 
@@ -46,7 +46,7 @@ export function toOnDeviceTurns(
 function toEngineTurns(
   { messages, isContinuation }: OnDeviceSendOptions,
   canResume: boolean,
-): Pick<LocalReply, "turns" | "keptTurns"> {
+): Pick<OnDeviceAsk, "turns" | "keptTurns"> {
   return isContinuation && canResume
     ? { turns: toOnDeviceTurns(messages.slice(0, -1)), keptTurns: RESUMED_TURNS }
     : { turns: toOnDeviceTurns(messages), keptTurns: isContinuation ? CONTINUATION_TURNS : 1 };

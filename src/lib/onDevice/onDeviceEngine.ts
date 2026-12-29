@@ -10,9 +10,9 @@ import {
   native,
   type GenerateEvent,
   type NativeTurn,
+  type OnDeviceAsk,
   type OnDeviceOpening,
   type OnDeviceStats,
-  type OnDeviceTurn,
   type Subscription,
 } from "@/lib/onDevice/onDeviceLLM";
 
@@ -98,21 +98,11 @@ export function subscribeOnDeviceGeneration(
   });
 }
 
-export async function generateOnDevice(
-  requestId: string,
-  model: string,
-  messages: OnDeviceTurn[],
-  think: boolean | undefined,
-  maxTokens: number,
-  // How many of the last turns are never dropped to fit the model's window.
-  keptTurns: number,
-  // A request beside the chat, like its title: the engine keeps the chat's own prompt ready for its next message, and
-  // `maxTokens` cannot pass the aside's own short cap.
-  isAside = false,
-): Promise<OnDeviceStats> {
+export async function generateOnDevice(ask: OnDeviceAsk): Promise<OnDeviceStats> {
   if (!native) throw new Error("On-device models are not available here");
-  const firstKept = messages.length - keptTurns;
-  const turns = messages.map(
+  const { isAside, maxTokens } = ask;
+  const firstKept = ask.turns.length - ask.keptTurns;
+  const turns = ask.turns.map(
     (turn, index): NativeTurn =>
       index >= firstKept
         ? { ...turn, kept: "true", ...(isAside && { aside: "true" }) }
@@ -121,10 +111,10 @@ export async function generateOnDevice(
   runningReplies += 1;
   try {
     return await native.generate(
-      requestId,
-      model,
+      ask.requestId,
+      ask.model,
       turns,
-      think ?? null,
+      ask.think,
       isAside ? Math.min(maxTokens, ON_DEVICE_ASIDE_MAX_TOKENS) : maxTokens,
     );
   } finally {
