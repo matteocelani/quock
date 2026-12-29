@@ -16,6 +16,18 @@ export class File extends FakePath {
   get exists(): boolean {
     return disk.has(this.uri);
   }
+  private read(): Uint8Array {
+    const data = disk.get(this.uri);
+    if (data === undefined) throw new Error("path does not exist");
+    return data;
+  }
+  async bytes(): Promise<Uint8Array> {
+    return this.read();
+  }
+  open(): { readBytes: (length: number) => Uint8Array; close: () => void } {
+    const data = this.read();
+    return { readBytes: (length) => data.slice(0, length), close: () => undefined };
+  }
   write(data: Uint8Array): void {
     if (phone.isFull) throw new Error("No space left on device");
     disk.set(this.uri, data);

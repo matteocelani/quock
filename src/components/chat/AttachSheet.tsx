@@ -13,6 +13,7 @@ import Info from "lucide-react-native/icons/info";
 import type { UiAttachment } from "@/modules/chat/types";
 import { buildAttachment, deriveFilename } from "@/modules/chat/lib/attachmentDraft";
 import { keepFilesWhile } from "@/modules/chat/lib/attachmentFiles";
+import { isImageMime } from "@/modules/chat/lib/documentText";
 import { readUriAsBytes } from "@/modules/chat/lib/imageUpload";
 import { useToast } from "@/lib/hooks/useToast";
 import { attachLimitToast, partialAttachToast } from "@/lib/hooks/toastCatalog";
@@ -168,18 +169,19 @@ export function AttachPanel({
       for (const asset of result.assets.slice(0, attempted)) {
         // Per file, not per trip: one unreadable pick used to abort the loop and drop every file chosen after it.
         try {
-          const bytes = await readUriAsBytes(asset.uri);
+          // An image goes the way of a picked photo: attached unread, then resized and re-encoded behind its ring.
+          const bytes = isImageMime(asset.mimeType) ? undefined : await readUriAsBytes(asset.uri);
           onAttach(
             buildAttachment(
               {
                 filename: asset.name,
                 uri: asset.uri,
-                data: bytes,
+                ...(bytes !== undefined ? { data: bytes } : {}),
                 ...(asset.mimeType !== undefined
                   ? { mimeType: asset.mimeType }
                   : {}),
               },
-              bytes.byteLength,
+              bytes?.byteLength ?? asset.size ?? 0,
             ),
           );
         } catch (err) {
