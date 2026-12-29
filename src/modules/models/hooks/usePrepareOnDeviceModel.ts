@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { AppState } from "react-native";
 import { engineOf } from "@/lib/onDevice/localEngines";
 import { subscribeOnDeviceIdle } from "@/lib/onDevice/onDeviceEngine";
+import { subscribeOnDevicePullEnd } from "@/lib/onDevice/onDeviceLLM";
 import { useOnDevicePreparingStore } from "@/modules/models/stores/onDevicePreparing.store";
 
 export function usePrepareOnDeviceModel(modelName: string | undefined): void {
@@ -43,6 +44,11 @@ export function usePrepareOnDeviceModel(modelName: string | undefined): void {
     const hold = engine.hold?.();
     // Refused while a reply runs or the app is not active yet, so it is asked again when either changes.
     const idle = subscribeOnDeviceIdle((): void => void attempt());
+    const pullEnd = subscribeOnDevicePullEnd((): void => {
+      // An install lets the loaded model go.
+      if (engine.hold) isDone = false;
+      void attempt();
+    });
     const appState = AppState.addEventListener("change", (state) => {
       if (state === "background") hasBeenInBackground = true;
       if (state !== "active") return;
@@ -56,6 +62,7 @@ export function usePrepareOnDeviceModel(modelName: string | undefined): void {
       isLeft = true;
       hold?.remove();
       idle.remove();
+      pullEnd.remove();
       appState.remove();
     };
   }, [modelName]);

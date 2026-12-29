@@ -59,10 +59,10 @@ enum InstallOptimizer {
   private static func runSteps(directory: URL, isFullPrecision: Bool, state: inout State) throws -> Int64 {
     // Each tensor is quantized and written once, so recycled buffers buy nothing; uncapped, MLX's cache kept 1.8 GB
     // after a 2B install on the iPhone, close to the app's limit for a larger model and held until the next load.
-    let previousLimit = Memory.cacheLimit
     Memory.cacheLimit = installCacheLimit
     defer {
-      Memory.cacheLimit = previousLimit
+      // Not the limit found here: before the first load that is MLX's own, and a chat may have loaded a model since.
+      Memory.cacheLimit = LocalEngine.bufferCacheLimit
       Memory.clearCache()
     }
     if isFullPrecision {

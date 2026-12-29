@@ -89,6 +89,20 @@ describe("isOnDeviceModelName for a model this phone has held", () => {
     expect(llm.isOnDeviceModelName("qwen3.5:0.8b")).toBe(true);
   });
 
+  it("says when a download ends, landed or not, until nobody listens", async () => {
+    const llm = launch([]);
+    const onEnd = jest.fn();
+    const subscription = llm.subscribeOnDevicePullEnd(onEnd);
+    await llm.pullOnDeviceModel("qwen3.5:0.8b", () => undefined);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    native.pull.mockRejectedValueOnce(new Error("stopped"));
+    await expect(llm.pullOnDeviceModel("qwen3.5:0.8b", () => undefined)).rejects.toThrow("stopped");
+    expect(onEnd).toHaveBeenCalledTimes(2);
+    subscription.remove();
+    await llm.pullOnDeviceModel("qwen3.5:0.8b", () => undefined);
+    expect(onEnd).toHaveBeenCalledTimes(2);
+  });
+
   it("still knows a removed model, in this launch and the next", async () => {
     const before = launch(["qwen3.5:0.8b"]);
     expect(before.isOnDeviceModelName("qwen3.5:0.8b")).toBe(true);

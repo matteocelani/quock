@@ -124,8 +124,17 @@ enum FlashEmbeddings {
       let shape = entry["shape"] as? [Int], shape.count == 2,
       let offsets = entry["data_offsets"] as? [Int], offsets.count == 2
     else { return nil }
-    return Table(key: key, rows: shape[0], dims: shape[1], offset: 8 + headerLength + offsets[0])
+    let table = Table(key: key, rows: shape[0], dims: shape[1], offset: 8 + headerLength + offsets[0])
+    let bytes = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+    // The loader never opens this file, so nothing else would notice rows that are not there until a reply needs one.
+    guard table.rows * table.dims * 2 <= bytes - table.offset else {
+      throw OllamaRegistryError.malformedTensor(file.lastPathComponent)
+    }
+    return table
   }
+
+  // Before the install begins, when a bad build can still be refused and removed.
+  static func check(_ file: URL) throws { _ = try readTable(file) }
 
   private struct Spec: Decodable {
     let file: String

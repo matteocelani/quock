@@ -194,6 +194,14 @@ export function onDeviceMemoryBudget(): number | null {
   return native?.memoryBudget?.() ?? null;
 }
 
+const pullEndListeners = new Set<() => void>();
+
+// Called each time a pull ends, however it does: installing lets go of the model in memory, which can be loaded again.
+export function subscribeOnDevicePullEnd(listener: () => void): Subscription {
+  pullEndListeners.add(listener);
+  return { remove: (): void => void pullEndListeners.delete(listener) };
+}
+
 export async function pullOnDeviceModel(
   model: string,
   onProgress: (progress: PullProgress) => void,
@@ -207,6 +215,7 @@ export async function pullOnDeviceModel(
     useLocalModelNamesStore.getState().remember([model]);
   } finally {
     subscription.remove();
+    pullEndListeners.forEach((listener) => listener());
   }
 }
 

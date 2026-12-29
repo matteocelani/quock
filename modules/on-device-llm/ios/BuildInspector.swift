@@ -51,7 +51,10 @@ enum BuildInspector {
       let config = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
       var shadow = ShadowCheckpoint()
       let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
-      for file in files where file.pathExtension == "safetensors" { try shadow.add(TensorHeader(file: file)) }
+      for file in files where file.pathExtension == "safetensors" {
+        try shadow.add(TensorHeader(file: file))
+        try FlashEmbeddings.check(file)
+      }
       try await refuseIfUnloadable(shadow, config: config ?? [:], ref: ref)
     } catch let error as OllamaRegistryError {
       let refusal = refusal(for: error, of: ref)

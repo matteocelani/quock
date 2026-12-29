@@ -281,10 +281,22 @@ struct AppleReply: Sendable {
 
 private actor AppleJobRegistry {
   private var tasks: [String: Task<AppleReply, Error>] = [:]
+  // Stopped before they were added: JS sends the two calls at once and nothing orders them here. One that comes after
+  // its reply's end looks the same, so only the latest are kept.
+  private var stoppedEarly: [String] = []
+  private static let stopsKept = 16
 
-  func add(_ id: String, _ task: Task<AppleReply, Error>) { tasks[id] = task }
+  func add(_ id: String, _ task: Task<AppleReply, Error>) {
+    guard let stop = stoppedEarly.firstIndex(of: id) else { return tasks[id] = task }
+    stoppedEarly.remove(at: stop)
+    task.cancel()
+  }
+
   func remove(_ id: String) { tasks[id] = nil }
-  func cancel(_ id: String) { tasks.removeValue(forKey: id)?.cancel() }
+
+  func cancel(_ id: String) {
+    if let task = tasks[id] { task.cancel() } else { stoppedEarly = (stoppedEarly + [id]).suffix(Self.stopsKept) }
+  }
 }
 
 private final class AppleEventCounter: @unchecked Sendable {
