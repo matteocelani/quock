@@ -117,6 +117,14 @@ export class AttachmentRepository {
     );
     return rows.map(rowToAttachment);
   }
+  // The bytes of one attachment, for a photo whose file is gone. Null when the row is gone too.
+  async getData(id: AttachmentId): Promise<Uint8Array | null> {
+    const row = await this.db.getFirstAsync<Pick<AttachmentRow, "data">>(
+      "SELECT data FROM attachments WHERE id = ?",
+      [id],
+    );
+    return row?.data ?? null;
+  }
   async add(input: AttachmentAddInput): Promise<DbAttachment> {
     const uri = input.uri ?? null;
     const sizeBytes = input.sizeBytes ?? input.data.byteLength;

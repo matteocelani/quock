@@ -143,3 +143,5 @@ export const COMPOSER_PULL_DOUBLE_TAP_MS = 350;
 export const SETTINGS_PRELOAD_DELAY_MS = 1500;
 // How often it asks again while a local model is in memory or the keyboard is up.
 export const SETTINGS_PRELOAD_RETRY_MS = 5000;
+// Folder, in the app's cache, of the sent photos written out again after their own file was lost.
+export const RESTORED_PHOTOS_DIR = "restored-photos";

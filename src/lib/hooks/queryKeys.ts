@@ -1,6 +1,6 @@
 // Centralised TanStack Query keys. Use these accessors instead of literal arrays so renames and typos are caught at compile time.
 
-import type { ChatId } from "@/lib/types/ids";
+import type { AttachmentId, ChatId } from "@/lib/types/ids";
 
 export const queryKeys = {
   user: () => ["user"] as const,
@@ -20,6 +20,8 @@ export const queryKeys = {
   messageExtras: (id: ChatId | null) => ["chat", id, "extras"] as const,
   // The chat a branch came from (id + title), read once for the "Branched from" line.
   chatParent: (id: ChatId) => ["chat", id, "parent"] as const,
+  // A sent photo written out again from its stored bytes, once its own file is gone.
+  photoFile: (id: AttachmentId) => ["photoFile", id] as const,
   // Prefix key for matching every per-chat cache entry at once (e.g. bulk removeQueries).
   chatRoot: () => ["chat"] as const,
   cloudModels: () => ["models", "cloud"] as const,

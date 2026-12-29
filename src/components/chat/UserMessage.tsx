@@ -15,13 +15,13 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import type { DbAttachment, DbMessage } from "@/lib/db/types";
-import { bytesToBase64 } from "@/lib/encoding/base64";
 import { AttachmentChip } from "@/components/chat/AttachmentChip";
 import { pdfTrimOf } from "@/modules/chat/lib/pdfTrim";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { HStack } from "@/components/ui/HStack";
 import { Link } from "@/components/ui/Link";
 import { Text } from "@/components/ui/Text";
+import { usePhotoUri } from "@/modules/chat/hooks/usePhotoUri";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
@@ -31,11 +31,6 @@ import { componentLayout, timingsNamed } from "@/lib/design/tokens";
 import { MessageAction } from "@/components/chat/ReplyActions";
 import type { MessageId } from "@/lib/types/ids";
 import { USER_MESSAGE_COLLAPSED_LINES, USER_MESSAGE_FOLD_MIN_CHARS, USER_MESSAGE_ENTER_FADE_MS, USER_MESSAGE_ENTER_TRANSLATE_Y, USER_MESSAGE_FRESH_WINDOW_MS } from "@/modules/chat/constants";
-
-// Fallback for pre-migration rows: re-encode the blob as a base64 data URI so expo-image can render the thumbnail.
-function bytesToDataUri(bytes: Uint8Array, mime: string | null): string {
-  return `data:${mime ?? "image/jpeg"};base64,${bytesToBase64(bytes)}`;
-}
 
 export interface UserMessageProps {
   message: DbMessage;
@@ -50,25 +45,21 @@ interface PersistedAttachmentChipProps {
   onOpen: (uri: string) => void;
 }
 
-// Sub-component so `useMemo` can host the data-URI fallback per chip mount.
+// Sub-component so each chip finds its own photo.
 function PersistedAttachmentChip({
   attachment,
   onOpen,
 }: PersistedAttachmentChipProps): React.ReactElement {
   const isImage = attachment.mimeType?.startsWith("image/") === true;
-  const resolvedUri = useMemo<string | undefined>(() => {
-    if (!isImage) return undefined;
-    if (attachment.uri !== null) return attachment.uri;
-    return bytesToDataUri(attachment.data, attachment.mimeType);
-  }, [attachment.data, attachment.mimeType, attachment.uri, isImage]);
+  const { uri, withUri } = usePhotoUri(attachment);
   const props: React.ComponentProps<typeof AttachmentChip> = {
     filename: attachment.filename,
     isImage,
     sizeBytes: attachment.sizeBytes,
   };
-  if (resolvedUri !== undefined) {
-    props.uri = resolvedUri;
-    props.onOpen = (): void => onOpen(resolvedUri);
+  if (uri !== undefined) {
+    props.uri = uri;
+    props.onOpen = (): void => withUri(onOpen);
   }
   // A scan read only up to the page cap keeps its tag for good, and so does a document the text budget cut.
   props.trim = pdfTrimOf(attachment.textContent);
