@@ -26,7 +26,8 @@ export const timingsNamed = {
   drawerClose: 420,
   copyFeedback: 1000,
   spinnerRotation: 833,
-  routeSpinnerDefer: 250,
+  // Longer than drawerClose: a chat picked in the drawer opens behind its slide with no spinner.
+  routeSpinnerDefer: 450,
   answeringCycle: 1200,
   sheetCloseTail: 350,
   // What a control shows changing (send to stop): the new face rises in over this long.
