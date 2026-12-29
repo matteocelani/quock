@@ -16,7 +16,7 @@
   "device-read": {},
   "modal": {},
   "file-lines": {
-    "src/components/chat/markdown/Markdown.tsx": 465,
+    "src/components/chat/markdown/Markdown.tsx": 437,
     "src/components/chat/MessageList.tsx": 330,
     "src/lib/db/chatRepository.ts": 434,
     "src/lib/db/messageRepository.ts": 370,
