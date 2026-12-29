@@ -117,7 +117,7 @@ struct BannedToken: LogitProcessor {
 actor LocalEngine {
   static let shared = LocalEngine()
   // MLX keeps freed buffers for reuse; on a phone that pool competes with the weights themselves.
-  private static let bufferCacheLimit = 32 << 20
+  static let bufferCacheLimit = 32 << 20
   // Caps the KV cache: a long chat would otherwise grow it until iOS kills the app. The oldest turns are dropped to fit
   // (ContextFit); left to rotate, the cache would lose the start of the prompt, memory notes included, without a word.
   private static let maxKVTokens = 8192

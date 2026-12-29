@@ -514,6 +514,17 @@ final class InstallResumeTests: XCTestCase {
     InstallOptimizer.State.clear(in: dir)
     XCTAssertNil(InstallOptimizer.State.load(in: dir))
   }
+
+  func testAnInstallLeavesTheEnginesOwnCacheLimit() throws {
+    let before = Memory.cacheLimit
+    defer { Memory.cacheLimit = before }
+    // As in an app that has loaded no model yet.
+    Memory.cacheLimit = 1 << 30
+    let dir = try temporaryDirectory()
+    try writeConfig(dir, ["model_type": "qwen3_5"])
+    _ = try InstallOptimizer.optimize(directory: dir, isFullPrecision: false)
+    XCTAssertEqual(Memory.cacheLimit, LocalEngine.bufferCacheLimit)
+  }
 }
 
 final class FileIntegrityTests: XCTestCase {
