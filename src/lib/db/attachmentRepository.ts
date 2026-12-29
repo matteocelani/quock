@@ -180,7 +180,4 @@ export class AttachmentRepository {
       [...ids],
     );
   }
-  async delete(id: AttachmentId): Promise<void> {
-    await this.db.runAsync("DELETE FROM attachments WHERE id = ?", [id]);
-  }
 }

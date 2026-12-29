@@ -1,4 +1,5 @@
-// Hand-rolled relative timestamp + bucketing helpers for the chat history sheet. Hermes on iOS ships a stripped Intl (no `RelativeTimeFormat` / `DateTimeFormat`), so we cannot lean on `new Intl.RelativeTimeFormat(...).format(...)`. Cadence mirrors iOS Messages: minutes/hours today → "Yesterday" yesterday → weekday this week → month-day older.
+// Groups the chat list by day, and dates a search hit the way iOS Messages does: Yesterday, the weekday this week, then month and day.
+// Written by hand: what Intl offers in Hermes on iOS is only a part.
 
 import type { ChatSummary, MessageSearchHit } from "@/lib/db/types";
 import { markdownToPlainText } from "@/lib/markdown/toPlainText";
@@ -24,10 +25,8 @@ const BUCKET_ORDER: readonly BucketLabel[] = [
   "Previous 7 days",
   "Older",
 ] as const;
-const MS_PER_MINUTE = 60 * 1000;
-const MS_PER_HOUR = 60 * MS_PER_MINUTE;
 const DAYS_IN_WEEK = 7;
-// Beyond this many days the absolute month-day form is more readable than "Xd ago".
+// Past this many days a weekday would be ambiguous, so the month and day take over.
 const RELATIVE_DAY_CUTOFF = 6;
 const MONTH_NAMES_SHORT = [
   "Jan",
@@ -50,29 +49,6 @@ function startOfLocalDay(date: Date): number {
   return copy.getTime();
 }
 
-export function formatRelativeTimestamp(
-  updatedAt: number,
-  now: Date,
-): string {
-  const diffMs = now.getTime() - updatedAt;
-  if (diffMs < MS_PER_MINUTE) return "now";
-  if (diffMs < MS_PER_HOUR) {
-    const minutes = Math.floor(diffMs / MS_PER_MINUTE);
-    return `${minutes}m`;
-  }
-  if (diffMs < MS_PER_DAY) {
-    const hours = Math.floor(diffMs / MS_PER_HOUR);
-    return `${hours}h`;
-  }
-  const startOfToday = startOfLocalDay(now);
-  const days = Math.floor(
-    (startOfToday - startOfLocalDay(new Date(updatedAt))) / MS_PER_DAY,
-  );
-  if (days <= 1) return "Yesterday";
-  if (days <= RELATIVE_DAY_CUTOFF) return `${days}d`;
-  const date = new Date(updatedAt);
-  return `${MONTH_NAMES_SHORT[date.getMonth()]} ${date.getDate()}`;
-}
 // Compare against the start of the local day so "yesterday at 23:55" still buckets as Yesterday.
 function bucketFor(updatedAt: number, now: Date): BucketLabel {
   const startOfToday = startOfLocalDay(now);
