@@ -49,6 +49,7 @@ import {
 } from "@/modules/chat/lib/pdfDocument";
 import { serializePdfText } from "@/modules/chat/lib/attachmentText";
 import { ocrPages } from "@/modules/chat/lib/pdfOcr";
+import { deleteWithFiles } from "@/modules/chat/lib/attachmentFiles";
 import { materializeImageAttachment } from "@/modules/chat/lib/imageUpload";
 import { useUpdateChatAutoTitle } from "@/modules/chat/hooks/useUpdateChatAutoTitle";
 import {
@@ -575,7 +576,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         if (!shouldDeleteLater) {
           throw new Error(`${context}: later turns follow this reply`);
         }
-        await messages.deleteAfter(chatId, assistantMessageId);
+        await deleteWithFiles(attachments, chatId, () => messages.deleteAfter(chatId, assistantMessageId));
       }
       const restarted = await messages.restartAsVersion(
         assistantMessageId,
@@ -801,7 +802,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         sentWithThink: forceThink,
         sentWithWebSearch,
       });
-      await messages.deleteAfter(chatId, userMessageId);
+      await deleteWithFiles(attachments, chatId, () => messages.deleteAfter(chatId, userMessageId));
       // Attachments stay bound to the user message; vision-gating mirrors `send`.
       const persistedAttachments = await attachments.listByMessage(userMessageId);
       const placeholderAssistant = await messages.append({
