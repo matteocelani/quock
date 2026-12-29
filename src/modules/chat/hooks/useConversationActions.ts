@@ -106,9 +106,10 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
       activeChatIdRef.current = null;
     };
   }, [chatId]);
+  // A Continue keeps its mark until its reply ends, but once that reply is being written it is a stream like any other.
   const isBusy = useCallback(
     ({ isStreamAllowed = false }: BusyExceptions = {}): boolean =>
-      hasPendingRewrite(chatId) || (!isStreamAllowed && isStreaming),
+      isStreaming ? !isStreamAllowed : hasPendingRewrite(chatId),
     [chatId, isStreaming],
   );
   const runRetry = useCallback(
