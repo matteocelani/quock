@@ -149,8 +149,8 @@ actor LocalEngine {
   private var warmed = Set<ModelReference>()
   // Prompt tokens prefilled per model call before the snapshot point.
   private static let prefillChunk = 512
-  // What a chunk computes stays in memory until the GPU is done with it: 1.4 GB for 512 tokens of a rotated 9b, which
-  // reads as fast in steps this small.
+  // What a chunk computes stays in memory until the GPU is done with it: 1.4 GB for 512 tokens of a rotated 9b. This
+  // one saves 1.1 GB of it and reads up to 30% slower.
   private static let rotatedPrefillChunk = 64
   // The same in idle time, small because a message that arrives meanwhile has to wait for the chunk being read.
   static let idlePrefillChunk = 128
