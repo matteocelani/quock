@@ -21,7 +21,7 @@ import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import {
   chipPercent,
-  isUnsupported,
+  downloadState,
 } from "@/modules/models/lib/downloadStatus";
 import type {
   LibraryCard,
@@ -69,22 +69,20 @@ function LibraryChip({
   const m = useSheetMetrics();
   const { model, label, bytes, isFit } = size;
   const download = downloads.get(model);
-  const isRunning =
-    download !== undefined && !download.hasFailed && !download.isPaused;
+  const pull = download && downloadState(download);
   // What this device already holds comes before whether it fits: a model that is here is never called too big.
-  const state: ChipState = isRunning
-    ? "downloading"
-    : download
-      ? isUnsupported(download)
-        ? "unsupported"
-        : "stopped"
-      : installedNames.has(model)
-        ? "installed"
-        : !isFit
-          ? "unfit"
-          : checkingModel === model
-            ? "checking"
-            : "offer";
+  // A full disk and damaged files read as stopped: no line under a chip here says why.
+  const state: ChipState = pull
+    ? pull === "storage" || pull === "damaged"
+      ? "stopped"
+      : pull
+    : installedNames.has(model)
+      ? "installed"
+      : !isFit
+        ? "unfit"
+        : checkingModel === model
+          ? "checking"
+          : "offer";
   const hasBytes =
     bytes !== null &&
     (state === "offer" || state === "checking" || state === "unfit");

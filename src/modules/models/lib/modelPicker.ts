@@ -7,7 +7,7 @@ import { isOnDeviceModelName, type OnDeviceModelInfo } from "@/lib/onDevice/onDe
 import type { ModelPickerTab } from "@/lib/stores/overlay.store";
 import { normalizeModelName, type CloudModel } from "@/modules/models/api/models";
 import type { CloudFilter } from "@/modules/models/lib/cloudList";
-import { isDamaged } from "@/modules/models/lib/downloadStatus";
+import { downloadState } from "@/modules/models/lib/downloadStatus";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 
 export type PickerTab = "local" | "cloud";
@@ -80,7 +80,7 @@ export function toggleFilter(filters: readonly CloudFilter[], filter: CloudFilte
 
 // Damaged files are deleted before the model comes down again; anything else carries on from what it has.
 export function resumeKind(download: OnDeviceDownload | undefined): "redownload" | "pull" {
-  return download !== undefined && isDamaged(download) ? "redownload" : "pull";
+  return download !== undefined && downloadState(download) === "damaged" ? "redownload" : "pull";
 }
 
 export interface DialogStep {

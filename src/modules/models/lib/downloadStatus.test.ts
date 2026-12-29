@@ -1,11 +1,9 @@
 import {
   describeStoppedDownload,
   downloadingLine,
+  downloadState,
   estimateTimeLeft,
   hasSpaceGrown,
-  isDamaged,
-  isStoppedForStorage,
-  isUnsupported,
   menuTitle,
   namedLine,
 } from "@/modules/models/lib/downloadStatus";
@@ -127,8 +125,7 @@ describe("describeStoppedDownload", () => {
       kind: "unsupported",
       text: "Quock can’t run gemma4:e2b yet.",
     });
-    expect(isUnsupported(refused)).toBe(true);
-    expect(isUnsupported(download({ hasFailed: true }))).toBe(false);
+    expect(downloadState(refused)).toBe("unsupported");
   });
   it("tells a pause from a failure", () => {
     expect(describeStoppedDownload("gemma4:e2b", download({ isPaused: true })).text).toBe(
@@ -152,13 +149,14 @@ describe("hasSpaceGrown", () => {
   });
 });
 
-describe("isStoppedForStorage and isDamaged", () => {
-  it("tell the two failures that a plain resume cannot fix", () => {
+describe("downloadState", () => {
+  it("tells a running, a stopped and the two failures that a plain resume cannot fix", () => {
     const storage = download({ hasFailed: true, errorMessage: "This model needs 4.2 GB of free storage and 1.1 GB is available." });
     const damaged = download({ hasFailed: true, errorMessage: "The files of gemma4:e2b are damaged. Remove the model and download it again." });
-    expect(isStoppedForStorage(storage)).toBe(true);
-    expect(isDamaged(storage)).toBe(false);
-    expect(isDamaged(damaged)).toBe(true);
-    expect(isStoppedForStorage(download())).toBe(false);
+    expect(downloadState(storage)).toBe("storage");
+    expect(downloadState(damaged)).toBe("damaged");
+    expect(downloadState(download())).toBe("downloading");
+    expect(downloadState(download({ isPaused: true }))).toBe("stopped");
+    expect(downloadState(download({ hasFailed: true, errorMessage: "timeout" }))).toBe("stopped");
   });
 });
