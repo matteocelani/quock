@@ -176,6 +176,8 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
         </ScrollView>
       ) : (
         <MessageList
+          // Another chat is another thread, with its own opening.
+          key={chatId}
           ref={messageListRef}
           anchorSpace={rootRef}
           messages={messages}

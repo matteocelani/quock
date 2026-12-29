@@ -14,6 +14,9 @@ export const AT_BOTTOM_REENGAGE_PX = 200;
 export const DRAG_NET_DEAD_ZONE_PX = 8;
 // After a reply lands its text is redrawn and its sources come in: how long a reader at the end is kept there meanwhile.
 export const LANDING_SETTLE_MS = 1000;
+// A chat opening at its end stays unseen until its height has been still for two frames, and never past the limit.
+export const OPENING_QUIET_MS = 32;
+export const OPENING_MAX_MS = 80;
 
 // Streaming cursor blink: fades to MIN_OPACITY at the trough for a soft pulse, not a hard on/off.
 export const STREAMING_CURSOR_DURATION_MS = 540;

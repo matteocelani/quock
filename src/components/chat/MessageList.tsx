@@ -1,6 +1,7 @@
 // FlashList of messages — follows token streams only when the user is pinned to the tail.
 
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
+import clsx from "clsx";
 import React, {
   forwardRef,
   useCallback,
@@ -13,13 +14,14 @@ import { View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-n
 import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import type { DbAttachment, DbMessage } from "@/lib/db/types";
 import { componentLayout } from "@/lib/design/tokens";
-import { previewFlag } from "@/lib/dev/previewFlags";
 import type { MessageId } from "@/lib/types/ids";
 import { AssistantMessage } from "@/components/chat/AssistantMessage";
 import { dismissKeyboardOnFlick } from "@/components/chat/keyboardDismissal";
 import { ReadingColumn } from "@/components/layout/ReadingColumn";
 import { useIsFreshReply } from "@/components/chat/useIsFreshReply";
+import { useOfferedJump } from "@/components/chat/useOfferedJump";
 import { useTailPin } from "@/components/chat/useTailPin";
+import { HoldOpeningContext, useThreadOpening } from "@/components/chat/useThreadOpening";
 import {
   AT_BOTTOM_CLAMP_PX,
   AT_BOTTOM_REENGAGE_PX,
@@ -93,6 +95,10 @@ function MessageListInner(
   ref: React.ForwardedRef<MessageListHandle>,
 ): React.ReactElement {
   const listRef = useRef<FlashListRef<DbMessage>>(null);
+  const viewportRef = useRef<number>(0);
+  const hasOwnPlace = highlight !== undefined || shouldOpenAtStart;
+  const opening = useThreadOpening({ listRef, viewportRef, lastStatus: messages.at(-1)?.status, isStreaming, hasOwnPlace });
+  const { isOpening, isOpeningRef } = opening;
   // Gates the streaming auto-scroll; a ref so deferred scrolls read it synchronously. Mirrored to isScrolledUp so the composer's jump-to-latest button can render.
   // Opening at the start counts the current tail as already seen and unfollowed, so no mount scroll runs.
   const isAtBottomRef = useRef<boolean>(!shouldOpenAtStart);
@@ -255,6 +261,7 @@ function MessageListInner(
     lastMessageIdRef.current = last.id;
     if (isDraggingRef.current || isHitPending) return;
     if (isNew) setFollow(true);
+    if (isOpeningRef.current) return;
     if (isNew || isAtBottomRef.current) {
       // Defer one frame so FlashList has measured the new row, then re-check: a token can queue this scroll one frame before the user grabs the list.
       requestAnimationFrame(() => {
@@ -263,22 +270,10 @@ function MessageListInner(
         }
       });
     }
-  }, [messages, isStreaming, setFollow, isHitPending]);
+  }, [messages, isStreaming, setFollow, isHitPending, isOpeningRef]);
   // Retry and regenerate reuse the same row id, so the new-tail check misses them; a stream that starts from an empty reply should re-pin.
   const shouldOpenAtStartRef = useRef<boolean>(shouldOpenAtStart);
-  // The jump to the latest turn is offered once the user has scrolled; a dev preview of a scrolled-up thread offers it
-  // as soon as the thread is longer than the screen.
-  const viewportRef = useRef<number>(0);
-  const hasOfferedJumpRef = useRef<boolean>(!previewFlag("shouldOfferJump"));
-  const offerJumpIfLong = useCallback(
-    (contentHeight: number): void => {
-      if (hasOfferedJumpRef.current || viewportRef.current === 0) return;
-      if (contentHeight - viewportRef.current <= AT_BOTTOM_CLAMP_PX) return;
-      hasOfferedJumpRef.current = true;
-      setFollow(false);
-    },
-    [setFollow],
-  );
+  const offerJumpIfLong = useOfferedJump(viewportRef, setFollow);
   const isFreshReplyRef = useIsFreshReply(messages.at(-1));
   useEffect(() => {
     if (!isStreaming || isDraggingRef.current || !isFreshReplyRef.current) return;
@@ -294,15 +289,18 @@ function MessageListInner(
       }
     });
   }, [isFreshReplyRef, isStreaming, setFollow]);
-  const { followHeight, releaseLanding } = useTailPin({ listRef, isAtBottomRef, isDraggingRef, touchedAtRef, isStreaming, bottomInset });
+  const { followHeight, releaseLanding } = useTailPin({ listRef, isAtBottomRef, isDraggingRef, touchedAtRef, isOpeningRef, isStreaming, bottomInset });
   return (
-    <View className="flex-1">
+    <HoldOpeningContext.Provider value={opening.hold}>
+    <View className={clsx("flex-1", isOpening && "opacity-0")} testID="thread">
       <FlashList<DbMessage>
         ref={listRef}
         data={messages}
         renderItem={renderItem}
         keyExtractor={messageKey}
         getItemType={getItemType}
+        // Draws the last turn first. Dropped once open, or FlashList goes back to the top of that turn on later commits.
+        initialScrollIndex={isOpening ? messages.length - 1 : undefined}
         ListHeaderComponent={header === undefined ? undefined : <ReadingColumn surface="thread">{header}</ReadingColumn>}
         onScrollBeginDrag={onBeginDrag}
         onScrollEndDrag={onEndDrag}
@@ -316,6 +314,7 @@ function MessageListInner(
         }}
         onContentSizeChange={(_w: number, h: number): void => {
           offerJumpIfLong(h);
+          opening.follow(h);
           if (!isHitPending) followHeight();
         }}
         onTouchStart={releaseLanding}
@@ -324,6 +323,7 @@ function MessageListInner(
         drawDistance={LIST_DRAW_DISTANCE}
       />
     </View>
+    </HoldOpeningContext.Provider>
   );
 }
 

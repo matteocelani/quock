@@ -9,15 +9,16 @@ interface Props {
 
 const INSET = 96;
 
-function mount(isStreaming: boolean) {
+function mount(isStreaming: boolean, isOpening = false) {
   const scrollToEnd = jest.fn();
   const isAtBottomRef = { current: true };
   const isDraggingRef = { current: false };
   const touchedAtRef = { current: 0 };
+  const isOpeningRef = { current: isOpening };
   const listRef = { current: { scrollToEnd } };
   const hook = renderHook(
     (props: Props) =>
-      useTailPin({ listRef, isAtBottomRef, isDraggingRef, touchedAtRef, ...props }),
+      useTailPin({ listRef, isAtBottomRef, isDraggingRef, touchedAtRef, isOpeningRef, ...props }),
     { initialProps: { isStreaming, bottomInset: INSET } },
   );
   act(() => jest.runOnlyPendingTimers());
@@ -25,7 +26,7 @@ function mount(isStreaming: boolean) {
   const land = (): void =>
     hook.rerender({ isStreaming: false, bottomInset: INSET });
   const grow = (): void => act(() => hook.result.current.followHeight());
-  return { ...hook, scrollToEnd, isAtBottomRef, isDraggingRef, touchedAtRef, land, grow };
+  return { ...hook, scrollToEnd, isAtBottomRef, isDraggingRef, touchedAtRef, isOpeningRef, land, grow };
 }
 
 describe("useTailPin", () => {
@@ -115,5 +116,16 @@ describe("useTailPin", () => {
     rerender({ isStreaming: false, bottomInset: INSET * 2 });
     act(() => jest.runOnlyPendingTimers());
     expect(scrollToEnd).toHaveBeenCalledWith({ animated: true });
+  });
+
+  it("leaves an opening thread alone, then keeps it at its end while it settles", () => {
+    const { rerender, scrollToEnd, isOpeningRef, grow } = mount(false, true);
+    rerender({ isStreaming: false, bottomInset: INSET + 40 });
+    grow();
+    act(() => jest.advanceTimersByTime(20));
+    expect(scrollToEnd).not.toHaveBeenCalled();
+    isOpeningRef.current = false;
+    grow();
+    expect(scrollToEnd).toHaveBeenCalledWith({ animated: false });
   });
 });
