@@ -101,9 +101,12 @@ describe("sendOnDeviceChatMessage", () => {
       { role: "user", content: "Translate this" },
       { role: "assistant", content: "Half an" },
     ];
-    for (const messages of [withContinueInstruction(turn), turn.slice(0, 1)]) {
+    for (const [messages, isContinuation] of [
+      [withContinueInstruction(turn), true],
+      [turn.slice(0, 1), false],
+    ] as const) {
       await collect(
-        sendOnDeviceChatMessage({ messages, model: "qwen3.5:0.8b-mlx" }),
+        sendOnDeviceChatMessage({ messages, model: "qwen3.5:0.8b-mlx", isContinuation }),
       );
     }
     expect(mockKeptTurns.mock.calls).toEqual([[2], [1]]);
@@ -206,12 +209,13 @@ describe("sendOnDeviceChatMessage", () => {
       { role: "user", content: "Translate this" },
       { role: "assistant", content: "Half an" },
     ];
-    for (const messages of [
-      withContinueInstruction(turn),
-      [...turn, { role: "user" as const, content: "Say hi" }],
-    ]) {
+    const sayHi: WireChatMessage = { role: "user", content: "Say hi" };
+    for (const [messages, isContinuation] of [
+      [withContinueInstruction(turn), true],
+      [turn.concat(sayHi), false],
+    ] as const) {
       await collect(
-        sendOnDeviceChatMessage({ messages, model: "apple-intelligence" }),
+        sendOnDeviceChatMessage({ messages, model: "apple-intelligence", isContinuation }),
       );
     }
     expect(mockAppleKeptTurns.mock.calls).toEqual([[3], [1]]);

@@ -114,11 +114,11 @@ describe("what a reply asks of the native engines", () => {
 
   it("continues from the last word on the downloaded engine, and in words on Apple's", async () => {
     const messages = withContinueInstruction(TURN);
-    await ask(downloaded, { model: DOWNLOADED, messages });
+    await ask(downloaded, { model: DOWNLOADED, messages, isContinuation: true });
     expect(downloaded.generate.mock.calls[0]?.[2]).toEqual(
       TURN.map((turn) => ({ ...turn, kept: "true" })),
     );
-    await ask(apple, { model: APPLE_INTELLIGENCE_MODEL, messages });
+    await ask(apple, { model: APPLE_INTELLIGENCE_MODEL, messages, isContinuation: true });
     expect(apple.generate.mock.calls[0]?.slice(1, 3)).toEqual([messages, 3]);
   });
 
@@ -127,7 +127,7 @@ describe("what a reply asks of the native engines", () => {
       jest.requireActual<typeof import("react-native")>("react-native");
     const platform = jest.replaceProperty(Platform, "OS", "android");
     const messages = withContinueInstruction(TURN);
-    await ask(downloaded, { model: DOWNLOADED, messages });
+    await ask(downloaded, { model: DOWNLOADED, messages, isContinuation: true });
     expect(downloaded.generate.mock.calls[0]?.[2]).toEqual(
       messages.map((turn) => ({ ...turn, kept: "true" })),
     );

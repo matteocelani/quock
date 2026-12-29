@@ -10,7 +10,6 @@ import {
   RESUMED_TURNS,
 } from "@/modules/chat/constants";
 import { toOnDeviceError } from "@/modules/chat/lib/onDeviceFailure";
-import { CONTINUE_INSTRUCTION } from "@/modules/chat/lib/sendHelpers";
 import { engineOf, type LocalReply } from "@/lib/onDevice/localEngines";
 import type { OnDeviceTurn } from "@/lib/onDevice/onDeviceLLM";
 import { createWholeWords } from "@/modules/chat/lib/wholeWords";
@@ -23,6 +22,8 @@ export interface OnDeviceSendOptions {
   signal?: AbortSignal;
   // Not a turn of the chat, so the engine must not take it for the last one.
   isAside?: boolean;
+  // The last two messages are a half answer and the ask to go on with it.
+  isContinuation?: boolean;
 }
 
 let requestCounter = 0;
@@ -42,19 +43,13 @@ export function toOnDeviceTurns(
 }
 
 // Without its question and half answer, a continuation would invent the rest and write it onto the saved reply.
-function keptTurns(messages: readonly WireChatMessage[]): number {
-  return messages.at(-1)?.content === CONTINUE_INSTRUCTION
-    ? CONTINUATION_TURNS
-    : 1;
-}
-
-type EngineTurns = Pick<LocalReply, "turns" | "keptTurns">;
-
-function toEngineTurns(messages: readonly WireChatMessage[], canResume: boolean): EngineTurns {
-  const isResuming = canResume && messages.at(-1)?.content === CONTINUE_INSTRUCTION;
-  return isResuming
+function toEngineTurns(
+  { messages, isContinuation }: OnDeviceSendOptions,
+  canResume: boolean,
+): Pick<LocalReply, "turns" | "keptTurns"> {
+  return isContinuation && canResume
     ? { turns: toOnDeviceTurns(messages.slice(0, -1)), keptTurns: RESUMED_TURNS }
-    : { turns: toOnDeviceTurns(messages), keptTurns: keptTurns(messages) };
+    : { turns: toOnDeviceTurns(messages), keptTurns: isContinuation ? CONTINUATION_TURNS : 1 };
 }
 
 // Thrown when the reply ended only because the person left the app for longer than the engine waits.
@@ -128,7 +123,7 @@ export async function* sendOnDeviceChatMessage(
   const run = engine.generate({
     requestId,
     model: opts.model,
-    ...toEngineTurns(opts.messages, engine.canResume),
+    ...toEngineTurns(opts, engine.canResume),
     maxTokens: ON_DEVICE_MAX_TOKENS,
     // Off unless the user turned thinking on: a phone-sized model left to its template default reasoned for 1,500
     // tokens (35 s on an iPhone 16 Pro Max) over 17 × 23 without reaching an answer.

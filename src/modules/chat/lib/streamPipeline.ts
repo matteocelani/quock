@@ -417,21 +417,14 @@ export async function runStream(
       if (controller.signal.aborted) throw new StreamInterruptedError(tokenCount);
       const pendingToolCalls: WireToolCall[] = [];
       roundRawStart = buffers.rawContent.length;
+      const ask = { messages: turnMessages, model: modelName, think, signal: controller.signal };
       const events: AsyncGenerator<ChatEventUnion> = engine
-        ? sendOnDeviceChatMessage({
-            messages: turnMessages,
-            model: modelName,
-            think,
-            signal: controller.signal,
-          })
+        ? sendOnDeviceChatMessage({ ...ask, isContinuation: seed !== undefined })
         : sendChatMessage(client, {
+            ...ask,
             chatId,
-            messages: turnMessages,
-            model: modelName,
-            think,
             // Once the execution cap is reached, the next request must synthesize the results already collected.
             tools: round < TOOL_MAX_ROUNDS ? tools : undefined,
-            signal: controller.signal,
           });
       for await (const event of events) {
         // An event arriving once the user is back proves the socket outlived the trip, so the next failure is a real

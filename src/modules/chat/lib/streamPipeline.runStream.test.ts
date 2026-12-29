@@ -1236,7 +1236,7 @@ describe("runStream continuation", () => {
     useLocalModelNamesStore.setState({ names: ["qwen3.5:2b"] });
     const { ctx, queryClient } = makeCtx();
     await runStream(ctx, "qwen3.5:2b", ASSISTANT_ID, USER_MESSAGES, undefined, undefined, undefined, SEED);
-    expect(send).toHaveBeenCalled();
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ isContinuation: true }));
     expect(tailMessage(queryClient).content).toBe(SEED.content);
     expect(tailMessage(queryClient).status).toBe("complete");
     send.mockRestore();
