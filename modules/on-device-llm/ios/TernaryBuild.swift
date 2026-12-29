@@ -9,6 +9,8 @@ struct TernaryBuild {
   static let metadataBytes = 256 << 10
   static let format = WeightFormat(groupSize: 128, bits: 2, mode: "affine")
   private static let weightsName = "model-00001.safetensors"
+  // The input table when it is not the head as well: alone, so that `FlashEmbeddings` can put its file aside.
+  private static let tableName = "model-00002.safetensors"
   private static let chunkBytes = 4 << 20
   private static let float32Type: UInt32 = 0
   private static let ternaryType: UInt32 = 42
@@ -268,7 +270,7 @@ struct TernaryBuild {
       try JSONSerialization.data(withJSONObject: configuration, options: [.prettyPrinted, .sortedKeys])
         .write(to: directory.appending(path: "config.json"), options: .atomic)
       try tokenizer.write(in: directory)
-      try build.convert(source, header: header, to: directory.appending(path: weightsName))
+      try build.convert(source, header: header, in: directory)
     } catch let problem as Problem {
       throw refusal(problem, of: ref)
     }
@@ -296,10 +298,20 @@ struct TernaryBuild {
     let codeBytes, scaleBytes: Int
   }
 
-  private func convert(_ source: URL, header: GGUFHeader, to destination: URL) throws {
+  private func convert(_ source: URL, header: GGUFHeader, in directory: URL) throws {
     let input = try FileHandle(forReadingFrom: source)
     defer { try? input.close() }
     let outputs = try outputs(of: header, fileBytes: Int64(input.seekToEnd()))
+    func isTable(_ output: Output) -> Bool {
+      guard !shape.isTied, case .ternary = output.content else { return false }
+      return output.name.hasSuffix(HeadQuantizer.embeddingSuffix)
+    }
+    let table = outputs.filter(isTable)
+    if !table.isEmpty { try write(table, from: input, to: directory.appending(path: Self.tableName)) }
+    try write(outputs.filter { !isTable($0) }, from: input, to: directory.appending(path: Self.weightsName))
+  }
+
+  private func write(_ outputs: [Output], from input: FileHandle, to destination: URL) throws {
 
     var entries: [String: Any] = [
       "__metadata__": [

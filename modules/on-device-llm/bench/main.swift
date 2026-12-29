@@ -615,18 +615,20 @@ func run() async throws {
     }
 
   case "chunks":
-    // chunks <model> [tokens]: how fast a prompt is read in chunks of each size.
+    // chunks <model> [tokens] [size...]: how fast a prompt is read in chunks of each size, and the most memory it takes.
     let count = args.first.flatMap(Int.init) ?? 2048
     await FlashEmbeddings.registerIfNeeded()
     FlashEmbeddings.loadingDirectory = LocalModelStore.directory(for: ref)
     let container = try await LLMModelFactory.shared.loadContainer(
       from: LocalModelStore.directory(for: ref), using: TransformersTokenizerLoader())
-    for size in [512, 64, 128, 256, 512] {
+    let sizes = args.dropFirst().compactMap(Int.init)
+    for size in sizes.isEmpty ? [512, 64, 128, 256, 512] : sizes {
       let seconds: [Double] = try await container.perform { context in
         let tokens = Array(context.tokenizer.encode(text: padding(count, seed: 1)).prefix(count))
         var seconds: [Double] = []
         for _ in 0 ..< 5 {
           let cache = try context.model.newCache(parameters: GenerateParameters(maxKVSize: 8192))
+          Memory.peakMemory = 0
           let start = Date()
           _ = try await LocalEngine.prefill(
             tokens, from: 0, to: tokens.count, into: cache, model: context.model, chunk: size) { nil }
@@ -635,7 +637,10 @@ func run() async throws {
         return seconds
       }
       let typical = median(seconds)
-      emit(String(format: "CHUNK %d: %.0f tok/s, %.1f ms each", size, Double(count) / typical, typical / Double(count) * Double(size) * 1000))
+      emit(
+        String(
+          format: "CHUNK %d: %.0f tok/s, %.1f ms each, peak %d MB", size, Double(count) / typical,
+          typical / Double(count) * Double(size) * 1000, Memory.peakMemory / 1_000_000))
     }
 
   case "mtpprep":
