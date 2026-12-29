@@ -143,5 +143,9 @@ export const COMPOSER_PULL_DOUBLE_TAP_MS = 350;
 export const SETTINGS_PRELOAD_DELAY_MS = 1500;
 // How often it asks again while a local model is in memory or the keyboard is up.
 export const SETTINGS_PRELOAD_RETRY_MS = 5000;
+// How long the chat has been still before the files old chats left behind are cleared, once per build.
+export const FILE_SWEEP_DELAY_MS = 5000;
 // Folder, in the app's cache, of the sent photos written out again after their own file was lost.
 export const RESTORED_PHOTOS_DIR = "restored-photos";
+// Every folder of the cache an attachment's file can be in: the pickers', the resizer's and the one above.
+export const ATTACHMENT_FILE_DIRS: readonly string[] = ["ImagePicker", "DocumentPicker", "ImageManipulator", RESTORED_PHOTOS_DIR];

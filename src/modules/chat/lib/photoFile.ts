@@ -32,7 +32,7 @@ export function storedFile(uri: string): File {
 
 // Named by row id, which SQLite never gives twice. The extension is the lost file's own: a resized photo is a JPEG
 // whatever its row says.
-function restoredFile(photo: DbAttachment): File {
+export function restoredFile(photo: Pick<DbAttachment, "id" | "uri">): File {
   const extension = EXTENSION.exec(photo.uri ?? "")?.[0] ?? ".jpg";
   return new File(Paths.cache, RESTORED_PHOTOS_DIR, `${photo.id}${extension}`);
 }

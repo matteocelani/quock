@@ -117,6 +117,14 @@ export class AttachmentRepository {
     );
     return rows.map(rowToAttachment);
   }
+  // Where the files of one chat's attachments are, or of every account's when no chat is given. Reads no bytes.
+  async listFiles(chatId?: ChatId): Promise<Pick<DbAttachment, "id" | "uri">[]> {
+    const rows = await this.db.getAllAsync<Pick<AttachmentRow, "id" | "uri">>(
+      `SELECT id, uri FROM attachments${chatId === undefined ? "" : " WHERE message_id IN (SELECT id FROM messages WHERE chat_id = ?)"}`,
+      chatId === undefined ? [] : [chatId],
+    );
+    return rows.map(({ id, uri }) => ({ id: asAttachmentId(id), uri }));
+  }
   // The bytes of one attachment, for a photo whose file is gone. Null when the row is gone too.
   async getData(id: AttachmentId): Promise<Uint8Array | null> {
     const row = await this.db.getFirstAsync<Pick<AttachmentRow, "data">>(

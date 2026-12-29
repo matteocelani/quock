@@ -3,6 +3,7 @@
 
 import PdfPageImage from "react-native-pdf-page-image";
 import { extractTextFromPage, getPageCount } from "expo-pdf-text-extract";
+import { holdFiles, keepFilesWhile, releaseFiles } from "@/modules/chat/lib/attachmentFiles";
 import {
   deleteFileQuietly,
   readUriAsBytes,
@@ -157,7 +158,11 @@ export interface RenderedPages {
   isCutShort: boolean;
 }
 
-export async function renderPdfPages(
+export function renderPdfPages(uri: string, pages: readonly number[]): Promise<RenderedPages> {
+  return keepFilesWhile(drawPages(uri, pages));
+}
+
+async function drawPages(
   uri: string,
   pages: readonly number[],
 ): Promise<RenderedPages> {
@@ -192,6 +197,7 @@ export async function renderPdfPages(
     console.warn("pdfDocument: page render stopped early", err);
     isCutShort = true;
   }
+  holdFiles(uri, out.map((page) => page.uri));
   return { pages: out, isCutShort };
 }
 
@@ -200,6 +206,7 @@ export async function closePdfRender(uri: string): Promise<void> {
   await PdfPageImage.close(uri).catch((err: unknown) => {
     console.warn("pdfDocument: closing the PDF failed", err);
   });
+  releaseFiles(uri);
 }
 
 // Deliberately not a `UiAttachment`: the JPEG behind a derived page is deleted as soon as its bytes are read, so a shape
@@ -213,7 +220,11 @@ export interface RenderedPageAttachment {
 
 // Turns one rendered page into a wire attachment: JPEG for the size (a PNG page is ten times bigger and every turn
 // re-uploads it) and bytes because that is what the row stores. Only worth doing for a model that can see images.
-export async function pageToAttachment(
+export function pageToAttachment(rendered: RenderedPage, filename: string): Promise<RenderedPageAttachment | null> {
+  return keepFilesWhile(convertPage(rendered, filename));
+}
+
+async function convertPage(
   rendered: RenderedPage,
   filename: string,
 ): Promise<RenderedPageAttachment | null> {

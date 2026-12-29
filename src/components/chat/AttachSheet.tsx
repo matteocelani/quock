@@ -12,6 +12,7 @@ import ImageIcon from "lucide-react-native/icons/image";
 import Info from "lucide-react-native/icons/info";
 import type { UiAttachment } from "@/modules/chat/types";
 import { buildAttachment, deriveFilename } from "@/modules/chat/lib/attachmentDraft";
+import { keepFilesWhile } from "@/modules/chat/lib/attachmentFiles";
 import { readUriAsBytes } from "@/modules/chat/lib/imageUpload";
 import { useToast } from "@/lib/hooks/useToast";
 import { attachLimitToast, partialAttachToast } from "@/lib/hooks/toastCatalog";
@@ -90,7 +91,7 @@ export function AttachPanel({
       );
     } catch (err) {
       console.warn("AttachSheet: camera failed", err);
-      toast(cameraFailedToast((): void => void handleCameraRef.current()));
+      toast(cameraFailedToast((): void => void keepFilesWhile(handleCameraRef.current())));
     }
   }, [currentCount, onAttach, onClose, toast]);
   // Try Again on the toast reruns the latest handler, which the toast outlives.
@@ -197,7 +198,7 @@ export function AttachPanel({
   }, [currentCount, onAttach, onClose, toast]);
   if (!isOpen) return null;
   const run = (handler: () => Promise<void>, name: string): void => {
-    handler().catch((err: unknown) => {
+    keepFilesWhile(handler()).catch((err: unknown) => {
       console.warn(`AttachPanel: ${name} handler crashed`, err);
     });
   };

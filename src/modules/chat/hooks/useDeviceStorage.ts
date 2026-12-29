@@ -11,6 +11,7 @@ import React from "react";
 import { useDb } from "@/lib/contexts/DbContext";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { clearAttachmentBase64Cache } from "@/modules/chat/lib/attachmentBase64";
+import { sweepAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
 
 // Reads every row of every chat, so only while the figure can be seen, but then always anew: a message may have been sent since.
 export function useGetDeviceStorageBytes(isOnScreen: boolean): UseQueryResult<number, Error> {
@@ -30,7 +31,7 @@ export interface UseDeleteDeviceDataResult {
 
 export function useDeleteDeviceData(): UseDeleteDeviceDataResult {
   const queryClient = useQueryClient();
-  const { chats } = useDb();
+  const { chats, attachments } = useDb();
   const mutation = useMutation({
     mutationFn: (): Promise<void> => chats.clearAllDevice(),
     onSuccess: () => {
@@ -41,6 +42,9 @@ export function useDeleteDeviceData(): UseDeleteDeviceDataResult {
       queryClient.removeQueries({ queryKey: queryKeys.chats() });
       queryClient.removeQueries({ queryKey: queryKeys.chatRoot() });
       queryClient.removeQueries({ queryKey: queryKeys.deviceStorage() });
+    },
+    onSettled: () => {
+      void sweepAttachmentFiles(attachments);
     },
   });
   const clearDeviceData = React.useCallback(
