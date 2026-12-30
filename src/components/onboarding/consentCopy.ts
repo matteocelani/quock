@@ -31,7 +31,9 @@ export const CONSENT_PROMISES: readonly PromiseCopy[] = [
   {
     key: "device",
     title: `Your chat history stays on this ${DEVICE_NOUN}`,
-    summary: "Quock has no servers and no tracking.",
+    // Visible without opening Details: the notice PRIVACY.md §10 promises for a new recipient.
+    summary:
+      "Quock has no servers and no tracking. Model downloads contact Ollama’s registry, which sees your IP address, never your chats.",
     details: {
       body: `Your chats are stored only on this ${DEVICE_NOUN}. Quock runs no servers of its own and collects no analytics or tracking.`,
     },
@@ -41,7 +43,7 @@ export const CONSENT_PROMISES: readonly PromiseCopy[] = [
     title: "Cloud replies come from Ollama Cloud",
     summary: "Your text and attachments are sent there to generate each reply.",
     details: {
-      body: "When you message a cloud model, your text and any attachments are sent to Ollama Cloud, a third-party service, to generate the reply. On-device models send nothing.",
+      body: "When you message a cloud model, your text and any attachments are sent to Ollama Cloud, a third-party service, to generate the reply. On-device models never send your chats.",
       link: { label: "How Ollama Cloud works" },
     },
   },
