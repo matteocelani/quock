@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compose a 16:9 three-phone hero from the screenshots in this folder.
 
-The iPhone 16 Pro Max frame is the PNG in docs/store/ios.
+The device frame is Apple's and never committed: design/README.md (Bezels) says where to download it.
 """
 
 from __future__ import annotations
@@ -12,7 +12,9 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "0.2.png"
-FRAME_PNG = HERE.parent / "store" / "ios" / "device-iphone-16-pro-max-natural.png"
+FRAME_PNG = (
+    HERE.parents[1] / "design" / "bezels" / "iphone-18-pro-max" / "iPhone 18 Pro Max - Black - Portrait.png"
+)
 
 # 16:9 — X in-feed native, LinkedIn landscape-safe. Render 2× then downscale.
 W, H = 1920, 1080
