@@ -1,5 +1,5 @@
 """Builds the site's committed images (device shots, icons, share card) from the repo's own captures.
-Run `pnpm assets` from website/; the ollama.com avatar is masked because it defaults to Ollama's mascot."""
+Run `pnpm assets` from website/. The captures are exports of design/quock.fig, whose sample account shows initials."""
 
 import math
 import re
@@ -10,26 +10,12 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 SHOTS = ROOT / "docs" / "screenshots"
-FRAME = ROOT / "docs" / "store" / "ios" / "device-iphone-16-pro-max-natural.png"
+# Apple's bezel is never committed: design/README.md (Bezels) says where to download it.
+FRAME = ROOT / "design" / "bezels" / "iphone-18-pro-max" / "iPhone 18 Pro Max - Black - Portrait.png"
 ICON = ROOT / "assets" / "images" / "icon-light.png"
 PUBLIC = ROOT / "website" / "public"
 APP = ROOT / "website" / "src" / "app"
 SRC = ROOT / "website" / "src"
-
-# The frame's transparent screen cut-out starts here and matches the 1320x2868 captures.
-SCREEN_ORIGIN = (75, 66)
-# Avatar orb centre and the radius of the picture inside its ring, in capture pixels.
-AVATAR_CENTER = (1218, 276)
-AVATAR_RADIUS = 40
-# name -> whether the header sits under a blurred scrim (a sheet is open) in that capture
-BLURRED_HEADER = {
-    "home": False,
-    "open_model": True,
-    "compose": True,
-    "chat": False,
-    "history": False,
-    "settings": True,
-}
 
 FONT_BOLD = Path("/Library/Fonts/SF-Pro-Display-Bold.otf")
 FONT_REGULAR = Path("/Library/Fonts/SF-Pro-Display-Regular.otf")
@@ -71,6 +57,10 @@ def light_token(name: str) -> tuple[int, int, int]:
 
 SHOT_WIDTH = int(read_source("modules/home/screens.ts", r"SHOT_WIDTH = (\d+)").group(1))
 SHOT_HEIGHT = int(read_source("modules/home/screens.ts", r"SHOT_HEIGHT = (\d+)").group(1))
+# The frame's transparent screen cut-out starts here and matches the 1320x2868 captures.
+FRAME_WIDTH, *SCREEN_ORIGIN = map(
+    int, read_source("modules/home/screens.ts", r"FRAME = \{ width: (\d+), screenX: (\d+), screenY: (\d+) \}").groups()
+)
 SHARE = read_source("lib/metadata.ts", r"SHARE_IMAGE = \{(.*?)\} as const").group(1)
 OG_PATH = re.search(r'url: "/([^"]+)"', SHARE).group(1)
 OG_SIZE = (int(re.search(r"width: (\d+)", SHARE).group(1)), int(re.search(r"height: (\d+)", SHARE).group(1)))
@@ -82,42 +72,12 @@ APP_ICON_PATH, APP_ICON_SIZE = APP_ICON.group(1), 2 * int(APP_ICON.group(2))
 BRAND = read_source("lib/site.ts", r'name: "([^"]+)"').group(1)
 ICON_SIZE = int(read_source("app/manifest.ts", r"ICON_SIZE = (\d+)").group(1))
 ICON_RADIUS = float(read_source("app/globals.css", r"--radius-icon:\s*([\d.]+)%").group(1)) / 100
-SCREEN_NAMES = re.findall(r'"(\w+)"', read_source("modules/home/screens.ts", r"type ScreenName = ([^;]+);").group(1))
+SCREEN_NAMES = re.findall(r'"(\w+)"', read_source("modules/home/screens.ts", r"type ScreenName =\s([^;]+);").group(1))
 HEADLINE = read_source("modules/home/content.tsx", r'headline: \["([^"]+)", "([^"]+)"\]').groups()
 INK, MUTED, MARKER, PAGE = (light_token(name) for name in ("foreground", "muted-foreground", "marker", "background"))
 SHADE = tuple(map(int, read_source("app/globals.css", r"--shade:\s*(\d+) (\d+) (\d+);").groups()))
 # --border is ink at 9%; on the card's page tint that is this solid hairline.
 HAIRLINE = tuple(round(0.09 * i + 0.91 * p) for i, p in zip(INK, PAGE))
-
-
-def neutral_avatar(shot: Image.Image, is_blurred: bool) -> Image.Image:
-    cx, cy = AVATAR_CENTER
-    r = AVATAR_RADIUS
-    shot = shot.convert("RGB")
-    orb_tone = shot.getpixel((cx, cy - r - 9))
-    if is_blurred:
-        patch_box = (cx - r - 14, cy - r - 14, cx + r + 14, cy + r + 14)
-        ImageDraw.Draw(shot).ellipse((cx - r - 2, cy - r - 2, cx + r + 2, cy + r + 2), fill=orb_tone)
-        shot.paste(shot.crop(patch_box).filter(ImageFilter.GaussianBlur(6)), patch_box[:2])
-        return shot
-    # Draw the glyph at 4x on its own tile, then paste it through a circular mask so the
-    # shoulders clip to the disc and the edge stays antialiased.
-    scale = 4
-    size = 2 * r * scale
-    c = size // 2
-    tile = Image.new("RGB", (size, size), (229, 229, 234))
-    draw = ImageDraw.Draw(tile)
-    glyph = (174, 174, 178)
-    draw.ellipse((c - 14 * scale, c - 24 * scale, c + 14 * scale, c + 4 * scale), fill=glyph)
-    draw.ellipse((c - 30 * scale, c + 10 * scale, c + 30 * scale, c + 62 * scale), fill=glyph)
-    mask = Image.new("L", (size, size), 0)
-    ImageDraw.Draw(mask).ellipse((0, 0, size - 1, size - 1), fill=255)
-    shot.paste(
-        tile.resize((2 * r, 2 * r), Image.LANCZOS),
-        (cx - r, cy - r),
-        mask.resize((2 * r, 2 * r), Image.LANCZOS),
-    )
-    return shot
 
 
 def screen_mask(frame: Image.Image) -> Image.Image:
@@ -130,11 +90,11 @@ def screen_mask(frame: Image.Image) -> Image.Image:
     return mask.filter(ImageFilter.MaxFilter(7))
 
 
-def framed(name: str, is_blurred: bool, frame: Image.Image, mask: Image.Image) -> Image.Image:
-    shot = neutral_avatar(Image.open(SHOTS / f"{name}.png"), is_blurred)
+def framed(name: str, frame: Image.Image, mask: Image.Image) -> Image.Image:
+    shot = Image.open(SHOTS / f"{name}.png").convert("RGB")
     canvas = Image.new("RGBA", frame.size, (0, 0, 0, 0))
     placed = Image.new("RGB", frame.size, (0, 0, 0))
-    placed.paste(shot, SCREEN_ORIGIN)
+    placed.paste(shot, tuple(SCREEN_ORIGIN))
     canvas.paste(placed, (0, 0), mask)
     canvas.alpha_composite(frame)
     return canvas
@@ -145,10 +105,8 @@ def compose_screens(frame: Image.Image) -> dict[str, Image.Image]:
     out_dir.mkdir(parents=True, exist_ok=True)
     devices = {}
     mask = screen_mask(frame)
-    if sorted(BLURRED_HEADER) != sorted(SCREEN_NAMES):
-        sys.exit("compose-assets: BLURRED_HEADER must list exactly the ScreenName captures in screens.ts")
-    for name, is_blurred in BLURRED_HEADER.items():
-        device = framed(name, is_blurred, frame, mask)
+    for name in SCREEN_NAMES:
+        device = framed(name, frame, mask)
         devices[name] = device
         height = round(device.height * SHOT_WIDTH / device.width)
         if height != SHOT_HEIGHT:
@@ -211,7 +169,11 @@ def compose_og(devices: dict[str, Image.Image]) -> None:
 
 
 def main() -> int:
+    if not FRAME.exists():
+        sys.exit(f"compose-assets: {FRAME.relative_to(ROOT)} is missing; see Bezels in design/README.md")
     frame = Image.open(FRAME).convert("RGBA")
+    if frame.width != FRAME_WIDTH:
+        sys.exit(f"compose-assets: the bezel is {frame.width}px wide; measure FRAME in screens.ts again")
     devices = compose_screens(frame)
     compose_icons()
     compose_og(devices)

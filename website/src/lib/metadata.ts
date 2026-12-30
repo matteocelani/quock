@@ -15,9 +15,9 @@ export const SHARE_IMAGE = {
   url: "/og.png",
   width: 1200,
   height: 630,
-  lines: ["Chat with Ollama Cloud on iPhone.", "Independent, free and open source."],
-  screens: ["home", "chat"],
-  alt: "Quock's home screen and a chat on an iPhone, beside the app's headline.",
+  lines: ["Private AI on your iPhone, or Ollama Cloud.", "Independent, free and open source."],
+  screens: ["local", "chat"],
+  alt: "Quock's model picker and a chat on an iPhone, beside the app's headline.",
 } as const;
 
 // Next merges openGraph and twitter shallowly, so each page sends the whole set or loses the image.

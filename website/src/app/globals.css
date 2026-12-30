@@ -23,6 +23,8 @@
   --system-red: #d70015;
   --system-yellow: #b25000;
   --system-green: #248a3d;
+  /* The app's own tint, only on the live controls drawn over a capture. */
+  --system-blue: #0088ff;
 }
 
 /* Dark pages put the dark tokens on the root too, so overscroll and the header area match. */
@@ -59,6 +61,7 @@
   --color-system-red: var(--system-red);
   --color-system-yellow: var(--system-yellow);
   --color-system-green: var(--system-green);
+  --color-system-blue: var(--system-blue);
 
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
 
@@ -92,6 +95,8 @@
   --shadow-raised:
     0 20px 25px -5px rgb(var(--shade) / 0.15), 0 8px 10px -6px rgb(var(--shade) / 0.15);
   --shadow-card: 0 6px 20px rgb(var(--shade) / 0.1);
+  --shadow-pill: 0 2px 10px rgb(var(--shade) / 0.09);
+  --shadow-hairline: 0 0 0 1px var(--border) inset;
   --shadow-float:
     0 24px 48px -12px rgb(var(--shade) / 0.28), 0 0 0 1px rgb(255 255 255 / 0.5) inset;
 
@@ -104,6 +109,13 @@
     opacity: 0;
     transform: translateY(16px);
     filter: blur(6px);
+  }
+}
+
+@keyframes swap {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
   }
 }
 
@@ -187,6 +199,11 @@
   .enter-2 { --delay: 220ms; }
   .enter-3 { --delay: 420ms; }
 
+  /* A live control that takes a new value on the phone. */
+  .swap {
+    animation: swap 0.25s var(--ease-glide);
+  }
+
   /* A highlighter stroke under the lower half of a word: the one accent a headline gets. */
   .marker {
     background-image: linear-gradient(var(--marker), var(--marker));
@@ -226,7 +243,7 @@
       linear-gradient(160deg, var(--w5, oklch(0.9 0.04 250)), var(--w6, oklch(0.8 0.08 262)));
   }
 
-  /* Warmer palette for a second stage, so two showcases in a row do not read as one. */
+  /* Warmer palette for a second stage, so the two showcases do not read as one. */
   .wallpaper-dusk {
     --w1: oklch(0.78 0.1 300);
     --w2: oklch(0.84 0.08 20);

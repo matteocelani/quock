@@ -9,7 +9,7 @@ export const HOW_TO_JSON_LD = {
   description: GUIDE_DESCRIPTION,
   totalTime: `PT${GUIDE_MINUTES}M`,
   tool: [{ "@type": "HowToTool", name: `iPhone with iOS ${SITE.minimumIos} or later` }],
-  supply: [{ "@type": "HowToSupply", name: "An ollama.com account" }],
+  supply: [{ "@type": "HowToSupply", name: "An ollama.com account, for cloud models" }],
   step: GUIDE_STEPS.map((step, index) => ({
     "@type": "HowToStep",
     position: index + 1,

@@ -11,7 +11,7 @@ export function FinalCta(): ReactNode {
       <DownloadButton />
       <Caption>
         <PhoneIcon className="size-4" />
-        iOS {SITE.minimumIos}+ · {SITE.priceLabel} · {FINAL_CTA.signIn}
+        iOS {SITE.minimumIos}+ · {SITE.priceLabel} · {FINAL_CTA.account}
       </Caption>
     </section>
   );

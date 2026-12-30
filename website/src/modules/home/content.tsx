@@ -1,18 +1,19 @@
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import {
   CameraIcon,
+  CloudIcon,
   CodeIcon,
   DocumentIcon,
   GlobeIcon,
   HandIcon,
   ImageIcon,
-  ModelsIcon,
+  KeyIcon,
+  LockIcon,
   MoonIcon,
-  NotesIcon,
+  OfflineIcon,
+  PhoneIcon,
   PinIcon,
-  SearchIcon,
   SparkIcon,
-  StreamIcon,
   ThinkIcon,
 } from "@/components/ui/icons";
 import type { ScreenName } from "@/modules/home/screens";
@@ -37,61 +38,80 @@ export interface Showcase {
   footnote?: string;
 }
 
-export const SHOWCASES: readonly Showcase[] = [
-  {
-    id: "models",
-    eyebrow: "Open models",
-    title: "Every model. One tap.",
-    lead: "Pick any model on Ollama Cloud and start typing.",
-    tabs: [
-      {
-        icon: <SearchIcon />,
-        lead: "The whole catalogue.",
-        body: "Every model Ollama Cloud hosts, with badges for vision and thinking.",
-        screen: "open_model",
-      },
-      {
-        icon: <HandIcon />,
-        lead: "Three taps.",
-        body: "Open the app, tap the model at the top, pick one and type.",
-        screen: "home",
-      },
-      {
-        icon: <NotesIcon />,
-        lead: "Your default.",
-        body: "Choose in Settings the model every new chat starts with.",
-        screen: "settings",
-      },
-    ],
-  },
-  {
-    id: "thinking",
-    eyebrow: "Reasoning",
-    title: "Watch it",
-    shimmerWord: "think.",
-    lead: "Follow the reasoning as it streams, right above the answer.",
-    footnote: "Thinking needs a thinking-capable model.",
-    tabs: [
-      {
-        icon: <ThinkIcon />,
-        lead: "Open the reasoning.",
-        body: "Thinking models show their work in a fold you can open or ignore.",
-        screen: "chat",
-      },
-      {
-        icon: <HandIcon />,
-        lead: "Think on demand.",
-        body: "Turn thinking on per chat from the attach sheet, and off for a quick answer.",
-        screen: "compose",
-      },
-      {
-        icon: <ModelsIcon />,
-        lead: "Know who thinks.",
-        body: "The picker badges every model that can reason before it answers.",
-        screen: "open_model",
-      },
-    ],
-  },
+export const MODELS_SHOWCASE: Showcase = {
+  id: "models",
+  eyebrow: "Open models",
+  title: "Local or cloud. One tap.",
+  lead: "Run a small model on your iPhone, or pick any model on Ollama Cloud.",
+  tabs: [
+    {
+      icon: <PhoneIcon />,
+      lead: "On your iPhone.",
+      body: "Qwen, Gemma, LFM and Bonsai run on the phone itself, beside Apple Intelligence.",
+      screen: "local",
+    },
+    {
+      icon: <CloudIcon />,
+      lead: "On Ollama Cloud.",
+      body: "Need more? Every model it hosts, each with a line that says what it is good at.",
+      screen: "cloud",
+    },
+    {
+      icon: <HandIcon />,
+      lead: "Three taps.",
+      body: "Open the app, tap the model at the top, pick one and type.",
+      screen: "home",
+    },
+  ],
+};
+
+export const THINKING_SHOWCASE: Showcase = {
+  id: "thinking",
+  eyebrow: "Reasoning",
+  title: "Watch it",
+  shimmerWord: "think.",
+  lead: "Follow the reasoning step by step, right above the answer.",
+  footnote: "Photos, Thinking and Search need a model that supports them.",
+  tabs: [
+    {
+      icon: <ThinkIcon />,
+      lead: "Open the reasoning.",
+      body: "Thinking models show their work in a fold you can open or ignore.",
+      screen: "thinking",
+    },
+    {
+      icon: <DocumentIcon />,
+      lead: "Bring your files.",
+      body: "Attach photos and PDFs, turn on Thinking and ask what they add up to.",
+      screen: "files",
+    },
+    {
+      icon: <GlobeIcon />,
+      lead: "See the sources.",
+      body: "Keep Search on and the answer lists the pages it used.",
+      screen: "search",
+    },
+  ],
+};
+
+interface PrivacyPoint {
+  icon: ComponentType<SVGProps<SVGSVGElement>>;
+  lead: string;
+  body: string;
+}
+
+export const HOME_PRIVACY = {
+  eyebrow: "Privacy",
+  // The second part carries the headline's one highlighter stroke.
+  title: ["Your chats stay", "yours."],
+  lead: "Pick a local model and the whole conversation stays on your iPhone.",
+  link: "How Quock handles your data",
+} as const;
+
+export const HOME_PRIVACY_POINTS: readonly PrivacyPoint[] = [
+  { icon: PhoneIcon, lead: "Runs on your iPhone.", body: "The model reads and answers on the phone itself." },
+  { icon: OfflineIcon, lead: "Works offline.", body: "Download a model once, then chat in airplane mode." },
+  { icon: KeyIcon, lead: "No account needed.", body: "Choose Use On-Device Only, download a model and type." },
 ];
 
 export const HERO = {
@@ -99,14 +119,14 @@ export const HERO = {
   headline: ["Open. Type.", "That’s it."],
   aside: "Psst… it’s interactive!",
   facts: [
+    { label: "Private and offline", value: "On your iPhone" },
     { label: "Every model on", value: "Ollama Cloud" },
-    { label: "Sign in with your", value: "ollama.com account" },
   ],
 } as const;
 
 export const HOW_IT_WORKS = { eyebrow: "How it works", title: "Ready in minutes." } as const;
 
-export const FINAL_CTA = { signIn: "Sign in with ollama.com" } as const;
+export const FINAL_CTA = { account: "No account needed" } as const;
 
 export type BentoMock = "attach" | "notification" | "memory" | "dataFlow" | "continue" | "menu";
 
@@ -127,23 +147,23 @@ export const BENTO_CELLS: readonly BentoCell[] = [
   {
     mock: "notification",
     lead: "Keeps going in the background.",
-    body: "Leave mid-answer and it keeps streaming for a while; Quock can tell you when it is ready.",
+    body: "Leave mid-answer and a cloud model keeps streaming for a while; Quock can tell you when it is ready.",
   },
   {
     mock: "memory",
     lead: "Remembers what matters.",
-    body: "A few facts you share, stored on your phone and sent with your messages while memory is on. One switch in Settings.",
+    body: "A few facts you share, stored on your phone. Cloud models get them with your messages while memory is on. See, edit or forget each one in Settings.",
   },
   {
     mock: "dataFlow",
-    lead: "Private by design.",
-    body: "Your history lives on your iPhone, and your messages go only to Ollama Cloud.",
+    lead: "See where it goes.",
+    body: "No AI service sees a local chat. Cloud chats go straight to Ollama Cloud, with no Quock server between.",
   },
-  { mock: "continue", lead: "Never lose an answer.", body: "A reply cut short continues where it stopped, without paying twice." },
+  { mock: "continue", lead: "Never lose an answer.", body: "A reply cut short continues where it stopped, instead of starting over." },
   {
     mock: "menu",
     lead: "Act on any part.",
-    body: "Long-press a paragraph for a Deep dive or a web search. Fork the chat from any reply.",
+    body: "Select text for a Deep Dive or, with a cloud model, a web search. Branch the chat from any reply.",
   },
 ];
 
@@ -154,12 +174,12 @@ interface Feature {
 
 // The app's headline capabilities: the icon grid shows them, the JSON-LD and llms.txt list them.
 export const FEATURES: readonly Feature[] = [
-  { icon: StreamIcon, title: ["Streamed", "replies"] },
-  { icon: ModelsIcon, title: ["Every cloud", "model"] },
+  { icon: LockIcon, title: ["Private local", "models"] },
+  { icon: CloudIcon, title: ["Every cloud", "model"] },
   { icon: ThinkIcon, title: ["Thinking", "on demand"] },
   { icon: GlobeIcon, title: ["Live web", "search"] },
   { icon: DocumentIcon, title: ["On-device", "PDF reading"] },
-  { icon: PinIcon, title: ["Pinned chats", "and forks"] },
+  { icon: PinIcon, title: ["Pinned chats", "and branches"] },
   { icon: MoonIcon, title: ["Light and", "dark themes"] },
   { icon: CodeIcon, title: [`${SITE.priceLabel} and`, "open source"] },
 ];
@@ -167,9 +187,12 @@ export const FEATURES: readonly Feature[] = [
 // The grid's capabilities plus the ones too long for a two-line title.
 export const APP_FEATURES: readonly string[] = [
   ...FEATURES.map((feature) => feature.title.join(" ")),
+  "Local models that work offline, with no account",
+  "Apple Intelligence as a model, on iPhones that support it",
+  "Replies that stream in word by word",
   "Images and screenshots for vision models",
-  "Memory stored on the iPhone, sent with your messages only while it is on",
-  "Answers that keep streaming for a while in the background",
+  "Memory stored on the iPhone, sent to cloud models with your messages only while it is on",
+  "Cloud answers that keep streaming for a while in the background",
   "Chats stored on the iPhone, no analytics",
 ];
 
@@ -177,15 +200,14 @@ export const APP_FEATURES: readonly string[] = [
 export const MOCK_COPY = {
   attachActions: [
     { label: "Camera", icon: CameraIcon },
-    { label: "Photo", icon: ImageIcon },
-    { label: "File", icon: DocumentIcon },
+    { label: "Photos", icon: ImageIcon },
+    { label: "Files", icon: DocumentIcon },
   ],
   pdfTag: "PDF",
   pdfName: "lease-agreement.pdf",
   pdfNote: "Text read on this iPhone",
   notification: "Your answer is ready.",
   notificationTime: "now",
-  memorySection: "Chat",
   memoryLabel: "Memory",
   memoryNote: "A few facts, kept on this iPhone",
   dataFlowTitle: "Where your data goes",
@@ -196,15 +218,16 @@ export const MOCK_COPY = {
   excerptMarked: "Setting it up algebraically, where x is the ball\u2019s price",
   excerptRest: ", the bat costs x + $1.00 and together they cost $1.10.",
   excerptActions: [
-    { label: "Deep dive", icon: SparkIcon },
-    { label: "Web search", icon: GlobeIcon },
+    { label: "Deep Dive", icon: SparkIcon },
+    { label: "Search the Web", icon: GlobeIcon },
   ],
 } as const;
 
-// The phone itself, then the recipients of docs/PRIVACY.md section 4, drawn as the bento's data table.
+// The phone itself, then the recipients of docs/PRIVACY.md section 4 (Ollama split in two), drawn as the bento's data table.
 export const DATA_FLOW = [
-  { where: "Your iPhone", what: "Chats, memory, settings", when: "Always", isNothing: false },
-  { where: "Ollama Cloud", what: "The chat you send, with memory while it is on", when: "On send", isNothing: false },
+  { where: "Your iPhone", what: "Chats, memory, local models", when: "Always", isNothing: false },
+  { where: "Ollama Cloud", what: "A cloud chat you send, with memory while it is on", when: "On send", isNothing: false },
+  { where: "Ollama's registry", what: "The name of a model you download", when: "On download", isNothing: false },
   { where: "Apple", what: "The telemetry iOS collects for every app", when: "Per your settings", isNothing: false },
   { where: "Quock's author", what: "Nothing", when: "Never", isNothing: true },
 ] as const;

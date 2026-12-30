@@ -10,10 +10,15 @@ interface ScreenStackProps {
   active: ScreenName;
   className?: string;
   isPriority?: boolean;
+  // Drawn over the captures, sized in container units.
+  children?: ReactNode;
+  // Captures only the desktop panels can reach: a phone never fetches them.
+  wideOnly?: readonly ScreenName[];
+  onScreenLoad?: (screen: ScreenName) => void;
 }
 
-// Every capture is mounted once and cross-faded, so switching never waits on the network.
-// It is the tab panel of the tabs that drive it; only the first capture is fetched eagerly.
+// Every capture is mounted once, so switching never waits on the network. The new one fades in over the old, which
+// stays solid until covered: the frame is the same in both, so the phone holds still and only its screen changes.
 export function ScreenStack({
   id,
   labelledBy,
@@ -21,6 +26,9 @@ export function ScreenStack({
   active,
   className,
   isPriority = false,
+  children,
+  wideOnly,
+  onScreenLoad,
 }: ScreenStackProps): ReactNode {
   return (
     <div
@@ -28,10 +36,10 @@ export function ScreenStack({
       role="tabpanel"
       aria-labelledby={labelledBy}
       tabIndex={0}
-      className={cn("relative rounded-3xl", className)}
+      className={cn("@container relative rounded-3xl", className)}
       style={{ aspectRatio: `${SHOT_WIDTH} / ${SHOT_HEIGHT}` }}
     >
-      {/* Safari paints an image blank when blur() and drop-shadow() share its filter; the focus ring stays flat. */}
+      {/* The shadow sits on this layer, so the focus ring stays flat. */}
       <div className="absolute inset-0 drop-shadow-2xl">
         {screens.map((screen, index) => {
           const isActive = screen === active;
@@ -46,15 +54,18 @@ export function ScreenStack({
               preload={isEager}
               loading={isEager ? "eager" : "lazy"}
               draggable={false}
+              onLoad={() => onScreenLoad?.(screen)}
               aria-hidden={!isActive}
               className={cn(
-                "absolute inset-0 h-full w-full transition-[opacity,scale,translate,filter] duration-500 ease-glide select-none",
-                isActive ? "scale-100 opacity-100 blur-[0px]" : "scale-98 opacity-0 blur-sm",
+                "absolute inset-0 h-full w-full transition-opacity select-none",
+                !isActive && wideOnly?.includes(screen) && "hidden lg:block",
+                isActive ? "z-10 opacity-100 duration-300 ease-out" : "opacity-0 delay-300 duration-0",
               )}
             />
           );
         })}
       </div>
+      {children}
     </div>
   );
 }

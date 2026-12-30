@@ -7,7 +7,7 @@ interface GuideItem {
 
 export const GUIDE_TITLE = "How to use Ollama Cloud on iPhone";
 export const GUIDE_HEADLINE = "Ollama Cloud on iPhone";
-export const GUIDE_UPDATED = "2026-11-23";
+export const GUIDE_UPDATED = "2026-12-30";
 // How long setup takes; the intro says it and the HowTo JSON-LD declares it.
 export const GUIDE_MINUTES = 3;
 
@@ -16,25 +16,25 @@ export function stepAnchor(index: number): string {
   return `step-${index + 1}`;
 }
 
-export const GUIDE_INTRO = `Quock brings the open models on Ollama Cloud, from Gemma and GPT-OSS to DeepSeek, Kimi and GLM, to your iPhone in about ${GUIDE_MINUTES} minutes.`;
+export const GUIDE_INTRO = `Quock brings the open models on Ollama Cloud, from Gemma and GPT-OSS to DeepSeek, Kimi and GLM, to your iPhone in about ${GUIDE_MINUTES} minutes, and runs small ones on the phone itself.`;
 
 // One source for the home page's "How it works", this guide, its HowTo JSON-LD and llms.txt.
 export const GUIDE_STEPS: readonly GuideItem[] = [
-  {
-    title: "Get an ollama.com account.",
-    body: "Ollama Cloud runs open models on Ollama's servers. Create your account at ollama.com, where Ollama also sets the plans and usage limits.",
-  },
   {
     title: "Download Quock.",
     body: `Quock is ${SITE.priceLabel.toLowerCase()} on the App Store for any iPhone on iOS ${SITE.minimumIos} or later.`,
   },
   {
     title: "Sign in once.",
-    body: "Tap Continue with Ollama and approve Quock on ollama.com. You never type a password into the app; Quock signs every request with a key kept in the iOS Keychain.",
+    body: "Tap Agree & Sign In and approve Quock with your ollama.com account to use cloud models. Or tap Use On-Device Only and start with no account.",
   },
   {
-    title: "Pick a model and type.",
-    body: "Choose any cloud model and start typing. The reply streams in word by word, and every chat stays on your phone.",
+    title: "Pick a model.",
+    body: "Tap the model at the top. Choose any one in Cloud, or download a small one in Local and keep the chat on your iPhone.",
+  },
+  {
+    title: "Type.",
+    body: "The reply streams in word by word, and every chat is stored on your phone.",
   },
 ];
 
@@ -43,19 +43,19 @@ export const GUIDE_TIPS_TITLE = "Make the most of it.";
 export const GUIDE_TIPS: readonly GuideItem[] = [
   {
     title: "Let it think.",
-    body: "Turn on thinking in the + menu of a chat. Models that reason show their work in a fold above the answer.",
+    body: "Tap + and turn on Thinking. Models that reason show their work in a fold above the answer.",
   },
   {
     title: "Search the web mid-answer.",
-    body: "Web search is a per-chat toggle in the same menu, for questions that need fresh facts.",
+    body: "With a cloud model, Search is on for questions that need fresh facts, and the answer lists its sources. Tap it under the message field to turn it off.",
   },
   {
     title: "Ask about a PDF or a photo.",
     body: "Attach a document and Quock reads its text, or runs OCR on your phone when there is none. Photos need a vision model.",
   },
   {
-    title: "Dig into one paragraph.",
-    body: "Long-press any paragraph of a reply to send just that piece to a Deep dive or a web search.",
+    title: "Dig into one part.",
+    body: "Select text in a reply to send just that piece to a Deep Dive or, with a cloud model, a web search.",
   },
   {
     title: "Set a default model.",
@@ -63,13 +63,13 @@ export const GUIDE_TIPS: readonly GuideItem[] = [
   },
   {
     title: "Let it remember you.",
-    body: "Memory keeps a few facts you share on your phone and sends them with your messages while it is on, so new chats start warm. Turn it off in Settings at any time.",
+    body: "Memory keeps a few facts you share on your phone and sends them to cloud models with your messages while it is on, so new chats start warm. Edit or forget each one in Settings.",
   },
 ];
 
 export const GUIDE_CHATS: GuideItem = {
   title: "Where your chats live.",
-  body: "On your iPhone, in a local database, with no Quock server and no analytics. When you send a message, it goes straight to Ollama Cloud with the earlier turns of that chat and, while memory is on, the facts Quock remembers about you.",
+  body: "On your iPhone, in a local database, with no Quock server and no analytics. With a local model, nothing you write is sent. When you send a message to a cloud model, it goes straight to Ollama Cloud with the earlier turns of that chat and, while memory is on, the facts Quock remembers about you.",
 };
 
 const STEP_SUMMARY = GUIDE_STEPS.map((step) => {

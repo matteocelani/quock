@@ -14,7 +14,7 @@ const TAB_DURATION_MS = 6000;
 // Autoplay rides a CSS animation, so reduced motion turns it off. Hover pauses it; a tap, click, key or focus
 // in the section stops it for good (WCAG 2.2.2). Click, not pointerdown, so a scroll swipe does not stop it.
 interface TabbedShowcaseProps extends Showcase {
-  // A second showcase in a row takes the warmer wallpaper, so the two do not read as one.
+  // The second showcase takes the warmer wallpaper, so the two do not read as one.
   isAlternate?: boolean;
 }
 
@@ -92,7 +92,7 @@ export function TabbedShowcase({ id, eyebrow, title, shimmerWord, lead, tabs, fo
               tabIndex={isActive ? 0 : -1}
               onClick={() => setActive(index)}
               onKeyDown={(event) => handleRovingKeys(event, index, tabs.length, setActive)}
-              className="group text-left"
+              className="group flex flex-col text-left"
             >
               <span
                 className={cn(
