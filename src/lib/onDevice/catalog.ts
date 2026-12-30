@@ -1,5 +1,5 @@
-// Curated Ollama builds per platform engine, one per family and size, each measured first.
-// These lists alone decide what can be downloaded: a build joins once it has been run on a device.
+// Curated Ollama builds per platform engine, one per family and size: these lists alone decide what can be downloaded.
+// A build joins once it has been measured on a device, or on a Mac when only a 12 GB iPhone can hold it.
 
 import { isAndroid } from "@/lib/device/platform";
 
