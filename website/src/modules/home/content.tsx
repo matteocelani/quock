@@ -159,7 +159,7 @@ export const BENTO_CELLS: readonly BentoCell[] = [
     lead: "See where it goes.",
     body: "No AI service sees a local chat. Cloud chats go straight to Ollama Cloud, with no Quock server between.",
   },
-  { mock: "continue", lead: "Never lose an answer.", body: "A reply cut short continues where it stopped, without paying twice." },
+  { mock: "continue", lead: "Never lose an answer.", body: "A reply cut short continues where it stopped, instead of starting over." },
   {
     mock: "menu",
     lead: "Act on any part.",

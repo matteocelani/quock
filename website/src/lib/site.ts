@@ -8,7 +8,7 @@ const DOCS = `${GITHUB}/blob/develop/docs`;
 export const SITE = {
   name: "Quock",
   // "Independent" and "for" say Quock is an app for the service, never the service itself.
-  title: "Quock — Private local AI and Ollama Cloud on your iPhone",
+  title: "Quock — Private local AI, and an app for Ollama Cloud",
   description:
     "An independent, open-source iPhone app for local AI models and Ollama Cloud. Chat offline with no account, or pick any cloud model. Free.",
   // Fixed, not Vercel's production host, which can be the vercel.app alias. Previews and local builds stay noindex.

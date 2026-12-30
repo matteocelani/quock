@@ -25,8 +25,8 @@ export const GUIDE_STEPS: readonly GuideItem[] = [
     body: `Quock is ${SITE.priceLabel.toLowerCase()} on the App Store for any iPhone on iOS ${SITE.minimumIos} or later.`,
   },
   {
-    title: "Sign in, or skip it.",
-    body: "Tap Agree & Sign In and approve Quock on ollama.com to use cloud models. Or tap Use On-Device Only and start with no account.",
+    title: "Sign in once.",
+    body: "Tap Agree & Sign In and approve Quock with your ollama.com account to use cloud models. Or tap Use On-Device Only and start with no account.",
   },
   {
     title: "Pick a model.",
