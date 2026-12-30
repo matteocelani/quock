@@ -380,6 +380,20 @@ describe("useConversationActions", () => {
       expect(mockAbort.mock.invocationCallOrder[0]).toBeLessThan(mockEditAndResend.mock.invocationCallOrder[0] ?? 0);
     });
 
+    it("an edit replaces a continued reply too, once that reply is being written", () => {
+      const { promise } = deferred<void>();
+      mockContinue.mockReturnValue(promise);
+      const { result, rerender } = render();
+      act(() => result.current.continueTurn(asMessageId(4)));
+      mockIsStreaming = true;
+      rerender({ chatId: CHAT, messages: THREAD });
+
+      act(() => result.current.rewrite.requestEdit(asMessageId(3), "reworded"));
+
+      expect(mockAbort).toHaveBeenCalledTimes(1);
+      expect(mockEditAndResend).toHaveBeenCalledWith(asMessageId(3), "reworded");
+    });
+
     it("once the reply has stopped, the refused actions run again", () => {
       mockIsStreaming = true;
       const { result, rerender } = render();

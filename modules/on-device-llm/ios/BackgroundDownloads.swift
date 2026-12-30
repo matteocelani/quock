@@ -63,7 +63,19 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
   // Handed over by the app delegate when iOS relaunches the app for this session's events; called once they are in.
   private var systemCompletion: (() -> Void)?
 
-  private(set) lazy var session: URLSession = {
+  // iOS hands over a session's events on the main thread while a pull may be asking for it on another: a `lazy var`
+  // could make two with one identifier. Recursive, since the quick session is built from the other.
+  private let sessionLock = NSRecursiveLock()
+  private var openSession: URLSession?
+  var session: URLSession {
+    sessionLock.withLock {
+      let session = openSession ?? makeSession()
+      openSession = session
+      return session
+    }
+  }
+
+  private func makeSession() -> URLSession {
     #if os(iOS)
       let configuration = URLSessionConfiguration.background(withIdentifier: Self.identifier)
       configuration.sessionSendsLaunchEvents = true
@@ -74,7 +86,7 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
     #endif
     configuration.timeoutIntervalForResource = 7 * 24 * 3600
     return URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
-  }()
+  }
 
   static let smallFileBytes: Int64 = 1 << 20
   private static let quickName = "quick"
@@ -89,11 +101,16 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
   }()
 
   // The same delegate on the same queue: what comes in is staged, counted and reported in one place.
-  private(set) lazy var quickSession: URLSession = {
-    let quick = URLSession(configuration: quickConfiguration, delegate: self, delegateQueue: session.delegateQueue)
-    quick.sessionDescription = Self.quickName
-    return quick
-  }()
+  private var openQuickSession: URLSession?
+  var quickSession: URLSession {
+    sessionLock.withLock {
+      if let openQuickSession { return openQuickSession }
+      let quick = URLSession(configuration: quickConfiguration, delegate: self, delegateQueue: session.delegateQueue)
+      quick.sessionDescription = Self.quickName
+      openQuickSession = quick
+      return quick
+    }
+  }
 
   private static func id(of task: URLSessionTask, in session: URLSession) -> TransferID {
     TransferID(isQuick: session.sessionDescription == quickName, number: task.taskIdentifier)
@@ -285,6 +302,21 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
     // Once before the wait: should the app be closed in it, nothing would ever ask for these again.
     drop(keys)
     drop(await pause(model, keys: keys))
+  }
+
+  // Deletes what came in once its model was gone, up to 4.5 GB that no record names. Spared: `needed`, what is being
+  // transferred, and the files of every pull that has begun, which looks at what is staged only after it is listed here.
+  func sweep(sparing needed: Set<String>) async {
+    let staged = (try? FileManager.default.contentsOfDirectory(atPath: Self.stagingDirectory.path)) ?? []
+    await adoptEarlierTasks()
+    lock.withLock {
+      let keys = pulls.values.reduce(into: needed.union(active.keys)) { $0.formUnion($1.keys) }
+      let kept = Set(keys.flatMap { [Self.stagedFile(for: $0), Self.partialFile(for: $0)] }.map(\.lastPathComponent))
+      // Any other name is a file still being written.
+      for name in staged where name.hasPrefix("sha256-") && !kept.contains(name) {
+        try? FileManager.default.removeItem(at: Self.stagingDirectory.appending(path: name))
+      }
+    }
   }
 
   func handleEvents(completion: @escaping () -> Void) {

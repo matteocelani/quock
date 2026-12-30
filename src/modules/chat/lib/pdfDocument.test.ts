@@ -190,6 +190,12 @@ describe("renderPdfPages", () => {
     expect(rendered).toEqual({ pages: [], isCutShort: true });
   });
 
+  it("draws no page once it has been stopped", async () => {
+    const stopped = new AbortController();
+    stopped.abort();
+    expect((await renderPdfPages("file:///doc.pdf", [1, 2], stopped.signal)).pages).toEqual([]);
+  });
+
   it("renders nothing, and opens nothing, for an empty page list", async () => {
     const open = jest.spyOn(PdfPageImage, "open");
     const rendered = await renderPdfPages("file:///doc.pdf", []);

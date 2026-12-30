@@ -7,6 +7,8 @@ import MLXNN
 struct BuildInspection: Sendable {
   let isFullPrecision: Bool
   let isHeadQuantized: Bool
+  // What a GGUF leaves on flash, which its manifest cannot say: it lists one file.
+  var flashBytes: Int64 = 0
 }
 
 // Decides from a few small registry files whether a build will load once installed, so one that never could costs no
@@ -51,13 +53,33 @@ enum BuildInspector {
       let config = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
       var shadow = ShadowCheckpoint()
       let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
-      for file in files where file.pathExtension == "safetensors" { try shadow.add(TensorHeader(file: file)) }
+      for file in files where file.pathExtension == "safetensors" {
+        try shadow.add(TensorHeader(file: file))
+        try FlashEmbeddings.check(file)
+      }
       try await refuseIfUnloadable(shadow, config: config ?? [:], ref: ref)
     } catch let error as OllamaRegistryError {
-      let refusal = refusal(for: error, of: ref)
-      if case .unsupportedBuild = refusal { lock.withLock { verdicts[headersKey(manifest)] = .failure(refusal) } }
-      throw refusal
+      throw remembered(error, manifest: manifest, of: ref)
     }
+  }
+
+  // Turns a downloaded GGUF into the files `check` reads.
+  static func unpack(in directory: URL, manifest: OllamaManifest, of ref: ModelReference) throws {
+    do {
+      try TernaryBuild.unpack(in: directory, of: ref)
+    } catch let error as OllamaRegistryError {
+      throw remembered(error, manifest: manifest, of: ref)
+    }
+  }
+
+  private static func remembered(
+    _ error: OllamaRegistryError, manifest: OllamaManifest, of ref: ModelReference
+  ) -> OllamaRegistryError {
+    let refusal = refusal(for: error, of: ref)
+    if case .unsupportedBuild = refusal {
+      lock.withLock { for key in [headersKey(manifest), manifest.digest] { verdicts[key] = .failure(refusal) } }
+    }
+    return refusal
   }
 
   private static func refusal(for error: OllamaRegistryError, of ref: ModelReference) -> OllamaRegistryError {
@@ -82,6 +104,10 @@ enum BuildInspector {
   private static func examine(
     _ manifest: OllamaManifest, of ref: ModelReference, trustingSizes: Bool
   ) async throws -> BuildInspection {
+    if let gguf = manifest.gguf {
+      let flashBytes = try TernaryBuild.check(prefix: try await OllamaRegistry.metadata(of: gguf, ref: ref), of: ref)
+      return BuildInspection(isFullPrecision: false, isHeadQuantized: true, flashBytes: min(flashBytes, gguf.size))
+    }
     let layers = OllamaRegistry.neededLayers(of: manifest)
     func json(_ name: String) async throws -> [String: Any]? {
       guard let layer = layers.first(where: { $0.name == name }) else { return nil }
@@ -317,7 +343,8 @@ struct ShadowCheckpoint {
     var weights: [String: MLXArray] = [:]
     for (name, tensor) in tensors where !excluded.contains(where: { name == $0 || name.hasPrefix($0 + ".") }) {
       guard let dtype = dtypes[tensor.dtype] else { throw OllamaRegistryError.malformedTensor(name) }
-      weights[name] = MLXArray.zeros(tensor.shape, dtype: dtype)
+      // A rotated layer's signs are looked at while the checkpoint is prepared, and no sign is zero.
+      weights[name] = name.hasSuffix(".signs") ? .ones(tensor.shape, dtype: dtype) : .zeros(tensor.shape, dtype: dtype)
     }
     let quantization = try JSONDecoder().decode(BaseConfiguration.self, from: configData).perLayerQuantization
     let checkpoint = try model.prepareCheckpoint(ModelCheckpoint(weights: weights, perLayerQuantization: quantization))
@@ -343,7 +370,8 @@ struct ShadowCheckpoint {
       guard shapes[name] != nil || (isPart && shapes[path + ".weight"] != nil) else {
         throw LoadingProblem(what: "unknown " + name)
       }
-      guard parts.last == "scales" else { continue }
+      // A module the model builds already packed has its scales among its own shapes, which `update` checks.
+      guard parts.last == "scales", shapes[name] == nil else { continue }
       guard let format = quantization?.quantization(layer: path), let packed = weights[path + ".weight"],
         let dense = shapes[path + ".weight"], dense.count == 2, packed.ndim == 2, array.ndim == 2,
         dense[0] == packed.dim(0), dense[1] * format.bits == packed.dim(1) * 32,

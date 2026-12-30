@@ -1,5 +1,5 @@
 import { ContextTooLongError } from "@/lib/api/errors";
-import type { GenerateEvent, OnDeviceStats } from "@/lib/onDevice/onDeviceLLM";
+import type { GenerateEvent, OnDeviceAsk, OnDeviceStats } from "@/lib/onDevice/onDeviceLLM";
 import { sendOnDeviceChatMessage } from "@/modules/chat/api/onDeviceChat";
 
 let mockListener: ((event: GenerateEvent) => void) | null = null;
@@ -16,7 +16,7 @@ jest.mock("@/lib/onDevice/appleIntelligence", () => ({
     mockListener = listener;
     return { remove: (): void => undefined };
   },
-  generateAppleIntelligence: (requestId: string): Promise<OnDeviceStats> =>
+  generateAppleIntelligence: ({ requestId }: OnDeviceAsk): Promise<OnDeviceStats> =>
     mockGenerate(requestId),
   cancelAppleIntelligenceGeneration: (): Promise<void> => {
     mockCancel();

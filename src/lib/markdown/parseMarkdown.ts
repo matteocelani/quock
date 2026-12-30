@@ -9,14 +9,15 @@ import {
   textBetween,
   type DisplayDelimiter,
 } from "@/lib/markdown/displayMath";
+import { emphasise, emphasisReader } from "@/lib/markdown/emphasis";
 
 export type InlineNode =
   | { type: "text"; value: string }
   | { type: "code"; value: string }
-  | { type: "bold"; value: string }
+  | { type: "bold"; value: string; isItalic?: boolean }
   | { type: "italic"; value: string }
-  | { type: "math"; value: string }
-  | { type: "link"; value: string; href: string };
+  | { type: "math"; value: string; isBold?: boolean }
+  | { type: "link"; value: string; href: string; isBold?: boolean; isItalic?: boolean };
 
 export type BlockNode =
   | { type: "paragraph"; children: InlineNode[] }
@@ -284,6 +285,7 @@ function mergeText(nodes: InlineNode[]): InlineNode[] {
 // Exported for tests; the renderer walks BlockNode children itself.
 export function parseInline(input: string): InlineNode[] {
   const out: InlineNode[] = [];
+  const readEmphasis = emphasisReader(input);
   let i = 0;
   let textStart = 0;
   const flushText = (end: number): void => {
@@ -374,39 +376,18 @@ export function parseInline(input: string): InlineNode[] {
         }
       }
     }
-    // Bold (CommonMark-ish: marker must hug non-whitespace on both sides, otherwise the asterisks stay as literal text).
-    if (ch === "*" && input[i + 1] === "*") {
-      const after = input[i + 2];
-      if (after !== undefined && after !== " ") {
-        let close = input.indexOf("**", i + 2);
-        while (close !== -1 && input[close - 1] === " ") {
-          close = input.indexOf("**", close + 1);
-        }
-        if (close !== -1) {
-          flushText(i);
-          out.push({ type: "bold", value: input.slice(i + 2, close) });
-          i = close + 2;
-          textStart = i;
-          continue;
-        }
+    // CommonMark-ish: a marker must hug non-whitespace on both sides, otherwise the asterisks stay as literal text.
+    if (ch === "*") {
+      const span = readEmphasis(i);
+      if (span !== null) {
+        flushText(i);
+        out.push(...emphasise(parseInline(span.inner), span.style));
+        i = span.end;
+        textStart = i;
+        continue;
       }
-    }
-    // Italic — same hug rule. Standalone bullet-like `*` between spaces stays as text.
-    if (ch === "*" && input[i + 1] !== "*") {
-      const after = input[i + 1];
-      if (after !== undefined && after !== " ") {
-        let close = input.indexOf("*", i + 1);
-        while (close !== -1 && input[close - 1] === " ") {
-          close = input.indexOf("*", close + 1);
-        }
-        if (close !== -1) {
-          flushText(i);
-          out.push({ type: "italic", value: input.slice(i + 1, close) });
-          i = close + 1;
-          textStart = i;
-          continue;
-        }
-      }
+      // The whole run is literal: one asterisk of an open `**` is not an italic, or half a closer would flash as one.
+      while (input[i + 1] === "*") i += 1;
     }
     i += 1;
   }

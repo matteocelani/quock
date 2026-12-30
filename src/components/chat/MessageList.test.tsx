@@ -1,35 +1,43 @@
-import { act, render } from "@testing-library/react-native";
+import { act, render, screen } from "@testing-library/react-native";
 import type { FlashListProps } from "@shopify/flash-list";
-import React, { createRef } from "react";
-import type { GestureResponderEvent, NativeScrollEvent, NativeSyntheticEvent, View } from "react-native";
+import React, { createRef, useContext, useEffect } from "react";
+import type { GestureResponderEvent, LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, View } from "react-native";
 import { MessageList, type MessageListHandle } from "@/components/chat/MessageList";
+import { HoldOpeningContext } from "@/components/chat/useThreadOpening";
 import type { DbMessage } from "@/lib/db/types";
 import { asChatId, asMessageId } from "@/lib/types/ids";
+import { OPENING_MAX_MS, OPENING_QUIET_MS } from "@/modules/chat/constants";
 
 const mockScrollToEnd = jest.fn();
 const mockScrollToOffset = jest.fn();
+const mockScrollToIndex = jest.fn();
+const mockNativeScrollToEnd = jest.fn();
 let mockListProps: FlashListProps<DbMessage>;
 
 jest.mock("react-native-keyboard-controller", () => jest.requireActual<object>("react-native-keyboard-controller/jest"));
 // The rows are not under test: the list only hands over its handlers and records the scrolls.
 jest.mock("@/components/chat/AssistantMessage", () => ({ AssistantMessage: () => null }));
+jest.mock("@/components/layout/ReadingColumn", () => ({ ReadingColumn: ({ children }: React.PropsWithChildren) => children }));
 jest.mock("@/components/chat/UserMessage", () => ({ UserMessage: () => null }));
 jest.mock("@shopify/flash-list", () => {
   const { forwardRef, useImperativeHandle } = jest.requireActual<typeof import("react")>("react");
   return {
-    FlashList: forwardRef((props: FlashListProps<DbMessage>, ref: React.Ref<unknown>): null => {
+    FlashList: forwardRef((props: FlashListProps<DbMessage>, ref: React.Ref<unknown>): React.ReactElement | null => {
       mockListProps = props;
       useImperativeHandle(ref, () => ({
         scrollToEnd: mockScrollToEnd,
         scrollToOffset: mockScrollToOffset,
+        scrollToIndex: mockScrollToIndex,
+        getNativeScrollRef: () => ({ scrollToEnd: mockNativeScrollToEnd }),
         getLayout: () => ({ x: 0, y: mockRowTop, width: 0, height: 0 }),
         getFirstItemOffset: () => 0,
       }));
-      return null;
+      return (props.ListHeaderComponent as React.ReactElement | undefined) ?? null;
     }),
   };
 });
 
+const FRAME_MS = 17;
 const VIEWPORT = 600;
 const mockRowTop = 500;
 const CONTENT = 2000;
@@ -156,5 +164,97 @@ describe("MessageList search hit", () => {
     act(() => jest.runOnlyPendingTimers());
     expect(mockScrollToOffset).toHaveBeenCalledTimes(1);
     expect(mockScrollToEnd).not.toHaveBeenCalled();
+  });
+});
+
+describe("MessageList opening a finished chat", () => {
+  const landed: DbMessage[] = MESSAGES.map((m) => ({ ...m, status: "complete" }));
+  let releases: (() => void)[] = [];
+  // Stands in for a reply's text view, which learns its height only after it is on screen.
+  function LateText(): null {
+    const hold = useContext(HoldOpeningContext);
+    useEffect(() => {
+      if (hold !== null) releases.push(hold());
+    }, [hold]);
+    return null;
+  }
+  const isHidden = (): boolean => String(screen.getByTestId("thread").props.className).includes("opacity-0");
+  const layOut = (height: number): void =>
+    act(() => {
+      mockListProps.onLayout?.({ nativeEvent: { layout: { x: 0, y: 0, width: 400, height: VIEWPORT } } } as LayoutChangeEvent);
+      mockListProps.onContentSizeChange?.(400, height);
+    });
+  const wait = (ms: number): void => act(() => jest.advanceTimersByTime(ms));
+  const open = (props: Partial<React.ComponentProps<typeof MessageList>> = {}): void => {
+    render(<MessageList messages={landed} isStreaming={false} anchorSpace={createRef<View>()} header={<LateText />} {...props} />);
+  };
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.clearAllMocks();
+    releases = [];
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("shows it at its end once every height is known, and glides nowhere", () => {
+    open();
+    expect(mockListProps.initialScrollIndex).toBe(landed.length - 1);
+    layOut(700);
+    wait(OPENING_QUIET_MS);
+    expect(isHidden()).toBe(true);
+    act(() => releases.forEach((release) => release()));
+    layOut(CONTENT);
+    expect(isHidden()).toBe(true);
+    mockNativeScrollToEnd.mockClear();
+    let indexAtPin: number | null | undefined = null;
+    mockNativeScrollToEnd.mockImplementationOnce(() => {
+      indexAtPin = mockListProps.initialScrollIndex;
+    });
+    wait(OPENING_QUIET_MS);
+    // FlashList goes back to the index on every commit, so it is let go before the last pin, never after.
+    expect(mockListProps.initialScrollIndex).toBeUndefined();
+    expect(isHidden()).toBe(true);
+    wait(FRAME_MS);
+    expect(mockNativeScrollToEnd).toHaveBeenCalledWith({ animated: false });
+    expect(indexAtPin).toBeUndefined();
+    expect(isHidden()).toBe(false);
+    expect(mockScrollToEnd).not.toHaveBeenCalledWith({ animated: true });
+  });
+
+  it.each([
+    ["no height yet", null],
+    ["a height short of its texts", VIEWPORT - 100],
+  ])("is placed at its end when the limit comes with %s, and follows the late one", (_name, height) => {
+    open();
+    if (height !== null) layOut(height);
+    wait(OPENING_MAX_MS - 1);
+    expect(isHidden()).toBe(true);
+    mockNativeScrollToEnd.mockClear();
+    wait(1 + FRAME_MS);
+    expect(mockNativeScrollToEnd).toHaveBeenCalledWith({ animated: false });
+    expect(mockScrollToIndex).not.toHaveBeenCalled();
+    expect(isHidden()).toBe(false);
+    layOut(CONTENT);
+    expect(mockScrollToEnd).toHaveBeenLastCalledWith({ animated: false });
+    expect(mockScrollToEnd).not.toHaveBeenCalledWith({ animated: true });
+  });
+
+  it("stays at the top when the whole chat fits", () => {
+    open({ header: undefined });
+    layOut(VIEWPORT - 100);
+    wait(OPENING_QUIET_MS + FRAME_MS);
+    expect(isHidden()).toBe(false);
+    expect(mockScrollToIndex).toHaveBeenCalledWith({ index: 0, animated: false });
+  });
+
+  it.each([
+    ["a reply being written", { messages: [...landed.slice(0, -1), { ...landed[landed.length - 1], status: "pending" as const }] }],
+    ["a search hit", { highlight: { messageId: asMessageId(1), query: "hello" } }],
+    ["a thread kept at its start", { shouldOpenAtStart: true }],
+  ])("shows %s at once", (_name, props) => {
+    open(props);
+    expect(isHidden()).toBe(false);
+    expect(mockListProps.initialScrollIndex).toBeUndefined();
   });
 });

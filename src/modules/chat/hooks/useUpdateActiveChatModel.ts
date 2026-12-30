@@ -7,6 +7,7 @@ import { queryKeys } from "@/lib/hooks/queryKeys";
 import { switchModelFailedToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
 import { useShellStoreApi } from "@/lib/stores/shell.store";
+import { formatModelName } from "@/modules/models/lib/formatModelName";
 
 export function useUpdateActiveChatModel(): (model: string) => void {
   const { chats } = useDb();
@@ -22,7 +23,7 @@ export function useUpdateActiveChatModel(): (model: string) => void {
       chats.setModel(chatId, model).catch((err: unknown) => {
         console.warn("useUpdateActiveChatModel: could not use the model", err);
         queryClient.setQueryData(queryKeys.chatModel(chatId), previous ?? null);
-        toast(switchModelFailedToast(model, () => pin(model)));
+        toast(switchModelFailedToast(formatModelName(model), () => pin(model)));
       });
     },
     [chats, queryClient, shell, toast],

@@ -216,11 +216,12 @@ function DrawerFrame({
   });
   useEffect(() => {
     // The answering dots follow a stream that is running, so the preview starts one for the rice chat.
-    useStreamingStore.getState().startStream(RICE, controller.current);
+    const stream = controller.current;
+    useStreamingStore.getState().startStream(RICE, stream);
     if (hasToast) {
       useToastStore.getState().show({ ...chatDeletedToast(noop), duration: HOLD_MS });
     }
-    return (): void => useStreamingStore.getState().endStream(RICE);
+    return (): void => useStreamingStore.getState().endStream(RICE, stream);
   }, [hasToast]);
   return (
     <AppShell

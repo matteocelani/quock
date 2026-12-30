@@ -117,7 +117,7 @@ struct BannedToken: LogitProcessor {
 actor LocalEngine {
   static let shared = LocalEngine()
   // MLX keeps freed buffers for reuse; on a phone that pool competes with the weights themselves.
-  private static let bufferCacheLimit = 32 << 20
+  static let bufferCacheLimit = 32 << 20
   // Caps the KV cache: a long chat would otherwise grow it until iOS kills the app. The oldest turns are dropped to fit
   // (ContextFit); left to rotate, the cache would lose the start of the prompt, memory notes included, without a word.
   private static let maxKVTokens = 8192
@@ -149,6 +149,9 @@ actor LocalEngine {
   private var warmed = Set<ModelReference>()
   // Prompt tokens prefilled per model call before the snapshot point.
   private static let prefillChunk = 512
+  // What a chunk computes stays in memory until the GPU is done with it: 1.4 GB for 512 tokens of a rotated 9b. This
+  // one saves 1.1 GB of it and reads up to 30% slower.
+  private static let rotatedPrefillChunk = 64
   // The same in idle time, small because a message that arrives meanwhile has to wait for the chunk being read.
   static let idlePrefillChunk = 128
   // Where each family's assistant turn starts: ChatML (Qwen, LFM3) and Gemma 4.
@@ -188,12 +191,14 @@ actor LocalEngine {
     return (configuration, banned)
   }
 
-  // Only Qwen declares how its reasoning may be cut short, and the library refuses a limit without that: every other
-  // family has its block closed and nothing added.
+  // Qwen's block is closed with the line breaks its template puts there: with the mark alone, qwen3.5:2b went on
+  // reasoning in 13 answers of 57, and with them in 2. The other families have it closed and nothing added.
   static func thinkingLimit(_ reasoning: ReasoningConfig, tokenizer: any Tokenizer) throws -> ThinkingBudgetProcessor {
-    try ThinkingBudgetProcessor(
+    let transition = reasoning.budgetTransition == nil
+      ? .immediate : ReasoningBudgetTransition(beforeEndDelimiter: "\n", afterEndDelimiter: "\n\n")
+    return try ThinkingBudgetProcessor(
       configuration: ThinkingBudgetConfiguration(
-        maximumTokenCount: thinkingBudgetTokens, transitionOverride: reasoning.budgetTransition ?? .immediate),
+        maximumTokenCount: thinkingBudgetTokens, transitionOverride: transition),
       reasoning: reasoning, tokenizer: tokenizer)
   }
 
@@ -372,9 +377,10 @@ actor LocalEngine {
   // memory running out must not wait for all of it. Returns why it stopped, if it did.
   static func prefill(
     _ tokens: [Int], from start: Int, to end: Int, into cache: [KVCache], model: any LanguageModel,
-    chunk size: Int = prefillChunk, onRead: (Int) -> Void = { _ in },
+    chunk: Int? = nil, onRead: (Int) -> Void = { _ in },
     until reasonToStop: () async -> String?
   ) async throws -> String? {
+    let size = chunk ?? largestChunk(for: model)
     for position in stride(from: start, to: end, by: size) {
       if let reason = await reasonToStop() { return reason }
       let chunk = tokens[position ..< min(end, position + size)]
@@ -384,6 +390,10 @@ actor LocalEngine {
       onRead(chunk.endIndex)
     }
     return await reasonToStop()
+  }
+
+  private static func largestChunk(for model: any LanguageModel) -> Int {
+    model is PrismHadamardQwen35Model ? rotatedPrefillChunk : prefillChunk
   }
 
   // A cache that ran past its cap no longer describes the whole prefix, so it is not kept. Gemma's sliding layers drop
@@ -434,6 +444,8 @@ actor LocalEngine {
     if let reason = await Self.reasonToStop(), reason != "lowMemory" { return .stopped(reason) }
     _ = MLXFailure.take()
     let (container, loadSeconds) = try await load(ref)
+    // The app can be left while the model loads, and the prompt must not be read on the GPU from the background.
+    if let reason = await Self.reasonToStop(), reason != "lowMemory" { return .stopped(reason, loadSeconds: loadSeconds) }
     Memory.peakMemory = 0
     // Chat turns that end on the assistant ask for the rest of that reply: its own words follow the opening of the turn,
     // so the model goes on from its last one instead of being told to, which made it repeat itself.
@@ -458,7 +470,8 @@ actor LocalEngine {
         ) { turns in
           let asked = half == nil ? turns : Array(turns.dropLast())
           let input = UserInput(chat: Self.chat(asked), additionalContext: templateContext)
-          let opening = try await context.processor.prepare(input: input).text.tokens.flattened().asArray(Int.self)
+          // Int32 as in `render`, for an app left right after the check above.
+          let opening = try await context.processor.prepare(input: input).text.tokens.flattened().asArray(Int32.self).map(Int.init)
           return opening + (half.map { context.tokenizer.encode(text: $0, addSpecialTokens: false) } ?? [])
         }
       } catch is CancellationError {
@@ -686,7 +699,7 @@ actor LocalEngine {
       try base?.cache.map { $0.copy() } ?? model.newCache(parameters: GenerateParameters(maxKVSize: maxKVTokens))
     var end = start
     let stopped = try await prefill(
-      tokens, from: start, to: tokens.count, into: cache, model: model, chunk: idlePrefillChunk, onRead: { end = $0 },
+      tokens, from: start, to: tokens.count, into: cache, model: model, chunk: min(idlePrefillChunk, largestChunk(for: model)), onRead: { end = $0 },
       until: reasonToStop)
     guard end > start, stopped != "lowMemory", !hasLostTokens(cache) else { return nil }
     return PromptSnapshot(ref: ref, tokens: Array(tokens[..<end]), cache: cache)

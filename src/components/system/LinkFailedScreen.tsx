@@ -8,7 +8,7 @@ import { NoticeScreen } from "@/components/layout/NoticeScreen";
 import { FloatingHeaderView } from "@/components/layout/FloatingHeader";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { useShellStore } from "@/lib/stores/shell.store";
-import { formatModelName } from "@/modules/models/lib/formatModelName";
+import { describeModel } from "@/modules/models/lib/describeModel";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 
 const noop = (): void => undefined;
@@ -38,8 +38,7 @@ export function LinkFailedScreen(): React.ReactElement {
       actions={[{ label: "New Chat", onPress: handleNewChat }]}
       header={
         <FloatingHeaderView
-          modelName={model ? formatModelName(model.name) : null}
-          isOnDevice={model?.isOnDevice === true}
+          {...describeModel(model)}
           isNewChat={false}
           isChatPending={false}
           hasNoChat

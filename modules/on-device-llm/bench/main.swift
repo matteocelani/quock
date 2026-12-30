@@ -615,18 +615,20 @@ func run() async throws {
     }
 
   case "chunks":
-    // chunks <model> [tokens]: how fast a prompt is read in chunks of each size.
+    // chunks <model> [tokens] [size...]: how fast a prompt is read in chunks of each size, and the most memory it takes.
     let count = args.first.flatMap(Int.init) ?? 2048
     await FlashEmbeddings.registerIfNeeded()
     FlashEmbeddings.loadingDirectory = LocalModelStore.directory(for: ref)
     let container = try await LLMModelFactory.shared.loadContainer(
       from: LocalModelStore.directory(for: ref), using: TransformersTokenizerLoader())
-    for size in [512, 64, 128, 256, 512] {
+    let sizes = args.dropFirst().compactMap(Int.init)
+    for size in sizes.isEmpty ? [512, 64, 128, 256, 512] : sizes {
       let seconds: [Double] = try await container.perform { context in
         let tokens = Array(context.tokenizer.encode(text: padding(count, seed: 1)).prefix(count))
         var seconds: [Double] = []
         for _ in 0 ..< 5 {
           let cache = try context.model.newCache(parameters: GenerateParameters(maxKVSize: 8192))
+          Memory.peakMemory = 0
           let start = Date()
           _ = try await LocalEngine.prefill(
             tokens, from: 0, to: tokens.count, into: cache, model: context.model, chunk: size) { nil }
@@ -635,7 +637,10 @@ func run() async throws {
         return seconds
       }
       let typical = median(seconds)
-      emit(String(format: "CHUNK %d: %.0f tok/s, %.1f ms each", size, Double(count) / typical, typical / Double(count) * Double(size) * 1000))
+      emit(
+        String(
+          format: "CHUNK %d: %.0f tok/s, %.1f ms each, peak %d MB", size, Double(count) / typical,
+          typical / Double(count) * Double(size) * 1000, Memory.peakMemory / 1_000_000))
     }
 
   case "mtpprep":
@@ -654,22 +659,22 @@ func run() async throws {
     for layer in manifest.layers ?? [] {
       let name = layer.name ?? ""
       if name.hasPrefix("draft/") {
-        _ = try await OllamaRegistry.download(layer, of: ref, to: drafter.appending(path: String(name.dropFirst(6))))
+        try await OllamaRegistry.download(layer, of: ref, to: drafter.appending(path: String(name.dropFirst(6))))
       } else if name.hasPrefix("draft.") {
         let part = drafter.appending(path: "part.safetensors")
-        _ = try await OllamaRegistry.download(layer, of: ref, to: part)
+        try await OllamaRegistry.download(layer, of: ref, to: part)
         let arrays = try loadArrays(url: part)
         eval(Array(arrays.values))
         for (key, value) in arrays { draftArrays[key.hasPrefix("draft.") ? String(key.dropFirst(6)) : key] = value }
         try FileManager.default.removeItem(at: part)
       } else if name.contains("vision"), !name.contains("audio") {
         visionIndex += 1
-        _ = try await OllamaRegistry.download(
+        try await OllamaRegistry.download(
           layer, of: ref, to: target.appending(path: String(format: "vision-%05d.safetensors", visionIndex)))
       } else if name.hasSuffix(".json"), !name.contains("/"),
         !FileManager.default.fileExists(atPath: target.appending(path: name).path)
       {
-        _ = try await OllamaRegistry.download(layer, of: ref, to: target.appending(path: name))
+        try await OllamaRegistry.download(layer, of: ref, to: target.appending(path: name))
       }
     }
     try save(arrays: draftArrays, url: drafter.appending(path: "model.safetensors"))

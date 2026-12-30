@@ -74,6 +74,10 @@ final class ModelReferenceTests: XCTestCase {
     XCTAssertThrowsError(try ModelReference(""))
     XCTAssertThrowsError(try ModelReference("a/b/c:tag"))
     XCTAssertThrowsError(try ModelReference("a//b"))
+    // Parts that would name a folder outside the model's own, or the hidden one downloads are staged in.
+    for name in ["..", "../a", "a/..", "a:..", "a:../b", "a:b/c", "a:.staging", "a:b\\c", "a:b c", "a\n:b", "a:b:c"] {
+      XCTAssertThrowsError(try ModelReference(name), name)
+    }
   }
 }
 
@@ -514,6 +518,17 @@ final class InstallResumeTests: XCTestCase {
     InstallOptimizer.State.clear(in: dir)
     XCTAssertNil(InstallOptimizer.State.load(in: dir))
   }
+
+  func testAnInstallLeavesTheEnginesOwnCacheLimit() throws {
+    let before = Memory.cacheLimit
+    defer { Memory.cacheLimit = before }
+    // As in an app that has loaded no model yet.
+    Memory.cacheLimit = 1 << 30
+    let dir = try temporaryDirectory()
+    try writeConfig(dir, ["model_type": "qwen3_5"])
+    _ = try InstallOptimizer.optimize(directory: dir, isFullPrecision: false)
+    XCTAssertEqual(Memory.cacheLimit, LocalEngine.bufferCacheLimit)
+  }
 }
 
 final class FileIntegrityTests: XCTestCase {
@@ -536,6 +551,19 @@ final class FileIntegrityTests: XCTestCase {
   func testUntouchedFilesVerify() throws {
     let (ref, _) = try installedDirectory()
     XCTAssertNoThrow(try LocalModelStore.verifyFiles(of: ref))
+  }
+
+  // Bytes swapped under the same size and date pass only if the file is not read.
+  func testTheFirstLoadAfterAnInstallReadsNoFileAgain() throws {
+    let (ref, dir) = try installedDirectory()
+    let file = dir.appending(path: "model-00001.safetensors")
+    let date = Date(timeIntervalSince1970: 1_000_000)
+    try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: file.path)
+    try LocalModelStore.recordFileHashes(in: dir)
+    try Data("weightz".utf8).write(to: file)
+    try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: file.path)
+    XCTAssertNoThrow(try LocalModelStore.verifyFiles(of: ref))
+    XCTAssertThrowsError(try LocalModelStore.verifyFiles(of: ref, inFull: true))
   }
 
   func testChangedFileIsRejected() throws {
@@ -669,7 +697,7 @@ final class FileIntegrityTests: XCTestCase {
     FileManager.default.createFile(atPath: dir.appending(path: ".config.json.ba9876543210").path, contents: nil)
     try LocalModelStore.removeResumeMarkers(in: dir)
     let left = try FileManager.default.contentsOfDirectory(atPath: dir.path).sorted()
-    XCTAssertEqual(left, ["config.json", "model-00001.safetensors", "quock-files.json"])
+    XCTAssertEqual(left, ["config.json", "model-00001.safetensors", "quock-files.json", "quock-verified.json"])
     XCTAssertNoThrow(try LocalModelStore.verifyFiles(of: ref))
   }
 }
@@ -940,6 +968,50 @@ final class ThinkingLimitTests: XCTestCase {
       XCTAssertNoThrow(try LocalEngine.thinkingLimit(reasoning, tokenizer: WordTokenizer()), reasoning.startDelimiter)
     }
   }
+
+  // One token a character, and one for each mark, as in the families' own vocabularies.
+  private struct MarkTokenizer: MLXLMCommon.Tokenizer {
+    static let tokens = ["<think>", "</think>", "<tool_call>", "<|channel>", "<channel|>", "<|tool_call>", "\n", "x"]
+    func encode(text: String, addSpecialTokens: Bool) -> [Int] {
+      var rest = Substring(text)
+      var ids: [Int] = []
+      while let id = Self.tokens.firstIndex(where: { rest.hasPrefix($0) }) {
+        ids.append(id)
+        rest = rest.dropFirst(Self.tokens[id].count)
+      }
+      return ids
+    }
+    func decode(tokenIds: [Int], skipSpecialTokens: Bool) -> String { tokenIds.map { Self.tokens[$0] }.joined() }
+    func convertTokenToId(_ token: String) -> Int? { Self.tokens.firstIndex(of: token) }
+    func convertIdToToken(_ id: Int) -> String? { Self.tokens[id] }
+    var bosToken: String? { nil }
+    var eosToken: String? { nil }
+    var unknownToken: String? { nil }
+    func applyChatTemplate(
+      messages: [[String: any Sendable]], tools: [[String: any Sendable]]?, additionalContext: [String: any Sendable]?
+    ) throws -> [Int] { [] }
+  }
+
+  // What the limit has a model write that would reason forever.
+  private func forced(_ reasoning: ReasoningConfig) throws -> String {
+    let tokenizer = MarkTokenizer()
+    var limit = try LocalEngine.thinkingLimit(reasoning, tokenizer: tokenizer)
+    limit.prompt(MLXArray(tokenizer.encode(text: reasoning.startDelimiter, addSpecialTokens: false)))
+    let wish = MLXArray((0 ..< MarkTokenizer.tokens.count).map { MarkTokenizer.tokens[$0] == "x" ? Float(1) : 0 })[.newAxis]
+    var written = ""
+    for _ in 0 ..< 1000 {
+      let token = limit.process(logits: wish + 0).argMax(axis: -1)
+      limit.didSample(token: token)
+      written += tokenizer.decode(tokenIds: [token.item(Int.self)], skipSpecialTokens: false)
+    }
+    return written.replacingOccurrences(of: "x", with: "")
+  }
+
+  func testQwensBlockIsClosedAsItsTemplateDoesAndTheOthersWithTheirMarkAlone() throws {
+    XCTAssertEqual(try forced(QwenReasoningProtocol.qwen35), "\n</think>\n\n")
+    XCTAssertEqual(try forced(QwenReasoningProtocol.tagged), "</think>")
+    XCTAssertEqual(try forced(.gemma4), "<channel|>")
+  }
 }
 
 final class AnswerOnlyTests: XCTestCase {
@@ -1084,6 +1156,24 @@ final class FlashEmbeddingTests: XCTestCase {
     let rows = flash(ids)
     XCTAssertEqual(rows.shape, [1, 4, 32])
     XCTAssertTrue(allClose(rows[0], table[MLXArray([Int32(0), 5, 63, 5])]).item(Bool.self), "bytes must be identical")
+  }
+
+  func testATableShorterThanItSaysIsRefused() async throws {
+    let dir = try temporaryDirectory()
+    try writeConfig(dir, Self.gemmaConfig)
+    let key = "model.language_model.embed_tokens_per_layer.weight"
+    let file = dir.appending(path: "model-1.safetensors")
+    try writeSafetensors(file, tensors: [(key, "BF16", [64, 32], [UInt8](repeating: 0, count: 64 * 32 * 2 - 1))])
+    XCTAssertThrowsError(try FlashEmbeddings.prepare(in: dir))
+    XCTAssertTrue(FileManager.default.fileExists(atPath: file.path), "not moved")
+    var manifest = try JSONDecoder().decode(OllamaManifest.self, from: Data("{}".utf8))
+    manifest.digest = UUID().uuidString
+    do {
+      try await BuildInspector.check(downloadIn: dir, manifest: manifest, of: try ModelReference("short:latest"))
+      XCTFail("installed")
+    } catch OllamaRegistryError.unsupportedBuild(_, let reason) {
+      XCTAssertTrue(reason.contains("format"), reason)
+    }
   }
 
   // Killed after the table was moved: before the placeholder, after it, and with an older version's first step undone.
@@ -1896,6 +1986,148 @@ final class BuildInspectorTests: XCTestCase {
     XCTAssertFalse(build.isHeadQuantized)
   }
 
+  private func publishGGUF(_ model: String, _ file: Data) throws -> ModelReference {
+    let ref = try ModelReference(model)
+    let config = try JSONSerialization.data(withJSONObject: ["model_format": "gguf", "parser": "qwen3.5"])
+    FakeRegistry.bodies["\(ref.name)/manifests/\(ref.tag)"] = try JSONSerialization.data(withJSONObject: [
+      "config": FakeRegistry.add(config, type: "config", name: nil),
+      "layers": [
+        FakeRegistry.add(file, type: "model", name: nil), FakeRegistry.add(Data("tower".utf8), type: "projector", name: nil),
+        FakeRegistry.add(Data("Apache License".utf8), type: "license", name: nil),
+      ],
+    ])
+    return ref
+  }
+
+  func testATernaryGGUFInstallsAsAnMLXBuild() async throws {
+    let ref = try publishGGUF("ternary:4b", TernaryFixture.small.file())
+    let offered = try await OllamaCatalog.fetch(models: [ref.display])
+    XCTAssertEqual(offered.first?.capabilities, ["completion", "thinking"])
+    let installed = try await LocalModelStore.pull(ref) { _, _ in }
+    XCTAssertEqual(installed.capabilities, ["completion", "thinking"])
+    let directory = LocalModelStore.directory(for: ref)
+    let files = Set(try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { !$0.hasPrefix("quock-") })
+    XCTAssertEqual(
+      files, ["config.json", "tokenizer.json", "tokenizer_config.json", "model-00001.safetensors", "LICENSE-1.txt"],
+      "neither the source nor the vision tower stays")
+    try LocalModelStore.verifyFiles(of: ref, inFull: true)
+  }
+
+  // Whatever stops it, a launch must not start it again by itself, and a retry needs no download.
+  func testAnUnpackingThatFailedWaitsForTheUserAndKeepsItsSource() async throws {
+    let ref = try publishGGUF("ternary-failed:9b", TernaryFixture.untied.file())
+    let directory = LocalModelStore.directory(for: ref)
+    let manifest = try await OllamaRegistry.manifest(for: ref)
+    let source = try XCTUnwrap(manifest.gguf)
+    func failedPull(_ message: String, blocking name: String) async throws {
+      do {
+        _ = try await LocalModelStore.pull(ref) { completed, total in
+          guard completed == total else { return }
+          let obstacle = directory.appending(path: name).appending(path: "in the way")
+          try? FileManager.default.createDirectory(at: obstacle, withIntermediateDirectories: true)
+        }
+        XCTFail("installed, " + message)
+      } catch {}
+      XCTAssertTrue(
+        FileManager.default.fileExists(atPath: directory.appending(path: TernaryBuild.sourceName).path), message)
+      let found = await LocalModelStore.unfinished().first { $0.reference == ref.display }
+      XCTAssertEqual(found?.completed, found?.total, message)
+      XCTAssertEqual(found?.isActive, false, message)
+      FakeRegistry.bodies["blobs/" + source.digest] = nil
+    }
+    // The first cannot write what it unpacks, the second has it all but cannot record it.
+    try await failedPull("unpacking", blocking: "config.json")
+    try await failedPull("recording", blocking: InstallOptimizer.State.fileName)
+    try FileManager.default.removeItem(at: directory.appending(path: InstallOptimizer.State.fileName))
+
+    _ = try await LocalModelStore.pull(ref) { _, _ in }
+    try LocalModelStore.verifyFiles(of: ref, inFull: true)
+    for name in [TernaryBuild.sourceName, LocalModelStore.unpackingName] {
+      XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appending(path: name).path), name)
+    }
+  }
+
+  func testATagPublishedAgainForgetsAFailedUnpacking() async throws {
+    let ref = try publishGGUF("ternary-moved:4b", TernaryFixture.untied.file())
+    let directory = LocalModelStore.directory(for: ref)
+    let mark = directory.appending(path: LocalModelStore.unpackingName).path
+    let obstacle = directory.appending(path: "config.json").appending(path: "in the way")
+    do {
+      _ = try await LocalModelStore.pull(ref) { completed, total in
+        if completed == total { try? FileManager.default.createDirectory(at: obstacle, withIntermediateDirectories: true) }
+      }
+      XCTFail("installed")
+    } catch {}
+    XCTAssertTrue(FileManager.default.fileExists(atPath: mark))
+
+    _ = try publishGGUF("ternary-moved:4b", TernaryFixture.small.file())
+    let marked = Recorder()
+    _ = try await LocalModelStore.pull(ref) { completed, total in
+      if completed == total { marked.add(FileManager.default.fileExists(atPath: mark) ? "marked" : "clear") }
+    }
+    XCTAssertEqual(marked.values.first, "clear", "the new file is in and nothing has begun on it")
+  }
+
+  func testTheRoomToUnpackIsAskedForAlsoWhenTheFileIsIn() {
+    let gigabyte: Int64 = 1 << 30
+    let gguf = OllamaLayer(mediaType: GGUFHeader.mediaType, digest: "g", size: 3 * gigabyte, name: nil)
+    let vocabulary = Int64(GGUFHeader.maxBytes)
+    let room = LocalModelStore.roomNeeded
+    XCTAssertEqual(room([], [:], gguf), 3 * gigabyte + vocabulary)
+    XCTAssertEqual(room([gguf], ["g": gigabyte], gguf), 5 * gigabyte + vocabulary)
+    XCTAssertEqual(room([], [:], nil), LocalModelStore.installScratchBytes, "unpacked already, or no GGUF")
+    XCTAssertEqual(room([gguf], [:], nil), 6 * gigabyte)
+  }
+
+  func testAKilledUnpackingStartsAgainFromTheFileItHas() async throws {
+    let ref = try publishGGUF("ternary-killed:4b", TernaryFixture.small.file())
+    let directory = LocalModelStore.directory(for: ref)
+    _ = try await LocalModelStore.pull(ref) { _, _ in }
+    let whole = try Data(contentsOf: directory.appending(path: "model-00001.safetensors"))
+    let manifest = try await OllamaRegistry.manifest(for: ref)
+    let source = try XCTUnwrap(manifest.gguf)
+    // As a process killed while it wrote the weights leaves the folder: the source in, a half file beside it.
+    try await LocalModelStore.remove(ref)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    try TernaryFixture.small.file().write(to: directory.appending(path: TernaryBuild.sourceName))
+    try Data().write(
+      to: directory.appending(path: LocalModelStore.doneMarker(for: TernaryBuild.sourceName, digest: source.digest)))
+    for name in ["model-00001.safetensors", ".unpacking-model-00001.safetensors"] {
+      try whole.prefix(1000).write(to: directory.appending(path: name))
+    }
+    FakeRegistry.bodies["blobs/" + source.digest] = TernaryFixture.small.file().prefix(TernaryBuild.metadataBytes)
+    _ = try await LocalModelStore.pull(ref) { _, _ in }
+    XCTAssertEqual(try Data(contentsOf: directory.appending(path: "model-00001.safetensors")), whole)
+    let left = try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0.hasPrefix(".") }
+    XCTAssertEqual(left, [])
+  }
+
+  func testAGGUFThatCannotBeUnpackedLeavesNothingAndIsNotOfferedAgain() async throws {
+    // Its metadata is sound, so only the file itself can tell.
+    var fixture = TernaryFixture.small
+    fixture.tensors["blk.0.ffn_up.weight"]?.bytes[18] ^= 1
+    let ref = try publishGGUF("ternary-uneven:4b", fixture.file())
+    let before = try await OllamaCatalog.fetch(models: [ref.display])
+    XCTAssertEqual(before.count, 1)
+    do {
+      _ = try await LocalModelStore.pull(ref) { _, _ in }
+      XCTFail("installed")
+    } catch OllamaRegistryError.unsupportedBuild {}
+    XCTAssertFalse(FileManager.default.fileExists(atPath: LocalModelStore.directory(for: ref).path))
+    let after = try await OllamaCatalog.fetch(models: [ref.display])
+    XCTAssertTrue(after.isEmpty)
+  }
+
+  func testAGGUFOfAnotherKindHasNoBuildHere() async throws {
+    var fixture = TernaryFixture.small
+    fixture.entries["prism.hadamard.version"] = nil
+    let ref = try publishGGUF("plain-gguf:4b", fixture.file())
+    do {
+      _ = try await LocalModelStore.pull(ref) { _, _ in XCTFail("nothing may be downloaded") }
+      XCTFail("installed")
+    } catch OllamaRegistryError.noMLXBuild {}
+  }
+
   func testQuantizedTensorsDecideWhateverTheFileTypeSays() async throws {
     for (index, label) in ["", "bf16"].enumerated() {
       let ref = try await publish("mislabelled-\(index):latest", quantType: "mxfp8", fileType: label)
@@ -1974,9 +2206,25 @@ final class BuildInspectorTests: XCTestCase {
     }
   }
 
+  func testAManifestWhoseDigestIsNoDigestIsRefused() async throws {
+    let valid = "sha256:" + String(repeating: "a", count: 64)
+    for (index, digest) in ["../../../escaped", valid + "/..", valid.uppercased(), "sha256:abc", ""].enumerated() {
+      let ref = try await publish("digests-\(index):latest")
+      let key = "\(ref.name)/manifests/\(ref.tag)"
+      let published = try JSONSerialization.jsonObject(with: try XCTUnwrap(FakeRegistry.bodies[key]))
+      var manifest = try XCTUnwrap(published as? [String: Any])
+      var layers = try XCTUnwrap(manifest["layers"] as? [[String: Any]])
+      layers[layers.count - 1]["digest"] = digest
+      manifest["layers"] = layers
+      FakeRegistry.bodies[key] = try JSONSerialization.data(withJSONObject: manifest)
+      try await assertRefused(ref, because: "manifest")
+    }
+  }
+
   // Before the download one file speaks for all of its kind; the others are read once they are on disk.
   func testEveryDownloadedFileAnswersForItself() async throws {
-    let ref = try await publish("downloaded:latest")
+    // Its own file type: a refusal is remembered by content, and another test's identical build would share it.
+    let ref = try await publish("downloaded:latest", fileType: "refused")
     let dir = try temporaryDirectory()
     let manifest = try await OllamaRegistry.manifest(for: ref)
     let layers = OllamaRegistry.neededLayers(of: manifest)
@@ -2150,6 +2398,47 @@ final class BuildInspectorTests: XCTestCase {
     return (ref, big, body, task)
   }
 
+  func testAnInstallLetsTheIdleModelGoFirst() async throws {
+    ForegroundGate.shared.set(.active)
+    let warm = try LocalEngineTests().install("warm")
+    func loadSeconds() async throws -> Double {
+      try await LocalEngine.shared.generate(
+        warm, turns: [LocalTurn(role: "user", content: "hello")], think: false, maxTokens: 1) { _ in }.loadSeconds
+    }
+    _ = try await loadSeconds()
+    let isWarm = try await loadSeconds()
+    XCTAssertEqual(isWarm, 0)
+    let ref = try await publish("beside:latest")
+    try? FileManager.default.removeItem(at: LocalModelStore.directory(for: ref))
+    try await stage(ref)
+    _ = try await LocalModelStore.pull(ref) { _, _ in }
+    let reloaded = try await loadSeconds()
+    XCTAssertGreaterThan(reloaded, 0)
+    await LocalEngine.shared.unload()
+  }
+
+  // A copy of each record one folder further down is met only by a walk through the models' own files.
+  func testModelsAreListedWithoutWalkingTheirFiles() async throws {
+    try? FileManager.default.removeItem(at: LocalModelStore.root)
+    let installed = try await publish("walked:latest")
+    try await stage(installed)
+    _ = try await LocalModelStore.pull(installed) { _, _ in }
+    let unfinished = LocalModelStore.directory(for: try ModelReference("half:latest"))
+    try FileManager.default.createDirectory(at: unfinished, withIntermediateDirectories: true)
+    try JSONEncoder().encode(["sha256:x": 1]).write(to: unfinished.appending(path: LocalModelStore.pullRecordName))
+    for (directory, name) in [
+      (LocalModelStore.directory(for: installed), "quock-installed.json"), (unfinished, LocalModelStore.pullRecordName),
+    ] {
+      let below = directory.appending(path: "below")
+      try FileManager.default.createDirectory(at: below, withIntermediateDirectories: true)
+      try FileManager.default.copyItem(at: directory.appending(path: name), to: below.appending(path: name))
+    }
+    XCTAssertEqual(LocalModelStore.list().map(\.reference), ["walked:latest"])
+    let pulls = await LocalModelStore.unfinished()
+    XCTAssertEqual(pulls.map(\.reference), ["half:latest"])
+    try FileManager.default.removeItem(at: LocalModelStore.root)
+  }
+
   // What a launch finds after the app was closed: the row is gone, the files and the transfers are not.
   func testAnUnfinishedPullIsListedUntilItIsInstalled() async throws {
     let server = try BlobServer()
@@ -2212,6 +2501,58 @@ final class BuildInspectorTests: XCTestCase {
     _ = try await LocalModelStore.pull(ref) { _, _ in }
     found = await listed()
     XCTAssertNil(found)
+  }
+
+  func testALaunchSweepsOnlyWhatNoDownloadWants() async throws {
+    let server = try BlobServer()
+    defer { server.stop() }
+    try? FileManager.default.removeItem(at: LocalModelStore.root)
+    let shared = BackgroundDownloads.shared
+    func key(_ digit: String) -> String { "sha256:" + String(repeating: digit, count: 64) }
+    func exists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
+    let (ref, layer, body, pull) = try await pullStoppedHalfway("swept:latest", server)
+    pull.cancel()
+    await LocalModelStore.pause(ref)
+    _ = await pull.result
+    let resumable = BackgroundDownloads.partialFile(for: layer.digest)
+    XCTAssertTrue(exists(resumable))
+
+    let orphans = [BackgroundDownloads.stagedFile(for: key("a")), BackgroundDownloads.partialFile(for: key("b"))]
+    // Of a pull that has begun but is in no record, of a transfer nobody waits for, and one still being written.
+    let begun = BackgroundDownloads.stagedFile(for: key("c"))
+    let transferring = BackgroundDownloads.partialFile(for: key("d"))
+    let unnamed = BackgroundDownloads.stagingDirectory.appending(path: ".dat.nosync")
+    for file in orphans + [begun, unnamed] { try Data("x".utf8).write(to: file) }
+    _ = await shared.begin("begun", keys: [key("c")]) { _, _ in }
+    server.serve(body, as: key("d"), limit: -1)
+    await shared.start([server.request(key("d"))])
+    try Data("x".utf8).write(to: transferring)
+
+    // A model with a record that is unreadable: its files cannot be told from the orphans.
+    let folder = LocalModelStore.directory(for: try ModelReference("unreadable:latest"))
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    for name in [LocalModelStore.pullRecordName, "quock-installed.json"] {
+      let unreadable = folder.appending(path: name)
+      try Data("{".utf8).write(to: unreadable)
+      _ = await LocalModelStore.unfinished()
+      XCTAssertTrue((orphans + [begun, unnamed, transferring, resumable]).allSatisfy(exists), name)
+      try FileManager.default.removeItem(at: unreadable)
+    }
+
+    // The folder that is left has neither: an app killed while removing the model, or a pull that has just made it.
+    try Data("x".utf8).write(to: folder.appending(path: "model-00001.safetensors"))
+    _ = await LocalModelStore.unfinished()
+    XCTAssertFalse(orphans.contains(where: exists))
+    XCTAssertTrue([begun, unnamed, transferring, resumable].allSatisfy(exists))
+
+    // The paused download goes on from the byte it had.
+    shared.end("begun")
+    await shared.pause("nobody", keys: [key("d")])
+    server.serve(body, as: layer.digest)
+    await shared.start([server.request(layer.digest)])
+    _ = try await LocalModelStore.pull(ref) { _, _ in }
+    XCTAssertEqual(server.resumeOffset(of: layer.digest), body.count / 2)
+    try FileManager.default.removeItem(at: LocalModelStore.root)
   }
 
   func testACancelBeforeTheFirstFileLeavesNothing() async throws {
@@ -2286,7 +2627,11 @@ final class BuildInspectorTests: XCTestCase {
     defer { server.stop() }
     try? FileManager.default.removeItem(at: LocalModelStore.root)
     let (ref, _, _, pull) = try await pullStoppedHalfway("removed:latest", server)
-    try FileManager.default.removeItem(at: LocalModelStore.directory(for: ref))
+    // The pull may still be finishing its last small file there, which makes a first try fail.
+    await eventually("its folder goes") {
+      try? FileManager.default.removeItem(at: LocalModelStore.directory(for: ref))
+      return !FileManager.default.fileExists(atPath: LocalModelStore.directory(for: ref).path)
+    }
     pull.cancel()
     _ = await pull.result
     await eventually("it stops") { server.openKeys.isEmpty }
@@ -3001,7 +3346,7 @@ final class LocalEngineTests: XCTestCase {
       "lfm", AnswerOnlyTests.config, weights, vocabulary, template: try XCTUnwrap(ChatTemplates.template(forModelType: "lfm3")))
   }
 
-  private func install(_ name: String) throws -> ModelReference {
+  fileprivate func install(_ name: String) throws -> ModelReference {
     let config = try JSONSerialization.data(withJSONObject: FlashEmbeddingTests.gemmaConfig)
     let model = Gemma4Model(try JSONDecoder().decode(Gemma4Configuration.self, from: config))
     MLXRandom.seed(7)
@@ -3142,6 +3487,26 @@ final class LocalEngineTests: XCTestCase {
     XCTAssertEqual(paused.values.joined(), whole.values.joined())
   }
 
+  func testAnAppLeftWhileTheModelLoadsEndsTheReplyBeforeItsPromptIsRead() async throws {
+    let ref = try install("loading")
+    let directory = LocalModelStore.directory(for: ref)
+    let gate = directory.appending(path: "gate.bin")
+    try Data().write(to: gate)
+    try LocalModelStore.recordFileHashes(in: directory)
+    // A pipe opens for reading only once someone writes to it, which holds the load for as long as the test needs.
+    try FileManager.default.removeItem(at: gate)
+    XCTAssertEqual(mkfifo(gate.path, 0o600), 0)
+    let task = Task { try await reply(ref, maxTokens: 2) }
+    try await Task.sleep(nanoseconds: 300_000_000)
+    ForegroundGate.shared.set(.background)
+    ForegroundGate.shared.endGrace()
+    try FileHandle(forWritingTo: gate).close()
+    let stats = try await task.value
+    XCTAssertGreaterThan(stats.loadSeconds, 0)
+    XCTAssertEqual(stats.stopReason, "inactive")
+    XCTAssertEqual(stats.promptTokens, 0)
+  }
+
   func testAHalfReplyIsLeftOpenForTheModelToGoOn() async throws {
     let ref = try install("resume")
     let question = LocalTurn(role: "user", content: "hello there")
@@ -3256,13 +3621,19 @@ final class LocalEngineTests: XCTestCase {
     } catch LocalModelStoreError.corrupted {}
   }
 
+  // As if installed more than a week ago.
+  private func makeFullReadDue(_ ref: ModelReference) throws {
+    try LocalModelStore.recordFileHashes(
+      in: LocalModelStore.directory(for: ref), now: Date() - LocalModelStore.fullCheckSeconds - 1)
+  }
+
   // A damaged weight loads and answers; only the weekly read sees it.
   func testDamagedWeightsAreFoundByTheWeeklyRead() async throws {
     let ref = try install("silent")
     let weights = LocalModelStore.directory(for: ref).appending(path: "model-00001.safetensors")
     let date = Date(timeIntervalSince1970: 1_000_000)
     try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: weights.path)
-    try LocalModelStore.verifyFiles(of: ref, now: Date() - LocalModelStore.fullCheckSeconds - 1)
+    try makeFullReadDue(ref)
     var bytes = try Data(contentsOf: weights)
     bytes[bytes.count - 1] ^= 1
     try bytes.write(to: weights)
@@ -3281,7 +3652,7 @@ final class LocalEngineTests: XCTestCase {
   func testAFailedWeeklyReadKeepsTheModel() async throws {
     let ref = try install("unreadable")
     let weights = LocalModelStore.directory(for: ref).appending(path: "model-00001.safetensors").path
-    try LocalModelStore.verifyFiles(of: ref, now: Date() - LocalModelStore.fullCheckSeconds - 1)
+    try makeFullReadDue(ref)
     // Loaded by now, so only the read after the reply meets it.
     _ = try await reply(ref) { _ in
       try? FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: weights)
@@ -3301,8 +3672,7 @@ final class LocalEngineTests: XCTestCase {
     let handle = try FileHandle(forWritingTo: filler)
     try handle.truncate(atOffset: 2 << 30)
     try handle.close()
-    try LocalModelStore.recordFileHashes(in: dir)
-    try LocalModelStore.verifyFiles(of: ref, now: Date() - LocalModelStore.fullCheckSeconds - 1)
+    try makeFullReadDue(ref)
     return (ref, filler, dir.appending(path: LocalModelStore.verifiedName))
   }
 
@@ -3310,7 +3680,7 @@ final class LocalEngineTests: XCTestCase {
     let (first, filler, firstRecord) = try installWithALongReadDue("first")
     defer { try? FileManager.default.removeItem(at: filler) }
     let second = try install("second")
-    try LocalModelStore.verifyFiles(of: second, now: Date() - LocalModelStore.fullCheckSeconds - 1)
+    try makeFullReadDue(second)
     let record = LocalModelStore.directory(for: second).appending(path: LocalModelStore.verifiedName)
     let (firstBefore, before) = (try Data(contentsOf: firstRecord), try Data(contentsOf: record))
     _ = try await reply(first, maxTokens: 2)

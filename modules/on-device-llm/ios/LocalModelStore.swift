@@ -36,6 +36,8 @@ enum LocalModelStore {
   static let pullRecordName = "quock-pull.json"
   // There from a pause to the next pull: a launch in between must not take the download up by itself.
   static let pausedName = "quock-paused"
+  // There from the start of unpacking until the install state takes over.
+  static let unpackingName = "quock-unpacking"
   static let mlxFormat = "mlx"
   private static let concurrentDownloads = 4
   private static let concurrentSmallDownloads = 16
@@ -61,21 +63,22 @@ enum LocalModelStore {
     root.appending(path: "\(ref.namespace)/\(ref.name)/\(ref.tag)", directoryHint: .isDirectory)
   }
 
-  static func installed(_ ref: ModelReference) -> InstalledModel? {
-    let marker = directory(for: ref).appending(path: markerName)
-    guard let data = try? Data(contentsOf: marker) else { return nil }
+  static func installed(_ ref: ModelReference) -> InstalledModel? { installed(in: directory(for: ref)) }
+
+  private static func installed(in directory: URL) -> InstalledModel? {
+    guard let data = try? Data(contentsOf: directory.appending(path: markerName)) else { return nil }
     return try? JSONDecoder().decode(InstalledModel.self, from: data)
   }
 
-  static func list() -> [InstalledModel] {
-    guard let enumerator = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil) else {
-      return []
-    }
-    return enumerator.compactMap { item in
-      guard let url = item as? URL, url.lastPathComponent == markerName,
-        let data = try? Data(contentsOf: url)
-      else { return nil }
-      return try? JSONDecoder().decode(InstalledModel.self, from: data)
+  static func list() -> [InstalledModel] { ((try? modelDirectories()) ?? []).compactMap(installed(in:)) }
+
+  // Every namespace/name/tag. JS waits for this list, so it never looks at a model's own files: Gemma has 1,500.
+  private static func modelDirectories() throws -> [URL] {
+    try (0 ..< 3).reduce([root]) { folders, _ in
+      try folders.flatMap {
+        try FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
+          .filter(\.hasDirectoryPath)
+      }
     }
   }
 
@@ -108,9 +111,10 @@ enum LocalModelStore {
   }
 
   private static func unfinishedDirectories() -> [URL] {
-    let items = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
-    return items.filter { $0.lastPathComponent == pullRecordName }.map { $0.deletingLastPathComponent() }
-      .filter { !FileManager.default.fileExists(atPath: $0.appending(path: markerName).path) }
+    ((try? modelDirectories()) ?? []).filter {
+      FileManager.default.fileExists(atPath: $0.appending(path: pullRecordName).path)
+        && !FileManager.default.fileExists(atPath: $0.appending(path: markerName).path)
+    }
   }
 
   // An empty file beside each one in place, named for it and for the end of its digest.
@@ -131,6 +135,7 @@ enum LocalModelStore {
 
   // Downloads that were begun and did not finish: a closed app forgets them, while their files and transfers stay.
   static func unfinished() async -> [UnfinishedPull] {
+    await sweepStaged()
     var pulls: [UnfinishedPull] = []
     for directory in unfinishedDirectories() {
       let path = Array(directory.standardizedFileURL.pathComponents.suffix(3))
@@ -156,13 +161,31 @@ enum LocalModelStore {
       let total = known.count == sizes.count ? known.reduce(0, +) : 0
       let isPaused = FileManager.default.fileExists(atPath: directory.appending(path: pausedName).path)
       // An install that ended with the app may have ended the app, and would again at every launch.
-      let isReady = isNearlyIn && InstallOptimizer.State.load(in: directory) == nil
+      let hasBegun = FileManager.default.fileExists(atPath: directory.appending(path: unpackingName).path)
+      let isReady = isNearlyIn && !hasBegun && InstallOptimizer.State.load(in: directory) == nil
       pulls.append(
         UnfinishedPull(
           reference: ref.display, completed: completed, total: total,
           isActive: !isPaused && (isTransferring || isReady)))
     }
     return pulls
+  }
+
+  // Folders that cannot be listed, or a file in one that cannot be read, may hide a download: then all stay.
+  private static func sweepStaged() async {
+    guard let directories = try? modelDirectories() else { return }
+    var needed: Set<String> = []
+    for directory in directories {
+      let digests = recordedDigests(in: directory)
+      needed.formUnion(digests)
+      if !digests.isEmpty || installed(in: directory) != nil { continue }
+      // Neither file: half removed, or a pull that is only starting, which counts what is staged after the sweep.
+      let isBlank = [pullRecordName, markerName].allSatisfy {
+        !FileManager.default.fileExists(atPath: directory.appending(path: $0).path)
+      }
+      guard isBlank else { return }
+    }
+    await BackgroundDownloads.shared.sweep(sparing: needed)
   }
 
   // Paused, or stopped by a closed app: they will want what is staged for them, but not the files they have.
@@ -229,7 +252,9 @@ enum LocalModelStore {
     var excluded = root
     try? excluded.setResourceValues(values)
     let sizes = Dictionary(layers.map { ($0.digest, $0.size) }, uniquingKeysWith: { first, _ in first })
-    try? JSONEncoder().encode(sizes).write(to: directory.appending(path: pullRecordName), options: .atomic)
+    guard recordedSizes(in: directory) != sizes.mapValues(Optional.init) else { return }
+    // A download that no record names would be swept at the next launch.
+    try JSONEncoder().encode(sizes).write(to: directory.appending(path: pullRecordName), options: .atomic)
   }
 
   private static func install(
@@ -281,6 +306,8 @@ enum LocalModelStore {
       } else if layer.mediaType.hasSuffix(".license") {
         licenseIndex += 1
         filename = "LICENSE-\(licenseIndex).txt"
+      } else if layer.mediaType == GGUFHeader.mediaType {
+        filename = TernaryBuild.sourceName
       } else {
         filename = layer.name ?? layer.digest
       }
@@ -308,6 +335,9 @@ enum LocalModelStore {
       for file in try modelFiles(in: directory) where !expected.contains(file.lastPathComponent) {
         try FileManager.default.removeItem(at: file)
       }
+      TernaryBuild.removeHalfWritten(in: directory)
+      // Unpacking starts only once every file is in too, so it was the old file that failed: this one may go on by itself.
+      if !jobs.isEmpty { try? FileManager.default.removeItem(at: directory.appending(path: unpackingName)) }
     } else if !jobs.isEmpty {
       // Optimizing starts only once every file is in, so the tag was published again since, and that record is about
       // the old files: going on would leave the new ones as downloaded.
@@ -320,8 +350,7 @@ enum LocalModelStore {
 
     // Checked before the first byte: a full disk would otherwise end the pull halfway with a generic write error.
     // What is staged or came in part already has its room, but each file is copied into place before its staged one goes.
-    let remaining = jobs.reduce(Int64(0)) { $0 + max(0, $1.0.size - (held[$1.0.digest] ?? 0)) }
-    let needed = remaining + max(installScratchBytes, jobs.map(\.0.size).max() ?? 0)
+    let needed = roomNeeded(for: jobs.map(\.0), held: held, unpacking: isOptimizing ? nil : manifest.gguf)
     if let free = availableDiskBytes(at: directory), free < needed {
       throw LocalModelStoreError.insufficientSpace(needed: needed, free: free)
     }
@@ -356,17 +385,31 @@ enum LocalModelStore {
     // the macOS benchmark skips optimization to keep its full-precision reference.
     let optimizes = ProcessInfo.processInfo.environment["QUOCK_LLM_KEEP_HEAD"] == nil
     var state = optimizes ? InstallOptimizer.State.load(in: directory) : nil
+    let unpacking = directory.appending(path: unpackingName)
     if state == nil {
+      if manifest.gguf != nil {
+        // Like the state below: unpacking may be what ends the app, or what fills the disk, at every launch.
+        FileManager.default.createFile(atPath: unpacking.path, contents: nil)
+        try await removingRefused(ref) { try BuildInspector.unpack(in: directory, manifest: manifest, of: ref) }
+      }
       // Before the download one header spoke for each kind of tensor; now every file answers for itself.
       try await removingRefused(ref) { try await BuildInspector.check(downloadIn: directory, manifest: manifest, of: ref) }
       // Read before patching: an unquantized build has no quantization to derive.
       let isFullPrecision = try OllamaRegistry.quantization(ofTensorsIn: directory) == nil
       try patchConfiguration(in: directory)
       try ChatTemplates.installIfMissing(in: directory)
-      if optimizes { state = InstallOptimizer.State.begin(in: directory, isFullPrecision: isFullPrecision) }
+      if optimizes {
+        let begun = InstallOptimizer.State(isFullPrecision: isFullPrecision)
+        try begun.write(in: directory)
+        state = begun
+      }
     }
+    // Only now: until the state above is on disk, a retry unpacks the source again.
+    for file in [directory.appending(path: TernaryBuild.sourceName), unpacking] { try? FileManager.default.removeItem(at: file) }
     var flashBytes: Int64 = 0
     if var running = state {
+      // Packing the largest table takes over 1 GB, which a model that is only kept warm must not hold meanwhile.
+      await LocalEngine.shared.unloadIfIdle()
       flashBytes = try InstallOptimizer.optimize(
         directory: directory, isFullPrecision: running.isFullPrecision, state: &running)
     }
@@ -383,6 +426,13 @@ enum LocalModelStore {
     try? removeResumeMarkers(in: directory)
     InstallOptimizer.State.clear(in: directory)
     return model
+  }
+
+  // A GGUF stays until it is written again as an MLX build of its size, its vocabulary as a tokenizer beside it.
+  static func roomNeeded(for missing: [OllamaLayer], held: [String: Int64], unpacking source: OllamaLayer?) -> Int64 {
+    let remaining = missing.reduce(Int64(0)) { $0 + max(0, $1.size - (held[$1.digest] ?? 0)) }
+    let unpacked = source.map { $0.size + Int64(GGUFHeader.maxBytes) } ?? 0
+    return remaining + max(installScratchBytes, missing.map(\.size).max() ?? 0, unpacked)
   }
 
   // A refused build can never finish installing, and nothing in the app lists its gigabytes for removal.
@@ -409,7 +459,7 @@ enum LocalModelStore {
       let received = AttemptProgress()
       let usedResume = FileManager.default.fileExists(atPath: partial.path)
       do {
-        _ = try await OllamaRegistry.download(layer, of: ref, to: destination) { _ in received.mark() }
+        try await OllamaRegistry.download(layer, of: ref, to: destination) { _ in received.mark() }
         return
       } catch {
         let isKept = FileManager.default.fileExists(atPath: partial.path)
@@ -471,10 +521,24 @@ enum LocalModelStore {
     return VerifiedFile(bytes: bytes, modified: modified, digest: digest)
   }
 
-  static func recordFileHashes(in directory: URL) throws {
+  // Hashing reads every file in full, so the first load has no need to do it again.
+  static func recordFileHashes(in directory: URL, now: Date = Date()) throws {
     let files = try modelFiles(in: directory)
+    // Read before hashing, as in `verifyFiles`.
+    let stamps = files.map { stamp($0, digest: "") }
     let hashes = Dictionary(uniqueKeysWithValues: zip(files.map(\.lastPathComponent), try FileDigest.digests(of: files)))
     try JSONEncoder().encode(hashes).write(to: directory.appending(path: fileHashesName), options: .atomic)
+    var verified: [String: VerifiedFile] = [:]
+    for (file, stamp) in zip(files.map(\.lastPathComponent), stamps) {
+      guard let stamp, let digest = hashes[file] else { continue }
+      verified[file] = VerifiedFile(bytes: stamp.bytes, modified: stamp.modified, digest: digest)
+    }
+    record(Verified(checked: now, files: verified), in: directory)
+  }
+
+  // Best effort: without it the next load only hashes again.
+  private static func record(_ verified: Verified, in directory: URL) {
+    try? JSONEncoder().encode(verified).write(to: directory.appending(path: verifiedName), options: .atomic)
   }
 
   // Weights sit on disk for months; a file whose size or date changed since it was verified never reaches the loader
@@ -519,9 +583,7 @@ enum LocalModelStore {
         throw damaged()
       }
     }
-    // Best effort: without it the next load only hashes again.
-    try? JSONEncoder().encode(Verified(checked: checked, files: stamps.compactMapValues { $0 }))
-      .write(to: record, options: .atomic)
+    self.record(Verified(checked: checked, files: stamps.compactMapValues { $0 }), in: directory)
     return isFullCheckDue
   }
 
@@ -549,15 +611,11 @@ enum LocalModelStore {
     return isDamaged(error)
   }
 
-  private struct ConfigBlob: Decodable { let capabilities: [String]? }
-
-  // Ollama's own config blob says what the build can do; only what this engine runs is kept (no vision tower).
   private static func capabilities(of manifest: OllamaManifest, ref: ModelReference) async -> [String] {
     var result = ["completion"]
     if let digest = manifest.configDigest,
       let data = try? await OllamaRegistry.blob(digest, of: ref),
-      let blob = try? JSONDecoder().decode(ConfigBlob.self, from: data),
-      blob.capabilities?.contains("thinking") == true
+      let blob = try? JSONDecoder().decode(OllamaConfigBlob.self, from: data), blob.isThinking
     {
       result.append("thinking")
     }

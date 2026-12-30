@@ -1,6 +1,8 @@
-// Hand-rolled relative timestamp + bucketing helpers for the chat history sheet. Hermes on iOS ships a stripped Intl (no `RelativeTimeFormat` / `DateTimeFormat`), so we cannot lean on `new Intl.RelativeTimeFormat(...).format(...)`. Cadence mirrors iOS Messages: minutes/hours today → "Yesterday" yesterday → weekday this week → month-day older.
+// Groups the chat list by day, and dates a search hit the way iOS Messages does: Yesterday, the weekday this week, then month and day.
+// Written by hand: what Intl offers in Hermes on iOS is only a part.
 
 import type { ChatSummary, MessageSearchHit } from "@/lib/db/types";
+import { markdownToPlainText } from "@/lib/markdown/toPlainText";
 import type { ChatId, MessageId } from "@/lib/types/ids";
 import { MS_PER_DAY } from "@/modules/chat/constants";
 
@@ -23,10 +25,8 @@ const BUCKET_ORDER: readonly BucketLabel[] = [
   "Previous 7 days",
   "Older",
 ] as const;
-const MS_PER_MINUTE = 60 * 1000;
-const MS_PER_HOUR = 60 * MS_PER_MINUTE;
 const DAYS_IN_WEEK = 7;
-// Beyond this many days the absolute month-day form is more readable than "Xd ago".
+// Past this many days a weekday would be ambiguous, so the month and day take over.
 const RELATIVE_DAY_CUTOFF = 6;
 const MONTH_NAMES_SHORT = [
   "Jan",
@@ -49,29 +49,6 @@ function startOfLocalDay(date: Date): number {
   return copy.getTime();
 }
 
-export function formatRelativeTimestamp(
-  updatedAt: number,
-  now: Date,
-): string {
-  const diffMs = now.getTime() - updatedAt;
-  if (diffMs < MS_PER_MINUTE) return "now";
-  if (diffMs < MS_PER_HOUR) {
-    const minutes = Math.floor(diffMs / MS_PER_MINUTE);
-    return `${minutes}m`;
-  }
-  if (diffMs < MS_PER_DAY) {
-    const hours = Math.floor(diffMs / MS_PER_HOUR);
-    return `${hours}h`;
-  }
-  const startOfToday = startOfLocalDay(now);
-  const days = Math.floor(
-    (startOfToday - startOfLocalDay(new Date(updatedAt))) / MS_PER_DAY,
-  );
-  if (days <= 1) return "Yesterday";
-  if (days <= RELATIVE_DAY_CUTOFF) return `${days}d`;
-  const date = new Date(updatedAt);
-  return `${MONTH_NAMES_SHORT[date.getMonth()]} ${date.getDate()}`;
-}
 // Compare against the start of the local day so "yesterday at 23:55" still buckets as Yesterday.
 function bucketFor(updatedAt: number, now: Date): BucketLabel {
   const startOfToday = startOfLocalDay(now);
@@ -100,10 +77,22 @@ export function groupChats(chats: ChatSummary[]): Bucket[] {
   }));
 }
 
+// The first `count` rows across the buckets, in order; a bucket left with none goes, so no label stands alone.
+export function firstRows(buckets: readonly Bucket[], count: number): Bucket[] {
+  let left = count;
+  return buckets.flatMap((bucket) => {
+    const rows = bucket.rows.slice(0, left);
+    left -= rows.length;
+    return rows.length > 0 ? [{ ...bucket, rows }] : [];
+  });
+}
+
 const WEEKDAY_NAMES_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 // A snippet leads in with the one word before the hit and runs on for about three words after it, as drawn.
 const SNIPPET_LEAD_MAX_CHARS = 12;
 const SNIPPET_TAIL_CHARS = 19;
+// How much source after the hit is read for its plain words: enough to close any mark the tail shows.
+const SNIPPET_SOURCE_CHARS = 200;
 
 // Date in a search result: Yesterday, a weekday inside the week, month-day beyond.
 export function formatSearchDate(updatedAt: number, now: Date): string {
@@ -152,9 +141,19 @@ function tailOut(after: string): string {
   return `${wordEnd > 0 ? cut.slice(0, wordEnd) : cut.slice(0, SNIPPET_TAIL_CHARS)}…`;
 }
 
+// The hit's own line and what follows it, without markdown marks. Only this piece is parsed: a search runs at every key.
+function plainAround(text: string, query: string): string {
+  const index = text.toLowerCase().indexOf(query.trim().toLowerCase());
+  if (index < 0) return text;
+  const start = text.lastIndexOf("\n", index) + 1;
+  return markdownToPlainText(text.slice(start, index + query.length + SNIPPET_SOURCE_CHARS));
+}
+
 // A one-line excerpt around the hit, trimmed with an ellipsis on each side that was cut.
 export function snippetAround(text: string, query: string): TextParts | null {
-  const parts = splitAtMatch(text.replace(/\s+/g, " ").trim(), query);
+  const oneLine = (source: string): string => source.replace(/\s+/g, " ").trim();
+  // A query that is itself a mark, such as `**`, is found only in the source.
+  const parts = splitAtMatch(oneLine(plainAround(text, query)), query) ?? splitAtMatch(oneLine(text), query);
   if (parts === null) return null;
   return { before: leadIn(parts.before), match: parts.match, after: tailOut(parts.after) };
 }

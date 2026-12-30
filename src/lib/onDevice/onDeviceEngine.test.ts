@@ -3,6 +3,17 @@ import {
   ON_DEVICE_UNLOAD_DELAY_MS,
 } from "@/lib/constants/magic-numbers";
 import { prepareOnDeviceModel } from "@/lib/onDevice/onDeviceEngine";
+import type { OnDeviceAsk } from "@/lib/onDevice/onDeviceLLM";
+
+const ASK: OnDeviceAsk = {
+  requestId: "r",
+  model: "a:1-mlx",
+  turns: [],
+  keptTurns: 1,
+  maxTokens: 2048,
+  think: false,
+  isAside: false,
+};
 
 describe("prepareOnDeviceModel", () => {
   it("resolves false where the native module is absent", async () => {
@@ -42,11 +53,12 @@ describe("preparing beside a running reply", () => {
     const asked = names.map((name) => lib.prepareOnDeviceModel(name));
     await expect(Promise.all(asked)).resolves.toEqual([false, false, true]);
     expect(prepare.mock.calls).toEqual([["c:1-mlx"]]);
+    expect(lib.mayHoldOnDeviceModel()).toBe(true);
 
     const onIdle = jest.fn();
     const subscription = lib.subscribeOnDeviceIdle(onIdle);
     const replies = ["r1", "r2"].map((id) =>
-      lib.generateOnDevice(id, "a:1-mlx", [], false, 1, 1),
+      lib.generateOnDevice({ ...ASK, requestId: id }),
     );
     finish[0]?.();
     await replies[0];
@@ -77,8 +89,8 @@ describe("a request beside the chat", () => {
     const lib = jest.requireActual<
       typeof import("@/lib/onDevice/onDeviceEngine")
     >("@/lib/onDevice/onDeviceEngine");
-    await lib.generateOnDevice("title", "a:1-mlx", [], false, 2048, 1, true);
-    await lib.generateOnDevice("reply", "a:1-mlx", [], false, 2048, 1);
+    await lib.generateOnDevice({ ...ASK, isAside: true });
+    await lib.generateOnDevice(ASK);
     expect(generate.mock.calls.map((args) => args[4])).toEqual([
       ON_DEVICE_ASIDE_MAX_TOKENS,
       2048,
@@ -112,14 +124,6 @@ describe("reading a chat ahead", () => {
       ["a:1-mlx"],
       ["a:1-mlx", turns, false],
     ]);
-
-    expect(lib.canReadAheadOnDevice("a:1-mlx")).toBe(true);
-    expect(lib.canReadAheadOnDevice("apple-intelligence")).toBe(false);
-    expect(lib.canReadAheadOnDevice("glm-5.2")).toBe(false);
-    const { Platform } =
-      jest.requireActual<typeof import("react-native")>("react-native");
-    jest.replaceProperty(Platform, "OS", "android");
-    expect(lib.canReadAheadOnDevice("a:1-mlx")).toBe(false);
   });
 });
 
@@ -148,6 +152,7 @@ describe("letting an unused model go", () => {
     const wait = (ms: number): Promise<void> =>
       jest.advanceTimersByTimeAsync(ms);
 
+    expect(lib.mayHoldOnDeviceModel()).toBe(false);
     const first = lib.holdOnDeviceModel();
     first.remove();
     first.remove();
@@ -156,14 +161,16 @@ describe("letting an unused model go", () => {
     await wait(ON_DEVICE_UNLOAD_DELAY_MS);
     expect(unload).not.toHaveBeenCalled();
 
-    const reply = lib.generateOnDevice("r", "a:1-mlx", [], false, 1, 1);
+    const reply = lib.generateOnDevice(ASK);
     next.remove();
     await wait(ON_DEVICE_UNLOAD_DELAY_MS);
     expect(unload).not.toHaveBeenCalled();
     finish();
     await reply;
+    expect(lib.mayHoldOnDeviceModel()).toBe(true);
     await wait(ON_DEVICE_UNLOAD_DELAY_MS);
     expect(unload).toHaveBeenCalledTimes(1);
+    expect(lib.mayHoldOnDeviceModel()).toBe(false);
   });
 });
 
@@ -189,13 +196,14 @@ describe("generateOnDevice", () => {
     >("@/lib/onDevice/onDeviceEngine");
     const old = { role: "user" as const, content: "old" };
     const last = { role: "user" as const, content: "last" };
-    await generateOnDevice("r", "qwen3.5:0.8b", [old, last], false, 10, 1);
-    await generateOnDevice("r", "qwen3.5:0.8b", [last], undefined, 10, 3);
-    await generateOnDevice("r", "qwen3.5:0.8b", [last], false, 10, 1, true);
+    const ask = { ...ASK, model: "qwen3.5:0.8b", maxTokens: 10 };
+    await generateOnDevice({ ...ask, turns: [old, last] });
+    await generateOnDevice({ ...ask, turns: [last], think: true, keptTurns: 3 });
+    await generateOnDevice({ ...ask, turns: [last], isAside: true });
     const kept = { ...last, kept: "true" };
     expect(generate.mock.calls).toEqual([
       ["r", "qwen3.5:0.8b", [old, kept], false, 10],
-      ["r", "qwen3.5:0.8b", [kept], null, 10],
+      ["r", "qwen3.5:0.8b", [kept], true, 10],
       ["r", "qwen3.5:0.8b", [{ ...kept, aside: "true" }], false, 10],
     ]);
   });

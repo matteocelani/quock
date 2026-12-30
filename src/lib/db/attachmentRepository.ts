@@ -77,12 +77,14 @@ export class AttachmentRepository {
   }
   // Every attachment of a chat the UI can show, in ONE query and already grouped: hydrating a chat message by message
   // put a round-trip on every turn. Derived rows are excluded because the only consumer filters them out anyway.
+  // `data` is blanked unless the bubble draws from it (a photo saved without a file): these rows stay in the query cache.
   async listByChatForUi(
     chatId: ChatId,
   ): Promise<Map<MessageId, DbAttachment[]>> {
     const rows = await this.db.getAllAsync<AttachmentRow>(
       `
-      SELECT a.id, a.message_id, a.filename, a.mime_type, a.data, a.uri, a.size_bytes, a.text_content, a.derived_from, a.text_trimmed
+      SELECT a.id, a.message_id, a.filename, a.mime_type, a.uri, a.size_bytes, a.text_content, a.derived_from, a.text_trimmed,
+             CASE WHEN a.uri IS NULL AND a.mime_type LIKE 'image/%' THEN a.data ELSE x'' END AS data
       FROM attachments a
       JOIN messages m ON m.id = a.message_id
       WHERE m.chat_id = ? AND m.role = 'user' AND a.derived_from IS NULL
@@ -114,6 +116,22 @@ export class AttachmentRepository {
       [hasVision ? 1 : 0, chatId],
     );
     return rows.map(rowToAttachment);
+  }
+  // Where the files of one chat's attachments are, or of every account's when no chat is given. Reads no bytes.
+  async listFiles(chatId?: ChatId): Promise<Pick<DbAttachment, "id" | "uri">[]> {
+    const rows = await this.db.getAllAsync<Pick<AttachmentRow, "id" | "uri">>(
+      `SELECT id, uri FROM attachments${chatId === undefined ? "" : " WHERE message_id IN (SELECT id FROM messages WHERE chat_id = ?)"}`,
+      chatId === undefined ? [] : [chatId],
+    );
+    return rows.map(({ id, uri }) => ({ id: asAttachmentId(id), uri }));
+  }
+  // The bytes of one attachment, for a photo whose file is gone. Null when the row is gone too.
+  async getData(id: AttachmentId): Promise<Uint8Array | null> {
+    const row = await this.db.getFirstAsync<Pick<AttachmentRow, "data">>(
+      "SELECT data FROM attachments WHERE id = ?",
+      [id],
+    );
+    return row?.data ?? null;
   }
   async add(input: AttachmentAddInput): Promise<DbAttachment> {
     const uri = input.uri ?? null;
@@ -161,8 +179,5 @@ export class AttachmentRepository {
       `UPDATE attachments SET text_trimmed = 1 WHERE id IN (${ids.map(() => "?").join(", ")})`,
       [...ids],
     );
-  }
-  async delete(id: AttachmentId): Promise<void> {
-    await this.db.runAsync("DELETE FROM attachments WHERE id = ?", [id]);
   }
 }

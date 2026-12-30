@@ -61,7 +61,8 @@ it("stores the cut the allocator made, on that attachment only", async () => {
     data: new Uint8Array([1]),
     textContent: pdfText(10),
   });
-  const queryClient = new QueryClient();
+  // The default collection timer outlives the test and keeps Jest from exiting.
+  const queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
   const chat = await chats.get(chatId);
   if (chat === null) throw new Error("chat missing");
   queryClient.setQueryData<UseChatData>(queryKeys.chat(chatId), {

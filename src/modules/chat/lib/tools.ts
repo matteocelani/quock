@@ -249,14 +249,15 @@ function stringArg(call: WireToolCall, key: string): string {
 export async function executeToolCall(
   client: ApiClient,
   call: WireToolCall,
+  signal?: AbortSignal,
 ): Promise<string> {
   switch (call.function.name) {
     case "web_search": {
-      const results = await webSearch(client, stringArg(call, "query"));
+      const results = await webSearch(client, stringArg(call, "query"), signal);
       return JSON.stringify(results);
     }
     case "web_fetch": {
-      const result = await webFetch(client, stringArg(call, "url"));
+      const result = await webFetch(client, stringArg(call, "url"), signal);
       return JSON.stringify(result);
     }
     default:

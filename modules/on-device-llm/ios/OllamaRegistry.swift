@@ -47,12 +47,14 @@ struct ModelReference: Sendable, Hashable {
     guard let path = parts.first, !path.isEmpty else { throw OllamaRegistryError.badReference(raw) }
     // Empty segments are kept so "a//b" is rejected instead of silently read as "a/b".
     let segments = path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
-    guard segments.count <= 2, segments.allSatisfy({ !$0.isEmpty }) else {
-      throw OllamaRegistryError.badReference(raw)
-    }
+    let tag = parts.count == 2 && !parts[1].isEmpty ? parts[1] : "latest"
+    // Each part names a folder that is written and deleted, so none may lead out of its own.
+    guard segments.count <= 2,
+      (segments + [tag]).allSatisfy({ $0.range(of: #"^[a-z0-9_][a-z0-9._-]*\z"#, options: .regularExpression) != nil })
+    else { throw OllamaRegistryError.badReference(raw) }
     namespace = segments.count == 2 ? segments[0] : "library"
     name = segments.last!
-    tag = parts.count == 2 && !parts[1].isEmpty ? parts[1] : "latest"
+    self.tag = tag
   }
 }
 
@@ -61,6 +63,9 @@ struct OllamaLayer: Decodable, Sendable {
   let digest: String
   let size: Int64
   let name: String?
+
+  // A digest names the file a layer is staged in, before what it holds can be checked against it.
+  var hasPlainDigest: Bool { digest.range(of: #"^sha256:[0-9a-f]{64}\z"#, options: .regularExpression) != nil }
 }
 
 struct OllamaManifest: Decodable, Sendable {
@@ -73,12 +78,19 @@ struct OllamaManifest: Decodable, Sendable {
   var digest = ""
 
   var configDigest: String? { config?.digest }
+  // The weights of a build that comes as one GGUF file and no tensors of its own.
+  var gguf: OllamaLayer? {
+    let files = (layers ?? []).filter { $0.mediaType == GGUFHeader.mediaType }
+    let hasTensors = layers?.contains { $0.mediaType == OllamaRegistry.tensorMediaType } ?? false
+    return files.count == 1 && !hasTensors ? files[0] : nil
+  }
 
   private static let maxLayers = 100_000
   // Sizes are summed and scaled before anything is fetched, and Swift traps on overflow.
-  var hasPlausibleSizes: Bool {
+  var isPlausible: Bool {
     let layers = (layers ?? []) + (config.map { [$0] } ?? [])
-    return layers.count <= Self.maxLayers && layers.allSatisfy { (0 ... TensorHeader.maxFileBytes).contains($0.size) }
+    return layers.count <= Self.maxLayers
+      && layers.allSatisfy { (0 ... TensorHeader.maxFileBytes).contains($0.size) && $0.hasPlainDigest }
   }
 
   private enum CodingKeys: String, CodingKey { case mediaType, config, layers, manifests }
@@ -88,6 +100,16 @@ struct OllamaManifest: Decodable, Sendable {
     let runner: String?
     let format: String?
   }
+}
+
+// Ollama's own config blob says what the build can do; only what this engine runs is kept (no vision tower).
+struct OllamaConfigBlob: Decodable {
+  private let capabilities: [String]?
+  // A GGUF build lists no capabilities and names the reader of its replies instead.
+  private let parser: String?
+  private static let thinkingParsers: Set<String> = ["qwen3.5"]
+
+  var isThinking: Bool { capabilities?.contains("thinking") ?? parser.map(Self.thinkingParsers.contains) ?? false }
 }
 
 enum OllamaRegistry {
@@ -121,7 +143,8 @@ enum OllamaRegistry {
       }
       manifest = try await fetchManifest(base.appending(path: "blobs/\(child.digest)"), what: ref.display)
     }
-    guard manifest.layers?.contains(where: { $0.mediaType == tensorMediaType }) == true else {
+    // A GGUF is let through for the one kind of it that can be converted: `BuildInspector` looks inside.
+    guard manifest.gguf != nil || manifest.layers?.contains(where: { $0.mediaType == tensorMediaType }) == true else {
       throw OllamaRegistryError.noMLXBuild(ref.display)
     }
     return manifest
@@ -135,16 +158,12 @@ enum OllamaRegistry {
         return !skippedTensorPrefixes.contains(where: name.hasPrefix)
       case jsonMediaType:
         return neededJSON.contains(layer.name ?? "")
-      case licenseMediaType:
+      case licenseMediaType, GGUFHeader.mediaType:
         return true
       default:
         return false
       }
     }
-  }
-
-  static func layers(for ref: ModelReference) async throws -> [OllamaLayer] {
-    neededLayers(of: try await manifest(for: ref))
   }
 
   // Small JSON blobs only (configs); weights go through `download`, which verifies and streams to disk.
@@ -164,7 +183,7 @@ enum OllamaRegistry {
     let status = (response as? HTTPURLResponse)?.statusCode ?? 0
     guard status == 200 else { throw OllamaRegistryError.http(status, what) }
     var manifest = try JSONDecoder().decode(OllamaManifest.self, from: data)
-    guard manifest.hasPlausibleSizes else {
+    guard manifest.isPlausible else {
       throw OllamaRegistryError.unsupportedBuild(what, reason: "its manifest is not valid")
     }
     manifest.digest = sha256(of: data)
@@ -179,6 +198,10 @@ enum OllamaRegistry {
     if prefix.count < 8 + length { prefix = try await blobPrefix(8 + length, of: layer, ref: ref) }
     guard prefix.count >= 8 + length else { throw OllamaRegistryError.malformedTensor(name) }
     return try TensorHeader(json: Data(prefix.dropFirst(8).prefix(length)), name: name)
+  }
+
+  static func metadata(of gguf: OllamaLayer, ref: ModelReference) async throws -> Data {
+    try await blobPrefix(TernaryBuild.metadataBytes, of: gguf, ref: ref)
   }
 
   // A server that ignored the range would stream gigabytes, so reading stops at `count` bytes. An honoured range ends
@@ -207,12 +230,11 @@ enum OllamaRegistry {
       isSmall: layer.size < BackgroundDownloads.smallFileBytes)
   }
 
-  // Returns the sha256 of what was written, since a rewritten tensor no longer matches the registry digest;
-  // the registry redirects to a signed CDN URL that URLSession follows.
+  // The registry redirects to a signed CDN URL that URLSession follows.
   static func download(
     _ layer: OllamaLayer, of ref: ModelReference, to destination: URL,
     onWritten: (@Sendable (Int64) -> Void)? = nil
-  ) async throws -> String {
+  ) async throws {
     let request = blobRequest(layer, of: ref)
     try await BackgroundDownloads.shared.claim(request.key)
     defer { BackgroundDownloads.shared.release(request.key) }
@@ -225,12 +247,10 @@ enum OllamaRegistry {
       throw OllamaRegistryError.digestMismatch(layer.digest)
     }
     if layer.mediaType == tensorMediaType {
-      try rewriteTensorHeader(from: temporary, to: destination)
-      return try sha256(of: destination)
+      return try rewriteTensorHeader(from: temporary, to: destination)
     }
     try? FileManager.default.removeItem(at: destination)
     try FileManager.default.moveItem(at: temporary, to: destination)
-    return layer.digest
   }
 
   static func sha256(of data: Data) -> String {

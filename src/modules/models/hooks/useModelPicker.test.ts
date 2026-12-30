@@ -207,13 +207,24 @@ describe("useModelPicker", () => {
   });
 
   describe("a pick", () => {
-    it("pins the model to the chat, shows the check, and closes the sheet a moment later", () => {
+    it("pins a cloud model to the chat and closes the sheet at once: its row draws no check", () => {
       const env = setup();
       open(env, "current");
       act(() => env.result.current.onPickCloud(CLOUD));
       expect(mockSetForChat).toHaveBeenCalledWith(CLOUD);
       expect(mockSetDefault).not.toHaveBeenCalled();
-      expect(env.result.current.confirmingName).toBe(CLOUD.name);
+      expect(mockSelection).toHaveBeenCalledTimes(1);
+      expect(onClose).toHaveBeenCalledTimes(1);
+      act(() => jest.runOnlyPendingTimers());
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows a local model's check for a moment before the sheet closes", () => {
+      const env = setup();
+      open(env, "current", "local");
+      act(() => env.result.current.local.actions.onUse(LOCAL));
+      expect(mockSetForChat).toHaveBeenCalledWith(LOCAL);
+      expect(env.result.current.confirmingName).toBe(LOCAL.name);
       expect(mockSelection).toHaveBeenCalledTimes(1);
       act(() => jest.advanceTimersByTime(SHEET_CLOSE_DELAY_MS - 1));
       expect(onClose).not.toHaveBeenCalled();

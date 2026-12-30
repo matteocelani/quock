@@ -20,7 +20,8 @@ import {
   type AppleIntelligenceState,
 } from "@/lib/onDevice/appleIntelligence";
 import { APPLE_INTELLIGENCE_CLOUD_MODEL } from "@/modules/models/lib/appleIntelligenceModel";
-import { formatModelBytes, groupLocalModels, splitModelName } from "@/modules/models/lib/localModels";
+import { formatModelName } from "@/modules/models/lib/formatModelName";
+import { formatModelBytes, groupLocalModels } from "@/modules/models/lib/localModels";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 
 export interface LocalModelsProps extends LocalActions {
@@ -47,18 +48,18 @@ export function LocalModels(props: LocalModelsProps): React.ReactElement {
     const pending = [...downloads.entries()]
       .filter(([name]) => !names.has(name))
       .map(([name, d]): CloudModel => ({ name, isOnDevice: true, bytes: d.total }));
-    return [...installed, ...pending].filter((m) => !isAppleIntelligenceModel(m.name));
+    return [...installed, ...pending];
   }, [installed, downloads]);
   const byName = useMemo(() => new Map(entries.map((m) => [m.name, m])), [entries]);
   const families = useMemo(() => groupLocalModels(entries), [entries]);
   const resolve = (name: string): CloudModel => byName.get(name) ?? { name, isOnDevice: true };
   // Apple Intelligence is never removed: its card below says why it cannot answer.
-  const removed = removedName && !isAppleIntelligenceModel(removedName) ? splitModelName(removedName) : null;
+  const removed = removedName && !isAppleIntelligenceModel(removedName) ? formatModelName(removedName) : null;
   const m = useSheetMetrics();
   return (
     <Stack gap={m.listGap}>
       {removed ? (
-        <PickerNotice text={`${removed.tag ? `${removed.family}:${removed.tag}` : removed.family} was removed. Choose a model to keep chatting.`} />
+        <PickerNotice text={`${removed} was removed. Choose a model to keep chatting.`} />
       ) : null}
       {isIOS() ? (
         <AppleIntelligenceCard

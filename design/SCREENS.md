@@ -1506,7 +1506,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 
 ### System · checking sign-in
 - **Key**: `70-system.html#System · checking sign-in`
-- **Spec**: app/index.tsx while AuthContext is “checking” (a launch with no account known on the device; a known account opens Home at once and is checked in the background): the launch screen simply stays (Home’s outline, no logo), and the spinner appears only if the check runs past 250 ms, so a fast launch never flashes it. Then Home when signed in or on-device only, Welcome when signed out. The SplashLogo bear is retired: the outline is also what shows while the chat database opens.
+- **Spec**: app/index.tsx while AuthContext is “checking” (a launch with no account known on the device; a known account opens Home at once and is checked in the background): the launch screen simply stays (Home’s outline, no logo), and the spinner appears only if the check runs past 450 ms, so a fast launch never flashes it. Then Home when signed in or on-device only, Welcome when signed out. The SplashLogo bear is retired: the outline is also what shows while the chat database opens.
 - **Code target**: flow and behaviour boards: `app/_layout.tsx` and the screens they describe
 - **Builds with**: `Composer` (`TextField` inside)
 - **Built**: `app/index.tsx`
@@ -1569,7 +1569,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 
 ### System · chat loading
 - **Key**: `70-system.html#System · chat loading`
-- **Spec**: ChatHome.tsx showLoading: an existing chat is still being read (or a deleted one is redirecting). Only the spinner, after 250 ms; the header and composer stay put.
+- **Spec**: ChatHome.tsx showLoading: an existing chat is still being read (or a deleted one is redirecting). Only the spinner, after 450 ms; the header and composer stay put.
 - **Code target**: flow and behaviour boards: `app/_layout.tsx` and the screens they describe
 - **Builds with**: `Composer` (`TextField` inside) · `q-icon-btn` → `IconButton`; `q-icon-actions` → the action row of `UserMessage` / `AssistantMessage`; `q-icon-box` → the leading icon of `ListRow`
 - **Built**: `src/components/chat/ChatHome.tsx`

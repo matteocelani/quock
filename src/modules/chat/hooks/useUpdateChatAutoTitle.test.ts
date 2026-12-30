@@ -4,6 +4,7 @@ import React from "react";
 import { asChatId } from "@/lib/types/ids";
 import type {
   GenerateEvent,
+  OnDeviceAsk,
   OnDeviceStats,
 } from "@/lib/onDevice/onDeviceLLM";
 import { ReplyPausedError, sendOnDeviceChatMessage } from "@/modules/chat/api/onDeviceChat";
@@ -71,9 +72,8 @@ function mockSubscribe(
 jest.mock("@/lib/onDevice/onDeviceEngine", () => ({
   subscribeOnDeviceGeneration: mockSubscribe,
   cancelOnDeviceGeneration: mockCancel,
-  generateOnDevice: (
-    ...args: [string, string, unknown, boolean, number, number, boolean?]
-  ): Promise<OnDeviceStats> => mockGenerate(args[0], args[6] === true),
+  generateOnDevice: (ask: OnDeviceAsk): Promise<OnDeviceStats> =>
+    mockGenerate(ask.requestId, ask.isAside),
 }));
 jest.mock("@/lib/onDevice/appleIntelligence", () => ({
   isAppleIntelligenceModel: (name: string): boolean =>
@@ -81,7 +81,7 @@ jest.mock("@/lib/onDevice/appleIntelligence", () => ({
   subscribeAppleIntelligenceGeneration: mockSubscribe,
   cancelAppleIntelligenceGeneration: mockCancel,
   // Apple's engine is not told which request is a title; here the first one is.
-  generateAppleIntelligence: (requestId: string): Promise<OnDeviceStats> =>
+  generateAppleIntelligence: ({ requestId }: OnDeviceAsk): Promise<OnDeviceStats> =>
     mockGenerate(requestId, mockRuns.length === 0),
 }));
 jest.mock("@/lib/onDevice/onDeviceLLM", () => ({

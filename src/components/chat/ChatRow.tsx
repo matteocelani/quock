@@ -18,6 +18,7 @@ import { HStack } from "@/components/ui/HStack";
 import { Text } from "@/components/ui/Text";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
+import { surfaceLayoutTransition } from "@/lib/design/motion";
 import {
   boxShadow,
   componentLayout,
@@ -151,7 +152,8 @@ export const ChatRow = React.memo(function ChatRow({
   const isEmphasized = isCurrent || chat.isUnread;
   const isFilled = isCurrent || isSwiping;
   return (
-    <View onLayout={handleLayout}>
+    // The glide to a new place lives here, inside the memo, so a list that grows does not touch the rows it already has.
+    <Animated.View layout={surfaceLayoutTransition} onLayout={handleLayout}>
       <RowFrame
         preset="chat"
         ref={rowRef}
@@ -221,6 +223,6 @@ export const ChatRow = React.memo(function ChatRow({
           </ReanimatedSwipeable>
         )}
       />
-    </View>
+    </Animated.View>
   );
 }, isSameChatRow);

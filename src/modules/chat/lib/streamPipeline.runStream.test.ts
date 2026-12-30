@@ -8,7 +8,7 @@ import * as onDeviceChat from "@/modules/chat/api/onDeviceChat";
 import { useLocalModelNamesStore } from "@/lib/stores/localModelNames.store";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import type { DbMemoryFact } from "@/lib/db/types";
-import { asChatId, asFactId, asMessageId, type FactId } from "@/lib/types/ids";
+import { asChatId, asFactId, asMessageId, type ChatId, type FactId } from "@/lib/types/ids";
 import {
   type ChatEventUnion,
   sendChatMessage,
@@ -25,6 +25,7 @@ import {
 import { MEMORY_REPLIES } from "@/modules/chat/lib/memoryGate";
 import { notifyAnswerReady } from "@/lib/notifications/answerNotification";
 import { releaseBackgroundAssertion } from "@/modules/chat/lib/backgroundAssertion";
+import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import {
   executeToolCall,
   MEMORY_TOOLS,
@@ -124,11 +125,12 @@ function makeCtx() {
     chatId: CHAT_ID,
     messages: { update } as unknown as MessageRepository,
     queryClient,
-    startStream: jest.fn(),
+    controller: new AbortController(),
     endStream,
     setToolActivity,
     setReasoning,
-    controllerRef: { current: null as AbortController | null },
+    joinEngine: jest.fn(),
+    leaveEngine: jest.fn(),
   };
 
   return {
@@ -150,6 +152,10 @@ function tailMessage(queryClient: QueryClient) {
     webSearchFailed: boolean;
     hasReadWeb: boolean;
   };
+}
+
+async function flushPromises(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
 const USER_MESSAGES: WireChatMessage[] = [{ role: "user", content: "hi" }];
@@ -283,7 +289,7 @@ describe("runStream tool-round loop", () => {
 
     expect(mockSendChat).toHaveBeenCalledTimes(2);
     expect(mockExecuteTool).toHaveBeenCalledTimes(1);
-    expect(mockExecuteTool).toHaveBeenCalledWith(ctx.client, wsCall("ollama news"));
+    expect(mockExecuteTool).toHaveBeenCalledWith(ctx.client, wsCall("ollama news"), expect.any(AbortSignal));
 
     // The second turn carries the assistant tool-call turn plus the tool result.
     const secondTurnMessages = mockSendChat.mock.calls[1][1].messages;
@@ -382,7 +388,31 @@ describe("runStream tool-round loop", () => {
       thinking: "The results are ready.",
       status: "error",
     });
-    expect(onReplyFinished).not.toHaveBeenCalled();
+    // Unseen, a failed reply is as much news as a finished one.
+    expect(onReplyFinished).toHaveBeenCalledTimes(1);
+  });
+
+  it("Stop settles its own row, even with a newer message under it, and is no news", async () => {
+    scriptTurns([[toolCallsEvent([wsCall("slow")])]]);
+    let answer: (result: string) => void = () => undefined;
+    mockExecuteTool.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const { ctx, queryClient } = makeCtx();
+    ctx.onReplyFinished = jest.fn();
+    const stopped = run(ctx);
+    await flushPromises();
+    ctx.controller.abort();
+    queryClient.setQueryData<UseChatData>(queryKeys.chat(CHAT_ID), (prev) =>
+      prev === undefined
+        ? prev
+        : { ...prev, messages: [...prev.messages, { ...prev.messages[0], id: asMessageId(99) }] },
+    );
+    answer("[]");
+    await stopped;
+
+    const rows = queryClient.getQueryData<UseChatData>(queryKeys.chat(CHAT_ID))?.messages;
+    expect(rows?.find((m) => m.id === ASSISTANT_ID)?.status).toBe("interrupted");
+    expect(rows?.at(-1)?.id).toBe(99);
+    expect(ctx.onReplyFinished).not.toHaveBeenCalled();
   });
 
   it("does not complete text captured by an unclosed thought from the search round", async () => {
@@ -647,7 +677,7 @@ describe("runStream tool-round loop", () => {
       [chatEvent("late")],
     ]);
     mockExecuteTool.mockImplementation(async () => {
-      ctx.controllerRef.current?.abort();
+      ctx.controller.abort();
       return "[]";
     });
 
@@ -685,20 +715,106 @@ describe("runStream tool-round loop", () => {
     expect(toolResults()[2]).toBe(MEMORY_REPLIES.saveLimit);
   });
 
-  it("does not tear down the stream that superseded it (edit-during-stream restart)", async () => {
-    // Simulates auto-abort-then-restart: a fresh stream takes ownership of controllerRef mid-flight, so this
-    // pipeline's teardown must leave the replacement's shared state (streaming set + ref) untouched. Guards race #8.
-    const { ctx, endStream } = makeCtx();
-    const replacement = new AbortController();
-    mockSendChat.mockImplementation(async function* () {
-      ctx.controllerRef.current = replacement;
-      yield chatEvent("stale");
+  it("an old reply that ends late leaves the reply that replaced it alone, whichever screen part sent each", async () => {
+    // Real store and a context of its own per run: the composer and the conversation each mount their own sender.
+    const store = useStreamingStore.getState();
+    const own = (): RunStreamContext => {
+      const { ctx } = makeCtx();
+      store.startStream(CHAT_ID, ctx.controller);
+      return { ...ctx, ...store };
+    };
+    let finishOld: () => void = () => undefined;
+    const isOldHeld = new Promise<void>((resolve) => (finishOld = resolve));
+    let finishNew: () => void = () => undefined;
+    const isNewHeld = new Promise<void>((resolve) => (finishNew = resolve));
+    mockSendChat.mockImplementationOnce(async function* () {
+      yield toolCallsEvent([wsCall("slow")]);
     });
+    mockExecuteTool.mockImplementationOnce(async () => {
+      await isOldHeld;
+      return "[]";
+    });
+    const old = run(own());
+    await flushPromises();
 
-    await run(ctx);
+    store.abort(CHAT_ID);
+    mockSendChat.mockImplementationOnce(async function* () {
+      yield thinkingEvent("hm");
+      await isNewHeld;
+      yield chatEvent("new");
+    });
+    const next = run(own());
+    await flushPromises();
+    const nextController = useStreamingStore.getState().abortControllers.get(CHAT_ID);
+    finishOld();
+    await old;
 
-    expect(endStream).not.toHaveBeenCalled();
-    expect(ctx.controllerRef.current).toBe(replacement);
+    const { streamingChatIds, abortControllers, reasoningChatIds } = useStreamingStore.getState();
+    expect(nextController).toBeDefined();
+    expect(streamingChatIds.has(CHAT_ID)).toBe(true);
+    expect(abortControllers.get(CHAT_ID)).toBe(nextController);
+    expect(reasoningChatIds.has(CHAT_ID)).toBe(true);
+
+    finishNew();
+    await next;
+    expect(useStreamingStore.getState().streamingChatIds.has(CHAT_ID)).toBe(false);
+  });
+
+  it("replies of two chats on a downloaded model are queued in the order they were asked, and Stop leaves the queue", async () => {
+    const store = useStreamingStore.getState();
+    const other = asChatId("chat-2");
+    const engineChats = (): string[] =>
+      useStreamingStore.getState().engineTurns.map((turn) => turn.chatId);
+    // Each reply runs until its own signal says stop, like one the engine is writing or has queued.
+    const local = jest
+      .spyOn(onDeviceChat, "sendOnDeviceChatMessage")
+      .mockImplementation(async function* ({ signal }) {
+        await new Promise((resolve) => signal?.addEventListener("abort", resolve));
+      });
+    const ask = (chatId: ChatId, model: string): Promise<void> => {
+      const { ctx } = makeCtx();
+      store.startStream(chatId, ctx.controller);
+      return runStream({ ...ctx, ...store, chatId }, model, ASSISTANT_ID, USER_MESSAGES, undefined, undefined);
+    };
+    const first = ask(CHAT_ID, "qwen3.5:2b-mlx");
+    const second = ask(other, "gemma4:e2b-mlx");
+    const apple = ask(asChatId("chat-3"), "apple-intelligence");
+    await flushPromises();
+    expect(engineChats()).toEqual([CHAT_ID, other]);
+
+    store.abort(CHAT_ID);
+    await first;
+    expect(engineChats()).toEqual([other]);
+
+    useStreamingStore.getState().abortAll();
+    await Promise.all([second, apple]);
+    expect(engineChats()).toEqual([]);
+    local.mockRestore();
+  });
+
+  it("Stop ends a web search that does not answer, and does not call it unavailable", async () => {
+    scriptTurns([[toolCallsEvent([wsCall("slow")])]]);
+    // Settles only through the signal, as a stalled request does.
+    mockExecuteTool.mockImplementationOnce(
+      (_client, _call, signal) =>
+        new Promise((_resolve, reject) =>
+          signal?.addEventListener("abort", () => reject(new Error("aborted"))),
+        ),
+    );
+    const { ctx, queryClient } = makeCtx();
+    let isSettled = false;
+    const stopped = run(ctx).then(() => (isSettled = true));
+    await flushPromises();
+
+    ctx.controller.abort();
+    await flushPromises();
+
+    expect(isSettled).toBe(true);
+    await stopped;
+    expect(tailMessage(queryClient)).toMatchObject({
+      status: "interrupted",
+      webSearchFailed: false,
+    });
   });
 
   // The reasoning flag drives the shimmer that tells a long wait apart from a freeze, and it is inferred rather than
@@ -828,7 +944,7 @@ describe("runStream when the app leaves the foreground", () => {
     const pause = async (text: string, isStopped: boolean): Promise<void> => {
       mockSendChat.mockImplementation(async function* () {
         if (text) yield chatEvent(text);
-        if (isStopped) ctx.controllerRef.current?.abort();
+        if (isStopped) ctx.controller.abort();
         throw new ReplyPausedError();
       });
       const { ctx } = makeCtx();
@@ -1033,7 +1149,7 @@ describe("runStream when the app leaves the foreground", () => {
       mockSendChat.mockImplementation(async function* () {
         yield chatEvent("Half");
         setAppState("background");
-        ctx.controllerRef.current?.abort();
+        ctx.controller.abort();
         yield chatEvent(" more");
       });
 
@@ -1120,7 +1236,7 @@ describe("runStream continuation", () => {
     useLocalModelNamesStore.setState({ names: ["qwen3.5:2b"] });
     const { ctx, queryClient } = makeCtx();
     await runStream(ctx, "qwen3.5:2b", ASSISTANT_ID, USER_MESSAGES, undefined, undefined, undefined, SEED);
-    expect(send).toHaveBeenCalled();
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ isContinuation: true }));
     expect(tailMessage(queryClient).content).toBe(SEED.content);
     expect(tailMessage(queryClient).status).toBe("complete");
     send.mockRestore();

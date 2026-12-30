@@ -2,11 +2,9 @@
 
 import { MS_PER_SECOND, SECONDS_PER_MINUTE } from "@/lib/constants/magic-numbers";
 import type { MessageErrorCode } from "@/lib/db/types";
-import {
-  APPLE_INTELLIGENCE_LABEL,
-  isAppleIntelligenceModel,
-} from "@/lib/onDevice/appleIntelligence";
+import { formatClock } from "@/lib/native/clockFormat";
 import { siteOf } from "@/modules/chat/lib/sources";
+import { formatModelName } from "@/modules/models/lib/formatModelName";
 
 export type ReplyNoticeIcon =
   | "wifi-off"
@@ -58,17 +56,9 @@ const ON_DEVICE_CODES: ReadonlySet<MessageErrorCode | null> = new Set([
   "lowMemory",
 ] as const);
 
-// "6:00 PM" in the reader's own clock and format.
-export function formatResetTime(resetAt: number): string {
-  return new Intl.DateTimeFormat(undefined, {
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(resetAt));
-}
-
 function nameOf(model: string | null): string {
   if (model === null || model.length === 0) return "this model";
-  return isAppleIntelligenceModel(model) ? APPLE_INTELLIGENCE_LABEL : model;
+  return formatModelName(model);
 }
 
 // Worded so the user can tell whose side the failure is on; only the glyph is red, the text stays in label colours.
@@ -95,7 +85,7 @@ export function getReplyNotice(
         title: "Ollama usage limit reached.",
         detail:
           resetAt !== null
-            ? `Resets at ${formatResetTime(resetAt)}.`
+            ? `Resets at ${formatClock(new Date(resetAt))}.`
             : "Try again later.",
         actions:
           context.canUseOnDevice === false
@@ -169,6 +159,12 @@ export function toolStatusLine(name: string, query: string): ToolStatusLine {
     return { label: "Opening", target: `${siteOf(query)}…` };
   }
   return { label: "Searching the web for", target: `${query}…` };
+}
+
+// One on-device model writes for every chat, so the line names the chat it is busy in.
+export function engineWaitLine(chatTitle: string | undefined): string {
+  if (chatTitle === undefined || chatTitle === "") return "Waiting for the reply in another chat…";
+  return `Waiting for the reply in “${chatTitle}”…`;
 }
 
 // "Thought for 8s" / "Thought for 1m 5s"; without a measured span the label falls back to a plain "Thought".

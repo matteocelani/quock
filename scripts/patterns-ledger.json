@@ -16,16 +16,16 @@
   "device-read": {},
   "modal": {},
   "file-lines": {
-    "src/components/chat/markdown/Markdown.tsx": 465,
+    "src/components/chat/markdown/Markdown.tsx": 437,
     "src/components/chat/MessageList.tsx": 330,
     "src/lib/db/chatRepository.ts": 434,
     "src/lib/db/messageRepository.ts": 370,
     "src/lib/db/schema.ts": 377,
     "src/lib/markdown/highlight.ts": 352,
     "src/lib/markdown/mathText.ts": 524,
-    "src/lib/markdown/parseMarkdown.ts": 415,
-    "src/modules/chat/hooks/useSendMessage.ts": 921,
-    "src/modules/chat/lib/streamPipeline.ts": 696
+    "src/lib/markdown/parseMarkdown.ts": 396,
+    "src/modules/chat/hooks/useSendMessage.ts": 706,
+    "src/modules/chat/lib/streamPipeline.ts": 681
   },
   "label-ink": {},
   "device-name": {}

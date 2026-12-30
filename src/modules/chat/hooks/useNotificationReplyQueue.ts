@@ -14,6 +14,11 @@ export interface QueuedReply extends NotificationReply {
   key: number;
 }
 
+// Two replies typed in a row for one chat go one after the other; other chats do not wait for them.
+export function firstPerChat(queue: readonly QueuedReply[]): readonly QueuedReply[] {
+  return queue.filter((reply, index) => queue.findIndex((r) => r.chatId === reply.chatId) === index);
+}
+
 interface NotificationReplyQueue {
   queue: readonly QueuedReply[];
   handleDone: (key: number) => void;

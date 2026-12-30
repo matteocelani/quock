@@ -229,3 +229,78 @@ Mac only, no 12 GB iPhone was at hand: KL 0.017 and top-1 97.0% over 640 positio
 peak 3.9 GB, 80 of 80 instructions, prefix reuse sound. Reasoning stopped at the limit in both hard prompts. In
 20 questions its Italian was clean and its one wrong fact was the year of "I promessi sposi". Gemma e4b was not run
 on the same questions.
+
+## Bonsai 2 4b, 2026-12-29: offered
+
+Three-valued weights of a 4B Qwen 3.5, which Ollama has as GGUF only. The install repacks them as MLX 2-bit weights in
+8 s and 140 MB of memory. A script of its own compared the result with the GGUF: all 4,205,751,296 weights are equal
+(the 24 `A_log` tensors, a logarithm of the source, to 1e-6).
+
+Measured on an M4 Max that other work was using too, so the speeds are a floor:
+
+| Model | tok/s | Prompt tok/s | Peak MB | Peak MB, 1,343-token prompt |
+|---|---|---|---|---|
+| bonsai-2:4b | 142 (best 155) | 1,087 to 1,294 | 1367 | 2744 |
+| qwen3.5:2b, same hour | 144 (best 222) | 2,955 to 3,217 | 1740 | 2663 |
+
+Right answers, all with the app's own sampling and marked by a script: 20 instructions asked 3 times (Gemma 4), 52
+questions asked 3 times, and the 57 questions both Qwen-based models were asked once with thinking on:
+
+| Model | Instructions | Facts | Sums | Logic | Italian grammar | Thinking on |
+|---|---|---|---|---|---|---|
+| bonsai-2:4b | 55 of 60 | 31 of 48 | 34 of 36 | 28 of 39 | 13 of 33 | 44 of 57 |
+| qwen3.5:2b | 40 of 60 | 29 of 48 | 27 of 36 | 19 of 39 | 13 of 33 | 40 of 57 |
+| gemma4:e2b | 76 of 80 | 42 of 48 | 36 of 36 | 35 of 39 | 20 of 33 | not run |
+
+- Better than qwen3.5:2b at instructions, sums and logic, in less memory. Worse than gemma4:e2b in every column.
+- Its Italian is as broken as qwen3.5:2b's: "Mi verrebbe meglio rimanere a casa tonight", "romputo", "oameni". It gives
+  *I promessi sposi* to Piranesi, and to Boccaccio with sampling off, so the sampling is not the cause.
+- With thinking on it was asked 80 questions: sums 20 of 20, logic 18 of 19, Italian grammar 4 of 15.
+- The 768-token thinking limit does not hold well. In 19 of those 80 replies the model went on reasoning in the answer
+  after its block was closed: 11 show a stray `</think>`, 8 ran to the 2048-token cap. qwen3.5:2b, already offered, did
+  it in 13 of 57. The 8 worst questions asked twice more: 9 of 16 replies; with Qwen 3's closing sentence, 4 of 16.
+  Later the same day, with the limit held better, it was 2 of 72 replies.
+- Prefix reuse (`reusecheck`: mean KL 1.4e-5, limit 1e-3), Continue and unload work.
+
+## Bonsai 2 9b, 2026-12-30: runs, not offered yet
+
+On an iPhone 16 Pro Max it wrote 20 long replies with thinking on, in 1.5 to 6 minutes each, and the system never closed
+the app. One reply went on reasoning in the answer and one repeated itself up to the length limit. The limit set before
+the run was none, so it is off the list; one line in `src/lib/onDevice/catalog.ts` brings it back.
+
+Installed the same way (154 MB of memory). Its head is a matrix of its own, so the input table (286 MB) is only looked
+up and stays on flash. `FlashEmbedding` cannot read it: this model looks tokens up inside a compiled step, where they
+have no value yet. `FlashPackedEmbedding` maps the file and lets the CPU pick the rows; the logits are the same, bit
+for bit. MLX counts the mapped file as memory in use, so the peaks below have 286 MB taken off where it is mapped.
+
+| 1,343-token prompt, M4 Max | Prompt tok/s | Peak MB |
+|---|---|---|
+| table in memory, steps of 512 | 547 to 610 | 4051 |
+| table on flash, steps of 256 | 599 | 3361 |
+| table on flash, steps of 128 | 582 | 2895 |
+| table on flash, steps of 64 | 579 | 2682 |
+
+A step's intermediate results stay until the GPU is done with it, 3.3 MB a token. The speeds are one noisy round: with
+MLX's buffer settings for a phone, steps of 512 read 495 tok/s and peak at 3255 MB, steps of 64 read 340 and peak at
+2504. Loaded it takes 2.30 GB, and it answers at 49 tok/s. The whole bench process peaked at 2.99 GB of footprint,
+against 4.02 GB before.
+
+On an iPhone 16 Pro Max (8 GB) it writes 8 to 9 words a second and takes 6.1 s to the first word with the load.
+
+Right answers with thinking off, 80 questions and 20 instructions, each asked 3 times (Gemma's 80: twice):
+
+| Model | Instructions | Facts | Sums | Logic | Italian grammar |
+|---|---|---|---|---|---|
+| bonsai-2:9b | 57 of 60 | 62 of 78 | 60 of 60 | 46 of 57 | 17 of 45 |
+| bonsai-2:4b | 55 of 60 | 55 of 78 | 57 of 60 | 40 of 57 | 14 of 45 |
+| qwen3.5:2b | 40 of 60 | 47 of 78 | 51 of 60 | 30 of 57 | 14 of 45 |
+| gemma4:e2b | 76 of 80 | 46 of 52 | 40 of 40 | 35 of 38 | 17 of 30 |
+
+- Better than the 4b at facts, sums and logic. gemma4:e2b, a smaller model, still has the larger share of right answers.
+- Its Italian reads more smoothly than the 4b's, but it writes "i diti" and "ciliegi", calls 1827 the 20th century and
+  gives *I promessi sposi* to "Giuseppe Tomasi di Gemito". 4 of 240 replies ran to the token cap.
+- The install takes 8 s. The script used for the 4b, reading the flash table too, found all 8,953,803,264 weights equal
+  to the GGUF (the 24 `A_log` tensors to 1e-6).
+- Prefix reuse (`reusecheck`: mean KL 1.1e-5, limit 1e-3), Continue and unload work.
+- A limit on MLX's memory (`Memory.memoryLimit`) while a prompt is read was tried here with steps of 512: a peak of 2,970
+  MB with the mapped table counted, no lower than steps of 64, and no faster.

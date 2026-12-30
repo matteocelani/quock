@@ -31,8 +31,9 @@ import { componentLayout } from "@/lib/design/tokens";
 import { settingsFailedToast } from "@/lib/hooks/systemToasts";
 import { useToast } from "@/lib/hooks/useToast";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { describeStoppedDownload, downloadingLine, menuTitle, namedLine, chipPercent } from "@/modules/models/lib/downloadStatus";
-import { formatModelBytes, splitModelName, type LocalSize } from "@/modules/models/lib/localModels";
+import { describeStoppedDownload, downloadingLine, downloadState, menuTitle, namedLine, chipPercent } from "@/modules/models/lib/downloadStatus";
+import { formatModelName } from "@/modules/models/lib/formatModelName";
+import { formatModelBytes, type LocalSize } from "@/modules/models/lib/localModels";
 import type { OnDeviceDownload } from "@/modules/models/stores/onDeviceDownloads.store";
 
 type ViewRef = React.RefObject<React.ElementRef<typeof View> | null>;
@@ -109,13 +110,13 @@ export function LocalFamilyCard(props: LocalFamilyCardProps): React.ReactElement
 
   const chipFor = (size: LocalSize): React.ReactElement => {
     const download = downloads.get(size.model);
-    const stopped = download && (download.hasFailed || download.isPaused) ? describeStoppedDownload(size.model, download) : null;
-    let state: ChipState = "plain";
-    if (download) {
-      const kind = stopped?.kind;
-      state = !stopped ? "downloading" : kind === "storage" || kind === "damaged" || kind === "unsupported" ? kind : "stopped";
-    } else if (size.model === activeName) state = size.model === preparingName ? "preparing" : "selected";
-    else if (size.model === preparingName) state = "preparing";
+    const state: ChipState = download
+      ? downloadState(download)
+      : size.model === preparingName
+        ? "preparing"
+        : size.model === activeName
+          ? "selected"
+          : "plain";
     const bytesLabel = size.bytes > 0 && state !== "storage" ? formatModelBytes(size.bytes) : undefined;
     const trailing =
       state === "storage" ? (
@@ -132,7 +133,7 @@ export function LocalFamilyCard(props: LocalFamilyCardProps): React.ReactElement
     };
     const onPress = (): void => {
       if (download) {
-        if (stopped) props.onResume(size.model);
+        if (state !== "downloading") props.onResume(size.model);
         return;
       }
       props.onUse(resolve(size.model));
@@ -150,13 +151,11 @@ export function LocalFamilyCard(props: LocalFamilyCardProps): React.ReactElement
           },
         ]
       : [
-          ...(stopped
-            ? stopped.actionLabel === undefined
-              ? []
-              : [{ label: "Resume Download", icon: RotateCw, onPress: (): void => props.onResume(size.model) }]
-            : props.canPause
+          ...(state === "unsupported" || (state === "downloading" && !props.canPause)
+            ? []
+            : state === "downloading"
               ? [{ label: "Pause Download", icon: Pause, onPress: (): void => props.onPause(size.model) }]
-              : []),
+              : [{ label: "Resume Download", icon: RotateCw, onPress: (): void => props.onResume(size.model) }]),
           { label: "Cancel Download…", icon: CircleX, tone: "destructive", onPress: (): void => props.onCancelDownload(size.model) },
         ];
     const menu = (anchor: ViewRef): void => {
@@ -184,22 +183,20 @@ export function LocalFamilyCard(props: LocalFamilyCardProps): React.ReactElement
     const download = downloads.get(size.model);
     const testID = `model-download-status-${size.model.replace(/:/g, "-")}`;
     if (download) {
-      const stopped =
-        download.hasFailed || download.isPaused
-          ? describeStoppedDownload(size.model, download, isOnlyLine ? undefined : size.label)
-          : null;
-      if (!stopped) {
+      const state = downloadState(download);
+      if (state === "downloading") {
         const line = downloadingLine(download, Date.now(), downloads.values());
         return <ChipStatus key={size.model} text={namedLine(size.label, line, isOnlyLine)} testID={testID} />;
       }
-      const isStorage = stopped.kind === "storage";
-      const isBroken = stopped.kind === "damaged" || stopped.kind === "unsupported";
+      const stopped = describeStoppedDownload(size.model, download, isOnlyLine ? undefined : size.label);
+      const isStorage = state === "storage";
+      const isBroken = state === "damaged" || state === "unsupported";
       // Storage frees outside Quock: Try Again joins once the free space has changed (081), Quock having already tried.
       const canRetry = isStorage && props.retryable?.has(size.model) === true;
       return (
         <StoppedNote
           key={size.model}
-          icon={isStorage ? TriangleAlert : isBroken ? CircleX : stopped.kind === "paused" ? Pause : WifiOff}
+          icon={isStorage ? TriangleAlert : isBroken ? CircleX : download.isPaused ? Pause : WifiOff}
           tint={isStorage ? colors.orange : isBroken ? colors.destructive : colors.labelSecondary}
           text={namedLine(size.label, stopped.text, isOnlyLine)}
           {...(stopped.actionLabel !== undefined ? { actionLabel: stopped.actionLabel } : {})}
@@ -218,8 +215,7 @@ export function LocalFamilyCard(props: LocalFamilyCardProps): React.ReactElement
       );
     }
     if (size.model === preparingName) {
-      const { family: f, tag } = splitModelName(size.model);
-      return <ChipStatus key={size.model} text={`Preparing ${tag ? `${f}:${tag}` : f} for first use…`} testID="model-preparing" />;
+      return <ChipStatus key={size.model} text={`Preparing ${formatModelName(size.model)} for first use…`} testID="model-preparing" />;
     }
     return null;
   };

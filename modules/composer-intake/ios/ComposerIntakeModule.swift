@@ -3,7 +3,8 @@ import ObjectiveC
 import UIKit
 import UniformTypeIdentifiers
 
-// Images pasted or dropped onto the composer, Shift-Return and the window's ⌘ shortcuts: they share the composer's key handling.
+// Images pasted, dropped or tapped on the keyboard for the composer, Shift-Return and the window's ⌘ shortcuts: they
+// share the composer's key handling.
 // Images go to the cache as JPEG or PNG and reach JS shaped like a library pick.
 private let pastedJpegQuality: CGFloat = 0.9
 
@@ -84,12 +85,13 @@ private func describe(_ image: UIImage, shouldPreferPng: Bool) -> [String: Any]?
   ]
 }
 
-// UITextView offers Paste for an image-only pasteboard only if it can take one, which a plain text view cannot. This
-// widens that one question for the composer's field and routes the paste itself, leaving every other paste alone.
+// A plain field cannot hold an image. This has the composer's take one as an attachment and every other field leave it,
+// and answers the keyboard's own question about it (addingImages); a paste of text is the system's.
 final class PasteInterceptor {
   static let shared = PasteInterceptor()
   var isActive = false
   var onImage: (([String: Any]) -> Void)?
+  private(set) var isListingImages = true
   private var isInstalled = false
 
   func install() {
@@ -115,16 +117,74 @@ final class PasteInterceptor {
       #selector(UITextField.canPerformAction(_:withSender:)),
       #selector(UITextField.quock_canPerformAction(_:withSender:))
     )
+    if #available(iOS 26.0, *) { listImages() }
   }
 
-  // Pasted text still goes to the field. Only an image with no text on the pasteboard is taken here.
+  // Tried on iOS 26 and 27 only; an earlier system keeps its own answers.
+  @available(iOS 26.0, *)
+  private func listImages() {
+    let configuration = #selector(getter: UIResponder.pasteConfiguration)
+    let canPaste = #selector(UIPasteConfigurationSupporting.canPaste(_:))
+    let glyph = #selector(getter: UITextView.supportsAdaptiveImageGlyph)
+    swizzleMethod(UITextView.self, configuration, #selector(getter: UITextView.quock_pasteConfiguration))
+    swizzleMethod(UITextView.self, canPaste, #selector(UITextView.quock_canPaste(_:)))
+    swizzleMethod(UITextView.self, glyph, #selector(getter: UITextView.quock_supportsAdaptiveImageGlyph))
+    swizzleMethod(UITextField.self, configuration, #selector(getter: UITextField.quock_pasteConfiguration))
+    swizzleMethod(UITextField.self, canPaste, #selector(UITextField.quock_canPaste(_:)))
+    swizzleMethod(UITextField.self, glyph, #selector(getter: UITextField.quock_supportsAdaptiveImageGlyph))
+    swizzleMethod(UITextField.self, #selector(UITextField.paste(_:)), #selector(UITextField.quock_paste(_:)))
+    // React Native's view around a field answers for it once its keyboard is down.
+    guard let container = NSClassFromString("RCTTextInputComponentView") else { return }
+    swizzleMethod(container, configuration, #selector(getter: UIView.quock_containerPasteConfiguration))
+    swizzleMethod(container, canPaste, #selector(UIView.quock_containerCanPaste(_:)))
+    swizzleMethod(
+      container,
+      #selector(UIPasteConfigurationSupporting.paste(itemProviders:)),
+      #selector(UIView.quock_containerPasteItemProviders(_:))
+    )
+    swizzleMethod(
+      container,
+      #selector(UIResponder.canPerformAction(_:withSender:)),
+      #selector(UIView.quock_containerCanPerformAction(_:withSender:))
+    )
+  }
+
+  // Whether a field can take what is dragged onto it is asked of the same list. The image is not on it then: text goes in
+  // as the system has it, and a picture passes on to the window's DropReceiver.
+  func withoutImages(_ ask: () -> Bool) -> Bool {
+    isListingImages = false
+    defer { isListingImages = true }
+    return ask()
+  }
+
+  // Pasted text still goes to the field. An image with no text on the pasteboard is taken here: the composer attaches
+  // it, and any other field drops it, where the system would leave an invisible character in the text.
   func takesPaste() -> Bool {
-    guard isActive, UIPasteboard.general.hasImages, !UIPasteboard.general.hasStrings else { return false }
-    guard let image = UIPasteboard.general.image else { return false }
+    guard hasOnlyImage() else { return false }
+    guard isActive else { return true }
     let isPng = UIPasteboard.general.contains(pasteboardTypes: [UTType.png.identifier])
-    guard let described = describe(image, shouldPreferPng: isPng) else { return false }
-    onImage?(described)
+    send(UIPasteboard.general.image, shouldPreferPng: isPng)
     return true
+  }
+
+  // A sticker or a Genmoji from the keyboard: cut out on a clear background, so it stays PNG.
+  func take(_ itemProviders: [NSItemProvider]) {
+    guard isActive, let provider = itemProviders.first(where: { $0.canLoadObject(ofClass: UIImage.self) }) else { return }
+    provider.loadObject(ofClass: UIImage.self) { [weak self] item, _ in
+      self?.send(item as? UIImage, shouldPreferPng: true)
+    }
+  }
+
+  func hasOnlyImage() -> Bool {
+    UIPasteboard.general.hasImages && !UIPasteboard.general.hasStrings
+  }
+
+  private func send(_ image: UIImage?, shouldPreferPng: Bool) {
+    guard let image, let described = describe(image, shouldPreferPng: shouldPreferPng) else {
+      NSLog("ComposerIntake: an image from the keyboard or the pasteboard could not be read")
+      return
+    }
+    DispatchQueue.main.async { self.onImage?(described) }
   }
 }
 
@@ -159,16 +219,81 @@ private func isKeyboardPasteProbe(_ action: Selector, _ sender: Any?) -> Bool {
   action == #selector(UIResponderStandardEditActions.paste(_:)) && sender == nil && !isAssistiveTechnologyRunning()
 }
 
-extension UITextField {
+// With no image type here, UIKit finds out whether a field takes one by putting an image on a pasteboard of its own, on
+// the main thread, each time the keyboard comes up: seconds frozen when the pasteboard's server is slow.
+private func addingImages(to configuration: UIPasteConfiguration?) -> UIPasteConfiguration? {
+  guard PasteInterceptor.shared.isListingImages else { return configuration }
+  let widened = configuration?.copy() as? UIPasteConfiguration ?? UIPasteConfiguration()
+  widened.addAcceptableTypeIdentifiers([UTType.png.identifier])
+  return widened
+}
+
+extension UIView {
   // After the swap this name calls the ORIGINAL implementation.
+  @objc var quock_containerPasteConfiguration: UIPasteConfiguration? {
+    addingImages(to: self.quock_containerPasteConfiguration)
+  }
+
+  // A view that lists an image has to take one: UIKit stops the app at a tap on a sticker otherwise. The original does
+  // only that, so it is never called.
+  @objc func quock_containerPasteItemProviders(_ itemProviders: [NSItemProvider]) {
+    PasteInterceptor.shared.take(itemProviders)
+  }
+
+  // A drag is the field's or the window's.
+  @objc func quock_containerCanPaste(_ itemProviders: [NSItemProvider]) -> Bool { false }
+
+  // Asked with no sender, UIKit is looking for who takes a sticker: the composer's. The menu names a sender, and its Paste
+  // is the field's to offer.
+  @objc func quock_containerCanPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+    if action == #selector(UIResponderStandardEditActions.paste(_:)) {
+      return sender == nil && PasteInterceptor.shared.isActive
+    }
+    return quock_containerCanPerformAction(action, withSender: sender)
+  }
+}
+
+// The menu would offer Paste for an image, now that every field lists one.
+private func isDeadPaste(_ action: Selector) -> Bool {
+  action == #selector(UIResponderStandardEditActions.paste(_:)) && PasteInterceptor.shared.hasOnlyImage()
+}
+
+extension UITextField {
+  // After the swap these names call the ORIGINAL implementations.
+  @objc func quock_paste(_ sender: Any?) {
+    if isFirstResponder, PasteInterceptor.shared.takesPaste() { return }
+    quock_paste(sender)
+  }
+
+  @objc var quock_pasteConfiguration: UIPasteConfiguration? {
+    addingImages(to: self.quock_pasteConfiguration)
+  }
+
+  @objc func quock_canPaste(_ itemProviders: [NSItemProvider]) -> Bool {
+    PasteInterceptor.shared.withoutImages { quock_canPaste(itemProviders) }
+  }
+
+  @objc var quock_supportsAdaptiveImageGlyph: Bool { false }
+
   @objc func quock_canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
-    if isKeyboardPasteProbe(action, sender) { return false }
+    if isKeyboardPasteProbe(action, sender) || isDeadPaste(action) { return false }
     return quock_canPerformAction(action, withSender: sender)
   }
 }
 
 extension UITextView {
   // After the swap these names call the ORIGINAL implementations.
+  @objc var quock_pasteConfiguration: UIPasteConfiguration? {
+    isEditable ? addingImages(to: self.quock_pasteConfiguration) : self.quock_pasteConfiguration
+  }
+
+  @objc func quock_canPaste(_ itemProviders: [NSItemProvider]) -> Bool {
+    PasteInterceptor.shared.withoutImages { quock_canPaste(itemProviders) }
+  }
+
+  // Plain text: a Genmoji inside it would be an invisible character.
+  @objc var quock_supportsAdaptiveImageGlyph: Bool { false }
+
   @objc func quock_paste(_ sender: Any?) {
     if isFirstResponder, PasteInterceptor.shared.takesPaste() { return }
     quock_paste(sender)
@@ -200,6 +325,7 @@ extension UITextView {
     {
       return true
     }
+    if isDeadPaste(action) { return false }
     return quock_canPerformAction(action, withSender: sender)
   }
 }

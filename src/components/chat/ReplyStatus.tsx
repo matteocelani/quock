@@ -1,15 +1,17 @@
 // Live status lines under a streaming reply (design .q-status): a signature-ink glyph and one quiet sentence.
 
-import React from "react";
-import { View } from "react-native";
+import React, { useEffect } from "react";
+import { AccessibilityInfo, View } from "react-native";
 import Globe from "lucide-react-native/icons/globe";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Text";
-import { toolStatusLine } from "@/components/chat/replyCopy";
+import { engineWaitLine, toolStatusLine } from "@/components/chat/replyCopy";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, iconSize } from "@/lib/design/tokens";
+import type { ChatId } from "@/lib/types/ids";
+import { useChats } from "@/modules/chat/hooks/useChats";
 import type { ToolActivity } from "@/modules/chat/stores/streaming.store";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
 
@@ -37,27 +39,58 @@ export function SearchingIndicator({
   );
 }
 
-export interface PreparingIndicatorProps {
-  model: string;
+interface WaitLineProps {
+  text: string;
+  testID: string;
 }
 
-// An on-device model loading its weights before the first token: an indeterminate ring, no invented progress.
-// design: 20-conversation.html#Conversation · loading model
-export function PreparingIndicator({
-  model,
-}: PreparingIndicatorProps): React.ReactElement {
+// An indeterminate ring and what it waits for, no invented progress.
+function WaitLine({ text, testID }: WaitLineProps): React.ReactElement {
   const colors = useThemeColors();
-
   return (
     <HStack
       align="center"
       style={{ gap: componentLayout.replyStatus.gap }}
-      testID="reply-preparing"
+      testID={testID}
     >
       <Spinner size={iconSize.lg} color={colors.signatureInk} />
       <Text variant="subhead" tone="muted" className="flex-1">
-        {`Preparing ${formatModelName(model)} for first use…`}
+        {text}
       </Text>
     </HStack>
   );
+}
+
+export interface PreparingIndicatorProps {
+  model: string;
+}
+
+// An on-device model loading its weights before the first token.
+// design: 20-conversation.html#Conversation · loading model
+export function PreparingIndicator({
+  model,
+}: PreparingIndicatorProps): React.ReactElement {
+  return (
+    <WaitLine
+      text={`Preparing ${formatModelName(model)} for first use…`}
+      testID="reply-preparing"
+    />
+  );
+}
+
+export interface EngineWaitIndicatorProps {
+  // The chat whose reply the on-device model is writing first.
+  chatId: ChatId;
+}
+
+// The person left a chat whose local reply goes on, and asked here: this reply starts when that one ends.
+export function EngineWaitIndicator({
+  chatId,
+}: EngineWaitIndicatorProps): React.ReactElement {
+  const title = useChats().data?.find((chat) => chat.id === chatId)?.title;
+  const text = engineWaitLine(title);
+  useEffect(() => {
+    AccessibilityInfo.announceForAccessibility(text);
+  }, [text]);
+  return <WaitLine text={text} testID="reply-waiting" />;
 }

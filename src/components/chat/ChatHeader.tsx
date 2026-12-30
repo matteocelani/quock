@@ -4,11 +4,10 @@ import React, { useCallback, useMemo } from "react";
 import { chatItemMenuItems } from "@/components/chat/chatItemMenu";
 import { FloatingHeaderView } from "@/components/layout/FloatingHeader";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
-import { APPLE_INTELLIGENCE_LABEL, isAppleIntelligenceModel } from "@/lib/onDevice/appleIntelligence";
 import { useChatCommands } from "@/modules/chat/hooks/useChatCommands";
 import { useChats } from "@/modules/chat/hooks/useChats";
 import { useIsNewChat } from "@/modules/chat/hooks/useIsNewChat";
-import { formatModelName } from "@/modules/models/lib/formatModelName";
+import { describeModel } from "@/modules/models/lib/describeModel";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { isSidebarBeside } from "@/lib/device/resolveLayout";
@@ -55,7 +54,6 @@ export function ChatHeader({ chatId, onNewChat }: ChatHeaderProps): React.ReactE
   // The orbs outlive the screen under them: with no chat yet the badge shows the default it will be born with.
   const { model } = useChatModel(chatId);
   const isNewChat = useIsNewChat(chatId);
-  const isApple = model !== null && isAppleIntelligenceModel(model.name);
   const { user } = useAuth();
   const { openSettings } = useChatCommands(chatId);
   const profile = useMemo(
@@ -68,9 +66,7 @@ export function ChatHeader({ chatId, onNewChat }: ChatHeaderProps): React.ReactE
   );
   return (
     <FloatingHeaderView
-      modelName={model ? (isApple ? APPLE_INTELLIGENCE_LABEL : formatModelName(model.name)) : null}
-      isOnDevice={model?.isOnDevice === true}
-      isAppleIntelligence={isApple}
+      {...describeModel(model)}
       isNewChat={isNewChat}
       isChatPending={chatId === null}
       isPickerOpen={isPickerOpen}

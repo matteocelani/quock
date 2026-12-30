@@ -106,9 +106,10 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
       activeChatIdRef.current = null;
     };
   }, [chatId]);
+  // A Continue keeps its mark until its reply ends, but once that reply is being written it is a stream like any other.
   const isBusy = useCallback(
     ({ isStreamAllowed = false }: BusyExceptions = {}): boolean =>
-      hasPendingRewrite(chatId) || (!isStreamAllowed && isStreaming),
+      isStreaming && isStreamAllowed ? useChatBusyStore.getState().start.has(chatId) : isStreaming || hasPendingRewrite(chatId),
     [chatId, isStreaming],
   );
   const runRetry = useCallback(
@@ -238,16 +239,16 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
     [isBusy, send, toast, webSearchInstruction],
   );
   excerptAgainRef.current = { deepDive, webSearch };
+  // Read when the menu asks, so a reply being written does not change the menu's actions at every step.
+  const messagesRef = useRef<readonly DbMessage[]>(messages);
+  messagesRef.current = messages;
   // An unresolvable key means the renderer and the cache disagree, worth a log: it was emitted from this array a frame ago.
-  const resolveUnit = useCallback(
-    (unitKey: string): string | null => {
-      const excerpt = resolveExcerpt(messages, unitKey);
-      if (excerpt.length > 0) return excerpt;
-      console.warn("useConversationActions: no excerpt text for", unitKey);
-      return null;
-    },
-    [messages],
-  );
+  const resolveUnit = useCallback((unitKey: string): string | null => {
+    const excerpt = resolveExcerpt(messagesRef.current, unitKey);
+    if (excerpt.length > 0) return excerpt;
+    console.warn("useConversationActions: no excerpt text for", unitKey);
+    return null;
+  }, []);
   const deepDiveUnit = useCallback(
     (unitKey: string): boolean => {
       const excerpt = resolveUnit(unitKey);

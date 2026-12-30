@@ -33,6 +33,19 @@ export interface OnDeviceTurn {
   content: string;
 }
 
+// One reply, as every engine is asked for it; each uses the parts it knows.
+export interface OnDeviceAsk {
+  requestId: string;
+  model: string;
+  turns: OnDeviceTurn[];
+  // How many of the last turns are never dropped to fit the model's window.
+  keptTurns: number;
+  maxTokens: number;
+  think: boolean;
+  // A request beside the chat, like its title: the engine keeps the chat's own prompt ready for its next message.
+  isAside: boolean;
+}
+
 export interface PullProgress {
   model: string;
   completed: number;
@@ -181,6 +194,14 @@ export function onDeviceMemoryBudget(): number | null {
   return native?.memoryBudget?.() ?? null;
 }
 
+const pullEndListeners = new Set<() => void>();
+
+// Called each time a pull ends, however it does: installing lets go of the model in memory, which can be loaded again.
+export function subscribeOnDevicePullEnd(listener: () => void): Subscription {
+  pullEndListeners.add(listener);
+  return { remove: (): void => void pullEndListeners.delete(listener) };
+}
+
 export async function pullOnDeviceModel(
   model: string,
   onProgress: (progress: PullProgress) => void,
@@ -194,6 +215,7 @@ export async function pullOnDeviceModel(
     useLocalModelNamesStore.getState().remember([model]);
   } finally {
     subscription.remove();
+    pullEndListeners.forEach((listener) => listener());
   }
 }
 
