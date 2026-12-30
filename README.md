@@ -23,7 +23,7 @@ A community-built iPhone client for [Ollama Cloud](https://ollama.com). Chat wit
 
 **Quock is an iPhone client for [Ollama Cloud](https://ollama.com).** Download a small model — Qwen, Gemma, LFM3, and more — and it answers on the phone, offline, with no account. Or sign in once with your `ollama.com` account and pick any cloud-hosted model. Answers stream back word by word.
 
-It's deliberately small and focused: **open the app, tap a model, type — a streamed reply in under three taps from home.** Your chat history lives in a local database on the device; a chat with a local model never leaves it, and a cloud model receives only the conversation you are actively sending, plus the few facts Quock remembers about you while memory is on.
+It's deliberately small and focused: **open the app, tap a model, type — a streamed reply in under three taps from home.** Your chat history lives in a local database on the device; a chat stays on it for as long as it uses a local model. A cloud model receives the conversation you are actively sending, its earlier messages included, plus the few facts Quock remembers about you while memory is on.
 
 ## What it does
 
