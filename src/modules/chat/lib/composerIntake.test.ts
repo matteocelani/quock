@@ -34,6 +34,15 @@ describe("the native paste probe", () => {
     expect(source.match(/addingImages\(to: self\./g)).toHaveLength(3);
   });
 
+  // With the image still listed, a field refuses the text dragged onto it and keeps a picture from the drop on the card.
+  it("answers a drag as if no image were listed", () => {
+    const source = readFileSync(MODULE, "utf8");
+    expect(source.match(/withoutImages \{ quock_canPaste\(itemProviders\) \}/g)).toHaveLength(2);
+    expect(source).toContain("#selector(UITextView.quock_canPaste(_:))");
+    expect(source).toContain("#selector(UITextField.quock_canPaste(_:))");
+    expect(source).toContain("#selector(UIView.quock_containerCanPaste(_:))");
+  });
+
   // UIKit stops the app at a tap on a sticker when the view that lists an image cannot take one.
   it("takes the images React Native's view around a field lists", () => {
     const source = readFileSync(MODULE, "utf8");
