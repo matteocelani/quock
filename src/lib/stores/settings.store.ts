@@ -51,8 +51,9 @@ interface SettingsState extends SettingsPrefs {
 const DEFAULT_THEME: ThemeMode = "system";
 const DEFAULT_HAPTICS = true;
 const DEFAULT_MEMORY = true;
-// Bumped when the consent text gains a new category of processing (PRIVACY.md §10); 2 added on-device memory.
-export const AI_CONSENT_VERSION = 2;
+// Bumped when the consent text gains a new category of processing or recipient (PRIVACY.md §10); 2 added on-device
+// memory, 3 the model registry.
+export const AI_CONSENT_VERSION = 3;
 
 // Consent counts only for the current wording, so a bumped version re-shows the gate without touching anything else.
 export function hasCurrentAiConsent(

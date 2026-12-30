@@ -34,7 +34,10 @@ describe("hasCurrentAiConsent", () => {
 
   it("re-shows the gate for an older wording", () => {
     expect(
-      hasCurrentAiConsent({ aiConsentAcceptedAt: 1, aiConsentVersion: 1 }),
+      hasCurrentAiConsent({
+        aiConsentAcceptedAt: 1,
+        aiConsentVersion: AI_CONSENT_VERSION - 1,
+      }),
     ).toBe(false);
   });
 
