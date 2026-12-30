@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compose a 16:9 three-phone hero from the screenshots in this folder.
 
-Uses the same iPhone 16 Pro Max chrome and type as docs/store/ios/generate-iphone.py.
+The iPhone 16 Pro Max frame is the PNG in docs/store/ios.
 """
 
 from __future__ import annotations
