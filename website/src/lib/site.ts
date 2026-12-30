@@ -1,4 +1,4 @@
-// Store facts were read from the App Store lookup API on 2026-11-23. The version and its date live in
+// Store facts come from the App Store lookup API, the minimum iOS from app.json. The version and its date live in
 // modules/changelog, whose newest entry is the current release.
 const PRODUCTION_URL = "https://www.quock.app";
 const GITHUB = "https://github.com/matteocelani/quock";
@@ -7,10 +7,10 @@ const DOCS = `${GITHUB}/blob/develop/docs`;
 
 export const SITE = {
   name: "Quock",
-  // "Chat with" and "independent" say Quock is an app for the service, never the service itself.
-  title: "Quock — Chat with Ollama Cloud on your iPhone",
+  // "Independent" and "for" say Quock is an app for the service, never the service itself.
+  title: "Quock — Private local AI and Ollama Cloud on your iPhone",
   description:
-    "An independent, open-source iPhone app for Ollama Cloud: streamed replies, thinking, web search, PDFs and images. Your chats stay on your phone. Free.",
+    "An independent, open-source iPhone app for local AI models and Ollama Cloud. Chat offline with no account, or pick any cloud model. Free.",
   // Fixed, not Vercel's production host, which can be the vercel.app alias. Previews and local builds stay noindex.
   url:
     process.env.NEXT_PUBLIC_SITE_URL ??
@@ -32,8 +32,7 @@ export const SITE = {
   priceLabel: "Free",
   priceCurrency: "USD",
   category: "Productivity",
-  minimumIos: "15.1",
-  sizeMb: 37,
+  minimumIos: "17",
   ageRating: "12+",
   disclaimer: "Quock is not affiliated with, endorsed by, or sponsored by Ollama, Inc.",
 } as const;

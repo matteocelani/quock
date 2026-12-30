@@ -18,6 +18,9 @@ export const SEO_KEYWORDS = [
   "open models",
   "AI chat iPhone",
   "private AI chat",
+  "local AI iPhone",
+  "offline AI chat",
+  "on-device LLM",
   SITE.name,
 ] as const;
 

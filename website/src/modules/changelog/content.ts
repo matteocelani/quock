@@ -7,6 +7,8 @@ interface Release {
 
 // One sentence per minor line. A new minor shows up on its own; its summary is optional.
 const LINE_SUMMARIES: Readonly<Record<string, string>> = {
+  "0.3":
+    "Local models that run on the iPhone, offline and with no account, in an app redesigned for iOS 27.",
   "0.2":
     "An iOS 27 design system, PDF reading with on-device OCR, excerpt actions, and answers that survive the background, with memory, pins and forks.",
   "0.1":
@@ -16,6 +18,22 @@ const LINE_SUMMARIES: Readonly<Record<string, string>> = {
 // Written for people, from the GitHub release notes and the release branch history. A version is listed once
 // the App Store lookup API shows it live, even before its GitHub release exists.
 const RELEASES: readonly Release[] = [
+  {
+    version: "0.3.0",
+    date: "2026-12-30",
+    title: "Private AI, on your iPhone.",
+    changes: [
+      "Local models: download Qwen, Gemma, LFM, Nemotron or Bonsai and chat offline, with nothing sent to the cloud.",
+      "Apple Intelligence as a model, on iPhones that support it.",
+      "No account needed: choose On-Device Only and start typing.",
+      "A new design for iOS 27, with Liquid Glass on iOS 26 and later and your chats in a drawer.",
+      "A new model picker with Local and Cloud tabs, and a plain line on what each model is good at.",
+      "Branch a chat from any reply, and go back to earlier versions of an answer.",
+      "See, edit or forget each fact Quock remembers.",
+      "Opens faster, and no longer freezes when the keyboard comes up on iOS 26 and later.",
+      "Needs iOS 17 or later.",
+    ],
+  },
   {
     version: "0.2.2",
     date: "2026-12-03",

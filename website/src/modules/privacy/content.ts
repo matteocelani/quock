@@ -7,45 +7,45 @@ interface Principle {
   body: string;
 }
 
-export const PRIVACY_UPDATED = "2026-11-24";
+export const PRIVACY_UPDATED = "2026-12-30";
 
 export const PRIVACY_DESCRIPTION =
-  "How Quock handles your data: chats stored on your iPhone, messages sent straight to Ollama Cloud and signed with a per-device key, and no analytics.";
+  "How Quock handles your data: local models that keep the chat on your iPhone, cloud chats sent straight to Ollama Cloud, and no analytics.";
 
 export const PRIVACY_LEAD =
-  "Quock is built so your conversations stay yours: they live on your iPhone and go only where you send them.";
+  "Pick a local model and the conversation stays on your iPhone. Pick a cloud model and it goes only to Ollama Cloud.";
 
 // A plain-language digest of docs/PRIVACY.md; the policy itself stays the controlling text.
 export const PRINCIPLES: readonly Principle[] = [
   {
+    icon: LockIcon,
+    title: "Local models keep it on your iPhone.",
+    body: "A chat with a local model is not sent anywhere while it stays on that model. The model file comes from Ollama's registry when you download it, with no message in the request, and then runs offline. Switching the chat to a cloud model sends its earlier turns along.",
+  },
+  {
     icon: PhoneIcon,
     title: "Your chats live on your iPhone.",
-    body: "Conversations are kept in a local database on your phone. The author runs no backend that receives, stores or processes your data.",
+    body: "Conversations are kept in a local database on your phone, and you can clear them from Settings any time. The author runs no backend that receives, stores or processes your data.",
   },
   {
     icon: GlobeIcon,
-    title: "Messages go straight to Ollama Cloud.",
-    body: "Each message travels with the earlier turns of that chat and, while memory is on, the facts Quock remembers about you, directly to Ollama Cloud over HTTPS. Ollama, Inc. handles it under its own privacy policy.",
+    title: "Cloud chats go straight to Ollama Cloud.",
+    body: "Each message to a cloud model travels with the earlier turns of that chat and, while memory is on, the facts Quock remembers about you, directly to Ollama Cloud over HTTPS. Ollama, Inc. handles it under its own privacy policy.",
   },
   {
     icon: KeyIcon,
-    title: "Signed, without a password.",
-    body: "Quock creates a key pair on your phone and signs every request with it. The secret stays in the iOS Keychain and is never sent anywhere.",
+    title: "No password, or no account.",
+    body: "Local models need no account. For the cloud, Quock creates a key pair on your phone and signs every request with it. The secret stays in the iOS Keychain and is never sent anywhere.",
   },
   {
     icon: MemoryIcon,
     title: "Memory you control.",
-    body: "Memory is on by default. Remembered facts are stored on your phone and travel with every message while it is on. Turn it off any time, or revoke consent to delete them all.",
+    body: "Memory is on by default. Remembered facts are stored on your phone and travel with every message to a cloud model while it is on. See, edit or forget each one in Settings, or turn memory off. Delete All Data removes every chat and fact.",
   },
   {
     icon: EyeOffIcon,
     title: "Private by default.",
     body: "No analytics, no advertising identifiers, no crash reporters, no profiling for ads or analytics. This website sets no cookies and loads no trackers.",
-  },
-  {
-    icon: LockIcon,
-    title: "Clear it any time.",
-    body: "Clear all chats from Settings whenever you like. Signing out or clearing chats keeps memory; revoking consent deletes it.",
   },
 ];
 
