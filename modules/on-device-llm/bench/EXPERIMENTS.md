@@ -252,9 +252,14 @@ questions asked 3 times, and the 57 questions both Qwen-based models were asked 
 - The 768-token thinking limit does not hold well. In 19 of those 80 replies the model went on reasoning in the answer
   after its block was closed: 11 show a stray `</think>`, 8 ran to the 2048-token cap. qwen3.5:2b, already offered, did
   it in 13 of 57. The 8 worst questions asked twice more: 9 of 16 replies; with Qwen 3's closing sentence, 4 of 16.
+  Later the same day, with the limit held better, it was 2 of 72 replies.
 - Prefix reuse (`reusecheck`: mean KL 1.4e-5, limit 1e-3), Continue and unload work.
 
-## Bonsai 2 9b, 2026-12-29: offered
+## Bonsai 2 9b, 2026-12-30: runs, not offered yet
+
+On an iPhone 16 Pro Max it wrote 20 long replies with thinking on, in 1.5 to 6 minutes each, and the system never closed
+the app. One reply went on reasoning in the answer and one repeated itself up to the length limit. The limit set before
+the run was none, so it is off the list; one line in `src/lib/onDevice/catalog.ts` brings it back.
 
 Installed the same way (154 MB of memory). Its head is a matrix of its own, so the input table (286 MB) is only looked
 up and stays on flash. `FlashEmbedding` cannot read it: this model looks tokens up inside a compiled step, where they
