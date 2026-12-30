@@ -88,7 +88,7 @@ export const THINKING_SHOWCASE: Showcase = {
     {
       icon: <GlobeIcon />,
       lead: "See the sources.",
-      body: "Turn on Search and the answer lists the pages it used.",
+      body: "Keep Search on and the answer lists the pages it used.",
       screen: "search",
     },
   ],

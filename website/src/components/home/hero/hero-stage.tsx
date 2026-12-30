@@ -75,7 +75,8 @@ function ToolCheck({ isOn, label, isDisabled = false, onToggle }: ToolCheckProps
 export function HeroStage(): ReactNode {
   const [view, setView] = useState<View>("home");
   const [model, setModel] = useState<ModelName>(PICKED_MODEL);
-  const [wantsSearch, setWantsSearch] = useState(false);
+  // On from the start, as in the app.
+  const [wantsSearch, setWantsSearch] = useState(true);
   const [isThinkingOn, setIsThinkingOn] = useState(false);
   // With both tools on, the phone shows the one turned on last.
   const [lastTool, setLastTool] = useState<Tool>("thinking");

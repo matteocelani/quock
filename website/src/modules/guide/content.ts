@@ -47,7 +47,7 @@ export const GUIDE_TIPS: readonly GuideItem[] = [
   },
   {
     title: "Search the web mid-answer.",
-    body: "With a cloud model, tap Search under the message field for questions that need fresh facts. The answer lists its sources.",
+    body: "With a cloud model, Search is on for questions that need fresh facts, and the answer lists its sources. Tap it under the message field to turn it off.",
   },
   {
     title: "Ask about a PDF or a photo.",
