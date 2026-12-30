@@ -31,7 +31,7 @@ Everything here is public and free to open. The design file is a standard `.fig`
 | Components            | Every component in all its states, Light on top and a Dark copy below.                                 |
 | iPhone                | Every screen and state, on two canvases: **Light**, and below it **Dark**, built from the same layers. |
 | iPhone Duo, iPad, Mac | The screens that change on each device (from `*.duo.html`, `*.ipad.html`, `*.mac.html`), Light and Dark.                          |
-| App Store             | Empty screenshot slots at App Store Connect's pixel sizes (iPhone 6.9″, iPad 13″).                     |
+| App Store             | The store screenshots at App Store Connect's pixel sizes (`90-app-store.html`): six for iPhone 6.9″, empty slots for iPad 13″. |
 
 ## Reading the file
 
@@ -147,6 +147,22 @@ The CLI also works on the file without the app: `openpencil tree design/quock.fi
 - **Text styles.** In OpenPencil 0.17 the headless import counts the typography tokens but does not save them as text styles. Create them from the app after each build (the build rewrites the file): open `quock.fig`, click **Import design tokens**, and pick the files in `tokens/`. The type ramp uses SF Pro, which you can download from [Apple's fonts page](https://developer.apple.com/fonts/).
 - **Glass and shadows.** The `boxShadow` recipes and the blur of `GlassOrb` are not exported as tokens. Use OpenPencil's Glass and Background blur effects, and check the final look on a device: native Liquid Glass can only be approximated in a design file.
 - **One editor at a time.** A `.fig` file cannot be merged in git. Only one branch at a time changes `quock.fig`.
+
+## App Store screenshots
+
+`v2/90-app-store.html` holds one `<div class="store">` per screenshot, 1320 × 2868 px: caption, glow, and a phone whose
+screen is an app frame at 440 × 956 pt. The first three show in search results. Captions state only what the app does,
+never a price. Apple's marketing guidelines want the device whole, upright, uncovered and without added shadows.
+
+```bash
+node design/scripts/build.cjs --bezels --out /tmp/store.fig
+```
+
+`--bezels` puts Apple's iPhone 18 Pro Max around the screens. It refuses to write `quock.fig`, which is public and draws
+a plain frame instead. The exported PNGs may carry the bezel.
+
+Export each slide of that file at 1× to `docs/store/ios/iphone-6.9-<n>.png`, numbered in publishing order, and the same six at
+1284 × 2778 px as `iphone-6.5-<n>.png`. App Store Connect refuses transparency, so save them without an alpha channel.
 
 ## Bezels (local only)
 
