@@ -7,9 +7,9 @@
 
 # Quock
 
-**Ollama Cloud, in your pocket.**
+**Local AI and Ollama Cloud, in your pocket.**
 
-A community-built iPhone client for [Ollama Cloud](https://ollama.com). Chat with cloud-hosted LLMs from your phone — an [`ollama.com`](https://ollama.com) account is required, inference runs in the cloud, and conversations stay on your phone.
+A community-built iPhone client for [Ollama Cloud](https://ollama.com). Chat with small models that run on the phone itself, offline and with no account, or sign in with [`ollama.com`](https://ollama.com) for the bigger ones in the cloud. Your chat history stays on your phone.
 
 <a href="https://apps.apple.com/app/quock/id6785608333?utm_source=github&utm_medium=readme&utm_campaign=quock_free_2026">
   <img src="https://toolbox.marketingtools.apple.com/api/badges/download-on-the-app-store/black/en-us?size=250x83" alt="Download on the App Store" width="120" height="40" />
@@ -21,16 +21,17 @@ A community-built iPhone client for [Ollama Cloud](https://ollama.com). Chat wit
 
 ## What is Quock?
 
-**Quock is an iPhone client for [Ollama Cloud](https://ollama.com).** Sign in once with your `ollama.com` account, pick any cloud-hosted model — Gemma, Qwen, Llama, GPT-OSS, DeepSeek, and more — and start typing. Answers stream back word by word. Inference runs in the cloud.
+**Quock is an iPhone client for [Ollama Cloud](https://ollama.com).** Download a small model — Qwen, Gemma, LFM3, and more — and it answers on the phone, offline, with no account. Or sign in once with your `ollama.com` account and pick any cloud-hosted model. Answers stream back word by word.
 
-It's deliberately small and focused: **open the app, tap a model, type — a streamed reply in under three taps from home.** Your chat history lives in a local database on the device; the only thing that ever leaves your phone is the conversation you are actively sending.
+It's deliberately small and focused: **open the app, tap a model, type — a streamed reply in under three taps from home.** Your chat history lives in a local database on the device; a chat stays on it for as long as it uses a local model. A cloud model receives the conversation you are actively sending, its earlier messages included, plus the few facts Quock remembers about you while memory is on.
 
 ## What it does
 
-- 💬 **Chat in your pocket** — sign in once, pick a model, and start typing. Responses stream back word-by-word.
+- 💬 **Chat in your pocket** — pick a model and start typing. Responses stream back word-by-word.
+- 📱 **Models on the iPhone** — download a small model and chat with it offline, with no account.
 - 🧠 **Thinking & web search** — turn on reasoning for models that support it, or let the model search the web mid-answer. Both are per-chat toggles you set once.
 - ✨ **Act on part of an answer** — long-press any paragraph of a reply to send just that piece to a deeper question or a web search, without retyping it.
-- 🔒 **Conversations stay on your phone** — chat history lives in a local database on your device. The only thing that travels to the cloud is the conversation you are actively sending.
+- 🔒 **Conversations stay on your phone** — chat history lives in a local database on your device. Only cloud models receive anything: the conversation you are actively sending, and the remembered facts while memory is on.
 - 🖼️ **Add images and screenshots** — drop a photo into the conversation when you're using a vision-capable model.
 - 📄 **Ask about a document** — attach a PDF and question it. Quock reads its text layer, or runs OCR on your device when there is none, and keeps the pages in view as the conversation continues.
 - 🎨 **Quietly beautiful** — light, dark, and system themes with frosted-glass surfaces, smooth animations, and instant scrolling even on long chats.
@@ -40,7 +41,7 @@ It's deliberately small and focused: **open the app, tap a model, type — a str
 <!-- TODO: demo GIF of streaming chat (5-10 s, <5 MB) -->
 
 <div align="center">
-  <img src="docs/screenshots/0.2.png" width="100%" alt="Pick a model, attach a document, and watch the model think" />
+  <img src="docs/screenshots/social-1-landscape.png" width="100%" alt="Private AI, on your iPhone: the model picker, a chat with a local model and a web answer with its sources" />
 </div>
 
 ## Quick start
@@ -57,7 +58,7 @@ pnpm ios
 pnpm android
 ```
 
-You'll need [Node 22+](https://nodejs.org), [pnpm 11+](https://pnpm.io), [Xcode 16+](https://developer.apple.com/xcode/) or [Android Studio](https://developer.android.com/studio), and an [`ollama.com`](https://ollama.com) account. On first launch, follow the prompt in the app to pair it with your account. Running on a physical phone? See [`AGENTS.md`](./AGENTS.md#getting-started).
+You'll need [Node 22+](https://nodejs.org), [pnpm 11+](https://pnpm.io), [Xcode 16+](https://developer.apple.com/xcode/) or [Android Studio](https://developer.android.com/studio), and, for the cloud models, an [`ollama.com`](https://ollama.com) account. On first launch, sign in from the app or choose Use On-Device Only. Running on a physical phone? See [`AGENTS.md`](./AGENTS.md#getting-started).
 
 ## Contributing
 
@@ -84,7 +85,7 @@ Bug reports and PRs welcome. Found a security issue? See [`SECURITY.md`](./SECUR
 
 ## Acknowledgments
 
-Thank you to the [**Ollama**](https://github.com/ollama/ollama) team. Quock is an unofficial iPhone client for [Ollama Cloud](https://ollama.com), not affiliated with Ollama, Inc. It requires an [`ollama.com`](https://ollama.com) account, and inference runs in the cloud.
+Thank you to the [**Ollama**](https://github.com/ollama/ollama) team. Quock is an unofficial iPhone client for [Ollama Cloud](https://ollama.com), not affiliated with Ollama, Inc. Cloud models need an [`ollama.com`](https://ollama.com) account and run on Ollama's servers; local models run on the phone.
 
 If you're new to Ollama Cloud, start at [**ollama.com**](https://ollama.com) for models and the cloud subscription.
 
