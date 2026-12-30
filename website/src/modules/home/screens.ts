@@ -16,6 +16,8 @@ export type ScreenName =
 // Size of the framed captures. compose-assets.py reads the width and stops if the height no longer matches.
 export const SHOT_WIDTH = 840;
 export const SHOT_HEIGHT = 1714;
+// The bezel in full pixels, and where its screen starts: compose-assets.py places the capture there, phone-live the pills.
+export const FRAME = { width: 1470, screenX: 75, screenY: 66 } as const;
 
 export function screenSrc(screen: ScreenName): string {
   return `/screens/${screen}-${SHOT_WIDTH}.webp`;

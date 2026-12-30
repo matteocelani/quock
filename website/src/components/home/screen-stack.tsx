@@ -19,7 +19,6 @@ interface ScreenStackProps {
 
 // Every capture is mounted once, so switching never waits on the network. The new one fades in over the old, which
 // stays solid until covered: the frame is the same in both, so the phone holds still and only its screen changes.
-// It is the tab panel of the tabs that drive it; only the first capture is fetched eagerly.
 export function ScreenStack({
   id,
   labelledBy,
@@ -59,7 +58,7 @@ export function ScreenStack({
               aria-hidden={!isActive}
               className={cn(
                 "absolute inset-0 h-full w-full transition-opacity select-none",
-                wideOnly?.includes(screen) && "hidden lg:block",
+                !isActive && wideOnly?.includes(screen) && "hidden lg:block",
                 isActive ? "z-10 opacity-100 duration-300 ease-out" : "opacity-0 delay-300 duration-0",
               )}
             />

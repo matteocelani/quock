@@ -1,13 +1,15 @@
 import type { ComponentType, CSSProperties, ReactNode, SVGProps } from "react";
 import { BrainIcon, ChevronDownIcon, CloudIcon, GlobeIcon, PhoneIcon } from "@/components/ui/icons";
+import { FRAME } from "@/modules/home/screens";
 import { cn } from "@/lib/utils";
 
-// One iOS point on the captured screen: 3 of the framed capture's 1470 pixels, so the parts scale with the phone.
-const pt = (points: number): string => `calc(${points} * 300cqw / 1470)`;
-// Where the screen starts inside the frame, in points (75 and 66 pixels).
-const SCREEN_X = 25;
-const SCREEN_Y = 22;
-const box = (x: number, y: number): CSSProperties => ({ left: pt(SCREEN_X + x), top: pt(SCREEN_Y + y) });
+const PIXELS_PER_POINT = 3;
+// Every size is in iOS points of the captured screen, as a share of the phone's width, so the parts scale with it.
+const pt = (points: number): string => `calc(${points * PIXELS_PER_POINT} * 100cqw / ${FRAME.width})`;
+const box = (x: number, y: number): CSSProperties => ({
+  left: pt(FRAME.screenX / PIXELS_PER_POINT + x),
+  top: pt(FRAME.screenY / PIXELS_PER_POINT + y),
+});
 
 const SCREEN_WIDTH = 440;
 const PILL_TOP = 62;

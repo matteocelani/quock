@@ -17,9 +17,6 @@ PUBLIC = ROOT / "website" / "public"
 APP = ROOT / "website" / "src" / "app"
 SRC = ROOT / "website" / "src"
 
-# The frame's transparent screen cut-out starts here and matches the 1320x2868 captures.
-SCREEN_ORIGIN = (75, 66)
-
 FONT_BOLD = Path("/Library/Fonts/SF-Pro-Display-Bold.otf")
 FONT_REGULAR = Path("/Library/Fonts/SF-Pro-Display-Regular.otf")
 # The share card's one paint of its own: the blue air at its foot, like the App Store screenshots.
@@ -60,6 +57,10 @@ def light_token(name: str) -> tuple[int, int, int]:
 
 SHOT_WIDTH = int(read_source("modules/home/screens.ts", r"SHOT_WIDTH = (\d+)").group(1))
 SHOT_HEIGHT = int(read_source("modules/home/screens.ts", r"SHOT_HEIGHT = (\d+)").group(1))
+# The frame's transparent screen cut-out starts here and matches the 1320x2868 captures.
+FRAME_WIDTH, *SCREEN_ORIGIN = map(
+    int, read_source("modules/home/screens.ts", r"FRAME = \{ width: (\d+), screenX: (\d+), screenY: (\d+) \}").groups()
+)
 SHARE = read_source("lib/metadata.ts", r"SHARE_IMAGE = \{(.*?)\} as const").group(1)
 OG_PATH = re.search(r'url: "/([^"]+)"', SHARE).group(1)
 OG_SIZE = (int(re.search(r"width: (\d+)", SHARE).group(1)), int(re.search(r"height: (\d+)", SHARE).group(1)))
@@ -93,7 +94,7 @@ def framed(name: str, frame: Image.Image, mask: Image.Image) -> Image.Image:
     shot = Image.open(SHOTS / f"{name}.png").convert("RGB")
     canvas = Image.new("RGBA", frame.size, (0, 0, 0, 0))
     placed = Image.new("RGB", frame.size, (0, 0, 0))
-    placed.paste(shot, SCREEN_ORIGIN)
+    placed.paste(shot, tuple(SCREEN_ORIGIN))
     canvas.paste(placed, (0, 0), mask)
     canvas.alpha_composite(frame)
     return canvas
@@ -171,6 +172,8 @@ def main() -> int:
     if not FRAME.exists():
         sys.exit(f"compose-assets: {FRAME.relative_to(ROOT)} is missing; see Bezels in design/README.md")
     frame = Image.open(FRAME).convert("RGBA")
+    if frame.width != FRAME_WIDTH:
+        sys.exit(f"compose-assets: the bezel is {frame.width}px wide; measure FRAME in screens.ts again")
     devices = compose_screens(frame)
     compose_icons()
     compose_og(devices)
