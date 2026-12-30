@@ -223,7 +223,7 @@ alone. Its family, `nemotron_h`, stays refused. To allow it, check first that `h
 `M`, `-` and `*`, one a layer: the library ends the process on an unknown letter and on an empty
 `time_step_limit_min`, and `E` builds a mixture-of-experts layer nobody has read.
 
-## nemotron-3.5-bolt:e4b, 2026-12-28: offered
+## nemotron-3.5-bolt:e4b, 2026-12-28: held until a 12 GB iPhone has run it
 
 Mac only, no 12 GB iPhone was at hand: KL 0.017 and top-1 97.0% over 640 positions against full precision, 69 tok/s,
 peak 3.9 GB, 80 of 80 instructions, prefix reuse sound. Reasoning stopped at the limit in both hard prompts. In
