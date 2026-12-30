@@ -63,7 +63,7 @@ The inner pages (FAQ, changelog, guide, privacy) are for reading. They are dark 
   - things arrive by lifting and un-blurring, sections reveal as you scroll, and presses spring;
   - no endless motion: wallpapers are still, the thinking word sweeps twice as it scrolls into view (under 5s where the browser cannot follow the scroll), and tab autoplay cycles only until the first tap, click, key or focus in its section, then stops for good (hover pauses it);
   - `prefers-reduced-motion` stops all of it, including tab autoplay.
-- **Mock surfaces:** an opaque `surface` card with `shadow-card`, ink from the theme tokens, and the iOS Increase Contrast system colours (`system-red`, `system-yellow`, `system-green`) only where the real UI shows them, such as a PDF tag, a switch or window controls, so controls keep 3:1. Glass is for things floating over wallpaper, never over a card.
+- **Mock surfaces:** an opaque `surface` card with `shadow-card`, ink from the theme tokens, and the iOS Increase Contrast system colours (`system-red`, `system-yellow`, `system-green`) only where the real UI shows them, such as a PDF tag, a switch or window controls, so controls keep 3:1. `system-blue`, the app's own tint, is only for the live pills on the hero phone. Glass is for things floating over wallpaper, never over a card.
 - **Imagery:**
   - the app's screens, exported from the design file, in the real iPhone frame;
   - wallpapers drawn in CSS;

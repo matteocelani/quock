@@ -69,7 +69,8 @@ export function PhoneLive({ model, isLocal, isHome, isHidden, isSearchOn, isThin
       </div>
       <div className="absolute flex" style={{ ...box(TOGGLES.x, isHome ? TOGGLES.homeTop : TOGGLES.chatTop), gap: pt(8) }}>
         {!isLocal && <Toggle isOn={isSearchOn} label="Search" icon={GlobeIcon} />}
-        <Toggle isOn={isThinkingOn} label="Thinking" icon={BrainIcon} />
+        {/* As in the app, Thinking shows here only once it is on. */}
+        {isThinkingOn && <Toggle isOn label="Thinking" icon={BrainIcon} />}
       </div>
     </div>
   );

@@ -11,7 +11,7 @@ export function Privacy(): ReactNode {
   return (
     <section id="privacy" aria-labelledby="privacy-title" className="px-5 pt-32 sm:px-8 sm:pt-44">
       <div className="reveal mx-auto flex max-w-3xl flex-col items-center text-center">
-        <span className="bg-primary text-primary-foreground shadow-raised rounded-icon mb-8 flex size-24 items-center justify-center sm:size-28">
+        <span className="bg-primary text-primary-foreground rounded-icon mb-8 flex size-24 items-center justify-center sm:size-28">
           <LockIcon className="size-12 sm:size-14" />
         </span>
         <Eyebrow>{HOME_PRIVACY.eyebrow}</Eyebrow>

@@ -12,8 +12,9 @@ interface ScreenStackProps {
   isPriority?: boolean;
   // Drawn over the captures, sized in container units.
   children?: ReactNode;
-  // Called once the first capture is on screen.
-  onReady?: () => void;
+  // Captures only the desktop panels can reach: a phone never fetches them.
+  wideOnly?: readonly ScreenName[];
+  onScreenLoad?: (screen: ScreenName) => void;
 }
 
 // Every capture is mounted once, so switching never waits on the network. The new one fades in over the old, which
@@ -27,7 +28,8 @@ export function ScreenStack({
   className,
   isPriority = false,
   children,
-  onReady,
+  wideOnly,
+  onScreenLoad,
 }: ScreenStackProps): ReactNode {
   return (
     <div
@@ -53,10 +55,11 @@ export function ScreenStack({
               preload={isEager}
               loading={isEager ? "eager" : "lazy"}
               draggable={false}
-              onLoad={index === 0 ? onReady : undefined}
+              onLoad={() => onScreenLoad?.(screen)}
               aria-hidden={!isActive}
               className={cn(
                 "absolute inset-0 h-full w-full transition-opacity select-none",
+                wideOnly?.includes(screen) && "hidden lg:block",
                 isActive ? "z-10 opacity-100 duration-300 ease-out" : "opacity-0 delay-300 duration-0",
               )}
             />

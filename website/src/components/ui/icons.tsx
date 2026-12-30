@@ -53,13 +53,6 @@ export const OfflineIcon = (p: IconProps): ReactNode => (
   </Stroke>
 );
 
-export const ModelsIcon = (p: IconProps): ReactNode => (
-  <Stroke {...p}>
-    <path d="m12 3-9 5 9 5 9-5-9-5Z" />
-    <path d="m3 13 9 5 9-5" />
-  </Stroke>
-);
-
 export const ThinkIcon = (p: IconProps): ReactNode => (
   <Stroke {...p}>
     <path d="M9 18h6" />
@@ -223,13 +216,6 @@ export const CameraIcon = (p: IconProps): ReactNode => (
   <Stroke {...p}>
     <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.5-2h4.4l1.5 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5Z" />
     <circle cx="12" cy="12.5" r="3.5" />
-  </Stroke>
-);
-
-export const SearchIcon = (p: IconProps): ReactNode => (
-  <Stroke {...p}>
-    <circle cx="11" cy="11" r="6.5" />
-    <path d="m20 20-4.2-4.2" />
   </Stroke>
 );
 

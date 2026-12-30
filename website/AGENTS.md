@@ -13,7 +13,7 @@ The marketing site for Quock: a small, static Next.js project beside the app. It
    - The Ollama logo and mascot never appear. Captures are design-file exports whose sample account shows initials; a real capture must hide the ollama.com avatar.
 3. **No tracking, no weight.** There are no analytics, cookies, third-party scripts or webfonts. Type is the system font.
 4. **Facts come from a source.**
-   - Version, price, minimum iOS and size: the App Store lookup API.
+   - Version and price: the App Store lookup API. Minimum iOS: the root `app.json`.
    - Features: the release branches.
    - Privacy claims: `docs/PRIVACY.md`.
 5. **Own atoms.** We follow shadcn conventions (`components.json`, `cn()`, `cva`, semantic CSS variables) but write every primitive ourselves. Icons are inline SVG. A new npm package needs the maintainer's approval.
@@ -46,7 +46,7 @@ src/lib/                 Shared by 2+ features: site.ts (facts, URLs, PATHS, PAG
                          metadata.ts (title template, social metadata, the share card, author schema),
                          theme.ts (the @theme names cn() must know, checked by the build), utils.ts.
 public/                  Committed images made by `pnpm assets`: screens/, app-icon.png, og.png (share card).
-scripts/                 compose-assets.py: builds the committed images from docs/ and assets/.
+scripts/                 compose-assets.py: builds the committed images from docs/, assets/ and design/bezels/.
 ```
 
 Placement rules, the same as the app:

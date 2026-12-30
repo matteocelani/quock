@@ -243,7 +243,7 @@
       linear-gradient(160deg, var(--w5, oklch(0.9 0.04 250)), var(--w6, oklch(0.8 0.08 262)));
   }
 
-  /* Warmer palette for a second stage, so two showcases in a row do not read as one. */
+  /* Warmer palette for a second stage, so the two showcases do not read as one. */
   .wallpaper-dusk {
     --w1: oklch(0.78 0.1 300);
     --w2: oklch(0.84 0.08 20);

@@ -16,11 +16,12 @@ import { handleRovingKeys } from "@/components/home/roving-keys";
 import { Caption } from "@/components/home/typography";
 import { LATEST_RELEASE } from "@/modules/changelog/content";
 import { HERO } from "@/modules/home/content";
-import { MODELS, PICKED_MODEL, type ModelName, type ScreenName } from "@/modules/home/screens";
+import { MODELS, PICKED_MODEL, SCREEN_ALT, type ModelName, type ScreenName } from "@/modules/home/screens";
 import { SITE } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 type View = "home" | "chat" | "chats";
+type Tool = "search" | "thinking";
 
 interface Tab {
   view: View;
@@ -35,6 +36,8 @@ const TABS: readonly Tab[] = [
 ];
 
 const SCREENS: readonly ScreenName[] = ["stage_home", "stage_chat", "stage_thinking", "stage_search", "chats"];
+// The tools panel is desktop only, and so are the chats it leads to.
+const TOOL_SCREENS: readonly ScreenName[] = ["stage_thinking", "stage_search"];
 const PANEL_ID = "hero-screen";
 const tabId = (index: number): string => `hero-tab-${index}`;
 
@@ -74,15 +77,19 @@ export function HeroStage(): ReactNode {
   const [model, setModel] = useState<ModelName>(PICKED_MODEL);
   const [wantsSearch, setWantsSearch] = useState(false);
   const [isThinkingOn, setIsThinkingOn] = useState(false);
-  // The live parts wait for the phone, or they would float alone while it loads.
-  const [isReady, setIsReady] = useState(false);
+  // With both tools on, the phone shows the one turned on last.
+  const [lastTool, setLastTool] = useState<Tool>("thinking");
+  // The live parts wait for their screen, or they would float alone while it loads.
+  const [loaded, setLoaded] = useState<readonly ScreenName[]>([]);
   const activeIndex = TABS.findIndex((tab) => tab.view === view);
   const isLocal = MODELS.some((item) => item.name === model && item.isLocal);
   // A local model has no Search toggle in the app; the choice comes back with a cloud model.
   const isSearchOn = wantsSearch && !isLocal;
   const RunsIcon = isLocal ? LockIcon : CloudIcon;
+  const runsLabel = isLocal ? "Stays on this iPhone" : "Runs on Ollama Cloud";
 
-  const chatScreen = isThinkingOn ? "stage_thinking" : isSearchOn ? "stage_search" : "stage_chat";
+  const isSearchShown = isSearchOn && (!isThinkingOn || lastTool === "search");
+  const chatScreen = isSearchShown ? "stage_search" : isThinkingOn ? "stage_thinking" : "stage_chat";
   const screen: ScreenName = view === "home" ? "stage_home" : view === "chats" ? "chats" : chatScreen;
 
   // The drawer covers the model pill, so a pick made there goes back to where the pill shows.
@@ -93,11 +100,13 @@ export function HeroStage(): ReactNode {
 
   const toggleSearch = (): void => {
     setWantsSearch(!wantsSearch);
+    setLastTool("search");
     setView("chat");
   };
 
   const toggleThinking = (): void => {
     setIsThinkingOn(!isThinkingOn);
+    setLastTool("thinking");
     setView("chat");
   };
 
@@ -114,18 +123,23 @@ export function HeroStage(): ReactNode {
               active={screen}
               className="w-58 sm:w-70 lg:w-76"
               isPriority
-              onReady={() => setIsReady(true)}
+              wideOnly={TOOL_SCREENS}
+              onScreenLoad={(name) => setLoaded((names) => (names.includes(name) ? names : [...names, name]))}
             >
               <PhoneLive
                 model={model}
                 isLocal={isLocal}
                 isHome={view === "home"}
-                isHidden={!isReady || view === "chats"}
+                isHidden={!loaded.includes(screen) || view === "chats"}
                 isSearchOn={isSearchOn}
                 isThinkingOn={isThinkingOn}
               />
             </ScreenStack>
           </div>
+          {/* The phone is a picture, so what a control changed on it is also said in words. */}
+          <p role="status" className="sr-only">
+            {`${model}, ${runsLabel}. ${SCREEN_ALT[screen]}.`}
+          </p>
         </div>
 
         {/* Picking a model changes the pill on the phone, as closing the app's picker does. */}
@@ -177,7 +191,7 @@ export function HeroStage(): ReactNode {
           <div className="bg-foreground/10 my-3 h-px" />
           <p className="flex items-center gap-2 text-ui font-semibold">
             <RunsIcon className="size-4.5" />
-            {isLocal ? "Stays on this iPhone" : "Runs on Ollama Cloud"}
+            {runsLabel}
           </p>
           <div className="bg-foreground/10 my-3 h-px" />
           <p className="text-muted-foreground mb-1 text-mock font-bold">Tools</p>
