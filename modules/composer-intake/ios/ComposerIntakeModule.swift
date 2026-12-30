@@ -3,7 +3,8 @@ import ObjectiveC
 import UIKit
 import UniformTypeIdentifiers
 
-// Images pasted or dropped onto the composer, Shift-Return and the window's ⌘ shortcuts: they share the composer's key handling.
+// Images pasted, dropped or tapped on the keyboard for the composer, Shift-Return and the window's ⌘ shortcuts: they
+// share the composer's key handling.
 // Images go to the cache as JPEG or PNG and reach JS shaped like a library pick.
 private let pastedJpegQuality: CGFloat = 0.9
 
@@ -84,8 +85,8 @@ private func describe(_ image: UIImage, shouldPreferPng: Bool) -> [String: Any]?
   ]
 }
 
-// UITextView offers Paste for an image-only pasteboard only if it can take one, which a plain text view cannot. This
-// widens that one question for the composer's field and routes the paste itself, leaving every other paste alone.
+// A plain field cannot hold an image. This has the composer's take one as an attachment and every other field leave it,
+// and answers the keyboard's own question about it (addingImages); a paste of text is the system's.
 final class PasteInterceptor {
   static let shared = PasteInterceptor()
   var isActive = false
@@ -142,6 +143,11 @@ final class PasteInterceptor {
         #selector(UIPasteConfigurationSupporting.paste(itemProviders:)),
         #selector(UIView.quock_containerPasteItemProviders(_:))
       )
+      swizzleMethod(
+        container,
+        #selector(UIResponder.canPerformAction(_:withSender:)),
+        #selector(UIView.quock_containerCanPerformAction(_:withSender:))
+      )
     }
     if #available(iOS 18.0, *) {
       swizzleMethod(
@@ -160,10 +166,10 @@ final class PasteInterceptor {
   // Pasted text still goes to the field. An image with no text on the pasteboard is taken here: the composer attaches
   // it, and any other field drops it, where the system would leave an invisible character in the text.
   func takesPaste() -> Bool {
-    guard UIPasteboard.general.hasImages, !UIPasteboard.general.hasStrings else { return false }
-    guard isActive, let image = UIPasteboard.general.image else { return true }
+    guard hasOnlyImage() else { return false }
+    guard isActive else { return true }
     let isPng = UIPasteboard.general.contains(pasteboardTypes: [UTType.png.identifier])
-    if let described = describe(image, shouldPreferPng: isPng) { onImage?(described) }
+    send(UIPasteboard.general.image, shouldPreferPng: isPng)
     return true
   }
 
@@ -171,9 +177,20 @@ final class PasteInterceptor {
   func take(_ itemProviders: [NSItemProvider]) {
     guard isActive, let provider = itemProviders.first(where: { $0.canLoadObject(ofClass: UIImage.self) }) else { return }
     provider.loadObject(ofClass: UIImage.self) { [weak self] item, _ in
-      guard let image = item as? UIImage, let described = describe(image, shouldPreferPng: true) else { return }
-      DispatchQueue.main.async { self?.onImage?(described) }
+      self?.send(item as? UIImage, shouldPreferPng: true)
     }
+  }
+
+  func hasOnlyImage() -> Bool {
+    UIPasteboard.general.hasImages && !UIPasteboard.general.hasStrings
+  }
+
+  private func send(_ image: UIImage?, shouldPreferPng: Bool) {
+    guard let image, let described = describe(image, shouldPreferPng: shouldPreferPng) else {
+      NSLog("ComposerIntake: an image from the keyboard or the pasteboard could not be read")
+      return
+    }
+    DispatchQueue.main.async { self.onImage?(described) }
   }
 }
 
@@ -227,6 +244,18 @@ extension UIView {
   @objc func quock_containerPasteItemProviders(_ itemProviders: [NSItemProvider]) {
     PasteInterceptor.shared.take(itemProviders)
   }
+
+  // UIKit finds who takes a sticker with this question too, so only the composer's says yes: any other would offer a
+  // Paste of an image that its field has just refused.
+  @objc func quock_containerCanPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+    if action == #selector(UIResponderStandardEditActions.paste(_:)), !PasteInterceptor.shared.isActive { return false }
+    return quock_containerCanPerformAction(action, withSender: sender)
+  }
+}
+
+// The menu would offer Paste for an image, now that every field lists one.
+private func isDeadPaste(_ action: Selector) -> Bool {
+  action == #selector(UIResponderStandardEditActions.paste(_:)) && PasteInterceptor.shared.hasOnlyImage()
 }
 
 extension UITextField {
@@ -243,7 +272,7 @@ extension UITextField {
   @objc var quock_supportsAdaptiveImageGlyph: Bool { false }
 
   @objc func quock_canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
-    if isKeyboardPasteProbe(action, sender) { return false }
+    if isKeyboardPasteProbe(action, sender) || isDeadPaste(action) { return false }
     return quock_canPerformAction(action, withSender: sender)
   }
 }
@@ -288,6 +317,7 @@ extension UITextView {
     {
       return true
     }
+    if isDeadPaste(action) { return false }
     return quock_canPerformAction(action, withSender: sender)
   }
 }
