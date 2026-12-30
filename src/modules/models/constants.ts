@@ -50,6 +50,7 @@ export const ENGINE_ARCHITECTURES: ReadonlySet<string> = new Set([
   "gemma4",
   "gemma4_unified",
   "lfm3",
+  "prism_hadamard_qwen35",
   "qwen3_5",
   "qwen3_5_text",
 ]);

@@ -1986,6 +1986,148 @@ final class BuildInspectorTests: XCTestCase {
     XCTAssertFalse(build.isHeadQuantized)
   }
 
+  private func publishGGUF(_ model: String, _ file: Data) throws -> ModelReference {
+    let ref = try ModelReference(model)
+    let config = try JSONSerialization.data(withJSONObject: ["model_format": "gguf", "parser": "qwen3.5"])
+    FakeRegistry.bodies["\(ref.name)/manifests/\(ref.tag)"] = try JSONSerialization.data(withJSONObject: [
+      "config": FakeRegistry.add(config, type: "config", name: nil),
+      "layers": [
+        FakeRegistry.add(file, type: "model", name: nil), FakeRegistry.add(Data("tower".utf8), type: "projector", name: nil),
+        FakeRegistry.add(Data("Apache License".utf8), type: "license", name: nil),
+      ],
+    ])
+    return ref
+  }
+
+  func testATernaryGGUFInstallsAsAnMLXBuild() async throws {
+    let ref = try publishGGUF("ternary:4b", TernaryFixture.small.file())
+    let offered = try await OllamaCatalog.fetch(models: [ref.display])
+    XCTAssertEqual(offered.first?.capabilities, ["completion", "thinking"])
+    let installed = try await LocalModelStore.pull(ref) { _, _ in }
+    XCTAssertEqual(installed.capabilities, ["completion", "thinking"])
+    let directory = LocalModelStore.directory(for: ref)
+    let files = Set(try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { !$0.hasPrefix("quock-") })
+    XCTAssertEqual(
+      files, ["config.json", "tokenizer.json", "tokenizer_config.json", "model-00001.safetensors", "LICENSE-1.txt"],
+      "neither the source nor the vision tower stays")
+    try LocalModelStore.verifyFiles(of: ref, inFull: true)
+  }
+
+  // Whatever stops it, a launch must not start it again by itself, and a retry needs no download.
+  func testAnUnpackingThatFailedWaitsForTheUserAndKeepsItsSource() async throws {
+    let ref = try publishGGUF("ternary-failed:9b", TernaryFixture.untied.file())
+    let directory = LocalModelStore.directory(for: ref)
+    let manifest = try await OllamaRegistry.manifest(for: ref)
+    let source = try XCTUnwrap(manifest.gguf)
+    func failedPull(_ message: String, blocking name: String) async throws {
+      do {
+        _ = try await LocalModelStore.pull(ref) { completed, total in
+          guard completed == total else { return }
+          let obstacle = directory.appending(path: name).appending(path: "in the way")
+          try? FileManager.default.createDirectory(at: obstacle, withIntermediateDirectories: true)
+        }
+        XCTFail("installed, " + message)
+      } catch {}
+      XCTAssertTrue(
+        FileManager.default.fileExists(atPath: directory.appending(path: TernaryBuild.sourceName).path), message)
+      let found = await LocalModelStore.unfinished().first { $0.reference == ref.display }
+      XCTAssertEqual(found?.completed, found?.total, message)
+      XCTAssertEqual(found?.isActive, false, message)
+      FakeRegistry.bodies["blobs/" + source.digest] = nil
+    }
+    // The first cannot write what it unpacks, the second has it all but cannot record it.
+    try await failedPull("unpacking", blocking: "config.json")
+    try await failedPull("recording", blocking: InstallOptimizer.State.fileName)
+    try FileManager.default.removeItem(at: directory.appending(path: InstallOptimizer.State.fileName))
+
+    _ = try await LocalModelStore.pull(ref) { _, _ in }
+    try LocalModelStore.verifyFiles(of: ref, inFull: true)
+    for name in [TernaryBuild.sourceName, LocalModelStore.unpackingName] {
+      XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appending(path: name).path), name)
+    }
+  }
+
+  func testATagPublishedAgainForgetsAFailedUnpacking() async throws {
+    let ref = try publishGGUF("ternary-moved:4b", TernaryFixture.untied.file())
+    let directory = LocalModelStore.directory(for: ref)
+    let mark = directory.appending(path: LocalModelStore.unpackingName).path
+    let obstacle = directory.appending(path: "config.json").appending(path: "in the way")
+    do {
+      _ = try await LocalModelStore.pull(ref) { completed, total in
+        if completed == total { try? FileManager.default.createDirectory(at: obstacle, withIntermediateDirectories: true) }
+      }
+      XCTFail("installed")
+    } catch {}
+    XCTAssertTrue(FileManager.default.fileExists(atPath: mark))
+
+    _ = try publishGGUF("ternary-moved:4b", TernaryFixture.small.file())
+    let marked = Recorder()
+    _ = try await LocalModelStore.pull(ref) { completed, total in
+      if completed == total { marked.add(FileManager.default.fileExists(atPath: mark) ? "marked" : "clear") }
+    }
+    XCTAssertEqual(marked.values.first, "clear", "the new file is in and nothing has begun on it")
+  }
+
+  func testTheRoomToUnpackIsAskedForAlsoWhenTheFileIsIn() {
+    let gigabyte: Int64 = 1 << 30
+    let gguf = OllamaLayer(mediaType: GGUFHeader.mediaType, digest: "g", size: 3 * gigabyte, name: nil)
+    let vocabulary = Int64(GGUFHeader.maxBytes)
+    let room = LocalModelStore.roomNeeded
+    XCTAssertEqual(room([], [:], gguf), 3 * gigabyte + vocabulary)
+    XCTAssertEqual(room([gguf], ["g": gigabyte], gguf), 5 * gigabyte + vocabulary)
+    XCTAssertEqual(room([], [:], nil), LocalModelStore.installScratchBytes, "unpacked already, or no GGUF")
+    XCTAssertEqual(room([gguf], [:], nil), 6 * gigabyte)
+  }
+
+  func testAKilledUnpackingStartsAgainFromTheFileItHas() async throws {
+    let ref = try publishGGUF("ternary-killed:4b", TernaryFixture.small.file())
+    let directory = LocalModelStore.directory(for: ref)
+    _ = try await LocalModelStore.pull(ref) { _, _ in }
+    let whole = try Data(contentsOf: directory.appending(path: "model-00001.safetensors"))
+    let manifest = try await OllamaRegistry.manifest(for: ref)
+    let source = try XCTUnwrap(manifest.gguf)
+    // As a process killed while it wrote the weights leaves the folder: the source in, a half file beside it.
+    try await LocalModelStore.remove(ref)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    try TernaryFixture.small.file().write(to: directory.appending(path: TernaryBuild.sourceName))
+    try Data().write(
+      to: directory.appending(path: LocalModelStore.doneMarker(for: TernaryBuild.sourceName, digest: source.digest)))
+    for name in ["model-00001.safetensors", ".unpacking-model-00001.safetensors"] {
+      try whole.prefix(1000).write(to: directory.appending(path: name))
+    }
+    FakeRegistry.bodies["blobs/" + source.digest] = TernaryFixture.small.file().prefix(TernaryBuild.metadataBytes)
+    _ = try await LocalModelStore.pull(ref) { _, _ in }
+    XCTAssertEqual(try Data(contentsOf: directory.appending(path: "model-00001.safetensors")), whole)
+    let left = try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0.hasPrefix(".") }
+    XCTAssertEqual(left, [])
+  }
+
+  func testAGGUFThatCannotBeUnpackedLeavesNothingAndIsNotOfferedAgain() async throws {
+    // Its metadata is sound, so only the file itself can tell.
+    var fixture = TernaryFixture.small
+    fixture.tensors["blk.0.ffn_up.weight"]?.bytes[18] ^= 1
+    let ref = try publishGGUF("ternary-uneven:4b", fixture.file())
+    let before = try await OllamaCatalog.fetch(models: [ref.display])
+    XCTAssertEqual(before.count, 1)
+    do {
+      _ = try await LocalModelStore.pull(ref) { _, _ in }
+      XCTFail("installed")
+    } catch OllamaRegistryError.unsupportedBuild {}
+    XCTAssertFalse(FileManager.default.fileExists(atPath: LocalModelStore.directory(for: ref).path))
+    let after = try await OllamaCatalog.fetch(models: [ref.display])
+    XCTAssertTrue(after.isEmpty)
+  }
+
+  func testAGGUFOfAnotherKindHasNoBuildHere() async throws {
+    var fixture = TernaryFixture.small
+    fixture.entries["prism.hadamard.version"] = nil
+    let ref = try publishGGUF("plain-gguf:4b", fixture.file())
+    do {
+      _ = try await LocalModelStore.pull(ref) { _, _ in XCTFail("nothing may be downloaded") }
+      XCTFail("installed")
+    } catch OllamaRegistryError.noMLXBuild {}
+  }
+
   func testQuantizedTensorsDecideWhateverTheFileTypeSays() async throws {
     for (index, label) in ["", "bf16"].enumerated() {
       let ref = try await publish("mislabelled-\(index):latest", quantType: "mxfp8", fileType: label)

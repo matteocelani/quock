@@ -149,6 +149,9 @@ actor LocalEngine {
   private var warmed = Set<ModelReference>()
   // Prompt tokens prefilled per model call before the snapshot point.
   private static let prefillChunk = 512
+  // What a chunk computes stays in memory until the GPU is done with it: 1.4 GB for 512 tokens of a rotated 9b. This
+  // one saves 1.1 GB of it and reads up to 30% slower.
+  private static let rotatedPrefillChunk = 64
   // The same in idle time, small because a message that arrives meanwhile has to wait for the chunk being read.
   static let idlePrefillChunk = 128
   // Where each family's assistant turn starts: ChatML (Qwen, LFM3) and Gemma 4.
@@ -374,9 +377,10 @@ actor LocalEngine {
   // memory running out must not wait for all of it. Returns why it stopped, if it did.
   static func prefill(
     _ tokens: [Int], from start: Int, to end: Int, into cache: [KVCache], model: any LanguageModel,
-    chunk size: Int = prefillChunk, onRead: (Int) -> Void = { _ in },
+    chunk: Int? = nil, onRead: (Int) -> Void = { _ in },
     until reasonToStop: () async -> String?
   ) async throws -> String? {
+    let size = chunk ?? largestChunk(for: model)
     for position in stride(from: start, to: end, by: size) {
       if let reason = await reasonToStop() { return reason }
       let chunk = tokens[position ..< min(end, position + size)]
@@ -386,6 +390,10 @@ actor LocalEngine {
       onRead(chunk.endIndex)
     }
     return await reasonToStop()
+  }
+
+  private static func largestChunk(for model: any LanguageModel) -> Int {
+    model is PrismHadamardQwen35Model ? rotatedPrefillChunk : prefillChunk
   }
 
   // A cache that ran past its cap no longer describes the whole prefix, so it is not kept. Gemma's sliding layers drop
@@ -691,7 +699,7 @@ actor LocalEngine {
       try base?.cache.map { $0.copy() } ?? model.newCache(parameters: GenerateParameters(maxKVSize: maxKVTokens))
     var end = start
     let stopped = try await prefill(
-      tokens, from: start, to: tokens.count, into: cache, model: model, chunk: idlePrefillChunk, onRead: { end = $0 },
+      tokens, from: start, to: tokens.count, into: cache, model: model, chunk: min(idlePrefillChunk, largestChunk(for: model)), onRead: { end = $0 },
       until: reasonToStop)
     guard end > start, stopped != "lowMemory", !hasLostTokens(cache) else { return nil }
     return PromptSnapshot(ref: ref, tokens: Array(tokens[..<end]), cache: cache)

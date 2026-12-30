@@ -10,8 +10,15 @@ import catalog from "./local-catalog.cjs";
 import catalogSources from "./local-catalog-sources.cjs";
 
 const { curatedBuilds, onlyModels, refreshFile } = catalog;
-const { SourceError, buildFacts, isTensor, sampleTensors, shortDigest } =
-  catalogSources;
+const {
+  SourceError,
+  buildFacts,
+  isTensor,
+  onlyGguf,
+  sampleTensors,
+  shortDigest,
+  ternaryFacts,
+} = catalogSources;
 
 const ROOT = new URL("../", import.meta.url);
 const FILE = fileURLToPath(
@@ -29,6 +36,8 @@ const TIMEOUT_MS = 30_000;
 const PARTIAL_CONTENT = 206;
 const HEADER_BYTES = 4096;
 const HEADER_LENGTH_BYTES = 8;
+// Enough of a GGUF for all its keys but the vocabulary, which comes last: TernaryBuild.metadataBytes.
+const GGUF_BYTES = 256 * 1024;
 
 let requests = 0;
 async function get(url, headers = {}) {
@@ -43,14 +52,18 @@ async function get(url, headers = {}) {
 }
 const text = async (url, headers) => (await get(url, headers)).text();
 
-// The safetensors header alone, a few hundred bytes at the start of a file that can weigh gigabytes.
-async function tensorHeader(url) {
-  const response = await get(url, { Range: `bytes=0-${HEADER_BYTES - 1}` });
+async function startOf(url, count) {
+  const response = await get(url, { Range: `bytes=0-${count - 1}` });
   if (response.status !== PARTIAL_CONTENT) {
     await response.body?.cancel();
     throw new SourceError(`${url}: the registry ignored the range`);
   }
-  const bytes = Buffer.from(await response.arrayBuffer());
+  return Buffer.from(await response.arrayBuffer());
+}
+
+// The safetensors header alone, a few hundred bytes at the start of a file that can weigh gigabytes.
+async function tensorHeader(url) {
+  const bytes = await startOf(url, HEADER_BYTES);
   const length = Number(bytes.readBigUInt64LE(0));
   if (length > bytes.length - HEADER_LENGTH_BYTES)
     throw new SourceError(`${url}: header of ${length} bytes`);
@@ -85,6 +98,13 @@ async function inspect(name, tag) {
   const known = factsByDigest.get(buildDigest);
   if (known) return { ...known, tag, h: shortDigest(digest) };
   const layers = manifest.layers ?? [];
+  const gguf = onlyGguf(layers);
+  if (gguf) {
+    const start = await startOf(`${base}/blobs/${gguf.digest}`, GGUF_BYTES);
+    const facts = ternaryFacts({ tag, digest, gguf, start });
+    if (facts) factsByDigest.set(buildDigest, facts);
+    return facts;
+  }
   if (!layers.some(isTensor)) return null;
   const readJson = async (layer) =>
     layer ? (await get(`${base}/blobs/${layer.digest}`)).json() : null;
