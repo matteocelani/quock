@@ -1,4 +1,5 @@
-// Images reaching the composer from outside the field (Paste, a drag from another app) and hardware-keyboard shortcuts.
+// Images reaching the composer from outside the field (Paste, a sticker, a drag from another app) and hardware-keyboard
+// shortcuts.
 // Native half: modules/composer-intake (iOS); where it is not built the module is null and nothing fires.
 
 import { requireOptionalNativeModule } from "expo";
@@ -36,7 +37,7 @@ interface Subscription {
 }
 
 interface ComposerIntakeModule {
-  // Only while the composer's field is focused does a paste of an image go to the composer instead of the system, and
+  // Only while the composer's field is focused does a paste of an image go to the composer (any other field drops it), and
   // only then does Shift-Return on a hardware keyboard add a line break (Return itself sends).
   setPasteActive: (isActive: boolean) => void;
   // The composer's frame in window coordinates: a drag counts as over it inside this rectangle.

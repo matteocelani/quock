@@ -26,7 +26,7 @@ export interface UseComposerImageIntakeResult {
   isDropTarget: boolean;
   // Attach to the composer card's view so the drop region tracks it.
   measureCard: (card: View | null) => void;
-  // The field's focus decides whether a pasted image goes here or to the system.
+  // The field's focus decides whether a pasted image comes here or is dropped.
   setFieldFocused: (isFocused: boolean) => void;
 }
 
