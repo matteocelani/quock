@@ -10,7 +10,7 @@ Quock's promise is in its headline: *Open. Type. That's it.* The app removes eve
 
 ## Six principles
 
-1. **The product tells the story.** A visitor should *see* Quock before reading about it. So the hero is a working playground, every phone is a real capture, and the copy only names what the picture already shows. If a section could exist without its visual, it is a paragraph in the FAQ, not a section.
+1. **The product tells the story.** A visitor should *see* Quock before reading about it. So the hero is a working playground, every phone shows the app's own screens, and the copy only names what the picture already shows. If a section could exist without its visual, it is a paragraph in the FAQ, not a section.
 
 2. **One idea per screen.** Each section makes one claim: one headline, one visual, one supporting line. Big type and generous space are how we say "this matters". If a section needs two headlines, it is two sections.
 
@@ -34,7 +34,7 @@ The home page reads like a short conversation with someone deciding whether to t
 
 1. **Promise.** The H1 and the download, in the first screen.
 2. **Proof.** The stage: touch it, and it behaves like the app.
-3. **Depth.** Two showcases (models, then thinking). Each focuses on one capability and has tabs that play by themselves.
+3. **Depth.** Two showcases (models, then thinking). Each focuses on one capability and has tabs that play by themselves. Between them, privacy: a padlock, one claim and three short tiles.
 4. **Breadth.** "Every corner, covered.": small tiles for everything else, each with a tiny honest mock.
 5. **Ease.** How it works, in four steps, linked to the full guide.
 6. **Recap.** The icon grid: eight capabilities you can take in at a glance.
@@ -65,7 +65,7 @@ The inner pages (FAQ, changelog, guide, privacy) are for reading. They are dark 
   - `prefers-reduced-motion` stops all of it, including tab autoplay.
 - **Mock surfaces:** an opaque `surface` card with `shadow-card`, ink from the theme tokens, and the iOS Increase Contrast system colours (`system-red`, `system-yellow`, `system-green`) only where the real UI shows them, such as a PDF tag, a switch or window controls, so controls keep 3:1. Glass is for things floating over wallpaper, never over a card.
 - **Imagery:**
-  - real captures in the real iPhone frame;
+  - the app's screens, exported from the design file, in the real iPhone frame;
   - wallpapers drawn in CSS;
   - small mock surfaces in HTML (menus, notifications, tables) that describe real app behaviour, never invented features; their sample text lives in the home module like any other copy.
 
@@ -76,10 +76,10 @@ The inner pages (FAQ, changelog, guide, privacy) are for reading. They are dark 
 | Eyebrow | A bold topic label above a home headline, so the headline itself can play. One per section. | "Open models" |
 | Section headline | On the home page: short, ends with a period, can turn a phrase, at most one highlighted phrase. | "Every corner, covered." |
 | Page title | Inner pages use a plain label, with no period. | "FAQs", "Changelog" |
-| Lead | One bold sentence, dark rather than muted. Used under home headlines and at the top of reading pages. | "Pick any model on Ollama Cloud and start typing." |
+| Lead | One bold sentence, dark rather than muted. Used under home headlines and at the top of reading pages. | "Run a small model on your iPhone, or pick any model on Ollama Cloud." |
 | Tile copy | A bold lead-in, then a muted line. | "**Never lose an answer.** A reply cut short continues…" |
 | Feature title | Two lines, no body text. | "Thinking / on demand" |
-| Caption | Small, faint, factual. | "iOS 15.1+ · Free · Sign in with ollama.com" |
+| Caption | Small, faint, factual. | "iOS 17+ · Free · No account needed" |
 | Aside | At most one playful line per page. | "Psst… it's interactive!" |
 
 "Ollama Cloud" is always what Quock connects to, never Quock itself. Model names are spelled exactly as the app shows them.

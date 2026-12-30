@@ -10,7 +10,7 @@ The marketing site for Quock: a small, static Next.js project beside the app. It
 2. **Brand neutrality, said positively.**
    - Describe Quock as an *independent, open-source* app **for** Ollama Cloud, never as "unofficial", and never as Ollama itself.
    - The legal line (`SITE.disclaimer`) appears in exactly three places: the footer (small type), the FAQ answer "Who makes Quock?" and `llms.txt`. Never in a headline, the hero or a `<title>`.
-   - The Ollama logo and mascot never appear. Captures go through `scripts/compose-assets.py`, which masks the ollama.com avatar.
+   - The Ollama logo and mascot never appear. Captures are design-file exports whose sample account shows initials; a real capture must hide the ollama.com avatar.
 3. **No tracking, no weight.** There are no analytics, cookies, third-party scripts or webfonts. Type is the system font.
 4. **Facts come from a source.**
    - Version, price, minimum iOS and size: the App Store lookup API.
@@ -65,9 +65,9 @@ Placement rules, the same as the app:
 
 | Task | Touch only |
 | --- | --- |
-| New app release | A new entry at the top of `RELEASES` in `src/modules/changelog/content.ts`: it becomes the version everywhere and the changelog's "Updated" date, and a new minor line appears on its own (add a sentence to `LINE_SUMMARIES` if you want one). Update `sizeMb` in `src/lib/site.ts` if the store size changed. |
+| New app release | A new entry at the top of `RELEASES` in `src/modules/changelog/content.ts`: it becomes the version everywhere and the changelog's "Updated" date, and a new minor line appears on its own (add a sentence to `LINE_SUMMARIES` if you want one). Check `minimumIos` in `src/lib/site.ts`. |
 | New or changed question | `src/modules/faq/content.ts`. The page, the FAQPage JSON-LD and llms.txt follow on their own. |
-| New screenshots | Replace `docs/screenshots/*.png` and run `pnpm assets`. Then check that `MODELS`, `PICKED_MODEL` and `SCREEN_ALT` in `src/modules/home/screens.ts` still describe what the captures show, and that `BLURRED_HEADER` and the avatar position in `scripts/compose-assets.py` still match them, so the avatar stays masked. |
+| New screenshots | Replace `docs/screenshots/*.png` (1320 × 2868, one per `ScreenName`; the `stage_` ones leave out the model pill and the toggles, which `hero/phone-live.tsx` draws) and run `pnpm assets`; it needs Apple's bezel in `design/bezels/`. Then check that `MODELS`, the picked models and `SCREEN_ALT` in `src/modules/home/screens.ts` still describe what they show. |
 | New home section | Its copy in `src/modules/home/content.tsx`, one file in `components/home/` built from a pattern in `design.md`, added to `(home)/page.tsx` |
 | New inner page | Folders take the feature name; the URL can be a longer search phrase (the guide's folders are `guide/`, its route `/ollama-cloud-on-iphone/`). A path in `PATHS` and a label in `PAGE_LABELS` (llms.txt lists it on its own), `modules/<feature>/content.ts` for the copy, its UI in `components/<feature>/`, a thin `app/(pages)/<url-slug>/page.tsx` with `pageMetadata()` and `PageIntro`, a row in `sitemap.ts` and a footer link |
 
