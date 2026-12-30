@@ -32,6 +32,7 @@ Everything here is public and free to open. The design file is a standard `.fig`
 | iPhone                | Every screen and state, on two canvases: **Light**, and below it **Dark**, built from the same layers. |
 | iPhone Duo, iPad, Mac | The screens that change on each device (from `*.duo.html`, `*.ipad.html`, `*.mac.html`), Light and Dark.                          |
 | App Store             | The store screenshots at App Store Connect's pixel sizes (`90-app-store.html`): six for iPhone 6.9″, empty slots for iPad 13″. |
+| Social                | Three campaigns to share, landscape and portrait (`91-social.html`).                                  |
 
 ## Reading the file
 
@@ -163,6 +164,13 @@ a plain frame instead. The exported PNGs may carry the bezel.
 
 Export each slide of that file at 1× to `docs/store/ios/iphone-6.9-<n>.png`, numbered in publishing order, and the same six at
 1284 × 2778 px as `iphone-6.5-<n>.png`. App Store Connect refuses transparency, so save them without an alpha channel.
+
+## Social images
+
+`v2/91-social.html` holds three campaigns, each at 1920 × 1080 px (X, LinkedIn, the README) and 1080 × 1350 px (feeds).
+Their phones are copies of the store slides', named by the box they fill (`Phone · iPhone 6.9 / 1`), so a changed slide
+changes them too; a preview needs both files: `--only 90-app-store.html,91-social.html`. Export each frame at 2× to
+`docs/screenshots/social-<n>-<landscape|portrait>.png`, from a file built with `--bezels`.
 
 ## Bezels (local only)
 

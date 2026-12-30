@@ -64,8 +64,11 @@ const APP_STORE = [
   ["iPad 13", 2064, 2752, 6],
 ];
 const STORE_PAGE = "App Store";
+const SOCIAL_PAGE = "Social";
 // The phone in a store screenshot, in px of the 1320×2868 slide: its bezel's width and the space left under it.
 const STORE_DEVICE = { width: 1040, bottom: 92 };
+// Inter widens its letters below 32px, down to 14px: em taken back so a line in a shrunken phone wraps as in the slide.
+const INTER_OPTICAL = { max: 32, min: 14, em: 0.022 };
 // Apple's bezels stay on this machine (.gitignore); without `--bezels` the device is a plain drawn frame, safe to commit.
 const BEZEL_DIR = path.join(ROOT, "design/bezels/iphone-18-pro-max");
 const BEZEL_FILES = {
@@ -598,15 +601,21 @@ for (const page of sheetPages) {
   }
 }
 
-// App Store slides (90-app-store.html): the glow fades out, and the device is scaled to the slide and gets its frame.
 const storeSlides = sheetPages.find((p) => p.name === DATA.store.page);
-for (const slide of storeSlides ? storeSlides.children.filter((n) => n.type === "FRAME") : []) {
-  const glow = slide.findOne((n) => n.name === "Glow");
-  if (glow) {
+const socialPage = sheetPages.find((p) => p.name === DATA.store.socialPage);
+const framesOf = (page) => (page ? page.children.filter((n) => n.type === "FRAME") : []);
+
+// Store and share images: the glow fades out.
+for (const image of [...framesOf(storeSlides), ...framesOf(socialPage)]) {
+  for (const glow of image.findAll((n) => n.name === "Glow")) {
     const { color } = glow.fills[0];
     const stop = (position, a) => ({ position, color: { ...color, a } });
     glow.fills = [{ type: "GRADIENT_RADIAL", gradientTransform: [[1, 0, 0], [0, 1, 0]], gradientStops: [stop(0, 1), stop(0.45, 0.5), stop(1, 0)] }];
   }
+}
+
+// App Store slides (90-app-store.html): the device is scaled to the slide and gets its frame.
+for (const slide of framesOf(storeSlides)) {
   const device = slide.findOne((n) => n.name === "Device");
   if (!device) continue;
   // The import makes it a column: free placement, or the layers added below would stack under the screen.
@@ -639,6 +648,26 @@ for (const slide of storeSlides ? storeSlides.children.filter((n) => n.type === 
   device.rescale(DATA.store.width / device.width);
   device.x = (slide.width - device.width) / 2;
   device.y = slide.height - DATA.store.bottom - device.height;
+}
+
+// Share images (91-social.html): each phone is a copy of a store slide's, so the two sets never show different screens.
+for (const box of framesOf(socialPage).flatMap((image) => image.findAll((n) => n.name.startsWith("Phone · ")))) {
+  const slide = framesOf(storeSlides).find((n) => n.name === box.name.replace("Phone · ", ""));
+  if (!slide) throw new Error("91-social.html: no store slide for " + box.name);
+  const phone = slide.findOne((n) => n.name === "Device").clone();
+  box.layoutMode = "NONE";
+  box.clipsContent = false;
+  box.appendChild(phone);
+  const { max, min, em } = DATA.store.optical;
+  const widening = (size) => (em * (max - Math.min(max, Math.max(min, size)))) / (max - min);
+  const texts = phone.findAll((n) => n.type === "TEXT");
+  const before = texts.map((n) => widening(n.fontSize));
+  phone.rescale(box.width / phone.width);
+  texts.forEach((n, i) => {
+    n.letterSpacing = { unit: "PIXELS", value: n.letterSpacing.value - (widening(n.fontSize) - before[i]) * n.fontSize };
+  });
+  phone.x = 0;
+  phone.y = 0;
 }
 
 if (DATA.isFullBuild) {
@@ -686,7 +715,7 @@ if (DATA.isFullBuild) {
     storeY += h + 600;
   }
 ${tokensPageCode()}
-  const order = ["Tokens", ...sheetPages.map((p) => p.name).filter((name) => name !== DATA.store.page), DATA.componentsPage, DATA.iphonePage, ...Object.keys(DATA.devices), DATA.store.page];
+  const order = ["Tokens", ...sheetPages.map((p) => p.name).filter((name) => name !== DATA.store.page && name !== DATA.store.socialPage), DATA.componentsPage, DATA.iphonePage, ...Object.keys(DATA.devices), DATA.store.page, DATA.store.socialPage];
   order
     .map((name) => figma.root.children.find((p) => p.name === name))
     .filter(Boolean)
@@ -926,7 +955,7 @@ async function main() {
     componentsPage: COMPONENTS_PAGE,
     devices: DEVICES,
     appStore: APP_STORE,
-    store: { page: STORE_PAGE, ...STORE_DEVICE, bezels },
+    store: { page: STORE_PAGE, socialPage: SOCIAL_PAGE, optical: INTER_OPTICAL, ...STORE_DEVICE, bezels },
     isFullBuild: !pngDir,
     background,
     raised,

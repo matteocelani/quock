@@ -163,3 +163,98 @@ p span {
   top: 22px;
   border-radius: 62px;
 }
+/* Share images (91-social.html): the store look at the two sizes social feeds take. */
+.social-landscape {
+  width: 1920px;
+  height: 1080px;
+}
+.social-portrait {
+  width: 1080px;
+  height: 1350px;
+}
+.social-copy {
+  position: absolute;
+}
+.social-landscape .social-copy {
+  left: 100px;
+  top: 300px;
+  width: 700px;
+}
+.social-portrait .social-copy {
+  left: 40px;
+  right: 40px;
+  top: 56px;
+  align-items: center;
+}
+.social-brand {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+}
+.social-landscape .social-brand {
+  margin-bottom: 44px;
+}
+.social-portrait .social-brand {
+  margin-bottom: 26px;
+}
+.social-mark {
+  width: 60px;
+  height: 60px;
+  border-radius: 15px;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  color: #1a1a1f;
+}
+.social-name {
+  font-family: Inter, "SF Pro", system-ui, sans-serif;
+  font-size: 34px;
+  line-height: 42px;
+  font-weight: 700;
+  letter-spacing: -0.9px;
+}
+.social-free {
+  font-family: Inter, "SF Pro", system-ui, sans-serif;
+  font-size: 26px;
+  line-height: 42px;
+  font-weight: 500;
+  letter-spacing: -0.5px;
+  color: #5b6068;
+}
+.store-dark .social-free {
+  color: #a9b0b8;
+}
+.social-landscape .store-title {
+  font-size: 98px;
+  line-height: 106px;
+  letter-spacing: -4px;
+  text-align: left;
+}
+.social-portrait .store-title {
+  font-size: 88px;
+  line-height: 94px;
+  letter-spacing: -3.6px;
+}
+.social-landscape .store-title-italic,
+.social-portrait .store-title-italic {
+  letter-spacing: -2px;
+}
+.social-landscape .store-sub,
+.social-portrait .store-sub {
+  margin-top: 0;
+  font-size: 32px;
+  line-height: 44px;
+  letter-spacing: -0.8px;
+}
+.social-landscape .store-sub {
+  text-align: left;
+}
+.social-landscape .social-sub-first {
+  margin-top: 30px;
+}
+.social-portrait .social-sub-first {
+  margin-top: 18px;
+}
+.social-phone {
+  position: absolute;
+}
