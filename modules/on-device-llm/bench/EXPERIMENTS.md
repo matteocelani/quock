@@ -223,6 +223,13 @@ alone. Its family, `nemotron_h`, stays refused. To allow it, check first that `h
 `M`, `-` and `*`, one a layer: the library ends the process on an unknown letter and on an empty
 `time_step_limit_min`, and `E` builds a mixture-of-experts layer nobody has read.
 
+## nemotron-3.5-bolt:e4b, 2026-12-28: offered
+
+Mac only, no 12 GB iPhone was at hand: KL 0.017 and top-1 97.0% over 640 positions against full precision, 69 tok/s,
+peak 3.9 GB, 80 of 80 instructions, prefix reuse sound. Reasoning stopped at the limit in both hard prompts. In
+20 questions its Italian was clean and its one wrong fact was the year of "I promessi sposi". Gemma e4b was not run
+on the same questions.
+
 ## Bonsai 2 4b, 2026-12-29: offered
 
 Three-valued weights of a 4B Qwen 3.5, which Ollama has as GGUF only. The install repacks them as MLX 2-bit weights in
