@@ -55,7 +55,7 @@ export const GUIDE_TIPS: readonly GuideItem[] = [
   },
   {
     title: "Dig into one part.",
-    body: "Select text in a reply to send just that piece to a Deep Dive or a web search.",
+    body: "Select text in a reply to send just that piece to a Deep Dive or, with a cloud model, a web search.",
   },
   {
     title: "Set a default model.",

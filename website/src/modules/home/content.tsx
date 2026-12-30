@@ -71,7 +71,7 @@ export const THINKING_SHOWCASE: Showcase = {
   title: "Watch it",
   shimmerWord: "think.",
   lead: "Follow the reasoning step by step, right above the answer.",
-  footnote: "Thinking and Search need a model that supports them.",
+  footnote: "Photos, Thinking and Search need a model that supports them.",
   tabs: [
     {
       icon: <ThinkIcon />,
@@ -163,7 +163,7 @@ export const BENTO_CELLS: readonly BentoCell[] = [
   {
     mock: "menu",
     lead: "Act on any part.",
-    body: "Select text for a Deep Dive or a web search. Branch the chat from any reply.",
+    body: "Select text for a Deep Dive or, with a cloud model, a web search. Branch the chat from any reply.",
   },
 ];
 
@@ -208,7 +208,6 @@ export const MOCK_COPY = {
   pdfNote: "Text read on this iPhone",
   notification: "Your answer is ready.",
   notificationTime: "now",
-  memorySection: "Chat",
   memoryLabel: "Memory",
   memoryNote: "A few facts, kept on this iPhone",
   dataFlowTitle: "Where your data goes",

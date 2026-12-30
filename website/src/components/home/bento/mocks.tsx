@@ -56,12 +56,11 @@ export function NotificationMock(): ReactNode {
   );
 }
 
-// Memory is one switch in Settings above the facts it keeps; the mock shows the switch.
+// Memory has its own page in Settings, a switch above the facts it keeps; the mock shows the switch.
 export function MemoryMock(): ReactNode {
   return (
     <div className="w-full p-6 sm:p-7">
-      <p className="text-muted-foreground px-1 text-mock font-bold">{MOCK_COPY.memorySection}</p>
-      <div className="bg-surface text-foreground shadow-card mt-2 flex items-center justify-between gap-4 rounded-2xl px-4 py-3">
+      <div className="bg-surface text-foreground shadow-card flex items-center justify-between gap-4 rounded-2xl px-4 py-3">
         <div className="flex items-center gap-3">
           <SparkIcon className="text-muted-foreground size-5" />
           <div>
