@@ -2223,7 +2223,8 @@ final class BuildInspectorTests: XCTestCase {
 
   // Before the download one file speaks for all of its kind; the others are read once they are on disk.
   func testEveryDownloadedFileAnswersForItself() async throws {
-    let ref = try await publish("downloaded:latest")
+    // Its own file type: a refusal is remembered by content, and another test's identical build would share it.
+    let ref = try await publish("downloaded:latest", fileType: "refused")
     let dir = try temporaryDirectory()
     let manifest = try await OllamaRegistry.manifest(for: ref)
     let layers = OllamaRegistry.neededLayers(of: manifest)
@@ -2626,7 +2627,11 @@ final class BuildInspectorTests: XCTestCase {
     defer { server.stop() }
     try? FileManager.default.removeItem(at: LocalModelStore.root)
     let (ref, _, _, pull) = try await pullStoppedHalfway("removed:latest", server)
-    try FileManager.default.removeItem(at: LocalModelStore.directory(for: ref))
+    // The pull may still be finishing its last small file there, which makes a first try fail.
+    await eventually("its folder goes") {
+      try? FileManager.default.removeItem(at: LocalModelStore.directory(for: ref))
+      return !FileManager.default.fileExists(atPath: LocalModelStore.directory(for: ref).path)
+    }
     pull.cancel()
     _ = await pull.result
     await eventually("it stops") { server.openKeys.isEmpty }

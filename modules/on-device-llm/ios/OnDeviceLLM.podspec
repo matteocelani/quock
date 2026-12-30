@@ -34,4 +34,10 @@ Pod::Spec.new do |s|
     requirement: { kind: 'exactVersion', version: '1.4.0' },
     products: ['Tokenizers']
   )
+  # It asks for any recent Jinja: pinned, so that a store build renders the chat templates as the tests did.
+  spm_dependency(s,
+    url: 'https://github.com/huggingface/swift-jinja.git',
+    requirement: { kind: 'exactVersion', version: '3.5.1' },
+    products: ['Jinja']
+  )
 end
