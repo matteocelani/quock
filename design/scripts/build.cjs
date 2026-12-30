@@ -63,6 +63,15 @@ const APP_STORE = [
   ["iPhone 6.9", 1320, 2868, 6],
   ["iPad 13", 2064, 2752, 6],
 ];
+const STORE_PAGE = "App Store";
+// The phone in a store screenshot, in px of the 1320×2868 slide: its bezel's width and the space left under it.
+const STORE_DEVICE = { width: 1040, bottom: 92 };
+// Apple's bezels stay on this machine (.gitignore); without `--bezels` the device is a plain drawn frame, safe to commit.
+const BEZEL_DIR = path.join(ROOT, "design/bezels/iphone-18-pro-max");
+const BEZEL_FILES = {
+  light: "iPhone 18 Pro Max - Black - Portrait.png",
+  dark: "iPhone 18 Pro Max - Silver - Portrait.png",
+};
 // expo-blur intensity (0–100) to a background blur radius in pt; close to what the native blur draws.
 const BLUR_PER_INTENSITY = 0.3;
 const GLASS_BLUR = { clear: 40, regular: 70, thick: 95, toolbar: 70 };
@@ -81,6 +90,7 @@ const BOARD = {
   darkInk: { r: 1, g: 1, b: 1 },
   titleInk: "#1C1C1E",
   slot: { r: 0.95, g: 0.95, b: 0.97 },
+  deviceEdge: { r: 0.32, g: 0.33, b: 0.35 },
 };
 
 const args = process.argv.slice(2);
@@ -88,6 +98,7 @@ const argValue = (flag) =>
   args.includes(flag) ? args[args.indexOf(flag) + 1] : undefined;
 const only = argValue("--only")?.split(",");
 const pngDir = argValue("--png");
+const hasBezels = args.includes("--bezels");
 
 function run(cmd, cmdArgs, options = {}) {
   return execFileSync(cmd, cmdArgs, {
@@ -182,7 +193,13 @@ const STATUS_BAR_IPAD = `<div id="Status bar" style="position:absolute;top:0;lef
   <span style="font-size:12px;line-height:16px;font-weight:600;color:var(--color-foreground)">9:41  Tue 1 Dec</span>
   <div style="flex-direction:row;align-items:center;gap:6px;color:var(--color-foreground)"><svg id="Wi-Fi" width="15" height="11" viewBox="0 0 17 12"><path d="M8.5 2.6c2.3 0 4.4.9 6 2.4l1.2-1.2A10.2 10.2 0 0 0 8.5.9 10.2 10.2 0 0 0 1.3 3.8L2.5 5a8.5 8.5 0 0 1 6-2.4Zm0 3.4c1.4 0 2.6.5 3.6 1.4l1.2-1.2a6.7 6.7 0 0 0-9.6 0l1.2 1.2c1-.9 2.2-1.4 3.6-1.4Zm0 3.4c.5 0 1 .2 1.3.5L8.5 11.2 7.2 9.9c.3-.3.8-.5 1.3-.5Z" fill="currentColor"/></svg><span style="font-size:12px;line-height:16px;font-weight:600;color:var(--color-foreground)">100%</span><svg id="Battery" width="25" height="12" viewBox="0 0 27 13"><rect x="0.5" y="0.5" width="23" height="12" rx="3.8" fill="none" stroke="currentColor" stroke-opacity="0.35"/><rect x="2" y="2" width="20" height="9" rx="2.5" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="currentColor" fill-opacity="0.4"/></svg></div>
 </div>`;
+// iPhone Pro Max: the time and the glyphs are centred beside its Dynamic Island.
+const STATUS_BAR_MAX = STATUS_BAR.replace(
+  "padding:18px 32px 0 54px",
+  "padding:13px 40px 0 62px",
+);
 const HOME_INDICATOR = `<div id="Home indicator" style="position:absolute;bottom:8px;left:131px;width:140px;height:5px;border-radius:100px;background:var(--color-foreground);z-index:60"></div>`;
+const HOME_INDICATOR_MAX = HOME_INDICATOR.replace("left:131px", "left:150px");
 
 // The signature aura behind the bear: ten soft rings of `signature` (the importer drops radial gradients). The rings
 // stack to about 25% at the centre. `top`/`left` place its 300pt box; centre it on the tile (tile top − 108).
@@ -270,6 +287,14 @@ function expand(html) {
     .replace(
       /<kit-status-bar\s+device="ipad"\s*><\/kit-status-bar>/g,
       STATUS_BAR_IPAD,
+    )
+    .replace(
+      /<kit-status-bar\s+device="max"\s*><\/kit-status-bar>/g,
+      STATUS_BAR_MAX,
+    )
+    .replace(
+      /<kit-home-indicator\s+device="max"\s*><\/kit-home-indicator>/g,
+      HOME_INDICATOR_MAX,
     )
     .replace(
       /<kit-status-bar\s*><\/kit-status-bar>|<kit-status-bar\s*\/>/g,
@@ -573,6 +598,49 @@ for (const page of sheetPages) {
   }
 }
 
+// App Store slides (90-app-store.html): the glow fades out, and the device is scaled to the slide and gets its frame.
+const storeSlides = sheetPages.find((p) => p.name === DATA.store.page);
+for (const slide of storeSlides ? storeSlides.children.filter((n) => n.type === "FRAME") : []) {
+  const glow = slide.findOne((n) => n.name === "Glow");
+  if (glow) {
+    const { color } = glow.fills[0];
+    const stop = (position, a) => ({ position, color: { ...color, a } });
+    glow.fills = [{ type: "GRADIENT_RADIAL", gradientTransform: [[1, 0, 0], [0, 1, 0]], gradientStops: [stop(0, 1), stop(0.45, 0.5), stop(1, 0)] }];
+  }
+  const device = slide.findOne((n) => n.name === "Device");
+  if (!device) continue;
+  // The import makes it a column: free placement, or the layers added below would stack under the screen.
+  device.layoutMode = "NONE";
+  device.clipsContent = false;
+  device.fills = [];
+  const isDark = device.children.some((n) => / · Dark$/.test(n.name));
+  const layer = (name, x, y, w, h, radius) => {
+    const r = figma.createRectangle();
+    r.name = name;
+    r.resize(w, h);
+    r.cornerRadius = radius;
+    r.fills = [{ type: "SOLID", color: { r: 0, g: 0, b: 0 } }];
+    device.appendChild(r);
+    r.x = x;
+    r.y = y;
+    return r;
+  };
+  if (DATA.store.bezels) {
+    const image = figma.createImage(figma.base64Decode(DATA.store.bezels[isDark ? "dark" : "light"]));
+    const bezel = layer("Bezel", 0, 0, device.width, device.height, 0);
+    bezel.fills = [{ type: "IMAGE", scaleMode: "FILL", imageHash: image.hash }];
+  } else {
+    const body = layer("Body", 10, 7, device.width - 20, device.height - 14, 76);
+    body.strokes = [{ type: "SOLID", color: DATA.board.deviceEdge }];
+    body.strokeWeight = 2;
+    device.insertChild(0, body);
+    layer("Dynamic Island", device.width / 2 - 62.5, 36, 125, 37, 18.5);
+  }
+  device.rescale(DATA.store.width / device.width);
+  device.x = (slide.width - device.width) / 2;
+  device.y = slide.height - DATA.store.bottom - device.height;
+}
+
 if (DATA.isFullBuild) {
   for (const [device, frames] of Object.entries(DATA.devices)) {
     // A device that already has screens keeps its canvases instead of the empty templates.
@@ -591,8 +659,9 @@ if (DATA.isFullBuild) {
     }
   }
 
-  // App Store: empty, numbered screenshot slots at the exact pixel sizes, one row per device class.
-  const store = pageNamed("App Store");
+  // App Store: one row per device class at the exact pixel sizes; a slide not drawn yet is an empty, numbered slot.
+  const store = storeSlides ?? pageNamed(DATA.store.page);
+  store.children.filter((n) => n.name === "group-title").forEach((n) => n.remove());
   let storeY = 0;
   for (const [label, w, h, count] of DATA.appStore) {
     const title = figma.createText();
@@ -602,18 +671,22 @@ if (DATA.isFullBuild) {
     store.appendChild(title);
     title.y = storeY;
     for (let i = 0; i < count; i++) {
-      const f = figma.createFrame();
-      f.name = label + " / " + (i + 1);
-      f.resize(w, h);
+      const name = label + " / " + (i + 1);
+      let f = store.children.find((n) => n.name === name);
+      if (!f) {
+        f = figma.createFrame();
+        f.name = name;
+        f.resize(w, h);
+        f.fills = [{ type: "SOLID", color: DATA.board.slot }];
+        store.appendChild(f);
+      }
       f.x = i * (w + 160);
       f.y = storeY + 200;
-      f.fills = [{ type: "SOLID", color: DATA.board.slot }];
-      store.appendChild(f);
     }
     storeY += h + 600;
   }
 ${tokensPageCode()}
-  const order = ["Tokens", ...sheetPages.map((p) => p.name), DATA.componentsPage, DATA.iphonePage, ...Object.keys(DATA.devices), "App Store"];
+  const order = ["Tokens", ...sheetPages.map((p) => p.name).filter((name) => name !== DATA.store.page), DATA.componentsPage, DATA.iphonePage, ...Object.keys(DATA.devices), DATA.store.page];
   order
     .map((name) => figma.root.children.find((p) => p.name === name))
     .filter(Boolean)
@@ -765,6 +838,17 @@ function shadowSwaps() {
   );
 }
 
+// The bezel PNGs as base64, only when asked for: Apple's licence forbids redistributing them inside quock.fig.
+function storeBezels() {
+  if (!hasBezels) return null;
+  return Object.fromEntries(
+    Object.entries(BEZEL_FILES).map(([mode, file]) => [
+      mode,
+      fs.readFileSync(path.join(BEZEL_DIR, file)).toString("base64"),
+    ]),
+  );
+}
+
 async function main() {
   const sources = readSources();
   const { light, dark } = colorVariables();
@@ -840,6 +924,7 @@ async function main() {
     componentsPage: COMPONENTS_PAGE,
     devices: DEVICES,
     appStore: APP_STORE,
+    store: { page: STORE_PAGE, ...STORE_DEVICE, bezels: storeBezels() },
     isFullBuild: !pngDir,
     background,
     raised,

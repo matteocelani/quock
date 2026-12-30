@@ -82,3 +82,84 @@ p span {
   width: 1280px;
   height: 800px;
 }
+/* iPhone Pro Max: the App Store page only (90-app-store.html). */
+.screen-iphone-max {
+  width: 440px;
+  height: 956px;
+}
+/* App Store screenshots, in App Store Connect's pixels. Captions and backgrounds are marketing art, not app surfaces, so
+   their colours are literal; the screen inside the device keeps the app's tokens. */
+.store {
+  width: 1320px;
+  height: 2868px;
+  overflow: hidden;
+  background: #f1f4f8;
+  color: #1a1a1f;
+}
+.store-dark {
+  background: #0b0d10;
+  color: #ffffff;
+}
+/* The signature light behind the phone: build.cjs turns the flat colour into a radial fade. */
+.store-glow {
+  position: absolute;
+  width: 2000px;
+  height: 2000px;
+  left: -340px;
+  top: 500px;
+  background: #85ced1;
+}
+/* Aqua for what runs on the phone, blue for what goes to the cloud. */
+.store-glow-cloud {
+  background: #8dbdf7;
+}
+.store-copy {
+  position: absolute;
+  left: 60px;
+  right: 60px;
+  top: 150px;
+  align-items: center;
+}
+.store-title {
+  font-family: Inter, "SF Pro", system-ui, sans-serif;
+  font-size: 148px;
+  line-height: 156px;
+  font-weight: 700;
+  letter-spacing: -6px;
+  text-align: center;
+  white-space: nowrap;
+}
+.store-title-italic {
+  font-family: Newsreader, "New York", serif;
+  font-weight: 500;
+  font-style: italic;
+  letter-spacing: -3px;
+}
+.store-sub {
+  margin-top: 34px;
+  font-family: Inter, "SF Pro", system-ui, sans-serif;
+  font-size: 54px;
+  line-height: 68px;
+  font-weight: 500;
+  letter-spacing: -1.4px;
+  text-align: center;
+  white-space: nowrap;
+  color: #5b6068;
+}
+.store-dark .store-sub {
+  color: #a9b0b8;
+}
+/* Apple's bezel is 1470×3000 px at 3×; the screen sits 25/22 pt inside it. build.cjs scales the whole device. */
+.store-device {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 490px;
+  height: 1000px;
+}
+.store-device > .screen {
+  position: absolute;
+  left: 25px;
+  top: 22px;
+  border-radius: 62px;
+}
