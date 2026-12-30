@@ -6,7 +6,7 @@ import { AUTHOR_JSON_LD, SHARE_IMAGE } from "@/lib/metadata";
 import { PATHS, SITE } from "@/lib/site";
 import { absoluteUrl } from "@/lib/utils";
 
-const SCHEMA_SCREENS: readonly ScreenName[] = ["home", "open_model", "chat", "compose", "history"];
+const SCHEMA_SCREENS: readonly ScreenName[] = ["chat", "local", "cloud", "search", "files", "chats"];
 
 // The facts search engines and assistants quote about the app. No aggregateRating until the App Store lookup API
 // shows real ratings, so Google gives no app rich result yet; the facts still reach search and assistants.
@@ -22,7 +22,6 @@ export const APP_JSON_LD = {
   datePublished: SITE.releaseDate,
   dateModified: LATEST_RELEASE.date,
   contentRating: SITE.ageRating,
-  fileSize: `${SITE.sizeMb}MB`,
   inLanguage: "en",
   url: absoluteUrl(PATHS.home),
   downloadUrl: SITE.appStoreUrl,

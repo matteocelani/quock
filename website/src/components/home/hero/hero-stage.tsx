@@ -4,64 +4,56 @@ import { useState, type ComponentType, type ReactNode, type SVGProps } from "rea
 import {
   ChatBubbleIcon,
   CheckIcon,
+  CloudIcon,
   CursorIcon,
-  DocumentIcon,
-  ModelsIcon,
+  LockIcon,
   NotesIcon,
   PhoneIcon,
 } from "@/components/ui/icons";
+import { PhoneLive } from "@/components/home/hero/phone-live";
 import { ScreenStack } from "@/components/home/screen-stack";
 import { handleRovingKeys } from "@/components/home/roving-keys";
 import { Caption } from "@/components/home/typography";
 import { LATEST_RELEASE } from "@/modules/changelog/content";
 import { HERO } from "@/modules/home/content";
-import { MODELS, PICKED_MODEL, type ScreenName } from "@/modules/home/screens";
+import { MODELS, PICKED_MODEL, type ModelName, type ScreenName } from "@/modules/home/screens";
 import { SITE } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
+type View = "home" | "chat" | "chats";
+
 interface Tab {
-  screen: ScreenName;
+  view: View;
   label: string;
   icon: ComponentType<SVGProps<SVGSVGElement>>;
 }
 
 const TABS: readonly Tab[] = [
-  { screen: "home", label: "Home", icon: PhoneIcon },
-  { screen: "open_model", label: "Models", icon: ModelsIcon },
-  { screen: "compose", label: "Attach", icon: DocumentIcon },
-  { screen: "chat", label: "Chat", icon: ChatBubbleIcon },
-  { screen: "history", label: "Chats", icon: NotesIcon },
+  { view: "home", label: "Home", icon: PhoneIcon },
+  { view: "chat", label: "Chat", icon: ChatBubbleIcon },
+  { view: "chats", label: "Chats", icon: NotesIcon },
 ];
 
-const SCREENS = TABS.map((tab) => tab.screen);
+const SCREENS: readonly ScreenName[] = ["stage_home", "stage_chat", "stage_thinking", "stage_search", "chats"];
 const PANEL_ID = "hero-screen";
 const tabId = (index: number): string => `hero-tab-${index}`;
-
-type ModelName = (typeof MODELS)[number]["name"];
-
-// The app's per-chat tools, as the attach sheet shows them; memory is a global setting, not one of them.
-const TOOLS = [
-  { id: "search", label: "Web search", screen: "compose" },
-  { id: "thinking", label: "Thinking", screen: "chat" },
-] as const;
-
-type ToolId = (typeof TOOLS)[number]["id"];
 
 interface ToolCheckProps {
   isOn: boolean;
   label: string;
+  isDisabled?: boolean;
   onToggle: () => void;
 }
 
-// The attach sheet marks a tool with a check circle (filled when on), so the stage does the same.
-function ToolCheck({ isOn, label, onToggle }: ToolCheckProps): ReactNode {
+function ToolCheck({ isOn, label, isDisabled = false, onToggle }: ToolCheckProps): ReactNode {
   return (
     <button
       type="button"
       role="checkbox"
       aria-checked={isOn}
+      disabled={isDisabled}
       onClick={onToggle}
-      className="flex w-full items-center justify-between gap-3 py-1 text-left"
+      className="flex w-full items-center justify-between gap-3 py-1 text-left transition-opacity disabled:opacity-40"
     >
       <span className="text-ui font-semibold">{label}</span>
       <span
@@ -78,39 +70,65 @@ function ToolCheck({ isOn, label, onToggle }: ToolCheckProps): ReactNode {
 
 // Every control on the stage changes what the phone shows, so the hero proves the app instead of describing it.
 export function HeroStage(): ReactNode {
-  const [screen, setScreen] = useState<ScreenName>("home");
+  const [view, setView] = useState<View>("home");
   const [model, setModel] = useState<ModelName>(PICKED_MODEL);
-  const [tools, setTools] = useState<Record<ToolId, boolean>>({ search: true, thinking: false });
-  const activeIndex = SCREENS.indexOf(screen);
+  const [wantsSearch, setWantsSearch] = useState(false);
+  const [isThinkingOn, setIsThinkingOn] = useState(false);
+  // The live parts wait for the phone, or they would float alone while it loads.
+  const [isReady, setIsReady] = useState(false);
+  const activeIndex = TABS.findIndex((tab) => tab.view === view);
+  const isLocal = MODELS.some((item) => item.name === model && item.isLocal);
+  // A local model has no Search toggle in the app; the choice comes back with a cloud model.
+  const isSearchOn = wantsSearch && !isLocal;
+  const RunsIcon = isLocal ? LockIcon : CloudIcon;
 
+  const chatScreen = isThinkingOn ? "stage_thinking" : isSearchOn ? "stage_search" : "stage_chat";
+  const screen: ScreenName = view === "home" ? "stage_home" : view === "chats" ? "chats" : chatScreen;
+
+  // The drawer covers the model pill, so a pick made there goes back to where the pill shows.
   const pickModel = (name: ModelName): void => {
     setModel(name);
-    setScreen("open_model");
+    if (view === "chats") setView("home");
   };
 
-  const toggleTool = (id: ToolId, toolScreen: ScreenName): void => {
-    setTools((current) => ({ ...current, [id]: !current[id] }));
-    setScreen(toolScreen);
+  const toggleSearch = (): void => {
+    setWantsSearch(!wantsSearch);
+    setView("chat");
+  };
+
+  const toggleThinking = (): void => {
+    setIsThinkingOn(!isThinkingOn);
+    setView("chat");
   };
 
   return (
     <div className="relative mx-auto max-w-stage px-4 sm:px-8">
       <div className="relative">
-        <div className="rounded-stage relative isolate h-120 overflow-hidden sm:h-144 lg:h-152">
+        <div className="rounded-stage relative isolate h-136 overflow-hidden sm:h-160 lg:h-176">
           <div aria-hidden="true" className="wallpaper -z-10" />
-          <div className="absolute inset-x-0 top-6 flex justify-center sm:top-10">
+          <div className="absolute inset-x-0 top-9 flex justify-center sm:top-8 lg:top-10">
             <ScreenStack
               id={PANEL_ID}
               labelledBy={tabId(activeIndex)}
               screens={SCREENS}
               active={screen}
-              className="w-62 sm:w-76 lg:w-82"
+              className="w-58 sm:w-70 lg:w-76"
               isPriority
-            />
+              onReady={() => setIsReady(true)}
+            >
+              <PhoneLive
+                model={model}
+                isLocal={isLocal}
+                isHome={view === "home"}
+                isHidden={!isReady || view === "chats"}
+                isSearchOn={isSearchOn}
+                isThinkingOn={isThinkingOn}
+              />
+            </ScreenStack>
           </div>
         </div>
 
-        {/* Picking a model opens the picker capture, so the list reads as the app's own. */}
+        {/* Picking a model changes the pill on the phone, as closing the app's picker does. */}
         <div className="glass text-foreground absolute top-12 left-4 hidden w-80 rounded-2xl p-2 lg:block xl:left-6">
           <p id="hero-models" className="text-muted-foreground px-3 pt-2 pb-1 text-mock font-bold">
             Choose a model
@@ -138,12 +156,8 @@ export function HeroStage(): ReactNode {
                       {isSelected && <CheckIcon className="size-3" strokeWidth={3} />}
                     </span>
                     <span className="flex-1 font-mono text-mock font-semibold">{item.name}</span>
-                    <span className="flex gap-1">
-                      {item.tags.map((tag) => (
-                        <span key={tag} className="bg-foreground/5 text-muted-foreground rounded-md px-1.5 py-0.5 text-tag font-bold">
-                          {tag}
-                        </span>
-                      ))}
+                    <span className="bg-foreground/5 text-muted-foreground rounded-md px-1.5 py-0.5 text-tag font-bold">
+                      {item.isLocal ? "Local" : "Cloud"}
                     </span>
                   </button>
                 </li>
@@ -152,7 +166,7 @@ export function HeroStage(): ReactNode {
           </ul>
         </div>
 
-        {/* Each check jumps to the capture it affects, the way the attach sheet sets tools per chat. */}
+        {/* Each check lights its toggle under the message field and shows a chat that used it. */}
         <div className="glass text-foreground absolute top-24 right-4 hidden w-64 rounded-2xl p-4 lg:block xl:right-6">
           <div className="flex items-center justify-between">
             <span className="text-ui font-bold">{SITE.name}</span>
@@ -161,13 +175,24 @@ export function HeroStage(): ReactNode {
             </span>
           </div>
           <div className="bg-foreground/10 my-3 h-px" />
+          <p className="flex items-center gap-2 text-ui font-semibold">
+            <RunsIcon className="size-4.5" />
+            {isLocal ? "Stays on this iPhone" : "Runs on Ollama Cloud"}
+          </p>
+          <div className="bg-foreground/10 my-3 h-px" />
           <p className="text-muted-foreground mb-1 text-mock font-bold">Tools</p>
           <ul className="space-y-1">
-            {TOOLS.map((tool) => (
-              <li key={tool.id}>
-                <ToolCheck isOn={tools[tool.id]} label={tool.label} onToggle={() => toggleTool(tool.id, tool.screen)} />
-              </li>
-            ))}
+            <li>
+              <ToolCheck isOn={isThinkingOn} label="Thinking" onToggle={toggleThinking} />
+            </li>
+            <li>
+              <ToolCheck
+                isOn={isSearchOn}
+                label={isLocal ? "Search (cloud models)" : "Search"}
+                isDisabled={isLocal}
+                onToggle={toggleSearch}
+              />
+            </li>
           </ul>
           <div className="bg-foreground/10 my-3 h-px" />
           <p className="text-muted-foreground text-mock font-bold">Version {LATEST_RELEASE.version}</p>
@@ -176,19 +201,19 @@ export function HeroStage(): ReactNode {
 
       <div className="mt-6 flex flex-col items-center gap-4">
         <div role="tablist" aria-label="App screens" className="bg-panel flex rounded-full p-1">
-          {TABS.map(({ screen: tabScreen, label, icon: Icon }, index) => {
+          {TABS.map(({ view: tabView, label, icon: Icon }, index) => {
             const isActive = index === activeIndex;
             return (
               <button
-                key={tabScreen}
+                key={tabView}
                 id={tabId(index)}
                 type="button"
                 role="tab"
                 aria-selected={isActive}
                 aria-controls={PANEL_ID}
                 tabIndex={isActive ? 0 : -1}
-                onClick={() => setScreen(tabScreen)}
-                onKeyDown={(event) => handleRovingKeys(event, index, TABS.length, (next) => setScreen(TABS[next].screen))}
+                onClick={() => setView(tabView)}
+                onKeyDown={(event) => handleRovingKeys(event, index, TABS.length, (next) => setView(TABS[next].view))}
                 className={cn(
                   "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-mock font-bold transition-colors duration-200 sm:px-3.5 sm:text-ui",
                   isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",

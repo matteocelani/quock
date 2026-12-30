@@ -1,4 +1,17 @@
-export type ScreenName = "home" | "open_model" | "compose" | "chat" | "history" | "settings";
+export type ScreenName =
+  | "home"
+  | "local"
+  | "cloud"
+  | "chat"
+  | "thinking"
+  | "search"
+  | "files"
+  | "chats"
+  // The hero's own: the model pill and the toggles are left out, and components/home/hero/phone-live.tsx draws them.
+  | "stage_home"
+  | "stage_chat"
+  | "stage_thinking"
+  | "stage_search";
 
 // Size of the framed captures. compose-assets.py reads the width and stops if the height no longer matches.
 export const SHOT_WIDTH = 840;
@@ -10,24 +23,32 @@ export function screenSrc(screen: ScreenName): string {
 
 // Alt text lives with the screen, so every place that shows a capture describes it the same way.
 export const SCREEN_ALT: Record<ScreenName, string> = {
-  home: "Quock's home screen: a model picker at the top and a message field at the bottom",
-  open_model: "Quock's model picker listing Ollama Cloud models with vision and thinking badges",
-  compose: "The attach sheet with camera, photo and file buttons and toggles for web search and thinking",
-  chat: "A Quock chat showing the model's collapsible thinking and a step-by-step answer",
-  history: "The chat list page with a search field and today's conversations",
-  settings: "Quock's settings in dark mode with theme, haptics and default model options",
+  home: "Quock's home screen with a local model chosen at the top and a message field at the bottom",
+  local: "Quock's model picker on its Local tab: Apple Intelligence, Qwen, Gemma, LFM and Bonsai on the iPhone",
+  cloud: "Quock's model picker on its Cloud tab, listing Ollama Cloud models",
+  chat: "A chat with a local model, helping to ask for a raise",
+  thinking: "A chat showing the model's thinking in three timed steps above its answer",
+  search: "A chat answering from the web, with its sources listed under the reply",
+  files: "A chat about two photos and a PDF of invoices",
+  chats: "The chats drawer in dark mode with pinned chats and a search field",
+  stage_home: "Quock's home screen, with the chosen model at the top and a message field at the bottom",
+  stage_chat: "A chat helping to ask for a raise",
+  stage_thinking: "A chat showing the model's thinking in three timed steps above its answer",
+  stage_search: "A chat answering from the web, with its sources listed under the reply",
 };
 
-// Model names exactly as the picker capture shows them (docs/screenshots/open_model.png).
+// Names as the two picker captures show them. On the phone every one can think; only cloud ones can search.
 export const MODELS = [
-  { name: "glm-5.3-flash", tags: ["vision", "thinking"] },
-  { name: "glm-5.2", tags: ["thinking"] },
-  { name: "minimax-m3", tags: ["vision", "thinking"] },
-  { name: "kimi-k2.7-code", tags: ["vision", "thinking"] },
-  { name: "gpt-oss:20b", tags: ["thinking"] },
-  { name: "gemma4:31b", tags: ["vision", "thinking"] },
-  { name: "kimi-k2.6", tags: ["vision", "thinking"] },
+  { name: "qwen3.5:2b", isLocal: true },
+  { name: "gemma4:e2b", isLocal: true },
+  { name: "lfm3:1.7b", isLocal: true },
+  { name: "bonsai-2:4b", isLocal: true },
+  { name: "glm-5.3", isLocal: false },
+  { name: "kimi-k3.1-pro", isLocal: false },
+  { name: "gemma4:31b", isLocal: false },
 ] as const;
 
-// The model the picker capture shows as chosen, so the hero stage opens on the same one.
-export const PICKED_MODEL = "glm-5.2" satisfies (typeof MODELS)[number]["name"];
+export type ModelName = (typeof MODELS)[number]["name"];
+
+// The model the hero stage opens on.
+export const PICKED_MODEL = "qwen3.5:2b" satisfies ModelName;

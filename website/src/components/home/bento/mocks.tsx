@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
-import { CopyIcon, ForkIcon, RegenerateIcon, ResumeIcon, SelectIcon, SparkIcon } from "@/components/ui/icons";
+import { CopyIcon, ForkIcon, RegenerateIcon, ResumeIcon, ShareIcon, SparkIcon } from "@/components/ui/icons";
 import { AppIcon } from "@/components/global/logo";
 import { DATA_FLOW, MOCK_COPY } from "@/modules/home/content";
 import { SITE } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-// The reply's action row: copy, select, regenerate, fork. Icons only, as the app draws it.
-const REPLY_ICONS = [CopyIcon, SelectIcon, RegenerateIcon, ForkIcon] as const;
+// The reply's action row: copy, regenerate, branch, share. Icons only, as the app draws it.
+const REPLY_ICONS = [CopyIcon, RegenerateIcon, ForkIcon, ShareIcon] as const;
 
 // Drawn in HTML rather than captured: crisp at any size, and each one mirrors behaviour the app really has.
 export function AttachMock(): ReactNode {
@@ -15,7 +15,7 @@ export function AttachMock(): ReactNode {
       <div className="flex gap-5">
         {MOCK_COPY.attachActions.map(({ label, icon: Icon }) => (
           <div key={label} className="flex flex-col items-center gap-2">
-            <span className="bg-surface text-foreground shadow-card flex size-16 items-center justify-center rounded-full">
+            <span className="bg-surface text-foreground shadow-card flex size-16 items-center justify-center rounded-2xl">
               <Icon className="size-6" />
             </span>
             <span className="text-muted-foreground text-mock font-bold">{label}</span>
@@ -40,7 +40,7 @@ export function AttachMock(): ReactNode {
 
 export function NotificationMock(): ReactNode {
   return (
-    <div className="relative isolate h-44 w-full overflow-hidden">
+    <div className="relative isolate mt-5 h-44 w-full overflow-hidden">
       <div aria-hidden="true" className="wallpaper -z-10 opacity-80" />
       <div className="glass text-foreground absolute inset-x-5 top-8 flex items-center gap-3 rounded-3xl p-3 sm:inset-x-7">
         <AppIcon className="size-10" />
@@ -56,7 +56,7 @@ export function NotificationMock(): ReactNode {
   );
 }
 
-// Memory has no screen of its own in the app: it is one switch in Settings, so that is what the mock shows.
+// Memory is one switch in Settings above the facts it keeps; the mock shows the switch.
 export function MemoryMock(): ReactNode {
   return (
     <div className="w-full p-6 sm:p-7">
@@ -126,7 +126,7 @@ export function ContinueMock(): ReactNode {
   );
 }
 
-// The excerpt menu under a long-pressed paragraph, and the reply's own action row beneath it.
+// The menu over selected text, and the reply's own action row beneath it.
 export function MenuMock(): ReactNode {
   return (
     <div className="w-full px-6 pt-6 sm:px-7">
@@ -135,7 +135,7 @@ export function MenuMock(): ReactNode {
           <span className="bg-marker text-foreground rounded px-0.5">{MOCK_COPY.excerptMarked}</span>
           {MOCK_COPY.excerptRest}
         </p>
-        <ul className="bg-panel text-foreground mt-3 w-40 rounded-xl p-1.5 text-mock font-bold">
+        <ul className="bg-panel text-foreground mt-3 w-44 rounded-xl p-1.5 text-mock font-bold">
           {MOCK_COPY.excerptActions.map(({ label, icon: Icon }, index) => (
             <li key={label} className={cn("flex items-center gap-2.5 rounded-lg px-2.5 py-1.5", index === 0 && "bg-foreground/5")}>
               <Icon className="text-faint-foreground size-4" />
