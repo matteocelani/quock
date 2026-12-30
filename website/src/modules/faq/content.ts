@@ -68,12 +68,12 @@ export const FAQ: readonly FaqItem[] = [
     question: "What does memory do?",
     isPrivacy: true,
     answer:
-      "Quock can remember a few lasting facts you share, such as your name or how you like answers, so new chats start warm. Memory is on by default. The facts are stored on your phone and travel to Ollama Cloud with your messages to cloud models while memory is on. In Settings you can see, edit or forget each fact, or turn memory off. Delete All Data removes every one.",
+      "Quock can remember a few lasting facts you share, such as your name or how you like answers, so new chats start warm. You choose whether it is on when you start. The facts are stored on your phone and travel to Ollama Cloud with your messages to cloud models while memory is on. In Settings you can see, edit or forget each fact, or turn memory off. Delete All Data removes every one.",
   },
   {
     question: "What happens if I leave the app mid-answer?",
     answer:
-      "The answer keeps streaming for a while in the background, and Quock can notify you when it is ready. If it is cut short, you can continue the same answer instead of paying for it twice.",
+      "A cloud answer keeps streaming for a while in the background, and Quock can notify you when it is ready. A local one pauses when you leave. If an answer is cut short, you can continue the same answer instead of asking again.",
   },
   {
     question: "Is there an Android version?",

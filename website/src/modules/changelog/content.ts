@@ -25,7 +25,7 @@ const RELEASES: readonly Release[] = [
     changes: [
       "Local models: download Qwen, Gemma, LFM, Nemotron or Bonsai and chat offline, with nothing sent to the cloud.",
       "Apple Intelligence as a model, on iPhones that support it.",
-      "No account needed: choose On-Device Only and start typing.",
+      "No account needed: choose Use On-Device Only, download a model and type.",
       "A new design for iOS 27, with Liquid Glass on iOS 26 and later and your chats in a drawer.",
       "A new model picker with Local and Cloud tabs, and a plain line on what each model is good at.",
       "Branch a chat from any reply, and go back to earlier versions of an answer.",

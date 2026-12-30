@@ -47,7 +47,7 @@ export const MODELS_SHOWCASE: Showcase = {
     {
       icon: <PhoneIcon />,
       lead: "On your iPhone.",
-      body: "Qwen, Gemma, LFM, Nemotron and Bonsai run on the phone itself, beside Apple Intelligence.",
+      body: "Qwen, Gemma, LFM and Bonsai run on the phone itself, beside Apple Intelligence.",
       screen: "local",
     },
     {
@@ -111,7 +111,7 @@ export const HOME_PRIVACY = {
 export const HOME_PRIVACY_POINTS: readonly PrivacyPoint[] = [
   { icon: PhoneIcon, lead: "Runs on your iPhone.", body: "The model reads and answers on the phone itself." },
   { icon: OfflineIcon, lead: "Works offline.", body: "Download a model once, then chat in airplane mode." },
-  { icon: KeyIcon, lead: "No account needed.", body: "Choose On-Device Only and start typing." },
+  { icon: KeyIcon, lead: "No account needed.", body: "Choose Use On-Device Only, download a model and type." },
 ];
 
 export const HERO = {
@@ -147,7 +147,7 @@ export const BENTO_CELLS: readonly BentoCell[] = [
   {
     mock: "notification",
     lead: "Keeps going in the background.",
-    body: "Leave mid-answer and it keeps streaming for a while; Quock can tell you when it is ready.",
+    body: "Leave mid-answer and a cloud model keeps streaming for a while; Quock can tell you when it is ready.",
   },
   {
     mock: "memory",
@@ -157,7 +157,7 @@ export const BENTO_CELLS: readonly BentoCell[] = [
   {
     mock: "dataFlow",
     lead: "See where it goes.",
-    body: "Local chats go nowhere. Cloud chats go straight to Ollama Cloud, with no Quock server between.",
+    body: "No AI service sees a local chat. Cloud chats go straight to Ollama Cloud, with no Quock server between.",
   },
   { mock: "continue", lead: "Never lose an answer.", body: "A reply cut short continues where it stopped, without paying twice." },
   {
@@ -192,7 +192,7 @@ export const APP_FEATURES: readonly string[] = [
   "Replies that stream in word by word",
   "Images and screenshots for vision models",
   "Memory stored on the iPhone, sent to cloud models with your messages only while it is on",
-  "Answers that keep streaming for a while in the background",
+  "Cloud answers that keep streaming for a while in the background",
   "Chats stored on the iPhone, no analytics",
 ];
 

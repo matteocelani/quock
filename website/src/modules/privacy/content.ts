@@ -25,7 +25,7 @@ export const PRINCIPLES: readonly Principle[] = [
   {
     icon: PhoneIcon,
     title: "Your chats live on your iPhone.",
-    body: "Conversations are kept in a local database on your phone, and you can clear them from Settings any time. The author runs no backend that receives, stores or processes your data.",
+    body: "Conversations are kept in a local database on your phone, and you can clear them from Settings any time. If iCloud Backup is on, they are part of your own backup. The author runs no backend that receives, stores or processes your data.",
   },
   {
     icon: GlobeIcon,
@@ -40,7 +40,7 @@ export const PRINCIPLES: readonly Principle[] = [
   {
     icon: MemoryIcon,
     title: "Memory you control.",
-    body: "Memory is on by default. Remembered facts are stored on your phone and travel with every message to a cloud model while it is on. See, edit or forget each one in Settings, or turn memory off. Delete All Data removes every chat and fact.",
+    body: "You choose whether memory is on when you start. Remembered facts are stored on your phone and travel with every message to a cloud model while it is on. See, edit or forget each one in Settings, or turn memory off. Delete All Data removes every chat and fact.",
   },
   {
     icon: EyeOffIcon,

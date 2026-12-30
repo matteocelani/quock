@@ -43,11 +43,11 @@ export const GUIDE_TIPS_TITLE = "Make the most of it.";
 export const GUIDE_TIPS: readonly GuideItem[] = [
   {
     title: "Let it think.",
-    body: "Tap Thinking under the message field. Models that reason show their work in a fold above the answer.",
+    body: "Tap + and turn on Thinking. Models that reason show their work in a fold above the answer.",
   },
   {
     title: "Search the web mid-answer.",
-    body: "Search sits beside Thinking on cloud models, for questions that need fresh facts. The answer lists its sources.",
+    body: "With a cloud model, tap Search under the message field for questions that need fresh facts. The answer lists its sources.",
   },
   {
     title: "Ask about a PDF or a photo.",
