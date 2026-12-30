@@ -40,7 +40,7 @@ It's deliberately small and focused: **open the app, tap a model, type — a str
 <!-- TODO: demo GIF of streaming chat (5-10 s, <5 MB) -->
 
 <div align="center">
-  <img src="docs/screenshots/0.2.png" width="100%" alt="Pick a model, attach a document, and watch the model think" />
+  <img src="docs/screenshots/social-1-landscape.png" width="100%" alt="Private AI, on your iPhone: the model picker, a chat with a local model and a web answer with its sources" />
 </div>
 
 ## Quick start
