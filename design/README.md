@@ -155,13 +155,13 @@ screen is an app frame at 440 × 956 pt. The first three show in search results.
 never a price. Apple's marketing guidelines want the device whole, upright, uncovered and without added shadows.
 
 ```bash
-node design/scripts/build.cjs --bezels
+node design/scripts/build.cjs --bezels --out /tmp/store.fig
 ```
 
-`--bezels` puts Apple's iPhone 18 Pro Max around the screens. Never commit a `quock.fig` built with it: rebuild without
-the flag first, which draws a plain frame instead. The exported PNGs may carry the bezel.
+`--bezels` puts Apple's iPhone 18 Pro Max around the screens. It refuses to write `quock.fig`, which is public and draws
+a plain frame instead. The exported PNGs may carry the bezel.
 
-Export each slide at 1× to `docs/store/ios/iphone-6.9-<n>.png`, numbered in publishing order, and the same six at
+Export each slide of that file at 1× to `docs/store/ios/iphone-6.9-<n>.png`, numbered in publishing order, and the same six at
 1284 × 2778 px as `iphone-6.5-<n>.png`. App Store Connect refuses transparency, so save them without an alpha channel.
 
 ## Bezels (local only)

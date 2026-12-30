@@ -850,6 +850,10 @@ function storeBezels() {
 }
 
 async function main() {
+  const outFile = path.resolve(argValue("--out") ?? FIG_FILE);
+  if (hasBezels && !pngDir && outFile === FIG_FILE)
+    throw new Error("--bezels never writes design/quock.fig: add --out <file> or --png <dir>.");
+  const bezels = storeBezels();
   const sources = readSources();
   const { light, dark } = colorVariables();
   const rgb = (v) => ({
@@ -873,9 +877,7 @@ async function main() {
     path.join(work, "bundle.css"),
     await compileCss(html, colors),
   );
-  const fig = pngDir
-    ? path.join(work, "preview.fig")
-    : path.resolve(argValue("--out") ?? FIG_FILE);
+  const fig = pngDir ? path.join(work, "preview.fig") : outFile;
 
   run("openpencil", [
     "import",
@@ -924,7 +926,7 @@ async function main() {
     componentsPage: COMPONENTS_PAGE,
     devices: DEVICES,
     appStore: APP_STORE,
-    store: { page: STORE_PAGE, ...STORE_DEVICE, bezels: storeBezels() },
+    store: { page: STORE_PAGE, ...STORE_DEVICE, bezels },
     isFullBuild: !pngDir,
     background,
     raised,
