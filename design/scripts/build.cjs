@@ -851,7 +851,7 @@ function storeBezels() {
 
 async function main() {
   const outFile = path.resolve(argValue("--out") ?? FIG_FILE);
-  if (hasBezels && !pngDir && outFile === FIG_FILE)
+  if (hasBezels && !pngDir && outFile.toLowerCase() === FIG_FILE.toLowerCase())
     throw new Error("--bezels never writes design/quock.fig: add --out <file> or --png <dir>.");
   const bezels = storeBezels();
   const sources = readSources();
