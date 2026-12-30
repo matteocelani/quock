@@ -23,4 +23,12 @@ describe("the native paste probe", () => {
       "AccessibilitySettings.isApplicationAccessibilityEnabled",
     );
   });
+
+  // UIKit stops the app at a tap on a sticker when the view that lists an image cannot take one.
+  it("takes the images it lists", () => {
+    const source = readFileSync(MODULE, "utf8");
+    const container = source.slice(source.indexOf('NSClassFromString("RCTTextInputComponentView")'));
+    expect(container).toContain("#selector(getter: UIView.quock_containerPasteConfiguration)");
+    expect(container).toContain("#selector(UIPasteConfigurationSupporting.paste(itemProviders:))");
+  });
 });
