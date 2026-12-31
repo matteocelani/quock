@@ -79,6 +79,8 @@ half open); iPad top 32, bottom 20. Still placeholders: keyboard heights, Mac ti
 - iPad window: everything starts below the system's window controls (UIKit's vertical corner margin, 53), cards
   included; that strip shows only the page. Full screen adds nothing.
 - The sidebar tiles only in a window wider than tall that leaves the page at least 390; otherwise it lies over the page.
+- Duo folded like a book: the composer reaches 4 past its column each side, as on iPhone, so + and send fit beside both
+  toggles; where they still do not fit, the row wraps.
 - A page's bottom fade is 150; inside a card it is 60, about one row.
 - A toast raised over a card sits in it: centred, 8 under its title row, 420 wide at most, 16 kept each side.
 - Photo viewer: in a book the photo crosses the fold and its bar keeps to the trailing half; on a table photo and bar
