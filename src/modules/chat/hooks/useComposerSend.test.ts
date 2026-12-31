@@ -17,6 +17,8 @@ let mockIsStreaming = false;
 let mockKeyListener: ((command: KeyCommand) => void) | null = null;
 
 const mockKeep = jest.fn<(work: Promise<unknown>) => void>();
+let mockIsOnScreen = true;
+jest.mock("expo-router", () => ({ useIsFocused: (): boolean => mockIsOnScreen }));
 jest.mock("@/modules/chat/lib/attachmentFiles", () => ({
   keepFilesWhile: (work: Promise<unknown>): Promise<unknown> => {
     mockKeep(work);
@@ -226,6 +228,15 @@ describe("useComposerSend", () => {
       rerender(args());
       act(() => mockKeyListener?.("stopReply"));
       expect(mockAbort).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves Esc to Settings while it is open over the chat", () => {
+      mockIsStreaming = true;
+      mockIsOnScreen = false;
+      render();
+      act(() => mockKeyListener?.("stopReply"));
+      mockIsOnScreen = true;
+      expect(mockAbort).not.toHaveBeenCalled();
     });
 
     it("lets an edit replace the running reply instead of stopping it", () => {

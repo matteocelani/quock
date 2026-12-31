@@ -26,7 +26,7 @@ let mockSheet: ActionSheetPresenterProps;
 
 jest.mock("expo-router", () => {
   const router = { replace: jest.fn(), push: jest.fn() };
-  return { useRouter: () => router, useFocusEffect: jest.fn() };
+  return { useRouter: () => router, useFocusEffect: jest.fn(), useIsFocused: () => true };
 });
 jest.mock("@/components/chat/ComposerView", () => ({
   ComposerView: (props: ComposerViewProps): null => {

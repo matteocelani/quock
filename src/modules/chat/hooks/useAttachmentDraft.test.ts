@@ -7,6 +7,7 @@ import { buildAttachment } from "@/modules/chat/lib/attachmentDraft";
 const mockSend = jest.fn((): Promise<void> => Promise.resolve());
 const mockToast = jest.fn();
 let mockFail = (): void => undefined;
+jest.mock("expo-router", () => ({ useIsFocused: (): boolean => true }));
 jest.mock("expo-file-system", () => jest.requireActual("@/modules/chat/lib/testFileSystem"));
 jest.mock("@/modules/chat/lib/imageUpload", () => ({
   materializeImageAttachment: (): Promise<never> =>

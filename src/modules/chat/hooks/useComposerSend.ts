@@ -1,6 +1,7 @@
 // The composer's send button and Return key: send the draft, send an edit, or stop the running reply. Owns the
 // double-send gate, the send queued behind a photo still being prepared, and the hardware keyboard's stop.
 
+import { useIsFocused } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { onKeyCommand } from "@/modules/chat/lib/composerIntake";
 import { sendFailedToast } from "@/lib/hooks/toastCatalog";
@@ -146,13 +147,14 @@ export function useComposerSend({
     setIsSendQueued(false);
     send();
   }, [send, hasPreparingAttachment, isSendQueued, isStopMode, isRewritePending]);
-  // Esc or ⌘. on a hardware keyboard stops the running reply, as the stop button does.
+  // Esc or ⌘. on a hardware keyboard stops the running reply, as the stop button does. Under Settings, Esc closes Settings.
+  const isOnScreen = useIsFocused();
   useEffect(
     () =>
       onKeyCommand((command) => {
-        if (command === "stopReply" && isStopMode) abort();
+        if (command === "stopReply" && isStopMode && isOnScreen) abort();
       }),
-    [abort, isStopMode],
+    [abort, isOnScreen, isStopMode],
   );
   const submit = useCallback((): void => {
     if (!isStopMode) send();
