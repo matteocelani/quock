@@ -6,6 +6,14 @@ const path = require("node:path");
 const V2_DIR = path.join(path.resolve(module.path, "../.."), "design/v2");
 const SECTION = /<section\b([^>]*)>([\s\S]*?)<\/section>/g;
 const KIT_FRAME = /<kit-frame\b([^>]*)>([\s\S]*?)<\/kit-frame>/;
+const ATTRIBUTE = /([\w-]+)="([^"]*)"/g;
+const FRAME_TAG = /<kit-frame\b/g;
+// What a `<kit-frame>` may carry besides `from`, and the values each takes.
+const OPTIONS = {
+  pose: ["book", "tabletop"],
+  sidebar: ["hidden"],
+  typing: ["true"],
+};
 const VOID_TAGS = new Set(["br", "hr", "img", "input"]);
 // The drawer of the first is every device's sidebar, the keyboard of the second rises under `typing`, and the third is
 // the chat behind a form sheet.
@@ -151,10 +159,28 @@ function sourceOf(key) {
   return body;
 }
 
-// The iPhone frame a device frame is drawn from, or undefined when it is drawn by hand.
-function frameSource(section) {
-  const from = section.match(KIT_FRAME)?.[1];
-  return from === undefined ? undefined : attr(from, "from");
+// A section's `<kit-frame>`, or undefined when it is drawn by hand. A tag that would draw nothing, or not what it says, throws.
+function readFrame(section) {
+  const text = section.replace(/<!--[\s\S]*?-->/g, "");
+  const count = (text.match(FRAME_TAG) ?? []).length;
+  if (count === 0) return undefined;
+  const at = text.slice(text.search(FRAME_TAG)).split("\n")[0];
+  if (count > 1)
+    throw new Error(`More than one <kit-frame> in a section: ${at}`);
+  const m = text.match(KIT_FRAME);
+  if (!m || m[1].endsWith("/"))
+    throw new Error(`<kit-frame> needs its own closing tag: ${at}`);
+  const options = Object.fromEntries(
+    [...m[1].matchAll(ATTRIBUTE)].map(([, name, value]) => [name, value]),
+  );
+  const unread = m[1].replace(ATTRIBUTE, "").trim();
+  if (unread) throw new Error(`<kit-frame> cannot read ${unread}: ${at}`);
+  const { from, ...rest } = options;
+  if (!from) throw new Error(`<kit-frame> without from: ${at}`);
+  for (const [name, value] of Object.entries(rest))
+    if (!OPTIONS[name]?.includes(value))
+      throw new Error(`<kit-frame> does not know ${name}="${value}": ${at}`);
+  return { ...options, sets: m[2], extra: text.replace(KIT_FRAME, "") };
 }
 
 // An iPhone screen's layers without the iPhone's own chrome; a full-size wrapper gives up its children.
@@ -431,6 +457,12 @@ function applySets(layers, sets) {
   let out = layers;
   for (const m of sets.matchAll(/<kit-set\b([^>]*)>/g)) {
     const name = attr(m[1], "layer");
+    const unread = m[1]
+      .replace(/\s(?:layer|style)="[^"]*"/g, "")
+      .replace(/\sdrop\b/, "")
+      .trim();
+    if (unread)
+      throw new Error(`<kit-set layer="${name}"> cannot read ${unread}`);
     const target = out.find((l) => l.id === name);
     if (!target)
       throw new Error(
@@ -439,28 +471,23 @@ function applySets(layers, sets) {
     const style = attr(m[1], "style");
     out = /\sdrop\b/.test(m[1].replace(/"[^"]*"/g, '""'))
       ? out.filter((l) => l !== target)
-      : out.map((l) =>
-          l === target
-            ? Object.assign(restyle(l, style ?? ""), { box: attr(m[1], "box") })
-            : l,
-        );
+      : out.map((l) => (l === target ? restyle(l, style ?? "") : l));
   }
   return out;
 }
 
-function compose({ sectionAttrs, attrs, sets, extra, chrome, expand }) {
+function compose({ sectionAttrs, frame, chrome, expand }) {
+  const { from, pose, sidebar, typing, sets, extra } = frame;
   const deviceClass = (attr(sectionAttrs, "class") ?? "")
     .split(/\s+/)
     .find((c) => c in DEVICES);
   if (!deviceClass)
     throw new Error(`<kit-frame> outside a device frame: ${sectionAttrs}`);
   const device = DEVICES[deviceClass];
-  const pose = attr(attrs, "pose");
   const isRegular = device.size === "regular";
-  let layers = applySets(layersOf(attr(attrs, "from"), device, expand), sets);
+  let layers = applySets(layersOf(from, device, expand), sets);
 
-  if (attr(attrs, "typing") !== undefined)
-    layers = typed(layers, device, expand);
+  if (typing) layers = typed(layers, device, expand);
   const kind = {
     isSettings: layers.some((l) => has(l, "q-nav")),
     hasSheet: layers.some((l) => has(l, "q-sheet")),
@@ -474,17 +501,15 @@ function compose({ sectionAttrs, attrs, sets, extra, chrome, expand }) {
   const isForm = kind.isSettings && isRegular;
   kind.isForm = isForm;
   // Consent fits whole on a tall display; on the short ones, and at accessibility sizes, it scrolls under its foot.
-  const isAccessibilitySize = attr(attrs, "from").includes("AX3");
+  const isAccessibilitySize = from.includes("AX3");
   const fitsWhole =
     !device.hasRail &&
     layers.some((l) => l.id === "Promises" || l.id === "Scroll") &&
     !isAccessibilitySize;
   if (isForm) {
-    const behind = layersOf(
-      attr(attrs, "behind") ?? BEHIND_SOURCE,
-      device,
-      expand,
-    ).map((l) => Object.assign(l, { isBehind: true }));
+    const behind = layersOf(BEHIND_SOURCE, device, expand).map((l) =>
+      Object.assign(l, { isBehind: true }),
+    );
     layers = [
       ...behind,
       layer(
@@ -495,18 +520,16 @@ function compose({ sectionAttrs, attrs, sets, extra, chrome, expand }) {
       ...layers,
     ];
   }
-  // The sidebar stands beside the page unless the person hid it, the pose lays it over, or the page has no bars at all.
-  const sidebar =
-    attr(attrs, "sidebar") ??
-    (layers.some(isHeader) && (device.isTiled || pose === "book")
-      ? "tiled"
-      : "none");
-  const isTiled = sidebar === "tiled";
+  // The sidebar stands beside the page where it fits, unless the person hid it or the page has no bars at all.
+  const isTiled =
+    sidebar !== "hidden" &&
+    layers.some(isHeader) &&
+    (device.isTiled || pose === "book");
   kind.isOverlay = kind.hasDrawer && !isTiled && isRegular;
   const isNewChat = !layers.some((l) => has(l, "q-thread"));
-  const openChat =
-    attr(attrs, "chat") ??
-    (isNewChat ? null : chatTitle(layers.filter((l) => has(l, "q-thread"))));
+  const openChat = isNewChat
+    ? null
+    : chatTitle(layers.filter((l) => has(l, "q-thread")));
 
   const drawn = [];
   const controls = [];
@@ -529,12 +552,10 @@ function compose({ sectionAttrs, attrs, sets, extra, chrome, expand }) {
     );
   }
   for (const l of layers) {
-    const box =
-      l.box ??
-      boxOf(
-        l,
-        l.isBehind ? { ...kind, isSettings: false, hasSheet: false } : kind,
-      );
+    const box = boxOf(
+      l,
+      l.isBehind ? { ...kind, isSettings: false, hasSheet: false } : kind,
+    );
     if (isHeader(l)) {
       const placed = placeHeader(l, { device, isBeside: isTiled });
       put(placed.header, "bars");
@@ -595,7 +616,7 @@ function compose({ sectionAttrs, attrs, sets, extra, chrome, expand }) {
     device.isPad && "kit-pad",
     device.hasRail && "kit-side-bar",
     pose && `kit-${pose}`,
-    isTiled ? "kit-tiled" : `kit-sidebar-${sidebar}`,
+    isTiled && "kit-tiled",
     layers.some((l) => has(l, "q-keyboard")) && "kit-typing",
     fitsWhole && "kit-fits",
   ].filter(Boolean);
@@ -609,18 +630,15 @@ function compose({ sectionAttrs, attrs, sets, extra, chrome, expand }) {
 
 // Every `<kit-frame>` of a file's body, composed. `expand` turns the kit's tags into markup, `chrome` draws the device.
 function expandFrames(body, { expand, chrome }) {
-  return body.replace(SECTION, (whole, sectionAttrs, inner) => {
-    const m = inner.match(KIT_FRAME);
-    if (!m) return whole;
-    return compose({
-      sectionAttrs,
-      attrs: m[1],
-      sets: m[2],
-      extra: inner.replace(KIT_FRAME, ""),
-      chrome,
-      expand,
-    });
+  const out = body.replace(SECTION, (whole, sectionAttrs, inner) => {
+    const frame = readFrame(inner);
+    return frame ? compose({ sectionAttrs, frame, chrome, expand }) : whole;
   });
+  const left = out
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .match(/<kit-frame\b[^\n]*/)?.[0];
+  if (left) throw new Error(`<kit-frame> outside a section: ${left}`);
+  return out;
 }
 
-module.exports = { expandFrames, frameSource, sourceOf };
+module.exports = { expandFrames, readFrame, sourceOf };

@@ -109,8 +109,8 @@ inside a device's `<section>`, and its suffix puts the file on the device's page
 `scripts/device-frames.cjs` takes that iPhone frame's layers, swaps the device chrome, and puts each layer in a box (page,
 modal, form sheet, drawer, …); `v2/devices.css` holds every position. Change the iPhone frame and every device follows.
 
-- Options: `sidebar="tiled|overlay|hidden|none"`, `pose="book|tabletop"`, `typing="true"` (keyboard up over a frame drawn
-  without one), `behind="…"` (the chat behind a form sheet).
+- Options: `pose="book|tabletop"`, `sidebar="hidden"` (a tiled sidebar the person closed), `typing="true"` (keyboard up over
+  a frame drawn without one). Any other option, or a tag that would draw nothing, stops the build.
 - `<kit-set layer="Composer" style="bottom: 62px">` inside the tag overrides one layer; `drop` removes it. Keep these rare.
 - Markup after the tag is drawn on top (the iPad menu bar). The spec comment says only what differs from iPhone.
 
