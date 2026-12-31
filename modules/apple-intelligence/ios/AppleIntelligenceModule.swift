@@ -178,7 +178,9 @@ struct AppleReply: Sendable {
 
     private static var contextTokens: Int {
       #if compiler(>=6.3)
-        return SystemLanguageModel.default.contextSize
+        // A model the system cannot load answers 0, which would read as a message too long to send.
+        let size = SystemLanguageModel.default.contextSize
+        return size > 0 ? size : fallbackContextTokens
       #else
         return fallbackContextTokens
       #endif
