@@ -140,6 +140,7 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
   return (
     <SettingsPage
       title="Settings"
+      isRoot
       testID="settings-root"
       isAtEnd={sample?.isAtEnd}
       initialScrollY={sample?.scrollY}

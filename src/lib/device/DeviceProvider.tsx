@@ -3,10 +3,11 @@
 import React from "react";
 import { useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { sheetPrimitive } from "@/lib/design/tokens/components/surfaces";
 import type { LayoutMetrics } from "@/lib/design/tokens/layout";
 import { currentIdiom } from "@/lib/device/idiom";
 import { resolveLayout } from "@/lib/device/resolveLayout";
-import type { LayoutInput, LayoutSpec } from "@/lib/device/types";
+import type { LayoutInput, LayoutSpec, Size } from "@/lib/device/types";
 import { poseForFold, useWindowFold } from "@/lib/device/windowFold";
 
 const DeviceContext = React.createContext<LayoutSpec | null>(null);
@@ -59,6 +60,45 @@ export function SimulatedDeviceProvider({
   const spec = React.useMemo(() => resolveLayout(input), [input]);
   return (
     <DeviceContext.Provider value={spec}>{children}</DeviceContext.Provider>
+  );
+}
+
+// The inside of a card is a display of its own: no status bar, rail, fold or home indicator, only the card's head room.
+// Its width is compact, as UIKit makes a form sheet's; the side margin stays the window's, as the frames draw it.
+export function resolveCard(spec: LayoutSpec, card: Size): LayoutSpec {
+  return {
+    ...resolveLayout({
+      window: { width: card.width, height: card.height },
+      insets: { top: sheetPrimitive.headTop, right: 0, bottom: 0, left: 0 },
+      idiom: spec.idiom,
+      sizeClass: "compact",
+      pose: { kind: "flat", fold: null },
+      rail: 0,
+      hasPointer: spec.hasPointer,
+      hasHardwareKeyboard: spec.hasHardwareKeyboard,
+      isSidebarHidden: false,
+    }),
+    margin: spec.margin,
+  };
+}
+
+interface CardDeviceProviderProps {
+  // Null when the content fills the window: it keeps the window's model, and its place in the tree.
+  card: Size | null;
+  children: React.ReactNode;
+}
+
+export function CardDeviceProvider({
+  card,
+  children,
+}: CardDeviceProviderProps): React.ReactElement {
+  const spec = useDevice();
+  const value = React.useMemo(
+    () => (card === null ? spec : resolveCard(spec, card)),
+    [spec, card],
+  );
+  return (
+    <DeviceContext.Provider value={value}>{children}</DeviceContext.Provider>
   );
 }
 

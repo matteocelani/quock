@@ -11,9 +11,10 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from "react-native-reanimated";
+import { useFormSheet, useWindowLayer } from "@/components/layout/FormSheet";
 import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
-import { Heading } from "@/components/ui/Heading";
-import { componentLayout, zLayer } from "@/lib/design/tokens";
+import { ScrollPageNav } from "@/components/layout/ScrollPageNav";
+import { componentLayout, sheetPrimitive } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 
@@ -53,16 +54,17 @@ export interface ScrollPageProps {
   hasScrollIndicator?: boolean;
   // Lets the scroller lift its content above the keyboard, for a page that edits text.
   hasKeyboardInsets?: boolean;
-  // Absolute layers over the whole page: alerts, action sheets, menus.
+  // Absolute layers over the whole window, even from a page in a card: alerts, action sheets, menus.
   overlays?: ReactNode;
-  // The page's root, the space `overlays` are laid out in: anchors are measured against it (`anchorRelativeTo`).
+  // The space `overlays` are laid out in, the page's root or the window around its card: anchors are measured against it
+  // (`anchorRelativeTo`).
   overlayOriginRef?: RefObject<View | null>;
   // Previews only: opens scrolled to the end, or this far, as a frame drawn below the fold is.
   isAtEnd?: boolean;
   initialScrollY?: number;
   scrollRef?: RefObject<ScrollPageHandle | null>;
-  // Fires once the footer has measured, so the body's size is final.
-  onContentSizeChange?: () => void;
+  // Fires once the footer has measured, so the body's size is final; the height counts the insets and the footer in.
+  onContentSizeChange?: (height: number) => void;
   testID?: string;
 }
 
@@ -91,13 +93,21 @@ export function ScrollPage({
 }: ScrollPageProps): React.ReactElement {
   const colors = useThemeColors();
   const { resolved } = useTheme();
-  const { insets } = useDevice();
+  const { insets, bar, pose, regions, window } = useDevice();
+  const sheet = useFormSheet();
+  const layers = useWindowLayer(overlays);
+  React.useImperativeHandle<View | null, View | null>(sheet === null ? null : overlayOriginRef, () => sheet?.layer ?? null, [sheet]);
+  const surface = sheet === null ? colors.background : colors.surfaceRaised;
   const header = componentLayout.floatingHeader;
   const list = componentLayout.listSection;
   const hasNav = navLeading !== undefined || title !== undefined || navTrailing !== undefined;
   // The nav row sits right on the safe area, as in the frames (no floating-header gap).
   const navBottom = insets.top + (hasNav ? header.orbHeight : 0);
   const hasFooter = footer !== undefined;
+  // A page with controls keeps clear of the Duo's rail, which holds them; one without is laid out by its caller.
+  const railWidth = hasNav ? bar.railWidth : 0;
+  // On a table the body ends at the fold and the footer rests on the base, so no control sits in the bend.
+  const foldBottom = hasFooter && pose === "tabletop" ? window.height - regions.reading.y - regions.reading.height : 0;
   const [footerHeight, setFooterHeight] = React.useState<number>(0);
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   React.useImperativeHandle(handleRef, () => ({
@@ -126,103 +136,86 @@ export function ScrollPage({
     contentHeight.value = height;
     if (isAtEnd) scrollRef.current?.scrollToEnd({ animated: false });
     else if (initialScrollY !== undefined) scrollRef.current?.scrollTo({ y: initialScrollY, animated: false });
-    if (isLaidOut) onContentSizeChange?.();
+    if (isLaidOut) onContentSizeChange?.(height);
   };
-  const fadeHeight = insets.top + topFadeExtra;
+  // In a card the nav row takes the card's own edge, solid under its title, where the page's frosted band reads as black.
+  const isCardBar = topEdge === "bar" && sheet !== null;
+  const fadeHeight = isCardBar ? navBottom + sheetPrimitive.edgeFade.top : insets.top + topFadeExtra;
   return (
-    <View ref={overlayOriginRef} collapsable={false} className="flex-1 bg-background" testID={testID}>
-      <Animated.ScrollView
-        ref={scrollRef}
-        onScroll={onScroll}
-        scrollEventThrottle={SCROLL_THROTTLE_MS}
-        onLayout={(event): void => {
-          viewportHeight.value = event.nativeEvent.layout.height;
-        }}
-        onContentSizeChange={handleContentSizeChange}
-        className="flex-1"
-        contentContainerClassName={contentClassName}
-        contentContainerStyle={[
-          {
-            paddingTop: navBottom + topGap,
-            paddingBottom: hasFooter ? footerHeight + bottomGap : Math.max(insets.bottom, bottomGap),
-          },
-          contentStyle,
-        ]}
-        showsVerticalScrollIndicator={hasScrollIndicator}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets={hasKeyboardInsets}
-        contentInsetAdjustmentBehavior="never"
-      >
-        {children}
-      </Animated.ScrollView>
-      {bottomFade > 0 ? (
-        <Animated.View
-          pointerEvents="none"
-          style={[{ position: "absolute", left: 0, right: 0, top: 0, bottom: footerHeight }, bottomEdgeStyle]}
-        >
-          <ScrollEdgeBlur
-            edge="bottom"
-            variant="fade"
-            height={bottomFade}
-            intensity={0}
-            fade={{ color: colors.background, height: bottomFade }}
-          />
-        </Animated.View>
-      ) : null}
-      {topEdge === "none" ? null : (
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, topEdgeStyle]}>
-          {topEdge === "bar" ? (
-            <ScrollEdgeBlur
-              edge="top"
-              variant="hard"
-              height={navBottom + list.hardEdgeOverhang}
-              intensity={componentLayout.scrollEdgeBlur.intensity}
-              tint={componentLayout.glassBar.tint[resolved]}
-            />
-          ) : (
-            <ScrollEdgeBlur
-              edge="top"
-              variant="fade"
-              height={fadeHeight}
-              intensity={0}
-              fade={{ color: colors.background, height: fadeHeight }}
-            />
-          )}
-        </Animated.View>
-      )}
-      {hasFooter ? (
-        <View
-          className="absolute inset-x-0 bottom-0 bg-background"
-          style={{ paddingBottom: insets.bottom }}
-          onLayout={(event): void => setFooterHeight(event.nativeEvent.layout.height)}
-        >
-          {footer}
-        </View>
-      ) : null}
-      {hasNav ? (
-        <View
-          pointerEvents="box-none"
-          className="absolute flex-row items-center justify-between"
-          style={{
-            top: insets.top,
-            left: header.sidePad,
-            right: header.sidePad,
-            height: header.orbHeight,
-            zIndex: zLayer.header,
+    <View ref={sheet === null ? overlayOriginRef : undefined} collapsable={false} className="flex-1 bg-background" testID={testID}>
+      <View className="flex-1" style={{ marginRight: railWidth }}>
+        <Animated.ScrollView
+          ref={scrollRef}
+          onScroll={onScroll}
+          scrollEventThrottle={SCROLL_THROTTLE_MS}
+          onLayout={(event): void => {
+            viewportHeight.value = event.nativeEvent.layout.height;
           }}
+          onContentSizeChange={handleContentSizeChange}
+          className="flex-1"
+          style={{ marginBottom: foldBottom }}
+          contentContainerClassName={contentClassName}
+          contentContainerStyle={[
+            {
+              paddingTop: navBottom + topGap,
+              paddingBottom: hasFooter ? (foldBottom > 0 ? 0 : footerHeight) + bottomGap : Math.max(insets.bottom, bottomGap),
+            },
+            contentStyle,
+          ]}
+          showsVerticalScrollIndicator={hasScrollIndicator}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets={hasKeyboardInsets}
+          contentInsetAdjustmentBehavior="never"
         >
-          {navLeading}
-          {title !== undefined ? (
-            <Heading cap="navTitle" numberOfLines={1}>
-              {title}
-            </Heading>
-          ) : null}
-          <View className="items-end justify-center" style={{ minWidth: header.orbHeight, height: header.orbHeight }}>
-            {navTrailing}
+          {children}
+        </Animated.ScrollView>
+        {bottomFade > 0 ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[{ position: "absolute", left: 0, right: 0, top: 0, bottom: foldBottom > 0 ? foldBottom : footerHeight }, bottomEdgeStyle]}
+          >
+            <ScrollEdgeBlur
+              edge="bottom"
+              variant="fade"
+              height={bottomFade}
+              intensity={0}
+              fade={{ color: surface, height: bottomFade }}
+            />
+          </Animated.View>
+        ) : null}
+        {topEdge === "none" ? null : (
+          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, topEdgeStyle]}>
+            {topEdge === "bar" && !isCardBar ? (
+              <ScrollEdgeBlur
+                edge="top"
+                variant="hard"
+                height={navBottom + list.hardEdgeOverhang}
+                intensity={componentLayout.scrollEdgeBlur.intensity}
+                tint={componentLayout.glassBar.tint[resolved]}
+              />
+            ) : (
+              <ScrollEdgeBlur
+                edge="top"
+                variant="fade"
+                height={fadeHeight}
+                intensity={0}
+                fade={{ color: surface, height: fadeHeight, solid: isCardBar ? navBottom : 0 }}
+              />
+            )}
+          </Animated.View>
+        )}
+        {hasFooter ? (
+          <View
+            className="absolute inset-x-0 bottom-0 bg-background"
+            style={{ paddingBottom: insets.bottom }}
+            onLayout={(event): void => setFooterHeight(event.nativeEvent.layout.height)}
+          >
+            {footer}
           </View>
-        </View>
-      ) : null}
-      {overlays}
+        ) : null}
+      </View>
+      {hasNav ? <ScrollPageNav leading={navLeading} title={title} trailing={navTrailing} /> : null}
+      {layers}
     </View>
   );
 }
