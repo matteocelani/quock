@@ -225,7 +225,8 @@ export function RowFrame({
     >
       {leading}
       <View
-        className="flex-1"
+        // A value gives way before the label it belongs to, which is short and fixed.
+        className={value !== undefined && !isLarge && preset !== "profile" ? "shrink-0 grow" : "flex-1"}
         style={{
           minWidth: preset === "profile" ? undefined : 0,
           gap: metrics.bodyGap,

@@ -1,5 +1,5 @@
-// A page's nav row: leading, centred title, trailing. Beside the Duo's rail only the title stays across the page, and the
-// two controls stack in the rail, where the chat's own are.
+// A page's nav row: leading, centred title, trailing. Beside the Duo's rail the back orb moves into the rail, where the
+// chat's own controls are; a trailing action carries text, so it stays on the title's row.
 
 import React, { type ReactNode } from "react";
 import { View } from "react-native";
@@ -38,6 +38,9 @@ export function ScrollPageNav({ leading, title, trailing }: ScrollPageNavProps):
         <View pointerEvents="none" className="absolute items-center justify-center" style={row}>
           {heading}
         </View>
+        <View pointerEvents="box-none" className="absolute items-end justify-center" style={row}>
+          {trailing}
+        </View>
         <View
           pointerEvents="box-none"
           className="absolute items-center"
@@ -45,12 +48,10 @@ export function ScrollPageNav({ leading, title, trailing }: ScrollPageNavProps):
             top: railMetrics.controlsTop[sizeClass],
             right: railMetrics.trailing,
             width: bar.railWidth - railMetrics.trailing,
-            gap: railMetrics.controlsGap,
             zIndex: zLayer.header,
           }}
         >
           {leading}
-          {trailing}
         </View>
       </>
     );

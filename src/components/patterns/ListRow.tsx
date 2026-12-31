@@ -46,7 +46,7 @@ export interface ListRowProps {
   onLongPress?: () => void;
   // A pickable row that is the current choice, as VoiceOver reads it.
   isSelected?: boolean;
-  // Lines the title may take before truncating; accessibility text sizes lift the limit.
+  // Lines the title may take before truncating (two beside a `meta`, which takes its room); accessibility sizes lift it.
   titleLines?: number;
   // Secondary text on the title line's right edge ("Custom"), for a row whose subtitle runs long.
   meta?: string;
@@ -87,7 +87,7 @@ function ListRowImpl({
   onPress,
   onLongPress,
   isSelected,
-  titleLines = 1,
+  titleLines,
   meta,
   subtitleLines = 2,
   textCap,
@@ -163,7 +163,7 @@ function ListRowImpl({
               weight={title.weight}
               tone={tone}
               className="shrink"
-              numberOfLines={isLargeText ? undefined : titleLines}
+              numberOfLines={isLargeText ? undefined : (titleLines ?? (meta === undefined ? 1 : 2))}
               {...(textCap !== undefined ? { cap: textCap } : {})}
             >
               {label}
