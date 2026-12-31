@@ -169,8 +169,10 @@ export function resolveLayout(input: LayoutInput): LayoutSpec {
   const { window, pose } = input;
   const insets = resolveInsets(input);
   const sizeClass = resolveSizeClass(input);
-  const metrics = resolveMetrics(input, sizeClass);
-  const mode = resolveSidebarMode(input, sizeClass, metrics);
+  const base = resolveMetrics(input, sizeClass);
+  const mode = resolveSidebarMode(input, sizeClass, base);
+  // Half a folded Duo is narrower than an iPhone: the composer reaches past the column there as it does on one.
+  const metrics = mode === "split" ? { ...base, composerBleed: layoutMetrics.compact.composerBleed } : base;
   const areas = resolveOverlayAreas(input);
   const contentRight = areas.display.width;
   const fold = pose.kind === "flat" ? null : pose.fold;

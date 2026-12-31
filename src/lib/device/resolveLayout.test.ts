@@ -288,6 +288,17 @@ describe("resolveLayout", () => {
   });
 });
 
+describe("the Duo folded like a book", () => {
+  it("lets the composer reach past its narrow column, as on iPhone", () => {
+    const at = (name: string): LayoutSpec | undefined => {
+      const frame = DEVICES.find((device) => device.name === name);
+      return frame === undefined ? undefined : resolveLayout(frame.input);
+    };
+    expect(at("Duo, open landscape: book")?.metrics.composerBleed).toBe(4);
+    expect(at("Duo, open landscape")?.metrics.composerBleed).toBe(0);
+  });
+});
+
 describe("an iPad window among others", () => {
   const pad = (width: number, height: number, controlsTop = 0): LayoutSpec =>
     resolveLayout({
