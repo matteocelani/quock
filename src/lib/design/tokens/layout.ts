@@ -37,6 +37,13 @@ const mac = {
 export const layoutMetrics = { compact, regular, mac } as const;
 export type LayoutMetrics = (typeof layoutMetrics)[keyof typeof layoutMetrics];
 
+// The Duo's trailing rail: the clock, the battery and (closed) the camera fill its top, and the controls stack under them.
+export const railMetrics = {
+  topInset: 16,
+  controlsTop: { compact: 186, regular: 136 },
+  controlsGap: 12,
+} as const;
+
 // Model modal tiers by the window's short side, the largest tier that fits wins; height is min(height, H - heightInset).
 export const presentationSize = {
   regular: {

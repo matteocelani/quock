@@ -6,18 +6,19 @@ export interface DeviceFrame {
   input: LayoutInput;
 }
 
-// Duo rail, fold, status bars and the Mac title bar are MEASURE placeholders in the frames.
-const DUO_RAIL = 64;
-const DUO_FOLD = 41;
+// Measured on the iOS 27.2 simulators; the Mac title bar is still the frames' placeholder.
+const DUO_RAIL = 84;
+const DUO_FOLD = { start: 455.5, size: 40 } as const;
 const IPHONE_INSETS = { top: 62, right: 0, bottom: 34, left: 0 } as const;
-const IPAD_INSETS = { top: 24, right: 0, bottom: 20, left: 0 } as const;
-const DUO_LANDSCAPE_INSETS = {
-  top: 16,
-  right: 0,
-  bottom: 20,
+const IPAD_INSETS = { top: 32, right: 0, bottom: 20, left: 0 } as const;
+// Closed or open landscape: the system bar takes the trailing side, so nothing is kept clear at the top.
+const DUO_RAIL_INSETS = {
+  top: 0,
+  right: DUO_RAIL,
+  bottom: 34,
   left: 0,
 } as const;
-const DUO_PORTRAIT_INSETS = { top: 30, right: 0, bottom: 20, left: 0 } as const;
+const DUO_PORTRAIT_INSETS = { top: 82, right: 0, bottom: 34, left: 0 } as const;
 const MAC_INSETS = { top: 52, right: 0, bottom: 0, left: 0 } as const;
 
 const FLAT = { kind: "flat", fold: null } as const;
@@ -55,7 +56,7 @@ export const DEVICES: readonly DeviceFrame[] = [
     input: {
       ...BASE,
       window: { width: 466, height: 678 },
-      insets: DUO_LANDSCAPE_INSETS,
+      insets: DUO_RAIL_INSETS,
       idiom: "phone",
       rail: DUO_RAIL,
     },
@@ -65,7 +66,7 @@ export const DEVICES: readonly DeviceFrame[] = [
     input: {
       ...BASE,
       window: { width: 951, height: 669 },
-      insets: DUO_LANDSCAPE_INSETS,
+      insets: DUO_RAIL_INSETS,
       idiom: "phone",
       rail: DUO_RAIL,
     },
@@ -75,12 +76,12 @@ export const DEVICES: readonly DeviceFrame[] = [
     input: {
       ...BASE,
       window: { width: 951, height: 669 },
-      insets: DUO_LANDSCAPE_INSETS,
+      insets: DUO_RAIL_INSETS,
       idiom: "phone",
       rail: DUO_RAIL,
       pose: {
         kind: "book",
-        fold: { x: 455, y: 0, width: DUO_FOLD, height: 669 },
+        fold: { x: DUO_FOLD.start, y: 0, width: DUO_FOLD.size, height: 669 },
       },
     },
   },
@@ -102,7 +103,7 @@ export const DEVICES: readonly DeviceFrame[] = [
       idiom: "phone",
       pose: {
         kind: "tabletop",
-        fold: { x: 0, y: 455, width: 669, height: DUO_FOLD },
+        fold: { x: 0, y: DUO_FOLD.start, width: 669, height: DUO_FOLD.size },
       },
     },
   },

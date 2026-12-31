@@ -62,7 +62,8 @@ export interface LayoutSpec {
   // The reading column in window coordinates: thread, composer, banner and empty state share its edges.
   column: { x: number; width: number };
   margin: number;
-  bar: { placement: BarPlacement; leading: BarLeading };
+  // railWidth: the Duo's trailing system rail, which holds the controls; 0 elsewhere.
+  bar: { placement: BarPlacement; leading: BarLeading; railWidth: number };
   regions: {
     // The window less the rail: menus and popovers clamp to it.
     display: Rect;
