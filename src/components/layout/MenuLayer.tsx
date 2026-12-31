@@ -18,6 +18,7 @@ import { Backdrop } from "@/components/ui/Backdrop";
 import { springEasing, surfaceSpring } from "@/lib/design/motion";
 import { componentLayout, timings, zLayer } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
+import type { Rect, Size } from "@/lib/device/types";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import type { AnchorRect } from "@/lib/types/geometry";
 
@@ -68,6 +69,14 @@ export function placeMenu(
   if (above >= bounds.top) return { top: above, isFlipped: true, previewShift: 0 };
   const previewShift = Math.max(bounds.top - anchor.top, bounds.bottom - height - below);
   return { top: Math.max(bounds.top, Math.min(below + previewShift, bounds.bottom - height)), isFlipped: false, previewShift };
+}
+
+// Edges are in window points, as anchors are measured: a menu widened for large text, or opened beside the Duo's system
+// bar, stays on the display.
+export function placeMenuEdge(edge: MenuEdge, menuWidth: number, window: Pick<Size, "width">, display: Rect): MenuEdge {
+  if ("left" in edge) return { left: Math.min(edge.left, display.x + display.width - menuWidth - M.sideInset) };
+  const trailing = window.width - display.x - display.width + M.sideInset;
+  return { right: Math.min(Math.max(edge.right, trailing), window.width - display.x - menuWidth - M.sideInset) };
 }
 
 type Shown = Omit<MenuLayerProps, "isOpen" | "isModal" | "onClose" | "onClosed" | "testID">;
@@ -137,10 +146,7 @@ export function MenuLayer({ isOpen, isModal = false, onClose, onClosed, testID, 
     bottom: display.y + display.height - insets.bottom,
   });
   const isLeading = "left" in shown.edge;
-  // A menu widened for large text stays on the display; edges are in window points, as anchors are measured.
-  const maxLeft = display.x + display.width - menuWidth - M.sideInset;
-  const maxRight = window.width - display.x - menuWidth - M.sideInset;
-  const edge = "left" in shown.edge ? { left: Math.min(shown.edge.left, maxLeft) } : { right: Math.min(shown.edge.right, maxRight) };
+  const edge = placeMenuEdge(shown.edge, menuWidth, window, display);
   // Each row closes the menu after its own action, so callers only say what the row does.
   const sections = shown.sections.map((section) =>
     section.map(

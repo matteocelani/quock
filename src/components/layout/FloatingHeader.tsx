@@ -41,13 +41,12 @@ const HEADER = componentLayout.floatingHeader;
 export interface HeaderCapsuleAnchor {
   top: number;
   bottom: number;
-  sidePad: number;
 }
 
 // Where the orb row sits, shared with the menus anchored under it so they never drift from the drawn header.
 export function headerCapsuleAnchor(insetTop: number): HeaderCapsuleAnchor {
   const top = insetTop + HEADER.topGap;
-  return { top, bottom: top + HEADER.orbHeight, sidePad: HEADER.sidePad };
+  return { top, bottom: top + HEADER.orbHeight };
 }
 
 // The soft accent ring around "Select model": it breathes, and holds still with Reduce Motion. The view drops it while
