@@ -9,6 +9,8 @@ public class WindowOrientationSubscriber: ExpoAppDelegateSubscriber {
     supportedInterfaceOrientationsFor window: UIWindow?
   ) -> UIInterfaceOrientationMask {
     if UIDevice.current.userInterfaceIdiom == .pad { return .all }
-    return window?.traitCollection.horizontalSizeClass == .regular ? .allButUpsideDown : .portrait
+    // A large iPhone on its side is regular in width alone; an open Duo is in both.
+    let traits = window?.traitCollection
+    return traits?.horizontalSizeClass == .regular && traits?.verticalSizeClass == .regular ? .allButUpsideDown : .portrait
   }
 }
