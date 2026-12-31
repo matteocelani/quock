@@ -226,8 +226,8 @@ function aura(attrs) {
   return `<div id="Signature aura" style="position:absolute;left:${get("left", 51)}px;top:${get("top", 192)}px;width:${AURA_SIZE}px;height:${AURA_SIZE}px">${rings}</div>`;
 }
 
-// The Duo's system area, measured on the iOS 27.2 simulator. Closed: the camera (37pt at 400, 29) and a vertical status
-// bar fill the top-right 84 × 174. Open: the time over one battery ring, 84 × 124 in landscape and 144 × 82 in portrait.
+// The Duo's system area, measured on the iOS 27.2 simulator: 84 × 174 closed, 84 × 124 open landscape, 144 × 82 portrait.
+// Its glyphs centre 48 from the trailing edge closed and 48.5 open landscape, not in the middle of the 84.
 const [CELLULAR, WIFI, BATTERY] = [...STATUS_BAR.matchAll(/<svg id="(?:Cellular|Wi-Fi|Battery)"[\s\S]*?<\/svg>/g)].map((m) => m[0]);
 const DUO_TIME = `<span style="font-size:17px;line-height:22px;font-weight:600;letter-spacing:-0.43px;color:var(--color-foreground)">9:41</span>`;
 const DUO_RING =
@@ -238,11 +238,11 @@ const duoSystem = (style, content) =>
 const SYSTEM_CHROME = {
   "duo-closed":
     duoSystem(
-      "width:84px;height:174px;padding-top:82px;gap:7px",
+      "width:84px;height:174px;padding-top:82px;padding-right:12px;gap:7px",
       `${DUO_TIME}<div class="flex-row items-center" style="gap:4px;color:var(--color-foreground)">${CELLULAR}${WIFI}</div><div style="color:var(--color-foreground)">${BATTERY}</div>`,
     ) +
-    `<div id="Camera · system" style="position:absolute;left:400px;top:29px;width:37px;height:37px;border-radius:999px;background:var(--color-shadow);z-index:60"></div>`,
-  "duo-open": duoSystem("width:84px;height:124px;padding-top:36px;gap:12px", `${DUO_TIME}${DUO_RING}`),
+    `<div id="Camera · system" style="position:absolute;left:399.5px;top:29px;width:37px;height:37px;border-radius:999px;background:var(--color-shadow);z-index:60"></div>`,
+  "duo-open": duoSystem("width:84px;height:124px;padding-top:36px;padding-right:13px;gap:12px", `${DUO_TIME}${DUO_RING}`),
   "duo-portrait": duoSystem(
     "width:144px;height:82px;flex-direction:row;justify-content:center;gap:12px",
     `${DUO_TIME}${DUO_RING}`,

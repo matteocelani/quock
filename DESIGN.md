@@ -72,7 +72,8 @@ half open); iPad top 32, bottom 20. Still placeholders: keyboard heights, Mac ti
 
 - iPad 13" landscape, Duo closed and Duo open landscape draw every iPhone screen, taken from the iPhone frame itself; a
   state not drawn elsewhere inherits it. No pose may hold a control that the others lack.
-- Side bar: round controls only, never text. Back or Chats first, then New chat · More (or the profile orb), 12 apart.
+- Side bar: round controls only, never text. Back or Chats first, then New chat · More (or the profile orb), 12 apart,
+  centred with the camera and clock: 48 from the trailing edge closed, 48.5 in open landscape.
 - Regular width: model picker = modal; Settings and Sources = form sheet; action sheets = iPhone's cards at 370, centred;
   the attach panel stays 370, on the composer's leading edge.
 

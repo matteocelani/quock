@@ -1,6 +1,5 @@
-/* ── Device frames drawn from the iPhone ones (<kit-frame>, scripts/device-frames.cjs). An iPhone screen's layers keep
-   their own coordinates; each box below is an iPhone-shaped area set where the device puts it. The numbers are the ones
-   resolveLayout.ts returns: measured insets, then column, sidebar, modal and form sheet. */
+/* Device frames drawn from the iPhone ones (<kit-frame>, scripts/device-frames.cjs): each box below is an iPhone-shaped
+   area set where resolveLayout.ts puts it, and the layers inside keep the iPhone's own coordinates. */
 .kit-frame {
   --top: 32px;
   --bottom: 20px;
@@ -123,15 +122,16 @@
 .kit-sidebar-bar { height: 44px; padding: 0 20px; margin-bottom: 8px; }
 .kit-pad .kit-sidebar > [id="Drawer header"] { padding: 0 20px 8px !important; }
 
-/* Side bar controls start 12 under the system area and stand in one column. */
+/* Side bar controls start 12 under the system area, in one column centred with the camera and the clock. */
 .kit-rail {
   right: 0;
   width: var(--rail);
+  padding-right: 12px;
   top: 186px;
   align-items: center;
   gap: 12px;
 }
-.screen-duo-inner-landscape .kit-rail { top: 136px; }
+.screen-duo-inner-landscape .kit-rail { top: 136px; padding-right: 13px; }
 .kit-rail > [id="More · New chat"] { flex-direction: column-reverse; width: 44px !important; height: 88.5px !important; }
 .kit-rail [id="Divider"],
 .kit-rail .q-header-divider { width: 20px !important; height: 0.5px !important; align-self: center; }
@@ -323,7 +323,7 @@
 .kit-tabletop .kit-photo > div { top: calc((455.5px + 134px - var(--photo-w) * 0.751) / 2 + 62px - var(--top)) !important; }
 
 /* Book: everything presented goes on the trailing half (495.5 to the side bar). */
-.kit-book .kit-modal { left: calc(var(--pane) + 18px); right: calc(var(--rail) + 18px); width: auto; }
+.kit-book .kit-modal { left: calc(var(--pane) + 18px); right: calc(var(--rail) + 18px); width: auto; top: -88px; bottom: 18px; }
 .kit-book .kit-sources { left: calc(var(--pane) + 18px); right: calc(var(--rail) + 18px); width: auto; }
 .kit-book .kit-form,
 .kit-book .kit-over { left: calc(var(--pane) + 24px); width: calc(var(--display) - var(--pane) - 48px); }
