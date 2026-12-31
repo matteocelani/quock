@@ -61,7 +61,7 @@ beats a custom one. Restraint over decoration.
 | iPhone Pro Max | 440 × 956 | Same layout as iPhone, wider column. |
 | Duo, closed (outer) | 466 × 678 | iPhone layout on 382 + an 84 side bar on the trailing side. No top inset. The system takes the side bar down to 174; controls from 186. Upright only. |
 | Duo, open landscape | 951 × 669 | Sidebar tiled, 84 side bar (system down to 124, controls from 136), no top inset. Folded like a book: content in two halves around the fold, everything presented on the trailing half. |
-| Duo, open portrait | 669 × 951 | Horizontal bars, top inset 82, no side bar. **Tabletop** (half folded on a table): reading content on top; composer, keyboard and sheets on the base; alerts and toasts on top. Nothing interactive in the fold. |
+| Duo, open portrait | 669 × 951 | Horizontal bars, top inset 82, no side bar. **Tabletop** (half folded on a table): reading content on top; composer, keyboard and sheets on the base; alerts and toasts on top, except a toast over a card. Nothing interactive in the fold. |
 | iPad mini | 744 × 1133 (new mini 756 × 1158) | Portrait: sidebar over the content. Landscape: sidebar tiled. |
 | iPad Pro 11" | 834 × 1210 (1210 × 834) | As iPad mini. Model modal 600 × 760. |
 | iPad Pro 13" | 1032 × 1376 (1376 × 1032) | As iPad mini. Settings form sheet 540 × 620. Model modal 620 × 780. |
@@ -76,6 +76,13 @@ half open); iPad top 32, bottom 20. Still placeholders: keyboard heights, Mac ti
   centred with the camera and clock: 48 from the trailing edge closed, 48.5 in open landscape.
 - Regular width: model picker = modal; Settings and Sources = form sheet; action sheets = iPhone's cards at 370, centred;
   the attach panel stays 370, on the composer's leading edge.
+- iPad window: everything starts below the system's window controls (UIKit's vertical corner margin, 53), cards
+  included; that strip shows only the page. Full screen adds nothing.
+- The sidebar tiles only in a window wider than tall that leaves the page at least 390; otherwise it lies over the page.
+- A page's bottom fade is 150; inside a card it is 60, about one row.
+- A toast raised over a card sits in it: centred, 8 under its title row, 420 wide at most, 16 kept each side.
+- Photo viewer: in a book the photo crosses the fold and its bar keeps to the trailing half; on a table photo and bar
+  stand in the top half, and the base stays black.
 
 ## Done means
 
