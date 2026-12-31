@@ -287,3 +287,42 @@ describe("resolveLayout", () => {
     );
   });
 });
+
+describe("the Duo folded like a book", () => {
+  it("lets the composer reach past its narrow column, as on iPhone", () => {
+    const at = (name: string): LayoutSpec | undefined => {
+      const frame = DEVICES.find((device) => device.name === name);
+      return frame === undefined ? undefined : resolveLayout(frame.input);
+    };
+    expect(at("Duo, open landscape: book")?.metrics.composerBleed).toBe(4);
+    expect(at("Duo, open landscape")?.metrics.composerBleed).toBe(0);
+  });
+});
+
+describe("an iPad window among others", () => {
+  const pad = (width: number, height: number, controlsTop = 0): LayoutSpec =>
+    resolveLayout({
+      window: { width, height },
+      insets: { top: 10, right: 0, bottom: 10, left: 0 },
+      idiom: "pad",
+      sizeClass: null,
+      pose: { kind: "flat", fold: null },
+      controlsTop,
+      rail: 0,
+      hasPointer: false,
+      hasHardwareKeyboard: false,
+      isSidebarHidden: false,
+    });
+
+  it("starts below the system's window controls, cards included", () => {
+    const { insets, regions, formSheet } = pad(620, 600, 53);
+    expect(insets.top).toBe(53);
+    expect(regions.reading.y).toBe(53);
+    expect(formSheet).toEqual({ x: 40, y: 77, width: 540, height: 499 });
+  });
+
+  it("tiles the sidebar only when the page keeps an iPhone's width", () => {
+    expect(pad(709, 600).sidebar.mode).toBe("overlay");
+    expect(pad(710, 600).sidebar.mode).toBe("tiled");
+  });
+});

@@ -83,6 +83,8 @@ export function ComposerView({
   // Cover bottom edge → top of orbs so the gradient's 0% mark lands exactly on the orb seam.
   const composerBlurHeight = insets.bottom + COMPOSER.orbRowPaddingY + COMPOSER.orbSize;
   const isKeyboardVisible = useSettledKeyboard((k) => k.isVisible);
+  // Up, but below an iPad window that ends above it, the keyboard covers nothing.
+  const isUnderKeyboard = useSettledKeyboard((k) => k.height > 0);
   // Lifts only for its own field: the drawer's search and its rename alert raise the keyboard over a page that stays put.
   const { isOwner: isOwningKeyboard, noteFocus } = useKeyboardOwner(!isDropTarget);
   const isSendArmed = isStopMode || isSendEnabled;
@@ -129,7 +131,7 @@ export function ComposerView({
     <Animated.View style={[{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: zLayer.composer }, liftStyle]}>
       {/* Total blur at the screen edge, gone exactly at the orb seam; the wash is solid under the card so the thread never
           shows below it. Hidden with the keyboard up: it would sit on the keyboard surface, which has its own material. */}
-      {!isKeyboardVisible ? (
+      {!isUnderKeyboard ? (
         <ScrollEdgeBlur
           edge="bottom"
           height={composerBlurHeight}
@@ -234,8 +236,8 @@ export function ComposerView({
               />
             </View>
           )}
-          {/* At accessibility sizes the toggles may not fit beside + and send: the row wraps instead of running off the card. */}
-          <HStack gap={CARD.barGap} isWrapping={isLarge} onLayout={(e): void => setBarTop(e.nativeEvent.layout.y)}>
+          {/* At accessibility sizes, or in a narrow iPad window, the toggles may not fit beside + and send: the row wraps. */}
+          <HStack gap={CARD.barGap} isWrapping onLayout={(e): void => setBarTop(e.nativeEvent.layout.y)}>
             <IconButton
               variant="circle"
               size="md"
@@ -265,32 +267,30 @@ export function ComposerView({
             {hasThinking && isThinkingOn ? (
               <PillToggle icon={Brain} label="Thinking" isOn onPress={onToggleThinking} testID="composer-think-toggle" />
             ) : null}
-            <View className="flex-1" />
             {/* Send / Stop: a solid label-colored disc once armed (a sendable message or a running reply), the quiet fill otherwise. */}
-            <Pressable
-              isDisabled={!isSendArmed}
-              onPress={onSend}
-              accessibilityLabel={isStopMode ? "Stop generation" : "Send message"}
-              testID="composer-send"
-              className="items-center justify-center rounded-full"
-              style={{ width: buttonSize, height: buttonSize, backgroundColor: sendBg }}
-            >
-              <Animated.View className="absolute items-center justify-center" style={sendStyle}>
-                <Icon icon={ArrowUp} size={isLarge ? CARD.ax.sendGlyph : CARD.sendGlyph} stroke="max" color={sendGlyph} />
-              </Animated.View>
-              <Animated.View className="absolute items-center justify-center" style={stopStyle}>
-                <View style={{ width: CARD.stopGlyph, height: CARD.stopGlyph, borderRadius: CARD.stopGlyphRadius, backgroundColor: colors.background }} />
-              </Animated.View>
-            </Pressable>
+            <View className="grow items-end">
+              <Pressable
+                isDisabled={!isSendArmed}
+                onPress={onSend}
+                accessibilityLabel={isStopMode ? "Stop generation" : "Send message"}
+                testID="composer-send"
+                className="items-center justify-center rounded-full"
+                style={{ width: buttonSize, height: buttonSize, backgroundColor: sendBg }}
+              >
+                <Animated.View className="absolute items-center justify-center" style={sendStyle}>
+                  <Icon icon={ArrowUp} size={isLarge ? CARD.ax.sendGlyph : CARD.sendGlyph} stroke="max" color={sendGlyph} />
+                </Animated.View>
+                <Animated.View className="absolute items-center justify-center" style={stopStyle}>
+                  <View style={{ width: CARD.stopGlyph, height: CARD.stopGlyph, borderRadius: CARD.stopGlyphRadius, backgroundColor: colors.background }} />
+                </Animated.View>
+              </Pressable>
+            </View>
           </HStack>
         </View>
         </GestureDetector>
         </ReadingColumn>
         {shouldShowDisclaimer ? (
-          <ComposerDisclaimer
-            isCovered={isKeyboardVisible}
-            onHeightChange={measure}
-          />
+          <ComposerDisclaimer isCovered={isUnderKeyboard} onHeightChange={measure} />
         ) : null}
       </View>
     </Animated.View>

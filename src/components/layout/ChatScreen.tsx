@@ -70,7 +70,6 @@ export function ChatScreen({
 }: ChatScreenProps): React.ReactElement {
   const colors = useThemeColors();
   const { window, regions } = useDevice();
-  const isKeyboardVisible = useSettledKeyboard((s) => s.isVisible);
   const keyboardHeight = useSettledKeyboard((s) => s.height);
   const [composerHeight, setComposerHeight] = useState<number>(initialComposerHeight);
   const [fieldGrowth, setFieldGrowth] = useState<number>(0);
@@ -82,7 +81,7 @@ export function ChatScreen({
   const isOnTable = regions.composer.y > regions.reading.y;
   const threadBottom = regions.reading.y + regions.reading.height;
   const foldBottom = window.height - threadBottom;
-  const composerRise = isKeyboardVisible
+  const composerRise = keyboardHeight > 0
     ? composerHeight -
       disclaimerHeight +
       composerKeyboardLift(keyboardHeight, safeBottom)

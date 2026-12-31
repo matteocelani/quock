@@ -17,9 +17,10 @@ import type {
   SizeClass,
 } from "@/lib/device/types";
 
-// Beside a rail the system leaves the top free, so the window keeps its own margin there.
-function resolveInsets({ insets, rail }: LayoutInput): Insets {
-  return rail > 0 ? { ...insets, top: Math.max(insets.top, railMetrics.topInset) } : insets;
+// Beside a rail the system leaves the top free, so the window keeps its own margin there. An iPad window's own controls
+// cover its leading corner, so the page starts below them.
+function resolveInsets({ insets, rail, controlsTop }: LayoutInput): Insets {
+  return { ...insets, top: Math.max(insets.top, controlsTop, rail > 0 ? railMetrics.topInset : 0) };
 }
 
 interface ModalTarget {
@@ -81,14 +82,18 @@ export function isSidebarBeside(mode: SidebarMode): boolean {
   return mode === "tiled" || mode === "split";
 }
 
-// The frames win over "size class, not orientation": iPad portrait lays the sidebar over, landscape tiles it.
+// The frames win over "size class, not orientation": iPad portrait lays the sidebar over, landscape tiles it, unless the
+// page beside it would be narrower than an iPhone.
 function resolveSidebarMode(
   input: LayoutInput,
   sizeClass: SizeClass,
+  metrics: LayoutMetrics,
 ): SidebarMode {
   if (sizeClass === "compact") return "drawer";
   if (input.pose.kind === "book" && input.pose.fold !== null) return "split";
-  return input.window.width > input.window.height ? "tiled" : "overlay";
+  const { window, rail } = input;
+  const hasRoom = window.width - rail - metrics.sidebarWidth >= sizeClassBreakpoint.tiledPaneMinWidth;
+  return window.width > window.height && hasRoom ? "tiled" : "overlay";
 }
 
 // Nothing interactive rests in the fold: a book keeps overlays in its trailing half, a table puts alerts on top and sheets on the base.
@@ -147,7 +152,8 @@ function resolvePresentation(
     const sheet = fit({ ...sizes.formSheet, heightInset: 0 }, area);
     return { modal: area, formSheet: centred(sheet, area) };
   }
-  const { display } = areas;
+  const { controlsTop } = input;
+  const display = { ...areas.display, y: controlsTop, height: areas.display.height - controlsTop };
   const shortSide = Math.min(input.window.width, input.window.height);
   const tier = sizes.modalTiers.reduce<ModalTarget>(
     (picked, next) => (shortSide >= next.minShortSide ? next : picked),
@@ -163,8 +169,10 @@ export function resolveLayout(input: LayoutInput): LayoutSpec {
   const { window, pose } = input;
   const insets = resolveInsets(input);
   const sizeClass = resolveSizeClass(input);
-  const metrics = resolveMetrics(input, sizeClass);
-  const mode = resolveSidebarMode(input, sizeClass);
+  const base = resolveMetrics(input, sizeClass);
+  const mode = resolveSidebarMode(input, sizeClass, base);
+  // Half a folded Duo is narrower than an iPhone: the composer reaches past the column there as it does on one.
+  const metrics = mode === "split" ? { ...base, composerBleed: layoutMetrics.compact.composerBleed } : base;
   const areas = resolveOverlayAreas(input);
   const contentRight = areas.display.width;
   const fold = pose.kind === "flat" ? null : pose.fold;

@@ -873,6 +873,10 @@
         "$type": "number",
         "$value": 150
       },
+      "cardBottomEdge": {
+        "$type": "number",
+        "$value": 60
+      },
       "hardEdgeOverhang": {
         "$type": "number",
         "$value": 6
@@ -1864,10 +1868,6 @@
       "dismissVelocity": {
         "$type": "number",
         "$value": 900
-      },
-      "sideInset": {
-        "$type": "number",
-        "$value": 16
       },
       "barFadeMs": {
         "$type": "number",

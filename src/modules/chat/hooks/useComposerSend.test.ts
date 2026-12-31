@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { act, renderHook } from "@testing-library/react-native";
 import type { KeyCommand } from "@/modules/chat/lib/composerIntake";
+import { useDismissable } from "@/lib/hooks/useDismissable";
 import { asChatId, asMessageId, type MessageId } from "@/lib/types/ids";
 import { useComposerSend, type UseComposerSendArgs } from "@/modules/chat/hooks/useComposerSend";
 import type { SendMessageInput } from "@/modules/chat/hooks/useSendMessage";
@@ -226,6 +227,19 @@ describe("useComposerSend", () => {
       expect(mockAbort).not.toHaveBeenCalled();
       mockIsStreaming = true;
       rerender(args());
+      act(() => mockKeyListener?.("stopReply"));
+      expect(mockAbort).toHaveBeenCalledTimes(1);
+    });
+
+    it("lets Esc close a sheet over the chat before it stops the reply", () => {
+      mockIsStreaming = true;
+      const onDismiss = jest.fn<() => void>();
+      const sheet = renderHook(() => useDismissable(true, onDismiss));
+      render();
+      act(() => mockKeyListener?.("stopReply"));
+      expect(onDismiss).toHaveBeenCalledTimes(1);
+      expect(mockAbort).not.toHaveBeenCalled();
+      sheet.unmount();
       act(() => mockKeyListener?.("stopReply"));
       expect(mockAbort).toHaveBeenCalledTimes(1);
     });

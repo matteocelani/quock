@@ -5,6 +5,7 @@ import { useIsFocused } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { onKeyCommand } from "@/modules/chat/lib/composerIntake";
 import { sendFailedToast } from "@/lib/hooks/toastCatalog";
+import { dismissNewest } from "@/lib/hooks/useDismissable";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useToast } from "@/lib/hooks/useToast";
 import type { ChatId, MessageId } from "@/lib/types/ids";
@@ -147,12 +148,13 @@ export function useComposerSend({
     setIsSendQueued(false);
     send();
   }, [send, hasPreparingAttachment, isSendQueued, isStopMode, isRewritePending]);
-  // Esc or ⌘. on a hardware keyboard stops the running reply, as the stop button does. Under Settings, Esc closes Settings.
+  // Esc or ⌘. on a hardware keyboard closes what is open over the chat first, then stops the running reply, as the stop
+  // button does. Under Settings, Esc closes Settings.
   const isOnScreen = useIsFocused();
   useEffect(
     () =>
       onKeyCommand((command) => {
-        if (command === "stopReply" && isStopMode && isOnScreen) abort();
+        if (command === "stopReply" && isOnScreen && !dismissNewest() && isStopMode) abort();
       }),
     [abort, isOnScreen, isStopMode],
   );

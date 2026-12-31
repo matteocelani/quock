@@ -8,6 +8,7 @@ import { StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { OverlayHost, useOverlayHost, useWindowToasts } from "@/components/layout/OverlayHost";
 import { modalRadius } from "@/components/layout/presentation";
+import { cardToastArea, type ToastArea } from "@/components/layout/toastArea";
 import { Backdrop } from "@/components/ui/Backdrop";
 import { boxShadow } from "@/lib/design/tokens";
 import { CardDeviceProvider, useDevice } from "@/lib/device/DeviceProvider";
@@ -53,18 +54,19 @@ export function useWindowLayer(overlays: ReactNode): WindowLayer {
 
 interface PresentedProps {
   isActive: boolean;
+  toastArea: ToastArea | null;
   children: ReactNode;
 }
 
 // UIKit shows a presented page over everything the window draws, its toasts included, so the page hosts its own.
-function Presented({ isActive, children }: PresentedProps): React.ReactElement {
+function Presented({ isActive, toastArea, children }: PresentedProps): React.ReactElement {
   const { present } = useOverlayHost();
   const toasts = useWindowToasts();
   useEffect(() => (isActive ? present() : undefined), [isActive, present]);
   return (
     // Around the toasts too: VoiceOver ignores whatever sits beside a modal view.
     <GestureHandlerRootView style={StyleSheet.absoluteFill} accessibilityViewIsModal>
-      <OverlayHost toasts={toasts} isInSheet>
+      <OverlayHost toasts={toasts} isInSheet toastArea={toastArea}>
         {children}
       </OverlayHost>
     </GestureHandlerRootView>
@@ -155,5 +157,10 @@ export function FormSheet({ isPresented, isActive, onClose, onCoveredChange, ove
       {overlays}
     </View>
   );
-  return isPresented ? <Presented isActive={isActive}>{content}</Presented> : content;
+  if (!isPresented) return content;
+  return (
+    <Presented isActive={isActive} toastArea={rect === null ? null : cardToastArea(rect)}>
+      {content}
+    </Presented>
+  );
 }

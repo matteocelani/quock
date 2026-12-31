@@ -40,6 +40,8 @@ export interface LayoutInput {
   // The system trait when native code reports it; null falls back to the window width.
   sizeClass: SizeClass | null;
   pose: Pose;
+  // Where the page may start below an iPad window's own controls, which sit in its leading corner; 0 without any.
+  controlsTop: number;
   // Width of the Duo's trailing system rail (camera, status bar, controls); 0 elsewhere.
   rail: number;
   hasPointer: boolean;

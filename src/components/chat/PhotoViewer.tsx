@@ -41,10 +41,19 @@ export interface PhotoViewerProps {
 // design: 10-home.html#Home · photo viewer
 export function PhotoViewer({ isOpen, uri, filename, stamp, onClose }: PhotoViewerProps): React.ReactElement {
   const colors = useThemeColors();
-  // Black fills the window; the photo and its bar keep to the display, clear of the Duo's system bar.
-  const { insets, regions, window } = useDevice();
-  const { display } = regions;
-  const trailing = window.width - display.x - display.width;
+  // Black fills the window; the photo keeps to the display, clear of the Duo's system bar, and its controls to the region
+  // alerts take, clear of a fold. On a table the photo stands with them, above the fold.
+  const { insets, margin, pose, regions, window } = useDevice();
+  const { alert, display } = regions;
+  const barTop = insets.top + componentLayout.floatingHeader.topGap;
+  const belowBar = barTop + componentLayout.floatingHeader.orbHeight + componentLayout.toast.topOffset;
+  const isOnTable = pose === "tabletop";
+  const photoArea = {
+    top: isOnTable ? belowBar : 0,
+    bottom: isOnTable ? window.height - alert.y - alert.height : 0,
+    left: display.x,
+    right: window.width - display.x - display.width,
+  };
   const [isBarShown, setIsBarShown] = useState<boolean>(true);
   const scale = useSharedValue<number>(1);
   const savedScale = useSharedValue<number>(1);
@@ -60,8 +69,8 @@ export function PhotoViewer({ isOpen, uri, filename, stamp, onClose }: PhotoView
     x.value = 0;
     y.value = 0;
     setIsBarShown(true);
-    // A window that turns or opens lays the photo out again, so a zoom or a pan of the old size starts over.
-  }, [isOpen, display.width, display.height, scale, savedScale, x, y]);
+    // A window that turns, opens or folds lays the photo out again, so a zoom or a pan of the old size starts over.
+  }, [isOpen, display.width, display.height, isOnTable, scale, savedScale, x, y]);
   const toggleBar = useCallback((): void => setIsBarShown((prev) => !prev), []);
   useEffect(() => {
     barOpacity.value = withTiming(isBarShown ? 1 : 0, { duration: VIEWER.barFadeMs });
@@ -142,29 +151,31 @@ export function PhotoViewer({ isOpen, uri, filename, stamp, onClose }: PhotoView
   }));
   return (
     // Hosts the window's toasts, so a failed share says so over the photo instead of under it.
-    <Presenter isOpen={isOpen} onRequestClose={onClose} animation="fade" hasToasts>
+    <Presenter isOpen={isOpen} onRequestClose={onClose} animation="fade" hasToasts toastArea={{ x: alert.x, width: alert.width, top: belowBar }}>
       <StatusBar hidden />
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.shadow }, blackStyle]} />
       <GestureDetector gesture={gesture}>
-        <Animated.View style={[StyleSheet.absoluteFill, { left: display.x, right: trailing }, photoStyle]}>
-          {/* Never on disk: that copy would outlive the chat. */}
-          <Image source={{ uri }} cachePolicy="memory" style={StyleSheet.absoluteFill} contentFit="contain" accessibilityLabel={filename} />
-        </Animated.View>
+        <View style={StyleSheet.absoluteFill}>
+          <Animated.View style={[StyleSheet.absoluteFill, photoArea, photoStyle]}>
+            {/* Never on disk: that copy would outlive the chat. */}
+            <Image source={{ uri }} cachePolicy="memory" style={StyleSheet.absoluteFill} contentFit="contain" accessibilityLabel={filename} />
+          </Animated.View>
+        </View>
       </GestureDetector>
       <Animated.View
         pointerEvents={isBarShown ? "box-none" : "none"}
         className="absolute flex-row items-center justify-between"
         style={[
           {
-            top: insets.top + componentLayout.floatingHeader.topGap,
-            left: display.x + VIEWER.sideInset,
-            right: trailing + VIEWER.sideInset,
+            top: barTop,
+            left: alert.x + margin,
+            right: window.width - alert.x - alert.width + margin,
           },
           barStyle,
         ]}
       >
         <IconButton variant="circle" size="lg" isOnMedia icon={X} iconSize="orb" onPress={onClose} accessibilityLabel="Close" />
-        <View className="items-center">
+        <View className="shrink items-center">
           <Text variant="subhead" weight="semibold" style={{ color: colors.primaryForeground }} numberOfLines={1}>
             {filename}
           </Text>

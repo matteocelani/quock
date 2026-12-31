@@ -13,6 +13,7 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { Presenter } from "@/components/layout/Presenter";
+import { cardToastArea } from "@/components/layout/toastArea";
 import { SheetBottomInsetContext, usePresentation, type PresentationKind, type PresentationLayout } from "@/components/layout/presentation";
 import { SheetPanContext } from "@/components/layout/SheetDragZone";
 import { cardFrame, centredKeyboardLift, matchDetent, pickerSnapPoint, sheetGeometry } from "@/components/layout/sheetGeometry";
@@ -208,8 +209,9 @@ export function Sheet({
   const radii = presentation.style !== "sheet" ? { borderRadius: presentation.radius } : isFloating ? FLOATING_RADII : cardRadii;
   // The card extends under the home indicator, so its content pads for it; a centred or a floating card never touches it.
   const bottomInset = isAtFoot && !isFloating ? insets.bottom : 0;
+  const toastArea = presentation.style === "modal" ? cardToastArea(presentation.rect) : null;
   return (
-    <Presenter isOpen={isMounted} onRequestClose={onClose} onShow={handleShow} hasToasts testID={testID}>
+    <Presenter isOpen={isMounted} onRequestClose={onClose} onShow={handleShow} hasToasts toastArea={toastArea} testID={testID}>
       <Backdrop progress={scrimProgress} onPress={onClose} accessibilityLabel="Dismiss sheet">
         {/* Faint blur turns the dimmed background into bokeh rather than a flat wash. iOS only — Android's BlurView fallback is too uneven. */}
         {Platform.OS === "ios" && isScrimBlurred ? (

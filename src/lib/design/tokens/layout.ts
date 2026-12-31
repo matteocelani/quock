@@ -4,7 +4,11 @@ import { drawer } from "@/lib/design/tokens/components/drawer";
 import { radius, size } from "@/lib/design/tokens/foundation";
 
 // UIKit's split point: it keeps the Duo inner portrait (669) regular and an 11-inch half split (597) compact.
-export const sizeClassBreakpoint = { regularMinWidth: 600 } as const;
+export const sizeClassBreakpoint = {
+  regularMinWidth: 600,
+  // The least a tiled sidebar leaves the page: the composer's row with Search and Thinking both on.
+  tiledPaneMinWidth: 390,
+} as const;
 
 const compact = {
   margin: 16,

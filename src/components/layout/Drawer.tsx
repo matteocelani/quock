@@ -194,7 +194,16 @@ export function Drawer({
     <DrawerPullContext.Provider value={pan}>
       <GestureDetector gesture={pan}>
         <View className="flex-1 bg-background">
-          {children}
+          {/* Under an open drawer a screen reader skips the page; the scrim, which closes the drawer, stays in reach. */}
+          <View
+            className="flex-1"
+            // Flattened, it would take the page out of the window and back at each open, and the glass would blink.
+            collapsable={false}
+            accessibilityElementsHidden={isOpen && !isPinned}
+            importantForAccessibility={isOpen && !isPinned ? "no-hide-descendants" : "auto"}
+          >
+            {children}
+          </View>
           {isPinned ? null : (
             <Backdrop
               progress={progress}
@@ -212,6 +221,7 @@ export function Drawer({
             // Off-screen while closed, so a screen reader must not reach its rows.
             accessibilityElementsHidden={!isOpen}
             importantForAccessibility={isOpen ? "auto" : "no-hide-descendants"}
+            {...(isPinned ? {} : { onAccessibilityEscape: (): void => onOpenChange(false) })}
             // A faded-out panel still sits over the page, so it must not take the page's touches.
             pointerEvents={isReduced && !isOpen ? "none" : "auto"}
             style={[

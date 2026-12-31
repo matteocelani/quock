@@ -2,6 +2,7 @@
 // aside while a presented sheet paints its own, and span the drawer while it is open.
 
 import React, { useCallback, useMemo, useState } from "react";
+import type { ToastArea } from "@/components/layout/toastArea";
 import { ToastViewport, type WindowToasts } from "@/components/layout/ToastViewport";
 
 interface OverlayHostApi {
@@ -19,9 +20,10 @@ export interface OverlayHostProps {
   isDrawerOpen?: boolean;
   // A page presented over the window hosts its own: its toasts anchor as a sheet's do, and leave while one is over it.
   isInSheet?: boolean;
+  toastArea?: ToastArea | null;
 }
 
-export function OverlayHost({ children, toasts, isDrawerOpen = false, isInSheet = false }: OverlayHostProps): React.ReactElement {
+export function OverlayHost({ children, toasts, isDrawerOpen = false, isInSheet = false, toastArea = null }: OverlayHostProps): React.ReactElement {
   const [presentedCount, setPresentedCount] = useState<number>(0);
   const present = useCallback((): (() => void) => {
     setPresentedCount((count) => count + 1);
@@ -35,7 +37,7 @@ export function OverlayHost({ children, toasts, isDrawerOpen = false, isInSheet 
         <WindowToastsContext.Provider value={toasts}>
           {children}
           {isInSheet && isSheetPresented ? null : (
-            <ToastViewport toasts={toasts} isInSheet={isInSheet} isSheetOpen={isSheetPresented} isDrawerOpen={isDrawerOpen} />
+            <ToastViewport toasts={toasts} isInSheet={isInSheet} area={toastArea} isSheetOpen={isSheetPresented} isDrawerOpen={isDrawerOpen} />
           )}
         </WindowToastsContext.Provider>
       </SheetPresentedContext.Provider>

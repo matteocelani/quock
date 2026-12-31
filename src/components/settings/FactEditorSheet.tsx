@@ -33,9 +33,9 @@ export function FactEditorSheet({
 }: FactEditorSheetProps): React.ReactElement {
   // The draft lives beside its field: the Settings card draws this sheet a commit late, and a late value undoes a key.
   const [draft, setDraft] = useState<string>(initialText);
-  const [wasOpen, setWasOpen] = useState<boolean>(isOpen);
-  if (isOpen !== wasOpen) {
-    setWasOpen(isOpen);
+  const [isOpenSeen, setIsOpenSeen] = useState<boolean>(isOpen);
+  if (isOpen !== isOpenSeen) {
+    setIsOpenSeen(isOpen);
     if (isOpen) setDraft(initialText);
   }
   const canSave = draft.trim().length > 0;

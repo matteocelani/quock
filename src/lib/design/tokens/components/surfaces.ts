@@ -91,6 +91,8 @@ export const listSection = {
   pageBottomPad: 40,
   navGap: 10,
   bottomEdge: 150,
+  // In a card, which has no home indicator to clear: about one row.
+  cardBottomEdge: 60,
   hardEdgeOverhang: 6,
   edgeShowDistance: 12,
   // The bare info glyph sits 1pt down to align with the first line.
@@ -157,7 +159,6 @@ export const photoViewer = {
   doubleTapZoom: 2.5,
   dismissDistance: 120,
   dismissVelocity: 900,
-  sideInset: 16,
   barFadeMs: 160,
   subtitleOpacity: 0.7,
   // The black never fades below this mid-drag, so the photo keeps its contrast while the chat shows through.
