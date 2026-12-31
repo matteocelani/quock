@@ -111,6 +111,8 @@ modal, form sheet, drawer, …); `v2/devices.css` holds every position. Change t
 
 - Options: `pose="book|tabletop"`, `sidebar="hidden"` (a tiled sidebar the person closed), `typing="true"` (keyboard up over
   a frame drawn without one). Any other option, or a tag that would draw nothing, stops the build.
+- Every iPhone frame needs its twin on iPad 13" landscape, Duo closed and Duo open landscape: `catalogue.cjs --check` fails
+  without them.
 - `<kit-set layer="Composer" style="bottom: 62px">` inside the tag overrides one layer; `drop` removes it. Keep these rare.
 - Markup after the tag is drawn on top (the iPad menu bar). The spec comment says only what differs from iPhone.
 

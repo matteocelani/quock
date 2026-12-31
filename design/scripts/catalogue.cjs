@@ -1,5 +1,5 @@
 // Writes design/SCREENS.md, one entry per frame of design/v2/*.html, from its spec comment, DESIGN.md and code markers.
-// Node only; `--check` fails on a stale file, a marker to no frame, or a frame DESIGN.md cannot map.
+// Node only; `--check` fails on a stale file, a marker to no frame, a frame DESIGN.md cannot map, or an iPhone frame without its twins.
 const fs = require("node:fs");
 const path = require("node:path");
 const { readFrame, sourceOf } = require("./device-frames.cjs");
@@ -11,6 +11,15 @@ const OUT = path.join(ROOT, "design/SCREENS.md");
 const CODE_DIRS = ["app", "src", "modules"];
 const CODE_FILE = /\.(tsx?|jsx?|swift|kt|m{1,2})$/;
 const DEVICES = { duo: "iPhone Duo", ipad: "iPad", mac: "Mac" };
+// The devices that draw every iPhone screen, by frame class; a folded pose does not count.
+const FULL_SETS = {
+  "screen-ipad-13-landscape": "iPad 13 landscape",
+  "screen-duo-outer": "Duo closed",
+  "screen-duo-inner-landscape": "Duo open landscape",
+};
+const IPHONE_SCREENS = /^[0-7]\d-[\w-]+\.html$/;
+// Boards about the app, not screens of it.
+const NO_TWIN = new Set(["Toasts · catalog", "System · flow", "System · behaviour spec"]);
 // Frame ids start with a pose or window prefix on some devices; the area that picks the code target follows it.
 const POSE_PREFIXES = new Set(["Outer", "Inner", "Inner portrait", "Book", "Tabletop", "Mac"]);
 // A marker is a comment of its own: `// design: <file>#<id>` or `{/* design: <file>#<id> */}`.
@@ -58,7 +67,7 @@ function frames() {
       const body = frame ? own + sourceOf(frame.from) : own;
       const families = new Set([...body.matchAll(/class="([^"]*)"/g)].flatMap((m) =>
         m[1].split(/\s+/).filter((c) => c.startsWith("q-")).map((c) => c.slice(2).split("-")[0])));
-      out.push({ file, title, device, id, key: `${file}#${id}`, spec, families: [...families].sort() });
+      out.push({ file, title, device, id, key: `${file}#${id}`, spec, families: [...families].sort(), from: frame?.from, pose: frame?.pose, classes: open[0].match(/\bclass="([^"]*)"/)?.[1].split(/\s+/) ?? [] });
     });
   }
   return out;
@@ -98,6 +107,12 @@ function main() {
     const hasTarget = /^\s*Code:/m.test(f.spec) || targets.has(areaOf(f.id));
     if (!hasTarget) errors.push(`${f.key}: area "${areaOf(f.id)}" has no row in DESIGN.md › Code targets`);
     for (const fam of f.families) if (!classMap.has(`q-${fam}`)) errors.push(`${f.key}: class family q-${fam} is not in DESIGN.md › Design classes → code`);
+  }
+  for (const [className, name] of Object.entries(FULL_SETS)) {
+    const drawn = new Set(all.filter((f) => f.classes.includes(className) && !f.pose).map((f) => f.from));
+    for (const f of all)
+      if (IPHONE_SCREENS.test(f.file) && !f.file.startsWith("00-") && !NO_TWIN.has(f.id) && !drawn.has(f.key))
+        errors.push(`${f.key}: no twin on ${name}: add a <kit-frame from="${f.key}"> there`);
   }
   const found = markers();
   for (const m of found) if (!keys.has(m.key)) errors.push(`${m.where}: marker "design: ${m.key}" points to no frame`);
