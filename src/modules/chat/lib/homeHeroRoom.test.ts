@@ -20,19 +20,18 @@ describe("homeHeroRoom", () => {
     });
   });
 
-  it("ends at the fold on a table, whatever the composer and the keyboard do on the base", () => {
-    expect(
-      homeHeroRoom({
-        top: 126,
-        composerHeight: 162,
-        fieldGrowth: 44,
-        disclaimerHeight: 28,
-        keyboardHeight: 336,
-        keyboardProgress: 1,
-        safeBottom: 34,
-        foldBottom: 495.5,
-      }),
-    ).toEqual({ top: 126, bottom: 0, visibleBottom: 495.5, topShare: 0.5 });
+  it("ends at the fold on a table, until the keyboard lifts the composer over it", () => {
+    const table = { top: 126, composerHeight: 162, fieldGrowth: 0, disclaimerHeight: 28, safeBottom: 34, foldBottom: 495.5 };
+    expect(homeHeroRoom({ ...table, keyboardHeight: 0, keyboardProgress: 0 })).toEqual({
+      top: 126,
+      bottom: 0,
+      visibleBottom: 495.5,
+      topShare: 0.5,
+    });
+    // The Duo's keyboard reaches the fold: 162 + 495.5 - 26 - 28 is where the composer stack starts.
+    const typing = homeHeroRoom({ ...table, keyboardHeight: 495.5, keyboardProgress: 1 });
+    expect(typing.visibleBottom).toBe(603.5);
+    expect(typing.bottom).toBe(108);
   });
 
   it("leans toward the header with the panel open over a strip", () => {

@@ -79,16 +79,16 @@ export function ChatScreen({
   const safeBottom = window.height - (regions.composer.y + regions.composer.height);
   const orbBottom = top + componentLayout.floatingHeader.orbHeight;
   // Real content padding, not the native keyboard inset: FlashList v2's scrollToEnd ignores the latter.
-  // On a table the thread ends at the fold and the composer rests on the base, so neither covers the other.
+  // On a table the thread ends at the fold and the composer rests on the base, until the keyboard lifts it over the thread.
   const isOnTable = regions.composer.y > regions.reading.y;
   const threadBottom = regions.reading.y + regions.reading.height;
-  const bottomInset = isOnTable
-    ? TABLE_FADE
-    : isKeyboardVisible
+  const foldBottom = window.height - threadBottom;
+  const composerRise = isKeyboardVisible
     ? composerHeight -
       disclaimerHeight +
       composerKeyboardLift(keyboardHeight, safeBottom)
     : composerHeight;
+  const bottomInset = isOnTable ? Math.max(composerRise - foldBottom, TABLE_FADE) : composerRise;
   const geometry: ChatScreenGeometry = {
     top,
     orbBottom,
@@ -99,7 +99,7 @@ export function ChatScreen({
     fieldGrowth,
     disclaimerHeight,
     safeBottom,
-    ...(isOnTable ? { foldBottom: window.height - threadBottom } : {}),
+    ...(isOnTable ? { foldBottom } : {}),
   };
   const isInert = composerState === "inert";
   return (

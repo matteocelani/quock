@@ -27,7 +27,8 @@ export interface HomeHeroLayout {
   // The line under the card, which sinks under the keyboard as the composer rises.
   disclaimerHeight: number;
   safeBottom: number;
-  // On a table the thread ends at the fold, this far above the window's bottom, and the composer is not under it.
+  // On a table the thread ends at the fold, this far above the window's bottom. The composer rests below it, and only
+  // the keyboard brings it back over the thread.
   foldBottom?: number;
   // The attach panel is open over an attachment strip: the hero leans toward the header, clear of the stacked layers.
   isCrowded?: boolean;
@@ -54,16 +55,20 @@ export function homeHeroRoom({
   keyboardHeight,
   keyboardProgress,
   safeBottom,
-  foldBottom,
+  foldBottom = 0,
   isCrowded = false,
 }: HomeHeroRoomInput): HeroRoom {
   "worklet";
-  if (foldBottom !== undefined) return { top, bottom: 0, visibleBottom: foldBottom, topShare: CENTRED_TOP_SHARE };
   const lift =
     keyboardHeight > 0
       ? composerKeyboardLift(keyboardHeight, safeBottom) - disclaimerHeight
       : 0;
   const visibleBottom = composerHeight + keyboardProgress * lift;
   const topShare = isCrowded ? CROWDED_TOP_SHARE : CENTRED_TOP_SHARE;
-  return { top, bottom: visibleBottom - fieldGrowth, visibleBottom, topShare };
+  return {
+    top,
+    bottom: Math.max(visibleBottom - fieldGrowth - foldBottom, 0),
+    visibleBottom: Math.max(visibleBottom, foldBottom),
+    topShare,
+  };
 }
