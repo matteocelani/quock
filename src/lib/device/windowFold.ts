@@ -24,18 +24,27 @@ const native = requireOptionalNativeModule<WindowFoldModule>("WindowFold");
 
 let report: WindowReport = native?.current() ?? PLAIN;
 
+// The same fold keeps its object, so a report that says nothing new lays nothing out again.
+function take(next: WindowReport): boolean {
+  const isSameFold = foldKey(next.fold) === foldKey(report.fold);
+  if (isSameFold && next.controlsTop === report.controlsTop && next.gapBelow === report.gapBelow) return false;
+  report = isSameFold ? { ...next, fold: report.fold } : next;
+  return true;
+}
+
+function foldKey(fold: Rect | null): string | null {
+  return fold === null ? null : [fold.x, fold.y, fold.width, fold.height].join();
+}
+
 export function subscribeToWindow(onStoreChange: () => void): () => void {
   if (native === null) return () => {};
   const subscription = native.addListener("onChange", (next) => {
-    report = next;
+    // Every subscriber hears the event and only the first one takes it, so each is told and reads its own snapshot.
+    take(next);
     onStoreChange();
   });
   // A change between the module's load and this subscription sent its event to nobody.
-  const latest = native.current();
-  if (JSON.stringify(latest) !== JSON.stringify(report)) {
-    report = latest;
-    onStoreChange();
-  }
+  if (take(native.current())) onStoreChange();
   return () => subscription.remove();
 }
 

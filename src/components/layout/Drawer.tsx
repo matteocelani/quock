@@ -197,6 +197,8 @@ export function Drawer({
           {/* Under an open drawer a screen reader skips the page; the scrim, which closes the drawer, stays in reach. */}
           <View
             className="flex-1"
+            // Flattened, it would take the page out of the window and back at each open, and the glass would blink.
+            collapsable={false}
             accessibilityElementsHidden={isOpen && !isPinned}
             importantForAccessibility={isOpen && !isPinned ? "no-hide-descendants" : "auto"}
           >
