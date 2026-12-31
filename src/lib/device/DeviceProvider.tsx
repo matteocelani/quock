@@ -6,10 +6,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { LayoutMetrics } from "@/lib/design/tokens/layout";
 import { currentIdiom } from "@/lib/device/idiom";
 import { resolveLayout } from "@/lib/device/resolveLayout";
-import type { LayoutInput, LayoutSpec, Pose } from "@/lib/device/types";
+import type { LayoutInput, LayoutSpec } from "@/lib/device/types";
+import { poseForFold, useWindowFold } from "@/lib/device/windowFold";
 
 const DeviceContext = React.createContext<LayoutSpec | null>(null);
-const FLAT: Pose = { kind: "flat", fold: null };
 const IDIOM = currentIdiom();
 
 interface DeviceProviderProps {
@@ -23,6 +23,7 @@ export function DeviceProvider({
 }: DeviceProviderProps): React.ReactElement {
   const { width, height } = useWindowDimensions();
   const { top, right, bottom, left } = useSafeAreaInsets();
+  const fold = useWindowFold();
   const spec = React.useMemo(
     () =>
       resolveLayout({
@@ -30,14 +31,15 @@ export function DeviceProvider({
         insets: { top, right, bottom, left },
         idiom: IDIOM,
         sizeClass: null,
-        // TODO(device): size-class trait, pose, Duo rail, pointer and hardware keyboard wait for native signals.
-        pose: FLAT,
-        rail: 0,
+        pose: poseForFold(fold),
+        // An upright iPhone has no side inset, so one on a phone is the Duo's system bar.
+        rail: IDIOM === "phone" ? right : 0,
+        // TODO(device): pointer and hardware keyboard wait for native signals; nothing reads them yet.
         hasPointer: false,
         hasHardwareKeyboard: false,
         isSidebarHidden,
       }),
-    [width, height, top, right, bottom, left, isSidebarHidden],
+    [width, height, top, right, bottom, left, fold, isSidebarHidden],
   );
   return (
     <DeviceContext.Provider value={spec}>{children}</DeviceContext.Provider>
