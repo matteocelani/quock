@@ -21,7 +21,7 @@ export interface OrbButtonProps {
   label?: string;
   // The glyph's step: the header's own orb glyph unless a frame draws it larger (the settings back chevron).
   iconSize?: IconSizeStep;
-  // accent: the one confirming control of a card, filled with the primary color.
+  // accent: the one confirming control of a card, filled with the primary color. A glyph only, never a label.
   tone?: "default" | "accent";
   isDisabled?: boolean;
   testID?: string;
@@ -38,7 +38,7 @@ export function OrbButton({
   testID,
 }: OrbButtonProps): React.ReactElement {
   const colors = useThemeColors();
-  const isAccent = tone === "accent";
+  const isAccent = tone === "accent" && label === undefined;
   return (
     <GlassOrb
       variant="regular"

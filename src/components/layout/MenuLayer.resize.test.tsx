@@ -46,6 +46,15 @@ describe("MenuLayer", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("closes when the window bends in its size", () => {
+    const onClose = jest.fn();
+    const book = device("Duo, open landscape: book");
+    const view = render(tree(OPEN, onClose));
+    expect(book.window).toEqual(OPEN.window);
+    view.rerender(tree(book, onClose));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it("closes before what is under it", () => {
     const onClose = jest.fn();
     render(tree(OPEN, onClose));

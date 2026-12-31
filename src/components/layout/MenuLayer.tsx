@@ -19,7 +19,7 @@ import { springEasing, surfaceSpring } from "@/lib/design/motion";
 import { componentLayout, timings, zLayer } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { useDismissable } from "@/lib/hooks/useDismissable";
-import type { Rect, Size } from "@/lib/device/types";
+import type { PoseKind, Rect, Size } from "@/lib/device/types";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import type { AnchorRect } from "@/lib/types/geometry";
 
@@ -80,13 +80,18 @@ export function placeMenuEdge(edge: MenuEdge, menuWidth: number, window: Pick<Si
   return { right: Math.min(Math.max(edge.right, trailing), window.width - display.x - menuWidth - M.sideInset) };
 }
 
+interface OpenedIn {
+  window: Size;
+  pose: PoseKind;
+}
+
 type Shown = Omit<MenuLayerProps, "isOpen" | "isModal" | "onClose" | "onClosed" | "testID">;
 
 export function MenuLayer({ isOpen, isModal = false, onClose, onClosed, testID, ...content }: MenuLayerProps): React.ReactElement | null {
   const { resolved } = useTheme();
   const colors = useThemeColors();
   // Menus stay on the display: the window less the Duo's rail.
-  const { insets, window, regions } = useDevice();
+  const { insets, window, regions, pose } = useDevice();
   const { display } = regions;
   // The last open content stays drawn through the fade-out, when the caller has already cleared it.
   const shownRef = useRef<Shown>(content);
@@ -126,13 +131,16 @@ export function MenuLayer({ isOpen, isModal = false, onClose, onClosed, testID, 
   }, [isMounted, onClosed]);
   // A Modal takes the hardware back itself; an inline layer has to, or back would pop the route under the menu.
   useDismissable(isOpen && !isModal, onClose);
-  // The anchor was measured in the window it opened in: turned or folded under it, the menu closes, as the system's do.
-  const openedInRef = useRef<Size | null>(null);
+  // The anchor was measured in the window it opened in: turned, folded or bent under it, the menu closes, as the system's
+  // do.
+  const openedInRef = useRef<OpenedIn | null>(null);
   useEffect(() => {
     const openedIn = openedInRef.current;
-    openedInRef.current = isOpen ? (openedIn ?? window) : null;
-    if (isOpen && openedIn !== null && (openedIn.width !== window.width || openedIn.height !== window.height)) onClose();
-  }, [isOpen, window, onClose]);
+    openedInRef.current = isOpen ? (openedIn ?? { window, pose }) : null;
+    if (!isOpen || openedIn === null) return;
+    const { width, height } = openedIn.window;
+    if (width !== window.width || height !== window.height || openedIn.pose !== pose) onClose();
+  }, [isOpen, window, pose, onClose]);
   const fadeStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, progress.value) }));
   const menuStyle = useAnimatedStyle(() => ({
     opacity: Math.min(1, progress.value),

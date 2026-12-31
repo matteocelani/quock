@@ -76,7 +76,7 @@ final class WindowFold {
 
 // An empty view behind the app: UIKit lays it out again whenever the regions it asked for in layoutSubviews change.
 final class WindowFoldView: UIView {
-  private var lastSizeClass: UIUserInterfaceSizeClass = .unspecified
+  private var lastSizeClasses: [UIUserInterfaceSizeClass] = []
 
   override init(frame: CGRect) {
     super.init(frame: frame)
@@ -91,9 +91,9 @@ final class WindowFoldView: UIView {
       WindowFold.shared.update(reservedRegions(kind: .division).first(where: \.isActive)?.frame)
     }
     // Opening the Duo swaps the display under the same window, and with it the ways the window may turn.
-    let sizeClass = traitCollection.horizontalSizeClass
-    guard sizeClass != lastSizeClass else { return }
-    lastSizeClass = sizeClass
+    let sizeClasses = [traitCollection.horizontalSizeClass, traitCollection.verticalSizeClass]
+    guard sizeClasses != lastSizeClasses else { return }
+    lastSizeClasses = sizeClasses
     window?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
   }
 }
