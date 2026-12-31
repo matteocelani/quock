@@ -18,7 +18,8 @@ interface FormSheetApi {
   onClose: () => void;
   // The view that spans the window: what a page's menus are laid out in and their anchors measured against.
   layer: View | null;
-  place: (id: string, overlays: ReactNode) => void;
+  // Null on a pushed page: its alerts stay inside it, so the swipe back leaves that page and not all of Settings.
+  place: ((id: string, overlays: ReactNode) => void) | null;
 }
 
 const FormSheetContext = React.createContext<FormSheetApi | null>(null);
@@ -36,17 +37,18 @@ interface WindowLayer {
   view: View | null | undefined;
 }
 
-// A page's window-wide layers are drawn by the frame, card or not, so an alert stays up when a Duo folds under it.
+// A presented page's window-wide layers are drawn by the frame, card or not, so an alert stays up when a Duo folds under
+// it. They reach it a commit late: a text field among them must keep its text in a state of its own.
 export function useWindowLayer(overlays: ReactNode): WindowLayer {
   const api = React.useContext(FormSheetContext);
-  const place = api?.place;
+  const place = api?.place ?? null;
   const id = useId();
   useLayoutEffect(() => place?.(id, overlays ?? null), [place, id, overlays]);
   useLayoutEffect(() => {
-    if (place === undefined) return;
+    if (place === null) return;
     return (): void => place(id, null);
   }, [place, id]);
-  return { overlays: place === undefined ? overlays : null, view: api?.layer };
+  return place === null ? { overlays, view: undefined } : { overlays: null, view: api?.layer };
 }
 
 interface PresentedProps {
@@ -100,7 +102,11 @@ export function FormSheet({ isPresented, isActive, onClose, overlays, children }
       return next;
     });
   }, []);
-  const api = useMemo<FormSheetApi>(() => ({ isCard, onClose, layer, place }), [isCard, onClose, layer, place]);
+  const isLifting = isPresented || isCard;
+  const api = useMemo<FormSheetApi>(
+    () => ({ isCard, onClose, layer, place: isLifting ? place : null }),
+    [isCard, isLifting, onClose, layer, place],
+  );
   // The page's roles step up to the raised pair on the card, as .q-sheet redefines them. Always set: NativeWind remounts
   // a view that gains its first variable later.
   const surfaces = useMemo(

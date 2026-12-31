@@ -26,6 +26,7 @@ jest.mock("@/lib/theme/ThemeContext", () => ({
 const TOASTS: WindowToasts = { current: undefined, onDismiss: jest.fn(), onHold: jest.fn() };
 let mounts = 0;
 let alertMounts = 0;
+let isAlertInPage = false;
 
 function device(name: string): LayoutInput {
   const frame = DEVICES.find((candidate) => candidate.name === name);
@@ -53,6 +54,7 @@ function Page(): React.ReactElement {
     mounts += 1;
   }, []);
   const layers = useWindowLayer(<Alert />);
+  isAlertInPage = layers.overlays !== null;
   return (
     <>
       <Width name="page" />
@@ -95,6 +97,14 @@ describe("FormSheet", () => {
     expect(textOf("page")).toBe(String(COMPACT.window.width));
     expect(textOf("alert")).toBe(String(COMPACT.window.width));
     expect(screen.queryByLabelText("Close")).toBeNull();
+  });
+
+  it("leaves a pushed page its own alerts, so the swipe back leaves only that page", () => {
+    render(tree(COMPACT, false));
+    expect(isAlertInPage).toBe(true);
+    screen.rerender(tree(REGULAR, false));
+    expect(isAlertInPage).toBe(false);
+    expect(textOf("alert")).toBe(String(REGULAR.window.width));
   });
 
   it("closes from the scrim, which only a presented card has", () => {
