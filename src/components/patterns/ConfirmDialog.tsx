@@ -105,7 +105,7 @@ export function ConfirmDialog({
   testID,
 }: ConfirmDialogProps): React.ReactElement | null {
   const { resolved } = useTheme();
-  const { regions, window } = useDevice();
+  const { pose, regions, window } = useDevice();
   const { alert } = regions;
   // An alert that types rides above the keyboard: the layer and the alert region end where the keyboard begins.
   const { height: keyboardOffset } = useReanimatedKeyboardAnimation();
@@ -136,8 +136,13 @@ export function ConfirmDialog({
     alertBottom.value = alert.y + alert.height;
     windowHeight.value = window.height;
   }, [hasInput, alert.y, alert.height, window.height, isRidingKeyboard, alertTop, alertBottom, windowHeight]);
+  // On a table the system counts the keyboard from the fold, above its real top: the scrim runs on under it instead.
+  const isLayerFull = useSharedValue(pose === "tabletop");
+  useEffect(() => {
+    isLayerFull.value = pose === "tabletop";
+  }, [isLayerFull, pose]);
   const layerStyle = useAnimatedStyle(() => ({
-    bottom: isRidingKeyboard.value ? -keyboardOffset.value : 0,
+    bottom: isRidingKeyboard.value && !isLayerFull.value ? -keyboardOffset.value : 0,
     opacity: layerOpacity.value,
   }));
   const regionStyle = useAnimatedStyle(() => ({
