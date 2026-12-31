@@ -3920,7 +3920,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 
 ### Inner · Home · typing
 - **Key**: `20-inner-landscape.duo.html#Inner · Home · typing`
-- **Spec**: The keyboard spans the display (336, a placeholder to measure) and the composer rides 8 above it. The greeting no longer fits, so it fades out.
+- **Spec**: The keyboard spans the display (336, a placeholder to measure) and the composer rides 8 above it. Two lines bring it within 12 of the greeting, so the greeting fades out.
 - **Code target**: `app/c/[chatId].tsx` → `ChatHome` on `ChatScreen` with an empty chat: `EmptyState`, `Composer` (`ComposerView`, `AttachPanel`, `AttachmentStrip`); the photo viewer is `PhotoViewer`, presented by `ChatOverlays` (mounted by `app/_layout.tsx`). `app/c/index.tsx` only creates the chat and replaces itself with it.
 - **Builds with**: `Composer` (`TextField` inside) · `ChatHome` / `EmptyState` (the greeting) · `q-icon-btn` → `IconButton`; `q-icon-actions` → the action row of `UserMessage` / `AssistantMessage`; `q-icon-box` → the leading icon of `ListRow` · `Tile` (`BearTile` for the bear: Welcome, Consent, Home, About; a state's icon square in the drawer and the model sheet)
 - **Built**: not yet
