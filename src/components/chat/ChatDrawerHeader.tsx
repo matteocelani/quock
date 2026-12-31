@@ -13,6 +13,7 @@ import { SearchInput } from "@/components/ui/SearchInput";
 import { useShellStore } from "@/lib/stores/shell.store";
 import { componentLayout, size } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
+import { useTextScale } from "@/lib/device/textScale";
 
 export interface ChatDrawerHeaderProps {
   query: string;
@@ -45,6 +46,7 @@ export function ChatDrawerHeader({
   // ⌘F on a hardware keyboard lands here, in the field.
   const searchFocusSignal = useShellStore((s) => s.chatSearchFocusSignal);
   const { bar, margin, sidebar, sizeClass } = useDevice();
+  const { isLarge: isLargeText } = useTextScale();
   const toggle =
     onHideSidebar === undefined ? null : (
       <OrbButton icon={PanelLeft} onPress={onHideSidebar} accessibilityLabel="Hide sidebar" testID="chats-hide" />
@@ -74,7 +76,7 @@ export function ChatDrawerHeader({
           <SearchInput
             value={query}
             onChangeText={onQueryChange}
-            placeholder={sidebar.width < LAYOUT.fullPlaceholderMinWidth ? "Search chats" : "Search chats and messages"}
+            placeholder={isLargeText || sidebar.width < LAYOUT.fullPlaceholderMinWidth ? "Search chats" : "Search chats and messages"}
             onFocus={(): void => onSearchFocusChange(true)}
             onBlur={(): void => onSearchFocusChange(false)}
             isDisabled={isSearchDisabled}
