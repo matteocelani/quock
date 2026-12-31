@@ -227,7 +227,11 @@ export function Drawer({
               panelStyle,
             ]}
           >
-            {panel}
+            {/* Pinning drops the shadow, and React Native then moves the children it holds beside its border layers, where a
+                later insert lands at the wrong index and crashes: content in a view of its own stays put. */}
+            <View className="flex-1" collapsable={false}>
+              {panel}
+            </View>
           </Animated.View>
         </View>
       </GestureDetector>
