@@ -1,12 +1,14 @@
 import {
   layoutMetrics,
   presentationSize,
+  railMetrics,
   sizeClassBreakpoint,
   type LayoutMetrics,
 } from "@/lib/design/tokens/layout";
 import type {
   BarLeading,
   BarPlacement,
+  Insets,
   LayoutInput,
   LayoutSpec,
   Rect,
@@ -14,6 +16,11 @@ import type {
   Size,
   SizeClass,
 } from "@/lib/device/types";
+
+// Beside a rail the system leaves the top free, so the window keeps its own margin there.
+function resolveInsets({ insets, rail }: LayoutInput): Insets {
+  return rail > 0 ? { ...insets, top: Math.max(insets.top, railMetrics.topInset) } : insets;
+}
 
 interface ModalTarget {
   width: number;
@@ -93,7 +100,6 @@ function resolveOverlayAreas(input: LayoutInput): OverlayAreas {
     width: window.width - rail,
     height: window.height,
   };
-  const full = { x: 0, y: 0, width: window.width, height: window.height };
   const { foldMargin, tabletopSheet } = presentationSize;
   if (pose.kind === "book" && pose.fold !== null) {
     const left = pose.fold.x + pose.fold.width;
@@ -126,7 +132,7 @@ function resolveOverlayAreas(input: LayoutInput): OverlayAreas {
       folded: inset(base, side, top, bottom),
     };
   }
-  return { display, alert: display, sheet: full, folded: null };
+  return { display, alert: display, sheet: display, folded: null };
 }
 
 // Folded, the modal fills its area; flat, it takes the tier for the window's short side, centred.
@@ -154,7 +160,8 @@ function resolvePresentation(
 }
 
 export function resolveLayout(input: LayoutInput): LayoutSpec {
-  const { window, insets, pose } = input;
+  const { window, pose } = input;
+  const insets = resolveInsets(input);
   const sizeClass = resolveSizeClass(input);
   const metrics = resolveMetrics(input, sizeClass);
   const mode = resolveSidebarMode(input, sizeClass);
@@ -162,7 +169,7 @@ export function resolveLayout(input: LayoutInput): LayoutSpec {
   const contentRight = areas.display.width;
   const fold = pose.kind === "flat" ? null : pose.fold;
 
-  const isHidden = input.isSidebarHidden && isSidebarBeside(mode);
+  const isHidden = input.isSidebarHidden && mode === "tiled";
   const sidebarWidth =
     mode === "drawer"
       ? Math.round(contentRight * metrics.drawerRatio)
@@ -234,11 +241,17 @@ export function resolveLayout(input: LayoutInput): LayoutSpec {
     pose: pose.kind,
     hasPointer: input.hasPointer,
     hasHardwareKeyboard: input.hasHardwareKeyboard,
-    sidebar: { mode, width: sidebarWidth, isHidden },
+    sidebar: {
+      mode,
+      width: sidebarWidth,
+      isHidden,
+      hasNewChat: sizeClass === "compact",
+      isToggleInline: placement === "rail",
+    },
     pane,
     column,
     margin,
-    bar: { placement, leading },
+    bar: { placement, leading, railWidth: input.rail },
     regions: {
       display: areas.display,
       reading,

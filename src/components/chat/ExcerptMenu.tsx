@@ -86,9 +86,10 @@ export const ExcerptMenu = React.memo(function ExcerptMenu({
   const haptics = useHaptics();
   const hapticsRef = React.useRef(haptics);
   hapticsRef.current = haptics;
-  const { display } = useDevice().regions;
+  // The menu fills the chat's own root, as wide as what is read: less than the display beside a tiled sidebar.
+  const { display, reading } = useDevice().regions;
   const screenHeight = display.height;
-  const screenWidth = display.width;
+  const screenWidth = reading.width;
   const isOpen = useOverlayStore((s) => s.open?.kind === "excerpt");
   const unitKey = useOverlayStore((s) => s.excerpt.key);
   const anchor = useOverlayStore((s) => s.excerpt.anchor);
@@ -198,7 +199,7 @@ export const ExcerptMenu = React.memo(function ExcerptMenu({
         barHeight: MENU_BAR_HEIGHT,
         gap: TOOLBAR.anchorGap,
       }),
-      // Centred on the display rather than leading-aligned to the block: the kit anchors to the content, but a centred
+      // Centred on the page rather than leading-aligned to the block: the kit anchors to the content, but a centred
       // bar reads better over a full-width reply.
       maxWidth: screenWidth - SIDE_GUTTER * 2,
     }),

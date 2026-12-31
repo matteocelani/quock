@@ -4,10 +4,14 @@
 import clsx from "clsx";
 import React, { useState } from "react";
 import { View } from "react-native";
+import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
 import { componentLayout } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { composerKeyboardLift } from "@/lib/device/keyboardLift";
 import { useSettledKeyboard } from "@/lib/device/settledKeyboard";
+import { useThemeColors } from "@/lib/theme/ThemeContext";
+
+const TABLE_FADE = componentLayout.thread.tableFade;
 
 export interface ChatScreenGeometry {
   // The safe-area top, where the header's orb row starts.
@@ -26,6 +30,8 @@ export interface ChatScreenGeometry {
   // The part of the composer that sinks under the keyboard.
   disclaimerHeight: number;
   safeBottom: number;
+  // Set on a table only: how far above the window's bottom the thread ends, at the fold.
+  foldBottom?: number;
 }
 
 // What the composer reports back so the geometry tracks it as it grows (attachment and chip rows, a longer draft).
@@ -62,6 +68,7 @@ export function ChatScreen({
   initialComposerHeight,
   overlays,
 }: ChatScreenProps): React.ReactElement {
+  const colors = useThemeColors();
   const { window, regions } = useDevice();
   const isKeyboardVisible = useSettledKeyboard((s) => s.isVisible);
   const keyboardHeight = useSettledKeyboard((s) => s.height);
@@ -71,12 +78,17 @@ export function ChatScreen({
   const top = regions.reading.y;
   const safeBottom = window.height - (regions.composer.y + regions.composer.height);
   const orbBottom = top + componentLayout.floatingHeader.orbHeight;
-  // Real content padding, not the native keyboard inset: FlashList v2's scrollToEnd ignores the latter.
-  const bottomInset = isKeyboardVisible
+  // On a table the thread ends at the fold and the composer rests on the base, until the keyboard lifts it over the thread.
+  const isOnTable = regions.composer.y > regions.reading.y;
+  const threadBottom = regions.reading.y + regions.reading.height;
+  const foldBottom = window.height - threadBottom;
+  const composerRise = isKeyboardVisible
     ? composerHeight -
       disclaimerHeight +
       composerKeyboardLift(keyboardHeight, safeBottom)
     : composerHeight;
+  // Real content padding, not the native keyboard inset: FlashList v2's scrollToEnd ignores the latter.
+  const bottomInset = isOnTable ? Math.max(composerRise - foldBottom, TABLE_FADE) : composerRise;
   const geometry: ChatScreenGeometry = {
     top,
     orbBottom,
@@ -87,12 +99,27 @@ export function ChatScreen({
     fieldGrowth,
     disclaimerHeight,
     safeBottom,
+    ...(isOnTable ? { foldBottom } : {}),
   };
   const isInert = composerState === "inert";
   return (
     <View ref={rootRef} className="flex-1 bg-background">
       {/* The thread fills the screen edge to edge and scrolls under the header and the composer. */}
-      <View className="flex-1 bg-background">{thread(geometry, banner)}</View>
+      <View
+        className={clsx("bg-background", !isOnTable && "flex-1")}
+        style={isOnTable ? { height: threadBottom } : undefined}
+      >
+        {thread(geometry, banner)}
+        {isOnTable ? (
+          <ScrollEdgeBlur
+            edge="bottom"
+            variant="fade"
+            height={TABLE_FADE}
+            intensity={0}
+            fade={{ color: colors.background, height: TABLE_FADE }}
+          />
+        ) : null}
+      </View>
       <View
         className={clsx("absolute inset-0", composerState === "hidden" && "hidden")}
         pointerEvents={isInert ? "none" : "box-none"}

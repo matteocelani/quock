@@ -41,7 +41,10 @@ export interface PhotoViewerProps {
 // design: 10-home.html#Home · photo viewer
 export function PhotoViewer({ isOpen, uri, filename, stamp, onClose }: PhotoViewerProps): React.ReactElement {
   const colors = useThemeColors();
-  const { insets } = useDevice();
+  // Black fills the window; the photo and its bar keep to the display, clear of the Duo's system bar.
+  const { insets, regions, window } = useDevice();
+  const { display } = regions;
+  const trailing = window.width - display.x - display.width;
   const [isBarShown, setIsBarShown] = useState<boolean>(true);
   const scale = useSharedValue<number>(1);
   const savedScale = useSharedValue<number>(1);
@@ -57,7 +60,8 @@ export function PhotoViewer({ isOpen, uri, filename, stamp, onClose }: PhotoView
     x.value = 0;
     y.value = 0;
     setIsBarShown(true);
-  }, [isOpen, scale, savedScale, x, y]);
+    // A window that turns or opens lays the photo out again, so a zoom or a pan of the old size starts over.
+  }, [isOpen, display.width, display.height, scale, savedScale, x, y]);
   const toggleBar = useCallback((): void => setIsBarShown((prev) => !prev), []);
   useEffect(() => {
     barOpacity.value = withTiming(isBarShown ? 1 : 0, { duration: VIEWER.barFadeMs });
@@ -142,7 +146,7 @@ export function PhotoViewer({ isOpen, uri, filename, stamp, onClose }: PhotoView
       <StatusBar hidden />
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.shadow }, blackStyle]} />
       <GestureDetector gesture={gesture}>
-        <Animated.View style={[StyleSheet.absoluteFill, photoStyle]}>
+        <Animated.View style={[StyleSheet.absoluteFill, { left: display.x, right: trailing }, photoStyle]}>
           {/* Never on disk: that copy would outlive the chat. */}
           <Image source={{ uri }} cachePolicy="memory" style={StyleSheet.absoluteFill} contentFit="contain" accessibilityLabel={filename} />
         </Animated.View>
@@ -150,7 +154,14 @@ export function PhotoViewer({ isOpen, uri, filename, stamp, onClose }: PhotoView
       <Animated.View
         pointerEvents={isBarShown ? "box-none" : "none"}
         className="absolute flex-row items-center justify-between"
-        style={[{ top: insets.top + componentLayout.floatingHeader.topGap, left: VIEWER.sideInset, right: VIEWER.sideInset }, barStyle]}
+        style={[
+          {
+            top: insets.top + componentLayout.floatingHeader.topGap,
+            left: display.x + VIEWER.sideInset,
+            right: trailing + VIEWER.sideInset,
+          },
+          barStyle,
+        ]}
       >
         <IconButton variant="circle" size="lg" isOnMedia icon={X} iconSize="orb" onPress={onClose} accessibilityLabel="Close" />
         <View className="items-center">

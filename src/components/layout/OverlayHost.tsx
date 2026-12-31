@@ -17,9 +17,11 @@ export interface OverlayHostProps {
   children: React.ReactNode;
   toasts: WindowToasts;
   isDrawerOpen?: boolean;
+  // A page presented over the window hosts its own: its toasts anchor as a sheet's do, and leave while one is over it.
+  isInSheet?: boolean;
 }
 
-export function OverlayHost({ children, toasts, isDrawerOpen = false }: OverlayHostProps): React.ReactElement {
+export function OverlayHost({ children, toasts, isDrawerOpen = false, isInSheet = false }: OverlayHostProps): React.ReactElement {
   const [presentedCount, setPresentedCount] = useState<number>(0);
   const present = useCallback((): (() => void) => {
     setPresentedCount((count) => count + 1);
@@ -32,7 +34,9 @@ export function OverlayHost({ children, toasts, isDrawerOpen = false }: OverlayH
       <SheetPresentedContext.Provider value={isSheetPresented}>
         <WindowToastsContext.Provider value={toasts}>
           {children}
-          <ToastViewport toasts={toasts} isSheetOpen={isSheetPresented} isDrawerOpen={isDrawerOpen} />
+          {isInSheet && isSheetPresented ? null : (
+            <ToastViewport toasts={toasts} isInSheet={isInSheet} isSheetOpen={isSheetPresented} isDrawerOpen={isDrawerOpen} />
+          )}
         </WindowToastsContext.Provider>
       </SheetPresentedContext.Provider>
     </OverlayHostContext.Provider>

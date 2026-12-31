@@ -2,6 +2,8 @@ import { iconSize, space, strokeWidth } from "@/lib/design/tokens/foundation";
 
 export const thread = {
   topGap: 12,
+  // On a table the thread fades out over this much before the fold, instead of being cut by it.
+  tableFade: 40,
   turnGap: 18,
   userActionsGap: 4,
   partGap: 12,

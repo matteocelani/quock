@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": false,
+      "supportsTablet": true,
       "bundleIdentifier": "com.matteocelani.quock",
       "entitlements": {
         "com.apple.developer.kernel.increased-memory-limit": true
@@ -19,6 +19,11 @@
       },
       "infoPlist": {
         "UIBackgroundModes": [],
+        "UISupportedInterfaceOrientations": [
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
+        ],
         "ITSAppUsesNonExemptEncryption": false,
         "NSCameraUsageDescription": "Take photos to attach them to your conversations.",
         "NSPhotoLibraryUsageDescription": "Attach images from your library to your conversations."

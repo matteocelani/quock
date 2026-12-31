@@ -3,7 +3,6 @@
 import { useRouter } from "expo-router";
 import React, { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
-import Smartphone from "lucide-react-native/icons/smartphone";
 import Sparkles from "lucide-react-native/icons/sparkles";
 import BookUser from "lucide-react-native/icons/book-user";
 import ShieldCheck from "lucide-react-native/icons/shield-check";
@@ -25,6 +24,7 @@ import { Section } from "@/components/patterns/Section";
 import { Stack } from "@/components/ui/Stack";
 import { Switch } from "@/components/ui/Switch";
 import { Text } from "@/components/ui/Text";
+import { deviceIcon } from "@/components/ui/deviceIcon";
 import { anchorRelativeTo } from "@/lib/geometry/anchorRect";
 import { componentLayout } from "@/lib/design/tokens";
 import { space } from "@/lib/design/tokens/foundation";
@@ -140,6 +140,7 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
   return (
     <SettingsPage
       title="Settings"
+      isRoot
       testID="settings-root"
       isAtEnd={sample?.isAtEnd}
       initialScrollY={sample?.scrollY}
@@ -196,7 +197,7 @@ export function SettingsRoot({ sample }: SettingsRootProps): React.ReactElement 
         <Row icon={Sparkles} label="Default model" value={modelLabel} accessory="chevron" onPress={openModelPicker} />
         {sample !== undefined || hasLocalModels ? (
           <Row
-            icon={Smartphone}
+            icon={deviceIcon()}
             label="On-device models"
             subtitle={onDeviceSummary}
             accessory="chevron"

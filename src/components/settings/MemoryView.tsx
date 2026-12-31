@@ -58,7 +58,6 @@ export function MemoryView({ sample }: MemoryViewProps): React.ReactElement {
   const [editor, setEditor] = useState<EditorTarget | null>(() =>
     sample?.overlay === "edit-fact" ? { fact: sample.facts?.[2] ?? null } : null,
   );
-  const [draft, setDraft] = useState<string>(sample?.draft ?? "");
   const pageRef = useRef<View>(null);
   // Measured against the page the menu is laid out in, so Android's viewport offset cancels out.
   const openMenu = useCallback((fact: DbMemoryFact): void => {
@@ -72,18 +71,17 @@ export function MemoryView({ sample }: MemoryViewProps): React.ReactElement {
   }, []);
   const openEditor = useCallback((fact: DbMemoryFact | null): void => {
     setMenu(null);
-    setDraft(fact?.content ?? "");
     setEditor({ fact });
   }, []);
   const closeEditor = useCallback((): void => {
     setEditor(null);
   }, []);
-  const saveEditor = useCallback((): void => {
+  const saveEditor = useCallback((text: string): void => {
     if (editor === null) return;
-    void save(editor.fact, draft).then((isSaved) => {
+    void save(editor.fact, text).then((isSaved) => {
       if (isSaved) setEditor(null);
     });
-  }, [draft, editor, save]);
+  }, [editor, save]);
   const factTitle = editor?.fact ? "Edit Fact" : "Add Fact";
   return (
     <SettingsPage
@@ -110,9 +108,7 @@ export function MemoryView({ sample }: MemoryViewProps): React.ReactElement {
           <FactEditorSheet
             isOpen={editor !== null}
             title={factTitle}
-            value={draft}
-            onChangeText={setDraft}
-            canSave={draft.trim().length > 0}
+            initialText={sample?.draft ?? editor?.fact?.content ?? ""}
             onSave={saveEditor}
             onClose={closeEditor}
           />

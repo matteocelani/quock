@@ -75,6 +75,7 @@ export function AppleIntelligenceCard({
         label={APPLE_INTELLIGENCE_LABEL}
         tone={isLive ? "default" : "muted"}
         subtitle={SUBTITLE[state]}
+        subtitleLines={2}
         subtitleNode={
           state === "off" ? (
             <Link icon={ArrowUpRight} accessibilityRole="link" onPress={openSettings} testID="model-apple-intelligence-turn-on">

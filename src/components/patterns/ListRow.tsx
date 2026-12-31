@@ -15,6 +15,7 @@ import { HueTile } from "@/components/ui/HueTile";
 import { Icon } from "@/components/ui/Icon";
 import { Text, type TextCap, type TextVariant, type TextWeight } from "@/components/ui/Text";
 import type { Tone } from "@/components/ui/vocabulary";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout } from "@/lib/design/tokens";
@@ -46,7 +47,7 @@ export interface ListRowProps {
   onLongPress?: () => void;
   // A pickable row that is the current choice, as VoiceOver reads it.
   isSelected?: boolean;
-  // Lines the title may take before truncating; accessibility text sizes lift the limit.
+  // Lines the title may take before truncating (two beside a `meta`, which takes its room); accessibility sizes lift it.
   titleLines?: number;
   // Secondary text on the title line's right edge ("Custom"), for a row whose subtitle runs long.
   meta?: string;
@@ -87,7 +88,7 @@ function ListRowImpl({
   onPress,
   onLongPress,
   isSelected,
-  titleLines = 1,
+  titleLines,
   meta,
   subtitleLines = 2,
   textCap,
@@ -101,13 +102,15 @@ function ListRowImpl({
   const { isLarge: isLargeText } = useTextScale();
   const layout = componentLayout.listSection;
   const ax = layout.ax;
+  const { window } = useDevice();
+  const isTight = isLargeText && preset === "list" && window.width < ax.narrowPage;
   const hasSeparator = useContext(RowSeparatorContext);
   const tile = isLargeText ? ax.iconTile : layout.iconTile;
   const tileRadius = isLargeText ? ax.iconTileRadius : layout.iconTileRadius;
   const glyphScale = isLargeText ? ax.iconGlyph / layout.iconGlyph : 1;
   const leadingNode =
     leading ??
-    (renderGlyph ? (
+    (isTight ? null : renderGlyph ? (
       <View
         className="items-center justify-center bg-fill-tertiary"
         style={{ width: tile, height: tile, borderRadius: tileRadius }}
@@ -163,7 +166,7 @@ function ListRowImpl({
               weight={title.weight}
               tone={tone}
               className="shrink"
-              numberOfLines={isLargeText ? undefined : titleLines}
+              numberOfLines={isLargeText ? undefined : (titleLines ?? (meta === undefined ? 1 : 2))}
               {...(textCap !== undefined ? { cap: textCap } : {})}
             >
               {label}
@@ -183,8 +186,8 @@ function ListRowImpl({
             ) : null)}
         </>
       }
-      value={valueNode}
-      trailing={<>{trailing}{accessoryNode}</>}
+      value={isTight && trailing !== undefined ? <View className="items-start">{trailing}</View> : valueNode}
+      trailing={<>{isTight ? null : trailing}{accessoryNode}</>}
       separator={hasSeparator ? "full" : "none"}
       isSelected={isSelected}
       onPress={onPress}

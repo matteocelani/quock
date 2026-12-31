@@ -24,6 +24,7 @@ import { useAdoptLocalChats } from "@/modules/auth/hooks/useAdoptLocalChats";
 import { useStopRepliesOnSignOut } from "@/modules/chat/hooks/useStopRepliesOnSignOut";
 import { CONSENT_STEP, resolveAuthRoute } from "@/modules/auth/lib/authRoute";
 import { ChatOverlays } from "@/components/chat/ChatOverlays";
+import { FormSheetRouteProvider, useHeldFormSheetRoute, useIsFormSheetRoute } from "@/components/layout/formSheetRoute";
 import { OverlayHost } from "@/components/layout/OverlayHost";
 import type { WindowToasts } from "@/components/layout/ToastViewport";
 import { StorageErrorScreen } from "@/components/system/StorageErrorScreen";
@@ -139,15 +140,29 @@ function WindowOverlayHost({ children }: WindowChildrenProps): React.ReactElemen
   return <OverlayHost toasts={toasts} isDrawerOpen={isDrawerOpen}>{children}</OverlayHost>;
 }
 
-// The chat overlays belong to the chat routes and Settings over them; elsewhere nothing opens one.
+// The chat overlays belong to the chat routes and Settings over them; elsewhere nothing opens one. Settings presented over
+// the window mounts them itself: UIKit opens nothing from under a presented page.
 function WindowChatOverlays(): React.ReactElement | null {
   const section = useSegments()[0];
-  return section === "c" || section === "settings" ? <ChatOverlays /> : null;
+  const isSettingsPresented = useIsFormSheetRoute();
+  return section === "c" || (section === "settings" && !isSettingsPresented) ? <ChatOverlays /> : null;
+}
+
+// The routes with the chat overlays over them, agreeing on how Settings is presented.
+function WindowRoutes(): React.ReactElement {
+  const isSettingsPresented = useHeldFormSheetRoute(useSegments()[0] === "settings");
+  return (
+    <FormSheetRouteProvider value={isSettingsPresented}>
+      <RootStack />
+      <WindowChatOverlays />
+    </FormSheetRouteProvider>
+  );
 }
 
 // The first screen after the launch outline takes its place without a slide; every later move keeps the system's own.
 function RootStack(): React.ReactElement {
   const [isLaunched, setIsLaunched] = React.useState<boolean>(false);
+  const isSettingsPresented = useIsFormSheetRoute();
   // Only once that screen is up: the native stack reads the animation late, so an earlier change would bring the slide back.
   const listenersFor = React.useCallback(
     ({ route }: { route: { name: string } }) => ({
@@ -157,12 +172,14 @@ function RootStack(): React.ReactElement {
     }),
     [],
   );
-  return (
-    <Stack
-      screenOptions={{ headerShown: false, animation: isLaunched ? "default" : "none" }}
-      screenListeners={listenersFor}
-    />
+  const optionsFor = React.useCallback(
+    ({ route }: { route: { name: string } }) =>
+      route.name === "settings" && isSettingsPresented
+        ? ({ headerShown: false, presentation: "transparentModal", animation: "fade" } as const)
+        : ({ headerShown: false, animation: isLaunched ? "default" : "none" } as const),
+    [isLaunched, isSettingsPresented],
   );
+  return <Stack screenOptions={optionsFor} screenListeners={listenersFor} />;
 }
 
 // Drives the OS chrome from the resolved theme: light status-bar glyphs + black Android window in dark mode (dark glyphs were invisible on the black canvas, and a static light window flashed). Rendered inside <ThemeProvider> so it sees the resolved theme and re-applies on theme change.
@@ -219,10 +236,7 @@ export default function RootLayout(): React.ReactElement {
                         {PreviewHost !== null && PREVIEW !== "" ? (
                           <PreviewHost />
                         ) : (
-                          <>
-                            <RootStack />
-                            <WindowChatOverlays />
-                          </>
+                          <WindowRoutes />
                         )}
                         <SystemChrome />
                       </WindowOverlayHost>

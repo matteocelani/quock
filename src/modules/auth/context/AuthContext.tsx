@@ -7,6 +7,7 @@ import { User } from "@/gotypes";
 import { fetchCurrentUser, signOut as apiSignOut } from "@/modules/auth/api/auth";
 import { isSameAccount, readKnownAccount, writeKnownAccount } from "@/modules/auth/lib/knownAccount";
 import { KEYPAIR_SEED_STORE_KEY } from "@/lib/constants/magic-numbers";
+import { dropChatQueries } from "@/lib/hooks/dropChatQueries";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useToast } from "@/lib/hooks/useToast";
 import { sessionExpiredToast } from "@/lib/hooks/toastCatalog";
@@ -152,8 +153,7 @@ export function AuthProvider({
     const currentId = user?.id;
     if (prevUserIdRef.current === currentId) return;
     if (prevUserIdRef.current !== undefined) {
-      queryClient.removeQueries({ queryKey: queryKeys.chats() });
-      queryClient.removeQueries({ queryKey: queryKeys.chatRoot() });
+      dropChatQueries(queryClient);
     }
     prevUserIdRef.current = currentId;
   }, [user?.id, queryClient]);

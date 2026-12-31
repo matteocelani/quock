@@ -9,6 +9,7 @@ import { HStack } from "@/components/ui/HStack";
 import { Icon, type IconSizeStep } from "@/components/ui/Icon";
 import { Text } from "@/components/ui/Text";
 import { componentLayout } from "@/lib/design/tokens";
+import { useThemeColors } from "@/lib/theme/ThemeContext";
 
 const ORB = componentLayout.floatingHeader.orbHeight;
 const CAPSULE = componentLayout.composerCard.hint;
@@ -20,6 +21,8 @@ export interface OrbButtonProps {
   label?: string;
   // The glyph's step: the header's own orb glyph unless a frame draws it larger (the settings back chevron).
   iconSize?: IconSizeStep;
+  // accent: the one confirming control of a card, filled with the primary color. A glyph only, never a label.
+  tone?: "default" | "accent";
   isDisabled?: boolean;
   testID?: string;
 }
@@ -30,21 +33,30 @@ export function OrbButton({
   accessibilityLabel,
   label,
   iconSize = "orb",
+  tone = "default",
   isDisabled = false,
   testID,
 }: OrbButtonProps): React.ReactElement {
+  const colors = useThemeColors();
+  const isAccent = tone === "accent" && label === undefined;
   return (
     <GlassOrb
       variant="regular"
       isInteractive
       isDisabled={isDisabled}
+      tintColor={isAccent ? colors.primary : undefined}
       onPress={onPress}
       accessibilityLabel={accessibilityLabel}
       testID={testID}
     >
       {label === undefined ? (
         <View className="items-center justify-center" style={{ width: ORB, height: ORB }}>
-          <Icon icon={icon} size={iconSize} />
+          <Icon
+            icon={icon}
+            size={iconSize}
+            stroke={isAccent ? "max" : undefined}
+            color={isAccent ? colors.primaryForeground : undefined}
+          />
         </View>
       ) : (
         <HStack

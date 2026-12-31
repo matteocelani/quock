@@ -28,6 +28,9 @@ jest.mock("@/lib/theme/ThemeContext", () => ({
 jest.mock("@/lib/device/textScale", () => ({
   useTextScale: (): { isLarge: boolean } => ({ isLarge: false }),
 }));
+jest.mock("@/lib/device/DeviceProvider", () => ({
+  useDevice: (): { window: { width: number } } => ({ window: { width: 402 } }),
+}));
 jest.mock("@/lib/hooks/useHaptics", () => ({
   useHaptics: (): Record<string, () => void> => ({
     light: jest.fn(),

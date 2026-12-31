@@ -2,15 +2,19 @@
 // over itself and tells the OverlayHost it is up, so the toasts underneath step aside.
 
 import React, { useEffect } from "react";
-import { Modal, StyleSheet } from "react-native";
+import { Modal, StyleSheet, type ModalProps } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useOverlayHost, useWindowToasts } from "@/components/layout/OverlayHost";
 import { ToastViewport } from "@/components/layout/ToastViewport";
+import { useDismissable } from "@/lib/hooks/useDismissable";
 
 // Only this part follows the toasts, so a new one does not re-render the sheet.
 function SheetToasts(): React.ReactElement {
   return <ToastViewport toasts={useWindowToasts()} isInSheet />;
 }
+
+// Left out, a phone's Modal holds the window upright, and an open Duo turns. What the app itself allows still wins.
+const ORIENTATIONS: ModalProps["supportedOrientations"] = ["portrait", "portrait-upside-down", "landscape"];
 
 export interface PresenterProps {
   // Held by the caller through its exit animation, so the window outlives the close.
@@ -35,6 +39,7 @@ export function Presenter({
   children,
 }: PresenterProps): React.ReactElement {
   const { present } = useOverlayHost();
+  useDismissable(isOpen, onRequestClose);
   useEffect(() => {
     if (!isOpen || !hasToasts) return;
     return present();
@@ -47,6 +52,7 @@ export function Presenter({
       onRequestClose={onRequestClose}
       onShow={onShow}
       statusBarTranslucent
+      supportedOrientations={ORIENTATIONS}
       testID={testID}
     >
       {/* A Modal is its own iOS window, which the app's gesture root does not reach. */}

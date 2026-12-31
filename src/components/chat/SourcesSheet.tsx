@@ -110,9 +110,10 @@ function SourcesSheetImpl({
   sources,
   onClose,
 }: SourcesSheetProps): React.ReactElement {
+  const colors = useThemeColors();
   return (
     // The frame keeps the thread sharp under the scrim, so the chips stay legible behind the list they open.
-    <Sheet isOpen={isOpen} onClose={onClose} snapPoints={[SOURCES_SHEET_SNAP, SOURCES_SHEET_SNAP_LARGE]} isScrimBlurred={false} hasGrabber>
+    <Sheet isOpen={isOpen} onClose={onClose} snapPoints={[SOURCES_SHEET_SNAP, SOURCES_SHEET_SNAP_LARGE]} isScrimBlurred={false} hasBottomInset={false} hasGrabber>
       <SheetPage
         gap={sheetPrimitive.grabberGap}
         header={
@@ -122,7 +123,9 @@ function SourcesSheetImpl({
             left={<IconButton variant="circle" icon={X} onPress={onClose} accessibilityLabel="Close" testID="sources-close" />}
           />
         }
+        // The list runs under the home indicator and fades into the sheet there, in place of a hard cut.
         contentStyle={{ paddingBottom: componentLayout.sourcesSheet.listPadBottom }}
+        fadeColor={colors.surfaceRaised}
       >
         <Section isRaised>
           {sources.map((source) => (

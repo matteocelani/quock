@@ -1,9 +1,16 @@
 import { act, render } from "@testing-library/react-native";
 import React from "react";
+import { StyleSheet, type ViewStyle } from "react-native";
 import { withTiming } from "react-native-reanimated";
 import { Sheet } from "@/components/layout/Sheet";
 import { Text } from "@/components/ui/Text";
+import type { Presentation } from "@/components/layout/presentation";
 
+const PHONE = { width: 440, height: 956 };
+const AT_FOOT: Presentation = { style: "sheet", area: { x: 0, y: 0, ...PHONE } };
+const CENTRED: Presentation = { style: "modal", rect: { x: 65, y: 166, width: 540, height: 620 }, radius: 34 };
+let mockWindow = PHONE;
+let mockPresentation: Presentation = AT_FOOT;
 let mockIsReduced = false;
 let mockShow: () => void = () => undefined;
 let mockIsWindowOpen = false;
@@ -80,12 +87,14 @@ jest.mock("@/components/ui/Backdrop", () => ({
   },
 }));
 jest.mock("@/components/layout/presentation", () => ({
-  usePresentation: (): object => ({ style: "sheet" }),
+  ...jest.requireActual<object>("@/components/layout/presentation"),
+  usePresentation: (): Presentation => mockPresentation,
 }));
 jest.mock("@/lib/device/DeviceProvider", () => ({
   useDevice: (): object => ({
     insets: { top: 62, bottom: 34, left: 0, right: 0 },
-    regions: { sheet: { x: 0, y: 0, width: 440, height: 956 } },
+    window: mockWindow,
+    regions: { sheet: { x: 0, y: 0, ...mockWindow } },
   }),
 }));
 jest.mock("@/lib/theme/ThemeContext", () => ({
@@ -120,6 +129,8 @@ const endTimings = (): void =>
 describe("Sheet", () => {
   beforeEach(() => {
     mockIsReduced = false;
+    mockWindow = PHONE;
+    mockPresentation = AT_FOOT;
     mockRunning.clear();
     onRestChange.mockClear();
     jest.mocked(withTiming).mockClear();
@@ -204,5 +215,26 @@ describe("Sheet", () => {
     expect(arrivals(1)).toBe(0);
     act(() => mockShow());
     expect(arrivals(1)).toBe(1);
+  });
+
+  it("fades in where it stands when it is centred", () => {
+    mockPresentation = CENTRED;
+    render(sheet(true));
+    act(() => mockShow());
+    expect(arrivals(1)).toBe(1);
+    expect(arrivals(0)).toBe(0);
+  });
+
+  it("takes its new height when the window changes size under it", () => {
+    const view = render(sheet(true));
+    act(() => mockShow());
+    const card = (): ViewStyle => StyleSheet.flatten(view.root.props.style);
+    expect(card()).toMatchObject({ left: 6, right: 6, bottom: 6, height: 478 });
+    mockWindow = { width: 669, height: 951 };
+    mockPresentation = CENTRED;
+    view.rerender(sheet(true));
+    view.rerender(sheet(true));
+    expect(card()).toMatchObject({ left: 65, top: 166, width: 540, height: 620 });
+    expect(card().bottom).toBeUndefined();
   });
 });

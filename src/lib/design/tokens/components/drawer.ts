@@ -12,6 +12,8 @@ export const drawer = {
   rowPadX: 14,
   rowGap: 10,
   widthRatio: 0.75,
+  // Narrower than this (the closed Duo), or at accessibility sizes, the search field has no room for its full placeholder.
+  fullPlaceholderMinWidth: 291,
   panelRadius: radius.sheet,
   edgeWidth: 28,
   activateX: 12,

@@ -3,7 +3,7 @@
 
 import { BlurView } from "expo-blur";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { BackHandler, Platform, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import Animated, {
   cancelAnimation,
   runOnJS,
@@ -18,6 +18,8 @@ import { Backdrop } from "@/components/ui/Backdrop";
 import { springEasing, surfaceSpring } from "@/lib/design/motion";
 import { componentLayout, timings, zLayer } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
+import { useDismissable } from "@/lib/hooks/useDismissable";
+import type { PoseKind, Rect, Size } from "@/lib/device/types";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import type { AnchorRect } from "@/lib/types/geometry";
 
@@ -70,13 +72,26 @@ export function placeMenu(
   return { top: Math.max(bounds.top, Math.min(below + previewShift, bounds.bottom - height)), isFlipped: false, previewShift };
 }
 
+// Edges are in window points, as anchors are measured: a menu widened for large text, or opened beside the Duo's system
+// bar, stays on the display.
+export function placeMenuEdge(edge: MenuEdge, menuWidth: number, window: Pick<Size, "width">, display: Rect): MenuEdge {
+  if ("left" in edge) return { left: Math.min(edge.left, display.x + display.width - menuWidth - M.sideInset) };
+  const trailing = window.width - display.x - display.width + M.sideInset;
+  return { right: Math.min(Math.max(edge.right, trailing), window.width - display.x - menuWidth - M.sideInset) };
+}
+
+interface OpenedIn {
+  window: Size;
+  pose: PoseKind;
+}
+
 type Shown = Omit<MenuLayerProps, "isOpen" | "isModal" | "onClose" | "onClosed" | "testID">;
 
 export function MenuLayer({ isOpen, isModal = false, onClose, onClosed, testID, ...content }: MenuLayerProps): React.ReactElement | null {
   const { resolved } = useTheme();
   const colors = useThemeColors();
   // Menus stay on the display: the window less the Duo's rail.
-  const { insets, window, regions } = useDevice();
+  const { insets, window, regions, pose } = useDevice();
   const { display } = regions;
   // The last open content stays drawn through the fade-out, when the caller has already cleared it.
   const shownRef = useRef<Shown>(content);
@@ -115,16 +130,17 @@ export function MenuLayer({ isOpen, isModal = false, onClose, onClosed, testID, 
     isPrevMountedRef.current = isMounted;
   }, [isMounted, onClosed]);
   // A Modal takes the hardware back itself; an inline layer has to, or back would pop the route under the menu.
+  useDismissable(isOpen && !isModal, onClose);
+  // The anchor was measured in the window it opened in: turned, folded or bent under it, the menu closes, as the system's
+  // do.
+  const openedInRef = useRef<OpenedIn | null>(null);
   useEffect(() => {
-    if (!isOpen || isModal) return;
-    const subscription = BackHandler.addEventListener("hardwareBackPress", (): boolean => {
-      onClose();
-      return true;
-    });
-    return () => {
-      subscription.remove();
-    };
-  }, [isModal, isOpen, onClose]);
+    const openedIn = openedInRef.current;
+    openedInRef.current = isOpen ? (openedIn ?? { window, pose }) : null;
+    if (!isOpen || openedIn === null) return;
+    const { width, height } = openedIn.window;
+    if (width !== window.width || height !== window.height || openedIn.pose !== pose) onClose();
+  }, [isOpen, window, pose, onClose]);
   const fadeStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, progress.value) }));
   const menuStyle = useAnimatedStyle(() => ({
     opacity: Math.min(1, progress.value),
@@ -137,10 +153,7 @@ export function MenuLayer({ isOpen, isModal = false, onClose, onClosed, testID, 
     bottom: display.y + display.height - insets.bottom,
   });
   const isLeading = "left" in shown.edge;
-  // A menu widened for large text stays on the display; edges are in window points, as anchors are measured.
-  const maxLeft = display.x + display.width - menuWidth - M.sideInset;
-  const maxRight = window.width - display.x - menuWidth - M.sideInset;
-  const edge = "left" in shown.edge ? { left: Math.min(shown.edge.left, maxLeft) } : { right: Math.min(shown.edge.right, maxRight) };
+  const edge = placeMenuEdge(shown.edge, menuWidth, window, display);
   // Each row closes the menu after its own action, so callers only say what the row does.
   const sections = shown.sections.map((section) =>
     section.map(
@@ -159,6 +172,7 @@ export function MenuLayer({ isOpen, isModal = false, onClose, onClosed, testID, 
       style={[StyleSheet.absoluteFill, { zIndex: zLayer.menu }]}
       pointerEvents={isOpen ? "box-none" : "none"}
       accessibilityViewIsModal
+      onAccessibilityEscape={onClose}
       testID={testID}
     >
       <Backdrop variant="clear" progress={progress} onPress={onClose} accessibilityLabel="Close menu">

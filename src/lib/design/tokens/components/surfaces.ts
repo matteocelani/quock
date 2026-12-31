@@ -1,5 +1,5 @@
 import { userBubble } from "@/lib/design/tokens/components/conversation";
-import { iconSize, radius } from "@/lib/design/tokens/foundation";
+import { iconSize, radius, size } from "@/lib/design/tokens/foundation";
 
 export const toast = {
   insetX: 16,
@@ -103,7 +103,8 @@ export const listSection = {
   // The instruction card is a roomy text view even when the wording is short.
   textViewMinHeight: 132,
   // bodyGap is a floor under the row's own title-to-line gap.
-  ax: { iconTile: 40, iconTileRadius: 11, iconGlyph: 23, rowPadY: 14, rowGap: 14, bodyGap: 2, labelGap: 8, pageGap: 26 },
+  // On a page narrower than narrowPage (the book's Settings card) a row gives its words the icon's and the switch's room.
+  ax: { iconTile: 40, iconTileRadius: 11, iconGlyph: 23, rowPadY: 14, rowGap: 14, bodyGap: 2, labelGap: 8, pageGap: 26, narrowPage: 340 },
 } as const;
 
 // The capsule chip: md toggles a filter, sm states a fact, xs is a label-only filter a level under a search field; ax is
@@ -211,6 +212,8 @@ export const alertDialog = {
 // conversation's (body-size choices, rounded a step further).
 export const actionSheet = {
   rowHeight: 56,
+  // Regular width: the iPhone's cards, centred instead of at the foot.
+  centredWidth: size.phoneCard,
   sideInset: 8,
   bottomInset: 34,
   gap: 8,

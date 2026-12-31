@@ -32,6 +32,7 @@ import {
 import { UserMessage } from "@/components/chat/UserMessage";
 import { SearchHitHighlight } from "@/components/chat/SearchHitHighlight";
 import { hasTurnReadWeb } from "@/modules/chat/lib/turnReadWeb";
+import { threadTailPad } from "@/modules/chat/lib/threadTailPad";
 import { turnsBefore } from "@/modules/chat/lib/turnsBefore";
 import type { SearchHitTarget } from "@/modules/chat/types";
 
@@ -318,8 +319,7 @@ function MessageListInner(
           if (!isHitPending) followHeight();
         }}
         onTouchStart={releaseLanding}
-        // The last turn carries the thread's gap below it: its actions end right at the composer, as drawn, its streaming text above.
-        contentContainerStyle={{ paddingTop: topInset, paddingBottom: Math.max(0, bottomInset - (isStreaming ? 0 : componentLayout.thread.turnGap)) }}
+        contentContainerStyle={{ paddingTop: topInset, paddingBottom: threadTailPad(bottomInset, isStreaming, messages) }}
         drawDistance={LIST_DRAW_DISTANCE}
       />
     </View>

@@ -1,5 +1,6 @@
 // Places the window's top-most toast, handed down by its caller: under the floating header in chat, under the safe area
-// over a sheet, across the drawer while it is open. Mounted once by the window's OverlayHost, and once in each sheet.
+// over a sheet, across the drawer while it is open. Mounted once by the window's OverlayHost, and once in each sheet or
+// presented form sheet.
 
 import React, { useCallback, useEffect, useState } from "react";
 import { AccessibilityInfo, type AccessibilityActionEvent } from "react-native";

@@ -52,7 +52,7 @@ src/modules/<feature>/  →  src/lib/      logic, stores, repositories, plain he
   frames differ), resolved by `useLayoutMetrics()`. A component never branches on the device itself.
 - `src/lib/device/` is the only place that reads the window, the safe area, `Platform`, or native capability:
   - `resolveLayout(input)` is pure and table-tested against every row of DESIGN.md › Devices. Input: window, insets, rail (the Duo's
-    trailing rail, kept apart from the safe area), size class, idiom (phone, pad, mac), pose (kind and fold rect), pointer,
+    trailing rail, read from the trailing safe-area inset), size class, idiom (phone, pad, mac), pose (kind and fold rect), pointer,
     hardware keyboard, and whether the person hid the sidebar. Output: sidebar
     mode (overlay, tiled), the content pane and reading column, bar placement, regions for the display (menus), reading,
     composer, alerts, toasts and sheets, modal and form-sheet sizes. Per-size-class values live in
@@ -107,7 +107,8 @@ Where things go. Every region is specified per size class from `useDevice()`.
 | --- | --- | --- |
 | `AppShell` | sidebar, content; the content keeps one tree position in every sidebar mode; `Drawer` draws the sidebar in all of them (`isPinned` when it sits beside the content: no slide, scrim or edge pull) | the chat routes |
 | `ReadingColumn` | children; `surface` (thread, composer) or `inset` grows the box by what the children pad or bleed | thread, composer, the + panel |
-| `OverlayHost` + `Presenter` | `OverlayHost` (one per window: the window's toasts, and the count of presented sheets, which host their own) + `Presenter` (the one `<Modal>`); `Sheet` asks `choosePresentation` for a bottom sheet or, for the model picker on regular width, a centred modal; `ConfirmDialog` reads `regions.alert` itself | every overlay |
+| `OverlayHost` + `Presenter` | `OverlayHost` (one per window, and one inside a presented `FormSheet`: the window's toasts, and the count of presented sheets, which host their own) + `Presenter` (the one `<Modal>`); `Sheet` asks `choosePresentation` for a bottom sheet or, on regular width, a centred modal; `ConfirmDialog` reads `regions.alert` itself | every overlay |
+| `FormSheet` | children; on regular width a centred card (`formSheet`), over a scrim when it opens over the chat, and inside it `CardDeviceProvider` hands the pages the card as their device; on compact it only fills the page | Settings |
 | `ChatScreen` | banner, thread, composer, overlays; geometry from `regions.reading` and `regions.composer` | conversation and Home |
 | `ScrollPage` | nav (leading, title, trailing), body, a pinned footer; insets, edges and fades built in | `SettingsPage`, `OnboardingPage` (column 540 regular, 416 Mac) |
 | `SheetPage` | pinned header, full-width scrolling body, edge fades: the inside of a sheet | model picker, sources |
@@ -125,7 +126,7 @@ A screen picks a layout and fills its slots; it does not compute insets, header 
 `overlay` for what is open) are made per window by
 `createWindowStores` under `WindowStoresProvider`. The overlay store is one union, so opening an overlay closes the one
 before it, and it never stores a module's pending intent (later turns stay a module intent the screen shows).
-One `ChatOverlays` (mounted by the root layout on the chat routes and Settings) presents the store's picker, More
+One `ChatOverlays` at a time (mounted by the root layout, or by the Settings route while it is presented over the window) presents the store's picker, More
 menu, Sources and photo; the excerpt menu stays on `ChatScreen`, which anchors it. `isSidebarOpen` only means something for a drawer or an overlay; readers that act on the page use `useIsSidebarOver()`.
 Conversation flows live in `useConversationActions`, `useComposerSend` and `useChatRowActions` (tested) and
 `useModelPicker` (tested, its rules in `models/lib/modelPicker`); commands shared by the header, row
@@ -160,7 +161,7 @@ tool) except for the visible changes listed under Decisions. Status is updated h
 | P2 · Atoms | `Text`, `Heading`, `Label`, `Stack`, `HStack`, `Icon`; one vocabulary; `ui/` re-tiered; codemods over feature code (styled Text 124 → 0) | done |
 | P3 · Components | `patterns/`: `StateView`, `AsyncContent`, `Skeleton`, `ActionSheet`, `RowFrame` + `Row` presets, `Chip`, `InlineNote`, `Link`, `OrbButton` (done) · adoption at every site (in progress: the pattern ledger still holds the numeric `style` sites; hand-written `flex-row` + `gap` is hard at zero) | in progress |
 | P4 · Layouts and logic | `ChatScreen` + `useConversationActions`; `ui.store` split into per-window `shell` and `overlay` stores; the `ScrollPage` family (`SettingsPage`, `OnboardingPage`, `SheetPage`); `OverlayHost` + `Presenter`; `AppShell` | done |
-| P5 · Devices | iPad (`supportsTablet`, form-sheet Settings), then iPhone Duo (pose, fold, rail), then Mac (menu bar, hover, commands). `resolveLayout` already models every DESIGN.md device; `DeviceProvider` still reports a flat pose and `supportsTablet` is false | next |
+| P5 · Devices | iPad (`supportsTablet`, form-sheet Settings), then iPhone Duo (pose, fold, rail), then Mac (menu bar, hover, commands). `resolveLayout` already models every DESIGN.md device; iPad and the Duo's poses, fold and rail are built (`feat/ipad-duo`); Mac is not started | in progress |
 
 ## Decisions
 
@@ -190,10 +191,6 @@ tool) except for the visible changes listed under Decisions. Status is updated h
 
 Gaps reviewers found that P5 has to close:
 
-- The Duo's fold: `Sheet` places every card against the whole window and `ChatScreen` reads only `regions.reading.y`
-  and the composer's bottom, so in book and tabletop poses sheets span the fold and the thread runs through it.
 - Per-window unread and toasts: `useUpdateReplyUnread` asks only the sending window's `activeChatId`, and
   `toast.store` is one global queue that every window's `ToastViewport` draws.
-- The regular-width sidebar: its header and the hairline between sidebar and content.
-- Onboarding's vertical centring on regular width.
 - `inlineRem` (above) is still open.

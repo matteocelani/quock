@@ -7,7 +7,7 @@ interface Expected {
   sidebar: { mode: LayoutSpec["sidebar"]["mode"]; width: number };
   column: { x: number; width: number };
   margin: number;
-  bar: LayoutSpec["bar"];
+  bar: Pick<LayoutSpec["bar"], "placement" | "leading">;
   toast: { x: number; width: number };
   modal: Rect | null;
   formSheet: Rect | null;
@@ -37,33 +37,33 @@ const EXPECTED: Record<string, Expected> = {
   },
   "Duo, closed (outer)": {
     sizeClass: "compact",
-    sidebar: { mode: "drawer", width: 302 },
-    column: { x: 16, width: 370 },
+    sidebar: { mode: "drawer", width: 287 },
+    column: { x: 16, width: 350 },
     margin: 16,
     bar: { placement: "rail", leading: "chats" },
-    toast: { x: 16, width: 370 },
+    toast: { x: 16, width: 350 },
     modal: null,
     formSheet: null,
   },
   "Duo, open landscape": {
     sizeClass: "regular",
     sidebar: { mode: "tiled", width: 320 },
-    column: { x: 340, width: 527 },
+    column: { x: 340, width: 507 },
     margin: 20,
     bar: { placement: "rail", leading: "none" },
-    toast: { x: 394, width: 420 },
-    modal: { x: 164, y: 48, width: 560, height: 573 },
-    formSheet: { x: 174, y: 25, width: 540, height: 620 },
+    toast: { x: 384, width: 420 },
+    modal: { x: 154, y: 48, width: 560, height: 573 },
+    formSheet: { x: 164, y: 25, width: 540, height: 620 },
   },
   "Duo, open landscape: book": {
     sizeClass: "regular",
-    sidebar: { mode: "split", width: 455 },
-    column: { x: 516, width: 351 },
+    sidebar: { mode: "split", width: 455.5 },
+    column: { x: 515.5, width: 331.5 },
     margin: 20,
     bar: { placement: "rail", leading: "none" },
-    toast: { x: 516, width: 351 },
-    modal: { x: 520, y: 24, width: 343, height: 621 },
-    formSheet: { x: 520, y: 25, width: 343, height: 620 },
+    toast: { x: 515.5, width: 331.5 },
+    modal: { x: 519.5, y: 24, width: 323.5, height: 621 },
+    formSheet: { x: 519.5, y: 25, width: 323.5, height: 620 },
   },
   "Duo, open portrait": {
     sizeClass: "regular",
@@ -82,8 +82,8 @@ const EXPECTED: Record<string, Expected> = {
     margin: 20,
     bar: { placement: "toolbar", leading: "toggle" },
     toast: { x: 125, width: 420 },
-    modal: { x: 12, y: 504, width: 645, height: 435 },
-    formSheet: { x: 65, y: 504, width: 540, height: 435 },
+    modal: { x: 12, y: 503.5, width: 645, height: 435.5 },
+    formSheet: { x: 65, y: 503.5, width: 540, height: 435.5 },
   },
   "iPad mini portrait": {
     sizeClass: "regular",
@@ -181,7 +181,7 @@ describe("resolveLayout", () => {
         sidebar: { mode: spec.sidebar.mode, width: spec.sidebar.width },
         column: spec.column,
         margin: spec.margin,
-        bar: spec.bar,
+        bar: { placement: spec.bar.placement, leading: spec.bar.leading },
         toast: { x: spec.regions.toast.x, width: spec.regions.toast.width },
         modal: spec.modal,
         formSheet: spec.formSheet,
@@ -200,8 +200,14 @@ describe("resolveLayout", () => {
       ...frame("Duo, open landscape").input,
       isSidebarHidden: true,
     });
-    expect(duo.column).toEqual({ x: 108, width: 672 });
+    expect(duo.column).toEqual({ x: 98, width: 672 });
     expect(duo.bar.leading).toBe("toggle");
+  });
+
+  it("never hides the chats' half of a book, which nothing else would fill", () => {
+    const spec = resolveLayout({ ...frame("Duo, open landscape: book").input, isSidebarHidden: true });
+    expect(spec.sidebar.isHidden).toBe(false);
+    expect(spec.bar.leading).toBe("none");
   });
 
   it("keeps the iPad portrait overlay from reflowing the column", () => {
@@ -213,30 +219,34 @@ describe("resolveLayout", () => {
       mode: "overlay",
       width: 320,
       isHidden: false,
+      hasNewChat: false,
+      isToggleInline: false,
     });
     expect(spec.column).toEqual({ x: 81, width: 672 });
   });
 
-  it("keeps the Duo outer content off the rail but lets the sheet span the display", () => {
+  it("keeps the Duo outer content and its sheets off the rail, under a margin of its own", () => {
     const spec = resolveLayout(frame("Duo, closed (outer)").input);
-    expect(spec.pane).toEqual({ x: 0, y: 0, width: 402, height: 678 });
-    expect(spec.regions.sheet).toEqual({ x: 0, y: 0, width: 466, height: 678 });
+    expect(spec.pane).toEqual({ x: 0, y: 0, width: 382, height: 678 });
+    expect(spec.regions.sheet).toEqual({ x: 0, y: 0, width: 382, height: 678 });
+    expect(spec.insets.top).toBe(16);
+    expect(spec.bar.railWidth).toBe(84);
     expect(spec.regions.display).toEqual({
       x: 0,
       y: 0,
-      width: 402,
+      width: 382,
       height: 678,
     });
-    expect(spec.regions.alert.width).toBe(402);
+    expect(spec.regions.alert.width).toBe(382);
   });
 
   it("puts alerts and the conversation in the trailing half of a book", () => {
     const spec = resolveLayout(frame("Duo, open landscape: book").input);
-    expect(spec.pane).toEqual({ x: 496, y: 0, width: 391, height: 669 });
+    expect(spec.pane).toEqual({ x: 495.5, y: 0, width: 371.5, height: 669 });
     expect(spec.regions.alert).toEqual({
-      x: 496,
+      x: 495.5,
       y: 0,
-      width: 391,
+      width: 371.5,
       height: 669,
     });
   });
@@ -245,23 +255,23 @@ describe("resolveLayout", () => {
     const spec = resolveLayout(frame("Duo, open portrait: tabletop").input);
     expect(spec.regions.reading).toEqual({
       x: 0,
-      y: 30,
+      y: 82,
       width: 669,
-      height: 425,
+      height: 373.5,
     });
     expect(spec.regions.composer).toEqual({
       x: 0,
-      y: 496,
+      y: 495.5,
       width: 669,
-      height: 435,
+      height: 421.5,
     });
-    expect(spec.regions.alert).toEqual({ x: 0, y: 0, width: 669, height: 455 });
-    expect(spec.regions.toast.y).toBe(30);
+    expect(spec.regions.alert).toEqual({ x: 0, y: 0, width: 669, height: 455.5 });
+    expect(spec.regions.toast.y).toBe(82);
     expect(spec.regions.sheet).toEqual({
       x: 0,
-      y: 496,
+      y: 495.5,
       width: 669,
-      height: 455,
+      height: 455.5,
     });
   });
 

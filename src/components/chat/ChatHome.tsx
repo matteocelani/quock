@@ -179,6 +179,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
               fieldGrowth: geometry.fieldGrowth,
               disclaimerHeight: geometry.disclaimerHeight,
               safeBottom: geometry.safeBottom,
+              ...(geometry.foldBottom !== undefined ? { foldBottom: geometry.foldBottom } : {}),
               isCrowded: isAttachOpen && attachments.length > 0,
             }}
           />
