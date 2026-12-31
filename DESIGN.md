@@ -10,7 +10,7 @@ file holds the decisions and the maps. Code rules stay in [AGENTS.md](./AGENTS.m
 | Implement screens | `/design-implement <area>` → [.agent/commands/design-implement.md](./.agent/commands/design-implement.md) |
 | Edit or build the design file | [design/README.md](./design/README.md) |
 
-**Status**: the iPhone redesign is in progress on `feat/redesign`: tokens, atoms, header, Home, composer, drawer, model picker, settings and first run follow the frames. The model recommendations file and iPad, Mac and Duo are still ahead of the code. AGENTS.md §Design system describes what ships. When a frame contradicts an AGENTS.md rule, surface it and update AGENTS.md before the code
+**Status**: the iPhone redesign is in progress on `feat/redesign`: tokens, atoms, header, Home, composer, drawer, model picker, settings and first run follow the frames. iPad and Duo follow on `feat/ipad-duo`. The model recommendations file and Mac are still ahead of the code. AGENTS.md §Design system describes what ships. When a frame contradicts an AGENTS.md rule, surface it and update AGENTS.md before the code
 (AGENTS.md §When the docs and the code disagree).
 
 **North star**: open → pick a model → type → streamed answer, in three taps. Native iOS 27 first: a system behaviour
@@ -40,7 +40,7 @@ beats a custom one. Restraint over decoration.
   send's notices in `src/modules/chat/lib/sendNotices.ts`.
 - On an empty new chat More holds Rename… alone (nothing to share, pin or delete); on a page with no chat (an unknown
   link) More is dimmed while New chat stays live.
-- Sheets: × on the leading edge. Model picker = sheet on compact width, centred modal on regular width.
+- Sheets: × on the leading edge. A sheet on compact width is a centred modal on regular width, the model picker included.
 - First run: Welcome → Consent (Memory switch, "Use On-Device Only") → Home.
 
 **Content**
@@ -140,5 +140,5 @@ A family that is missing here stops `/design-implement` until the maintainer app
 | `q-hero`, `q-greeting` | `ChatHome` / `EmptyState` (the greeting) |
 | `q-tile` | `Tile` (`BearTile` for the bear: Welcome, Consent, Home, About; a state's icon square in the drawer and the model sheet) |
 | `q-edge` | `ScrollEdgeBlur` (the scroll edge under header and composer; `variant="hard"` is a pushed page's frosted nav band, `variant="fade"` the page-colour wash alone) |
-| `q-nav`, `q-page` | `SettingsPage`, a pushed Settings page (back orb and a static centred title, capped at accessibility sizes) |
+| `q-nav`, `q-page` | `SettingsPage`, a pushed Settings page (back orb and a static centred title, capped at accessibility sizes); in the card of regular width (`FormSheet`) the first page has Done on the trailing edge instead |
 | `q-status`, `q-key`, `q-keyboard`, `q-keyrow` | no code: the system status bar and keyboard, drawn for reference |
