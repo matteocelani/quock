@@ -71,7 +71,7 @@ export function SettingsPage({
       bottomGap={list.pageBottomPad}
       contentStyle={{ paddingHorizontal: margin, gap: isLargeText ? list.ax.pageGap : list.pageGap }}
       topEdge="bar"
-      bottomFade={list.bottomEdge}
+      bottomFade={sheet === null ? list.bottomEdge : list.cardBottomEdge}
       hasKeyboardInsets={hasKeyboardInsets}
       overlays={overlays}
       isAtEnd={isAtEnd}

@@ -5,12 +5,13 @@ import React, { useEffect } from "react";
 import { Modal, StyleSheet, type ModalProps } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useOverlayHost, useWindowToasts } from "@/components/layout/OverlayHost";
+import type { ToastArea } from "@/components/layout/toastArea";
 import { ToastViewport } from "@/components/layout/ToastViewport";
 import { useDismissable } from "@/lib/hooks/useDismissable";
 
 // Only this part follows the toasts, so a new one does not re-render the sheet.
-function SheetToasts(): React.ReactElement {
-  return <ToastViewport toasts={useWindowToasts()} isInSheet />;
+function SheetToasts({ area }: { area: ToastArea | null }): React.ReactElement {
+  return <ToastViewport toasts={useWindowToasts()} isInSheet area={area} />;
 }
 
 // Left out, a phone's Modal holds the window upright, and an open Duo turns. What the app itself allows still wins.
@@ -25,6 +26,8 @@ export interface PresenterProps {
   onShow?: () => void;
   animation?: "none" | "fade";
   hasToasts?: boolean;
+  // The card or the bar they sit in; without one they keep to the window.
+  toastArea?: ToastArea | null;
   testID?: string;
   children: React.ReactNode;
 }
@@ -35,6 +38,7 @@ export function Presenter({
   onShow,
   animation = "none",
   hasToasts = false,
+  toastArea = null,
   testID,
   children,
 }: PresenterProps): React.ReactElement {
@@ -58,7 +62,7 @@ export function Presenter({
       {/* A Modal is its own iOS window, which the app's gesture root does not reach. */}
       <GestureHandlerRootView style={StyleSheet.absoluteFill}>
         {children}
-        {hasToasts ? <SheetToasts /> : null}
+        {hasToasts ? <SheetToasts area={toastArea} /> : null}
       </GestureHandlerRootView>
     </Modal>
   );
