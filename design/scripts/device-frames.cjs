@@ -199,8 +199,27 @@ function layersOf(key, device, expand) {
         ? children(l.inner)
         : [l],
     )
-    .filter((l) => !/^(Status bar|Home indicator)/.test(l.id));
+    .filter((l) => !/^(Status bar|Home indicator)/.test(l.id))
+    .map(flowTyped);
 }
+
+// The iPhone breaks typed text by hand, a span a line; elsewhere it wraps at the field's width, the caret after its last word.
+const TYPED =
+  /(?:<span class="text-body text-foreground">[^<]*<\/span>\s*)*<div class="flex-row items-center[^>]*>\s*<span class="text-body text-foreground">[^<]*<\/span>\s*<div id="Caret" style="([^"]*)"><\/div>\s*<\/div>/g;
+// A field that scrolls keeps its lines: their number is what it shows.
+const flowTyped = (l) =>
+  l.inner.includes(", scrolls")
+    ? l
+    : layer(
+        l.open,
+        l.inner.replace(TYPED, (run, caret) => {
+          const text = [...run.matchAll(/<span[^>]*>([^<]*)<\/span>/g)]
+            .map((m) => m[1].trim())
+            .join(" ");
+          return `<span class="text-body text-foreground" id="Typed text"><span>${text}</span><span id="Caret" style="${caret}; display: inline-block; margin-left: 1px; vertical-align: bottom"></span></span>`;
+        }),
+        l.close,
+      );
 
 const isHeader = (l) => has(l, "q-header") || l.id.startsWith("Header");
 const isWindowLayer = (l) =>
@@ -416,19 +435,6 @@ function placeDrawer(drawer, { device, isTiled, openChat, expand }) {
   return layer(open, inner, drawer.close);
 }
 
-// Typed text is one span a line; a wider field sets two of the iPhone's lines on one. A scrolled field keeps its lines.
-const rejoin = (l) =>
-  l.inner.includes("scrolls")
-    ? l
-    : layer(
-        l.open,
-        l.inner.replace(
-          /<\/span><span class="text-body text-foreground">/g,
-          " ",
-        ),
-        l.close,
-      );
-
 // The first message names the chat, cut where a drawer row cuts it.
 function chatTitle(layers) {
   const bubble = layers
@@ -595,11 +601,7 @@ function compose({ sectionAttrs, frame, chrome, expand }) {
         ),
         box,
       );
-    else
-      put(
-        isRegular && !device.hasRail && has(l, "q-composer") ? rejoin(l) : l,
-        box,
-      );
+    else put(l, box);
   }
   // A form sheet's own menu or lifted row floats over its scrim, outside the clipped card.
   const entries = drawn.map((e) =>
