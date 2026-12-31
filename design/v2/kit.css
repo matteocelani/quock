@@ -163,6 +163,107 @@ p span {
   top: 22px;
   border-radius: 62px;
 }
+/* Header, search results and universal assets: App Store Connect's sizes, the copy box is Apple's art safe area. */
+.store-art-header {
+  width: 3840px;
+  height: 1646px;
+}
+.store-art-search {
+  width: 3840px;
+  height: 2560px;
+}
+.store-art-universal {
+  width: 5244px;
+  height: 2950px;
+}
+.store-art-copy {
+  position: absolute;
+  justify-content: center;
+}
+.store-art-header .store-art-copy {
+  left: 1097px;
+  top: 493px;
+  width: 1646px;
+  height: 661px;
+  padding: 0 163px;
+}
+.store-art-search .store-art-copy {
+  left: 836px;
+  top: 765px;
+  width: 2168px;
+  height: 1030px;
+  align-items: center;
+}
+.store-art-universal .store-art-copy {
+  left: 1921px;
+  top: 660px;
+  width: 1402px;
+  height: 962px;
+  padding: 0 41px;
+}
+.store-art-copy .store-title {
+  font-size: 205px;
+  line-height: 212px;
+  letter-spacing: -8.4px;
+  text-align: left;
+}
+.store-art-search .store-title {
+  font-size: 214px;
+  line-height: 228px;
+  letter-spacing: -8.7px;
+}
+.store-art-copy .store-title-italic {
+  letter-spacing: -4.2px;
+}
+/* The app's message bubble and composer, at poster size. */
+.store-art-bubble {
+  align-self: flex-end;
+  margin-bottom: 40px;
+  padding: 32px 54px;
+  border-radius: 80px;
+  background: #ffffff;
+}
+.store-art-ask {
+  font-family: Inter, "SF Pro", system-ui, sans-serif;
+  font-size: 74px;
+  line-height: 96px;
+  font-weight: 500;
+  letter-spacing: -2px;
+  white-space: nowrap;
+}
+.store-art-composer {
+  width: 1360px;
+  margin-top: 76px;
+  padding: 46px 34px 34px 60px;
+  gap: 40px;
+  border-radius: 92px;
+  background: #ffffff;
+  box-shadow: 0 20px 80px rgba(0, 0, 0, 0.08);
+}
+.store-art-placeholder {
+  font-family: Inter, "SF Pro", system-ui, sans-serif;
+  font-size: 72px;
+  line-height: 90px;
+  letter-spacing: -1.8px;
+  color: #8a8f97;
+}
+.store-art-bar {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-left: -26px;
+}
+.store-art-button {
+  width: 132px;
+  height: 132px;
+  border-radius: 999px;
+  align-items: center;
+  justify-content: center;
+  background: #eef0f3;
+}
+.store-art-send {
+  color: #8a8f97;
+}
 /* Share images (91-social.html): the store look at the two sizes social feeds take. */
 .social-landscape {
   width: 1920px;
