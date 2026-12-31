@@ -16,7 +16,6 @@ import ChevronDown from "lucide-react-native/icons/chevron-down";
 import CircleDashed from "lucide-react-native/icons/circle-dashed";
 import Cloud from "lucide-react-native/icons/cloud";
 import PanelLeft from "lucide-react-native/icons/panel-left";
-import Smartphone from "lucide-react-native/icons/smartphone";
 import Sparkles from "lucide-react-native/icons/sparkles";
 import { OrbButton } from "@/components/patterns/OrbButton";
 import { GlassOrb } from "@/components/ui/GlassOrb";
@@ -34,6 +33,7 @@ import {
   type HeaderMoreMenu,
   type HeaderProfile,
 } from "@/components/layout/HeaderActions";
+import { deviceIcon } from "@/components/ui/deviceIcon";
 import { isNativeContextMenuSupported } from "@/lib/native/NativeContextMenu";
 
 const HEADER = componentLayout.floatingHeader;
@@ -221,7 +221,7 @@ export function FloatingHeaderView({
                 paddingRight: HEADER.pill.padRight,
               }}
             >
-              <Icon icon={isSelect ? CircleDashed : isAppleIntelligence ? Sparkles : isOnDevice ? Smartphone : Cloud} size="lg" tone="muted" />
+              <Icon icon={isSelect ? CircleDashed : isAppleIntelligence ? Sparkles : isOnDevice ? deviceIcon() : Cloud} size="lg" tone="muted" />
               {/* A bar keeps its size at every text size (HIG); the label is the bar's, not the page's. */}
               <Text variant="callout" weight="medium" cap="fixed" className="shrink" numberOfLines={1}>
                 {modelName ?? "Select model"}

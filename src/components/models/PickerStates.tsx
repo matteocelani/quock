@@ -9,13 +9,13 @@ import CloudOff from "lucide-react-native/icons/cloud-off";
 import Info from "lucide-react-native/icons/info";
 import LogIn from "lucide-react-native/icons/log-in";
 import RotateCw from "lucide-react-native/icons/rotate-cw";
-import Smartphone from "lucide-react-native/icons/smartphone";
 import { View } from "react-native";
 import { ProviderLogo } from "@/components/models/ProviderLogo";
 import { InlineNote } from "@/components/patterns/InlineNote";
 import { Row } from "@/components/patterns/Row";
 import type { StateAction, StateContent } from "@/components/patterns/StateView";
 import { Icon } from "@/components/ui/Icon";
+import { deviceIcon } from "@/components/ui/deviceIcon";
 import { componentLayout } from "@/lib/design/tokens";
 import { NetworkError } from "@/lib/api/errors";
 import { deviceNoun } from "@/lib/device/idiom";
@@ -28,7 +28,7 @@ type UseLocal = (() => void) | null;
 function localAction(onUseLocal: UseLocal, variant: StateAction["variant"]): StateAction[] {
   return onUseLocal === null
     ? []
-    : [{ label: `Use a Model on This ${deviceNoun()}`, icon: Smartphone, onPress: onUseLocal, variant, testID: "model-use-local" }];
+    : [{ label: `Use a Model on This ${deviceNoun()}`, icon: deviceIcon(), onPress: onUseLocal, variant, testID: "model-use-local" }];
 }
 
 function tryAgainAction(retry: () => void, variant: StateAction["variant"]): StateAction {

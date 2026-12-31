@@ -5,7 +5,6 @@ import React from "react";
 import { View } from "react-native";
 import BookUser from "lucide-react-native/icons/book-user";
 import Cloud from "lucide-react-native/icons/cloud";
-import Smartphone from "lucide-react-native/icons/smartphone";
 import { type LucideIcon } from "lucide-react-native";
 import { OnboardingPage } from "@/components/layout/OnboardingPage";
 import type { ScrollPageHandle } from "@/components/layout/ScrollPage";
@@ -31,11 +30,12 @@ import { BearTile } from "@/components/ui/Tile";
 import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { SERIF_ITALIC } from "@/components/onboarding/serif";
+import { deviceIcon } from "@/components/ui/deviceIcon";
 
 const L = componentLayout.consent;
 const AX = L.ax;
 const ICONS: Record<PromiseKey, LucideIcon> = {
-  device: Smartphone,
+  device: deviceIcon(),
   cloud: Cloud,
   memory: BookUser,
 };
