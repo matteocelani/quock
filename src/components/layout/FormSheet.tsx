@@ -3,7 +3,7 @@
 
 import clsx from "clsx";
 import { vars } from "nativewind";
-import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { OverlayHost, useOverlayHost, useWindowToasts } from "@/components/layout/OverlayHost";
@@ -108,13 +108,7 @@ export function FormSheet({ isPresented, isActive, onClose, onCoveredChange, ove
   const [openCount, setOpenCount] = useState<number>(0);
   const countOpen = useCallback((change: 1 | -1): void => setOpenCount((count) => count + change), []);
   const isCovered = openCount > 0;
-  // Only a change is told: a page preloaded behind the chat may not touch its route yet.
-  const wasCoveredRef = useRef<boolean>(false);
-  useEffect(() => {
-    if (wasCoveredRef.current === isCovered) return;
-    wasCoveredRef.current = isCovered;
-    onCoveredChange?.(isCovered);
-  }, [isCovered, onCoveredChange]);
+  useEffect(() => onCoveredChange?.(isCovered), [isCovered, onCoveredChange]);
   // The page's roles step up to the raised pair on the card, as .q-sheet redefines them. Always set: NativeWind remounts
   // a view that gains its first variable later.
   const surfaces = useMemo(

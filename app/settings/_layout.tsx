@@ -2,7 +2,7 @@
 // the stack sits in a card over the chat. The model picker that Default model and On-device models open is the window's.
 
 import { Stack, useIsFocused, useNavigation, useRouter } from "expo-router";
-import React, { useCallback } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { ChatOverlays } from "@/components/chat/ChatOverlays";
 import { FormSheet } from "@/components/layout/FormSheet";
 import { useIsFormSheetRoute } from "@/components/layout/formSheetRoute";
@@ -23,18 +23,20 @@ export default function SettingsLayout(): React.ReactElement {
     if (navigation.canGoBack()) navigation.goBack();
     else router.replace("/c");
   }, [navigation, router]);
-  // The frame draws a page's alerts above the stack, so a swipe back over one would leave all of Settings at once.
-  const holdSwipe = useCallback(
-    (isCovered: boolean): void => navigation.setOptions({ gestureEnabled: !isCovered }),
-    [navigation],
-  );
+  const [isCovered, setIsCovered] = useState<boolean>(false);
+  // A swipe back beside the card, or over a page's alert, would leave all of Settings at once. A route may set its options
+  // only once it is open.
+  const canSwipe = !isCard && !isCovered;
+  useEffect(() => {
+    if (isOpen) navigation.setOptions({ gestureEnabled: canSwipe });
+  }, [canSwipe, isOpen, navigation]);
   useCloseOnEscape(isOpen && isCard, close);
   return (
     <FormSheet
       isPresented={isPresented}
       isActive={isOpen}
       onClose={close}
-      onCoveredChange={holdSwipe}
+      onCoveredChange={setIsCovered}
       overlays={isOpen && isPresented ? <ChatOverlays /> : null}
     >
       <Stack

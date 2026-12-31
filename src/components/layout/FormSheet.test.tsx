@@ -133,7 +133,7 @@ describe("FormSheet", () => {
       </SimulatedDeviceProvider>
     );
     render(page(false));
-    expect(onCoveredChange).not.toHaveBeenCalled();
+    expect(onCoveredChange).toHaveBeenLastCalledWith(false);
     screen.rerender(page(true));
     expect(onCoveredChange).toHaveBeenLastCalledWith(true);
     screen.rerender(page(false));
