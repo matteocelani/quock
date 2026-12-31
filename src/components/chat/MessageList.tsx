@@ -32,6 +32,7 @@ import {
 import { UserMessage } from "@/components/chat/UserMessage";
 import { SearchHitHighlight } from "@/components/chat/SearchHitHighlight";
 import { hasTurnReadWeb } from "@/modules/chat/lib/turnReadWeb";
+import { threadTailPad } from "@/modules/chat/lib/threadTailPad";
 import { turnsBefore } from "@/modules/chat/lib/turnsBefore";
 import type { SearchHitTarget } from "@/modules/chat/types";
 
@@ -290,8 +291,6 @@ function MessageListInner(
     });
   }, [isFreshReplyRef, isStreaming, setFollow]);
   const { followHeight, releaseLanding } = useTailPin({ listRef, isAtBottomRef, isDraggingRef, touchedAtRef, isOpeningRef, isStreaming, bottomInset });
-  // A reply's last row of actions carries its own air; streaming text and an error's card would touch the composer.
-  const isTailFlush = !isStreaming && messages.at(-1)?.status !== "error";
   return (
     <HoldOpeningContext.Provider value={opening.hold}>
     <View className={clsx("flex-1", isOpening && "opacity-0")} testID="thread">
@@ -320,8 +319,7 @@ function MessageListInner(
           if (!isHitPending) followHeight();
         }}
         onTouchStart={releaseLanding}
-        // The last turn carries the thread's gap below it: its actions end right at the composer, as drawn, anything else above.
-        contentContainerStyle={{ paddingTop: topInset, paddingBottom: Math.max(0, bottomInset - (isTailFlush ? componentLayout.thread.turnGap : 0)) }}
+        contentContainerStyle={{ paddingTop: topInset, paddingBottom: threadTailPad(bottomInset, isStreaming, messages) }}
         drawDistance={LIST_DRAW_DISTANCE}
       />
     </View>
