@@ -28,8 +28,9 @@ export function useNotifyAsk(): (leavingChatId: ChatId | null) => void {
       if (settings.isAnswerNotificationEnabled || settings.hasAskedAnswerNotification) return;
       if (!useStreamingStore.getState().streamingChatIds.has(leavingChatId)) return;
       settings.setHasAskedAnswerNotification(true);
+      // Empty until the first reply names the chat, which is when this usually asks.
       const title =
-        queryClient.getQueryData<UseChatData>(queryKeys.chat(leavingChatId))?.chat.title ??
+        queryClient.getQueryData<UseChatData>(queryKeys.chat(leavingChatId))?.chat.title ||
         UNTITLED_CHAT;
       const turnOn = (): void => {
         requestAnswerNotificationPermission()

@@ -105,6 +105,7 @@ jest.mock("@/lib/device/DeviceProvider", () => {
   const rect = { x: 0, y: 0, width: 400, height: 800 };
   const device = {
     window: rect,
+    pane: rect,
     regions: { reading: rect, composer: rect, display: rect },
   };
   return { useDevice: () => device };

@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useRef } from "react";
 import { BackHandler } from "react-native";
 
 // Open overlays, newest last.
-const open: { dismiss: () => void }[] = [];
+let open: readonly { dismiss: () => void }[] = [];
 
 // Told how many overlays are open below it: a frame that draws a page's alerts has to hold back its own swipe.
 export const OpenOverlaysContext = createContext<((change: 1 | -1) => void) | null>(null);
@@ -17,7 +17,7 @@ export function useDismissable(isOpen: boolean, onDismiss: () => void): void {
   useEffect(() => {
     if (!isOpen) return;
     const entry = { dismiss: (): void => onDismissRef.current() };
-    open.push(entry);
+    open = [...open, entry];
     count?.(1);
     const subscription = BackHandler.addEventListener("hardwareBackPress", (): boolean => {
       entry.dismiss();
@@ -26,7 +26,7 @@ export function useDismissable(isOpen: boolean, onDismiss: () => void): void {
     return () => {
       subscription.remove();
       count?.(-1);
-      open.splice(open.indexOf(entry), 1);
+      open = open.filter((other) => other !== entry);
     };
   }, [isOpen, count]);
 }
