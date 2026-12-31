@@ -565,6 +565,10 @@
         "$type": "number",
         "$value": 0.75
       },
+      "fullPlaceholderMinWidth": {
+        "$type": "number",
+        "$value": 291
+      },
       "panelRadius": {
         "$type": "number",
         "$value": 34

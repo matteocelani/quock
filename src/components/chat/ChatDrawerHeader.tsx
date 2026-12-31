@@ -44,7 +44,7 @@ export function ChatDrawerHeader({
 }: ChatDrawerHeaderProps): React.ReactElement {
   // ⌘F on a hardware keyboard lands here, in the field.
   const searchFocusSignal = useShellStore((s) => s.chatSearchFocusSignal);
-  const { bar, margin, sizeClass } = useDevice();
+  const { bar, margin, sidebar, sizeClass } = useDevice();
   const toggle =
     onHideSidebar === undefined ? null : (
       <OrbButton icon={PanelLeft} onPress={onHideSidebar} accessibilityLabel="Hide sidebar" testID="chats-hide" />
@@ -74,7 +74,7 @@ export function ChatDrawerHeader({
           <SearchInput
             value={query}
             onChangeText={onQueryChange}
-            placeholder="Search chats and messages"
+            placeholder={sidebar.width < LAYOUT.fullPlaceholderMinWidth ? "Search chats" : "Search chats and messages"}
             onFocus={(): void => onSearchFocusChange(true)}
             onBlur={(): void => onSearchFocusChange(false)}
             isDisabled={isSearchDisabled}
