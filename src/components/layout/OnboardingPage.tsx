@@ -30,13 +30,13 @@ export function OnboardingPage({
   const width = Math.min(metrics.onboardingColumnMax, area.width - margin * 2) + inset * 2;
   // What the body and its pinned footer take together; null until both have measured.
   const [pageHeight, setPageHeight] = useState<number | null>(null);
-  const isFitted = isCentred && sizeClass === "regular" && pose !== "tabletop" && pageHeight !== null;
+  const isFitted = isCentred && sizeClass === "regular" && pose !== "tabletop" && pageHeight !== null && pageHeight <= window.height;
   return (
     <View
       className="flex-1 justify-center"
       style={{ marginLeft: area.x, marginRight: window.width - area.x - area.width }}
     >
-      <View className="max-h-full max-w-full self-center" style={isFitted ? { width, height: pageHeight } : { width, height: "100%" }}>
+      <View className="max-w-full self-center" style={isFitted ? { width, height: pageHeight } : { width, height: "100%" }}>
         <ScrollPage
           {...page}
           onContentSizeChange={(height): void => {
