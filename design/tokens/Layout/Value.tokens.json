@@ -933,6 +933,10 @@
         "pageGap": {
           "$type": "number",
           "$value": 26
+        },
+        "narrowPage": {
+          "$type": "number",
+          "$value": 340
         }
       }
     },

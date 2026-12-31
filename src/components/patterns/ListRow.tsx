@@ -15,6 +15,7 @@ import { HueTile } from "@/components/ui/HueTile";
 import { Icon } from "@/components/ui/Icon";
 import { Text, type TextCap, type TextVariant, type TextWeight } from "@/components/ui/Text";
 import type { Tone } from "@/components/ui/vocabulary";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout } from "@/lib/design/tokens";
@@ -101,13 +102,15 @@ function ListRowImpl({
   const { isLarge: isLargeText } = useTextScale();
   const layout = componentLayout.listSection;
   const ax = layout.ax;
+  const { window } = useDevice();
+  const isTight = isLargeText && preset === "list" && window.width < ax.narrowPage;
   const hasSeparator = useContext(RowSeparatorContext);
   const tile = isLargeText ? ax.iconTile : layout.iconTile;
   const tileRadius = isLargeText ? ax.iconTileRadius : layout.iconTileRadius;
   const glyphScale = isLargeText ? ax.iconGlyph / layout.iconGlyph : 1;
   const leadingNode =
     leading ??
-    (renderGlyph ? (
+    (isTight ? null : renderGlyph ? (
       <View
         className="items-center justify-center bg-fill-tertiary"
         style={{ width: tile, height: tile, borderRadius: tileRadius }}
@@ -183,8 +186,8 @@ function ListRowImpl({
             ) : null)}
         </>
       }
-      value={valueNode}
-      trailing={<>{trailing}{accessoryNode}</>}
+      value={isTight && trailing !== undefined ? <View className="items-start">{trailing}</View> : valueNode}
+      trailing={<>{isTight ? null : trailing}{accessoryNode}</>}
       separator={hasSeparator ? "full" : "none"}
       isSelected={isSelected}
       onPress={onPress}
