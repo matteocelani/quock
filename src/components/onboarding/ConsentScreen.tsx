@@ -94,6 +94,7 @@ export function ConsentScreen({
       {/* Fade-only edges, as the frames draw them: a blur would smear the headline as it leaves. */}
       <OnboardingPage
         inset={L.sidePad}
+        isCentred
         scrollRef={scrollRef}
         onContentSizeChange={handleContentSize}
         hasScrollIndicator={isStacked}
