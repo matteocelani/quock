@@ -3,6 +3,8 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { KeyboardController, KeyboardEvents, type KeyboardEventData } from "react-native-keyboard-controller";
+import { keyboardOverlap } from "@/lib/device/keyboardOverlap";
+import { gapBelowWindow, subscribeToWindow } from "@/lib/device/windowFold";
 
 // How far past the announced duration the closing event may come. iOS announces 250 ms, but the library closes the move
 // when the keyboard's spring has settled: 600 ms for UIKit's usual one (mass 3, stiffness 1000, damping 500).
@@ -12,7 +14,7 @@ const SAME_HEIGHT_TOLERANCE = 0.5;
 
 export interface SettledKeyboard {
   isVisible: boolean;
-  // 0 while the keyboard is down.
+  // How much of the window it covers; 0 while the keyboard is down.
   height: number;
 }
 
@@ -52,12 +54,26 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
+// `settled` as this window sees it, kept while neither changes so a selector may return it whole.
+let covering: SettledKeyboard = settled;
+function inWindow(): SettledKeyboard {
+  const height = keyboardOverlap(settled.height, gapBelowWindow());
+  if (covering.isVisible !== settled.isVisible || covering.height !== height) covering = { isVisible: settled.isVisible, height };
+  return covering;
+}
+
+// A window that moves over the display is covered by more or less of a keyboard that stays put.
+function subscribeInWindow(listener: () => void): () => void {
+  const release = [subscribe(listener), subscribeToWindow(listener)];
+  return (): void => release.forEach((leave) => leave());
+}
+
 export function useSettledKeyboard<Value>(select: (keyboard: SettledKeyboard) => Value): Value {
-  return useSyncExternalStore(subscribe, () => select(settled));
+  return useSyncExternalStore(subscribeInWindow, () => select(inWindow()));
 }
 
 // Runs on mount and each time a move ends, at the height it already had too: a move that lost its end leaves whatever
-// followed it halfway. Nothing renders.
+// followed it halfway. The height is the keyboard's own, as its events carry it. Nothing renders.
 export function useKeyboardSettled(onSettle: (height: number) => void): void {
   useEffect(() => {
     const notify = (): void => onSettle(settled.height);

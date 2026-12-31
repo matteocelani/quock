@@ -6,6 +6,7 @@ import Reanimated, { useAnimatedStyle } from "react-native-reanimated";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Search from "lucide-react-native/icons/search";
 import { useDevice } from "@/lib/device/DeviceProvider";
+import { keyboardOverlap, useKeyboardGap } from "@/lib/device/keyboardOverlap";
 import { chatsEmptyState, chatsFailedState } from "@/components/chat/chatStates";
 import { ChatDrawerHeader } from "@/components/chat/ChatDrawerHeader";
 import { ChatDrawerProfile } from "@/components/chat/ChatDrawerProfile";
@@ -123,7 +124,8 @@ export function ChatHistoryView({
   );
   // The space the keyboard takes, followed frame by frame: no-results centres in what it leaves.
   const { height: keyboardOffset } = useReanimatedKeyboardAnimation();
-  const keyboardPadStyle = useAnimatedStyle(() => ({ paddingBottom: -keyboardOffset.value }));
+  const keyboardGap = useKeyboardGap();
+  const keyboardPadStyle = useAnimatedStyle(() => ({ paddingBottom: keyboardOverlap(-keyboardOffset.value, keyboardGap.value) }));
   // The list fades in over the placeholder once, when the first read lands; later remounts (leaving search) just appear.
   const isFirstReadPendingRef = useRef<boolean>(status === "loading");
   const shouldFadeIn = isFirstReadPendingRef.current && status === "ready";

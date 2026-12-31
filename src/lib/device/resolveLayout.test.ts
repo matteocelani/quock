@@ -287,3 +287,31 @@ describe("resolveLayout", () => {
     );
   });
 });
+
+describe("an iPad window among others", () => {
+  const pad = (width: number, height: number, controlsTop = 0): LayoutSpec =>
+    resolveLayout({
+      window: { width, height },
+      insets: { top: 10, right: 0, bottom: 10, left: 0 },
+      idiom: "pad",
+      sizeClass: null,
+      pose: { kind: "flat", fold: null },
+      controlsTop,
+      rail: 0,
+      hasPointer: false,
+      hasHardwareKeyboard: false,
+      isSidebarHidden: false,
+    });
+
+  it("starts below the system's window controls, cards included", () => {
+    const { insets, regions, formSheet } = pad(620, 600, 53);
+    expect(insets.top).toBe(53);
+    expect(regions.reading.y).toBe(53);
+    expect(formSheet).toEqual({ x: 40, y: 77, width: 540, height: 499 });
+  });
+
+  it("tiles the sidebar only when the page keeps an iPhone's width", () => {
+    expect(pad(709, 600).sidebar.mode).toBe("overlay");
+    expect(pad(710, 600).sidebar.mode).toBe("tiled");
+  });
+});

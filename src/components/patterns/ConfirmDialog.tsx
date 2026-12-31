@@ -20,6 +20,7 @@ import { Pressable } from "@/components/ui/Pressable";
 import { Text } from "@/components/ui/Text";
 import type { Tone } from "@/components/ui/vocabulary";
 import { useDevice } from "@/lib/device/DeviceProvider";
+import { keyboardOverlap, useKeyboardGap } from "@/lib/device/keyboardOverlap";
 import { useDismissable } from "@/lib/hooks/useDismissable";
 import { boxShadow, componentLayout, motion, zLayer } from "@/lib/design/tokens";
 
@@ -106,10 +107,11 @@ export function ConfirmDialog({
   testID,
 }: ConfirmDialogProps): React.ReactElement | null {
   const { resolved } = useTheme();
-  const { pose, regions, window } = useDevice();
+  const { regions, window } = useDevice();
   const { alert } = regions;
   // An alert that types rides above the keyboard: the layer and the alert region end where the keyboard begins.
   const { height: keyboardOffset } = useReanimatedKeyboardAnimation();
+  const keyboardGap = useKeyboardGap();
   const hasInput = onChangeInput !== undefined;
   // Held through the fade-out and unmounted after it: an `exiting` copy kept the last `pointerEvents="auto"` and, on
   // Fabric, stayed over the header taking its taps until the next commit swept it away.
@@ -138,17 +140,18 @@ export function ConfirmDialog({
     windowHeight.value = window.height;
   }, [hasInput, alert.y, alert.height, window.height, isRidingKeyboard, alertTop, alertBottom, windowHeight]);
   // On a table the system counts the keyboard from the fold, above its real top: the scrim runs on under it instead.
-  const isLayerFull = useSharedValue(pose === "tabletop");
+  const isAboveFold = alert.y + alert.height < window.height;
+  const isLayerFull = useSharedValue(isAboveFold);
   useEffect(() => {
-    isLayerFull.value = pose === "tabletop";
-  }, [isLayerFull, pose]);
+    isLayerFull.value = isAboveFold;
+  }, [isLayerFull, isAboveFold]);
   const layerStyle = useAnimatedStyle(() => ({
-    bottom: isRidingKeyboard.value && !isLayerFull.value ? -keyboardOffset.value : 0,
+    bottom: isRidingKeyboard.value && !isLayerFull.value ? keyboardOverlap(-keyboardOffset.value, keyboardGap.value) : 0,
     opacity: layerOpacity.value,
   }));
   const regionStyle = useAnimatedStyle(() => ({
     height:
-      Math.min(alertBottom.value, windowHeight.value + (isRidingKeyboard.value ? keyboardOffset.value : 0)) -
+      Math.min(alertBottom.value, windowHeight.value - (isRidingKeyboard.value ? keyboardOverlap(-keyboardOffset.value, keyboardGap.value) : 0)) -
       alertTop.value,
   }));
   // Card scales from motion.scaleDialogFrom to 1 on a spring, giving the modal a confident pop on entrance.

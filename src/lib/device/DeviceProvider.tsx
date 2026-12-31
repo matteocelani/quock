@@ -9,7 +9,7 @@ import { currentIdiom } from "@/lib/device/idiom";
 import { isIOS } from "@/lib/device/platform";
 import { resolveLayout } from "@/lib/device/resolveLayout";
 import type { LayoutInput, LayoutSpec, Size } from "@/lib/device/types";
-import { poseForFold, useWindowFold } from "@/lib/device/windowFold";
+import { FLAT_POSE, poseForFold, useWindowControlsTop, useWindowFold } from "@/lib/device/windowFold";
 
 const DeviceContext = React.createContext<LayoutSpec | null>(null);
 const IDIOM = currentIdiom();
@@ -26,6 +26,7 @@ export function DeviceProvider({
   const { width, height } = useWindowDimensions();
   const { top, right, bottom, left } = useSafeAreaInsets();
   const fold = useWindowFold();
+  const controlsTop = useWindowControlsTop();
   const spec = React.useMemo(
     () =>
       resolveLayout({
@@ -34,6 +35,7 @@ export function DeviceProvider({
         idiom: IDIOM,
         sizeClass: null,
         pose: poseForFold(fold),
+        controlsTop,
         // The Duo's system bar takes the trailing side alone; a phone on its side is inset on both, or is an Android.
         rail: isIOS() && IDIOM === "phone" && right > left ? right : 0,
         // TODO(device): pointer and hardware keyboard wait for native signals; nothing reads them yet.
@@ -41,7 +43,7 @@ export function DeviceProvider({
         hasHardwareKeyboard: false,
         isSidebarHidden,
       }),
-    [width, height, top, right, bottom, left, fold, isSidebarHidden],
+    [width, height, top, right, bottom, left, fold, controlsTop, isSidebarHidden],
   );
   return (
     <DeviceContext.Provider value={spec}>{children}</DeviceContext.Provider>
@@ -73,7 +75,8 @@ export function resolveCard(spec: LayoutSpec, card: Size): LayoutSpec {
       insets: { top: sheetPrimitive.headTop, right: 0, bottom: 0, left: 0 },
       idiom: spec.idiom,
       sizeClass: "compact",
-      pose: { kind: "flat", fold: null },
+      pose: FLAT_POSE,
+      controlsTop: 0,
       rail: 0,
       hasPointer: spec.hasPointer,
       hasHardwareKeyboard: spec.hasHardwareKeyboard,

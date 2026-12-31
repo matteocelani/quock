@@ -1,4 +1,5 @@
 import type { LayoutInput } from "@/lib/device/types";
+import { FLAT_POSE } from "@/lib/device/windowFold";
 
 export interface DeviceFrame {
   // Starts with its DESIGN.md › Devices row; the test and check-ledger match on it.
@@ -21,10 +22,10 @@ const DUO_RAIL_INSETS = {
 const DUO_PORTRAIT_INSETS = { top: 82, right: 0, bottom: 34, left: 0 } as const;
 const MAC_INSETS = { top: 52, right: 0, bottom: 0, left: 0 } as const;
 
-const FLAT = { kind: "flat", fold: null } as const;
 const BASE = {
   sizeClass: null,
-  pose: FLAT,
+  pose: FLAT_POSE,
+  controlsTop: 0,
   rail: 0,
   hasPointer: false,
   hasHardwareKeyboard: false,

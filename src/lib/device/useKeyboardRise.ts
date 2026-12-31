@@ -6,14 +6,15 @@ import {
   useGenericKeyboardHandler,
   useKeyboardContext,
 } from "react-native-keyboard-controller";
-import { useSharedValue, type SharedValue } from "react-native-reanimated";
+import { useDerivedValue, useSharedValue, type SharedValue } from "react-native-reanimated";
+import { keyboardOverlap, useKeyboardGap } from "@/lib/device/keyboardOverlap";
 import { isSettleCurrent, useKeyboardSettled } from "@/lib/device/settledKeyboard";
 
 export interface KeyboardRise {
   // 0 down, 1 up; past 1 for a moment while an open keyboard shrinks.
   progress: SharedValue<number>;
-  // The height it rises to, known from the start of the rise and kept while it goes down.
-  openHeight: SharedValue<number>;
+  // How much of the window it will cover, known from the start of the rise and kept while it goes down.
+  openHeight: Readonly<SharedValue<number>>;
   isMoving: SharedValue<boolean>;
 }
 
@@ -76,5 +77,7 @@ export function useKeyboardRise(): KeyboardRise {
     [announcedHeight, isMoving, openHeight, progress],
   );
   useKeyboardSettled(correct);
-  return { progress, openHeight, isMoving };
+  const gap = useKeyboardGap();
+  const openOverlap = useDerivedValue(() => keyboardOverlap(openHeight.value, gap.value));
+  return { progress, openHeight: openOverlap, isMoving };
 }
