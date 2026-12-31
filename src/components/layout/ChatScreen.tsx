@@ -4,10 +4,14 @@
 import clsx from "clsx";
 import React, { useState } from "react";
 import { View } from "react-native";
+import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
 import { componentLayout } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { composerKeyboardLift } from "@/lib/device/keyboardLift";
 import { useSettledKeyboard } from "@/lib/device/settledKeyboard";
+import { useThemeColors } from "@/lib/theme/ThemeContext";
+
+const TABLE_FADE = componentLayout.thread.tableFade;
 
 export interface ChatScreenGeometry {
   // The safe-area top, where the header's orb row starts.
@@ -64,6 +68,7 @@ export function ChatScreen({
   initialComposerHeight,
   overlays,
 }: ChatScreenProps): React.ReactElement {
+  const colors = useThemeColors();
   const { window, regions } = useDevice();
   const isKeyboardVisible = useSettledKeyboard((s) => s.isVisible);
   const keyboardHeight = useSettledKeyboard((s) => s.height);
@@ -78,7 +83,7 @@ export function ChatScreen({
   const isOnTable = regions.composer.y > regions.reading.y;
   const threadBottom = regions.reading.y + regions.reading.height;
   const bottomInset = isOnTable
-    ? componentLayout.thread.topGap
+    ? TABLE_FADE
     : isKeyboardVisible
     ? composerHeight -
       disclaimerHeight +
@@ -105,6 +110,15 @@ export function ChatScreen({
         style={isOnTable ? { height: threadBottom } : undefined}
       >
         {thread(geometry, banner)}
+        {isOnTable ? (
+          <ScrollEdgeBlur
+            edge="bottom"
+            variant="fade"
+            height={TABLE_FADE}
+            intensity={0}
+            fade={{ color: colors.background, height: TABLE_FADE }}
+          />
+        ) : null}
       </View>
       <View
         className={clsx("absolute inset-0", composerState === "hidden" && "hidden")}
