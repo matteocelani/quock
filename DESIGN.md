@@ -59,17 +59,22 @@ beats a custom one. Restraint over decoration.
 | --- | --- | --- |
 | iPhone 17 / 18 Pro | 402 × 874 | Compact. Drawer slides over. The reference for every other device. |
 | iPhone Pro Max | 440 × 956 | Same layout as iPhone, wider column. |
-| Duo, closed (outer) | 466 × 678 | iPhone layout on 402 + a 64 rail on the trailing side (camera 36 on top, vertical status bar, controls). |
-| Duo, open landscape | 951 × 669 | Sidebar tiled. Folded like a book: content in two halves around the fold, alerts on the trailing half. |
-| Duo, open portrait | 669 × 951 | Horizontal bars. **Tabletop** (half folded on a table): reading content on top; composer, keyboard and sheets on the base; alerts and toasts on top. Nothing interactive in the fold. |
-| iPad mini | 744 × 1133 | Portrait: sidebar over the content. Landscape: sidebar tiled. |
+| Duo, closed (outer) | 466 × 678 | iPhone layout on 382 + an 84 side bar on the trailing side. No top inset. The system takes the side bar down to 174; controls from 186. Upright only. |
+| Duo, open landscape | 951 × 669 | Sidebar tiled, 84 side bar (system down to 124, controls from 136), no top inset. Folded like a book: content in two halves around the fold, everything presented on the trailing half. |
+| Duo, open portrait | 669 × 951 | Horizontal bars, top inset 82, no side bar. **Tabletop** (half folded on a table): reading content on top; composer, keyboard and sheets on the base; alerts and toasts on top. Nothing interactive in the fold. |
+| iPad mini | 744 × 1133 (new mini 756 × 1158) | Portrait: sidebar over the content. Landscape: sidebar tiled. |
 | iPad Pro 11" | 834 × 1210 (1210 × 834) | As iPad mini. Model modal 600 × 760. |
 | iPad Pro 13" | 1032 × 1376 (1376 × 1032) | As iPad mini. Settings form sheet 540 × 620. Model modal 620 × 780. |
 | Mac | 1280 × 800 window | Sidebar tiled, menu bar, toolbar holds only New chat. Model sheet 480 × 560. |
 
-A state that isn't drawn for a device inherits the iPhone one. No pose may hold a control that the others lack. Values
-marked **MEASURE** in the frames (Duo rail 64, fold 41, keyboards, Duo inner status bar 30, Mac title bar 52) are
-placeholders: confirm them in the Xcode 27.1 simulator.
+Safe areas, measured in the iOS 27.2 simulator: Duo bottom 34, fold 455.5 to 495.5 (its 20 margins included, only while
+half open); iPad top 32, bottom 20. Still placeholders: keyboard heights, Mac title bar 52.
+
+- iPad 13" landscape, Duo closed and Duo open landscape draw every iPhone screen, taken from the iPhone frame itself; a
+  state not drawn elsewhere inherits it. No pose may hold a control that the others lack.
+- Side bar: round controls only, never text. Back or Chats first, then New chat · More (or the profile orb), 12 apart.
+- Regular width: model picker = modal; Settings and Sources = form sheet; action sheets = iPhone's cards at 370, centred;
+  the attach panel stays 370, on the composer's leading edge.
 
 ## Done means
 
