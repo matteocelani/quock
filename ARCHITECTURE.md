@@ -51,8 +51,8 @@ src/modules/<feature>/  →  src/lib/      logic, stores, repositories, plain he
 - **Values per size class.** A token that changes with the device is `{ compact, regular }` (Mac and Duo only where the
   frames differ), resolved by `useLayoutMetrics()`. A component never branches on the device itself.
 - `src/lib/device/` is the only place that reads the window, the safe area, `Platform`, or native capability:
-  - `resolveLayout(input)` is pure and table-tested against every row of DESIGN.md › Devices. Input: window, insets, rail (the Duo's
-    trailing rail, read from the trailing safe-area inset), size class, idiom (phone, pad, mac), pose (kind and fold rect), pointer,
+  - `resolveLayout(input)` is pure and table-tested against every row of DESIGN.md › Devices. Input: window, insets, the top an iPad's
+    window controls take, rail (the Duo's trailing rail, read from the trailing safe-area inset), size class, idiom (phone, pad, mac), pose (kind and fold rect), pointer,
     hardware keyboard, and whether the person hid the sidebar. Output: sidebar
     mode (overlay, tiled), the content pane and reading column, bar placement, regions for the display (menus), reading,
     composer, alerts, toasts and sheets, modal and form-sheet sizes. Per-size-class values live in
@@ -166,7 +166,7 @@ tool) except for the visible changes listed under Decisions. Status is updated h
 ## Decisions
 
 - **Size class, not orientation, except where the frames say otherwise:** the iPad frames tile the sidebar in landscape
-  and lay it over the content in portrait; the frames win.
+  and lay it over the content in portrait; the frames win. A landscape window that would leave the page under 390 lays it over too.
 - **Mac** uses its drawn values (model modal 480 × 560, radius 12); Settings is a form sheet in v1, a window later.
 - **`inlineRem` stays 14** for now: moving to 16 would line Tailwind's scale up with iOS points (85% of today's spacing
   tokens would match a stock class, against 15%) but changes the spacing variables in `quock.fig`. Open for the maintainer.
