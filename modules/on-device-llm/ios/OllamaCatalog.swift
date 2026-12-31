@@ -12,7 +12,7 @@ struct CatalogEntry: Sendable {
 // the registry for existence, size and an architecture this engine loads, then kept only if this phone can hold it.
 enum OllamaCatalog {
   // What the phone can spare, not what iOS allows the app: with 6 GB allowed, a 3.6 GB model on an 8 GB iPhone wrote at
-  // 0.3 tok/s after Control Center, or got Quock killed (bench/EXPERIMENTS.md). An iPad has the same memory: same share.
+  // 0.3 tok/s after Control Center, or got Quock killed (bench/EXPERIMENTS.md). An iPad takes the same share: not measured on one.
   private static var memoryShare: Double {
     #if os(iOS)
       if ProcessInfo.processInfo.isiOSAppOnMac { return 0.5 }

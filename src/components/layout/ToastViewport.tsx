@@ -1,5 +1,5 @@
-// Places the window's top-most toast, handed down by its caller: under the floating header in chat, under the safe area
-// over a sheet, across the drawer while it is open. Mounted once by the window's OverlayHost, and once in each sheet or
+// Places the window's top-most toast, handed down by its caller: under the floating header in chat, under a card's title
+// row or the safe area over a sheet, across the drawer while it is open. Mounted once by the window's OverlayHost, and once in each sheet or
 // presented form sheet.
 
 import React, { useCallback, useEffect, useState } from "react";
@@ -38,8 +38,8 @@ export interface WindowToasts {
 
 export interface ToastViewportProps {
   toasts: WindowToasts;
-  // Hosted inside a Sheet's Modal: anchor just below the Dynamic Island (no FloatingHeader exists over a sheet);
-  // the chat-tree viewport keeps its FloatingHeader anchor.
+  // Hosted over a sheet or a presented page, where no FloatingHeader is: anchor in `area`, or just below the Dynamic
+  // Island. The chat-tree viewport keeps its FloatingHeader anchor.
   isInSheet?: boolean;
   // With isInSheet: the card or the bar the toast belongs to; without one it keeps to the window's column.
   area?: ToastArea | null;
@@ -156,8 +156,8 @@ export function ToastViewport({
   if (!isInSheet && isSheetOpen) {
     return null;
   }
-  // Chat: land below the FloatingHeader (safe-area + topGap + orb row + gap). Over a sheet there is no header,
-  // so anchor just below the Dynamic Island instead.
+  // Chat: land below the FloatingHeader (safe-area + topGap + orb row + gap). A centred card says where; a sheet at the
+  // foot has no header under the toast, so it anchors just below the Dynamic Island.
   const toastTop = isInSheet
     ? area?.top ?? toast.y + T.topOffset
     : toast.y +
