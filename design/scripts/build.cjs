@@ -650,10 +650,10 @@ for (const slide of framesOf(storeSlides)) {
   device.y = slide.height - DATA.store.bottom - device.height;
 }
 
-// Share images (91-social.html): each phone is a copy of a store slide's, so the two sets never show different screens.
-for (const box of framesOf(socialPage).flatMap((image) => image.findAll((n) => n.name.startsWith("Phone · ")))) {
+// Store art and share images (91-social.html): each phone is a copy of a store slide's, so no set shows a different screen.
+for (const box of [...framesOf(storeSlides), ...framesOf(socialPage)].flatMap((image) => image.findAll((n) => n.name.startsWith("Phone · ")))) {
   const slide = framesOf(storeSlides).find((n) => n.name === box.name.replace("Phone · ", ""));
-  if (!slide) throw new Error("91-social.html: no store slide for " + box.name);
+  if (!slide) throw new Error("no store slide for " + box.name);
   const phone = slide.findOne((n) => n.name === "Device").clone();
   box.layoutMode = "NONE";
   box.clipsContent = false;
@@ -713,6 +713,12 @@ if (DATA.isFullBuild) {
       f.y = storeY + 200;
     }
     storeY += h + 600;
+  }
+  let artX = 0;
+  for (const art of store.children.filter((n) => n.name.startsWith("Store art / "))) {
+    art.x = artX;
+    art.y = storeY;
+    artX += art.width + 160;
   }
 ${tokensPageCode()}
   const order = ["Tokens", ...sheetPages.map((p) => p.name).filter((name) => name !== DATA.store.page && name !== DATA.store.socialPage), DATA.componentsPage, DATA.iphonePage, ...Object.keys(DATA.devices), DATA.store.page, DATA.store.socialPage];

@@ -31,7 +31,7 @@ Everything here is public and free to open. The design file is a standard `.fig`
 | Components            | Every component in all its states, Light on top and a Dark copy below.                                 |
 | iPhone                | Every screen and state, on two canvases: **Light**, and below it **Dark**, built from the same layers. |
 | iPhone Duo, iPad, Mac | The screens that change on each device (from `*.duo.html`, `*.ipad.html`, `*.mac.html`), Light and Dark.                          |
-| App Store             | The store screenshots at App Store Connect's pixel sizes (`90-app-store.html`): six for iPhone 6.9″, empty slots for iPad 13″. |
+| App Store             | The store screenshots at App Store Connect's pixel sizes (`90-app-store.html`): six for iPhone 6.9″, empty slots for iPad 13″, then the header and search results art. |
 | Social                | Three campaigns to share, landscape and portrait (`91-social.html`).                                  |
 
 ## Reading the file
@@ -164,6 +164,19 @@ a plain frame instead. The exported PNGs may carry the bezel.
 
 Export each slide of that file at 1× to `docs/store/ios/iphone-6.9-<n>.png`, numbered in publishing order, and the same six at
 1284 × 2778 px as `iphone-6.5-<n>.png`. App Store Connect refuses transparency, so save them without an alpha channel.
+
+## Header and search results
+
+The `Store art / …` frames at the end of `90-app-store.html` are App Store Connect's creative assets (iOS 27). The App
+Store crops them, so `.store-art-copy` is Apple's [art safe area](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/)
+and holds everything that must be read; phones and glow are background. The copy never names a price, a web address or another
+platform. Export each at 1× from a `--bezels` file to `docs/store/ios/`, without an alpha channel:
+
+| File                 | Pixels      | Use                                                          |
+| -------------------- | ----------- | ------------------------------------------------------------ |
+| `header.png`         | 3840 × 1646 | Product page header                                          |
+| `search-results.png` | 3840 × 2560 | Search results                                               |
+| `universal.png`      | 5244 × 2950 | One image for both placements, and for Apple's featured spots |
 
 ## Social images
 
