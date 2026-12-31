@@ -3,7 +3,7 @@
 
 import { BlurView } from "expo-blur";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { BackHandler, Platform, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import Animated, {
   cancelAnimation,
   runOnJS,
@@ -18,6 +18,7 @@ import { Backdrop } from "@/components/ui/Backdrop";
 import { springEasing, surfaceSpring } from "@/lib/design/motion";
 import { componentLayout, timings, zLayer } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
+import { useDismissable } from "@/lib/hooks/useDismissable";
 import type { Rect, Size } from "@/lib/device/types";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import type { AnchorRect } from "@/lib/types/geometry";
@@ -124,16 +125,14 @@ export function MenuLayer({ isOpen, isModal = false, onClose, onClosed, testID, 
     isPrevMountedRef.current = isMounted;
   }, [isMounted, onClosed]);
   // A Modal takes the hardware back itself; an inline layer has to, or back would pop the route under the menu.
+  useDismissable(isOpen && !isModal, onClose);
+  // The anchor was measured in the window it opened in: turned or folded under it, the menu closes, as the system's do.
+  const openedInRef = useRef<Size | null>(null);
   useEffect(() => {
-    if (!isOpen || isModal) return;
-    const subscription = BackHandler.addEventListener("hardwareBackPress", (): boolean => {
-      onClose();
-      return true;
-    });
-    return () => {
-      subscription.remove();
-    };
-  }, [isModal, isOpen, onClose]);
+    const openedIn = openedInRef.current;
+    openedInRef.current = isOpen ? (openedIn ?? window) : null;
+    if (isOpen && openedIn !== null && (openedIn.width !== window.width || openedIn.height !== window.height)) onClose();
+  }, [isOpen, window, onClose]);
   const fadeStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, progress.value) }));
   const menuStyle = useAnimatedStyle(() => ({
     opacity: Math.min(1, progress.value),
@@ -165,6 +164,7 @@ export function MenuLayer({ isOpen, isModal = false, onClose, onClosed, testID, 
       style={[StyleSheet.absoluteFill, { zIndex: zLayer.menu }]}
       pointerEvents={isOpen ? "box-none" : "none"}
       accessibilityViewIsModal
+      onAccessibilityEscape={onClose}
       testID={testID}
     >
       <Backdrop variant="clear" progress={progress} onPress={onClose} accessibilityLabel="Close menu">

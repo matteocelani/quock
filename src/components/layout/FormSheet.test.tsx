@@ -25,6 +25,7 @@ jest.mock("@/lib/theme/ThemeContext", () => ({
 
 const TOASTS: WindowToasts = { current: undefined, onDismiss: jest.fn(), onHold: jest.fn() };
 let mounts = 0;
+let alertMounts = 0;
 
 function device(name: string): LayoutInput {
   const frame = DEVICES.find((candidate) => candidate.name === name);
@@ -40,15 +41,22 @@ function Width({ name }: { name: string }): React.ReactElement {
   return <Text testID={name}>{`${useDevice().window.width}${isInCard ? " in card" : ""}`}</Text>;
 }
 
+function Alert(): React.ReactElement {
+  React.useEffect(() => {
+    alertMounts += 1;
+  }, []);
+  return <Width name="alert" />;
+}
+
 function Page(): React.ReactElement {
   React.useEffect(() => {
     mounts += 1;
   }, []);
-  const layers = useWindowLayer(<Width name="alert" />);
+  const layers = useWindowLayer(<Alert />);
   return (
     <>
       <Width name="page" />
-      {layers}
+      {layers.overlays}
     </>
   );
 }
@@ -71,6 +79,7 @@ function textOf(testID: string): unknown {
 
 beforeEach(() => {
   mounts = 0;
+  alertMounts = 0;
   mockToastPlaces = [];
 });
 
@@ -97,11 +106,12 @@ describe("FormSheet", () => {
     expect(screen.queryByLabelText("Close")).toBeNull();
   });
 
-  it("keeps the page mounted when the Duo folds and opens under it", () => {
+  it("keeps the page and its alert mounted when the Duo folds and opens under it", () => {
     render(tree(REGULAR, true));
     act(() => screen.rerender(tree(COMPACT, true)));
     act(() => screen.rerender(tree(REGULAR, true)));
     expect(mounts).toBe(1);
+    expect(alertMounts).toBe(1);
   });
 
   it("takes the window's toasts only while it is open", () => {

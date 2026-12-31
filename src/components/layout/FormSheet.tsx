@@ -14,29 +14,39 @@ import { CardDeviceProvider, useDevice } from "@/lib/device/DeviceProvider";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 
 interface FormSheetApi {
+  isCard: boolean;
   onClose: () => void;
   // The view that spans the window: what a page's menus are laid out in and their anchors measured against.
   layer: View | null;
   place: (id: string, overlays: ReactNode) => void;
 }
 
-// Null outside a card, the whole-window page included.
 const FormSheetContext = React.createContext<FormSheetApi | null>(null);
 
+// Null outside a card, the whole-window page included.
 export function useFormSheet(): FormSheetApi | null {
-  return React.useContext(FormSheetContext);
+  const api = React.useContext(FormSheetContext);
+  return api?.isCard === true ? api : null;
 }
 
-// A page's window-wide layers: handed to the card's window layer, or returned for the page to draw when there is no card.
-export function useWindowLayer(overlays: ReactNode): ReactNode {
-  const place = useFormSheet()?.place;
+interface WindowLayer {
+  // What is left for the page to draw itself: nothing once the frame has taken it.
+  overlays: ReactNode;
+  // The frame's own window-wide view; undefined when the page's root is that view.
+  view: View | null | undefined;
+}
+
+// A page's window-wide layers are drawn by the frame, card or not, so an alert stays up when a Duo folds under it.
+export function useWindowLayer(overlays: ReactNode): WindowLayer {
+  const api = React.useContext(FormSheetContext);
+  const place = api?.place;
   const id = useId();
   useLayoutEffect(() => place?.(id, overlays ?? null), [place, id, overlays]);
   useLayoutEffect(() => {
     if (place === undefined) return;
     return (): void => place(id, null);
   }, [place, id]);
-  return place === undefined ? overlays : null;
+  return { overlays: place === undefined ? overlays : null, view: api?.layer };
 }
 
 interface PresentedProps {
@@ -50,7 +60,8 @@ function Presented({ isActive, children }: PresentedProps): React.ReactElement {
   const toasts = useWindowToasts();
   useEffect(() => (isActive ? present() : undefined), [isActive, present]);
   return (
-    <GestureHandlerRootView style={StyleSheet.absoluteFill}>
+    // Around the toasts too: VoiceOver ignores whatever sits beside a modal view.
+    <GestureHandlerRootView style={StyleSheet.absoluteFill} accessibilityViewIsModal>
       <OverlayHost toasts={toasts} isInSheet>
         {children}
       </OverlayHost>
@@ -89,7 +100,7 @@ export function FormSheet({ isPresented, isActive, onClose, overlays, children }
       return next;
     });
   }, []);
-  const api = useMemo<FormSheetApi>(() => ({ onClose, layer, place }), [onClose, layer, place]);
+  const api = useMemo<FormSheetApi>(() => ({ isCard, onClose, layer, place }), [isCard, onClose, layer, place]);
   // The page's roles step up to the raised pair on the card, as .q-sheet redefines them. Always set: NativeWind remounts
   // a view that gains its first variable later.
   const surfaces = useMemo(
@@ -117,14 +128,13 @@ export function FormSheet({ isPresented, isActive, onClose, overlays, children }
       ref={setLayer}
       collapsable={false}
       className={clsx("flex-1", !isOverChat && "bg-background")}
-      accessibilityViewIsModal={isOverChat}
       onAccessibilityEscape={isCard ? onClose : undefined}
     >
       {isOverChat ? <Backdrop onPress={onClose} accessibilityLabel="Close" /> : null}
       {/* The shadow sits on this unclipped wrapper: Fabric drops outset shadows under overflow hidden. */}
       <View style={[surfaces, frame]}>
         <View className={clsx("flex-1 bg-background", isCard && "overflow-hidden")} style={{ borderRadius: radius }}>
-          <FormSheetContext.Provider value={isCard ? api : null}>
+          <FormSheetContext.Provider value={api}>
             <CardDeviceProvider card={rect}>{children}</CardDeviceProvider>
           </FormSheetContext.Provider>
         </View>

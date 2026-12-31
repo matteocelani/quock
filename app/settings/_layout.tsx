@@ -6,7 +6,7 @@ import React, { useCallback } from "react";
 import { ChatOverlays } from "@/components/chat/ChatOverlays";
 import { FormSheet } from "@/components/layout/FormSheet";
 import { useIsFormSheetRoute } from "@/components/layout/formSheetRoute";
-import { CloseOnEscape } from "@/components/settings/CloseOnEscape";
+import { useCloseOnEscape } from "@/components/settings/useCloseOnEscape";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
@@ -23,19 +23,13 @@ export default function SettingsLayout(): React.ReactElement {
     if (navigation.canGoBack()) navigation.goBack();
     else router.replace("/c");
   }, [navigation, router]);
+  useCloseOnEscape(isOpen && isCard, close);
   return (
     <FormSheet
       isPresented={isPresented}
       isActive={isOpen}
       onClose={close}
-      overlays={
-        isOpen ? (
-          <>
-            {isPresented ? <ChatOverlays /> : null}
-            {isCard ? <CloseOnEscape onClose={close} /> : null}
-          </>
-        ) : null
-      }
+      overlays={isOpen && isPresented ? <ChatOverlays /> : null}
     >
       <Stack
         screenOptions={{

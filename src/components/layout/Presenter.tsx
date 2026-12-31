@@ -6,6 +6,7 @@ import { Modal, StyleSheet, type ModalProps } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useOverlayHost, useWindowToasts } from "@/components/layout/OverlayHost";
 import { ToastViewport } from "@/components/layout/ToastViewport";
+import { useDismissable } from "@/lib/hooks/useDismissable";
 
 // Only this part follows the toasts, so a new one does not re-render the sheet.
 function SheetToasts(): React.ReactElement {
@@ -38,6 +39,7 @@ export function Presenter({
   children,
 }: PresenterProps): React.ReactElement {
   const { present } = useOverlayHost();
+  useDismissable(isOpen, onRequestClose);
   useEffect(() => {
     if (!isOpen || !hasToasts) return;
     return present();

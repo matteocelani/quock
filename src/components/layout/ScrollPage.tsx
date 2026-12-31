@@ -96,7 +96,8 @@ export function ScrollPage({
   const { insets, bar, pose, regions, window } = useDevice();
   const sheet = useFormSheet();
   const layers = useWindowLayer(overlays);
-  React.useImperativeHandle<View | null, View | null>(sheet === null ? null : overlayOriginRef, () => sheet?.layer ?? null, [sheet]);
+  const isLifted = layers.view !== undefined;
+  React.useImperativeHandle<View | null, View | null>(isLifted ? overlayOriginRef : null, () => layers.view ?? null, [layers.view]);
   const surface = sheet === null ? colors.background : colors.surfaceRaised;
   const header = componentLayout.floatingHeader;
   const list = componentLayout.listSection;
@@ -142,7 +143,7 @@ export function ScrollPage({
   const isCardBar = topEdge === "bar" && sheet !== null;
   const fadeHeight = isCardBar ? navBottom + sheetPrimitive.edgeFade.top : insets.top + topFadeExtra;
   return (
-    <View ref={sheet === null ? overlayOriginRef : undefined} collapsable={false} className="flex-1 bg-background" testID={testID}>
+    <View ref={isLifted ? undefined : overlayOriginRef} collapsable={false} className="flex-1 bg-background" testID={testID}>
       <View className="flex-1" style={{ marginRight: railWidth }}>
         <Animated.ScrollView
           ref={scrollRef}
@@ -215,7 +216,7 @@ export function ScrollPage({
         ) : null}
       </View>
       {hasNav ? <ScrollPageNav leading={navLeading} title={title} trailing={navTrailing} /> : null}
-      {layers}
+      {layers.overlays}
     </View>
   );
 }

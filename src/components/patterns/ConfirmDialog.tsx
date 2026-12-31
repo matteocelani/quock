@@ -3,7 +3,7 @@
 
 import clsx from "clsx";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { BackHandler, View } from "react-native";
+import { View } from "react-native";
 import Animated, {
   runOnJS,
   useAnimatedStyle,
@@ -20,6 +20,7 @@ import { Pressable } from "@/components/ui/Pressable";
 import { Text } from "@/components/ui/Text";
 import type { Tone } from "@/components/ui/vocabulary";
 import { useDevice } from "@/lib/device/DeviceProvider";
+import { useDismissable } from "@/lib/hooks/useDismissable";
 import { boxShadow, componentLayout, motion, zLayer } from "@/lib/design/tokens";
 
 export interface ConfirmDialogProps {
@@ -163,16 +164,7 @@ export function ConfirmDialog({
     });
   }, [isOpen, scale, cardOpacity]);
   // Drawn inline over a page, the dialog takes Android's back itself, or back would pop the page under it.
-  useEffect(() => {
-    if (!isOpen) return;
-    const subscription = BackHandler.addEventListener("hardwareBackPress", (): boolean => {
-      onCancel();
-      return true;
-    });
-    return () => {
-      subscription.remove();
-    };
-  }, [isOpen, onCancel]);
+  useDismissable(isOpen, onCancel);
   const handleDone = (): void => {
     if (!isConfirmDisabled) onConfirm();
   };
@@ -196,6 +188,7 @@ export function ConfirmDialog({
       pointerEvents={isOpen ? "auto" : "none"}
       // On the card this only hid the scrim; the sheet behind stayed in the VoiceOver tree.
       accessibilityViewIsModal
+      onAccessibilityEscape={onCancel}
       accessibilityLiveRegion="polite"
       testID={testID}
     >
