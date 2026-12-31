@@ -56,7 +56,9 @@ export interface LayoutSpec {
   pose: PoseKind;
   hasPointer: boolean;
   hasHardwareKeyboard: boolean;
-  sidebar: { mode: SidebarMode; width: number; isHidden: boolean };
+  // hasNewChat: the page's own New chat is out of reach under a drawer. isToggleInline: the window is short beside the
+  // Duo's rail, so the toggle shares the title's row.
+  sidebar: { mode: SidebarMode; width: number; isHidden: boolean; hasNewChat: boolean; isToggleInline: boolean };
   // Where the conversation lives: the window less the rail, a tiled sidebar or the leading half of a fold.
   pane: Rect;
   // The reading column in window coordinates: thread, composer, banner and empty state share its edges.

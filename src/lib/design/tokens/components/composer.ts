@@ -48,8 +48,6 @@ export const composerCard = {
 
 export const attachPanel = {
   radius: 30,
-  // On regular width the panel keeps the iPhone's width at the composer's leading edge.
-  maxWidth: { compact: "100%", regular: size.phoneCard },
   pad: 10,
   gap: 8,
   tileHeight: 88,

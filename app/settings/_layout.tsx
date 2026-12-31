@@ -2,31 +2,13 @@
 // the stack sits in a card over the chat. The model picker that Default model and On-device models open is the window's.
 
 import { Stack, useIsFocused, useNavigation, useRouter } from "expo-router";
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback } from "react";
 import { ChatOverlays } from "@/components/chat/ChatOverlays";
 import { FormSheet } from "@/components/layout/FormSheet";
 import { useIsFormSheetRoute } from "@/components/layout/formSheetRoute";
-import { useIsSheetPresented } from "@/components/layout/OverlayHost";
+import { CloseOnEscape } from "@/components/settings/CloseOnEscape";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { onKeyCommand } from "@/modules/chat/lib/composerIntake";
-
-interface EscapeKeyProps {
-  onClose: () => void;
-}
-
-// Esc on a hardware keyboard closes the card, but never from under a sheet opened over it.
-function EscapeKey({ onClose }: EscapeKeyProps): null {
-  const isUnderSheet = useIsSheetPresented();
-  useEffect(
-    () =>
-      onKeyCommand((command) => {
-        if (command === "stopReply" && !isUnderSheet) onClose();
-      }),
-    [isUnderSheet, onClose],
-  );
-  return null;
-}
 
 export default function SettingsLayout(): React.ReactElement {
   const colors = useThemeColors();
@@ -50,7 +32,7 @@ export default function SettingsLayout(): React.ReactElement {
         isOpen ? (
           <>
             {isPresented ? <ChatOverlays /> : null}
-            {isCard ? <EscapeKey onClose={close} /> : null}
+            {isCard ? <CloseOnEscape onClose={close} /> : null}
           </>
         ) : null
       }

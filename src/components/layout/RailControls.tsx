@@ -13,13 +13,13 @@ export interface RailControlsProps {
 }
 
 export function RailControls({ isBesideBar = false, children }: RailControlsProps): React.ReactElement {
-  const { bar, sizeClass } = useDevice();
+  const { bar, metrics } = useDevice();
   return (
     <View
       pointerEvents="box-none"
       className="absolute items-center"
       style={{
-        top: railMetrics.controlsTop[sizeClass],
+        top: metrics.railControlsTop,
         right: railMetrics.trailing - (isBesideBar ? bar.railWidth : 0),
         width: bar.railWidth - railMetrics.trailing,
         gap: railMetrics.controlsGap,

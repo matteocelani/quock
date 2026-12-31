@@ -3,20 +3,15 @@
 
 import { useRouter } from "expo-router";
 import React, { type ReactNode, type RefObject } from "react";
-import { View } from "react-native";
+import type { View } from "react-native";
 import Check from "lucide-react-native/icons/check";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import { useFormSheet } from "@/components/layout/FormSheet";
 import { ScrollPage } from "@/components/layout/ScrollPage";
 import { OrbButton } from "@/components/patterns/OrbButton";
-import { GlassOrb } from "@/components/ui/GlassOrb";
-import { Icon } from "@/components/ui/Icon";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { useTextScale } from "@/lib/device/textScale";
 import { componentLayout } from "@/lib/design/tokens";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
-
-const ORB = componentLayout.floatingHeader.orbHeight;
 
 export interface SettingsPageProps {
   title: string;
@@ -38,21 +33,6 @@ export interface SettingsPageProps {
   // (`anchorRelativeTo`).
   overlayOriginRef?: RefObject<View | null>;
   testID?: string;
-}
-
-interface DoneButtonProps {
-  onPress: () => void;
-}
-
-function DoneButton({ onPress }: DoneButtonProps): React.ReactElement {
-  const colors = useThemeColors();
-  return (
-    <GlassOrb isInteractive tintColor={colors.primary} onPress={onPress} accessibilityLabel="Done" testID="settings-done">
-      <View className="items-center justify-center" style={{ width: ORB, height: ORB }}>
-        <Icon icon={Check} size="orb" stroke="max" color={colors.primaryForeground} />
-      </View>
-    </GlassOrb>
-  );
 }
 
 export function SettingsPage({
@@ -86,7 +66,7 @@ export function SettingsPage({
           <OrbButton icon={ChevronLeft} iconSize="2xl" onPress={handleBack} accessibilityLabel="Back" testID="settings-back" />
         )
       }
-      navTrailing={isRoot && sheet !== null ? <DoneButton onPress={sheet.onClose} /> : trailing}
+      navTrailing={isRoot && sheet !== null ? <OrbButton icon={Check} tone="accent" onPress={sheet.onClose} accessibilityLabel="Done" testID="settings-done" /> : trailing}
       topGap={list.navGap}
       bottomGap={list.pageBottomPad}
       contentStyle={{ paddingHorizontal: margin, gap: isLargeText ? list.ax.pageGap : list.pageGap }}

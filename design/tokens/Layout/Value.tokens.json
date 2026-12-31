@@ -1783,12 +1783,6 @@
         "$type": "number",
         "$value": 30
       },
-      "maxWidth": {
-        "regular": {
-          "$type": "number",
-          "$value": 370
-        }
-      },
       "pad": {
         "$type": "number",
         "$value": 10

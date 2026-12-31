@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { sheetPrimitive } from "@/lib/design/tokens/components/surfaces";
 import type { LayoutMetrics } from "@/lib/design/tokens/layout";
 import { currentIdiom } from "@/lib/device/idiom";
+import { isIOS } from "@/lib/device/platform";
 import { resolveLayout } from "@/lib/device/resolveLayout";
 import type { LayoutInput, LayoutSpec, Size } from "@/lib/device/types";
 import { poseForFold, useWindowFold } from "@/lib/device/windowFold";
@@ -33,8 +34,8 @@ export function DeviceProvider({
         idiom: IDIOM,
         sizeClass: null,
         pose: poseForFold(fold),
-        // An upright iPhone has no side inset, so one on a phone is the Duo's system bar.
-        rail: IDIOM === "phone" ? right : 0,
+        // The Duo's system bar takes the trailing side alone; a phone on its side is inset on both, or is an Android.
+        rail: isIOS() && IDIOM === "phone" && right > left ? right : 0,
         // TODO(device): pointer and hardware keyboard wait for native signals; nothing reads them yet.
         hasPointer: false,
         hasHardwareKeyboard: false,

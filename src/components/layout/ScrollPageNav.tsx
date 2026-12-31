@@ -3,9 +3,11 @@
 
 import React, { type ReactNode } from "react";
 import { View } from "react-native";
+import { useFormSheet } from "@/components/layout/FormSheet";
 import { RailControls } from "@/components/layout/RailControls";
 import { Heading } from "@/components/ui/Heading";
 import { componentLayout, zLayer } from "@/lib/design/tokens";
+import { presentationSize } from "@/lib/design/tokens/layout";
 import { useDevice } from "@/lib/device/DeviceProvider";
 
 const HEADER = componentLayout.floatingHeader;
@@ -19,6 +21,7 @@ export interface ScrollPageNavProps {
 // design: 10-outer.duo.html#Outer · Settings · top
 export function ScrollPageNav({ leading, title, trailing }: ScrollPageNavProps): React.ReactElement {
   const { insets, bar } = useDevice();
+  const sidePad = useFormSheet() === null ? HEADER.sidePad : presentationSize.navSidePad;
   const heading =
     title !== undefined ? (
       <Heading cap="navTitle" numberOfLines={1}>
@@ -27,8 +30,8 @@ export function ScrollPageNav({ leading, title, trailing }: ScrollPageNavProps):
     ) : null;
   const row = {
     top: insets.top,
-    left: HEADER.sidePad,
-    right: HEADER.sidePad + bar.railWidth,
+    left: sidePad,
+    right: sidePad + bar.railWidth,
     height: HEADER.orbHeight,
     zIndex: zLayer.header,
   };

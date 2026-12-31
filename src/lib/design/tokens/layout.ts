@@ -1,7 +1,7 @@
 import { composerCard } from "@/lib/design/tokens/components/composer";
 import { userBubble } from "@/lib/design/tokens/components/conversation";
 import { drawer } from "@/lib/design/tokens/components/drawer";
-import { radius } from "@/lib/design/tokens/foundation";
+import { radius, size } from "@/lib/design/tokens/foundation";
 
 // UIKit's split point: it keeps the Duo inner portrait (669) regular and an 11-inch half split (597) compact.
 export const sizeClassBreakpoint = { regularMinWidth: 600 } as const;
@@ -14,6 +14,10 @@ const compact = {
   bubbleMax: userBubble.maxWidth,
   // Null keeps the toast at the column width, as on iPhone.
   toastMax: null as number | null,
+  // The + panel fills the composer column on compact and keeps the iPhone's width at its leading edge on regular.
+  attachPanelMax: undefined as number | undefined,
+  // The Duo's side column starts under the clock and, closed, the camera.
+  railControlsTop: 186,
   // Read only on regular width; compact draws the drawer at drawerRatio of the content area.
   sidebarWidth: 320,
   drawerRatio: drawer.widthRatio,
@@ -21,7 +25,7 @@ const compact = {
   // it up on the column; the thread's text sits on the column everywhere.
   composerBleed: 4,
 };
-const regular = { ...compact, margin: 20, onboardingColumnMax: 540, bubbleMax: 480, toastMax: 420, composerBleed: 0 };
+const regular = { ...compact, margin: 20, onboardingColumnMax: 540, bubbleMax: 480, toastMax: 420, attachPanelMax: size.phoneCard, railControlsTop: 136, composerBleed: 0 };
 // The Mac frames draw their own values (the iPad's × 0.77 with exceptions), not the iPad's.
 const mac = {
   ...regular,
@@ -40,7 +44,6 @@ export type LayoutMetrics = (typeof layoutMetrics)[keyof typeof layoutMetrics];
 // The Duo's trailing rail: the clock, the battery and (closed) the camera fill its top, and the controls stack under them.
 export const railMetrics = {
   topInset: 16,
-  controlsTop: { compact: 186, regular: 136 },
   controlsGap: 12,
   // Kept free at the rail's outer edge, which brings the controls under the clock and the camera.
   trailing: 12,
@@ -65,4 +68,6 @@ export const presentationSize = {
   // Folded, the modal fills its half less this margin (book) or rests on the base inside these insets (tabletop).
   foldMargin: 24,
   tabletopSheet: { side: 12, top: 8, bottom: 12 },
+  // A form sheet's bar buttons sit this far from its sides.
+  navSidePad: 14,
 } as const;

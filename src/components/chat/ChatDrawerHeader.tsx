@@ -45,14 +45,12 @@ export function ChatDrawerHeader({
 }: ChatDrawerHeaderProps): React.ReactElement {
   // ⌘F on a hardware keyboard lands here, in the field.
   const searchFocusSignal = useShellStore((s) => s.chatSearchFocusSignal);
-  const { bar, margin, sidebar, sizeClass } = useDevice();
+  const { margin, sidebar } = useDevice();
   const { isLarge: isLargeText } = useTextScale();
   const toggle =
     onHideSidebar === undefined ? null : (
       <OrbButton icon={PanelLeft} onPress={onHideSidebar} accessibilityLabel="Hide sidebar" testID="chats-hide" />
     );
-  // Beside the Duo's rail the window is short, so the toggle shares the title's row; elsewhere it has a row like the toolbar's.
-  const isToggleInline = bar.placement === "rail";
   return (
     <View
       style={{
@@ -61,13 +59,13 @@ export function ChatDrawerHeader({
         gap: LAYOUT.headerGap,
       }}
     >
-      {isToggleInline || toggle === null ? null : <View className="items-start">{toggle}</View>}
+      {sidebar.isToggleInline || toggle === null ? null : <View className="items-start">{toggle}</View>}
       <HStack gap={LAYOUT.titleGap} style={{ minHeight: size.hitTargetMin }}>
-        {isToggleInline ? toggle : null}
+        {sidebar.isToggleInline ? toggle : null}
         <Heading variant="title2" weight="bold" className="flex-1" style={{ letterSpacing: LAYOUT.titleTracking }}>
           Chats
         </Heading>
-        {sizeClass === "compact" ? (
+        {sidebar.hasNewChat ? (
           <OrbButton icon={SquarePen} iconSize="xl" onPress={onNewChat} accessibilityLabel="New chat" testID="chats-new" />
         ) : null}
       </HStack>

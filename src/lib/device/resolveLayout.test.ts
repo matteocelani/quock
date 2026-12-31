@@ -219,6 +219,8 @@ describe("resolveLayout", () => {
       mode: "overlay",
       width: 320,
       isHidden: false,
+      hasNewChat: false,
+      isToggleInline: false,
     });
     expect(spec.column).toEqual({ x: 81, width: 672 });
   });
