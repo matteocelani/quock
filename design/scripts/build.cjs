@@ -11,6 +11,8 @@ const postcss = require(
 );
 const tailwind = require("tailwindcss");
 const { loadTokensModule } = require("./load-tokens.cjs");
+const { expandFrames } = require("./device-frames.cjs");
+const { joinFigs, loadOpenPencil } = require("./join-figs.cjs");
 
 const ROOT = path.resolve(module.path, "../..");
 const V2_DIR = path.join(ROOT, "design/v2");
@@ -80,6 +82,10 @@ const BLUR_PER_INTENSITY = 0.3;
 const GLASS_BLUR = { clear: 40, regular: 70, thick: 95, toolbar: 70 };
 // The OpenPencil CLI prints whole documents on stdout; Node's 1 MB default cuts them off.
 const EXEC_MAX_BUFFER = 64 * 1024 * 1024;
+// The whole file outgrows Node's default heap (4 GB) while its Dark canvases are built.
+const HEAP_MB = 16384;
+// How much HTML one import takes: the engine's capture must stay under the longest string Node can hold.
+const PART_MAX_CHARS = 3_000_000;
 // A PNG preview halves its scale until it fits the rasteriser, and gives up below this.
 const MIN_PREVIEW_SCALE = 0.125;
 const CHANNEL_MAX = 255;
@@ -107,6 +113,7 @@ function run(cmd, cmdArgs, options = {}) {
   return execFileSync(cmd, cmdArgs, {
     encoding: "utf8",
     maxBuffer: EXEC_MAX_BUFFER,
+    env: { ...process.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --max-old-space-size=${HEAP_MB}` },
     ...options,
   });
 }
@@ -191,8 +198,8 @@ const STATUS_BAR = `<div id="Status bar" style="position:absolute;top:0;left:0;r
     <div style="color:var(--color-foreground)"><svg id="Battery" width="27" height="13" viewBox="0 0 27 13"><rect x="0.5" y="0.5" width="23" height="12" rx="3.8" fill="none" stroke="currentColor" stroke-opacity="0.35"/><rect x="2" y="2" width="20" height="9" rx="2.5" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="currentColor" fill-opacity="0.4"/></svg></div>
   </div>
 </div>`;
-// iPad status bar: time and date on the leading side, 24pt tall (Apple design resources).
-const STATUS_BAR_IPAD = `<div id="Status bar" style="position:absolute;top:0;left:0;right:0;height:24px;flex-direction:row;align-items:center;justify-content:space-between;padding:0 20px;z-index:60;color:var(--color-foreground)">
+// iPad status bar: time and date on the leading side, 32pt tall (measured, iPadOS 27.2 simulator).
+const STATUS_BAR_IPAD = `<div id="Status bar" style="position:absolute;top:0;left:0;right:0;height:32px;flex-direction:row;align-items:center;justify-content:space-between;padding:0 20px;z-index:60;color:var(--color-foreground)">
   <span style="font-size:12px;line-height:16px;font-weight:600;color:var(--color-foreground)">9:41  Tue 1 Dec</span>
   <div style="flex-direction:row;align-items:center;gap:6px;color:var(--color-foreground)"><svg id="Wi-Fi" width="15" height="11" viewBox="0 0 17 12"><path d="M8.5 2.6c2.3 0 4.4.9 6 2.4l1.2-1.2A10.2 10.2 0 0 0 8.5.9 10.2 10.2 0 0 0 1.3 3.8L2.5 5a8.5 8.5 0 0 1 6-2.4Zm0 3.4c1.4 0 2.6.5 3.6 1.4l1.2-1.2a6.7 6.7 0 0 0-9.6 0l1.2 1.2c1-.9 2.2-1.4 3.6-1.4Zm0 3.4c.5 0 1 .2 1.3.5L8.5 11.2 7.2 9.9c.3-.3.8-.5 1.3-.5Z" fill="currentColor"/></svg><span style="font-size:12px;line-height:16px;font-weight:600;color:var(--color-foreground)">100%</span><svg id="Battery" width="25" height="12" viewBox="0 0 27 13"><rect x="0.5" y="0.5" width="23" height="12" rx="3.8" fill="none" stroke="currentColor" stroke-opacity="0.35"/><rect x="2" y="2" width="20" height="9" rx="2.5" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="currentColor" fill-opacity="0.4"/></svg></div>
 </div>`;
@@ -218,6 +225,79 @@ function aura(attrs) {
   }).join("");
   return `<div id="Signature aura" style="position:absolute;left:${get("left", 51)}px;top:${get("top", 192)}px;width:${AURA_SIZE}px;height:${AURA_SIZE}px">${rings}</div>`;
 }
+
+// The Duo's system area, measured on the iOS 27.2 simulator: 84 × 174 closed, 84 × 124 open landscape, 144 × 82 portrait.
+// Its glyphs centre 48 from the trailing edge closed and 48.5 open landscape, not in the middle of the 84.
+const [CELLULAR, WIFI, BATTERY] = [...STATUS_BAR.matchAll(/<svg id="(?:Cellular|Wi-Fi|Battery)"[\s\S]*?<\/svg>/g)].map((m) => m[0]);
+const DUO_TIME = `<span style="font-size:17px;line-height:22px;font-weight:600;letter-spacing:-0.43px;color:var(--color-foreground)">9:41</span>`;
+const DUO_RING =
+  `<div class="items-center justify-center" id="Battery ring · Wi-Fi" style="width:34px;height:34px;border-radius:999px;border:3px solid var(--color-foreground);color:var(--color-foreground)">` +
+  `${WIFI}</div>`;
+const duoSystem = (style, content) =>
+  `<div class="items-center" id="Status bar · system area" style="position:absolute;top:0;right:0;z-index:60;color:var(--color-foreground);${style}">${content}</div>`;
+const SYSTEM_CHROME = {
+  "duo-closed":
+    duoSystem(
+      "width:84px;height:174px;padding-top:82px;padding-right:12px;gap:7px",
+      `${DUO_TIME}<div class="flex-row items-center" style="gap:4px;color:var(--color-foreground)">${CELLULAR}${WIFI}</div><div style="color:var(--color-foreground)">${BATTERY}</div>`,
+    ) +
+    `<div id="Camera · system" style="position:absolute;left:399.5px;top:29px;width:37px;height:37px;border-radius:999px;background:var(--color-shadow);z-index:60"></div>`,
+  "duo-open": duoSystem("width:84px;height:124px;padding-top:36px;padding-right:13px;gap:12px", `${DUO_TIME}${DUO_RING}`),
+  "duo-portrait": duoSystem(
+    "width:144px;height:82px;flex-direction:row;justify-content:center;gap:12px",
+    `${DUO_TIME}${DUO_RING}`,
+  ),
+};
+
+// The fold while the Duo is half open: a soft shade over the 40pt band that holds nothing to tap.
+const FOLD_SHADES = [0, 0.02, 0.04, 0.07, 0.1, 0.07, 0.04, 0.02, 0];
+const fold = (pose) =>
+  `<div class="kit-fold kit-fold-${pose}" id="Fold · reserved region">` +
+  FOLD_SHADES.map((opacity) => `<div class="flex-1" style="background:var(--color-foreground);opacity:${opacity}"></div>`).join("") +
+  `</div>`;
+
+// The iPad's on-screen keyboard: five rows under the predictions bar. A number is a key's width in letter keys.
+const IPAD_KEYS = [
+  ["\`", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", ["delete", 1.6]],
+  [["tab", 1.6], "q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "[", "]", "\\"],
+  [["caps lock", 1.9], "a", "s", "d", "f", "g", "h", "j", "k", "l", ";", "'", ["return", 1.9]],
+  [["shift", 2.5], "z", "x", "c", "v", "b", "n", "m", ",", ".", "/", ["shift", 2.5]],
+  [["globe", 1.4], [".?123", 1.4], ["mic", 1.4], ["", 8.6], [".?123", 1.4], ["keyboard", 1.4]],
+];
+const IPAD_KEY_GLYPHS = new Set(["globe", "mic", "keyboard"]);
+function ipadKeyboard(z, returnKey) {
+  const glyphs = (names) => `<div class="flex-row" style="gap:22px">${names.map((name) => lucide(name, 20, 1.8)).join("")}</div>`;
+  const key = (entry) => {
+    const [label, grow] = Array.isArray(entry) ? entry : [entry, 1];
+    const isFn = Array.isArray(entry) && label !== "";
+    const isReturn = label === "return";
+    const accent = isReturn && returnKey !== "return" ? ";background:var(--q-accent);color:var(--q-on-accent)" : "";
+    const face = IPAD_KEY_GLYPHS.has(label) ? lucide(label, 22, 1.8) : `<span>${isReturn ? returnKey : label}</span>`;
+    return `<div class="q-key${isFn ? " q-key-fn" : ""}" style="flex:${grow} 1 0;height:auto;min-width:0${accent}">${face}</div>`;
+  };
+  return (
+    `<div class="q-keyboard kit-keyboard-pad" id="Keyboard · iPad" style="z-index:${z}">` +
+    `<div class="flex-row items-center justify-between text-foreground" id="Shortcuts and predictions" style="height:44px;padding:0 18px">` +
+    `${glyphs(["undo-2", "redo-2", "clipboard"])}${glyphs(["camera", "paperclip", "pen-line"])}</div>` +
+    IPAD_KEYS.map((row) => `<div class="q-keyrow flex-1" style="gap:7px">${row.map(key).join("")}</div>`).join("") +
+    `</div>`
+  );
+}
+
+// What a device draws around an iPhone screen's layers (see device-frames.cjs).
+const DEVICE_CHROME = {
+  system: (device) => (device.isPad ? STATUS_BAR_IPAD : SYSTEM_CHROME[device.system]),
+  homeIndicator: (isBlack) =>
+    `<div id="Home indicator" class="kit-home-indicator" style="background:var(--color-${isBlack ? "primary-foreground" : "foreground"})"></div>`,
+  fold,
+  // The iPad has its own keys; the Duo keeps the iPhone's, widened in devices.css.
+  keyboard: (layer, device) => {
+    const z = Math.max(Number(layer.style.match(/z-index:\s*(\d+)/)?.[1] ?? 0), 56);
+    if (!device.isPad) return { ...layer, open: layer.open.replace(/ style="[^"]*"/, "").replace(/>$/, ` style="z-index: ${z}">`) };
+    const returnKey = layer.inner.match(/>(search|done|return)</)?.[1] ?? "return";
+    return { ...layer, open: ipadKeyboard(z, returnKey), inner: "", close: "" };
+  },
+};
 
 // Shared chrome, written once here so every screen stays identical (and Duo/iPad layouts can change it in one place).
 const attr = (attrs, key) => attrs.match(new RegExp(`${key}="([^"]*)"`))?.[1];
@@ -345,7 +425,7 @@ function readSources() {
     // Screens go to their device's page: `10-home.html` → iPhone, `10-home.ipad.html` → iPad (see SCREEN_PAGES).
     const device = file.match(/\.(\w+)\.html$/)?.[1];
     const page = SCREEN_PAGES[device] ?? IPHONE_PAGE;
-    return { file, title, kind, page, body: expand(body) };
+    return { file, title, kind, page, body: expand(expandFrames(body, { expand, chrome: DEVICE_CHROME })) };
   });
 }
 
@@ -363,7 +443,7 @@ async function compileCss(bundle, colors) {
         `  ${cssVar(name)}: rgba(${r}, ${g}, ${b}, ${a});`,
     )
     .join("\n");
-  const kit = ["kit.css", "v2.css"]
+  const kit = ["kit.css", "v2.css", "devices.css"]
     .map((file) => fs.readFileSync(path.join(V2_DIR, file), "utf8"))
     .join("\n");
   // NativeWind inlines rem at 14px, so the root font size makes every stock class render at the app's size.
@@ -377,6 +457,21 @@ function bundleHtml(sources) {
     `<div style="flex-direction:row;gap:80px;align-items:flex-start">${body}</div></div>`;
   const rows = sources.map(group).join("\n");
   return `<!doctype html><html><head><meta charset="utf-8"></head><body><div id="Board" style="flex-direction:column;gap:240px;padding:0">${rows}</div></body></html>`;
+}
+
+// A bundle too large for one import, split between files.
+function importParts(sources) {
+  const parts = [];
+  let size = Infinity;
+  for (const source of sources) {
+    if (size + source.body.length > PART_MAX_CHARS) {
+      parts.push([]);
+      size = 0;
+    }
+    parts.at(-1).push(source);
+    size += source.body.length;
+  }
+  return parts;
 }
 
 // Runs inside OpenPencil (Figma Plugin API): sorts the import into pages, binds the stand-in colors to the token
@@ -906,22 +1001,20 @@ async function main() {
   };
   const colors = sentinels(light);
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "quock-design-"));
-  const html = bundleHtml(sources);
-  fs.writeFileSync(path.join(work, "bundle.html"), html);
-  fs.writeFileSync(
-    path.join(work, "bundle.css"),
-    await compileCss(html, colors),
-  );
+  const css = path.join(work, "bundle.css");
+  fs.writeFileSync(css, await compileCss(bundleHtml(sources), colors));
   const fig = pngDir ? path.join(work, "preview.fig") : outFile;
 
-  run("openpencil", [
-    "import",
-    path.join(work, "bundle.html"),
-    "--css",
-    path.join(work, "bundle.css"),
-    "-o",
-    fig,
-  ]);
+  const parts = importParts(sources).map((part, i) => {
+    const html = path.join(work, `bundle-${i}.html`);
+    fs.writeFileSync(html, bundleHtml(part));
+    return { html, fig: path.join(work, `bundle-${i}.fig`) };
+  });
+  // Loaded before the first import, so a missing install fails at once and not minutes later.
+  const openPencil = parts.length > 1 ? await loadOpenPencil() : null;
+  for (const part of parts) run("openpencil", ["import", part.html, "--css", css, "-o", part.fig]);
+  if (openPencil === null) fs.copyFileSync(parts[0].fig, fig);
+  else await joinFigs(openPencil, parts.map((part) => part.fig), fig);
   // Previews reuse the committed tokens so several can run at once without rewriting design/tokens/.
   if (!pngDir)
     run("node", [path.join(ROOT, "design/scripts/export-tokens.cjs")]);
