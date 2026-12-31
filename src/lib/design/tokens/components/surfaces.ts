@@ -211,6 +211,8 @@ export const alertDialog = {
 // conversation's (body-size choices, rounded a step further).
 export const actionSheet = {
   rowHeight: 56,
+  // Regular width: the iPhone's cards, centred instead of at the foot.
+  centredWidth: 370,
   sideInset: 8,
   bottomInset: 34,
   gap: 8,

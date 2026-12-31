@@ -1771,6 +1771,12 @@
         "$type": "number",
         "$value": 30
       },
+      "maxWidth": {
+        "regular": {
+          "$type": "number",
+          "$value": 370
+        }
+      },
       "pad": {
         "$type": "number",
         "$value": 10
@@ -2537,6 +2543,10 @@
         "$type": "number",
         "$value": 12
       },
+      "tableFade": {
+        "$type": "number",
+        "$value": 40
+      },
       "turnGap": {
         "$type": "number",
         "$value": 18
@@ -2660,6 +2670,10 @@
       "rowHeight": {
         "$type": "number",
         "$value": 56
+      },
+      "centredWidth": {
+        "$type": "number",
+        "$value": 370
       },
       "sideInset": {
         "$type": "number",

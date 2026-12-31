@@ -1,9 +1,9 @@
-// Bottom sheet via Reanimated 4 + Gesture.Pan grabber. iOS 27 floating card: 6pt insets off the bare display edge (the card extends under the home indicator; content pads for it internally), 34/58 capsule corners, glass shadow ring, `scrimSheet` dim scrim.
+// Bottom sheet via Reanimated 4 + Gesture.Pan grabber; on regular width `presentation.ts` centres the same card instead. iOS 27 floating card: 6pt insets off the bare display edge (the card extends under the home indicator; content pads for it internally), 34/58 capsule corners, glass shadow ring, `scrimSheet` dim scrim.
 
 import clsx from "clsx";
 import { BlurView } from "expo-blur";
-import React, { useEffect } from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { Platform, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   runOnJS,
@@ -13,16 +13,17 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { Presenter } from "@/components/layout/Presenter";
-import { usePresentation } from "@/components/layout/presentation";
+import { SheetBottomInsetContext, usePresentation, type PresentationKind, type PresentationLayout } from "@/components/layout/presentation";
 import { SheetPanContext } from "@/components/layout/SheetDragZone";
-import { pickerSnapPoint, sheetGeometry } from "@/components/layout/sheetGeometry";
+import { cardFrame, centredKeyboardLift, matchDetent, pickerSnapPoint, sheetGeometry } from "@/components/layout/sheetGeometry";
 import { useSheetPresence } from "@/components/layout/useSheetPresence";
 import { Backdrop } from "@/components/ui/Backdrop";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { useSettledKeyboard } from "@/lib/device/settledKeyboard";
+import { useKeyboardRise } from "@/lib/device/useKeyboardRise";
 import { useTheme } from "@/lib/theme/ThemeContext";
 import { sheetSpring } from "@/lib/design/motion";
-import { boxShadow, sheetPrimitive } from "@/lib/design/tokens";
+import { boxShadow, componentLayout, sheetPrimitive } from "@/lib/design/tokens";
 
 export interface SheetProps {
   isOpen: boolean;
@@ -45,9 +46,9 @@ export interface SheetProps {
   isScrimBlurred?: boolean;
   /** "detents" sizes the card by `snapPoints`. "floating" is a small fixed card sized by its content, every corner at the
    * top radius, riding just above the keyboard (Edit Fact). "bare" draws no card: the children are the cards (an action sheet). */
-  layout?: "detents" | "floating" | "bare";
-  /** "picker" becomes the centred model modal on regular width; "sheet" stays at the foot on every device. */
-  kind?: "sheet" | "picker";
+  layout?: PresentationLayout;
+  /** Regular width centres both: "picker" at the model modal's size, "sheet" at the form sheet's. */
+  kind?: PresentationKind;
   /** True once the card has arrived, false again when its window has gone: heavy content can wait for it. */
   onRestChange?: (isAtRest: boolean) => void;
 }
@@ -59,6 +60,8 @@ const cardRadii = {
   borderBottomLeftRadius: sheetPrimitive.cornerRadiusBottom,
   borderBottomRightRadius: sheetPrimitive.cornerRadiusBottom,
 } as const;
+
+const ACTION_SHEET = componentLayout.actionSheet;
 
 // A floating card clears the display's corners, so it rounds evenly at the top radius.
 const FLOATING_RADII = { borderRadius: sheetPrimitive.cornerRadiusTop } as const;
@@ -81,17 +84,18 @@ export function Sheet({
   onRestChange,
 }: SheetProps): React.ReactElement {
   const { resolved } = useTheme();
-  const { insets, regions } = useDevice();
-  const presentation = usePresentation(kind);
-  const modal = presentation.style === "modal" ? presentation : null;
+  const { insets, regions, window } = useDevice();
+  const presentation = usePresentation(kind, layout);
+  const isAtFoot = presentation.style === "sheet";
   // Each detent is a card height; a drag resizes the card between them, and past the lowest one it slides away.
   const { detents, offscreen } = sheetGeometry(regions.sheet, kind === "picker" ? [pickerSnapPoint(regions.sheet)] : snapPoints);
-  // Reduce Motion: the card fades in place instead of sliding (70-system behaviour spec), as a centred modal always does.
-  const isReduced = useReducedMotion() || modal !== null;
+  const heights = presentation.style === "modal" ? [presentation.rect.height] : detents;
+  // Reduce Motion: the card fades in place instead of sliding (70-system behaviour spec), as a centred card always does.
+  const isReduced = useReducedMotion() || !isAtFoot;
   // The live finger offset of a pan, added to the card's rest offset.
   const dragY = useSharedValue<number>(0);
-  const openDetents = useSharedValue<number[]>(detents);
-  const cardHeight = useSharedValue<number>(detents[0]);
+  const openDetents = useSharedValue<number[]>(heights);
+  const cardHeight = useSharedValue<number>(heights[0]);
   // The height a drag started from; 0 between drags.
   const startHeight = useSharedValue<number>(0);
   const { isMounted, translateY, cardOpacity, scrimProgress, handleShow } = useSheetPresence({
@@ -101,11 +105,21 @@ export function Sheet({
     // Reset live drag so the open animation always starts from the true offscreen position, at the first detent.
     onOpening: (): void => {
       dragY.value = 0;
-      openDetents.value = detents;
-      cardHeight.value = detents[0];
+      openDetents.value = heights;
+      cardHeight.value = heights[0];
     },
     ...(onRestChange !== undefined ? { onRestChange } : {}),
   });
+  // A window that changes size under an open sheet (a Duo opened, an iPad turned) resizes the card at the detent it sits at.
+  useEffect(() => {
+    cardHeight.value = matchDetent(cardHeight.value, openDetents.value, heights);
+    openDetents.value = heights;
+    // A drag the change cut short has no end to spring back on.
+    dragY.value = 0;
+    startHeight.value = 0;
+    // Every height comes from the one region, so the first says whether they changed; `heights` is new on each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [heights[0]]);
   // `activeOffsetY: [10, 9999]` — pan only claims the gesture after ~10pt down, so taps on the title still fire.
   const panGesture = Gesture.Pan()
     .activeOffsetY([10, 9999])
@@ -149,30 +163,51 @@ export function Sheet({
     });
   const isDetents = layout === "detents";
   const isFloating = layout === "floating";
-  // A centred modal has its size from the spec and no drag: neither detents nor a grabber apply.
-  const isSized = isDetents && modal === null;
-  const isSizedShared = useSharedValue<boolean>(isSized);
+  const isBare = layout === "bare";
+  // Set even for a centred modal: a height dropped from an animated style stays on the view, so it always has to be told.
+  const isDetentsShared = useSharedValue<boolean>(isDetents);
   useEffect(() => {
-    isSizedShared.value = isSized;
-  }, [isSized, isSizedShared]);
-  const isGrabbed = hasGrabber && modal === null;
-  const keyboardHeight = useSettledKeyboard((st) => (isFloating ? st.height : 0));
+    isDetentsShared.value = isDetents;
+  }, [isDetents, isDetentsShared]);
+  // A centred card has no detents to drag between and nothing to slide off: neither the grabber nor the pan applies.
+  const isGrabbed = hasGrabber && isAtFoot;
+  const keyboardHeight = useSettledKeyboard((st) => (isFloating && isAtFoot ? st.height : 0));
+  const [contentHeight, setContentHeight] = useState<number>(0);
+  const handleContentLayout = (e: LayoutChangeEvent): void => setContentHeight(e.nativeEvent.layout.height);
+  const insetMargin = sheetPrimitive.insetMargin;
+  const { maxHeight, ...frame } = cardFrame({
+    presentation,
+    window,
+    insets,
+    contentHeight,
+    // 6pt off the bare display edge — the 58pt bottom radii exist to hug the device corner curve.
+    side: isBare ? ACTION_SHEET.sideInset : insetMargin,
+    foot: isBare
+      ? Math.max(insets.bottom, ACTION_SHEET.bottomInset)
+      : isFloating
+        ? Math.max(keyboardHeight, insets.bottom) + insetMargin
+        : insetMargin,
+  });
+  // Centred, the card types where it stands and moves with the keyboard only when that would cover it.
+  const { progress: keyboardProgress, openHeight: keyboardOpenHeight } = useKeyboardRise();
+  const isRiding = isFloating && !isAtFoot;
+  const centredTop = frame.top ?? 0;
+  const keyboardRoom = isRiding ? window.height - centredTop - contentHeight - insetMargin : window.height;
+  const keyboardHeadroom = isRiding ? Math.max(0, centredTop - insets.top) : 0;
+  const ride = useSharedValue({ room: keyboardRoom, headroom: keyboardHeadroom });
+  useEffect(() => {
+    ride.value = { room: keyboardRoom, headroom: keyboardHeadroom };
+  }, [keyboardHeadroom, keyboardRoom, ride]);
   const slideStyle = useAnimatedStyle(() => {
-    const transform = [{ translateY: translateY.value + dragY.value }];
-    return isSizedShared.value
+    const lift = centredKeyboardLift(keyboardProgress.value * keyboardOpenHeight.value, ride.value.room, ride.value.headroom);
+    const transform = [{ translateY: translateY.value + dragY.value + lift }];
+    return isDetentsShared.value
       ? { height: cardHeight.value, opacity: cardOpacity.value, transform }
       : { opacity: cardOpacity.value, transform };
   });
-  const radii = modal !== null ? { borderRadius: modal.radius } : isFloating ? FLOATING_RADII : cardRadii;
-  // 6pt off the bare display edge — the 58pt bottom radii exist to hug the device corner curve.
-  const frame =
-    modal !== null
-      ? { left: modal.rect.x, top: modal.rect.y, width: modal.rect.width, height: modal.rect.height }
-      : {
-          left: sheetPrimitive.insetMargin,
-          right: sheetPrimitive.insetMargin,
-          bottom: isFloating ? Math.max(keyboardHeight, insets.bottom) + sheetPrimitive.insetMargin : sheetPrimitive.insetMargin,
-        };
+  const radii = presentation.style !== "sheet" ? { borderRadius: presentation.radius } : isFloating ? FLOATING_RADII : cardRadii;
+  // The card extends under the home indicator, so its content pads for it; a centred or a floating card never touches it.
+  const bottomInset = isAtFoot && !isFloating ? insets.bottom : 0;
   return (
     <Presenter isOpen={isMounted} onRequestClose={onClose} onShow={handleShow} hasToasts testID={testID}>
       <Backdrop progress={scrimProgress} onPress={onClose} accessibilityLabel="Dismiss sheet">
@@ -186,11 +221,13 @@ export function Sheet({
           />
         ) : null}
       </Backdrop>
-      {layout === "bare" ? (
+      {isBare ? (
         <Animated.View
-          className={clsx("absolute inset-x-0 bottom-0", className)}
-          style={slideStyle}
+          className={clsx("absolute", className)}
+          // At accessibility sizes the choices can outgrow the display: they scroll under the status bar, Cancel stays put.
+          style={[frame, { maxHeight }, slideStyle]}
           pointerEvents="box-none"
+          onLayout={isAtFoot ? undefined : handleContentLayout}
         >
           {children}
         </Animated.View>
@@ -199,14 +236,14 @@ export function Sheet({
           className={className}
           // Glass ring stays on this unclipped wrapper — Fabric drops outset box shadows under overflow:hidden.
           style={[{ position: "absolute", ...frame, boxShadow: boxShadow.sheet[resolved], ...radii }, slideStyle]}
+          onLayout={isRiding ? handleContentLayout : undefined}
         >
           <View
             className={isDetents ? "flex-1 bg-surface-raised" : "bg-surface-raised"}
-            // Card extends under the home indicator, so the content pads for it internally.
             style={{
               ...radii,
               overflow: "hidden",
-              paddingBottom: hasBottomInset && !isFloating && modal === null ? insets.bottom : 0,
+              paddingBottom: hasBottomInset ? bottomInset : 0,
             }}
           >
             {/* Grabber zone — owns the pan gesture. The title row is <SheetHeader>, rendered by each sheet as content. */}
@@ -233,7 +270,9 @@ export function Sheet({
               className={isDetents ? "flex-1" : undefined}
               style={{ paddingHorizontal: contentPaddingHorizontal, paddingTop: isGrabbed ? 0 : sheetPrimitive.headTop }}
             >
-              <SheetPanContext.Provider value={hasGrabber || modal !== null ? null : panGesture}>{children}</SheetPanContext.Provider>
+              <SheetPanContext.Provider value={hasGrabber || !isAtFoot ? null : panGesture}>
+                <SheetBottomInsetContext.Provider value={bottomInset}>{children}</SheetBottomInsetContext.Provider>
+              </SheetPanContext.Provider>
             </View>
           </View>
         </Animated.View>

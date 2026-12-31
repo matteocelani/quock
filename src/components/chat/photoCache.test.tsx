@@ -21,7 +21,7 @@ jest.mock("@/components/layout/Presenter", () => ({
 }));
 jest.mock("@/lib/device/DeviceProvider", () => ({
   useLayoutMetrics: (): object => ({}),
-  useDevice: (): object => ({ insets: { top: 0, bottom: 0 }, width: 390, height: 844, window: { width: 390, height: 844 } }),
+  useDevice: (): object => ({ insets: { top: 0, bottom: 0 }, width: 390, height: 844, window: { width: 390, height: 844 }, regions: { display: { x: 0, y: 0, width: 390, height: 844 } } }),
 }));
 jest.mock("@/lib/device/textScale", () => ({ useTextScale: (): object => ({ isLarge: false }) }));
 jest.mock("@/lib/hooks/useToast", () => ({ useToast: (): (() => void) => jest.fn() }));

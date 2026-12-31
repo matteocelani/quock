@@ -10,6 +10,7 @@ import { Unfold } from "@/components/layout/Unfold";
 import { OrbButton } from "@/components/patterns/OrbButton";
 import { useIconCircleSize } from "@/components/ui/IconButton";
 import { componentLayout, zLayer } from "@/lib/design/tokens";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import type { UiAttachment } from "@/modules/chat/types";
 
 const CARD = componentLayout.composerCard;
@@ -47,6 +48,7 @@ export function ComposerFloatingStack({
 }: ComposerFloatingStackProps): React.ReactElement {
   const [stripHeight, setStripHeight] = useState<number>(0);
   const buttonSize = useIconCircleSize("md");
+  const { sizeClass } = useDevice();
   // Between the stack and the card: the strip and its gap, when there is one.
   const stripRise = attachments.length > 0 ? stripHeight + CARD.floatGap : 0;
   // Measured from the panel's own foot, which its bottom margin keeps a gap above the strip or card.
@@ -64,7 +66,7 @@ export function ComposerFloatingStack({
         <Unfold
           isOpen={isPanelOpen && panel !== null}
           anchor={plusAnchor}
-          style={{ marginBottom: PANEL.gap }}
+          style={{ marginBottom: PANEL.gap, maxWidth: PANEL.maxWidth[sizeClass] }}
         >
           {panel}
         </Unfold>
