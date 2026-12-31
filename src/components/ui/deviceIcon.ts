@@ -1,4 +1,4 @@
-// The glyph for "on this device", drawn as the copy names it (`deviceNoun`): a tablet on iPad, a phone elsewhere.
+// The glyph for "on this device", drawn as the copy names it (`deviceNoun`): a tablet on iPad, a laptop on Mac, a phone elsewhere.
 
 import type { LucideIcon } from "lucide-react-native";
 import Laptop from "lucide-react-native/icons/laptop";

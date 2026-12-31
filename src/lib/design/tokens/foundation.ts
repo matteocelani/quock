@@ -113,6 +113,8 @@ export const size = {
   avatarDefault: 36,
   settingsAvatar: 88,
   spinnerDefault: 18,
+  // What an iPhone gives a card, kept on regular width by the ones that do not grow with the window.
+  phoneCard: 370,
 } as const;
 export type DesignSize = typeof size;
 

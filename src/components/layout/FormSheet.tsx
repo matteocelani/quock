@@ -7,9 +7,9 @@ import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useStat
 import { StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { OverlayHost, useOverlayHost, useWindowToasts } from "@/components/layout/OverlayHost";
+import { modalRadius } from "@/components/layout/presentation";
 import { Backdrop } from "@/components/ui/Backdrop";
 import { boxShadow } from "@/lib/design/tokens";
-import { presentationSize } from "@/lib/design/tokens/layout";
 import { CardDeviceProvider, useDevice } from "@/lib/device/DeviceProvider";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 
@@ -100,7 +100,7 @@ export function FormSheet({ isPresented, isActive, onClose, overlays, children }
       }),
     [isCard, colors],
   );
-  const radius = isCard ? (idiom === "mac" ? presentationSize.mac : presentationSize.regular).modalRadius : 0;
+  const radius = isCard ? modalRadius(idiom) : 0;
   const frame = isCard
     ? {
         position: "absolute" as const,

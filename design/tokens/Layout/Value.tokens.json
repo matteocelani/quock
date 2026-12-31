@@ -75,6 +75,10 @@
     "spinnerDefault": {
       "$type": "number",
       "$value": 18
+    },
+    "phoneCard": {
+      "$type": "number",
+      "$value": 370
     }
   },
   "componentLayout": {

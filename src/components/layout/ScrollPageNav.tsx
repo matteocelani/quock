@@ -3,9 +3,9 @@
 
 import React, { type ReactNode } from "react";
 import { View } from "react-native";
+import { RailControls } from "@/components/layout/RailControls";
 import { Heading } from "@/components/ui/Heading";
 import { componentLayout, zLayer } from "@/lib/design/tokens";
-import { railMetrics } from "@/lib/design/tokens/layout";
 import { useDevice } from "@/lib/device/DeviceProvider";
 
 const HEADER = componentLayout.floatingHeader;
@@ -18,7 +18,7 @@ export interface ScrollPageNavProps {
 
 // design: 10-outer.duo.html#Outer · Settings · top
 export function ScrollPageNav({ leading, title, trailing }: ScrollPageNavProps): React.ReactElement {
-  const { insets, bar, sizeClass } = useDevice();
+  const { insets, bar } = useDevice();
   const heading =
     title !== undefined ? (
       <Heading cap="navTitle" numberOfLines={1}>
@@ -41,18 +41,7 @@ export function ScrollPageNav({ leading, title, trailing }: ScrollPageNavProps):
         <View pointerEvents="box-none" className="absolute items-end justify-center" style={row}>
           {trailing}
         </View>
-        <View
-          pointerEvents="box-none"
-          className="absolute items-center"
-          style={{
-            top: railMetrics.controlsTop[sizeClass],
-            right: railMetrics.trailing,
-            width: bar.railWidth - railMetrics.trailing,
-            zIndex: zLayer.header,
-          }}
-        >
-          {leading}
-        </View>
+        <RailControls>{leading}</RailControls>
       </>
     );
   }

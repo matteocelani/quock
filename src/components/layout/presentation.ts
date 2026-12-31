@@ -22,13 +22,17 @@ type PresentationSpec = Pick<LayoutSpec, "idiom" | "modal" | "formSheet" | "regi
 
 const A = componentLayout.actionSheet;
 
+export function modalRadius(idiom: LayoutSpec["idiom"]): number {
+  return (idiom === "mac" ? presentationSize.mac : presentationSize.regular).modalRadius;
+}
+
 export function choosePresentation(
   kind: PresentationKind,
   layout: PresentationLayout,
   { idiom, modal, formSheet, regions }: PresentationSpec,
 ): Presentation {
   if (modal === null || formSheet === null) return { style: "sheet", area: regions.sheet };
-  const radius = (idiom === "mac" ? presentationSize.mac : presentationSize.regular).modalRadius;
+  const radius = modalRadius(idiom);
   if (layout === "bare") {
     // Half a folded Duo is hardly wider than the cards, which keep their side inset there.
     const width = Math.min(A.centredWidth, regions.alert.width - A.sideInset * 2);

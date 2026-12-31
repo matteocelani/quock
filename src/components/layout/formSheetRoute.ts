@@ -4,12 +4,14 @@
 import { createContext, useContext, useState } from "react";
 import { useDevice } from "@/lib/device/DeviceProvider";
 
-const FormSheetRouteContext = createContext<boolean>(false);
+const FormSheetRouteContext = createContext<boolean | null>(null);
 export const FormSheetRouteProvider = FormSheetRouteContext.Provider;
 
 // Whether the route is (or, while closed, would be) presented over the window.
 export function useIsFormSheetRoute(): boolean {
-  return useContext(FormSheetRouteContext);
+  const isPresented = useContext(FormSheetRouteContext);
+  if (isPresented === null) throw new Error("useIsFormSheetRoute must be used inside <FormSheetRouteProvider>");
+  return isPresented;
 }
 
 export function useHeldFormSheetRoute(isOpen: boolean): boolean {

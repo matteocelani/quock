@@ -22,11 +22,11 @@ import { GlassOrb } from "@/components/ui/GlassOrb";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { Text } from "@/components/ui/Text";
+import { RailControls } from "@/components/layout/RailControls";
 import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { breatheEasing } from "@/lib/design/motion";
 import { componentLayout, zLayer } from "@/lib/design/tokens";
-import { railMetrics } from "@/lib/design/tokens/layout";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import {
   HeaderActions,
@@ -132,7 +132,7 @@ export function FloatingHeaderView({
   onNewChat,
 }: FloatingHeaderViewProps): React.ReactElement {
   const colors = useThemeColors();
-  const { insets, bar, margin, sizeClass } = useDevice();
+  const { insets, bar, margin } = useDevice();
   // Beside the Duo's rail only the model pill, which has text, stays across the top; the controls stack in the rail.
   const isRail = bar.placement === "rail";
   // Cover top edge → bottom of orbs so the gradient's 0% mark lands exactly on the orb seam. insets.top adapts per device; the orb sums come from the design system.
@@ -233,19 +233,10 @@ export function FloatingHeaderView({
         {isRail ? null : actions}
       </HStack>
       {isRail ? (
-        <View
-          pointerEvents="box-none"
-          className="absolute items-center"
-          style={{
-            top: railMetrics.controlsTop[sizeClass],
-            right: railMetrics.trailing - bar.railWidth,
-            width: bar.railWidth - railMetrics.trailing,
-            gap: railMetrics.controlsGap,
-          }}
-        >
+        <RailControls isBesideBar>
           {chatsOrb}
           {actions}
-        </View>
+        </RailControls>
       ) : null}
     </View>
   );

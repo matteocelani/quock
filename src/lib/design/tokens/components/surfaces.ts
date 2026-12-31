@@ -1,5 +1,5 @@
 import { userBubble } from "@/lib/design/tokens/components/conversation";
-import { iconSize, radius } from "@/lib/design/tokens/foundation";
+import { iconSize, radius, size } from "@/lib/design/tokens/foundation";
 
 export const toast = {
   insetX: 16,
@@ -213,7 +213,7 @@ export const alertDialog = {
 export const actionSheet = {
   rowHeight: 56,
   // Regular width: the iPhone's cards, centred instead of at the foot.
-  centredWidth: 370,
+  centredWidth: size.phoneCard,
   sideInset: 8,
   bottomInset: 34,
   gap: 8,

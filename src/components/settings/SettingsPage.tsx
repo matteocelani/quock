@@ -34,7 +34,8 @@ export interface SettingsPageProps {
   isAtEnd?: boolean;
   // Opens scrolled this far, as a frame drawn mid-page is.
   initialScrollY?: number;
-  // The page's root, the space `overlays` are laid out in: anchors are measured against it (`anchorRelativeTo`).
+  // The space `overlays` are laid out in, the page's root or the window around its card: anchors are measured against it
+  // (`anchorRelativeTo`).
   overlayOriginRef?: RefObject<View | null>;
   testID?: string;
 }

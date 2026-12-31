@@ -42,7 +42,7 @@ export const railMetrics = {
   topInset: 16,
   controlsTop: { compact: 186, regular: 136 },
   controlsGap: 12,
-  // The clock and the camera sit this much closer to the page than the rail's middle; the controls line up under them.
+  // Kept free at the rail's outer edge, which brings the controls under the clock and the camera.
   trailing: 12,
 } as const;
 
