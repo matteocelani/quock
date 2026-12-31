@@ -26,6 +26,8 @@ export interface ChatScreenGeometry {
   // The part of the composer that sinks under the keyboard.
   disclaimerHeight: number;
   safeBottom: number;
+  // Set on a table only: how far above the window's bottom the thread ends, at the fold.
+  foldBottom?: number;
 }
 
 // What the composer reports back so the geometry tracks it as it grows (attachment and chip rows, a longer draft).
@@ -72,7 +74,12 @@ export function ChatScreen({
   const safeBottom = window.height - (regions.composer.y + regions.composer.height);
   const orbBottom = top + componentLayout.floatingHeader.orbHeight;
   // Real content padding, not the native keyboard inset: FlashList v2's scrollToEnd ignores the latter.
-  const bottomInset = isKeyboardVisible
+  // On a table the thread ends at the fold and the composer rests on the base, so neither covers the other.
+  const isOnTable = regions.composer.y > regions.reading.y;
+  const threadBottom = regions.reading.y + regions.reading.height;
+  const bottomInset = isOnTable
+    ? componentLayout.thread.topGap
+    : isKeyboardVisible
     ? composerHeight -
       disclaimerHeight +
       composerKeyboardLift(keyboardHeight, safeBottom)
@@ -87,12 +94,18 @@ export function ChatScreen({
     fieldGrowth,
     disclaimerHeight,
     safeBottom,
+    ...(isOnTable ? { foldBottom: window.height - threadBottom } : {}),
   };
   const isInert = composerState === "inert";
   return (
     <View ref={rootRef} className="flex-1 bg-background">
       {/* The thread fills the screen edge to edge and scrolls under the header and the composer. */}
-      <View className="flex-1 bg-background">{thread(geometry, banner)}</View>
+      <View
+        className={clsx("bg-background", !isOnTable && "flex-1")}
+        style={isOnTable ? { height: threadBottom } : undefined}
+      >
+        {thread(geometry, banner)}
+      </View>
       <View
         className={clsx("absolute inset-0", composerState === "hidden" && "hidden")}
         pointerEvents={isInert ? "none" : "box-none"}

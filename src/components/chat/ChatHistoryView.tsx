@@ -47,6 +47,8 @@ export interface ChatHistoryViewProps {
   onQueryChange: (query: string) => void;
   onSelectChat: (chatId: ChatId, hit?: SearchHitTarget) => void;
   onNewChat: () => void;
+  // Regular width only: puts the sidebar away.
+  onHideSidebar?: () => void;
   onPin: (id: ChatId, isPinned: boolean) => void;
   onDelete: (id: ChatId) => void;
   onRename: (id: ChatId, title: string) => void;
@@ -71,6 +73,7 @@ export function ChatHistoryView({
   onQueryChange,
   onSelectChat,
   onNewChat,
+  onHideSidebar,
   onPin,
   onDelete,
   onRename,
@@ -178,6 +181,7 @@ export function ChatHistoryView({
         onSearchFocusChange={setIsSearchFocused}
         onCancelSearch={handleCancelSearch}
         onNewChat={onNewChat}
+        {...(onHideSidebar !== undefined ? { onHideSidebar } : {})}
       />
       {/* design: 40-chats.html#Chats · loading */}
       <AsyncContent

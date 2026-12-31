@@ -3,7 +3,7 @@
 
 import clsx from "clsx";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef } from "react";
-import { BackHandler, View } from "react-native";
+import { BackHandler, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector, type PanGesture } from "react-native-gesture-handler";
 import Animated, {
   clamp,
@@ -17,7 +17,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { Backdrop } from "@/components/ui/Backdrop";
 import { boxShadow, componentLayout, timingsNamed, zLayer } from "@/lib/design/tokens";
-import { useTheme } from "@/lib/theme/ThemeContext";
+import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 import { decelerateEasing, sheetSpring } from "@/lib/design/motion";
 
 // The drawer's pull, for a scroll view on the panel to run beside. Null outside a drawer, where there is nothing to pull.
@@ -57,6 +57,7 @@ export function Drawer({
   children,
 }: DrawerProps): React.ReactElement {
   const { resolved } = useTheme();
+  const colors = useThemeColors();
   const { drawer } = componentLayout;
   // Reduce Motion: the panel crossfades in place instead of sliding (70-system behaviour spec).
   const isReduced = useReducedMotion();
@@ -220,6 +221,8 @@ export function Drawer({
                 borderBottomRightRadius: isPinned ? 0 : drawer.panelRadius,
                 zIndex: zLayer.drawerPanel,
                 boxShadow: isPinned ? undefined : boxShadow.pageEdge[resolved],
+                borderRightWidth: isPinned ? StyleSheet.hairlineWidth : 0,
+                borderRightColor: colors.separator,
               },
               panelStyle,
             ]}

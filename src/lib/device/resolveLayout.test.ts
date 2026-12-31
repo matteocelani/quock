@@ -204,6 +204,12 @@ describe("resolveLayout", () => {
     expect(duo.bar.leading).toBe("toggle");
   });
 
+  it("never hides the chats' half of a book, which nothing else would fill", () => {
+    const spec = resolveLayout({ ...frame("Duo, open landscape: book").input, isSidebarHidden: true });
+    expect(spec.sidebar.isHidden).toBe(false);
+    expect(spec.bar.leading).toBe("none");
+  });
+
   it("keeps the iPad portrait overlay from reflowing the column", () => {
     const spec = resolveLayout({
       ...frame('iPad Pro 11" portrait').input,

@@ -27,6 +27,7 @@ import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { breatheEasing } from "@/lib/design/motion";
 import { componentLayout, zLayer } from "@/lib/design/tokens";
+import { railMetrics } from "@/lib/design/tokens/layout";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import {
   HeaderActions,
@@ -132,7 +133,9 @@ export function FloatingHeaderView({
   onNewChat,
 }: FloatingHeaderViewProps): React.ReactElement {
   const colors = useThemeColors();
-  const { insets, bar } = useDevice();
+  const { insets, bar, margin, sizeClass } = useDevice();
+  // Beside the Duo's rail only the model pill, which has text, stays across the top; the controls stack in the rail.
+  const isRail = bar.placement === "rail";
   // Cover top edge → bottom of orbs so the gradient's 0% mark lands exactly on the orb seam. insets.top adapts per device; the orb sums come from the design system.
   const capsule = headerCapsuleAnchor(insets.top);
   const headerBlurHeight = capsule.bottom;
@@ -145,7 +148,7 @@ export function FloatingHeaderView({
   const leadingMinWidth = bar.leading === "none" ? 0 : orbHeight;
   const pillMaxWidth =
     rowWidth > 0
-      ? rowWidth - leadingMinWidth - HEADER.actionsWidth - HEADER.gap * 2
+      ? isRail ? rowWidth : rowWidth - leadingMinWidth - HEADER.actionsWidth - HEADER.gap * 2
       : undefined;
   const isNewChatOff = isChatPending || isNewChat;
   // The chat starts with its first message, not its first keystroke, and the rule holds beside a tiled sidebar too.
@@ -153,6 +156,23 @@ export function FloatingHeaderView({
   const isMoreOff = isChatPending || hasNoChat || isNewChat;
   const systemMore =
     isNativeContextMenuSupported && !isMoreOff ? moreMenu : undefined;
+  // The leading slot stays empty while a tiled sidebar shows the chats beside the page.
+  const chatsOrb =
+    bar.leading === "none" ? null : (
+      <OrbButton icon={PanelLeft} onPress={onOpenChats} accessibilityLabel={bar.leading === "toggle" ? "Show sidebar" : "Open chats"} testID="header-menu" />
+    );
+  const actions = (
+    <HeaderActions
+      isProfileShown={isProfileShown}
+      profile={profile}
+      isMoreOff={isMoreOff}
+      isNewChatOff={isNewChatOff}
+      systemMore={systemMore}
+      onMore={onMore}
+      onNewChat={onNewChat}
+      isVertical={isRail}
+    />
+  );
   return (
     <View
       // `box-none` lets taps fall through to the MessageList wherever an orb isn't covering the screen.
@@ -163,8 +183,8 @@ export function FloatingHeaderView({
         left: 0,
         right: 0,
         paddingTop: capsule.top,
-        paddingLeft: capsule.sidePad,
-        paddingRight: capsule.sidePad,
+        paddingLeft: margin,
+        paddingRight: margin,
         zIndex: zLayer.header,
       }}
     >
@@ -176,13 +196,12 @@ export function FloatingHeaderView({
         intensity={componentLayout.scrollEdgeBlur.intensity}
         fade={{ color: colors.background, height: insets.top + HEADER.height, solid: insets.top }}
       />
-      <HStack justify="between" gap={HEADER.gap} onLayout={handleRowLayout}>
-        <View className="shrink items-start" style={{ width: HEADER.actionsWidth, minWidth: leadingMinWidth }}>
-          {/* The leading slot stays empty while a tiled sidebar shows the chats beside the page. */}
-          {bar.leading === "none" ? null : (
-            <OrbButton icon={PanelLeft} onPress={onOpenChats} accessibilityLabel="Open chats" testID="header-menu" />
-          )}
-        </View>
+      <HStack justify={isRail ? "center" : "between"} gap={HEADER.gap} onLayout={handleRowLayout}>
+        {isRail ? null : (
+          <View className="shrink items-start" style={{ width: HEADER.actionsWidth, minWidth: leadingMinWidth }}>
+            {chatsOrb}
+          </View>
+        )}
         <View>
           {/* design: 20-conversation.html#Conversation · no model */}
           {/* design: 30-model.html#Model · first run */}
@@ -212,16 +231,23 @@ export function FloatingHeaderView({
             </HStack>
           </GlassOrb>
         </View>
-        <HeaderActions
-          isProfileShown={isProfileShown}
-          profile={profile}
-          isMoreOff={isMoreOff}
-          isNewChatOff={isNewChatOff}
-          systemMore={systemMore}
-          onMore={onMore}
-          onNewChat={onNewChat}
-        />
+        {isRail ? null : actions}
       </HStack>
+      {isRail ? (
+        <View
+          pointerEvents="box-none"
+          className="absolute items-center"
+          style={{
+            top: railMetrics.controlsTop[sizeClass],
+            right: railMetrics.trailing - bar.railWidth,
+            width: bar.railWidth - railMetrics.trailing,
+            gap: railMetrics.controlsGap,
+          }}
+        >
+          {chatsOrb}
+          {actions}
+        </View>
+      ) : null}
     </View>
   );
 }

@@ -3,6 +3,7 @@
 
 import React from "react";
 import { View } from "react-native";
+import PanelLeft from "lucide-react-native/icons/panel-left";
 import SquarePen from "lucide-react-native/icons/square-pen";
 import { OrbButton } from "@/components/patterns/OrbButton";
 import { Heading } from "@/components/ui/Heading";
@@ -11,6 +12,7 @@ import { Link } from "@/components/ui/Link";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { useShellStore } from "@/lib/stores/shell.store";
 import { componentLayout, size } from "@/lib/design/tokens";
+import { useDevice } from "@/lib/device/DeviceProvider";
 
 export interface ChatDrawerHeaderProps {
   query: string;
@@ -22,6 +24,9 @@ export interface ChatDrawerHeaderProps {
   onSearchFocusChange: (isFocused: boolean) => void;
   onCancelSearch: () => void;
   onNewChat: () => void;
+  // On regular width New chat is the toolbar's and the panel holds its own toggle; without it (a sidebar that cannot be
+  // put away) the title stands alone.
+  onHideSidebar?: () => void;
 }
 
 const LAYOUT = componentLayout.drawer;
@@ -35,22 +40,34 @@ export function ChatDrawerHeader({
   onSearchFocusChange,
   onCancelSearch,
   onNewChat,
+  onHideSidebar,
 }: ChatDrawerHeaderProps): React.ReactElement {
   // ⌘F on a hardware keyboard lands here, in the field.
   const searchFocusSignal = useShellStore((s) => s.chatSearchFocusSignal);
+  const { bar, margin, sizeClass } = useDevice();
+  const toggle =
+    onHideSidebar === undefined ? null : (
+      <OrbButton icon={PanelLeft} onPress={onHideSidebar} accessibilityLabel="Hide sidebar" testID="chats-hide" />
+    );
+  // Beside the Duo's rail the window is short, so the toggle shares the title's row; elsewhere it has a row like the toolbar's.
+  const isToggleInline = bar.placement === "rail";
   return (
     <View
       style={{
-        paddingHorizontal: componentLayout.listSection.insetX,
+        paddingHorizontal: margin,
         paddingBottom: LAYOUT.headerPadBottom,
         gap: LAYOUT.headerGap,
       }}
     >
+      {isToggleInline || toggle === null ? null : <View className="items-start">{toggle}</View>}
       <HStack gap={LAYOUT.titleGap} style={{ minHeight: size.hitTargetMin }}>
+        {isToggleInline ? toggle : null}
         <Heading variant="title2" weight="bold" className="flex-1" style={{ letterSpacing: LAYOUT.titleTracking }}>
           Chats
         </Heading>
-        <OrbButton icon={SquarePen} iconSize="xl" onPress={onNewChat} accessibilityLabel="New chat" testID="chats-new" />
+        {sizeClass === "compact" ? (
+          <OrbButton icon={SquarePen} iconSize="xl" onPress={onNewChat} accessibilityLabel="New chat" testID="chats-new" />
+        ) : null}
       </HStack>
       <HStack gap={LAYOUT.headerGap}>
         <View className="flex-1">

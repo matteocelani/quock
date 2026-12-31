@@ -42,6 +42,8 @@ export const railMetrics = {
   topInset: 16,
   controlsTop: { compact: 186, regular: 136 },
   controlsGap: 12,
+  // The clock and the camera sit this much closer to the page than the rail's middle; the controls line up under them.
+  trailing: 12,
 } as const;
 
 // Model modal tiers by the window's short side, the largest tier that fits wins; height is min(height, H - heightInset).

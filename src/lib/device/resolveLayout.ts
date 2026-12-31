@@ -169,7 +169,7 @@ export function resolveLayout(input: LayoutInput): LayoutSpec {
   const contentRight = areas.display.width;
   const fold = pose.kind === "flat" ? null : pose.fold;
 
-  const isHidden = input.isSidebarHidden && isSidebarBeside(mode);
+  const isHidden = input.isSidebarHidden && mode === "tiled";
   const sidebarWidth =
     mode === "drawer"
       ? Math.round(contentRight * metrics.drawerRatio)

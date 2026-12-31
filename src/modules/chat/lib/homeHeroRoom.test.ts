@@ -20,6 +20,21 @@ describe("homeHeroRoom", () => {
     });
   });
 
+  it("ends at the fold on a table, whatever the composer and the keyboard do on the base", () => {
+    expect(
+      homeHeroRoom({
+        top: 126,
+        composerHeight: 162,
+        fieldGrowth: 44,
+        disclaimerHeight: 28,
+        keyboardHeight: 336,
+        keyboardProgress: 1,
+        safeBottom: 34,
+        foldBottom: 495.5,
+      }),
+    ).toEqual({ top: 126, bottom: 0, visibleBottom: 495.5, topShare: 0.5 });
+  });
+
   it("leans toward the header with the panel open over a strip", () => {
     expect(
       homeHeroRoom({
