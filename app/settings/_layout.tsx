@@ -23,12 +23,18 @@ export default function SettingsLayout(): React.ReactElement {
     if (navigation.canGoBack()) navigation.goBack();
     else router.replace("/c");
   }, [navigation, router]);
+  // The frame draws a page's alerts above the stack, so a swipe back over one would leave all of Settings at once.
+  const holdSwipe = useCallback(
+    (isCovered: boolean): void => navigation.setOptions({ gestureEnabled: !isCovered }),
+    [navigation],
+  );
   useCloseOnEscape(isOpen && isCard, close);
   return (
     <FormSheet
       isPresented={isPresented}
       isActive={isOpen}
       onClose={close}
+      onCoveredChange={holdSwipe}
       overlays={isOpen && isPresented ? <ChatOverlays /> : null}
     >
       <Stack

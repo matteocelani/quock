@@ -3,7 +3,7 @@
 
 import clsx from "clsx";
 import { vars } from "nativewind";
-import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { OverlayHost, useOverlayHost, useWindowToasts } from "@/components/layout/OverlayHost";
@@ -11,6 +11,7 @@ import { modalRadius } from "@/components/layout/presentation";
 import { Backdrop } from "@/components/ui/Backdrop";
 import { boxShadow } from "@/lib/design/tokens";
 import { CardDeviceProvider, useDevice } from "@/lib/device/DeviceProvider";
+import { OpenOverlaysContext } from "@/lib/hooks/useDismissable";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 
 interface FormSheetApi {
@@ -18,8 +19,7 @@ interface FormSheetApi {
   onClose: () => void;
   // The view that spans the window: what a page's menus are laid out in and their anchors measured against.
   layer: View | null;
-  // Null on a pushed page: its alerts stay inside it, so the swipe back leaves that page and not all of Settings.
-  place: ((id: string, overlays: ReactNode) => void) | null;
+  place: (id: string, overlays: ReactNode) => void;
 }
 
 const FormSheetContext = React.createContext<FormSheetApi | null>(null);
@@ -37,18 +37,18 @@ interface WindowLayer {
   view: View | null | undefined;
 }
 
-// A presented page's window-wide layers are drawn by the frame, card or not, so an alert stays up when a Duo folds under
-// it. They reach it a commit late: a text field among them must keep its text in a state of its own.
+// A page's window-wide layers are drawn by the frame, card or not, so an alert stays up when a Duo folds under it. They
+// reach it a commit late: a text field among them must keep its text in a state of its own.
 export function useWindowLayer(overlays: ReactNode): WindowLayer {
   const api = React.useContext(FormSheetContext);
-  const place = api?.place ?? null;
+  const place = api?.place;
   const id = useId();
   useLayoutEffect(() => place?.(id, overlays ?? null), [place, id, overlays]);
   useLayoutEffect(() => {
-    if (place === null) return;
+    if (place === undefined) return;
     return (): void => place(id, null);
   }, [place, id]);
-  return place === null ? { overlays, view: undefined } : { overlays: null, view: api?.layer };
+  return { overlays: place === undefined ? overlays : null, view: api?.layer };
 }
 
 interface PresentedProps {
@@ -77,6 +77,8 @@ export interface FormSheetProps {
   // False for a page drawn ahead of its opening, which must not take the window's toasts.
   isActive: boolean;
   onClose: () => void;
+  // True while an alert or a menu of a page is up.
+  onCoveredChange?: (isCovered: boolean) => void;
   // Drawn over the window, beside the card.
   overlays?: ReactNode;
   children: ReactNode;
@@ -86,7 +88,7 @@ export interface FormSheetProps {
 // design: 11-ipad-13-portrait.ipad.html#Settings · form sheet
 // design: 13-ipad-mini.ipad.html#Settings · form sheet
 // design: 20-inner-landscape.duo.html#Inner · Settings · form sheet
-export function FormSheet({ isPresented, isActive, onClose, overlays, children }: FormSheetProps): React.ReactElement {
+export function FormSheet({ isPresented, isActive, onClose, onCoveredChange, overlays, children }: FormSheetProps): React.ReactElement {
   const { resolved } = useTheme();
   const colors = useThemeColors();
   const { formSheet: rect, idiom } = useDevice();
@@ -102,11 +104,17 @@ export function FormSheet({ isPresented, isActive, onClose, overlays, children }
       return next;
     });
   }, []);
-  const isLifting = isPresented || isCard;
-  const api = useMemo<FormSheetApi>(
-    () => ({ isCard, onClose, layer, place: isLifting ? place : null }),
-    [isCard, isLifting, onClose, layer, place],
-  );
+  const api = useMemo<FormSheetApi>(() => ({ isCard, onClose, layer, place }), [isCard, onClose, layer, place]);
+  const [openCount, setOpenCount] = useState<number>(0);
+  const countOpen = useCallback((change: 1 | -1): void => setOpenCount((count) => count + change), []);
+  const isCovered = openCount > 0;
+  // Only a change is told: a page preloaded behind the chat may not touch its route yet.
+  const wasCoveredRef = useRef<boolean>(false);
+  useEffect(() => {
+    if (wasCoveredRef.current === isCovered) return;
+    wasCoveredRef.current = isCovered;
+    onCoveredChange?.(isCovered);
+  }, [isCovered, onCoveredChange]);
   // The page's roles step up to the raised pair on the card, as .q-sheet redefines them. Always set: NativeWind remounts
   // a view that gains its first variable later.
   const surfaces = useMemo(
@@ -145,9 +153,11 @@ export function FormSheet({ isPresented, isActive, onClose, overlays, children }
           </FormSheetContext.Provider>
         </View>
       </View>
-      {[...placed].map(([id, node]) => (
-        <React.Fragment key={id}>{node}</React.Fragment>
-      ))}
+      <OpenOverlaysContext.Provider value={countOpen}>
+        {[...placed].map(([id, node]) => (
+          <React.Fragment key={id}>{node}</React.Fragment>
+        ))}
+      </OpenOverlaysContext.Provider>
       {overlays}
     </View>
   );

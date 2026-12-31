@@ -8,6 +8,7 @@ import { Text } from "@/components/ui/Text";
 import { DEVICES } from "@/lib/device/devices";
 import { SimulatedDeviceProvider, useDevice } from "@/lib/device/DeviceProvider";
 import type { LayoutInput } from "@/lib/device/types";
+import { useDismissable } from "@/lib/hooks/useDismissable";
 
 let mockToastPlaces: string[] = [];
 
@@ -26,7 +27,6 @@ jest.mock("@/lib/theme/ThemeContext", () => ({
 const TOASTS: WindowToasts = { current: undefined, onDismiss: jest.fn(), onHold: jest.fn() };
 let mounts = 0;
 let alertMounts = 0;
-let isAlertInPage = false;
 
 function device(name: string): LayoutInput {
   const frame = DEVICES.find((candidate) => candidate.name === name);
@@ -54,7 +54,6 @@ function Page(): React.ReactElement {
     mounts += 1;
   }, []);
   const layers = useWindowLayer(<Alert />);
-  isAlertInPage = layers.overlays !== null;
   return (
     <>
       <Width name="page" />
@@ -99,14 +98,6 @@ describe("FormSheet", () => {
     expect(screen.queryByLabelText("Close")).toBeNull();
   });
 
-  it("leaves a pushed page its own alerts, so the swipe back leaves only that page", () => {
-    render(tree(COMPACT, false));
-    expect(isAlertInPage).toBe(true);
-    screen.rerender(tree(REGULAR, false));
-    expect(isAlertInPage).toBe(false);
-    expect(textOf("alert")).toBe(String(REGULAR.window.width));
-  });
-
   it("closes from the scrim, which only a presented card has", () => {
     const onClose = jest.fn();
     render(tree(REGULAR, true, onClose));
@@ -116,12 +107,37 @@ describe("FormSheet", () => {
     expect(screen.queryByLabelText("Close")).toBeNull();
   });
 
-  it("keeps the page and its alert mounted when the Duo folds and opens under it", () => {
-    render(tree(REGULAR, true));
-    act(() => screen.rerender(tree(COMPACT, true)));
-    act(() => screen.rerender(tree(REGULAR, true)));
+  it.each([true, false])("keeps the page and its alert mounted when the Duo folds and opens under it (presented: %s)", (isPresented) => {
+    render(tree(REGULAR, isPresented));
+    act(() => screen.rerender(tree(COMPACT, isPresented)));
+    act(() => screen.rerender(tree(REGULAR, isPresented)));
     expect(mounts).toBe(1);
     expect(alertMounts).toBe(1);
+  });
+
+  it("says when a page's alert is up, so the route can hold its swipe back", () => {
+    const onCoveredChange = jest.fn();
+    function Dialog({ isOpen }: { isOpen: boolean }): null {
+      useDismissable(isOpen, jest.fn());
+      return null;
+    }
+    function DialogPage({ isOpen }: { isOpen: boolean }): null {
+      useWindowLayer(<Dialog isOpen={isOpen} />);
+      return null;
+    }
+    const page = (isOpen: boolean): React.ReactElement => (
+      <SimulatedDeviceProvider input={COMPACT}>
+        <FormSheet isPresented={false} isActive onClose={jest.fn()} onCoveredChange={onCoveredChange}>
+          <DialogPage isOpen={isOpen} />
+        </FormSheet>
+      </SimulatedDeviceProvider>
+    );
+    render(page(false));
+    expect(onCoveredChange).not.toHaveBeenCalled();
+    screen.rerender(page(true));
+    expect(onCoveredChange).toHaveBeenLastCalledWith(true);
+    screen.rerender(page(false));
+    expect(onCoveredChange).toHaveBeenLastCalledWith(false);
   });
 
   it("takes the window's toasts only while it is open", () => {
