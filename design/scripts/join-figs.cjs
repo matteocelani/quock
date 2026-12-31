@@ -6,27 +6,34 @@ const { createRequire } = require("node:module");
 const { pathToFileURL } = require("node:url");
 
 // The libraries come from the installed `openpencil` itself, so they match the format it writes and add no package.
-function openPencilModules() {
-  const cli = createRequire(
-    fs.realpathSync(
-      execFileSync("which", ["openpencil"], { encoding: "utf8" }).trim(),
-    ),
-  );
-  const io = cli.resolve("@open-pencil/core/io");
-  const transfer = createRequire(io).resolve(
-    "@open-pencil/scene-graph/transfer",
-  );
-  return Promise.all(
-    [io, transfer].map((file) => import(pathToFileURL(file).href)),
-  );
+async function loadOpenPencil() {
+  try {
+    const cli = createRequire(
+      fs.realpathSync(
+        execFileSync("which", ["openpencil"], { encoding: "utf8" }).trim(),
+      ),
+    );
+    const io = cli.resolve("@open-pencil/core/io");
+    const transfer = createRequire(io).resolve(
+      "@open-pencil/scene-graph/transfer",
+    );
+    return await Promise.all(
+      [io, transfer].map((file) => import(pathToFileURL(file).href)),
+    );
+  } catch (error) {
+    throw new Error(
+      "A full build joins its parts with the OpenPencil CLI's own modules, which were not found: run `npm install -g @open-pencil/cli`",
+      { cause: error },
+    );
+  }
 }
 
 // Moves every group on the later parts' boards onto the first part's board, in order, and writes `out`.
-async function joinFigs(files, out) {
+async function joinFigs(openPencil, files, out) {
   const [
     { IORegistry, BUILTIN_IO_FORMATS },
     { prepareGraphTransfer, applyGraphTransfer },
-  ] = await openPencilModules();
+  ] = openPencil;
   const io = new IORegistry(BUILTIN_IO_FORMATS);
   const read = async (file) => {
     const { graph } = await io.readDocument({
@@ -58,4 +65,4 @@ async function joinFigs(files, out) {
   fs.writeFileSync(out, data);
 }
 
-module.exports = { joinFigs };
+module.exports = { joinFigs, loadOpenPencil };

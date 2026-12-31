@@ -12,7 +12,7 @@ const postcss = require(
 const tailwind = require("tailwindcss");
 const { loadTokensModule } = require("./load-tokens.cjs");
 const { expandFrames } = require("./device-frames.cjs");
-const { joinFigs } = require("./join-figs.cjs");
+const { joinFigs, loadOpenPencil } = require("./join-figs.cjs");
 
 const ROOT = path.resolve(module.path, "../..");
 const V2_DIR = path.join(ROOT, "design/v2");
@@ -1010,9 +1010,11 @@ async function main() {
     fs.writeFileSync(html, bundleHtml(part));
     return { html, fig: path.join(work, `bundle-${i}.fig`) };
   });
+  // Loaded before the first import, so a missing install fails at once and not minutes later.
+  const openPencil = parts.length > 1 ? await loadOpenPencil() : null;
   for (const part of parts) run("openpencil", ["import", part.html, "--css", css, "-o", part.fig]);
-  if (parts.length === 1) fs.copyFileSync(parts[0].fig, fig);
-  else await joinFigs(parts.map((part) => part.fig), fig);
+  if (openPencil === null) fs.copyFileSync(parts[0].fig, fig);
+  else await joinFigs(openPencil, parts.map((part) => part.fig), fig);
   // Previews reuse the committed tokens so several can run at once without rewriting design/tokens/.
   if (!pngDir)
     run("node", [path.join(ROOT, "design/scripts/export-tokens.cjs")]);
