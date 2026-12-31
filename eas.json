@@ -24,7 +24,7 @@
       "autoIncrement": true,
       "node": "22.13.1",
       "ios": {
-        "image": "macos-tahoe-26.6-xcode-27.0"
+        "image": "macos-tahoe-26.6-xcode-27.2"
       }
     }
   },
