@@ -74,7 +74,7 @@ export function ChatDrawerHeader({
           <SearchInput
             value={query}
             onChangeText={onQueryChange}
-            placeholder={isLargeText || sidebar.width < LAYOUT.fullPlaceholderMinWidth ? "Search chats" : "Search chats and messages"}
+            placeholder={isSearchMode || isLargeText || sidebar.width < LAYOUT.fullPlaceholderMinWidth ? "Search chats" : "Search chats and messages"}
             onFocus={(): void => onSearchFocusChange(true)}
             onBlur={(): void => onSearchFocusChange(false)}
             isDisabled={isSearchDisabled}

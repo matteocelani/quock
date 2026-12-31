@@ -20,6 +20,7 @@ import type { AsyncStatus } from "@/lib/hooks/asyncStatus";
 import { groupChats, searchChats, type Bucket, type SearchHit } from "@/modules/chat/lib/chatTimestamp";
 import type { ChatSummary, MessageSearchHit } from "@/lib/db/types";
 import type { ChatId } from "@/lib/types/ids";
+import { useIsSidebarShown } from "@/lib/stores/shell.store";
 import type { SearchHitTarget } from "@/modules/chat/types";
 import { useChatRowActions } from "@/modules/chat/hooks/useChatRowActions";
 
@@ -61,6 +62,16 @@ const hasNoChats = (chats: readonly ChatSummary[]): boolean => chats.length === 
 
 // design: 00-components.html#Components · Drawer
 // design: 40-chats.html#Chats · open
+// A sidebar put away while its search has the keyboard would leave that keyboard up over the page. A part of its own, so
+// opening the drawer does not render the list again.
+function SearchKeyboardRelease(): null {
+  const isShown = useIsSidebarShown();
+  useEffect(() => {
+    if (!isShown) Keyboard.dismiss();
+  }, [isShown]);
+  return null;
+}
+
 export function ChatHistoryView({
   status,
   chats,
@@ -183,6 +194,7 @@ export function ChatHistoryView({
         onNewChat={onNewChat}
         {...(onHideSidebar !== undefined ? { onHideSidebar } : {})}
       />
+      {isSearchFocused ? <SearchKeyboardRelease /> : null}
       {/* design: 40-chats.html#Chats · loading */}
       <AsyncContent
         status={status}
