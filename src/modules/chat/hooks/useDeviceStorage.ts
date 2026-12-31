@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-query";
 import React from "react";
 import { useDb } from "@/lib/contexts/DbContext";
+import { dropChatQueries } from "@/lib/hooks/dropChatQueries";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { clearAttachmentBase64Cache } from "@/modules/chat/lib/attachmentBase64";
 import { sweepAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
@@ -43,9 +44,8 @@ export function useDeleteDeviceData(): UseDeleteDeviceDataResult {
       // no longer exists, and nothing else would evict it before the process ends.
       clearAttachmentBase64Cache();
       // Every account's chats are gone, so drop every chat cache + the storage figure.
-      queryClient.removeQueries({ queryKey: queryKeys.chats() });
-      queryClient.removeQueries({ queryKey: queryKeys.chatRoot() });
-      queryClient.removeQueries({ queryKey: queryKeys.deviceStorage() });
+      dropChatQueries(queryClient);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.deviceStorage() });
     },
     onSettled: () => {
       void sweepAttachmentFiles(attachments);
