@@ -20,6 +20,8 @@ Everything here is public and free to open. The design file is a standard `.fig`
 | `scripts/export-tokens.cjs` | Regenerates `tokens/` from the code; `--check` is the CI gate and `--import` loads them into `quock.fig`.                                                                                                                                                                                                                                        |
 | `scripts/check-tokens.cjs`  | Fails on a token in `src/lib/design/tokens/` that nothing reads; a CI gate. |
 | `scripts/load-tokens.cjs`   | Loads the app's TypeScript token modules for the other scripts, so the design reads the values the app renders. |
+| `scripts/device-frames.cjs` | Expands `<kit-frame>`: an iPhone frame redrawn on a Duo or an iPad. |
+| `scripts/join-figs.cjs`    | Joins the parts of a full build, which is too large for one import. |
 
 ## Pages in `quock.fig`
 
@@ -54,7 +56,7 @@ Write each screen in Light only, with colors from classes or `var(--color-<name>
 node design/scripts/build.cjs --only 20-conversation.html --png /tmp/preview
 ```
 
-The build rewrites the whole `quock.fig`, so edits made in the app are lost on the next build: change the HTML instead.
+The build rewrites the whole `quock.fig`, so edits made in the app are lost on the next build: change the HTML instead. A full build takes about seven minutes.
 
 ## Writing a screen
 
@@ -95,10 +97,24 @@ node design/scripts/catalogue.cjs
 
 ## Devices
 
-The iPhone files are the reference. A device file reuses the same classes and tags with a frame class from `kit.css`
-(`screen-duo-outer`, `screen-duo-inner`, `screen-duo-inner-landscape`, `screen-ipad-mini`, `screen-ipad-11`,
-`screen-ipad-13`, the `-landscape` variants, `screen-mac`) and its suffix puts it on the device's page. Only the screens
-that change are drawn; the rules are on the Layout page, and the sizes and layouts in [DESIGN.md › Devices](../DESIGN.md#devices).
+The iPhone files are the reference and the only place where a screen's content is written. A device frame is one tag
+inside a device's `<section>`, and its suffix puts the file on the device's page:
+
+```html
+<section class="screen q screen-duo-outer" id="Outer · Conversation · complete">
+  <kit-frame from="20-conversation.html#Conversation · complete"></kit-frame>
+</section>
+```
+
+`scripts/device-frames.cjs` takes that iPhone frame's layers, swaps the device chrome, and puts each layer in a box (page,
+modal, form sheet, drawer, …); `v2/devices.css` holds every position. Change the iPhone frame and every device follows.
+
+- Options: `sidebar="tiled|overlay|hidden|none"`, `pose="book|tabletop"`, `typing="true"` (keyboard up over a frame drawn
+  without one), `behind="…"` (the chat behind a form sheet).
+- `<kit-set layer="Composer" style="bottom: 62px">` inside the tag overrides one layer; `drop` removes it. Keep these rare.
+- Markup after the tag is drawn on top (the iPad menu bar). The spec comment says only what differs from iPhone.
+
+Sizes, safe areas and rules: [DESIGN.md › Devices](../DESIGN.md#devices) and the Layout page.
 
 ## Tokens
 

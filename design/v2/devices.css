@@ -1,0 +1,337 @@
+/* ── Device frames drawn from the iPhone ones (<kit-frame>, scripts/device-frames.cjs). An iPhone screen's layers keep
+   their own coordinates; each box below is an iPhone-shaped area set where the device puts it. The numbers are the ones
+   resolveLayout.ts returns: measured insets, then column, sidebar, modal and form sheet. */
+.kit-frame {
+  --top: 32px;
+  --bottom: 20px;
+  --rail: 0px;
+  --side: 0px;
+  --gutter: 0px;
+  --margin: 20px;
+  --col: 672px;
+  --modal-w: 620px;
+  --modal-h: 780px;
+  --form-h: 620px;
+  --hero-lift: 27px;
+  --keyboard: 378px;
+}
+.screen-duo-outer.kit-frame { --w: 466px; --h: 678px; --top: 16px; --bottom: 34px; --rail: 84px; --margin: 16px; --col: 350px; --keyboard: 336px; --key: 40.6px; --key-fn: 52.8px; --key-side: 101.5px; --space: 245px; }
+.screen-duo-inner.kit-frame { --w: 669px; --h: 951px; --top: 82px; --bottom: 34px; --col: 629px; --modal-w: 560px; --modal-h: 760px; --keyboard: 318px; --key: 60.9px; --key-fn: 79.2px; --key-side: 152.2px; --space: 346.5px; }
+.screen-duo-inner-landscape.kit-frame { --w: 951px; --h: 669px; --top: 16px; --bottom: 34px; --rail: 84px; --modal-w: 560px; --modal-h: 573px; --keyboard: 336px; --key: 89.1px; --key-fn: 115.8px; --key-side: 222.8px; --space: 487.5px; }
+.screen-ipad-mini.kit-frame { --w: 744px; --h: 1133px; --modal-w: 600px; --modal-h: 760px; --keyboard: 318px; }
+.screen-ipad-11.kit-frame { --w: 834px; --h: 1210px; --modal-w: 600px; --modal-h: 760px; --keyboard: 318px; }
+.screen-ipad-11-landscape.kit-frame { --w: 1210px; --h: 834px; --modal-w: 600px; --modal-h: 722px; --keyboard: 406px; }
+.screen-ipad-13.kit-frame { --w: 1032px; --h: 1376px; }
+.screen-ipad-13-landscape.kit-frame { --w: 1376px; --h: 1032px; --keyboard: 426px; }
+.kit-tiled { --side: 320px; }
+.screen-duo-inner-landscape.kit-tiled { --col: 507px; }
+/* Half open, the Duo splits 50/50 around the fold: 455.5, then 40 that hold nothing to tap. */
+.screen-duo-inner-landscape.kit-book { --side: 455.5px; --gutter: 40px; --col: 331.5px; }
+
+/* The reading column with the iPhone's 16 on each side. Its top and bottom put the iPhone's 62 and 34 on the device's own. */
+.kit-frame { --pane: calc(var(--side) + var(--gutter)); --display: calc(var(--w) - var(--rail)); --middle: calc((var(--pane) + var(--display)) / 2); }
+.kit-page,
+.kit-bars,
+.kit-hero,
+.kit-side,
+.kit-modal,
+.kit-sources,
+.kit-form,
+.kit-over,
+.kit-card,
+.kit-actions,
+.kit-web,
+.kit-photo,
+.kit-lock,
+.kit-onboarding,
+.kit-rail,
+.kit-fold {
+  position: absolute;
+}
+.kit-page {
+  left: calc(var(--middle) - var(--col) / 2 - 16px);
+  width: calc(var(--col) + 32px);
+  top: calc(var(--top) - 62px);
+  bottom: calc(var(--bottom) - 34px);
+}
+.kit-bars {
+  left: var(--pane);
+  right: var(--rail);
+  top: calc(var(--top) - 62px);
+  bottom: 0;
+}
+.kit-bars > .q-header,
+.kit-bars > [id^="Header"],
+.kit-bars > [id="Top bar"] {
+  left: var(--margin) !important;
+  right: var(--margin) !important;
+}
+.kit-bars > [id="More menu"] { right: var(--margin) !important; }
+/* On the side bar the menu opens beside its button. */
+.kit-side-bar .kit-bars > [id="More menu"] { top: calc(var(--more-top, 136px) + 62px - var(--top)) !important; right: 8px !important; }
+.screen-duo-outer.kit-frame { --more-top: 242px; }
+/* The greeting keeps its iPhone place in the space between bar and composer, 27 above the middle. */
+.kit-hero {
+  left: calc(var(--middle) - 201px);
+  width: 402px;
+  top: calc((var(--top) + 44px + var(--h) - var(--bottom) - 127px) / 2 - var(--hero-lift) - 83px - 300px);
+  height: 874px;
+}
+/* With the keyboard up it centres in what is left above a one-line composer. */
+.kit-typing .kit-hero { top: calc((var(--top) + 44px + var(--h) - var(--keyboard) - 107px) / 2 - 268px); }
+.kit-side {
+  left: 0;
+  width: 320px;
+  top: calc(var(--top) - 62px);
+  bottom: 0;
+}
+.kit-pad .kit-side { top: calc(var(--top) + 52px - 62px); }
+.kit-side > [id="Lifted row"] { width: 304px !important; }
+.kit-side > .q-toast { left: 8px !important; right: 8px !important; }
+.kit-compact .kit-side { width: 287px; }
+.kit-compact .kit-side > [id="Lifted row"] { width: 271px !important; }
+.kit-regular .q-bubble { max-width: 480px; }
+/* Regular width lines the composer up with the column; the iPhone's card reaches 4 past it. */
+.kit-regular .kit-page > .q-composer,
+.kit-regular .kit-page > [id^="Attachment strip"] {
+  left: 16px !important;
+  right: 16px !important;
+}
+.kit-page > [id^="Attachment strip"] { overflow: hidden; }
+/* The fades run the display's whole width, under sidebar and side bar, so no seam shows in Dark. */
+.kit-page > .q-edge-top,
+.kit-page > .q-edge-bottom { left: -1000px; right: -1000px; }
+.screen-duo-inner .kit-page > .q-edge-top { top: -20px; }
+.kit-regular .kit-page > .q-panel { left: 16px; right: auto; width: 370px; }
+.kit-page > [id="Scroll to latest"] { left: calc(50% - 22px) !important; }
+.kit-regular .kit-page > .q-toast { left: calc(50% - 210px) !important; right: auto !important; width: 420px; }
+/* A page that fits starts at its top; a longer one is drawn scrolled to its end, as the app opens it. */
+.kit-frame .q-thread { justify-content: flex-end; padding-bottom: 28px; }
+.kit-frame .q-thread > :last-child { margin-bottom: auto; }
+
+.kit-frame [id="Searching"] span { white-space: nowrap; }
+
+/* The drawer on the Duo's outer display is three quarters of the area beside the side bar. */
+.kit-compact > .q-drawer { width: 287px; padding: var(--top) 0 var(--bottom); }
+.kit-compact > .q-scrim[style*="268px"] { left: 253px !important; }
+.kit-sidebar { width: 320px; padding: var(--top) 0 var(--bottom); }
+/* Narrow drawers cut a title on one line. */
+.kit-frame .q-drawer .q-search-text,
+.kit-frame .q-drawer-row > span { white-space: nowrap; overflow: hidden; }
+.kit-sidebar-tiled { z-index: 45; width: var(--side); border-radius: 0; box-shadow: none; border-right: 0.5px solid var(--q-sep); }
+.kit-regular > .q-scrim[style*="268px"] { left: 286px !important; }
+.kit-sidebar-bar { height: 44px; padding: 0 20px; margin-bottom: 8px; }
+.kit-pad .kit-sidebar > [id="Drawer header"] { padding: 0 20px 8px !important; }
+
+/* Side bar controls start 12 under the system area and stand in one column. */
+.kit-rail {
+  right: 0;
+  width: var(--rail);
+  top: 186px;
+  align-items: center;
+  gap: 12px;
+}
+.screen-duo-inner-landscape .kit-rail { top: 136px; }
+.kit-rail > [id="More · New chat"] { flex-direction: column-reverse; width: 44px !important; height: 88.5px !important; }
+.kit-rail [id="Divider"],
+.kit-rail .q-header-divider { width: 20px !important; height: 0.5px !important; align-self: center; }
+
+/* Presented surfaces: the iPhone sheet inside the display on compact, a centred card on regular width. */
+.kit-modal,
+.kit-sources {
+  left: 0;
+  right: var(--rail);
+  top: calc(var(--top) - 62px);
+  bottom: 0;
+}
+.kit-regular .kit-modal {
+  left: calc((var(--display) - var(--modal-w)) / 2 - 6px);
+  right: auto;
+  width: calc(var(--modal-w) + 12px);
+  top: calc((var(--h) - var(--modal-h)) / 2 - 112px);
+  bottom: calc((var(--h) - var(--modal-h)) / 2 - 6px);
+}
+.kit-compact .kit-sources > .q-sheet { top: 385px !important; }
+.kit-regular .kit-sources {
+  left: calc((var(--display) - 540px) / 2 - 6px);
+  right: auto;
+  width: 552px;
+  top: calc((var(--h) - var(--form-h)) / 2);
+  bottom: calc((var(--h) - var(--form-h)) / 2 - 6px);
+}
+.kit-regular .kit-sources > .q-sheet { top: 0 !important; padding-top: 14px; }
+.kit-regular .kit-sources .q-grabber { display: none; }
+.kit-regular .q-sheet { border-radius: 34px !important; }
+.kit-form {
+  left: calc((var(--display) - 540px) / 2);
+  right: auto;
+  width: 540px;
+  top: calc((var(--h) - var(--form-h)) / 2);
+  bottom: auto;
+  height: var(--form-h);
+  padding: 0;
+}
+.kit-form-page {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -48px;
+  bottom: 0;
+}
+.kit-over {
+  left: calc((var(--display) - 540px) / 2);
+  width: 540px;
+  top: calc((var(--h) - var(--form-h)) / 2 - 48px);
+  bottom: calc((var(--h) - var(--form-h)) / 2);
+}
+.kit-form-page > .q-page { left: 20px; right: 20px; }
+.kit-form-page > .q-nav { left: 14px; right: 14px; }
+.kit-form-page > .q-edge-top { height: 120px; }
+.kit-form-page > .q-edge-bottom { height: 60px; }
+.kit-over > .q-row { left: 20px !important; right: 20px !important; }
+.kit-over > .q-toast { left: 60px !important; right: 60px !important; }
+.kit-over > [id="Context menu"] { left: 20px !important; }
+.kit-over > [id="Theme menu"] { right: 32px !important; }
+/* Compact pushes Settings pages in the area beside the side bar. */
+.kit-compact > .kit-form {
+  left: 0;
+  width: var(--display);
+  top: 0;
+  height: var(--h);
+}
+.kit-compact .kit-form-page { top: calc(var(--top) - 62px); }
+.kit-compact .kit-form-page > .q-page { left: 16px; right: 16px; }
+.kit-compact .kit-form-page > .q-nav { left: 16px; right: 16px; }
+.kit-compact > .kit-over { left: 0; width: var(--display); top: calc(var(--top) - 62px); bottom: 0; }
+.kit-compact > .kit-over > .q-row,
+.kit-compact > .kit-over > .q-toast { left: 16px !important; right: 16px !important; }
+.kit-over > [id="Context menu"] { left: 16px !important; }
+.kit-compact > .kit-over > [id="Theme menu"] { right: 28px !important; }
+.kit-card {
+  left: 0;
+  right: var(--rail);
+  bottom: 0;
+  top: 0;
+}
+.kit-card > .q-sheet { top: auto !important; bottom: calc(var(--keyboard) + 6px) !important; }
+.kit-regular .kit-card > .q-sheet { left: calc((var(--display) - 540px) / 2); right: auto; width: 540px; }
+.kit-actions {
+  left: 0;
+  right: var(--rail);
+  top: 0;
+  bottom: 0;
+}
+.kit-regular .kit-actions { align-items: center; justify-content: center; }
+.kit-regular .kit-actions > div { position: relative !important; left: auto !important; right: auto !important; bottom: auto !important; width: 370px; }
+.kit-frame > .q-dialog-wrap,
+.kit-frame > [id="Alert dim"] { padding-right: var(--rail); }
+.kit-frame > .q-dialog-wrap[style*="336px"] { padding-bottom: var(--keyboard) !important; }
+.kit-web {
+  left: 0;
+  right: var(--rail);
+  top: calc(var(--top) - 62px);
+  bottom: 0;
+}
+.kit-regular .kit-web {
+  left: calc((var(--display) - 540px) / 2);
+  right: auto;
+  width: 540px;
+  top: calc((var(--h) - var(--form-h)) / 2);
+  height: var(--form-h);
+}
+.kit-regular .kit-web > div { top: 0 !important; border-radius: 34px !important; }
+.kit-lock {
+  left: calc(var(--display) / 2 - 201px);
+  width: 402px;
+  top: 0;
+  height: 874px;
+}
+
+/* First run: the iPhone page under the device's own top, or the same pieces in one centred 540 column where they all fit. */
+.kit-onboarding {
+  left: calc(var(--display) / 2 - 191px);
+  width: 382px;
+  top: calc(var(--top) - 62px);
+  bottom: calc(var(--bottom) - 34px);
+}
+.kit-regular .kit-onboarding { left: calc(var(--display) / 2 - 286px); width: 572px; }
+.kit-regular.kit-fits .kit-onboarding { top: var(--top); bottom: var(--bottom); justify-content: center; gap: 32px; }
+.kit-fits .kit-onboarding > div,
+.kit-fits .kit-onboarding > [id="Scroll"] > div { position: relative !important; inset: auto !important; height: auto !important; margin: 0 16px; }
+.kit-fits .kit-onboarding > [id="Footer"] { background: transparent !important; padding: 0 !important; }
+.kit-fits .kit-onboarding > [id="Scroll"] { margin: 0; gap: 32px; }
+.kit-fits .kit-onboarding > .q-edge-top,
+.kit-fits .kit-onboarding > .q-edge-bottom { display: none; }
+
+/* The on-screen keyboard spans the display; what rides it keeps the iPhone's 8. Heights are still to be measured. */
+.kit-frame > .q-keyboard { height: var(--keyboard); }
+.kit-frame > .kit-keyboard-pad { padding: 4px 6px 8px; gap: 8px; }
+.kit-typing .kit-page > .q-composer[style*="344px"] { bottom: calc(var(--keyboard) + 42px - var(--bottom)) !important; }
+.kit-typing .kit-page > .q-thread[style*="480px"] { bottom: calc(var(--keyboard) + 178px - var(--bottom)) !important; }
+.kit-side-bar .q-keyrow > .q-key,
+.screen-duo-inner .q-keyrow > .q-key { width: var(--key); }
+.kit-side-bar .q-keyrow:nth-child(3) > .q-key-fn,
+.screen-duo-inner .q-keyrow:nth-child(3) > .q-key-fn { width: var(--key-fn) !important; }
+.kit-side-bar .q-keyrow:nth-child(4) > .q-key,
+.screen-duo-inner .q-keyrow:nth-child(4) > .q-key { width: var(--space) !important; }
+.kit-side-bar .q-keyrow:nth-child(4) > .q-key-fn,
+.screen-duo-inner .q-keyrow:nth-child(4) > .q-key-fn { width: var(--key-side) !important; }
+.kit-home-indicator {
+  position: absolute;
+  bottom: 8px;
+  left: calc(50% - 70px);
+  width: 140px;
+  height: 5px;
+  border-radius: 100px;
+  z-index: 60;
+}
+
+/* The photo viewer fits a 4 × 3 photo to the whole display. */
+.kit-photo { left: 0; right: 0; top: calc(var(--top) - 62px); bottom: 0; }
+.kit-photo > div { left: calc((var(--w) - var(--photo-w)) / 2) !important; right: auto !important; width: var(--photo-w); top: calc((var(--h) - var(--photo-w) * 0.751) / 2 + 62px - var(--top)) !important; height: calc(var(--photo-w) * 0.751) !important; }
+.kit-frame { --photo-w: var(--w); }
+.screen-duo-inner-landscape { --photo-w: 891px; }
+.screen-ipad-11-landscape { --photo-w: 1110px; }
+
+.kit-photo > div > :nth-child(1) { left: 17.4% !important; top: 15.2% !important; width: 14.4% !important; height: 19.2% !important; }
+.kit-photo > div > :nth-child(2) { left: -29.9% !important; top: 49.7% !important; width: 104.5% !important; height: 92.7% !important; }
+.kit-photo > div > :nth-child(3) { left: 27.4% !important; top: 60.3% !important; width: 114.4% !important; height: 92.7% !important; }
+
+/* The fold, only while the Duo is half open. */
+.kit-fold { z-index: 58; }
+.kit-fold-book { flex-direction: row; left: 455.5px; width: 40px; top: 0; bottom: 0; }
+.kit-fold-tabletop { top: 455.5px; height: 40px; left: 0; right: 0; }
+
+/* A swiped model card keeps its red action at the end of a wider list. */
+.kit-regular [id="Google · swiped"] > [id="Google"] { width: 100% !important; }
+/* The note under the placeholder page needs the height only a full-screen sheet has. */
+.kit-regular [id="Placeholder note"] { display: none; }
+.kit-compact > .kit-lock { left: 0; width: var(--display); }
+
+/* Tabletop: what is touched rests on the base (495.5 down), what is read stays in the top half. */
+.kit-tabletop .kit-hero { top: -93px; }
+.kit-tabletop.kit-typing .kit-hero { top: 22px; }
+.kit-tabletop.kit-typing .kit-page > .q-thread { bottom: 495.5px !important; padding-bottom: 8px; }
+.kit-tabletop .kit-modal { left: 6px; width: 657px; top: 391.5px; bottom: 6px; }
+.kit-tabletop .kit-sources { top: 503.5px; bottom: 6px; }
+.kit-tabletop .kit-form { top: 503.5px; height: 435.5px; }
+.kit-tabletop .kit-over { top: 455.5px; bottom: 12px; }
+.kit-tabletop .kit-actions { bottom: 495.5px; top: 82px; }
+.kit-tabletop > .q-dialog-wrap,
+.kit-tabletop > [id="Alert dim"] { padding-top: 82px; padding-bottom: 495.5px !important; }
+.kit-tabletop { --photo-w: 420px; }
+.kit-tabletop .kit-photo > div { top: calc((455.5px + 134px - var(--photo-w) * 0.751) / 2 + 62px - var(--top)) !important; }
+
+/* Book: everything presented goes on the trailing half (495.5 to the side bar). */
+.kit-book .kit-modal { left: calc(var(--pane) + 18px); right: calc(var(--rail) + 18px); width: auto; }
+.kit-book .kit-sources { left: calc(var(--pane) + 18px); right: calc(var(--rail) + 18px); width: auto; }
+.kit-book .kit-form,
+.kit-book .kit-over { left: calc(var(--pane) + 24px); width: calc(var(--display) - var(--pane) - 48px); }
+.kit-book .kit-actions { left: var(--pane); }
+.kit-book .kit-actions > div { width: calc(var(--display) - var(--pane) - 12px); }
+.kit-book > .q-dialog-wrap,
+.kit-book > [id="Alert dim"] { padding-left: var(--pane); }
+.kit-book .kit-page > .q-composer { left: 12px !important; right: 12px !important; }
+.kit-book .kit-page > .q-toast { left: 16px !important; right: 16px !important; width: auto; }
+.kit-book .kit-page > .q-panel { width: auto; right: 16px; }
+.kit-book .kit-onboarding { left: var(--pane); width: calc(var(--display) - var(--pane)); }

@@ -2,6 +2,7 @@
 // Node only; `--check` fails on a stale file, a marker to no frame, or a frame DESIGN.md cannot map.
 const fs = require("node:fs");
 const path = require("node:path");
+const { frameSource, sourceOf } = require("./device-frames.cjs");
 
 // `module.path` is this script's folder; the lint config knows CommonJS `module` but not `__dirname`.
 const ROOT = path.resolve(module.path, "../..");
@@ -51,7 +52,10 @@ function frames() {
       const spec = before.endsWith(COMMENT_CLOSE)
         ? before.slice(before.lastIndexOf(COMMENT_OPEN) + COMMENT_OPEN.length, -COMMENT_CLOSE.length).trim()
         : "";
-      const body = html.slice(open.index, opens[i + 1]?.index ?? html.length);
+      const own = html.slice(open.index, opens[i + 1]?.index ?? html.length);
+      // A device frame is built with what its iPhone frame holds.
+      const from = frameSource(own);
+      const body = from ? own + sourceOf(from) : own;
       const families = new Set([...body.matchAll(/class="([^"]*)"/g)].flatMap((m) =>
         m[1].split(/\s+/).filter((c) => c.startsWith("q-")).map((c) => c.slice(2).split("-")[0])));
       out.push({ file, title, device, id, key: `${file}#${id}`, spec, families: [...families].sort() });
