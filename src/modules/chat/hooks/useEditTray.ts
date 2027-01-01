@@ -57,6 +57,14 @@ export function useEditTray({ chatId, editingId, attachments, onAttach, onRemove
       if (left.chatId === chatId && !takenRef.current.has(file.id)) onAttach(file, true);
     }
   });
+  // A picker can hand its files over after the edit it was opened in has ended: those go where they show, to the draft.
+  const attachToEdit = useCallback<AttachmentDraft["add"]>(
+    (file, ...rest) => {
+      const { chatId: openChatId, editingId: openId, added: edit } = latestRef.current;
+      return openId === editingId && openChatId === chatId ? edit.add(file, ...rest) : onAttach(file, ...rest);
+    },
+    [chatId, editingId, onAttach],
+  );
   const take = useCallback((ids: ReadonlySet<string>): UiAttachment[] => {
     const { attachments: draft, added: edit, onRemoveAttachment: removeFromDraft } = latestRef.current;
     const fromEdit = edit.attachments.filter(({ id }) => ids.has(id));
@@ -72,7 +80,7 @@ export function useEditTray({ chatId, editingId, attachments, onAttach, onRemove
     tray,
     keptBytes: kept.reduce((sum, { sizeBytes }) => sum + sizeBytes, 0),
     count: tray.length + kept.length,
-    attach: isEditing ? added.add : onAttach,
+    attach: isEditing ? attachToEdit : onAttach,
     remove: isEditing ? added.remove : onRemoveAttachment,
     take,
   };

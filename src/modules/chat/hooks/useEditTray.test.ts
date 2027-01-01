@@ -97,3 +97,17 @@ it("takes the files of a sent edit out for good, and those of a failed one out o
   act(() => expect(now().tray.take(ids)).toEqual([]));
   expect(idsOf(now().tray.tray)).toEqual(["draft"]);
 });
+
+it("gives the draft a picture that arrives once its edit is over, whatever is edited by then", () => {
+  const { now, edit } = renderTray(["draft"]);
+  edit(B);
+  // The system's picker closes first and hands the pictures over later.
+  const { attach } = now().tray;
+  edit(null);
+  act(() => expect(attach(file("after-stop"))).toBe(true));
+  expect(idsOf(now().tray.tray)).toEqual(["draft", "after-stop"]);
+  edit(A);
+  act(() => expect(attach(file("under-another"))).toBe(true));
+  expect(now().tray.tray).toEqual([]);
+  expect(idsOf(now().draft.attachments)).toEqual(["draft", "after-stop", "under-another"]);
+});
