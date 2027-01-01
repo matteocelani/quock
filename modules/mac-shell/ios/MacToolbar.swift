@@ -35,7 +35,13 @@ struct MacToolbarState: Decodable {
       // A menu replaced while it is open would close under the pointer.
       guard shown?.children != node.children else { return }
       shown = node
+      followFilling()
       itemMenu = UIMenu(children: (node.children ?? []).enumerated().map { $1.command(at: "toolbar.\($0)") })
+      // The first menu is filled before the item can be asked for it.
+      if responds(to: NSSelectorFromString("menu")) { showKeys(in: value(forKey: "menu") as? NSObject) }
+    }
+
+    private func followFilling() {
       guard filling.isEmpty else { return }
       filling = ["NSMenuDidAddItemNotification", "NSMenuDidChangeItemNotification"].map {
         NotificationCenter.default.addObserver(forName: Notification.Name($0), object: nil, queue: nil) {

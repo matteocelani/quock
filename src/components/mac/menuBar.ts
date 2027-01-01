@@ -207,7 +207,9 @@ export function macMenuBar(state: MacMenuState): MacMenuGroup[] {
           // Of the row selected in the Models window, where ⌘⌫ is theirs.
           command("modelDetails", "Show Details", { key: "i", isEnabled: canCommandRow }),
           command("deleteModel", "Delete Model…", { ...(isInModels ? { key: "delete" } : {}), isEnabled: canCommandRow }),
-          // Its key is in File, and it is listed once.
+        ),
+        section(
+          // Their keys are in File and in Window; a download is listed once.
           ...(offersDownload(modelItems) ? [] : [command("downloadModel", "Download a Model…", { isEnabled: canDownload })]),
           command("manageModels", "Manage Models…", { isEnabled: !state.isFirstRun }),
         ),
