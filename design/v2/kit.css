@@ -264,41 +264,45 @@ p span {
 .store-art-send {
   color: #8a8f97;
 }
-/* Share images (91-social.html): the store look at the two sizes social feeds take. */
-.social-landscape {
+/* Posters (91-posters.html): the store look at the sizes social feeds and banners take. */
+.poster-landscape {
   width: 1920px;
   height: 1080px;
 }
-.social-portrait {
+.poster-portrait {
   width: 1080px;
   height: 1350px;
 }
-.social-copy {
+.poster-banner {
+  width: 1500px;
+  height: 500px;
+}
+.poster-copy {
   position: absolute;
 }
-.social-landscape .social-copy {
+.poster-landscape .poster-copy {
   left: 100px;
   top: 300px;
   width: 700px;
 }
-.social-portrait .social-copy {
+.poster-portrait .poster-copy {
   left: 40px;
   right: 40px;
   top: 56px;
   align-items: center;
 }
-.social-brand {
+.poster-brand {
   flex-direction: row;
   align-items: center;
   gap: 16px;
 }
-.social-landscape .social-brand {
+.poster-landscape .poster-brand {
   margin-bottom: 44px;
 }
-.social-portrait .social-brand {
+.poster-portrait .poster-brand {
   margin-bottom: 26px;
 }
-.social-mark {
+.poster-mark {
   width: 60px;
   height: 60px;
   border-radius: 15px;
@@ -307,14 +311,14 @@ p span {
   background: #ffffff;
   color: #1a1a1f;
 }
-.social-name {
+.poster-name {
   font-family: Inter, "SF Pro", system-ui, sans-serif;
   font-size: 34px;
   line-height: 42px;
   font-weight: 700;
   letter-spacing: -0.9px;
 }
-.social-free {
+.poster-free {
   font-family: Inter, "SF Pro", system-ui, sans-serif;
   font-size: 26px;
   line-height: 42px;
@@ -322,40 +326,68 @@ p span {
   letter-spacing: -0.5px;
   color: #5b6068;
 }
-.store-dark .social-free {
+.store-dark .poster-free {
   color: #a9b0b8;
 }
-.social-landscape .store-title {
+.poster-landscape .store-title {
   font-size: 98px;
   line-height: 106px;
   letter-spacing: -4px;
   text-align: left;
 }
-.social-portrait .store-title {
+.poster-portrait .store-title {
   font-size: 88px;
   line-height: 94px;
   letter-spacing: -3.6px;
 }
-.social-landscape .store-title-italic,
-.social-portrait .store-title-italic {
+.poster-landscape .store-title-italic,
+.poster-portrait .store-title-italic {
   letter-spacing: -2px;
 }
-.social-landscape .store-sub,
-.social-portrait .store-sub {
+.poster-landscape .store-sub,
+.poster-portrait .store-sub {
   margin-top: 0;
   font-size: 32px;
   line-height: 44px;
   letter-spacing: -0.8px;
 }
-.social-landscape .store-sub {
+.poster-landscape .store-sub {
   text-align: left;
 }
-.social-landscape .social-sub-first {
+.poster-landscape .poster-sub-first {
   margin-top: 30px;
 }
-.social-portrait .social-sub-first {
+.poster-portrait .poster-sub-first {
   margin-top: 18px;
 }
-.social-phone {
+.poster-device {
   position: absolute;
+}
+.poster-banner .poster-copy {
+  left: 72px;
+  top: 78px;
+  width: 560px;
+}
+.poster-banner .poster-brand {
+  margin-bottom: 20px;
+  gap: 12px;
+}
+.poster-banner .store-title {
+  font-size: 76px;
+  line-height: 82px;
+  letter-spacing: -3.1px;
+  text-align: left;
+}
+.poster-banner .store-title-italic {
+  letter-spacing: -1.5px;
+}
+.poster-banner .store-sub {
+  margin-top: 0;
+  font-size: 25px;
+  line-height: 35px;
+  letter-spacing: -0.6px;
+  text-align: left;
+}
+.poster-banner .poster-sub-first {
+  margin-top: 18px;
 }
