@@ -17,6 +17,9 @@ const PASTED = /^pasted-\d+\./;
 // react-native-pdf-page-image leaves a page it drew loose in the cache when the app dies before closing the document.
 const PDF_PAGE = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\d*\.png$/i;
 
+// iOS gives each document picked to the app as a copy in this folder of tmp; expo-document-picker copies it again and leaves it.
+const PICKER_INBOX = /-Inbox\/?$/;
+
 const heldUris = new Map<string, readonly string[]>();
 const openWork = new Set<Promise<unknown>>();
 
@@ -114,9 +117,26 @@ function filesIn(folder: Directory): File[] {
   return folder.exists ? folder.list().filter((entry) => entry instanceof File) : [];
 }
 
+function listInboxFiles(): File[] {
+  const app = iosAppUri();
+  const tmp = app === null ? null : new Directory(`${app}/tmp`);
+  if (tmp === null || !tmp.exists) return [];
+  return tmp.list().flatMap((entry) => (entry instanceof Directory && PICKER_INBOX.test(entry.uri) ? filesIn(entry) : []));
+}
+
+// Once the document picker has answered, its files are copies of their own and these are of no use to anyone.
+export function discardPickerInbox(): void {
+  try {
+    for (const file of listInboxFiles()) file.delete();
+  } catch (err) {
+    console.warn("attachmentFiles: could not empty the document picker's inbox", err);
+  }
+}
+
 function listAttachmentFiles(): File[] {
   const app = iosAppUri();
   return [
+    ...listInboxFiles(),
     ...ATTACHMENT_FILE_DIRS.flatMap((name) => filesIn(new Directory(Paths.cache, name))),
     ...filesIn(Paths.cache).filter(({ uri }) => PDF_PAGE.test(nameOf(uri))),
     ...(app === null ? [] : filesIn(new Directory(`${app}/tmp`)).filter(({ uri }) => PASTED.test(nameOf(uri)))),
@@ -154,4 +174,11 @@ export async function sweepAttachmentFiles(attachments: Attachments): Promise<bo
     console.warn("attachmentFiles: could not sweep the leftover files", err);
     return false;
   }
+}
+
+// Delete All Data: every file goes, an unsent draft's too, since no chat is left and the composer goes with the account.
+export async function eraseAttachmentFiles(): Promise<void> {
+  await deleteUnused(listAttachmentFiles(), new Set());
+  const left = listAttachmentFiles().length;
+  if (left > 0) throw new Error(`attachmentFiles: ${left} files could not be deleted`);
 }

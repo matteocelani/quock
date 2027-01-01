@@ -8,7 +8,7 @@ import { attachLimitToast, partialAttachToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
 import { ATTACHMENT_SELECTION_LIMIT, FOLDER_MIME } from "@/modules/chat/constants";
 import { buildAttachment } from "@/modules/chat/lib/attachmentDraft";
-import { discardPicked } from "@/modules/chat/lib/attachmentFiles";
+import { discardPicked, discardPickerInbox } from "@/modules/chat/lib/attachmentFiles";
 import { isImageMime, isTextData, isTextDocument } from "@/modules/chat/lib/documentText";
 import { readUriAsBytes } from "@/modules/chat/lib/imageUpload";
 import { isPdf } from "@/modules/chat/lib/pdfDocument";
@@ -111,7 +111,7 @@ export function useAttachFiles({ onAttach, currentCount, onPicking }: UseAttachF
     try {
       // Accept any type; the tile itself flags unsupported mimes and Composer disables Send. Several at once, because
       // a question is often about two documents — a bill and the one before it, a contract and its annex.
-      const result = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, multiple: true });
+      const result = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, multiple: true }).finally(discardPickerInbox);
       if (!result.canceled) await attachFiles(result.assets);
     } catch (err) {
       console.warn("useAttachFiles: document picker failed", err);
