@@ -128,6 +128,8 @@ export class ApiClient {
     authorization: string | null,
   ): Headers {
     const headers = new Headers(init.headers);
+    // The system would keep the last request whole in its cache file: the chat, its files and the remembered facts.
+    headers.set("Cache-Control", "no-store");
     if (authorization !== null && !headers.has("Authorization")) {
       headers.set("Authorization", authorization);
     }
