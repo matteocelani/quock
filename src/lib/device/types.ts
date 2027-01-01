@@ -33,6 +33,14 @@ export interface Pose {
   fold: Rect | null;
 }
 
+export interface SystemSidebar {
+  // Room around a panel that floats inside the window; the page starts as far after it.
+  inset?: number;
+  width: number;
+  isVisible: boolean;
+  isOverlay: boolean;
+}
+
 export interface LayoutInput {
   window: Size;
   insets: Insets;
@@ -48,6 +56,10 @@ export interface LayoutInput {
   hasHardwareKeyboard: boolean;
   // User state, not a device fact: a tiled sidebar the user toggled off.
   isSidebarHidden: boolean;
+  // The sidebar the system itself lays out and animates (the Mac's); absent where we draw our own.
+  systemSidebar?: SystemSidebar | null;
+  // The reading size chosen in a Mac window, over the drawn one; the column grows with it.
+  textScale?: number;
 }
 
 export interface LayoutSpec {
@@ -60,7 +72,7 @@ export interface LayoutSpec {
   hasHardwareKeyboard: boolean;
   // hasNewChat: the page's own New chat is out of reach under a drawer. isToggleInline: the window is short beside the
   // Duo's rail, so the toggle shares the title's row.
-  sidebar: { mode: SidebarMode; width: number; isHidden: boolean; hasNewChat: boolean; isToggleInline: boolean };
+  sidebar: { mode: SidebarMode; width: number; inset: number; isHidden: boolean; hasNewChat: boolean; isToggleInline: boolean };
   // Where the conversation lives: the window less the rail, a tiled sidebar or the leading half of a fold.
   pane: Rect;
   // The reading column in window coordinates: thread, composer, banner and empty state share its edges.

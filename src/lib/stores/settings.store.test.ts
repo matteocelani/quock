@@ -1,7 +1,10 @@
+import { pretendMac } from "@/lib/device/testMac";
 import {
   AI_CONSENT_VERSION,
   hasCurrentAiConsent,
+  MAC_AI_CONSENT_VERSION,
   normaliseInstruction,
+  useSettingsStore,
 } from "@/lib/stores/settings.store";
 
 describe("normaliseInstruction", () => {
@@ -48,5 +51,20 @@ describe("hasCurrentAiConsent", () => {
         aiConsentVersion: AI_CONSENT_VERSION,
       }),
     ).toBe(true);
+  });
+
+  it("counts the Mac's words apart from the phone's", () => {
+    useSettingsStore.getState().acceptAiConsent();
+    expect(useSettingsStore.getState().aiConsentVersion).toBe(AI_CONSENT_VERSION);
+    const restore = pretendMac();
+    try {
+      expect(hasCurrentAiConsent(useSettingsStore.getState())).toBe(false);
+      useSettingsStore.getState().acceptAiConsent();
+      expect(useSettingsStore.getState().aiConsentVersion).toBe(MAC_AI_CONSENT_VERSION);
+      expect(hasCurrentAiConsent(useSettingsStore.getState())).toBe(true);
+    } finally {
+      restore();
+      useSettingsStore.getState().revokeAiConsent();
+    }
   });
 });

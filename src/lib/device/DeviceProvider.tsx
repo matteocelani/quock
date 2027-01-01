@@ -2,28 +2,35 @@
 
 import React from "react";
 import { useWindowDimensions } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context";
 import { sheetPrimitive } from "@/lib/design/tokens/components/surfaces";
 import type { LayoutMetrics } from "@/lib/design/tokens/layout";
-import { currentIdiom } from "@/lib/device/idiom";
+import { currentIdiom, isMac } from "@/lib/device/idiom";
 import { isIOS } from "@/lib/device/platform";
 import { resolveLayout } from "@/lib/device/resolveLayout";
-import type { LayoutInput, LayoutSpec, Size } from "@/lib/device/types";
+import type { LayoutInput, LayoutSpec, Size, SystemSidebar } from "@/lib/device/types";
 import { FLAT_POSE, poseForFold, useWindowControlsTop, useWindowFold } from "@/lib/device/windowFold";
 
 const DeviceContext = React.createContext<LayoutSpec | null>(null);
 const IDIOM = currentIdiom();
 
+// React Native keeps one size for the app, the last window's: on the Mac, Settings would lay out the chats at its own.
+const useWindowSize: () => Size = isMac() ? useSafeAreaFrame : useWindowDimensions;
+
 interface DeviceProviderProps {
   children: React.ReactNode;
   isSidebarHidden?: boolean;
+  systemSidebar?: SystemSidebar | null;
+  textScale?: number;
 }
 
 export function DeviceProvider({
   children,
   isSidebarHidden = false,
+  systemSidebar = null,
+  textScale = 1,
 }: DeviceProviderProps): React.ReactElement {
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useWindowSize();
   const { top, right, bottom, left } = useSafeAreaInsets();
   const fold = useWindowFold();
   const controlsTop = useWindowControlsTop();
@@ -42,8 +49,10 @@ export function DeviceProvider({
         hasPointer: false,
         hasHardwareKeyboard: false,
         isSidebarHidden,
+        systemSidebar,
+        textScale,
       }),
-    [width, height, top, right, bottom, left, fold, controlsTop, isSidebarHidden],
+    [width, height, top, right, bottom, left, fold, controlsTop, isSidebarHidden, systemSidebar, textScale],
   );
   return (
     <DeviceContext.Provider value={spec}>{children}</DeviceContext.Provider>

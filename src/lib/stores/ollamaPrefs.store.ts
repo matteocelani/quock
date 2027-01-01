@@ -16,12 +16,18 @@ interface OllamaPrefsState {
   cloudBackend: CloudBackend | null;
   // "Use the Ollama on this Mac?" is asked once.
   hasOfferedOllama: boolean;
+  // The cloud switch as Ollama last told it. Remembered, so quitting Ollama never opens the cloud it had closed.
+  isCloudOff: boolean;
+  // Ollama came as the app, not from a command line: only then does a missing app say that Ollama is gone.
+  hadApp: boolean;
   // Whose chats are on screen while nobody is signed in.
   lastAccountId: string | null;
   setAddress: (address: string) => void;
   setCloudBackend: (cloudBackend: CloudBackend | null) => void;
   setHasOfferedOllama: () => void;
-  setLastAccountId: (accountId: string) => void;
+  setCloudOff: (isCloudOff: boolean) => void;
+  setHadApp: (hadApp: boolean) => void;
+  setLastAccountId: (accountId: string | null) => void;
   // Ollama answered. The first backend to appear is taken without a question; a later one never replaces it.
   noteSeen: () => void;
 }
@@ -33,6 +39,8 @@ export const useOllamaPrefsStore = create<OllamaPrefsState>()(
       hasSeenOllama: false,
       cloudBackend: null,
       hasOfferedOllama: false,
+      isCloudOff: false,
+      hadApp: false,
       lastAccountId: null,
       setAddress: (address): void => {
         set({ address });
@@ -42,6 +50,12 @@ export const useOllamaPrefsStore = create<OllamaPrefsState>()(
       },
       setHasOfferedOllama: (): void => {
         set({ hasOfferedOllama: true });
+      },
+      setCloudOff: (isCloudOff): void => {
+        set({ isCloudOff });
+      },
+      setHadApp: (hadApp): void => {
+        set({ hadApp });
       },
       setLastAccountId: (lastAccountId): void => {
         set({ lastAccountId });
@@ -54,11 +68,13 @@ export const useOllamaPrefsStore = create<OllamaPrefsState>()(
       name: "quock.ollama",
       storage: createJSONStorage(() => mmkvStorage),
       version: 1,
-      partialize: ({ address, hasSeenOllama, cloudBackend, hasOfferedOllama, lastAccountId }) => ({
+      partialize: ({ address, hasSeenOllama, cloudBackend, hasOfferedOllama, isCloudOff, hadApp, lastAccountId }) => ({
         address,
         hasSeenOllama,
         cloudBackend,
         hasOfferedOllama,
+        isCloudOff,
+        hadApp,
         lastAccountId,
       }),
     },

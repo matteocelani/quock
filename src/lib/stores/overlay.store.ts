@@ -31,6 +31,8 @@ export interface ViewedPhoto {
   filename: string;
   // When its message was sent, for the line under the name.
   sentAt: number;
+  // The pictures of its message, itself included, where the viewer steps from one to the next (Mac).
+  siblings?: readonly Pick<ViewedPhoto, "uri" | "filename">[];
 }
 
 export type Overlay =
@@ -67,6 +69,8 @@ export interface OverlayState {
   openSources: (messageId: MessageId) => void;
   openExcerptMenu: (key: string, anchor: AnchorRect) => void;
   openPhoto: (photo: ViewedPhoto) => void;
+  // Past the last one it starts again from the first.
+  stepPhoto: (step: 1 | -1) => void;
   // Closes the overlay only if it is the one open, so a late close never takes down whatever replaced it.
   close: (kind: OverlayKind) => void;
   // Closes whatever belongs to the chat being left, and drops its excerpt tint.
@@ -115,6 +119,15 @@ export function createOverlayStore(): OverlayStore {
     },
     openPhoto: (photo): void => {
       set({ open: { kind: "photo", photo }, photo });
+    },
+    stepPhoto: (step): void => {
+      set((s) => {
+        const siblings = s.photo?.siblings ?? [];
+        if (s.open?.kind !== "photo" || s.photo === null || siblings.length < 2) return {};
+        const index = siblings.findIndex(({ uri }) => uri === s.photo?.uri);
+        const photo = { ...s.photo, ...siblings[(index + step + siblings.length) % siblings.length] };
+        return { open: { kind: "photo", photo }, photo };
+      });
     },
     close: (kind): void => {
       set((s) => (s.open?.kind === kind ? { open: null } : {}));

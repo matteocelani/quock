@@ -1,5 +1,6 @@
 import {
   layoutMetrics,
+  macColumnWidest,
   presentationSize,
   railMetrics,
   sizeClassBreakpoint,
@@ -69,12 +70,19 @@ function resolveSizeClass(input: LayoutInput): SizeClass {
     : "compact";
 }
 
+// The column grows with the text up to its widest, and the person's bubbles with the column.
+function macMetrics(textScale: number): LayoutMetrics {
+  const { mac } = layoutMetrics;
+  const columnMax = Math.min(macColumnWidest, Math.round(mac.columnMax * Math.max(1, textScale)));
+  return { ...mac, columnMax, bubbleMax: Math.round((mac.bubbleMax * columnMax) / mac.columnMax) };
+}
+
 function resolveMetrics(
   input: LayoutInput,
   sizeClass: SizeClass,
 ): LayoutMetrics {
-  if (sizeClass === "compact") return layoutMetrics.compact;
-  return input.idiom === "mac" ? layoutMetrics.mac : layoutMetrics.regular;
+  if (input.idiom === "mac") return macMetrics(input.textScale ?? 1);
+  return sizeClass === "compact" ? layoutMetrics.compact : layoutMetrics.regular;
 }
 
 // Tiled or split around a fold, the sidebar sits beside the content instead of sliding over it.
@@ -89,6 +97,7 @@ function resolveSidebarMode(
   sizeClass: SizeClass,
   metrics: LayoutMetrics,
 ): SidebarMode {
+  if (input.systemSidebar) return input.systemSidebar.isOverlay ? "overlay" : "tiled";
   if (sizeClass === "compact") return "drawer";
   if (input.pose.kind === "book" && input.pose.fold !== null) return "split";
   const { window, rail } = input;
@@ -177,18 +186,21 @@ export function resolveLayout(input: LayoutInput): LayoutSpec {
   const contentRight = areas.display.width;
   const fold = pose.kind === "flat" ? null : pose.fold;
 
-  const isHidden = input.isSidebarHidden && mode === "tiled";
+  const isHidden = input.systemSidebar
+    ? !input.systemSidebar.isVisible
+    : input.isSidebarHidden && mode === "tiled";
   const sidebarWidth =
     mode === "drawer"
       ? Math.round(contentRight * metrics.drawerRatio)
       : mode === "split" && fold !== null
         ? fold.x
-        : metrics.sidebarWidth;
+        : (input.systemSidebar?.width ?? metrics.sidebarWidth);
+  const inset = input.systemSidebar?.inset ?? 0;
   const paneLeft =
     mode === "split" && fold !== null
       ? fold.x + fold.width
       : mode === "tiled" && !isHidden
-        ? sidebarWidth
+        ? sidebarWidth + inset * 2
         : 0;
   const pane = {
     x: paneLeft,
@@ -252,6 +264,7 @@ export function resolveLayout(input: LayoutInput): LayoutSpec {
     sidebar: {
       mode,
       width: sidebarWidth,
+      inset,
       isHidden,
       hasNewChat: sizeClass === "compact",
       isToggleInline: placement === "rail",
