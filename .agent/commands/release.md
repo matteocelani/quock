@@ -21,7 +21,7 @@ One feature/fix → one short branch (`feat/*`, `fix/*`) → PR → `develop`. T
 
 ## Version numbers
 
-SemVer (`MAJOR.MINOR.PATCH`). Pre-1.0: MINOR = feature, PATCH = fix.
+SemVer (`MAJOR.MINOR.PATCH`). Pre-1.0: MINOR = a new line of features, PATCH = a fix, or the same features brought to new devices (0.3.1 iPad and iPhone Duo, 0.3.2 Mac).
 
 The **version bump is the first step of a release**, done on `develop`. Between releases `develop` keeps the last released version as a placeholder — it is not meaningful until you decide to cut the next release. You decide when `develop` becomes the next version; nothing bumps automatically or on a schedule.
 
@@ -68,6 +68,7 @@ This is how you ship `0.1.x` patches while building `0.2`: the big version lives
 | Review takes 3 months | `develop` never freezes — only `release/X.Y.Z` is frozen. Keep merging to `develop`. |
 | Store asks for a change on a release | Fix on `release/X.Y.Z` → rebuild → resubmit → cherry-pick the fix to `develop`. |
 | Big feature (0.2) while patching 0.1.x | `feat/0.2` off `develop`; patches are `release/0.1.x` cut from the live line (`main`). |
+| The next version is ready while one is in review | It waits on its long branch (`feat/ipad-duo`), and the one after stacks on that (`feat/mac`), never on an older one. A fix lands in the oldest version that has the bug and is merged forward, branch by branch, never back. |
 | When does the version bump happen | First step of a release, on `develop`. You decide when. |
 
 ## NEVER

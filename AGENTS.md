@@ -6,7 +6,7 @@ Single source of truth for any AI coding agent operating on this repository (Cla
 
 ## Project
 
-Quock is a community-built mobile client for **Ollama Cloud**. React Native + Expo, iOS + Android. The user signs in with an `ollama.com` account, picks a cloud-hosted model (or a small one that runs on the device itself), and chats with streaming responses. Conversations, and the few facts the model remembers about the user, persist locally in SQLite — the cloud only sees the request currently in flight (the message, its chat's replayed history, and the remembered facts while memory is on).
+Quock is a community-built client for **Ollama Cloud**. React Native + Expo, iOS + Android, and a Mac app (Mac Catalyst) that also uses the Ollama installed on the Mac. The user signs in with an `ollama.com` account, picks a cloud-hosted model (or a small one that runs on the device itself), and chats with streaming responses. Conversations, and the few facts the model remembers about the user, persist locally in SQLite — the cloud only sees the request currently in flight (the message, its chat's replayed history, and the remembered facts while memory is on).
 
 Quock is **not affiliated with Ollama, Inc.** It is an unofficial third-party client, distributed under MIT with the original Ollama copyright preserved.
 
@@ -49,8 +49,9 @@ Rules:
 
 1. **Brand neutrality.** App, README, LICENSE, and About screen state that Quock is not affiliated with Ollama, Inc. The Ollama logo and mascot are never used inside Quock.
 2. **MIT dual copyright preserved.** `LICENSE` keeps `Copyright (c) 2026 Matteo Celani` first and `Copyright (c) Ollama` second — never remove the Ollama line.
-3. **Cloud backend, in-process on-device models only.** The backend is `ollama.com`, and the ban is on the HOST, not on a path: no localhost discovery, no paired-desktop mode, nothing that assumes an `ollama` daemon. Every `ollama.com` route is fair game — including `/api/tags`, which on that host is the cloud's own catalogue, not a local install list. The one local runtime that ships is the in-process engine in `modules/on-device-llm/` (MLX on Apple, llama.cpp on Android), which runs small models inside the app and checks and downloads them anonymously from `registry.ollama.ai` and the download host it redirects to. What Apple devices list comes from a file bundled in the app, never from Ollama's HTML at run time. The one other is Apple Intelligence (`modules/apple-intelligence/`): the iOS system model, local and offline, reached through Apple's own framework. If a feature requires any other runtime running outside the app, it does not ship.
-4. **Ed25519 device keypair auth.** Every `ollama.com` API call is signed via `signRequest()` in `src/lib/crypto/sign.ts`. Seed lives in `expo-secure-store` only. No OAuth, password, cookie, JWT.
+3. **Cloud backend, in-process on-device models only, except on the Mac.** On iOS and Android the backend is `ollama.com`, and the ban is on the HOST, not on a path: no localhost discovery, no paired-desktop mode, nothing that assumes an `ollama` daemon (the Mac's rule is below). Every `ollama.com` route is fair game — including `/api/tags`, which on that host is the cloud's own catalogue, not a local install list. The one local runtime that ships is the in-process engine in `modules/on-device-llm/` (MLX on Apple, llama.cpp on Android), which runs small models inside the app and checks and downloads them anonymously from `registry.ollama.ai` and the download host it redirects to. What Apple devices list comes from a file bundled in the app, never from Ollama's HTML at run time. The one other is Apple Intelligence (`modules/apple-intelligence/`): the iOS system model, local and offline, reached through Apple's own framework. If a feature requires any other runtime running outside the app, it does not ship.
+   **On the Mac, and only there, the installed Ollama is the backend**: its public API on `http://127.0.0.1:11434` (or the address the person sets) serves local and cloud models, with its own account and its cloud switch. Without it, Quock uses its own signed connection to `ollama.com` or Apple Intelligence, never the in-process engine. The route of a request is fixed when it starts; cloud switched off in Ollama is never worked around, and two different accounts are never mixed silently. Quock never installs, starts on its own, updates or configures Ollama, never reads `~/.ollama`, and never uses its app's private server. No other machine on the network in v1.
+4. **Ed25519 device keypair auth.** Every `ollama.com` API call is signed via `signRequest()` in `src/lib/crypto/sign.ts`; a call to the Mac's own Ollama is not signed, Ollama signs its cloud calls itself. Seed lives in `expo-secure-store` only. No OAuth, password, cookie, JWT.
 5. **The design system is owned in-repo.** No external design or UI libraries — every surface, primitive, and motion in Quock is built from `GlassOrb`, `Sheet`, `Button`, `Pressable`, the design tokens in `src/lib/design/`, and the Tailwind theme. Any new npm package requires explicit approval; justify it in the PR description.
 
 ---
@@ -212,7 +213,7 @@ State is chosen by **persistence** and **scope**. Pick the bucket from the table
 
 | Bucket | Tool | When |
 | --- | --- | --- |
-| Server state | TanStack Query, via `src/modules/<feature>/hooks/` | Anything originating from `ollama.com` (chats, messages, models, capabilities). Never `useQuery` / `useMutation` in components. Keys via `queryKeys.*` factory. |
+| Server state | TanStack Query, via `src/modules/<feature>/hooks/` | Anything originating from `ollama.com` or the Mac's Ollama (chats, messages, models, capabilities). Never `useQuery` / `useMutation` in components. Keys via `queryKeys.*` factory. |
 | Volatile UI state | Zustand, one store per domain | Streaming chunks, sheet visibility, toast queue. App-wide in `src/lib/stores/` (the `shell` and `overlay` stores are made per window, ARCHITECTURE.md › UI state), feature in `src/modules/<feature>/stores/`. Never a mega-store. |
 | Persistent prefs | Zustand + `persist` middleware (MMKV) | Theme, default model, haptics. `src/lib/stores/settings.store.ts`. Volatile stores never persist. |
 | Persistent data | SQLite via repositories in `src/lib/db/` | Chat rows, message rows, attachments. No SQL outside repositories. |
@@ -297,7 +298,7 @@ Non-server hooks (theme, haptics, keyboard state) keep plain `useX` names.
 
 ### Streaming chat
 
-- Endpoint `/api/chat` on `ollama.com`. Never `/api/v1/chat/:id` (that is the desktop app's proprietary endpoint).
+- Endpoint `/api/chat` on `ollama.com`, or on the Mac's own Ollama. Never `/api/v1/chat/:id` (that is the desktop app's proprietary endpoint).
 - JSONL parsing via `parseJsonlFromResponse` from `@/modules/chat/api/jsonl`.
 - Message lifecycle: `pending` → `streaming` → `complete` | `error` | `interrupted`. The `status` column is the source of truth. Never smuggle state inside `content`.
 - Retry mutates the same row id — never delete + recreate. A landed reply is first parked in `message_versions` (the row always holds the version on screen, so history, copy and memory gating read it as before); a failed or empty one is reset in place. The pager swaps versions through `MessageRepository.selectVersion`. Retry on an older reply, and an edit of an older message, ask first (delete the later turns, or branch); a branch records `parent_chat_id`/`parent_message_id` and is titled `Branch – {title}`.

@@ -25,6 +25,6 @@ You'll need [Node 22+](https://nodejs.org), [pnpm 11+](https://pnpm.io), [Xcode 
 
 ## Ground rules
 
-Read [`AGENTS.md`](./AGENTS.md) — it's the source of truth for architecture, code rules, the design system, and the release workflow. A few non-negotiables that will get a PR sent back: Quock stays **brand-neutral** (not affiliated with Ollama, Inc.); the `LICENSE` dual copyright is preserved; the backend is **cloud-only** (`ollama.com`, no localhost); auth is the **Ed25519 device keypair**; and the **design system is owned in-repo** (no external UI libraries — new npm packages need explicit approval in the PR).
+Read [`AGENTS.md`](./AGENTS.md) — it's the source of truth for architecture, code rules, the design system, and the release workflow. A few non-negotiables that will get a PR sent back: Quock stays **brand-neutral** (not affiliated with Ollama, Inc.); the `LICENSE` dual copyright is preserved; the backend is **cloud-only** on iOS and Android (`ollama.com`, no localhost; the Mac app uses the installed Ollama); auth is the **Ed25519 device keypair**; and the **design system is owned in-repo** (no external UI libraries — new npm packages need explicit approval in the PR).
 
 Be respectful and assume good faith. Found a security issue? Don't open a public issue — see [`SECURITY.md`](./SECURITY.md).

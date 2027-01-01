@@ -110,7 +110,7 @@ Where each area of the design lives. A frame's comment can name another target o
 | `Toasts` | `src/components/patterns/Toast.tsx` · `src/components/layout/ToastViewport.tsx` |
 | `System` | flow and behaviour boards: `app/_layout.tsx` and the screens they describe |
 | `Components` | `src/components/ui/` · `src/components/patterns/` · `src/components/layout/` |
-| `Menu bar` | iPad and Mac menu bar commands: no code yet, ask before building |
+| `Menu bar` | the Mac's menu bar, from `useChatCommands` through `modules/mac-shell`; iPad's has no code yet, ask before building |
 
 ## Design classes → code
 
