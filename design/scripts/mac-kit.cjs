@@ -63,7 +63,7 @@ function lights(isCloseOnly, isBehind) {
 
 const sidebarToggle = (left, top) => tag("qm-toggle-sidebar", "Show or hide sidebar", icon("panel-left", 17, 1.9), `left: ${left}px; top: ${top}px`);
 
-function row({ title, glyph, snippet, state = "", trailing = "" }) {
+function row({ title, snippet, state = "" }) {
   const states = new Set(state.split(" ").filter(Boolean));
   const isFocused = states.has("focused");
   const background = ["focused", "selected", "hover"].find((name) => states.has(name));
@@ -72,7 +72,7 @@ function row({ title, glyph, snippet, state = "", trailing = "" }) {
     : states.has("answering")
       ? tag("flex-row items-center", "Answering · animated",
         [1, 0.6, 0.3].map((opacity) => `<div style="width: 4px; height: 4px; border-radius: 999px; background: var(--q-live); opacity: ${opacity}"></div>`).join(""), "gap: 2px")
-      : trailing;
+      : "";
   const name = states.has("rename")
     ? tag("qm-rename", "Title field", `<div class="qm-focus" style="border-radius: 8px"></div>` + tag("", "Selected text", `<div class="qm-text-selection"></div>${text(title)}`))
     : text(title, `qm-row-title${states.has("unread") ? " font-semibold" : ""}`);
@@ -82,9 +82,8 @@ function row({ title, glyph, snippet, state = "", trailing = "" }) {
   const body = snippet
     ? tag("flex-1", "", name + tag("flex-row", "Snippet", runs, "overflow: hidden"), "gap: 2px")
     : name;
-  const lead = glyph ? `<div style="color: ${isFocused ? "var(--q-on-accent)" : "var(--q-label-2)"}">${icon(glyph, 14)}</div>` : "";
   return tag(`qm-row${snippet ? " qm-row-tall" : ""}${background ? ` qm-${background}` : ""}`, `Row · ${title}`,
-    lead + body + (dot ? tag("qm-row-slot", "", dot) : "") + (states.has("target") ? `<div class="qm-row-target" id="Menu target"></div>` : ""));
+    body + (dot ? tag("qm-row-slot", "", dot) : "") + (states.has("target") ? `<div class="qm-row-target" id="Menu target"></div>` : ""));
 }
 
 const section = (label) => text(label, "qm-section");
@@ -105,20 +104,25 @@ function sidebar(a, content) {
   // A chat that is not in the list joins it as the newest of today.
   const withNewest = (label, titles) => (label === "Today" ? [...list(a.newest), ...titles] : titles);
   const chats = (a.chats === "store" ? STORE_CHATS : CHATS).map(([label, titles]) => section(label) + withNewest(label, titles).filter((title) => !named("without", title)).map((title) => row({ title, state: stateOf(title) })).join("")).join("");
-  const arc = (path, style) => `<div style="position: absolute; left: 0; top: 0; ${style}"><svg width="14" height="14" viewBox="0 0 14 14"><path d="${path}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>`;
-  const ring = tag("", "Downloading",
-    arc("M7 1.5 A5.5 5.5 0 1 1 6.99 1.5", "color: var(--color-separator-opaque)") + arc("M7 1.5 A5.5 5.5 0 0 1 9.5 11.9", "color: var(--q-accent)"), "width: 14px; height: 14px");
   const field = a.query === undefined
     ? text("Search", "flex-1")
     : `<span class="text-foreground" style="white-space: nowrap">${a.query}</span><div class="qm-caret" style="position: relative; top: 0; height: 15px; margin-left: -5px"></div>${GROW}<div>${icon("circle-x", 13)}</div><div class="qm-focus"></div>`;
   return tag(`qm-sidebar${a.over === "true" ? " qm-sidebar-over" : ""}`, "Sidebar",
     sidebarToggle(198, 4) +
     tag("qm-search", "Search", `<div>${icon("search", 13, 2.2)}</div>${field}`) +
-    row({ title: "Models", glyph: "cpu", state: stateOf("Models"), trailing: a.downloading === "true" ? ring : "" }) +
     tag("flex-1", "Chats", content.trim() || chats, `overflow: hidden; margin-bottom: ${a.over === "true" ? 0 : 8}px`) +
     (a.status ? tag("qm-sidebar-foot", "Foot", hairline("top") + status({ text: a.status, action: a.action, spinner: a.spinner })) : ""));
 }
 
+// The account, in a glass circle of its own: the first letter of its name, or a person when nobody is signed in.
+function profile(value = "") {
+  const states = new Set(value.split(" ").filter(Boolean));
+  const face = states.has("signed-out") ? icon("circle-user", 20, 1.7) : tag("qm-profile", "Letter", "<span>A</span>");
+  return tag("qm-glass qm-glass-round", `Profile${states.has("signed-out") ? " · signed out" : ""}${states.has("open") ? " · menu open" : ""}`,
+    tag(`qm-profile-hit${states.has("open") ? " qm-selected" : ""}`, "", face));
+}
+
+// The chat window's toolbar, the same in every state; `actions="models"` is the Models window's.
 function toolbar(a) {
   const isHidden = a.sidebar === "hidden";
   const isModels = a.actions === "models";
@@ -128,7 +132,8 @@ function toolbar(a) {
       tag(`qm-glass qm-glass-round${a.add === "off" ? " qm-tool-off" : ""}`, `Add model${a.add === "off" ? " · disabled" : ""}`, icon("plus", 18, 1.9))
     : tag("qm-glass", "Share · New chat",
       tag(`qm-tool${a.share === "off" ? " qm-tool-off" : ""}`, `Share${a.share === "off" ? " · disabled" : ""}`, icon("share", 17, 1.9)) +
-      tag("qm-tool", "New chat", icon("square-pen", 17, 1.9)));
+      tag("qm-tool", "New chat", icon("square-pen", 17, 1.9))) +
+      profile(a.profile);
   return (isModels ? "" : `<div class="qm-edge-top" id="Top edge"></div>`) +
     (isHidden ? sidebarToggle(96, 12) : "") +
     text(a.title, "qm-title") +
@@ -256,7 +261,7 @@ function popover(a, content) {
   const up = "M0 10 C5 10 9 1 12 1 C15 1 19 10 24 10 Z";
   const down = "M0 0 C5 0 9 9 12 9 C15 9 19 0 24 0 Z";
   const arrow = a.arrow
-    ? `<div class="qm-popover-arrow" id="Arrow" style="${a.arrow}: -10px"><svg width="24" height="10" viewBox="0 0 24 10"><path d="${a.arrow === "top" ? up : down}" fill="currentColor"/></svg></div>`
+    ? `<div class="qm-popover-arrow" id="Arrow" style="${a.arrow}: -10px${a["arrow-at"] ? `; left: ${a["arrow-at"]}px` : ""}"><svg width="24" height="10" viewBox="0 0 24 10"><path d="${a.arrow === "top" ? up : down}" fill="currentColor"/></svg></div>`
     : "";
   return tag("qm-popover", "Popover", arrow + tag("qm-popover-body", "Body", content), a.style);
 }
@@ -305,6 +310,16 @@ function download(a) {
     makerMark(a) + tag("flex-1", "", text(a.name) + text(a.detail, "text-subhead text-label-secondary"), "gap: 1px") + bar +
     tag("qm-download-controls", "Controls", buttons(a.button) + list(a.actions ?? "Resume").map(control).join("") + control("Stop")) + hairline("bottom"));
 }
+
+// A model Ollama suggests, in the Add Model sheet: `here` when this Mac has it, `dim` when it is too large for this Mac.
+const suggestion = (a) =>
+  tag(`qm-suggestion${a.dim === "true" ? " qm-suggestion-dim" : ""}`, `Suggestion · ${a.name}`,
+    `<div${a.dim === "true" ? ` style="opacity: 0.5"` : ""}><i data-asset="providers/${a.mark}" data-size="16"></i></div>` +
+    tag("flex-1", "",
+      tag("flex-row items-center", "", text(a.name, "flex-1") +
+        (a.here === "true" ? `<div class="text-label-secondary">${icon("check", 12, 2.6)}</div>` : "") +
+        text(a.here === "true" ? "On This Mac" : a.memory, "text-subhead text-label-secondary"), "gap: 4px") +
+      text(a.text, "text-subhead text-label-secondary"), "gap: 1px") + hairline("bottom"));
 
 const fact = (a) => tag("qm-fact", a.label, text(a.label, "qm-fact-label") + text(a.value));
 
@@ -371,16 +386,18 @@ function menubar(a) {
   const item = (label, className = "") => tag(`qm-menubar-item${list(a.open).includes(label) ? " qm-menubar-open" : ""}`, label, `<span${className}>${label}</span>`);
   return tag("qm-menubar", "Menu bar",
     item(a.app ?? "Quock", ` class="font-bold"`) + (a.app ? FINDER_MENUS : MENUS).map((label) => item(label)).join("") + GROW +
-    tag("flex-row items-center", "System items", `<div>${icon("wifi", 15)}</div><div>${icon("battery-full", 18)}</div>${text("Fri 1 Jan  9:41")}`, "gap: 14px; padding-right: 8px"));
+    tag("flex-row items-center", "System items", `<div>${icon("wifi", 15)}</div><div>${icon("battery-full", 18)}</div>${text("Tue 1 Dec  9:41")}`, "gap: 14px; padding-right: 8px"));
 }
+
+const WINDOW_KINDS = { models: " qm-window-models" };
 
 // name: [the attributes it takes, the markup it draws from them and from what it holds].
 const TAGS = {
-  window: ["controls style", (a, content) => tag("qm-window", "Window", lights(a.controls === "close" || a.controls === "off", a.controls === "off") + content, a.style)],
-  toolbar: ["title share actions tab sidebar add", toolbar],
-  sidebar: ["chats selected focus hover unread answering downloading query over status action spinner target rename without newest", sidebar],
+  window: ["kind controls style", (a, content) => tag(`qm-window${WINDOW_KINDS[a.kind] ?? ""}`, a.kind === "models" ? "Models window" : "Window", lights(a.controls === "close" || a.controls === "off", a.controls === "off") + content, a.style)],
+  toolbar: ["title share profile actions tab sidebar add", toolbar],
+  sidebar: ["chats selected focus hover unread answering query over status action spinner target rename without newest", sidebar],
   section: ["label", (a) => section(a.label)],
-  row: ["title snippet glyph state", row],
+  row: ["title snippet state", row],
   status: ["text action spinner glyph stack", status],
   hero: ["title sub", hero],
   composer: ["model where search thinking text send caret note narrow pressed jump notice notice-actions toast toast-detail toast-action toast-glyph drop", composer],
@@ -396,13 +413,14 @@ const TAGS = {
   menubar: ["open app", menubar],
   alert: ["title message buttons stack style", alert],
   sheet: ["style", (a, content) => tag("qm-sheet", "Sheet", content, a.style)],
-  popover: ["arrow style", popover],
+  popover: ["arrow arrow-at style", popover],
   tooltip: ["text style", (a) => tag("qm-tooltip", "Tooltip", `<span>${a.text}</span>`, a.style)],
   pointer: ["kind style", (a) => tag("qm-pointer", "Pointer", POINTERS[a.kind ?? "arrow"], a.style)],
   button: ["label size", (a) => button(a.label, a.size)],
   table: ["view sort order", table],
   model: ["name mark monogram glyph params quant size memory default images good context usage pro state action", model],
   download: ["name mark monogram glyph detail progress state actions button hover", download],
+  suggestion: ["name mark memory text here dim", suggestion],
   fact: ["label value", fact],
   filter: ["text", filter],
   foot: ["left right", foot],

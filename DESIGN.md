@@ -64,7 +64,7 @@ beats a custom one. Restraint over decoration.
 | iPad mini | 744 × 1133 (new mini 756 × 1158) | Portrait: sidebar over the content. Landscape: sidebar tiled. |
 | iPad Pro 11" | 834 × 1210 (1210 × 834) | As iPad mini. Model modal 600 × 760. |
 | iPad Pro 13" | 1032 × 1376 (1376 × 1032) | As iPad mini. Settings form sheet 540 × 620. Model modal 620 × 780. |
-| Mac | 1280 × 800 drawn; opens at 1080 × 760, min 520 × 440 | A design of its own at Mac idiom: floating sidebar 240, column 640, 52 toolbar, system menus and alerts, body 13 and replies 14. |
+| Mac | 1280 × 800 drawn; opens at 1080 × 760, min 520 × 440. Models window 760 × 560, min 560 × 400 | A design of its own at Mac idiom: floating sidebar 240, column 640, 52 toolbar, system menus and alerts, body 13 and replies 14. |
 
 Safe areas, measured in the iOS 27.2 simulator: Duo bottom 34, fold 455.5 to 495.5 (its 20 margins included, only while
 half open); iPad top 32, bottom 20. Still placeholders: keyboard heights.
@@ -126,7 +126,7 @@ A family that is missing here stops `/design-implement` until the maintainer app
 | Design | Code |
 | --- | --- |
 | `kit-mac-window`, `kit-mac-toolbar`, `kit-mac-menubar`, `kit-mac-menu`, `kit-mac-alert`, `kit-mac-tooltip` | drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React |
-| `kit-mac-sidebar`, `kit-mac-composer`, `kit-mac-chip`, `kit-mac-hero`, `kit-mac-actions`, `kit-mac-step`, `kit-mac-notice`, `kit-mac-toast`, `kit-mac-table`, `kit-mac-filter`, `kit-mac-foot`, `kit-mac-download`, `kit-mac-fact`, `kit-mac-settings`, `kit-mac-group`, `kit-mac-sheet`, `kit-mac-popover`, `kit-mac-button`, `kit-mac-first-run`, `kit-mac-finding`, `kit-mac-promise`, `kit-mac-blank` | `src/components/mac/`, over the same hooks and stores as the other devices |
+| `kit-mac-sidebar`, `kit-mac-composer`, `kit-mac-chip`, `kit-mac-hero`, `kit-mac-actions`, `kit-mac-step`, `kit-mac-notice`, `kit-mac-toast`, `kit-mac-table`, `kit-mac-filter`, `kit-mac-foot`, `kit-mac-download`, `kit-mac-suggestion`, `kit-mac-fact`, `kit-mac-settings`, `kit-mac-group`, `kit-mac-sheet`, `kit-mac-popover`, `kit-mac-button`, `kit-mac-first-run`, `kit-mac-finding`, `kit-mac-promise`, `kit-mac-blank` | `src/components/mac/`, over the same hooks and stores as the other devices |
 | `kit-mac-pointer` | no code: the pointer, drawn for reference |
 | `q-orb` | `GlassOrb` (glass only on floating controls) |
 | `q-btn` | `Button` (`q-btn-primary` → primary, `q-btn-danger` → secondary with `tone="destructive"`: a red label on the neutral fill; `q-btn-sm` → size `sm`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card (with `tone="destructive"` for the red label); a leading glyph through `icon`) |
