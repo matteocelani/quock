@@ -32,14 +32,14 @@ export function useKeptDraft({ draftKey, text, setText, attachments, onAttach, o
     }
     const kept = drafts.texts[draftKey] ?? "";
     const files = drafts.files[draftKey] ?? [];
-    if (previous === undefined) {
-      if (kept !== "") setText((current) => (current === "" ? kept : current));
-    } else if (previous === newChatDraftKey(null)) {
-      // A first sign-in: what was being written is the new account's from now on, after what that account had left.
+    if (previous === undefined || previous === newChatDraftKey(null)) {
+      // Written before the chat had loaded, or before a first sign-in: it goes after what was left here.
       const written = latestRef.current;
       const joined = [kept, written.text].filter((part) => part !== "").join("\n");
-      drafts.keep(draftKey, joined, [...files, ...written.attachments]);
-      drafts.forget(previous);
+      if (joined !== kept || written.attachments.length > 0) {
+        drafts.keep(draftKey, joined, [...files, ...written.attachments]);
+      }
+      if (previous !== undefined) drafts.forget(previous);
       setText(joined);
     } else {
       // Another account: its own draft takes the field, and the one left behind waits for its account.
@@ -48,13 +48,13 @@ export function useKeptDraft({ draftKey, text, setText, attachments, onAttach, o
     }
     files.forEach(onAttach);
   }, [draftKey, onAttach, onClearAttachments, setText]);
-  // The first pass only learns what it starts from, or the empty field of a chat just opened would erase its draft.
+  // The first pass only learns what it starts from, or the field of a chat just opened would overwrite its draft.
   const seenRef = useRef<{ text: string; attachments: readonly UiAttachment[] } | null>(null);
   useEffect(() => {
     if (draftKey === undefined || isEditing) return;
     const seen = seenRef.current;
     seenRef.current = { text, attachments };
-    if (seen === null ? text === "" && attachments.length === 0 : (seen.text === text && seen.attachments === attachments)) return;
+    if (seen === null || (seen.text === text && seen.attachments === attachments)) return;
     useChatDraftsStore.getState().keep(draftKey, text, attachments);
   }, [attachments, draftKey, isEditing, text]);
 }

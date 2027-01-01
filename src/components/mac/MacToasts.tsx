@@ -1,5 +1,9 @@
 // The window's toast, one line over the composer. It fades and never slides; its detail is cut before its action is.
 
+import CircleAlert from "lucide-react-native/icons/circle-alert";
+import CircleCheck from "lucide-react-native/icons/circle-check";
+import Info from "lucide-react-native/icons/info";
+import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import React, { useEffect, useState } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
@@ -16,10 +20,6 @@ import { useDevice } from "@/lib/device/DeviceProvider";
 import { useFadeProgress } from "@/lib/hooks/useFadeProgress";
 import { useMacWindowStore } from "@/lib/stores/macWindow.store";
 import type { ToastItem, ToastTone } from "@/lib/types/toast";
-import CircleAlert from "lucide-react-native/icons/circle-alert";
-import CircleCheck from "lucide-react-native/icons/circle-check";
-import Info from "lucide-react-native/icons/info";
-import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 
 const GLYPHS: Record<ToastTone, { icon: IconProps["icon"]; tone: NonNullable<IconProps["tone"]> }> = {
   info: { icon: Info, tone: "muted" },

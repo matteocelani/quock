@@ -31,7 +31,7 @@ beforeEach(() => {
     asked.push({ url, init });
     return (answers[new URL(url).pathname] ?? silent)();
   }) as unknown as typeof fetch;
-  useOllamaPrefsStore.setState({ address: OLLAMA_DEFAULT_ADDRESS, hasSeenOllama: false, cloudBackend: null, isCloudOff: false, hadApp: false });
+  useOllamaPrefsStore.setState({ address: OLLAMA_DEFAULT_ADDRESS, hasSeenOllama: false, cloudBackend: null, isCloudOff: false });
   useOllamaStore.getState().reset();
   useOllamaStore.setState({ isAppInstalled: null });
   useSettingsStore.getState().acceptAiConsent();
@@ -84,7 +84,7 @@ describe("checkOllama", () => {
     expect(useOllamaPrefsStore.getState().isCloudOff).toBe(true);
   });
 
-  it("keeps the switch after Ollama quits, until the app itself is gone", async () => {
+  it("keeps the switch after Ollama quits and after it is removed, until one answers with cloud on", async () => {
     answers["/api/status"] = ok({ cloud: { disabled: true } });
     await checkOllama();
     useOllamaPrefsStore.setState({ cloudBackend: "direct" });
@@ -93,9 +93,9 @@ describe("checkOllama", () => {
     useOllamaStore.getState().setAppInstalled(true);
     expect(() => resolveClient(cloud, "a:cloud")).toThrow("cloudOff");
     useOllamaStore.getState().setAppInstalled(false);
-    // From a command line there never was an app, so its absence says nothing.
     expect(() => resolveClient(cloud, "a:cloud")).toThrow("cloudOff");
-    useOllamaPrefsStore.getState().setHadApp(true);
+    answers = { "/api/version": ok({ version: "0.40.25" }), "/api/status": ok({ cloud: { disabled: false } }) };
+    await checkOllama();
     expect(resolveClient(cloud, "a:cloud")).toBe(cloud);
   });
 

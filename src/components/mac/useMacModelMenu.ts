@@ -1,9 +1,9 @@
 // The model menu with what it stands on: the models here and in the cloud now, and what each item does.
 
 import { useCallback, useMemo } from "react";
-import { Linking } from "react-native";
 import { macModelMenu, readMacModelItem, type MacModelAction } from "@/components/mac/modelMenu";
 import { askAboutOtherAccount } from "@/components/mac/onboarding/MacAccountQuestions";
+import { useOpenLink } from "@/components/mac/useOpenLink";
 import { macShell } from "@/lib/mac/macShell";
 import type { MacMenuItem } from "@/lib/mac/types";
 import { explainOldOllama, explainRefusedOllama } from "@/lib/ollama/ollamaAlerts";
@@ -65,6 +65,7 @@ export function useMacModelMenu({ selectedName, onSelect, isManageShown }: UseMa
       isManageShown,
     });
   }, [apple, canOpen, cloudHold, installed, isError, isManageShown, loaded, models, selectedName, status]);
+  const openLink = useOpenLink();
   const runAction = useCallback(
     (action: MacModelAction): void => {
       const run: Record<MacModelAction, () => void> = {
@@ -95,14 +96,11 @@ export function useMacModelMenu({ selectedName, onSelect, isManageShown }: UseMa
           void askMacConsent();
         },
         manageModels: macShell.openModels,
-        appleSettings: () =>
-          void Linking.openURL(APPLE_SETTINGS).catch((err: unknown) => {
-            console.warn("useMacModelMenu: could not open System Settings", err);
-          }),
+        appleSettings: () => openLink(APPLE_SETTINGS),
       };
       run[action]();
     },
-    [signIn, status],
+    [openLink, signIn, status],
   );
   const onItemPress = useCallback(
     (id: string): void => {

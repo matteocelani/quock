@@ -140,7 +140,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
     [router],
   );
   const lastMessage = messages.at(-1);
-  useReplyAnnouncements(chatId, lastMessage, lastMessage === undefined ? null : (extrasByMessage?.get(lastMessage.id)?.errorResetAt ?? null));
+  useReplyAnnouncements(chatId, lastMessage, lastMessage === undefined ? undefined : extrasByMessage?.get(lastMessage.id));
   // Hold the spinner while redirecting away from a deleted chat so the error/empty states never flash.
   const status = toAsyncStatus({ isLoading: isLoading || (chatGone && !isUnavailable), isError }, messages.length > 0);
   // A failed load that ISN'T a deletion (corrupt row, DB error) reads as an error, not a blank "new chat".

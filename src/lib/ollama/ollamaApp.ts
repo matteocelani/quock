@@ -6,7 +6,6 @@ import { OLLAMA_LINKS } from "@/lib/api/config";
 import { isMac } from "@/lib/device/idiom";
 import { checkOllama } from "@/lib/ollama/connection";
 import { useOllamaStore } from "@/lib/stores/ollama.store";
-import { useOllamaPrefsStore } from "@/lib/stores/ollamaPrefs.store";
 
 const APP_URL = "ollama://";
 
@@ -47,10 +46,6 @@ export async function lookForOllamaApp(): Promise<void> {
     useOllamaStore.getState().setAppInstalled(isInstalled);
     // Before Ollama answers now, its phase is of the last look: an app just moved to the Trash would still run.
     if (!isInstalled) await checkOllama();
-    // Missing while Ollama answers, it came from a command line.
-    if (isInstalled || useOllamaStore.getState().phase === "running") {
-      useOllamaPrefsStore.getState().setHadApp(isInstalled);
-    }
   } catch (err) {
     console.warn("[ollama] could not look for the app", err);
   }

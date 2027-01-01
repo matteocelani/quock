@@ -3,7 +3,6 @@ import { pretendMac } from "@/lib/device/testMac";
 import { getOllama, lookForOllamaApp, openOllamaApp, recheckOllama } from "@/lib/ollama/ollamaApp";
 import { checkOllama } from "@/lib/ollama/connection";
 import { useOllamaStore } from "@/lib/stores/ollama.store";
-import { useOllamaPrefsStore } from "@/lib/stores/ollamaPrefs.store";
 
 jest.mock("@/lib/ollama/connection", () => ({ checkOllama: jest.fn(() => Promise.resolve()) }));
 
@@ -68,24 +67,13 @@ describe("the Ollama app", () => {
     expect(useOllamaStore.getState().isAppInstalled).toBeNull();
   });
 
-  it("came from a command line only when it answers now with no app to be found", async () => {
-    const hadApp = (): boolean => useOllamaPrefsStore.getState().hadApp;
-    const answers = (phase: "running" | "stopped"): void => {
-      (checkOllama as jest.Mock).mockImplementationOnce(async () => useOllamaStore.setState({ phase }));
-    };
+  it("looks for Ollama again when the app is missing, as one just moved to the Trash still runs on record", async () => {
     const canOpen = jest.spyOn(Linking, "canOpenURL").mockResolvedValue(true);
+    (checkOllama as jest.Mock).mockClear();
     await lookForOllamaApp();
-    expect(hadApp()).toBe(true);
-    // Just moved to the Trash: the last look still says running.
+    expect(checkOllama).not.toHaveBeenCalled();
     canOpen.mockResolvedValue(false);
-    useOllamaStore.setState({ phase: "running" });
-    answers("stopped");
     await lookForOllamaApp();
-    expect(hadApp()).toBe(true);
-    // At launch nothing was asked yet.
-    useOllamaStore.setState({ phase: "unknown" });
-    answers("running");
-    await lookForOllamaApp();
-    expect(hadApp()).toBe(false);
+    expect(checkOllama).toHaveBeenCalledTimes(1);
   });
 });

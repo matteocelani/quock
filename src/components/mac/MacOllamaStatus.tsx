@@ -6,6 +6,7 @@ import React, { useState } from "react";
 import { View } from "react-native";
 import { MacButton } from "@/components/mac/MacButton";
 import { OLLAMA_ROW_ACTIONS, ollamaRowCopy, type OllamaRowAction } from "@/components/mac/ollamaStatusCopy";
+import { useAnnounced } from "@/components/mac/useAnnounced";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { Spinner } from "@/components/ui/Spinner";
@@ -28,6 +29,7 @@ export function MacOllamaStatus({ isFloating = false }: MacOllamaStatusProps): R
   const [width, setWidth] = useState<number>(0);
   const [wordsWidth, setWordsWidth] = useState<number>(0);
   const [actionWidth, setActionWidth] = useState<number>(0);
+  useAnnounced("ollama", copy?.text ?? null);
   if (copy === null) return null;
   const run: Record<OllamaRowAction, () => void> = {
     open: openOllamaApp,
@@ -49,7 +51,6 @@ export function MacOllamaStatus({ isFloating = false }: MacOllamaStatusProps): R
       style={isFloating ? null : { marginHorizontal: macSidebar.row.marginX, paddingVertical: FOOT.padY }}
       className={isFloating ? "self-center" : undefined}
       onLayout={(event): void => setWidth(event.nativeEvent.layout.width)}
-      accessibilityLiveRegion="polite"
       testID="ollama-status"
     >
       {isFloating ? null : (

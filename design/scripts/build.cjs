@@ -67,6 +67,7 @@ const APP_STORE = [
   ["iPhone Duo", 2853, 2007, 6],
   ["iPhone Duo closed", 1398, 2034, 3],
   ["iPad 13", 2752, 2064, 6],
+  ["Mac", 2880, 1800, 6],
 ];
 const STORE_PAGE = "App Store";
 const POSTERS_PAGE = "Posters";
@@ -114,6 +115,18 @@ const STORE_DEVICES = {
       dark: 'ipad-pro-13/iPad Pro (M5) 13" - Silver - Landscape.png',
     },
   },
+  "Device · MacBook": {
+    width: 2270,
+    bottom: 50,
+    body: [[185, 118, 185, 76], [32, 32, 0, 0]],
+    base: [14, 1184, 1902, 72],
+    bezels: {
+      light: "macbook-pro-14/MacBook Pro M5 14-inch Space Black.png",
+      dark: "macbook-pro-14/MacBook Pro M5 14-inch Silver.png",
+    },
+  },
+  // A Mac window stands on its own, large enough to read.
+  "Device · window": { width: 2064, bottom: 76 },
 };
 // expo-blur intensity (0–100) to a background blur radius in pt; close to what the native blur draws.
 const BLUR_PER_INTENSITY = 0.3;
@@ -138,6 +151,7 @@ const BOARD = {
   titleInk: "#1C1C1E",
   slot: { r: 0.95, g: 0.95, b: 0.97 },
   deviceEdge: { r: 0.32, g: 0.33, b: 0.35 },
+  deviceBase: { r: 0.72, g: 0.73, b: 0.75 },
 };
 
 const args = process.argv.slice(2);
@@ -791,7 +805,7 @@ for (const slide of framesOf(storeSlides)) {
     r.y = y;
     return r;
   };
-  if (DATA.store.hasBezels) {
+  if (spec.bezels && DATA.store.hasBezels) {
     const image = figma.createImage(figma.base64Decode(spec.bezels[isDark ? "dark" : "light"]));
     const bezel = layer("Bezel", [0, 0, device.width, device.height], [0, 0, 0, 0]);
     bezel.fills = [{ type: "IMAGE", scaleMode: "FILL", imageHash: image.hash }];
@@ -799,13 +813,14 @@ for (const slide of framesOf(storeSlides)) {
     const [[left, top, right, bottom], corners] = spec.body;
     const inset = 5;
     device.insertChild(0, layer("Backing", [left + inset, top + inset, device.width - left - right - 2 * inset, device.height - top - bottom - 2 * inset], corners));
-  } else {
+  } else if (spec.body) {
     const [[left, top, right, bottom], corners] = spec.body;
     const body = layer("Body", [left, top, device.width - left - right, device.height - top - bottom], corners);
     body.strokes = [{ type: "SOLID", color: DATA.board.deviceEdge }];
     body.strokeWeight = 2;
     device.insertChild(0, body);
     if (spec.island) layer("Dynamic Island", spec.island, Array(4).fill(spec.island[3] / 2));
+    if (spec.base) layer("Base", spec.base, [4, 4, 30, 30]).fills = [{ type: "SOLID", color: DATA.board.deviceBase }];
   }
   // The iPhone slides wrap well as they are.
   if (spec.island) device.rescale(spec.width / device.width);

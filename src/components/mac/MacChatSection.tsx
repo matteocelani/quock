@@ -10,7 +10,7 @@ import { NotificationReplies } from "@/components/chat/NotificationReplies";
 import { MacSidebar, type MacSidebarProps } from "@/components/mac/MacSidebar";
 import { MacDownloadSheet } from "@/components/mac/models/MacDownloadSheet";
 import { MacAccountQuestions } from "@/components/mac/onboarding/MacAccountQuestions";
-import { neighbourChat } from "@/components/mac/sidebarItems";
+import { historyItems, neighbourChat, rowAfterDelete } from "@/components/mac/sidebarItems";
 import { useMacMenuBar } from "@/components/mac/useMacMenuBar";
 import { useSidebarSlide } from "@/components/mac/useSidebarSlide";
 import { Pressable } from "@/components/ui/Pressable";
@@ -123,20 +123,23 @@ export function MacChatSection(): React.ReactElement {
     focusChatSearch();
   }, [focusChatSearch, isModelsOpen]);
   const deleteChat = useCallback(
-    (id: ChatId): void => {
+    (id: ChatId, openNext?: () => void): void => {
       deleteWithUndo(id);
       // Undo brings back a row, not a title being typed.
       useMacWindowStore.getState().setRenaming(null);
       // The open chat goes with its row; the next one in the list takes its place, or a new one.
       if (id !== chatId || isModelsOpen) return;
-      const left = (chats ?? []).filter((chat) => chat.id !== id);
-      const next = left.length === 0 ? null : neighbourChat(groupChats(chats ?? []), id, 1);
-      if (next === null || next === id) handleNewChat();
-      else openChat(next, { isQuiet: useMacWindowStore.getState().sidebarFocus === "list" });
+      if (openNext !== undefined) {
+        openNext();
+        return;
+      }
+      const next = rowAfterDelete(historyItems(groupChats(chats ?? [])), `chat-${id}`);
+      if (next === null) handleNewChat();
+      else openChat(next.chat.id, { isQuiet: useMacWindowStore.getState().sidebarFocus === "list" });
     },
     [chatId, chats, deleteWithUndo, handleNewChat, isModelsOpen, openChat],
   );
-  useMacMenuBar({ chatId, view: isModelsOpen ? "models" : "chat", newChat: handleNewChat, showChat, showModels, stepChat, searchChats, deleteChat });
+  useMacMenuBar({ isCovered: isUnderFirstRun, chatId, view: isModelsOpen ? "models" : "chat", newChat: handleNewChat, showChat, showModels, stepChat, searchChats, deleteChat });
   // design: 10-window.mac.html#Mac · Home · empty
   const title = isModelsOpen ? "Models" : chats?.find((chat) => chat.id === chatId)?.title.trim() || "New Chat";
   const segment = useMacModelsStore((s) => s.segment);

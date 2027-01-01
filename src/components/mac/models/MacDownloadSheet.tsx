@@ -4,7 +4,7 @@ import { MacButton } from "@/components/mac/MacButton";
 import { MacField } from "@/components/mac/MacField";
 import { MacSheet } from "@/components/mac/MacSheet";
 import { MacSuggestions } from "@/components/mac/models/MacSuggestions";
-import { useOpenPage } from "@/components/mac/models/useOpenPage";
+import { useOpenLink } from "@/components/mac/useOpenLink";
 import { HStack } from "@/components/ui/HStack";
 import { Text } from "@/components/ui/Text";
 import type { TextFieldHandle } from "@/components/ui/TextField";
@@ -32,7 +32,7 @@ export function MacDownloadSheet(): React.ReactElement {
   const { data: suggestions } = useListOllamaSuggestions();
   const { data: installed } = useListOllamaModels();
   const { start, cancel } = useCreateOllamaModel();
-  const openPage = useOpenPage();
+  const openLink = useOpenLink();
   const field = React.useRef<TextFieldHandle>(null);
 
   const rows = React.useMemo(
@@ -40,25 +40,27 @@ export function MacDownloadSheet(): React.ReactElement {
     [suggestions, installed],
   );
   const typed = name.trim();
-  const download = (): void => {
-    const { downloadWindow, replacedPull, setSegment } = useMacModelsStore.getState();
-    if (downloadWindow !== window || typed === "") return;
+  // From the store, or the field itself: on a fast Return this render has not seen the last letter yet.
+  const download = (text?: string): void => {
+    const { downloadWindow, downloadName, replacedPull, setSegment } = useMacModelsStore.getState();
+    const model = (text ?? downloadName).trim();
+    if (downloadWindow !== window || model === "") return;
     close();
     if (replacedPull !== null) cancel(replacedPull);
     // A cloud model has nothing to download: it is in the other list already.
-    if (isCloudSpelledName(typed)) {
+    if (isCloudSpelledName(model)) {
       setSegment("cloud");
       macShell.openModels();
       return;
     }
     setSegment("local");
-    void start(typed);
+    void start(model);
   };
   return (
     <MacSheet
       isOpen={isOpen}
       onClose={close}
-      {...(typed === "" ? {} : { onConfirm: download })}
+      {...(typed === "" ? {} : { onConfirm: (): void => download() })}
       initialFocus={field}
       width={S.width}
       testID="mac-download-sheet"
@@ -91,11 +93,11 @@ export function MacDownloadSheet(): React.ReactElement {
         <MacButton
           variant="link"
           label="Browse the Ollama Library"
-          onPress={(): void => openPage(OLLAMA_LIBRARY_URL)}
+          onPress={(): void => openLink(OLLAMA_LIBRARY_URL)}
         />
         <View className="flex-1" />
         <MacButton size="lg" label="Cancel" onPress={close} />
-        <MacButton size="lg" variant="primary" label="Download" isDisabled={typed === ""} onPress={download} />
+        <MacButton size="lg" variant="primary" label="Download" isDisabled={typed === ""} onPress={(): void => download()} />
       </HStack>
     </MacSheet>
   );

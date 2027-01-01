@@ -93,7 +93,7 @@ describe("the Mac's consent", () => {
 
   it("asks about a switch no Ollama can answer for before it signs in, and records nothing on a no", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
-    useOllamaPrefsStore.setState({ cloudBackend: "direct", isCloudOff: true, hadApp: false });
+    useOllamaPrefsStore.setState({ cloudBackend: "direct", isCloudOff: true });
     useOllamaStore.setState({ phase: "stopped", isAppInstalled: false });
     mockStatus = "notRunning";
     mockSignIn.mockResolvedValue(true);

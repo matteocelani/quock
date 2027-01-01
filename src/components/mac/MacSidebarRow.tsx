@@ -123,10 +123,11 @@ export interface MacRenameRowProps {
 export function MacRenameRow({ title, onSave, onCancel }: MacRenameRowProps): React.ReactElement {
   const [value, setValue] = useState<string>(title);
   const isDoneRef = React.useRef<boolean>(false);
-  const finish = (isSaving: boolean): void => {
+  // Return brings the field's own text: on a fast one the last letter is not in the state yet.
+  const finish = (isSaving: boolean, text: string = value): void => {
     if (isDoneRef.current) return;
     isDoneRef.current = true;
-    const next = value.trim();
+    const next = text.trim();
     if (isSaving && next.length > 0 && next !== title) onSave(next);
     else onCancel();
   };
@@ -145,7 +146,7 @@ export function MacRenameRow({ title, onSave, onCancel }: MacRenameRowProps): Re
           <TextField
             value={value}
             onChangeText={setValue}
-            onSubmit={(): void => finish(true)}
+            onSubmit={(text): void => finish(true, text)}
             onBlur={(): void => finish(true)}
             autoFocus
             shouldSelectOnFocus

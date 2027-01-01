@@ -1,5 +1,5 @@
-// The cloud switch of an Ollama from a command line that is not running. Nobody is locked out by it, and nothing goes
-// around it in silence: the person is asked, in the same words wherever the cloud is wanted.
+// The cloud switch of an Ollama that was removed, or that came from a command line and is not running. Nobody is locked
+// out by it, and nothing goes around it in silence: the person is asked, in the same words wherever the cloud is wanted.
 
 import { macAlert } from "@/lib/mac/macAlert";
 import { isSwitchUnanswered } from "@/lib/ollama/cloudAccess";
@@ -10,7 +10,7 @@ function askToTurnCloudOn(): Promise<boolean> {
   return new Promise((resolve) => {
     macAlert(
       "Turn Cloud On in Quock?",
-      "Cloud was turned off in Ollama on this Mac. Ollama isn't running, so Quock can't ask it again.",
+      "Cloud was turned off in Ollama on this Mac. Ollama isn't answering, so Quock can't ask it again.",
       [
         { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
         { text: "Turn On Cloud", isPreferred: true, onPress: () => resolve(true) },

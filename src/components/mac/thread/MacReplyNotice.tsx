@@ -20,6 +20,7 @@ import {
   type MacNoticeAction,
   type MacNoticeIcons,
 } from "@/components/mac/thread/replyNoticeCopy";
+import { modelInTheWay } from "@/components/mac/thread/replyNoticeWords";
 import { useMacThreadActions } from "@/components/mac/thread/MacThread";
 import type { RunDetail } from "@/lib/db/messageExtrasRepository";
 import type { DbMessage } from "@/lib/db/types";
@@ -51,17 +52,10 @@ export interface MacReplyNoticeProps {
   handlers: Partial<Record<ReplyNoticeAction, () => void>>;
 }
 
-// The largest other model in memory, unless it is writing for another chat.
 function useModelInTheWay(model: string | null): LoadedModel | null {
   const { data = [] } = useListLoadedModels(true);
   const runs = useOllamaRunsStore((s) => s.runs);
-  const others = data.filter(
-    (loaded) => loaded.model !== withTag(model ?? "") && !runs.some((run) => withTag(run.model) === loaded.model),
-  );
-  return others.reduce<LoadedModel | null>(
-    (most, loaded) => (most === null || loaded.memoryBytes > most.memoryBytes ? loaded : most),
-    null,
-  );
+  return modelInTheWay(model, data, runs);
 }
 
 interface CardProps extends MacReplyNoticeProps {

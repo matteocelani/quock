@@ -1,10 +1,10 @@
 // Appearance, the reading size, the model of a new chat, and the notification. A change applies at once.
 
 import React, { useMemo } from "react";
-import { Linking } from "react-native";
 import { MacPopupButton } from "@/components/mac/MacPopupButton";
 import { MacSwitch } from "@/components/mac/MacSwitch";
 import { useMacModelMenu } from "@/components/mac/useMacModelMenu";
+import { useOpenLink } from "@/components/mac/useOpenLink";
 import { SettingsGroup, SettingsRow } from "@/components/mac/settings/SettingsForm";
 import type { MacMenuItem } from "@/lib/mac/types";
 import { isAnswerNotificationSupported } from "@/lib/notifications/answerNotification";
@@ -20,12 +20,6 @@ const APPEARANCES: Record<ThemeMode, string> = { system: "System", light: "Light
 const APPEARANCE_ORDER: readonly ThemeMode[] = ["system", "light", "dark"];
 const TEXT_SIZES: Record<MacTextSize, string> = { 13: "Small", 14: "Default", 16: "Large", 18: "Larger", 21: "Largest" };
 
-function openNotificationSettings(): void {
-  Linking.openURL(NOTIFICATION_SETTINGS).catch((err: unknown) => {
-    console.warn("[settings] could not open System Settings", err);
-  });
-}
-
 // design: 50-settings.mac.html#Mac · Settings window · General
 export function GeneralPane(): React.ReactElement {
   const themeMode = useSettingsStore((s) => s.themeMode);
@@ -35,6 +29,7 @@ export function GeneralPane(): React.ReactElement {
   const { model, setModel } = useSelectedModel();
   const selectedName = model?.name ?? null;
   const models = useMacModelMenu({ selectedName, onSelect: setModel, isManageShown: false });
+  const openLink = useOpenLink();
   const notifications = useAnswerNotificationSetting();
   const appearances = useMemo<MacMenuItem[]>(
     () => APPEARANCE_ORDER.map((mode) => ({ id: mode, title: APPEARANCES[mode], isChecked: mode === themeMode })),
@@ -90,7 +85,7 @@ export function GeneralPane(): React.ReactElement {
           {...(notifications.isDenied
             ? {
                 footer: "Notifications are off for Quock in System Settings.",
-                footerAction: { label: "Open", onPress: openNotificationSettings },
+                footerAction: { label: "Open", onPress: () => openLink(NOTIFICATION_SETTINGS) },
               }
             : { footer: "Get notified when a reply finishes while Quock is in the background." })}
         >

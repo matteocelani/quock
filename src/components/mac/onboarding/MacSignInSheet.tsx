@@ -3,7 +3,7 @@
 import React from "react";
 import { MacButton } from "@/components/mac/MacButton";
 import { MacSheet } from "@/components/mac/MacSheet";
-import { useOpenLink } from "@/components/mac/onboarding/useOpenLink";
+import { useOpenLink } from "@/components/mac/useOpenLink";
 import { Heading } from "@/components/ui/Heading";
 import { HStack } from "@/components/ui/HStack";
 import { Spinner } from "@/components/ui/Spinner";

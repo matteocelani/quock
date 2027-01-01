@@ -33,6 +33,8 @@ export interface AuthContextValue {
   // Re-runs the `/api/me` probe; useful after the connect-URL browser closes.
   refresh: () => Promise<ProbeResult>;
   signOut: () => Promise<void>;
+  // Ends and erases the sign-in Quock itself holds, whoever the account on screen belongs to.
+  eraseOwnSignIn: () => Promise<void>;
 }
 
 const AuthContext = React.createContext<AuthContextValue | undefined>(
@@ -141,14 +143,25 @@ export function AuthProvider({
     signOutsRef.current += 1;
     client.setSignedOut(true);
   }, [client, isOllama]);
+  // True while the keychain holds Quock's own key. One that cannot be read may still be there.
+  const hasOwnKey = React.useCallback(async (): Promise<boolean> => {
+    try {
+      return (await SecureStore.getItemAsync(KEYPAIR_SEED_STORE_KEY)) !== null;
+    } catch (err) {
+      console.warn("AuthContext: could not look for the stored key", err);
+      return true;
+    }
+  }, []);
   // Drop the in-memory keypair cache on sign-out; without it the ApiClient keeps signing with the wiped key and the next sign-in re-auths the same account (only a full restart cleared it).
-  const signOut = React.useCallback(async (): Promise<void> => {
+  const eraseOwnSignIn = React.useCallback(async (): Promise<void> => {
     signOutsRef.current += 1;
     client.setSignedOut(true);
+    const wasSignedIn = readKnownAccount() !== null;
     // Before the network: an app closed while it waits must not open as this account on the stored record alone.
     writeKnownAccount(null);
     try {
-      await apiSignOut(client);
+      // With neither an account nor a key there is no session to end, and asking would make a new key.
+      if (wasSignedIn || (await hasOwnKey())) await apiSignOut(client);
     } catch (err) {
       // Server call is best-effort so an offline user still lands on the login screen.
       console.warn("AuthContext signOut: server signout failed:", err);
@@ -161,11 +174,14 @@ export function AuthProvider({
     resetKeypairCache();
     setUser(null);
     setStatus("unauthenticated");
+  }, [client, hasOwnKey, resetKeypairCache, setUser]);
+  const signOut = React.useCallback(async (): Promise<void> => {
+    await eraseOwnSignIn();
     // An Ollama that answers is who signs in from here on. Without one the choice is open again.
     const isOllamaHere = useOllamaStore.getState().phase === "running";
     if (isMac()) useOllamaPrefsStore.getState().setCloudBackend(isOllamaHere ? "ollama" : null);
     queryClient.removeQueries({ queryKey: queryKeys.user() });
-  }, [client, queryClient, resetKeypairCache, setUser]);
+  }, [eraseOwnSignIn, queryClient]);
   // Local-only sign-out for the 401 bridge: the server already rejected the device key, so no revoke call.
   const clearLocalAuth = React.useCallback((): void => {
     client.setSignedOut(true);
@@ -192,9 +208,9 @@ export function AuthProvider({
   const value = React.useMemo<AuthContextValue>(
     () =>
       session === null
-        ? { user, status, accountId, refresh, signOut }
-        : { ...session, accountId, refresh, signOut: signOutOfOllama },
-    [session, user, status, accountId, refresh, signOut],
+        ? { user, status, accountId, refresh, signOut, eraseOwnSignIn }
+        : { ...session, accountId, refresh, signOut: signOutOfOllama, eraseOwnSignIn },
+    [session, user, status, accountId, refresh, signOut, eraseOwnSignIn],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

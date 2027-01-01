@@ -10,7 +10,7 @@ import { MacBlank } from "@/components/mac/models/MacBlank";
 import { MacCloudModels } from "@/components/mac/models/MacCloudModels";
 import { MacDownloads } from "@/components/mac/models/MacDownloads";
 import { MacLocalModels } from "@/components/mac/models/MacLocalModels";
-import { useOpenPage } from "@/components/mac/models/useOpenPage";
+import { useOpenLink } from "@/components/mac/useOpenLink";
 import { DeferredSpinner } from "@/components/patterns/DeferredSpinner";
 import { OLLAMA_LINKS } from "@/lib/api/config";
 import { macModelsFilter } from "@/lib/design/tokens/components/macModels";
@@ -58,12 +58,12 @@ function useBlankActions({
   onReviewConsent,
   onSwitchAccount,
 }: Omit<MacModelsViewProps, "onUseInNewChat">, reload: () => void): (action: BlankAction) => void {
-  const openPage = useOpenPage();
+  const openLink = useOpenLink();
   const openDownload = useMacModelsStore((s) => s.openDownload);
   const window = useMacWindowName();
   const actions: Record<BlankAction, () => void> = {
     openOllama: onOpenOllama,
-    getOllama: () => openPage(OLLAMA_LINKS.download),
+    getOllama: () => openLink(OLLAMA_LINKS.download),
     checkAgain: () => {
       // A start that took too long is given up, or its words would stand over the new answer.
       useOllamaStore.getState().setOpened(null);
@@ -86,7 +86,7 @@ function LocalSegment({ width, onUseInNewChat, ...ways }: SegmentProps): React.R
   const { data: models, isError, refetch } = useListOllamaModels();
   const pulls = useListOllamaPulls();
   const onAction = useBlankActions(ways, () => void refetch());
-  const isShown = useMacModelsStore((s) => s.setLocalListShown);
+  const setListShown = useMacModelsStore((s) => s.setLocalListShown);
   const view = localListView({
     status,
     canOpen,
@@ -97,9 +97,9 @@ function LocalSegment({ width, onUseInNewChat, ...ways }: SegmentProps): React.R
   });
   const isTable = view.kind === "table";
   React.useEffect(() => {
-    isShown(isTable);
-    return (): void => isShown(false);
-  }, [isShown, isTable]);
+    setListShown(isTable);
+    return (): void => setListShown(false);
+  }, [isTable, setListShown]);
   if (view.kind === "loading") return <Waiting />;
   if (view.kind === "table") {
     return (

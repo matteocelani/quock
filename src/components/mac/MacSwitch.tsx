@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import React from "react";
 import { View } from "react-native";
 import { MacPressable } from "@/components/mac/MacPressable";
@@ -31,12 +32,11 @@ export function MacSwitch({
       {...(testID !== undefined ? { testID } : {})}
     >
       <View
-        className="rounded-full"
+        className={clsx("rounded-full", isOn ? "items-end" : "items-start")}
         style={{
           width: macSwitch.width,
           height: macSwitch.height,
           padding: macSwitch.pad,
-          alignItems: isOn ? "flex-end" : "flex-start",
           backgroundColor: isOn ? colors.toggleOn : colors.fillSecondary,
         }}
       >

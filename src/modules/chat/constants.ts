@@ -162,3 +162,6 @@ export const ATTACHMENT_FILE_DIRS: readonly string[] = ["ImagePicker", "Document
 // A thread opened at a search hit is aimed again for at most this many frames, or until it has stood still for the second.
 export const HIT_SETTLE_FRAMES = 40;
 export const HIT_SETTLED_FRAMES = 6;
+
+// What a reply leaves beside its text (sources, the reasons of a failure) is read again within this of its end.
+export const REPLY_EXTRAS_SETTLE_MS = 300;

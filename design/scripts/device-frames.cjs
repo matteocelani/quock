@@ -666,4 +666,4 @@ function expandFrames(body, { expand, chrome }) {
   return out;
 }
 
-module.exports = { expandFrames, readFrame, sourceOf };
+module.exports = { children, expandFrames, readFrame, sourceOf };

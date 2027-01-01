@@ -1,4 +1,5 @@
-import { movedSelection, scrollToRow, selectionAfterForget } from "@/components/mac/settings/factSelection";
+import { scrollToRow } from "@/components/mac/scrollToRow";
+import { movedSelection, selectionAfterForget } from "@/components/mac/settings/factSelection";
 import { asFactId } from "@/lib/types/ids";
 
 const facts = [1, 2, 3].map((id) => ({ id: asFactId(id) }));

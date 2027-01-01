@@ -4,6 +4,7 @@ import { MacButton } from "@/components/mac/MacButton";
 import { MacNotice } from "@/components/mac/MacNotice";
 import { askAboutOtherAccount } from "@/components/mac/onboarding/MacAccountQuestions";
 import { COMPOSER_NOTICE_ACTIONS, composerNotice, type ComposerNoticeAction } from "@/components/mac/composerNotice";
+import { useAnnounced } from "@/components/mac/useAnnounced";
 import { explainOldOllama, explainRefusedOllama } from "@/lib/ollama/ollamaAlerts";
 import { openOllamaApp, recheckOllama } from "@/lib/ollama/ollamaApp";
 import { useOllamaConnection } from "@/lib/ollama/useOllamaConnection";
@@ -31,15 +32,18 @@ export function MacComposerNotice({ block, onUseModel, onOpenModelMenu }: MacCom
   const { data: models } = useAvailableModels();
   const signIn = useSignInFromMac();
   const startSetup = useStartSetup();
-  if (block === null) return null;
-  const notice = composerNotice({
-    reason: block.reason,
-    modelLabel: block.modelName === null ? "This chat" : formatModelName(block.modelName),
-    canOpenOllama: canOpen,
-    isAppleReady: apple === "available",
-    hasOtherModels: models !== undefined && models.length > 0,
-  });
-  if (notice === null) return null;
+  const notice =
+    block === null
+      ? null
+      : composerNotice({
+          reason: block.reason,
+          modelLabel: block.modelName === null ? "This chat" : formatModelName(block.modelName),
+          canOpenOllama: canOpen,
+          isAppleReady: apple === "available",
+          hasOtherModels: models !== undefined && models.length > 0,
+        });
+  useAnnounced("composer", notice?.text ?? null);
+  if (block === null || notice === null) return null;
   const run: Record<ComposerNoticeAction, () => void> = {
     openOllama: openOllamaApp,
     checkOllama: recheckOllama,
