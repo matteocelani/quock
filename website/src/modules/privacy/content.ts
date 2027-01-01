@@ -7,25 +7,25 @@ interface Principle {
   body: string;
 }
 
-export const PRIVACY_UPDATED = "2026-12-30";
+export const PRIVACY_UPDATED = "2027-01-01";
 
 export const PRIVACY_DESCRIPTION =
-  "How Quock handles your data: local models that keep the chat on your iPhone, cloud chats sent straight to Ollama Cloud, and no analytics.";
+  "How Quock handles your data: local models that keep the chat on your device, cloud chats sent straight to Ollama Cloud, and no analytics.";
 
 export const PRIVACY_LEAD =
-  "Pick a local model and the conversation stays on your iPhone. Pick a cloud model and it goes only to Ollama Cloud.";
+  "Pick a local model and the conversation stays on your device. Pick a cloud model and it goes only to Ollama Cloud.";
 
 // A plain-language digest of docs/PRIVACY.md; the policy itself stays the controlling text.
 export const PRINCIPLES: readonly Principle[] = [
   {
     icon: LockIcon,
-    title: "Local models keep it on your iPhone.",
+    title: "Local models keep it on your device.",
     body: "A chat with a local model is not sent anywhere while it stays on that model. The model file comes from Ollama's registry when you download it, with no message in the request, and then runs offline. Switching the chat to a cloud model sends its earlier turns along.",
   },
   {
     icon: PhoneIcon,
-    title: "Your chats live on your iPhone.",
-    body: "Conversations are kept in a local database on your phone, and you can clear them from Settings any time. If iCloud Backup is on, they are part of your own backup. The author runs no backend that receives, stores or processes your data.",
+    title: "Your chats live on your device.",
+    body: "Conversations are kept in a local database there, and you can clear them from Settings any time. If iCloud Backup is on, they are part of your own backup. The author runs no backend that receives, stores or processes your data.",
   },
   {
     icon: GlobeIcon,
@@ -35,12 +35,12 @@ export const PRINCIPLES: readonly Principle[] = [
   {
     icon: KeyIcon,
     title: "No password, or no account.",
-    body: "Local models need no account. For the cloud, Quock creates a key pair on your phone and signs every request with it. The secret stays in the iOS Keychain and is never sent anywhere.",
+    body: "Local models need no account. For the cloud, Quock creates a key pair on your device and signs every request with it. The secret stays in the iOS Keychain and is never sent anywhere.",
   },
   {
     icon: MemoryIcon,
     title: "Memory you control.",
-    body: "You choose whether memory is on when you start. Remembered facts are stored on your phone and travel with every message to a cloud model while it is on. See, edit or forget each one in Settings, or turn memory off. Delete All Data removes every chat and fact.",
+    body: "You choose whether memory is on when you start. Remembered facts are stored on your device and travel with every message to a cloud model while it is on. See, edit or forget each one in Settings, or turn memory off. Delete All Data removes every chat and fact.",
   },
   {
     icon: EyeOffIcon,

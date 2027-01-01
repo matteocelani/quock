@@ -87,7 +87,7 @@ export function HeroStage(): ReactNode {
   // A local model has no Search toggle in the app; the choice comes back with a cloud model.
   const isSearchOn = wantsSearch && !isLocal;
   const RunsIcon = isLocal ? LockIcon : CloudIcon;
-  const runsLabel = isLocal ? "Stays on this iPhone" : "Runs on Ollama Cloud";
+  const runsLabel = isLocal ? "Stays on your device" : "Runs on Ollama Cloud";
 
   const isSearchShown = isSearchOn && (!isThinkingOn || lastTool === "search");
   const chatScreen = isSearchShown ? "stage_search" : isThinkingOn ? "stage_thinking" : "stage_chat";

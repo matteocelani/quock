@@ -9,11 +9,11 @@ import {
   ImageIcon,
   KeyIcon,
   LockIcon,
-  MoonIcon,
   OfflineIcon,
   PhoneIcon,
   PinIcon,
   SparkIcon,
+  TabletIcon,
   ThinkIcon,
 } from "@/components/ui/icons";
 import type { ScreenName } from "@/modules/home/screens";
@@ -42,12 +42,12 @@ export const MODELS_SHOWCASE: Showcase = {
   id: "models",
   eyebrow: "Open models",
   title: "Local or cloud. One tap.",
-  lead: "Run a small model on your iPhone, or pick any model on Ollama Cloud.",
+  lead: "Run a small model on your device, or pick any model on Ollama Cloud.",
   tabs: [
     {
       icon: <PhoneIcon />,
-      lead: "On your iPhone.",
-      body: "Qwen, Gemma, LFM and Bonsai run on the phone itself, beside Apple Intelligence.",
+      lead: "On your device.",
+      body: "Qwen, Gemma, LFM and Bonsai run offline, beside Apple Intelligence.",
       screen: "local",
     },
     {
@@ -104,12 +104,12 @@ export const HOME_PRIVACY = {
   eyebrow: "Privacy",
   // The second part carries the headline's one highlighter stroke.
   title: ["Your chats stay", "yours."],
-  lead: "Pick a local model and the whole conversation stays on your iPhone.",
+  lead: "Pick a local model and the whole conversation stays on your device.",
   link: "How Quock handles your data",
 } as const;
 
 export const HOME_PRIVACY_POINTS: readonly PrivacyPoint[] = [
-  { icon: PhoneIcon, lead: "Runs on your iPhone.", body: "The model reads and answers on the phone itself." },
+  { icon: PhoneIcon, lead: "Runs on your device.", body: "The model reads and answers right there." },
   { icon: OfflineIcon, lead: "Works offline.", body: "Download a model once, then chat in airplane mode." },
   { icon: KeyIcon, lead: "No account needed.", body: "Choose Use On-Device Only, download a model and type." },
 ];
@@ -119,7 +119,7 @@ export const HERO = {
   headline: ["Open. Type.", "That’s it."],
   aside: "Psst… it’s interactive!",
   facts: [
-    { label: "Private and offline", value: "On your iPhone" },
+    { label: "Private and offline", value: "On your device" },
     { label: "Every model on", value: "Ollama Cloud" },
   ],
 } as const;
@@ -142,7 +142,7 @@ export const BENTO_CELLS: readonly BentoCell[] = [
   {
     mock: "attach",
     lead: "Attach anything.",
-    body: "Photos, screenshots and PDFs. Quock reads a document's text, or runs OCR on your phone when there is none.",
+    body: "Photos, screenshots and PDFs. Quock reads a document's text, or runs OCR on your device when there is none.",
   },
   {
     mock: "notification",
@@ -152,7 +152,7 @@ export const BENTO_CELLS: readonly BentoCell[] = [
   {
     mock: "memory",
     lead: "Remembers what matters.",
-    body: "A few facts you share, stored on your phone. Cloud models get them with your messages while memory is on. See, edit or forget each one in Settings.",
+    body: "A few facts you share, stored on your device. Cloud models get them with your messages while memory is on. See, edit or forget each one in Settings.",
   },
   {
     mock: "dataFlow",
@@ -180,7 +180,7 @@ export const FEATURES: readonly Feature[] = [
   { icon: GlobeIcon, title: ["Live web", "search"] },
   { icon: DocumentIcon, title: ["On-device", "PDF reading"] },
   { icon: PinIcon, title: ["Pinned chats", "and branches"] },
-  { icon: MoonIcon, title: ["Light and", "dark themes"] },
+  { icon: TabletIcon, title: ["Fits iPad and", "iPhone Duo"] },
   { icon: CodeIcon, title: [`${SITE.priceLabel} and`, "open source"] },
 ];
 
@@ -188,12 +188,15 @@ export const FEATURES: readonly Feature[] = [
 export const APP_FEATURES: readonly string[] = [
   ...FEATURES.map((feature) => feature.title.join(" ")),
   "Local models that work offline, with no account",
-  "Apple Intelligence as a model, on iPhones that support it",
+  "Apple Intelligence as a model, on devices that support it",
+  "On iPad, a sidebar beside the chat in landscape, a window you can resize and keyboard shortcuts",
+  "On iPhone Duo, a layout for the outer screen, the inner one and both half-open poses",
   "Replies that stream in word by word",
   "Images and screenshots for vision models",
-  "Memory stored on the iPhone, sent to cloud models with your messages only while it is on",
+  "Memory stored on your device, sent to cloud models with your messages only while it is on",
   "Cloud answers that keep streaming for a while in the background",
-  "Chats stored on the iPhone, no analytics",
+  "Chats stored on your device, no analytics",
+  "Light and dark themes",
 ];
 
 // Sample content inside the bento mocks: what each mock shows, kept beside the tiles that hold them.
@@ -205,11 +208,11 @@ export const MOCK_COPY = {
   ],
   pdfTag: "PDF",
   pdfName: "lease-agreement.pdf",
-  pdfNote: "Text read on this iPhone",
+  pdfNote: "Text read on this device",
   notification: "Your answer is ready.",
   notificationTime: "now",
   memoryLabel: "Memory",
-  memoryNote: "A few facts, kept on this iPhone",
+  memoryNote: "A few facts, kept on this device",
   dataFlowTitle: "Where your data goes",
   dataFlowColumns: { where: "Place", what: "What", when: "When" },
   continueText: "The quickest route is the coastal road, then the ferry from Anacortes. Leave before nine and you\u2026",
@@ -223,9 +226,9 @@ export const MOCK_COPY = {
   ],
 } as const;
 
-// The phone itself, then the recipients of docs/PRIVACY.md section 4 (Ollama split in two), drawn as the bento's data table.
+// The device itself, then the recipients of docs/PRIVACY.md section 4 (Ollama split in two), drawn as the bento's data table.
 export const DATA_FLOW = [
-  { where: "Your iPhone", what: "Chats, memory, local models", when: "Always", isNothing: false },
+  { where: "Your device", what: "Chats, memory, local models", when: "Always", isNothing: false },
   { where: "Ollama Cloud", what: "A cloud chat you send, with memory while it is on", when: "On send", isNothing: false },
   { where: "Ollama's registry", what: "The name of a model you download", when: "On download", isNothing: false },
   { where: "Apple", what: "The telemetry iOS collects for every app", when: "Per your settings", isNothing: false },

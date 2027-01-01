@@ -12,6 +12,7 @@ export const NOT_FOUND = {
 export const SEO_KEYWORDS = [
   "Ollama Cloud client",
   "Ollama Cloud iPhone app",
+  "Ollama Cloud iPad app",
   GUIDE_TITLE,
   "iPhone LLM client",
   "LLM chat app",
@@ -19,6 +20,7 @@ export const SEO_KEYWORDS = [
   "AI chat iPhone",
   "private AI chat",
   "local AI iPhone",
+  "local AI iPad",
   "offline AI chat",
   "on-device LLM",
   SITE.name,
@@ -26,4 +28,4 @@ export const SEO_KEYWORDS = [
 
 // Trademark notes that sit beside the disclaimer in the footer.
 export const LEGAL_NOTE =
-  "Ollama is a trademark of its respective owner. App Store and iPhone are trademarks of Apple Inc.";
+  "Ollama is a trademark of its respective owner. App Store, iPhone and iPad are trademarks of Apple Inc.";
