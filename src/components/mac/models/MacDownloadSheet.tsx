@@ -25,9 +25,8 @@ const S = macDownloadSheet;
 // design: 30-model.mac.html#Mac · Models · download a model
 export function MacDownloadSheet(): React.ReactElement {
   const window = useMacWindowName();
-  const isOpen = useMacModelsStore((s) => s.downloadWindow === window);
-  const name = useMacModelsStore((s) => s.downloadName);
-  const setName = useMacModelsStore((s) => s.setDownloadName);
+  const { isOpen, name } = useMacModelsStore((s) => s.downloads[window]);
+  const setName = (next: string): void => useMacModelsStore.getState().setDownloadName(next, window);
   const close = (): void => useMacModelsStore.getState().closeDownload(window);
   const { data: suggestions } = useListOllamaSuggestions();
   const { data: installed } = useListOllamaModels();
@@ -42,9 +41,10 @@ export function MacDownloadSheet(): React.ReactElement {
   const typed = name.trim();
   // From the store, or the field itself: on a fast Return this render has not seen the last letter yet.
   const download = (text?: string): void => {
-    const { downloadWindow, downloadName, replacedPull, setSegment } = useMacModelsStore.getState();
-    const model = (text ?? downloadName).trim();
-    if (downloadWindow !== window || model === "") return;
+    const { downloads, setSegment } = useMacModelsStore.getState();
+    const { isOpen: isAsking, name: stored, replacedPull } = downloads[window];
+    const model = (text ?? stored).trim();
+    if (!isAsking || model === "") return;
     close();
     if (replacedPull !== null) cancel(replacedPull);
     // A cloud model has nothing to download: it is in the other list already.

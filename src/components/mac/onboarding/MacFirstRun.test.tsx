@@ -3,6 +3,7 @@ import React from "react";
 import type { FoundFacts } from "@/components/mac/onboarding/findings";
 import { MacFirstRun } from "@/components/mac/onboarding/MacFirstRun";
 import { pretendMac } from "@/lib/device/testMac";
+import { macShell } from "@/lib/mac/macShell";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { CONSENT_STEP, SETUP_STEP } from "@/modules/auth/lib/authRoute";
 import { useMacModelsStore } from "@/modules/models/stores/macModels.store";
@@ -77,6 +78,13 @@ describe("the Mac's first run", () => {
     expect(mockRouter.dismissTo).not.toHaveBeenCalled();
   });
 
+  it("has the one window: Models closes under it", () => {
+    const closeModels = jest.spyOn(macShell, "closeModels");
+    render(<MacFirstRun />);
+    expect(closeModels).toHaveBeenCalledTimes(1);
+    closeModels.mockRestore();
+  });
+
   it("makes the cloud sign-in the one way on when nothing here can answer", () => {
     mockFacts = { ...LOCAL, ollama: "notInstalled", account: "signedOut" };
     render(<MacFirstRun />);
@@ -103,7 +111,7 @@ describe("the Mac's first run", () => {
     render(<MacFirstRun />);
     await press("mac-consent-refuse");
     expect(mockRouter.dismissTo).toHaveBeenCalledWith("/c");
-    expect(useMacModelsStore.getState().downloadWindow).toBe("main");
+    expect(useMacModelsStore.getState().downloads.main.isOpen).toBe(true);
   });
 
   it("leaves the move to the route guard once agreed to", async () => {
@@ -113,7 +121,7 @@ describe("the Mac's first run", () => {
     expect(useSettingsStore.getState().aiConsentAcceptedAt).not.toBeNull();
     expect(useSettingsStore.getState().selectedModelName).toBe("qwen3:4b");
     expect(mockRouter.dismissTo).not.toHaveBeenCalled();
-    expect(useMacModelsStore.getState().downloadWindow).toBeNull();
+    expect(useMacModelsStore.getState().downloads.main.isOpen).toBe(false);
   });
 
   it("offers a model after the cloud was agreed to as well", async () => {
@@ -121,7 +129,7 @@ describe("the Mac's first run", () => {
     mockFacts = { ...LOCAL, modelCount: 0, apple: "available" };
     render(<MacFirstRun />);
     await press("mac-consent-agree");
-    expect(useMacModelsStore.getState().downloadWindow).toBe("main");
+    expect(useMacModelsStore.getState().downloads.main.isOpen).toBe(true);
   });
 
   it("does not ask for the consent again when it was only opened from a chat", async () => {
