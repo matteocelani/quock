@@ -135,6 +135,22 @@ describe("the account on the Mac", () => {
     expect(asked).toEqual([]);
   });
 
+  it("erases Quock's own sign-in without a word to ollama.com while cloud is off in Ollama", async () => {
+    for (const cloudBackend of ["ollama", "direct"] as const) {
+      useOllamaPrefsStore.setState({ cloudBackend });
+      writeKnownAccount(new User({ id: "own", name: "Ada" }));
+      await SecureStore.setItemAsync(KEYPAIR_SEED_STORE_KEY, "seed");
+      const auth = launch();
+      await waitFor(() => expect(auth.current.status).toBe("authenticated"));
+      useOllamaPrefsStore.setState({ isCloudOff: true });
+      asked = [];
+      await act(async () => (cloudBackend === "ollama" ? auth.current.eraseOwnSignIn() : auth.current.signOut()));
+      expect(asked.filter((url) => url.startsWith("https://ollama.com"))).toEqual([]);
+      expect(await SecureStore.getItemAsync(KEYPAIR_SEED_STORE_KEY)).toBeNull();
+      expect(readKnownAccount()).toBeNull();
+    }
+  });
+
   it("keeps the chats on screen when Ollama is signed out, stopped or cannot say", async () => {
     const auth = launch();
     await waitFor(() => expect(auth.current.status).toBe("authenticated"));
