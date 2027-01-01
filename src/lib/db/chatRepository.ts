@@ -394,7 +394,8 @@ export class ChatRepository {
   // SQLite hands deleted pages to a freelist inside the file, so only VACUUM returns them to the filesystem. Public so
   // a caller deleting many chats in a loop can reclaim ONCE at the end: this rewrites the whole file.
   async reclaimSpace(): Promise<void> {
-    await this.db.execAsync("VACUUM;");
+    // The rebuilt file sits in the write-ahead log, beside the old pages, until it is folded in and the log emptied.
+    await this.db.execAsync("VACUUM; PRAGMA wal_checkpoint(TRUNCATE);");
   }
   async delete(id: ChatId): Promise<void> {
     await this.db.runAsync("DELETE FROM chats WHERE id = ?", [id]);
