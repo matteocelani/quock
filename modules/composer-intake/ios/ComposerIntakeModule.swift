@@ -16,6 +16,7 @@ public class ComposerIntakeModule: Module {
 
     OnCreate {
       PasteInterceptor.shared.install()
+      SelectionKeeper.shared.install()
       PasteInterceptor.shared.onImage = { [weak self] image in
         self?.sendEvent("onPasteImage", image)
       }
@@ -185,6 +186,61 @@ final class PasteInterceptor {
       return
     }
     DispatchQueue.main.async { self.onImage?(described) }
+  }
+}
+
+// React Native writes a multi-line field's text back after each change, even when only its own marks differ, and leaves a
+// bare caret where a selection started: what is typed after Command-A then landed in front of the old text.
+final class SelectionKeeper {
+  static let shared = SelectionKeeper()
+  private var isInstalled = false
+  // The selection to give back once the same text has been written over itself.
+  fileprivate var kept: NSRange?
+  // What the field held at Select All, which React Native selects once more a moment later.
+  fileprivate var selectedAllText: String?
+
+  func install() {
+    guard !isInstalled, let field = NSClassFromString("RCTUITextView") else { return }
+    let caret = NSSelectorFromString("setSelectedTextRange:notifyDelegate:")
+    guard field.instancesRespond(to: caret) else { return }
+    isInstalled = true
+    swizzleMethod(field, #selector(setter: UITextView.attributedText), #selector(UITextView.quock_setAttributedText(_:)))
+    swizzleMethod(field, #selector(UITextView.selectAll(_:)), #selector(UITextView.quock_selectAll(_:)))
+    swizzleMethod(field, caret, #selector(UITextView.quock_setSelectedTextRange(_:notifyDelegate:)))
+  }
+}
+
+extension UITextView {
+  // After the swap these names call the ORIGINAL implementations.
+  @objc func quock_setAttributedText(_ text: NSAttributedString?) {
+    let isSameText = text?.string == self.text
+    SelectionKeeper.shared.kept = isSameText && selectedRange.length > 0 ? selectedRange : nil
+    quock_setAttributedText(text)
+  }
+
+  @objc func quock_selectAll(_ sender: Any?) {
+    SelectionKeeper.shared.selectedAllText = text
+    quock_selectAll(sender)
+  }
+
+  @objc func quock_setSelectedTextRange(_ range: UITextRange?, notifyDelegate isNotifying: Bool) {
+    let keeper = SelectionKeeper.shared
+    if !isNotifying, let before = keeper.selectedAllText {
+      keeper.selectedAllText = nil
+      // Typing came first: selecting again would mark the new text, and the next key would replace it.
+      if before != text { return }
+    }
+    let kept = keeper.kept
+    keeper.kept = nil
+    if isNotifying, let kept, let range, range.isEmpty,
+      offset(from: beginningOfDocument, to: range.start) == kept.location,
+      let start = position(from: beginningOfDocument, offset: kept.location),
+      let end = position(from: start, offset: kept.length)
+    {
+      quock_setSelectedTextRange(textRange(from: start, to: end), notifyDelegate: isNotifying)
+      return
+    }
+    quock_setSelectedTextRange(range, notifyDelegate: isNotifying)
   }
 }
 
