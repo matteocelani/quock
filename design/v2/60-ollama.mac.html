@@ -22,11 +22,10 @@
         </div>
       </kit-mac-window>
     </section>
-    <!-- The Models view on a Mac without Ollama: what it is for, whose it is, and one button that opens Ollama's download page in the browser. Check Again is for right after installing; the view also fills by itself once Ollama answers. Adding a model is off until then. Nothing is said at the foot of the sidebar, because nothing is broken. -->
-    <section class="screen screen-mac q qm" id="Mac · Ollama · not installed">
-      <kit-mac-window>
-        <kit-mac-sidebar selected="Models"></kit-mac-sidebar>
-        <div class="qm-content" id="Content">
+    <!-- The Models window on a Mac without Ollama: what it is for, whose it is, and one button that opens Ollama's download page in the browser. Check Again is for right after installing; the list also fills by itself once Ollama answers. Adding a model is off until then. -->
+    <section class="screen screen-mac-models q qm" id="Mac · Ollama · not installed">
+      <kit-mac-window kind="models">
+        <div class="qm-content qm-content-full" id="Content">
           <kit-mac-toolbar title="Models" actions="models" tab="local" add="off"></kit-mac-toolbar>
           <kit-mac-blank glyph="cpu" title="Run models on this Mac" text="Ollama runs them. It's a separate app, not made by Quock.<br>Once it's open, your models appear here." button="*Get Ollama" link="Check Again"></kit-mac-blank>
         </div>

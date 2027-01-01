@@ -4,10 +4,10 @@
     <title>Sidebar</title>
   </head>
   <body>
-    <!-- Every state of a row at once. The list has the keyboard, so the open chat is filled with the accent and the composer has no caret. “Regex for invoice numbers” is answering, “Explain the CAP theorem” has a reply not read yet, and the pointer rests on “Budget spreadsheet formulas”: a wash, no buttons. The ring on Models is a download under way. Pinned chats have their own section instead of a mark. -->
+    <!-- Every state of a row at once. The list has the keyboard, so the open chat is filled with the accent and the composer has no caret. “Regex for invoice numbers” is answering, “Explain the CAP theorem” has a reply not read yet, and the pointer rests on “Budget spreadsheet formulas”: a wash, no buttons. Pinned chats have their own section instead of a mark. -->
     <section class="screen screen-mac q qm" id="Mac · Sidebar · states">
       <kit-mac-window>
-        <kit-mac-sidebar focus="Kyoto in April" answering="Regex for invoice numbers" unread="Explain the CAP theorem" hover="Budget spreadsheet formulas" downloading="true"></kit-mac-sidebar>
+        <kit-mac-sidebar focus="Kyoto in April" answering="Regex for invoice numbers" unread="Explain the CAP theorem" hover="Budget spreadsheet formulas"></kit-mac-sidebar>
         <div class="qm-content" id="Content">
           <kit-mac-toolbar title="Kyoto in April"></kit-mac-toolbar>
           <div class="qm-column qm-thread" id="Thread">
@@ -25,7 +25,7 @@
           </div>
           <kit-mac-composer model="qwen3:4b" caret="off"></kit-mac-composer>
         </div>
-        <kit-mac-pointer style="left: 196px; top: 512px"></kit-mac-pointer>
+        <kit-mac-pointer style="left: 196px; top: 484px"></kit-mac-pointer>
       </kit-mac-window>
     </section>
     <!-- A right-click on a chat that is not open: the system rings the row the menu belongs to, and the open chat stays selected. The menu has the app’s four actions for a chat. It shows no shortcuts, as context menus on the Mac do not; the Chat menu in the menu bar teaches them. -->
@@ -49,14 +49,14 @@
           </div>
           <kit-mac-composer model="qwen3:4b"></kit-mac-composer>
         </div>
-        <kit-mac-menu style="left: 152px; top: 372px; width: 168px">
+        <kit-mac-menu style="left: 152px; top: 344px; width: 168px">
           <kit-mac-menu-item label="Pin" icon="pin" column="none"></kit-mac-menu-item>
           <kit-mac-menu-item label="Rename" icon="pencil" column="none"></kit-mac-menu-item>
           <kit-mac-menu-item label="Share…" icon="share" column="none"></kit-mac-menu-item>
           <kit-mac-menu-rule></kit-mac-menu-rule>
           <kit-mac-menu-item label="Delete Chat" icon="trash-2" state="danger" column="none"></kit-mac-menu-item>
         </kit-mac-menu>
-        <kit-mac-pointer style="left: 148px; top: 366px"></kit-mac-pointer>
+        <kit-mac-pointer style="left: 148px; top: 338px"></kit-mac-pointer>
       </kit-mac-window>
     </section>
     <!-- Renaming in place, from Return, a second click on the open title, or the menu. The title becomes a field with the focus ring and all its words selected, and they do not move. Return saves, Esc cancels. The toolbar keeps the old title until it is saved. -->
@@ -113,11 +113,11 @@
         </div>
       </kit-mac-window>
     </section>
-    <!-- A word nothing matches. One sentence with the word as it was typed, in the middle of the list; Models stays where it is and the open chat is untouched. -->
+    <!-- A word nothing matches. One sentence with the word as it was typed, in the middle of the list; the open chat is untouched. -->
     <section class="screen screen-mac q qm" id="Mac · Sidebar · no results">
       <kit-mac-window>
         <kit-mac-sidebar query="kyotto">
-          <div class="flex-1 items-center justify-center" id="No results" style="padding: 0 20px 98px; gap: 8px">
+          <div class="flex-1 items-center justify-center" id="No results" style="padding: 0 20px 76px; gap: 8px">
             <div style="color: var(--q-label-3)"><i data-lucide="search" data-size="22" data-stroke="1.8"></i></div>
             <span class="text-headline font-semibold text-center">No Results for “kyotto”</span>
           </div>
@@ -141,11 +141,11 @@
         </div>
       </kit-mac-window>
     </section>
-    <!-- Before the first chat. The list says what it is for, and nothing more: New Chat is already open beside it, so a button here would repeat it. Search stays in its place. -->
+    <!-- Before the first chat. The list says what it is for, and nothing more: New Chat is already open beside it and its button stays in the toolbar, so a button here would repeat it. Search stays in its place. -->
     <section class="screen screen-mac q qm" id="Mac · Sidebar · empty">
       <kit-mac-window>
         <kit-mac-sidebar>
-          <div class="flex-1 items-center justify-center" id="Empty" style="padding: 0 20px 98px">
+          <div class="flex-1 items-center justify-center" id="Empty" style="padding: 0 20px 76px">
             <span class="text-body text-label-secondary text-center">Chats you start show up here.</span>
           </div>
         </kit-mac-sidebar>
