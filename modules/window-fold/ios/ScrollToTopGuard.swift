@@ -5,7 +5,7 @@ import UIKit
 // tap did both. A tap that landed on a control now leaves the lists alone; one on an empty part of the bar still works.
 final class ScrollToTopGuard: UIGestureRecognizer {
   // The system asks the list right after the tap; past this the touch is an older one and says nothing.
-  private static let freshSeconds: TimeInterval = 1
+  private static let freshSeconds: TimeInterval = 0.3
   private static weak var touched: UIView?
   private static var touchedAt: TimeInterval = 0
   private static var isInstalled = false
