@@ -13,6 +13,8 @@ export interface MacMenuState {
   isModelsHeld: boolean;
   // An installed model is selected in the Models window.
   canCommandRow: boolean;
+  // The Models window shows a table to filter.
+  canFilterModels: boolean;
   isOllamaRunning: boolean;
   isTyping: boolean;
   canAttach: boolean;
@@ -46,6 +48,7 @@ export function firstRunMenuState(channelItems: readonly MacMenuItem[]): MacMenu
     isMainHeld: false,
     isModelsHeld: false,
     canCommandRow: false,
+    canFilterModels: false,
     isOllamaRunning: false,
     isTyping: false,
     canAttach: false,

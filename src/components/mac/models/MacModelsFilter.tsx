@@ -25,6 +25,11 @@ export function MacModelsFilter({ query, onQueryChange, onLeave }: MacModelsFilt
     handled.current = signal;
     field.current?.focus();
   }, [signal]);
+  React.useEffect(() => {
+    const { setHasFilter } = useMacModelsStore.getState();
+    setHasFilter(true);
+    return (): void => setHasFilter(false);
+  }, []);
   const { top, side, bottom, width } = macModelsFilter;
   return (
     <MacKeys

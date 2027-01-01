@@ -111,16 +111,19 @@ export function macMenuBar(state: MacMenuState): MacMenuGroup[] {
           modifiers: CMD_SHIFT,
           isEnabled: isInChat && state.hasFinishedReply,
         }),
-        command("searchChats", isModelsInFront ? "Filter Models" : "Search Chats", { key: "f", isEnabled: isEitherReady }),
+        command("searchChats", isModelsInFront ? "Filter Models" : "Search Chats", {
+          key: "f",
+          isEnabled: isEitherReady && (!isModelsInFront || state.canFilterModels),
+        }),
       ],
     },
     {
       menu: "view",
       items: [
         section(
-          command("actualSize", "Actual Size", { key: "0", isEnabled: isReady && !state.isDefaultSize }),
-          command("bigger", "Bigger", { key: "+", isEnabled: isReady && state.canEnlarge }),
-          command("smaller", "Smaller", { key: "-", isEnabled: isReady && state.canShrink }),
+          command("actualSize", "Actual Size", { key: "0", isEnabled: isEitherReady && !state.isDefaultSize }),
+          command("bigger", "Bigger", { key: "+", isEnabled: isEitherReady && state.canEnlarge }),
+          command("smaller", "Smaller", { key: "-", isEnabled: isEitherReady && state.canShrink }),
         ),
       ],
     },

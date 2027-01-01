@@ -8,6 +8,7 @@ const IDLE_CHAT: MacMenuState = {
   isMainHeld: false,
   isModelsHeld: false,
   canCommandRow: false,
+  canFilterModels: true,
   isOllamaRunning: true,
   isTyping: false,
   canAttach: true,
@@ -101,6 +102,16 @@ describe("macMenuBar", () => {
     for (const id of ["newChat", "downloadModel", "searchChats", "openMain"]) expect([id, isOn(id, state)]).toEqual([id, true]);
     expect(commandsOf(state).get("searchChats")?.title).toBe("Filter Models");
     expect(commandsOf().get("searchChats")?.title).toBe("Search Chats");
+  });
+
+  it("filters only what has a filter, and sizes the text of either window", () => {
+    expect(isOn("searchChats", { front: "models", canFilterModels: false })).toBe(false);
+    expect(isOn("searchChats", { canFilterModels: false })).toBe(true);
+    const sizes = (state: Partial<MacMenuState>): boolean[] =>
+      ["actualSize", "bigger", "smaller"].map((id) => isOn(id, { isDefaultSize: false, ...state }));
+    expect(sizes({ front: "models", isMainHeld: true })).toEqual([true, true, true]);
+    expect(sizes({ front: "models", isModelsHeld: true })).toEqual([false, false, false]);
+    expect(sizes({ isMainHeld: true })).toEqual([false, false, false]);
   });
 
   it("offers a download in Model once, with its key left in File", () => {

@@ -66,6 +66,7 @@ export function useMacMenuBar(args: UseMacMenuBarArgs): void {
   const canUndoDelete = usePendingDeleteStore((s) => s.hiddenIds.length > 0);
   const isTyping = useMacWindowStore((s) => s.sidebarFocus !== "list");
   const canCommandRow = useMacModelsStore((s) => s.canCommandRow);
+  const canFilterModels = useMacModelsStore((s) => s.hasFilter);
   const front = useMacWindowStore((s) => s.frontWindow);
   const isMainBusy = useMacWindowStore(isMainHeld);
   const isModelsBusy = useMacWindowStore(isModelsHeld);
@@ -81,6 +82,7 @@ export function useMacMenuBar(args: UseMacMenuBarArgs): void {
         isMainHeld: isMainBusy,
         isModelsHeld: isModelsBusy,
         canCommandRow,
+        canFilterModels,
         isOllamaRunning: status === "running",
         isTyping,
         canAttach: true,
@@ -102,6 +104,7 @@ export function useMacMenuBar(args: UseMacMenuBarArgs): void {
       }),
     [
       canCommandRow,
+      canFilterModels,
       canUndoDelete,
       chats?.length,
       facts,
