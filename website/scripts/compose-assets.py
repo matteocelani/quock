@@ -12,6 +12,10 @@ ROOT = Path(__file__).resolve().parents[2]
 SHOTS = ROOT / "docs" / "screenshots"
 # Apple's bezel is never committed: design/README.md (Bezels) says where to download it.
 FRAME = ROOT / "design" / "bezels" / "iphone-18-pro-max" / "iPhone 18 Pro Max - Black - Portrait.png"
+# The App Store slide the Mac window is cut from, and where the window sits in it.
+MAC_SLIDE = ROOT / "docs" / "store" / "mac" / "2.png"
+MAC_WINDOW_ORIGIN = (408, 434)
+MAC_WINDOW_RADIUS = 42
 ICON = ROOT / "assets" / "images" / "icon-light.png"
 PUBLIC = ROOT / "website" / "public"
 APP = ROOT / "website" / "src" / "app"
@@ -72,6 +76,10 @@ APP_ICON_PATH, APP_ICON_SIZE = APP_ICON.group(1), 2 * int(APP_ICON.group(2))
 BRAND = read_source("lib/site.ts", r'name: "([^"]+)"').group(1)
 ICON_SIZE = int(read_source("app/manifest.ts", r"ICON_SIZE = (\d+)").group(1))
 ICON_RADIUS = float(read_source("app/globals.css", r"--radius-icon:\s*([\d.]+)%").group(1)) / 100
+MAC_WINDOW_PATH, *MAC_WINDOW_SIZE = read_source(
+    "modules/home/screens.ts", r'MAC_WINDOW = \{\s*src: "/([^"]+)",\s*width: (\d+),\s*height: (\d+)'
+).groups()
+MAC_WINDOW_SIZE = tuple(map(int, MAC_WINDOW_SIZE))
 SCREEN_NAMES = re.findall(r'"(\w+)"', read_source("modules/home/screens.ts", r"type ScreenName =\s([^;]+);").group(1))
 HEADLINE = read_source("modules/home/content.tsx", r'headline: \["([^"]+)", "([^"]+)"\]').groups()
 INK, MUTED, MARKER, PAGE = (light_token(name) for name in ("foreground", "muted-foreground", "marker", "background"))
@@ -115,6 +123,16 @@ def compose_screens(frame: Image.Image) -> dict[str, Image.Image]:
             out_dir / f"{name}-{SHOT_WIDTH}.{SCREEN_EXT}", "WEBP", quality=84, method=6
         )
     return devices
+
+
+def compose_mac_window() -> None:
+    (left, top), (width, height) = MAC_WINDOW_ORIGIN, MAC_WINDOW_SIZE
+    window = Image.open(MAC_SLIDE).convert("RGB").crop((left, top, left + width, top + height))
+    # Drawn four times larger and scaled down, so the cut corners stay smooth.
+    mask = Image.new("L", (4 * width, 4 * height), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, 4 * width - 1, 4 * height - 1), radius=4 * MAC_WINDOW_RADIUS, fill=255)
+    window.putalpha(mask.resize(window.size, Image.LANCZOS))
+    window.save(PUBLIC / MAC_WINDOW_PATH, "WEBP", quality=84, method=6)
 
 
 def compose_icons() -> None:
@@ -171,10 +189,13 @@ def compose_og(devices: dict[str, Image.Image]) -> None:
 def main() -> int:
     if not FRAME.exists():
         sys.exit(f"compose-assets: {FRAME.relative_to(ROOT)} is missing; see Bezels in design/README.md")
+    if not MAC_SLIDE.exists():
+        sys.exit(f"compose-assets: {MAC_SLIDE.relative_to(ROOT)} is missing")
     frame = Image.open(FRAME).convert("RGBA")
     if frame.width != FRAME_WIDTH:
         sys.exit(f"compose-assets: the bezel is {frame.width}px wide; measure FRAME in screens.ts again")
     devices = compose_screens(frame)
+    compose_mac_window()
     compose_icons()
     compose_og(devices)
     print("assets written to website/public and website/src/app")

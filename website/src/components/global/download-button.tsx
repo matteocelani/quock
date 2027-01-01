@@ -11,12 +11,17 @@ interface DownloadButtonProps {
 }
 
 // One label and one link for every download CTA, not Apple's badge artwork, which has its own usage rules.
-// Phones drop the glyph and some padding, so the label fits a 320px screen.
+// Phones drop the glyph and some padding; on a 320px screen the label takes two lines.
 export function DownloadButton({ className, variant = "primary", size = "lg" }: DownloadButtonProps): ReactNode {
   return (
-    <ButtonLink href={SITE.appStoreUrl} variant={variant} size={size} className={cn("max-sm:px-5", className)}>
+    <ButtonLink
+      href={SITE.appStoreUrl}
+      variant={variant}
+      size={size}
+      className={cn("max-sm:shrink max-sm:px-5 max-sm:text-center max-sm:leading-tight max-sm:whitespace-normal", className)}
+    >
       <PhoneIcon className="max-sm:hidden" />
-      Download for iPhone and iPad
+      Download for iPhone, iPad and Mac
     </ButtonLink>
   );
 }

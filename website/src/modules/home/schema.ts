@@ -12,10 +12,10 @@ const SCHEMA_SCREENS: readonly ScreenName[] = ["chat", "local", "cloud", "search
 // shows real ratings, so Google gives no app rich result yet; the facts still reach search and assistants.
 export const APP_JSON_LD = {
   "@context": "https://schema.org",
-  "@type": "MobileApplication",
+  "@type": "SoftwareApplication",
   name: SITE.name,
   description: SITE.description,
-  operatingSystem: `iOS ${SITE.minimumIos} or later, iPadOS ${SITE.minimumIos} or later`,
+  operatingSystem: `iOS ${SITE.minimumIos} or later, iPadOS ${SITE.minimumIos} or later, macOS ${SITE.minimumMacos} or later`,
   availableOnDevice: SITE.devices,
   // Google's app types have no Productivity; Utilities is the closest it accepts.
   applicationCategory: "UtilitiesApplication",

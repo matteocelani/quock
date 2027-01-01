@@ -13,7 +13,7 @@ The marketing site for Quock: a small, static Next.js project beside the app. It
    - The Ollama logo and mascot never appear. Captures are design-file exports whose sample account shows initials; a real capture must hide the ollama.com avatar.
 3. **No tracking, no weight.** There are no analytics, cookies, third-party scripts or webfonts. Type is the system font.
 4. **Facts come from a source.**
-   - Version and price: the App Store lookup API. Minimum iOS: the root `app.json`.
+   - Version and price: the App Store lookup API. Minimum iOS: the root `app.json`. Minimum macOS: the app's Mac target. Minimum Ollama: `OLLAMA_MIN_VERSION` in the app's `src/lib/ollama/constants.ts`.
    - Features: the release branches.
    - Privacy claims: `docs/PRIVACY.md`.
 5. **Own atoms.** We follow shadcn conventions (`components.json`, `cn()`, `cva`, semantic CSS variables) but write every primitive ourselves. Icons are inline SVG. A new npm package needs the maintainer's approval.
@@ -39,7 +39,7 @@ src/components/layout/   Page frame: site-shell, site-header, site-footer, page-
                          the reading column: `max-w-reading`, 40rem, not Tailwind's 65ch `max-w-prose`).
 src/components/global/   App-wide pieces: logo, download buttons, json-ld.
 src/components/home/     One file per home section; a section with parts gets a folder (hero/, bento/).
-                         Pieces only home uses live here too (screen-stack, roving-keys, typography).
+                         Pieces only home uses live here too (screen-stack, point-tiles, roving-keys, typography).
 src/components/<page>/   UI for one inner page, so its route stays thin: changelog/, guide/, privacy/, faq/.
 src/lib/                 Shared by 2+ features: site.ts (facts, URLs, PATHS, PAGE_LABELS, LINK_LABELS, theme
                          colours, which the build checks against globals.css),
@@ -65,9 +65,10 @@ Placement rules, the same as the app:
 
 | Task | Touch only |
 | --- | --- |
-| New app release | A new entry at the top of `RELEASES` in `src/modules/changelog/content.ts`: it becomes the version everywhere and the changelog's "Updated" date, and a new minor line appears on its own (add a sentence to `LINE_SUMMARIES` if you want one). Check `minimumIos` in `src/lib/site.ts`. |
+| New app release | A new entry at the top of `RELEASES` in `src/modules/changelog/content.ts`: it becomes the version everywhere and the changelog's "Updated" date, and a new minor line appears on its own (add a sentence to `LINE_SUMMARIES` if you want one). Check `MINIMUM_IOS`, `MINIMUM_MACOS` and `MINIMUM_OLLAMA` in `src/lib/site.ts`. |
 | New or changed question | `src/modules/faq/content.ts`. The page, the FAQPage JSON-LD and llms.txt follow on their own. |
 | New screenshots | Replace `docs/screenshots/*.png` (1320 × 2868, one per `ScreenName`; the `stage_` ones leave out the model pill and the toggles, which `hero/phone-live.tsx` draws) and run `pnpm assets`; it needs Apple's bezel in `design/bezels/`. Then check that `MODELS`, the picked models and `SCREEN_ALT` in `src/modules/home/screens.ts` still describe what they show. |
+| New Mac picture | Replace `docs/store/mac/2.png` (2880 × 1800) and run `pnpm assets`, which cuts the window out of it. If the window moved in the slide, update `MAC_WINDOW_ORIGIN` in the script and `MAC_WINDOW` in `src/modules/home/screens.ts`. |
 | New home section | Its copy in `src/modules/home/content.tsx`, one file in `components/home/` built from a pattern in `design.md`, added to `(home)/page.tsx` |
 | New inner page | Folders take the feature name; the URL can be a longer search phrase (the guide's folders are `guide/`, its route `/ollama-cloud-on-iphone/`). A path in `PATHS` and a label in `PAGE_LABELS` (llms.txt lists it on its own), `modules/<feature>/content.ts` for the copy, its UI in `components/<feature>/`, a thin `app/(pages)/<url-slug>/page.tsx` with `pageMetadata()` and `PageIntro`, a row in `sitemap.ts` and a footer link |
 

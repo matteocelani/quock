@@ -170,7 +170,7 @@ tool) except for the visible changes listed under Decisions. Status is updated h
   and lay it over the content in portrait; the frames win. A landscape window that would leave the page under 390 lays it over too.
 - **Mac** is a Mac Catalyst target of this app, Mac idiom at 100%, with an interface of its own: screens in
   `src/components/mac/`, never the iPad's stretched, over the same hooks, stores and repositories. Each window is one React
-  surface; Settings is a second window without Expo Router. `modules/mac-shell/` holds what only UIKit reaches: toolbar,
+  surface; Settings and Models are windows of their own without Expo Router. `modules/mac-shell/` holds what only UIKit reaches: toolbar,
   menu bar, windows.
 - **Mac backend**: one resolver picks the installed Ollama or the signed cloud client per request (AGENTS.md rule 3); code
   above `lib/api` never names a host.

@@ -174,6 +174,20 @@ export const TabletIcon = (p: IconProps): ReactNode => (
   </Stroke>
 );
 
+export const LaptopIcon = (p: IconProps): ReactNode => (
+  <Stroke {...p}>
+    <rect x="4" y="4.5" width="16" height="11.5" rx="2" />
+    <path d="M2 19.5h20" />
+  </Stroke>
+);
+
+export const TableIcon = (p: IconProps): ReactNode => (
+  <Stroke {...p}>
+    <rect x="3" y="4.5" width="18" height="15" rx="3" />
+    <path d="M3 9.5h18M3 14.5h18M10 9.5v10" />
+  </Stroke>
+);
+
 // GitHub's own mark, used only to label the link to the repository.
 export const GithubIcon = (p: IconProps): ReactNode => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" {...p}>
