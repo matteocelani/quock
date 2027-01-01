@@ -54,7 +54,7 @@ function Pager({ message, onPrevious, onNext }: { message: DbMessage; onPrevious
         onPress={onPrevious}
         testID="version-pager-previous"
       />
-      <Text variant="callout" tone="muted" style={{ fontVariant: ["tabular-nums"] }} accessibilityLabel={`Version ${label}`}>
+      <Text variant="callout" tone="muted" style={{ fontVariant: ["tabular-nums"], marginHorizontal: PAGER.labelSide }} accessibilityLabel={`Version ${label}`}>
         {label}
       </Text>
       <MacIconButton

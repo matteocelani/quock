@@ -53,9 +53,7 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
     (view as? MacPassthroughView)?.dividerView = split.view
     registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (controller: MacMainController, _) in
       controller.applyToolbarState()
-      guard !controller.isTyingToolbar, controller.isCovered else { return }
-      controller.isTyingToolbar = true
-      controller.tieToolbarToSidebar()
+      controller.mendToolbarLater()
     }
     applyToolbarState()
   }
@@ -64,6 +62,7 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
     super.viewDidLayoutSubviews()
     followWidth()
     reportSidebar()
+    mendToolbarLater()
   }
 
   // The change is still to come when this is called.
@@ -167,7 +166,13 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
     applyToolbarState()
   }
 
-  // Going Light or Dark under a sheet, AppKit lets the toolbar go of the sidebar and draws the title over the chats list.
+  private func mendToolbarLater() {
+    guard !isTyingToolbar, isCovered else { return }
+    isTyingToolbar = true
+    tieToolbarToSidebar()
+  }
+
+  // Going Light or Dark, or resized, under a sheet or a popover, AppKit lets the toolbar go of the sidebar and draws the title over the chats list.
   // Laying the sidebar out once the sheet has gone ties them again.
   private func tieToolbarToSidebar() {
     guard !isCovered else {

@@ -2,6 +2,7 @@
 // other build carries them.
 
 import { StyleSheet } from "react-native";
+import { glassOrb } from "@/lib/design/tokens/components/controls";
 import { iconSize, space } from "@/lib/design/tokens/foundation";
 
 export const macWindow = {
@@ -82,6 +83,9 @@ export const macComposer = {
   sendGlyph: 15,
   stop: { size: 10, radius: 2 },
   strip: { padTop: 10, padX: 14, gap: 6 },
+  // The text under it keeps its own room above, of which the strip takes back a little.
+  editStrip: { marginTop: space[8], marginBottom: -4, marginLeft: 14, marginRight: space[8], gap: 6 },
+  editGlyph: 12,
   chips: { gap: space[8], pad: 10, height: 44, padLeft: 10, padRight: 12, radius: 10, glyph: 18, textGap: 1 },
   remove: { size: 18, offset: -5, border: 2, glyph: 10 },
   // The ring sits on the card's outline.
@@ -129,6 +133,8 @@ export const macPopover = {
   edge: space[8],
   // Points at the middle of what it was opened from.
   tip: { width: 24, height: 10 },
+  // The glass orb's regular tint without its blur, over the page's own color.
+  tint: { light: glassOrb.tint.light.regular, dark: glassOrb.tint.dark.regular },
 } as const;
 
 export const macSheet = { radius: 20, pad: 20, shadow: "0 0 0 0.5px rgba(0,0,0,0.12), 0 16px 48px rgba(0,0,0,0.24)" } as const;
@@ -142,4 +148,6 @@ export const macToast = {
   glyph: 15,
   // The four actions of a reply and a gap, which a toast leaves free.
   actions: 118,
+  // The room at a long toast's trailing side goes long before its words are cut.
+  yields: 1000,
 } as const;

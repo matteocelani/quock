@@ -111,6 +111,7 @@ export function MacSources({ sources }: { sources: readonly DbMessageSource[] })
           setSelected(-1);
           offset.current = 0;
         }}
+        gap={LIST.gap}
         width={LIST.width}
         maxHeight={LIST.maxHeight}
         keys={KEYS}

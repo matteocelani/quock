@@ -45,12 +45,12 @@ export const versionPager = {
   offsetVertical: -6,
 } as const;
 
-export const branchBanner = {
+export const branchBanner = forMac({
   height: 30,
   // drawn off the space scale
   gap: 5,
   icon: iconSize.sm,
-} as const;
+}, { height: 15 });
 
 // A failed reply's card (q-notice with actions); ListRow's notice row shares its body.
 export const notice = forMac({

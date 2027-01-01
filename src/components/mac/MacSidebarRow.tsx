@@ -97,7 +97,7 @@ export const MacSidebarRow = React.memo(function MacSidebarRow({
             ) : null}
           </Stack>
           {trailing !== undefined ? (
-            <View className="items-end" style={{ width: ROW.slot }}>
+            <View className="items-end" style={{ minWidth: ROW.slot }}>
               {trailing}
             </View>
           ) : null}

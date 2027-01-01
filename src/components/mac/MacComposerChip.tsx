@@ -23,8 +23,8 @@ import type { UiAttachment } from "@/modules/chat/types";
 
 const CHIP = macComposer.chips;
 const REMOVE = macComposer.remove;
-const MENU: readonly MacMenuItem[] = [{ id: "remove", title: "Remove", symbol: "xmark" }];
-const PICTURE_MENU: readonly MacMenuItem[] = [{ id: "open", title: "Quick Look", symbol: "eye" }, ...MENU];
+const MENU: readonly MacMenuItem[] = [{ id: "remove", title: "Remove" }];
+const PICTURE_MENU: readonly MacMenuItem[] = [{ id: "open", title: "Quick Look" }, ...MENU];
 
 export interface MacComposerChipProps {
   attachment: UiAttachment;

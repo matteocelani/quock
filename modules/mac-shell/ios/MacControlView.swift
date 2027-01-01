@@ -76,6 +76,7 @@ final class MacControlView: ExpoView, UIContextMenuInteractionDelegate {
     _ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint
   ) -> UIContextMenuConfiguration? {
     MacShell.shared.lastPress = convert(location, to: nil)
+    clearSelection(at: location)
     let items = contextItems
     return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
       UIMenu(children: items.map { $0.action { self?.onItemPress(["id": $0]) } })
@@ -94,5 +95,13 @@ final class MacControlView: ExpoView, UIContextMenuInteractionDelegate {
     animator: UIContextMenuInteractionAnimating?
   ) {
     onContextMenu(["isOpen": false])
+  }
+
+  // A right click marks the word under it, though this menu acts on the whole reply. The mark lands after this call.
+  private func clearSelection(at point: CGPoint) {
+    var view = hitTest(point, with: nil)
+    while let current = view, current !== self, !(current is UITextView) { view = current.superview }
+    guard let text = view as? UITextView, !text.isEditable else { return }
+    DispatchQueue.main.async { text.selectedTextRange = nil }
   }
 }

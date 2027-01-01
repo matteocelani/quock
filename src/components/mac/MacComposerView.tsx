@@ -3,6 +3,7 @@
 
 import CircleAlert from "lucide-react-native/icons/circle-alert";
 import Paperclip from "lucide-react-native/icons/paperclip";
+import Pencil from "lucide-react-native/icons/pencil";
 import X from "lucide-react-native/icons/x";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
@@ -188,7 +189,8 @@ export function MacComposerView({
             >
               {/* design: 20-conversation.mac.html#Mac · Conversation · editing */}
               {isEditing ? (
-                <HStack style={{ paddingTop: CARD.strip.padTop, paddingHorizontal: CARD.strip.padX, gap: CARD.strip.gap }}>
+                <HStack style={CARD.editStrip}>
+                  <Icon icon={Pencil} size={CARD.editGlyph} tone="muted" />
                   <Text variant="callout" weight="semibold" tone="muted" className="flex-1">Editing message</Text>
                   <MacIconButton icon={X} label="Stop editing" tooltip="Stop editing (Esc)" onPress={onStopEdit} testID="composer-stop-edit" />
                 </HStack>
