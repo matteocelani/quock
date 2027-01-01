@@ -72,6 +72,8 @@ struct MacMenuNode: Decodable {
       title: title ?? "", action: #selector(UIApplication.quockRunCommand(_:)), input: input, modifierFlags: flags,
       propertyList: id ?? "", attributes: attributes, state: state)
     command.subtitle = subtitle
+    // A key held down runs its command once.
+    if #available(iOS 26.0, *) { command.repeatBehavior = .nonRepeatable }
     return command
   }
 

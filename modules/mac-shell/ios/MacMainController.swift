@@ -50,7 +50,7 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
     split.maximumPrimaryColumnWidth = MacMetrics.sidebarMaximum
     split.preferredPrimaryColumnWidth = MacMetrics.sidebarWidth
     split.preferredSplitBehavior = .tile
-    split.preferredDisplayMode = .secondaryOnly
+    split.preferredDisplayMode = MacShell.shared.isSidebarWanted ? .oneBesideSecondary : .secondaryOnly
     split.delegate = self
     for child in [split, react] {
       addChild(child)
@@ -80,6 +80,7 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
   var isSidebarVisible: Bool { split.displayMode != .secondaryOnly }
 
   func setSidebar(isVisible: Bool) {
+    MacShell.shared.isSidebarWanted = isVisible
     wasHiddenByWidth = false
     if isVisible { split.show(.primary) } else { split.hide(.primary) }
   }

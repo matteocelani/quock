@@ -6,6 +6,7 @@ public final class MacShell: NSObject {
   public static let shared = MacShell()
   static let settingsActivity = "com.matteocelani.quock.settings"
   static let settingsSurface = "MacSettings"
+  private static let frameKey = "MacShell.mainWindowFrame"
 
   // Set by the app delegate, the only one that knows React Native's factory.
   public var makeSurface: ((String) -> UIView)?
@@ -13,6 +14,9 @@ public final class MacShell: NSObject {
   var menuGroups: [MacMenuGroup] = []
   var toolbarState = MacToolbarState()
   private(set) weak var mainWindow: MacMainController?
+  // Kept past the window, which opens again as it was left.
+  var isSidebarWanted = false
+  var isOpeningSettings = false
 
   func send(_ command: String) {
     onEvent?("onCommand", ["id": command])
@@ -47,14 +51,49 @@ public final class MacShell: NSObject {
         titlebar.toolbarStyle = .unified
         titlebar.separatorStyle = .none
       }
+      place(scene)
     #endif
   }
 
+  #if targetEnvironment(macCatalyst)
+    // The system restores a window only when the person lets it, so the last place is kept here too.
+    private func place(_ scene: UIWindowScene) {
+      var frame = CGRect.null
+      if let saved = UserDefaults.standard.string(forKey: Self.frameKey) {
+        frame = NSCoder.cgRect(for: saved)
+      }
+      if frame.width < MacMetrics.minimumSize.width || frame.height < MacMetrics.minimumSize.height {
+        let screen = scene.screen.bounds.size
+        let size = MacMetrics.firstSize
+        frame = CGRect(
+          x: max(0, (screen.width - size.width) / 2), y: max(0, (screen.height - size.height) / 2),
+          width: size.width, height: size.height)
+      }
+      scene.requestGeometryUpdate(.Mac(systemFrame: frame))
+      for name in [UIScene.willDeactivateNotification, UIScene.didEnterBackgroundNotification] {
+        NotificationCenter.default.addObserver(self, selector: #selector(savePlace(_:)), name: name, object: scene)
+      }
+    }
+
+    @objc private func savePlace(_ note: Notification) {
+      guard let scene = note.object as? UIWindowScene else { return }
+      let frame = scene.effectiveGeometry.systemFrame
+      guard !scene.isFullScreen, frame.width >= MacMetrics.minimumSize.width else { return }
+      UserDefaults.standard.set(NSCoder.string(for: frame), forKey: Self.frameKey)
+    }
+  #endif
+
   func openSettings() {
+    // A second request before the window is up would open a second one.
+    guard !isOpeningSettings else { return }
+    isOpeningSettings = MacSettingsSceneDelegate.current == nil
     let session = UIApplication.shared.openSessions.first { $0.configuration.name == Self.settingsSurface }
     UIApplication.shared.requestSceneSessionActivation(
       session, userActivity: NSUserActivity(activityType: Self.settingsActivity), options: nil
-    ) { error in NSLog("MacShell: Settings did not open: %@", String(describing: error)) }
+    ) { error in
+      self.isOpeningSettings = false
+      NSLog("MacShell: Settings did not open: %@", String(describing: error))
+    }
   }
 
   func openMain() {
@@ -110,6 +149,7 @@ public final class MacShell: NSObject {
 }
 
 enum MacMetrics {
+  static let firstSize = CGSize(width: 1080, height: 760)
   static let minimumSize = CGSize(width: 520, height: 440)
   static let sidebarMinimum: CGFloat = 200
   static let sidebarWidth: CGFloat = 240

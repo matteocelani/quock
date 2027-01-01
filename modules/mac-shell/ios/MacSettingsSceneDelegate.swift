@@ -8,6 +8,7 @@ final class MacSettingsSceneDelegate: UIResponder, UIWindowSceneDelegate {
   static var selectedPane = ""
 
   func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
+    MacShell.shared.isOpeningSettings = false
     guard let scene = scene as? UIWindowScene, let surface = MacShell.shared.makeSurface?(MacShell.settingsSurface) else { return }
     Self.current = self
     let window = UIWindow(windowScene: scene)
