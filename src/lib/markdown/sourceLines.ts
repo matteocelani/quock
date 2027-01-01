@@ -38,3 +38,13 @@ export function splitTableRow(line: string): string[] {
   if (s.endsWith("|") && !s.endsWith("\\|")) s = s.slice(0, -1);
   return s.split(CELL_BAR).map((cell) => breakLines(cell.replaceAll("\\|", "|")).trim());
 }
+
+// A GFM table delimiter row is all dashes/colons/pipes, e.g. `|---|:--:|`. Requiring it on the line after the header is what stops a lone `|` paragraph from misfiring as a table.
+export function isTableDelimiter(line: string): boolean {
+  return line.includes("-") && /^\s*\|?(\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?\s*$/.test(line);
+}
+
+// Thematic break: 3+ of the same -, * or _ (spaces allowed between), nothing else on the line.
+export function isThematicBreak(line: string): boolean {
+  return /^ {0,3}([-*_])( *\1){2,} *$/.test(line);
+}

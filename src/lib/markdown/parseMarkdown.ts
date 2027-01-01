@@ -11,7 +11,7 @@ import {
 } from "@/lib/markdown/displayMath";
 import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { emphasise, emphasisReader } from "@/lib/markdown/emphasis";
-import { breakLines, fenceIndent, outdent, splitTableRow } from "@/lib/markdown/sourceLines";
+import { breakLines, fenceIndent, isTableDelimiter, isThematicBreak, outdent, splitTableRow } from "@/lib/markdown/sourceLines";
 
 export type InlineNode =
   | { type: "text"; value: string }
@@ -32,14 +32,6 @@ export type BlockNode =
   | { type: "rule" }
   | { type: "table"; headers: InlineNode[][]; rows: InlineNode[][][] };
 const INDENTED_LIST_ITEM = /^\s+(?:[-*]|\d+\.) /;
-// A GFM table delimiter row is all dashes/colons/pipes, e.g. `|---|:--:|`. Requiring it on the line after the header is what stops a lone `|` paragraph from misfiring as a table.
-function isTableDelimiter(line: string): boolean {
-  return line.includes("-") && /^\s*\|?(\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?\s*$/.test(line);
-}
-// Thematic break: 3+ of the same -, * or _ (spaces allowed between), nothing else on the line.
-function isThematicBreak(line: string): boolean {
-  return /^ {0,3}([-*_])( *\1){2,} *$/.test(line);
-}
 // True when a line opens a non-paragraph block, so the paragraph scanner stops before it instead of swallowing it.
 function isBlockStart(line: string, next: string | undefined): boolean {
   return (

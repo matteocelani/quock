@@ -4,15 +4,16 @@
 import { replaceEqualDeep } from "@tanstack/react-query";
 import clsx from "clsx";
 import React from "react";
-import { View, type TextStyle } from "react-native";
+import { View } from "react-native";
 import { MacCodeBlock } from "@/components/mac/thread/MacCodeBlock";
 import { MacTable } from "@/components/mac/thread/MacTable";
 import { CodeBlock } from "@/components/chat/markdown/CodeBlock";
+import { HEADING_TEXT, headingType } from "@/components/chat/markdown/headingText";
 import { ExcerptUnits, type ExcerptUnitsProps, type OnLongPressExcerpt } from "@/components/chat/markdown/ExcerptUnits";
 import { Heading } from "@/components/ui/Heading";
 import { HStack } from "@/components/ui/HStack";
 import { Stack } from "@/components/ui/Stack";
-import { Text, type TextProps } from "@/components/ui/Text";
+import { Text } from "@/components/ui/Text";
 import { componentLayout, nativeText } from "@/lib/design/tokens";
 import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { grow, useReadingScale } from "@/lib/device/readingScale";
@@ -46,17 +47,6 @@ export interface MarkdownProps {
   renderHit?: (children: React.ReactNode) => React.ReactElement;
 }
 
-// Headings walk the iOS type ramp (title-2 bold per Apple's Emphasized pairing, then semibold tiers); h6 leans on colour so deep headings read as headings without dwarfing the text.
-// The frame sets every heading 4pt below the block gap and 12pt above what follows.
-const HEADING_TEXT: Record<1 | 2 | 3 | 4 | 5 | 6, Pick<TextProps, "variant" | "weight" | "tone">> = {
-  1: { variant: "title2", weight: "bold" },
-  2: { variant: "title3", weight: "semibold" },
-  3: { variant: "headline" },
-  4: { variant: "callout", weight: "semibold" },
-  5: { variant: "subhead", weight: "semibold" },
-  6: { variant: "subhead", weight: "semibold", tone: "muted" },
-};
-
 const LIST = componentLayout.markdownList;
 // Derived from the native marker columns, so the React fallback and the iOS text view indent list text alike.
 const LIST_DOT_LEFT = nativeText.styles.bullet.markerWidth - LIST.dotSize - LIST.dotGap;
@@ -71,13 +61,6 @@ const WideMarkerContext = React.createContext<boolean>(false);
 const BLOCK_GAP = nativeText.blockGap;
 const LIST_ITEM_GAP = nativeText.listGap;
 const HEADING_TOP = nativeText.headingTop;
-
-// The Mac's headings are off its type ramp, so they take the native text view's sizes.
-function headingType(level: 1 | 2 | 3 | 4 | 5 | 6): TextStyle | null {
-  if (!IS_MAC_BUILD) return null;
-  const { fontSize, lineHeight } = nativeText.styles[`heading${level}`];
-  return { fontSize, lineHeight };
-}
 
 interface BlockProps {
   children: React.ReactNode;
