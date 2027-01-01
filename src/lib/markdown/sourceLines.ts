@@ -12,9 +12,6 @@ const CODE_OR_BREAK_TAG = /`[^`]*(?:`|$)|[^\S\n]*<br\s*\/?>[^\S\n]*\n?/gi;
 // A bar that belongs to the cell is written `\|`, in code too.
 const CELL_BAR = /(?<!\\)\|/;
 
-/** A dot stops at a carriage return and a U+2028, and a heading the rule misses is a line the parser never gets past. */
-export const HEADING = IS_MAC_BUILD ? /^(#{1,6})\s+([^\n]*)$/ : /^(#{1,6})\s+(.*)$/;
-
 /** The lines of a source, with Windows line ends read as plain ones. */
 export function linesOf(source: string): string[] {
   return source.split(IS_MAC_BUILD ? /\r?\n/ : "\n");

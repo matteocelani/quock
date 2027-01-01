@@ -111,6 +111,14 @@ describe("parseMarkdown", () => {
     ]);
   });
 
+  it("gets past a heading with a Windows line end or a U+2028 in it", () => {
+    expect(parseMarkdown("# Title\r\n\r\nText")).toEqual([
+      { type: "heading", level: 1, children: [{ type: "text", value: "Title" }] },
+      { type: "paragraph", children: [{ type: "text", value: "Text" }] },
+    ]);
+    expect(parseMarkdown("## One\u2028two")[0]).toMatchObject({ type: "heading", level: 2 });
+    expect(parseMarkdown("Intro\r\n### Next\r\n- a\r\n").map((block) => block.type)).toEqual(["paragraph", "heading", "list"]);
+  });
   it("does not treat 7+ hashes as a heading (CommonMark caps at 6)", () => {
     const blocks = parseMarkdown("####### too deep");
     expect(blocks).toEqual([
