@@ -164,7 +164,7 @@ function composer(a, content) {
     tag(`qm-pill qm-pill-model${a.pressed === "model" ? " qm-hover" : ""}`, "Model",
       (where ? `<div style="color: var(--q-label-2)">${icon(where, 14)}</div>` : "") + text(a.model) + `<div style="color: var(--q-label-2)">${icon("chevrons-up-down", 10, 2.6)}</div>`) +
     send;
-  return tag(`qm-dock${a.note === "true" ? " qm-dock-note" : ""}`, "Composer area",
+  return tag("qm-dock", "Composer area",
     (a.jump === "true" ? tag("qm-glass qm-glass-round self-center", "Jump to latest", icon("arrow-down", 15), "width: 32px; height: 32px") : "") +
     (a.toast ? toast({ title: a.toast, detail: a["toast-detail"], action: a["toast-action"], glyph: a["toast-glyph"] }) : "") +
     (a.notice ? tag("qm-column", "", notice({ detail: a.notice, actions: a["notice-actions"] })) : "") +

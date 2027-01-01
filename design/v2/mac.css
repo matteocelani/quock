@@ -420,17 +420,14 @@
   color: var(--q-label);
 }
 
-/* ── Composer: one card, 16 above the window's edge (24 on an empty chat, where the note sits under it). */
+/* ── Composer: one card, 24 above the window's edge in every chat, so it never moves; on an empty one the note sits under it. */
 .qm-dock {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 16px;
+  bottom: 24px;
   gap: 12px;
   z-index: 30;
-}
-.qm-dock-note {
-  bottom: 24px;
 }
 .qm-note {
   position: absolute;
