@@ -163,6 +163,165 @@ p span {
   top: 22px;
   border-radius: 62px;
 }
+/* Landscape slides: the title on one line. */
+.store-duo {
+  width: 2853px;
+  height: 2007px;
+}
+.store-duo-closed {
+  width: 1398px;
+  height: 2034px;
+}
+.store-ipad {
+  width: 2752px;
+  height: 2064px;
+}
+.store-mac {
+  width: 2880px;
+  height: 1800px;
+}
+.store-line {
+  flex-direction: row;
+  gap: 38px;
+}
+/* The serif's line box sits higher than Inter's: one baseline. */
+.store-line > .store-title-italic {
+  margin-top: 15px;
+}
+/* What only a larger screen has room for (a third exchange), and the fade where a modal cuts the picker. */
+.store-wide,
+.store-cut {
+  display: none;
+}
+.store-device-ipad .store-wide,
+.store-device-macbook .store-wide,
+.store-device-window .store-wide,
+.store-device-ipad .store-cut,
+.store-device-duo .store-cut,
+.store-device-duo-closed .store-cut,
+.store-device-window .store-cut {
+  display: flex;
+}
+/* "No account needed" beside a sidebar: its profile row with nobody signed in. */
+.store .store-signed-out,
+.store-no-account .store-signed-in {
+  display: none;
+}
+.store-no-account .store-signed-out {
+  display: flex;
+}
+.store-duo .store-copy,
+.store-ipad .store-copy {
+  top: 92px;
+}
+.store-mac .store-copy {
+  top: 72px;
+}
+.store-duo .store-sub,
+.store-ipad .store-sub,
+.store-mac .store-sub {
+  margin-top: 18px;
+}
+.store-duo .store-glow,
+.store-ipad .store-glow,
+.store-mac .store-glow {
+  width: 3200px;
+  height: 3200px;
+  left: -174px;
+  top: -400px;
+}
+.store-duo-closed .store-copy {
+  top: 72px;
+}
+.store-duo-closed .store-title {
+  font-size: 116px;
+  line-height: 122px;
+  letter-spacing: -4.7px;
+}
+.store-duo-closed .store-title-italic {
+  letter-spacing: -2.4px;
+}
+.store-duo-closed .store-sub {
+  margin-top: 18px;
+  font-size: 46px;
+  line-height: 58px;
+}
+.store-duo-closed .store-glow {
+  left: -301px;
+  top: 220px;
+}
+/* The other bezels, in pt: each screen sits where Apple's PNG leaves its hole. */
+.store-device-duo {
+  width: 1031px;
+  height: 749px;
+}
+.store-device-duo > .screen {
+  left: 40px;
+  top: 40px;
+  border-radius: 58px;
+}
+.store-device-duo-closed {
+  width: 524.667px;
+  height: 731.333px;
+}
+.store-device-duo-closed > .screen {
+  left: 29.333px;
+  top: 26.667px;
+  border-radius: 8px 58px 58px 8px;
+}
+.store-device-ipad {
+  width: 1500px;
+  height: 1150px;
+}
+.store-device-ipad > .screen {
+  left: 62px;
+  top: 59px;
+  border-radius: 30px;
+}
+.store-device-macbook {
+  width: 1930px;
+  height: 1270px;
+}
+.store-device-macbook > .screen {
+  left: 209px;
+  top: 144px;
+  border-radius: 18px 18px 0 0;
+}
+.store-device-window {
+  width: 1280px;
+  height: 800px;
+}
+.store-device-window > .screen {
+  left: 0;
+  top: 0;
+  border-radius: 16px;
+}
+/* One line on the iPad: the importer measures a two-weight line a little wide. */
+.store-device-ipad .q-reply .text-body {
+  letter-spacing: -0.5px;
+}
+/* A 14-inch MacBook Pro's desktop, with a wallpaper of our own. */
+.store-desktop .qm-menubar {
+  height: 32px;
+}
+.store-desktop {
+  width: 1512px;
+  height: 982px;
+}
+.store-wallpaper {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #a9d3d9;
+}
+.store-wallpaper-glow {
+  position: absolute;
+  left: -250px;
+  top: -500px;
+  width: 2000px;
+  height: 2000px;
+  background: #3f97a3;
+}
 /* Header, search results and universal assets: App Store Connect's sizes, the copy box is Apple's art safe area. */
 .store-art-header {
   width: 3840px;
@@ -264,41 +423,45 @@ p span {
 .store-art-send {
   color: #8a8f97;
 }
-/* Share images (91-social.html): the store look at the two sizes social feeds take. */
-.social-landscape {
+/* Posters (91-posters.html): the store look at the sizes social feeds and banners take. */
+.poster-landscape {
   width: 1920px;
   height: 1080px;
 }
-.social-portrait {
+.poster-portrait {
   width: 1080px;
   height: 1350px;
 }
-.social-copy {
+.poster-banner {
+  width: 1500px;
+  height: 500px;
+}
+.poster-copy {
   position: absolute;
 }
-.social-landscape .social-copy {
+.poster-landscape .poster-copy {
   left: 100px;
   top: 300px;
   width: 700px;
 }
-.social-portrait .social-copy {
+.poster-portrait .poster-copy {
   left: 40px;
   right: 40px;
   top: 56px;
   align-items: center;
 }
-.social-brand {
+.poster-brand {
   flex-direction: row;
   align-items: center;
   gap: 16px;
 }
-.social-landscape .social-brand {
+.poster-landscape .poster-brand {
   margin-bottom: 44px;
 }
-.social-portrait .social-brand {
+.poster-portrait .poster-brand {
   margin-bottom: 26px;
 }
-.social-mark {
+.poster-mark {
   width: 60px;
   height: 60px;
   border-radius: 15px;
@@ -307,14 +470,14 @@ p span {
   background: #ffffff;
   color: #1a1a1f;
 }
-.social-name {
+.poster-name {
   font-family: Inter, "SF Pro", system-ui, sans-serif;
   font-size: 34px;
   line-height: 42px;
   font-weight: 700;
   letter-spacing: -0.9px;
 }
-.social-free {
+.poster-free {
   font-family: Inter, "SF Pro", system-ui, sans-serif;
   font-size: 26px;
   line-height: 42px;
@@ -322,40 +485,87 @@ p span {
   letter-spacing: -0.5px;
   color: #5b6068;
 }
-.store-dark .social-free {
+.store-dark .poster-free {
   color: #a9b0b8;
 }
-.social-landscape .store-title {
+.poster-landscape .store-title {
   font-size: 98px;
   line-height: 106px;
   letter-spacing: -4px;
   text-align: left;
 }
-.social-portrait .store-title {
+.poster-portrait .store-title {
   font-size: 88px;
   line-height: 94px;
   letter-spacing: -3.6px;
 }
-.social-landscape .store-title-italic,
-.social-portrait .store-title-italic {
+.poster-landscape .store-title-italic,
+.poster-portrait .store-title-italic {
   letter-spacing: -2px;
 }
-.social-landscape .store-sub,
-.social-portrait .store-sub {
+.poster-landscape .store-sub,
+.poster-portrait .store-sub {
   margin-top: 0;
   font-size: 32px;
   line-height: 44px;
   letter-spacing: -0.8px;
 }
-.social-landscape .store-sub {
+.poster-landscape .store-sub {
   text-align: left;
 }
-.social-landscape .social-sub-first {
+.poster-landscape .poster-sub-first {
   margin-top: 30px;
 }
-.social-portrait .social-sub-first {
+.poster-portrait .poster-sub-first {
   margin-top: 18px;
 }
-.social-phone {
+.poster-device {
   position: absolute;
+}
+/* Landscape with the copy on top, for devices that want the whole width. */
+.poster-stacked .poster-copy {
+  left: 60px;
+  top: 52px;
+  width: 1800px;
+  align-items: center;
+}
+.poster-stacked .poster-brand {
+  margin-bottom: 20px;
+}
+.poster-stacked .store-line {
+  gap: 24px;
+}
+.poster-stacked .store-line > .store-title-italic {
+  margin-top: 10px;
+}
+.poster-stacked .poster-sub-first {
+  margin-top: 12px;
+}
+.poster-banner .poster-copy {
+  left: 72px;
+  top: 78px;
+  width: 560px;
+}
+.poster-banner .poster-brand {
+  margin-bottom: 20px;
+  gap: 12px;
+}
+.poster-banner .store-title {
+  font-size: 76px;
+  line-height: 82px;
+  letter-spacing: -3.1px;
+  text-align: left;
+}
+.poster-banner .store-title-italic {
+  letter-spacing: -1.5px;
+}
+.poster-banner .store-sub {
+  margin-top: 0;
+  font-size: 25px;
+  line-height: 35px;
+  letter-spacing: -0.6px;
+  text-align: left;
+}
+.poster-banner .poster-sub-first {
+  margin-top: 18px;
 }

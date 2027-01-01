@@ -34,8 +34,8 @@ Everything here is public and free to open. The design file is a standard `.fig`
 | Components            | Every component in all its states, Light on top and a Dark copy below.                                 |
 | iPhone                | Every screen and state, on two canvases: **Light**, and below it **Dark**, built from the same layers. |
 | iPhone Duo, iPad, Mac | The screens that change on each device (from `*.duo.html`, `*.ipad.html`, `*.mac.html`), Light and Dark.                          |
-| App Store             | The store screenshots at App Store Connect's pixel sizes (`90-app-store.html`): six for iPhone 6.9″, empty slots for iPad 13″, then the header and search results art. |
-| Social                | Three campaigns to share, landscape and portrait (`91-social.html`).                                  |
+| App Store             | The store screenshots at App Store Connect's pixel sizes (`90-app-store.html`), one row per device: iPhone 6.9″, iPhone Duo open and closed, iPad 13″, Mac. Then the header and search results art. |
+| Posters               | One image per announcement, landscape, portrait and banner (`91-posters.html`). |
 
 ## Reading the file
 
@@ -145,7 +145,7 @@ what the tag takes. Lists are split by `|`. Anything that floats (menu, popover,
 | --- | --- |
 | `window` | `<kit-mac-window>` holds the sidebar and the content. `controls="close"` (only the red one live) or `"off"` (a window behind another app) · `style` (size and place, for a second or small window) |
 | `toolbar` | `title="New Chat" share="off"`. `actions="models" tab="local"` or `"cloud"` (the Models view, `add="off"` without Ollama) · `sidebar="hidden"` (window controls and toggle move here; the content takes `qm-content qm-content-full`) |
-| `sidebar` | `selected="Kyoto in April"`. `focus` (accent row) · `hover` · `unread` · `answering`: chat titles, or `Models` · `downloading="true"` · `target` (the row a context menu belongs to) · `rename` · `without` (chats left out) · `newest="Haiku about coffee"` (a chat of the frame's own, first of today) · `query="kyoto"` · `over="true"` (floats over the content: write it after the content) · `status="Ollama isn't running" action="Open"` · `spinner="true"` |
+| `sidebar` | `selected="Kyoto in April"`. `focus` (accent row) · `hover` · `unread` · `answering`: chat titles, or `Models` · `downloading="true"` · `target` (the row a context menu belongs to) · `rename` · `without` (chats left out) · `newest="Haiku about coffee"` (a chat of the frame's own, first of today) · `query="kyoto"` · `over="true"` (floats over the content: write it after the content) · `chats="store"` (the App Store slides' list) · `status="Ollama isn't running" action="Open"` · `spinner="true"` |
 | `section`, `row` | inside `sidebar`, in place of its chats: `<kit-mac-section label="In Messages">` · `<kit-mac-row title="Weekly meal plan" snippet="…back from *Kyoto* on" state="selected unread">`; `*…*` is the match · `glyph` |
 | `status` | the sidebar's last row by itself: `text="Starting Ollama…" spinner="true"`. `action` · `glyph` · `stack="true"` (the action under the words, where they do not fit side by side) |
 | `hero` | the bear on the aura with its greeting. `title` · `sub` |
@@ -226,26 +226,40 @@ The CLI also works on the file without the app: `openpencil tree design/quock.fi
 
 ## App Store screenshots
 
-`v2/90-app-store.html` holds one `<div class="store">` per screenshot, 1320 × 2868 px: caption, glow, and a phone whose
-screen is an app frame at 440 × 956 pt. The first three show in search results. Captions state only what the app does,
-never a price. Apple's marketing guidelines want the device whole, upright, uncovered and without added shadows.
+`v2/90-app-store.html` holds one `<div class="store">` per screenshot: caption, glow, and a device whose screen is an app
+frame. The first three show in search results. Captions state only what the app does, never a price. Apple's marketing
+guidelines want the device whole, upright, uncovered and without added shadows.
+
+The iPhone and Mac slides have their content written, the Mac's with the tags of its kit (see [Mac](#mac)). iPhone Duo and
+iPad take theirs from the iPhone: `<kit-frame from="90-app-store.html#iPhone 6.9 / 1">`. `.store-wide` marks what only
+iPad shows.
 
 ```bash
-node design/scripts/build.cjs --bezels --out /tmp/store.fig
+node design/scripts/build.cjs --only 90-app-store.html,91-posters.html --bezels --out /tmp/store.fig
 ```
 
-`--bezels` puts Apple's iPhone 18 Pro Max around the screens. It refuses to write `quock.fig`, which is public and draws
-a plain frame instead. The exported PNGs may carry the bezel.
+`--bezels` puts Apple's frames around the screens (see Bezels). It only writes
+outside the repository: `quock.fig` is public and draws plain frames instead. The exported PNGs may carry the bezel. Export each slide of that file at 1× to
+`docs/store/<folder>/<n>.png`, numbered in publishing order:
 
-Export each slide of that file at 1× to `docs/store/ios/iphone-6.9-<n>.png`, numbered in publishing order, and the same six at
-1284 × 2778 px as `iphone-6.5-<n>.png`. App Store Connect refuses transparency, so save them without an alpha channel.
+| Folder              | Pixels      | Frames                    | Release |
+| ------------------- | ----------- | ------------------------- | ------- |
+| `iphone-6.9`        | 1320 × 2868 | `iPhone 6.9 / <n>`        | 0.3.0   |
+| `iphone-6.5`        | 1284 × 2778 | the same six, scaled      | 0.3.0   |
+| `iphone-duo`        | 2853 × 2007 | `iPhone Duo / <n>`        | 0.3.1   |
+| `iphone-duo-closed` | 1398 × 2034 | `iPhone Duo closed / <n>` | 0.3.1   |
+| `ipad-13`           | 2752 × 2064 | `iPad 13 / <n>`           | 0.3.1   |
+| `mac`               | 2880 × 1800 | `Mac / <n>`               | 0.3.2   |
+
+App Store Connect refuses transparency, so save them without an alpha channel. The Mac set is a draft: it follows
+`10-window.mac.html`, so export it again once the Mac app is final, before uploading it.
 
 ## Header and search results
 
 The `Store art / …` frames at the end of `90-app-store.html` are App Store Connect's creative assets (iOS 27). The App
 Store crops them, so `.store-art-copy` is Apple's [art safe area](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/)
 and holds everything that must be read; phones and glow are background. The copy never names a price, a web address or another
-platform. Export each at 1× from a `--bezels` file to `docs/store/ios/`, without an alpha channel:
+platform. Export each at 1× from a `--bezels` file to `docs/store/header-and-search/`, without an alpha channel:
 
 | File                 | Pixels      | Use                                                          |
 | -------------------- | ----------- | ------------------------------------------------------------ |
@@ -253,12 +267,21 @@ platform. Export each at 1× from a `--bezels` file to `docs/store/ios/`, withou
 | `search-results.png` | 3840 × 2560 | Search results                                               |
 | `universal.png`      | 5244 × 2950 | One image for both placements, and for Apple's featured spots |
 
-## Social images
+## Posters
 
-`v2/91-social.html` holds three campaigns, each at 1920 × 1080 px (X, LinkedIn, the README) and 1080 × 1350 px (feeds).
-Their phones are copies of the store slides', named by the box they fill (`Phone · iPhone 6.9 / 1`), so a changed slide
-changes them too; a preview needs both files: `--only 90-app-store.html,91-social.html`. Export each frame at 2× to
-`docs/screenshots/social-<n>-<landscape|portrait>.png`, from a file built with `--bezels`.
+`v2/91-posters.html` holds the images to share, named `Poster <release> · <name> · <shape>`: landscape 1920 × 1080 px (X,
+LinkedIn, the README), portrait 1080 × 1350 px (feeds) and banner 1500 × 500 px (profile headers). Publish a folder only
+when its release is live:
+
+| Folder  | Posters                                       |
+| ------- | --------------------------------------------- |
+| `0.3.0` | `private-ai`, `your-chats`, `local-or-cloud`  |
+| `0.3.1` | `iphone-duo`, `ipad`, `iphone-duo-and-ipad`   |
+| `0.3.2` | `mac`, `every-device`                         |
+
+Their devices are copies of the store slides', named by the box they fill (`Copy of iPhone 6.9 / 1`), so a changed slide
+changes them too. Never promise that chats move between devices: they don't. Export each frame at 2× to
+`docs/posters/<release>/<name>-<shape>.png`, from the same `--bezels` file as the store screenshots.
 
 ## Bezels (local only)
 
@@ -266,4 +289,5 @@ changes them too; a preview needs both files: `--only 90-app-store.html,91-socia
 (iPhone 18 Pro / Pro Max, iPhone Duo, iPad Pro M5, iPad mini, MacBook Air / Pro M5); `screens.json` gives each PNG's
 screen rectangle in pixels. Export a frame at 3× (2× for iPad and Mac) and place it under the bezel. Apple's licence
 allows mock-ups of apps for Apple platforms only and forbids redistribution: never commit them. To restore the folder,
-download the DMGs again from that page.
+download the DMGs again from that page. Apple's transparent pixels can be white underneath, which shows
+as a hairline on dark screens: blacken the color of every fully transparent pixel.
