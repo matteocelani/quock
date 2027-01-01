@@ -30,7 +30,7 @@ export interface ComposerViewProps {
   isSendEnabled: boolean;
   onSend: () => void;
   // Return in the field sends, but never stops a running reply.
-  onSubmit: () => void;
+  onSubmit: (text?: string) => void;
   // Nothing to send to: a quiet hint says why send is off and opens the picker.
   isModelMissing: boolean;
   onPickModel: () => void;

@@ -423,6 +423,55 @@ p span {
 .store-art-send {
   color: #8a8f97;
 }
+/* From 0.3.1: one centred line for every device, and nothing but the glow outside the safe area. */
+.store-art-centred {
+  align-items: center;
+}
+.store-art-header .store-art-centred,
+.store-art-universal .store-art-centred {
+  padding: 0;
+}
+.store-art-centred .store-art-bubble {
+  margin-right: 123px;
+}
+.store-art-centred .store-title {
+  font-size: 188px;
+  line-height: 228px;
+  letter-spacing: -7.6px;
+}
+.store-art-centred .store-title-italic {
+  margin-top: 23px;
+  letter-spacing: -3.8px;
+}
+.store-art-centred .store-sub {
+  margin-top: 30px;
+  font-size: 74px;
+  line-height: 92px;
+  font-weight: 600;
+  letter-spacing: -2.2px;
+  color: #1a1a1f;
+}
+.store-art-universal .store-art-centred .store-title {
+  font-size: 158px;
+  line-height: 192px;
+  letter-spacing: -6.4px;
+}
+.store-art-universal .store-art-centred .store-title-italic {
+  margin-top: 20px;
+  letter-spacing: -3.2px;
+}
+.store-art-universal .store-art-centred .store-sub {
+  font-size: 64px;
+  line-height: 80px;
+}
+.store-art-search .store-art-beside {
+  align-items: flex-start;
+  padding-left: 100px;
+}
+.store-art-beside .store-art-composer {
+  width: 1330px;
+  margin-top: 60px;
+}
 /* Posters (91-posters.html): the store look at the sizes social feeds and banners take. */
 .poster-landscape {
   width: 1920px;
