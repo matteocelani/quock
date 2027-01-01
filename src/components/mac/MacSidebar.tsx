@@ -11,10 +11,10 @@ import { useDownloadMark } from "@/components/mac/models/useDownloadMark";
 import { MacField } from "@/components/mac/MacField";
 import { MacOllamaStatus } from "@/components/mac/MacOllamaStatus";
 import { MacSidebarChatRow, type ChatRowCommand } from "@/components/mac/MacSidebarChatRow";
+import { MacSidebarEmpty } from "@/components/mac/MacSidebarEmpty";
 import { MacRenameRow, MacSidebarRow } from "@/components/mac/MacSidebarRow";
-import { historyItems, resultItems, rowAfterDelete, stepItem, titleRowIndex, type SidebarItem } from "@/components/mac/sidebarItems";
-import { Icon } from "@/components/ui/Icon";
-import { Stack } from "@/components/ui/Stack";
+import { historyItems, resultItems, rowAfterDelete, stepItem, type SidebarItem } from "@/components/mac/sidebarItems";
+import { useSidebarRename } from "@/components/mac/useSidebarRename";
 import { Text } from "@/components/ui/Text";
 import type { TextFieldHandle } from "@/components/ui/TextField";
 import { macSidebar, macWindow } from "@/lib/design/tokens/components/mac";
@@ -31,7 +31,6 @@ import { useListMessageHits } from "@/modules/chat/hooks/useListMessageHits";
 import { groupChats, searchChats, type SearchHit } from "@/modules/chat/lib/chatTimestamp";
 import type { SearchHitTarget } from "@/modules/chat/types";
 import { useDevice } from "@/lib/device/DeviceProvider";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
 
 const KEEP_NOTHING_IN_PLACE = { disabled: true } as const;
 const LIST_KEYS: readonly MacKey[] = ["up", "down", "return", "delete", "right", "escape"];
@@ -65,7 +64,6 @@ export function MacSidebar({
   onNewChat,
   onDeleteChat,
 }: MacSidebarProps): React.ReactElement {
-  const colors = useThemeColors();
   const { sidebar } = useDevice();
   const { data: allChats, isSuccess } = useChats();
   const actions = useChatActions();
@@ -78,7 +76,6 @@ export function MacSidebar({
     if (term.length === 0) return historyItems(groupChats(chats));
     return resultItems(searchChats(chats, term, messageHits ?? []));
   }, [allChats, messageHits, term]);
-  const renamingId = useMacWindowStore((s) => s.renamingId);
   const setRenaming = useMacWindowStore((s) => s.setRenaming);
   const focusComposer = useMacWindowStore((s) => s.focusComposer);
   const setSidebarFocus = useMacWindowStore((s) => s.setSidebarFocus);
@@ -90,26 +87,20 @@ export function MacSidebar({
   const [cursor, setCursor] = useState<string | null>(null);
   const openTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => (): void => clearTimeout(openTimer.current), []);
-  const renameIndex = renamingId === null ? -1 : titleRowIndex(items, renamingId);
-  const renameKey = items[renameIndex]?.key ?? null;
   const scrollToRow = useCallback((index: number): void => {
     flashRef.current?.scrollToIndex({ index, viewPosition: 0.5, animated: false })?.catch((err: unknown) => {
       console.warn("MacSidebar: the list did not scroll to a row", err);
     });
   }, []);
-  useEffect(() => {
-    if (renamingId === null || !isSuccess) return;
-    if (renameIndex === -1) {
-      // A search hides the chat's own row, the one its title is edited in.
-      if (query.length > 0) setQuery("");
-      else setRenaming(null);
-      return;
-    }
-    const list = flashRef.current;
-    if (list?.getLayout(renameIndex) === undefined) return;
-    const { startIndex, endIndex } = list.computeVisibleIndices();
-    if (renameIndex < startIndex || renameIndex > endIndex) scrollToRow(renameIndex);
-  }, [isSuccess, query, renameIndex, renamingId, scrollToRow, setRenaming]);
+  const clearSearch = useCallback((): void => setQuery(""), []);
+  const renameKey = useSidebarRename({
+    items,
+    list: flashRef,
+    scrollToRow,
+    isLoaded: isSuccess,
+    isSearching: query.length > 0,
+    onClearSearch: clearSearch,
+  });
   const searchSignal = useShellStore((s) => s.chatSearchFocusSignal);
   useEffect(() => {
     if (searchSignal > 0) searchRef.current?.focus();
@@ -200,11 +191,6 @@ export function MacSidebar({
   };
   const hasRows = items.length > 0;
   const isOver = sidebar.mode === "overlay";
-  const emptyStyle = {
-    paddingHorizontal: macSidebar.emptyPad,
-    paddingBottom: macSidebar.emptyLift,
-    gap: macSidebar.emptyGap,
-  };
   return (
     <View
       // AppKit's own panel lies under the page, so over the page this one has to be solid.
@@ -300,24 +286,7 @@ export function MacSidebar({
               }
             />
           ) : isSuccess ? (
-            <Stack
-              align="center"
-              className="flex-1 justify-center"
-              style={emptyStyle}
-            >
-              {/* design: 40-sidebar.mac.html#Mac · Sidebar · no results */}
-              {term.length > 0 ? (
-                <>
-                  <Icon icon={Search} size={macSidebar.emptyGlyph} color={colors.labelTertiary} />
-                  <Text variant="headline" className="text-center">{`No Results for “${term}”`}</Text>
-                </>
-              ) : (
-                // design: 40-sidebar.mac.html#Mac · Sidebar · empty
-                <Text tone="muted" className="text-center">
-                  Chats you start show up here.
-                </Text>
-              )}
-            </Stack>
+            <MacSidebarEmpty term={term} />
           ) : null}
         </MacControl>
       </MacKeys>
