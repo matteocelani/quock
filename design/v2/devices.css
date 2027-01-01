@@ -112,7 +112,8 @@
 
 /* The drawer on the Duo's outer display is three quarters of the area beside the side bar. */
 .kit-compact > .q-drawer { width: 287px; padding: var(--top) 0 var(--bottom); }
-.kit-compact > .q-scrim[style*="268px"] { left: 253px !important; }
+.kit-compact > .q-scrim[style*="268px"],
+.kit-compact > .q-scrim[style*="296px"] { left: 253px !important; }
 .kit-sidebar { width: 320px; padding: var(--top) 0 var(--bottom); }
 /* Narrow drawers cut a title on one line. */
 .kit-frame .q-drawer .q-search-text,

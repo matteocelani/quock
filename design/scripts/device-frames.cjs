@@ -5,6 +5,8 @@ const path = require("node:path");
 
 const V2_DIR = path.join(path.resolve(module.path, "../.."), "design/v2");
 const SECTION = /<section\b([^>]*)>([\s\S]*?)<\/section>/g;
+// A store slide's screen is a <div>, so the catalogue, which reads sections, leaves marketing art out.
+const STORE_SCREEN = /<div\b([^>]*\bclass="screen [^>]*)>(\s*<kit-frame\b[^>]*>[\s\S]*?<\/kit-frame>\s*)<\/div>/g;
 const KIT_FRAME = /<kit-frame\b([^>]*)>([\s\S]*?)<\/kit-frame>/;
 const ATTRIBUTE = /([\w-]+)="([^"]*)"/g;
 const FRAME_TAG = /<kit-frame\b/g;
@@ -14,10 +16,13 @@ const OPTIONS = {
   sidebar: ["hidden"],
   typing: ["true"],
 };
-const VOID_TAGS = new Set(["br", "hr", "img", "input"]);
+const VOID_TAGS = new Set(["br", "hr", "img", "input", "kit-set"]);
 // The drawer of the first is every device's sidebar, the keyboard of the second rises under `typing`, and the third is
 // the chat behind a form sheet.
 const SIDEBAR_SOURCE = "40-chats.html#Chats · open";
+// The store's screens show the store's own chats (the third iPhone slide's drawer).
+const STORE_FILE = "90-app-store.html";
+const STORE_SIDEBAR_SOURCE = `${STORE_FILE}#iPhone 6.9 / 3`;
 const TYPING_SOURCE = "10-home.html#Home · keyboard";
 const BEHIND_SOURCE = "20-conversation.html#Conversation · complete";
 // The default paint order of the kit's floating pieces (v2.css); an inline z-index wins.
@@ -133,13 +138,26 @@ const zOf = (l) =>
       0,
   );
 
+// A store slide's screen, by the slide's id.
+function storeScreens(text) {
+  const slides = children(text.match(/<body[^>]*>([\s\S]*)<\/body>/)[1]);
+  const device = (slide) => children(slide.inner).find((l) => l.id === "Device");
+  return new Map(
+    slides
+      .filter(device)
+      .map((slide) => [slide.id, children(device(slide).inner)[0].inner]),
+  );
+}
+
 const files = new Map();
 function sectionsOf(file) {
   if (!files.has(file)) {
     const text = fs.readFileSync(path.join(V2_DIR, file), "utf8");
     files.set(
       file,
-      new Map([...text.matchAll(SECTION)].map((m) => [attr(m[1], "id"), m[2]])),
+      file === STORE_FILE
+        ? storeScreens(text)
+        : new Map([...text.matchAll(SECTION)].map((m) => [attr(m[1], "id"), m[2]])),
     );
   }
   return files.get(file);
@@ -482,7 +500,7 @@ function applySets(layers, sets) {
   return out;
 }
 
-function compose({ sectionAttrs, frame, chrome, expand }) {
+function compose({ tag, sectionAttrs, frame, chrome, expand }) {
   const { from, pose, sidebar, typing, sets, extra } = frame;
   const deviceClass = (attr(sectionAttrs, "class") ?? "")
     .split(/\s+/)
@@ -533,9 +551,12 @@ function compose({ sectionAttrs, frame, chrome, expand }) {
     (device.isTiled || pose === "book");
   kind.isOverlay = kind.hasDrawer && !isTiled && isRegular;
   const isNewChat = !layers.some((l) => has(l, "q-thread"));
+  const isStore = from.startsWith(`${STORE_FILE}#`);
   const openChat = isNewChat
     ? null
     : chatTitle(layers.filter((l) => has(l, "q-thread")));
+  // The store's first chat already has its name in the store's drawer.
+  const isNamed = isStore && openChat === chatTitle(layersOf(STORE_SIDEBAR_SOURCE, device, expand));
 
   const drawn = [];
   const controls = [];
@@ -543,14 +564,15 @@ function compose({ sectionAttrs, frame, chrome, expand }) {
   // The launch outline keeps the sidebar's place empty: its chats are not read yet.
   const isLaunch = layers.some((l) => l.id === "Header · outline");
   if (isTiled && !kind.hasDrawer && !isLaunch) {
-    const drawer = layersOf(SIDEBAR_SOURCE, device, expand).find((l) =>
+    const sidebarSource = isStore ? STORE_SIDEBAR_SOURCE : SIDEBAR_SOURCE;
+    const drawer = layersOf(sidebarSource, device, expand).find((l) =>
       has(l, "q-drawer"),
     );
     put(
       placeDrawer(isAccessibilitySize ? shortenSearch(drawer) : drawer, {
         device,
         isTiled,
-        openChat,
+        openChat: isNamed ? undefined : openChat,
         expand,
       }),
       null,
@@ -627,15 +649,16 @@ function compose({ sectionAttrs, frame, chrome, expand }) {
   const out = `${isBlack ? "" : chrome.system(device)}\n${body}\n${sideBar(controls)}\n${pose ? chrome.fold(pose) : ""}${expand(extra)}\n${chrome.homeIndicator(isBlack)}`;
   // Copy names the device in the hand.
   const local = device.isPad ? out.replace(/iPhone/g, "iPad") : out;
-  return `${setAttr(`<section${sectionAttrs}>`, "class", sectionClass)}${local}</section>`;
+  return `${setAttr(`<${tag}${sectionAttrs}>`, "class", sectionClass)}${local}</${tag}>`;
 }
 
 // Every `<kit-frame>` of a file's body, composed. `expand` turns the kit's tags into markup, `chrome` draws the device.
 function expandFrames(body, { expand, chrome }) {
-  const out = body.replace(SECTION, (whole, sectionAttrs, inner) => {
+  const draw = (tag) => (whole, sectionAttrs, inner) => {
     const frame = readFrame(inner);
-    return frame ? compose({ sectionAttrs, frame, chrome, expand }) : whole;
-  });
+    return frame ? compose({ tag, sectionAttrs, frame, chrome, expand }) : whole;
+  };
+  const out = body.replace(SECTION, draw("section")).replace(STORE_SCREEN, draw("div"));
   const left = out
     .replace(/<!--[\s\S]*?-->/g, "")
     .match(/<kit-frame\b[^\n]*/)?.[0];

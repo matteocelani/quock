@@ -60,22 +60,59 @@ const DEVICES = {
   ],
   Mac: [["Mac window", 1280, 800]],
 };
-// App Store screenshot slots in pixels (6.9-inch iPhone and 13-inch iPad, the sizes App Store Connect asks for).
+// App Store screenshot rows in App Store Connect's pixels: label, width, height, how many.
 const APP_STORE = [
   ["iPhone 6.9", 1320, 2868, 6],
-  ["iPad 13", 2064, 2752, 6],
+  ["iPhone Duo", 2853, 2007, 6],
+  ["iPhone Duo closed", 1398, 2034, 3],
+  ["iPad 13", 2752, 2064, 6],
 ];
 const STORE_PAGE = "App Store";
-const SOCIAL_PAGE = "Social";
-// The phone in a store screenshot, in px of the 1320×2868 slide: its bezel's width and the space left under it.
-const STORE_DEVICE = { width: 1040, bottom: 92 };
+const POSTERS_PAGE = "Posters";
 // Inter widens its letters below 32px, down to 14px: em taken back so a line in a shrunken phone wraps as in the slide.
 const INTER_OPTICAL = { max: 32, min: 14, em: 0.022 };
-// Apple's bezels stay on this machine (.gitignore); without `--bezels` the device is a plain drawn frame, safe to commit.
-const BEZEL_DIR = path.join(ROOT, "design/bezels/iphone-18-pro-max");
-const BEZEL_FILES = {
-  light: "iPhone 18 Pro Max - Black - Portrait.png",
-  dark: "iPhone 18 Pro Max - Silver - Portrait.png",
+// Apple's bezels stay on this machine (.gitignore); without `--bezels` a device is a plain drawn frame, safe to commit.
+const BEZELS_DIR = path.join(ROOT, "design/bezels");
+// The devices of the store slides, by layer name. `width` and `bottom` place one on its slide, in the slide's px; `body` is
+// the drawn frame: left, top, right and bottom inset in pt, then its corners.
+const STORE_DEVICES = {
+  Device: {
+    width: 1040,
+    bottom: 92,
+    body: [[10, 7, 10, 7], [76, 76, 76, 76]],
+    island: [182.5, 36, 125, 37],
+    bezels: {
+      light: "iphone-18-pro-max/iPhone 18 Pro Max - Black - Portrait.png",
+      dark: "iphone-18-pro-max/iPhone 18 Pro Max - Silver - Portrait.png",
+    },
+  },
+  "Device · Duo open": {
+    width: 2100,
+    bottom: 50,
+    body: [[19, 17, 17, 19], [76, 76, 76, 76]],
+    bezels: {
+      light: "iphone-duo/iPhone Duo - Night Sky - Inner Open Landscape.png",
+      dark: "iphone-duo/iPhone Duo - Star White - Inner Open Landscape.png",
+    },
+  },
+  "Device · Duo closed": {
+    width: 1056,
+    bottom: 60,
+    body: [[10, 11, 11, 11], [14, 72, 72, 14]],
+    bezels: {
+      light: "iphone-duo/iPhone Duo - Night Sky - Outer Closed Portrait.png",
+      dark: "iphone-duo/iPhone Duo - Star White - Outer Closed Portrait.png",
+    },
+  },
+  "Device · iPad": {
+    width: 2070,
+    bottom: 64,
+    body: [[15, 12, 15, 14], [58, 58, 58, 58]],
+    bezels: {
+      light: 'ipad-pro-13/iPad Pro (M5) 13" - Space Black - Landscape.png',
+      dark: 'ipad-pro-13/iPad Pro (M5) 13" - Silver - Landscape.png',
+    },
+  },
 };
 // expo-blur intensity (0–100) to a background blur radius in pt; close to what the native blur draws.
 const BLUR_PER_INTENSITY = 0.3;
@@ -697,11 +734,11 @@ for (const page of sheetPages) {
 }
 
 const storeSlides = sheetPages.find((p) => p.name === DATA.store.page);
-const socialPage = sheetPages.find((p) => p.name === DATA.store.socialPage);
+const postersPage = sheetPages.find((p) => p.name === DATA.store.postersPage);
 const framesOf = (page) => (page ? page.children.filter((n) => n.type === "FRAME") : []);
 
 // Store and share images: the glow fades out.
-for (const image of [...framesOf(storeSlides), ...framesOf(socialPage)]) {
+for (const image of [...framesOf(storeSlides), ...framesOf(postersPage)]) {
   for (const glow of image.findAll((n) => n.name === "Glow")) {
     const { color } = glow.fills[0];
     const stop = (position, a) => ({ position, color: { ...color, a } });
@@ -709,60 +746,74 @@ for (const image of [...framesOf(storeSlides), ...framesOf(socialPage)]) {
   }
 }
 
-// App Store slides (90-app-store.html): the device is scaled to the slide and gets its frame.
+// Scales a device and keeps every line's wrap, which Inter's optical sizes would change.
+const rescaleText = (node, factor) => {
+  const { max, min, em } = DATA.store.optical;
+  const widening = (size) => (em * (max - Math.min(max, Math.max(min, size)))) / (max - min);
+  const texts = node.findAll((n) => n.type === "TEXT");
+  const before = texts.map((n) => widening(n.fontSize));
+  node.rescale(factor);
+  texts.forEach((n, i) => {
+    n.letterSpacing = { unit: "PIXELS", value: n.letterSpacing.value - (widening(n.fontSize) - before[i]) * n.fontSize };
+  });
+};
+
+// App Store slides (90-app-store.html): each device is scaled to its slide and gets its frame.
+const isDevice = (n) => n.name in DATA.store.devices;
 for (const slide of framesOf(storeSlides)) {
-  const device = slide.findOne((n) => n.name === "Device");
+  const device = slide.findOne(isDevice);
   if (!device) continue;
+  const spec = DATA.store.devices[device.name];
   // The import makes it a column: free placement, or the layers added below would stack under the screen.
   device.layoutMode = "NONE";
   device.clipsContent = false;
   device.fills = [];
   const isDark = device.children.some((n) => / · Dark$/.test(n.name));
-  const layer = (name, x, y, w, h, radius) => {
+  const layer = (name, [x, y, w, h], corners) => {
     const r = figma.createRectangle();
     r.name = name;
     r.resize(w, h);
-    r.cornerRadius = radius;
+    [r.topLeftRadius, r.topRightRadius, r.bottomRightRadius, r.bottomLeftRadius] = corners;
     r.fills = [{ type: "SOLID", color: { r: 0, g: 0, b: 0 } }];
     device.appendChild(r);
     r.x = x;
     r.y = y;
     return r;
   };
-  if (DATA.store.bezels) {
-    const image = figma.createImage(figma.base64Decode(DATA.store.bezels[isDark ? "dark" : "light"]));
-    const bezel = layer("Bezel", 0, 0, device.width, device.height, 0);
+  if (DATA.store.hasBezels) {
+    const image = figma.createImage(figma.base64Decode(spec.bezels[isDark ? "dark" : "light"]));
+    const bezel = layer("Bezel", [0, 0, device.width, device.height], [0, 0, 0, 0]);
     bezel.fills = [{ type: "IMAGE", scaleMode: "FILL", imageHash: image.hash }];
+    // Black behind the screen: the glow would show through the seam between it and the PNG.
+    const [[left, top, right, bottom], corners] = spec.body;
+    const inset = 5;
+    device.insertChild(0, layer("Backing", [left + inset, top + inset, device.width - left - right - 2 * inset, device.height - top - bottom - 2 * inset], corners));
   } else {
-    const body = layer("Body", 10, 7, device.width - 20, device.height - 14, 76);
+    const [[left, top, right, bottom], corners] = spec.body;
+    const body = layer("Body", [left, top, device.width - left - right, device.height - top - bottom], corners);
     body.strokes = [{ type: "SOLID", color: DATA.board.deviceEdge }];
     body.strokeWeight = 2;
     device.insertChild(0, body);
-    layer("Dynamic Island", device.width / 2 - 62.5, 36, 125, 37, 18.5);
+    if (spec.island) layer("Dynamic Island", spec.island, Array(4).fill(spec.island[3] / 2));
   }
-  device.rescale(DATA.store.width / device.width);
+  // The iPhone slides wrap well as they are.
+  if (spec.island) device.rescale(spec.width / device.width);
+  else rescaleText(device, spec.width / device.width);
   device.x = (slide.width - device.width) / 2;
-  device.y = slide.height - DATA.store.bottom - device.height;
+  device.y = slide.height - spec.bottom - device.height;
 }
 
-// Store art and share images (91-social.html): each phone is a copy of a store slide's, so no set shows a different screen.
-for (const box of [...framesOf(storeSlides), ...framesOf(socialPage)].flatMap((image) => image.findAll((n) => n.name.startsWith("Phone · ")))) {
-  const slide = framesOf(storeSlides).find((n) => n.name === box.name.replace("Phone · ", ""));
+// Store art and posters (91-posters.html): each device is a copy of a store slide's, so no set shows a different screen.
+for (const box of [...framesOf(storeSlides), ...framesOf(postersPage)].flatMap((image) => image.findAll((n) => n.name.startsWith("Copy of ")))) {
+  const slide = framesOf(storeSlides).find((n) => n.name === box.name.replace("Copy of ", ""));
   if (!slide) throw new Error("no store slide for " + box.name);
-  const phone = slide.findOne((n) => n.name === "Device").clone();
+  const copy = slide.findOne(isDevice).clone();
   box.layoutMode = "NONE";
   box.clipsContent = false;
-  box.appendChild(phone);
-  const { max, min, em } = DATA.store.optical;
-  const widening = (size) => (em * (max - Math.min(max, Math.max(min, size)))) / (max - min);
-  const texts = phone.findAll((n) => n.type === "TEXT");
-  const before = texts.map((n) => widening(n.fontSize));
-  phone.rescale(box.width / phone.width);
-  texts.forEach((n, i) => {
-    n.letterSpacing = { unit: "PIXELS", value: n.letterSpacing.value - (widening(n.fontSize) - before[i]) * n.fontSize };
-  });
-  phone.x = 0;
-  phone.y = 0;
+  box.appendChild(copy);
+  rescaleText(copy, box.width / copy.width);
+  copy.x = 0;
+  copy.y = 0;
 }
 
 if (DATA.isFullBuild) {
@@ -815,8 +866,30 @@ if (DATA.isFullBuild) {
     art.y = storeY;
     artX += art.width + 160;
   }
+
+  // Posters: one row per poster, every shape of it side by side.
+  if (postersPage) postersPage.children.filter((n) => n.name === "group-title").forEach((n) => n.remove());
+  const posters = framesOf(postersPage);
+  const posterNames = [...new Set(posters.map((n) => n.name.replace(/ · [^·]+$/, "")))];
+  let posterY = 0;
+  for (const name of posterNames) {
+    const title = figma.createText();
+    title.fontName = { family: "Inter", style: "Bold" };
+    title.characters = name;
+    title.fontSize = 72;
+    postersPage.appendChild(title);
+    title.y = posterY;
+    const row = posters.filter((n) => n.name.startsWith(name + " · "));
+    let posterX = 0;
+    for (const poster of row) {
+      poster.x = posterX;
+      poster.y = posterY + 140;
+      posterX += poster.width + 120;
+    }
+    posterY += 140 + Math.max(...row.map((n) => n.height)) + 240;
+  }
 ${tokensPageCode()}
-  const order = ["Tokens", ...sheetPages.map((p) => p.name).filter((name) => name !== DATA.store.page && name !== DATA.store.socialPage), DATA.componentsPage, DATA.iphonePage, ...Object.keys(DATA.devices), DATA.store.page, DATA.store.socialPage];
+  const order = ["Tokens", ...sheetPages.map((p) => p.name).filter((name) => name !== DATA.store.page && name !== DATA.store.postersPage), DATA.componentsPage, DATA.iphonePage, ...Object.keys(DATA.devices), DATA.store.page, DATA.store.postersPage];
   order
     .map((name) => figma.root.children.find((p) => p.name === name))
     .filter(Boolean)
@@ -968,22 +1041,24 @@ function shadowSwaps() {
   );
 }
 
-// The bezel PNGs as base64, only when asked for: Apple's licence forbids redistributing them inside quock.fig.
-function storeBezels() {
-  if (!hasBezels) return null;
+// The devices with their bezel PNGs as base64, only when asked for: Apple's licence forbids redistributing them in quock.fig.
+function storeDevices() {
+  const read = (file) => fs.readFileSync(path.join(BEZELS_DIR, file)).toString("base64");
   return Object.fromEntries(
-    Object.entries(BEZEL_FILES).map(([mode, file]) => [
-      mode,
-      fs.readFileSync(path.join(BEZEL_DIR, file)).toString("base64"),
+    Object.entries(STORE_DEVICES).map(([name, { bezels, ...spec }]) => [
+      name,
+      hasBezels && bezels
+        ? { ...spec, bezels: { light: read(bezels.light), dark: read(bezels.dark) } }
+        : spec,
     ]),
   );
 }
 
 async function main() {
   const outFile = path.resolve(argValue("--out") ?? FIG_FILE);
-  if (hasBezels && !pngDir && outFile.toLowerCase() === FIG_FILE.toLowerCase())
-    throw new Error("--bezels never writes design/quock.fig: add --out <file> or --png <dir>.");
-  const bezels = storeBezels();
+  if (hasBezels && !pngDir && !path.relative(ROOT, outFile).startsWith(".."))
+    throw new Error("--bezels writes outside this repository only: add --out <file> or --png <dir>.");
+  const devices = storeDevices();
   const sources = readSources();
   const { light, dark } = colorVariables();
   const rgb = (v) => ({
@@ -1054,7 +1129,7 @@ async function main() {
     componentsPage: COMPONENTS_PAGE,
     devices: DEVICES,
     appStore: APP_STORE,
-    store: { page: STORE_PAGE, socialPage: SOCIAL_PAGE, optical: INTER_OPTICAL, ...STORE_DEVICE, bezels },
+    store: { page: STORE_PAGE, postersPage: POSTERS_PAGE, optical: INTER_OPTICAL, devices, hasBezels },
     isFullBuild: !pngDir,
     background,
     raised,
