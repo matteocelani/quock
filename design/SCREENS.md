@@ -248,7 +248,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 - **Spec**: No model to send to: the catalogue is still loading, a cloud pin is unreachable offline, or the chat’s on-device model was removed. The pill reads “Select model” with a soft accent ring that pulses (static ring with Reduce Motion); a quiet glass hint above the composer says why send is off and opens the picker. Typing still works; send stays off until a model is picked.
 - **Code target**: `app/c/[chatId].tsx` → `ChatHome` on `ChatScreen` with an empty chat: `EmptyState`, `Composer` (`ComposerView`, `AttachPanel`, `AttachmentStrip`); the photo viewer is `PhotoViewer`, presented by `ChatOverlays` (mounted by `app/_layout.tsx`). `app/c/index.tsx` only creates the chat and replaces itself with it.
 - **Builds with**: `Avatar` (`isRaised` is the Settings profile disc) · `Composer` (`TextField` inside) · `ChatHome` / `EmptyState` (the greeting) · `FloatingHeaderView` (`layout/FloatingHeader.tsx`) with the model pill, wired by `ChatHeader`; `q-pill-toggle` → the Search / Thinking toggles of `Composer` · `q-icon-btn` → `IconButton`; `q-icon-actions` → the action row of `UserMessage` / `AssistantMessage`; `q-icon-box` → the leading icon of `ListRow` · `GlassOrb` (glass only on floating controls) · `Tile` (`BearTile` for the bear: Welcome, Consent, Home, About; a state's icon square in the drawer and the model sheet)
-- **Built**: `src/components/chat/ComposerView.tsx`
+- **Built**: `src/components/chat/ComposerFloatingStack.tsx`
 
 ### Home · first run
 - **Key**: `10-home.html#Home · first run`
